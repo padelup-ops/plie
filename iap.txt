@@ -1,0 +1,32 @@
+APP_ID 6840329961
+
+== com.padelup.pince.pass
+ok     achat déjà créé, état MISSING_METADATA
+ok     textes fr-FR
+ok     textes fr-CA
+ok     textes en-US
+ok     textes en-GB
+ok     textes en-AU
+ok     textes en-CA
+ok     textes es-ES
+ok     textes es-MX
+ok     textes de-DE
+ok     textes it
+ok     textes pt-BR
+ok     textes pt-PT
+ok     textes ja
+ok     textes ko
+ok     textes zh-Hans
+ok     textes zh-Hant
+ok     textes ru
+ok     textes ar-SA
+ok     textes hi
+ok     textes id
+ok     textes tr
+ok     prix 2.99 € (base France)
+ok     disponibilité (175 pays)
+ok     réservation de la capture
+ok     capture envoyée
+achat com.padelup.pince.pass | Peekaclaw Pass | état READY_TO_SUBMIT
+
+TOUT EST OK
