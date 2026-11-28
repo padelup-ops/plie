@@ -18,6 +18,14 @@ on:
         description: "Durée filmée, en secondes"
         required: false
         default: "21"
+      shot:
+        description: "Mise en scène (film, poster)"
+        required: false
+        default: "film"
+      args:
+        description: "Arguments de lancement en plus (-previewSize 1376x590 -previewTurn YES -posterZoom 2.2)"
+        required: false
+        default: ""
 
 jobs:
   film:
@@ -71,7 +79,7 @@ jobs:
             REC=$!
             for i in $(seq 1 50); do grep -q "Recording started" "rushes/film-$L.rec.log" && break; sleep 0.2; done
             python3 -c "import time; print('%.3f' % time.time())" > "rushes/film-$L.debut"
-            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -shot film > /dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -shot ${{ inputs.shot || 'film' }} ${{ inputs.args }} > /dev/null 2>&1 || true
             python3 -c "import time; print('%.3f' % time.time())" > "rushes/film-$L.lancement"
             sleep ${{ inputs.seconds }}
             kill -INT $REC

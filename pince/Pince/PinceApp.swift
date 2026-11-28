@@ -21,15 +21,60 @@ struct PinceApp: App {
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
                 .onChange(of: scenePhase) { _, phase in game.setActive(phase == .active) }
+                .onChange(of: game.shop.owned) { _, _ in game.passChanged() }
+                .task { await game.shop.start() }
+                // Les mises en page sont calées sur la machine (la trappe est à gauche) : on ne les retourne pas
+                // pour les langues qui s'écrivent de droite à gauche. Le texte, lui, s'écrit dans son sens.
+                .environment(\.layoutDirection, .leftToRight)
         }
     }
 }
 
+/// La langue du jeu. Le français et l'anglais sont écrits dans le code ; les autres langues sont dans Strings.json,
+/// rangées par phrase anglaise.
 enum Lang {
-    static let french: Bool = (Locale.preferredLanguages.first ?? "en").lowercased().hasPrefix("fr")
+    /// Les langues traduites, en plus du français et de l'anglais.
+    static let others = ["es", "de", "it", "pt", "ja", "ko", "zh-Hans", "zh-Hant", "ru", "ar", "hi", "id", "tr"]
+
+    static let code: String = {
+        let first = (Locale.preferredLanguages.first ?? "en").lowercased()
+        if first.hasPrefix("zh") {
+            return first.contains("hant") || first.contains("-tw") || first.contains("-hk") || first.contains("-mo") ? "zh-Hant" : "zh-Hans"
+        }
+        let two = String(first.prefix(2))
+        return two == "fr" || two == "en" || others.contains(two) ? two : "en"
+    }()
+
+    static let french = code == "fr"
+
+    private static let table: [String: String] = {
+        guard code != "fr", code != "en",
+              let url = Bundle.main.url(forResource: "Strings", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let all = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { return [:] }
+        return all[code] ?? [:]
+    }()
+
+    static func other(_ english: String) -> String { table[english] ?? english }
 }
 
-func T(_ fr: String, _ en: String) -> String { Lang.french ? fr : en }
+func T(_ fr: String, _ en: String) -> String {
+    switch Lang.code {
+    case "fr": return fr
+    case "en": return en
+    default: return Lang.other(en)
+    }
+}
+
+/// Une phrase à trous : chaque `%@` est remplacé, dans l'ordre, par un des mots donnés.
+func TF(_ fr: String, _ en: String, _ words: String...) -> String {
+    var text = T(fr, en)
+    for word in words {
+        guard let hole = text.range(of: "%@") else { break }
+        text.replaceSubrange(hole, with: word)
+    }
+    return text
+}
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -222,7 +267,10 @@ final class Game {
     /// Où sont rangés les réglages du relief faits à la main. Le nom a changé quand la mesure a changé de repère :
     /// les anciens réglages ne valaient plus.
     static let tuningKey = "tuning3"
-    static let gift = 60
+    /// Le cadeau du jour, pour ceux qui n'ont pas le Pass : de quoi jouer trois pièces.
+    static let gift = 30
+    /// Ce que le Pass remet dans la bourse dès qu'elle est vide, autant de fois qu'on veut.
+    static let refill = 100
 
     var coins: Int
     var owned: [String: Int]
@@ -234,6 +282,8 @@ final class Game {
     var soundOn: Bool
     var musicOn: Bool
     var hapticsOn: Bool
+    /// Le jour où le dernier cadeau a été pris (année-mois-jour).
+    var lastGiftDay: String
     /// Le mode facile : les prises tiennent même quand la pince est moins bien centrée.
     var easy: Bool
     /// 0 : à plat, 1 : relief normal, 2 : relief accentué.
@@ -248,6 +298,8 @@ final class Game {
     var faceUp = 0
     /// Quand le film de présentation a commencé, s'il tourne : les légendes s'affichent d'après lui.
     var filmStart: Date?
+    /// L'affiche : la machine seule, sans commandes, pour les vidéos de la fiche App Store.
+    var poster = false
     /// Le réglage du relief en cours : 0 « mets-toi en face », 1 « va à droite », 2 « monte ». `nil` : pas de réglage.
     var tuningStep: Int?
     var tuningHint: String?
@@ -269,12 +321,13 @@ final class Game {
     private let store = UserDefaults.standard
 
     init() {
-        coins = store.object(forKey: "coins") as? Int ?? 150
+        coins = store.object(forKey: "coins") as? Int ?? 60
         owned = store.dictionary(forKey: "owned") as? [String: Int] ?? [:]
         soundOn = store.object(forKey: "soundOn") as? Bool ?? true
         musicOn = store.object(forKey: "musicOn") as? Bool ?? true
         simpleCamera = store.bool(forKey: "simpleCamera")
         easy = store.bool(forKey: "easy")
+        lastGiftDay = store.string(forKey: "lastGiftDay") ?? ""
         // Avant, une pièce valait un seul essai et se notait par un oui ou un non.
         tries = store.object(forKey: "tries") as? Int ?? (store.bool(forKey: "credit") ? 1 : 0)
         let haptics = store.object(forKey: "hapticsOn") as? Bool ?? true
@@ -300,6 +353,7 @@ final class Game {
         tracker.prefersCamera = simpleCamera
         machine.setGain(gain)
         machine.setEasy(easy)
+        machine.setGolden(shop.owned)
 
         #if DEBUG
         if let shot = store.string(forKey: "shot"), !shot.isEmpty { stage(shot); return }
@@ -383,13 +437,44 @@ final class Game {
         machine.drop()
     }
 
+    // MARK: Les pièces offertes et le Pass
+
+    let shop = Shop()
+    var showPass = false
+
+    private static func today() -> String {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Date())
+    }
+
+    /// Le cadeau du jour est-il encore à prendre ?
+    var giftReady: Bool { shop.owned || lastGiftDay != Game.today() }
+
+    /// La bourse est vide : avec le Pass elle se remplit ; sinon c'est le cadeau du jour, une fois par jour.
     func takeGift() {
         guard broke else { return }
-        coins += Game.gift
-        flash(Game.gift)
+        guard giftReady else {
+            showPass = true
+            Haptics.tap()
+            return
+        }
+        let amount = shop.owned ? Game.refill : Game.gift
+        coins += amount
+        if !shop.owned {
+            lastGiftDay = Game.today()
+            store.set(lastGiftDay, forKey: "lastGiftDay")
+        }
+        flash(amount)
         save()
         say(.coin)
         Haptics.success()
+    }
+
+    /// Au lancement, et quand le Pass arrive : la pince prend sa couleur.
+    func passChanged() {
+        machine.setGolden(shop.owned)
     }
 
     func closePrize() {
@@ -637,7 +722,13 @@ final class Game {
         case "high": machine.setEye(SIMD3<Float>(0.03, 0.2, 0.34))
         case "plain": machine.usePlainCamera()
         case "tuning": tuningStep = 1
+        case "pass": showPass = true
+        case "broke": coins = 0; lastGiftDay = Game.today()
         case "tries": tries = 2
+        case "poster":
+            poster = true
+            let zoom = store.double(forKey: "posterZoom")
+            machine.poster(zoom: zoom > 0 ? Float(zoom) : 2.2)
         case "film":
             // Le film de présentation : la vue tourne, une pièce entre dans la fente, la pince attrape le nuage.
             coins = 120

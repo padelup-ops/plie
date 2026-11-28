@@ -21,7 +21,7 @@ on:
         required: false
         default: "duo iphone ipad"
       lang:
-        description: "Langue (fr ou en)"
+        description: "Langue (fr, en, es, de, it, pt, ja, ko, zh-Hans, zh-Hant, ru, ar, hi, id, tr)"
         required: false
         default: "fr"
 
@@ -66,7 +66,7 @@ jobs:
         run: |
           BID=com.padelup.pince
           APP=$(find build -name "Pince.app" -path "*iphonesimulator*" | head -1)
-          [ "$LANG_CODE" = "en" ] && LANGS="(en)" || LANGS="(fr)"
+          LANGS="($LANG_CODE)"
           # Tous les appareils que les simulateurs installés savent jouer : nom | type | système
           xcrun simctl list runtimes -j | python3 -c "
           import json, sys

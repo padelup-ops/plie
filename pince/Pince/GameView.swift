@@ -4,7 +4,8 @@ import SceneKit
 // MARK: - L'écran de jeu
 
 /// Le jeu, en plein écran. Pour les captures, `-previewSize 951x669` le dessine à une taille donnée
-/// (celle de l'iPhone Duo ouvert, par exemple) au milieu de l'écran.
+/// (celle de l'iPhone Duo ouvert, par exemple) au milieu de l'écran ; `-previewTurn YES` le couche d'un quart de tour,
+/// pour filmer en large sur un simulateur qui reste debout.
 struct RootView: View {
     var body: some View {
         #if DEBUG
@@ -12,7 +13,10 @@ struct RootView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
                 GameView().frame(width: size.width, height: size.height).clipped()
+                    .rotationEffect(.degrees(UserDefaults.standard.bool(forKey: "previewTurn") ? 90 : 0))
+                    .frame(width: 10, height: 10)
             }
+            .ignoresSafeArea()
         } else {
             GameView()
         }
@@ -35,8 +39,14 @@ struct GameView: View {
     var body: some View {
         // Les marges sûres (encoche, barre du bas) se lisent ici : une fois qu'on dessine en plein écran,
         // elles sont annoncées à zéro.
-        GeometryReader { safe in
-            screen(insets: safe.safeAreaInsets)
+        if game.poster {
+            // L'affiche : la machine seule.
+            MachineView(game: game, panel: 0)
+                .ignoresSafeArea()
+        } else {
+            GeometryReader { safe in
+                screen(insets: safe.safeAreaInsets)
+            }
         }
     }
 
@@ -64,6 +74,7 @@ struct GameView: View {
                         HStack {
                             TrackingBadge()
                             Spacer()
+                            if !game.shop.owned { PassPill() }
                             if compact { TopButtons() }
                         }
                     }
@@ -100,6 +111,9 @@ struct GameView: View {
                 if let step = game.tuningStep {
                     Modal(onClose: nil) { TuningCard(step: step) }
                 }
+                if game.showPass {
+                    Modal(onClose: { game.showPass = false }) { PassCard() }
+                }
                 if let start = game.filmStart, game.prize == nil {
                     FilmCaptions(start: start)
                         .padding(.top, max(12, insets.top + 6) + 54)
@@ -112,6 +126,7 @@ struct GameView: View {
             }
             .animation(.easeInOut(duration: 0.3), value: game.halfFolded)
             .animation(.easeOut(duration: 0.2), value: game.tuningStep)
+            .animation(.easeOut(duration: 0.2), value: game.showPass)
             .animation(.spring(response: 0.35, dampingFraction: 0.82), value: game.prize)
             .animation(.easeOut(duration: 0.2), value: game.showCollection)
             .animation(.easeOut(duration: 0.2), value: game.showSettings)
@@ -478,14 +493,17 @@ struct DropControl: View {
     var body: some View {
         VStack(spacing: 12) {
             if game.broke {
+                // La bourse est vide : le cadeau du jour s'il est encore à prendre, sinon l'étoile du Pass.
                 Button(action: { game.takeGift() }) {
-                    Image(systemName: "gift.fill")
+                    Image(systemName: game.giftReady ? "gift.fill" : "star.fill")
                         .font(.system(size: diameter * 0.4, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: diameter, height: diameter)
                 }
-                .buttonStyle(ArcadeButton(color: Color(hex: 0x4FBF8B), shade: Color(hex: 0x2F8F63)))
-                if labelled { Text("+\(Game.gift)").font(.toon(16)).foregroundStyle(Color(hex: 0x2F8F63)) }
+                .buttonStyle(ArcadeButton(color: Color(hex: game.giftReady ? 0x4FBF8B : 0xFFB02E), shade: Color(hex: game.giftReady ? 0x2F8F63 : 0xC97F12)))
+                if labelled, game.giftReady {
+                    Text("+\(game.shop.owned ? Game.refill : Game.gift)").font(.toon(16)).foregroundStyle(Color(hex: 0x2F8F63))
+                }
             } else {
                 Button(action: { game.drop() }) {
                     Image(systemName: "chevron.down")
@@ -503,7 +521,7 @@ struct DropControl: View {
                 }
             }
         }
-        .accessibilityLabel(game.broke ? T("Cadeau", "Gift") : T("Descendre la pince", "Drop the claw"))
+        .accessibilityLabel(game.broke ? (game.giftReady ? T("Cadeau du jour", "Daily gift") : T("Pass Peekaclaw", "Peekaclaw Pass")) : T("Descendre la pince", "Drop the claw"))
     }
 }
 
@@ -613,7 +631,7 @@ struct CoinSlot: View {
                     }
                 }
                 .frame(height: 13)
-                .accessibilityLabel(T("\(game.tries) essais restants", "\(game.tries) tries left"))
+                .accessibilityLabel(TF("%@ essais restants", "%@ tries left", "\(game.tries)"))
             } else {
                 Text("\(Game.cost)")
                     .font(.toon(11, .black))
@@ -887,7 +905,7 @@ struct ShareButton: View {
 
     var body: some View {
         let picture = Image(uiImage: ShareArt.image(for: species))
-        let words = T("J'ai attrapé \(species.name) dans Peekaclaw !", "I caught \(species.name) in Peekaclaw!")
+        let words = TF("J'ai attrapé %@ dans Peekaclaw !", "I caught %@ in Peekaclaw!", species.name)
         ShareLink(item: picture, message: Text(words), preview: SharePreview(species.name, image: picture)) {
             if compact {
                 Image(systemName: "square.and.arrow.up")
@@ -906,7 +924,7 @@ struct ShareButton: View {
                     .overlay(Capsule().strokeBorder(Color(hex: Tint.rose), lineWidth: 3))
             }
         }
-        .accessibilityLabel(T("Partager \(species.name)", "Share \(species.name)"))
+        .accessibilityLabel(TF("Partager %@", "Share %@", species.name))
     }
 }
 
@@ -1039,6 +1057,19 @@ struct SettingsCard: View {
             Text(T("Réglages", "Settings"))
                 .font(.toon(26))
                 .foregroundStyle(Color(hex: Tint.rose))
+            Button(action: {
+                game.showSettings = false
+                game.showPass = true
+            }) {
+                HStack {
+                    Image(systemName: "star.circle.fill").foregroundStyle(Color(hex: 0xFFB02E))
+                    Text(T("Pass Peekaclaw", "Peekaclaw Pass"))
+                    Spacer()
+                    Text(game.shop.owned ? T("Acquis", "Owned") : game.shop.price)
+                        .foregroundStyle(Color(hex: game.shop.owned ? 0x2FA36B : Tint.rose))
+                }
+            }
+            .buttonStyle(.plain)
             Toggle(T("Bruitages", "Sound effects"), isOn: Binding(get: { game.soundOn }, set: { game.setSound($0) }))
             Toggle(T("Musique", "Music"), isOn: Binding(get: { game.musicOn }, set: { game.setMusic($0) }))
             Toggle(T("Mode facile", "Easy mode"), isOn: Binding(get: { game.easy }, set: { game.setEasy($0) }))
@@ -1105,10 +1136,10 @@ struct SettingsCard: View {
         case .face, .camera:
             let privacy = T(" Aucune image n'est enregistrée ni envoyée.", " No image is recorded or sent.")
             if game.faceSeen {
-                let side = game.faceRight >= 0 ? T("à droite", "to the right") : T("à gauche", "to the left")
-                let lift = game.faceUp >= 0 ? T("vers le haut", "up") : T("vers le bas", "down")
-                return T("Je vois ta tête : \(abs(game.faceRight)) cm \(side), \(abs(game.faceUp)) cm \(lift), à \(game.faceDistance) cm de l'écran.",
-                         "I can see your head: \(abs(game.faceRight)) cm \(side), \(abs(game.faceUp)) cm \(lift), \(game.faceDistance) cm from the screen.") + privacy
+                let side = game.faceRight >= 0 ? "→" : "←", lift = game.faceUp >= 0 ? "↑" : "↓"
+                return T("Je vois ta tête.", "I can see your head.")
+                    + " \(side) \(abs(game.faceRight)) cm, \(lift) \(abs(game.faceUp)) cm, \(game.faceDistance) cm."
+                    + privacy
             }
             return T("Je ne vois pas ton visage : place-toi bien face à la caméra avant, dans la lumière.",
                      "I can't see your face: sit right in front of the front camera, in good light.") + privacy
@@ -1152,6 +1183,99 @@ struct FilmCaptions: View {
             .animation(.easeOut(duration: 0.25), value: Int(t * 10))
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// La pastille du Pass, en haut de l'écran, tant qu'on ne l'a pas.
+struct PassPill: View {
+    @Environment(Game.self) private var game
+
+    var body: some View {
+        Button(action: {
+            game.say(.pop)
+            Haptics.tap()
+            game.showPass = true
+        }) {
+            HStack(spacing: 5) {
+                Image(systemName: "star.fill").font(.system(size: 12, weight: .bold))
+                Text("Pass").font(.toon(14))
+            }
+            .foregroundStyle(Color(hex: 0x6A3B12))
+            .padding(.horizontal, 11)
+            .frame(height: 30)
+            .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFE27A), Color(hex: 0xFFB02E)], startPoint: .top, endPoint: .bottom)))
+            .overlay(Capsule().strokeBorder(Color(hex: 0xC97F12), lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(T("Pass Peekaclaw", "Peekaclaw Pass"))
+    }
+}
+
+/// La carte du Pass : ce qu'il apporte, son prix, l'achat et la restauration.
+struct PassCard: View {
+    @Environment(Game.self) private var game
+
+    var body: some View {
+        let shop = game.shop
+        VStack(spacing: 14) {
+            Image(systemName: "star.circle.fill")
+                .font(.system(size: 58))
+                .foregroundStyle(Color(hex: 0xFFB02E))
+            Text(T("Pass Peekaclaw", "Peekaclaw Pass"))
+                .font(.toon(28))
+                .foregroundStyle(Color(hex: Tint.rose))
+            if game.broke, !game.giftReady, !shop.owned {
+                Text(T("Les pièces gratuites reviennent demain.", "Free coins come back tomorrow."))
+                    .font(.toon(15, .bold))
+                    .foregroundStyle(Color(hex: Tint.plum, opacity: 0.75))
+                    .multilineTextAlignment(.center)
+            }
+            VStack(alignment: .leading, spacing: 11) {
+                perk("infinity", T("Des pièces à volonté, pour toujours", "Unlimited coins, forever"))
+                perk("sparkles", T("La pince dorée", "The golden claw"))
+                perk("checkmark.seal.fill", T("Un seul achat, pas d'abonnement", "One purchase, no subscription"))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let message = shop.message {
+                Text(message)
+                    .font(.toon(14, .bold))
+                    .foregroundStyle(Color(hex: shop.owned ? 0x2FA36B : Tint.rose))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if shop.owned {
+                BigButton(title: T("Fermer", "Close")) { game.showPass = false }
+            } else {
+                BigButton(title: T("Débloquer", "Unlock") + " · " + shop.price) {
+                    Task { await shop.buy() }
+                }
+                .opacity(shop.working ? 0.5 : 1)
+                .disabled(shop.working)
+                HStack(spacing: 22) {
+                    Button(T("Restaurer mes achats", "Restore purchases")) { Task { await shop.restore() } }
+                    Button(T("Plus tard", "Later")) { game.showPass = false }
+                }
+                .font(.toon(14))
+                .foregroundStyle(Color(hex: Tint.plum, opacity: 0.7))
+                .disabled(shop.working)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onAppear { shop.message = nil }
+    }
+
+    private func perk(_ symbol: String, _ text: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Color(hex: 0xFFB02E)))
+            Text(text)
+                .font(.toon(16, .bold))
+                .foregroundStyle(Color(hex: Tint.plum))
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
