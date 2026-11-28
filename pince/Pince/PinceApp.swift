@@ -619,6 +619,7 @@ final class Game {
         case "high": machine.setEye(SIMD3<Float>(0.03, 0.2, 0.34))
         case "plain": machine.usePlainCamera()
         case "tuning": tuningStep = 1
+        case "tries": tries = 2
         case "laptop": halfFolded = true
         case "grab":
             machine.setEye(SIMD3<Float>(-0.1, 0.07, 0.36))
