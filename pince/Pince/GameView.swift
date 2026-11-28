@@ -399,32 +399,60 @@ struct Joystick: View {
 
     var body: some View {
         let reach = diameter * 0.27
-        ZStack {
-            Circle().fill(Color(hex: ringed ? 0x2F1830 : 0x4B2A4A))
-            if ringed {
-                Circle().strokeBorder(Color(hex: Tint.mint), lineWidth: max(2.5, diameter * 0.028))
-            }
-            Circle()
-                .fill(RadialGradient(colors: [Color(hex: 0x7A4A6C), Color(hex: 0x3F2140)], center: .center, startRadius: 0, endRadius: diameter / 2))
-                .padding(diameter * 0.06)
-            ForEach(0..<4, id: \.self) { i in
-                Image(systemName: "arrowtriangle.up.fill")
-                    .font(.system(size: diameter * 0.075))
-                    .foregroundStyle(.white.opacity(0.4))
-                    .offset(y: -diameter * 0.37)
-                    .rotationEffect(.degrees(Double(i) * 90))
-            }
-            Circle()
-                .fill(RadialGradient(colors: [Color(hex: 0xFFB3C0), Color(hex: Tint.rose), Color(hex: 0xC9405E)],
-                                     center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: diameter * 0.3))
-                .frame(width: diameter * 0.46, height: diameter * 0.46)
-                .overlay(alignment: .topLeading) {
-                    Circle().fill(.white.opacity(0.7))
-                        .frame(width: diameter * 0.1, height: diameter * 0.1)
-                        .offset(x: diameter * 0.09, y: diameter * 0.07)
+        // Le manche a du volume : une boule au bout d'une tige qui dépasse du pupitre. Comme tout ce qui est devant la
+        // vitre, elle se décale à l'opposé du regard ; on relit donc à chaque image d'où le joueur regarde.
+        TimelineView(.animation) { _ in
+            let lean = game.machine.lean
+            let height = diameter * 0.36
+            let top = CGSize(width: knob.width - CGFloat(lean.x) * height, height: knob.height + CGFloat(lean.y) * height)
+            let foot = CGSize(width: knob.width * 0.16, height: knob.height * 0.16)
+            let middle = diameter / 2
+            ZStack {
+                Circle().fill(Color(hex: ringed ? 0x2F1830 : 0x4B2A4A))
+                if ringed {
+                    Circle().strokeBorder(Color(hex: Tint.mint), lineWidth: max(2.5, diameter * 0.028))
                 }
-                .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 4)
-                .offset(knob)
+                Circle()
+                    .fill(RadialGradient(colors: [Color(hex: 0x7A4A6C), Color(hex: 0x3F2140)], center: .center, startRadius: 0, endRadius: diameter / 2))
+                    .padding(diameter * 0.06)
+                ForEach(0..<4, id: \.self) { i in
+                    Image(systemName: "arrowtriangle.up.fill")
+                        .font(.system(size: diameter * 0.075))
+                        .foregroundStyle(.white.opacity(0.4))
+                        .offset(y: -diameter * 0.37)
+                        .rotationEffect(.degrees(Double(i) * 90))
+                }
+                // Le soufflet, au pied de la tige
+                Circle()
+                    .fill(RadialGradient(colors: [Color(hex: 0x1E0C22), Color(hex: 0x3A1E3C)], center: .center, startRadius: 0, endRadius: diameter * 0.13))
+                    .frame(width: diameter * 0.26, height: diameter * 0.26)
+                    .offset(foot)
+                // L'ombre de la boule, posée sur la plaque
+                Ellipse()
+                    .fill(.black.opacity(0.3))
+                    .frame(width: diameter * 0.44, height: diameter * 0.34)
+                    .blur(radius: diameter * 0.04)
+                    .offset(x: knob.width * 0.7 + diameter * 0.02, y: knob.height * 0.7 + diameter * 0.08)
+                // La tige chromée
+                Path { path in
+                    path.move(to: CGPoint(x: middle + foot.width, y: middle + foot.height))
+                    path.addLine(to: CGPoint(x: middle + top.width, y: middle + top.height))
+                }
+                .stroke(LinearGradient(colors: [Color(hex: 0xF4F0F6), Color(hex: 0x9C8FA6)], startPoint: .leading, endPoint: .trailing),
+                        style: StrokeStyle(lineWidth: diameter * 0.085, lineCap: .round))
+                // La boule
+                Circle()
+                    .fill(RadialGradient(colors: [Color(hex: 0xFFB3C0), Color(hex: Tint.rose), Color(hex: 0xA8324E)],
+                                         center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: diameter * 0.32))
+                    .frame(width: diameter * 0.46, height: diameter * 0.46)
+                    .overlay(alignment: .topLeading) {
+                        Circle().fill(.white.opacity(0.75))
+                            .frame(width: diameter * 0.1, height: diameter * 0.1)
+                            .offset(x: diameter * 0.09, y: diameter * 0.07)
+                    }
+                    .offset(top)
+            }
+            .frame(width: diameter, height: diameter)
         }
         .frame(width: diameter, height: diameter)
         // Sans pièce dans la fente, le manche est verrouillé : il s'estompe et ne bouge pas.
@@ -480,17 +508,41 @@ struct ArcadeButton: ButtonStyle {
     var shade: Color
 
     func makeBody(configuration: Configuration) -> some View {
+        ArcadeBody(configuration: configuration, color: color, shade: shade)
+    }
+}
+
+/// Le bouton a du volume, lui aussi : son dessus se décale à l'opposé du regard, et l'on voit son flanc.
+private struct ArcadeBody: View {
+    @Environment(Game.self) private var game
+    let configuration: ButtonStyleConfiguration
+    let color: Color
+    let shade: Color
+
+    var body: some View {
         let down = configuration.isPressed
-        configuration.label
-            .background(
-                ZStack {
-                    Circle().fill(color)
-                    Circle().fill(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .top, endPoint: .center)).padding(7)
-                }
-            )
-            .offset(y: down ? 6 : 0)
-            .background(Circle().fill(shade).offset(y: 7))
-            .animation(.spring(response: 0.18, dampingFraction: 0.6), value: down)
+        TimelineView(.animation) { _ in
+            let lean = game.machine.lean
+            let rise: CGFloat = down ? 5 : 22
+            let shift = CGSize(width: -CGFloat(lean.x) * rise, height: CGFloat(lean.y) * rise)
+            configuration.label
+                .background(
+                    ZStack {
+                        Circle().fill(color)
+                        Circle().fill(LinearGradient(colors: [.white.opacity(0.4), .clear], startPoint: .top, endPoint: .center)).padding(7)
+                    }
+                )
+                .offset(shift)
+                .background(
+                    ZStack {
+                        Circle().fill(.black.opacity(0.22)).offset(x: 2, y: 5).blur(radius: 3)
+                        ForEach(0..<6, id: \.self) { i in
+                            Circle().fill(shade).offset(x: shift.width * CGFloat(i) / 6, y: shift.height * CGFloat(i) / 6)
+                        }
+                    }
+                )
+        }
+        .animation(.spring(response: 0.18, dampingFraction: 0.6), value: down)
     }
 }
 
@@ -1121,6 +1173,15 @@ struct SettingsCard: View {
                     .buttonStyle(.plain)
                 }
             }
+            Button(action: { game.replayIntro() }) {
+                Label(T("Revoir l'introduction", "Replay the introduction"), systemImage: "sparkles")
+                    .font(.toon(15))
+                    .foregroundStyle(Color(hex: Tint.plum))
+                    .padding(.horizontal, 14)
+                    .frame(height: 40)
+                    .background(Capsule().fill(Color(hex: Tint.butter)))
+            }
+            .buttonStyle(.plain)
             HStack {
                 if game.depth > 0, game.tracking != .none {
                     Button(action: { game.recenter() }) {
