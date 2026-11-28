@@ -4,6 +4,11 @@ import simd
 
 // MARK: - Les doudous
 
+/// Le décor de la machine, et les doudous qu'on y trouve.
+enum Theme: String, CaseIterable {
+    case classic, christmas
+}
+
 enum Rarity: Int {
     case common, uncommon, rare, legendary
 
@@ -51,8 +56,20 @@ enum Species: String, CaseIterable, Identifiable {
     case frog, bear, bunny, fox, whale, mushroom, axolotl
     case strawberry, panda, ghost, dragon, bee
     case unicorn, star, cloud
+    // La machine de Noël
+    case penguin, reindeer, snowman, gingerbread, pinetree, gift, elf, santa
 
     var id: String { rawValue }
+
+    /// La machine où l'on trouve ce doudou.
+    var theme: Theme {
+        switch self {
+        case .penguin, .reindeer, .snowman, .gingerbread, .pinetree, .gift, .elf, .santa: return .christmas
+        default: return .classic
+        }
+    }
+
+    static func all(in theme: Theme) -> [Species] { allCases.filter { $0.theme == theme } }
 
     var name: String {
         switch self {
@@ -71,6 +88,14 @@ enum Species: String, CaseIterable, Identifiable {
         case .unicorn: return T("Nova la licorne", "Nova the unicorn")
         case .star: return T("Stella l'étoile", "Stella the star")
         case .cloud: return T("Nimbus le nuage", "Nimbus the cloud")
+        case .penguin: return T("Glaçon le pingouin", "Frosty the penguin")
+        case .reindeer: return T("Noisette le renne", "Hazel the reindeer")
+        case .snowman: return T("Flocon le bonhomme de neige", "Flake the snowman")
+        case .gingerbread: return T("Cannelle le pain d'épices", "Ginger the gingerbread")
+        case .pinetree: return T("Épine le sapin", "Piney the Christmas tree")
+        case .gift: return T("Ruban le cadeau", "Ribbon the present")
+        case .elf: return T("Grelot le lutin", "Jingle the elf")
+        case .santa: return T("Papa Noël", "Santa")
         }
     }
 
@@ -80,6 +105,10 @@ enum Species: String, CaseIterable, Identifiable {
         case .whale, .mushroom, .axolotl: return .uncommon
         case .strawberry, .panda, .ghost, .dragon, .bee: return .rare
         case .unicorn, .star, .cloud: return .legendary
+        case .penguin, .reindeer: return .common
+        case .snowman, .gingerbread: return .uncommon
+        case .pinetree, .gift, .elf: return .rare
+        case .santa: return .legendary
         }
     }
 
@@ -95,29 +124,34 @@ enum Species: String, CaseIterable, Identifiable {
         case .ghost, .cloud: return 0.21
         case .dragon: return 0.225
         case .bee: return 0.205
+        case .penguin, .gingerbread, .elf: return 0.21
+        case .reindeer, .snowman, .santa: return 0.22
+        case .pinetree: return 0.205
+        case .gift: return 0.2
         }
     }
 
     /// Un doudou tiré au sort parmi les rares et les légendaires.
-    static func randomTreasure() -> Species {
-        let pool = allCases.filter { $0.rarity.rawValue >= Rarity.rare.rawValue }
+    static func randomTreasure(_ theme: Theme = .classic) -> Species {
+        let pool = all(in: theme).filter { $0.rarity.rawValue >= Rarity.rare.rawValue }
         let total = pool.reduce(0) { $0 + $1.rarity.weight }
         var pick = Int.random(in: 0..<total)
         for s in pool {
             pick -= s.rarity.weight
             if pick < 0 { return s }
         }
-        return .strawberry
+        return pool.first ?? .strawberry
     }
 
-    static func random() -> Species {
-        let total = allCases.reduce(0) { $0 + $1.rarity.weight }
+    static func random(_ theme: Theme = .classic) -> Species {
+        let pool = all(in: theme)
+        let total = pool.reduce(0) { $0 + $1.rarity.weight }
         var pick = Int.random(in: 0..<total)
-        for s in allCases {
+        for s in pool {
             pick -= s.rarity.weight
             if pick < 0 { return s }
         }
-        return .frog
+        return pool.first ?? .frog
     }
 }
 
@@ -271,13 +305,15 @@ private struct Kit {
     }
 
     /// Un anneau debout, face au joueur, centré en `pos`.
-    func ring(_ radius: Float, _ pipe: Float, _ pos: SIMD3<Float>, _ m: SCNMaterial) {
+    @discardableResult
+    func ring(_ radius: Float, _ pipe: Float, _ pos: SIMD3<Float>, _ m: SCNMaterial) -> SCNNode {
         let g = SCNTorus(ringRadius: CGFloat(radius), pipeRadius: CGFloat(pipe))
         g.firstMaterial = m
         let n = SCNNode(geometry: g)
         n.simdPosition = pos
         n.eulerAngles.x = .pi / 2
         root.addChildNode(n)
+        return n
     }
 
     func body(_ m: SCNMaterial) {
@@ -611,6 +647,135 @@ enum PlushModel {
             k.eyes(0.36, 0.1)
             k.blush(0.64, -0.12)
             k.mouth(-0.12)
+
+        case .penguin:
+            let coat = Paint.matte(0x4B5B8C), belly = Paint.matte(0xFFFDF8), orange = Paint.matte(0xFFA63D)
+            k.body(coat)
+            k.patch(0, -0.3, radius: 0.7, belly, flat: 0.42, lift: 0.035)
+            k.patch(0, 0.2, radius: 0.5, belly, flat: 0.4, lift: 0.03, stretch: 0.85)
+            k.ball(0.1, k.at(0, 0.03, 1.07), orange, scale: SIMD3<Float>(1.3, 0.7, 1))
+            k.eyes(0.32, 0.2)
+            k.blush(0.6, 0.02)
+            k.band(-0.42, height: 0.15, Paint.matte(0xE8505B))
+            k.feet(orange)
+            k.arms(coat)
+
+        case .reindeer:
+            let fur = Paint.matte(0xC98A55), cream = Paint.matte(0xFFEBCF), horn = Paint.matte(0x7A4A2B)
+            k.body(fur)
+            for s in [Float(-1), 1] {
+                let base = SIMD3<Float>(s * 0.34, 0.8, 0), tip = SIMD3<Float>(s * 0.62, 1.5, 0)
+                k.rod(base, tip, 0.07, horn)
+                k.rod((base + tip) * 0.5, SIMD3<Float>(s * 0.86, 1.28, 0.02), 0.06, horn)
+                k.rod(base + (tip - base) * 0.75, SIMD3<Float>(s * 0.36, 1.62, 0.02), 0.055, horn)
+                k.ball(0.2, SIMD3<Float>(s * 0.86, 0.5, 0), fur, scale: SIMD3<Float>(1.2, 0.7, 0.6))
+            }
+            k.patch(0, -0.16, radius: 0.36, cream, flat: 0.55, lift: 0.1, stretch: 0.8)
+            k.ball(0.11, k.at(0, -0.04, 1.13), Paint.gloss(0xE8384B))
+            k.mouth(-0.26, out: 1.07)
+            k.eyes(0.42, 0.14)
+            k.blush(0.78, -0.12)
+            k.feet(horn)
+            k.arms(fur)
+
+        case .snowman:
+            let snow = Paint.matte(0xFDFEFF), black = Paint.matte(0x3A3340), twig = Paint.matte(0x8A5A3A)
+            k.body(snow)
+            k.cone(0.08, 0.36, k.at(0, 0.0, 1.16), Paint.matte(0xFF9A3D), turn: k.point(SIMD3<Float>(0, 0, 1)))
+            for i in -2...2 {
+                let az = Float(i) * 0.13
+                k.ball(0.035, k.at(az, -0.2 - 0.05 * (1 - abs(Float(i)) / 2), 1.0), black, seg: 10)
+            }
+            k.eyes(0.36, 0.16)
+            k.blush(0.7, -0.06)
+            k.ball(0.62, SIMD3<Float>(0, 0.86, 0), black, scale: SIMD3<Float>(1, 0.14, 1))
+            k.rod(SIMD3<Float>(0, 0.95, 0), SIMD3<Float>(0, 1.22, 0), 0.34, black)
+            k.band(-0.42, height: 0.15, Paint.matte(0x4FBF8B))
+            for s in [Float(-1), 1] {
+                k.rod(SIMD3<Float>(s * 0.9, -0.1, 0.1), SIMD3<Float>(s * 1.35, 0.25, 0.15), 0.04, twig)
+            }
+            k.feet(snow)
+
+        case .gingerbread:
+            let cookie = Paint.matte(0xC9844A), icing = Paint.matte(0xFFFDF8)
+            k.body(cookie)
+            k.band(0.62, height: 0.07, icing)
+            k.band(-0.62, height: 0.07, icing)
+            k.eyes(0.36, 0.16)
+            k.blush(0.68, -0.04)
+            let a = k.at(-0.2, -0.1, 1.0), b = k.at(0, -0.16, 1.01), c = k.at(0.2, -0.1, 1.0)
+            k.rod(a, b, 0.02, icing)
+            k.rod(b, c, 0.02, icing)
+            k.ball(0.075, k.at(0, -0.42, 1.0), Paint.gloss(0xE8505B))
+            k.ball(0.075, k.at(0, -0.68, 1.0), Paint.gloss(0x4FBF8B))
+            k.feet(cookie)
+            k.arms(cookie)
+
+        case .pinetree:
+            let green = Paint.matte(0x5DBB7A), deep = Paint.matte(0x46A866), gold = Paint.gloss(0xFFC93C)
+            k.body(green)
+            k.cone(0.78, 0.7, SIMD3<Float>(0, 0.98, 0), deep)
+            k.cone(0.52, 0.56, SIMD3<Float>(0, 1.4, 0), green)
+            k.ball(0.14, SIMD3<Float>(0, 1.76, 0), gold)
+            let baubles: [(Float, Float, UInt32)] = [(-0.75, 0.42, 0xE8505B), (0.8, 0.3, 0xFFC93C), (-0.55, -0.5, 0x5FA8F2),
+                                                     (0.6, -0.45, 0xE8505B), (0.05, -0.62, 0xFFC93C), (1.3, -0.1, 0x5FA8F2), (-1.3, 0.0, 0xFFC93C)]
+            for (az, el, hex) in baubles { k.ball(0.075, k.at(az, el, 1.0), Paint.gloss(hex), seg: 12) }
+            k.eyes(0.36, 0.14)
+            k.blush(0.68, -0.08)
+            k.smile(-0.14, width: 0.18)
+            k.feet(Paint.matte(0x8A5A3A))
+
+        case .gift:
+            let paper = Paint.matte(0xE8505B), ribbon = Paint.gloss(0xFFC93C)
+            k.body(paper)
+            k.band(-0.5, height: 0.16, ribbon)
+            // le ruban qui passe par-dessus, d'avant en arrière
+            k.ring(0.985, 0.07, .zero, ribbon).simdOrientation = simd_quatf(angle: .pi / 2, axis: SIMD3<Float>(0, 0, 1))
+            for s in [Float(-1), 1] {
+                k.ball(0.26, SIMD3<Float>(s * 0.26, 1.02, 0), ribbon, scale: SIMD3<Float>(1.15, 0.6, 0.7),
+                       turn: simd_quatf(angle: -s * 0.5, axis: SIMD3<Float>(0, 0, 1)))
+            }
+            k.ball(0.13, SIMD3<Float>(0, 0.96, 0), ribbon)
+            k.eyes(0.4, 0.12)
+            k.blush(0.72, -0.1)
+            k.mouth(-0.12)
+            k.feet(Paint.matte(0xC93F4D))
+            k.arms(paper)
+
+        case .elf:
+            let skin = Paint.matte(0xFFDDBF), green = Paint.matte(0x4FBF8B), red = Paint.matte(0xE8505B)
+            k.body(skin)
+            k.cone(0.74, 1.15, SIMD3<Float>(0, 1.12, 0), green)
+            k.ball(0.8, SIMD3<Float>(0, 0.62, 0), Paint.matte(0xFFFDF8), scale: SIMD3<Float>(1, 0.2, 1))
+            k.ball(0.14, SIMD3<Float>(0, 1.74, 0), red)
+            for s in [Float(-1), 1] {
+                k.cone(0.16, 0.5, SIMD3<Float>(s * 1.1, 0.16, 0), skin, turn: k.point(SIMD3<Float>(s, 0.35, 0)))
+            }
+            k.band(-0.56, height: 0.16, red)
+            k.eyes(0.36, 0.1)
+            k.blush(0.68, -0.14)
+            k.smile(-0.2, width: 0.2)
+            k.feet(green)
+            k.arms(green)
+
+        case .santa:
+            let coat = Paint.matte(0xE0424F), skin = Paint.matte(0xFFDDBF), fur = Paint.matte(0xFFFDF8)
+            k.body(coat)
+            k.patch(0, 0.16, radius: 0.56, skin, flat: 0.4, lift: 0.03)
+            k.patch(0, -0.3, radius: 0.5, fur, flat: 0.5, lift: 0.09, stretch: 0.9)
+            for s in [Float(-1), 1] {
+                k.ball(0.15, k.at(s * 0.16, -0.04, 1.06), fur, scale: SIMD3<Float>(1.3, 0.8, 0.7))
+            }
+            k.ball(0.07, k.at(0, 0.04, 1.08), Paint.matte(0xFF9DB5))
+            k.eyes(0.34, 0.22)
+            k.blush(0.6, 0.06)
+            k.ball(0.8, SIMD3<Float>(0, 0.66, 0), fur, scale: SIMD3<Float>(1, 0.2, 1))
+            k.cone(0.7, 0.95, SIMD3<Float>(0.08, 1.08, 0), coat, turn: simd_quatf(angle: -0.25, axis: SIMD3<Float>(0, 0, 1)))
+            k.ball(0.16, SIMD3<Float>(0.34, 1.52, 0), fur)
+            k.band(-0.62, height: 0.14, Paint.matte(0x3A3340))
+            k.ball(0.1, k.at(0, -0.68, 1.0), Paint.gloss(0xFFC93C), scale: SIMD3<Float>(1.2, 1, 0.5))
+            k.feet(Paint.matte(0x3A3340))
+            k.arms(coat)
         }
         return root
     }

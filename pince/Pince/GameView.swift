@@ -73,6 +73,7 @@ struct GameView: View {
                         CoinPill()
                         HStack {
                             TrackingBadge()
+                            if Advent.visible() { AdventButton() }
                             Spacer()
                             if !game.shop.owned { PassPill() }
                             if compact { TopButtons() }
@@ -124,6 +125,9 @@ struct GameView: View {
                 if game.showPass {
                     Modal(onClose: { game.showPass = false }) { PassCard() }
                 }
+                if game.showAdvent {
+                    Modal(onClose: { game.showAdvent = false }) { AdventCard() }
+                }
                 if let start = game.filmStart, game.prize == nil {
                     FilmCaptions(start: start)
                         .padding(.top, max(12, insets.top + 6) + 54)
@@ -137,6 +141,7 @@ struct GameView: View {
             .animation(.easeInOut(duration: 0.3), value: game.halfFolded)
             .animation(.easeOut(duration: 0.2), value: game.tuningStep)
             .animation(.easeOut(duration: 0.2), value: game.showPass)
+            .animation(.easeOut(duration: 0.2), value: game.showAdvent)
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: game.guide)
             .animation(.spring(response: 0.35, dampingFraction: 0.82), value: game.prize)
             .animation(.easeOut(duration: 0.2), value: game.showCollection)
@@ -1027,9 +1032,11 @@ struct PrizeCard: View {
                     .padding(.horizontal, 12)
                     .frame(height: 28)
                     .background(Capsule().fill(Color(hex: prize.species.rarity.tint)))
-                HStack(spacing: 4) {
-                    CoinIcon(size: 20)
-                    Text("+\(prize.reward)").font(.toon(18)).foregroundStyle(Color(hex: Tint.plum))
+                if prize.reward > 0 {
+                    HStack(spacing: 4) {
+                        CoinIcon(size: 20)
+                        Text("+\(prize.reward)").font(.toon(18)).foregroundStyle(Color(hex: Tint.plum))
+                    }
                 }
             }
             HStack(spacing: 14) {
@@ -1049,6 +1056,7 @@ struct CollectionCard: View {
     @Environment(Game.self) private var game
 
     var body: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
         VStack(spacing: 14) {
             HStack {
                 Text(T("Mes doudous", "My plushies"))
@@ -1063,46 +1071,21 @@ struct CollectionCard: View {
                     .background(Capsule().fill(Color(hex: Tint.plum)))
             }
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
-                    ForEach(Species.allCases) { species in
-                        let count = game.owned[species.rawValue] ?? 0
-                        VStack(spacing: 6) {
-                            if count > 0 {
-                                Portrait(species: species, size: 84)
-                                    .overlay(alignment: .topLeading) {
-                                        ShareButton(species: species, compact: true).offset(x: -6, y: -4)
-                                    }
-                                    .overlay(alignment: .bottomTrailing) {
-                                        Text("×\(count)")
-                                            .font(.toon(13))
-                                            .foregroundStyle(.white)
-                                            .padding(.horizontal, 7)
-                                            .frame(height: 22)
-                                            .background(Capsule().fill(Color(hex: Tint.plum)))
-                                            .offset(x: 6, y: 2)
-                                    }
-                                Text(species.name)
-                                    .font(.toon(12, .bold))
-                                    .foregroundStyle(Color(hex: Tint.plum))
-                                    .multilineTextAlignment(.center)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.8)
-                            } else {
-                                ZStack {
-                                    Circle().fill(Color(hex: 0xF5E6EC))
-                                    Circle().strokeBorder(Color(hex: species.rarity.tint), style: StrokeStyle(lineWidth: 3, dash: [6, 6]))
-                                    Image(systemName: "questionmark")
-                                        .font(.system(size: 30, weight: .black))
-                                        .foregroundStyle(Color(hex: 0xD9BFCB))
-                                }
-                                .frame(width: 84, height: 84)
-                                Text(species.rarity.label)
-                                    .font(.toon(12, .bold))
-                                    .foregroundStyle(Color(hex: species.rarity.tint))
-                            }
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 124, alignment: .top)
-                    }
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(Species.all(in: .classic)) { species in CollectionCell(species: species) }
+                }
+                .padding(.horizontal, 2)
+                HStack(spacing: 8) {
+                    Image(systemName: "snowflake")
+                    Text(T("Noël", "Christmas"))
+                    Rectangle().fill(Color(hex: 0xD9404E, opacity: 0.25)).frame(height: 2)
+                }
+                .font(.toon(16))
+                .foregroundStyle(Color(hex: 0xD9404E))
+                .padding(.top, 10)
+                .padding(.horizontal, 2)
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(Species.all(in: .christmas)) { species in CollectionCell(species: species) }
                 }
                 .padding(.horizontal, 2)
                 .padding(.bottom, 4)
@@ -1110,6 +1093,171 @@ struct CollectionCard: View {
             .frame(maxHeight: 430)
             BigButton(title: T("Fermer", "Close")) { game.showCollection = false }
         }
+    }
+}
+
+/// Un doudou de la collection : son portrait s'il a été attrapé, un point d'interrogation sinon.
+private struct CollectionCell: View {
+    @Environment(Game.self) private var game
+    let species: Species
+
+    var body: some View {
+        let count = game.owned[species.rawValue] ?? 0
+        VStack(spacing: 6) {
+            if count > 0 {
+                Portrait(species: species, size: 84)
+                    .overlay(alignment: .topLeading) {
+                        ShareButton(species: species, compact: true).offset(x: -6, y: -4)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        Text("×\(count)")
+                            .font(.toon(13))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .frame(height: 22)
+                            .background(Capsule().fill(Color(hex: Tint.plum)))
+                            .offset(x: 6, y: 2)
+                    }
+                Text(species.name)
+                    .font(.toon(12, .bold))
+                    .foregroundStyle(Color(hex: Tint.plum))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            } else {
+                ZStack {
+                    Circle().fill(Color(hex: 0xF5E6EC))
+                    Circle().strokeBorder(Color(hex: species.rarity.tint), style: StrokeStyle(lineWidth: 3, dash: [6, 6]))
+                    Image(systemName: "questionmark")
+                        .font(.system(size: 30, weight: .black))
+                        .foregroundStyle(Color(hex: 0xD9BFCB))
+                }
+                .frame(width: 84, height: 84)
+                Text(species.rarity.label)
+                    .font(.toon(12, .bold))
+                    .foregroundStyle(Color(hex: species.rarity.tint))
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 124, alignment: .top)
+    }
+}
+
+// MARK: - Le calendrier de l'Avent
+
+/// Le bouton du calendrier, en haut de l'écran pendant les fêtes : un point doré quand une case attend.
+struct AdventButton: View {
+    @Environment(Game.self) private var game
+
+    var body: some View {
+        Button(action: {
+            game.say(.pop)
+            Haptics.tap()
+            game.showAdvent = true
+        }) {
+            Image(systemName: "gift.fill")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 34, height: 30)
+                .background(Capsule().fill(Color(hex: 0xD9404E)))
+                .overlay(alignment: .topTrailing) {
+                    if game.adventReady {
+                        Circle()
+                            .fill(Color(hex: Tint.gold))
+                            .frame(width: 11, height: 11)
+                            .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                            .offset(x: 3, y: -3)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(T("Calendrier de l'Avent", "Advent calendar"))
+    }
+}
+
+/// Le calendrier : vingt-quatre cases, une par jour de décembre. Les cases manquées restent ouvrables.
+struct AdventCard: View {
+    @Environment(Game.self) private var game
+
+    private var hint: String {
+        if Advent.day() == 0 { return T("La première case s'ouvre le 1er décembre.", "The first door opens on December 1.") }
+        if game.adventReady { return T("Une surprise t'attend : touche une case !", "A surprise is waiting: tap a door!") }
+        return T("Reviens demain pour la prochaine case.", "Come back tomorrow for the next door.")
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(T("Calendrier de l'Avent", "Advent calendar"))
+                .font(.toon(26))
+                .foregroundStyle(Color(hex: 0xD9404E))
+                .multilineTextAlignment(.center)
+            Text(hint)
+                .font(.toon(14, .bold))
+                .foregroundStyle(Color(hex: Tint.plum, opacity: 0.75))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 7), count: 6), spacing: 7) {
+                ForEach(1..<25, id: \.self) { day in AdventDoor(day: day) }
+            }
+            Toggle(T("Machine de Noël", "Christmas machine"),
+                   isOn: Binding(get: { game.theme == .christmas }, set: { game.setTheme($0 ? .christmas : .classic) }))
+                .font(.toon(16, .bold))
+                .foregroundStyle(Color(hex: Tint.plum))
+                .tint(Color(hex: 0xD9404E))
+                .disabled(game.busy)
+            if !game.shop.owned {
+                Text(T("Avec le Pass, les pièces du calendrier sont doublées.", "With the Pass, calendar coins are doubled."))
+                    .font(.toon(12, .bold))
+                    .foregroundStyle(Color(hex: Tint.plum, opacity: 0.55))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            BigButton(title: T("Fermer", "Close")) { game.showAdvent = false }
+        }
+    }
+}
+
+private struct AdventDoor: View {
+    @Environment(Game.self) private var game
+    let day: Int
+
+    var body: some View {
+        let opened = game.adventOpened.contains(day)
+        let ready = !opened && day <= Advent.day()
+        let gift = Advent.gift(day)
+        let special: Bool = { if case .plush = gift { return true } else { return false } }()
+        let ground: UInt32 = opened ? 0xFFF3E6 : (ready ? (day % 2 == 0 ? 0x4FBF8B : 0xE8505B) : 0xEADCE2)
+        Button(action: { game.openDoor(day) }) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12).fill(Color(hex: ground))
+                if opened {
+                    switch gift {
+                    case .coins(let amount):
+                        VStack(spacing: 1) {
+                            CoinIcon(size: 18)
+                            Text("+\(amount)").font(.toon(11)).foregroundStyle(Color(hex: Tint.plum))
+                        }
+                    case .plush(let species):
+                        Portrait(species: species, size: 40)
+                    }
+                } else {
+                    Text("\(day)")
+                        .font(.toon(18))
+                        .foregroundStyle(ready ? Color.white : Color(hex: 0xBFA9B4))
+                    if special {
+                        // Une case à doudou : une petite étoile la signale.
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(Color(hex: Tint.gold))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .padding(5)
+                    }
+                }
+            }
+            .frame(height: 50)
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: Tint.gold, opacity: ready ? 1 : 0), lineWidth: 2.5))
+        }
+        .buttonStyle(.plain)
+        .disabled(!ready)
     }
 }
 

@@ -205,6 +205,15 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
 
     // Ce que le fil principal écrit et que le rendu lit
     private let lock = NSLock()
+    // Ce qui change avec le décor (la machine de Noël)
+    private var theme = Theme.classic
+    private let floorMaterial = SCNMaterial()
+    private var posterNode: SCNNode?
+    private var canopyNode: SCNNode?
+    private var signNode: SCNNode?
+    private var bulbNodes: [SCNNode] = []
+    private var classicOnly: [SCNNode] = []
+    private var festiveOnly: [SCNNode] = []
     private var leanNow = SIMD2<Float>(0, 0.22)
     /// D'où l'on regarde l'écran : le décalage de l'œil divisé par sa distance. Les commandes dessinées par-dessus la
     /// machine (le manche, le bouton) s'en servent pour avoir le même relief qu'elle.
@@ -322,6 +331,23 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     func setGolden(_ on: Bool) {
         lock.lock()
         todo.append { m in m.claw.paint(on ? 0xFFC93C : Tint.coral) }
+        lock.unlock()
+    }
+
+    /// Change de machine : le décor, et les doudous qu'on y attrape. À n'appeler que pince au repos.
+    func setTheme(_ t: Theme) {
+        lock.lock()
+        todo.append { m in
+            guard m.theme != t else { return }
+            m.theme = t
+            m.dress()
+            for p in m.plushes {
+                p.node.removeFromParentNode()
+                p.shadow.removeFromParentNode()
+            }
+            m.plushes.removeAll()
+            m.restock()
+        }
         lock.unlock()
     }
 
@@ -928,7 +954,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         free.shuffle()
         var height: Float = 1.15
         for slot in free.prefix(max(0, Box.full - plushes.count)) {
-            add(Species.random(), slot: slot, height: height)
+            add(Species.random(theme), slot: slot, height: height)
             height += 0.12
         }
         emit(.restocked)
@@ -1056,7 +1082,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         }
 
         // Le sol de la machine, avec la trappe
-        let floor = SCNMaterial()
+        let floor = floorMaterial
         floor.lightingModel = .lambert
         floor.diffuse.contents = UIColor(hex: Tint.floor)
         // Les blocs descendent bas : leur face avant est le pupitre, qu'on voit sous la vitre.
@@ -1119,15 +1145,39 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         wall(2 * Box.halfW + 0.8, 6, 0.4, SIMD3<Float>(0, 1, Box.front + 0.2))
 
         // Le fond, les montants, les vitres, le plafond et l'enseigne
-        panel(2 * Box.halfW, Box.top, SIMD3<Float>(0, Box.top / 2, Box.back + 0.002), yaw: 0, textured(Backdrop.poster()))
+        posterNode = panel(2 * Box.halfW, Box.top, SIMD3<Float>(0, Box.top / 2, Box.back + 0.002), yaw: 0, textured(Backdrop.poster()))
         for x in [-Box.halfW, Box.halfW] {
             for z in [Box.front - 0.045, Box.back + 0.045] {
                 _ = box(0.09, Box.top + 0.2, 0.09, SIMD3<Float>(x, Box.top / 2 + 0.05, z), cream, chamfer: 0.025)
             }
             panel(depth, Box.top, SIMD3<Float>(x, Box.top / 2, midZ), yaw: .pi / 2, glass(), order: 20)
         }
-        _ = box(2 * Box.halfW + 0.1, 0.16, depth + 0.1, SIMD3<Float>(0, Box.top + 0.08, midZ), coral)
+        canopyNode = box(2 * Box.halfW + 0.1, 0.16, depth + 0.1, SIMD3<Float>(0, Box.top + 0.08, midZ), coral)
         let sign = box(2.1, 0.64, 0.34, SIMD3<Float>(0, Box.top + 0.5, Box.front - 0.2), coral, chamfer: 0.08)
+        signNode = sign
+        // À Noël : de la neige sur le toit et sur l'enseigne, et des flocons qui tombent dans la machine
+        let snow = Paint.matte(0xFFFFFF)
+        festiveOnly.append(box(2 * Box.halfW + 0.2, 0.09, depth + 0.2, SIMD3<Float>(0, Box.top + 0.2, midZ), snow, chamfer: 0.045))
+        festiveOnly.append(box(2.18, 0.1, 0.42, SIMD3<Float>(0, Box.top + 0.86, Box.front - 0.2), snow, chamfer: 0.05))
+        let flakes = SCNParticleSystem()
+        flakes.particleImage = Backdrop.snowflake()
+        flakes.birthRate = 16
+        flakes.particleLifeSpan = 7
+        flakes.particleSize = 0.03
+        flakes.particleSizeVariation = 0.015
+        flakes.particleVelocity = 0.22
+        flakes.particleVelocityVariation = 0.08
+        flakes.emittingDirection = SCNVector3(0, -1, 0)
+        flakes.spreadingAngle = 12
+        flakes.emitterShape = SCNBox(width: CGFloat(2 * Box.halfW - 0.2), height: 0.02, length: CGFloat(depth - 0.2), chamferRadius: 0)
+        flakes.isLightingEnabled = false
+        flakes.blendMode = .alpha
+        flakes.particleColor = UIColor(white: 1, alpha: 0.9)
+        let sky = SCNNode()
+        sky.simdPosition = SIMD3<Float>(0, Box.top - 0.05, midZ)
+        sky.addParticleSystem(flakes)
+        scene.rootNode.addChildNode(sky)
+        festiveOnly.append(sky)
         let title = SCNMaterial()
         title.lightingModel = .constant
         title.diffuse.contents = Backdrop.marquee("PEEKACLAW")
@@ -1169,6 +1219,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
                 n.simdPosition = SIMD3<Float>((Box.halfW - 0.1) * (2 * u - 1), Box.top - 0.06 - droop, z)
                 n.castsShadow = false
                 scene.rootNode.addChildNode(n)
+                bulbNodes.append(n)
             }
         }
 
@@ -1180,6 +1231,17 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
             model.simdPosition = SIMD3<Float>(x, roof + size * 0.9, Box.front - 0.22)
             model.eulerAngles.y = yaw
             scene.rootNode.addChildNode(model)
+            classicOnly.append(model)
+        }
+        // À Noël, ce sont le renne, le Père Noël et le pingouin qui s'assoient sur l'enseigne.
+        let guests: [(Species, Float, Float, Float)] = [(.reindeer, -0.72, 0.27, 0.25), (.santa, 0, 0.3, 0), (.penguin, 0.72, 0.27, -0.25)]
+        for (species, x, size, yaw) in guests {
+            let model = PlushModel.make(species)
+            model.simdScale = SIMD3<Float>(size, size, size)
+            model.simdPosition = SIMD3<Float>(x, roof + 0.08 + size * 0.9, Box.front - 0.22)
+            model.eulerAngles.y = yaw
+            scene.rootNode.addChildNode(model)
+            festiveOnly.append(model)
         }
         for i in 0..<17 {
             let u = Float(i) / 16
@@ -1190,7 +1252,9 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
             let droop: Float = 0.5 * 4 * u * (1 - u)
             n.simdPosition = SIMD3<Float>(3.2 * (2 * u - 1), roof + 1.75 - droop, Box.back - 0.44)
             scene.rootNode.addChildNode(n)
+            bulbNodes.append(n)
         }
+        dress()
 
         neighbour(x: -Box.halfW - 1.42, wall: (0xFFF0C2, 0xFFDF8E), floor: 0xF6C98A, trim: Tint.butter, claw: Tint.mint,
                   guests: [(.bear, SIMD3<Float>(-0.35, 0, -1.25), 0.34, 0.5), (.fox, SIMD3<Float>(0.4, 0, -0.9), 0.3, 0.2),
@@ -1198,6 +1262,23 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         neighbour(x: Box.halfW + 1.42, wall: (0xD6F3E6, 0xAEE5CC), floor: 0x8FD3C0, trim: Tint.mint, claw: Tint.lilac,
                   guests: [(.bunny, SIMD3<Float>(0.3, 0, -1.3), 0.33, -0.5), (.whale, SIMD3<Float>(-0.4, 0, -0.95), 0.3, -0.3),
                            (.mushroom, SIMD3<Float>(0.25, 0, -0.5), 0.23, -0.6)])
+    }
+
+    /// Habille la machine selon son décor : le fond, le toit, l'enseigne, les guirlandes, le sol, les invités du toit.
+    private func dress() {
+        let festive = theme == .christmas
+        for n in classicOnly { n.isHidden = festive }
+        for n in festiveOnly { n.isHidden = !festive }
+        posterNode?.geometry?.firstMaterial?.diffuse.contents = festive ? Backdrop.winterPoster() : Backdrop.poster()
+        floorMaterial.diffuse.contents = UIColor(hex: festive ? 0xEAF1FF : Tint.floor)
+        let shell = Paint.gloss(festive ? 0xD9404E : Tint.coral)
+        canopyNode?.geometry?.firstMaterial = shell
+        let title = SCNMaterial()
+        title.lightingModel = .constant
+        title.diffuse.contents = festive ? Backdrop.marquee("PEEKACLAW", colors: [0xE8505B, 0xC9303F]) : Backdrop.marquee("PEEKACLAW")
+        signNode?.geometry?.materials = [title, shell, shell, shell, shell, shell]
+        let bulbs: [UInt32] = festive ? [0xE8505B, 0x4FBF8B, 0xFFC93C, 0xFFFFFF] : [Tint.butter, Tint.mint, Tint.coral, Tint.sky, Tint.lilac]
+        for (i, n) in bulbNodes.enumerated() { n.geometry?.firstMaterial = Paint.flat(bulbs[i % bulbs.count]) }
     }
 
     /// Une machine voisine, pour le décor : on la devine à travers les vitres.
