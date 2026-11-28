@@ -100,6 +100,11 @@ struct GameView: View {
                 if let step = game.tuningStep {
                     Modal(onClose: nil) { TuningCard(step: step) }
                 }
+                if let start = game.filmStart, game.prize == nil {
+                    FilmCaptions(start: start)
+                        .padding(.top, max(12, insets.top + 6) + 54)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
             }
             .onHinge { angle in
                 let folded = angle.map { $0 > 40 && $0 < 150 } ?? false
@@ -1113,6 +1118,40 @@ struct SettingsCard: View {
         case .none:
             return T("Le relief n'est pas disponible sur cet appareil.", "The 3D effect isn't available on this device.")
         }
+    }
+}
+
+/// Les légendes du film de présentation : une phrase à la fois, en haut de l'écran.
+struct FilmCaptions: View {
+    let start: Date
+
+    private let lines: [(from: Double, to: Double, text: String)] = [
+        (0.4, 3.5, T("Une machine à pince… en relief", "A claw machine… in 3D")),
+        (3.9, 7.8, T("Bouge la tête : tu vois derrière la vitre", "Move your head: see behind the glass")),
+        (8.2, 13.0, T("Vise juste et attrape-le !", "Aim true and grab it!")),
+    ]
+
+    var body: some View {
+        TimelineView(.periodic(from: start, by: 0.1)) { timeline in
+            let t = timeline.date.timeIntervalSince(start)
+            ZStack {
+                ForEach(0..<lines.count, id: \.self) { i in
+                    if t >= lines[i].from, t < lines[i].to {
+                        Text(lines[i].text)
+                            .font(.toon(19))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(Color(hex: Tint.plum, opacity: 0.92)))
+                            .padding(.horizontal, 14)
+                            .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
+                }
+            }
+            .animation(.easeOut(duration: 0.25), value: Int(t * 10))
+        }
+        .allowsHitTesting(false)
     }
 }
 

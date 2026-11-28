@@ -246,6 +246,8 @@ final class Game {
     /// Où est la tête par rapport au point « bien en face », en centimètres : vers la droite, vers le haut.
     var faceRight = 0
     var faceUp = 0
+    /// Quand le film de présentation a commencé, s'il tourne : les légendes s'affichent d'après lui.
+    var filmStart: Date?
     /// Le réglage du relief en cours : 0 « mets-toi en face », 1 « va à droite », 2 « monte ». `nil` : pas de réglage.
     var tuningStep: Int?
     var tuningHint: String?
@@ -551,6 +553,8 @@ final class Game {
         switch event {
         case .busy(let on):
             busy = on
+            // Dans le film, c'est le pilote automatique qui lâche la pince : l'essai est compté ici.
+            if on, filmStart != nil, tries > 0 { tries -= 1 }
         case .motor(let motion):
             let audible = soundOn && active
             Sound.loop(.motor, on: motion == .travel && audible, volume: 0.45)
@@ -634,6 +638,19 @@ final class Game {
         case "plain": machine.usePlainCamera()
         case "tuning": tuningStep = 1
         case "tries": tries = 2
+        case "film":
+            // Le film de présentation : la vue tourne, une pièce entre dans la fente, la pince attrape le nuage.
+            coins = 120
+            tries = 0
+            filmStart = Date()
+            machine.film()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { [weak self] in
+                guard let self else { return }
+                self.coins -= Game.cost
+                self.tries = Game.triesPerCoin
+                self.flash(-Game.cost)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in self?.machine.fetchStar() }
         case "laptop": halfFolded = true
         case "grab":
             machine.setEye(SIMD3<Float>(-0.1, 0.07, 0.36))

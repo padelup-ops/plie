@@ -204,6 +204,9 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var eyeTarget = SIMD3<Float>(0, 0, 0)
     private var gain: Float = 1
     private var easy = false
+    private var filmStart: TimeInterval?
+    private var autopilot: SIMD2<Float>?
+    private var autopilotWait: Float = 0
     private var window = Window(halfW: 2, halfH: 0.87, centerY: 0.82, unitsPerMeter: 20, restDistance: 0.4)
     private var todo: [(Machine) -> Void] = []
 
@@ -318,6 +321,35 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         lock.unlock()
     }
 
+    /// Pour le film de présentation : le point de vue se met à tourner, et un doudou légendaire prend la place de
+    /// celui de devant.
+    func film() {
+        lock.lock()
+        todo.append { m in
+            m.filmStart = m.lastTime
+            if let front = m.plushes.last {
+                let at = front.node.simdPosition
+                front.node.removeFromParentNode()
+                front.shadow.removeFromParentNode()
+                m.plushes.removeLast()
+                m.add(.cloud, slot: SIMD2<Float>(at.x, at.z), height: nil)
+            }
+        }
+        lock.unlock()
+    }
+
+    /// Pour le film : la pince va chercher toute seule le doudou vedette.
+    func fetchStar() {
+        lock.lock()
+        todo.append { m in
+            if let star = m.plushes.last {
+                let at = star.position
+                m.autopilot = SIMD2<Float>(at.x, at.z)
+            }
+        }
+        lock.unlock()
+    }
+
     /// Pour les essais : une caméra ordinaire à la place de la perspective « fenêtre ».
     func usePlainCamera() {
         lock.lock(); todo.append { $0.plain = true }; lock.unlock()
@@ -356,6 +388,11 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         var target = eyeTarget
         let k = gain
         lock.unlock()
+        if let start = filmStart {
+            // Le film : le point de vue tourne autour de la machine, comme quelqu'un qui bouge la tête devant l'écran.
+            let t = Float(lastTime - start)
+            target = SIMD3<Float>(0.15 * sin(t * 2 * .pi / 5.2), 0.02 + 0.075 * sin(t * 2 * .pi / 7.3 + 1), 0.36)
+        }
         // Sans mesure (personne devant l'écran), la vue revient en face tout doucement, sans à-coup.
         let pace: Float = target.z <= 0 ? 1.6 : 32
         if target.z <= 0 { target.z = w.restDistance }
@@ -393,13 +430,31 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private func step(_ dt: Float) {
         guard dt > 0 else { return }
         lock.lock()
-        let s = stick
-        let drop = wantDrop
+        var s = stick
+        var drop = wantDrop
         let jobs = todo
         todo.removeAll()
         wantDrop = false
         lock.unlock()
         for job in jobs { job(self) }
+
+        // Le pilote automatique du film : il mène la pince au-dessus du doudou vedette, attend qu'elle ne se
+        // balance plus, puis la fait descendre.
+        if let goal = autopilot, phase == .idle {
+            let gap = goal - spot
+            let far = simd_length(gap)
+            if far > 0.012 {
+                s = SIMD2<Float>(gap.x, -gap.y) / far * max(0.2, min(1, far / 0.25))
+            } else {
+                s = SIMD2<Float>(0, 0)
+                autopilotWait += dt
+                if autopilotWait > 0.8 {
+                    autopilot = nil
+                    autopilotWait = 0
+                    drop = true
+                }
+            }
+        }
 
         var moving = Motion.still
         switch phase {
