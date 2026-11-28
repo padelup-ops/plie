@@ -28,10 +28,10 @@ enum Rarity: Int {
     /// Pièces gagnées quand le doudou tombe dans la trappe.
     var reward: Int {
         switch self {
-        case .common: return 15
-        case .uncommon: return 25
-        case .rare: return 50
-        case .legendary: return 100
+        case .common: return 5
+        case .uncommon: return 8
+        case .rare: return 15
+        case .legendary: return 40
         }
     }
 

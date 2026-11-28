@@ -87,8 +87,14 @@ final class Claw {
         return a
     }
 
+    private let shell = SCNSphere(radius: 0.14)
+
+    /// Change la couleur du dôme (la pince dorée du Pass).
+    func paint(_ hex: UInt32) {
+        shell.firstMaterial = Paint.gloss(hex)
+    }
+
     init(dome: UInt32, trim: UInt32, face: Bool) {
-        let shell = SCNSphere(radius: 0.14)
         shell.segmentCount = 36
         shell.firstMaterial = Paint.gloss(dome)
         let shellNode = SCNNode(geometry: shell)
@@ -205,6 +211,9 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var gain: Float = 1
     private var easy = false
     private var filmStart: TimeInterval?
+    /// L'affiche (les vidéos de la fiche App Store) : la machine vue de plus loin, en boucle de douze secondes.
+    private var posterZoom: Float?
+    private var posterStart: TimeInterval?
     private var autopilot: SIMD2<Float>?
     private var autopilotWait: Float = 0
     private var window = Window(halfW: 2, halfH: 0.87, centerY: 0.82, unitsPerMeter: 20, restDistance: 0.4)
@@ -301,6 +310,13 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         lock.lock(); gain = g; lock.unlock()
     }
 
+    /// La pince dorée, pour ceux qui ont le Pass.
+    func setGolden(_ on: Bool) {
+        lock.lock()
+        todo.append { m in m.claw.paint(on ? 0xFFC93C : Tint.coral) }
+        lock.unlock()
+    }
+
     /// Le mode facile : les prises tiennent même quand la pince est moins bien centrée.
     func setEasy(_ on: Bool) {
         lock.lock(); easy = on; lock.unlock()
@@ -316,6 +332,14 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         let unitsPerPoint = max((Box.halfW + 0.1) / (w / 2), (Box.top + 0.19) / (h - below))
         let halfH = unitsPerPoint * h / 2
         lock.lock()
+        if let zoom = posterZoom {
+            // L'affiche : la machine au milieu de l'image, avec la salle autour.
+            let far = unitsPerPoint * zoom
+            window = Window(halfW: far * w / 2, halfH: far * h / 2, centerY: 0.85,
+                            unitsPerMeter: far * pointsPerMeter, restDistance: restDistance)
+            lock.unlock()
+            return
+        }
         window = Window(halfW: unitsPerPoint * w / 2, halfH: halfH, centerY: -0.05 - below * unitsPerPoint + halfH,
                         unitsPerMeter: unitsPerPoint * pointsPerMeter, restDistance: restDistance)
         lock.unlock()
@@ -335,6 +359,14 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
                 m.add(.cloud, slot: SIMD2<Float>(at.x, at.z), height: nil)
             }
         }
+        lock.unlock()
+    }
+
+    /// Pour l'affiche : la machine est vue de plus loin, le point de vue et la pince bougent en boucle.
+    func poster(zoom: Float) {
+        lock.lock()
+        posterZoom = zoom
+        todo.append { m in m.posterStart = m.lastTime }
         lock.unlock()
     }
 
@@ -392,6 +424,11 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
             // Le film : le point de vue tourne autour de la machine, comme quelqu'un qui bouge la tête devant l'écran.
             let t = Float(lastTime - start)
             target = SIMD3<Float>(0.15 * sin(t * 2 * .pi / 5.2), 0.02 + 0.075 * sin(t * 2 * .pi / 7.3 + 1), 0.36)
+        }
+        if let start = posterStart {
+            // L'affiche : tout revient à sa place au bout de douze secondes, pour que la vidéo boucle sans saut.
+            let t = Float(lastTime - start), turn = 2 * Float.pi / 12
+            target = SIMD3<Float>(0.17 * sin(2 * turn * t), 0.035 + 0.07 * sin(turn * t + 1), 0.36)
         }
         // Sans mesure (personne devant l'écran), la vue revient en face tout doucement, sans à-coup.
         let pace: Float = target.z <= 0 ? 1.6 : 32
@@ -454,6 +491,16 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
                     drop = true
                 }
             }
+        }
+
+        if let start = posterStart, phase == .idle {
+            // L'affiche : la pince se promène au-dessus des doudous, sur un chemin qui se referme en douze secondes.
+            let t = Float(lastTime - start), turn = 2 * Float.pi / 12
+            let goal = SIMD2<Float>(0.15 + 0.6 * sin(turn * t), -0.95 + 0.32 * sin(2 * turn * t))
+            let speed = SIMD2<Float>(0.6 * turn * cos(turn * t), 0.64 * turn * cos(2 * turn * t))
+            let push = (speed + (goal - spot) * 2.5) / 0.75
+            let hard = simd_length(push)
+            s = SIMD2<Float>(push.x, -push.y) / max(1, hard)
         }
 
         var moving = Motion.still
