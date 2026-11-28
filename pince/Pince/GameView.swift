@@ -95,6 +95,15 @@ struct GameView: View {
                     }
                 }
 
+                if let step = game.guide, game.prize == nil {
+                    GuideBubble(step: step)
+                        .scaleEffect(k, anchor: .top)
+                        .padding(.horizontal, 14)
+                        .padding(.top, max(12, insets.top + 6) + 52 * k)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                }
+
                 if game.showCollection {
                     Modal(onClose: { game.showCollection = false }) { CollectionCard() }
                 }
@@ -128,6 +137,7 @@ struct GameView: View {
             .animation(.easeInOut(duration: 0.3), value: game.halfFolded)
             .animation(.easeOut(duration: 0.2), value: game.tuningStep)
             .animation(.easeOut(duration: 0.2), value: game.showPass)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: game.guide)
             .animation(.spring(response: 0.35, dampingFraction: 0.82), value: game.prize)
             .animation(.easeOut(duration: 0.2), value: game.showCollection)
             .animation(.easeOut(duration: 0.2), value: game.showSettings)
@@ -740,14 +750,14 @@ struct ControlBar: View {
         VStack(spacing: 9) {
             ConsolePlate {
                 HStack(spacing: roomy ? 16 : 14) {
-                    Joystick(diameter: stick, ringed: true) { game.stick($0) }
+                    Joystick(diameter: stick, ringed: true) { game.stick($0) }.guideGlow(3)
                     if roomy {
-                        CoinSlot(vertical: true).zIndex(5)
-                        DropControl(diameter: button, labelled: false)
+                        CoinSlot(vertical: true).guideGlow(2).zIndex(5)
+                        DropControl(diameter: button, labelled: false).guideGlow(4)
                     } else {
                         VStack(spacing: 10) {
-                            DropControl(diameter: min(button, height - menu - 102), labelled: false)
-                            CoinSlot().zIndex(5)
+                            DropControl(diameter: min(button, height - menu - 102), labelled: false).guideGlow(4)
+                            CoinSlot().guideGlow(2).zIndex(5)
                         }
                     }
                 }
@@ -792,13 +802,14 @@ struct CornerControls: View {
     var body: some View {
         let stick = min(120, height * 0.3)
         HStack(alignment: .bottom) {
-            Joystick(diameter: stick) { game.stick($0) }
+            Joystick(diameter: stick) { game.stick($0) }.guideGlow(3)
             Spacer()
             VStack(spacing: 12) {
                 CoinSlot()
                     .padding(8)
                     .background(Capsule().fill(Color(hex: 0x4B2A4A)))
-                DropControl(diameter: stick * 0.8, labelled: false)
+                    .guideGlow(2)
+                DropControl(diameter: stick * 0.8, labelled: false).guideGlow(4)
             }
         }
         .padding(.bottom, max(14, insets.bottom + 6))
@@ -1339,6 +1350,107 @@ struct TuningCard: View {
                      "Come back to the middle, then RAISE your head a hand's width (or lower the device). Then tap Done.")
         }
     }
+}
+
+// MARK: - La première partie guidée
+
+/// Un doudou explique quoi faire, et attend que le joueur essaie : bouger la tête, mettre la pièce, déplacer la pince,
+/// appuyer sur le bouton.
+struct GuideBubble: View {
+    @Environment(Game.self) private var game
+    let step: Int
+
+    private var who: Species {
+        switch step {
+        case 1: return .bunny
+        case 2: return .bear
+        case 3: return .axolotl
+        case 4: return .fox
+        default: return .unicorn
+        }
+    }
+
+    private var words: String {
+        switch step {
+        case 1: return T("Coucou ! Bouge la tête à gauche puis à droite : tu vois derrière la vitre !",
+                         "Hi! Move your head left, then right: you can see behind the glass!")
+        case 2: return T("À toi ! Glisse la pièce dans la fente : elle donne trois essais.",
+                         "Your turn! Slide the coin into the slot: it buys three tries.")
+        case 3: return T("Déplace la pince avec le manche, pile au-dessus d'un doudou.",
+                         "Move the claw with the joystick, right above a plushie.")
+        case 4: return T("Et maintenant, appuie sur le gros bouton !", "And now, press the big button!")
+        default: return T("Bravo ! À toi de jouer.", "Well done! Now it's your turn.")
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            TimelineView(.animation) { timeline in
+                let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
+                Portrait(species: who, size: 62)
+                    .rotationEffect(.degrees(sin(t * 2.2) * 5))
+                    .offset(y: CGFloat(sin(t * 3)) * 4)
+            }
+            .frame(width: 66, height: 74)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(words)
+                    .font(.toon(16, .bold))
+                    .foregroundStyle(Color(hex: Tint.plum))
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 6) {
+                    ForEach(1..<5, id: \.self) { index in
+                        Circle()
+                            .fill(Color(hex: index <= step ? Tint.rose : Tint.plum, opacity: index <= step ? 1 : 0.18))
+                            .frame(width: 7, height: 7)
+                    }
+                    Spacer(minLength: 8)
+                    if step == 1 {
+                        Button(T("Suivant", "Next")) { game.guideReached(2) }
+                            .font(.toon(14))
+                            .foregroundStyle(Color(hex: Tint.rose))
+                    }
+                    if step < 5 {
+                        Button(T("Passer", "Skip")) { game.endGuide() }
+                            .font(.toon(14))
+                            .foregroundStyle(Color(hex: Tint.plum, opacity: 0.5))
+                            .padding(.leading, 8)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: 400)
+        .background(RoundedRectangle(cornerRadius: 24).fill(Color(hex: Tint.paper)))
+        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Color(hex: Tint.coral), lineWidth: 3))
+        .shadow(color: Color(hex: Tint.plum, opacity: 0.25), radius: 10, y: 5)
+    }
+}
+
+/// Pendant la partie guidée, un halo doré bat autour de la commande à toucher.
+struct GuideGlow: ViewModifier {
+    @Environment(Game.self) private var game
+    let step: Int
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if game.guide == step {
+                TimelineView(.animation) { timeline in
+                    let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
+                    let beat = 0.5 + 0.5 * sin(t * 5)
+                    Capsule()
+                        .strokeBorder(Color(hex: Tint.gold), lineWidth: 4)
+                        .padding(-8 - CGFloat(beat) * 6)
+                        .opacity(0.55 + 0.45 * beat)
+                }
+                .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+extension View {
+    func guideGlow(_ step: Int) -> some View { modifier(GuideGlow(step: step)) }
 }
 
 // MARK: - L'accueil

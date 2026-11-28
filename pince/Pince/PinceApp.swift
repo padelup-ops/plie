@@ -341,6 +341,9 @@ final class Game {
         tracker.onEye = { [weak self] eye in
             guard let self else { return }
             self.machine.setEye(eye)
+            if self.guide == 1, let eye {
+                DispatchQueue.main.async { self.guideHead(eye.x) }
+            }
         }
         tracker.onMode = { [weak self] mode in self?.tracking = mode }
         tracker.onSeen = { [weak self] seen, head in
@@ -380,6 +383,8 @@ final class Game {
         if !introSeen {
             introSeen = true
             store.set(true, forKey: "introSeen")
+            // La toute première partie est guidée par les doudous.
+            if !staged, !store.bool(forKey: "guideSeen") { startGuide() }
         }
         if depth > 0, !staged { tracker.start() }
         Sound.loop(.music, on: musicOn && active, volume: 0.35)
@@ -402,6 +407,11 @@ final class Game {
     /// Le manche. Tant qu'aucune pièce n'est dans la fente, la pince ne bouge pas.
     func stick(_ v: CGSize) {
         push = credit ? min(1, hypot(v.width, v.height)) : 0
+        if guide == 3, credit, !guidePushed, hypot(v.width, v.height) > 0.5 {
+            // Le manche a bougé : on laisse le temps de viser, puis on montre le bouton.
+            guidePushed = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.guideReached(4) }
+        }
         machine.setStick(credit ? SIMD2<Float>(Float(v.width), Float(v.height)) : SIMD2<Float>(0, 0))
     }
 
@@ -421,6 +431,7 @@ final class Game {
         save()
         say(.insert)
         Haptics.clack()
+        guideReached(3)
     }
 
     func drop() {
@@ -435,6 +446,59 @@ final class Game {
         Haptics.press()
         busy = true
         machine.drop()
+        guideReached(5)
+    }
+
+    // MARK: La première partie, guidée par les doudous
+
+    /// L'étape du guide : 1 bouger la tête, 2 mettre la pièce, 3 déplacer la pince, 4 appuyer sur le bouton,
+    /// 5 bravo. `nil` : pas de guide.
+    var guide: Int?
+    @ObservationIgnored private var guideSwing: (low: Float, high: Float)?
+    @ObservationIgnored private var guideArmed = Date()
+    @ObservationIgnored private var guidePushed = false
+
+    func startGuide() {
+        guideSwing = nil
+        guidePushed = false
+        // Le temps de lire la bulle avant de compter les mouvements de tête.
+        guideArmed = Date().addingTimeInterval(1.2)
+        guide = 1
+        // Sans caméra ni inclinaison, rien ne bougera : on n'attend pas indéfiniment.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+            if self?.guide == 1 { self?.guideReached(2) }
+        }
+    }
+
+    /// Le joueur a fait ce qu'on lui demandait : on passe à la suite, jamais en arrière.
+    func guideReached(_ step: Int) {
+        guard let now = guide, now < step, now < 5 else { return }
+        // La pièce est déjà dans la fente : on ne la redemande pas.
+        guide = step == 2 && credit ? 3 : step
+        if step < 5 {
+            say(.pop)
+            Haptics.tap()
+        } else {
+            store.set(true, forKey: "guideSeen")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { [weak self] in
+                if self?.guide == 5 { self?.guide = nil }
+            }
+        }
+    }
+
+    func endGuide() {
+        guide = nil
+        store.set(true, forKey: "guideSeen")
+    }
+
+    /// La tête est allée d'un côté puis de l'autre : le joueur a vu le relief.
+    private func guideHead(_ x: Float) {
+        guard guide == 1, Date() > guideArmed else { return }
+        var swing = guideSwing ?? (low: x, high: x)
+        swing.low = min(swing.low, x)
+        swing.high = max(swing.high, x)
+        guideSwing = swing
+        if swing.high - swing.low > 0.07 { guideReached(2) }
     }
 
     // MARK: Les pièces offertes et le Pass
@@ -716,6 +780,7 @@ final class Game {
         faceDistance = 38
         faceRight = 4
         faceUp = 2
+        if shot.hasPrefix("guide") { guide = Int(shot.dropFirst(5)) ?? 1 }
         switch shot {
         case "left": machine.setEye(SIMD3<Float>(-0.17, 0.05, 0.36))
         case "right": machine.setEye(SIMD3<Float>(0.17, 0.02, 0.36))
