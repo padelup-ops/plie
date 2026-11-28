@@ -87,6 +87,19 @@ jobs:
               *) SHOT="${{ inputs.shot || 'film' }}"; TONGUE=$L; EXTRA="" ;;
             esac
             OUT="rushes/film-$L.mov"
+            if [ "$SHOT" = poster ]; then
+              # L'affiche boucle toute seule : on lance le jeu, on le laisse se poser, puis on ne filme qu'un tour
+              # et demi de boucle (un rush plus long ne passe pas dans un push).
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($TONGUE)" -shot $SHOT $EXTRA ${{ inputs.args }} > /dev/null 2>&1 || true
+              sleep 40
+              xcrun simctl io "$UDID" recordVideo --codec=hevc --mask=black --force "$OUT" 2> "rushes/film-$L.rec.log" &
+              REC=$!
+              for i in $(seq 1 50); do grep -q "Recording started" "rushes/film-$L.rec.log" && break; sleep 0.2; done
+              sleep 17
+              kill -INT $REC
+              wait $REC || true
+              continue
+            fi
             xcrun simctl io "$UDID" recordVideo --codec=h264 --mask=black --force "$OUT" 2> "rushes/film-$L.rec.log" &
             REC=$!
             for i in $(seq 1 50); do grep -q "Recording started" "rushes/film-$L.rec.log" && break; sleep 0.2; done
@@ -105,6 +118,12 @@ jobs:
         run: |
           mkdir -p rushes && cd rushes
           echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          # Un fichier trop lourd fait échouer le push : les gros rushes partent en morceaux (à recoller avec cat).
+          for F in *.mov; do
+            [ -f "$F" ] || continue
+            if [ "$(stat -f%z "$F")" -gt 45000000 ]; then split -b 40m "$F" "$F.part-" && rm "$F"; fi
+          done
+          ls -la
           git init -q -b ci-pince-film
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"

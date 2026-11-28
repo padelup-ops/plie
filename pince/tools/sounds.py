@@ -144,33 +144,86 @@ def insert():
 
 
 def music():
-    """Une berceuse de boîte à musique, 16 mesures à trois temps, qui boucle."""
+    """Une berceuse toute douce, seize mesures à quatre temps, qui boucle sans couture : une boîte à musique chante,
+    un kalimba égrène les accords, une nappe chaude et une basse ronde la portent, avec un peu d'écho."""
     rate = 22050
-    beat = 0.36
+    beat = 60 / 88                      # 88 à la noire
+    step = beat / 2                     # la croche
+    # accord (basse, tierce, quinte) et mélodie en croches ; None : la note précédente continue de sonner
     bars = [
-        ("C4", ["E5", "G5", "E5"]), ("A3", ["C5", "E5", "C5"]), ("F3", ["A4", "C5", "A4"]), ("G3", ["B4", "D5", "G5"]),
-        ("C4", ["E5", "G5", "C6"]), ("A3", ["A5", "G5", "E5"]), ("F3", ["F5", "E5", "C5"]), ("G3", ["D5", None, "G4"]),
-        ("C4", ["G5", "E5", "G5"]), ("E3", ["B5", "G5", "E5"]), ("F3", ["A5", "F5", "A5"]), ("G3", ["G5", "D5", "B4"]),
-        ("A3", ["C6", "A5", "E5"]), ("F3", ["A5", "F5", "C5"]), ("G3", ["B4", "D5", "F5"]), ("C4", ["E5", "C5", None]),
+        (("C3", "E4", "G4"), ["E5", None, "G5", None, "C6", None, "G5", None]),
+        (("G2", "D4", "G4"), ["D5", None, "G5", None, "B5", None, "G5", None]),
+        (("A2", "C4", "E4"), ["C5", None, "E5", None, "A5", None, "E5", "G5"]),
+        (("F2", "C4", "F4"), ["F5", None, "A5", None, "C6", None, None, None]),
+        (("C3", "E4", "G4"), ["E5", None, "G5", None, "C6", None, "E6", None]),
+        (("G2", "D4", "G4"), ["D6", None, "B5", None, "G5", None, "B5", None]),
+        (("F2", "C4", "F4"), ["A5", None, "C6", None, "A5", None, "F5", None]),
+        (("G2", "D4", "G4"), ["G5", None, None, None, "D5", "E5", "G5", None]),
+        (("A2", "C4", "E4"), ["A5", None, None, "C6", "B5", None, "A5", None]),
+        (("E2", "B3", "E4"), ["G5", None, None, "B5", "A5", None, "G5", None]),
+        (("F2", "C4", "F4"), ["F5", None, None, "A5", "G5", None, "F5", None]),
+        (("C3", "E4", "G4"), ["E5", None, "G5", None, "C6", None, None, None]),
+        (("F2", "C4", "F4"), ["A5", None, "C6", None, "F6", None, "E6", None]),
+        (("G2", "D4", "G4"), ["D6", None, "B5", None, "G5", None, "A5", "B5"]),
+        (("C3", "E4", "G4"), ["C6", None, None, None, "G5", None, "E5", None]),
+        (("C3", "E4", "G4"), ["C5", None, "E5", None, "G5", None, None, None]),
     ]
-    total = int(len(bars) * 3 * beat * rate)
+    total = int(round(len(bars) * 8 * step * rate))
     out = np.zeros(total)
 
     def put(start, samples):
-        # Ce qui dépasse la fin revient au début : la boucle ne s'entend pas.
-        idx = (start + np.arange(len(samples))) % total
+        idx = (int(start * rate) + np.arange(len(samples))) % total
         np.add.at(out, idx, samples)
 
-    for b, (bass, melody) in enumerate(bars):
-        start = b * 3 * beat
-        put(int(start * rate), bell(note(bass), 2.2, rate, decay=2.2) * 0.55)
-        fifth = note(bass) * 1.5
-        put(int((start + beat) * rate), bell(fifth, 1.2, rate, decay=3.5) * 0.22)
-        put(int((start + 2 * beat) * rate), bell(fifth, 1.2, rate, decay=3.5) * 0.18)
+    def box(freq, seconds):
+        """La boîte à musique : une attaque nette mais sans dureté, un son rond qui s'éteint lentement."""
+        x = t(seconds, rate)
+        tone = np.sin(2 * np.pi * freq * x) + 0.22 * np.sin(2 * np.pi * freq * 2 * x) * np.exp(-x * 6) \
+            + 0.08 * np.sin(2 * np.pi * freq * 4.02 * x) * np.exp(-x * 16)
+        return tone * np.minimum(1, x / 0.006) * np.exp(-x * 2.4)
+
+    def kalimba(freq, seconds):
+        x = t(seconds, rate)
+        tone = np.sin(2 * np.pi * freq * x) + 0.15 * np.sin(2 * np.pi * freq * 3 * x) * np.exp(-x * 20)
+        return tone * np.minimum(1, x / 0.004) * np.exp(-x * 5.5)
+
+    def pad(freq, seconds):
+        """La nappe : deux voix à peine désaccordées, qui montent et redescendent doucement."""
+        x = t(seconds, rate)
+        tone = np.sin(2 * np.pi * freq * 0.997 * x) + np.sin(2 * np.pi * freq * 1.003 * x)
+        swell = np.minimum(1, x / 0.9) * np.minimum(1, (seconds - x) / 0.9)
+        return tone * swell
+
+    def round_bass(freq, seconds):
+        x = t(seconds, rate)
+        tone = np.sin(2 * np.pi * freq * x) + 0.25 * np.sin(2 * np.pi * freq * 2 * x) * np.exp(-x * 5)
+        return tone * np.minimum(1, x / 0.02) * np.exp(-x * 1.6)
+
+    for b, ((low, third, fifth), melody) in enumerate(bars):
+        start = b * 8 * step
+        long = 8 * step + 1.2
+        for tone, level in ((third, 0.05), (fifth, 0.05), (low, 0.035)):
+            put(start - 0.45, pad(note(tone) * (2 if tone == low else 1), long) * level)
+        put(start, round_bass(note(low), 2.4) * 0.34)
+        put(start + 4 * step, round_bass(note(low) * 1.5, 1.8) * 0.2)
+        # le kalimba : tierce et quinte en alternance, tout en retrait
+        for i, tone in enumerate([third, fifth, third, fifth, third, fifth, third, fifth]):
+            if i % 2 == 1 or i in (2, 6):
+                put(start + i * step, kalimba(note(tone) * 2, 1.0) * (0.10 if i % 2 else 0.07))
         for i, n in enumerate(melody):
             if n:
-                put(int((start + i * beat) * rate), bell(note(n), 1.8, rate, decay=3.0) * 0.8)
-    return out, rate
+                # un rien de retard sur les contretemps : la berceuse respire
+                late = 0.012 if i % 2 else 0.0
+                put(start + i * step + late, box(note(n), 2.6) * (0.55 if i % 4 == 0 else 0.46))
+    # Un peu d'écho, qui tourne avec la boucle
+    wet = np.zeros(total)
+    for delay, gain in ((0.19, 0.22), (0.31, 0.16), (0.47, 0.11), (0.71, 0.07)):
+        wet += np.roll(out, int(delay * rate)) * gain
+    # l'écho est assourdi : une moyenne glissante lui retire son brillant
+    width = 9
+    padded = np.concatenate([wet[-width:], wet, wet[:width]])
+    wet = np.convolve(padded, np.ones(width) / width, mode="same")[width:-width]
+    return out + wet, rate
 
 
 if __name__ == "__main__":
@@ -185,6 +238,6 @@ if __name__ == "__main__":
     save("winch", winch(), peak=0.7)
     save("insert", insert(), peak=0.7)
     samples, rate = music()
-    save("music", samples, rate=rate, peak=0.7)
+    save("music", samples, rate=rate, peak=0.8)
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)))
