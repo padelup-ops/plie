@@ -21,7 +21,7 @@ on:
         required: false
         default: "duo iphone ipad"
       lang:
-        description: "Langue (fr, en, es, de, it, pt, ja, ko, zh-Hans, zh-Hant, ru, ar, hi, id, tr)"
+        description: "Langues, séparées par des espaces (fr en es de it pt ja ko zh-Hans zh-Hant ru ar hi id tr)"
         required: false
         default: "fr"
 
@@ -66,7 +66,6 @@ jobs:
         run: |
           BID=com.padelup.pince
           APP=$(find build -name "Pince.app" -path "*iphonesimulator*" | head -1)
-          LANGS="($LANG_CODE)"
           # Tous les appareils que les simulateurs installés savent jouer : nom | type | système
           xcrun simctl list runtimes -j | python3 -c "
           import json, sys
@@ -93,16 +92,22 @@ jobs:
               DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
               sleep 3
             fi
-            for R in $LIST; do
-              N=$((N+1))
-              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$R" > /dev/null 2>&1 || true
-              case "$R" in grab|win) sleep 14 ;; *) sleep 8 ;; esac
-              # L'iPhone Duo a deux écrans : on prend les deux.
-              for D in primary primary-1; do
-                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$NAME-$(printf %02d $N)-$R-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+            # Plusieurs langues d'un coup : le simulateur ne démarre qu'une fois.
+            for L in $LANG_CODE; do
+              LANGS="($L)"
+              N=0
+              for R in $LIST; do
+                N=$((N+1))
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$R" > /dev/null 2>&1 || true
+                case "$R" in grab|win) sleep 14 ;; *) sleep 8 ;; esac
+                # L'iPhone Duo a deux écrans : on prend les deux.
+                for D in primary primary-1; do
+                  xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$NAME-$L-$(printf %02d $N)-$R-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                done
               done
             done
+            LANGS="(${LANG_CODE%% *})"
             # Les mêmes écrans, appareil couché (en dernier : le simulateur reste couché ensuite).
             if [ "$NAME" = duo ] && [ -n "$WIDE_ROUTES" ]; then
               xcrun devicectl device orientation set --device "$UDID" landscapeLeft 2>&1 | tail -2 >> shots/simulateur.txt || true
@@ -129,8 +134,8 @@ jobs:
           for DEVICE in $DEVICES; do
             case "$DEVICE" in
               duo) capture duo "$(pick '^iPhone Duo')" "$ROUTES" ;;
-              iphone) capture iphone "$(pick '^iPhone [0-9]+ Pro [|]')" "$ROUTES" ;;
-              ipad) capture ipad "$(pick '^iPad Pro.*11')" "$ROUTES" ;;
+              iphone) capture iphone "$(pick '^iPhone 17 Pro Max [|]')" "$ROUTES" ;;
+              ipad) capture ipad "$(pick '^iPad Pro 13-inch [(]M5[)] [|]')" "$ROUTES" ;;
             esac
           done
       - name: Publier

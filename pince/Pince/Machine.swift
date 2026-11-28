@@ -335,7 +335,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         if let zoom = posterZoom {
             // L'affiche : la machine au milieu de l'image, avec la salle autour.
             let far = unitsPerPoint * zoom
-            window = Window(halfW: far * w / 2, halfH: far * h / 2, centerY: 0.66,
+            window = Window(halfW: far * w / 2, halfH: far * h / 2, centerY: 0.85,
                             unitsPerMeter: far * pointsPerMeter, restDistance: restDistance)
             lock.unlock()
             return
