@@ -205,6 +205,14 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
 
     // Ce que le fil principal écrit et que le rendu lit
     private let lock = NSLock()
+    private var leanNow = SIMD2<Float>(0, 0.22)
+    /// D'où l'on regarde l'écran : le décalage de l'œil divisé par sa distance. Les commandes dessinées par-dessus la
+    /// machine (le manche, le bouton) s'en servent pour avoir le même relief qu'elle.
+    var lean: SIMD2<Float> {
+        lock.lock()
+        defer { lock.unlock() }
+        return leanNow
+    }
     private var stick = SIMD2<Float>(0, 0)
     private var wantDrop = false
     private var eyeTarget = SIMD3<Float>(0, 0, 0)
@@ -441,6 +449,9 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         // Bien en face, on regarde quand même un peu d'en haut, comme devant une vraie machine : on voit le sol.
         let ey = max(-reach, min(reach, eye.y * k * w.unitsPerMeter + ez * 0.22))
         cameraNode.simdPosition = SIMD3<Float>(ex, w.centerY + ey, ez)
+        lock.lock()
+        leanNow = SIMD2<Float>(ex / ez, ey / ez)
+        lock.unlock()
 
         if plain {
             // Vue ordinaire, sans perspective oblique : sert seulement à vérifier le décor.
