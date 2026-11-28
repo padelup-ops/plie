@@ -252,6 +252,62 @@ extension View {
 
 // MARK: - La partie
 
+// MARK: - Le calendrier de l'Avent
+
+/// Ce que cache une case du calendrier.
+enum AdventGift: Equatable {
+    case coins(Int)
+    case plush(Species)
+}
+
+enum Advent {
+    private static func monthDay(_ date: Date) -> (month: Int, day: Int, year: Int) {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        return (c.month ?? 1, c.day ?? 1, c.year ?? 2026)
+    }
+
+    /// L'année du calendrier en cours : début janvier appartient encore au Noël d'avant.
+    static func year(_ date: Date = Date()) -> Int {
+        let now = monthDay(date)
+        return now.month == 1 ? now.year - 1 : now.year
+    }
+
+    /// La dernière case qu'on peut ouvrir aujourd'hui : 0 avant le 1er décembre, 24 à partir du 24 et jusqu'au
+    /// 6 janvier, pour rattraper les cases manquées.
+    static func day(_ date: Date = Date()) -> Int {
+        #if DEBUG
+        let forced = UserDefaults.standard.integer(forKey: "adventDay")
+        if forced > 0 { return min(24, forced) }
+        #endif
+        let now = monthDay(date)
+        if now.month == 12 { return min(24, now.day) }
+        if now.month == 1, now.day <= 6 { return 24 }
+        // Fin novembre, les testeurs (TestFlight) peuvent déjà essayer les trois premières cases.
+        if now.month == 11, now.day >= 25, Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" { return 3 }
+        return 0
+    }
+
+    /// Le calendrier et la machine de Noël sont là du 25 novembre au 6 janvier.
+    static func visible(_ date: Date = Date()) -> Bool {
+        #if DEBUG
+        if UserDefaults.standard.integer(forKey: "adventDay") > 0 { return true }
+        #endif
+        let now = monthDay(date)
+        return now.month == 12 || (now.month == 11 && now.day >= 25) || (now.month == 1 && now.day <= 6)
+    }
+
+    static func gift(_ day: Int) -> AdventGift {
+        switch day {
+        case 6: return .plush(.gingerbread)
+        case 12: return .plush(.pinetree)
+        case 18: return .plush(.gift)
+        case 24: return .plush(.santa)
+        case 10, 20: return .coins(50)
+        default: return .coins(15 + ((day * 7) % 4) * 5)
+        }
+    }
+}
+
 struct Prize: Equatable {
     let species: Species
     let isNew: Bool
@@ -328,6 +384,10 @@ final class Game {
         simpleCamera = store.bool(forKey: "simpleCamera")
         easy = store.bool(forKey: "easy")
         lastGiftDay = store.string(forKey: "lastGiftDay") ?? ""
+        adventOpened = Set(store.array(forKey: "advent-\(Advent.year())") as? [Int] ?? [])
+        // Pendant les fêtes, on arrive sur la machine de Noël ; le reste de l'année, elle est rangée.
+        let chosen = store.string(forKey: "theme").flatMap { Theme(rawValue: $0) }
+        theme = Advent.visible() ? (chosen ?? .christmas) : .classic
         // Avant, une pièce valait un seul essai et se notait par un oui ou un non.
         tries = store.object(forKey: "tries") as? Int ?? (store.bool(forKey: "credit") ? 1 : 0)
         let haptics = store.object(forKey: "hapticsOn") as? Bool ?? true
@@ -361,6 +421,7 @@ final class Game {
         #if DEBUG
         if let shot = store.string(forKey: "shot"), !shot.isEmpty { stage(shot); return }
         #endif
+        machine.setTheme(theme)
         if introSeen { begin() }
     }
 
@@ -550,6 +611,53 @@ final class Game {
     /// Au lancement, et quand le Pass arrive : la pince prend sa couleur.
     func passChanged() {
         machine.setGolden(shop.owned)
+    }
+
+    // MARK: Noël : la machine et le calendrier de l'Avent
+
+    /// Le décor de la machine. La machine de Noël n'existe que pendant les fêtes.
+    var theme: Theme
+    var showAdvent = false
+    /// Les cases déjà ouvertes cette année.
+    var adventOpened: Set<Int>
+
+    /// Une case attend-elle d'être ouverte ?
+    var adventReady: Bool {
+        let today = Advent.day()
+        guard today > 0 else { return false }
+        return (1...today).contains { !adventOpened.contains($0) }
+    }
+
+    func setTheme(_ t: Theme) {
+        guard !busy, t != theme else { return }
+        theme = t
+        store.set(t.rawValue, forKey: "theme")
+        machine.setTheme(t)
+        say(.pop)
+        Haptics.tap()
+    }
+
+    /// Ouvre une case du calendrier : des pièces (doublées avec le Pass), ou un doudou de Noël.
+    func openDoor(_ day: Int) {
+        guard day >= 1, day <= Advent.day(), !adventOpened.contains(day) else { return }
+        adventOpened.insert(day)
+        if !staged { store.set(Array(adventOpened), forKey: "advent-\(Advent.year())") }
+        switch Advent.gift(day) {
+        case .coins(let base):
+            let amount = shop.owned ? base * 2 : base
+            coins += amount
+            flash(amount)
+            say(.coin)
+        case .plush(let species):
+            let isNew = (owned[species.rawValue] ?? 0) == 0
+            owned[species.rawValue, default: 0] += 1
+            lastPrize = species
+            showAdvent = false
+            prize = Prize(species: species, isNew: isNew, reward: 0)
+            say(.win)
+        }
+        Haptics.success()
+        save()
     }
 
     func closePrize() {
@@ -792,6 +900,10 @@ final class Game {
         faceRight = 4
         faceUp = 2
         if shot.hasPrefix("guide") { guide = Int(shot.dropFirst(5)) ?? 1 }
+        // Les captures montrent la machine de toujours, sauf celles de Noël.
+        theme = shot == "noel" || shot == "advent" ? .christmas : .classic
+        if theme == .christmas { machine.setTheme(.christmas) }
+        adventOpened = []
         switch shot {
         case "left": machine.setEye(SIMD3<Float>(-0.17, 0.05, 0.36))
         case "right": machine.setEye(SIMD3<Float>(0.17, 0.02, 0.36))
@@ -799,6 +911,11 @@ final class Game {
         case "plain": machine.usePlainCamera()
         case "tuning": tuningStep = 1
         case "pass": showPass = true
+        case "advent":
+            UserDefaults.standard.set(9, forKey: "adventDay")
+            adventOpened = [1, 2, 3, 4, 5, 6, 7]
+            showAdvent = true
+        case "noel": UserDefaults.standard.set(9, forKey: "adventDay")
         case "broke": coins = 0; lastGiftDay = Game.today()
         case "tries": tries = 2
         case "poster":

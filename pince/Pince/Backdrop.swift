@@ -174,9 +174,9 @@ enum Backdrop {
     }
 
     /// L'enseigne au-dessus de la machine.
-    static func marquee(_ title: String) -> UIImage {
+    static func marquee(_ title: String, colors: [UInt32] = [Tint.coral, Tint.rose]) -> UIImage {
         canvas(1050, 320) { c, size in
-            gradient(c, [Tint.coral, Tint.rose], from: .zero, to: CGPoint(x: 0, y: size.height))
+            gradient(c, colors, from: .zero, to: CGPoint(x: 0, y: size.height))
             let frame = CGRect(origin: .zero, size: size).insetBy(dx: 26, dy: 26)
             c.setStrokeColor(UIColor(hex: Tint.cream).cgColor)
             c.setLineWidth(10)
@@ -231,6 +231,79 @@ enum Backdrop {
     }
 
     /// Une paillette : une étoile blanche à quatre branches, que la scène teinte à sa guise.
+    /// Le fond de la machine de Noël : une nuit claire, la lune qui dort, des collines de neige et des sapins.
+    static func winterPoster() -> UIImage {
+        canvas(1536, 992) { c, size in
+            gradient(c, [0x2F3F86, 0x5564B8, 0x9C8AD6, 0xF3C2DA], from: .zero, to: CGPoint(x: 0, y: size.height * 0.82))
+
+            // La lune, ses halos et son visage endormi
+            let mx: CGFloat = 1090, my: CGFloat = 330
+            disc(c, mx, my, 250, 0xFFF8DC, 0.16)
+            disc(c, mx, my, 195, 0xFFF8DC, 0.24)
+            disc(c, mx, my, 150, 0xFFF6D8)
+            disc(c, mx - 62, my + 34, 26, 0xFFC4B5, 0.75)
+            disc(c, mx + 62, my + 34, 26, 0xFFC4B5, 0.75)
+            c.setStrokeColor(UIColor(hex: 0x9B7A52).cgColor)
+            c.setLineWidth(9)
+            c.setLineCap(.round)
+            for dx in [CGFloat(-52), 52] {
+                c.addArc(center: CGPoint(x: mx + dx, y: my - 6), radius: 20, startAngle: .pi * 0.15, endAngle: .pi * 0.85, clockwise: false)
+                c.strokePath()
+            }
+            c.addArc(center: CGPoint(x: mx, y: my + 26), radius: 16, startAngle: .pi * 0.1, endAngle: .pi * 0.9, clockwise: false)
+            c.strokePath()
+
+            let stars: [(CGFloat, CGFloat, CGFloat)] = [(90, 90, 24), (300, 250, 14), (480, 120, 18), (700, 60, 12), (820, 260, 16),
+                                                         (60, 420, 13), (1330, 80, 15), (640, 380, 10), (1470, 230, 13), (380, 420, 11),
+                                                         (220, 560, 9), (960, 500, 10), (1400, 520, 12), (560, 250, 8)]
+            for (x, y, r) in stars { sparkle(c, x, y, r, 0xFFF6D8) }
+
+            // Un sapin : trois étages, une pointe de neige, un tronc
+            func tree(_ x: CGFloat, _ base: CGFloat, _ h: CGFloat, _ hex: UInt32) {
+                disc(c, x, base + 4, h * 0.07, 0x8A5A3A)
+                for (i, k) in [CGFloat(1.0), 0.78, 0.56].enumerated() {
+                    let top = base - h * (0.42 + 0.29 * CGFloat(i)), half = h * 0.36 * k, bottom = base - h * 0.27 * CGFloat(i)
+                    c.move(to: CGPoint(x: x, y: top))
+                    c.addLine(to: CGPoint(x: x + half, y: bottom))
+                    c.addLine(to: CGPoint(x: x - half, y: bottom))
+                    c.closePath()
+                    c.setFillColor(UIColor(hex: hex).cgColor)
+                    c.fillPath()
+                    c.move(to: CGPoint(x: x, y: top))
+                    c.addLine(to: CGPoint(x: x + half * 0.5, y: top + (bottom - top) * 0.5))
+                    c.addLine(to: CGPoint(x: x - half * 0.5, y: top + (bottom - top) * 0.5))
+                    c.closePath()
+                    c.setFillColor(UIColor(hex: 0xFFFFFF, alpha: 0.9).cgColor)
+                    c.fillPath()
+                }
+            }
+
+            hill(c, size, base: 720, bumps: [(520, 220), (540, 150), (540, 240)], 0xDCE8FF, 0xC3D6FA)
+            tree(250, 640, 190, 0x4E9F7A)
+            tree(1330, 650, 170, 0x4E9F7A)
+            tree(760, 690, 120, 0x5DB08A)
+            hill(c, size, base: 820, bumps: [(440, 150), (620, 220), (540, 130)], 0xEDF3FF, 0xD5E3FB)
+            tree(110, 790, 230, 0x3F8E6B)
+            tree(1000, 760, 200, 0x3F8E6B)
+            tree(1460, 800, 240, 0x3F8E6B)
+            hill(c, size, base: 920, bumps: [(660, 170), (480, 110), (460, 190)], 0xFFFFFF, 0xE6EEFC)
+
+            // La neige qui tombe
+            for i in 0..<70 {
+                let x = CGFloat((i * 397) % 1536), y = CGFloat((i * 211) % 900)
+                disc(c, x, y, CGFloat(4 + i % 5), 0xFFFFFF, i % 3 == 0 ? 0.95 : 0.6)
+            }
+        }
+    }
+
+    /// Un flocon : un point blanc aux bords doux.
+    static func snowflake() -> UIImage {
+        canvas(32, 32, opaque: false) { c, _ in
+            disc(c, 16, 16, 14, 0xFFFFFF, 0.3)
+            disc(c, 16, 16, 9, 0xFFFFFF, 1)
+        }
+    }
+
     static func glitter() -> UIImage {
         canvas(64, 64, opaque: false) { c, _ in
             disc(c, 32, 32, 20, 0xFFFFFF, 0.25)
