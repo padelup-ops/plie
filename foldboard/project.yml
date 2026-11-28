@@ -14,7 +14,7 @@ settings:
     MARKETING_VERSION: 1.0.30
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     LOCALIZATION_PREFERS_STRING_CATALOGS: NO
     # Le glisser neuronal (ExecuTorch 1.6, téléchargé par tools/fetch_executorch.sh avant la compilation).
     SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FOLDBOARD_NEURAL"
@@ -62,7 +62,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldboard
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_ENTITLEMENTS: App/Foldboard.entitlements
@@ -105,7 +105,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldboard.keyboard
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_ENTITLEMENTS: Keyboard/FoldboardKeyboard.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
