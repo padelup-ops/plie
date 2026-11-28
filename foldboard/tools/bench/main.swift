@@ -590,6 +590,15 @@ let staleKeyOK: Bool = {
     print("RESULT touche_refaite effacer_pas_en_M=\(ok) \(ok ? "yes" : "no")")
     return ok
 }()
+// iPhone et iPad classiques : reconnus comme « pas un Duo » (clavier entier par défaut) ; les deux écrans du Duo, oui.
+let deviceOK: Bool = {
+    func duo(_ w: CGFloat, _ h: CGFloat) -> Bool { KeyboardCanvas.duoScreen(CGSize(width: w, height: h)) }
+    let duoScreens = duo(466, 678) && duo(678, 466) && duo(669, 951) && duo(951, 669) && duo(0, 0)
+    let others = !duo(402, 874) && !duo(874, 402) && !duo(440, 956) && !duo(375, 667) && !duo(820, 1180) && !duo(1024, 1366) && !duo(744, 1133)
+    let ok = duoScreens && others
+    print("RESULT appareils duo=\(duoScreens) iphone_ipad_classiques=\(others) \(ok ? "yes" : "no")")
+    return ok
+}()
 let backupOK: Bool = {
     var s = KBSettings()
     s.mode = .right
@@ -660,7 +669,7 @@ for (text, spoken, pair, want) in dirCases {
 }
 print("RESULT dictee sens_traduction \(dictOK ? "yes" : "no") (sur \(dirCases.count))")
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }

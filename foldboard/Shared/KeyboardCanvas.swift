@@ -1089,6 +1089,14 @@ final class KeyboardCanvas: UIView {
             self.emojiBoard.setClipMode(true)
         }, for: .touchUpInside)
         chips.showsHorizontalScrollIndicator = false
+        // iOS 26 et suivants : une liste qui défile floute ses bords. La barre des suggestions ne fait que 44 pt de
+        // haut : tout y passait sous le flou (« les prédictions restent floues », vu sur un iPhone 17).
+        if #available(iOS 26.0, *) {
+            chips.topEdgeEffect.isHidden = true
+            chips.bottomEdgeEffect.isHidden = true
+            chips.leftEdgeEffect.isHidden = true
+            chips.rightEdgeEffect.isHidden = true
+        }
         chips.alwaysBounceHorizontal = true
         chipStack.axis = .horizontal
         chipStack.spacing = 8
@@ -1361,7 +1369,10 @@ final class KeyboardCanvas: UIView {
         var c = KBSettings.context(screen: screen, closed: hingeClosed, known: settings.screenWidths, native: native)
         // Si la taille de l'écran n'est pas sûre, la largeur du clavier (toute la largeur de l'écran) tranche.
         let w = Double(bounds.width)
-        if hingeClosed == nil, w > 50, screen.width <= 0 || abs(Double(min(screen.width, screen.height)) - w) > 2,
+        // Jamais quand l'écran annoncé est l'écran intérieur (600 pt et plus) : un clavier un peu plus étroit que cet
+        // écran (655 sur 669) se croyait sur l'écran extérieur, sans le raccourci des dispositions.
+        if hingeClosed == nil, w > 50, screen.width <= 0 || (Double(min(screen.width, screen.height)) < 600
+            && abs(Double(min(screen.width, screen.height)) - w) > 2),
            let o = settings.screenWidths["open"], let cl = settings.screenWidths["closed"] {
             let portrait = !c.hasSuffix("landscape")
             if portrait { c = abs(w - o) < abs(w - cl) ? "open-portrait" : "closed-portrait" }
@@ -2998,6 +3009,11 @@ final class KeyboardCanvas: UIView {
     }
 
     private var layoutMode: KBMode {
+        // Un iPhone ou un iPad qui n'est pas un Duo : le clavier entier, comme celui d'Apple (le petit clavier qui suit
+        // la main est fait pour l'écran extérieur du Duo). Un choix fait à la main pour cet écran est respecté.
+        if settings.screenModes[gripContext] == nil && settings.mode == .auto && !Self.duoScreen(screenSize) {
+            return .full
+        }
         // Écran intérieur du Duo, comme le clavier d'Apple : deux moitiés en portrait, entier en paysage.
         if settings.screenModes[gripContext] == nil && settings.mode == .auto {
             // En portrait, au choix : deux moitiés, ou le petit clavier qui suit la main (comme sur l'écran extérieur).
@@ -5142,6 +5158,15 @@ final class KeyboardCanvas: UIView {
         guard w > 50, screen.width > 0 else { return false }
         let side = w > screen.width + 1 ? max(screen.width, screen.height) : screen.width
         return side - w > 40
+    }
+
+    /// Un écran du Duo : l'extérieur (466 × 678) ou l'intérieur (669 × 951), presque carrés tous les deux. Un iPhone
+    /// classique est bien plus allongé, un iPad bien plus grand. Taille inconnue : on garde le fonctionnement du Duo.
+    static func duoScreen(_ s: CGSize) -> Bool {
+        let short = min(s.width, s.height), long = max(s.width, s.height)
+        guard short > 0 else { return true }
+        let ratio = short / long
+        return ratio > 0.6 && ((short >= 420 && short <= 520) || (short >= 600 && short <= 700))
     }
 
     /// Le temps d'appui qui ouvre les accents d'une lettre.
