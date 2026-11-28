@@ -100,6 +100,11 @@ struct GameView: View {
                 if let step = game.tuningStep {
                     Modal(onClose: nil) { TuningCard(step: step) }
                 }
+                if let start = game.filmStart, game.prize == nil {
+                    FilmCaptions(start: start)
+                        .padding(.top, max(12, insets.top + 6) + 54)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
             }
             .onHinge { angle in
                 let folded = angle.map { $0 > 40 && $0 < 150 } ?? false
@@ -598,12 +603,27 @@ struct CoinSlot: View {
                 .fill(Color(hex: game.credit ? 0x7CE0B0 : (near ? 0xFFF3B0 : 0x2F1830)))
                 .frame(width: near ? 9 : 7, height: near ? 26 : 22)
                 .shadow(color: Color(hex: game.credit ? 0x7CE0B0 : 0xFFE27A).opacity(game.credit || near ? 0.95 : 0), radius: near ? 8 : 5)
-            Text("\(Game.cost)")
-                .font(.toon(11, .black))
-                .foregroundStyle(Color(hex: 0x7A4A12))
+            if game.credit {
+                // Les essais qu'il reste : trois voyants, qui s'éteignent un à un.
+                HStack(spacing: 3) {
+                    ForEach(0..<Game.triesPerCoin, id: \.self) { i in
+                        Circle()
+                            .fill(Color(hex: i < game.tries ? 0x2FA36B : 0xC9A45A))
+                            .frame(width: 7, height: 7)
+                    }
+                }
+                .frame(height: 13)
+                .accessibilityLabel(T("\(game.tries) essais restants", "\(game.tries) tries left"))
+            } else {
+                Text("\(Game.cost)")
+                    .font(.toon(11, .black))
+                    .foregroundStyle(Color(hex: 0x7A4A12))
+                    .frame(height: 13)
+            }
         }
         .frame(width: slotW, height: slotH)
         .animation(.easeOut(duration: 0.12), value: near)
+        .animation(.easeOut(duration: 0.2), value: game.tries)
         .background(
             RoundedRectangle(cornerRadius: 9)
                 .fill(LinearGradient(colors: [Color(hex: 0xFFF0B8), Color(hex: 0xF2B84A)], startPoint: .top, endPoint: .bottom))
@@ -1021,6 +1041,7 @@ struct SettingsCard: View {
                 .foregroundStyle(Color(hex: Tint.rose))
             Toggle(T("Bruitages", "Sound effects"), isOn: Binding(get: { game.soundOn }, set: { game.setSound($0) }))
             Toggle(T("Musique", "Music"), isOn: Binding(get: { game.musicOn }, set: { game.setMusic($0) }))
+            Toggle(T("Mode facile", "Easy mode"), isOn: Binding(get: { game.easy }, set: { game.setEasy($0) }))
             if UIDevice.current.userInterfaceIdiom == .phone {
                 Toggle(T("Vibrations", "Vibrations"), isOn: Binding(get: { game.hapticsOn }, set: { game.setHaptics($0) }))
             }
@@ -1100,6 +1121,40 @@ struct SettingsCard: View {
     }
 }
 
+/// Les légendes du film de présentation : une phrase à la fois, en haut de l'écran.
+struct FilmCaptions: View {
+    let start: Date
+
+    private let lines: [(from: Double, to: Double, text: String)] = [
+        (0.4, 3.5, T("Une machine à pince… en relief", "A claw machine… in 3D")),
+        (3.9, 7.8, T("Bouge la tête : tu vois derrière la vitre", "Move your head: see behind the glass")),
+        (8.2, 13.0, T("Vise juste et attrape-le !", "Aim true and grab it!")),
+    ]
+
+    var body: some View {
+        TimelineView(.periodic(from: start, by: 0.1)) { timeline in
+            let t = timeline.date.timeIntervalSince(start)
+            ZStack {
+                ForEach(0..<lines.count, id: \.self) { i in
+                    if t >= lines[i].from, t < lines[i].to {
+                        Text(lines[i].text)
+                            .font(.toon(19))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(Color(hex: Tint.plum, opacity: 0.92)))
+                            .padding(.horizontal, 14)
+                            .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
+                }
+            }
+            .animation(.easeOut(duration: 0.25), value: Int(t * 10))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 /// Le réglage du relief, en trois poses : en face, à droite, en haut. On en déduit comment la caméra de cet écran
 /// voit le joueur, quel que soit l'appareil et le sens dans lequel il est tenu.
 struct TuningCard: View {
@@ -1173,8 +1228,8 @@ struct IntroCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 tip("eye.fill", T("La machine est en relief : bouge la tête pour regarder sur les côtés et par-dessus.",
                                   "The machine is in 3D: move your head to look around the sides and over the top."))
-                tip("scope", T("Glisse une pièce dans la fente, place la pince pile au-dessus d'un doudou, puis fais-la descendre.",
-                               "Slide a coin into the slot, put the claw right above a plushie, then drop it."))
+                tip("scope", T("Glisse une pièce dans la fente : elle donne trois essais. Place la pince pile au-dessus d'un doudou, puis fais-la descendre.",
+                               "Slide a coin into the slot: it buys three tries. Put the claw right above a plushie, then drop it."))
                 tip("camera.fill", T("La caméra avant sert seulement à repérer ta tête. Aucune image n'est enregistrée ni envoyée.",
                                      "The front camera is only used to locate your head. No image is recorded or sent."))
             }

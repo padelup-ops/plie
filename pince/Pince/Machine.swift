@@ -203,6 +203,10 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var wantDrop = false
     private var eyeTarget = SIMD3<Float>(0, 0, 0)
     private var gain: Float = 1
+    private var easy = false
+    private var filmStart: TimeInterval?
+    private var autopilot: SIMD2<Float>?
+    private var autopilotWait: Float = 0
     private var window = Window(halfW: 2, halfH: 0.87, centerY: 0.82, unitsPerMeter: 20, restDistance: 0.4)
     private var todo: [(Machine) -> Void] = []
 
@@ -297,6 +301,11 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         lock.lock(); gain = g; lock.unlock()
     }
 
+    /// Le mode facile : les prises tiennent même quand la pince est moins bien centrée.
+    func setEasy(_ on: Bool) {
+        lock.lock(); easy = on; lock.unlock()
+    }
+
     /// La vue change de taille : on recalcule la fenêtre par laquelle on regarde la machine.
     /// `panel` : la hauteur, en points, de la face avant de la machine en bas de la vue (le pupitre).
     func resize(_ size: CGSize, panel: CGFloat, pointsPerMeter: Float, restDistance: Float) {
@@ -309,6 +318,35 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         lock.lock()
         window = Window(halfW: unitsPerPoint * w / 2, halfH: halfH, centerY: -0.05 - below * unitsPerPoint + halfH,
                         unitsPerMeter: unitsPerPoint * pointsPerMeter, restDistance: restDistance)
+        lock.unlock()
+    }
+
+    /// Pour le film de présentation : le point de vue se met à tourner, et un doudou légendaire prend la place de
+    /// celui de devant.
+    func film() {
+        lock.lock()
+        todo.append { m in
+            m.filmStart = m.lastTime
+            if let front = m.plushes.last {
+                let at = front.node.simdPosition
+                front.node.removeFromParentNode()
+                front.shadow.removeFromParentNode()
+                m.plushes.removeLast()
+                m.add(.cloud, slot: SIMD2<Float>(at.x, at.z), height: nil)
+            }
+        }
+        lock.unlock()
+    }
+
+    /// Pour le film : la pince va chercher toute seule le doudou vedette.
+    func fetchStar() {
+        lock.lock()
+        todo.append { m in
+            if let star = m.plushes.last {
+                let at = star.position
+                m.autopilot = SIMD2<Float>(at.x, at.z)
+            }
+        }
         lock.unlock()
     }
 
@@ -350,6 +388,11 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         var target = eyeTarget
         let k = gain
         lock.unlock()
+        if let start = filmStart {
+            // Le film : le point de vue tourne autour de la machine, comme quelqu'un qui bouge la tête devant l'écran.
+            let t = Float(lastTime - start)
+            target = SIMD3<Float>(0.15 * sin(t * 2 * .pi / 5.2), 0.02 + 0.075 * sin(t * 2 * .pi / 7.3 + 1), 0.36)
+        }
         // Sans mesure (personne devant l'écran), la vue revient en face tout doucement, sans à-coup.
         let pace: Float = target.z <= 0 ? 1.6 : 32
         if target.z <= 0 { target.z = w.restDistance }
@@ -387,13 +430,31 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private func step(_ dt: Float) {
         guard dt > 0 else { return }
         lock.lock()
-        let s = stick
-        let drop = wantDrop
+        var s = stick
+        var drop = wantDrop
         let jobs = todo
         todo.removeAll()
         wantDrop = false
         lock.unlock()
         for job in jobs { job(self) }
+
+        // Le pilote automatique du film : il mène la pince au-dessus du doudou vedette, attend qu'elle ne se
+        // balance plus, puis la fait descendre.
+        if let goal = autopilot, phase == .idle {
+            let gap = goal - spot
+            let far = simd_length(gap)
+            if far > 0.012 {
+                s = SIMD2<Float>(gap.x, -gap.y) / far * max(0.2, min(1, far / 0.25))
+            } else {
+                s = SIMD2<Float>(0, 0)
+                autopilotWait += dt
+                if autopilotWait > 0.8 {
+                    autopilot = nil
+                    autopilotWait = 0
+                    drop = true
+                }
+            }
+        }
 
         var moving = Motion.still
         switch phase {
@@ -728,15 +789,46 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         grazed = nil
         slipping = nil
         guard let p = best else { return }
-        let quality = 1 - bestOffset
-        if quality < 0.2 {
+        // La qualité de la prise : 1 quand la pince est pile au-dessus du doudou, 0 quand elle est au bord.
+        var quality = 1 - bestOffset
+        // Un doudou serré contre ses voisins se prend moins bien : les griffes ne passent pas autour de lui.
+        let here = p.position
+        var pressed: Float = 0
+        for other in plushes where other !== p {
+            let c = other.position
+            let gap = simd_length(SIMD2<Float>(c.x - here.x, c.z - here.z)) - p.radius - other.radius
+            if gap < 0.005, abs(c.y - here.y) < 0.2 { pressed += 0.07 }
+        }
+        quality -= min(0.14, pressed)
+        // Pareil contre une vitre.
+        let glass = min(Box.halfW - abs(here.x), here.z - Box.back, Box.front - here.z) - p.radius
+        if glass < 0.05 { quality -= 0.08 }
+        // Et le tissu accroche un peu plus ou un peu moins d'une fois sur l'autre.
+        quality += Float.random(in: -0.04...0.04)
+
+        // Ce qu'il faut pour tenir jusqu'au bout : les doudous rares sont plus lourds, il faut les prendre plus juste.
+        lock.lock()
+        let gentle = easy
+        lock.unlock()
+        var need: Float
+        switch p.species.rarity {
+        case .common: need = 0.6
+        case .uncommon: need = 0.66
+        case .rare: need = 0.72
+        case .legendary: need = 0.78
+        }
+        if gentle { need -= 0.2 }
+        // En dessous de ce seuil, les griffes ne font que l'effleurer.
+        let least = need - 0.36
+        if quality < least {
             grazed = p
             return
         }
         held = p
         p.node.physicsBody = nil
         // 2 : ne glisse jamais. Entre 0 et 1 : glisse pendant la montée. Entre 1 et 1,25 : pendant le retour.
-        slipAt = quality >= 0.5 ? 2 : 0.2 + (quality - 0.2) / 0.3
+        // Plus la prise est proche du seuil, plus le doudou va loin avant de glisser.
+        slipAt = quality >= need ? 2 : 0.15 + (quality - least) / 0.36 * 1.05
     }
 
     /// En se refermant, les griffes bousculent un peu les doudous voisins.
