@@ -1526,9 +1526,10 @@ struct Onboarding: View {
 
     var body: some View {
         GeometryReader { geo in
-            // Téléphone couché : le dessin passe à côté du texte.
-            let low = geo.size.height < 520
-            let big: CGFloat = min(geo.size.width, geo.size.height) >= 700 ? 1.35 : 1
+            // Sur un grand écran (iPhone Duo ouvert, iPad), tout est dessiné plus gros, à proportion.
+            let big: CGFloat = max(1, min(2.1, min(geo.size.width, geo.size.height) / 440))
+            // Écran couché : le dessin passe à côté du texte.
+            let low = geo.size.height / big < 520
             let last = page == Onboarding.count - 1
             ZStack {
                 LinearGradient(colors: [Color(hex: 0xFFD3E2), Color(hex: 0xFFE8CC), Color(hex: 0xD6F3EA)],
