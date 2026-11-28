@@ -106,7 +106,8 @@ struct GameView: View {
                     Confetti().ignoresSafeArea()
                 }
                 if !game.introSeen {
-                    Modal(onClose: nil) { IntroCard() }
+                    Onboarding(insets: insets)
+                        .transition(.opacity)
                 }
                 if let step = game.tuningStep {
                     Modal(onClose: nil) { TuningCard(step: step) }
@@ -1340,44 +1341,279 @@ struct TuningCard: View {
     }
 }
 
-struct IntroCard: View {
+// MARK: - L'accueil
+
+/// L'accueil, à la première ouverture : quatre pages à feuilleter, avec les doudous qui font coucou.
+struct Onboarding: View {
     @Environment(Game.self) private var game
+    let insets: EdgeInsets
+    /// Pour les captures : `-introPage 2` ouvre directement la troisième page.
+    @State private var page = min(3, max(0, UserDefaults.standard.integer(forKey: "introPage")))
+    private static let count = 4
 
     var body: some View {
-        VStack(spacing: 14) {
-            Portrait(species: .bunny, size: 120)
-            Text("Peekaclaw")
-                .font(.toon(30))
-                .foregroundStyle(Color(hex: Tint.rose))
-            VStack(alignment: .leading, spacing: 12) {
-                tip("eye.fill", T("La machine est en relief : bouge la tête pour regarder sur les côtés et par-dessus.",
-                                  "The machine is in 3D: move your head to look around the sides and over the top."))
-                tip("scope", T("Glisse une pièce dans la fente : elle donne trois essais. Place la pince pile au-dessus d'un doudou, puis fais-la descendre.",
-                               "Slide a coin into the slot: it buys three tries. Put the claw right above a plushie, then drop it."))
-                tip("camera.fill", T("La caméra avant sert seulement à repérer ta tête. Aucune image n'est enregistrée ni envoyée.",
-                                     "The front camera is only used to locate your head. No image is recorded or sent."))
+        GeometryReader { geo in
+            // Téléphone couché : le dessin passe à côté du texte.
+            let low = geo.size.height < 520
+            let big: CGFloat = min(geo.size.width, geo.size.height) >= 700 ? 1.35 : 1
+            let last = page == Onboarding.count - 1
+            ZStack {
+                LinearGradient(colors: [Color(hex: 0xFFD3E2), Color(hex: 0xFFE8CC), Color(hex: 0xD6F3EA)],
+                               startPoint: .top, endPoint: .bottom)
+                Bubbles()
+                VStack(spacing: low ? 6 : 14) {
+                    HStack {
+                        Spacer()
+                        Button(T("Passer", "Skip")) { finish() }
+                            .font(.toon(16))
+                            .foregroundStyle(Color(hex: Tint.plum, opacity: 0.6))
+                            .opacity(last ? 0 : 1)
+                            .disabled(last)
+                    }
+                    TabView(selection: $page) {
+                        ForEach(0..<Onboarding.count, id: \.self) { index in
+                            OnboardingPage(index: index, low: low).tag(index)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    HStack(spacing: 8) {
+                        ForEach(0..<Onboarding.count, id: \.self) { index in
+                            Capsule()
+                                .fill(Color(hex: index == page ? Tint.rose : Tint.plum, opacity: index == page ? 1 : 0.2))
+                                .frame(width: index == page ? 22 : 8, height: 8)
+                        }
+                    }
+                    BigButton(title: last ? T("C'est parti !", "Let's play!") : T("Suivant", "Next")) {
+                        if last {
+                            finish()
+                        } else {
+                            game.say(.pop)
+                            page += 1
+                        }
+                    }
+                    .padding(.top, low ? 2 : 6)
+                }
+                .frame(maxWidth: 560, maxHeight: 700)
+                .padding(.leading, max(22, insets.leading + 8))
+                .padding(.trailing, max(22, insets.trailing + 8))
+                .padding(.top, max(low ? 10 : 22, insets.top + 6))
+                .padding(.bottom, max(low ? 10 : 26, insets.bottom + 8))
+                .frame(width: geo.size.width / big, height: geo.size.height / big)
+                .scaleEffect(big)
             }
-            BigButton(title: T("C'est parti !", "Let's play!")) {
-                game.say(.pop)
-                Haptics.tap()
-                game.begin()
-            }
-            .padding(.top, 4)
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.82), value: page)
+        .onChange(of: page) { _, _ in Haptics.tap() }
+    }
+
+    private func finish() {
+        game.say(.pop)
+        Haptics.tap()
+        game.begin()
+    }
+}
+
+/// Une page de l'accueil : un dessin animé, un titre, une phrase.
+private struct OnboardingPage: View {
+    let index: Int
+    let low: Bool
+
+    private var title: String {
+        switch index {
+        case 0: return T("Coucou !", "Hello there!")
+        case 1: return T("Bouge la tête", "Move your head")
+        case 2: return T("Une pièce, trois essais", "One coin, three tries")
+        default: return T("Ta caméra reste privée", "Your camera stays private")
         }
     }
 
-    private func tip(_ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(Color(hex: Tint.coral)))
-            Text(text)
-                .font(.toon(15, .semibold))
+    private var words: String {
+        switch index {
+        case 0: return T("Des doudous tout doux t'attendent derrière la vitre. Sauras-tu les attraper ?",
+                         "Soft little plushies are waiting behind the glass. Can you catch them?")
+        case 1: return T("La machine est en relief : bouge la tête pour regarder sur les côtés et par-dessus.",
+                         "The machine is in 3D: move your head to look around the sides and over the top.")
+        case 2: return T("Glisse une pièce dans la fente : elle donne trois essais. Place la pince pile au-dessus d'un doudou, puis fais-la descendre.",
+                         "Slide a coin into the slot: it buys three tries. Put the claw right above a plushie, then drop it.")
+        default: return T("La caméra avant sert seulement à repérer ta tête. Aucune image n'est enregistrée ni envoyée.",
+                          "The front camera is only used to locate your head. No image is recorded or sent.")
+        }
+    }
+
+    var body: some View {
+        let art = OnboardingArt(index: index)
+            .scaleEffect(low ? 0.72 : 1)
+            .frame(width: low ? 166 : 230, height: low ? 144 : 200)
+        let text = VStack(spacing: 8) {
+            Text(title)
+                .font(.toon(low ? 24 : 30))
+                .foregroundStyle(Color(hex: Tint.rose))
+                .multilineTextAlignment(.center)
+            Text(words)
+                .font(.toon(low ? 15 : 17, .semibold))
                 .foregroundStyle(Color(hex: Tint.plum))
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        Group {
+            if low {
+                HStack(spacing: 20) { art; text }
+            } else {
+                VStack(spacing: 22) { art; text }
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Les dessins de l'accueil, qui bougent tout seuls.
+private struct OnboardingArt: View {
+    let index: Int
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
+            ZStack {
+                switch index {
+                case 0: hello(t)
+                case 1: peek(t)
+                case 2: coin(t)
+                default: secret(t)
+                }
+            }
+            .frame(width: 230, height: 200)
+        }
+    }
+
+    /// Trois doudous qui sautillent.
+    @ViewBuilder private func hello(_ t: Double) -> some View {
+        let left: CGFloat = 34 + CGFloat(sin(t * 2.1)) * 6
+        let right: CGFloat = 34 + CGFloat(sin(t * 2.1 + 2)) * 6
+        let middle: CGFloat = -14 + CGFloat(sin(t * 2.4 + 1)) * 8
+        Circle().fill(Color.white.opacity(0.55)).frame(width: 190, height: 190)
+        Portrait(species: .bear, size: 84)
+            .rotationEffect(.degrees(-8 + sin(t * 1.7) * 3))
+            .offset(x: -70, y: left)
+        Portrait(species: .axolotl, size: 84)
+            .rotationEffect(.degrees(8 + sin(t * 1.7 + 1) * 3))
+            .offset(x: 70, y: right)
+        Portrait(species: .bunny, size: 128)
+            .offset(y: middle)
+        sparkle(t, 0, x: -88, y: -66)
+        sparkle(t, 1, x: 92, y: -50)
+        sparkle(t, 2, x: 14, y: -96)
+    }
+
+    private func sparkle(_ t: Double, _ k: Double, x: CGFloat, y: CGFloat) -> some View {
+        let glow = abs(sin(t * 2 + k * 2.1))
+        return Image(systemName: "sparkle")
+            .font(.system(size: 22, weight: .bold))
+            .foregroundStyle(Color(hex: Tint.gold))
+            .scaleEffect(CGFloat(0.6 + 0.4 * glow))
+            .opacity(0.5 + 0.5 * glow)
+            .offset(x: x, y: y)
+    }
+
+    /// La vitrine : la tête va d'un côté, les doudous glissent de l'autre, ceux de devant plus que ceux du fond.
+    @ViewBuilder private func peek(_ t: Double) -> some View {
+        let lean = CGFloat(sin(t * 1.5))
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0xCFEFFF), Color(hex: 0xFFE3F0)], startPoint: .top, endPoint: .bottom)
+            Portrait(species: .whale, size: 62).offset(x: -48 - lean * 8, y: 8)
+            Portrait(species: .frog, size: 62).offset(x: 48 - lean * 8, y: 10)
+            Portrait(species: .fox, size: 92).offset(x: -lean * 26, y: 28)
+        }
+        .frame(width: 200, height: 136)
+        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(Color(hex: Tint.coral), lineWidth: 5))
+        .offset(y: -24)
+        Image(systemName: "arrow.left.and.right")
+            .font(.system(size: 20, weight: .bold))
+            .foregroundStyle(Color(hex: Tint.plum, opacity: 0.25))
+            .offset(y: 76)
+        Image(systemName: "face.smiling")
+            .font(.system(size: 30, weight: .bold))
+            .foregroundStyle(Color(hex: Tint.rose))
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Color.white))
+            .offset(x: lean * 58, y: 76)
+    }
+
+    /// La pièce tombe dans la fente, puis les trois essais s'allument.
+    @ViewBuilder private func coin(_ t: Double) -> some View {
+        let beat = t.truncatingRemainder(dividingBy: 2.6) / 2.6
+        let fall = CGFloat(min(1, beat / 0.4))
+        let lit = beat < 0.4 ? 0 : min(3, Int((beat - 0.4) / 0.12) + 1)
+        RoundedRectangle(cornerRadius: 24)
+            .fill(Color(hex: 0x5A3560))
+            .frame(width: 132, height: 150)
+            .offset(y: 22)
+        Capsule()
+            .fill(Color(hex: 0x2B1830))
+            .frame(width: 14, height: 58)
+            .offset(y: 2)
+        CoinIcon(size: 54)
+            .scaleEffect(x: 1 - fall * 0.78, y: 1)
+            .offset(y: -86 + fall * 88)
+            .opacity(fall < 1 ? 1 : 0)
+        HStack(spacing: 10) {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .fill(Color(hex: i < lit ? 0x7CF29A : 0x3A2040))
+                    .frame(width: 16, height: 16)
+            }
+        }
+        .offset(y: 68)
+    }
+
+    /// Le fantôme garde le secret : la caméra ne sort pas de l'appareil.
+    @ViewBuilder private func secret(_ t: Double) -> some View {
+        let bob = CGFloat(sin(t * 2)) * 6
+        Circle().fill(Color.white.opacity(0.55)).frame(width: 184, height: 184)
+        Portrait(species: .ghost, size: 124)
+            .offset(y: bob)
+        Image(systemName: "camera.fill")
+            .font(.system(size: 20, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 48, height: 48)
+            .background(Circle().fill(Color(hex: Tint.coral)))
+            .overlay(Circle().strokeBorder(Color.white, lineWidth: 4))
+            .offset(x: -62, y: -50 - bob)
+        Image(systemName: "lock.fill")
+            .font(.system(size: 22, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 54, height: 54)
+            .background(Circle().fill(Color(hex: 0x4FBF8B)))
+            .overlay(Circle().strokeBorder(Color.white, lineWidth: 4))
+            .offset(x: 58, y: 48 + bob)
+    }
+}
+
+/// Des bulles claires qui montent doucement derrière l'accueil.
+private struct Bubbles: View {
+    private func noise(_ i: Int, _ k: Int) -> Double {
+        let v = sin(Double(i) * 12.9898 + Double(k) * 78.233) * 43758.5453
+        return v - v.rounded(.down)
+    }
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { context, size in
+                let t = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 36000)
+                let w = Double(size.width), h = Double(size.height)
+                for i in 0..<16 {
+                    let r = 14 + noise(i, 1) * 34
+                    let speed = 10 + noise(i, 2) * 16
+                    let rise = (t * speed + noise(i, 3) * 900).truncatingRemainder(dividingBy: h + 120)
+                    let x = noise(i, 4) * w + sin(t * 0.6 + noise(i, 5) * 6) * 16
+                    let rect = CGRect(x: x - r, y: h + 60 - rise - r, width: r * 2, height: r * 2)
+                    context.fill(Path(ellipseIn: rect), with: .color(Color.white.opacity(0.28)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
