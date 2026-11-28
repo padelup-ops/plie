@@ -217,6 +217,8 @@ struct Prize: Equatable {
 @Observable
 final class Game {
     static let cost = 10
+    /// Le nombre d'essais qu'achète une pièce.
+    static let triesPerCoin = 3
     /// Où sont rangés les réglages du relief faits à la main. Le nom a changé quand la mesure a changé de repère :
     /// les anciens réglages ne valaient plus.
     static let tuningKey = "tuning3"
@@ -268,7 +270,8 @@ final class Game {
         soundOn = store.object(forKey: "soundOn") as? Bool ?? true
         musicOn = store.object(forKey: "musicOn") as? Bool ?? true
         simpleCamera = store.bool(forKey: "simpleCamera")
-        credit = store.bool(forKey: "credit")
+        // Avant, une pièce valait un seul essai et se notait par un oui ou un non.
+        tries = store.object(forKey: "tries") as? Int ?? (store.bool(forKey: "credit") ? 1 : 0)
         let haptics = store.object(forKey: "hapticsOn") as? Bool ?? true
         hapticsOn = haptics
         Haptics.enabled = haptics
@@ -301,8 +304,10 @@ final class Game {
     private var gain: Float { depth == 0 ? 0 : (depth == 1 ? 1 : 1.7) }
 
     var collected: Int { Species.allCases.filter { (owned[$0.rawValue] ?? 0) > 0 }.count }
-    /// Une pièce a-t-elle été glissée dans la fente ? Il en faut une pour faire descendre la pince.
-    var credit: Bool
+    /// Les essais qu'il reste. Une pièce glissée dans la fente en donne trois, comme sur une vraie machine.
+    var tries: Int
+    /// Reste-t-il au moins un essai ? Il en faut un pour bouger la pince et la faire descendre.
+    var credit: Bool { tries > 0 }
     /// Avance d'un cran quand on appuie sur le bouton sans avoir mis de pièce : la pièce s'agite pour le rappeler.
     var nudge = 0
 
@@ -351,7 +356,7 @@ final class Game {
     func insertCoin() {
         guard canInsert else { return }
         coins -= Game.cost
-        credit = true
+        tries = Game.triesPerCoin
         flash(-Game.cost)
         save()
         say(.insert)
@@ -364,7 +369,7 @@ final class Game {
             refuse()
             return
         }
-        credit = false
+        tries -= 1
         machine.setStick(SIMD2<Float>(0, 0))
         save()
         Haptics.press()
@@ -588,7 +593,7 @@ final class Game {
         store.set(musicOn, forKey: "musicOn")
         store.set(hapticsOn, forKey: "hapticsOn")
         store.set(simpleCamera, forKey: "simpleCamera")
-        store.set(credit, forKey: "credit")
+        store.set(tries, forKey: "tries")
         store.set(depth, forKey: "depth")
         store.set(lastPrize?.rawValue, forKey: "lastPrize")
     }
