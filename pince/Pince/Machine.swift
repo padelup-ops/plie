@@ -203,6 +203,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var wantDrop = false
     private var eyeTarget = SIMD3<Float>(0, 0, 0)
     private var gain: Float = 1
+    private var easy = false
     private var window = Window(halfW: 2, halfH: 0.87, centerY: 0.82, unitsPerMeter: 20, restDistance: 0.4)
     private var todo: [(Machine) -> Void] = []
 
@@ -295,6 +296,11 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
 
     func setGain(_ g: Float) {
         lock.lock(); gain = g; lock.unlock()
+    }
+
+    /// Le mode facile : les prises tiennent même quand la pince est moins bien centrée.
+    func setEasy(_ on: Bool) {
+        lock.lock(); easy = on; lock.unlock()
     }
 
     /// La vue change de taille : on recalcule la fenêtre par laquelle on regarde la machine.
@@ -728,15 +734,46 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         grazed = nil
         slipping = nil
         guard let p = best else { return }
-        let quality = 1 - bestOffset
-        if quality < 0.2 {
+        // La qualité de la prise : 1 quand la pince est pile au-dessus du doudou, 0 quand elle est au bord.
+        var quality = 1 - bestOffset
+        // Un doudou serré contre ses voisins se prend moins bien : les griffes ne passent pas autour de lui.
+        let here = p.position
+        var pressed: Float = 0
+        for other in plushes where other !== p {
+            let c = other.position
+            let gap = simd_length(SIMD2<Float>(c.x - here.x, c.z - here.z)) - p.radius - other.radius
+            if gap < 0.005, abs(c.y - here.y) < 0.2 { pressed += 0.07 }
+        }
+        quality -= min(0.14, pressed)
+        // Pareil contre une vitre.
+        let glass = min(Box.halfW - abs(here.x), here.z - Box.back, Box.front - here.z) - p.radius
+        if glass < 0.05 { quality -= 0.08 }
+        // Et le tissu accroche un peu plus ou un peu moins d'une fois sur l'autre.
+        quality += Float.random(in: -0.04...0.04)
+
+        // Ce qu'il faut pour tenir jusqu'au bout : les doudous rares sont plus lourds, il faut les prendre plus juste.
+        lock.lock()
+        let gentle = easy
+        lock.unlock()
+        var need: Float
+        switch p.species.rarity {
+        case .common: need = 0.6
+        case .uncommon: need = 0.66
+        case .rare: need = 0.72
+        case .legendary: need = 0.78
+        }
+        if gentle { need -= 0.2 }
+        // En dessous de ce seuil, les griffes ne font que l'effleurer.
+        let least = need - 0.36
+        if quality < least {
             grazed = p
             return
         }
         held = p
         p.node.physicsBody = nil
         // 2 : ne glisse jamais. Entre 0 et 1 : glisse pendant la montée. Entre 1 et 1,25 : pendant le retour.
-        slipAt = quality >= 0.5 ? 2 : 0.2 + (quality - 0.2) / 0.3
+        // Plus la prise est proche du seuil, plus le doudou va loin avant de glisser.
+        slipAt = quality >= need ? 2 : 0.15 + (quality - least) / 0.36 * 1.05
     }
 
     /// En se refermant, les griffes bousculent un peu les doudous voisins.

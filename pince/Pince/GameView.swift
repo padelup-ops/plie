@@ -1036,6 +1036,7 @@ struct SettingsCard: View {
                 .foregroundStyle(Color(hex: Tint.rose))
             Toggle(T("Bruitages", "Sound effects"), isOn: Binding(get: { game.soundOn }, set: { game.setSound($0) }))
             Toggle(T("Musique", "Music"), isOn: Binding(get: { game.musicOn }, set: { game.setMusic($0) }))
+            Toggle(T("Mode facile", "Easy mode"), isOn: Binding(get: { game.easy }, set: { game.setEasy($0) }))
             if UIDevice.current.userInterfaceIdiom == .phone {
                 Toggle(T("Vibrations", "Vibrations"), isOn: Binding(get: { game.hapticsOn }, set: { game.setHaptics($0) }))
             }

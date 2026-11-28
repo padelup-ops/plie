@@ -234,6 +234,8 @@ final class Game {
     var soundOn: Bool
     var musicOn: Bool
     var hapticsOn: Bool
+    /// Le mode facile : les prises tiennent même quand la pince est moins bien centrée.
+    var easy: Bool
     /// 0 : à plat, 1 : relief normal, 2 : relief accentué.
     var depth: Int
     var introSeen: Bool
@@ -270,6 +272,7 @@ final class Game {
         soundOn = store.object(forKey: "soundOn") as? Bool ?? true
         musicOn = store.object(forKey: "musicOn") as? Bool ?? true
         simpleCamera = store.bool(forKey: "simpleCamera")
+        easy = store.bool(forKey: "easy")
         // Avant, une pièce valait un seul essai et se notait par un oui ou un non.
         tries = store.object(forKey: "tries") as? Int ?? (store.bool(forKey: "credit") ? 1 : 0)
         let haptics = store.object(forKey: "hapticsOn") as? Bool ?? true
@@ -294,6 +297,7 @@ final class Game {
         }
         tracker.prefersCamera = simpleCamera
         machine.setGain(gain)
+        machine.setEasy(easy)
 
         #if DEBUG
         if let shot = store.string(forKey: "shot"), !shot.isEmpty { stage(shot); return }
@@ -390,6 +394,13 @@ final class Game {
         prize = nil
         say(.pop)
         Haptics.tap()
+    }
+
+    func setEasy(_ on: Bool) {
+        easy = on
+        machine.setEasy(on)
+        Haptics.tap()
+        save()
     }
 
     func setHaptics(_ on: Bool) {
@@ -592,6 +603,7 @@ final class Game {
         store.set(soundOn, forKey: "soundOn")
         store.set(musicOn, forKey: "musicOn")
         store.set(hapticsOn, forKey: "hapticsOn")
+        store.set(easy, forKey: "easy")
         store.set(simpleCamera, forKey: "simpleCamera")
         store.set(tries, forKey: "tries")
         store.set(depth, forKey: "depth")
@@ -602,6 +614,8 @@ final class Game {
     /// Mises en scène pour les captures d'écran (`-shot side`, `-shot grab`…). Rien n'est enregistré.
     private func stage(_ shot: String) {
         staged = true
+        // La pince de démonstration vise juste, mais le hasard du tissu ne doit pas faire rater la capture.
+        machine.setEasy(true)
         introSeen = shot != "intro"
         coins = 240
         soundOn = false
