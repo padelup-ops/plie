@@ -1121,6 +1121,15 @@ struct SettingsCard: View {
                     .buttonStyle(.plain)
                 }
             }
+            Button(action: { game.replayIntro() }) {
+                Label(T("Revoir l'introduction", "Replay the introduction"), systemImage: "sparkles")
+                    .font(.toon(15))
+                    .foregroundStyle(Color(hex: Tint.plum))
+                    .padding(.horizontal, 14)
+                    .frame(height: 40)
+                    .background(Capsule().fill(Color(hex: Tint.butter)))
+            }
+            .buttonStyle(.plain)
             HStack {
                 if game.depth > 0, game.tracking != .none {
                     Button(action: { game.recenter() }) {

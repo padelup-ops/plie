@@ -486,6 +486,17 @@ final class Game {
         }
     }
 
+    /// Depuis les réglages : l'accueil et la partie guidée recommencent.
+    func replayIntro() {
+        guard !busy else { return }
+        showSettings = false
+        guide = nil
+        store.set(false, forKey: "guideSeen")
+        introSeen = false
+        say(.pop)
+        Haptics.tap()
+    }
+
     func endGuide() {
         guide = nil
         store.set(true, forKey: "guideSeen")
