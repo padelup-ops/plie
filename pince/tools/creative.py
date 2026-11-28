@@ -14,7 +14,7 @@ import os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "store", "creative")
 RUSHES = sys.argv[1]
-START = float(sys.argv[2]) if len(sys.argv) > 2 else 14.0     # après le lancement, quand la pince ne tangue plus
+START = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0      # le rush commence quand le jeu tourne déjà
 LOOP, FADE, FPS = 12.0, 0.5, 30
 # nom : taille finale, taille du jeu dans le rush (en pixels, une fois redressé)
 KINDS = {"header": ((3840, 1646), (2752, 1180)), "search": ((2400, 1600), (2752, 1834))}
