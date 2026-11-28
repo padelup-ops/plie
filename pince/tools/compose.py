@@ -21,9 +21,10 @@ SCREENS = [
     ("game", {"fr": ("La machine à pince", "en relief"), "en": ("The claw machine", "in real 3D")}),
     ("left", {"fr": ("Bouge la tête :", "tu vois derrière la vitre"), "en": ("Move your head:", "peek behind the glass")}),
     ("grab", {"fr": ("Vise juste", "et attrape-le !"), "en": ("Aim true", "and grab it!")}),
-    ("win", {"fr": ("Des doudous rares", "et légendaires"), "en": ("Rare and legendary", "plushies to win")}),
+    ("win", {"fr": ("Gagné !", "Partage ta prise"), "en": ("You got one!", "Share your catch")}),
     ("all", {"fr": ("Quinze doudous", "à collectionner"), "en": ("Fifteen plushies", "to collect")}),
 ]
+DUO_LABEL = {"fr": "iPhone Duo ouvert : la plus grande vitrine", "en": "iPhone Duo unfolded: the biggest window"}
 # appareil : préfixe du fichier final, taille finale, arrondi de l'écran (part de sa largeur)
 DEVICES = {"iphone": ("", (1290, 2796), 0.125), "ipad": ("ipad-", (2064, 2752), 0.035), "duo": ("duo-", (2007, 2853), 0.055)}
 
@@ -66,6 +67,7 @@ def raw_file(device, lang, route):
 
 
 def compose(device, lang, route, lines):
+    lang = lang if lang in DUO_LABEL else "en"
     prefix, (w, h), round_k = DEVICES[device]
     path = raw_file(device, lang, route)
     if not path:
@@ -73,22 +75,24 @@ def compose(device, lang, route, lines):
     shot = Image.open(path).convert("RGB")
     img = background(w, h)
     d = ImageDraw.Draw(img)
-    size = int(w * 0.088)
+    wide_raw = Image.open(path).width > Image.open(path).height
+    size = int(w * (0.098 if wide_raw else 0.088))
     f1, f2 = fit(lines[0], w * 0.9, size), fit(lines[1], w * 0.9, size)
-    y = int(h * 0.052)
+    y = int(h * (0.085 if wide_raw else 0.052))
     for text, f, color in ((lines[0], f1, ROSE), (lines[1], f2, PLUM)):
         tw = f.getlength(text)
         d.text(((w - tw) / 2, y), text, font=f, fill=color + (255,), stroke_width=max(4, size // 12), stroke_fill=(255, 255, 255, 255))
         y += int(size * 1.16)
-    # l'écran, dans son cadre
-    sw = int(w * 0.80)
+    # l'écran, dans son cadre (l'iPhone Duo ouvert est plus large que haut : il prend presque toute la largeur)
+    wide = shot.width > shot.height
+    sw = int(w * (0.92 if wide else 0.80))
     sh = int(sw * shot.height / shot.width)
     shot = shot.resize((sw, sh), Image.LANCZOS)
     radius = int(sw * round_k)
     mask = Image.new("L", (sw, sh), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, sw - 1, sh - 1), radius, fill=255)
     bezel = int(w * 0.014)
-    x0, y0 = (w - sw) // 2, int(h * 0.215)
+    x0, y0 = (w - sw) // 2, int(h * (0.33 if wide else 0.215))
     shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle((x0 - bezel, y0 - bezel + int(w * 0.02), x0 + sw + bezel, y0 + sh + bezel + int(w * 0.02)),
                                              radius + bezel, fill=(74, 44, 79, 120))
@@ -96,6 +100,14 @@ def compose(device, lang, route, lines):
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((x0 - bezel, y0 - bezel, x0 + sw + bezel, y0 + sh + bezel), radius + bezel, fill=(43, 24, 48, 255))
     img.paste(shot, (x0, y0), mask)
+    if wide:
+        # Sous l'iPhone Duo ouvert, une étiquette : c'est l'appareil pour lequel le jeu est pensé.
+        text = DUO_LABEL[lang]
+        f = fit(text, w * 0.8, int(w * 0.05))
+        tw = f.getlength(text)
+        cy, half = int(h * 0.885), int(w * 0.052)
+        d.rounded_rectangle(((w - tw) / 2 - half, cy - half, (w + tw) / 2 + half, cy + half), half, fill=ROSE + (255,))
+        d.text(((w - tw) / 2, cy - int(w * 0.034)), text, font=f, fill=(255, 255, 255, 255))
     return img.convert("RGB")
 
 
