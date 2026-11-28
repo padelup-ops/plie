@@ -4346,7 +4346,11 @@ final class KeyboardCanvas: UIView {
     // MARK: Touchers
 
 
+    /// Par où `cellIndex` a trouvé la touche (relevé de diagnostic).
+    private var hitPath = ""
+
     private func cellIndex(at raw: CGPoint) -> Int? {
+        hitPath = "anim"
         // Le pouce touche un peu plus bas qu'il ne vise (comme le clavier d'Apple, on compense de 4 pt).
         let base = CGPoint(x: raw.x, y: raw.y - 4)
         // D'abord la touche réellement dessinée sous le doigt pendant une animation (le clavier qui glisse d'un côté
@@ -4363,7 +4367,14 @@ final class KeyboardCanvas: UIView {
         // Un doigt posé franchement sur une touche écrit cette touche, quoi que le clavier ait appris : l'apprentissage
         // ne décide que près des bords (avant, toute la zone se décalait d'un tiers de touche au plus, effacer et les
         // lettres du bord comprises : viser « P » pouvait écrire « O »).
+        hitPath = "posé"
         if let i = cells.firstIndex(where: { $0.frame.insetBy(dx: $0.frame.width * 0.2, dy: $0.frame.height * 0.12).contains(base) }) {
+            return i
+        }
+        // Un doigt sur le dessin d'une touche spéciale (effacer, majuscule, retour…) l'actionne, même près de son bord :
+        // l'apprentissage et la touche la plus proche ne la remplacent jamais par une lettre.
+        if let i = cells.firstIndex(where: { $0.frame.contains(base) || $0.frame.contains(raw) }), !Self.isLetterKey(cells[i].view.spec.kind) {
+            hitPath = "spéciale"
             return i
         }
         func isLetter(_ i: Int) -> Bool {
@@ -4376,17 +4387,19 @@ final class KeyboardCanvas: UIView {
            let k = cells.first(where: { if case .char = $0.view.spec.kind { return true }; return false }) {
             let p = CGPoint(x: raw.x - CGFloat(s.dx) * k.frame.width, y: raw.y - CGFloat(s.dy) * k.frame.height)
             // Entre deux lettres seulement : effacer, majuscule, retour et espace gardent leur place exacte.
-            if let i = cells.firstIndex(where: { $0.hit.contains(p) }), isLetter(i), plain.map(isLetter) ?? true { return i }
+            if let i = cells.firstIndex(where: { $0.hit.contains(p) }), isLetter(i), plain.map(isLetter) ?? true { hitPath = "appris"; return i }
         }
         // La barre d'espace touchée plus haut que son centre : sa zone d'appui monte un peu dans la rangée du dessus.
         if eff.tapLearn, page == .letters, tapMap.spaceRaise > 0 {
             for (i, c) in cells.enumerated() {
                 guard case .space = c.view.spec.kind else { continue }
                 let up = CGFloat(tapMap.spaceRaise) * c.frame.height
-                if base.x >= c.hit.minX, base.x <= c.hit.maxX, base.y >= c.hit.minY - up, base.y < c.hit.minY { return i }
+                if base.x >= c.hit.minX, base.x <= c.hit.maxX, base.y >= c.hit.minY - up, base.y < c.hit.minY { hitPath = "espace"; return i }
             }
         }
+        hitPath = "zone"
         if let plain { return plain }
+        hitPath = "proche"
         // Juste à côté du clavier : la touche la plus proche (un appui un peu à côté écrit quand même).
         guard blocks.contains(where: { $0.insetBy(dx: -18, dy: -10).contains(base) }) else { return nil }
         var best: (Int, CGFloat)?
@@ -4509,8 +4522,8 @@ final class KeyboardCanvas: UIView {
             case .space: label = "␣"
             default: label = "•"
             }
-            lastHits.append("\(Int(p.x))→\(label)")
-            if lastHits.count > 4 { lastHits.removeFirst() }
+            lastHits.append("\(Int(p.x)),\(Int(p.y))→\(label)(\(hitPath))")
+            if lastHits.count > 8 { lastHits.removeFirst() }
             let tr = Track(index: i, start: p)
             tr.key = cells[i].view.spec.kind
             tr.t0 = t.timestamp
@@ -5119,6 +5132,8 @@ final class KeyboardCanvas: UIView {
                 break
             }
             if undoCorrection() {
+                lastHits.append("⌫=correction annulée")
+                if lastHits.count > 8 { lastHits.removeFirst() }
                 tr.done = true
                 refreshSuggestionsSoon()
                 break
@@ -5158,6 +5173,12 @@ final class KeyboardCanvas: UIView {
         guard w > 50, screen.width > 0 else { return false }
         let side = w > screen.width + 1 ? max(screen.width, screen.height) : screen.width
         return side - w > 40
+    }
+
+    /// Une lettre (et non effacer, majuscule, retour, espace, globe…).
+    static func isLetterKey(_ k: KeyKind) -> Bool {
+        if case .char(let c) = k { return c.count == 1 && c.first?.isLetter == true }
+        return false
     }
 
     /// Un écran du Duo : l'extérieur (466 × 678) ou l'intérieur (669 × 951), presque carrés tous les deux. Un iPhone
