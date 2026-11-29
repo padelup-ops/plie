@@ -77,9 +77,9 @@ struct PlusView: View {
                                     Image(systemName: "tag.fill")
                                         .font(.title3)
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Black Friday: half price")
+                                        Text("Black Friday extended: half price")
                                             .font(.subheadline.weight(.bold))
-                                        Text("With the code BLACKFRIDAY, until Monday, November 30. You keep Foldly+ for life.")
+                                        Text("With the code FOLDLY50, until December 31. You keep Foldly+ for life.")
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                             .fixedSize(horizontal: false, vertical: true)

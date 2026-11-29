@@ -942,3 +942,12 @@
 "Use the file's all-time total: %lld folds" = "파일의 전체 횟수 사용: %lld회";
 "This file is the script itself, not its data. Choose the data file the script saves instead (for Duo Folds: duo_folds.json)." = "이 파일은 스크립트 자체이며 데이터가 아니에요. 스크립트가 저장하는 데이터 파일을 선택하세요(Duo Folds의 경우: duo_folds.json).";
 "Rest mode is on. Tap to end it." = "휴식 모드가 켜져 있어요. 탭해서 끝내세요.";
+/* Black Friday prolongé (FOLDLY50, jusqu'au 31 décembre) */
+"Black Friday extended" = "블랙 프라이데이 연장";
+"Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good." = "코드 FOLDLY50으로 12월 31일까지 Foldly+ 반값. 한 번 결제하면 계속 내 것이에요.";
+"Use the code FOLDLY50" = "코드 FOLDLY50 사용하기";
+"Black Friday extended: Foldly+ half price with the code FOLDLY50" = "블랙 프라이데이 연장: 코드 FOLDLY50으로 Foldly+ 반값";
+"Last day of the Foldly+ offer" = "Foldly+ 할인 마지막 날";
+"Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "코드 FOLDLY50으로 오늘 밤까지 Foldly+ 반값. 한 번 결제하면 계속 내 것이에요.";
+"Black Friday extended: half price" = "블랙 프라이데이 연장: 반값";
+"With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "코드 FOLDLY50으로 12월 31일까지. Foldly+는 평생 내 것이에요.";

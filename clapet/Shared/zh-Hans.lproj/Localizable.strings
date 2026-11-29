@@ -942,3 +942,12 @@
 "Use the file's all-time total: %lld folds" = "使用文件中的累计次数：%lld 次";
 "This file is the script itself, not its data. Choose the data file the script saves instead (for Duo Folds: duo_folds.json)." = "这个文件是脚本本身，不是它的数据。请改选脚本保存的数据文件（Duo Folds 为 duo_folds.json）。";
 "Rest mode is on. Tap to end it." = "休息模式已开启。轻点结束。";
+/* Black Friday prolongé (FOLDLY50, jusqu'au 31 décembre) */
+"Black Friday extended" = "黑色星期五延长";
+"Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good." = "使用代码 FOLDLY50，Foldly+ 半价优惠至 12 月 31 日。一次付费，永久拥有。";
+"Use the code FOLDLY50" = "使用代码 FOLDLY50";
+"Black Friday extended: Foldly+ half price with the code FOLDLY50" = "黑色星期五延长：使用代码 FOLDLY50，Foldly+ 半价";
+"Last day of the Foldly+ offer" = "Foldly+ 优惠最后一天";
+"Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "使用代码 FOLDLY50，Foldly+ 半价优惠至今晚。一次付费，永久拥有。";
+"Black Friday extended: half price" = "黑色星期五延长：半价";
+"With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "使用代码 FOLDLY50，截至 12 月 31 日。Foldly+ 永久归你。";

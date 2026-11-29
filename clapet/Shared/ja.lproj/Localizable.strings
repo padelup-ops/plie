@@ -942,3 +942,12 @@
 "Use the file's all-time total: %lld folds" = "ファイルの累計を使う：%lld 回";
 "This file is the script itself, not its data. Choose the data file the script saves instead (for Duo Folds: duo_folds.json)." = "このファイルはスクリプト本体で、データではありません。スクリプトが保存するデータファイルを選んでください（Duo Folds の場合：duo_folds.json）。";
 "Rest mode is on. Tap to end it." = "休息モードがオンです。タップして終了します。";
+/* Black Friday prolongé (FOLDLY50, jusqu'au 31 décembre) */
+"Black Friday extended" = "ブラックフライデー延長";
+"Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good." = "コード FOLDLY50 で、12月31日まで Foldly+ が半額。一度の支払いでずっと使えます。";
+"Use the code FOLDLY50" = "コード FOLDLY50 を使う";
+"Black Friday extended: Foldly+ half price with the code FOLDLY50" = "ブラックフライデー延長：コード FOLDLY50 で Foldly+ が半額";
+"Last day of the Foldly+ offer" = "Foldly+ セール最終日";
+"Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "コード FOLDLY50 で、今夜まで Foldly+ が半額。一度の支払いでずっと使えます。";
+"Black Friday extended: half price" = "ブラックフライデー延長：半額";
+"With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "コード FOLDLY50 で 12月31日まで。Foldly+ はずっとあなたのものです。";

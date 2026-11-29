@@ -942,3 +942,12 @@
 "Use the file's all-time total: %lld folds" = "Reprendre le total du fichier : %lld plis";
 "This file is the script itself, not its data. Choose the data file the script saves instead (for Duo Folds: duo_folds.json)." = "Ce fichier est le script lui-même, pas ses données. Choisis plutôt le fichier de données que le script enregistre (pour Duo Folds : duo_folds.json).";
 "Rest mode is on. Tap to end it." = "Le mode Repos est activé. Touche pour l’arrêter.";
+/* Black Friday prolongé (FOLDLY50, jusqu'au 31 décembre) */
+"Black Friday extended" = "Black Friday prolongé";
+"Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good." = "Foldly+ est à moitié prix jusqu'au 31 décembre avec le code FOLDLY50. Payé une fois, à toi pour de bon.";
+"Use the code FOLDLY50" = "Utiliser le code FOLDLY50";
+"Black Friday extended: Foldly+ half price with the code FOLDLY50" = "Black Friday prolongé : Foldly+ à moitié prix avec le code FOLDLY50";
+"Last day of the Foldly+ offer" = "Dernier jour de l'offre Foldly+";
+"Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "Foldly+ est à moitié prix jusqu'à ce soir avec le code FOLDLY50. Payé une fois, à toi pour de bon.";
+"Black Friday extended: half price" = "Black Friday prolongé : moitié prix";
+"With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "Avec le code FOLDLY50, jusqu'au 31 décembre. Foldly+ reste à toi pour toujours.";

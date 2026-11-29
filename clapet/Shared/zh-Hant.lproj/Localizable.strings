@@ -942,3 +942,12 @@
 "Use the file's all-time total: %lld folds" = "使用檔案中的累計次數：%lld 次";
 "This file is the script itself, not its data. Choose the data file the script saves instead (for Duo Folds: duo_folds.json)." = "這個檔案是腳本本身，不是它的資料。請改選腳本儲存的資料檔案（Duo Folds 為 duo_folds.json）。";
 "Rest mode is on. Tap to end it." = "休息模式已開啟。輕點結束。";
+/* Black Friday prolongé (FOLDLY50, jusqu'au 31 décembre) */
+"Black Friday extended" = "黑色星期五延長";
+"Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good." = "使用代碼 FOLDLY50，Foldly+ 半價優惠至 12 月 31 日。一次付費，永久擁有。";
+"Use the code FOLDLY50" = "使用代碼 FOLDLY50";
+"Black Friday extended: Foldly+ half price with the code FOLDLY50" = "黑色星期五延長：使用代碼 FOLDLY50，Foldly+ 半價";
+"Last day of the Foldly+ offer" = "Foldly+ 優惠最後一天";
+"Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "使用代碼 FOLDLY50，Foldly+ 半價優惠至今晚。一次付費，永久擁有。";
+"Black Friday extended: half price" = "黑色星期五延長：半價";
+"With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "使用代碼 FOLDLY50，截至 12 月 31 日。Foldly+ 永久歸你。";
