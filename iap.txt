@@ -1,0 +1,13 @@
+APP_ID 6840055845
+
+== com.padelup.neo.statsreset
+ok     achat déjà créé, état MISSING_METADATA
+ok     textes fr-FR
+ok     textes en-US
+ok     prix 4.99 € (base France)
+ok     disponibilité (175 pays)
+ok     réservation de la capture
+ok     capture envoyée
+achat com.padelup.neo.statsreset | Stats reset | état READY_TO_SUBMIT
+
+ACHATS PRÊTS (capture pour la vérification à ajouter avant la soumission)

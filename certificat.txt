@@ -1,0 +1,7 @@
+== certificat
+subject=CN=Apple Root CA - G3, OU=Apple Certification Authority, O=Apple Inc., C=US
+issuer=CN=Apple Root CA - G3, OU=Apple Certification Authority, O=Apple Inc., C=US
+notBefore=Apr 30 18:19:06 2014 GMT
+notAfter=Apr 30 18:19:06 2039 GMT
+sha256 Fingerprint=63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79
+63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179  out/AppleRootCA-G3.cer
