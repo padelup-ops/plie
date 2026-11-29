@@ -288,6 +288,20 @@ APP_NOTES = {
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.29": {
+        "en-US": "• Black Friday extended: Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good.",
+        "fr-FR": "• Black Friday prolongé : Foldly+ est à moitié prix jusqu'au 31 décembre avec le code FOLDLY50. Payé une fois, à toi pour de bon.",
+        "de-DE": "• Black Friday verlängert: Foldly+ kostet bis zum 31. Dezember mit dem Code FOLDLY50 die Hälfte. Einmal bezahlt, für immer deins.",
+        "es-ES": "• Black Friday ampliado: Foldly+ está a mitad de precio hasta el 31 de diciembre con el código FOLDLY50. Pagas una vez y es tuyo para siempre.",
+        "it": "• Black Friday prolungato: Foldly+ è a metà prezzo fino al 31 dicembre con il codice FOLDLY50. Paghi una volta, è tuo per sempre.",
+        "pt-BR": "• Black Friday prorrogada: o Foldly+ está pela metade do preço até 31 de dezembro com o código FOLDLY50. Pague uma vez, é seu para sempre.",
+        "nl-NL": "• Black Friday verlengd: Foldly+ is tot 31 december half geld met de code FOLDLY50. Eén keer betalen, voor altijd van jou.",
+        "ja": "• ブラックフライデー延長：コード FOLDLY50 で、12月31日まで Foldly+ が半額。一度の支払いでずっと使えます。",
+        "ko": "• 블랙 프라이데이 연장: 코드 FOLDLY50으로 12월 31일까지 Foldly+ 반값. 한 번 결제하면 계속 내 것이에요.",
+        "zh-Hans": "• 黑色星期五延长：使用代码 FOLDLY50，Foldly+ 半价优惠至 12 月 31 日。一次付费，永久拥有。",
+        "zh-Hant": "• 黑色星期五延長：使用代碼 FOLDLY50，Foldly+ 半價優惠至 12 月 31 日。一次付費，永久擁有。",
+        "ru": "• Чёрная пятница продлена: Foldly+ за полцены до 31 декабря с кодом FOLDLY50. Платите один раз — навсегда ваше.",
+    },
     "1.0.28": {
         "en-US": "• Now in Traditional Chinese.\n• Fixed: if the “Foldly utilisé” shortcut didn't run after Sleep, rest mode stayed on and time open showed 0. Rest mode now ends by itself after 12 hours, and Foldly shows when it's on, with a button to end it.",
         "fr-FR": "• Foldly parle maintenant chinois traditionnel.\n• Corrigé : si le raccourci « Foldly utilisé » ne passait pas après le mode Sommeil, le mode Repos restait allumé et le temps ouvert affichait 0. Il s'arrête maintenant tout seul au bout de 12 heures, et Foldly montre quand il est allumé, avec un bouton pour l'arrêter.",
@@ -644,7 +658,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -694,7 +708,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})
