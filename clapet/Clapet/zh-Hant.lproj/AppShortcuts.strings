@@ -1,0 +1,11 @@
+/* Raccourcis zh-Hant (écrit par clapet/tools/strings.py) */
+"Take a pause with ${applicationName}" = "用${applicationName}休息一下";
+"Count a fold in ${applicationName}" = "在${applicationName}中計數一次折疊";
+"Add a fold in ${applicationName}" = "在${applicationName}中新增一次折疊";
+"How many folds today in ${applicationName}" = "今天在${applicationName}中折疊了幾次";
+"My folds in ${applicationName}" = "我在${applicationName}中的折疊次數";
+"Count an opening in ${applicationName}" = "在${applicationName}中計數一次打開";
+
+/* Sons */
+"Play the opening sound in ${applicationName}" = "在${applicationName}中播放打開音";
+"Play the closing sound in ${applicationName}" = "在${applicationName}中播放合上音";
