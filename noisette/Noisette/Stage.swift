@@ -200,7 +200,7 @@ final class Stage {
             let c = CGPoint(x: side / 2, y: side / 2)
             let edge = CGFloat(reach) * side / 2
             let colors = [UIColor(red: 1, green: 0.2, blue: 0.05, alpha: 0).cgColor,
-                          UIColor(red: 1, green: 0.22, blue: 0.05, alpha: 0.42).cgColor,
+                          UIColor(red: 1, green: 0.32, blue: 0.08, alpha: 0.28).cgColor,
                           UIColor(red: 1, green: 0.16, blue: 0.04, alpha: 0).cgColor] as CFArray
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) {
                 cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.94, endCenter: c, endRadius: edge * 1.17, options: [])

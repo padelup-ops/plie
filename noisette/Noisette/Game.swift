@@ -260,17 +260,17 @@ final class Game {
         var pixels = Array(repeating: UInt8(0), count: n * n * 4)
         for q in 0..<(n * n) where wet[q] > 0 {
             // Du beurre fondu : doré, un peu translucide (couleurs prémultipliées par l'opacité).
-            let alpha = wet[q] * 0.74
-            pixels[q * 4] = UInt8(228 * alpha)
-            pixels[q * 4 + 1] = UInt8(158 * alpha)
-            pixels[q * 4 + 2] = UInt8(34 * alpha)
+            let alpha = wet[q] * 0.8
+            pixels[q * 4] = UInt8(240 * alpha)
+            pixels[q * 4 + 1] = UInt8(186 * alpha)
+            pixels[q * 4 + 2] = UInt8(50 * alpha)
             pixels[q * 4 + 3] = UInt8(255 * alpha)
         }
-        return smooth(image(pixels))
+        return smooth(image(pixels), froth: froth)
     }
 
     /// Agrandit une image de la grille avec un lissage : les bords du voile deviennent des courbes nettes.
-    private static func smooth(_ small: CGImage?) -> CGImage? {
+    private static func smooth(_ small: CGImage?, froth: CGImage? = nil) -> CGImage? {
         guard let small else { return nil }
         let side = n * 3
         guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
@@ -278,8 +278,44 @@ final class Game {
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return small }
         context.interpolationQuality = .high
         context.draw(small, in: CGRect(x: 0, y: 0, width: side, height: side))
+        if let froth {
+            // La mousse ne se dessine que là où il y a du beurre.
+            context.setBlendMode(.sourceAtop)
+            context.draw(froth, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
         return context.makeImage() ?? small
     }
+
+    /// La mousse du beurre fondu : des marbrures ambrées, une écume claire et de petites bulles. Dessinée une seule fois.
+    private static let froth: CGImage? = {
+        let side = n * 3
+        guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
+        func next() -> CGFloat {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return CGFloat(seed >> 40) / CGFloat(1 << 24)
+        }
+        let span = CGFloat(side)
+        for _ in 0..<80 {
+            let r = 10 + next() * 30
+            context.setFillColor(red: 0.6, green: 0.34, blue: 0.03, alpha: 0.05)
+            context.fillEllipse(in: CGRect(x: next() * span - r, y: next() * span - r, width: r * 2, height: r * 2))
+        }
+        for _ in 0..<1100 {
+            let r = 0.5 + next() * 1.9
+            context.setFillColor(red: 1, green: 0.96, blue: 0.8, alpha: 0.08 + next() * 0.2)
+            context.fillEllipse(in: CGRect(x: next() * span - r, y: next() * span - r, width: r * 2, height: r * 2))
+        }
+        context.setLineWidth(0.8)
+        for _ in 0..<170 {
+            let r = 1.4 + next() * 2.8
+            context.setStrokeColor(red: 1, green: 0.97, blue: 0.82, alpha: 0.3)
+            context.strokeEllipse(in: CGRect(x: next() * span - r, y: next() * span - r, width: r * 2, height: r * 2))
+        }
+        return context.makeImage()
+    }()
 
     /// Les cases encore sèches, en rose (pour l'indice de fin de niveau).
     var dryImage: CGImage? {
