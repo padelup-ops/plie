@@ -259,15 +259,26 @@ final class Game {
     private static func film(_ wet: [Float]) -> CGImage? {
         var pixels = Array(repeating: UInt8(0), count: n * n * 4)
         for q in 0..<(n * n) where wet[q] > 0 {
-            // Un grain léger : le beurre fondu n'est jamais uniforme.
-            let grain = Float((q &* 2_654_435_761) >> 7 & 0xFF) / 255 - 0.5
-            let alpha = wet[q] * 0.9
-            pixels[q * 4] = UInt8(max(0, min(255, (246 + grain * 14) * alpha)))
-            pixels[q * 4 + 1] = UInt8(max(0, min(255, (190 + grain * 22) * alpha)))
-            pixels[q * 4 + 2] = UInt8(max(0, min(255, (48 + grain * 16) * alpha)))
+            // Du beurre fondu : doré, un peu translucide (couleurs prémultipliées par l'opacité).
+            let alpha = wet[q] * 0.8
+            pixels[q * 4] = UInt8(238 * alpha)
+            pixels[q * 4 + 1] = UInt8(176 * alpha)
+            pixels[q * 4 + 2] = UInt8(46 * alpha)
             pixels[q * 4 + 3] = UInt8(255 * alpha)
         }
-        return image(pixels)
+        return smooth(image(pixels))
+    }
+
+    /// Agrandit une image de la grille avec un lissage : les bords du voile deviennent des courbes nettes.
+    private static func smooth(_ small: CGImage?) -> CGImage? {
+        guard let small else { return nil }
+        let side = n * 3
+        guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return small }
+        context.interpolationQuality = .high
+        context.draw(small, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return context.makeImage() ?? small
     }
 
     /// Les cases encore sèches, en rose (pour l'indice de fin de niveau).
@@ -281,7 +292,7 @@ final class Game {
                 pixels[q * 4 + 2] = 122
                 pixels[q * 4 + 3] = 255
             }
-            dryCache = Game.image(pixels)
+            dryCache = Game.smooth(Game.image(pixels))
             dryBuilt = dryStamp
         }
         return dryCache

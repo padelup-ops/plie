@@ -49,16 +49,16 @@ final class Stage {
     private func buildRoom(thumbnail: Bool) {
         scene.background.contents = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
         scene.lightingEnvironment.contents = Stage.roomImage
-        scene.lightingEnvironment.intensity = 1.15
+        scene.lightingEnvironment.intensity = 0.8
 
         let camera = SCNCamera()
         camera.projectionDirection = .horizontal
         camera.zNear = 0.1
         camera.zFar = 60
         camera.wantsHDR = true
-        camera.bloomThreshold = 0.85
-        camera.bloomIntensity = 0.35
-        camera.bloomBlurRadius = 10
+        camera.bloomThreshold = 0.95
+        camera.bloomIntensity = 0.2
+        camera.bloomBlurRadius = 8
         cameraNode.camera = camera
         if thumbnail {
             camera.fieldOfView = 27
@@ -66,7 +66,7 @@ final class Stage {
             cameraNode.look(at: SCNVector3(0, 0, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         } else {
             // Vu depuis le joueur : au-dessus de la poêle, un peu en arrière, le manche vers soi.
-            camera.fieldOfView = 34
+            camera.fieldOfView = 31
             cameraNode.position = SCNVector3(0, 4.15, 2.0)
             cameraNode.look(at: SCNVector3(0, 0, 0.42), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         }
@@ -74,7 +74,7 @@ final class Stage {
 
         let key = SCNLight()
         key.type = .directional
-        key.intensity = 950
+        key.intensity = 620
         key.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
         key.castsShadow = true
         key.shadowMode = .forward
@@ -89,7 +89,7 @@ final class Stage {
 
         let fill = SCNLight()
         fill.type = .ambient
-        fill.intensity = 120
+        fill.intensity = 60
         let fillNode = SCNNode()
         fillNode.light = fill
         scene.rootNode.addChildNode(fillNode)
@@ -160,13 +160,13 @@ final class Stage {
             let c = CGPoint(x: side / 2, y: side / 2)
             let edge = CGFloat(reach) * side / 2
             let colors = [UIColor(red: 1, green: 0.2, blue: 0.05, alpha: 0).cgColor,
-                          UIColor(red: 1, green: 0.24, blue: 0.06, alpha: 0.85).cgColor,
+                          UIColor(red: 1, green: 0.22, blue: 0.05, alpha: 0.5).cgColor,
                           UIColor(red: 1, green: 0.16, blue: 0.04, alpha: 0).cgColor] as CFArray
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) {
-                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.7, endCenter: c, endRadius: edge * 1.36, options: [])
+                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.85, endCenter: c, endRadius: edge * 1.24, options: [])
             }
-            UIColor(white: 1, alpha: 0.16).setStroke()
-            let ring = UIBezierPath(ovalIn: CGRect(x: c.x - edge * 1.42, y: c.y - edge * 1.42, width: edge * 2.84, height: edge * 2.84))
+            UIColor(white: 1, alpha: 0.12).setStroke()
+            let ring = UIBezierPath(ovalIn: CGRect(x: c.x - edge * 1.3, y: c.y - edge * 1.3, width: edge * 2.6, height: edge * 2.6))
             ring.lineWidth = 2
             ring.stroke()
         }
@@ -230,12 +230,51 @@ final class Stage {
         return node
     }
 
-    /// Une texture posée à plat sur le fond de la poêle (elle couvre le carré de -1 à 1).
+    /// Les points du contour de la poêle, dans son repère (y vers le bas de l'écran).
+    private static func border(_ shape: PanShape, grow: Double) -> [(x: Double, y: Double)] {
+        var points: [(x: Double, y: Double)] = []
+        if shape.k == "c" {
+            let r = (shape.r ?? 1) + grow
+            for step in 0..<96 {
+                let angle = Double(step) / 96 * 2 * Double.pi
+                points.append((shape.x + cos(angle) * r, shape.y + sin(angle) * r))
+            }
+            return points
+        }
+        let w = (shape.w ?? 1) + grow, h = (shape.h ?? 1) + grow
+        let c = min((shape.rad ?? 0) + grow, min(w, h))
+        let corners: [(Double, Double, Double)] = [(w - c, -h + c, -0.5), (w - c, h - c, 0), (-w + c, h - c, 0.5), (-w + c, -h + c, 1)]
+        for corner in corners {
+            for step in 0...20 {
+                let angle = (corner.2 + Double(step) / 20 * 0.5) * Double.pi
+                points.append((shape.x + corner.0 + cos(angle) * c, shape.y + corner.1 + sin(angle) * c))
+            }
+        }
+        return points
+    }
+
+    /// Une feuille à la forme exacte du fond, posée à plat. Sa texture couvre le carré de -1 à 1, comme la grille du jeu.
     private func sheet(_ material: SCNMaterial, y: Float, order: Int) -> SCNNode {
-        let plane = SCNPlane(width: 2, height: 2)
-        plane.materials = [material]
-        let node = SCNNode(geometry: plane)
-        node.eulerAngles.x = -Float.pi / 2
+        let edge = Stage.border(level.shape, grow: 0.012)
+        var vertices = [SCNVector3(Float(level.shape.x), 0, Float(level.shape.y))]
+        var coordinates = [CGPoint(x: (level.shape.x + 1) / 2, y: (level.shape.y + 1) / 2)]
+        for point in edge {
+            vertices.append(SCNVector3(Float(point.x), 0, Float(point.y)))
+            coordinates.append(CGPoint(x: (point.x + 1) / 2, y: (point.y + 1) / 2))
+        }
+        var indices: [Int32] = []
+        for k in 0..<edge.count {
+            indices.append(0)
+            indices.append(Int32(1 + (k + 1) % edge.count))
+            indices.append(Int32(1 + k))
+        }
+        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices),
+                                             SCNGeometrySource(normals: Array(repeating: SCNVector3(0, 1, 0), count: vertices.count)),
+                                             SCNGeometrySource(textureCoordinates: coordinates)],
+                                   elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
+        material.isDoubleSided = true
+        geometry.materials = [material]
+        let node = SCNNode(geometry: geometry)
         node.position.y = y
         node.renderingOrder = order
         node.castsShadow = false
@@ -259,14 +298,14 @@ final class Stage {
         let floor = SCNMaterial()
         floor.lightingModel = .physicallyBased
         floor.diffuse.contents = Stage.floorImage(level)
-        floor.roughness.contents = NSNumber(value: level.ridges == true ? 0.7 : 0.5)
-        floor.metalness.contents = NSNumber(value: 0.1)
+        floor.roughness.contents = NSNumber(value: level.ridges == true ? 0.72 : 0.46)
+        floor.metalness.contents = NSNumber(value: 0)
         pan.addChildNode(sheet(floor, y: Stage.floorY, order: 2))
 
         filmMaterial.lightingModel = .physicallyBased
         filmMaterial.diffuse.contents = UIColor.clear
         filmMaterial.diffuse.mipFilter = .none
-        filmMaterial.roughness.contents = NSNumber(value: 0.13)
+        filmMaterial.roughness.contents = NSNumber(value: 0.1)
         filmMaterial.metalness.contents = NSNumber(value: 0)
         filmMaterial.writesToDepthBuffer = false
         pan.addChildNode(sheet(filmMaterial, y: Stage.floorY + 0.003, order: 3))
@@ -304,13 +343,10 @@ final class Stage {
         let half = side / 2
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        format.opaque = false
+        format.opaque = true
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
             let cg = context.cgContext
             let shape = level.shape
-            // Un peu plus large que le fond : la paroi cache le bord.
-            let inner = outline(shape, grow: 0.035, scale: half, origin: half, flip: false)
-            inner.addClip()
             UIColor(Color(code: level.pan)).setFill()
             cg.fill(CGRect(x: 0, y: 0, width: side, height: side))
 
@@ -330,7 +366,7 @@ final class Stage {
             }
 
             // Les stries de tournage du métal, à peine visibles
-            UIColor(white: 1, alpha: bowl != 0 ? 0.05 : 0.025).setStroke()
+            UIColor(white: 1, alpha: bowl != 0 ? 0.035 : 0.012).setStroke()
             var radius = reach * 0.12
             while radius < reach * 1.4 {
                 let circle = UIBezierPath(ovalIn: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
@@ -376,16 +412,11 @@ final class Stage {
             case "garlic":
                 let clove = SCNSphere(radius: r)
                 clove.segmentCount = 40
-                clove.materials = [Stage.surface(UIColor(red: 0.95, green: 0.91, blue: 0.82, alpha: 1), roughness: 0.6, metalness: 0)]
+                clove.materials = [Stage.surface(UIColor(red: 0.86, green: 0.8, blue: 0.68, alpha: 1), roughness: 0.55, metalness: 0)]
                 let cloveNode = SCNNode(geometry: clove)
-                cloveNode.scale = SCNVector3(1, 0.8, 1)
+                cloveNode.scale = SCNVector3(0.92, 0.8, 1.08)
                 cloveNode.position.y = Float(r) * 0.8
-                let tip = SCNCone(topRadius: 0, bottomRadius: r * 0.3, height: r * 0.45)
-                tip.materials = [Stage.surface(UIColor(red: 0.82, green: 0.74, blue: 0.6, alpha: 1), roughness: 0.7, metalness: 0)]
-                let tipNode = SCNNode(geometry: tip)
-                tipNode.position.y = Float(r) * 1.72
                 node.addChildNode(cloveNode)
-                node.addChildNode(tipNode)
             case "lemon":
                 let slice = SCNCylinder(radius: r, height: 0.07)
                 slice.radialSegmentCount = 48
@@ -452,8 +483,8 @@ final class Stage {
     private func buildButter() {
         let pat = SCNBox(width: 1, height: 0.42, length: 1, chamferRadius: 0.1)
         pat.chamferSegmentCount = 6
-        let material = Stage.surface(UIColor(red: 0.99, green: 0.89, blue: 0.5, alpha: 1), roughness: 0.38, metalness: 0)
-        material.emission.contents = UIColor(red: 0.2, green: 0.15, blue: 0.02, alpha: 1)
+        let material = Stage.surface(UIColor(red: 0.93, green: 0.76, blue: 0.3, alpha: 1), roughness: 0.34, metalness: 0)
+        material.emission.contents = UIColor(red: 0.1, green: 0.07, blue: 0.01, alpha: 1)
         pat.materials = [material]
         butter.geometry = pat
         butter.position = SCNVector3(Float(level.start.first ?? 0), Stage.floorY + 0.05, Float(level.start.count > 1 ? level.start[1] : 0))
@@ -512,10 +543,10 @@ final class Stage {
         }
 
         // Fin de niveau : la poêle bien nappée s'illumine un instant.
-        var gleam = 1.15
+        var gleam = 0.8
         if let end = game.finishedAt {
             let since = now.timeIntervalSince(end)
-            if since >= 0, since < 1.2 { gleam += 1.5 * sin(since / 1.2 * Double.pi) }
+            if since >= 0, since < 1.2 { gleam += 1.1 * sin(since / 1.2 * Double.pi) }
         }
         scene.lightingEnvironment.intensity = CGFloat(gleam)
 
