@@ -95,6 +95,8 @@ jobs:
             if [ "$STORE" = "1" ]; then
               LIST="play:1:butter::6 play:8:butter::7 play:5:chocolate::9 runwin collection"; WAIT=10
               [ "$KIND" = "iphone" ] && LIST="$LIST paywall"
+              # Sur l'iPad, on en profite pour vérifier la mise en page large (ces vues ne vont pas sur la fiche).
+              [ "$KIND" = "ipad" ] && LIST="$LIST ready:1:butter:W play:5:chocolate:W runwin:1:butter:W"
             else
               case "$KIND" in
                 iphone) LIST="$ROUTES"; WAIT=8;;
