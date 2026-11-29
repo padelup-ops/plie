@@ -42,7 +42,7 @@ struct MenuView: View {
                 // Le logo : une noisette de beurre et sa flaque.
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
                 let r = min(size.width, size.height) * 0.46
-                ctx.fill(Painter.disc(c, r), with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE98A, opacity: 0.9), Color(hex: 0xE7A52A, opacity: 0.55), Color(hex: 0xE7A52A, opacity: 0)]),
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE98A, opacity: 0.9), Color(hex: 0xE7A52A, opacity: 0.55), Color(hex: 0xE7A52A, opacity: 0)]),
                                                                   center: c, startRadius: r * 0.2, endRadius: r))
                 var pat = ctx
                 pat.translateBy(x: c.x, y: c.y)
@@ -87,15 +87,7 @@ struct MenuView: View {
             onPlay(index)
         } label: {
             VStack(spacing: 6) {
-                Canvas { ctx, size in
-                    let spot = Painter.Spot(c: CGPoint(x: size.width / 2, y: size.height / 2), k: min(size.width, size.height) * 0.41)
-                    Painter.pan(&ctx, level: level, spot: spot, handle: false)
-                    if best != nil { Painter.gold(&ctx, level: level, spot: spot) }
-                    for bump in level.obstacles {
-                        Painter.bump(&ctx, bump, at: (bump.x, bump.y), level: level, spot: spot, turn: 0)
-                    }
-                }
-                .aspectRatio(1, contentMode: .fit)
+                Thumbnail(level: level, coated: best != nil)
                 .overlay {
                     if !open {
                         Image(systemName: "lock.fill")

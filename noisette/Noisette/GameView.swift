@@ -28,17 +28,19 @@ struct GameView: View {
             let now = timeline.date
             let _ = tick(now)
             ZStack {
-                Canvas { ctx, size in
-                    Painter.scene(&ctx, size: size, game: game, now: now)
-                }
-                .ignoresSafeArea()
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 6)
-                        .onChanged { drag = $0.translation }
-                        .onEnded { _ in drag = nil }
-                )
-                .accessibilityLabel(T("La poêle", "The pan"))
+                PanScene(game: game, now: now)
+                    .ignoresSafeArea()
+                    .accessibilityLabel(T("La poêle", "The pan"))
+                // Sans capteur (ou pour s'entraîner), on incline la poêle en faisant glisser le doigt.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .gesture(
+                        DragGesture(minimumDistance: 6)
+                            .onChanged { drag = $0.translation }
+                            .onEnded { _ in drag = nil }
+                    )
+                    .accessibilityHidden(true)
 
                 VStack(spacing: 0) {
                     topBar
@@ -270,7 +272,7 @@ struct GameView: View {
                 .buttonStyle(ButterButton(filled: false))
                 .accessibilityLabel(T("Menu", "Menu"))
                 Button(action: restart) {
-                    Text(T("Rejouer", "Again")).frame(maxWidth: onNext == nil ? .infinity : nil)
+                    Text(T("Rejouer", "Again")).lineLimit(1).frame(maxWidth: onNext == nil ? .infinity : nil)
                 }
                 .buttonStyle(ButterButton(filled: onNext == nil))
                 if let onNext {
@@ -278,7 +280,7 @@ struct GameView: View {
                         Haptics.tap()
                         onNext()
                     } label: {
-                        Text(T("Poêle suivante", "Next pan")).frame(maxWidth: .infinity)
+                        Text(T("Suivante", "Next")).lineLimit(1).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ButterButton())
                 }

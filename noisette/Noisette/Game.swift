@@ -85,14 +85,6 @@ enum Levels {
 
 // MARK: - La partie
 
-/// Une bulle de beurre qui grésille.
-struct Bubble {
-    let x: Double
-    let y: Double
-    let size: Double
-    let born: Double
-}
-
 /// La physique d'une poêle : le beurre glisse selon l'inclinaison, rebondit sur les bords et les obstacles,
 /// et nappe les cases qu'il recouvre. Les constantes sont les mêmes que dans tools/sim.py, qui cale les étoiles.
 final class Game {
@@ -134,7 +126,6 @@ final class Game {
     private(set) var running = false
     private(set) var finished = false
     private(set) var finishedAt: Date?
-    private(set) var bubbles: [Bubble] = []
 
     /// Le robot joue à la place du joueur (captures d'écran).
     var autopilot = false
@@ -143,11 +134,16 @@ final class Game {
 
     private var last: Date?
     private var pending = 0.0
-    private var film: [UInt8]
-    private var filmDirty = true
+    /// Le voile de beurre, de 0 (sec) à 1 (nappé), avec un bord adouci autour de la flaque.
+    private var wet: [Float]
+    /// Ces numéros changent quand le voile (ou les zones sèches) changent : l'affichage sait quand refaire sa texture.
+    private(set) var filmStamp = 0
+    private(set) var dryStamp = 0
+    private var filmBuilt = -1
     private var filmCache: CGImage?
-    private var dryDirty = true
+    private var dryBuilt = -1
     private var dryCache: CGImage?
+    private var dryFrom: Double?
     private var botTarget: (x: Double, y: Double) = (0, 0)
     private var botStep = 0
     private var botLastGain = 0.0
@@ -161,7 +157,7 @@ final class Game {
         mask = Array(repeating: false, count: n * n)
         inside = Array(repeating: false, count: n * n)
         coated = Array(repeating: false, count: n * n)
-        film = Array(repeating: 0, count: n * n * 4)
+        wet = Array(repeating: 0, count: n * n)
         buildMask()
         botTarget = (px, py)
     }
@@ -242,31 +238,51 @@ final class Game {
 
     var speed: Double { hypot(vx, vy) }
 
-    /// Les dernières zones sèches sont montrées en couleur quand il n'en reste presque plus.
-    var showsDry: Bool { !finished && total > 0 && Double(done) >= 0.88 * Double(total) }
+    /// Les dernières zones sèches sont montrées en couleur quand il n'en reste presque plus, après un court délai.
+    var showsDry: Bool {
+        guard !finished, let from = dryFrom else { return false }
+        return time - from > 1.5
+    }
 
-    /// Le voile de beurre : une image dont l'opacité vaut 1 sur les cases nappées.
+    /// Le voile de beurre fondu : une image dorée, transparente là où la poêle est sèche.
     var filmImage: CGImage? {
-        if filmDirty || filmCache == nil {
-            filmCache = Game.image(film)
-            filmDirty = false
+        if filmBuilt != filmStamp || filmCache == nil {
+            filmCache = Game.film(wet)
+            filmBuilt = filmStamp
         }
         return filmCache
     }
 
-    /// Les cases encore sèches (pour l'indice de fin de niveau).
+    /// Le voile d'une poêle entièrement nappée (vignettes du menu).
+    static var fullFilm: CGImage? { film(Array(repeating: 1, count: n * n)) }
+
+    private static func film(_ wet: [Float]) -> CGImage? {
+        var pixels = Array(repeating: UInt8(0), count: n * n * 4)
+        for q in 0..<(n * n) where wet[q] > 0 {
+            // Un grain léger : le beurre fondu n'est jamais uniforme.
+            let grain = Float((q &* 2_654_435_761) >> 7 & 0xFF) / 255 - 0.5
+            let alpha = wet[q] * 0.9
+            pixels[q * 4] = UInt8(max(0, min(255, (246 + grain * 14) * alpha)))
+            pixels[q * 4 + 1] = UInt8(max(0, min(255, (190 + grain * 22) * alpha)))
+            pixels[q * 4 + 2] = UInt8(max(0, min(255, (48 + grain * 16) * alpha)))
+            pixels[q * 4 + 3] = UInt8(255 * alpha)
+        }
+        return image(pixels)
+    }
+
+    /// Les cases encore sèches, en rose (pour l'indice de fin de niveau).
     var dryImage: CGImage? {
-        if dryDirty || dryCache == nil {
+        if dryBuilt != dryStamp || dryCache == nil {
             let n = Game.n
             var pixels = Array(repeating: UInt8(0), count: n * n * 4)
             for q in 0..<(n * n) where mask[q] && !coated[q] {
                 pixels[q * 4] = 255
-                pixels[q * 4 + 1] = 255
-                pixels[q * 4 + 2] = 255
+                pixels[q * 4 + 1] = 77
+                pixels[q * 4 + 2] = 122
                 pixels[q * 4 + 3] = 255
             }
             dryCache = Game.image(pixels)
-            dryDirty = false
+            dryBuilt = dryStamp
         }
         return dryCache
     }
@@ -299,7 +315,6 @@ final class Game {
             tiltX += (tilt.x - tiltX) * blend
             tiltY += (tilt.y - tiltY) * blend
         }
-        bubbles.removeAll { clock - $0.born > 0.7 }
         guard running, !finished else { return }
         pending += dt
         while pending >= Game.step, !finished {
@@ -375,57 +390,53 @@ final class Game {
         }
         if hit > 0.25 { onImpact?(hit) }
 
-        // Le nappage : toutes les cases sous la flaque.
+        // Le nappage : toutes les cases sous la flaque. Le voile déborde un peu, avec un bord adouci.
         let n = Game.n, cell = Game.cell
-        let i0 = max(0, Int((py - r + 1) / cell)), i1 = min(n - 1, Int((py + r + 1) / cell))
-        let j0 = max(0, Int((px - r + 1) / cell)), j1 = min(n - 1, Int((px + r + 1) / cell))
+        let soft = r * 1.14, core = r * 0.86
+        let i0 = max(0, Int((py - soft + 1) / cell)), i1 = min(n - 1, Int((py + soft + 1) / cell))
+        let j0 = max(0, Int((px - soft + 1) / cell)), j1 = min(n - 1, Int((px + soft + 1) / cell))
         var gain = 0
+        var painted = false
         if i0 <= i1, j0 <= j1 {
             for i in i0...i1 {
                 let dy = Game.center(i) - py
                 for j in j0...j1 {
                     let q = i * n + j
-                    if mask[q], !coated[q] {
-                        let dx = Game.center(j) - px
-                        if dx * dx + dy * dy <= r * r {
-                            coat(q)
-                            gain += 1
-                        }
+                    if wet[q] >= 1 { continue }
+                    let dx = Game.center(j) - px
+                    let d = (dx * dx + dy * dy).squareRoot()
+                    if d >= soft { continue }
+                    let amount = Float(d <= core ? 1 : (soft - d) / (soft - core))
+                    if amount > wet[q] {
+                        wet[q] = amount
+                        painted = true
+                    }
+                    if d <= r, mask[q], !coated[q] {
+                        coated[q] = true
+                        gain += 1
                     }
                 }
             }
         }
+        if painted { filmStamp += 1 }
         if gain > 0 {
             done += gain
             botLastGain = time
-            filmDirty = true
-            dryDirty = true
+            dryStamp += 1
+            if dryFrom == nil, Double(done) >= 0.95 * Double(total) { dryFrom = time }
         }
 
         spin += vx * 0.9 * h
-        let v = hypot(vx, vy)
-        if v > 0.25, bubbles.count < 40, Double.random(in: 0..<1) < v * 0.09 {
-            let a = Double.random(in: 0..<(2 * Double.pi)), d = Double.random(in: 0.4..<1.0) * r
-            bubbles.append(Bubble(x: px + cos(a) * d, y: py + sin(a) * d, size: Double.random(in: 0.012..<0.03), born: clock))
-        }
 
         time += h
         if Double(done) >= Game.doneShare * Double(total) {
             finished = true
             running = false
             // Les dernières miettes et les recoins : tout brille à l'arrivée.
-            for q in 0..<(n * n) where inside[q] && !coated[q] { coat(q) }
-            filmDirty = true
+            for q in 0..<(n * n) { wet[q] = 1 }
+            filmStamp += 1
             onFinish?(time)
         }
-    }
-
-    private func coat(_ q: Int) {
-        coated[q] = true
-        film[q * 4] = 255
-        film[q * 4 + 1] = 255
-        film[q * 4 + 2] = 255
-        film[q * 4 + 3] = 255
     }
 
     // MARK: Le robot
