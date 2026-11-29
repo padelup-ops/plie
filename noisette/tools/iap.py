@@ -1,4 +1,4 @@
-"""Crée l'achat intégré « Le Pass Noisette » (non consommable) de Noisette.
+"""Crée l'achat intégré « Le Pass ButterPanic » (non consommable) de ButterPanic (dossier noisette).
 
 Nom et description en anglais et en français, 2,99 € (base France), tous les pays, capture si elle existe.
 Peut être relancé sans risque : ce qui existe déjà est conservé et complété. Ne soumet rien à Apple.
@@ -21,8 +21,8 @@ LATER_EUR = ""
 LATER_DATE = ""
 SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review", "full_review.png")
 LOCALES = {
-    "en-US": ("Noisette Pass", "Every pan, plus honey, chocolate and oil"),
-    "fr-FR": ("Le Pass Noisette", "Toutes les poêles, et miel, chocolat, huile"),
+    "en-US": ("ButterPanic Pass", "Every pan, plus honey, chocolate and oil"),
+    "fr-FR": ("Le Pass ButterPanic", "Toutes les poêles, et miel, chocolat, huile"),
 }
 REVIEW_NOTE = ("One-time purchase. The first 4 pans are free with butter. Tapping a pan or an ingredient marked Pass on the menu, "
                "or the Pass button under the pans, opens this purchase. It unlocks all 12 pans and the three other ingredients "
@@ -88,7 +88,7 @@ if existing:
     print("ok     achat déjà créé, état", iap["attributes"].get("state"))
 else:
     r = step("création de l'achat " + PRODUCT_ID, call("POST", "/v2/inAppPurchases", {"data": {"type": "inAppPurchases",
-        "attributes": {"name": "Noisette Pass", "productId": PRODUCT_ID, "inAppPurchaseType": "NON_CONSUMABLE",
+        "attributes": {"name": "ButterPanic Pass", "productId": PRODUCT_ID, "inAppPurchaseType": "NON_CONSUMABLE",
                        "reviewNote": REVIEW_NOTE, "familySharable": False},
         "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
     if "error" in r:

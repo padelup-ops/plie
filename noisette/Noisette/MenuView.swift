@@ -73,8 +73,10 @@ struct MenuView: View {
             }
             .frame(width: 84, height: 84)
             .accessibilityHidden(true)
-            Text("Noisette")
-                .font(.round(42, .black))
+            Text("ButterPanic")
+                .font(.round(40, .black))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(Ink.cream)
             Text(T("Incline. Fais fondre. Nappe tout.", "Tilt. Melt. Coat it all."))
                 .font(.round(16, .semibold))
@@ -198,7 +200,7 @@ struct PaywallView: View {
                     }
                 }
                 .accessibilityHidden(true)
-                Text(T("Le Pass Noisette", "The Noisette Pass"))
+                Text(T("Le Pass ButterPanic", "The ButterPanic Pass"))
                     .font(.round(30, .black))
                     .foregroundStyle(Ink.cream)
                 Text(T("Un seul achat, pour toujours. Pas d'abonnement, pas de publicité.", "One purchase, forever. No subscription, no ads."))
