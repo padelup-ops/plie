@@ -345,13 +345,15 @@ final class Store {
     }
 }
 
-// MARK: - Sons et vibrations
+// MARK: - Sons
 
 enum Sound: String {
-    case tap, tock, win, sizzle
+    case tap, tock, win, tick, crack, whoosh
+    /// Les deux ambiances en boucle : le beurre qui grésille et le feu du brûleur.
+    case sizzle, fire
 
     private static var players: [Sound: AVAudioPlayer] = [:]
-    private static var loopPlayer: AVAudioPlayer?
+    private static var loops: [Sound: AVAudioPlayer] = [:]
 
     private static func player(_ s: Sound) -> AVAudioPlayer? {
         if let p = players[s] { return p }
@@ -369,36 +371,27 @@ enum Sound: String {
         p.play()
     }
 
-    /// Le grésillement tourne en boucle ; son volume suit la vitesse du beurre.
-    static func startSizzle() {
-        guard loopPlayer == nil, let url = Bundle.main.url(forResource: Sound.sizzle.rawValue, withExtension: "wav"),
-              let p = try? AVAudioPlayer(contentsOf: url) else { return }
-        p.numberOfLoops = -1
-        p.volume = 0
-        p.play()
-        loopPlayer = p
+    /// Lance les ambiances, muettes : leur volume suit ensuite le jeu.
+    static func startLoops() {
+        for s in [Sound.sizzle, Sound.fire] where loops[s] == nil {
+            guard let url = Bundle.main.url(forResource: s.rawValue, withExtension: "wav"),
+                  let p = try? AVAudioPlayer(contentsOf: url) else { continue }
+            p.numberOfLoops = -1
+            p.volume = 0
+            p.play()
+            loops[s] = p
+        }
     }
 
-    static func sizzle(_ volume: Float) {
-        loopPlayer?.volume = volume
+    static func level(_ s: Sound, _ volume: Float) {
+        guard let p = loops[s], abs(p.volume - volume) > 0.01 else { return }
+        p.volume = volume
     }
 
-    static func stopSizzle() {
-        loopPlayer?.stop()
-        loopPlayer = nil
+    static func stopLoops() {
+        for p in loops.values { p.stop() }
+        loops = [:]
     }
-}
-
-enum Haptics {
-    private static let soft = UIImpactFeedbackGenerator(style: .soft)
-    private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
-
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func bump(_ strength: Double) {
-        if strength > 1.1 { rigid.impactOccurred(intensity: CGFloat(min(1, strength / 2.2))) }
-        else { soft.impactOccurred(intensity: CGFloat(min(1, 0.35 + strength / 2))) }
-    }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
 }
 
 // MARK: - Captures d'écran

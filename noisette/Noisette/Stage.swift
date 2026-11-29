@@ -28,6 +28,8 @@ final class Stage {
 
     private let pan = SCNNode()
     private let butter = SCNNode()
+    private let flames = SCNNode()
+    private var filmAt = -1.0
     private let butterShade = SCNNode()
     private let filmMaterial = SCNMaterial()
     private let hintNode = SCNNode()
@@ -63,9 +65,9 @@ final class Stage {
         camera.wantsHDR = true
         // Pas d'exposition automatique : une poêle sombre doit rester sombre, et le beurre garder sa couleur.
         camera.wantsExposureAdaptation = false
-        camera.bloomThreshold = 0.95
-        camera.bloomIntensity = 0.2
-        camera.bloomBlurRadius = 8
+        camera.bloomThreshold = 0.9
+        camera.bloomIntensity = 0.25
+        camera.bloomBlurRadius = 6
         cameraNode.camera = camera
         if thumbnail {
             camera.fieldOfView = 27
@@ -86,8 +88,8 @@ final class Stage {
         key.castsShadow = true
         key.shadowMode = .forward
         key.shadowRadius = 5
-        key.shadowSampleCount = 16
-        key.shadowMapSize = CGSize(width: 2048, height: 2048)
+        key.shadowSampleCount = 8
+        key.shadowMapSize = CGSize(width: 1024, height: 1024)
         key.shadowColor = UIColor(white: 0, alpha: 0.6)
         key.automaticallyAdjustsShadowProjection = false
         key.orthographicScale = 4.5
@@ -154,21 +156,22 @@ final class Stage {
         shadeNode.castsShadow = false
         scene.rootNode.addChildNode(shadeNode)
 
-        // Le foyer : un cercle sérigraphié et la lueur rouge de la plaque chaude, qui dépasse sous la poêle.
+        // Le brûleur à gaz : une couronne de flammes bleues qui dépasse sous la poêle et palpite.
         let span: CGFloat = 3.6
-        let glow = SCNMaterial()
-        glow.lightingModel = .constant
-        glow.diffuse.contents = Stage.hobImage(reach: min(level.shape.halfWidth, level.shape.halfHeight) / Double(span / 2))
-        glow.blendMode = .add
-        glow.writesToDepthBuffer = false
-        let hob = SCNPlane(width: span, height: span)
-        hob.materials = [glow]
-        let hobNode = SCNNode(geometry: hob)
-        hobNode.eulerAngles.x = -Float.pi / 2
-        hobNode.position.y = -0.028
-        hobNode.renderingOrder = 1
-        hobNode.castsShadow = false
-        scene.rootNode.addChildNode(hobNode)
+        let fire = SCNMaterial()
+        fire.lightingModel = .constant
+        fire.diffuse.contents = Stage.flameImage(reach: min(level.shape.halfWidth, level.shape.halfHeight) / Double(span / 2))
+        fire.blendMode = .add
+        fire.writesToDepthBuffer = false
+        let ring = SCNPlane(width: span, height: span)
+        ring.materials = [fire]
+        let ringNode = SCNNode(geometry: ring)
+        ringNode.eulerAngles.x = -Float.pi / 2
+        ringNode.renderingOrder = 1
+        ringNode.castsShadow = false
+        flames.addChildNode(ringNode)
+        flames.position.y = -0.027
+        scene.rootNode.addChildNode(flames)
     }
 
     /// Une tache d'ombre ronde et floue (ombres de contact).
@@ -191,8 +194,8 @@ final class Stage {
         return material
     }()
 
-    /// `reach` : rayon de la poêle, en part du demi-côté de l'image.
-    private static func hobImage(reach: Double) -> UIImage {
+    /// Les flammes vues de dessus. `reach` : rayon de la poêle, en part du demi-côté de l'image.
+    private static func flameImage(reach: Double) -> UIImage {
         let side: CGFloat = 512
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -201,16 +204,33 @@ final class Stage {
             let cg = context.cgContext
             let c = CGPoint(x: side / 2, y: side / 2)
             let edge = CGFloat(reach) * side / 2
-            let colors = [UIColor(red: 1, green: 0.2, blue: 0.05, alpha: 0).cgColor,
-                          UIColor(red: 1, green: 0.32, blue: 0.08, alpha: 0.28).cgColor,
-                          UIColor(red: 1, green: 0.16, blue: 0.04, alpha: 0).cgColor] as CFArray
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) {
-                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.94, endCenter: c, endRadius: edge * 1.17, options: [])
+            // Un halo bleu très doux
+            let halo = [UIColor(red: 0.1, green: 0.4, blue: 1, alpha: 0).cgColor,
+                        UIColor(red: 0.12, green: 0.45, blue: 1, alpha: 0.22).cgColor,
+                        UIColor(red: 0.1, green: 0.4, blue: 1, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: halo, locations: [0, 0.5, 1]) {
+                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.86, endCenter: c, endRadius: edge * 1.3, options: [])
             }
-            UIColor(white: 1, alpha: 0.12).setStroke()
-            let ring = UIBezierPath(ovalIn: CGRect(x: c.x - edge * 1.3, y: c.y - edge * 1.3, width: edge * 2.6, height: edge * 2.6))
-            ring.lineWidth = 2
-            ring.stroke()
+            // Les langues de feu : bleu sombre dehors, bleu clair au cœur
+            let count = 40
+            let layers: [(CGFloat, UIColor)] = [(1, UIColor(red: 0.12, green: 0.4, blue: 1, alpha: 0.34)),
+                                                (0.68, UIColor(red: 0.3, green: 0.62, blue: 1, alpha: 0.42)),
+                                                (0.38, UIColor(red: 0.74, green: 0.9, blue: 1, alpha: 0.5))]
+            for tongue in 0..<count {
+                let angle = CGFloat(tongue) / CGFloat(count) * 2 * CGFloat.pi
+                // Des longueurs un peu irrégulières, toujours les mêmes d'une fois sur l'autre
+                let wobble = 0.82 + 0.18 * abs(sin(CGFloat(tongue) * 12.9898))
+                let length = edge * 0.27 * wobble
+                let width = edge * 0.1
+                cg.saveGState()
+                cg.translateBy(x: c.x, y: c.y)
+                cg.rotate(by: angle)
+                for (share, color) in layers {
+                    color.setFill()
+                    cg.fillEllipse(in: CGRect(x: edge * 0.9, y: -width * share / 2, width: length * share, height: width * share))
+                }
+                cg.restoreGState()
+            }
         }
     }
 
@@ -601,8 +621,10 @@ final class Stage {
             shownFilm = -1
             shownDry = -1
         }
-        if shownFilm != game.filmStamp {
+        // Le voile change à chaque pas de physique ; on ne refait sa texture que trente fois par seconde, c'est invisible et bien plus léger.
+        if shownFilm != game.filmStamp, shownFilm < 0 || game.finished || game.clock - filmAt >= 1.0 / 30 || game.clock < filmAt {
             shownFilm = game.filmStamp
+            filmAt = game.clock
             if let image = game.filmImage { filmMaterial.diffuse.contents = image } else { filmMaterial.diffuse.contents = UIColor.clear }
         }
         if game.showsDry {
@@ -615,6 +637,13 @@ final class Stage {
         } else {
             hintNode.isHidden = true
         }
+
+        // Les flammes palpitent : elles sautent d'une demi-langue, respirent, et changent un peu d'éclat.
+        let beat = game.clock * 13
+        flames.opacity = CGFloat(0.82 + 0.18 * sin(beat) * sin(beat * 0.37 + 1))
+        flames.eulerAngles.y = Int(game.clock * 14) % 2 == 0 ? 0 : 0.0785
+        let puff = Float(1 + 0.025 * sin(game.clock * 21))
+        flames.scale = SCNVector3(puff, 1, puff)
 
         // Fin de niveau : la poêle bien nappée s'illumine un instant.
         var gleam = Stage.roomLight
@@ -676,7 +705,7 @@ enum Thumbnails {
         if coated { stage.showCoated() }
         renderer.scene = stage.scene
         renderer.pointOfView = stage.cameraNode
-        let picture = renderer.snapshot(atTime: 0, with: CGSize(width: 360, height: 360), antialiasingMode: .multisampling4X)
+        let picture = renderer.snapshot(atTime: 0, with: CGSize(width: 264, height: 264), antialiasingMode: .multisampling2X)
         renderer.scene = nil
         cache[key] = picture
         return picture

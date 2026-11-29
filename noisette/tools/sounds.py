@@ -61,32 +61,78 @@ def win():
     return out
 
 
+def loop(signal, fade=0.12):
+    """Fond la fin dans le début : la boucle tourne sans couture."""
+    n = int(RATE * fade)
+    ramp = np.linspace(0, 1, n)
+    signal[:n] = signal[:n] * ramp + signal[-n:] * (1 - ramp)
+    return signal[:-n]
+
+
 def sizzle():
-    """Le grésillement : un souffle aigu et des crépitements, en boucle sans couture."""
-    seconds = 3.0
-    n = int(RATE * seconds)
+    """Le beurre qui fond et grésille : un souffle aigu, des crépitements secs et de petites bulles qui éclatent."""
+    n = int(RATE * 4.2)
     noise = rng.standard_normal(n)
-    hiss = noise - lowpass(noise, 0.25)
-    wobble = 0.75 + 0.25 * np.sin(2 * np.pi * 3 * np.arange(n) / n * 4) * np.sin(2 * np.pi * np.arange(n) / n * 7)
-    out = hiss * wobble * 0.5
-    for _ in range(260):
-        at = rng.integers(0, n)
-        length = int(rng.integers(40, 260))
-        crack = rng.standard_normal(length) * np.exp(-np.arange(length) / (length / 5)) * rng.uniform(0.6, 2.2)
-        idx = (at + np.arange(length)) % n
-        out[idx] += crack
-    # Fondu croisé entre la fin et le début pour boucler proprement
-    fade = int(RATE * 0.08)
-    ramp = np.linspace(0, 1, fade)
-    out[:fade] = out[:fade] * ramp + out[-fade:] * (1 - ramp)
-    return out[:-fade]
+    hiss = noise - lowpass(noise, 0.3)
+    swell = 0.7 + 0.3 * np.sin(2 * np.pi * np.arange(n) / n * 5) * np.sin(2 * np.pi * np.arange(n) / n * 13)
+    out = hiss * swell * 0.55
+    for _ in range(520):
+        at = int(rng.integers(0, n))
+        length = int(rng.integers(30, 240))
+        crack = rng.standard_normal(length) * np.exp(-np.arange(length) / (length / 5)) * rng.uniform(0.7, 2.6)
+        out[(at + np.arange(length)) % n] += crack
+    for _ in range(90):
+        at = int(rng.integers(0, n))
+        length = int(rng.integers(900, 2200))
+        x = np.arange(length) / RATE
+        start = rng.uniform(260, 520)
+        blup = np.sin(2 * np.pi * (start * x + 0.5 * rng.uniform(9000, 22000) * x * x)) * np.sin(np.pi * np.arange(length) / length) ** 2
+        out[(at + np.arange(length)) % n] += blup * rng.uniform(0.5, 1.1)
+    return loop(out)
+
+
+def fire():
+    """Le feu du brûleur : un souffle grave et régulier, qui palpite un peu."""
+    n = int(RATE * 5.0)
+    noise = rng.standard_normal(n)
+    low = lowpass(lowpass(noise, 0.035), 0.035)
+    mid = lowpass(noise, 0.25) - lowpass(noise, 0.06)
+    flutter = lowpass(rng.standard_normal(n), 0.0012)
+    flutter = 1 + 0.35 * flutter / (np.max(np.abs(flutter)) + 1e-9)
+    out = (low / np.max(np.abs(low)) * 1.0 + mid / np.max(np.abs(mid)) * 0.22) * flutter
+    return loop(out, fade=0.3)
+
+
+def crack():
+    """Le chocolat qui fige : un petit craquement sec."""
+    x = t(0.12)
+    snap = (rng.standard_normal(len(x)) - lowpass(rng.standard_normal(len(x)), 0.4)) * np.exp(-x * 90)
+    return snap + 0.5 * np.sin(2 * np.pi * 1900 * x) * np.exp(-x * 120)
+
+
+def whoosh():
+    """Contre-la-montre : la poêle suivante arrive."""
+    x = t(0.45)
+    noise = rng.standard_normal(len(x))
+    sweep = lowpass(noise, 0.12) * np.sin(np.pi * x / 0.45) ** 2
+    return sweep + 0.25 * np.sin(2 * np.pi * (300 * x + 900 * x * x)) * np.sin(np.pi * x / 0.45) ** 2
+
+
+def tick():
+    """Un quart de poêle nappé : une petite goutte."""
+    x = t(0.11)
+    return np.sin(2 * np.pi * (700 * x + 2600 * x * x)) * np.exp(-x * 38)
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     save("tap", tap(), 0.5)
-    save("tock", tock(), 0.8)
+    save("tock", tock(), 0.85)
     save("win", win(), 0.8)
-    save("sizzle", sizzle(), 0.6)
+    save("sizzle", sizzle(), 0.85)
+    save("fire", fire(), 0.8)
+    save("crack", crack(), 0.8)
+    save("whoosh", whoosh(), 0.6)
+    save("tick", tick(), 0.5)
     for f in sorted(os.listdir(OUT)):
         print(f, os.path.getsize(os.path.join(OUT, f)), "octets")

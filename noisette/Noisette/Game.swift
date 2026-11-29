@@ -188,6 +188,13 @@ final class Game {
     var autopilot = false
     var onImpact: ((Double) -> Void)?
     var onFinish: ((Double) -> Void)?
+    /// Un quart de poêle nappé de plus (1, 2 ou 3).
+    var onQuarter: ((Int) -> Void)?
+    /// L'ingrédient vient de figer (vrai) ou de se décoller (faux).
+    var onSet: ((Bool) -> Void)?
+    /// De 0 à 1 : à quel point on est en train de napper du neuf (le grésillement est plus fort sur la poêle sèche).
+    private(set) var fresh = 0.0
+    private var quarter = 0
 
     private var last: Date?
     private var pending = 0.0
@@ -457,10 +464,14 @@ final class Game {
                 if hypot(tiltX, tiltY) >= (ingredient.breakTilt ?? 0.7) {
                     isSet = false
                     still = 0
+                    onSet?(false)
                 }
             } else {
                 still = hypot(vx, vy) < 0.12 ? still + h : 0
-                if still >= setAfter { isSet = true }
+                if still >= setAfter {
+                    isSet = true
+                    onSet?(true)
+                }
             }
         }
         if isSet {
@@ -544,11 +555,17 @@ final class Game {
             }
         }
         if painted { filmStamp += 1 }
+        fresh += ((gain > 0 ? 1 : 0) - fresh) * (1 - exp(-h / 0.12))
         if gain > 0 {
             done += gain
             botLastGain = time
             dryStamp += 1
             if dryFrom == nil, Double(done) >= 0.95 * Double(total) { dryFrom = time }
+            let reached = min(3, Int(coverage * 4))
+            if reached > quarter {
+                quarter = reached
+                onQuarter?(reached)
+            }
         }
 
         spin += vx * 0.9 * h

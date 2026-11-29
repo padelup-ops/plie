@@ -17,6 +17,7 @@ struct GameView: View {
     @Environment(Scores.self) private var scores
     @State private var game: Game
     @State private var sensor = TiltSensor()
+    @State private var rumble = Rumble()
     @State private var drag: CGSize?
     @State private var previousBest: Double?
     /// Contre-la-montre : la poêle en cours, le temps des poêles déjà finies, le rang mondial une fois arrivé.
@@ -39,7 +40,7 @@ struct GameView: View {
     private var lastStep: Bool { run.map { step + 1 >= $0.levels.count } ?? true }
 
     var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
             let now = timeline.date
             let _ = tick(now)
             ZStack {
@@ -84,7 +85,8 @@ struct GameView: View {
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             sensor.start()
-            Sound.startSizzle()
+            Sound.startLoops()
+            rumble.start()
             wire(game)
             switch Shot.route {
             case "play", "run":
@@ -111,7 +113,8 @@ struct GameView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             sensor.stop()
-            Sound.stopSizzle()
+            Sound.stopLoops()
+            rumble.stop()
         }
     }
 
@@ -128,9 +131,18 @@ struct GameView: View {
             Haptics.bump(strength)
             Sound.play(.tock, volume: Float(min(1, 0.25 + strength / 2.5)))
         }
+        game.onQuarter = { _ in
+            Haptics.step()
+            Sound.play(.tick, volume: 0.6)
+        }
+        game.onSet = { frozen in
+            Haptics.snap()
+            if frozen { Sound.play(.crack, volume: 0.8) }
+        }
         game.onFinish = { [weak game] time in
             Sound.play(.win)
             Haptics.success()
+            Haptics.buzz()
             // La fin arrive pendant le dessin d'une image : la suite attend le tour suivant.
             Task { @MainActor in
                 guard let game else { return }
@@ -167,6 +179,7 @@ struct GameView: View {
         guard let run, done === game, done.finished, step + 1 < run.levels.count else { return }
         banked += done.time
         step += 1
+        Sound.play(.whoosh, volume: 0.7)
         let fresh = Game(level: run.levels[step], ingredient: ingredient)
         wire(fresh)
         game = fresh
@@ -186,7 +199,11 @@ struct GameView: View {
             tilt = (x, y)
         }
         game.advance(now: now, tilt: tilt)
-        Sound.sizzle(game.running ? Float(min(1, game.speed / 1.6)) * 0.7 : 0)
+        // Le feu ronronne tant qu'on est devant la poêle ; le grésillement suit la vitesse, plus fort sur la poêle sèche.
+        let glide = min(1, game.speed / 1.6)
+        Sound.level(.fire, game.finished ? 0.25 : 0.5)
+        Sound.level(.sizzle, game.running ? Float(min(1, 0.16 + 0.5 * glide + 0.34 * game.fresh * glide)) : (game.finished ? 0.12 : 0.05))
+        rumble.set(game.running ? glide * (0.3 + 0.5 * game.fresh) : 0, dry: game.fresh)
     }
 
     private func begin() {
