@@ -288,6 +288,20 @@ APP_NOTES = {
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.28": {
+        "en-US": "• Now in Traditional Chinese.\n• Fixed: if the “Foldly utilisé” shortcut didn't run after Sleep, rest mode stayed on and time open showed 0. Rest mode now ends by itself after 12 hours, and Foldly shows when it's on, with a button to end it.",
+        "fr-FR": "• Foldly parle maintenant chinois traditionnel.\n• Corrigé : si le raccourci « Foldly utilisé » ne passait pas après le mode Sommeil, le mode Repos restait allumé et le temps ouvert affichait 0. Il s'arrête maintenant tout seul au bout de 12 heures, et Foldly montre quand il est allumé, avec un bouton pour l'arrêter.",
+        "de-DE": "• Jetzt auch auf traditionellem Chinesisch.\n• Behoben: Lief der Kurzbefehl „Foldly utilisé“ nach dem Schlafmodus nicht, blieb der Ruhemodus an und die offene Zeit zeigte 0. Er endet jetzt nach 12 Stunden von selbst, und Foldly zeigt an, wenn er an ist, mit einer Taste zum Beenden.",
+        "es-ES": "• Ahora en chino tradicional.\n• Corregido: si el atajo «Foldly utilisé» no se ejecutaba tras el modo Sueño, el modo Reposo seguía activo y el tiempo abierto mostraba 0. Ahora termina solo a las 12 horas, y Foldly muestra cuándo está activo, con un botón para terminarlo.",
+        "it": "• Ora anche in cinese tradizionale.\n• Corretto: se il comando rapido «Foldly utilisé» non partiva dopo la modalità Sonno, la modalità Riposo restava attiva e il tempo aperto segnava 0. Ora termina da sola dopo 12 ore, e Foldly mostra quando è attiva, con un pulsante per terminarla.",
+        "pt-BR": "• Agora em chinês tradicional.\n• Corrigido: se o atalho “Foldly utilisé” não rodava depois do modo Sono, o modo Repouso ficava ativo e o tempo aberto mostrava 0. Agora ele termina sozinho após 12 horas, e o Foldly mostra quando está ativo, com um botão para encerrar.",
+        "nl-NL": "• Nu ook in traditioneel Chinees.\n• Opgelost: als de opdracht ‘Foldly utilisé’ na de slaapstand niet liep, bleef de rustmodus aan en toonde de open tijd 0. Hij stopt nu vanzelf na 12 uur, en Foldly laat zien wanneer hij aan staat, met een knop om hem te stoppen.",
+        "ja": "• 繁体字中国語に対応しました。\n• 修正：睡眠モードの後に「Foldly utilisé」ショートカットが実行されないと、休息モードがオンのままになり、開いていた時間が 0 と表示されていました。休息モードは 12 時間で自動的に終了し、オンのときは表示され、ボタンで終了できます。",
+        "ko": "• 이제 번체 중국어를 지원해요.\n• 수정: 수면 모드 후 ‘Foldly utilisé’ 단축어가 실행되지 않으면 휴식 모드가 계속 켜져 열린 시간이 0으로 표시되던 문제를 고쳤어요. 휴식 모드는 12시간 후 자동으로 끝나고, 켜져 있을 때 표시되며 버튼으로 끌 수 있어요.",
+        "zh-Hans": "• 现已支持繁体中文。\n• 修复：如果睡眠模式结束后“Foldly utilisé”快捷指令没有运行，休息模式会一直开启，打开时长显示为 0。现在休息模式会在 12 小时后自动结束，开启时会有提示，并可一键结束。",
+        "zh-Hant": "• 現已支援繁體中文。\n• 修正：如果睡眠模式結束後「Foldly utilisé」捷徑沒有執行，休息模式會一直開啟，打開時長顯示為 0。現在休息模式會在 12 小時後自動結束，開啟時會有提示，並可一鍵結束。",
+        "ru": "• Теперь на традиционном китайском.\n• Исправлено: если после режима «Сон» не срабатывала команда «Foldly utilisé», режим отдыха оставался включённым и время открытия показывало 0. Теперь он сам выключается через 12 часов, а Foldly показывает, когда он включён, с кнопкой, чтобы его завершить.",
+    },
     "1.0.27": {
         "en-US": "• Importing your history: Foldly now reads many more files from Scriptable, shortcuts and other apps.\n• After an import, Foldly offers to take over the all-time total your previous counter kept.\n• A clearer message when you pick the script instead of its data file.",
         "fr-FR": "• Import de ton historique : Foldly lit maintenant beaucoup plus de fichiers venus de Scriptable, de Raccourcis et d'autres apps.\n• Après un import, Foldly propose de reprendre le total depuis toujours que tenait ton ancien compteur.\n• Un message plus clair quand tu choisis le script au lieu de son fichier de données.",
@@ -630,7 +644,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -680,7 +694,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})
