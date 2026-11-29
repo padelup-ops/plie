@@ -50,12 +50,18 @@ jobs:
           PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
           import json, sys
           data = json.load(sys.stdin)
+          def phones(types):
+              names = [d for d in types if d.get('name', '').startswith('iPhone') and 'Duo' not in d['name'] and 'SE' not in d['name']]
+              return [d for d in names if d['name'].endswith(' Pro')] or names
           runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
-          runtime = runtimes[-1]
-          names = [d for d in runtime.get('supportedDeviceTypes', []) if d.get('name', '').startswith('iPhone') and 'Duo' not in d['name'] and 'SE' not in d['name']]
-          pro = [d for d in names if d['name'].endswith(' Pro')]
-          device = (pro or names)[-1]
-          print(runtime['identifier'], device['identifier'])")
+          # La version d'iOS la plus récente qui propose un iPhone ; à défaut, n'importe quel iPhone connu.
+          for runtime in reversed(runtimes):
+              found = phones(runtime.get('supportedDeviceTypes', []))
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print(runtimes[-1]['identifier'], phones(data['devicetypes'])[-1]['identifier'])")
           RUNTIME=${PICK% *}; DT=${PICK#* }
           echo "runtime=$RUNTIME device=$DT" | tee shots/simulateur.txt
           UDID=$(xcrun simctl create "Noisette" "$DT" "$RUNTIME")
