@@ -136,6 +136,8 @@ struct ClapetStats: Codable, Equatable {
     var theme = 0
     /// Apparence des widgets : 0 comme l'iPhone (clair le jour en mode auto), 1 clair, 2 sombre.
     var widgetLook = 0
+    /// Widget « Plis du jour » moyen : le total depuis toujours en grand, et le jour en petit dessous (demandé dans la boîte à idées).
+    var widgetTotalFirst = false
     /// Parmi les 2 000 premiers : l'app a été ouverte avant le 1er décembre 2026 (badge Fondateur, couleur Or 2K).
     var founder = false
     /// Dernier pli compté par l'automatisation Raccourcis (app fermée).
@@ -175,7 +177,7 @@ struct ClapetStats: Codable, Equatable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case days, eachMove, goal, totalCloses, totalOpens, duoStart, duoSince, firstDay, hourlyDay, hourly, lastClose, recordHour, plus, theme, widgetLook, founder, autoLast, openSince, weekHours, openFromEvent, downGoalMinutes, downCredited, goalOn, lastOpen, whyLog, sessionLog, closedLog, lifeOpen, lifeClosed, restSince, restBegan, focusSpans, nightOn, nightFrom, nightTo
+        case days, eachMove, goal, totalCloses, totalOpens, duoStart, duoSince, firstDay, hourlyDay, hourly, lastClose, recordHour, plus, theme, widgetLook, widgetTotalFirst, founder, autoLast, openSince, weekHours, openFromEvent, downGoalMinutes, downCredited, goalOn, lastOpen, whyLog, sessionLog, closedLog, lifeOpen, lifeClosed, restSince, restBegan, focusSpans, nightOn, nightFrom, nightTo
     }
 
     /// Chaque champ est facultatif : une ancienne sauvegarde se relit toujours.
@@ -208,6 +210,7 @@ struct ClapetStats: Codable, Equatable {
         plus = try c.decodeIfPresent(Bool.self, forKey: .plus) ?? false
         theme = try c.decodeIfPresent(Int.self, forKey: .theme) ?? 0
         widgetLook = try c.decodeIfPresent(Int.self, forKey: .widgetLook) ?? 0
+        widgetTotalFirst = try c.decodeIfPresent(Bool.self, forKey: .widgetTotalFirst) ?? false
         founder = try c.decodeIfPresent(Bool.self, forKey: .founder) ?? false
         autoLast = try c.decodeIfPresent(Date.self, forKey: .autoLast)
         openSince = try c.decodeIfPresent(Date.self, forKey: .openSince)

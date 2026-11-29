@@ -464,7 +464,6 @@
 "Your folds today, your daily limit and your week, like your steps in Health." = "Закрытия за сегодня, дневной лимит и неделя, как шаги в «Здоровье».";
 "Time with your phone closed today, and the plants growing in your garden." = "Время с закрытым телефоном за сегодня и растения в вашем саду.";
 "%@ phone down" = "%@ отложен";
-"%@ today" = "%@ сегодня";
 "1 plant today" = "1 растение сегодня";
 "No plant yet today" = "Сегодня растений пока нет";
 "Next plant in %lld min" = "Следующее растение через %lld мин";
@@ -934,3 +933,4 @@
 "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "Foldly+ за полцены до конца дня с кодом FOLDLY50. Платите один раз — навсегда ваше.";
 "Black Friday extended: half price" = "Чёрная пятница продлена: полцены";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "С кодом FOLDLY50, до 31 декабря. Foldly+ остаётся у вас навсегда.";
+"All-time total first in the medium widget" = "Общий итог крупно в среднем виджете";

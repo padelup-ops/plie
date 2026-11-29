@@ -262,6 +262,7 @@ final class ClapetModel {
         fresh.plus = stats.plus
         fresh.theme = stats.theme
         fresh.widgetLook = stats.widgetLook
+        fresh.widgetTotalFirst = stats.widgetTotalFirst
         fresh.founder = stats.founder
         stats = fresh
         changed()
@@ -279,6 +280,12 @@ final class ClapetModel {
     func setWidgetLook(_ look: Int) {
         stats.widgetLook = look
         flush()
+    }
+
+    func setWidgetTotalFirst(_ on: Bool) {
+        stats.widgetTotalFirst = on
+        flush()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// « J'ai un nouveau Duo » : la charnière repart de zéro, l'historique et le total de tous les Duo restent.

@@ -464,7 +464,6 @@
 "Your folds today, your daily limit and your week, like your steps in Health." = "今日の回数、1日の上限、1週間。ヘルスケアの歩数のように。";
 "Time with your phone closed today, and the plants growing in your garden." = "今日スマホを閉じていた時間と、庭で育つ植物。";
 "%@ phone down" = "スマホを置いた時間 %@";
-"%@ today" = "今日%@";
 "1 plant today" = "今日の植物1";
 "No plant yet today" = "今日はまだ植物がありません";
 "Next plant in %lld min" = "次の植物まで%lld分";
@@ -951,3 +950,4 @@
 "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "コード FOLDLY50 で、今夜まで Foldly+ が半額。一度の支払いでずっと使えます。";
 "Black Friday extended: half price" = "ブラックフライデー延長：半額";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "コード FOLDLY50 で 12月31日まで。Foldly+ はずっとあなたのものです。";
+"All-time total first in the medium widget" = "中サイズのウィジェットで累計を大きく表示";

@@ -161,6 +161,9 @@ struct SettingsView: View {
                     } label: {
                         Label { Text("Widget style") } icon: { SIcon("circle.lefthalf.filled", .gray) }
                     }
+                    Toggle(isOn: Binding(get: { model.stats.widgetTotalFirst }, set: { model.setWidgetTotalFirst($0) })) {
+                        Label { Text("All-time total first in the medium widget") } icon: { SIcon("sum", .gray) }
+                    }
                 } header: {
                     Text("Appearance")
                 } footer: {

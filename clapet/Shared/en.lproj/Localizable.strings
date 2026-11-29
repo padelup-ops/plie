@@ -464,7 +464,6 @@
 "Your folds today, your daily limit and your week, like your steps in Health." = "Your folds today, your daily limit and your week, like your steps in Health.";
 "Time with your phone closed today, and the plants growing in your garden." = "Time with your phone closed today, and the plants growing in your garden.";
 "%@ phone down" = "%@ phone down";
-"%@ today" = "%@ today";
 "1 plant today" = "1 plant today";
 "No plant yet today" = "No plant yet today";
 "Next plant in %lld min" = "Next plant in %lld min";
@@ -951,3 +950,4 @@
 "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good.";
 "Black Friday extended: half price" = "Black Friday extended: half price";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "With the code FOLDLY50, until December 31. You keep Foldly+ for life.";
+"All-time total first in the medium widget" = "All-time total first in the medium widget";

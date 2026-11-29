@@ -464,7 +464,6 @@
 "Your folds today, your daily limit and your week, like your steps in Health." = "오늘 접은 횟수, 하루 한도, 한 주, 건강 앱의 걸음 수처럼.";
 "Time with your phone closed today, and the plants growing in your garden." = "오늘 휴대폰을 닫아 둔 시간과 정원에서 자라는 식물.";
 "%@ phone down" = "%@ 내려놓기";
-"%@ today" = "오늘 %@";
 "1 plant today" = "오늘 식물 1개";
 "No plant yet today" = "오늘은 아직 식물이 없어요";
 "Next plant in %lld min" = "다음 식물까지 %lld분";
@@ -951,3 +950,4 @@
 "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "코드 FOLDLY50으로 오늘 밤까지 Foldly+ 반값. 한 번 결제하면 계속 내 것이에요.";
 "Black Friday extended: half price" = "블랙 프라이데이 연장: 반값";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "코드 FOLDLY50으로 12월 31일까지. Foldly+는 평생 내 것이에요.";
+"All-time total first in the medium widget" = "중간 위젯에서 전체 횟수를 크게";

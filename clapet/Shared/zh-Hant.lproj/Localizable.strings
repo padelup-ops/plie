@@ -464,7 +464,6 @@
 "Your folds today, your daily limit and your week, like your steps in Health." = "你今天的折疊次數、每日上限和本週，就像“健康”裡的步數。";
 "Time with your phone closed today, and the plants growing in your garden." = "今天手機合上的時長，以及花園裡生長的植物。";
 "%@ phone down" = "放下手機 %@";
-"%@ today" = "今天 %@";
 "1 plant today" = "今天 1 株植物";
 "No plant yet today" = "今天還沒有植物";
 "Next plant in %lld min" = "%lld 分鐘後長出下一株植物";
@@ -951,3 +950,4 @@
 "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "使用代碼 FOLDLY50，Foldly+ 半價優惠至今晚。一次付費，永久擁有。";
 "Black Friday extended: half price" = "黑色星期五延長：半價";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "使用代碼 FOLDLY50，截至 12 月 31 日。Foldly+ 永久歸你。";
+"All-time total first in the medium widget" = "中號小工具中突出顯示累計總數";

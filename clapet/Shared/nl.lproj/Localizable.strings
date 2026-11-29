@@ -464,7 +464,6 @@
 "Your folds today, your daily limit and your week, like your steps in Health." = "Hoe vaak je vandaag dichtklapte, je daglimiet en je week, zoals je stappen in Gezondheid.";
 "Time with your phone closed today, and the plants growing in your garden." = "Tijd met je telefoon dicht vandaag, en de planten die in je tuin groeien.";
 "%@ phone down" = "%@ telefoon weg";
-"%@ today" = "%@ vandaag";
 "1 plant today" = "1 plant vandaag";
 "No plant yet today" = "Nog geen plant vandaag";
 "Next plant in %lld min" = "Volgende plant over %lld min";
@@ -934,3 +933,4 @@
 "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "Foldly+ is tot vanavond half geld met de code FOLDLY50. Eén keer betalen, voor altijd van jou.";
 "Black Friday extended: half price" = "Black Friday verlengd: half geld";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "Met de code FOLDLY50, tot 31 december. Foldly+ blijft voor altijd van jou.";
+"All-time total first in the medium widget" = "Totaal groot in de middelgrote widget";

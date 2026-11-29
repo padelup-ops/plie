@@ -450,14 +450,22 @@ struct ClapetWidgetView: View {
             header
             HStack(alignment: .bottom, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(FoldUnit.shown(today))")
+                    // Réglage « le total depuis toujours en grand » : le total en grand, le jour en petit dessous.
+                    Text("\(FoldUnit.shown(stats.widgetTotalFirst ? stats.duoCloses : today))")
                         .font(.system(size: 40, weight: .bold))
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
                         .foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
                         .widgetAccentable()
-                    todayLine
+                    if stats.widgetTotalFirst {
+                        Text("all time")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Palette.secondary)
+                            .lineLimit(1)
+                    } else {
+                        todayLine
+                    }
                     Spacer(minLength: 6)
                     if reference != nil { refBar }
                 }
@@ -474,7 +482,11 @@ struct ClapetWidgetView: View {
         let next = stats.level.next
         let perDay = Double(week) / 7
         return HStack(spacing: 10) {
-            Label { Text("\(FoldUnit.shown(stats.duoCloses)) all time") } icon: { Image(systemName: "sum") }
+            if stats.widgetTotalFirst {
+                Label { Text("\(FoldUnit.shown(today)) today") } icon: { Image(systemName: "sun.max") }
+            } else {
+                Label { Text("\(FoldUnit.shown(stats.duoCloses)) all time") } icon: { Image(systemName: "sum") }
+            }
             Label { Text("\(FoldUnit.shown(week)) in 7 days") } icon: { Image(systemName: "calendar") }
             if let next, perDay > 0 {
                 let days = Int(ceil(Double(next - stats.totalCloses) / perDay))

@@ -464,7 +464,6 @@
 "Your folds today, your daily limit and your week, like your steps in Health." = "Seus fechamentos de hoje, seu limite diário e sua semana, como os seus passos no app Saúde.";
 "Time with your phone closed today, and the plants growing in your garden." = "O tempo com o celular fechado hoje, e as plantas crescendo no seu jardim.";
 "%@ phone down" = "%@ de celular de lado";
-"%@ today" = "%@ hoje";
 "1 plant today" = "1 planta hoje";
 "No plant yet today" = "Nenhuma planta ainda hoje";
 "Next plant in %lld min" = "Próxima planta em %lld min";
@@ -934,3 +933,4 @@
 "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good." = "O Foldly+ está pela metade do preço até hoje à noite com o código FOLDLY50. Pague uma vez, é seu para sempre.";
 "Black Friday extended: half price" = "Black Friday prorrogada: metade do preço";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "Com o código FOLDLY50, até 31 de dezembro. O Foldly+ é seu para sempre.";
+"All-time total first in the medium widget" = "Total geral em destaque no widget médio";
