@@ -75,6 +75,7 @@ final class Stage {
             cameraNode.look(at: SCNVector3(0, 0, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         } else {
             // Vu depuis le joueur : au-dessus de la poêle, un peu en arrière, le manche vers soi.
+            // Le cadrage exact dépend de l'écran : voir `frame(size:panel:)`.
             camera.fieldOfView = 31
             cameraNode.position = SCNVector3(0, 4.15, 2.0)
             cameraNode.look(at: SCNVector3(0, 0, 0.42), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
@@ -582,6 +583,46 @@ final class Stage {
         pan.addChildNode(butterShade)
     }
 
+    // MARK: Cadrage
+
+    private var framedSize = CGSize.zero
+    private var framedPanel: CGFloat = -1
+
+    /// Cadre la poêle selon l'écran. Écran haut (iPhone, iPad debout) : la poêle prend la largeur, sans dépasser
+    /// la moitié de la hauteur. Écran large (iPad couché, iPhone Duo déplié) : elle prend la hauteur et se range
+    /// à gauche ; `panel` est la part de la largeur laissée à droite pour le chrono et les boutons.
+    func frame(size: CGSize, panel: CGFloat) {
+        guard size.width > 1, size.height > 1, size != framedSize || panel != framedPanel, let camera = cameraNode.camera else { return }
+        framedSize = size
+        framedPanel = panel
+        let aspect = Double(size.width / size.height)
+        // La poêle avec son rebord tient dans un carré de ce côté.
+        let pan = 2.17
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+        if panel > 0 {
+            let room = aspect * Double(1 - panel)
+            let visibleHeight = max(pan / 0.8, pan / (0.9 * room))
+            let eye = SCNVector3(0, 4.3, 1.5), target = SCNVector3(0, 0, 0.12)
+            let distance = Double(hypot(eye.y - target.y, eye.z - target.z))
+            let shift = Float(visibleHeight * aspect * Double(panel) / 2)
+            camera.projectionDirection = .vertical
+            camera.fieldOfView = CGFloat(2 * atan(visibleHeight / 2 / distance) * 180 / Double.pi)
+            cameraNode.position = SCNVector3(eye.x + shift, eye.y, eye.z)
+            cameraNode.look(at: SCNVector3(target.x + shift, target.y, target.z), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        } else {
+            let share = min(0.88, 0.5 / aspect)
+            let visibleWidth = pan / share
+            let eye = SCNVector3(0, 4.15, 2.0), target = SCNVector3(0, 0, 0.42)
+            let distance = Double(hypot(eye.y - target.y, eye.z - target.z))
+            camera.projectionDirection = .horizontal
+            camera.fieldOfView = CGFloat(2 * atan(visibleWidth / 2 / distance) * 180 / Double.pi)
+            cameraNode.position = eye
+            cameraNode.look(at: target, up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        }
+        SCNTransaction.commit()
+    }
+
     // MARK: Mise à jour à chaque image
 
     /// Recopie l'état de la partie dans la scène.
@@ -670,6 +711,8 @@ final class Stage {
 struct PanScene: UIViewRepresentable {
     let game: Game
     let now: Date
+    /// Part de la largeur réservée au panneau de droite (0 sur un écran haut).
+    var panel: CGFloat = 0
 
     func makeCoordinator() -> Stage { Stage(level: game.level, ingredient: game.ingredient) }
 
@@ -687,6 +730,7 @@ struct PanScene: UIViewRepresentable {
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
+        context.coordinator.frame(size: view.bounds.size, panel: panel)
         context.coordinator.sync(game, now: now)
     }
 }

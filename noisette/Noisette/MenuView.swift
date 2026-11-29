@@ -11,7 +11,8 @@ struct MenuView: View {
     let onRun: (Course) -> Void
     @State private var notice: String?
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    /// Trois poêles par rangée sur un iPhone, davantage sur un écran large (iPad, iPhone Duo déplié).
+    private let columns = [GridItem(.adaptive(minimum: 100, maximum: 180), spacing: 12)]
 
     var body: some View {
         ScrollView {
@@ -44,7 +45,7 @@ struct MenuView: View {
             .padding(.horizontal, 16)
             .padding(.top, 18)
             .padding(.bottom, 28)
-            .frame(maxWidth: 560)
+            .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
         .background(

@@ -24,6 +24,8 @@ struct GameView: View {
     @State private var step = 0
     @State private var banked = 0.0
     @State private var rank: Int?
+    /// Peu de hauteur à l'écran : les cartes se font plus petites.
+    @State private var tight = false
 
     init(level: Level, index: Int, ingredient: Ingredient, run: Course? = nil, onExit: @escaping () -> Void, onNext: (() -> Void)?) {
         self.first = level
@@ -40,50 +42,53 @@ struct GameView: View {
     private var lastStep: Bool { run.map { step + 1 >= $0.levels.count } ?? true }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
-            let now = timeline.date
-            let _ = tick(now)
-            ZStack {
-                PanScene(game: game, now: now)
-                    .id(level.id)
-                    .ignoresSafeArea()
-                    .accessibilityLabel(T("La poêle", "The pan"))
-                // Sans capteur (ou pour s'entraîner), on incline la poêle en faisant glisser le doigt.
-                Color.clear
-                    .contentShape(Rectangle())
-                    .ignoresSafeArea()
-                    .gesture(
-                        DragGesture(minimumDistance: 6)
-                            .onChanged { drag = $0.translation }
-                            .onEnded { _ in drag = nil }
-                    )
-                    .accessibilityHidden(true)
+        GeometryReader { geo in
+            // Écran large (iPad couché, iPhone Duo déplié) : la poêle à gauche, le chrono et les boutons à droite.
+            // Écran haut (iPhone, iPad debout) : la poêle au milieu, le chrono au-dessus, les boutons en dessous.
+            let wide = geo.size.width > geo.size.height * 0.95
+            let panel: CGFloat = wide ? min(0.46, max(0.34, 330 / max(1, geo.size.width))) : 0
+            TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
+                let now = timeline.date
+                let _ = tick(now)
+                ZStack {
+                    PanScene(game: game, now: now, panel: panel)
+                        .id(level.id)
+                        .ignoresSafeArea()
+                        .accessibilityLabel(T("La poêle", "The pan"))
+                    // Sans capteur (ou pour s'entraîner), on incline la poêle en faisant glisser le doigt.
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .ignoresSafeArea()
+                        .gesture(
+                            DragGesture(minimumDistance: 6)
+                                .onChanged { drag = $0.translation }
+                                .onEnded { _ in drag = nil }
+                        )
+                        .accessibilityHidden(true)
 
-                VStack(spacing: 0) {
-                    topBar
-                    Spacer(minLength: 0)
-                    if game.finished {
-                        if let run {
-                            if lastStep { runCard(run, now) } else { relay(run) }
-                        } else {
-                            resultCard(now)
+                    if wide {
+                        HStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            hud(now).frame(width: geo.size.width * panel)
                         }
-                    } else if game.running {
-                        playBar
-                    } else if run != nil, step > 0 {
-                        relay(run!)
                     } else {
-                        readyCard
+                        hud(now).frame(maxWidth: 560)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-                .padding(.bottom, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .onChange(of: geo.size, initial: true) { _, size in
+                // Peu de hauteur (Duo déplié, iPhone couché) : des cartes plus compactes.
+                tight = size.height < 560
+                sensor.orientation = GameView.interfaceOrientation()
             }
         }
         .background(Ink.stove.ignoresSafeArea())
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
+            // Pendant la partie, l'écran ne doit pas pivoter quand on incline l'appareil.
+            sensor.orientation = GameView.interfaceOrientation()
+            AppDelegate.hold(sensor.orientation)
             sensor.start()
             Sound.startLoops()
             rumble.start()
@@ -112,10 +117,42 @@ struct GameView: View {
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
+            AppDelegate.release()
             sensor.stop()
             Sound.stopLoops()
             rumble.stop()
         }
+    }
+
+    /// Le chrono en haut, puis en bas ce qui convient au moment : le départ, la partie, l'arrivée.
+    private func hud(_ now: Date) -> some View {
+        VStack(spacing: 0) {
+            topBar
+            Spacer(minLength: 0)
+            if game.finished {
+                if let run {
+                    if lastStep { runCard(run, now) } else { relay(run) }
+                } else {
+                    resultCard(now)
+                }
+            } else if game.running {
+                playBar
+            } else if run != nil, step > 0 {
+                relay(run!)
+            } else {
+                readyCard
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+    }
+
+    /// Dans quel sens l'écran est affiché en ce moment.
+    static func interfaceOrientation() -> UIInterfaceOrientation {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        return scene?.interfaceOrientation ?? .portrait
     }
 
     // MARK: Déroulement
@@ -244,7 +281,7 @@ struct GameView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     Text(clockText(total))
-                        .font(.round(42, .heavy))
+                        .font(.round(tight ? 34 : 42, .heavy))
                         .monospacedDigit()
                         .foregroundStyle(Ink.cream)
                         .accessibilityLabel(T("Temps : \(clockText(total)) secondes", "Time: \(clockText(total)) seconds"))
@@ -368,7 +405,7 @@ struct GameView: View {
                         Haptics.tap()
                         sensor.calibrate()
                     } label: {
-                        Label(T("Recentrer", "Recentre"), systemImage: "scope")
+                        Label(T("Recentrer", "Recentre"), systemImage: "scope").lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .buttonStyle(ButterButton(filled: false))
                 }
@@ -389,7 +426,7 @@ struct GameView: View {
                     ForEach(0..<3, id: \.self) { k in
                         let pop = k < earned ? starPop(k, since) : 1
                         Image(systemName: k < earned ? "star.fill" : "star")
-                            .font(.system(size: 36, weight: .bold))
+                            .font(.system(size: tight ? 26 : 36, weight: .bold))
                             .foregroundStyle(k < earned ? Ink.butter : Color.white.opacity(0.2))
                             .scaleEffect(starScale(pop))
                             .opacity(pop)
@@ -401,19 +438,21 @@ struct GameView: View {
                     .font(.round(20))
                     .foregroundStyle(Ink.cream)
                 Text(clockText(game.time) + " s")
-                    .font(.round(40))
+                    .font(.round(tight ? 30 : 40))
                     .monospacedDigit()
                     .foregroundStyle(Ink.butter)
                 Text(isRecord ? T("Nouveau record !", "New best!")
                               : T("Record : \(clockText(previousBest ?? game.time)) s", "Best: \(clockText(previousBest ?? game.time)) s"))
                     .font(.round(14, .bold))
                     .foregroundStyle(isRecord ? Ink.cream : Ink.dim)
-                HStack(spacing: 14) {
-                    HStack(spacing: 5) { Stars(count: 3, size: 10); Text("\(Int(level.gold(ingredient))) s") }
-                    HStack(spacing: 5) { Stars(count: 2, size: 10); Text("\(Int(level.silver(ingredient))) s") }
+                if !tight {
+                    HStack(spacing: 14) {
+                        HStack(spacing: 5) { Stars(count: 3, size: 10); Text("\(Int(level.gold(ingredient))) s") }
+                        HStack(spacing: 5) { Stars(count: 2, size: 10); Text("\(Int(level.silver(ingredient))) s") }
+                    }
+                    .font(.round(12, .bold))
+                    .foregroundStyle(Ink.dim)
                 }
-                .font(.round(12, .bold))
-                .foregroundStyle(Ink.dim)
                 HStack(spacing: 10) {
                     Button(action: onExit) {
                         Image(systemName: "square.grid.2x2.fill").frame(minWidth: 24)
@@ -421,7 +460,7 @@ struct GameView: View {
                     .buttonStyle(ButterButton(filled: false))
                     .accessibilityLabel(T("Menu", "Menu"))
                     Button(action: restart) {
-                        Text(T("Rejouer", "Again")).lineLimit(1).frame(maxWidth: onNext == nil ? .infinity : nil)
+                        Text(T("Rejouer", "Again")).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: onNext == nil ? .infinity : nil)
                     }
                     .buttonStyle(ButterButton(filled: onNext == nil))
                     if let onNext {
@@ -429,7 +468,7 @@ struct GameView: View {
                             Haptics.tap()
                             onNext()
                         } label: {
-                            Text(T("Suivante", "Next")).lineLimit(1).frame(maxWidth: .infinity)
+                            Text(T("Suivante", "Next")).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(ButterButton())
                     }
@@ -449,16 +488,18 @@ struct GameView: View {
         let isRecord = previousBest.map { total < $0 } ?? true
         return card {
             VStack(spacing: 10) {
-                Image(systemName: "flag.checkered")
-                    .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(Ink.butter)
-                    .accessibilityHidden(true)
+                if !tight {
+                    Image(systemName: "flag.checkered")
+                        .font(.system(size: 34, weight: .bold))
+                        .foregroundStyle(Ink.butter)
+                        .accessibilityHidden(true)
+                }
                 Text(T("\(run.name) : terminé !", "\(run.name): done!"))
                     .font(.round(20))
                     .foregroundStyle(Ink.cream)
                     .multilineTextAlignment(.center)
                 Text(clockText(total) + " s")
-                    .font(.round(40))
+                    .font(.round(tight ? 30 : 40))
                     .monospacedDigit()
                     .foregroundStyle(Ink.butter)
                 Text(isRecord ? T("Nouveau record !", "New best!")
@@ -478,14 +519,14 @@ struct GameView: View {
                     .buttonStyle(ButterButton(filled: false))
                     .accessibilityLabel(T("Menu", "Menu"))
                     Button(action: restart) {
-                        Text(T("Rejouer", "Again")).lineLimit(1)
+                        Text(T("Rejouer", "Again")).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .buttonStyle(ButterButton(filled: false))
                     Button {
                         Haptics.tap()
                         GameCenter.shared.show(run.board)
                     } label: {
-                        Label(T("Classement", "Ranking"), systemImage: "trophy.fill").lineLimit(1).frame(maxWidth: .infinity)
+                        Label(T("Classement", "Ranking"), systemImage: "trophy.fill").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ButterButton())
                 }

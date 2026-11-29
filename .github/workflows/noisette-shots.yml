@@ -1,4 +1,5 @@
-# NOISETTE : compile le jeu pour le simulateur iPhone et capture les écrans (branche ci-noisette-shots).
+# BUTTERPANIC (dossier noisette) : compile le jeu pour le simulateur et capture les écrans sur iPhone, iPad et iPhone Duo
+# (branche ci-noisette-shots).
 # Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une branche claude/**
 # qui modifie le jeu : c'est la vérification de compilation des sessions de travail.
 name: Noisette - captures
@@ -28,7 +29,7 @@ concurrency:
 jobs:
   shots:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write
     env:
@@ -41,57 +42,67 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
           sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
           xcodebuild -version
-      - name: Générer, compiler, installer sur un simulateur iPhone
+      - name: Générer et compiler pour le simulateur
         run: |
           mkdir -p shots
           echo "commit ${{ github.sha }} - $(date -u)" > shots/build.txt
           command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
           cd noisette && xcodegen generate && cd ..
-          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
-          import json, sys
-          data = json.load(sys.stdin)
-          def phones(types):
-              names = [d for d in types if d.get('name', '').startswith('iPhone') and 'Duo' not in d['name'] and 'SE' not in d['name']]
-              return [d for d in names if d['name'].endswith(' Pro')] or names
-          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
-          # La version d'iOS la plus récente qui propose un iPhone ; à défaut, n'importe quel iPhone connu.
-          for runtime in reversed(runtimes):
-              found = phones(runtime.get('supportedDeviceTypes', []))
-              if found:
-                  print(runtime['identifier'], found[-1]['identifier'])
-                  break
-          else:
-              print(runtimes[-1]['identifier'], phones(data['devicetypes'])[-1]['identifier'])")
-          RUNTIME=${PICK% *}; DT=${PICK#* }
-          echo "runtime=$RUNTIME device=$DT" | tee shots/simulateur.txt
-          UDID=$(xcrun simctl create "Noisette" "$DT" "$RUNTIME")
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
           set -o pipefail
           xcodebuild build -project noisette/Noisette.xcodeproj -scheme Noisette -configuration Debug -sdk iphonesimulator \
-            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -n -E "error:|warning: (var|imm|unused|init)" shots/build.log | sort -u | head -80 > shots/erreurs.txt || true
           tail -n 60 shots/build.log > shots/fin-build.txt
           rm -f shots/build.log
           grep -q "BUILD SUCCEEDED" shots/fin-build.txt
-          APP=$(find build -name "Noisette.app" -path "*iphonesimulator*" | head -1)
-          xcrun simctl install "$UDID" "$APP"
-      - name: Capturer
+      - name: Capturer sur iPhone, iPad et iPhone Duo
         run: |
           BID=com.padelup.noisette
+          APP=$(find build -name "Noisette.app" -path "*iphonesimulator*" | head -1)
           [ "$SHOT_LANG" = "en" ] && LANGS="(en)" || LANGS="(fr)"
-          N=0
-          for R in $ROUTES; do
-            N=$((N+1))
-            IFS=: read -r SCREEN PAN WITH <<< "$R"
-            PAN=${PAN:-1}; WITH=${WITH:-butter}
-            # Le Pass est débloqué partout, sauf sur le menu et la boutique (pour voir ce que voit un nouveau joueur).
-            case "$SCREEN" in menu|paywall) OWNED=NO;; *) OWNED=YES;; esac
-            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotLevel "$PAN" -shotIngredient "$WITH" -unlockAll "$OWNED" > /dev/null 2>&1 || true
-            sleep 8
-            xcrun simctl io "$UDID" screenshot "shots/$(printf %02d $N)-$SCREEN-$PAN-$WITH.png" 2>>shots/erreurs-captures.txt || true
+          for KIND in iphone ipad duo; do
+            PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
+          import json, os, sys
+          data = json.load(sys.stdin)
+          kind = os.environ['KIND']
+          def fits(d):
+              name = d.get('name', '')
+              if kind == 'duo': return 'Duo' in name
+              if kind == 'ipad': return name.startswith('iPad Pro') and '11' in name
+              return name.startswith('iPhone') and 'Duo' not in name and 'SE' not in name and name.endswith(' Pro')
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = [d for d in runtime.get('supportedDeviceTypes', []) if fits(d)]
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')") || PICK=""
+            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a shots/simulateur.txt; continue; fi
+            RUNTIME=${PICK% *}; DT=${PICK#* }
+            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+            UDID=$(xcrun simctl create "Noisette $KIND" "$DT" "$RUNTIME") || continue
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$UDID" "$APP" || continue
+            # L'iPhone prend toutes les vues ; l'iPad et le Duo, quelques-unes pour vérifier la mise en page.
+            [ "$KIND" = "iphone" ] && LIST="$ROUTES" || LIST="menu ready:1 play:2:honey runwin"
+            N=0
+            for R in $LIST; do
+              N=$((N+1))
+              IFS=: read -r SCREEN PAN WITH <<< "$R"
+              PAN=${PAN:-1}; WITH=${WITH:-butter}
+              # Le Pass est débloqué partout, sauf sur le menu et la boutique (pour voir ce que voit un nouveau joueur).
+              case "$SCREEN" in menu|paywall) OWNED=NO;; *) OWNED=YES;; esac
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotLevel "$PAN" -shotIngredient "$WITH" -unlockAll "$OWNED" > /dev/null 2>&1 || true
+              sleep 8
+              OUT="shots/$KIND-$(printf %02d $N)-$SCREEN-$PAN-$WITH.png"
+              xcrun simctl io "$UDID" screenshot "$OUT" 2>>shots/erreurs-captures.txt || true
+              # Le Duo a deux écrans : on prend aussi l'autre.
+              [ "$KIND" = "duo" ] && xcrun simctl io "$UDID" screenshot --display=1 --mask=black "${OUT%.png}-ecran1.png" 2>>shots/erreurs-captures.txt || true
+            done
+            xcrun simctl shutdown "$UDID" || true
           done
       - name: Publier
         if: always()

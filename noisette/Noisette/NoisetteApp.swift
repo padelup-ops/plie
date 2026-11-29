@@ -9,6 +9,7 @@ import UIKit
 
 @main
 struct NoisetteApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var scores = Scores()
     @State private var store = Store()
 
@@ -25,6 +26,38 @@ struct NoisetteApp: App {
                 .onAppear { if Shot.route == nil { GameCenter.shared.start() } }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
+        }
+    }
+}
+
+/// Garde l'écran dans le sens où il est pendant une partie : incliner l'appareil ne doit pas faire pivoter l'image.
+/// Au menu, l'iPad tourne librement ; l'iPhone reste debout.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    private static var held: UIInterfaceOrientationMask?
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        AppDelegate.held ?? (UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait)
+    }
+
+    static func hold(_ orientation: UIInterfaceOrientation) {
+        switch orientation {
+        case .landscapeLeft: held = .landscapeLeft
+        case .landscapeRight: held = .landscapeRight
+        case .portraitUpsideDown: held = .portraitUpsideDown
+        default: held = .portrait
+        }
+        refresh()
+    }
+
+    static func release() {
+        held = nil
+        refresh()
+    }
+
+    private static func refresh() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let window = (scene as? UIWindowScene)?.windows.first(where: \.isKeyWindow) ?? (scene as? UIWindowScene)?.windows.first else { continue }
+            window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
         }
     }
 }
