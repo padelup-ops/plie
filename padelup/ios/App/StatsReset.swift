@@ -86,7 +86,7 @@ final class StatsResetStore: ObservableObject {
         if ok { await server.refreshMe() }
     }
 
-    private func apply(_ verification: VerificationResult<Transaction>, server: ServerAPI) async {
+    private func apply(_ verification: VerificationResult<StoreKit.Transaction>, server: ServerAPI) async {
         guard case .verified(let tx) = verification else {
             phase = .failed("Apple n'a pas validé cet achat.")
             return
@@ -106,7 +106,7 @@ final class StatsResetStore: ObservableObject {
     // MARK: Achats restés en suspens
 
     static func hasUnfinished() async -> Bool {
-        for await result in Transaction.unfinished {
+        for await result in StoreKit.Transaction.unfinished {
             if case .verified(let tx) = result, tx.productID == productID { return true }
         }
         return false
@@ -117,7 +117,7 @@ final class StatsResetStore: ObservableObject {
     static func applyUnfinished(server: ServerAPI) async -> Bool {
         guard server.isLoggedIn else { return false }
         var allOK = true
-        for await result in Transaction.unfinished {
+        for await result in StoreKit.Transaction.unfinished {
             guard case .verified(let tx) = result, tx.productID == productID else { continue }
             do {
                 try await server.resetStats(signedTransaction: result.jwsRepresentation)
@@ -132,7 +132,7 @@ final class StatsResetStore: ObservableObject {
     /// Écoute les achats qui arrivent hors de l'écran d'achat (validation parentale, autre appareil).
     static func listen(server: ServerAPI) -> Task<Void, Never> {
         Task {
-            for await result in Transaction.updates {
+            for await result in StoreKit.Transaction.updates {
                 guard case .verified(let tx) = result, tx.productID == productID, server.isLoggedIn else { continue }
                 if (try? await server.resetStats(signedTransaction: result.jwsRepresentation)) != nil {
                     await tx.finish()
