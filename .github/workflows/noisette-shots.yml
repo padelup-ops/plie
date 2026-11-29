@@ -15,7 +15,7 @@ on:
       routes:
         description: "Écrans à capturer (écran, écran:poêle ou écran:poêle:ingrédient)"
         required: false
-        default: "menu paywall ready:3:chocolate play:1 play:2:honey play:5:chocolate play:8:oil play:12:honey win:6"
+        default: "menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6"
       lang:
         description: "Langue (fr ou en)"
         required: false
@@ -32,7 +32,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:1 play:2:honey play:5:chocolate play:8:oil play:12:honey win:6' }}
+      ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6' }}
       SHOT_LANG: ${{ inputs.lang || 'fr' }}
     steps:
       - uses: actions/checkout@v5

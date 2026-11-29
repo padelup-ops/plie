@@ -3,10 +3,14 @@ import UIKit
 
 // MARK: - L'écran de jeu
 
+/// Une poêle seule (avec ses étoiles), ou un contre-la-montre : plusieurs poêles enchaînées sur un seul chrono.
 struct GameView: View {
-    let level: Level
+    /// La poêle jouée (la première, en contre-la-montre) et son numéro dans le menu.
+    let first: Level
     let index: Int
     let ingredient: Ingredient
+    /// Le contre-la-montre en cours, s'il y en a un.
+    let run: Course?
     let onExit: () -> Void
     let onNext: (() -> Void)?
 
@@ -15,15 +19,24 @@ struct GameView: View {
     @State private var sensor = TiltSensor()
     @State private var drag: CGSize?
     @State private var previousBest: Double?
+    /// Contre-la-montre : la poêle en cours, le temps des poêles déjà finies, le rang mondial une fois arrivé.
+    @State private var step = 0
+    @State private var banked = 0.0
+    @State private var rank: Int?
 
-    init(level: Level, index: Int, ingredient: Ingredient, onExit: @escaping () -> Void, onNext: (() -> Void)?) {
-        self.level = level
+    init(level: Level, index: Int, ingredient: Ingredient, run: Course? = nil, onExit: @escaping () -> Void, onNext: (() -> Void)?) {
+        self.first = level
         self.index = index
         self.ingredient = ingredient
+        self.run = run
         self.onExit = onExit
         self.onNext = onNext
         _game = State(initialValue: Game(level: level, ingredient: ingredient))
     }
+
+    private var level: Level { game.level }
+    private var total: Double { banked + game.time }
+    private var lastStep: Bool { run.map { step + 1 >= $0.levels.count } ?? true }
 
     var body: some View {
         TimelineView(.animation) { timeline in
@@ -31,6 +44,7 @@ struct GameView: View {
             let _ = tick(now)
             ZStack {
                 PanScene(game: game, now: now)
+                    .id(level.id)
                     .ignoresSafeArea()
                     .accessibilityLabel(T("La poêle", "The pan"))
                 // Sans capteur (ou pour s'entraîner), on incline la poêle en faisant glisser le doigt.
@@ -48,9 +62,15 @@ struct GameView: View {
                     topBar
                     Spacer(minLength: 0)
                     if game.finished {
-                        resultCard(now)
+                        if let run {
+                            if lastStep { runCard(run, now) } else { relay(run) }
+                        } else {
+                            resultCard(now)
+                        }
                     } else if game.running {
                         playBar
+                    } else if run != nil, step > 0 {
+                        relay(run!)
                     } else {
                         readyCard
                     }
@@ -67,12 +87,23 @@ struct GameView: View {
             Sound.startSizzle()
             wire(game)
             switch Shot.route {
-            case "play":
+            case "play", "run":
                 game.autopilot = true
                 game.fastForward(seconds: 10)
             case "win":
                 game.autopilot = true
                 game.fastForward(seconds: 300)
+            case "runwin":
+                // Capture de l'arrivée d'un contre-la-montre : on saute à la dernière poêle.
+                if let run, let last = run.levels.last {
+                    step = run.levels.count - 1
+                    banked = 71.38
+                    let fresh = Game(level: last, ingredient: ingredient)
+                    wire(fresh)
+                    game = fresh
+                    fresh.autopilot = true
+                    fresh.fastForward(seconds: 300)
+                }
             default:
                 break
             }
@@ -86,20 +117,62 @@ struct GameView: View {
 
     // MARK: Déroulement
 
-    /// Branche les sons, les vibrations et l'enregistrement du record sur une partie.
+    /// Branche les sons, les vibrations et la suite (record, poêle suivante) sur une partie.
     private func wire(_ game: Game) {
-        previousBest = scores.time(level, ingredient)
+        if let run {
+            previousBest = scores.runBest(run)
+        } else {
+            previousBest = scores.time(game.level, ingredient)
+        }
         game.onImpact = { strength in
             Haptics.bump(strength)
             Sound.play(.tock, volume: Float(min(1, 0.25 + strength / 2.5)))
         }
-        let played = self.level
-        let melted = self.ingredient
-        let board = self.scores
-        game.onFinish = { time in
+        game.onFinish = { [weak game] time in
             Sound.play(.win)
             Haptics.success()
-            DispatchQueue.main.async { board.record(played, melted, time: time) }
+            // La fin arrive pendant le dessin d'une image : la suite attend le tour suivant.
+            Task { @MainActor in
+                guard let game else { return }
+                finished(game, time: time)
+            }
+        }
+    }
+
+    private func finished(_ done: Game, time: Double) {
+        guard done === game else { return }
+        guard let run else {
+            scores.record(done.level, ingredient, time: time)
+            return
+        }
+        if lastStep {
+            let whole = banked + time
+            scores.recordRun(run, time: whole)
+            GameCenter.shared.submit(whole, to: run.board)
+            Task { @MainActor in
+                // Le classement met un instant à tenir compte du score qu'on vient d'envoyer.
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                rank = await GameCenter.shared.rank(run.board)
+            }
+        } else {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_300_000_000)
+                advance(after: done)
+            }
+        }
+    }
+
+    /// Contre-la-montre : passe à la poêle suivante, qui démarre toute seule (la position de repos est gardée).
+    private func advance(after done: Game) {
+        guard let run, done === game, done.finished, step + 1 < run.levels.count else { return }
+        banked += done.time
+        step += 1
+        let fresh = Game(level: run.levels[step], ingredient: ingredient)
+        wire(fresh)
+        game = fresh
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            if fresh === game { fresh.start() }
         }
     }
 
@@ -123,14 +196,23 @@ struct GameView: View {
         game.start()
     }
 
+    /// Recommence la poêle ; en contre-la-montre, toute la série depuis le début.
     private func restart() {
         Haptics.tap()
-        let fresh = Game(level: level, ingredient: ingredient)
+        step = 0
+        banked = 0
+        rank = nil
+        let fresh = Game(level: first, ingredient: ingredient)
         wire(fresh)
         game = fresh
     }
 
     // MARK: Haut de l'écran
+
+    private var caption: String {
+        if let run { return "\(run.name) · \(step + 1)/\(run.levels.count)" }
+        return ingredient.id == "butter" ? "\(index + 1) · \(level.name)" : "\(index + 1) · \(level.name) · \(ingredient.name)"
+    }
 
     private var topBar: some View {
         VStack(spacing: 8) {
@@ -139,16 +221,16 @@ struct GameView: View {
                     .accessibilityLabel(T("Retour au menu", "Back to menu"))
                 Spacer(minLength: 0)
                 VStack(spacing: 0) {
-                    Text(ingredient.id == "butter" ? "\(index + 1) · \(level.name)" : "\(index + 1) · \(level.name) · \(ingredient.name)")
+                    Text(caption)
                         .font(.round(14, .bold))
                         .foregroundStyle(Ink.dim)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(clockText(game.time))
+                    Text(clockText(total))
                         .font(.round(42, .heavy))
                         .monospacedDigit()
                         .foregroundStyle(Ink.cream)
-                        .accessibilityLabel(T("Temps : \(clockText(game.time)) secondes", "Time: \(clockText(game.time)) seconds"))
+                        .accessibilityLabel(T("Temps : \(clockText(total)) secondes", "Time: \(clockText(total)) seconds"))
                 }
                 Spacer(minLength: 0)
                 Button(action: restart) { RoundIcon(symbol: "arrow.counterclockwise") }
@@ -177,38 +259,58 @@ struct GameView: View {
 
     // MARK: Bas de l'écran
 
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(16)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Ink.card.opacity(0.95)))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+    }
+
     /// Avant le départ : le conseil de la poêle et le bouton qui règle la position de repos.
     private var readyCard: some View {
-        VStack(spacing: 12) {
-            Text(level.tip)
-                .font(.round(16, .semibold))
-                .foregroundStyle(Ink.cream)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if !ingredient.tip.isEmpty {
-                Text(ingredient.tip)
-                    .font(.round(14, .semibold))
-                    .foregroundStyle(Ink.butter)
+        card {
+            VStack(spacing: 12) {
+                Text(run.map { T("\($0.levels.count) poêles d'affilée, un seul chrono. Pas de pause entre les poêles !",
+                                 "\($0.levels.count) pans in a row, one clock. No break between pans!") } ?? level.tip)
+                    .font(.round(16, .semibold))
+                    .foregroundStyle(Ink.cream)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                if run == nil, !ingredient.tip.isEmpty {
+                    Text(ingredient.tip)
+                        .font(.round(14, .semibold))
+                        .foregroundStyle(Ink.butter)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(sensor.available
+                     ? T("Tiens ton téléphone comme tu veux jouer : cette position sera « la poêle à plat ».",
+                         "Hold your phone the way you want to play: this position becomes “pan held flat”.")
+                     : T("Pas de capteur ici : fais glisser ton doigt sur la poêle pour l'incliner.",
+                         "No motion sensor here: drag your finger on the pan to tilt it."))
+                    .font(.round(13, .medium))
+                    .foregroundStyle(Ink.dim)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(action: begin) {
+                    Text(T("C'est parti !", "Let's go!")).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(ButterButton())
             }
-            Text(sensor.available
-                 ? T("Tiens ton téléphone comme tu veux jouer : cette position sera « la poêle à plat ».",
-                     "Hold your phone the way you want to play: this position becomes “pan held flat”.")
-                 : T("Pas de capteur ici : fais glisser ton doigt sur la poêle pour l'incliner.",
-                     "No motion sensor here: drag your finger on the pan to tilt it."))
-                .font(.round(13, .medium))
-                .foregroundStyle(Ink.dim)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Button(action: begin) {
-                Text(T("C'est parti !", "Let's go!")).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(ButterButton())
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Ink.card.opacity(0.94)))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+    }
+
+    /// Contre-la-montre, entre deux poêles : on annonce la suivante, elle part toute seule.
+    private func relay(_ run: Course) -> some View {
+        let coming = game.finished ? step + 2 : step + 1
+        return Label(T("Poêle \(coming) sur \(run.levels.count)… prêt ?", "Pan \(coming) of \(run.levels.count)… ready?"), systemImage: "forward.fill")
+            .font(.round(17, .bold))
+            .foregroundStyle(Ink.night)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(Capsule().fill(Ink.butter))
+            .padding(.bottom, 24)
     }
 
     /// Pendant la partie : le niveau à bulle, les temps à battre, le bouton pour recentrer.
@@ -222,32 +324,37 @@ struct GameView: View {
                     .padding(.vertical, 8)
                     .background(Capsule().fill(Ink.butter))
             }
-            playRow
-        }
-    }
-
-    private var playRow: some View {
-        HStack(alignment: .center, spacing: 12) {
-            TiltDial(x: game.tiltX, y: game.tiltY)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Stars(count: 3, size: 11)
-                    Text("\(Int(level.gold(ingredient))) s").font(.round(13, .bold)).foregroundStyle(Ink.cream)
+            HStack(alignment: .center, spacing: 12) {
+                TiltDial(x: game.tiltX, y: game.tiltY)
+                if run != nil {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(level.name).font(.round(13, .bold)).foregroundStyle(Ink.cream).lineLimit(1)
+                        Text(previousBest.map { T("Record : \(clockText($0)) s", "Best: \(clockText($0)) s") } ?? T("Premier essai", "First try"))
+                            .font(.round(13, .bold))
+                            .foregroundStyle(Ink.dim)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Stars(count: 3, size: 11)
+                            Text("\(Int(level.gold(ingredient))) s").font(.round(13, .bold)).foregroundStyle(Ink.cream)
+                        }
+                        HStack(spacing: 6) {
+                            Stars(count: 2, size: 11)
+                            Text("\(Int(level.silver(ingredient))) s").font(.round(13, .bold)).foregroundStyle(Ink.dim)
+                        }
+                    }
                 }
-                HStack(spacing: 6) {
-                    Stars(count: 2, size: 11)
-                    Text("\(Int(level.silver(ingredient))) s").font(.round(13, .bold)).foregroundStyle(Ink.dim)
+                Spacer(minLength: 0)
+                if sensor.available {
+                    Button {
+                        Haptics.tap()
+                        sensor.calibrate()
+                    } label: {
+                        Label(T("Recentrer", "Recentre"), systemImage: "scope")
+                    }
+                    .buttonStyle(ButterButton(filled: false))
                 }
-            }
-            Spacer(minLength: 0)
-            if sensor.available {
-                Button {
-                    Haptics.tap()
-                    sensor.calibrate()
-                } label: {
-                    Label(T("Recentrer", "Recentre"), systemImage: "scope")
-                }
-                .buttonStyle(ButterButton(filled: false))
             }
         }
     }
@@ -259,62 +366,115 @@ struct GameView: View {
         let earned = level.stars(for: game.time, with: ingredient)
         let isRecord = previousBest.map { game.time < $0 } ?? true
         let title = earned == 3 ? T("Nappage parfait !", "Perfect coat!") : (earned == 2 ? T("Bien beurrée !", "Nicely buttered!") : T("C'est nappé.", "Coated."))
-        return VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                ForEach(0..<3, id: \.self) { k in
-                    let pop = k < earned ? starPop(k, since) : 1
-                    Image(systemName: k < earned ? "star.fill" : "star")
-                        .font(.system(size: 36, weight: .bold))
-                        .foregroundStyle(k < earned ? Ink.butter : Color.white.opacity(0.2))
-                        .scaleEffect(starScale(pop))
-                        .opacity(pop)
+        return card {
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    ForEach(0..<3, id: \.self) { k in
+                        let pop = k < earned ? starPop(k, since) : 1
+                        Image(systemName: k < earned ? "star.fill" : "star")
+                            .font(.system(size: 36, weight: .bold))
+                            .foregroundStyle(k < earned ? Ink.butter : Color.white.opacity(0.2))
+                            .scaleEffect(starScale(pop))
+                            .opacity(pop)
+                    }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(T("\(earned) étoiles sur 3", "\(earned) of 3 stars"))
+                Text(title)
+                    .font(.round(20))
+                    .foregroundStyle(Ink.cream)
+                Text(clockText(game.time) + " s")
+                    .font(.round(40))
+                    .monospacedDigit()
+                    .foregroundStyle(Ink.butter)
+                Text(isRecord ? T("Nouveau record !", "New best!")
+                              : T("Record : \(clockText(previousBest ?? game.time)) s", "Best: \(clockText(previousBest ?? game.time)) s"))
+                    .font(.round(14, .bold))
+                    .foregroundStyle(isRecord ? Ink.cream : Ink.dim)
+                HStack(spacing: 14) {
+                    HStack(spacing: 5) { Stars(count: 3, size: 10); Text("\(Int(level.gold(ingredient))) s") }
+                    HStack(spacing: 5) { Stars(count: 2, size: 10); Text("\(Int(level.silver(ingredient))) s") }
+                }
+                .font(.round(12, .bold))
+                .foregroundStyle(Ink.dim)
+                HStack(spacing: 10) {
+                    Button(action: onExit) {
+                        Image(systemName: "square.grid.2x2.fill").frame(minWidth: 24)
+                    }
+                    .buttonStyle(ButterButton(filled: false))
+                    .accessibilityLabel(T("Menu", "Menu"))
+                    Button(action: restart) {
+                        Text(T("Rejouer", "Again")).lineLimit(1).frame(maxWidth: onNext == nil ? .infinity : nil)
+                    }
+                    .buttonStyle(ButterButton(filled: onNext == nil))
+                    if let onNext {
+                        Button {
+                            Haptics.tap()
+                            onNext()
+                        } label: {
+                            Text(T("Suivante", "Next")).lineLimit(1).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(ButterButton())
+                    }
+                }
+                .padding(.top, 4)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(T("\(earned) étoiles sur 3", "\(earned) of 3 stars"))
-            Text(title)
-                .font(.round(20))
-                .foregroundStyle(Ink.cream)
-            Text(clockText(game.time) + " s")
-                .font(.round(40))
-                .monospacedDigit()
-                .foregroundStyle(Ink.butter)
-            Text(isRecord ? T("Nouveau record !", "New best!")
-                          : T("Record : \(clockText(previousBest ?? game.time)) s", "Best: \(clockText(previousBest ?? game.time)) s"))
-                .font(.round(14, .bold))
-                .foregroundStyle(isRecord ? Ink.cream : Ink.dim)
-            HStack(spacing: 14) {
-                HStack(spacing: 5) { Stars(count: 3, size: 10); Text("\(Int(level.gold(ingredient))) s") }
-                HStack(spacing: 5) { Stars(count: 2, size: 10); Text("\(Int(level.silver(ingredient))) s") }
-            }
-            .font(.round(12, .bold))
-            .foregroundStyle(Ink.dim)
-            HStack(spacing: 10) {
-                Button(action: onExit) {
-                    Image(systemName: "square.grid.2x2.fill").frame(minWidth: 24)
+        }
+        .opacity(show)
+        .offset(y: (1 - show) * 30)
+        .allowsHitTesting(show > 0.9)
+    }
+
+    /// L'arrivée d'un contre-la-montre : le temps total, le record, le rang mondial.
+    private func runCard(_ run: Course, _ now: Date) -> some View {
+        let since = game.finishedAt.map { now.timeIntervalSince($0) } ?? 0
+        let show = min(1, max(0, (since - 0.9) / 0.35))
+        let isRecord = previousBest.map { total < $0 } ?? true
+        return card {
+            VStack(spacing: 10) {
+                Image(systemName: "flag.checkered")
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(Ink.butter)
+                    .accessibilityHidden(true)
+                Text(T("\(run.name) : terminé !", "\(run.name): done!"))
+                    .font(.round(20))
+                    .foregroundStyle(Ink.cream)
+                    .multilineTextAlignment(.center)
+                Text(clockText(total) + " s")
+                    .font(.round(40))
+                    .monospacedDigit()
+                    .foregroundStyle(Ink.butter)
+                Text(isRecord ? T("Nouveau record !", "New best!")
+                              : T("Record : \(clockText(previousBest ?? total)) s", "Best: \(clockText(previousBest ?? total)) s"))
+                    .font(.round(14, .bold))
+                    .foregroundStyle(isRecord ? Ink.cream : Ink.dim)
+                if let rank {
+                    Label(T("Ton meilleur temps est n° \(rank) mondial", "Your best time ranks #\(rank) worldwide"), systemImage: "globe")
+                        .font(.round(14, .bold))
+                        .foregroundStyle(Ink.cream)
+                        .multilineTextAlignment(.center)
                 }
-                .buttonStyle(ButterButton(filled: false))
-                .accessibilityLabel(T("Menu", "Menu"))
-                Button(action: restart) {
-                    Text(T("Rejouer", "Again")).lineLimit(1).frame(maxWidth: onNext == nil ? .infinity : nil)
-                }
-                .buttonStyle(ButterButton(filled: onNext == nil))
-                if let onNext {
+                HStack(spacing: 10) {
+                    Button(action: onExit) {
+                        Image(systemName: "square.grid.2x2.fill").frame(minWidth: 24)
+                    }
+                    .buttonStyle(ButterButton(filled: false))
+                    .accessibilityLabel(T("Menu", "Menu"))
+                    Button(action: restart) {
+                        Text(T("Rejouer", "Again")).lineLimit(1)
+                    }
+                    .buttonStyle(ButterButton(filled: false))
                     Button {
                         Haptics.tap()
-                        onNext()
+                        GameCenter.shared.show(run.board)
                     } label: {
-                        Text(T("Suivante", "Next")).lineLimit(1).frame(maxWidth: .infinity)
+                        Label(T("Classement", "Ranking"), systemImage: "trophy.fill").lineLimit(1).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ButterButton())
                 }
+                .padding(.top, 4)
             }
-            .padding(.top, 4)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Ink.card.opacity(0.96)))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
         .opacity(show)
         .offset(y: (1 - show) * 30)
         .allowsHitTesting(show > 0.9)

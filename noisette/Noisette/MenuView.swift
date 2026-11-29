@@ -8,6 +8,8 @@ struct MenuView: View {
     let ingredient: Ingredient
     let onPlay: (Int) -> Void
     let onPick: (Ingredient) -> Void
+    let onRun: (Course) -> Void
+    @State private var notice: String?
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -15,6 +17,7 @@ struct MenuView: View {
         ScrollView {
             VStack(spacing: 18) {
                 header
+                races
                 picker
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(Array(Levels.all.enumerated()), id: \.element.id) { index, level in
@@ -82,6 +85,83 @@ struct MenuView: View {
                 .font(.round(16, .semibold))
                 .foregroundStyle(Ink.dim)
         }
+    }
+
+    /// Le contre-la-montre : des poêles enchaînées sur un seul chrono, avec un classement mondial.
+    private var races: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(T("Contre la montre", "Time attack"), systemImage: "stopwatch.fill")
+                .font(.round(17, .heavy))
+                .foregroundStyle(Ink.cream)
+            ForEach(Courses.all) { course in
+                let locked = !course.free && !store.purchased
+                HStack(spacing: 10) {
+                    Button {
+                        Haptics.tap()
+                        Sound.play(.tap)
+                        onRun(course)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: locked ? "sparkles" : "play.fill")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Ink.night)
+                                .frame(width: 38, height: 38)
+                                .background(Circle().fill(Ink.butter))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(course.name)
+                                    .font(.round(15, .bold))
+                                    .foregroundStyle(Ink.cream)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                Text(detail(course, locked: locked))
+                                    .font(.round(12, .semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(locked ? Ink.butter : Ink.dim)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(T("Contre la montre : \(course.name), \(detail(course, locked: locked))",
+                                          "Time attack: \(course.name), \(detail(course, locked: locked))"))
+                    Button {
+                        Haptics.tap()
+                        if !GameCenter.shared.show(course.board) {
+                            notice = T("Connecte-toi à Game Center dans l'app Réglages pour voir le classement.",
+                                       "Sign in to Game Center in the Settings app to see the ranking.")
+                        }
+                    } label: {
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Ink.butter)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(Color.white.opacity(0.1)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(T("Classement : \(course.name)", "Ranking: \(course.name)"))
+                }
+            }
+            if let notice {
+                Text(notice)
+                    .font(.round(12, .semibold))
+                    .foregroundStyle(Ink.butter)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.white.opacity(0.06)))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(0.09), lineWidth: 1))
+    }
+
+    private func detail(_ course: Course, locked: Bool) -> String {
+        let pans = T("\(course.levels.count) poêles d'affilée", "\(course.levels.count) pans in a row")
+        if locked { return pans + T(" · Pass", " · Pass") }
+        if let best = scores.runBest(course) { return pans + T(" · record \(clockText(best)) s", " · best \(clockText(best)) s") }
+        return pans
     }
 
     /// Les ingrédients : chacun a sa physique et sa propre série d'étoiles.
@@ -213,6 +293,8 @@ struct PaywallView: View {
                     perk("drop.fill", T("Le miel, lent et collant", "Honey, slow and sticky"))
                     perk("snowflake", T("Le chocolat, qui fige dès qu'il s'arrête", "Chocolate, which sets as soon as it stops"))
                     perk("bolt.fill", T("L'huile, qui file et rebondit partout", "Oil, which shoots off and bounces everywhere"))
+                    perk("stopwatch.fill", T("Le grand service : les \(Levels.all.count) poêles d'affilée, avec classement mondial",
+                                             "The full service: all \(Levels.all.count) pans in a row, with a world ranking"))
                     perk("star.fill", T("\(Levels.all.count * 3 * Ingredients.all.count) étoiles à décrocher",
                                         "\(Levels.all.count * 3 * Ingredients.all.count) stars to earn"))
                 }

@@ -79,6 +79,9 @@ struct Level: Codable, Identifiable {
 }
 
 enum Levels {
+    /// Nombre de poêles jouables sans le Pass (au beurre).
+    static let freeCount = 4
+
     static let all: [Level] = {
         guard let url = Bundle.main.url(forResource: "Levels", withExtension: "json"),
               let data = try? Data(contentsOf: url),

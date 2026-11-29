@@ -42,6 +42,18 @@ for ident, name in [(app_id, "Noisette")]:
     r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", ident, "" if "data" in r else r)
 
+# La capacité Game Center (classements du contre-la-montre) : sans elle, la signature du build échoue.
+for b in call("GET", f"/v1/bundleIds?filter[identifier]={app_id}").get("data", []):
+    if b["attributes"]["identifier"] != app_id:
+        continue
+    caps = call("GET", f"/v1/bundleIds/{b['id']}/bundleIdCapabilities").get("data", [])
+    if any(c["attributes"].get("capabilityType") == "GAME_CENTER" for c in caps):
+        print("ok     capacité Game Center déjà active")
+    else:
+        r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": "GAME_CENTER"},
+                 "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": b["id"]}}}}})
+        print("ok     capacité Game Center activée" if "data" in r else "ÉCHEC  capacité Game Center " + json.dumps(r)[:300])
+
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 for a in apps:
     print("APP", a["id"], "|", a["attributes"]["name"], "|", a["attributes"]["bundleId"], "| sku", a["attributes"].get("sku"))

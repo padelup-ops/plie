@@ -1,4 +1,4 @@
-# NOISETTE : l'achat intégré « Le Pass Noisette » (textes, prix, disponibilité, capture)
+# BUTTERPANIC (dossier noisette) : l'achat intégré « Le Pass ButterPanic » (textes, prix, disponibilité, capture)
 name: Noisette - achat
 on:
   workflow_dispatch:

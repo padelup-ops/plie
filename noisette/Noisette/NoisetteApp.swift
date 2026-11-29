@@ -22,6 +22,7 @@ struct NoisetteApp: App {
                 .environment(scores)
                 .environment(store)
                 .task { await store.start() }
+                .onAppear { if Shot.route == nil { GameCenter.shared.start() } }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
         }
@@ -33,21 +34,28 @@ struct RootView: View {
     @State private var playing: Int? = Shot.startLevel
     @State private var ingredient: Ingredient = Shot.ingredient ?? Ingredients.named(UserDefaults.standard.string(forKey: "noisette.ingredient"))
     @State private var paywall = Shot.route == "paywall"
+    @State private var run: Course? = Shot.course
 
     var body: some View {
         ZStack {
-            if let index = playing, index < Levels.all.count {
+            if let course = run, let start = course.levels.first {
+                GameView(level: start, index: 0, ingredient: Ingredients.butter, run: course,
+                         onExit: { run = nil }, onNext: nil)
+                    .id("run-" + course.id)
+                    .transition(.opacity)
+            } else if let index = playing, index < Levels.all.count {
                 GameView(level: Levels.all[index], index: index, ingredient: ingredient,
                          onExit: { playing = nil },
                          onNext: index + 1 < Levels.all.count ? { open(index + 1) } : nil)
                     .id("\(index)-\(ingredient.id)")
                     .transition(.opacity)
             } else {
-                MenuView(ingredient: ingredient, onPlay: open, onPick: pick)
+                MenuView(ingredient: ingredient, onPlay: open, onPick: pick, onRun: race)
                     .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: playing)
+        .animation(.easeInOut(duration: 0.25), value: run?.id)
         .sheet(isPresented: $paywall) { PaywallView() }
         .onChange(of: store.purchased) { _, owned in
             if owned { paywall = false }
@@ -60,6 +68,15 @@ struct RootView: View {
             playing = index
         } else {
             playing = nil
+            paywall = true
+        }
+    }
+
+    /// Lance un contre-la-montre, ou ouvre la boutique s'il fait partie du Pass.
+    private func race(_ course: Course) {
+        if course.free || store.purchased {
+            run = course
+        } else {
             paywall = true
         }
     }
@@ -180,7 +197,10 @@ func clockText(_ seconds: Double) -> String {
 @Observable
 final class Scores {
     private static let key = "noisette.best"
+    private static let runsKey = "noisette.runs"
     private(set) var best: [String: Double] = [:]
+    /// Le meilleur temps total de chaque contre-la-montre.
+    private(set) var runs: [String: Double] = [:]
 
     init() {
         if Shot.route != nil {
@@ -191,9 +211,19 @@ final class Scores {
                     best[Scores.slot(level, ingredient)] = k % 3 == 0 ? gold - 2.4 : (k % 3 == 1 ? gold - 0.7 : silver - 3.1)
                 }
             }
-        } else if let saved = UserDefaults.standard.dictionary(forKey: Scores.key) as? [String: Double] {
-            best = saved
+            runs["sprint"] = 84.62
+        } else {
+            if let saved = UserDefaults.standard.dictionary(forKey: Scores.key) as? [String: Double] { best = saved }
+            if let saved = UserDefaults.standard.dictionary(forKey: Scores.runsKey) as? [String: Double] { runs = saved }
         }
+    }
+
+    func runBest(_ course: Course) -> Double? { runs[course.id] }
+
+    func recordRun(_ course: Course, time: Double) {
+        if let old = runs[course.id], old <= time { return }
+        runs[course.id] = time
+        if Shot.route == nil { UserDefaults.standard.set(runs, forKey: Scores.runsKey) }
     }
 
     /// La case d'un record : le beurre garde le nom de la poêle seul (c'était le seul ingrédient au début).
@@ -231,7 +261,7 @@ final class Scores {
 final class Store {
     static let fullID = "com.padelup.noisette.full"
     /// Nombre de poêles jouables sans le Pass.
-    static let freePans = 4
+    static let freePans = Levels.freeCount
 
     private(set) var product: Product?
     private(set) var purchased = UserDefaults.standard.bool(forKey: "noisette.owned")
@@ -373,15 +403,20 @@ enum Haptics {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement des captures : `-shot menu|ready|play|win|paywall`, `-shotLevel 3` (numéro de la poêle, à partir de 1),
-/// `-shotIngredient honey` et `-unlockAll YES` (le Pass est considéré comme acheté).
+/// Arguments de lancement des captures : `-shot menu|ready|play|win|paywall|run|runwin`, `-shotLevel 3` (numéro de la poêle,
+/// à partir de 1), `-shotIngredient honey` et `-unlockAll YES` (le Pass est considéré comme acheté).
+/// `run` et `runwin` montrent le contre-la-montre « sprint » (en cours, puis à l'arrivée).
 enum Shot {
     static let route: String? = UserDefaults.standard.string(forKey: "shot")
 
     static var startLevel: Int? {
-        guard let route, route != "menu", route != "paywall" else { return nil }
+        guard let route, route != "menu", route != "paywall", route != "run", route != "runwin" else { return nil }
         let wanted = UserDefaults.standard.integer(forKey: "shotLevel")
         return max(0, min(Levels.all.count - 1, (wanted == 0 ? 1 : wanted) - 1))
+    }
+
+    static var course: Course? {
+        route == "run" || route == "runwin" ? Courses.named("sprint") : nil
     }
 
     static var ingredient: Ingredient? {
