@@ -120,5 +120,15 @@ check('classement', code == 200, f'{code}')
 code, data = call('GET', '/api/friends/suggestions/')
 check('suggestions d\'amis (sans e-mail exposé)', code == 200 and all('email' not in s for s in data.get('suggestions', [])), f'{code}')
 
+# Réinitialisation payante des statistiques : l'offre, et un achat fabriqué refusé (signature d'Apple vérifiée).
+code, data = call('GET', '/api/stats/reset/')
+check('repartir de zéro : offre (produit et jeton du compte)', code == 200 and data.get('product_id') == 'com.padelup.neo.statsreset'
+      and len(data.get('account_token', '')) == 36, f'{code}')
+fake = 'eyJhbGciOiJFUzI1NiIsIng1YyI6W119.eyJidW5kbGVJZCI6ImNvbS5wYWRlbHVwLm5lbyIsImVudmlyb25tZW50IjoiU2FuZGJveCJ9.c2ln'
+code, data = call('POST', '/api/stats/reset/', {'signed_transaction': fake})
+check('repartir de zéro : achat fabriqué refusé', code == 400 and 'signature' in str(data.get('error', '')).lower(), f'{code} {data}')
+code, data = call('GET', '/api/stats/')
+check('statistiques intactes après un achat refusé', code == 200 and not data.get('stats_reset_at'), f'{code}')
+
 print(f'\n{FAILS} échec(s)')
 sys.exit(1 if FAILS else 0)
