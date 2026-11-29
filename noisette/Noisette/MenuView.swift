@@ -9,6 +9,7 @@ struct MenuView: View {
     let onPlay: (Int) -> Void
     let onPick: (Ingredient) -> Void
     let onRun: (Course) -> Void
+    let onBonus: () -> Void
     @State private var notice: String?
 
     /// Trois poêles par rangée sur un iPhone, davantage sur un écran large (iPad, iPhone Duo déplié).
@@ -91,7 +92,7 @@ struct MenuView: View {
     /// Le contre-la-montre : des poêles enchaînées sur un seul chrono, avec un classement mondial.
     private var races: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(T("Contre la montre", "Time attack"), systemImage: "stopwatch.fill")
+            Label(T("Défis", "Challenges"), systemImage: "stopwatch.fill")
                 .font(.round(17, .heavy))
                 .foregroundStyle(Ink.cream)
             ForEach(Courses.all) { course in
@@ -144,6 +145,55 @@ struct MenuView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(T("Classement : \(course.name)", "Ranking: \(course.name)"))
                 }
+            }
+            // Le bonus : les crêpes sautées
+            HStack(spacing: 10) {
+                Button {
+                    Haptics.tap()
+                    Sound.play(.tap)
+                    onBonus()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(Ink.night)
+                            .frame(width: 38, height: 38)
+                            .background(Circle().fill(Ink.butter))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(T("Bonus : crêpes sautées", "Bonus: crêpe flip"))
+                                .font(.round(15, .bold))
+                                .foregroundStyle(Ink.cream)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                            Text(scores.crepes > 0 ? T("Un coup de poignet et hop · record \(scores.crepes)", "A flick of the wrist · best \(scores.crepes)")
+                                                   : T("Un coup de poignet vers le haut, et rattrape-la", "A flick of the wrist upwards, then catch it"))
+                                .font(.round(12, .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Ink.dim)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(T("Bonus : crêpes sautées", "Bonus: crêpe flip"))
+                Button {
+                    Haptics.tap()
+                    if !GameCenter.shared.show(CrepeView.board) {
+                        notice = T("Connecte-toi à Game Center dans l'app Réglages pour voir le classement.",
+                                   "Sign in to Game Center in the Settings app to see the ranking.")
+                    }
+                } label: {
+                    Image(systemName: "trophy.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Ink.butter)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Color.white.opacity(0.1)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(T("Classement des crêpes sautées", "Crêpe flip ranking"))
             }
             if let notice {
                 Text(notice)

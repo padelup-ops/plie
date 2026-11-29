@@ -39,6 +39,9 @@ Chaque ingrédient change la physique, et a sa propre série d'étoiles.
 CONTRE LA MONTRE
 Enchaîne les poêles sur un seul chrono, sans pause, et compare ton temps au monde entier dans le classement Game Center.
 
+BONUS : LES CRÊPES SAUTÉES
+Un coup de poignet vers le haut : la crêpe saute, se retourne, et tu dois la rattraper. Combien d'affilée ?
+
 POUR TOUS LES ÉCRANS
 iPhone, iPad et iPhone Duo. Sur un écran large, la poêle prend toute la hauteur et les commandes se rangent à côté.
 
@@ -77,6 +80,9 @@ Each ingredient changes the physics and has its own set of stars.
 TIME ATTACK
 Chain the pans on a single clock, with no break, and compare your time with the whole world on the Game Center leaderboard.
 
+BONUS: CRÊPE FLIP
+A flick of the wrist upwards: the crêpe jumps, flips over, and you have to catch it. How many in a row?
+
 FOR EVERY SCREEN
 iPhone, iPad and iPhone Duo. On a wide screen the pan takes the full height and the controls sit beside it.
 
@@ -104,8 +110,10 @@ REVIEW = (
     "ingredient marked \"Pass\" on the menu, or the \"The Pass: unlock everything\" button under the pans, opens the purchase "
     "screen; \"Restore purchase\" is on the same screen. The Pass unlocks all 12 pans, the three other ingredients (honey, "
     "chocolate, oil) and the long time attack.\n\n"
-    "Game Center: the two time-attack modes post the total time to two leaderboards (butterpanic.sprint and "
-    "butterpanic.marathon). The app never shows a Game Center sign-in screen at launch; it appears only if the player taps a "
+    "BONUS MODE (\"Bonus: crêpe flip\" on the menu): a quick upward flick of the device makes the crêpe jump and flip; "
+    "tilting brings it back over the pan. Without moving the device: swipe up on the screen to flip, drag to tilt.\n\n"
+    "Game Center: the two time-attack modes post the total time, and the bonus mode posts its score, to three leaderboards "
+    "(butterpanic.sprint, butterpanic.marathon and butterpanic.crepes). The app never shows a Game Center sign-in screen at launch; it appears only if the player taps a "
     "trophy button while signed out. The game is fully playable without Game Center."
 )
 

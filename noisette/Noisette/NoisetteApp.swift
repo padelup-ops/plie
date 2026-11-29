@@ -68,10 +68,14 @@ struct RootView: View {
     @State private var ingredient: Ingredient = Shot.ingredient ?? Ingredients.named(UserDefaults.standard.string(forKey: "noisette.ingredient"))
     @State private var paywall = Shot.route == "paywall"
     @State private var run: Course? = Shot.course
+    @State private var bonus = Shot.route == "crepe"
 
     var body: some View {
         ZStack {
-            if let course = run, let start = course.levels.first {
+            if bonus {
+                CrepeView(onExit: { bonus = false })
+                    .transition(.opacity)
+            } else if let course = run, let start = course.levels.first {
                 GameView(level: start, index: 0, ingredient: Ingredients.butter, run: course,
                          onExit: { run = nil }, onNext: nil)
                     .id("run-" + course.id)
@@ -83,12 +87,13 @@ struct RootView: View {
                     .id("\(index)-\(ingredient.id)")
                     .transition(.opacity)
             } else {
-                MenuView(ingredient: ingredient, onPlay: open, onPick: pick, onRun: race)
+                MenuView(ingredient: ingredient, onPlay: open, onPick: pick, onRun: race, onBonus: { bonus = true })
                     .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: playing)
         .animation(.easeInOut(duration: 0.25), value: run?.id)
+        .animation(.easeInOut(duration: 0.25), value: bonus)
         .sheet(isPresented: $paywall) { PaywallView() }
         .onChange(of: store.purchased) { _, owned in
             if owned { paywall = false }
@@ -231,6 +236,9 @@ func clockText(_ seconds: Double) -> String {
 final class Scores {
     private static let key = "noisette.best"
     private static let runsKey = "noisette.runs"
+    private static let crepesKey = "noisette.crepes"
+    /// Le record du bonus des crêpes sautées, en points.
+    private(set) var crepes = 0
     private(set) var best: [String: Double] = [:]
     /// Le meilleur temps total de chaque contre-la-montre.
     private(set) var runs: [String: Double] = [:]
@@ -245,13 +253,21 @@ final class Scores {
                 }
             }
             runs["sprint"] = 84.62
+            crepes = 17
         } else {
+            crepes = UserDefaults.standard.integer(forKey: Scores.crepesKey)
             if let saved = UserDefaults.standard.dictionary(forKey: Scores.key) as? [String: Double] { best = saved }
             if let saved = UserDefaults.standard.dictionary(forKey: Scores.runsKey) as? [String: Double] { runs = saved }
         }
     }
 
     func runBest(_ course: Course) -> Double? { runs[course.id] }
+
+    func recordCrepes(_ points: Int) {
+        guard points > crepes else { return }
+        crepes = points
+        if Shot.route == nil { UserDefaults.standard.set(points, forKey: Scores.crepesKey) }
+    }
 
     func recordRun(_ course: Course, time: Double) {
         if let old = runs[course.id], old <= time { return }
@@ -406,6 +422,7 @@ enum Sound: String {
 
     /// Lance les ambiances, muettes : leur volume suit ensuite le jeu.
     static func startLoops() {
+        try? AVAudioSession.sharedInstance().setActive(true)
         for s in [Sound.sizzle, Sound.fire] where loops[s] == nil {
             guard let url = Bundle.main.url(forResource: s.rawValue, withExtension: "wav"),
                   let p = try? AVAudioPlayer(contentsOf: url) else { continue }
@@ -417,8 +434,13 @@ enum Sound: String {
     }
 
     static func level(_ s: Sound, _ volume: Float) {
-        guard let p = loops[s], abs(p.volume - volume) > 0.01 else { return }
-        p.volume = volume
+        guard let p = loops[s] else { return }
+        // Après un appel, une alarme ou un passage par une autre app, la boucle s'est arrêtée : on la relance.
+        if !p.isPlaying {
+            try? AVAudioSession.sharedInstance().setActive(true)
+            p.play()
+        }
+        if abs(p.volume - volume) > 0.01 { p.volume = volume }
     }
 
     static func stopLoops() {
@@ -429,14 +451,14 @@ enum Sound: String {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement des captures : `-shot menu|collection|ready|play|win|paywall|run|runwin`, `-shotLevel 3` (numéro de la poêle,
+/// Arguments de lancement des captures : `-shot menu|collection|ready|play|win|paywall|run|runwin|crepe`, `-shotLevel 3` (numéro de la poêle,
 /// à partir de 1), `-shotIngredient honey` et `-unlockAll YES` (le Pass est considéré comme acheté).
 /// `run` et `runwin` montrent le contre-la-montre « sprint » (en cours, puis à l'arrivée).
 enum Shot {
     static let route: String? = UserDefaults.standard.string(forKey: "shot")
 
     static var startLevel: Int? {
-        guard let route, route != "menu", route != "collection", route != "paywall", route != "run", route != "runwin" else { return nil }
+        guard let route, route != "menu", route != "collection", route != "paywall", route != "run", route != "runwin", route != "crepe" else { return nil }
         let wanted = UserDefaults.standard.integer(forKey: "shotLevel")
         return max(0, min(Levels.all.count - 1, (wanted == 0 ? 1 : wanted) - 1))
     }

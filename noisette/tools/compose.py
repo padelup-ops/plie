@@ -24,6 +24,7 @@ SCREENS = [
     (3, {"fr": ("Miel, chocolat, huile", "chacun sa physique"), "en": ("Honey, chocolate, oil", "each with its own physics")}),
     (4, {"fr": ("Contre la montre", "et classement mondial"), "en": ("Time attack", "and a world ranking")}),
     (5, {"fr": ("144 étoiles", "à décrocher"), "en": ("144 stars", "to earn")}),
+    (6, {"fr": ("Bonus : fais sauter", "la crêpe et rattrape-la"), "en": ("Bonus: flip the crêpe", "and catch it")}),
 ]
 # appareil : préfixe du fichier final, taille finale, arrondi de l'écran (part de sa largeur)
 DEVICES = {"iphone": ("", (1290, 2796), 0.125), "ipad": ("ipad-", (2064, 2752), 0.035), "duo": ("duo-", (2007, 2853), 0.055)}
@@ -102,7 +103,7 @@ def main():
                 img.save(os.path.join(OUT, f"{prefix}{lang}-{n}.png"), optimize=True)
                 made += 1
     # La capture demandée par Apple pour vérifier l'achat : l'écran du Pass, tel quel.
-    review = raw_file("iphone", "en", 6)
+    review = raw_file("iphone", "en", 7)
     if review:
         os.makedirs(os.path.dirname(REVIEW), exist_ok=True)
         Image.open(review).convert("RGB").save(REVIEW, optimize=True)

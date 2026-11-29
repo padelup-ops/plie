@@ -16,7 +16,7 @@ on:
       routes:
         description: "Écrans à capturer (écran, écran:poêle ou écran:poêle:ingrédient)"
         required: false
-        default: "menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6"
+        default: "menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe"
       lang:
         description: "Langues, séparées par un espace (fr, en)"
         required: false
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6' }}
+      ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe' }}
       SHOT_LANGS: ${{ inputs.lang || 'fr' }}
       STORE: ${{ inputs.store || '0' }}
     steps:
@@ -93,7 +93,7 @@ jobs:
             # Fiche App Store : les mêmes vues partout (plus la boutique sur iPhone, pour la vérification de l'achat).
             # Sinon l'iPhone prend toutes les vues ; l'iPad et le Duo, quelques-unes pour vérifier la mise en page.
             if [ "$STORE" = "1" ]; then
-              LIST="play:1:butter::6 play:8:butter::7 play:5:chocolate::9 runwin collection"; WAIT=10
+              LIST="play:1:butter::6 play:8:butter::7 play:5:chocolate::9 runwin collection crepe"; WAIT=10
               [ "$KIND" = "iphone" ] && LIST="$LIST paywall"
               # Sur l'iPad, on en profite pour vérifier la mise en page large (ces vues ne vont pas sur la fiche).
               [ "$KIND" = "ipad" ] && LIST="$LIST ready:1:butter:W play:5:chocolate:W runwin:1:butter:W"

@@ -16,9 +16,8 @@ struct GameView: View {
 
     @Environment(Scores.self) private var scores
     @State private var game: Game
-    @State private var sensor = TiltSensor()
-    @State private var rumble = Rumble()
-    @State private var drag: CGSize?
+    /// Le capteur est partagé par tous les écrans de jeu : la position de repos se garde d'une poêle à l'autre.
+    private var sensor: TiltSensor { Session.sensor }
     @State private var previousBest: Double?
     /// Contre-la-montre : la poêle en cours, le temps des poêles déjà finies, le rang mondial une fois arrivé.
     @State private var step = 0
@@ -47,11 +46,12 @@ struct GameView: View {
             // Écran haut (iPhone, iPad debout) : la poêle au milieu, le chrono au-dessus, les boutons en dessous.
             let wide = geo.size.width > geo.size.height * 0.95 || Shot.wide
             let panel: CGFloat = wide ? min(0.46, max(0.34, 330 / max(1, geo.size.width))) : 0
-            TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
+            // La partie avance dans la boucle d'affichage 3D ; ici on ne rafraîchit que le chrono et les cartes.
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
                 let now = timeline.date
                 let _ = tick(now)
                 ZStack {
-                    PanScene(game: game, now: now, panel: panel)
+                    PanScene(game: game, panel: panel)
                         .id(level.id)
                         .ignoresSafeArea()
                         .accessibilityLabel(T("La poêle", "The pan"))
@@ -61,8 +61,13 @@ struct GameView: View {
                         .ignoresSafeArea()
                         .gesture(
                             DragGesture(minimumDistance: 6)
-                                .onChanged { drag = $0.translation }
-                                .onEnded { _ in drag = nil }
+                                .onChanged { value in
+                                    var x = Double(value.translation.width) / 90, y = Double(value.translation.height) / 90
+                                    let m = hypot(x, y)
+                                    if m > 1 { x /= m; y /= m }
+                                    Session.touch = (x, y)
+                                }
+                                .onEnded { _ in Session.touch = nil }
                         )
                         .accessibilityHidden(true)
 
@@ -80,18 +85,13 @@ struct GameView: View {
             .onChange(of: geo.size, initial: true) { _, size in
                 // Peu de hauteur (Duo déplié, iPhone couché) : des cartes plus compactes.
                 tight = size.height < 560
-                sensor.orientation = GameView.interfaceOrientation()
+                sensor.orientation = Session.interfaceOrientation()
             }
         }
         .background(Ink.stove.ignoresSafeArea())
         .onAppear {
-            UIApplication.shared.isIdleTimerDisabled = true
-            // Pendant la partie, l'écran ne doit pas pivoter quand on incline l'appareil.
-            sensor.orientation = GameView.interfaceOrientation()
-            AppDelegate.hold(sensor.orientation)
-            sensor.start()
-            Sound.startLoops()
-            rumble.start()
+            // Capteur, sons, vibrations, écran qui ne se met pas en veille et ne pivote pas : tout ce qui dure le temps du jeu.
+            Session.enter()
             wire(game)
             switch Shot.route {
             case "play", "run":
@@ -116,11 +116,7 @@ struct GameView: View {
             }
         }
         .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
-            AppDelegate.release()
-            sensor.stop()
-            Sound.stopLoops()
-            rumble.stop()
+            Session.leave()
         }
     }
 
@@ -148,35 +144,34 @@ struct GameView: View {
         .padding(.bottom, 10)
     }
 
-    /// Dans quel sens l'écran est affiché en ce moment.
-    static func interfaceOrientation() -> UIInterfaceOrientation {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        return scene?.interfaceOrientation ?? .portrait
-    }
-
     // MARK: Déroulement
 
     /// Branche les sons, les vibrations et la suite (record, poêle suivante) sur une partie.
     private func wire(_ game: Game) {
+        // La partie tourne dans la boucle d'affichage : ses signaux reviennent ici sur le fil principal.
         game.onImpact = { strength in
-            Haptics.bump(strength)
-            Sound.play(.tock, volume: Float(min(1, 0.25 + strength / 2.5)))
+            DispatchQueue.main.async {
+                Haptics.bump(strength)
+                Sound.play(.tock, volume: Float(min(1, 0.25 + strength / 2.5)))
+            }
         }
         game.onQuarter = { _ in
-            Haptics.step()
-            Sound.play(.tick, volume: 0.6)
+            DispatchQueue.main.async {
+                Haptics.step()
+                Sound.play(.tick, volume: 0.6)
+            }
         }
         game.onSet = { frozen in
-            Haptics.snap()
-            if frozen { Sound.play(.crack, volume: 0.8) }
+            DispatchQueue.main.async {
+                Haptics.snap()
+                if frozen { Sound.play(.crack, volume: 0.8) }
+            }
         }
         game.onFinish = { [weak game] time in
-            Sound.play(.win)
-            Haptics.success()
-            Haptics.buzz()
-            // La fin arrive pendant le dessin d'une image : la suite attend le tour suivant.
             Task { @MainActor in
+                Sound.play(.win)
+                Haptics.success()
+                Haptics.buzz()
                 guard let game else { return }
                 finished(game, time: time)
             }
@@ -224,21 +219,13 @@ struct GameView: View {
         }
     }
 
-    /// Appelé à chaque image : lit l'inclinaison et fait avancer la physique.
+    /// Appelé à chaque rafraîchissement de l'interface : règle les ambiances sonores et le grondement sur la partie.
     private func tick(_ now: Date) {
-        var tilt = sensor.value
-        if let drag {
-            var x = Double(drag.width) / 90, y = Double(drag.height) / 90
-            let m = hypot(x, y)
-            if m > 1 { x /= m; y /= m }
-            tilt = (x, y)
-        }
-        game.advance(now: now, tilt: tilt)
         // Le feu ronronne tant qu'on est devant la poêle ; le grésillement suit la vitesse, plus fort sur la poêle sèche.
         let glide = min(1, game.speed / 1.6)
         Sound.level(.fire, game.finished ? 0.25 : 0.5)
         Sound.level(.sizzle, game.running ? Float(min(1, 0.16 + 0.5 * glide + 0.34 * game.fresh * glide)) : (game.finished ? 0.12 : 0.05))
-        rumble.set(game.running ? glide * (0.3 + 0.5 * game.fresh) : 0, dry: game.fresh)
+        Session.rumble.set(game.running ? glide * (0.3 + 0.5 * game.fresh) : 0, dry: game.fresh)
     }
 
     private func begin() {

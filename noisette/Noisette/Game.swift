@@ -82,6 +82,12 @@ enum Levels {
     /// Nombre de poêles jouables sans le Pass (au beurre).
     static let freeCount = 4
 
+    /// Une crêpière toute simple, pour le bonus, si le fichier des niveaux manquait.
+    static let fallback: Level = Level(
+        id: "crepiere", fr: "La crêpière", en: "The crêpe pan", tipFr: "", tipEn: "", rim: "9DA3AB", pan: "2B2E33",
+        shape: PanShape(k: "c", x: 0, y: 0, r: 1, w: nil, h: nil, rad: nil), bumps: nil, bowl: nil, ridges: nil, slope: nil,
+        start: [0, 0], times: [:])
+
     static let all: [Level] = {
         guard let url = Bundle.main.url(forResource: "Levels", withExtension: "json"),
               let data = try? Data(contentsOf: url),
@@ -196,17 +202,21 @@ final class Game {
     private(set) var fresh = 0.0
     private var quarter = 0
 
-    private var last: Date?
+    private var last: TimeInterval?
     private var pending = 0.0
-    /// Le voile de beurre, de 0 (sec) à 1 (nappé), avec un bord adouci autour de la flaque.
-    private var wet: [Float]
-    /// Ces numéros changent quand le voile (ou les zones sèches) changent : l'affichage sait quand refaire sa texture.
+    /// La partie avance dans la boucle d'affichage (hors du fil principal) : ce verrou la protège des rares
+    /// actions venues d'ailleurs (le robot des captures qui joue d'un coup plusieurs secondes).
+    private let lock = NSLock()
+
+    /// Le voile fondu est dessiné sur une grille deux fois plus fine que celle du jeu, pour des bords bien lisses.
+    static let fine = 256
+    /// Pour chaque point du voile : à quel point il est nappé (0 = sec, 255 = nappé), avec un bord adouci.
+    private var soak: [UInt8]
+    /// Le voile prêt à être envoyé à la carte graphique : rouge, vert, bleu, opacité (couleurs prémultipliées).
+    private(set) var filmPixels: [UInt8]
+    /// Ces numéros changent quand le voile (ou les zones sèches) changent : l'affichage sait quand rafraîchir sa texture.
     private(set) var filmStamp = 0
     private(set) var dryStamp = 0
-    private var filmBuilt = -1
-    private var filmCache: CGImage?
-    private var dryBuilt = -1
-    private var dryCache: CGImage?
     private var dryFrom: Double?
     private var botTarget: (x: Double, y: Double) = (0, 0)
     private var botStep = 0
@@ -223,7 +233,8 @@ final class Game {
         mask = Array(repeating: false, count: n * n)
         inside = Array(repeating: false, count: n * n)
         coated = Array(repeating: false, count: n * n)
-        wet = Array(repeating: 0, count: n * n)
+        soak = Array(repeating: 0, count: Game.fine * Game.fine)
+        filmPixels = Array(repeating: 0, count: Game.fine * Game.fine * 4)
         buildMask()
         botTarget = (px, py)
     }
@@ -310,56 +321,51 @@ final class Game {
         return time - from > 1.5
     }
 
-    /// Le voile de beurre fondu : une image dorée, transparente là où la poêle est sèche.
-    var filmImage: CGImage? {
-        if filmBuilt != filmStamp || filmCache == nil {
-            filmCache = Game.film(wet, of: ingredient)
-            filmBuilt = filmStamp
-        }
-        return filmCache
+    /// La position montrée à l'écran : celle de la physique, prolongée du petit temps écoulé depuis son dernier pas.
+    /// Le mouvement reste régulier même quand les images n'arrivent pas à intervalles parfaitement égaux.
+    var shownX: Double { px + vx * pending }
+    var shownY: Double { py + vy * pending }
+
+    /// Donne à lire le voile, à l'abri d'une modification en cours.
+    func readFilm(_ body: ([UInt8]) -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        body(filmPixels)
     }
 
     /// Le voile d'une poêle entièrement nappée (vignettes du menu).
-    static func fullFilm(of ingredient: Ingredient) -> CGImage? { film(Array(repeating: 1, count: n * n), of: ingredient) }
-
-    private static func film(_ wet: [Float], of ingredient: Ingredient) -> CGImage? {
-        let tint = ingredient.film.count >= 4 ? ingredient.film : [240, 186, 50, 0.8]
-        let red = Float(tint[0]), green = Float(tint[1]), blue = Float(tint[2]), cover = Float(tint[3])
-        var pixels = Array(repeating: UInt8(0), count: n * n * 4)
-        for q in 0..<(n * n) where wet[q] > 0 {
-            // Un voile fondu un peu translucide (couleurs prémultipliées par l'opacité).
-            let alpha = wet[q] * cover
-            pixels[q * 4] = UInt8(red * alpha)
-            pixels[q * 4 + 1] = UInt8(green * alpha)
-            pixels[q * 4 + 2] = UInt8(blue * alpha)
-            pixels[q * 4 + 3] = UInt8(255 * alpha)
-        }
-        return smooth(image(pixels), froth: ingredient.froth ? froth : nil)
+    static func fullFilm(of ingredient: Ingredient) -> [UInt8] {
+        var pixels = Array(repeating: UInt8(0), count: fine * fine * 4)
+        for q in 0..<(fine * fine) { shade(&pixels, q, 255, ingredient) }
+        return pixels
     }
 
-    /// Agrandit une image de la grille avec un lissage : les bords du voile deviennent des courbes nettes.
-    private static func smooth(_ small: CGImage?, froth: CGImage? = nil) -> CGImage? {
-        guard let small else { return nil }
-        let side = n * 3
-        guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
-                                      space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return small }
-        context.interpolationQuality = .high
-        context.draw(small, in: CGRect(x: 0, y: 0, width: side, height: side))
-        if let froth {
-            // La mousse ne se dessine que là où il y a du beurre.
-            context.setBlendMode(.sourceAtop)
-            context.draw(froth, in: CGRect(x: 0, y: 0, width: side, height: side))
+    /// Colore un point du voile : la teinte de l'ingrédient, un peu translucide, avec sa mousse s'il en fait.
+    private static func shade(_ pixels: inout [UInt8], _ q: Int, _ amount: UInt8, _ ingredient: Ingredient) {
+        let tint = ingredient.film
+        guard tint.count >= 4 else { return }
+        let alpha = Float(amount) / 255 * Float(tint[3])
+        var red = Float(tint[0]), green = Float(tint[1]), blue = Float(tint[2])
+        if ingredient.froth {
+            // La mousse se pose par-dessus la teinte (ses couleurs sont déjà multipliées par son opacité).
+            let keep = 1 - Float(froth[q * 4 + 3]) / 255
+            red = red * keep + Float(froth[q * 4])
+            green = green * keep + Float(froth[q * 4 + 1])
+            blue = blue * keep + Float(froth[q * 4 + 2])
         }
-        return context.makeImage() ?? small
+        pixels[q * 4] = UInt8(max(0, min(255, red * alpha)))
+        pixels[q * 4 + 1] = UInt8(max(0, min(255, green * alpha)))
+        pixels[q * 4 + 2] = UInt8(max(0, min(255, blue * alpha)))
+        pixels[q * 4 + 3] = UInt8(max(0, min(255, 255 * alpha)))
     }
 
     /// La mousse du beurre fondu : des marbrures ambrées, une écume claire et de petites bulles. Dessinée une seule fois.
-    private static let froth: CGImage? = {
-        let side = n * 3
+    private static let froth: [UInt8] = {
+        let side = fine
+        var pixels = Array(repeating: UInt8(0), count: side * side * 4)
         guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
                                       space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return pixels }
         var seed: UInt64 = 0x9E37_79B9_7F4A_7C15
         func next() -> CGFloat {
             seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
@@ -367,62 +373,58 @@ final class Game {
         }
         let span = CGFloat(side)
         for _ in 0..<80 {
-            let r = 10 + next() * 30
+            let r = 7 + next() * 20
             context.setFillColor(red: 0.6, green: 0.34, blue: 0.03, alpha: 0.05)
             context.fillEllipse(in: CGRect(x: next() * span - r, y: next() * span - r, width: r * 2, height: r * 2))
         }
         for _ in 0..<1100 {
-            let r = 0.5 + next() * 1.9
+            let r = 0.35 + next() * 1.3
             context.setFillColor(red: 1, green: 0.96, blue: 0.8, alpha: 0.08 + next() * 0.2)
             context.fillEllipse(in: CGRect(x: next() * span - r, y: next() * span - r, width: r * 2, height: r * 2))
         }
-        context.setLineWidth(0.8)
+        context.setLineWidth(0.6)
         for _ in 0..<170 {
-            let r = 1.4 + next() * 2.8
+            let r = 0.9 + next() * 1.9
             context.setStrokeColor(red: 1, green: 0.97, blue: 0.82, alpha: 0.3)
             context.strokeEllipse(in: CGRect(x: next() * span - r, y: next() * span - r, width: r * 2, height: r * 2))
         }
-        return context.makeImage()
+        if let data = context.data {
+            let bytes = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
+            for k in 0..<(side * side * 4) { pixels[k] = bytes[k] }
+        }
+        return pixels
     }()
 
-    /// Les cases encore sèches, en rose (pour l'indice de fin de niveau).
-    var dryImage: CGImage? {
-        if dryBuilt != dryStamp || dryCache == nil {
-            let n = Game.n
-            var pixels = Array(repeating: UInt8(0), count: n * n * 4)
-            for q in 0..<(n * n) where mask[q] && !coated[q] {
-                pixels[q * 4] = 255
-                pixels[q * 4 + 1] = 77
-                pixels[q * 4 + 2] = 122
-                pixels[q * 4 + 3] = 255
-            }
-            dryCache = Game.smooth(Game.image(pixels))
-            dryBuilt = dryStamp
+    /// Les cases encore sèches, en rose (pour l'indice de fin de niveau) : une image de la taille de la grille du jeu.
+    func dryPixels() -> [UInt8] {
+        let n = Game.n
+        var pixels = Array(repeating: UInt8(0), count: n * n * 4)
+        for q in 0..<(n * n) where mask[q] && !coated[q] {
+            pixels[q * 4] = 255
+            pixels[q * 4 + 1] = 77
+            pixels[q * 4 + 2] = 122
+            pixels[q * 4 + 3] = 255
         }
-        return dryCache
-    }
-
-    private static func image(_ pixels: [UInt8]) -> CGImage? {
-        guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
-        return CGImage(width: n, height: n, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: n * 4,
-                       space: CGColorSpaceCreateDeviceRGB(),
-                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        return pixels
     }
 
     // MARK: Déroulement
 
     func start() {
+        lock.lock()
+        defer { lock.unlock() }
         guard !running, !finished else { return }
         running = true
-        last = nil
         pending = 0
     }
 
-    /// Avance jusqu'à l'instant donné. `tilt` est l'inclinaison voulue par le joueur (-1 à 1 sur chaque axe).
-    func advance(now: Date, tilt: (x: Double, y: Double)) {
+    /// Avance jusqu'à l'instant donné (l'horloge de la boucle d'affichage, en secondes).
+    /// `tilt` est l'inclinaison voulue par le joueur (-1 à 1 sur chaque axe).
+    func advance(at now: TimeInterval, tilt: (x: Double, y: Double)) {
+        lock.lock()
+        defer { lock.unlock() }
         var dt = 0.0
-        if let last { dt = min(0.05, max(0, now.timeIntervalSince(last))) }
+        if let last { dt = min(0.05, max(0, now - last)) }
         last = now
         clock += dt
         if !autopilot {
@@ -436,12 +438,14 @@ final class Game {
             pending -= Game.step
             stepOnce()
         }
-        if finished { finishedAt = now }
+        if finished { finishedAt = Date() }
     }
 
     /// Joue d'un coup plusieurs secondes (captures d'écran). S'arrête si le niveau est terminé.
     func fastForward(seconds: Double) {
         start()
+        lock.lock()
+        defer { lock.unlock() }
         var left = Int(seconds / Game.step)
         while left > 0, !finished {
             stepOnce()
@@ -526,30 +530,45 @@ final class Game {
         }
         if hit > 0.25 { onImpact?(hit) }
 
-        // Le nappage : toutes les cases sous la flaque. Le voile déborde un peu, avec un bord adouci.
+        // Le nappage : toutes les cases du jeu sous la flaque comptent.
         let n = Game.n, cell = Game.cell
-        let soft = r * 1.14, core = r * 0.86
-        let i0 = max(0, Int((py - soft + 1) / cell)), i1 = min(n - 1, Int((py + soft + 1) / cell))
-        let j0 = max(0, Int((px - soft + 1) / cell)), j1 = min(n - 1, Int((px + soft + 1) / cell))
+        let i0 = max(0, Int((py - r + 1) / cell)), i1 = min(n - 1, Int((py + r + 1) / cell))
+        let j0 = max(0, Int((px - r + 1) / cell)), j1 = min(n - 1, Int((px + r + 1) / cell))
         var gain = 0
-        var painted = false
         if i0 <= i1, j0 <= j1 {
             for i in i0...i1 {
                 let dy = Game.center(i) - py
                 for j in j0...j1 {
                     let q = i * n + j
-                    if wet[q] >= 1 { continue }
+                    if !mask[q] || coated[q] { continue }
                     let dx = Game.center(j) - px
-                    let d = (dx * dx + dy * dy).squareRoot()
-                    if d >= soft { continue }
-                    let amount = Float(d <= core ? 1 : (soft - d) / (soft - core))
-                    if amount > wet[q] {
-                        wet[q] = amount
-                        painted = true
-                    }
-                    if d <= r, mask[q], !coated[q] {
+                    if dx * dx + dy * dy <= r * r {
                         coated[q] = true
                         gain += 1
+                    }
+                }
+            }
+        }
+        // Le voile montré à l'écran : sur sa grille fine, il déborde un peu de la flaque, avec un bord adouci.
+        let fine = Game.fine, dot = 2.0 / Double(fine)
+        let soft = r * 1.14, core = r * 0.86
+        let a0 = max(0, Int((py - soft + 1) / dot)), a1 = min(fine - 1, Int((py + soft + 1) / dot))
+        let b0 = max(0, Int((px - soft + 1) / dot)), b1 = min(fine - 1, Int((px + soft + 1) / dot))
+        var painted = false
+        if a0 <= a1, b0 <= b1 {
+            for a in a0...a1 {
+                let dy = (Double(a) + 0.5) * dot - 1 - py
+                for b in b0...b1 {
+                    let q = a * fine + b
+                    if soak[q] == 255 { continue }
+                    let dx = (Double(b) + 0.5) * dot - 1 - px
+                    let d = (dx * dx + dy * dy).squareRoot()
+                    if d >= soft { continue }
+                    let amount = UInt8(d <= core ? 255 : 255 * (soft - d) / (soft - core))
+                    if amount > soak[q] {
+                        soak[q] = amount
+                        Game.shade(&filmPixels, q, amount, ingredient)
+                        painted = true
                     }
                 }
             }
@@ -575,7 +594,10 @@ final class Game {
             finished = true
             running = false
             // Les dernières miettes et les recoins : tout brille à l'arrivée.
-            for q in 0..<(n * n) { wet[q] = 1 }
+            for q in 0..<(Game.fine * Game.fine) where soak[q] < 255 {
+                soak[q] = 255
+                Game.shade(&filmPixels, q, 255, ingredient)
+            }
             filmStamp += 1
             onFinish?(time)
         }
