@@ -23,10 +23,7 @@ struct NoisetteApp: App {
                 .environment(scores)
                 .environment(store)
                 .task { await store.start() }
-                .onAppear {
-                    if Shot.route == nil { GameCenter.shared.start() }
-                    if Shot.route != nil, UserDefaults.standard.bool(forKey: "shotLandscape") { AppDelegate.layDown() }
-                }
+                .onAppear { if Shot.route == nil { GameCenter.shared.start() } }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
         }
@@ -42,27 +39,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         AppDelegate.held ?? (UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait)
     }
 
-    /// Captures d'écran en paysage (`-shotLandscape YES`) : l'app se couche d'elle-même, le simulateur ne sait pas le faire.
-    static func layDown() {
-        forced = true
-        held = .landscapeRight
-        // La fenêtre n'accepte la demande qu'une fois active : on la répète un peu après le lancement.
-        for delay in [0.0, 0.7, 1.8] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                refresh()
-                for scene in UIApplication.shared.connectedScenes {
-                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
-                        print("paysage refusé :", error.localizedDescription)
-                    }
-                }
-            }
-        }
-    }
-
-    private static var forced = false
-
     static func hold(_ orientation: UIInterfaceOrientation) {
-        if forced { return }
         switch orientation {
         case .landscapeLeft: held = .landscapeLeft
         case .landscapeRight: held = .landscapeRight
@@ -73,7 +50,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     static func release() {
-        if forced { return }
         held = nil
         refresh()
     }
@@ -453,17 +429,27 @@ enum Sound: String {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement des captures : `-shot menu|ready|play|win|paywall|run|runwin`, `-shotLevel 3` (numéro de la poêle,
+/// Arguments de lancement des captures : `-shot menu|collection|ready|play|win|paywall|run|runwin`, `-shotLevel 3` (numéro de la poêle,
 /// à partir de 1), `-shotIngredient honey` et `-unlockAll YES` (le Pass est considéré comme acheté).
 /// `run` et `runwin` montrent le contre-la-montre « sprint » (en cours, puis à l'arrivée).
 enum Shot {
     static let route: String? = UserDefaults.standard.string(forKey: "shot")
 
     static var startLevel: Int? {
-        guard let route, route != "menu", route != "paywall", route != "run", route != "runwin" else { return nil }
+        guard let route, route != "menu", route != "collection", route != "paywall", route != "run", route != "runwin" else { return nil }
         let wanted = UserDefaults.standard.integer(forKey: "shotLevel")
         return max(0, min(Levels.all.count - 1, (wanted == 0 ? 1 : wanted) - 1))
     }
+
+    /// `-shotSeconds 6` : combien de secondes le robot joue avant la capture (10 par défaut).
+    static var seconds: Double {
+        let wanted = UserDefaults.standard.double(forKey: "shotSeconds")
+        return wanted > 0 ? wanted : 10
+    }
+
+    /// `-shotWide YES` : la mise en page des écrans larges (iPad couché), même sur un écran debout. Le simulateur
+    /// refuse de se coucher depuis l'app : c'est le seul moyen de vérifier cette mise en page en capture.
+    static var wide: Bool { route != nil && UserDefaults.standard.bool(forKey: "shotWide") }
 
     static var course: Course? {
         route == "run" || route == "runwin" ? Courses.named("sprint") : nil

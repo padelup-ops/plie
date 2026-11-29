@@ -45,7 +45,7 @@ struct GameView: View {
         GeometryReader { geo in
             // Écran large (iPad couché, iPhone Duo déplié) : la poêle à gauche, le chrono et les boutons à droite.
             // Écran haut (iPhone, iPad debout) : la poêle au milieu, le chrono au-dessus, les boutons en dessous.
-            let wide = geo.size.width > geo.size.height * 0.95
+            let wide = geo.size.width > geo.size.height * 0.95 || Shot.wide
             let panel: CGFloat = wide ? min(0.46, max(0.34, 330 / max(1, geo.size.width))) : 0
             TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
                 let now = timeline.date
@@ -96,7 +96,7 @@ struct GameView: View {
             switch Shot.route {
             case "play", "run":
                 game.autopilot = true
-                game.fastForward(seconds: 10)
+                game.fastForward(seconds: Shot.seconds)
             case "win":
                 game.autopilot = true
                 game.fastForward(seconds: 300)
