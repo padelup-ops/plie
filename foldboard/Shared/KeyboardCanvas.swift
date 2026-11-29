@@ -4479,6 +4479,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         report += "largeurs : clavier \(Int(bounds.width)) · hôte \(Int(hostW)) · fenêtre \(Int(winW)) · écran \(Int(screenSize.width))"
             + " · dans la fenêtre x \(Int(inWindow.minX)) y \(Int(inWindow.minY)) · dans l'écran x \(Int(inScreen.minX)) y \(Int(inScreen.minY))"
             + " · coins du bas arrondis \(rounded ? "oui" : "non") · globe d'iOS \((input?.kbNeedsGlobe ?? false) ? "non (touche globe)" : "oui")\n"
+        if let d = cells.first(where: { if case .backspace = $0.view.spec.kind { return true }; return false }) {
+            let v = d.view.layer.presentation()?.frame ?? d.view.frame
+            report += "effacer : case \(Int(d.frame.minX))-\(Int(d.frame.maxX)) · zone \(Int(d.hit.minX))-\(Int(d.hit.maxX)) · dessin \(Int(v.minX))-\(Int(v.maxX)) · y \(Int(d.frame.minY))-\(Int(d.frame.maxY))\n"
+        }
         report += KBMemLog.lines.suffix(8).joined(separator: "\n") + "\n" + text
         // Ce que le clavier faisait juste avant son dernier redémarrage (et le plantage, s'il y en a eu un).
         if !KBCrashNote.previous.isEmpty { report += "\navant le dernier redémarrage du clavier :\n" + KBCrashNote.previous }
@@ -4525,7 +4529,12 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             case .space: label = "␣"
             default: label = "•"
             }
-            lastHits.append("\(Int(p.x)),\(Int(p.y))→\(label)(\(hitPath))")
+            // Où iOS dit que le doigt s'est posé, dans le clavier et dans sa fenêtre, et où la touche trouvée est vraiment
+            // dessinée (un décalage entre les deux expliquerait « effacer écrit M »).
+            let inWin = t.location(in: nil)
+            let drawn = cells[i].view.layer.presentation()?.frame ?? cells[i].view.frame
+            let moved = cells[i].view.transform != .identity ? " déformée" : ""
+            lastHits.append("\(Int(p.x)),\(Int(p.y))→\(label)(\(hitPath)) fen \(Int(inWin.x)) dessin \(Int(drawn.minX))-\(Int(drawn.maxX))\(moved)")
             if lastHits.count > 8 { lastHits.removeFirst() }
             let tr = Track(index: i, start: p)
             tr.key = cells[i].view.spec.kind
