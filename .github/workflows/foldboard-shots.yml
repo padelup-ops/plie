@@ -16,6 +16,10 @@ on:
         description: "Apparence : dark ou light"
         required: false
         default: "dark"
+      kinds:
+        description: "Simulateurs : duo, ipad (iPad Pro 13 pouces)"
+        required: false
+        default: "duo"
 
 jobs:
   shots:
@@ -62,8 +66,8 @@ jobs:
           d = [x for x in json.load(sys.stdin)['devicetypes'] if want in x['name']]
           print(d[-1]['identifier'] if d else '')" "$1"
           }
-          for KIND in duo; do
-            if [ $KIND = duo ]; then DT=$(pick Duo); else DT=$(pick "Pro Max"); fi
+          for KIND in ${{ inputs.kinds || 'duo' }}; do
+            if [ $KIND = duo ]; then DT=$(pick Duo); elif [ $KIND = ipad ]; then DT=$(pick "iPad Pro 13"); else DT=$(pick "Pro Max"); fi
             echo "$KIND runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
             [ -n "$DT" ] || continue
             UDID=$(xcrun simctl create "Foldboard $KIND" "$DT" "$RUNTIME")
