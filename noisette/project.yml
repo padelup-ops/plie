@@ -1,0 +1,42 @@
+# NOISETTE : un jeu d'adresse au gyroscope. On incline le téléphone comme une poêle pour faire glisser une noisette
+# de beurre et napper tout le fond, le plus vite possible. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+name: Noisette
+options:
+  bundleIdPrefix: com.padelup
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+targets:
+  Noisette:
+    type: application
+    platform: iOS
+    sources:
+      - path: Noisette
+    info:
+      path: Noisette/Info.plist
+      properties:
+        CFBundleDisplayName: Noisette
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
+        CFBundleAllowMixedLocalizations: true
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.noisette
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    scheme: {}
