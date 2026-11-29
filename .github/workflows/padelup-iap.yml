@@ -32,6 +32,7 @@ jobs:
           { echo "== certificat"; openssl x509 -inform der -in out/AppleRootCA-G3.cer -noout -subject -issuer -dates -fingerprint -sha256 2>&1; sha256sum out/AppleRootCA-G3.cer; } | tee out/certificat.txt
       - name: Capture de l'écran d'achat (pour la vérification d'Apple)
         run: |
+          mkdir -p padelup/ios/store
           git fetch -q --depth 1 origin +refs/heads/ci-padelup-ios:refs/remotes/origin/ci-padelup-ios || true
           git show origin/ci-padelup-ios:shots/21-repartir-de-zero.png > padelup/ios/store/iap-review.png 2>/dev/null || rm -f padelup/ios/store/iap-review.png
           ls -la padelup/ios/store || true
