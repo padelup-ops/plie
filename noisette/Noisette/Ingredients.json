@@ -1,0 +1,19 @@
+[
+  {"id": "butter", "fr": "Beurre", "en": "Butter", "free": true,
+   "tipFr": "", "tipEn": "",
+   "radius": 0.23, "melt": 0.42, "gravity": 3.2, "frictionDry": 1.9, "frictionWet": 1.1, "bounce": 0.35,
+   "film": [240, 186, 50, 0.8], "froth": true, "gloss": 0.1, "piece": "EDC24D", "shape": "pat"},
+  {"id": "honey", "fr": "Miel", "en": "Honey", "free": false,
+   "tipFr": "Le miel est lent et collant : il rebondit à peine et s'étale large.", "tipEn": "Honey is slow and sticky: it barely bounces and spreads wide.",
+   "radius": 0.27, "melt": 0.36, "gravity": 3.2, "frictionDry": 3.6, "frictionWet": 2.4, "bounce": 0.05,
+   "film": [214, 132, 16, 0.82], "froth": false, "gloss": 0.05, "piece": "D98A12", "shape": "drop"},
+  {"id": "chocolate", "fr": "Chocolat", "en": "Chocolate", "free": false,
+   "tipFr": "Le chocolat fige dès qu'il s'arrête : un coup sec pour le décoller.", "tipEn": "Chocolate sets as soon as it stops: a sharp tilt gets it moving again.",
+   "radius": 0.23, "melt": 0.42, "gravity": 3.2, "frictionDry": 2.3, "frictionWet": 1.5, "bounce": 0.2,
+   "setAfter": 0.45, "breakTilt": 0.7,
+   "film": [92, 52, 28, 0.96], "froth": false, "gloss": 0.16, "piece": "5A3118", "shape": "pat"},
+  {"id": "oil", "fr": "Huile", "en": "Oil", "free": false,
+   "tipFr": "L'huile file et rebondit partout : de tout petits gestes.", "tipEn": "Oil shoots off and bounces everywhere: tiny moves only.",
+   "radius": 0.2, "melt": 0.35, "gravity": 3.2, "frictionDry": 0.8, "frictionWet": 0.38, "bounce": 0.65,
+   "film": [232, 206, 84, 0.5], "froth": false, "gloss": 0.03, "piece": "E6CC52", "shape": "drop"}
+]

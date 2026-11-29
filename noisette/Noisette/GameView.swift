@@ -6,6 +6,7 @@ import UIKit
 struct GameView: View {
     let level: Level
     let index: Int
+    let ingredient: Ingredient
     let onExit: () -> Void
     let onNext: (() -> Void)?
 
@@ -15,12 +16,13 @@ struct GameView: View {
     @State private var drag: CGSize?
     @State private var previousBest: Double?
 
-    init(level: Level, index: Int, onExit: @escaping () -> Void, onNext: (() -> Void)?) {
+    init(level: Level, index: Int, ingredient: Ingredient, onExit: @escaping () -> Void, onNext: (() -> Void)?) {
         self.level = level
         self.index = index
+        self.ingredient = ingredient
         self.onExit = onExit
         self.onNext = onNext
-        _game = State(initialValue: Game(level: level))
+        _game = State(initialValue: Game(level: level, ingredient: ingredient))
     }
 
     var body: some View {
@@ -86,17 +88,18 @@ struct GameView: View {
 
     /// Branche les sons, les vibrations et l'enregistrement du record sur une partie.
     private func wire(_ game: Game) {
-        previousBest = scores.best[level.id]
+        previousBest = scores.time(level, ingredient)
         game.onImpact = { strength in
             Haptics.bump(strength)
             Sound.play(.tock, volume: Float(min(1, 0.25 + strength / 2.5)))
         }
         let played = self.level
+        let melted = self.ingredient
         let board = self.scores
         game.onFinish = { time in
             Sound.play(.win)
             Haptics.success()
-            DispatchQueue.main.async { board.record(played, time: time) }
+            DispatchQueue.main.async { board.record(played, melted, time: time) }
         }
     }
 
@@ -122,7 +125,7 @@ struct GameView: View {
 
     private func restart() {
         Haptics.tap()
-        let fresh = Game(level: level)
+        let fresh = Game(level: level, ingredient: ingredient)
         wire(fresh)
         game = fresh
     }
@@ -136,7 +139,7 @@ struct GameView: View {
                     .accessibilityLabel(T("Retour au menu", "Back to menu"))
                 Spacer(minLength: 0)
                 VStack(spacing: 0) {
-                    Text("\(index + 1) · \(level.name)")
+                    Text(ingredient.id == "butter" ? "\(index + 1) · \(level.name)" : "\(index + 1) · \(level.name) · \(ingredient.name)")
                         .font(.round(14, .bold))
                         .foregroundStyle(Ink.dim)
                         .lineLimit(1)
@@ -182,6 +185,13 @@ struct GameView: View {
                 .foregroundStyle(Ink.cream)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            if !ingredient.tip.isEmpty {
+                Text(ingredient.tip)
+                    .font(.round(14, .semibold))
+                    .foregroundStyle(Ink.butter)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(sensor.available
                  ? T("Tiens ton téléphone comme tu veux jouer : cette position sera « la poêle à plat ».",
                      "Hold your phone the way you want to play: this position becomes “pan held flat”.")
@@ -203,16 +213,30 @@ struct GameView: View {
 
     /// Pendant la partie : le niveau à bulle, les temps à battre, le bouton pour recentrer.
     private var playBar: some View {
+        VStack(spacing: 10) {
+            if game.isSet {
+                Label(T("Figé ! Incline d'un coup sec.", "Set! Give it a sharp tilt."), systemImage: "snowflake")
+                    .font(.round(15, .bold))
+                    .foregroundStyle(Ink.night)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Ink.butter))
+            }
+            playRow
+        }
+    }
+
+    private var playRow: some View {
         HStack(alignment: .center, spacing: 12) {
             TiltDial(x: game.tiltX, y: game.tiltY)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Stars(count: 3, size: 11)
-                    Text("\(Int(level.gold)) s").font(.round(13, .bold)).foregroundStyle(Ink.cream)
+                    Text("\(Int(level.gold(ingredient))) s").font(.round(13, .bold)).foregroundStyle(Ink.cream)
                 }
                 HStack(spacing: 6) {
                     Stars(count: 2, size: 11)
-                    Text("\(Int(level.silver)) s").font(.round(13, .bold)).foregroundStyle(Ink.dim)
+                    Text("\(Int(level.silver(ingredient))) s").font(.round(13, .bold)).foregroundStyle(Ink.dim)
                 }
             }
             Spacer(minLength: 0)
@@ -232,7 +256,7 @@ struct GameView: View {
     private func resultCard(_ now: Date) -> some View {
         let since = game.finishedAt.map { now.timeIntervalSince($0) } ?? 0
         let show = min(1, max(0, (since - 0.9) / 0.35))
-        let earned = level.stars(for: game.time)
+        let earned = level.stars(for: game.time, with: ingredient)
         let isRecord = previousBest.map { game.time < $0 } ?? true
         let title = earned == 3 ? T("Nappage parfait !", "Perfect coat!") : (earned == 2 ? T("Bien beurrée !", "Nicely buttered!") : T("C'est nappé.", "Coated."))
         return VStack(spacing: 10) {
@@ -260,8 +284,8 @@ struct GameView: View {
                 .font(.round(14, .bold))
                 .foregroundStyle(isRecord ? Ink.cream : Ink.dim)
             HStack(spacing: 14) {
-                HStack(spacing: 5) { Stars(count: 3, size: 10); Text("\(Int(level.gold)) s") }
-                HStack(spacing: 5) { Stars(count: 2, size: 10); Text("\(Int(level.silver)) s") }
+                HStack(spacing: 5) { Stars(count: 3, size: 10); Text("\(Int(level.gold(ingredient))) s") }
+                HStack(spacing: 5) { Stars(count: 2, size: 10); Text("\(Int(level.silver(ingredient))) s") }
             }
             .font(.round(12, .bold))
             .foregroundStyle(Ink.dim)

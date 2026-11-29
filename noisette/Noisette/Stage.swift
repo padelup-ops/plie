@@ -24,6 +24,7 @@ final class Stage {
     let scene = SCNScene()
     let cameraNode = SCNNode()
     let level: Level
+    let ingredient: Ingredient
 
     private let pan = SCNNode()
     private let butter = SCNNode()
@@ -37,8 +38,9 @@ final class Stage {
     private var shownGame: ObjectIdentifier?
 
     /// `thumbnail` : une vue de dessus sans manche, pour les vignettes du menu.
-    init(level: Level, thumbnail: Bool = false) {
+    init(level: Level, ingredient: Ingredient, thumbnail: Bool = false) {
         self.level = level
+        self.ingredient = ingredient
         buildRoom(thumbnail: thumbnail)
         buildCooktop()
         buildPan(handle: !thumbnail)
@@ -345,7 +347,7 @@ final class Stage {
         filmMaterial.lightingModel = .physicallyBased
         filmMaterial.diffuse.contents = UIColor.clear
         filmMaterial.diffuse.mipFilter = .none
-        filmMaterial.roughness.contents = NSNumber(value: 0.1)
+        filmMaterial.roughness.contents = NSNumber(value: ingredient.gloss)
         filmMaterial.clearCoat.contents = NSNumber(value: 1)
         filmMaterial.clearCoatRoughness.contents = NSNumber(value: 0.06)
         filmMaterial.metalness.contents = NSNumber(value: 0)
@@ -523,13 +525,32 @@ final class Stage {
     // MARK: Beurre
 
     private func buildButter() {
-        let pat = SCNBox(width: 1, height: 0.42, length: 1, chamferRadius: 0.1)
-        pat.chamferSegmentCount = 6
-        let material = Stage.surface(UIColor(red: 0.93, green: 0.76, blue: 0.3, alpha: 1), roughness: 0.34, metalness: 0)
-        material.emission.contents = UIColor(red: 0.1, green: 0.07, blue: 0.01, alpha: 1)
-        pat.materials = [material]
-        butter.geometry = pat
-        butter.position = SCNVector3(Float(level.start.first ?? 0), Stage.floorY + 0.05, Float(level.start.count > 1 ? level.start[1] : 0))
+        // Le morceau : un pavé (beurre, chocolat) ou une goutte bombée (miel, huile), de largeur 1 avant mise à l'échelle.
+        let color = UIColor(Color(code: ingredient.piece))
+        let body = SCNNode()
+        if ingredient.shape == "drop" {
+            let drop = SCNSphere(radius: 0.5)
+            drop.segmentCount = 48
+            let material = Stage.surface(color, roughness: 0.08, metalness: 0)
+            material.clearCoat.contents = NSNumber(value: 1)
+            material.clearCoatRoughness.contents = NSNumber(value: 0.04)
+            drop.materials = [material]
+            body.geometry = drop
+            body.scale = SCNVector3(1, 0.5, 1)
+            body.position.y = 0.2
+        } else {
+            let pat = SCNBox(width: 1, height: 0.42, length: 1, chamferRadius: 0.1)
+            pat.chamferSegmentCount = 6
+            let material = Stage.surface(color, roughness: 0.34, metalness: 0)
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            _ = color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            material.emission.contents = UIColor(red: red * 0.1, green: green * 0.1, blue: blue * 0.1, alpha: 1)
+            pat.materials = [material]
+            body.geometry = pat
+            body.position.y = 0.21
+        }
+        butter.addChildNode(body)
+        butter.position = SCNVector3(Float(level.start.first ?? 0), Stage.floorY, Float(level.start.count > 1 ? level.start[1] : 0))
         pan.addChildNode(butter)
 
         let shade = SCNPlane(width: 1, height: 1)
@@ -556,7 +577,7 @@ final class Stage {
 
         let size = Float(game.radius * Game.body * 1.45)
         butter.scale = SCNVector3(size, size, size)
-        butter.position = SCNVector3(Float(game.px), Stage.floorY + 0.21 * size, Float(game.py))
+        butter.position = SCNVector3(Float(game.px), Stage.floorY, Float(game.py))
         butter.eulerAngles.y = -Float(game.spin)
         butter.isHidden = game.finished
         butterShade.scale = SCNVector3(size * 1.9, size * 1.9, 1)
@@ -608,7 +629,7 @@ final class Stage {
 
     /// Montre la poêle entièrement nappée (vignettes du menu).
     func showCoated() {
-        if let image = Game.fullFilm { filmMaterial.diffuse.contents = image }
+        if let image = Game.fullFilm(of: ingredient) { filmMaterial.diffuse.contents = image }
         butter.isHidden = true
         butterShade.isHidden = true
     }
@@ -621,7 +642,7 @@ struct PanScene: UIViewRepresentable {
     let game: Game
     let now: Date
 
-    func makeCoordinator() -> Stage { Stage(level: game.level) }
+    func makeCoordinator() -> Stage { Stage(level: game.level, ingredient: game.ingredient) }
 
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView(frame: .zero)
@@ -648,10 +669,10 @@ enum Thumbnails {
     private static var cache: [String: UIImage] = [:]
     private static let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
 
-    static func image(_ level: Level, coated: Bool) -> UIImage {
-        let key = level.id + (coated ? "+" : "-")
+    static func image(_ level: Level, _ ingredient: Ingredient, coated: Bool) -> UIImage {
+        let key = level.id + (coated ? "+" : "-") + ingredient.id
         if let ready = cache[key] { return ready }
-        let stage = Stage(level: level, thumbnail: true)
+        let stage = Stage(level: level, ingredient: ingredient, thumbnail: true)
         if coated { stage.showCoated() }
         renderer.scene = stage.scene
         renderer.pointOfView = stage.cameraNode
@@ -665,6 +686,7 @@ enum Thumbnails {
 /// La vignette d'une poêle : elle se dessine juste après l'apparition, pour ne pas bloquer le menu.
 struct Thumbnail: View {
     let level: Level
+    let ingredient: Ingredient
     let coated: Bool
     @State private var picture: UIImage?
 
@@ -680,9 +702,9 @@ struct Thumbnail: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .task(id: level.id + (coated ? "+" : "-")) {
+        .task(id: level.id + (coated ? "+" : "-") + ingredient.id) {
             await Task.yield()
-            let made = Thumbnails.image(level, coated: coated)
+            let made = Thumbnails.image(level, ingredient, coated: coated)
             withAnimation(.easeOut(duration: 0.2)) { picture = made }
         }
     }

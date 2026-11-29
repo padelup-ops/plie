@@ -63,15 +63,19 @@ struct Level: Codable, Identifiable {
     /// Réchaud bancal : une pente permanente.
     let slope: [Double]?
     let start: [Double]
-    /// Temps (en secondes) à battre pour trois étoiles, puis pour deux. Calculés par tools/sim.py.
-    let gold: Double
-    let silver: Double
+    /// Par ingrédient : le temps (en secondes) à battre pour trois étoiles, puis pour deux. Calculés par tools/sim.py.
+    let times: [String: [Double]]
 
     var name: String { T(fr, en) }
     var tip: String { T(tipFr, tipEn) }
     var obstacles: [Bump] { bumps ?? [] }
 
-    func stars(for time: Double) -> Int { time <= gold ? 3 : (time <= silver ? 2 : 1) }
+    func gold(_ ingredient: Ingredient) -> Double { times[ingredient.id]?.first ?? 30 }
+    func silver(_ ingredient: Ingredient) -> Double { (times[ingredient.id]?.count ?? 0) > 1 ? times[ingredient.id]![1] : 50 }
+
+    func stars(for time: Double, with ingredient: Ingredient) -> Int {
+        time <= gold(ingredient) ? 3 : (time <= silver(ingredient) ? 2 : 1)
+    }
 }
 
 enum Levels {
@@ -83,27 +87,74 @@ enum Levels {
     }()
 }
 
+// MARK: - Les ingrédients (Ingredients.json)
+
+/// Ce qu'on fait fondre dans la poêle. Chaque ingrédient a sa physique : le miel est lent et collant,
+/// l'huile file et rebondit, le chocolat fige dès qu'il s'arrête. tools/sim.py lit le même fichier.
+struct Ingredient: Codable, Identifiable, Equatable {
+    let id: String
+    let fr: String
+    let en: String
+    let free: Bool
+    let tipFr: String
+    let tipEn: String
+    /// Rayon de la flaque au départ, et part perdue quand tout est nappé.
+    let radius: Double
+    let melt: Double
+    let gravity: Double
+    let frictionDry: Double
+    let frictionWet: Double
+    let bounce: Double
+    /// Fige après ce temps d'immobilité (en secondes) ; il faut alors au moins cette inclinaison pour repartir.
+    let setAfter: Double?
+    let breakTilt: Double?
+    /// Couleur du voile fondu (rouge, vert, bleu de 0 à 255, opacité de 0 à 1).
+    let film: [Double]
+    let froth: Bool
+    /// Rugosité du voile : plus c'est bas, plus ça brille.
+    let gloss: Double
+    /// Couleur et forme du morceau : "pat" (un pavé) ou "drop" (une goutte).
+    let piece: String
+    let shape: String
+
+    var name: String { T(fr, en) }
+    var tip: String { T(tipFr, tipEn) }
+    var sets: Bool { (setAfter ?? 0) > 0 }
+}
+
+enum Ingredients {
+    static let all: [Ingredient] = {
+        guard let url = Bundle.main.url(forResource: "Ingredients", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let list = try? JSONDecoder().decode([Ingredient].self, from: data) else { return [] }
+        return list
+    }()
+
+    /// Le beurre, toujours là (même si le fichier manquait).
+    static let butter: Ingredient = all.first ?? Ingredient(
+        id: "butter", fr: "Beurre", en: "Butter", free: true, tipFr: "", tipEn: "", radius: 0.23, melt: 0.42, gravity: 3.2,
+        frictionDry: 1.9, frictionWet: 1.1, bounce: 0.35, setAfter: nil, breakTilt: nil, film: [240, 186, 50, 0.8],
+        froth: true, gloss: 0.1, piece: "EDC24D", shape: "pat")
+
+    static func named(_ id: String?) -> Ingredient { all.first { $0.id == id } ?? butter }
+}
+
 // MARK: - La partie
 
-/// La physique d'une poêle : le beurre glisse selon l'inclinaison, rebondit sur les bords et les obstacles,
-/// et nappe les cases qu'il recouvre. Les constantes sont les mêmes que dans tools/sim.py, qui cale les étoiles.
+/// La physique d'une poêle : l'ingrédient glisse selon l'inclinaison, rebondit sur les bords et les obstacles,
+/// et nappe les cases qu'il recouvre. C'est la même physique que dans tools/sim.py, qui cale les étoiles.
 final class Game {
     static let n = 128
     static let cell = 2.0 / Double(n)
-    static let startRadius = 0.23
-    static let melt = 0.42
     static let body = 0.70
-    static let gravity = 3.2
-    static let frictionDry = 1.9
-    static let frictionWet = 1.1
     static let ridgeDrag = 3.5
-    static let bounce = 0.35
     static let doneShare = 0.992
     static let step = 1.0 / 120
 
     let level: Level
+    let ingredient: Ingredient
 
-    /// Les cases que le beurre peut napper, et celles qui sont dans la poêle.
+    /// Les cases que l'ingrédient peut napper, et celles qui sont dans la poêle.
     private(set) var mask: [Bool]
     private(set) var inside: [Bool]
     private(set) var coated: [Bool]
@@ -126,6 +177,9 @@ final class Game {
     private(set) var running = false
     private(set) var finished = false
     private(set) var finishedAt: Date?
+    /// Figé (chocolat) : le morceau ne bouge plus tant qu'on n'incline pas franchement.
+    private(set) var isSet = false
+    private var still = 0.0
 
     /// Le robot joue à la place du joueur (captures d'écran).
     var autopilot = false
@@ -149,8 +203,10 @@ final class Game {
     private var botLastGain = 0.0
     private var botWander = 0.0
 
-    init(level: Level) {
+    init(level: Level, ingredient: Ingredient) {
         self.level = level
+        self.ingredient = ingredient
+        isSet = ingredient.sets
         let n = Game.n
         px = level.start.first ?? 0
         py = level.start.count > 1 ? level.start[1] : 0
@@ -180,7 +236,7 @@ final class Game {
     /// Les recoins inaccessibles (entre deux obstacles collés) ne comptent pas.
     private func buildMask() {
         let n = Game.n, cell = Game.cell
-        let smallest = Game.startRadius * (1 - Game.melt)
+        let smallest = ingredient.radius * (1 - ingredient.melt)
         var open = Array(repeating: false, count: n * n)
         for i in 0..<n {
             for j in 0..<n {
@@ -233,7 +289,7 @@ final class Game {
     /// Rayon de la flaque de beurre : il fond à mesure que la poêle se couvre.
     var radius: Double {
         let share = total > 0 ? Double(done) / Double(total) : 0
-        return Game.startRadius * (1 - Game.melt * share)
+        return ingredient.radius * (1 - ingredient.melt * share)
     }
 
     var speed: Double { hypot(vx, vy) }
@@ -247,26 +303,28 @@ final class Game {
     /// Le voile de beurre fondu : une image dorée, transparente là où la poêle est sèche.
     var filmImage: CGImage? {
         if filmBuilt != filmStamp || filmCache == nil {
-            filmCache = Game.film(wet)
+            filmCache = Game.film(wet, of: ingredient)
             filmBuilt = filmStamp
         }
         return filmCache
     }
 
     /// Le voile d'une poêle entièrement nappée (vignettes du menu).
-    static var fullFilm: CGImage? { film(Array(repeating: 1, count: n * n)) }
+    static func fullFilm(of ingredient: Ingredient) -> CGImage? { film(Array(repeating: 1, count: n * n), of: ingredient) }
 
-    private static func film(_ wet: [Float]) -> CGImage? {
+    private static func film(_ wet: [Float], of ingredient: Ingredient) -> CGImage? {
+        let tint = ingredient.film.count >= 4 ? ingredient.film : [240, 186, 50, 0.8]
+        let red = Float(tint[0]), green = Float(tint[1]), blue = Float(tint[2]), cover = Float(tint[3])
         var pixels = Array(repeating: UInt8(0), count: n * n * 4)
         for q in 0..<(n * n) where wet[q] > 0 {
-            // Du beurre fondu : doré, un peu translucide (couleurs prémultipliées par l'opacité).
-            let alpha = wet[q] * 0.8
-            pixels[q * 4] = UInt8(240 * alpha)
-            pixels[q * 4 + 1] = UInt8(186 * alpha)
-            pixels[q * 4 + 2] = UInt8(50 * alpha)
+            // Un voile fondu un peu translucide (couleurs prémultipliées par l'opacité).
+            let alpha = wet[q] * cover
+            pixels[q * 4] = UInt8(red * alpha)
+            pixels[q * 4 + 1] = UInt8(green * alpha)
+            pixels[q * 4 + 2] = UInt8(blue * alpha)
             pixels[q * 4 + 3] = UInt8(255 * alpha)
         }
-        return smooth(image(pixels), froth: froth)
+        return smooth(image(pixels), froth: ingredient.froth ? froth : nil)
     }
 
     /// Agrandit une image de la grille avec un lissage : les bords du voile deviennent des courbes nettes.
@@ -390,10 +448,27 @@ final class Game {
         let bowl = level.bowl ?? 0
         let slopeX = level.slope?.first ?? 0
         let slopeY = (level.slope?.count ?? 0) > 1 ? level.slope![1] : 0
-        vx += (Game.gravity * tiltX - bowl * px + slopeX) * h
-        vy += (Game.gravity * tiltY - bowl * py + slopeY) * h
+        if let setAfter = ingredient.setAfter, setAfter > 0 {
+            // Le chocolat fige quand il reste immobile ; il faut une inclinaison franche pour le décoller.
+            if isSet {
+                if hypot(tiltX, tiltY) >= (ingredient.breakTilt ?? 0.7) {
+                    isSet = false
+                    still = 0
+                }
+            } else {
+                still = hypot(vx, vy) < 0.12 ? still + h : 0
+                if still >= setAfter { isSet = true }
+            }
+        }
+        if isSet {
+            vx = 0
+            vy = 0
+        } else {
+            vx += (ingredient.gravity * tiltX - bowl * px + slopeX) * h
+            vy += (ingredient.gravity * tiltY - bowl * py + slopeY) * h
+        }
         let under = Game.index(py) * Game.n + Game.index(px)
-        let friction = coated[under] ? Game.frictionWet : Game.frictionDry
+        let friction = coated[under] ? ingredient.frictionWet : ingredient.frictionDry
         vx *= exp(-friction * h)
         vy *= exp(-friction * (level.ridges == true ? Game.ridgeDrag : 1) * h)
         px += vx * h
@@ -412,8 +487,8 @@ final class Game {
                 py -= gy * (d + rc)
                 let vn = vx * gx + vy * gy
                 if vn > 0 {
-                    vx -= (1 + Game.bounce) * vn * gx
-                    vy -= (1 + Game.bounce) * vn * gy
+                    vx -= (1 + ingredient.bounce) * vn * gx
+                    vy -= (1 + ingredient.bounce) * vn * gy
                     hit = max(hit, vn)
                 }
             }
@@ -428,8 +503,8 @@ final class Game {
                     py += ny * over
                     let vn = (vx - at.vx) * nx + (vy - at.vy) * ny
                     if vn < 0 {
-                        vx -= (1 + Game.bounce) * vn * nx
-                        vy -= (1 + Game.bounce) * vn * ny
+                        vx -= (1 + ingredient.bounce) * vn * nx
+                        vy -= (1 + ingredient.bounce) * vn * ny
                         hit = max(hit, -vn)
                     }
                 }
@@ -512,8 +587,8 @@ final class Game {
         let slopeX = level.slope?.first ?? 0
         let slopeY = (level.slope?.count ?? 0) > 1 ? level.slope![1] : 0
         let gain = 40.0, lead = 0.22
-        var tx = ((botTarget.x - px) - lead * vx) * gain / Game.gravity + (bowl * px - slopeX) / Game.gravity
-        var ty = ((botTarget.y - py) - lead * vy) * gain / Game.gravity + (bowl * py - slopeY) / Game.gravity
+        var tx = ((botTarget.x - px) - lead * vx) * gain / ingredient.gravity + (bowl * px - slopeX) / ingredient.gravity
+        var ty = ((botTarget.y - py) - lead * vy) * gain / ingredient.gravity + (bowl * py - slopeY) / ingredient.gravity
         let m = hypot(tx, ty)
         if m > 1 { tx /= m; ty /= m }
         tiltX = tx
