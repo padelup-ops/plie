@@ -73,6 +73,11 @@ struct ProfileView: View {
                 Button { router.sheet = .bookings } label: { ListRow(title: "Mes réservations", detail: "Clubs partenaires PadelUp", systemImage: "calendar") }.buttonStyle(.plain)
                 Hairline(inset: 36)
                 Button { router.sheet = .editProfile } label: { ListRow(title: "Modifier mon profil", detail: "Nom, présentation, ville, mot de passe, suppression du compte", systemImage: "person.text.rectangle") }.buttonStyle(.plain)
+                Hairline(inset: 36)
+                Button { router.sheet = .statsReset } label: {
+                    ListRow(title: "Repartir de zéro", detail: "Remettre tes statistiques à zéro", systemImage: "arrow.counterclockwise")
+                }
+                .buttonStyle(.plain)
             }
         }
     }

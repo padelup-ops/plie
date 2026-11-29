@@ -113,9 +113,15 @@ class PlayerStatsSerializer(serializers.ModelSerializer):
             'id', 'user', 'username', 'matches_played', 'matches_won', 'matches_lost',
             'win_rate', 'total_hours', 'favorite_clubs', 'achievements',
             'skill_progression', 'badges', 'city', 'favorite_club',
-            'public_skill_level', 'total_skill_ratings', 'skill_level', 'updated_at'
+            'public_skill_level', 'total_skill_ratings', 'skill_level', 'stats_reset_at', 'resets_count', 'updated_at'
         ]
-        read_only_fields = ['id', 'user', 'username', 'win_rate', 'public_skill_level', 'total_skill_ratings', 'skill_level', 'updated_at']
+        read_only_fields = ['id', 'user', 'username', 'win_rate', 'public_skill_level', 'total_skill_ratings', 'skill_level',
+                            'stats_reset_at', 'resets_count', 'updated_at']
+
+    @staticmethod
+    def _since_reset(qs, obj):
+        """Après une réinitialisation, seuls les matchs joués depuis comptent."""
+        return qs.filter(date_time__gte=obj.stats_reset_at) if obj.stats_reset_at else qs
 
     def get_matches_played(self, obj):
         from app.models import Match, MatchParticipant
@@ -127,11 +133,11 @@ class PlayerStatsSerializer(serializers.ModelSerializer):
             user=user, status='confirmed'
         ).values_list('match_id', flat=True)
 
-        completed_count = Match.objects.filter(
+        completed_count = self._since_reset(Match.objects.filter(
             status='completed'
         ).filter(
             Q(organizer=user) | Q(id__in=participant_match_ids)
-        ).distinct().count()
+        ), obj).distinct().count()
         return max(obj.matches_played, completed_count)
 
     def get_matches_won(self, obj):
@@ -139,9 +145,9 @@ class PlayerStatsSerializer(serializers.ModelSerializer):
         user = obj.user
         if not user:
             return obj.matches_won
-        won_count = Match.objects.filter(
+        won_count = self._since_reset(Match.objects.filter(
             status='completed', winners=user
-        ).distinct().count()
+        ), obj).distinct().count()
         return max(obj.matches_won, won_count)
 
     def get_matches_lost(self, obj):
@@ -149,9 +155,9 @@ class PlayerStatsSerializer(serializers.ModelSerializer):
         user = obj.user
         if not user:
             return obj.matches_lost
-        lost_count = Match.objects.filter(
+        lost_count = self._since_reset(Match.objects.filter(
             status='completed', losers=user
-        ).distinct().count()
+        ), obj).distinct().count()
         return max(obj.matches_lost, lost_count)
 
     def get_win_rate(self, obj):

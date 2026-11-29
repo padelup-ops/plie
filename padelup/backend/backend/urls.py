@@ -13,6 +13,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/bot/', include('booking_bot.urls')),
     path('api/', include('matchmaking.urls')),
+    path('api/', include('store.urls')),
     path('api/', include('app.urls')),
 ]
 

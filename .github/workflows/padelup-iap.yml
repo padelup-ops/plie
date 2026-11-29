@@ -1,0 +1,52 @@
+# PADELUP Neo : l'achat « Repartir de zéro » (réinitialisation des statistiques) sur App Store Connect, et le certificat
+# racine d'Apple pour que le serveur vérifie les achats. Rapport dans la branche ci-padelup-iap. Ne soumet rien à Apple.
+name: PadelUp - achats
+on:
+  workflow_dispatch:
+    inputs:
+      price:
+        description: "Prix de « Repartir de zéro » (€)"
+        default: "4.99"
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "padelup/ios/tools/iap.py"
+      - ".github/workflows/padelup-iap.yml"
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      RESET_PRICE: ${{ inputs.price }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Certificat racine d'Apple (vérification des achats par le serveur)
+        run: |
+          mkdir -p out
+          curl -sf https://www.apple.com/certificateauthority/AppleRootCA-G3.cer -o out/AppleRootCA-G3.cer || echo "téléchargement impossible"
+          { echo "== certificat"; openssl x509 -inform der -in out/AppleRootCA-G3.cer -noout -subject -issuer -dates -fingerprint -sha256 2>&1; sha256sum out/AppleRootCA-G3.cer; } | tee out/certificat.txt
+      - name: Capture de l'écran d'achat (pour la vérification d'Apple)
+        run: |
+          git fetch -q origin ci-padelup-ios || true
+          git show origin/ci-padelup-ios:shots/21-repartir-de-zero.png > padelup/ios/store/iap-review.png 2>/dev/null || rm -f padelup/ios/store/iap-review.png
+          ls -la padelup/ios/store || true
+      - name: Achat
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 padelup/ios/tools/iap.py 2>&1 | tee out/iap.txt
+      - name: Publier le rapport
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp out/* "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/iap.txt"
+          cd "$RUNNER_TEMP/r"
+          git init -q -b ci-padelup-iap
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "PadelUp Neo achats"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-padelup-iap

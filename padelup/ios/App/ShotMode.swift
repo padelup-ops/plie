@@ -96,6 +96,7 @@ enum ShotMode {
         case "level": router.tab = .profile; router.showLevel = true
         case "friends": router.tab = .profile; router.showFriends = true
         case "confirmed": router.tab = .home; router.sheet = .confirmed(demoConfirmed())
+        case "stats-reset": router.tab = .profile; router.sheet = .statsReset
         default: router.tab = .home
         }
     }

@@ -117,10 +117,17 @@ class PlayerStats(models.Model):
     badges = models.JSONField(default=list)
     city = models.CharField(max_length=100, blank=True)
     favorite_club = models.ForeignKey('Club', on_delete=models.SET_NULL, null=True, blank=True, related_name='regular_players')
+    # Réinitialisation payante (achat intégré) : les matchs joués avant cette date ne comptent plus.
+    stats_reset_at = models.DateTimeField(null=True, blank=True)
+    resets_count = models.IntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.user.username} stats"
+
+    def counts_match(self, match):
+        """Un match compte dans les statistiques s'il a eu lieu après la dernière réinitialisation."""
+        return not self.stats_reset_at or not match.date_time or match.date_time >= self.stats_reset_at
 
     @property
     def win_rate(self):
@@ -718,6 +725,8 @@ class Match(models.Model):
             try:
                 user = User.objects.get(id=user_id)
                 stats, _ = PlayerStats.objects.get_or_create(user=user)
+                if not stats.counts_match(self):
+                    continue
                 stats.matches_played = max(0, stats.matches_played - 1)
                 stats.matches_won = max(0, stats.matches_won - 1)
                 stats.total_hours = max(0.0, stats.total_hours - match_hours)
@@ -729,6 +738,8 @@ class Match(models.Model):
             try:
                 user = User.objects.get(id=user_id)
                 stats, _ = PlayerStats.objects.get_or_create(user=user)
+                if not stats.counts_match(self):
+                    continue
                 stats.matches_played = max(0, stats.matches_played - 1)
                 stats.matches_lost = max(0, stats.matches_lost - 1)
                 stats.total_hours = max(0.0, stats.total_hours - match_hours)
@@ -747,6 +758,8 @@ class Match(models.Model):
                 self.winners.add(user)
                 # Update winner stats
                 stats, _ = PlayerStats.objects.get_or_create(user=user)
+                if not stats.counts_match(self):
+                    continue
                 stats.matches_played += 1
                 stats.matches_won += 1
                 stats.total_hours += match_hours
@@ -761,6 +774,8 @@ class Match(models.Model):
                 self.losers.add(user)
                 # Update loser stats
                 stats, _ = PlayerStats.objects.get_or_create(user=user)
+                if not stats.counts_match(self):
+                    continue
                 stats.matches_played += 1
                 stats.matches_lost += 1
                 stats.total_hours += match_hours

@@ -46,6 +46,8 @@ struct PadelUpNeoApp: App {
     @StateObject private var location = LocationManager()
     @StateObject private var favorites = Favorites.shared
     @Environment(\.scenePhase) private var scenePhase
+    /// Achats arrivés hors de l'écran d'achat (validation parentale…) : appliqués dès qu'Apple les valide.
+    @State private var storeListener: Task<Void, Never>? = nil
 
     var body: some Scene {
         WindowGroup {
@@ -63,6 +65,9 @@ struct PadelUpNeoApp: App {
                     }
                     await directory.load()
                     await server.refreshMe()
+                    if storeListener == nil { storeListener = StatsResetStore.listen(server: server) }
+                    // Réinitialisation payée mais pas encore appliquée (réseau coupé) : on la rejoue, sans repayer.
+                    await StatsResetStore.applyUnfinished(server: server)
                     await directory.loadPartnerClubs()
                 }
         }

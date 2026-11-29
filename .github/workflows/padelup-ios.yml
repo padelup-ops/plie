@@ -190,6 +190,7 @@ jobs:
           shot wizard-moment auto 9 18-resa-moment
           shot wizard-ticket auto 9 19-resa-billet
           shot confirmed auto 9 20-reservation-confirmee
+          shot stats-reset auto 9 21-repartir-de-zero
           xcrun simctl ui "$UDID" appearance dark || true
           shot home christmas 10 11-accueil-noel-sombre
           shot club auto 10 12-club-sombre

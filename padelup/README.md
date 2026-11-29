@@ -30,6 +30,7 @@ C'est une **app séparée** de « PADELUP (FR) » (`com.padelup.padelup-new`), q
 - **Amis** : mes amis, demandes reçues et envoyées, recherche de joueurs et suggestions.
 - **Outils de l'organisateur** : modifier le match, inviter des amis, retirer un joueur, annuler le match. **Historique** des matchs terminés.
 - **Communauté** : publications (cherche un 4e, conseils, tournois, matériel, clubs), « j'aime » et réponses.
+- **Repartir de zéro** (Profil) : réinitialisation payante des statistiques, par achat intégré Apple (consommable `com.padelup.neo.statsreset`, 4,99 € par défaut). Elle remet à zéro les matchs, les victoires, les défaites, la réussite, les heures et la courbe de progression. Le niveau, les badges, les amis et l'historique des matchs restent. Les matchs joués avant la remise à zéro ne comptent plus, et les statistiques des autres joueurs ne changent pas.
 - **Clubs favoris** (sur l'iPhone, même sans compte), **réservations** dans les clubs partenaires (liste et annulation).
 - **Compte** : modifier son profil (nom, présentation, ville, main), changer de mot de passe, mot de passe oublié (code par e-mail), renvoyer le code d'inscription, **supprimer son compte** (exigé par l'App Store).
 - **Classement** et **notifications** (invitations, matchs, amis, propositions, réservations du bot).
@@ -176,3 +177,15 @@ python manage.py runserver
    Le `.env` n'a pas été recopié ici, et la clé Freeimage passe maintenant par la variable `FREEIMAGE_API_KEY`.
 2. Définir les variables listées dans `backend/.env.example` : `BOT_ENCRYPTION_KEY`, `GOOGLE_CLIENT_IDS`, `BOT_CRON_SECRET`, etc.
 3. Indiquer l'adresse de l'API de production. L'app utilise `https://padelup-api.onrender.com/api` par défaut, défini dans `ios/project.yml` (clé `PadelUpAPIBaseURL`). Elle est modifiable dans Profil → Serveur PadelUp.
+
+### Achats intégrés (réinitialisation des statistiques)
+
+- **App** (`ios/App/StatsReset.swift`) : l'achat se fait avec StoreKit 2. Il est relié au compte PadelUp par `appAccountToken`. L'app n'en informe Apple (`finish`) qu'une fois le serveur d'accord. Un achat payé mais pas appliqué (coupure réseau) est rejoué au lancement, sans repayer.
+- **Serveur** (`backend/store/`) : `GET /api/stats/reset/` renvoie le produit et le jeton du compte. `POST /api/stats/reset/` reçoit `{"signed_transaction": "<JWS>"}`, puis vérifie la signature d'Apple avec la bibliothèque officielle `app-store-server-library` et le certificat racine `store/certs/AppleRootCA-G3.cer`. Il contrôle aussi l'app, le produit, le remboursement et le compte. Chaque transaction ne sert qu'une fois (`StorePurchase`).
+- **App Store Connect** : `ios/tools/iap.py` (workflow « PadelUp - achats ») crée l'achat consommable avec ses textes, son prix, sa disponibilité et sa capture. Il affiche l'identifiant Apple de l'app.
+- **Passage en production** : variables du serveur.
+  - `APPLE_BUNDLE_IDS` : `com.padelup.neo`, plus l'identifiant de l'app actuelle le moment venu.
+  - `APPLE_APP_IDS` : `com.padelup.neo=<identifiant Apple de l'app>`, obligatoire pour les achats réels.
+  - `APPLE_ALLOW_SANDBOX=True` : à garder, car TestFlight et la vérification d'Apple achètent en Sandbox.
+  - `STATS_RESET_PRODUCT_ID`.
+  - Appliquer les migrations `app.0025` et `store.0001`.
