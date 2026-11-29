@@ -23,7 +23,10 @@ struct NoisetteApp: App {
                 .environment(scores)
                 .environment(store)
                 .task { await store.start() }
-                .onAppear { if Shot.route == nil { GameCenter.shared.start() } }
+                .onAppear {
+                    if Shot.route == nil { GameCenter.shared.start() }
+                    if Shot.route != nil, UserDefaults.standard.bool(forKey: "shotLandscape") { AppDelegate.layDown() }
+                }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
         }
@@ -39,7 +42,20 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         AppDelegate.held ?? (UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait)
     }
 
+    /// Captures d'écran en paysage (`-shotLandscape YES`) : l'app se couche d'elle-même, le simulateur ne sait pas le faire.
+    static func layDown() {
+        forced = true
+        held = .landscapeRight
+        refresh()
+        for scene in UIApplication.shared.connectedScenes {
+            (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+        }
+    }
+
+    private static var forced = false
+
     static func hold(_ orientation: UIInterfaceOrientation) {
+        if forced { return }
         switch orientation {
         case .landscapeLeft: held = .landscapeLeft
         case .landscapeRight: held = .landscapeRight
@@ -50,6 +66,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     static func release() {
+        if forced { return }
         held = nil
         refresh()
     }

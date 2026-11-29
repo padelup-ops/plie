@@ -123,13 +123,20 @@ final class Stage {
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) {
                 cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
             }
-            // Une grande fenêtre, une lampe chaude, un bandeau lumineux
-            UIColor(white: 1, alpha: 1).setFill()
-            UIBezierPath(roundedRect: CGRect(x: 360, y: 36, width: 300, height: 110), cornerRadius: 14).fill()
-            UIColor(red: 1, green: 0.86, blue: 0.66, alpha: 1).setFill()
-            UIBezierPath(ovalIn: CGRect(x: 90, y: 70, width: 120, height: 90)).fill()
-            UIColor(white: 0.85, alpha: 1).setFill()
-            UIBezierPath(roundedRect: CGRect(x: 760, y: 90, width: 210, height: 34), cornerRadius: 10).fill()
+            // Une grande fenêtre, une lampe chaude, un bandeau lumineux : des taches aux bords fondus, pour que leur
+            // reflet dans le beurre soit une lueur douce et non un rectangle net.
+            func glow(_ color: UIColor, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+                let stops = [color.cgColor, color.withAlphaComponent(0.55).cgColor, color.withAlphaComponent(0).cgColor] as CFArray
+                guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: stops, locations: [0, 0.45, 1]) else { return }
+                cg.saveGState()
+                cg.translateBy(x: x, y: y)
+                cg.scaleBy(x: 1, y: height / width)
+                cg.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: width, options: [])
+                cg.restoreGState()
+            }
+            glow(UIColor(white: 1, alpha: 1), x: 510, y: 90, width: 230, height: 110)
+            glow(UIColor(red: 1, green: 0.86, blue: 0.66, alpha: 1), x: 150, y: 115, width: 110, height: 80)
+            glow(UIColor(white: 0.9, alpha: 1), x: 865, y: 107, width: 160, height: 50)
         }
     }()
 
@@ -370,7 +377,7 @@ final class Stage {
         filmMaterial.diffuse.mipFilter = .none
         filmMaterial.roughness.contents = NSNumber(value: ingredient.gloss)
         filmMaterial.clearCoat.contents = NSNumber(value: 1)
-        filmMaterial.clearCoatRoughness.contents = NSNumber(value: 0.06)
+        filmMaterial.clearCoatRoughness.contents = NSNumber(value: 0.12)
         filmMaterial.metalness.contents = NSNumber(value: 0)
         filmMaterial.writesToDepthBuffer = false
         pan.addChildNode(sheet(filmMaterial, y: Stage.floorY + 0.003, order: 3))

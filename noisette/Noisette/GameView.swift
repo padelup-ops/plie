@@ -144,7 +144,7 @@ struct GameView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 6)
+        .padding(.top, 10)
         .padding(.bottom, 10)
     }
 
@@ -159,11 +159,6 @@ struct GameView: View {
 
     /// Branche les sons, les vibrations et la suite (record, poêle suivante) sur une partie.
     private func wire(_ game: Game) {
-        if let run {
-            previousBest = scores.runBest(run)
-        } else {
-            previousBest = scores.time(game.level, ingredient)
-        }
         game.onImpact = { strength in
             Haptics.bump(strength)
             Sound.play(.tock, volume: Float(min(1, 0.25 + strength / 2.5)))
@@ -191,11 +186,14 @@ struct GameView: View {
     private func finished(_ done: Game, time: Double) {
         guard done === game else { return }
         guard let run else {
+            // Le record d'avant, pour dire à l'arrivée s'il est battu.
+            previousBest = scores.time(done.level, ingredient)
             scores.record(done.level, ingredient, time: time)
             return
         }
         if lastStep {
             let whole = banked + time
+            previousBest = scores.runBest(run)
             scores.recordRun(run, time: whole)
             GameCenter.shared.submit(whole, to: run.board)
             Task { @MainActor in
@@ -380,10 +378,10 @@ struct GameView: View {
             }
             HStack(alignment: .center, spacing: 12) {
                 TiltDial(x: game.tiltX, y: game.tiltY)
-                if run != nil {
+                if let run {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(level.name).font(.round(13, .bold)).foregroundStyle(Ink.cream).lineLimit(1)
-                        Text(previousBest.map { T("Record : \(clockText($0)) s", "Best: \(clockText($0)) s") } ?? T("Premier essai", "First try"))
+                        Text(scores.runBest(run).map { T("Record : \(clockText($0)) s", "Best: \(clockText($0)) s") } ?? T("Premier essai", "First try"))
                             .font(.round(13, .bold))
                             .foregroundStyle(Ink.dim)
                     }
@@ -512,23 +510,22 @@ struct GameView: View {
                         .foregroundStyle(Ink.cream)
                         .multilineTextAlignment(.center)
                 }
+                Button {
+                    Haptics.tap()
+                    GameCenter.shared.show(run.board)
+                } label: {
+                    Label(T("Classement mondial", "World ranking"), systemImage: "trophy.fill").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(ButterButton())
                 HStack(spacing: 10) {
                     Button(action: onExit) {
-                        Image(systemName: "square.grid.2x2.fill").frame(minWidth: 24)
+                        Label(T("Menu", "Menu"), systemImage: "square.grid.2x2.fill").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ButterButton(filled: false))
-                    .accessibilityLabel(T("Menu", "Menu"))
                     Button(action: restart) {
-                        Text(T("Rejouer", "Again")).lineLimit(1).minimumScaleFactor(0.7)
+                        Label(T("Rejouer", "Again"), systemImage: "arrow.counterclockwise").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ButterButton(filled: false))
-                    Button {
-                        Haptics.tap()
-                        GameCenter.shared.show(run.board)
-                    } label: {
-                        Label(T("Classement", "Ranking"), systemImage: "trophy.fill").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(ButterButton())
                 }
                 .padding(.top, 4)
             }
