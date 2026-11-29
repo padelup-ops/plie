@@ -36,7 +36,22 @@ def pages(path):
 
 
 WANT = os.environ["EMAIL_SHA256"].strip().lower()
-APP = os.environ["APP_ID"].strip()
+# APP_ID : une ou plusieurs apps, séparées par des virgules ; « name:pika » cherche l'app dont le nom contient « pika ».
+_ALL_APPS = None
+def _resolve(x):
+    global _ALL_APPS
+    x = x.strip()
+    if not x.lower().startswith("name:"):
+        return [x] if x else []
+    if _ALL_APPS is None:
+        _ALL_APPS = [(a["id"], a["attributes"]["name"]) for a in pages("/v1/apps?limit=200")]
+    want = x[5:].strip().lower().replace(" ", "")
+    found = [i for i, n in _ALL_APPS if want in n.lower().replace(" ", "")]
+    if not found:
+        print("APP INTROUVABLE :", x[5:], "| apps du compte :", ", ".join(n for _, n in _ALL_APPS))
+    for i, n in _ALL_APPS:
+        if i in found: print("app trouvée :", n, i)
+    return found
 ROLE = os.environ.get("ROLE", "MARKETING").strip()
 FIRST = os.environ.get("FIRST", "").strip() or "Tester"
 LAST = os.environ.get("LAST", "").strip() or "Foldboard"
@@ -44,6 +59,15 @@ LAST = os.environ.get("LAST", "").strip() or "Foldboard"
 
 def h(e):
     return hashlib.sha256((e or "").strip().lower().encode()).hexdigest()
+
+
+APPS = []
+for _x in os.environ["APP_ID"].split(","):
+    for _i in _resolve(_x):
+        if _i not in APPS: APPS.append(_i)
+if not APPS:
+    raise SystemExit("aucune app")
+APP = APPS[0]
 
 
 def masked(e):
@@ -60,7 +84,7 @@ for i in pages("/v1/userInvitations?limit=200"):
     if h(i["attributes"].get("email")) == WANT:
         invite, email = i, i["attributes"]["email"]
 tester = None
-for t in pages(f"/v1/betaTesters?filter[apps]={APP}&limit=200"):
+for t in (t for a_ in APPS for t in pages(f"/v1/betaTesters?filter[apps]={a_}&limit=200")):
     if h(t["attributes"].get("email")) == WANT:
         tester = t
         email = email or t["attributes"]["email"]
@@ -120,41 +144,54 @@ if not user and not invite:
     body = {"data": {"type": "userInvitations",
                      "attributes": {"email": email, "firstName": FIRST, "lastName": LAST, "roles": [ROLE],
                                     "allAppsVisible": False, "provisioningAllowed": False},
-                     "relationships": {"visibleApps": {"data": [{"type": "apps", "id": APP}]}}}}
+                     "relationships": {"visibleApps": {"data": [{"type": "apps", "id": a_} for a_ in APPS]}}}}
     r = call("POST", "/v1/userInvitations", body)
     if "error" in r:
         print("ÉCHEC invitation", r["error"], r["detail"].replace(email, masked(email)))
         raise SystemExit(1)
-    print(f"INVITÉE : rôle {ROLE}, app {APP} seulement (e-mail d'Apple envoyé à {masked(email)})")
+    print(f"INVITÉE : rôle {ROLE}, apps {', '.join(APPS)} seulement (e-mail d'Apple envoyé à {masked(email)})")
 elif invite:
     print("invitation déjà envoyée, en attente d'acceptation (expire le", invite["attributes"].get("expirationDate"), ")")
 
-# 2. Le groupe interne de l'app (créé s'il n'existe pas), qui reçoit tous les builds.
-group = None
-for g in pages(f"/v1/apps/{APP}/betaGroups?limit=50"):
-    if g["attributes"].get("isInternalGroup"):
-        group = g
-        break
-if not group:
-    r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups",
-                                                   "attributes": {"name": "Équipe", "isInternalGroup": True,
-                                                                  "hasAccessToAllBuilds": True},
-                                                   "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}})
-    if "error" in r:
-        print("ÉCHEC groupe interne", r["error"], r["detail"][:300])
-        raise SystemExit(1)
-    group = r["data"]
-    print("groupe interne créé :", group["attributes"]["name"])
-print("groupe interne :", group["attributes"]["name"], "| tous les builds :", group["attributes"].get("hasAccessToAllBuilds"))
+# 2 et 3, pour chaque app : son groupe interne, puis le testeur une fois l'invitation acceptée.
+def one_app(APP):
+    # 2. Le groupe interne de l'app (créé s'il n'existe pas), qui reçoit tous les builds.
+    group = None
+    for g in pages(f"/v1/apps/{APP}/betaGroups?limit=50"):
+        if g["attributes"].get("isInternalGroup"):
+            group = g
+            break
+    if not group:
+        r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups",
+                                                       "attributes": {"name": "Équipe", "isInternalGroup": True,
+                                                                      "hasAccessToAllBuilds": True},
+                                                       "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}})
+        if "error" in r:
+            print("ÉCHEC groupe interne", r["error"], r["detail"][:300])
+            return
+        group = r["data"]
+        print("groupe interne créé :", group["attributes"]["name"])
+    print("groupe interne :", group["attributes"]["name"], "| tous les builds :", group["attributes"].get("hasAccessToAllBuilds"))
 
-# 3. Une fois l'invitation acceptée : testeur du groupe interne.
-if not user:
-    print("EN ATTENTE : il doit d'abord accepter l'e-mail d'Apple ; relancer ensuite pour l'ajouter au groupe interne.")
-    raise SystemExit(0)
-r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
-                                             "attributes": {"email": email, "firstName": FIRST, "lastName": LAST},
-                                             "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": group["id"]}]}}}})
-if "error" in r and r["error"] != 409:
-    print("ÉCHEC ajout au groupe interne", r["error"], r["detail"].replace(email, masked(email))[:300])
-    raise SystemExit(1)
-print("TESTEUR INTERNE : ajouté au groupe", group["attributes"]["name"])
+    # 3. Une fois l'invitation acceptée : testeur du groupe interne.
+    if not user:
+        print("EN ATTENTE : il doit d'abord accepter l'e-mail d'Apple ; relancer ensuite pour l'ajouter au groupe interne.")
+        return
+    r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
+                                                 "attributes": {"email": email, "firstName": FIRST, "lastName": LAST},
+                                                 "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": group["id"]}]}}}})
+    if "error" in r and r["error"] != 409:
+        print("ÉCHEC ajout au groupe interne", r["error"], r["detail"].replace(email, masked(email))[:300])
+        return
+    print("TESTEUR INTERNE : ajouté au groupe", group["attributes"]["name"])
+
+
+if user and not user["attributes"].get("allAppsVisible"):
+    have = {x["id"] for x in pages(f"/v1/users/{user['id']}/visibleApps?limit=200")}
+    missing = [a_ for a_ in APPS if a_ not in have]
+    if missing:
+        r = call("POST", f"/v1/users/{user['id']}/relationships/visibleApps", {"data": [{"type": "apps", "id": a_} for a_ in missing]})
+        print("accès aux apps :", "ok" if "error" not in r else f"ÉCHEC {r['error']}")
+for _a in APPS:
+    print("== app", _a)
+    one_app(_a)
