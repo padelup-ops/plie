@@ -16,11 +16,15 @@ on:
       routes:
         description: "Écrans à capturer (écran, écran:poêle ou écran:poêle:ingrédient)"
         required: false
-        default: "menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6"
+        default: "menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe"
       lang:
-        description: "Langue (fr ou en)"
+        description: "Langues, séparées par un espace (fr, en)"
         required: false
         default: "fr"
+      store:
+        description: "1 = les captures de la fiche App Store (tailles de l'App Store, sur les trois appareils)"
+        required: false
+        default: "0"
 
 concurrency:
   group: noisette-shots-${{ github.ref }}
@@ -33,8 +37,9 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6' }}
-      SHOT_LANG: ${{ inputs.lang || 'fr' }}
+      ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe' }}
+      SHOT_LANGS: ${{ inputs.lang || 'fr' }}
+      STORE: ${{ inputs.store || '0' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -59,7 +64,6 @@ jobs:
         run: |
           BID=com.padelup.noisette
           APP=$(find build -name "Noisette.app" -path "*iphonesimulator*" | head -1)
-          [ "$SHOT_LANG" = "en" ] && LANGS="(en)" || LANGS="(fr)"
           for KIND in iphone ipad duo; do
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
           import json, os, sys
@@ -67,9 +71,10 @@ jobs:
           kind = os.environ['KIND']
           def fits(d):
               name = d.get('name', '')
+              # Les tailles de la fiche App Store : iPhone 6,9 pouces, iPad 13 pouces, iPhone Duo ouvert.
               if kind == 'duo': return 'Duo' in name
-              if kind == 'ipad': return name.startswith('iPad Pro') and '11' in name
-              return name.startswith('iPhone') and 'Duo' not in name and 'SE' not in name and name.endswith(' Pro')
+              if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
           runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
           for runtime in reversed(runtimes):
               found = [d for d in runtime.get('supportedDeviceTypes', []) if fits(d)]
@@ -85,28 +90,42 @@ jobs:
             xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
             xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
             xcrun simctl install "$UDID" "$APP" || continue
-            # L'iPhone prend toutes les vues ; l'iPad et le Duo, quelques-unes pour vérifier la mise en page.
-            # Un quatrième champ « L » couche l'iPad (l'app se tourne elle-même) pour vérifier la mise en page large.
-            case "$KIND" in
-              iphone) LIST="$ROUTES"; WAIT=8;;
-              ipad) LIST="menu play:2:honey runwin menu:1:butter:L ready:1:butter:L play:5:chocolate:L runwin:1:butter:L win:6:butter:L"; WAIT=11;;
-              *) LIST="menu ready:1 play:2:honey runwin"; WAIT=9;;
-            esac
-            N=0
-            for R in $LIST; do
-              N=$((N+1))
-              IFS=: read -r SCREEN PAN WITH TURN <<< "$R"
-              PAN=${PAN:-1}; WITH=${WITH:-butter}
-              [ "$TURN" = "L" ] && LAID=YES || LAID=NO
-              # Le Pass est débloqué partout, sauf sur le menu et la boutique (pour voir ce que voit un nouveau joueur).
-              case "$SCREEN" in menu|paywall) OWNED=NO;; *) OWNED=YES;; esac
-              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotLevel "$PAN" -shotIngredient "$WITH" -unlockAll "$OWNED" -shotLandscape "$LAID" > /dev/null 2>&1 || true
-              sleep $WAIT
-              OUT="shots/$KIND-$(printf %02d $N)-$SCREEN-$PAN-$WITH$TURN.png"
-              xcrun simctl io "$UDID" screenshot "$OUT" 2>>shots/erreurs-captures.txt || true
-              # Le Duo a deux écrans : on prend aussi l'autre.
-              [ "$KIND" = "duo" ] && xcrun simctl io "$UDID" screenshot --display=1 --mask=black "${OUT%.png}-ecran1.png" 2>>shots/erreurs-captures.txt || true
+            # Fiche App Store : les mêmes vues partout (plus la boutique sur iPhone, pour la vérification de l'achat).
+            # Sinon l'iPhone prend toutes les vues ; l'iPad et le Duo, quelques-unes pour vérifier la mise en page.
+            if [ "$STORE" = "1" ]; then
+              LIST="play:1:butter::6 play:8:butter::7 play:5:chocolate::9 runwin collection crepe"; WAIT=10
+              [ "$KIND" = "iphone" ] && LIST="$LIST paywall"
+              # Sur l'iPad, on en profite pour vérifier la mise en page large (ces vues ne vont pas sur la fiche).
+              [ "$KIND" = "ipad" ] && LIST="$LIST ready:1:butter:W play:5:chocolate:W runwin:1:butter:W"
+            else
+              case "$KIND" in
+                iphone) LIST="$ROUTES"; WAIT=8;;
+                ipad) LIST="menu play:2:honey runwin ready:1:butter:W play:5:chocolate:W runwin:1:butter:W"; WAIT=11;;
+                *) LIST="menu ready:1 play:2:honey runwin"; WAIT=9;;
+              esac
+            fi
+            for L in $SHOT_LANGS; do
+              [ "$L" = "en" ] && LANGS="(en)" || LANGS="(fr)"
+              N=0
+              for R in $LIST; do
+                N=$((N+1))
+                # écran:poêle:ingrédient:W (mise en page large forcée):secondes de jeu du robot
+                IFS=: read -r SCREEN PAN WITH TURN PLAYED <<< "$R"
+                PAN=${PAN:-1}; WITH=${WITH:-butter}; PLAYED=${PLAYED:-10}
+                [ "$TURN" = "W" ] && LAID=YES || LAID=NO
+                # Le Pass est débloqué partout, sauf sur le menu et la boutique (pour voir ce que voit un nouveau joueur).
+                case "$SCREEN" in menu|paywall) OWNED=NO;; *) OWNED=YES;; esac
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotLevel "$PAN" -shotIngredient "$WITH" -unlockAll "$OWNED" -shotWide "$LAID" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
+                sleep $WAIT
+                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$PAN-$WITH$TURN.png"
+                # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur.
+                if [ "$KIND" = "duo" ]; then
+                  xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$OUT" 2>>shots/erreurs-captures.txt || true
+                else
+                  xcrun simctl io "$UDID" screenshot "$OUT" 2>>shots/erreurs-captures.txt || true
+                fi
+              done
             done
             xcrun simctl shutdown "$UDID" || true
           done

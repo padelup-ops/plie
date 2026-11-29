@@ -1,7 +1,7 @@
 """BUTTERPANIC (dossier noisette) : Game Center sur App Store Connect.
 
-Active Game Center pour l'app, puis crée les deux classements du contre-la-montre (temps au centième, le plus petit gagne)
-avec leurs textes français et anglais. Peut être relancé sans risque : ce qui existe déjà est conservé.
+Active Game Center pour l'app, puis crée les classements avec leurs textes français et anglais : les deux contre-la-montre
+(temps au centième, le plus petit gagne) et le bonus des crêpes sautées (points, le plus grand gagne). Peut être relancé sans risque : ce qui existe déjà est conservé.
 VERSION=1.0 lie en plus Game Center à cette version de l'app (à faire avant de la soumettre).
 """
 import json
@@ -67,12 +67,16 @@ if not detail:
 if not detail:
     sys.exit(1)
 
-# 3. Les classements : le score est un temps en centièmes de seconde, le plus petit est le meilleur.
+# 3. Les classements. Contre-la-montre : le score est un temps en centièmes de seconde, le plus petit est le meilleur.
+#    Crêpes sautées : un nombre de points, le plus grand est le meilleur.
 BOARDS = [
     {"id": "butterpanic.sprint", "ref": "Time attack: the rush (4 pans)",
      "en-US": "The rush (4 pans)", "fr-FR": "Le coup de feu (4 poêles)"},
     {"id": "butterpanic.marathon", "ref": "Time attack: the full service (12 pans)",
      "en-US": "The full service (12 pans)", "fr-FR": "Le grand service (12 poêles)"},
+    {"id": "butterpanic.crepes", "ref": "Bonus: crepe flip (points)", "points": True,
+     "en-US": "Crêpe flip", "fr-FR": "Crêpes sautées",
+     "suffix": {"en-US": (" points", " point"), "fr-FR": (" points", " point")}},
 ]
 have = {b["attributes"]["vendorIdentifier"]: b
         for b in call("GET", f"/v1/gameCenterDetails/{detail['id']}/gameCenterLeaderboards?limit=50").get("data", [])}
@@ -82,8 +86,11 @@ for board in BOARDS:
         print("ok     classement " + board["id"] + " (déjà créé)")
     else:
         lb = ok("classement " + board["id"], call("POST", "/v1/gameCenterLeaderboards", {"data": {"type": "gameCenterLeaderboards",
-            "attributes": {"referenceName": board["ref"], "vendorIdentifier": board["id"], "defaultFormatter": "ELAPSED_TIME_CENTISECOND",
-                           "submissionType": "BEST_SCORE", "scoreSortType": "ASC", "scoreRangeStart": "100", "scoreRangeEnd": "360000"},
+            "attributes": {"referenceName": board["ref"], "vendorIdentifier": board["id"],
+                           "defaultFormatter": "INTEGER" if board.get("points") else "ELAPSED_TIME_CENTISECOND",
+                           "submissionType": "BEST_SCORE", "scoreSortType": "DESC" if board.get("points") else "ASC",
+                           "scoreRangeStart": "1" if board.get("points") else "100",
+                           "scoreRangeEnd": "100000" if board.get("points") else "360000"},
             "relationships": {"gameCenterDetail": {"data": {"type": "gameCenterDetails", "id": detail["id"]}}}}})).get("data")
     if not lb:
         continue
@@ -91,12 +98,15 @@ for board in BOARDS:
     for locale in ("en-US", "fr-FR"):
         name = board[locale]
         assert len(name) <= 30, name
+        attrs = {"name": name}
+        if board.get("suffix"):
+            attrs["formatterSuffix"], attrs["formatterSuffixSingular"] = board["suffix"][locale]
         if locale in locs:
             ok(f"  texte {locale}", call("PATCH", f"/v1/gameCenterLeaderboardLocalizations/{locs[locale]['id']}", {"data": {
-                "type": "gameCenterLeaderboardLocalizations", "id": locs[locale]["id"], "attributes": {"name": name}}}))
+                "type": "gameCenterLeaderboardLocalizations", "id": locs[locale]["id"], "attributes": attrs}}))
         else:
             ok(f"  texte {locale}", call("POST", "/v1/gameCenterLeaderboardLocalizations", {"data": {"type": "gameCenterLeaderboardLocalizations",
-                "attributes": {"locale": locale, "name": name},
+                "attributes": {"locale": locale, **attrs},
                 "relationships": {"gameCenterLeaderboard": {"data": {"type": "gameCenterLeaderboards", "id": lb["id"]}}}}}))
 
 # 4. Le lien avec une version de l'app (demandé par Apple avant la soumission)

@@ -11,7 +11,10 @@ import UIKit
 ///
 /// Repère de la scène : x vers la droite, y vers le haut, z vers le joueur. Le repère de la poêle (x, y de -1 à 1,
 /// y vers le bas de l'écran) se pose à plat : (x, y) devient (x, 0, y).
-final class Stage {
+///
+/// La partie avance ici, dans la boucle d'affichage de SceneKit (`renderer(_:updateAtTime:)`) : chaque image montre
+/// exactement l'état qu'on vient de calculer, sans dépendre du rythme de l'interface.
+final class Stage: NSObject, SCNSceneRendererDelegate {
     static let wallHeight: CGFloat = 0.2
     static let rimWidth = 0.075
     /// Hauteur du fond (là où glisse le beurre) au-dessus du centre de la poêle.
@@ -29,7 +32,16 @@ final class Stage {
     private let pan = SCNNode()
     private let butter = SCNNode()
     private let flames = SCNNode()
-    private var filmAt = -1.0
+    /// La partie montrée (changée depuis l'interface quand on recommence ou qu'on passe à la poêle suivante).
+    var game: Game?
+    /// Le bonus des crêpes sautées, quand c'est lui qui se joue dans cette poêle.
+    var crepeGame: CrepeGame?
+    private let crepe = SCNNode()
+    private let crepeTurn = SCNNode()
+    private let crepeShade = SCNNode()
+    private static let device = MTLCreateSystemDefaultDevice()
+    private var filmTexture: MTLTexture?
+    private var hintTexture: MTLTexture?
     private let butterShade = SCNNode()
     private let filmMaterial = SCNMaterial()
     private let hintNode = SCNNode()
@@ -40,14 +52,17 @@ final class Stage {
     private var shownGame: ObjectIdentifier?
 
     /// `thumbnail` : une vue de dessus sans manche, pour les vignettes du menu.
-    init(level: Level, ingredient: Ingredient, thumbnail: Bool = false) {
+    /// `crepe` : la poêle du bonus, avec une crêpe à faire sauter à la place du beurre.
+    init(level: Level, ingredient: Ingredient, thumbnail: Bool = false, crepe: Bool = false) {
         self.level = level
         self.ingredient = ingredient
+        super.init()
         buildRoom(thumbnail: thumbnail)
         buildCooktop()
         buildPan(handle: !thumbnail)
         buildObstacles()
         buildButter()
+        if crepe { buildCrepe() }
         scene.rootNode.addChildNode(pan)
     }
 
@@ -65,9 +80,8 @@ final class Stage {
         camera.wantsHDR = true
         // Pas d'exposition automatique : une poêle sombre doit rester sombre, et le beurre garder sa couleur.
         camera.wantsExposureAdaptation = false
-        camera.bloomThreshold = 0.9
-        camera.bloomIntensity = 0.25
-        camera.bloomBlurRadius = 6
+        // Pas de halo lumineux : c'est une passe d'image entière pour un effet à peine visible.
+        camera.bloomIntensity = 0
         cameraNode.camera = camera
         if thumbnail {
             camera.fieldOfView = 27
@@ -89,7 +103,7 @@ final class Stage {
         key.castsShadow = true
         key.shadowMode = .forward
         key.shadowRadius = 5
-        key.shadowSampleCount = 8
+        key.shadowSampleCount = 4
         key.shadowMapSize = CGSize(width: 1024, height: 1024)
         key.shadowColor = UIColor(white: 0, alpha: 0.6)
         key.automaticallyAdjustsShadowProjection = false
@@ -372,8 +386,13 @@ final class Stage {
         floor.metalness.contents = NSNumber(value: 0)
         pan.addChildNode(sheet(floor, y: Stage.floorY, order: 2))
 
+        // Le voile et l'indice sont des textures de la carte graphique : on y recopie les points du jeu, sans passer par une image.
+        filmTexture = Stage.texture(side: Game.fine)
+        hintTexture = Stage.texture(side: Game.n)
+        Stage.fill(filmTexture, Array(repeating: 0, count: Game.fine * Game.fine * 4), side: Game.fine)
+        Stage.fill(hintTexture, Array(repeating: 0, count: Game.n * Game.n * 4), side: Game.n)
         filmMaterial.lightingModel = .physicallyBased
-        filmMaterial.diffuse.contents = UIColor.clear
+        if let filmTexture { filmMaterial.diffuse.contents = filmTexture } else { filmMaterial.diffuse.contents = UIColor.clear }
         filmMaterial.diffuse.mipFilter = .none
         filmMaterial.roughness.contents = NSNumber(value: ingredient.gloss)
         filmMaterial.clearCoat.contents = NSNumber(value: 1)
@@ -383,7 +402,7 @@ final class Stage {
         pan.addChildNode(sheet(filmMaterial, y: Stage.floorY + 0.003, order: 3))
 
         hintMaterial.lightingModel = .constant
-        hintMaterial.diffuse.contents = UIColor.clear
+        if let hintTexture { hintMaterial.diffuse.contents = hintTexture } else { hintMaterial.diffuse.contents = UIColor.clear }
         hintMaterial.diffuse.mipFilter = .none
         hintMaterial.writesToDepthBuffer = false
         let hint = sheet(hintMaterial, y: Stage.floorY + 0.006, order: 4)
@@ -590,6 +609,108 @@ final class Stage {
         pan.addChildNode(butterShade)
     }
 
+    // MARK: Crêpe
+
+    private func buildCrepe() {
+        butter.isHidden = true
+        butterShade.isHidden = true
+        // Une galette fine : un côté bien doré, l'autre plus pâle, pour voir qu'elle s'est retournée.
+        let disc = SCNCylinder(radius: CGFloat(CrepeGame.radius), height: 0.035)
+        disc.radialSegmentCount = 72
+        let edge = Stage.surface(UIColor(red: 0.72, green: 0.46, blue: 0.16, alpha: 1), roughness: 0.6, metalness: 0)
+        let top = SCNMaterial()
+        top.lightingModel = .physicallyBased
+        top.diffuse.contents = Stage.crepeImage(golden: true)
+        top.roughness.contents = NSNumber(value: 0.55)
+        top.metalness.contents = NSNumber(value: 0)
+        let bottom = SCNMaterial()
+        bottom.lightingModel = .physicallyBased
+        bottom.diffuse.contents = Stage.crepeImage(golden: false)
+        bottom.roughness.contents = NSNumber(value: 0.6)
+        bottom.metalness.contents = NSNumber(value: 0)
+        disc.materials = [edge, top, bottom]
+        crepeTurn.geometry = disc
+        crepe.addChildNode(crepeTurn)
+        crepe.position = SCNVector3(0, Stage.floorY + 0.02, 0)
+        pan.addChildNode(crepe)
+
+        let shade = SCNPlane(width: 1, height: 1)
+        shade.materials = [Stage.blob]
+        crepeShade.geometry = shade
+        crepeShade.eulerAngles.x = -Float.pi / 2
+        crepeShade.renderingOrder = 5
+        crepeShade.castsShadow = false
+        pan.addChildNode(crepeShade)
+    }
+
+    /// Le dessus d'une crêpe : une pâte dorée, des taches de cuisson plus brunes, un bord croustillant.
+    private static func crepeImage(golden: Bool) -> UIImage {
+        let side: CGFloat = 512
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            let cg = context.cgContext
+            let base = golden ? UIColor(red: 0.93, green: 0.72, blue: 0.36, alpha: 1) : UIColor(red: 0.97, green: 0.86, blue: 0.6, alpha: 1)
+            base.setFill()
+            cg.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            var seed: UInt64 = golden ? 0x1234_5678_9ABC_DEF1 : 0x0FED_CBA9_8765_4321
+            func next() -> CGFloat {
+                seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return CGFloat(seed >> 40) / CGFloat(1 << 24)
+            }
+            // Les taches de cuisson : beaucoup de petites, quelques grandes
+            for spot in 0..<(golden ? 150 : 60) {
+                let big = spot % 9 == 0
+                let r: CGFloat = (big ? 26 : 7) + next() * (big ? 30 : 16)
+                let c = CGPoint(x: next() * side, y: next() * side)
+                let dark = golden ? UIColor(red: 0.55, green: 0.3, blue: 0.08, alpha: 0.2 + next() * 0.28) : UIColor(red: 0.8, green: 0.58, blue: 0.24, alpha: 0.16 + next() * 0.2)
+                dark.setFill()
+                cg.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r * (0.7 + next() * 0.5), width: r * 2, height: r * 2 * (0.7 + next() * 0.5)))
+            }
+            // Le bord, plus cuit
+            let middle = CGPoint(x: side / 2, y: side / 2)
+            let rim = [UIColor(red: 0.5, green: 0.27, blue: 0.06, alpha: 0).cgColor, UIColor(red: 0.5, green: 0.27, blue: 0.06, alpha: golden ? 0.55 : 0.3).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: rim, locations: [0, 1]) {
+                cg.drawRadialGradient(gradient, startCenter: middle, startRadius: side * 0.4, endCenter: middle, endRadius: side * 0.5, options: [.drawsAfterEndLocation])
+            }
+        }
+    }
+
+    /// Recopie l'état du bonus dans la scène.
+    func sync(_ crepes: CrepeGame) {
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+
+        let leanX = Float(crepes.tiltY) * Stage.maxTilt
+        let leanZ = -Float(crepes.tiltX) * Stage.maxTilt
+        pan.eulerAngles = SCNVector3(leanX, 0, leanZ)
+        pan.position.y = 0.02 + 1.12 * (abs(sin(leanX)) + abs(sin(leanZ)))
+
+        let x = Float(crepes.x), z = Float(crepes.y), up = Float(crepes.height)
+        crepe.position = SCNVector3(x, Stage.floorY + 0.02 + up, z)
+        // Elle se retourne autour d'un axe couché, avec un léger dévers qui la rend vivante.
+        crepeTurn.eulerAngles = SCNVector3(Float(crepes.turn), Float(crepes.spin), Float(sin(crepes.turn) * 0.12))
+        // À l'atterrissage, elle s'écrase un instant.
+        let squash = Float(1 + 0.08 * crepes.squash)
+        crepe.scale = SCNVector3(squash, 1, squash)
+        crepe.opacity = CGFloat(crepes.phase == .missed ? max(0, 1 - crepes.sinceMiss * 1.4) : 1)
+
+        // Son ombre sur la poêle : plus elle est haute, plus l'ombre est large et pâle.
+        let wide = Float(CrepeGame.radius * 2.3) * (1 + up * 0.25)
+        crepeShade.scale = SCNVector3(wide, wide, 1)
+        crepeShade.position = SCNVector3(x + 0.03 + up * 0.08, Stage.floorY + 0.006, z + 0.04 + up * 0.1)
+        crepeShade.opacity = CGFloat(max(0.15, 0.85 - Double(up) * 0.45)) * crepe.opacity
+
+        let beat = crepes.clock * 13
+        flames.opacity = CGFloat(0.82 + 0.18 * sin(beat) * sin(beat * 0.37 + 1))
+        flames.eulerAngles.y = Int(crepes.clock * 14) % 2 == 0 ? 0 : 0.0785
+        let puff = Float(1 + 0.025 * sin(crepes.clock * 21))
+        flames.scale = SCNVector3(puff, 1, puff)
+
+        SCNTransaction.commit()
+    }
+
     // MARK: Cadrage
 
     private var framedSize = CGSize.zero
@@ -630,10 +751,38 @@ final class Stage {
         SCNTransaction.commit()
     }
 
+    // MARK: Textures
+
+    private static func texture(side: Int) -> MTLTexture? {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm_srgb, width: side, height: side, mipmapped: false)
+        descriptor.usage = .shaderRead
+        return device?.makeTexture(descriptor: descriptor)
+    }
+
+    private static func fill(_ texture: MTLTexture?, _ pixels: [UInt8], side: Int) {
+        guard let texture, pixels.count >= side * side * 4 else { return }
+        pixels.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            texture.replace(region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: base, bytesPerRow: side * 4)
+        }
+    }
+
     // MARK: Mise à jour à chaque image
 
+    /// Appelé par SceneKit juste avant de dessiner chaque image : la partie avance, puis la scène la recopie.
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        if let crepeGame {
+            crepeGame.advance(at: time, tilt: Session.tilt(), lift: Session.sensor.lift)
+            sync(crepeGame)
+            return
+        }
+        guard let game else { return }
+        game.advance(at: time, tilt: Session.tilt())
+        sync(game)
+    }
+
     /// Recopie l'état de la partie dans la scène.
-    func sync(_ game: Game, now: Date) {
+    func sync(_ game: Game) {
         SCNTransaction.begin()
         SCNTransaction.animationDuration = 0
 
@@ -644,12 +793,13 @@ final class Stage {
         pan.position.y = 0.02 + 1.12 * (abs(sin(leanX)) + abs(sin(leanZ)))
 
         let size = Float(game.radius * Game.body * 1.45)
+        let x = Float(game.shownX), y = Float(game.shownY)
         butter.scale = SCNVector3(size, size, size)
-        butter.position = SCNVector3(Float(game.px), Stage.floorY, Float(game.py))
+        butter.position = SCNVector3(x, Stage.floorY, y)
         butter.eulerAngles.y = -Float(game.spin)
         butter.isHidden = game.finished
         butterShade.scale = SCNVector3(size * 1.9, size * 1.9, 1)
-        butterShade.position = SCNVector3(Float(game.px) + size * 0.14, Stage.floorY + 0.009, Float(game.py) + size * 0.16)
+        butterShade.position = SCNVector3(x + size * 0.14, Stage.floorY + 0.009, y + size * 0.16)
         butterShade.isHidden = game.finished
 
         for mover in movers {
@@ -669,16 +819,14 @@ final class Stage {
             shownFilm = -1
             shownDry = -1
         }
-        // Le voile change à chaque pas de physique ; on ne refait sa texture que trente fois par seconde, c'est invisible et bien plus léger.
-        if shownFilm != game.filmStamp, shownFilm < 0 || game.finished || game.clock - filmAt >= 1.0 / 30 || game.clock < filmAt {
+        if shownFilm != game.filmStamp {
             shownFilm = game.filmStamp
-            filmAt = game.clock
-            if let image = game.filmImage { filmMaterial.diffuse.contents = image } else { filmMaterial.diffuse.contents = UIColor.clear }
+            game.readFilm { pixels in Stage.fill(filmTexture, pixels, side: Game.fine) }
         }
         if game.showsDry {
             if shownDry != game.dryStamp {
                 shownDry = game.dryStamp
-                if let image = game.dryImage { hintMaterial.diffuse.contents = image } else { hintMaterial.diffuse.contents = UIColor.clear }
+                Stage.fill(hintTexture, game.dryPixels(), side: Game.n)
             }
             hintNode.isHidden = false
             hintNode.opacity = CGFloat(0.35 + 0.4 * (0.5 + 0.5 * sin(game.clock * 7)))
@@ -696,7 +844,7 @@ final class Stage {
         // Fin de niveau : la poêle bien nappée s'illumine un instant.
         var gleam = Stage.roomLight
         if let end = game.finishedAt {
-            let since = now.timeIntervalSince(end)
+            let since = Date().timeIntervalSince(end)
             if since >= 0, since < 1.2 { gleam += 1.1 * sin(since / 1.2 * Double.pi) }
         }
         scene.lightingEnvironment.intensity = CGFloat(gleam)
@@ -706,18 +854,20 @@ final class Stage {
 
     /// Montre la poêle entièrement nappée (vignettes du menu).
     func showCoated() {
-        if let image = Game.fullFilm(of: ingredient) { filmMaterial.diffuse.contents = image }
+        Stage.fill(filmTexture, Game.fullFilm(of: ingredient), side: Game.fine)
         butter.isHidden = true
         butterShade.isHidden = true
     }
+
+    /// L'appareil graphique partagé (les vignettes sont dessinées avec le même, pour lire les mêmes textures).
+    static var graphics: MTLDevice? { device }
 }
 
 // MARK: - La vue du jeu
 
-/// La scène 3D dans SwiftUI. `now` change à chaque image : c'est ce qui déclenche la mise à jour.
+/// La scène 3D dans SwiftUI. C'est SceneKit qui donne le rythme : l'interface ne fait que lui confier la partie à montrer.
 struct PanScene: UIViewRepresentable {
     let game: Game
-    let now: Date
     /// Part de la largeur réservée au panneau de droite (0 sur un écran haut).
     var panel: CGFloat = 0
 
@@ -728,17 +878,22 @@ struct PanScene: UIViewRepresentable {
         view.scene = context.coordinator.scene
         view.pointOfView = context.coordinator.cameraNode
         view.backgroundColor = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
-        view.antialiasingMode = .multisampling4X
+        // Deux points par point d'écran suffisent (au lieu de trois sur les grands iPhone) : plus de deux fois moins
+        // de pixels à dessiner, pour une image à peine différente.
+        view.contentScaleFactor = min(UIScreen.main.scale, 2)
+        view.antialiasingMode = .multisampling2X
         view.preferredFramesPerSecond = 60
         view.isUserInteractionEnabled = false
+        context.coordinator.game = game
+        context.coordinator.sync(game)
+        view.delegate = context.coordinator
         view.isPlaying = true
-        context.coordinator.sync(game, now: now)
         return view
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
+        context.coordinator.game = game
         context.coordinator.frame(size: view.bounds.size, panel: panel)
-        context.coordinator.sync(game, now: now)
     }
 }
 
@@ -747,7 +902,7 @@ struct PanScene: UIViewRepresentable {
 /// Une petite photo de chaque poêle, prise une fois puis gardée en mémoire.
 enum Thumbnails {
     private static var cache: [String: UIImage] = [:]
-    private static let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+    private static let renderer = SCNRenderer(device: Stage.graphics, options: nil)
 
     static func image(_ level: Level, _ ingredient: Ingredient, coated: Bool) -> UIImage {
         let key = level.id + (coated ? "+" : "-") + ingredient.id

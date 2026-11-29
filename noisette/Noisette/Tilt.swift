@@ -20,6 +20,8 @@ final class TiltSensor {
     private var axisX = SIMD3<Double>(1, 0, 0)
     private var axisY = SIMD3<Double>(0, 1, 0)
     private(set) var hasReading = false
+    /// Le jeu lit depuis la boucle d'affichage, le bouton « Recentrer » agit depuis l'interface : ce verrou les départage.
+    private let lock = NSLock()
 
     /// Dans quel sens l'écran est affiché (iPad en paysage, par exemple) : l'inclinaison suit l'image, pas le boîtier.
     var orientation: UIInterfaceOrientation = .portrait
@@ -34,21 +36,29 @@ final class TiltSensor {
 
     func stop() {
         if manager.isDeviceMotionActive { manager.stopDeviceMotionUpdates() }
+        lock.lock()
         hasReading = false
+        lock.unlock()
     }
 
-    /// Prend la dernière mesure du capteur.
-    private func refresh() {
-        guard let g = manager.deviceMotion?.gravity else { return }
-        gravity = SIMD3<Double>(g.x, g.y, g.z)
-        if !hasReading {
-            hasReading = true
-            calibrate()
-        }
+    /// L'accélération que la main donne à l'appareil vers le haut (à l'opposé de la pesanteur), en g.
+    /// Un coup de poignet vers le haut la fait monter d'un coup : c'est ce qui fait sauter la crêpe.
+    var lift: Double {
+        guard let motion = manager.deviceMotion else { return 0 }
+        let g = motion.gravity, a = motion.userAcceleration
+        let weight = (g.x * g.x + g.y * g.y + g.z * g.z).squareRoot()
+        guard weight > 0.1 else { return 0 }
+        return -(a.x * g.x + a.y * g.y + a.z * g.z) / weight
     }
 
     /// La position actuelle de l'appareil devient la position de repos.
     func calibrate() {
+        lock.lock()
+        defer { lock.unlock() }
+        settle()
+    }
+
+    private func settle() {
         if let g = manager.deviceMotion?.gravity { gravity = SIMD3<Double>(g.x, g.y, g.z) }
         let length = simd_length(gravity)
         guard length > 0.1 else { return }
@@ -61,8 +71,15 @@ final class TiltSensor {
     }
 
     var value: (x: Double, y: Double) {
-        refresh()
-        guard hasReading else { return (0, 0) }
+        lock.lock()
+        defer { lock.unlock() }
+        // La dernière mesure du capteur ; la toute première sert de position de repos.
+        guard let g = manager.deviceMotion?.gravity else { return (0, 0) }
+        gravity = SIMD3<Double>(g.x, g.y, g.z)
+        if !hasReading {
+            hasReading = true
+            settle()
+        }
         let full = sin(TiltSensor.fullTilt * Double.pi / 180)
         // L'écart dans le repère du boîtier (x vers sa droite, y vers son haut)…
         let alongX = simd_dot(gravity, axisX) / full

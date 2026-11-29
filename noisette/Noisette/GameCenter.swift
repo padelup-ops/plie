@@ -59,6 +59,14 @@ final class GameCenter {
         }
     }
 
+    /// Un score en points (les crêpes sautées) : Game Center garde le plus grand.
+    func submit(points: Int, to board: String) {
+        guard signedIn, points > 0 else { return }
+        Task {
+            try? await GKLeaderboard.submitScore(points, context: 0, player: GKLocalPlayer.local, leaderboardIDs: [board])
+        }
+    }
+
     /// Le rang mondial du joueur sur un classement, s'il y figure.
     func rank(_ board: String) async -> Int? {
         guard signedIn, let boards = try? await GKLeaderboard.loadLeaderboards(IDs: [board]), let found = boards.first else { return nil }
