@@ -1,0 +1,689 @@
+import Metal
+import SceneKit
+import simd
+import SwiftUI
+import UIKit
+
+// MARK: - La scène en 3D
+
+/// La poêle sur sa plaque de cuisson, en vraie 3D (SceneKit) : métal qui reflète la pièce, ombres portées,
+/// beurre fondu brillant. La poêle s'incline à l'écran comme le téléphone dans la main.
+///
+/// Repère de la scène : x vers la droite, y vers le haut, z vers le joueur. Le repère de la poêle (x, y de -1 à 1,
+/// y vers le bas de l'écran) se pose à plat : (x, y) devient (x, 0, y).
+final class Stage {
+    static let wallHeight: CGFloat = 0.2
+    static let rimWidth = 0.075
+    /// Hauteur du fond (là où glisse le beurre) au-dessus du centre de la poêle.
+    static let floorY: Float = 0.02
+    /// Inclinaison maximale de la poêle à l'écran, en radians.
+    static let maxTilt: Float = 0.2
+    /// Force de l'éclairage ambiant (les reflets de la pièce).
+    static let roomLight = 1.0
+
+    let scene = SCNScene()
+    let cameraNode = SCNNode()
+    let level: Level
+
+    private let pan = SCNNode()
+    private let butter = SCNNode()
+    private let butterShade = SCNNode()
+    private let filmMaterial = SCNMaterial()
+    private let hintNode = SCNNode()
+    private let hintMaterial = SCNMaterial()
+    private var movers: [(bump: Bump, node: SCNNode)] = []
+    private var shownFilm = -1
+    private var shownDry = -1
+    private var shownGame: ObjectIdentifier?
+
+    /// `thumbnail` : une vue de dessus sans manche, pour les vignettes du menu.
+    init(level: Level, thumbnail: Bool = false) {
+        self.level = level
+        buildRoom(thumbnail: thumbnail)
+        buildCooktop()
+        buildPan(handle: !thumbnail)
+        buildObstacles()
+        buildButter()
+        scene.rootNode.addChildNode(pan)
+    }
+
+    // MARK: Pièce, lumière, caméra
+
+    private func buildRoom(thumbnail: Bool) {
+        scene.background.contents = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
+        scene.lightingEnvironment.contents = Stage.roomImage
+        scene.lightingEnvironment.intensity = CGFloat(Stage.roomLight)
+
+        let camera = SCNCamera()
+        camera.projectionDirection = .horizontal
+        camera.zNear = 0.1
+        camera.zFar = 60
+        camera.wantsHDR = true
+        // Pas d'exposition automatique : une poêle sombre doit rester sombre, et le beurre garder sa couleur.
+        camera.wantsExposureAdaptation = false
+        camera.bloomThreshold = 0.95
+        camera.bloomIntensity = 0.2
+        camera.bloomBlurRadius = 8
+        cameraNode.camera = camera
+        if thumbnail {
+            camera.fieldOfView = 27
+            cameraNode.position = SCNVector3(0, 5.0, 0.9)
+            cameraNode.look(at: SCNVector3(0, 0, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        } else {
+            // Vu depuis le joueur : au-dessus de la poêle, un peu en arrière, le manche vers soi.
+            camera.fieldOfView = 31
+            cameraNode.position = SCNVector3(0, 4.15, 2.0)
+            cameraNode.look(at: SCNVector3(0, 0, 0.42), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        }
+        scene.rootNode.addChildNode(cameraNode)
+
+        let key = SCNLight()
+        key.type = .directional
+        key.intensity = 900
+        key.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
+        key.castsShadow = true
+        key.shadowMode = .forward
+        key.shadowRadius = 5
+        key.shadowSampleCount = 16
+        key.shadowMapSize = CGSize(width: 2048, height: 2048)
+        key.shadowColor = UIColor(white: 0, alpha: 0.6)
+        key.automaticallyAdjustsShadowProjection = false
+        key.orthographicScale = 4.5
+        key.zNear = 0.5
+        key.zFar = 24
+        key.shadowBias = 2
+        let keyNode = SCNNode()
+        keyNode.light = key
+        keyNode.position = SCNVector3(-2.6, 7.5, 3.0)
+        keyNode.look(at: SCNVector3(0, 0, 0.4), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        scene.rootNode.addChildNode(keyNode)
+
+        let fill = SCNLight()
+        fill.type = .ambient
+        fill.intensity = 40
+        let fillNode = SCNNode()
+        fillNode.light = fill
+        scene.rootNode.addChildNode(fillNode)
+    }
+
+    /// La pièce qui se reflète dans le métal et le beurre : un plafond sombre, des fenêtres et des lampes claires.
+    private static let roomImage: UIImage = {
+        let size = CGSize(width: 1024, height: 512)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let cg = context.cgContext
+            let colors = [UIColor(white: 0.34, alpha: 1).cgColor, UIColor(white: 0.12, alpha: 1).cgColor, UIColor(white: 0.03, alpha: 1).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) {
+                cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            }
+            // Une grande fenêtre, une lampe chaude, un bandeau lumineux
+            UIColor(white: 1, alpha: 1).setFill()
+            UIBezierPath(roundedRect: CGRect(x: 360, y: 36, width: 300, height: 110), cornerRadius: 14).fill()
+            UIColor(red: 1, green: 0.86, blue: 0.66, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: 90, y: 70, width: 120, height: 90)).fill()
+            UIColor(white: 0.85, alpha: 1).setFill()
+            UIBezierPath(roundedRect: CGRect(x: 760, y: 90, width: 210, height: 34), cornerRadius: 10).fill()
+        }
+    }()
+
+    // MARK: Plaque de cuisson
+
+    private func buildCooktop() {
+        let glass = SCNMaterial()
+        glass.lightingModel = .physicallyBased
+        glass.diffuse.contents = UIColor(red: 0.035, green: 0.036, blue: 0.04, alpha: 1)
+        glass.roughness.contents = NSNumber(value: 0.22)
+        glass.metalness.contents = NSNumber(value: 0)
+        let top = SCNPlane(width: 30, height: 30)
+        top.materials = [glass]
+        let topNode = SCNNode(geometry: top)
+        topNode.eulerAngles.x = -Float.pi / 2
+        topNode.position.y = -0.03
+        scene.rootNode.addChildNode(topNode)
+
+        // Une ombre douce sous la poêle
+        let shade = SCNPlane(width: 3.3, height: 3.3)
+        shade.materials = [Stage.blob]
+        let shadeNode = SCNNode(geometry: shade)
+        shadeNode.eulerAngles.x = -Float.pi / 2
+        shadeNode.position = SCNVector3(0.1, -0.0285, 0.14)
+        shadeNode.castsShadow = false
+        scene.rootNode.addChildNode(shadeNode)
+
+        // Le foyer : un cercle sérigraphié et la lueur rouge de la plaque chaude, qui dépasse sous la poêle.
+        let span: CGFloat = 3.6
+        let glow = SCNMaterial()
+        glow.lightingModel = .constant
+        glow.diffuse.contents = Stage.hobImage(reach: min(level.shape.halfWidth, level.shape.halfHeight) / Double(span / 2))
+        glow.blendMode = .add
+        glow.writesToDepthBuffer = false
+        let hob = SCNPlane(width: span, height: span)
+        hob.materials = [glow]
+        let hobNode = SCNNode(geometry: hob)
+        hobNode.eulerAngles.x = -Float.pi / 2
+        hobNode.position.y = -0.028
+        hobNode.renderingOrder = 1
+        hobNode.castsShadow = false
+        scene.rootNode.addChildNode(hobNode)
+    }
+
+    /// Une tache d'ombre ronde et floue (ombres de contact).
+    private static let blob: SCNMaterial = {
+        let side: CGFloat = 128
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            let colors = [UIColor(white: 0, alpha: 0.6).cgColor, UIColor(white: 0, alpha: 0.5).cgColor, UIColor(white: 0, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.62, 1]) {
+                let c = CGPoint(x: side / 2, y: side / 2)
+                context.cgContext.drawRadialGradient(gradient, startCenter: c, startRadius: 0, endCenter: c, endRadius: side / 2, options: [])
+            }
+        }
+        let material = SCNMaterial()
+        material.lightingModel = .constant
+        material.diffuse.contents = picture
+        material.writesToDepthBuffer = false
+        return material
+    }()
+
+    /// `reach` : rayon de la poêle, en part du demi-côté de l'image.
+    private static func hobImage(reach: Double) -> UIImage {
+        let side: CGFloat = 512
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            let cg = context.cgContext
+            let c = CGPoint(x: side / 2, y: side / 2)
+            let edge = CGFloat(reach) * side / 2
+            let colors = [UIColor(red: 1, green: 0.2, blue: 0.05, alpha: 0).cgColor,
+                          UIColor(red: 1, green: 0.32, blue: 0.08, alpha: 0.28).cgColor,
+                          UIColor(red: 1, green: 0.16, blue: 0.04, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) {
+                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.94, endCenter: c, endRadius: edge * 1.17, options: [])
+            }
+            UIColor(white: 1, alpha: 0.12).setStroke()
+            let ring = UIBezierPath(ovalIn: CGRect(x: c.x - edge * 1.3, y: c.y - edge * 1.3, width: edge * 2.6, height: edge * 2.6))
+            ring.lineWidth = 2
+            ring.stroke()
+        }
+    }
+
+    // MARK: Poêle
+
+    /// Le contour de la poêle. `scale` et `origin` le placent soit dans la scène (1, 0, y vers le haut),
+    /// soit dans une image (pixels, y vers le bas).
+    private static func outline(_ shape: PanShape, grow: Double, scale: CGFloat = 1, origin: CGFloat = 0, flip: Bool = true) -> UIBezierPath {
+        let cx = origin + CGFloat(shape.x) * scale
+        let cy = origin + CGFloat(flip ? -shape.y : shape.y) * scale
+        let path = UIBezierPath()
+        if shape.k == "c" {
+            let r = CGFloat((shape.r ?? 1) + grow) * scale
+            path.addArc(withCenter: CGPoint(x: cx, y: cy), radius: r, startAngle: 0, endAngle: 2 * CGFloat.pi, clockwise: true)
+        } else {
+            let w = CGFloat((shape.w ?? 1) + grow) * scale
+            let h = CGFloat((shape.h ?? 1) + grow) * scale
+            let c = max(0.001 * scale, min(CGFloat((shape.rad ?? 0) + grow) * scale, min(w, h)))
+            let half = CGFloat.pi / 2
+            path.addArc(withCenter: CGPoint(x: cx + w - c, y: cy - h + c), radius: c, startAngle: -half, endAngle: 0, clockwise: true)
+            path.addArc(withCenter: CGPoint(x: cx + w - c, y: cy + h - c), radius: c, startAngle: 0, endAngle: half, clockwise: true)
+            path.addArc(withCenter: CGPoint(x: cx - w + c, y: cy + h - c), radius: c, startAngle: half, endAngle: 2 * half, clockwise: true)
+            path.addArc(withCenter: CGPoint(x: cx - w + c, y: cy - h + c), radius: c, startAngle: 2 * half, endAngle: 3 * half, clockwise: true)
+        }
+        path.close()
+        path.flatness = 0.003 * scale
+        return path
+    }
+
+    private static func surface(_ color: UIColor, roughness: Double, metalness: Double) -> SCNMaterial {
+        let material = SCNMaterial()
+        material.lightingModel = .physicallyBased
+        material.diffuse.contents = color
+        material.roughness.contents = NSNumber(value: roughness)
+        material.metalness.contents = NSNumber(value: metalness)
+        return material
+    }
+
+    /// Un rebord sombre est de la fonte (mate) ; un rebord clair, de l'acier ou du cuivre poli.
+    private var rimMaterial: SCNMaterial {
+        let color = UIColor(Color(code: level.rim))
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        _ = color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let white = 0.3 * red + 0.59 * green + 0.11 * blue
+        return white < 0.25 ? Stage.surface(color, roughness: 0.62, metalness: 0.55) : Stage.surface(color, roughness: 0.26, metalness: 1)
+    }
+
+    /// Une pièce plate couchée dans la scène : un tracé (x, -y) extrudé vers le haut.
+    private func slab(_ path: UIBezierPath, height: CGFloat, bottom: Float, material: SCNMaterial, chamfer: CGFloat = 0) -> SCNNode {
+        let shape = SCNShape(path: path, extrusionDepth: height)
+        if chamfer > 0 {
+            shape.chamferRadius = chamfer
+            shape.chamferMode = .front
+        }
+        shape.materials = [material]
+        let node = SCNNode(geometry: shape)
+        node.eulerAngles.x = -Float.pi / 2
+        node.position.y = bottom + Float(height) / 2
+        return node
+    }
+
+    /// Les points du contour de la poêle, dans son repère (y vers le bas de l'écran).
+    private static func border(_ shape: PanShape, grow: Double) -> [(x: Double, y: Double)] {
+        var points: [(x: Double, y: Double)] = []
+        if shape.k == "c" {
+            let r = (shape.r ?? 1) + grow
+            for step in 0..<96 {
+                let angle = Double(step) / 96 * 2 * Double.pi
+                points.append((shape.x + cos(angle) * r, shape.y + sin(angle) * r))
+            }
+            return points
+        }
+        let w = (shape.w ?? 1) + grow, h = (shape.h ?? 1) + grow
+        let c = min((shape.rad ?? 0) + grow, min(w, h))
+        let corners: [(Double, Double, Double)] = [(w - c, -h + c, -0.5), (w - c, h - c, 0), (-w + c, h - c, 0.5), (-w + c, -h + c, 1)]
+        for corner in corners {
+            for step in 0...20 {
+                let angle = (corner.2 + Double(step) / 20 * 0.5) * Double.pi
+                points.append((shape.x + corner.0 + cos(angle) * c, shape.y + corner.1 + sin(angle) * c))
+            }
+        }
+        return points
+    }
+
+    /// Une feuille à la forme exacte du fond, posée à plat. Sa texture couvre le carré de -1 à 1, comme la grille du jeu.
+    private func sheet(_ material: SCNMaterial, y: Float, order: Int) -> SCNNode {
+        let edge = Stage.border(level.shape, grow: 0.012)
+        var vertices = [SCNVector3(Float(level.shape.x), 0, Float(level.shape.y))]
+        var coordinates = [CGPoint(x: (level.shape.x + 1) / 2, y: (level.shape.y + 1) / 2)]
+        for point in edge {
+            vertices.append(SCNVector3(Float(point.x), 0, Float(point.y)))
+            coordinates.append(CGPoint(x: (point.x + 1) / 2, y: (point.y + 1) / 2))
+        }
+        var indices: [Int32] = []
+        for k in 0..<edge.count {
+            indices.append(0)
+            indices.append(Int32(1 + (k + 1) % edge.count))
+            indices.append(Int32(1 + k))
+        }
+        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices),
+                                             SCNGeometrySource(normals: Array(repeating: SCNVector3(0, 1, 0), count: vertices.count)),
+                                             SCNGeometrySource(textureCoordinates: coordinates)],
+                                   elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
+        material.isDoubleSided = true
+        geometry.materials = [material]
+        let node = SCNNode(geometry: geometry)
+        node.position.y = y
+        node.renderingOrder = order
+        node.castsShadow = false
+        return node
+    }
+
+    private func buildPan(handle: Bool) {
+        let shape = level.shape
+        let rim = rimMaterial
+
+        // Le dessous et la paroi
+        let under = Stage.surface(UIColor(white: 0.07, alpha: 1), roughness: 0.7, metalness: 0.2)
+        pan.addChildNode(slab(Stage.outline(shape, grow: Stage.rimWidth), height: 0.03, bottom: -0.015, material: under))
+        let ring = Stage.outline(shape, grow: Stage.rimWidth)
+        ring.append(Stage.outline(shape, grow: 0))
+        ring.usesEvenOddFillRule = true
+        ring.flatness = 0.003
+        pan.addChildNode(slab(ring, height: Stage.wallHeight, bottom: 0.0, material: rim, chamfer: 0.022))
+
+        // Le fond : une image fixe (revêtement, relief, rainures), puis le voile de beurre par-dessus
+        let floor = SCNMaterial()
+        floor.lightingModel = .physicallyBased
+        floor.diffuse.contents = Stage.floorImage(level)
+        floor.roughness.contents = NSNumber(value: level.ridges == true ? 0.72 : 0.46)
+        floor.metalness.contents = NSNumber(value: 0)
+        pan.addChildNode(sheet(floor, y: Stage.floorY, order: 2))
+
+        filmMaterial.lightingModel = .physicallyBased
+        filmMaterial.diffuse.contents = UIColor.clear
+        filmMaterial.diffuse.mipFilter = .none
+        filmMaterial.roughness.contents = NSNumber(value: 0.1)
+        filmMaterial.clearCoat.contents = NSNumber(value: 1)
+        filmMaterial.clearCoatRoughness.contents = NSNumber(value: 0.06)
+        filmMaterial.metalness.contents = NSNumber(value: 0)
+        filmMaterial.writesToDepthBuffer = false
+        pan.addChildNode(sheet(filmMaterial, y: Stage.floorY + 0.003, order: 3))
+
+        hintMaterial.lightingModel = .constant
+        hintMaterial.diffuse.contents = UIColor.clear
+        hintMaterial.diffuse.mipFilter = .none
+        hintMaterial.writesToDepthBuffer = false
+        let hint = sheet(hintMaterial, y: Stage.floorY + 0.006, order: 4)
+        hintNode.addChildNode(hint)
+        hintNode.isHidden = true
+        pan.addChildNode(hintNode)
+
+        guard handle else { return }
+        let edge = Float(shape.y + shape.halfHeight + Stage.rimWidth)
+        let neck = SCNBox(width: 0.17, height: 0.05, length: 0.4, chamferRadius: 0.02)
+        neck.materials = [rim]
+        let neckNode = SCNNode(geometry: neck)
+        neckNode.position = SCNVector3(Float(shape.x), Float(Stage.wallHeight) * 0.78, edge + 0.14)
+        neckNode.eulerAngles.x = -0.1
+        pan.addChildNode(neckNode)
+
+        let grip = SCNCapsule(capRadius: 0.115, height: 1.5)
+        grip.materials = [Stage.surface(UIColor(white: 0.045, alpha: 1), roughness: 0.48, metalness: 0)]
+        let gripNode = SCNNode(geometry: grip)
+        gripNode.eulerAngles.x = Float.pi / 2 - 0.1
+        gripNode.scale = SCNVector3(1, 1, 0.62)
+        gripNode.position = SCNVector3(Float(shape.x), Float(Stage.wallHeight) * 0.78 + 0.09, edge + 1.02)
+        pan.addChildNode(gripNode)
+    }
+
+    /// Le fond de la poêle vu de dessus : le revêtement, un relief (creux ou bombé) et les rainures du gril.
+    private static func floorImage(_ level: Level) -> UIImage {
+        let side: CGFloat = 768
+        let half = side / 2
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            let cg = context.cgContext
+            let shape = level.shape
+            UIColor(Color(code: level.pan)).setFill()
+            cg.fill(CGRect(x: 0, y: 0, width: side, height: side))
+
+            let c = CGPoint(x: half + CGFloat(shape.x) * half, y: half + CGFloat(shape.y) * half)
+            let reach = CGFloat(max(shape.halfWidth, shape.halfHeight)) * half
+            let bowl = level.bowl ?? 0
+            let shade: [UIColor]
+            if bowl > 0 {
+                shade = [UIColor(white: 0, alpha: 0.55), UIColor(white: 0, alpha: 0.1), UIColor(white: 1, alpha: 0.1)]
+            } else if bowl < 0 {
+                shade = [UIColor(white: 1, alpha: 0.22), UIColor(white: 1, alpha: 0.02), UIColor(white: 0, alpha: 0.32)]
+            } else {
+                shade = [UIColor(white: 1, alpha: 0.05), UIColor(white: 1, alpha: 0), UIColor(white: 0, alpha: 0.2)]
+            }
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: shade.map { $0.cgColor } as CFArray, locations: [0, 0.65, 1]) {
+                cg.drawRadialGradient(gradient, startCenter: c, startRadius: 0, endCenter: c, endRadius: reach, options: [.drawsAfterEndLocation])
+            }
+
+            // Les stries de tournage du métal, à peine visibles
+            UIColor(white: 1, alpha: bowl != 0 ? 0.035 : 0.012).setStroke()
+            var radius = reach * 0.12
+            while radius < reach * 1.4 {
+                let circle = UIBezierPath(ovalIn: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
+                circle.lineWidth = 1
+                circle.stroke()
+                radius += reach * (bowl != 0 ? 0.11 : 0.06)
+            }
+
+            if level.ridges == true {
+                var row = -0.9375
+                while row < 0.95 {
+                    let y = half + CGFloat(row) * half
+                    UIColor(white: 0, alpha: 0.55).setFill()
+                    cg.fill(CGRect(x: 0, y: y - half * 0.017, width: side, height: half * 0.034))
+                    UIColor(white: 1, alpha: 0.1).setFill()
+                    cg.fill(CGRect(x: 0, y: y - half * 0.03, width: side, height: half * 0.01))
+                    row += 0.125
+                }
+            }
+        }
+    }
+
+    // MARK: Obstacles
+
+    private func buildObstacles() {
+        for bump in level.obstacles {
+            let node = SCNNode()
+            let r = CGFloat(bump.r)
+            switch bump.look ?? "metal" {
+            case "tomato":
+                let fruit = SCNSphere(radius: r)
+                fruit.segmentCount = 48
+                fruit.materials = [Stage.surface(UIColor(red: 0.86, green: 0.1, blue: 0.07, alpha: 1), roughness: 0.16, metalness: 0)]
+                let fruitNode = SCNNode(geometry: fruit)
+                fruitNode.name = "roll"
+                let stem = SCNCone(topRadius: r * 0.05, bottomRadius: r * 0.3, height: r * 0.16)
+                stem.materials = [Stage.surface(UIColor(red: 0.16, green: 0.42, blue: 0.14, alpha: 1), roughness: 0.6, metalness: 0)]
+                let stemNode = SCNNode(geometry: stem)
+                stemNode.position.y = Float(r) * 1.0
+                fruitNode.addChildNode(stemNode)
+                fruitNode.position.y = Float(r)
+                node.addChildNode(fruitNode)
+            case "garlic":
+                let clove = SCNSphere(radius: r)
+                clove.segmentCount = 40
+                clove.materials = [Stage.surface(UIColor(red: 0.86, green: 0.8, blue: 0.68, alpha: 1), roughness: 0.55, metalness: 0)]
+                let cloveNode = SCNNode(geometry: clove)
+                cloveNode.scale = SCNVector3(0.92, 0.8, 1.08)
+                cloveNode.position.y = Float(r) * 0.8
+                node.addChildNode(cloveNode)
+            case "lemon":
+                let slice = SCNCylinder(radius: r, height: 0.07)
+                slice.radialSegmentCount = 48
+                let rind = Stage.surface(UIColor(red: 0.95, green: 0.78, blue: 0.1, alpha: 1), roughness: 0.5, metalness: 0)
+                let face = SCNMaterial()
+                face.lightingModel = .physicallyBased
+                face.diffuse.contents = Stage.lemonImage
+                face.roughness.contents = NSNumber(value: 0.22)
+                face.metalness.contents = NSNumber(value: 0)
+                slice.materials = [rind, face, rind]
+                let sliceNode = SCNNode(geometry: slice)
+                sliceNode.position.y = 0.035
+                node.addChildNode(sliceNode)
+            default:
+                // La cheminée d'un moule : le même métal que le rebord, avec son trou.
+                let height = Stage.wallHeight * 1.25
+                let chimney = SCNCone(topRadius: r * 0.66, bottomRadius: r, height: height)
+                chimney.radialSegmentCount = 64
+                chimney.materials = [rimMaterial]
+                let chimneyNode = SCNNode(geometry: chimney)
+                chimneyNode.position.y = Float(height) / 2
+                let hole = SCNCylinder(radius: r * 0.5, height: 0.004)
+                hole.materials = [Stage.surface(UIColor(white: 0.01, alpha: 1), roughness: 0.9, metalness: 0)]
+                let holeNode = SCNNode(geometry: hole)
+                holeNode.position.y = Float(height) + 0.002
+                node.addChildNode(chimneyNode)
+                node.addChildNode(holeNode)
+            }
+            node.position = SCNVector3(Float(bump.x), Stage.floorY, Float(bump.y))
+            pan.addChildNode(node)
+            if bump.moves { movers.append((bump, node)) }
+        }
+    }
+
+    private static let lemonImage: UIImage = {
+        let side: CGFloat = 256
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            let cg = context.cgContext
+            let c = CGPoint(x: side / 2, y: side / 2)
+            UIColor(red: 0.95, green: 0.78, blue: 0.1, alpha: 1).setFill()
+            cg.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            UIColor(red: 1, green: 0.97, blue: 0.82, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: c.x - 112, y: c.y - 112, width: 224, height: 224)).fill()
+            UIColor(red: 0.99, green: 0.87, blue: 0.3, alpha: 1).setFill()
+            UIBezierPath(ovalIn: CGRect(x: c.x - 100, y: c.y - 100, width: 200, height: 200)).fill()
+            UIColor(red: 1, green: 0.97, blue: 0.82, alpha: 1).setStroke()
+            for slice in 0..<8 {
+                let angle = CGFloat(slice) * CGFloat.pi / 4
+                let cut = UIBezierPath()
+                cut.move(to: c)
+                cut.addLine(to: CGPoint(x: c.x + cos(angle) * 100, y: c.y + sin(angle) * 100))
+                cut.lineWidth = 8
+                cut.stroke()
+            }
+            UIBezierPath(ovalIn: CGRect(x: c.x - 12, y: c.y - 12, width: 24, height: 24)).fill()
+        }
+    }()
+
+    // MARK: Beurre
+
+    private func buildButter() {
+        let pat = SCNBox(width: 1, height: 0.42, length: 1, chamferRadius: 0.1)
+        pat.chamferSegmentCount = 6
+        let material = Stage.surface(UIColor(red: 0.93, green: 0.76, blue: 0.3, alpha: 1), roughness: 0.34, metalness: 0)
+        material.emission.contents = UIColor(red: 0.1, green: 0.07, blue: 0.01, alpha: 1)
+        pat.materials = [material]
+        butter.geometry = pat
+        butter.position = SCNVector3(Float(level.start.first ?? 0), Stage.floorY + 0.05, Float(level.start.count > 1 ? level.start[1] : 0))
+        pan.addChildNode(butter)
+
+        let shade = SCNPlane(width: 1, height: 1)
+        shade.materials = [Stage.blob]
+        butterShade.geometry = shade
+        butterShade.eulerAngles.x = -Float.pi / 2
+        butterShade.renderingOrder = 5
+        butterShade.castsShadow = false
+        pan.addChildNode(butterShade)
+    }
+
+    // MARK: Mise à jour à chaque image
+
+    /// Recopie l'état de la partie dans la scène.
+    func sync(_ game: Game, now: Date) {
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+
+        let leanX = Float(game.tiltY) * Stage.maxTilt
+        let leanZ = -Float(game.tiltX) * Stage.maxTilt
+        pan.eulerAngles = SCNVector3(leanX, 0, leanZ)
+        // On soulève la poêle en l'inclinant, pour que son bord ne traverse pas la plaque.
+        pan.position.y = 0.02 + 1.12 * (abs(sin(leanX)) + abs(sin(leanZ)))
+
+        let size = Float(game.radius * Game.body * 1.45)
+        butter.scale = SCNVector3(size, size, size)
+        butter.position = SCNVector3(Float(game.px), Stage.floorY + 0.21 * size, Float(game.py))
+        butter.eulerAngles.y = -Float(game.spin)
+        butter.isHidden = game.finished
+        butterShade.scale = SCNVector3(size * 1.9, size * 1.9, 1)
+        butterShade.position = SCNVector3(Float(game.px) + size * 0.14, Stage.floorY + 0.009, Float(game.py) + size * 0.16)
+        butterShade.isHidden = game.finished
+
+        for mover in movers {
+            let place = mover.bump.place(at: game.time)
+            mover.node.position = SCNVector3(Float(place.x), Stage.floorY, Float(place.y))
+            // La tomate roule : elle tourne autour de l'axe qui pointe vers le centre.
+            if let roll = mover.node.childNode(withName: "roll", recursively: false) {
+                let heading = Float(atan2(place.vy, place.vx))
+                let turned = Float(game.time * (mover.bump.orbit ?? 0) * hypot(mover.bump.x, mover.bump.y) / mover.bump.r)
+                roll.simdOrientation = simd_quatf(angle: -heading, axis: SIMD3<Float>(0, 1, 0)) * simd_quatf(angle: -turned, axis: SIMD3<Float>(0, 0, 1))
+            }
+        }
+
+        let identity = ObjectIdentifier(game)
+        if shownGame != identity {
+            shownGame = identity
+            shownFilm = -1
+            shownDry = -1
+        }
+        if shownFilm != game.filmStamp {
+            shownFilm = game.filmStamp
+            if let image = game.filmImage { filmMaterial.diffuse.contents = image } else { filmMaterial.diffuse.contents = UIColor.clear }
+        }
+        if game.showsDry {
+            if shownDry != game.dryStamp {
+                shownDry = game.dryStamp
+                if let image = game.dryImage { hintMaterial.diffuse.contents = image } else { hintMaterial.diffuse.contents = UIColor.clear }
+            }
+            hintNode.isHidden = false
+            hintNode.opacity = CGFloat(0.35 + 0.4 * (0.5 + 0.5 * sin(game.clock * 7)))
+        } else {
+            hintNode.isHidden = true
+        }
+
+        // Fin de niveau : la poêle bien nappée s'illumine un instant.
+        var gleam = Stage.roomLight
+        if let end = game.finishedAt {
+            let since = now.timeIntervalSince(end)
+            if since >= 0, since < 1.2 { gleam += 1.1 * sin(since / 1.2 * Double.pi) }
+        }
+        scene.lightingEnvironment.intensity = CGFloat(gleam)
+
+        SCNTransaction.commit()
+    }
+
+    /// Montre la poêle entièrement nappée (vignettes du menu).
+    func showCoated() {
+        if let image = Game.fullFilm { filmMaterial.diffuse.contents = image }
+        butter.isHidden = true
+        butterShade.isHidden = true
+    }
+}
+
+// MARK: - La vue du jeu
+
+/// La scène 3D dans SwiftUI. `now` change à chaque image : c'est ce qui déclenche la mise à jour.
+struct PanScene: UIViewRepresentable {
+    let game: Game
+    let now: Date
+
+    func makeCoordinator() -> Stage { Stage(level: game.level) }
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView(frame: .zero)
+        view.scene = context.coordinator.scene
+        view.pointOfView = context.coordinator.cameraNode
+        view.backgroundColor = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
+        view.antialiasingMode = .multisampling4X
+        view.preferredFramesPerSecond = 60
+        view.isUserInteractionEnabled = false
+        view.isPlaying = true
+        context.coordinator.sync(game, now: now)
+        return view
+    }
+
+    func updateUIView(_ view: SCNView, context: Context) {
+        context.coordinator.sync(game, now: now)
+    }
+}
+
+// MARK: - Les vignettes du menu
+
+/// Une petite photo de chaque poêle, prise une fois puis gardée en mémoire.
+enum Thumbnails {
+    private static var cache: [String: UIImage] = [:]
+    private static let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+
+    static func image(_ level: Level, coated: Bool) -> UIImage {
+        let key = level.id + (coated ? "+" : "-")
+        if let ready = cache[key] { return ready }
+        let stage = Stage(level: level, thumbnail: true)
+        if coated { stage.showCoated() }
+        renderer.scene = stage.scene
+        renderer.pointOfView = stage.cameraNode
+        let picture = renderer.snapshot(atTime: 0, with: CGSize(width: 360, height: 360), antialiasingMode: .multisampling4X)
+        renderer.scene = nil
+        cache[key] = picture
+        return picture
+    }
+}
+
+/// La vignette d'une poêle : elle se dessine juste après l'apparition, pour ne pas bloquer le menu.
+struct Thumbnail: View {
+    let level: Level
+    let coated: Bool
+    @State private var picture: UIImage?
+
+    var body: some View {
+        ZStack {
+            Color(hex: 0x0B0B0D)
+            if let picture {
+                Image(uiImage: picture)
+                    .resizable()
+                    .scaledToFill()
+                    .transition(.opacity)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .task(id: level.id + (coated ? "+" : "-")) {
+            await Task.yield()
+            let made = Thumbnails.image(level, coated: coated)
+            withAnimation(.easeOut(duration: 0.2)) { picture = made }
+        }
+    }
+}
