@@ -259,7 +259,8 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@padelup.com')
 # APPLE_ALLOW_SANDBOX : TestFlight et la vérification d'Apple achètent en Sandbox, y compris contre la production.
 APPLE_BUNDLE_IDS = [b.strip() for b in os.environ.get('APPLE_BUNDLE_IDS', 'com.padelup.neo').split(',') if b.strip()]
 APPLE_APP_IDS = {}
-for _pair in os.environ.get('APPLE_APP_IDS', '').split(','):
+# Identifiant Apple de PadelUp Neo sur App Store Connect (public, pas un secret).
+for _pair in os.environ.get('APPLE_APP_IDS', 'com.padelup.neo=6840055845').split(','):
     if '=' in _pair:
         _bundle, _app_id = _pair.split('=', 1)
         if _app_id.strip().isdigit():

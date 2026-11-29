@@ -141,6 +141,16 @@ class AppleVerificationTests(TestCase):
         with self.assertRaises(apple.PurchaseError):
             apple.verify_signed_transaction(self.jws({'bundleId': 'com.padelup.neo', 'environment': 'Sandbox'}))
 
+    def test_apple_root_certificate_is_embedded(self):
+        import hashlib
+        certs = apple._root_certificates()
+        self.assertEqual(hashlib.sha256(certs[0]).hexdigest(), '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179')
+
+    def test_forged_transaction_fails_against_real_apple_root(self):
+        # Avec le vrai certificat racine d'Apple : une transaction fabriquée (signature bidon) est refusée.
+        with self.assertRaises(apple.PurchaseError):
+            apple.verify_signed_transaction(self.jws({'bundleId': 'com.padelup.neo', 'environment': 'Sandbox', 'productId': PRODUCT}))
+
     def test_forged_signature_is_refused(self):
         # Une transaction fabriquée (pas signée par Apple) : la bibliothèque d'Apple la rejette.
         with mock.patch('store.apple._root_certificates', return_value=[b'not-a-cert']):
