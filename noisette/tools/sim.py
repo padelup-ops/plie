@@ -1,8 +1,8 @@
-"""NOISETTE : un robot joue chaque poêle avec la même physique que l'app (Game.swift).
+"""NOISETTE : un robot joue chaque poêle, avec chaque ingrédient, selon la même physique que l'app (Game.swift).
 
-Il vérifie que chaque niveau se termine et écrit dans Levels.json les temps des étoiles :
+Il vérifie que chaque niveau se termine et écrit dans Levels.json les temps des étoiles ("times", par ingrédient) :
 trois étoiles = temps du robot x 1,25 ; deux étoiles = temps du robot x 2. À relancer après tout changement de niveau
-ou de constante physique : python3 noisette/tools/sim.py
+ou d'ingrédient (Ingredients.json) : python3 noisette/tools/sim.py
 """
 import json
 import math
@@ -14,18 +14,13 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PATH = os.path.join(HERE, "..", "Noisette", "Levels.json")
+INGREDIENTS = os.path.join(HERE, "..", "Noisette", "Ingredients.json")
 
 # Les mêmes constantes que dans Game.swift
 N = 128
 CELL = 2.0 / N
-R0 = 0.23           # rayon du beurre au départ
-MELT = 0.42         # part du rayon perdue quand tout est nappé
 BODY = 0.70         # rayon de collision = BODY x rayon
-GRAV = 3.2          # accélération à inclinaison maximale
-FRICTION_DRY = 1.9
-FRICTION_WET = 1.1
 RIDGE = 3.5         # frottement multiplié en travers des rainures
-BOUNCE = 0.35
 DONE = 0.992        # part nappée qui termine le niveau
 STEP = 1.0 / 120
 LEAD = 0.22        # robot : anticipation de l'élan
@@ -61,13 +56,13 @@ def bump_at(b, t):
     return x, y, -w * y, w * x
 
 
-def build_mask(level):
-    """Les cases que le beurre peut napper : à portée d'un centre atteignable depuis le départ."""
+def build_mask(level, ing):
+    """Les cases que l'ingrédient peut napper : à portée d'un centre atteignable depuis le départ."""
     c = (np.arange(N) + 0.5) * CELL - 1
     X, Y = np.meshgrid(c, c)
     D = sdf(level, X, Y)
     inside = D < 0
-    rmin = R0 * (1 - MELT)
+    rmin = ing["radius"] * (1 - ing["melt"])
     ok = D <= -(rmin * BODY + 0.5 * CELL)
     sx, sy = level["start"]
     si, sj = int((sy + 1) / CELL), int((sx + 1) / CELL)
@@ -95,9 +90,14 @@ def build_mask(level):
     return mask & inside, inside, X, Y
 
 
-def play(level, seed=0, limit=240.0, trace=None):
+def play(level, ing, seed=0, limit=400.0, trace=None):
     rng = random.Random(seed)
-    mask, inside, X, Y = build_mask(level)
+    mask, inside, X, Y = build_mask(level, ing)
+    R0, MELT, GRAV = ing["radius"], ing["melt"], ing["gravity"]
+    FRICTION_DRY, FRICTION_WET, BOUNCE = ing["frictionDry"], ing["frictionWet"], ing["bounce"]
+    set_after, break_tilt = ing.get("setAfter", 0.0), ing.get("breakTilt", 0.0)
+    still = 0.0
+    stuck = set_after > 0
     total = int(mask.sum())
     coated = np.zeros_like(mask)
     done = 0
@@ -137,8 +137,20 @@ def play(level, seed=0, limit=240.0, trace=None):
         if m > 1:
             tx, ty = tx / m, ty / m
         # La physique (identique à Game.swift)
-        vx += (GRAV * tx - bowl * px + sx) * STEP
-        vy += (GRAV * ty - bowl * py + sy) * STEP
+        if set_after > 0:
+            # Le chocolat fige quand il reste immobile ; il faut une inclinaison franche pour le décoller.
+            if stuck and math.hypot(tx, ty) >= break_tilt:
+                stuck = False
+                still = 0.0
+            elif not stuck:
+                still = still + STEP if math.hypot(vx, vy) < 0.12 else 0.0
+                if still >= set_after:
+                    stuck = True
+        if stuck:
+            vx = vy = 0.0
+        else:
+            vx += (GRAV * tx - bowl * px + sx) * STEP
+            vy += (GRAV * ty - bowl * py + sy) * STEP
         ci, cj = min(N - 1, max(0, int((py + 1) / CELL))), min(N - 1, max(0, int((px + 1) / CELL)))
         f = FRICTION_WET if coated[ci, cj] else FRICTION_DRY
         vx *= math.exp(-f * STEP)
@@ -192,22 +204,34 @@ def play(level, seed=0, limit=240.0, trace=None):
 
 def main():
     levels = json.load(open(PATH, encoding="utf-8"))
+    ingredients = json.load(open(INGREDIENTS, encoding="utf-8"))
+    failed = 0
     for lv in levels:
-        times = []
-        for seed in range(3):
-            t, total, inside = play(lv, seed)
-            times.append(t)
-        if any(t is None for t in times):
-            print(f"ÉCHEC  {lv['id']:10s} le robot ne termine pas : {times}")
-            continue
-        best = min(times)
-        lv["gold"] = int(math.ceil(best * 1.25))
-        lv["silver"] = int(math.ceil(best * 2.0))
-        print(f"ok     {lv['id']:10s} robot {best:5.1f} s  (essais {', '.join(f'{t:.1f}' for t in times)})  3 étoiles {lv['gold']} s  2 étoiles {lv['silver']} s  "
-              f"cases {total}/{inside} ({100 * total / inside:.1f} %)")
-    if "--dry" not in sys.argv:
+        lv.pop("gold", None)
+        lv.pop("silver", None)
+        lv["times"] = {}
+        butter = None
+        for ing in ingredients:
+            times = [play(lv, ing, seed)[0] for seed in range(3)]
+            if any(t is None for t in times):
+                failed += 1
+                print(f"ÉCHEC  {lv['id']:10s} {ing['id']:10s} le robot ne termine pas : {times}")
+                continue
+            best = min(times)
+            note = ""
+            if ing["id"] == "butter":
+                butter = best
+            elif ing.get("setAfter") and butter and best > butter * 1.3:
+                # Le robot pilote mal un ingrédient qui fige contre les obstacles : on ne lui fait pas confiance au-delà
+                # de 1,3 fois son temps au beurre (ailleurs, les deux temps sont presque égaux).
+                note = f"  (robot {best:.1f} s, ramené à 1,3 x beurre)"
+                best = butter * 1.3
+            lv["times"][ing["id"]] = [int(math.ceil(best * 1.25)), int(math.ceil(best * 2.0))]
+            print(f"ok     {lv['id']:10s} {ing['id']:10s} robot {best:5.1f} s  3 étoiles {lv['times'][ing['id']][0]} s  2 étoiles {lv['times'][ing['id']][1]} s{note}")
+    if "--dry" not in sys.argv and not failed:
         out = "[\n" + ",\n".join("  " + json.dumps(lv, ensure_ascii=False) for lv in levels) + "\n]\n"
         open(PATH, "w", encoding="utf-8").write(out)
+    print("TOUT EST BON" if not failed else f"{failed} ÉCHEC(S) : rien n'est écrit")
 
 
 if __name__ == "__main__":

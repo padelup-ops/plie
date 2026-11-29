@@ -1,4 +1,5 @@
 import AVFoundation
+import StoreKit
 import SwiftUI
 import UIKit
 
@@ -8,7 +9,9 @@ import UIKit
 
 @main
 struct NoisetteApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var scores = Scores()
+    @State private var store = Store()
 
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
@@ -18,29 +21,131 @@ struct NoisetteApp: App {
         WindowGroup {
             RootView()
                 .environment(scores)
+                .environment(store)
+                .task { await store.start() }
+                .onAppear {
+                    if Shot.route == nil { GameCenter.shared.start() }
+                    if Shot.route != nil, UserDefaults.standard.bool(forKey: "shotLandscape") { AppDelegate.layDown() }
+                }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
         }
     }
 }
 
+/// Garde l'écran dans le sens où il est pendant une partie : incliner l'appareil ne doit pas faire pivoter l'image.
+/// Au menu, l'iPad tourne librement ; l'iPhone reste debout.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    private static var held: UIInterfaceOrientationMask?
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        AppDelegate.held ?? (UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait)
+    }
+
+    /// Captures d'écran en paysage (`-shotLandscape YES`) : l'app se couche d'elle-même, le simulateur ne sait pas le faire.
+    static func layDown() {
+        forced = true
+        held = .landscapeRight
+        // La fenêtre n'accepte la demande qu'une fois active : on la répète un peu après le lancement.
+        for delay in [0.0, 0.7, 1.8] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                refresh()
+                for scene in UIApplication.shared.connectedScenes {
+                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
+                        print("paysage refusé :", error.localizedDescription)
+                    }
+                }
+            }
+        }
+    }
+
+    private static var forced = false
+
+    static func hold(_ orientation: UIInterfaceOrientation) {
+        if forced { return }
+        switch orientation {
+        case .landscapeLeft: held = .landscapeLeft
+        case .landscapeRight: held = .landscapeRight
+        case .portraitUpsideDown: held = .portraitUpsideDown
+        default: held = .portrait
+        }
+        refresh()
+    }
+
+    static func release() {
+        if forced { return }
+        held = nil
+        refresh()
+    }
+
+    private static func refresh() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let window = (scene as? UIWindowScene)?.windows.first(where: \.isKeyWindow) ?? (scene as? UIWindowScene)?.windows.first else { continue }
+            window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        }
+    }
+}
+
 struct RootView: View {
+    @Environment(Store.self) private var store
     @State private var playing: Int? = Shot.startLevel
+    @State private var ingredient: Ingredient = Shot.ingredient ?? Ingredients.named(UserDefaults.standard.string(forKey: "noisette.ingredient"))
+    @State private var paywall = Shot.route == "paywall"
+    @State private var run: Course? = Shot.course
 
     var body: some View {
         ZStack {
-            if let index = playing, index < Levels.all.count {
-                GameView(level: Levels.all[index], index: index,
+            if let course = run, let start = course.levels.first {
+                GameView(level: start, index: 0, ingredient: Ingredients.butter, run: course,
+                         onExit: { run = nil }, onNext: nil)
+                    .id("run-" + course.id)
+                    .transition(.opacity)
+            } else if let index = playing, index < Levels.all.count {
+                GameView(level: Levels.all[index], index: index, ingredient: ingredient,
                          onExit: { playing = nil },
-                         onNext: index + 1 < Levels.all.count ? { playing = index + 1 } : nil)
-                    .id(index)
+                         onNext: index + 1 < Levels.all.count ? { open(index + 1) } : nil)
+                    .id("\(index)-\(ingredient.id)")
                     .transition(.opacity)
             } else {
-                MenuView(onPlay: { playing = $0 })
+                MenuView(ingredient: ingredient, onPlay: open, onPick: pick, onRun: race)
                     .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: playing)
+        .animation(.easeInOut(duration: 0.25), value: run?.id)
+        .sheet(isPresented: $paywall) { PaywallView() }
+        .onChange(of: store.purchased) { _, owned in
+            if owned { paywall = false }
+        }
+    }
+
+    /// Ouvre une poêle, ou la boutique si elle fait partie du Pass.
+    private func open(_ index: Int) {
+        if store.allows(pan: index, ingredient) {
+            playing = index
+        } else {
+            playing = nil
+            paywall = true
+        }
+    }
+
+    /// Lance un contre-la-montre, ou ouvre la boutique s'il fait partie du Pass.
+    private func race(_ course: Course) {
+        if course.free || store.purchased {
+            run = course
+        } else {
+            paywall = true
+        }
+    }
+
+    /// Choisit l'ingrédient, ou ouvre la boutique s'il fait partie du Pass.
+    private func pick(_ wanted: Ingredient) {
+        guard wanted.free || store.purchased else {
+            paywall = true
+            return
+        }
+        ingredient = wanted
+        UserDefaults.standard.set(wanted.id, forKey: "noisette.ingredient")
     }
 }
 
@@ -145,49 +250,167 @@ func clockText(_ seconds: Double) -> String {
 
 // MARK: - Les records
 
-/// Le meilleur temps de chaque poêle, gardé sur l'appareil.
+/// Le meilleur temps de chaque poêle avec chaque ingrédient, gardé sur l'appareil.
 @Observable
 final class Scores {
     private static let key = "noisette.best"
+    private static let runsKey = "noisette.runs"
     private(set) var best: [String: Double] = [:]
+    /// Le meilleur temps total de chaque contre-la-montre.
+    private(set) var runs: [String: Double] = [:]
 
     init() {
         if Shot.route != nil {
             // Captures d'écran : une progression d'exemple, jamais enregistrée.
-            for (k, level) in Levels.all.prefix(7).enumerated() {
-                best[level.id] = k % 3 == 0 ? level.gold - 2.4 : (k % 3 == 1 ? level.gold - 0.7 : level.silver - 3.1)
+            for ingredient in Ingredients.all {
+                for (k, level) in Levels.all.prefix(ingredient.id == "butter" ? 7 : 3).enumerated() {
+                    let gold = level.gold(ingredient), silver = level.silver(ingredient)
+                    best[Scores.slot(level, ingredient)] = k % 3 == 0 ? gold - 2.4 : (k % 3 == 1 ? gold - 0.7 : silver - 3.1)
+                }
             }
-        } else if let saved = UserDefaults.standard.dictionary(forKey: Scores.key) as? [String: Double] {
-            best = saved
+            runs["sprint"] = 84.62
+        } else {
+            if let saved = UserDefaults.standard.dictionary(forKey: Scores.key) as? [String: Double] { best = saved }
+            if let saved = UserDefaults.standard.dictionary(forKey: Scores.runsKey) as? [String: Double] { runs = saved }
         }
     }
 
-    func stars(_ level: Level) -> Int {
-        guard let time = best[level.id] else { return 0 }
-        return level.stars(for: time)
+    func runBest(_ course: Course) -> Double? { runs[course.id] }
+
+    func recordRun(_ course: Course, time: Double) {
+        if let old = runs[course.id], old <= time { return }
+        runs[course.id] = time
+        if Shot.route == nil { UserDefaults.standard.set(runs, forKey: Scores.runsKey) }
     }
 
-    var totalStars: Int { Levels.all.reduce(0) { $0 + stars($1) } }
-
-    /// Une poêle s'ouvre quand la précédente est terminée.
-    func unlocked(_ index: Int) -> Bool {
-        index == 0 || (index - 1 < Levels.all.count && best[Levels.all[index - 1].id] != nil)
+    /// La case d'un record : le beurre garde le nom de la poêle seul (c'était le seul ingrédient au début).
+    static func slot(_ level: Level, _ ingredient: Ingredient) -> String {
+        ingredient.id == "butter" ? level.id : level.id + "." + ingredient.id
     }
 
-    func record(_ level: Level, time: Double) {
-        if let old = best[level.id], old <= time { return }
-        best[level.id] = time
+    func time(_ level: Level, _ ingredient: Ingredient) -> Double? { best[Scores.slot(level, ingredient)] }
+
+    func stars(_ level: Level, _ ingredient: Ingredient) -> Int {
+        guard let time = time(level, ingredient) else { return 0 }
+        return level.stars(for: time, with: ingredient)
+    }
+
+    func totalStars(_ ingredient: Ingredient) -> Int { Levels.all.reduce(0) { $0 + stars($1, ingredient) } }
+
+    /// Une poêle s'ouvre quand la précédente est terminée avec le même ingrédient.
+    func reached(_ index: Int, _ ingredient: Ingredient) -> Bool {
+        index == 0 || (index - 1 < Levels.all.count && time(Levels.all[index - 1], ingredient) != nil)
+    }
+
+    func record(_ level: Level, _ ingredient: Ingredient, time: Double) {
+        let slot = Scores.slot(level, ingredient)
+        if let old = best[slot], old <= time { return }
+        best[slot] = time
         if Shot.route == nil { UserDefaults.standard.set(best, forKey: Scores.key) }
     }
 }
 
-// MARK: - Sons et vibrations
+// MARK: - Le Pass (un seul achat, non consommable)
+
+/// Gratuit : les quatre premières poêles, au beurre. Le Pass ouvre toutes les poêles et tous les ingrédients, pour toujours.
+@MainActor
+@Observable
+final class Store {
+    static let fullID = "com.padelup.noisette.full"
+    /// Nombre de poêles jouables sans le Pass.
+    static let freePans = Levels.freeCount
+
+    private(set) var product: Product?
+    private(set) var purchased = UserDefaults.standard.bool(forKey: "noisette.owned")
+    private(set) var busy = false
+    var message: String?
+    private var updates: Task<Void, Never>?
+
+    /// Captures d'écran et essais : `-unlockAll YES` au lancement (versions de développement seulement).
+    private static var forced: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "unlockAll")
+        #else
+        return false
+        #endif
+    }
+
+    func allows(pan index: Int, _ ingredient: Ingredient) -> Bool {
+        purchased || (ingredient.free && index < Store.freePans)
+    }
+
+    func start() async {
+        if Store.forced { purchased = true }
+        updates?.cancel()
+        updates = Task { [weak self] in
+            for await result in Transaction.updates {
+                if case .verified(let transaction) = result {
+                    await transaction.finish()
+                    await self?.refresh()
+                }
+            }
+        }
+        await refresh()
+        if product == nil { product = try? await Product.products(for: [Store.fullID]).first }
+    }
+
+    func refresh() async {
+        var owned = Store.forced
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result, transaction.productID == Store.fullID, transaction.revocationDate == nil { owned = true }
+        }
+        purchased = owned
+        UserDefaults.standard.set(owned, forKey: "noisette.owned")
+    }
+
+    var price: String { product?.displayPrice ?? T("2,99 €", "$2.99") }
+
+    func buy() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        if product == nil { product = try? await Product.products(for: [Store.fullID]).first }
+        guard let product else {
+            message = T("L'App Store ne répond pas. Réessaie dans un moment.", "The App Store isn't answering. Try again in a moment.")
+            return
+        }
+        do {
+            switch try await product.purchase() {
+            case .success(let result):
+                if case .verified(let transaction) = result {
+                    await transaction.finish()
+                    purchased = true
+                    UserDefaults.standard.set(true, forKey: "noisette.owned")
+                }
+            case .pending:
+                message = T("Achat en attente d'accord.", "Purchase waiting for approval.")
+            default:
+                break
+            }
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    func restore() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        try? await AppStore.sync()
+        await refresh()
+        if !purchased { message = T("Aucun achat à restaurer.", "No purchase to restore.") }
+    }
+}
+
+// MARK: - Sons
 
 enum Sound: String {
-    case tap, tock, win, sizzle
+    case tap, tock, win, tick, crack, whoosh
+    /// Les deux ambiances en boucle : le beurre qui grésille et le feu du brûleur.
+    case sizzle, fire
 
     private static var players: [Sound: AVAudioPlayer] = [:]
-    private static var loopPlayer: AVAudioPlayer?
+    private static var loops: [Sound: AVAudioPlayer] = [:]
 
     private static func player(_ s: Sound) -> AVAudioPlayer? {
         if let p = players[s] { return p }
@@ -205,47 +428,49 @@ enum Sound: String {
         p.play()
     }
 
-    /// Le grésillement tourne en boucle ; son volume suit la vitesse du beurre.
-    static func startSizzle() {
-        guard loopPlayer == nil, let url = Bundle.main.url(forResource: Sound.sizzle.rawValue, withExtension: "wav"),
-              let p = try? AVAudioPlayer(contentsOf: url) else { return }
-        p.numberOfLoops = -1
-        p.volume = 0
-        p.play()
-        loopPlayer = p
+    /// Lance les ambiances, muettes : leur volume suit ensuite le jeu.
+    static func startLoops() {
+        for s in [Sound.sizzle, Sound.fire] where loops[s] == nil {
+            guard let url = Bundle.main.url(forResource: s.rawValue, withExtension: "wav"),
+                  let p = try? AVAudioPlayer(contentsOf: url) else { continue }
+            p.numberOfLoops = -1
+            p.volume = 0
+            p.play()
+            loops[s] = p
+        }
     }
 
-    static func sizzle(_ volume: Float) {
-        loopPlayer?.volume = volume
+    static func level(_ s: Sound, _ volume: Float) {
+        guard let p = loops[s], abs(p.volume - volume) > 0.01 else { return }
+        p.volume = volume
     }
 
-    static func stopSizzle() {
-        loopPlayer?.stop()
-        loopPlayer = nil
+    static func stopLoops() {
+        for p in loops.values { p.stop() }
+        loops = [:]
     }
-}
-
-enum Haptics {
-    private static let soft = UIImpactFeedbackGenerator(style: .soft)
-    private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
-
-    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func bump(_ strength: Double) {
-        if strength > 1.1 { rigid.impactOccurred(intensity: CGFloat(min(1, strength / 2.2))) }
-        else { soft.impactOccurred(intensity: CGFloat(min(1, 0.35 + strength / 2))) }
-    }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
 }
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement des captures : `-shot menu|ready|play|win` et `-shotLevel 3` (numéro de la poêle, à partir de 1).
+/// Arguments de lancement des captures : `-shot menu|ready|play|win|paywall|run|runwin`, `-shotLevel 3` (numéro de la poêle,
+/// à partir de 1), `-shotIngredient honey` et `-unlockAll YES` (le Pass est considéré comme acheté).
+/// `run` et `runwin` montrent le contre-la-montre « sprint » (en cours, puis à l'arrivée).
 enum Shot {
     static let route: String? = UserDefaults.standard.string(forKey: "shot")
 
     static var startLevel: Int? {
-        guard let route, route != "menu" else { return nil }
+        guard let route, route != "menu", route != "paywall", route != "run", route != "runwin" else { return nil }
         let wanted = UserDefaults.standard.integer(forKey: "shotLevel")
         return max(0, min(Levels.all.count - 1, (wanted == 0 ? 1 : wanted) - 1))
+    }
+
+    static var course: Course? {
+        route == "run" || route == "runwin" ? Courses.named("sprint") : nil
+    }
+
+    static var ingredient: Ingredient? {
+        guard route != nil, let wanted = UserDefaults.standard.string(forKey: "shotIngredient") else { return nil }
+        return Ingredients.named(wanted)
     }
 }

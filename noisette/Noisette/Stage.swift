@@ -24,9 +24,12 @@ final class Stage {
     let scene = SCNScene()
     let cameraNode = SCNNode()
     let level: Level
+    let ingredient: Ingredient
 
     private let pan = SCNNode()
     private let butter = SCNNode()
+    private let flames = SCNNode()
+    private var filmAt = -1.0
     private let butterShade = SCNNode()
     private let filmMaterial = SCNMaterial()
     private let hintNode = SCNNode()
@@ -37,8 +40,9 @@ final class Stage {
     private var shownGame: ObjectIdentifier?
 
     /// `thumbnail` : une vue de dessus sans manche, pour les vignettes du menu.
-    init(level: Level, thumbnail: Bool = false) {
+    init(level: Level, ingredient: Ingredient, thumbnail: Bool = false) {
         self.level = level
+        self.ingredient = ingredient
         buildRoom(thumbnail: thumbnail)
         buildCooktop()
         buildPan(handle: !thumbnail)
@@ -61,9 +65,9 @@ final class Stage {
         camera.wantsHDR = true
         // Pas d'exposition automatique : une poêle sombre doit rester sombre, et le beurre garder sa couleur.
         camera.wantsExposureAdaptation = false
-        camera.bloomThreshold = 0.95
-        camera.bloomIntensity = 0.2
-        camera.bloomBlurRadius = 8
+        camera.bloomThreshold = 0.9
+        camera.bloomIntensity = 0.25
+        camera.bloomBlurRadius = 6
         cameraNode.camera = camera
         if thumbnail {
             camera.fieldOfView = 27
@@ -71,6 +75,7 @@ final class Stage {
             cameraNode.look(at: SCNVector3(0, 0, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         } else {
             // Vu depuis le joueur : au-dessus de la poêle, un peu en arrière, le manche vers soi.
+            // Le cadrage exact dépend de l'écran : voir `frame(size:panel:)`.
             camera.fieldOfView = 31
             cameraNode.position = SCNVector3(0, 4.15, 2.0)
             cameraNode.look(at: SCNVector3(0, 0, 0.42), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
@@ -84,8 +89,8 @@ final class Stage {
         key.castsShadow = true
         key.shadowMode = .forward
         key.shadowRadius = 5
-        key.shadowSampleCount = 16
-        key.shadowMapSize = CGSize(width: 2048, height: 2048)
+        key.shadowSampleCount = 8
+        key.shadowMapSize = CGSize(width: 1024, height: 1024)
         key.shadowColor = UIColor(white: 0, alpha: 0.6)
         key.automaticallyAdjustsShadowProjection = false
         key.orthographicScale = 4.5
@@ -118,13 +123,20 @@ final class Stage {
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) {
                 cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
             }
-            // Une grande fenêtre, une lampe chaude, un bandeau lumineux
-            UIColor(white: 1, alpha: 1).setFill()
-            UIBezierPath(roundedRect: CGRect(x: 360, y: 36, width: 300, height: 110), cornerRadius: 14).fill()
-            UIColor(red: 1, green: 0.86, blue: 0.66, alpha: 1).setFill()
-            UIBezierPath(ovalIn: CGRect(x: 90, y: 70, width: 120, height: 90)).fill()
-            UIColor(white: 0.85, alpha: 1).setFill()
-            UIBezierPath(roundedRect: CGRect(x: 760, y: 90, width: 210, height: 34), cornerRadius: 10).fill()
+            // Une grande fenêtre, une lampe chaude, un bandeau lumineux : des taches aux bords fondus, pour que leur
+            // reflet dans le beurre soit une lueur douce et non un rectangle net.
+            func glow(_ color: UIColor, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) {
+                let stops = [color.cgColor, color.withAlphaComponent(0.55).cgColor, color.withAlphaComponent(0).cgColor] as CFArray
+                guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: stops, locations: [0, 0.45, 1]) else { return }
+                cg.saveGState()
+                cg.translateBy(x: x, y: y)
+                cg.scaleBy(x: 1, y: height / width)
+                cg.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: width, options: [])
+                cg.restoreGState()
+            }
+            glow(UIColor(white: 1, alpha: 1), x: 510, y: 90, width: 230, height: 110)
+            glow(UIColor(red: 1, green: 0.86, blue: 0.66, alpha: 1), x: 150, y: 115, width: 110, height: 80)
+            glow(UIColor(white: 0.9, alpha: 1), x: 865, y: 107, width: 160, height: 50)
         }
     }()
 
@@ -152,21 +164,22 @@ final class Stage {
         shadeNode.castsShadow = false
         scene.rootNode.addChildNode(shadeNode)
 
-        // Le foyer : un cercle sérigraphié et la lueur rouge de la plaque chaude, qui dépasse sous la poêle.
+        // Le brûleur à gaz : une couronne de flammes bleues qui dépasse sous la poêle et palpite.
         let span: CGFloat = 3.6
-        let glow = SCNMaterial()
-        glow.lightingModel = .constant
-        glow.diffuse.contents = Stage.hobImage(reach: min(level.shape.halfWidth, level.shape.halfHeight) / Double(span / 2))
-        glow.blendMode = .add
-        glow.writesToDepthBuffer = false
-        let hob = SCNPlane(width: span, height: span)
-        hob.materials = [glow]
-        let hobNode = SCNNode(geometry: hob)
-        hobNode.eulerAngles.x = -Float.pi / 2
-        hobNode.position.y = -0.028
-        hobNode.renderingOrder = 1
-        hobNode.castsShadow = false
-        scene.rootNode.addChildNode(hobNode)
+        let fire = SCNMaterial()
+        fire.lightingModel = .constant
+        fire.diffuse.contents = Stage.flameImage(reach: min(level.shape.halfWidth, level.shape.halfHeight) / Double(span / 2))
+        fire.blendMode = .add
+        fire.writesToDepthBuffer = false
+        let ring = SCNPlane(width: span, height: span)
+        ring.materials = [fire]
+        let ringNode = SCNNode(geometry: ring)
+        ringNode.eulerAngles.x = -Float.pi / 2
+        ringNode.renderingOrder = 1
+        ringNode.castsShadow = false
+        flames.addChildNode(ringNode)
+        flames.position.y = -0.027
+        scene.rootNode.addChildNode(flames)
     }
 
     /// Une tache d'ombre ronde et floue (ombres de contact).
@@ -189,8 +202,8 @@ final class Stage {
         return material
     }()
 
-    /// `reach` : rayon de la poêle, en part du demi-côté de l'image.
-    private static func hobImage(reach: Double) -> UIImage {
+    /// Les flammes vues de dessus. `reach` : rayon de la poêle, en part du demi-côté de l'image.
+    private static func flameImage(reach: Double) -> UIImage {
         let side: CGFloat = 512
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -199,16 +212,33 @@ final class Stage {
             let cg = context.cgContext
             let c = CGPoint(x: side / 2, y: side / 2)
             let edge = CGFloat(reach) * side / 2
-            let colors = [UIColor(red: 1, green: 0.2, blue: 0.05, alpha: 0).cgColor,
-                          UIColor(red: 1, green: 0.32, blue: 0.08, alpha: 0.28).cgColor,
-                          UIColor(red: 1, green: 0.16, blue: 0.04, alpha: 0).cgColor] as CFArray
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) {
-                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.94, endCenter: c, endRadius: edge * 1.17, options: [])
+            // Un halo bleu très doux
+            let halo = [UIColor(red: 0.1, green: 0.4, blue: 1, alpha: 0).cgColor,
+                        UIColor(red: 0.12, green: 0.45, blue: 1, alpha: 0.22).cgColor,
+                        UIColor(red: 0.1, green: 0.4, blue: 1, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: halo, locations: [0, 0.5, 1]) {
+                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.86, endCenter: c, endRadius: edge * 1.3, options: [])
             }
-            UIColor(white: 1, alpha: 0.12).setStroke()
-            let ring = UIBezierPath(ovalIn: CGRect(x: c.x - edge * 1.3, y: c.y - edge * 1.3, width: edge * 2.6, height: edge * 2.6))
-            ring.lineWidth = 2
-            ring.stroke()
+            // Les langues de feu : bleu sombre dehors, bleu clair au cœur
+            let count = 40
+            let layers: [(CGFloat, UIColor)] = [(1, UIColor(red: 0.12, green: 0.4, blue: 1, alpha: 0.34)),
+                                                (0.68, UIColor(red: 0.3, green: 0.62, blue: 1, alpha: 0.42)),
+                                                (0.38, UIColor(red: 0.74, green: 0.9, blue: 1, alpha: 0.5))]
+            for tongue in 0..<count {
+                let angle = CGFloat(tongue) / CGFloat(count) * 2 * CGFloat.pi
+                // Des longueurs un peu irrégulières, toujours les mêmes d'une fois sur l'autre
+                let wobble = 0.82 + 0.18 * abs(sin(CGFloat(tongue) * 12.9898))
+                let length = edge * 0.27 * wobble
+                let width = edge * 0.1
+                cg.saveGState()
+                cg.translateBy(x: c.x, y: c.y)
+                cg.rotate(by: angle)
+                for (share, color) in layers {
+                    color.setFill()
+                    cg.fillEllipse(in: CGRect(x: edge * 0.9, y: -width * share / 2, width: length * share, height: width * share))
+                }
+                cg.restoreGState()
+            }
         }
     }
 
@@ -345,9 +375,9 @@ final class Stage {
         filmMaterial.lightingModel = .physicallyBased
         filmMaterial.diffuse.contents = UIColor.clear
         filmMaterial.diffuse.mipFilter = .none
-        filmMaterial.roughness.contents = NSNumber(value: 0.1)
+        filmMaterial.roughness.contents = NSNumber(value: ingredient.gloss)
         filmMaterial.clearCoat.contents = NSNumber(value: 1)
-        filmMaterial.clearCoatRoughness.contents = NSNumber(value: 0.06)
+        filmMaterial.clearCoatRoughness.contents = NSNumber(value: 0.12)
         filmMaterial.metalness.contents = NSNumber(value: 0)
         filmMaterial.writesToDepthBuffer = false
         pan.addChildNode(sheet(filmMaterial, y: Stage.floorY + 0.003, order: 3))
@@ -523,13 +553,32 @@ final class Stage {
     // MARK: Beurre
 
     private func buildButter() {
-        let pat = SCNBox(width: 1, height: 0.42, length: 1, chamferRadius: 0.1)
-        pat.chamferSegmentCount = 6
-        let material = Stage.surface(UIColor(red: 0.93, green: 0.76, blue: 0.3, alpha: 1), roughness: 0.34, metalness: 0)
-        material.emission.contents = UIColor(red: 0.1, green: 0.07, blue: 0.01, alpha: 1)
-        pat.materials = [material]
-        butter.geometry = pat
-        butter.position = SCNVector3(Float(level.start.first ?? 0), Stage.floorY + 0.05, Float(level.start.count > 1 ? level.start[1] : 0))
+        // Le morceau : un pavé (beurre, chocolat) ou une goutte bombée (miel, huile), de largeur 1 avant mise à l'échelle.
+        let color = UIColor(Color(code: ingredient.piece))
+        let body = SCNNode()
+        if ingredient.shape == "drop" {
+            let drop = SCNSphere(radius: 0.5)
+            drop.segmentCount = 48
+            let material = Stage.surface(color, roughness: 0.08, metalness: 0)
+            material.clearCoat.contents = NSNumber(value: 1)
+            material.clearCoatRoughness.contents = NSNumber(value: 0.04)
+            drop.materials = [material]
+            body.geometry = drop
+            body.scale = SCNVector3(1, 0.5, 1)
+            body.position.y = 0.2
+        } else {
+            let pat = SCNBox(width: 1, height: 0.42, length: 1, chamferRadius: 0.1)
+            pat.chamferSegmentCount = 6
+            let material = Stage.surface(color, roughness: 0.34, metalness: 0)
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            _ = color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            material.emission.contents = UIColor(red: red * 0.1, green: green * 0.1, blue: blue * 0.1, alpha: 1)
+            pat.materials = [material]
+            body.geometry = pat
+            body.position.y = 0.21
+        }
+        butter.addChildNode(body)
+        butter.position = SCNVector3(Float(level.start.first ?? 0), Stage.floorY, Float(level.start.count > 1 ? level.start[1] : 0))
         pan.addChildNode(butter)
 
         let shade = SCNPlane(width: 1, height: 1)
@@ -539,6 +588,46 @@ final class Stage {
         butterShade.renderingOrder = 5
         butterShade.castsShadow = false
         pan.addChildNode(butterShade)
+    }
+
+    // MARK: Cadrage
+
+    private var framedSize = CGSize.zero
+    private var framedPanel: CGFloat = -1
+
+    /// Cadre la poêle selon l'écran. Écran haut (iPhone, iPad debout) : la poêle prend la largeur, sans dépasser
+    /// la moitié de la hauteur. Écran large (iPad couché, iPhone Duo déplié) : elle prend la hauteur et se range
+    /// à gauche ; `panel` est la part de la largeur laissée à droite pour le chrono et les boutons.
+    func frame(size: CGSize, panel: CGFloat) {
+        guard size.width > 1, size.height > 1, size != framedSize || panel != framedPanel, let camera = cameraNode.camera else { return }
+        framedSize = size
+        framedPanel = panel
+        let aspect = Double(size.width / size.height)
+        // La poêle avec son rebord tient dans un carré de ce côté.
+        let pan = 2.17
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+        if panel > 0 {
+            let room = aspect * Double(1 - panel)
+            let visibleHeight = max(pan / 0.8, pan / (0.9 * room))
+            let eye = SCNVector3(0, 4.3, 1.5), target = SCNVector3(0, 0, 0.12)
+            let distance = Double(hypot(eye.y - target.y, eye.z - target.z))
+            let shift = Float(visibleHeight * aspect * Double(panel) / 2)
+            camera.projectionDirection = .vertical
+            camera.fieldOfView = CGFloat(2 * atan(visibleHeight / 2 / distance) * 180 / Double.pi)
+            cameraNode.position = SCNVector3(eye.x + shift, eye.y, eye.z)
+            cameraNode.look(at: SCNVector3(target.x + shift, target.y, target.z), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        } else {
+            let share = min(0.88, 0.5 / aspect)
+            let visibleWidth = pan / share
+            let eye = SCNVector3(0, 4.15, 2.0), target = SCNVector3(0, 0, 0.42)
+            let distance = Double(hypot(eye.y - target.y, eye.z - target.z))
+            camera.projectionDirection = .horizontal
+            camera.fieldOfView = CGFloat(2 * atan(visibleWidth / 2 / distance) * 180 / Double.pi)
+            cameraNode.position = eye
+            cameraNode.look(at: target, up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        }
+        SCNTransaction.commit()
     }
 
     // MARK: Mise à jour à chaque image
@@ -556,7 +645,7 @@ final class Stage {
 
         let size = Float(game.radius * Game.body * 1.45)
         butter.scale = SCNVector3(size, size, size)
-        butter.position = SCNVector3(Float(game.px), Stage.floorY + 0.21 * size, Float(game.py))
+        butter.position = SCNVector3(Float(game.px), Stage.floorY, Float(game.py))
         butter.eulerAngles.y = -Float(game.spin)
         butter.isHidden = game.finished
         butterShade.scale = SCNVector3(size * 1.9, size * 1.9, 1)
@@ -580,8 +669,10 @@ final class Stage {
             shownFilm = -1
             shownDry = -1
         }
-        if shownFilm != game.filmStamp {
+        // Le voile change à chaque pas de physique ; on ne refait sa texture que trente fois par seconde, c'est invisible et bien plus léger.
+        if shownFilm != game.filmStamp, shownFilm < 0 || game.finished || game.clock - filmAt >= 1.0 / 30 || game.clock < filmAt {
             shownFilm = game.filmStamp
+            filmAt = game.clock
             if let image = game.filmImage { filmMaterial.diffuse.contents = image } else { filmMaterial.diffuse.contents = UIColor.clear }
         }
         if game.showsDry {
@@ -594,6 +685,13 @@ final class Stage {
         } else {
             hintNode.isHidden = true
         }
+
+        // Les flammes palpitent : elles sautent d'une demi-langue, respirent, et changent un peu d'éclat.
+        let beat = game.clock * 13
+        flames.opacity = CGFloat(0.82 + 0.18 * sin(beat) * sin(beat * 0.37 + 1))
+        flames.eulerAngles.y = Int(game.clock * 14) % 2 == 0 ? 0 : 0.0785
+        let puff = Float(1 + 0.025 * sin(game.clock * 21))
+        flames.scale = SCNVector3(puff, 1, puff)
 
         // Fin de niveau : la poêle bien nappée s'illumine un instant.
         var gleam = Stage.roomLight
@@ -608,7 +706,7 @@ final class Stage {
 
     /// Montre la poêle entièrement nappée (vignettes du menu).
     func showCoated() {
-        if let image = Game.fullFilm { filmMaterial.diffuse.contents = image }
+        if let image = Game.fullFilm(of: ingredient) { filmMaterial.diffuse.contents = image }
         butter.isHidden = true
         butterShade.isHidden = true
     }
@@ -620,8 +718,10 @@ final class Stage {
 struct PanScene: UIViewRepresentable {
     let game: Game
     let now: Date
+    /// Part de la largeur réservée au panneau de droite (0 sur un écran haut).
+    var panel: CGFloat = 0
 
-    func makeCoordinator() -> Stage { Stage(level: game.level) }
+    func makeCoordinator() -> Stage { Stage(level: game.level, ingredient: game.ingredient) }
 
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView(frame: .zero)
@@ -637,6 +737,7 @@ struct PanScene: UIViewRepresentable {
     }
 
     func updateUIView(_ view: SCNView, context: Context) {
+        context.coordinator.frame(size: view.bounds.size, panel: panel)
         context.coordinator.sync(game, now: now)
     }
 }
@@ -648,14 +749,14 @@ enum Thumbnails {
     private static var cache: [String: UIImage] = [:]
     private static let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
 
-    static func image(_ level: Level, coated: Bool) -> UIImage {
-        let key = level.id + (coated ? "+" : "-")
+    static func image(_ level: Level, _ ingredient: Ingredient, coated: Bool) -> UIImage {
+        let key = level.id + (coated ? "+" : "-") + ingredient.id
         if let ready = cache[key] { return ready }
-        let stage = Stage(level: level, thumbnail: true)
+        let stage = Stage(level: level, ingredient: ingredient, thumbnail: true)
         if coated { stage.showCoated() }
         renderer.scene = stage.scene
         renderer.pointOfView = stage.cameraNode
-        let picture = renderer.snapshot(atTime: 0, with: CGSize(width: 360, height: 360), antialiasingMode: .multisampling4X)
+        let picture = renderer.snapshot(atTime: 0, with: CGSize(width: 264, height: 264), antialiasingMode: .multisampling2X)
         renderer.scene = nil
         cache[key] = picture
         return picture
@@ -665,6 +766,7 @@ enum Thumbnails {
 /// La vignette d'une poêle : elle se dessine juste après l'apparition, pour ne pas bloquer le menu.
 struct Thumbnail: View {
     let level: Level
+    let ingredient: Ingredient
     let coated: Bool
     @State private var picture: UIImage?
 
@@ -680,9 +782,9 @@ struct Thumbnail: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .task(id: level.id + (coated ? "+" : "-")) {
+        .task(id: level.id + (coated ? "+" : "-") + ingredient.id) {
             await Task.yield()
-            let made = Thumbnails.image(level, coated: coated)
+            let made = Thumbnails.image(level, ingredient, coated: coated)
             withAnimation(.easeOut(duration: 0.2)) { picture = made }
         }
     }
