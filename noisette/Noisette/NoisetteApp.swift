@@ -46,9 +46,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     static func layDown() {
         forced = true
         held = .landscapeRight
-        refresh()
-        for scene in UIApplication.shared.connectedScenes {
-            (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
+        // La fenêtre n'accepte la demande qu'une fois active : on la répète un peu après le lancement.
+        for delay in [0.0, 0.7, 1.8] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                refresh()
+                for scene in UIApplication.shared.connectedScenes {
+                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
+                        print("paysage refusé :", error.localizedDescription)
+                    }
+                }
+            }
         }
     }
 
