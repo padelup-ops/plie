@@ -207,6 +207,10 @@ else:
 # Les nouveautés affichées sur l'App Store, par version.
 APP_NOTES = {
     "com.padelup.foldboard": {
+        "1.0.30": {
+            "en-US": "• Now on every iPhone and iPad: the keyboard spans the full width, like Apple's, on devices other than the iPhone Duo.\n• Word suggestions are sharp again on iOS 26 and later.\n• iPhone Duo unfolded: the layout switcher shows on every screen, and in one-hand mode it sits in the free space next to the keys.\n• With “Show the globe as a smiley”, the one-hand smiley opens Apple's emoji keyboard (stickers, Genmoji).\n• Back up or share all your settings in one file.\n• Fixed: delete could type a letter, and a quick tap could type an accent.\nThanks to our testers!",
+            "fr-FR": "• Sur tous les iPhone et iPad : le clavier prend toute la largeur, comme celui d'Apple, sur les appareils autres que l'iPhone Duo.\n• Les suggestions de mots sont de nouveau nettes sous iOS 26 et suivants.\n• iPhone Duo déplié : le raccourci des dispositions s'affiche sur chaque écran, et à une main il se place dans l'espace libre à côté des touches.\n• Avec « Afficher le globe en smiley », le smiley du clavier à une main ouvre les emojis d'Apple (autocollants, Genmoji).\n• Sauvegarde ou partage tous tes réglages dans un seul fichier.\n• Corrigé : effacer pouvait écrire une lettre, et un appui bref pouvait écrire un accent.\nMerci à nos testeurs !",
+        },
         "1.0.26": {
             "en-US": "• More emoji suggestions in English and French, from yum, ugh, meow and woof to miam, beurk and miaou.\n• Fixed: an empty blue square could appear in the suggestion bar while typing some words.\nThanks to the tester who sent all these words!",
             "fr-FR": "• Plus de suggestions d'emoji en anglais et en français, de yum, ugh, meow et woof à miam, beurk et miaou.\n• Corrigé : un carré bleu vide pouvait apparaître dans la barre de suggestions en tapant certains mots.\nMerci au testeur qui a envoyé tous ces mots !",
