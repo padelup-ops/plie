@@ -260,10 +260,10 @@ final class Game {
         var pixels = Array(repeating: UInt8(0), count: n * n * 4)
         for q in 0..<(n * n) where wet[q] > 0 {
             // Du beurre fondu : doré, un peu translucide (couleurs prémultipliées par l'opacité).
-            let alpha = wet[q] * 0.8
-            pixels[q * 4] = UInt8(238 * alpha)
-            pixels[q * 4 + 1] = UInt8(176 * alpha)
-            pixels[q * 4 + 2] = UInt8(46 * alpha)
+            let alpha = wet[q] * 0.74
+            pixels[q * 4] = UInt8(228 * alpha)
+            pixels[q * 4 + 1] = UInt8(158 * alpha)
+            pixels[q * 4 + 2] = UInt8(34 * alpha)
             pixels[q * 4 + 3] = UInt8(255 * alpha)
         }
         return smooth(image(pixels))

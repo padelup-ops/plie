@@ -18,6 +18,8 @@ final class Stage {
     static let floorY: Float = 0.02
     /// Inclinaison maximale de la poêle à l'écran, en radians.
     static let maxTilt: Float = 0.2
+    /// Force de l'éclairage ambiant (les reflets de la pièce).
+    static let roomLight = 1.0
 
     let scene = SCNScene()
     let cameraNode = SCNNode()
@@ -25,6 +27,7 @@ final class Stage {
 
     private let pan = SCNNode()
     private let butter = SCNNode()
+    private let butterShade = SCNNode()
     private let filmMaterial = SCNMaterial()
     private let hintNode = SCNNode()
     private let hintMaterial = SCNMaterial()
@@ -49,13 +52,15 @@ final class Stage {
     private func buildRoom(thumbnail: Bool) {
         scene.background.contents = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
         scene.lightingEnvironment.contents = Stage.roomImage
-        scene.lightingEnvironment.intensity = 0.8
+        scene.lightingEnvironment.intensity = CGFloat(Stage.roomLight)
 
         let camera = SCNCamera()
         camera.projectionDirection = .horizontal
         camera.zNear = 0.1
         camera.zFar = 60
         camera.wantsHDR = true
+        // Pas d'exposition automatique : une poêle sombre doit rester sombre, et le beurre garder sa couleur.
+        camera.wantsExposureAdaptation = false
         camera.bloomThreshold = 0.95
         camera.bloomIntensity = 0.2
         camera.bloomBlurRadius = 8
@@ -74,7 +79,7 @@ final class Stage {
 
         let key = SCNLight()
         key.type = .directional
-        key.intensity = 620
+        key.intensity = 900
         key.color = UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1)
         key.castsShadow = true
         key.shadowMode = .forward
@@ -82,14 +87,20 @@ final class Stage {
         key.shadowSampleCount = 16
         key.shadowMapSize = CGSize(width: 2048, height: 2048)
         key.shadowColor = UIColor(white: 0, alpha: 0.6)
+        key.automaticallyAdjustsShadowProjection = false
+        key.orthographicScale = 4.5
+        key.zNear = 0.5
+        key.zFar = 24
+        key.shadowBias = 2
         let keyNode = SCNNode()
         keyNode.light = key
-        keyNode.eulerAngles = SCNVector3(-1.05, -0.5, 0)
+        keyNode.position = SCNVector3(-2.6, 7.5, 3.0)
+        keyNode.look(at: SCNVector3(0, 0, 0.4), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         scene.rootNode.addChildNode(keyNode)
 
         let fill = SCNLight()
         fill.type = .ambient
-        fill.intensity = 60
+        fill.intensity = 40
         let fillNode = SCNNode()
         fillNode.light = fill
         scene.rootNode.addChildNode(fillNode)
@@ -132,6 +143,15 @@ final class Stage {
         topNode.position.y = -0.03
         scene.rootNode.addChildNode(topNode)
 
+        // Une ombre douce sous la poêle
+        let shade = SCNPlane(width: 3.3, height: 3.3)
+        shade.materials = [Stage.blob]
+        let shadeNode = SCNNode(geometry: shade)
+        shadeNode.eulerAngles.x = -Float.pi / 2
+        shadeNode.position = SCNVector3(0.1, -0.0285, 0.14)
+        shadeNode.castsShadow = false
+        scene.rootNode.addChildNode(shadeNode)
+
         // Le foyer : un cercle sérigraphié et la lueur rouge de la plaque chaude, qui dépasse sous la poêle.
         let span: CGFloat = 3.6
         let glow = SCNMaterial()
@@ -149,6 +169,26 @@ final class Stage {
         scene.rootNode.addChildNode(hobNode)
     }
 
+    /// Une tache d'ombre ronde et floue (ombres de contact).
+    private static let blob: SCNMaterial = {
+        let side: CGFloat = 128
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            let colors = [UIColor(white: 0, alpha: 0.6).cgColor, UIColor(white: 0, alpha: 0.5).cgColor, UIColor(white: 0, alpha: 0).cgColor] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.62, 1]) {
+                let c = CGPoint(x: side / 2, y: side / 2)
+                context.cgContext.drawRadialGradient(gradient, startCenter: c, startRadius: 0, endCenter: c, endRadius: side / 2, options: [])
+            }
+        }
+        let material = SCNMaterial()
+        material.lightingModel = .constant
+        material.diffuse.contents = picture
+        material.writesToDepthBuffer = false
+        return material
+    }()
+
     /// `reach` : rayon de la poêle, en part du demi-côté de l'image.
     private static func hobImage(reach: Double) -> UIImage {
         let side: CGFloat = 512
@@ -160,10 +200,10 @@ final class Stage {
             let c = CGPoint(x: side / 2, y: side / 2)
             let edge = CGFloat(reach) * side / 2
             let colors = [UIColor(red: 1, green: 0.2, blue: 0.05, alpha: 0).cgColor,
-                          UIColor(red: 1, green: 0.22, blue: 0.05, alpha: 0.5).cgColor,
+                          UIColor(red: 1, green: 0.22, blue: 0.05, alpha: 0.42).cgColor,
                           UIColor(red: 1, green: 0.16, blue: 0.04, alpha: 0).cgColor] as CFArray
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) {
-                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.85, endCenter: c, endRadius: edge * 1.24, options: [])
+                cg.drawRadialGradient(gradient, startCenter: c, startRadius: edge * 0.94, endCenter: c, endRadius: edge * 1.17, options: [])
             }
             UIColor(white: 1, alpha: 0.12).setStroke()
             let ring = UIBezierPath(ovalIn: CGRect(x: c.x - edge * 1.3, y: c.y - edge * 1.3, width: edge * 2.6, height: edge * 2.6))
@@ -306,6 +346,8 @@ final class Stage {
         filmMaterial.diffuse.contents = UIColor.clear
         filmMaterial.diffuse.mipFilter = .none
         filmMaterial.roughness.contents = NSNumber(value: 0.1)
+        filmMaterial.clearCoat.contents = NSNumber(value: 1)
+        filmMaterial.clearCoatRoughness.contents = NSNumber(value: 0.06)
         filmMaterial.metalness.contents = NSNumber(value: 0)
         filmMaterial.writesToDepthBuffer = false
         pan.addChildNode(sheet(filmMaterial, y: Stage.floorY + 0.003, order: 3))
@@ -489,6 +531,14 @@ final class Stage {
         butter.geometry = pat
         butter.position = SCNVector3(Float(level.start.first ?? 0), Stage.floorY + 0.05, Float(level.start.count > 1 ? level.start[1] : 0))
         pan.addChildNode(butter)
+
+        let shade = SCNPlane(width: 1, height: 1)
+        shade.materials = [Stage.blob]
+        butterShade.geometry = shade
+        butterShade.eulerAngles.x = -Float.pi / 2
+        butterShade.renderingOrder = 5
+        butterShade.castsShadow = false
+        pan.addChildNode(butterShade)
     }
 
     // MARK: Mise à jour à chaque image
@@ -509,6 +559,9 @@ final class Stage {
         butter.position = SCNVector3(Float(game.px), Stage.floorY + 0.21 * size, Float(game.py))
         butter.eulerAngles.y = -Float(game.spin)
         butter.isHidden = game.finished
+        butterShade.scale = SCNVector3(size * 1.9, size * 1.9, 1)
+        butterShade.position = SCNVector3(Float(game.px) + size * 0.14, Stage.floorY + 0.009, Float(game.py) + size * 0.16)
+        butterShade.isHidden = game.finished
 
         for mover in movers {
             let place = mover.bump.place(at: game.time)
@@ -543,7 +596,7 @@ final class Stage {
         }
 
         // Fin de niveau : la poêle bien nappée s'illumine un instant.
-        var gleam = 0.8
+        var gleam = Stage.roomLight
         if let end = game.finishedAt {
             let since = now.timeIntervalSince(end)
             if since >= 0, since < 1.2 { gleam += 1.1 * sin(since / 1.2 * Double.pi) }
@@ -557,6 +610,7 @@ final class Stage {
     func showCoated() {
         if let image = Game.fullFilm { filmMaterial.diffuse.contents = image }
         butter.isHidden = true
+        butterShade.isHidden = true
     }
 }
 
