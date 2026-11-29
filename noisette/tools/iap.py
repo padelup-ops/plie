@@ -23,6 +23,9 @@ SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review", 
 LOCALES = {
     "en-US": ("ButterPanic Pass", "Every pan, plus honey, chocolate and oil"),
     "fr-FR": ("Le Pass ButterPanic", "Toutes les poêles, et miel, chocolat, huile"),
+    "ja": ("ButterPanic パス", "全フライパンと、はちみつ・チョコ・オイル"),
+    "zh-Hans": ("ButterPanic 通行证", "全部平底锅，外加蜂蜜、巧克力和油"),
+    "zh-Hant": ("ButterPanic 通行證", "全部平底鍋，外加蜂蜜、巧克力和油"),
 }
 REVIEW_NOTE = ("One-time purchase. The first 4 pans are free with butter. Tapping a pan or an ingredient marked Pass on the menu, "
                "or the Pass button under the pans, opens this purchase. It unlocks all 12 pans and the three other ingredients "

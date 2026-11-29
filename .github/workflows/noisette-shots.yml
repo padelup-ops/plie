@@ -18,9 +18,13 @@ on:
         required: false
         default: "menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe"
       lang:
-        description: "Langues, séparées par un espace (fr, en)"
+        description: "Langues, séparées par un espace (fr, en, ja, zh-Hans, zh-Hant)"
         required: false
         default: "fr"
+      devices:
+        description: "Appareils, séparés par un espace (iphone, ipad, duo)"
+        required: false
+        default: "iphone ipad duo"
       store:
         description: "1 = les captures de la fiche App Store (tailles de l'App Store, sur les trois appareils)"
         required: false
@@ -40,6 +44,7 @@ jobs:
       ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe' }}
       SHOT_LANGS: ${{ inputs.lang || 'fr' }}
       STORE: ${{ inputs.store || '0' }}
+      DEVICES: ${{ inputs.devices || 'iphone ipad duo' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -64,7 +69,7 @@ jobs:
         run: |
           BID=com.padelup.noisette
           APP=$(find build -name "Noisette.app" -path "*iphonesimulator*" | head -1)
-          for KIND in iphone ipad duo; do
+          for KIND in $DEVICES; do
             PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
           import json, os, sys
           data = json.load(sys.stdin)
@@ -105,7 +110,7 @@ jobs:
               esac
             fi
             for L in $SHOT_LANGS; do
-              [ "$L" = "en" ] && LANGS="(en)" || LANGS="(fr)"
+              LANGS="($L)"
               N=0
               for R in $LIST; do
                 N=$((N+1))

@@ -71,12 +71,15 @@ if not detail:
 #    Crêpes sautées : un nombre de points, le plus grand est le meilleur.
 BOARDS = [
     {"id": "butterpanic.sprint", "ref": "Time attack: the rush (4 pans)",
-     "en-US": "The rush (4 pans)", "fr-FR": "Le coup de feu (4 poêles)"},
+     "en-US": "The rush (4 pans)", "fr-FR": "Le coup de feu (4 poêles)",
+     "ja": "ラッシュアワー（4枚）", "zh-Hans": "高峰时刻（4 口锅）", "zh-Hant": "尖峰時刻（4 口鍋）"},
     {"id": "butterpanic.marathon", "ref": "Time attack: the full service (12 pans)",
-     "en-US": "The full service (12 pans)", "fr-FR": "Le grand service (12 poêles)"},
+     "en-US": "The full service (12 pans)", "fr-FR": "Le grand service (12 poêles)",
+     "ja": "フルコース（12枚）", "zh-Hans": "全套出餐（12 口锅）", "zh-Hant": "全套出餐（12 口鍋）"},
     {"id": "butterpanic.crepes", "ref": "Bonus: crepe flip (points)", "points": True,
-     "en-US": "Crêpe flip", "fr-FR": "Crêpes sautées",
-     "suffix": {"en-US": (" points", " point"), "fr-FR": (" points", " point")}},
+     "en-US": "Crêpe flip", "fr-FR": "Crêpes sautées", "ja": "クレープ返し", "zh-Hans": "抛可丽饼", "zh-Hant": "拋可麗餅",
+     "suffix": {"en-US": (" points", " point"), "fr-FR": (" points", " point"), "ja": ("ポイント", "ポイント"),
+                "zh-Hans": (" 分", " 分"), "zh-Hant": (" 分", " 分")}},
 ]
 have = {b["attributes"]["vendorIdentifier"]: b
         for b in call("GET", f"/v1/gameCenterDetails/{detail['id']}/gameCenterLeaderboards?limit=50").get("data", [])}
@@ -95,7 +98,7 @@ for board in BOARDS:
     if not lb:
         continue
     locs = {l["attributes"]["locale"]: l for l in call("GET", f"/v1/gameCenterLeaderboards/{lb['id']}/localizations").get("data", [])}
-    for locale in ("en-US", "fr-FR"):
+    for locale in ("en-US", "fr-FR", "ja", "zh-Hans", "zh-Hant"):
         name = board[locale]
         assert len(name) <= 30, name
         attrs = {"name": name}

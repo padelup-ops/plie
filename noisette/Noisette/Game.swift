@@ -66,8 +66,8 @@ struct Level: Codable, Identifiable {
     /// Par ingrédient : le temps (en secondes) à battre pour trois étoiles, puis pour deux. Calculés par tools/sim.py.
     let times: [String: [Double]]
 
-    var name: String { T(fr, en) }
-    var tip: String { T(tipFr, tipEn) }
+    var name: String { Lang.text(fr, en) }
+    var tip: String { Lang.text(tipFr, tipEn) }
     var obstacles: [Bump] { bumps ?? [] }
 
     func gold(_ ingredient: Ingredient) -> Double { times[ingredient.id]?.first ?? 30 }
@@ -126,8 +126,8 @@ struct Ingredient: Codable, Identifiable, Equatable {
     let piece: String
     let shape: String
 
-    var name: String { T(fr, en) }
-    var tip: String { T(tipFr, tipEn) }
+    var name: String { Lang.text(fr, en) }
+    var tip: String { Lang.text(tipFr, tipEn) }
     var sets: Bool { (setAfter ?? 0) > 0 }
 }
 

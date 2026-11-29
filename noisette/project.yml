@@ -27,7 +27,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, fr]
+        CFBundleLocalizations: [en, fr, ja, zh-Hans, zh-Hant]
         CFBundleAllowMixedLocalizations: true
         UILaunchScreen: {}
         UIStatusBarHidden: true
