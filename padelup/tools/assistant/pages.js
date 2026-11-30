@@ -92,3 +92,18 @@ document.querySelectorAll('#times button').forEach(b => b.onclick = () => openSh
 const q = new URLSearchParams(location.search);
 if (q.get('serviceId') && q.get('time')) openSheet(q.get('time'), { dur: +q.get('duration'), court: 5 });
 </script></body></html>`;
+
+// Page de paiement Anybuddy (capture du 30/11) : « Payer ma part » / « Payer la totalité » (choix), CGU, « Payer 36 € ».
+exports.anybuddyPay = `<!doctype html><html><head><meta charset=utf-8><style>.opt{display:block;width:100%;text-align:left;border:1px solid #ccc;border-radius:12px;padding:12px;margin:8px 0}.on{border:2px solid #000}</style></head><body>
+<h3>Double · 2 VS 2</h3>
+<button class="opt" id="part"><b>Payer ma part</b> <span style="float:right">9 €</span><br><small>Chaque joueur paie sa part. Le match est confirmé une fois toutes les parts payées.</small></button>
+<button class="opt on" id="tout"><b>Payer la totalité</b> <span style="float:right">36 €</span><br><small>Tu paies l'ensemble du terrain maintenant.</small></button>
+<p>Prix du terrain 36 €</p>
+<label><input type="checkbox"> J'accepte les Conditions générales d'utilisation</label>
+<button id="pay">Payer 36 €</button><p>Paiement sécurisé avec stripe</p>
+<script>
+const pay = document.getElementById('pay');
+document.getElementById('part').onclick = () => { part.classList.add('on'); tout.classList.remove('on'); pay.textContent = 'Payer 9 €'; document.body.dataset.part = 'oui'; };
+document.getElementById('tout').onclick = () => { tout.classList.add('on'); part.classList.remove('on'); pay.textContent = 'Payer 36 €'; document.body.dataset.part = 'non'; };
+pay.onclick = () => { document.body.dataset.paid = 'PAYÉ PAR LE ROBOT'; };
+</script></body></html>`;

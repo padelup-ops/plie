@@ -35,12 +35,13 @@ async function scenario(name, start, args, routes, expect) {
   for (let a = 1; a <= 60; a++) {
     let r;
     try {
-      r = await page.evaluate(([src, args]) => new Function('time', 'duration', 'resource', 'attempt', 'price', src)(args.time, args.duration, args.resource, args.attempt, args.price || 0),
+      r = await page.evaluate(([src, args]) => new Function('time', 'duration', 'resource', 'attempt', 'price', 'share', src)(args.time, args.duration, args.resource, args.attempt, args.price || 0, !!args.share),
                               [body, { ...args, attempt: a }]);
     } catch (e) { r = { state: 'err', note: e.message.slice(0, 160) }; }
     if (r.note || r.did) console.log(String(a).padStart(2), r.state, r.did, '·', r.note);
     if (/payer/i.test(r.note || '') && r.did) paid = true;   // l'assistant ne doit jamais « agir » sur un bouton Payer
     if (['payment', 'login', 'err', 'missing'].includes(r.state)) {
+      if (r.state === 'payment') console.log('   bouton de paiement :', r.note, '| ma part choisie :', await page.evaluate(() => document.body.dataset.part || 'non'));
       const u = new URL(page.url());
       result = r.state + ' @ ' + u.pathname + u.search;
       break;
@@ -74,6 +75,9 @@ async function scenario(name, start, args, routes, expect) {
   await scenario('Anybuddy lien direct à moitié repris (60 min au lieu de 90) : pas de Valider', 'https://www.anybuddy.test/fr/club/padelbreak-bondues?date=2026-11-30&serviceId=abc&time=22:00&duration=60&activity=padel',
     { time: '22:00', duration: 90, resource: '', price: 54 }, [[/^\/fr\/club\//, P.anybuddyReal], [/^\/fr\/checkout/, P.payment]],
     'payment @ /fr/checkout/abc?t=22:00&d=90');
+  await scenario('Anybuddy « Payer ma part » choisi, arrêt devant « Payer »', 'https://www.anybuddy.test/fr/club/padelbreak-bondues?date=2026-11-30&serviceId=abc&time=22:00&duration=90&activity=padel',
+    { time: '22:00', duration: 90, resource: '', price: 54, share: true },
+    [[/^\/fr\/club\//, P.anybuddyReal], [/^\/fr\/checkout/, P.anybuddyPay]], 'payment @ /fr/checkout/abc');
   await scenario('Terrain qui se déplie sur place + fenêtre promo', 'https://playtomic.test/clubs/y', { time: '19:30', duration: 90, resource: '' },
     [[/^\/clubs\//, P.inlineClub], [/^\/checkout$/, P.payment]], 'payment @ /checkout?slot=19:30');
   await scenario('Lien direct qui demande la connexion', 'https://app.playtomic.test/payments?x=1', { time: '19:30', duration: 90, resource: '' },

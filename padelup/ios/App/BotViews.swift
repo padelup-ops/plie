@@ -98,6 +98,7 @@ struct BotView: View {
     @State private var booking: BookingRequest? = nil
     @State private var login: BotProvider? = nil
     @State private var accountsVersion = 0
+    @AppStorage("anybuddyPayShare") private var anybuddyPayShare = true
 
     var body: some View {
         Screen(title: "Résa auto", eyebrow: "Je guette, tu joues", accessory: {
@@ -140,6 +141,16 @@ struct BotView: View {
                 accountRow(.playtomic)
                 Hairline()
                 accountRow(.anybuddy)
+                Hairline()
+                Toggle(isOn: $anybuddyPayShare) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Sur Anybuddy, payer seulement ma part").font(UI.body()).foregroundStyle(UI.ink)
+                        Text("Chaque joueur paie la sienne ; le match est confirmé quand toutes les parts sont payées.")
+                            .font(UI.caption()).foregroundStyle(UI.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .tint(UI.court)
+                .padding(.vertical, 12)
                 Text("Tu te connectes sur leur site, dans l'app : ton mot de passe ne passe jamais par PadelUp.")
                     .font(UI.small()).foregroundStyle(UI.faint).fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)

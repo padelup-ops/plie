@@ -466,6 +466,11 @@ final class BookingAssistant: ObservableObject {
     @Published var failed = false
     /// Le paiement est passé : la plateforme a confirmé la réservation.
     @Published var confirmed = false
+    /// Anybuddy : seule la part du joueur a été choisie au paiement (chaque joueur paie la sienne).
+    @Published var paidShare = false
+
+    /// Réglage « Sur Anybuddy, payer seulement ma part » (oui par défaut).
+    static var payShare: Bool { UserDefaults.standard.object(forKey: "anybuddyPayShare") as? Bool ?? true }
     @Published var steps = ["J'ouvre la page du club", "Je touche ton créneau", "Je choisis la durée", "J'avance jusqu'au paiement"]
     private(set) var trace: [String] = []
     private var started = false
@@ -501,6 +506,7 @@ final class BookingAssistant: ObservableObject {
     // Le bouton qui paie ou confirme définitivement : jamais touché.
     function isFinalPay(t, el) {
       if (!buttonish(el) || !t || t.length > 70) return false;
+      if (/^payer (ma|ta|sa) part|^payer la totalit/i.test(t)) return false;   // choix du mode de paiement, pas le paiement
       return /^(payer|pay|pagar)\b|^(valider|réserver|confirmer) et payer|^confirmer (la |ma )?réservation|^confirm (booking|reservation)|^place order|^finaliser/i.test(t)
         || (/\b(payer|pay now|pagar)\b/i.test(t) && /\d/.test(t));
     }
@@ -539,7 +545,7 @@ final class BookingAssistant: ObservableObject {
     var path = location.pathname.toLowerCase();
     var net = (window.__padelupNet || []).join('\n');
     var api = /POST \S*payment_intents\/[^\/\s]+\/confirmation\S* → 2\d\d/i.test(net);
-    var words = /(réservation (est |a été |bien )?confirmée|réservation réussie|paiement (réussi|confirmé|accepté|validé)|booking (is )?confirmed|reservation confirmed|payment (successful|confirmed|complete)|c'est réservé|tu as réservé|vous avez réservé|merci pour (ta|votre) réservation|match (est )?confirmé|reserva confirmada)/i.test(text);
+    var words = /(réservation (est |a été |bien )?confirmée|réservation réussie|paiement (réussi|confirmé|accepté|validé)|booking (is )?confirmed|reservation confirmed|payment (successful|confirmed|complete)|c'est réservé|tu as réservé|vous avez réservé|merci pour (ta|votre) réservation|match (est )?confirmé|reserva confirmada|ta part (est |a été )?payée|part payée|invite tes (partenaires|amis|coéquipiers|joueurs))/i.test(text);
     var page = /(success|succes|thank|merci|confirmed|confirmee)/.test(path) || /\/matches?\/[0-9a-z-]{8,}/.test(path);
     var pay = pageState().state === 'payment';
     var ok = api || ((words || page) && !findPay(document));
@@ -631,7 +637,21 @@ final class BookingAssistant: ObservableObject {
 
     // 1) Arrivé ? Paiement ou connexion : on s'arrête là.
     var ps = pageState();
-    if (ps.state === 'payment') { var pb = findPay(document); if (pb) mark(pb); return out('payment', '', ps.label || ''); }
+    if (ps.state === 'payment') {
+      // Anybuddy : « Payer ma part » plutôt que « Payer la totalité » (réglage du joueur). C'est un choix sur la page,
+      // pas le paiement : le bouton « Payer » reste au joueur.
+      if (share && !P.share) {
+        var opts0 = document.querySelectorAll('button, [role="radio"], [role="button"], label, li, div'), so = null;
+        for (var i0 = 0; i0 < opts0.length; i0++) {
+          var st0 = label(opts0[i0]);
+          if (/^payer ma part\b/i.test(st0) && st0.length < 160 && visible(opts0[i0])) { so = clickable(opts0[i0]) || opts0[i0]; break; }
+        }
+        P.share = true;
+        if (so && !selectedish(so)) { press(so, false); return out('act', 'share', 'paiement : ma part'); }
+      }
+      var pb = findPay(document); if (pb) mark(pb);
+      return out('payment', '', ps.label || '');
+    }
     if (ps.state === 'login') return out('login', '', 'connexion demandée');
     if (onPayPath()) return out('idle', '', 'page de paiement en chargement');
 
@@ -938,7 +958,7 @@ final class BookingAssistant: ObservableObject {
             attempt += 1
             let r = await js(Self.stepJS, ["time": target.time, "duration": target.duration ?? 0,
                                            "resource": target.direct?.resourceID ?? "", "attempt": attempt,
-                                           "price": target.amount ?? 0])
+                                           "price": target.amount ?? 0, "share": Self.payShare])
             let state = r["state"] as? String ?? ""
             let did = r["did"] as? String ?? ""
             let note = r["note"] as? String ?? ""
@@ -951,7 +971,9 @@ final class BookingAssistant: ObservableObject {
                 finish("\(target.time) n'apparaît plus sur la page : il vient sans doute d'être pris. Choisis un autre créneau ici.", done: false)
                 return
             }
+            if did == "share" { paidShare = true }
             switch did {
+            case "share": stage = max(stage, 3); status = "Je choisis « Payer ma part »…"
             case "row": status = "J'ouvre le terrain…"
             case "close": status = note.hasPrefix("fenêtre") ? "Je ferme une fenêtre…" : "Pas \(target.time) sur ce terrain, j'essaie le suivant…"
             case "time": stage = max(stage, 2); status = "Je touche \(target.time)…"
@@ -1266,7 +1288,8 @@ struct BookingFlowSheet: View {
         NavigationStack {
             Group {
                 if let reminders {
-                    BookingConfirmedView(target: request.target, provider: WebAccount.owns(request.url), reminders: reminders) { dismiss() }
+                    BookingConfirmedView(target: request.target, provider: WebAccount.owns(request.url), reminders: reminders,
+                                         paidShare: preparer.assistant.paidShare) { dismiss() }
                 } else if preparer.showPage {
                     ExistingWebView(webView: preparer.webView)
                         .ignoresSafeArea(edges: .bottom)
@@ -1332,6 +1355,7 @@ struct BookingConfirmedView: View {
     let target: BookingTarget?
     let provider: BotProvider?
     let reminders: [Date]
+    var paidShare = false
     var done: () -> Void
     @State private var appear = false
     /// Partage des frais : 4 joueurs au padel, le total payé (prix du créneau, modifiable).
@@ -1362,8 +1386,12 @@ struct BookingConfirmedView: View {
             parts.append("Padel réservé.")
         }
         if let total, let share {
-            let who = organizer.map { "à \($0), l'organisateur du match" } ?? "à l'organisateur du match"
-            parts.append("Total \(Money.label(total, currency: currency)) pour \(players) joueurs : vous devez \(Money.label(share, currency: currency)) chacun \(who).")
+            if paidShare {
+                parts.append("Chacun paie sa part sur Anybuddy : \(Money.label(share, currency: currency)) (total \(Money.label(total, currency: currency)) pour \(players) joueurs). Le match est confirmé une fois toutes les parts payées.")
+            } else {
+                let who = organizer.map { "à \($0), l'organisateur du match" } ?? "à l'organisateur du match"
+                parts.append("Total \(Money.label(total, currency: currency)) pour \(players) joueurs : vous devez \(Money.label(share, currency: currency)) chacun \(who).")
+            }
         }
         return parts.joined(separator: " ")
     }
@@ -1476,7 +1504,9 @@ struct BookingConfirmedView: View {
                 Text(currency == "EUR" ? "€" : currency).font(UI.score(20)).foregroundStyle(UI.ink)
             }
             if let share {
-                Text("Chacun des \(players - 1) autres joueurs te doit \(Money.label(share, currency: currency)).")
+                Text(paidShare
+                     ? "Tu as payé ta part. Chacun des \(players - 1) autres joueurs paie la sienne (\(Money.label(share, currency: currency))) sur Anybuddy : le match est confirmé une fois toutes les parts payées."
+                     : "Chacun des \(players - 1) autres joueurs te doit \(Money.label(share, currency: currency)).")
                     .font(UI.callout()).foregroundStyle(UI.ink).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Indique le total payé pour calculer la part de chacun.").font(UI.callout()).foregroundStyle(UI.muted)
