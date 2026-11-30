@@ -231,10 +231,11 @@ struct CrepeView: View {
             }
             .onChange(of: geo.size, initial: true) { _, size in
                 tight = size.height < 560
-                Session.sensor.orientation = Session.interfaceOrientation()
+                Session.screenChanged()
             }
         }
         .background(Ink.stove.ignoresSafeArea())
+        .aimGate()
         .onAppear {
             Session.enter()
             wire(game)
@@ -369,6 +370,7 @@ struct CrepeView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                AimButton()
             }
         }
     }
