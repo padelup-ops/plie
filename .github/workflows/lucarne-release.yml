@@ -17,6 +17,10 @@ on:
         description: "1 = retirer la version de la vérification (rien d'autre)"
         required: false
         default: "0"
+      name:
+        description: "1 = écrire aussi le nom de la fiche (celui de lucarne/tools/listing.py) ; 0 = garder le nom déjà saisi"
+        required: false
+        default: "0"
 
 jobs:
   release:
@@ -41,6 +45,7 @@ jobs:
       RELEASE_BUILD: ${{ inputs.build }}
       SUBMIT: ${{ inputs.submit }}
       WITHDRAW: ${{ inputs.withdraw }}
+      KEEP_NAME: ${{ inputs.name == '1' && '0' || '1' }}
     steps:
       - uses: actions/checkout@v5
       - name: Outils

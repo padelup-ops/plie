@@ -84,6 +84,9 @@ for loc, m in data["locales"].items():
     if loc in data.get("skip", []):
         continue
     attrs_i = {"name": m["name"][:30], "subtitle": m["subtitle"][:30]}
+    if loc in have_i and os.environ.get("KEEP_NAME") == "1":
+        # Le nom déjà saisi sur la fiche reste tel quel : on ne met à jour que le sous-titre.
+        attrs_i.pop("name")
     if loc in have_i:
         r = call("PATCH", f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {"data": {"type": "appInfoLocalizations", "id": have_i[loc]["id"], "attributes": attrs_i}})
     else:
