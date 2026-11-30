@@ -16,6 +16,9 @@ struct AimCard: View {
     @State private var candidate: Int?
     @State private var since = Date()
     @State private var leaning = false
+    /// Ce que le jeu sait du capteur, affiché après un appui long sur le dessin : pour comprendre un sens faux
+    /// sur un vrai appareil.
+    @State private var report: String?
     private let clock = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -35,6 +38,12 @@ struct AimCard: View {
                 }
                 .rotation3DEffect(.degrees(leaning ? 28 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
                 .accessibilityHidden(true)
+                .onLongPressGesture(minimumDuration: 1) { report = Session.aimReport() }
+                if let report {
+                    Text(report)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Ink.dim)
+                }
                 Label(T("Réglage de l'écran ouvert", "Open-screen setup"), systemImage: "arrow.right.circle.fill")
                     .font(.round(19, .heavy))
                     .foregroundStyle(Ink.butter)
@@ -68,9 +77,11 @@ struct AimCard: View {
         .onAppear {
             // La position du moment sert de repos : le geste se mesure à partir d'elle.
             Session.sensor.calibrate()
+            Session.aimStarted()
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { leaning = true }
         }
         .onReceive(clock) { now in
+            if report != nil { report = Session.aimReport() }
             // Le geste doit être net et tenu un instant, pour ne pas prendre un tremblement pour une réponse.
             guard let quarter = TiltSensor.quarter(pointingRight: Session.sensor.raw) else {
                 candidate = nil
@@ -108,22 +119,21 @@ struct AimButton: View {
     }
 }
 
-/// À poser sur un écran de jeu : affiche la carte de réglage quand il le faut, et suit les changements de sens de
-/// l'écran (un demi-tour ne change pas sa taille : il faut le guetter).
+/// À poser sur un écran de jeu : affiche la carte de réglage quand il le faut, et relit le sens de l'écran
+/// (voir `Session.watch`). `idle` dit si aucune partie n'est en cours ; on le redemande à chaque fois.
 private struct AimGate: ViewModifier {
-    private let watch = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
+    let idle: () -> Bool
+    private let clock = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     func body(content: Content) -> some View {
         content
             .overlay {
                 if Aim.shared.asking { AimCard().transition(.opacity) }
             }
-            .onReceive(watch) { _ in
-                if Session.interfaceOrientation() != Session.sensor.orientation { Session.screenChanged() }
-            }
+            .onReceive(clock) { _ in Session.watch(idle: idle()) }
     }
 }
 
 extension View {
-    func aimGate() -> some View { modifier(AimGate()) }
+    func aimGate(idle: @escaping () -> Bool) -> some View { modifier(AimGate(idle: idle)) }
 }
