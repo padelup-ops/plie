@@ -153,7 +153,13 @@ final class FreeSlotsModel: ObservableObject {
             guard let day = Calendar.current.date(byAdding: .day, value: offset, to: Calendar.current.startOfDay(for: Date())) else { continue }
             do {
                 if let tenant = club.playtomicTenantID {
-                    out += try await PlaytomicWeb.slots(tenantID: tenant, day: day, timezone: club.timezone)
+                    let read = try await PlaytomicWeb.slots(tenantID: tenant, day: day, timezone: club.timezone)
+                    // Prix dans une autre monnaie : club homonyme à l'étranger, lien retiré.
+                    if read.contains(where: { !club.expectedCurrencies.contains($0.currency) }) {
+                        await ClubDirectory.shared.rejectPlaytomic(clubID: club.id, tenantID: tenant)
+                        break
+                    }
+                    out += read
                 } else if let id = club.backendID, ServerAPI.shared.isLoggedIn {
                     out += try await ServerAPI.shared.botSlots(provider: .padelup, clubID: String(id), day: day)
                 }

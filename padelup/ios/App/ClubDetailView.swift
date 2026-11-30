@@ -442,7 +442,20 @@ struct ClubDetailView: View {
         defer { loadingSlots = false; lastRefresh = Date() }
         do {
             switch provider {
-            case .playtomic: slots = try await PlaytomicWeb.slots(tenantID: club.playtomicTenantID ?? "", day: day, timezone: club.timezone)
+            case .playtomic:
+                let tenant = club.playtomicTenantID ?? ""
+                let read = try await PlaytomicWeb.slots(tenantID: tenant, day: day, timezone: club.timezone)
+                // Prix en rands, dollars… : ce lien Playtomic mène à un club homonyme à l'étranger. On le retire.
+                if let wrong = read.first(where: { !club.expectedCurrencies.contains($0.currency) }) {
+                    directory.rejectPlaytomic(clubID: club.id, tenantID: tenant)
+                    club.playtomicTenantID = nil
+                    club.playtomicSlug = nil
+                    slots = []
+                    slotError = "Ce club était relié par erreur à un club Playtomic à l'étranger (prix en \(wrong.currency)) : lien retiré."
+                    if club.anybuddySlug != nil { await loadSlots(quiet: quiet) }
+                    return
+                }
+                slots = read
             case .anybuddy: slots = try await AnybuddyAPI.slots(slug: club.anybuddySlug ?? "", day: day)
             case .padelup: slots = try await server.botSlots(provider: .padelup, clubID: String(club.backendID ?? 0), day: day)
             }

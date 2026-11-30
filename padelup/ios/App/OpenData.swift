@@ -261,6 +261,25 @@ final class ClubDirectory: ObservableObject {
         saveCache()
     }
 
+    /// Lien Playtomic faux (ex. un club du même nom en Afrique du Sud, repéré à la monnaie de ses prix) : retiré, et ce club
+    /// Playtomic ne sera plus proposé pour ce club de la carte.
+    func rejectPlaytomic(clubID: String, tenantID: String) {
+        var rejected = UserDefaults.standard.dictionary(forKey: "playtomicRejected") as? [String: [String]] ?? [:]
+        rejected[clubID, default: []].append(tenantID)
+        UserDefaults.standard.set(rejected, forKey: "playtomicRejected")
+        guard var c = clubs[clubID] else { return }
+        c.playtomicTenantID = nil
+        c.playtomicSlug = nil
+        insert(c)
+        revision += 1
+        saveCache()
+    }
+
+    nonisolated static func isRejected(clubID: String, tenantID: String) -> Bool {
+        let rejected = UserDefaults.standard.dictionary(forKey: "playtomicRejected") as? [String: [String]] ?? [:]
+        return rejected[clubID]?.contains(tenantID) ?? false
+    }
+
     /// Club de la carte reconnu sur Anybuddy (liste publique de leurs clubs) : rattaché et gardé.
     func linkAnybuddy(clubID: String, slug: String) {
         guard var c = clubs[clubID] else { return }

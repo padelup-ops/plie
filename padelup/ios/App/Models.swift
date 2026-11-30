@@ -85,6 +85,21 @@ func formatDistance(_ meters: Double?) -> String {
 }
 
 // Créneau réservable (Playtomic, Anybuddy ou club PadelUp).
+extension Club {
+    /// Monnaies possibles des prix d'un club de la zone : l'euro partout, sauf Suisse, Maroc, Algérie et Tunisie.
+    /// Des prix dans une autre monnaie (rands, dollars…) trahissent un lien vers un club homonyme à l'étranger.
+    var expectedCurrencies: Set<String> {
+        switch country.uppercased() {
+        case "CH": return ["CHF", "EUR"]
+        case "MA": return ["MAD", "EUR"]
+        case "DZ": return ["DZD", "EUR"]
+        case "TN": return ["TND", "EUR"]
+        case "": return ["EUR", "CHF", "MAD", "DZD", "TND"]
+        default: return ["EUR"]
+        }
+    }
+}
+
 /// Montants affichés à la française (« 9 € », « 12,17 € »), et la part de chacun quand on partage un terrain.
 enum Money {
     static func label(_ value: Double, currency: String = "EUR") -> String {

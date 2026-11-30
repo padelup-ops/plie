@@ -332,6 +332,7 @@ enum PlaytomicWeb {
         func pickSimilar(_ results: [PlaytomicClub]) -> PlaytomicClub? {
             results.first { r in
                 ClubDirectory.similar(r.name, club.name) && (club.country.isEmpty || r.countryCode.isEmpty || r.countryCode == club.country)
+                    && !ClubDirectory.isRejected(clubID: club.id, tenantID: r.id)
             }
         }
         for query in [club.name, [club.name, club.city].filter { !$0.isEmpty }.joined(separator: " ")] {
