@@ -21,13 +21,14 @@ BALL = 0.45          # rayon du ballon
 GRAVITY = 20.0
 JUMP = 8.5           # vitesse du saut
 TOP = 20.0           # vitesse maximale en roulant
-DRAG = 0.22          # freinage de l'herbe (par seconde)
-BRAKE = 0.5          # freinage constant
+DRAG = 1.0           # freinage de l'herbe (par seconde)
+BRAKE = 3.0          # freinage constant
 PUSH_MIN = 8.0       # élan d'un petit glissement du doigt
 PUSH_MAX = 20.0      # élan d'un grand glissement
 AIR = 0.4            # part de l'élan qui reste quand le ballon est en l'air
 REST = 0.1           # temps minimal entre deux glissements du doigt
-STEER = 85.0         # accélération du ballon sous un doigt posé
+STEER = 150.0        # accélération du ballon sous un doigt posé
+GRIP = 9.0           # ce qui reste de travers s'efface à ce rythme (par seconde) : le ballon accroche, il ne dérape pas
 LOW = 0.5            # au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre
 KICK = 12.0          # force minimale d'un dégagement (il est plus fort quand la touche est loin)
 TURN = 38.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
@@ -162,20 +163,27 @@ def step(m, action=None):
                 ev.append("jump")
         elif action[0] == "steer":
             # Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
-            grip = STEER * (1.0 if m.h <= 0.02 else AIR) * DT
-            ax = action[1] * TOP * action[3] - m.vx
-            ay = action[2] * TOP * action[3] - m.vy
-            need = math.hypot(ax, ay)
-            if need > grip:
-                ax *= grip / need
-                ay *= grip / need
-            m.vx += ax
-            m.vy += ay
+            grounded = m.h <= 0.02
+            reach = STEER * (1.0 if grounded else AIR) * DT
+            # La vitesse dans le sens du doigt rejoint celle qu'il demande ; ce qui reste de travers s'efface vite.
+            along = m.vx * action[1] + m.vy * action[2]
+            px, py = m.vx - action[1] * along, m.vy - action[2] * along
+            if grounded:
+                fade = math.exp(-GRIP * DT)
+                px *= fade
+                py *= fade
+            along += max(-reach, min(reach, TOP * action[3] - along))
+            m.vx = action[1] * along + px
+            m.vy = action[2] * along + py
             m.swipe_y = m.y
         elif m.cool <= 0:
             gain = 1.0 if m.h <= 0.02 else AIR
             push = (PUSH_MIN + (PUSH_MAX - PUSH_MIN) * action[3]) * gain
             before = math.hypot(m.vx, m.vy)
+            if m.h <= 0.02:
+                # Au sol, le ballon repart dans le sens du doigt : ce qu'il avait de travers est effacé, il ne dérape pas.
+                along = max(0.0, m.vx * action[1] + m.vy * action[2])
+                m.vx, m.vy = action[1] * along, action[2] * along
             m.vx += action[1] * push
             m.vy += action[2] * push
             # Le doigt ne fait pas dépasser la vitesse maximale (mais ne freine pas un ballon dégagé).
@@ -436,7 +444,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach):
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
         # si le ballon ne freine pas de lui-même.
         side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
-        force = max(KICK, min(26.0, (WIDTH / 2 - abs(m.x) + 4.0) / 2.2))
+        force = max(KICK, min(26.0, (WIDTH / 2 - abs(m.x) + 4.0) / 1.2))
         m.vx = side * force * 0.88
         m.vy = -force * 0.48
         m.vh = 5.5
