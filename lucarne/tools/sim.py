@@ -48,7 +48,7 @@ SPOTS = [(0.0, 43.0), (-10.0, 45.0), (10.0, 45.0), (0.0, 50.0), (-14.0, 52.0), (
 KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
 
 # Les gestes et ce qu'ils rapportent (en supporters).
-POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "flash": 500, "post": 700,
+POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700,
           "dodge": 150, "leap": 250, "feint": 100, "save": 200}
 
 
@@ -64,7 +64,7 @@ def wave(k):
 class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "fans", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
-                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power")
+                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest")
 
     def __init__(self):
         self.t = 0.0
@@ -86,7 +86,9 @@ class Match:
         self.peril = 0.0        # le ballon vient d'être dégagé
         self.edge = False       # ... et il a frôlé la ligne
         self.kicks = 0
-        self.armed = True       # la frappe est disponible (une par passage dans la surface)
+        self.armed = True       # la frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
+        self.shot_air = False   # la dernière frappe est partie en l'air (une reprise de volée)
+        self.aim_rest = 0.0     # temps avant de pouvoir armer une nouvelle frappe
         self.shot_left = 0.0    # le ballon vient d'être frappé
         self.shot_power = 0.0
         self.throws = 0
@@ -144,6 +146,8 @@ def step(m, action=None):
         m.post_left -= DT
     if m.shot_left > 0:
         m.shot_left -= DT
+    if m.aim_rest > 0:
+        m.aim_rest -= DT
 
     # Le geste du joueur
     if m.cool > 0:
@@ -152,6 +156,8 @@ def step(m, action=None):
         if action[0] == "jump":
             if m.h <= 0.02:
                 m.vh = JUMP
+                # Un ballon qui décolle dans la surface peut être repris de volée.
+                m.armed = True
                 ev.append("jump")
         elif action[0] == "steer":
             # Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
@@ -258,7 +264,7 @@ def step(m, action=None):
     # La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
     if not m.armed and m.y < LENGTH - BOX_DEEP - 2.5:
         m.armed = True
-    if m.armed and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
+    if m.armed and m.aim_rest <= 0 and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
         m.armed = False
         m.state = AIM
         ev.append("aim")
@@ -278,6 +284,8 @@ def step(m, action=None):
             trick(m, "corner", scale)
         if m.shot_left > 0 and m.shot_power >= 0.75:
             trick(m, "rocket", scale)
+        if m.shot_left > 0 and m.shot_air:
+            trick(m, "volley", scale)
         if m.since < 3:
             trick(m, "flash", scale)
         if m.post_left > 0:
@@ -327,6 +335,8 @@ def shoot(m, angle, power):
     m.state = PLAY
     m.shot_left = 2.0
     m.shot_power = power
+    m.shot_air = m.h > 0.5
+    m.aim_rest = 1.0
     m.swipe_y = m.y
     m.events.append("shot")
 
@@ -337,6 +347,7 @@ def struck(m):
     m.kicks += 1
     m.peril = 1.7
     m.edge = False
+    m.armed = True          # renvoyé en l'air dans la surface, il peut être repris de volée
     m.combo = 0
     m.combo_left = 0.0
 
@@ -485,6 +496,7 @@ def keeper(m, s, live, pace):
             side = 1.0 if m.throws % 2 == 0 else -1.0
             m.throws += 1
             m.held = False
+            m.armed = True
             m.vx = side * 2.0 - s[0] * 0.5
             m.vy = -10.5
             m.vh = 6.5

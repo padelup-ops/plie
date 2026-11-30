@@ -233,6 +233,8 @@ struct GameView: View {
                 lessonCard(lesson)
             } else if outcome == nil {
                 tricks
+            } else if let moment = play.highlight {
+                replayChip(moment)
             }
             Spacer(minLength: 0)
             if let outcome {
@@ -287,11 +289,13 @@ struct GameView: View {
                 .background(Capsule().fill(Color.black.opacity(0.5)))
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                 HStack(spacing: 6) {
+                    // Le niveau et les supporters gardent toute leur place ; c'est le nom de l'équipe qui se raccourcit.
                     Text(T("Niveau \(match.level)", "Level \(match.level)"))
                         .foregroundStyle(Ink.gold)
+                        .fixedSize()
                     Text("·")
                     Text(match.team.name)
-                        .lineLimit(1)
+                        .truncationMode(.tail)
                     Text("·")
                     Image(systemName: "person.3.fill")
                         .font(.system(size: 10, weight: .bold))
@@ -299,7 +303,9 @@ struct GameView: View {
                     Text(fansText(match.fans))
                         .monospacedDigit()
                         .contentTransition(.numericText())
+                        .fixedSize()
                 }
+                .lineLimit(1)
                 .font(.round(12, .heavy))
                 .foregroundStyle(Ink.chalk.opacity(0.9))
                 .padding(.horizontal, 10)
@@ -403,6 +409,28 @@ struct GameView: View {
         scores.learned()
         lesson = nil
         restart()
+    }
+
+    /// Pendant le ralenti de fin de partie : quel temps fort on revoit.
+    private func replayChip(_ moment: (index: Int, count: Int, trick: Trick, level: Int)) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "play.circle.fill")
+                .foregroundStyle(Ink.gold)
+            Text(T("Temps forts \(moment.index)/\(moment.count)", "Highlights \(moment.index)/\(moment.count)"))
+                .foregroundStyle(Ink.gold)
+            Text("·")
+            Text(moment.trick.name + T(", niveau \(moment.level)", ", level \(moment.level)"))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .font(.round(14, .heavy))
+        .foregroundStyle(Ink.chalk)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(Capsule().fill(Color.black.opacity(0.55)))
+        .overlay(Capsule().strokeBorder(Ink.gold.opacity(0.45), lineWidth: 1))
+        .padding(.top, 8)
+        .allowsHitTesting(false)
     }
 
     /// Les derniers gestes réussis, sous le score.
@@ -716,6 +744,12 @@ struct GameView: View {
         guard outcome == nil, lesson == nil else { return }
         record = scores.record(fans: match.fans, goals: match.goals)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { outcome = match }
+        // Derrière la carte de fin, le terrain rejoue les temps forts de la partie.
+        let done = play
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            if done === play, outcome != nil { done.startReplay() }
+        }
     }
 }
 
