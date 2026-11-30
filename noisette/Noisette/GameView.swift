@@ -290,7 +290,7 @@ struct GameView: View {
                 }
                 .frame(height: 10)
                 .clipShape(Capsule())
-                Text("\(Int(game.coverage * 100)) %")
+                Text("\(game.percent) %")
                     .font(.round(15, .bold))
                     .monospacedDigit()
                     .foregroundStyle(Ink.cream)
@@ -298,7 +298,7 @@ struct GameView: View {
             }
             .padding(.horizontal, 6)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(T("Poêle nappée à \(Int(game.coverage * 100)) %", "Pan \(Int(game.coverage * 100)) % coated"))
+            .accessibilityLabel(T("Poêle nappée à \(game.percent) %", "Pan \(game.percent) % coated"))
         }
     }
 
