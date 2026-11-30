@@ -304,7 +304,7 @@ struct FreeNowBlock: View {
         if s.provider == .playtomic {
             let url = PlaytomicWeb.bookingURL(slug: club.playtomicSlug, tenantID: s.clubID, day: s.start, timezone: s.timezone)
             router.sheet = .booking(BookingRequest(url: url, target: target))
-        } else if s.provider == .anybuddy, let url = AnybuddyAPI.clubURL(s.clubID, day: s.start) {
+        } else if s.provider == .anybuddy, let url = AnybuddyAPI.bookingURL(slot: s) {
             router.sheet = .booking(BookingRequest(url: url, target: target))
         } else {
             router.openClub = club

@@ -35,7 +35,7 @@ async function scenario(name, start, args, routes, expect) {
   for (let a = 1; a <= 60; a++) {
     let r;
     try {
-      r = await page.evaluate(([src, args]) => new Function('time', 'duration', 'resource', 'attempt', src)(args.time, args.duration, args.resource, args.attempt),
+      r = await page.evaluate(([src, args]) => new Function('time', 'duration', 'resource', 'attempt', 'price', src)(args.time, args.duration, args.resource, args.attempt, args.price || 0),
                               [body, { ...args, attempt: a }]);
     } catch (e) { r = { state: 'err', note: e.message.slice(0, 160) }; }
     if (r.note || r.did) console.log(String(a).padStart(2), r.state, r.did, '·', r.note);
@@ -68,6 +68,12 @@ async function scenario(name, start, args, routes, expect) {
   await scenario('Anybuddy réel 12:00 60 min', 'https://www.anybuddy.test/fr/club/padelbreak-bondues?date=2026-12-01',
     { time: '12:00', duration: 60, resource: '' }, [[/^\/fr\/club\//, P.anybuddyReal], [/^\/fr\/checkout/, P.payment]],
     'payment @ /fr/checkout/abc?t=12:00&d=60&c=2&f=double');
+  await scenario('Anybuddy lien direct (terrain déjà choisi) 22:00 90 min', 'https://www.anybuddy.test/fr/club/padelbreak-bondues?date=2026-11-30&serviceId=abc&time=22:00&duration=90&activity=padel',
+    { time: '22:00', duration: 90, resource: '', price: 54 }, [[/^\/fr\/club\//, P.anybuddyReal], [/^\/fr\/checkout/, P.payment]],
+    'payment @ /fr/checkout/abc?t=22:00&d=90&c=5');
+  await scenario('Anybuddy lien direct à moitié repris (60 min au lieu de 90) : pas de Valider', 'https://www.anybuddy.test/fr/club/padelbreak-bondues?date=2026-11-30&serviceId=abc&time=22:00&duration=60&activity=padel',
+    { time: '22:00', duration: 90, resource: '', price: 54 }, [[/^\/fr\/club\//, P.anybuddyReal], [/^\/fr\/checkout/, P.payment]],
+    'payment @ /fr/checkout/abc?t=22:00&d=90');
   await scenario('Terrain qui se déplie sur place + fenêtre promo', 'https://playtomic.test/clubs/y', { time: '19:30', duration: 90, resource: '' },
     [[/^\/clubs\//, P.inlineClub], [/^\/checkout$/, P.payment]], 'payment @ /checkout?slot=19:30');
   await scenario('Lien direct qui demande la connexion', 'https://app.playtomic.test/payments?x=1', { time: '19:30', duration: 90, resource: '' },

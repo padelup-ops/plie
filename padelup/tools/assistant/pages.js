@@ -63,10 +63,9 @@ exports.anybuddyReal = `<!doctype html><html><head><meta charset=utf-8><style>
 <div role="group" aria-label="Temps de jeu">${[60,90,120].map(d=>`<button class="chip disabled:opacity-50">${d}min</button>`).join('')}</div>
 <div id="times">${['09:30','12:00','18:00','19:30'].map(t=>`<button class="chip disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100" aria-label="${t}, dès 14 €, 6 choix disponibles"><span>${t}</span><small>dès 14 €</small></button>`).join('')}</div>
 <script>
-document.querySelectorAll('#times button').forEach(b => b.onclick = () => {
-  const t = b.querySelector('span').textContent;
+function openSheet(t, pre) {
   const s = document.createElement('div'); s.className = 'sheet'; s.setAttribute('role', 'dialog');
-  let dur = 60, fmt = null, court = null;
+  let dur = pre ? pre.dur : 60, fmt = null, court = pre ? pre.court : null;
   const price = { 60: 36, 90: 54, 120: 72 };
   function render() {
     s.innerHTML = '<h2>' + t + '</h2><h4>Durée</h4>' +
@@ -75,7 +74,7 @@ document.querySelectorAll('#times button').forEach(b => b.onclick = () => {
       '<button class="chip ' + (fmt === 'simple' ? 'sel' : '') + '" data-f="simple">Simple<br>1 contre 1 · dès ' + price[dur] / 2 + ' €</button>' +
       '<h4>Double · 2 contre 2 (2 disponibles)</h4>' +
       [2, 5].map(n => '<div class="card ' + (court === n ? 'sel' : '') + '" style="cursor:pointer" data-c="' + n + '"><b>' + n + '</b><br>Double · Intérieur <span style="float:right">' + dur + 'min<br><b>' + price[dur] + ' €</b></span></div>').join('') +
-      '<button id="go" class="disabled:opacity-50" ' + (court ? '' : 'disabled') + '>' + (court ? 'Réserver · ' + price[dur] + ' €' : 'Sélectionnez un terrain') + '</button>';
+      '<button id="go" class="disabled:opacity-50" ' + (court ? '' : 'disabled') + '>' + (court ? 'Valider ' + price[dur] + ' €' : 'Sélectionnez un terrain') + '</button>';
     s.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { dur = +x.dataset.d; court = null; render(); });
     s.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { fmt = x.dataset.f; render(); });
     // Comme le vrai site : le choix part au serveur (≈1,2 s) avant d'activer le bouton ; retoucher le terrain le désélectionne.
@@ -87,5 +86,9 @@ document.querySelectorAll('#times button').forEach(b => b.onclick = () => {
     s.querySelector('#go').onclick = () => { location.href = '/fr/checkout/abc?t=' + t + '&d=' + dur + '&c=' + court + '&f=' + fmt; };
   }
   render(); document.body.appendChild(s);
-});
+}
+document.querySelectorAll('#times button').forEach(b => b.onclick = () => openSheet(b.querySelector('span').textContent));
+// Lien direct (?serviceId=&time=&duration=) : la fenêtre s'ouvre avec le terrain déjà choisi.
+const q = new URLSearchParams(location.search);
+if (q.get('serviceId') && q.get('time')) openSheet(q.get('time'), { dur: +q.get('duration'), court: 5 });
 </script></body></html>`;

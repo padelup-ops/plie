@@ -83,6 +83,21 @@ enum AnybuddyAPI {
 
     static let protectedMessage = "Anybuddy protège ses créneaux (vérification anti-robot) : ouvre la page du club, déjà connecté, pour les voir."
 
+    /// Page du club sur un créneau précis : le site garde dans l'adresse le terrain, l'heure et la durée choisis
+    /// (?date=&serviceId=&time=&duration=) ; s'il les reprend à l'ouverture, il ne reste qu'à « Valider ».
+    /// Sinon la page s'ouvre au bon jour et l'assistant fait le parcours.
+    static func bookingURL(slot: BookingSlot) -> URL? {
+        guard let service = slot.extra["serviceId"], slot.duration > 0 else { return clubURL(slot.clubID, day: slot.start) }
+        let tz = TimeZone(identifier: slot.timezone) ?? TimeZone(identifier: "Europe/Paris") ?? .current
+        var c = URLComponents(string: "https://www.anybuddyapp.com/fr/club/\(slot.clubID)")
+        c?.queryItems = [URLQueryItem(name: "date", value: FR.string(slot.start, "yyyy-MM-dd", tz: tz)),
+                         URLQueryItem(name: "serviceId", value: service),
+                         URLQueryItem(name: "time", value: FR.string(slot.start, "HH:mm", tz: tz)),
+                         URLQueryItem(name: "duration", value: String(slot.duration)),
+                         URLQueryItem(name: "activity", value: "padel")]
+        return c?.url ?? clubURL(slot.clubID, day: slot.start)
+    }
+
     /// Page du club à une date (le site lit « ?date= »).
     static func clubURL(_ slug: String, day: Date) -> URL? {
         let key = FR.string(day, "yyyy-MM-dd", tz: TimeZone(identifier: "Europe/Paris") ?? .current)
@@ -193,21 +208,22 @@ enum AnybuddyAvailability {
             guard let raw = (item["startDateTime"] ?? item["start"] ?? item["dateTime"]) as? String, let start = date(raw, tz: tz) else { continue }
             let services = item["services"] as? [[String: Any]] ?? []
             // Une ligne par durée : le meilleur prix, et le nombre de choix (terrains) à cette durée.
-            var byDuration: [Int: (price: Double?, count: Int, slotID: String)] = [:]
+            var byDuration: [Int: (price: Double?, count: Int, slotID: String, serviceID: String)] = [:]
             for s in services {
                 let duration = (s["duration"] as? NSNumber)?.intValue ?? 0
                 let cents = (s["discountPrice"] as? NSNumber ?? s["price"] as? NSNumber)?.doubleValue
                 let price = cents.map { $0 / 100 }
                 let slotID = s["slotId"] as? String ?? ""
+                let serviceID = (s["id"] as? String) ?? (s["id"] as? NSNumber)?.stringValue ?? ""
                 if var cur = byDuration[duration] {
                     cur.count += 1
-                    if let p = price, cur.price == nil || p < cur.price! { cur.price = p }
+                    if let p = price, cur.price == nil || p < cur.price! { cur.price = p; cur.serviceID = serviceID }
                     byDuration[duration] = cur
                 } else {
-                    byDuration[duration] = (price, 1, slotID)
+                    byDuration[duration] = (price, 1, slotID, serviceID)
                 }
             }
-            if byDuration.isEmpty { byDuration[0] = (nil, 1, "") }
+            if byDuration.isEmpty { byDuration[0] = (nil, 1, "", "") }
             let key = String(raw.prefix(16))
             for (duration, v) in byDuration {
                 var slot = BookingSlot(provider: .anybuddy, clubID: slug, resourceID: v.slotID,
@@ -215,6 +231,7 @@ enum AnybuddyAvailability {
                                        start: start, duration: duration, price: v.price, currency: "EUR", indoor: nil,
                                        timezone: tz.identifier, rawStart: key)
                 if !v.slotID.isEmpty { slot.extra["slotId"] = v.slotID }
+                if !v.serviceID.isEmpty { slot.extra["serviceId"] = v.serviceID }
                 out.append(slot)
             }
         }

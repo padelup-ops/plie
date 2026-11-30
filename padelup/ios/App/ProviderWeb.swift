@@ -548,7 +548,8 @@ final class BookingAssistant: ObservableObject {
 
     /// Un tour : regarder la page, faire UN geste, dire lequel. Arguments : time, duration, resource, attempt.
     static let stepJS = commonJS + #"""
-    var P = window.__padelup || (window.__padelup = { tried: {}, picked: '', pickedAt: -99, dur: false, row: false, rowAt: -99 });
+    var P = window.__padelup || (window.__padelup = { tried: {}, picked: '', pickedAt: 0, dur: false, row: false, rowAt: 0 });
+    var now = Date.now();
     function seen(k) { return P.tried[k] || 0; }
     function bump(k) { P.tried[k] = seen(k) + 1; return P.tried[k]; }
     function mark(el) { try { el.scrollIntoView({ block: 'center' }); el.style.outline = '3px solid #D6F04A'; el.style.outlineOffset = '2px'; } catch (e) {} }
@@ -712,7 +713,9 @@ final class BookingAssistant: ObservableObject {
         if (!visible(e) || off(e)) continue;
         var t = label(e);
         if (!t || t.length > 60 || isFinalPay(t, e)) continue;
-        if (!/^(réserver|reserver|continuer|suivant|book|reserve|continue|next|choisir|sélectionner|select)\b/i.test(t)) continue;
+        // « Valider 54 € » (Anybuddy, après le choix du terrain) mène à la page « Payer » : seulement sur la page d'un club.
+        var verbs = /^(réserver|reserver|continuer|suivant|book|reserve|continue|next|choisir|sélectionner|select)\b/i;
+        if (!verbs.test(t) && !(/^valider\b/i.test(t) && /\/clubs?\//.test(location.pathname))) continue;
         if (e.tagName === 'A') {
           var href = e.getAttribute('href') || '';
           if (href && href !== '#' && !/(payment|paiement|checkout|book|reserv|cart|panier)/i.test(href)) continue;
@@ -726,11 +729,25 @@ final class BookingAssistant: ObservableObject {
     }
 
     var cands = slotCands();
+    // Fenêtre du créneau déjà ouverte à la bonne heure (lien direct Anybuddy) : on continue dedans, sans la fermer.
+    if (dlg && !P.picked && !cands.length && firstTime(label(dlg).slice(0, 300)) === target) { P.picked = time; P.pickedAt = now - 3000; P.prefilled = true; }
+    // Prix d'un bouton (« Valider 54 € ») : il doit être celui du créneau visé.
+    function priceOK(t) {
+      if (!price) return true;
+      var m = t.match(/(\d+(?:[.,]\d+)?)\s*€/);
+      return !!m && Math.abs(parseFloat(m[1].replace(',', '.')) - price) < 0.51;
+    }
     var isSel = cands.some(function (c) { return c.sel; });
-    var waited = attempt - P.pickedAt;
+    var waited = P.pickedAt ? now - P.pickedAt : 1e9;   // ms depuis l'heure touchée
 
     // 3) Heure déjà choisie : la durée, puis le bouton pour avancer.
     if (P.picked || isSel) {
+      // Fenêtre préremplie par le lien direct : « Valider » tout de suite si son prix est celui du créneau visé.
+      if (P.prefilled && !P.prefTried) {
+        P.prefTried = true;
+        var g0 = findCTA();
+        if (g0 && priceOK(label(g0))) { bump('cta:' + label(g0)); press(g0, false); return out('act', 'next', 'bouton : ' + label(g0).slice(0, 40)); }
+      }
       if (reDur && !P.dur) {
         var d = findShort(reDur, 60);
         if (d) { P.dur = true; press(d, false); return out('act', 'duration', 'durée : ' + label(d).slice(0, 40)); }
@@ -750,7 +767,7 @@ final class BookingAssistant: ObservableObject {
       if (go) { var gn = bump('cta:' + label(go)); press(go, gn > 1); return out('act', 'next', 'bouton : ' + label(go).slice(0, 40)); }
       // Terrain touché : le site valide le choix auprès de son serveur avant d'activer « Réserver ». On attend
       // (le retoucher le désélectionnerait).
-      if (P.courtAt && attempt - P.courtAt < 10) return out('idle', '', '');
+      if (P.courtAt && now - P.courtAt < 6000) return out('idle', '', '');
       // Choisir un terrain dans la liste (« 2 · Double · Intérieur · 90min · 36 € ») : la durée voulue, un prix,
       // et pas une puce de durée ou de format (« 90min dès 27 € », « Double · dès 36 € »).
       var opts = root.querySelectorAll('button, [role="button"], [role="radio"], [role="option"], li, label, div'), court2 = null, cl = 1e9;
@@ -762,11 +779,11 @@ final class BookingAssistant: ObservableObject {
         if (!oc || off(oc) || isFinalPay(label(oc), oc) || seen('court:' + label(oc)) >= 1) continue;
         if (ot.length < cl) { court2 = oc; cl = ot.length; }
       }
-      if (court2) { bump('court:' + label(court2)); P.courtAt = attempt; press(court2, false); return out('act', 'next', 'terrain : ' + label(court2).slice(0, 50)); }
+      if (court2) { bump('court:' + label(court2)); P.courtAt = now; press(court2, false); return out('act', 'next', 'terrain : ' + label(court2).slice(0, 50)); }
       // Coincé : on note les boutons visibles (une fois) pour le journal.
       if (!P.dumped && P.courtAt) {
         P.dumped = true;
-        var bl2 = [], bb = document.querySelectorAll('button, [role="button"]');
+        var bl2 = [], bb = Array.prototype.slice.call(root.querySelectorAll('button, [role="button"]'));
         for (var q2 = 0; q2 < bb.length && bl2.length < 14; q2++) {
           var bt = label(bb[q2]);
           if (!bt || bt.length > 50 || !visible(bb[q2]) || /^\d{1,2}:\d{2},/.test(bt)) continue;
@@ -774,18 +791,18 @@ final class BookingAssistant: ObservableObject {
         }
         return out('idle', '', 'boutons : ' + bl2.join(' | '));
       }
-      if (waited < 5) return out('idle', '', '');
+      if (waited < 2500) return out('idle', '', '');
     }
 
     // 4) Toucher l'heure.
     var fresh = cands.filter(function (c) {
-      return c.score >= 0 && !c.sel && seen('t:' + c.t) < 2 && (c.t !== P.picked || waited >= 5);
+      return c.score >= 0 && !c.sel && seen('t:' + c.t) < 2 && (c.t !== P.picked || waited >= 2500);
     });
     if (fresh.length) {
       var c = fresh[0];
       var tn = bump('t:' + c.t);
       press(c.el, tn > 1);
-      P.picked = c.t; P.pickedAt = attempt; P.dur = !!(reDur && reDur.test(c.t));
+      P.picked = c.t; P.pickedAt = now; P.dur = !!(reDur && reDur.test(c.t));
       return out('act', 'time', 'heure : ' + c.t.slice(0, 50));
     }
 
@@ -798,7 +815,7 @@ final class BookingAssistant: ObservableObject {
       if (x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
     }
     // 5) Fenêtre d'un terrain ouverte sans l'heure voulue : la refermer pour essayer le suivant.
-    if (dlg && P.row && attempt - P.rowAt >= 6) {
+    if (dlg && P.row && now - P.rowAt >= 2500) {
       P.row = false;
       if (P.rowKey) P.tried[P.rowKey] = 9;
       closeLayer(dlg);
@@ -831,7 +848,7 @@ final class BookingAssistant: ObservableObject {
     }
     if (best) {
       var bn = bump(bkey);
-      P.row = true; P.rowAt = attempt; P.rowKey = bkey;
+      P.row = true; P.rowAt = now; P.rowKey = bkey;
       press(best, bn > 1);
       return out('act', 'row', 'terrain : ' + label(best).slice(0, 60));
     }
@@ -920,7 +937,8 @@ final class BookingAssistant: ObservableObject {
         while Date() < end, !Task.isCancelled {
             attempt += 1
             let r = await js(Self.stepJS, ["time": target.time, "duration": target.duration ?? 0,
-                                           "resource": target.direct?.resourceID ?? "", "attempt": attempt])
+                                           "resource": target.direct?.resourceID ?? "", "attempt": attempt,
+                                           "price": target.amount ?? 0])
             let state = r["state"] as? String ?? ""
             let did = r["did"] as? String ?? ""
             let note = r["note"] as? String ?? ""
@@ -942,7 +960,7 @@ final class BookingAssistant: ObservableObject {
             default: break
             }
             let acted = !did.isEmpty && did != "scroll"
-            try? await Task.sleep(nanoseconds: acted ? 750_000_000 : 350_000_000)
+            try? await Task.sleep(nanoseconds: acted ? 450_000_000 : 200_000_000)
         }
         guard !Task.isCancelled else { return }
         log(await snapshot())
