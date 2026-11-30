@@ -11,7 +11,7 @@ enum Haptics {
 
     static func tap() { light.impactOccurred() }
 
-    /// Un glissement du doigt : le ballon part.
+    /// Un coup de doigt : le ballon part.
     static func push() { soft.impactOccurred(intensity: 0.7) }
 
     /// Le ballon décolle, retombe, ou cogne un obstacle.

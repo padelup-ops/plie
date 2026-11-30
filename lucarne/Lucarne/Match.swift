@@ -115,12 +115,8 @@ struct Match {
     static let pushMax = 20.0
     /// Part de l'élan qui reste quand le ballon est en l'air.
     static let air = 0.4
-    /// Temps minimal entre deux glissements du doigt.
+    /// Temps minimal entre deux coups de doigt.
     static let rest = 0.1
-    /// Accélération du ballon sous un doigt posé.
-    static let steer = 150.0
-    /// Ce qui reste de travers s'efface à ce rythme (par seconde) : le ballon accroche, il ne dérape pas.
-    static let grip = 9.0
     /// Au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre.
     static let low = 0.5
     /// Force minimale d'un dégagement (il est plus fort quand la touche est loin).
@@ -165,10 +161,8 @@ struct Match {
 
     enum Action {
         case jump
-        /// Une impulsion : direction (dx, dy) de longueur 1, force de 0 à 1. C'est le geste du robot.
+        /// Un coup de doigt : direction (dx, dy) de longueur 1, force de 0 à 1.
         case swipe(dx: Double, dy: Double, power: Double)
-        /// Le doigt posé, à chaque image : la direction (dx, dy) de longueur 1 et la vitesse demandée, de 0 à 1.
-        case steer(dx: Double, dy: Double, power: Double)
         /// La frappe, quand le jeu est figé dans la surface : un angle (0 = tout droit, en radians) et une force de 0 à 1.
         case shoot(angle: Double, power: Double)
     }
@@ -205,7 +199,7 @@ struct Match {
     var net = false
     /// Temps depuis l'engagement.
     var since = 0.0
-    /// Où était le ballon au dernier glissement du doigt.
+    /// Où était le ballon au dernier coup de doigt.
     var swipeY = Match.length / 2
     /// Le ballon vient de toucher le poteau.
     var postLeft = 0.0
@@ -317,22 +311,6 @@ struct Match {
                     swipeY = y
                     events.append(.swipe)
                 }
-            case .steer(let dx, let dy, let power):
-                // Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
-                let grounded = h <= 0.02
-                let reach = Match.steer * pace * (grounded ? 1.0 : Match.air) * Match.dt
-                // La vitesse dans le sens du doigt rejoint celle qu'il demande ; ce qui reste de travers s'efface vite.
-                var along = vx * dx + vy * dy
-                var px = vx - dx * along, py = vy - dy * along
-                if grounded {
-                    let fade = exp(-Match.grip * Match.dt)
-                    px *= fade
-                    py *= fade
-                }
-                along += max(-reach, min(reach, Match.top * pace * power - along))
-                vx = dx * along + px
-                vy = dy * along + py
-                swipeY = y
             case .shoot:
                 break
             }

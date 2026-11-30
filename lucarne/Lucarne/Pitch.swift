@@ -387,7 +387,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     }
 
     private func aim(_ match: Match, dt: Double) {
-        // La caméra suit le ballon de derrière, sans jamais tourner : glisser le doigt vers le haut, c'est toujours vers le but.
+        // La caméra suit le ballon de derrière, sans jamais tourner : un coup de doigt vers le haut, c'est toujours vers le but.
         // En arrivant près du but elle s'arrête et plonge vers la pelouse, pour ne pas filmer que les tribunes.
         // Le terrain est plus large que l'écran : elle glisse de côté avec lui, sans jamais montrer que les tribunes.
         let slack = Match.width / 2 - 6
