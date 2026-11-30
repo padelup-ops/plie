@@ -448,20 +448,27 @@ final class Game {
             pending -= Game.step
             stepOnce()
         }
-        if finished { finishedAt = Date() }
+        if finished, finishedAt == nil { finishedAt = Date() }
     }
 
     /// Joue d'un coup plusieurs secondes (captures d'écran). S'arrête si le niveau est terminé.
+    /// La partie est rendue à l'affichage toutes les demi-secondes de jeu : la poêle se nappe à vue d'œil au lieu de rester figée.
     func fastForward(seconds: Double) {
         start()
-        lock.lock()
-        defer { lock.unlock() }
         var left = Int(seconds / Game.step)
-        while left > 0, !finished {
-            stepOnce()
-            left -= 1
+        var over = false
+        while left > 0, !over {
+            lock.lock()
+            var chunk = 60
+            while chunk > 0, left > 0, !finished {
+                stepOnce()
+                chunk -= 1
+                left -= 1
+            }
+            over = finished
+            if finished, finishedAt == nil { finishedAt = Date() }
+            lock.unlock()
         }
-        if finished { finishedAt = Date().addingTimeInterval(-3) }
     }
 
     private func stepOnce() {

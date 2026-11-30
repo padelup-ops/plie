@@ -122,7 +122,8 @@ jobs:
                 case "$SCREEN" in menu|paywall) OWNED=NO;; *) OWNED=YES;; esac
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotLevel "$PAN" -shotIngredient "$WITH" -unlockAll "$OWNED" -shotWide "$LAID" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
-                sleep $WAIT
+                # Les fins de niveau demandent au robot de jouer toute une poêle : on lui laisse le temps.
+                case "$SCREEN" in runwin|win) sleep $((WAIT + 10));; *) sleep $WAIT;; esac
                 OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$PAN-$WITH$TURN.png"
                 # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur.
                 if [ "$KIND" = "duo" ]; then
