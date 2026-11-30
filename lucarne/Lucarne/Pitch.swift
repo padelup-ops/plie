@@ -389,7 +389,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let slack = Match.width / 2 - 6
         let wantX = max(-slack, min(slack, match.x * 0.8))
         let wantY = max(4, min(Match.length - 7, match.y))
-        let ease = dt <= 0 ? 1 : min(1, dt * 7)
+        // Un saut d'un temps fort à l'autre (au ralenti de fin de partie) : la caméra s'y pose d'un coup.
+        let ease = dt <= 0 || abs(wantY - eyeY) > 22 ? 1 : min(1, dt * 7)
         eyeX += (wantX - eyeX) * ease
         eyeY += (wantY - eyeY) * ease
         let lookY = min(eyeY + 4, Match.length - 9)
