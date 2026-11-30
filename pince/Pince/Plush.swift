@@ -654,8 +654,12 @@ enum PlushModel {
             k.patch(0, -0.3, radius: 0.7, belly, flat: 0.42, lift: 0.035)
             k.patch(0, 0.2, radius: 0.5, belly, flat: 0.4, lift: 0.03, stretch: 0.85)
             k.ball(0.1, k.at(0, 0.03, 1.07), orange, scale: SIMD3<Float>(1.3, 0.7, 1))
-            k.eyes(0.32, 0.2)
-            k.blush(0.6, 0.02)
+            // Les yeux et les joues se posent sur la tache blanche du visage, pas dessous.
+            for s in [Float(-1), 1] {
+                let p = k.at(s * 0.32, 0.2, 1.05)
+                k.eye(at: p, normal: p)
+                k.patch(s * 0.58, 0.0, radius: 0.13, Kit.pink, flat: 0.28, lift: 0.055, stretch: 0.62)
+            }
             k.band(-0.42, height: 0.15, Paint.matte(0xE8505B))
             k.feet(orange)
             k.arms(coat)
@@ -767,8 +771,12 @@ enum PlushModel {
                 k.ball(0.15, k.at(s * 0.16, -0.04, 1.06), fur, scale: SIMD3<Float>(1.3, 0.8, 0.7))
             }
             k.ball(0.07, k.at(0, 0.04, 1.08), Paint.matte(0xFF9DB5))
-            k.eyes(0.34, 0.22)
-            k.blush(0.6, 0.06)
+            // Les yeux et les joues se posent sur le visage, pas dessous.
+            for s in [Float(-1), 1] {
+                let p = k.at(s * 0.34, 0.22, 1.05)
+                k.eye(at: p, normal: p)
+                k.patch(s * 0.6, 0.06, radius: 0.13, Kit.pink, flat: 0.28, lift: 0.055, stretch: 0.62)
+            }
             k.ball(0.8, SIMD3<Float>(0, 0.66, 0), fur, scale: SIMD3<Float>(1, 0.2, 1))
             k.cone(0.7, 0.95, SIMD3<Float>(0.08, 1.08, 0), coat, turn: simd_quatf(angle: -0.25, axis: SIMD3<Float>(0, 0, 1)))
             k.ball(0.16, SIMD3<Float>(0.34, 1.52, 0), fur)
