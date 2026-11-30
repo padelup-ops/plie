@@ -431,6 +431,75 @@ Kamera yalnızca cihazda yüzünün konumunu bulmak için kullanılır. Hiçbir 
 Her gün ücretsiz jeton alırsın. Peekaclaw Pass isteğe bağlı, tek seferlik bir satın almadır, abonelik yoktur: sınırsız jeton ve altın kıskaç.""",
 }
 
+# Les nouveautés de la version en cours (« Nouveautés » sur l'App Store), par langue.
+VERSION = "1.1"
+NEWS = {
+    "fr": """La machine de Noël est arrivée !
+• Une machine sous la neige et huit nouveaux doudous : pingouin, renne, bonhomme de neige, pain d'épices, sapin, cadeau, lutin et Père Noël.
+• Le calendrier de l'Avent : une case à ouvrir chaque jour de décembre, pour des pièces ou un doudou de Noël. Les cases manquées restent ouvrables.
+• Une première partie guidée par les doudous, et une musique plus douce.""",
+    "en": """The Christmas machine is here!
+• A snowy machine and eight new plushies: penguin, reindeer, snowman, gingerbread, Christmas tree, present, elf and Santa.
+• The Advent calendar: a door to open every day of December, for coins or a Christmas plushie. Missed doors stay open.
+• A first game guided by the plushies, and softer music.""",
+    "es": """¡Ya está aquí la máquina de Navidad!
+• Una máquina nevada y ocho peluches nuevos: pingüino, reno, muñeco de nieve, pan de jengibre, árbol de Navidad, regalo, duende y Papá Noel.
+• El calendario de Adviento: una casilla para abrir cada día de diciembre, con monedas o un peluche de Navidad. Las casillas perdidas siguen disponibles.
+• Una primera partida guiada por los peluches y una música más suave.""",
+    "de": """Der Weihnachtsautomat ist da!
+• Ein verschneiter Automat und acht neue Plüschis: Pinguin, Rentier, Schneemann, Lebkuchen, Weihnachtsbaum, Geschenk, Wichtel und Weihnachtsmann.
+• Der Adventskalender: jeden Tag im Dezember ein Türchen mit Münzen oder einem Weihnachts-Plüschi. Verpasste Türchen bleiben offen.
+• Ein erstes Spiel, bei dem die Plüschis dich anleiten, und sanftere Musik.""",
+    "it": """È arrivata la macchina di Natale!
+• Una macchina innevata e otto nuovi peluche: pinguino, renna, pupazzo di neve, pan di zenzero, albero di Natale, regalo, elfo e Babbo Natale.
+• Il calendario dell'Avvento: una casella da aprire ogni giorno di dicembre, con monete o un peluche di Natale. Le caselle perse restano apribili.
+• Una prima partita guidata dai peluche e una musica più dolce.""",
+    "pt": """A máquina de Natal chegou!
+• Uma máquina coberta de neve e oito novas pelúcias: pinguim, rena, boneco de neve, biscoito de gengibre, árvore de Natal, presente, duende e Papai Noel.
+• O calendário do Advento: uma casinha para abrir a cada dia de dezembro, com moedas ou uma pelúcia de Natal. As casinhas perdidas continuam disponíveis.
+• Uma primeira partida guiada pelas pelúcias e uma música mais suave.""",
+    "ja": """クリスマスマシンが登場！
+• 雪のマシンと8種類の新しいぬいぐるみ：ペンギン、トナカイ、雪だるま、ジンジャーブレッド、ツリー、プレゼント、エルフ、サンタさん。
+• アドベントカレンダー：12月は毎日ひとつ窓を開けて、コインやクリスマスのぬいぐるみをもらおう。開け忘れた窓もあとから開けられます。
+• ぬいぐるみが教えてくれる最初のプレイと、やさしい音楽。""",
+    "ko": """크리스마스 기계가 찾아왔어요!
+• 눈 덮인 기계와 새로운 인형 8종: 펭귄, 순록, 눈사람, 진저브레드, 크리스마스트리, 선물, 요정, 산타.
+• 어드벤트 캘린더: 12월 매일 한 칸씩 열고 동전이나 크리스마스 인형을 받으세요. 놓친 칸도 나중에 열 수 있어요.
+• 인형들이 알려 주는 첫 게임과 더 부드러운 음악.""",
+    "zh-Hans": """圣诞娃娃机来啦！
+• 一台盖满白雪的机器和八只新玩偶：企鹅、驯鹿、雪人、姜饼、圣诞树、礼物、小精灵和圣诞老人。
+• 圣诞倒数日历：十二月每天开一格，获得金币或圣诞玩偶。错过的格子之后也能打开。
+• 由玩偶带你玩的第一局，还有更柔和的音乐。""",
+    "zh-Hant": """聖誕娃娃機來啦！
+• 一台蓋滿白雪的機台和八隻新玩偶：企鵝、馴鹿、雪人、薑餅、聖誕樹、禮物、小精靈和聖誕老人。
+• 聖誕倒數月曆：十二月每天開一格，獲得金幣或聖誕玩偶。錯過的格子之後也能打開。
+• 由玩偶帶你玩的第一局，還有更柔和的音樂。""",
+    "ru": """Рождественский автомат уже здесь!
+• Заснеженный автомат и восемь новых игрушек: пингвин, олень, снеговик, пряник, ёлочка, подарок, эльф и Дед Мороз.
+• Адвент-календарь: каждый день декабря открывайте окошко и получайте монеты или рождественскую игрушку. Пропущенные окошки остаются доступными.
+• Первая игра с подсказками от игрушек и более нежная музыка.""",
+    "ar": """وصلت آلة عيد الميلاد!
+• آلة مغطاة بالثلج وثماني دمى جديدة: بطريق، رنة، رجل ثلج، خبز الزنجبيل، شجرة الميلاد، هدية، قزم وبابا نويل.
+• تقويم عيد الميلاد: خانة تفتحها كل يوم في ديسمبر لتحصل على عملات أو دمية عيد الميلاد. الخانات الفائتة تبقى متاحة.
+• لعبة أولى ترشدك فيها الدمى، وموسيقى أكثر هدوءًا.""",
+    "hi": """क्रिसमस मशीन आ गई है!
+• बर्फ़ से ढकी मशीन और आठ नए खिलौने: पेंगुइन, रेनडियर, स्नोमैन, जिंजरब्रेड, क्रिसमस ट्री, तोहफ़ा, एल्फ़ और सांता।
+• एडवेंट कैलेंडर: दिसंबर के हर दिन एक खाना खोलिए और सिक्के या क्रिसमस का खिलौना पाइए। छूटे हुए खाने बाद में भी खुलते हैं।
+• खिलौनों के साथ सीखने वाला पहला खेल, और ज़्यादा मधुर संगीत।""",
+    "id": """Mesin Natal sudah datang!
+• Mesin bersalju dan delapan boneka baru: penguin, rusa kutub, manusia salju, kue jahe, pohon Natal, kado, kurcaci, dan Sinterklas.
+• Kalender Adven: buka satu kotak setiap hari di bulan Desember untuk koin atau boneka Natal. Kotak yang terlewat tetap bisa dibuka.
+• Permainan pertama yang dipandu para boneka, dan musik yang lebih lembut.""",
+    "tr": """Noel makinesi geldi!
+• Karla kaplı bir makine ve sekiz yeni peluş: penguen, ren geyiği, kardan adam, zencefilli kurabiye, Noel ağacı, hediye, elf ve Noel Baba.
+• Advent takvimi: Aralık'ın her günü bir kutu aç, jeton ya da bir Noel peluşu kazan. Kaçırdığın kutular açık kalır.
+• Peluşların yol gösterdiği bir ilk oyun ve daha yumuşak bir müzik.""",
+}
+# langue des nouveautés pour chaque code App Store Connect
+NEWS_OF = {"fr-FR": "fr", "fr-CA": "fr", "en-US": "en", "en-GB": "en", "en-AU": "en", "en-CA": "en", "es-ES": "es", "es-MX": "es",
+           "de-DE": "de", "it": "it", "pt-BR": "pt", "pt-PT": "pt", "ja": "ja", "ko": "ko", "zh-Hans": "zh-Hans", "zh-Hant": "zh-Hant",
+           "ru": "ru", "ar-SA": "ar", "hi": "hi", "id": "id", "tr": "tr"}
+
 # code App Store Connect : textes
 LOCALES = {
     "fr-FR": FR, "fr-CA": FR,
@@ -462,7 +531,10 @@ def main():
         assert len(m["keywords"]) <= 100, (code, "keywords", len(m["keywords"]))
         assert len(m["promo"]) <= 170, (code, "promo", len(m["promo"]))
         assert len(m["description"]) <= 4000, (code, "description")
-    meta = {"support": SITE, "locales": LOCALES}
+    for code in LOCALES:
+        assert len(NEWS[NEWS_OF[code]]) <= 4000
+    meta = {"support": SITE, "version": VERSION,
+            "locales": {code: dict(m, whatsNew=NEWS[NEWS_OF[code]]) for code, m in LOCALES.items()}}
     with open(os.path.join(ROOT, "tools", "meta", "peekaclaw.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
         f.write("\n")
