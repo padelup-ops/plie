@@ -5,26 +5,23 @@ import Foundation
 /// Une partie qui tourne : elle avance dans la boucle d'affichage 3D (un autre fil que l'interface), reçoit les gestes
 /// du joueur depuis l'interface, et rend à chaque image une copie de son état.
 final class Play {
-    let level: Level
     private let lock = NSLock()
-    private var match: Match
+    private var match = Match()
     private var pending: [Match.Action] = []
     private var bot: Bot?
     private var lastTime: TimeInterval?
     private var carry = 0.0
     private var halted = false
     private var restartIn = 0.0
-    /// Le match du menu : il recommence tout seul quand il est fini.
+    /// La partie de l'accueil : elle recommence toute seule quand le ballon est sorti.
     private let loops: Bool
 
     /// Ce qui vient de se passer (sons, vibrations, fin de partie), rendu sur le fil de l'interface.
     var onEvents: (([Match.Event], Match) -> Void)?
 
-    init(level: Level, bot: Bot? = nil, loops: Bool = false) {
-        self.level = level
+    init(bot: Bot? = nil, loops: Bool = false) {
         self.bot = bot
         self.loops = loops
-        match = Match(level: level)
     }
 
     /// L'état de la partie en ce moment.
@@ -69,7 +66,7 @@ final class Play {
         return (shown, events)
     }
 
-    /// Captures d'écran : le robot joue `seconds` secondes d'un coup (ou jusqu'à la fin de la partie).
+    /// Captures d'écran : le robot joue `seconds` secondes d'un coup (ou jusqu'à ce que le ballon sorte).
     func fastForward(seconds: Double, bot player: Bot = Bot(every: 15, horizon: 45)) {
         lock.lock()
         let kept = bot
@@ -96,9 +93,9 @@ final class Play {
         match.events = []
         if loops, match.state == .over {
             restartIn += Match.dt
-            if restartIn > 3 {
+            if restartIn > 2.5 {
                 restartIn = 0
-                match = Match(level: level)
+                match = Match()
             }
         }
         return events

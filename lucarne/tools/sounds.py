@@ -58,7 +58,7 @@ def jump():
 
 
 def bounce():
-    """Le ballon retombe ou cogne : un « poc » de cuir gonflé."""
+    """Le ballon retombe : un « poc » de cuir gonflé."""
     x = t(0.18)
     freq = 210 - 90 * (x / 0.18)
     body = np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.exp(-x * 26)
@@ -98,14 +98,6 @@ def post():
     return out + 0.4 * band(noise(len(x)), 1500, 6000) * np.exp(-x * 140)
 
 
-def boost():
-    """Une flèche : un sifflement qui file vers l'aigu."""
-    x = t(0.4)
-    freq = 380 * 2 ** (x / 0.4 * 1.6)
-    env = np.sin(np.pi * x / 0.4) ** 1.5
-    return (np.sin(2 * np.pi * np.cumsum(freq) / RATE) * 0.6 + band(noise(len(x)), 1500, 7000) * 0.5) * env
-
-
 def whistle():
     """Le sifflet de l'arbitre, avec sa bille qui roule."""
     x = t(0.62)
@@ -131,7 +123,7 @@ def cheer():
 
 
 def groan():
-    """But encaissé : un « ooh » déçu, grave, qui descend."""
+    """Le ballon est sorti : un « ooh » déçu, grave, qui descend."""
     x = t(1.3)
     n = len(x)
     freq = 330 - 110 * (x / 1.3)
@@ -156,7 +148,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for name, maker, peak in (("tap", tap, 0.7), ("swoosh", swoosh, 0.7), ("jump", jump, 0.7), ("bounce", bounce, 0.85),
                               ("kick", kick, 0.95), ("slide", slide, 0.7), ("dodge", dodge, 0.7), ("post", post, 0.9),
-                              ("boost", boost, 0.75), ("whistle", whistle, 0.8), ("cheer", cheer, 0.95), ("groan", groan, 0.85),
+                              ("whistle", whistle, 0.8), ("cheer", cheer, 0.95), ("groan", groan, 0.85),
                               ("crowd", crowd, 0.6)):
         save(name, maker(), peak)
         print("écrit", name)

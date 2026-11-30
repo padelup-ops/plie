@@ -1,17 +1,15 @@
 import AVFoundation
-import StoreKit
 import SwiftUI
 import UIKit
 
 // MARK: - Lucarne
-// Tu es le ballon. Glisse le doigt pour rouler, touche pour sauter, et va te loger dans le but tout seul :
-// en match contre une équipe entière qui te court après, ou sur des parcours d'obstacles.
+// Tu es le ballon. Glisse le doigt pour rouler, touche pour sauter, esquive les tacles et va te loger dans le but
+// tout seul. À chaque but, l'équipe d'en face se renforce. La partie s'arrête quand le ballon sort du terrain.
 
 @main
 struct LucarneApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var scores = Scores()
-    @State private var store = Store()
 
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
@@ -21,8 +19,6 @@ struct LucarneApp: App {
         WindowGroup {
             RootView()
                 .environment(scores)
-                .environment(store)
-                .task { await store.start() }
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
         }
@@ -37,44 +33,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 struct RootView: View {
-    @Environment(Store.self) private var store
-    @Environment(Scores.self) private var scores
-    @State private var playing: Level? = Shot.startLevel
-    @State private var paywall = Shot.route == "paywall"
+    @State private var playing = Shot.route == "ready" || Shot.route == "play" || Shot.route == "over"
 
     var body: some View {
         ZStack {
-            if let level = playing {
-                GameView(level: level, onExit: { playing = nil }, onNext: next(after: level))
-                    .id(level.id)
+            if playing {
+                GameView(onExit: { playing = false })
                     .transition(.opacity)
             } else {
-                MenuView(onPlay: open, onPass: { paywall = true })
+                MenuView(onPlay: { playing = true })
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: playing?.id)
-        .sheet(isPresented: $paywall) { PaywallView() }
-        .onChange(of: store.purchased) { _, owned in
-            if owned { paywall = false }
-        }
-    }
-
-    /// Ouvre un terrain, ou la boutique s'il fait partie du Pass.
-    private func open(_ level: Level) {
-        if store.allows(level) {
-            playing = level
-        } else {
-            playing = nil
-            paywall = true
-        }
-    }
-
-    /// Le terrain d'après dans la même liste, s'il y en a un.
-    private func next(after level: Level) -> (() -> Void)? {
-        let list = level.duel ? Levels.cup : Levels.drills
-        guard let index = list.firstIndex(where: { $0.id == level.id }), index + 1 < list.count else { return nil }
-        return { open(list[index + 1]) }
+        .animation(.easeInOut(duration: 0.25), value: playing)
     }
 }
 
@@ -84,7 +55,7 @@ struct RootView: View {
 enum Lang {
     static let code: String = (Locale.preferredLanguages.first ?? "en").lowercased().hasPrefix("fr") ? "fr" : "en"
 
-    /// Un texte venu d'un fichier de données (nom d'une équipe, conseil).
+    /// Un texte qui a ses deux versions dans une liste (nom d'une équipe, d'un ballon).
     static func text(_ fr: String, _ en: String) -> String { code == "fr" ? fr : en }
 }
 
@@ -97,10 +68,6 @@ extension Color {
                   blue: Double(hex & 0xFF) / 255, opacity: opacity)
     }
 
-    /// Couleur écrite « RRGGBB » dans Levels.json.
-    init(code: String?, opacity: Double = 1) {
-        self.init(hex: UInt32(code ?? "", radix: 16) ?? 0x808080, opacity: opacity)
-    }
 }
 
 /// Les couleurs du jeu : la nuit d'un stade, le vert de la pelouse, le jaune des projecteurs.
@@ -128,8 +95,10 @@ struct PitchButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.round(18))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .foregroundStyle(filled ? Ink.night : Ink.chalk)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 14)
             .frame(minHeight: 52)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -145,7 +114,7 @@ struct PitchButton: ButtonStyle {
     }
 }
 
-/// Un bouton rond avec un symbole (pause, recommencer).
+/// Un bouton rond avec un symbole (pause).
 struct RoundIcon: View {
     let symbol: String
 
@@ -159,127 +128,91 @@ struct RoundIcon: View {
     }
 }
 
-/// Trois étoiles, pleines ou vides.
-struct Stars: View {
-    let count: Int
-    var size: CGFloat = 14
-
-    var body: some View {
-        HStack(spacing: size * 0.18) {
-            ForEach(0..<3, id: \.self) { k in
-                Image(systemName: k < count ? "star.fill" : "star")
-                    .font(.system(size: size, weight: .bold))
-                    .foregroundStyle(k < count ? Ink.gold : Color.white.opacity(0.25))
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(T("\(count) étoiles sur 3", "\(count) of 3 stars"))
-    }
-}
-
-func clockText(_ seconds: Double) -> String {
-    seconds.formatted(.number.precision(.fractionLength(2)))
-}
-
 // MARK: - Les ballons
 
-/// Un ballon à choisir : il se débloque avec les étoiles.
+/// Un ballon à choisir : il se débloque à force de gagner des supporters, toutes parties confondues.
 struct Skin: Identifiable {
     let id: String
     let fr: String
     let en: String
-    /// Étoiles à réunir pour l'obtenir.
-    let stars: Int
+    /// Supporters à réunir, en tout, pour l'obtenir.
+    let fans: Int
 
     var name: String { Lang.text(fr, en) }
 }
 
 enum Skins {
     static let all: [Skin] = [
-        Skin(id: "classic", fr: "Le classique", en: "The classic", stars: 0),
-        Skin(id: "sunset", fr: "Le coucher de soleil", en: "The sunset", stars: 6),
-        Skin(id: "mint", fr: "Le menthe", en: "The mint", stars: 15),
-        Skin(id: "retro", fr: "Le cuir d'époque", en: "The old leather", stars: 27),
-        Skin(id: "neon", fr: "Le néon", en: "The neon", stars: 42),
-        Skin(id: "gold", fr: "Le ballon d'or", en: "The golden ball", stars: 60),
+        Skin(id: "classic", fr: "Le classique", en: "The classic", fans: 0),
+        Skin(id: "sunset", fr: "Le coucher de soleil", en: "The sunset", fans: 15_000),
+        Skin(id: "mint", fr: "Le menthe", en: "The mint", fans: 50_000),
+        Skin(id: "retro", fr: "Le cuir d'époque", en: "The old leather", fans: 120_000),
+        Skin(id: "neon", fr: "Le néon", en: "The neon", fans: 250_000),
+        Skin(id: "gold", fr: "Le ballon d'or", en: "The golden ball", fans: 500_000),
     ]
 }
 
+/// Un nombre de supporters, écrit avec ses espaces ou ses virgules : 12 480.
+func fansText(_ count: Int) -> String { count.formatted(.number) }
+
 // MARK: - Les records
 
-/// Les résultats gardés sur l'appareil : le meilleur écart de chaque match de coupe, le meilleur temps de chaque défi.
+/// Ce qui est gardé sur l'appareil : le record de supporters et de buts, le total de supporters de toutes les parties
+/// (il débloque les ballons), le nombre de parties jouées (on change de stade à chaque fois) et le ballon choisi.
 @Observable
 final class Scores {
-    private static let cupKey = "lucarne.cup"
-    private static let cupScoreKey = "lucarne.cupScore"
-    private static let drillKey = "lucarne.drills"
+    private static let bestKey = "lucarne.best"
+    private static let goalsKey = "lucarne.goals"
+    private static let totalKey = "lucarne.total"
+    private static let runsKey = "lucarne.runs"
     private static let skinKey = "lucarne.skin"
 
-    /// Le meilleur écart de buts contre chaque équipe (victoire : au moins 1).
-    private(set) var margins: [String: Int] = [:]
-    /// Le score de ce meilleur match, écrit « 3 - 1 ».
-    private(set) var results: [String: String] = [:]
-    private(set) var times: [String: Double] = [:]
+    private(set) var best = 0
+    private(set) var bestGoals = 0
+    private(set) var total = 0
+    private(set) var runs = 0
     private(set) var skin = "classic"
 
     init() {
         if Shot.route != nil {
             // Captures d'écran : une progression d'exemple, jamais enregistrée.
-            for (k, team) in Levels.cup.prefix(5).enumerated() {
-                margins[team.id] = [3, 2, 3, 1, 2][k]
-                results[team.id] = ["4 - 1", "3 - 1", "5 - 2", "2 - 1", "3 - 1"][k]
-            }
-            for (k, drill) in Levels.drills.prefix(8).enumerated() {
-                times[drill.id] = k % 3 == 1 ? (drill.silver ?? 20) - 0.6 : (drill.gold ?? 10) - 0.8
-            }
+            best = 48_650
+            bestGoals = 6
+            total = 131_200
+            runs = UserDefaults.standard.integer(forKey: "shotStadium")
             skin = UserDefaults.standard.string(forKey: "shotSkin") ?? "classic"
         } else {
-            if let saved = UserDefaults.standard.dictionary(forKey: Scores.cupKey) as? [String: Int] { margins = saved }
-            if let saved = UserDefaults.standard.dictionary(forKey: Scores.cupScoreKey) as? [String: String] { results = saved }
-            if let saved = UserDefaults.standard.dictionary(forKey: Scores.drillKey) as? [String: Double] { times = saved }
-            skin = UserDefaults.standard.string(forKey: Scores.skinKey) ?? "classic"
+            let saved = UserDefaults.standard
+            best = saved.integer(forKey: Scores.bestKey)
+            bestGoals = saved.integer(forKey: Scores.goalsKey)
+            total = saved.integer(forKey: Scores.totalKey)
+            runs = saved.integer(forKey: Scores.runsKey)
+            skin = saved.string(forKey: Scores.skinKey) ?? "classic"
         }
     }
 
-    func stars(_ level: Level) -> Int {
-        if level.duel { return Level.stars(margin: margins[level.id] ?? 0) }
-        guard let time = times[level.id] else { return 0 }
-        return level.stars(time: time)
-    }
-
-    var totalStars: Int { (Levels.cup + Levels.drills).reduce(0) { $0 + stars($1) } }
-
-    /// Un match s'ouvre quand l'équipe d'avant est battue ; un défi, quand le précédent est terminé.
-    func reached(_ level: Level) -> Bool {
-        let list = level.duel ? Levels.cup : Levels.drills
-        guard let index = list.firstIndex(where: { $0.id == level.id }), index > 0 else { return true }
-        return stars(list[index - 1]) > 0
-    }
-
-    /// Enregistre un match. Rend vrai si c'est le meilleur résultat contre cette équipe.
+    /// Enregistre une partie finie. Rend vrai si c'est un record de supporters.
     @discardableResult
-    func record(match level: Level, mine: Int, theirs: Int) -> Bool {
-        let margin = mine - theirs
-        if let old = margins[level.id], old >= margin { return false }
-        margins[level.id] = margin
-        results[level.id] = "\(mine) - \(theirs)"
+    func record(fans: Int, goals: Int) -> Bool {
+        let beaten = fans > best
+        best = max(best, fans)
+        bestGoals = max(bestGoals, goals)
+        total += fans
+        runs += 1
         if Shot.route == nil {
-            UserDefaults.standard.set(margins, forKey: Scores.cupKey)
-            UserDefaults.standard.set(results, forKey: Scores.cupScoreKey)
+            let saved = UserDefaults.standard
+            saved.set(best, forKey: Scores.bestKey)
+            saved.set(bestGoals, forKey: Scores.goalsKey)
+            saved.set(total, forKey: Scores.totalKey)
+            saved.set(runs, forKey: Scores.runsKey)
         }
-        return true
+        return beaten
     }
 
-    /// Enregistre le temps d'un défi. Rend vrai si c'est un record.
-    @discardableResult
-    func record(drill level: Level, time: Double) -> Bool {
-        if let old = times[level.id], old <= time { return false }
-        times[level.id] = time
-        if Shot.route == nil { UserDefaults.standard.set(times, forKey: Scores.drillKey) }
-        return true
-    }
+    func owns(_ wanted: Skin) -> Bool { total >= wanted.fans }
 
-    func owns(_ wanted: Skin) -> Bool { totalStars >= wanted.stars }
+    /// Le prochain ballon à débloquer, s'il en reste.
+    var nextSkin: Skin? { Skins.all.first { !owns($0) } }
 
     func pick(_ wanted: Skin) {
         guard owns(wanted) else { return }
@@ -288,104 +221,10 @@ final class Scores {
     }
 }
 
-// MARK: - Le Pass (un seul achat, non consommable)
-
-/// Gratuit : les quatre premiers matchs de coupe et les deux premiers stades de défis.
-/// Le Pass ouvre toute la coupe et tous les défis, pour toujours.
-@MainActor
-@Observable
-final class Store {
-    static let fullID = "com.padelup.lucarne.full"
-
-    private(set) var product: Product?
-    private(set) var purchased = UserDefaults.standard.bool(forKey: "lucarne.owned")
-    private(set) var busy = false
-    var message: String?
-    private var updates: Task<Void, Never>?
-
-    /// Captures d'écran et essais : `-unlockAll YES` au lancement (versions de développement seulement).
-    private static var forced: Bool {
-        #if DEBUG
-        return UserDefaults.standard.bool(forKey: "unlockAll")
-        #else
-        return false
-        #endif
-    }
-
-    func allows(_ level: Level) -> Bool {
-        if purchased { return true }
-        if level.duel { return (Levels.cup.firstIndex { $0.id == level.id } ?? 0) < Levels.freeCup }
-        return (Levels.drills.firstIndex { $0.id == level.id } ?? 0) < Levels.freeDrills
-    }
-
-    func start() async {
-        if Store.forced { purchased = true }
-        updates?.cancel()
-        updates = Task { [weak self] in
-            for await result in Transaction.updates {
-                if case .verified(let transaction) = result {
-                    await transaction.finish()
-                    await self?.refresh()
-                }
-            }
-        }
-        await refresh()
-        if product == nil { product = try? await Product.products(for: [Store.fullID]).first }
-    }
-
-    func refresh() async {
-        var owned = Store.forced
-        for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result, transaction.productID == Store.fullID, transaction.revocationDate == nil { owned = true }
-        }
-        purchased = owned
-        UserDefaults.standard.set(owned, forKey: "lucarne.owned")
-    }
-
-    /// Le prix dans la monnaie du joueur, quand l'App Store l'a donné (on n'en invente pas d'autre).
-    var price: String? { product?.displayPrice }
-
-    func buy() async {
-        guard !busy else { return }
-        busy = true
-        defer { busy = false }
-        if product == nil { product = try? await Product.products(for: [Store.fullID]).first }
-        guard let product else {
-            message = T("L'App Store ne répond pas. Réessaie dans un moment.", "The App Store isn't answering. Try again in a moment.")
-            return
-        }
-        do {
-            switch try await product.purchase() {
-            case .success(let result):
-                if case .verified(let transaction) = result {
-                    await transaction.finish()
-                    purchased = true
-                    UserDefaults.standard.set(true, forKey: "lucarne.owned")
-                }
-            case .pending:
-                message = T("Achat en attente d'accord.", "Purchase waiting for approval.")
-            default:
-                break
-            }
-        } catch {
-            message = error.localizedDescription
-        }
-    }
-
-    func restore() async {
-        guard !busy else { return }
-        busy = true
-        defer { busy = false }
-        try? await AppStore.sync()
-        await refresh()
-        if !purchased { message = T("Aucun achat à restaurer.", "No purchase to restore.") }
-    }
-}
-
 // MARK: - Sons
 
 enum Sound: String {
-    case tap, swoosh, jump, bounce, kick, slide, dodge, post, boost, whistle, cheer, groan
+    case tap, swoosh, jump, bounce, kick, slide, dodge, post, whistle, cheer, groan
     /// L'ambiance du stade, en boucle.
     case crowd
 
@@ -430,15 +269,10 @@ enum Sound: String {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement des captures : `-shot menu|drills|paywall|ready|play|win`, `-shotLevel c03` (le terrain),
-/// `-shotSeconds 6` (combien de secondes le robot joue avant la capture), `-shotSkin neon` et `-unlockAll YES`.
+/// Arguments de lancement des captures : `-shot menu|ready|play|over`, `-shotSeconds 6` (combien de secondes le robot
+/// joue avant la capture), `-shotStadium 2` (le stade) et `-shotSkin neon` (le ballon).
 enum Shot {
     static let route: String? = UserDefaults.standard.string(forKey: "shot")
-
-    static var startLevel: Level? {
-        guard let route, route == "ready" || route == "play" || route == "win" else { return nil }
-        return Levels.named(UserDefaults.standard.string(forKey: "shotLevel") ?? "") ?? Levels.cup.first
-    }
 
     static var seconds: Double {
         let wanted = UserDefaults.standard.double(forKey: "shotSeconds")

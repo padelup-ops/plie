@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: "Écrans à capturer (écran, écran:terrain ou écran:terrain:secondes de jeu du robot)"
+        description: "Écrans à capturer (écran, écran:stade ou écran:stade:secondes de jeu du robot)"
         required: false
-        default: "menu drills paywall ready:c01 play:c03:6 play:c08:9 play:w1-5:3 play:w2-2:4 play:w4-6:5 win:c02 win:w1-2"
+        default: "menu:0 ready:0 play:0:5 play:0:16 play:1:9 play:2:30 play:3:22 over:0"
       lang:
         description: "Langues, séparées par un espace (fr, en)"
         required: false
@@ -36,7 +36,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu drills paywall ready:c01 play:c03:6 play:c08:9 play:w1-5:3 play:w2-2:4 play:w4-6:5 win:c02 win:w1-2' }}
+      ROUTES: ${{ inputs.routes || 'menu:0 ready:0 play:0:5 play:0:16 play:1:9 play:2:30 play:3:22 over:0' }}
       SHOT_LANGS: ${{ inputs.lang || 'fr' }}
       DEVICES: ${{ inputs.devices || 'iphone ipad duo' }}
     steps:
@@ -92,23 +92,21 @@ jobs:
             # L'iPhone prend toutes les vues ; l'iPad et le Duo, quelques-unes pour vérifier la mise en page.
             case "$KIND" in
               iphone) LIST="$ROUTES";;
-              *) LIST="menu ready:c01 play:c05:7 win:c02";;
+              *) LIST="menu:0 play:0:12 play:1:9 over:0";;
             esac
             for L in $SHOT_LANGS; do
               LANGS="($L)"
               N=0
               for R in $LIST; do
                 N=$((N+1))
-                # écran:terrain:secondes de jeu du robot
+                # écran:stade:secondes de jeu du robot
                 IFS=: read -r SCREEN FIELD PLAYED <<< "$R"
-                FIELD=${FIELD:-c01}; PLAYED=${PLAYED:-8}
-                # Le Pass est débloqué partout, sauf sur le menu et la boutique (pour voir ce que voit un nouveau joueur).
-                case "$SCREEN" in menu|drills|paywall) OWNED=NO;; *) OWNED=YES;; esac
+                FIELD=${FIELD:-0}; PLAYED=${PLAYED:-8}
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotLevel "$FIELD" -unlockAll "$OWNED" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
                 # Une partie entière jouée par le robot prend un moment avant d'afficher le résultat.
-                case "$SCREEN" in win) sleep 22;; *) sleep 9;; esac
-                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD.png"
+                case "$SCREEN" in over) sleep 18;; *) sleep 9;; esac
+                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD-$PLAYED.png"
                 # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur.
                 if [ "$KIND" = "duo" ]; then
                   xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$OUT" 2>>shots/erreurs-captures.txt || true

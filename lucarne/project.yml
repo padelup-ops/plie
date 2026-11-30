@@ -1,5 +1,5 @@
-# LUCARNE : tu es le ballon. On glisse le doigt pour rouler, on touche pour sauter, et on va se loger dans le but tout seul,
-# en match contre une équipe entière ou sur des parcours d'obstacles. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+# LUCARNE : tu es le ballon. On glisse le doigt pour rouler, on touche pour sauter, on esquive les tacles et on va se loger dans le but
+# tout seul. La partie dure tant que le ballon ne sort pas du terrain. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
 name: Lucarne
 options:
   bundleIdPrefix: com.padelup
