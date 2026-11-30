@@ -23,6 +23,9 @@ SCREENS = [
     ("grab", {"fr": ("Vise juste", "et attrape-le !"), "en": ("Aim true", "and grab it!")}),
     ("win", {"fr": ("Gagné !", "Partage ta prise"), "en": ("You got one!", "Share your catch")}),
     ("all", {"fr": ("Quinze doudous", "à collectionner"), "en": ("Fifteen plushies", "to collect")}),
+    # Pendant les fêtes
+    ("noel", {"fr": ("La machine de Noël", "et ses doudous de saison"), "en": ("The Christmas machine", "and its seasonal plushies")}),
+    ("advent", {"fr": ("Calendrier de l'Avent :", "une surprise par jour"), "en": ("Advent calendar:", "a surprise every day")}),
 ]
 DUO_LABEL = {"fr": "iPhone Duo ouvert : la plus grande vitrine", "en": "iPhone Duo unfolded: the biggest window"}
 # appareil : préfixe du fichier final, taille finale, arrondi de l'écran (part de sa largeur)
