@@ -910,12 +910,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     }()
 
     private func scuff(x: Double, y: Double, fx: Double, fy: Double) {
-        let plane = SCNPlane(width: 0.62, height: 1.25)
+        let plane = SCNPlane(width: 0.72, height: 1.3)
         let paint = SCNMaterial()
         paint.diffuse.contents = Stage.markImage
         paint.lightingModel = .constant
         paint.writesToDepthBuffer = false
-        paint.transparency = 0.6
+        paint.transparency = 0.78
         plane.firstMaterial = paint
         let lying = SCNNode(geometry: plane)
         lying.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
