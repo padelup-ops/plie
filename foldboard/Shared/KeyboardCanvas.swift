@@ -139,7 +139,10 @@ final class KeyView: UIView {
 }
 
 /// Le clavier Foldboard : une main (gauche, droite, ou qui suit la main), toute la largeur, ou deux mains.
-final class KeyboardCanvas: UIView {
+final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
+    /// Le clic d'iOS (playInputClick) ne sonne que si une vue du clavier le demande.
+    var enableInputClicksWhenVisible: Bool { true }
+
     weak var input: KBInput?
 
     /// Les réglages enregistrés, et ceux appliqués (sans Pro, on revient à l'essentiel).
