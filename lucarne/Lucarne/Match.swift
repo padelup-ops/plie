@@ -103,7 +103,7 @@ struct Match {
     static let goal = 3.6
     static let ball = 0.45
     static let gravity = 20.0
-    static let jump = 7.0
+    static let jump = 8.5
     /// Vitesse maximale en roulant.
     static let top = 20.0
     /// L'herbe freine peu : un ballon lancé garde longtemps son élan.
@@ -199,6 +199,10 @@ struct Match {
     var peril = 0.0
     var edge = false
     var kicks = 0
+    /// Le réglage du joueur : la vitesse du ballon (1 = normale).
+    var pace = 1.0
+    /// Le tutoriel : l'équipe d'en face ne bouge pas, et sortir du terrain ne coûte rien.
+    var calm = false
     /// La frappe est disponible (une par passage dans la surface).
     var armed = true
     /// Le ballon vient d'être frappé, et avec quelle force.
@@ -264,14 +268,14 @@ struct Match {
                 }
             case .swipe(let dx, let dy, let power):
                 if cool <= 0 {
-                    let gain = h <= 0.02 ? 1.0 : Match.air
+                    let gain = (h <= 0.02 ? 1.0 : Match.air) * pace
                     let push = (Match.pushMin + (Match.pushMax - Match.pushMin) * power) * gain
                     let before = hypot(vx, vy)
                     vx += dx * push
                     vy += dy * push
                     // Le doigt ne fait pas dépasser la vitesse maximale (mais ne freine pas un ballon dégagé).
                     let after = hypot(vx, vy)
-                    let limit = max(Match.top, before)
+                    let limit = max(Match.top * pace, before)
                     if after > limit {
                         vx *= limit / after
                         vy *= limit / after
@@ -282,8 +286,8 @@ struct Match {
                 }
             case .steer(let dx, let dy, let power):
                 // Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
-                let grip = Match.steer * (h <= 0.02 ? 1.0 : Match.air) * Match.dt
-                var ax = dx * Match.top * power - vx, ay = dy * Match.top * power - vy
+                let grip = Match.steer * pace * (h <= 0.02 ? 1.0 : Match.air) * Match.dt
+                var ax = dx * Match.top * pace * power - vx, ay = dy * Match.top * pace * power - vy
                 let need = hypot(ax, ay)
                 if need > grip {
                     ax *= grip / need
@@ -335,7 +339,7 @@ struct Match {
         for i in 0..<wave.players {
             var s = st[i]
             if s.cool > 0 { s.cool -= Match.dt }
-            player(i, &s, live: live, chasing: chasing, pace: wave.pace, slides: wave.slides)
+            player(i, &s, live: live && !calm, chasing: chasing, pace: wave.pace, slides: wave.slides)
             st[i] = s
         }
         // Deux joueurs debout ne se marchent pas dessus : ils s'écartent l'un de l'autre.
@@ -358,7 +362,7 @@ struct Match {
         }
         var k = st[Match.keeperAt]
         if k.cool > 0 { k.cool -= Match.dt }
-        keeper(&k, live: live, pace: wave.keeper)
+        keeper(&k, live: live && !calm, pace: wave.keeper)
         st[Match.keeperAt] = k
 
         if held { return }
@@ -414,6 +418,14 @@ struct Match {
         }
         // La sortie : le ballon a franchi une ligne en entier.
         if abs(x) > Match.width / 2 + Match.ball || y < -Match.ball || y > Match.length + Match.ball {
+            if calm {
+                // Pendant le tutoriel, le ballon revient simplement au centre.
+                x = 0
+                y = Match.length / 2
+                vx = 0; vy = 0; h = 0; vh = 0
+                armed = true
+                return
+            }
             state = .over
             events.append(.out)
         }
@@ -582,7 +594,7 @@ struct Match {
             s.brushed = false
             return
         }
-        if dist < Match.body + Match.ball, h < 1.5 {
+        if dist < Match.body + Match.ball, h < 1.9 {
             // Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
             // si le ballon ne freine pas de lui-même.
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0

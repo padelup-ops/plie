@@ -21,9 +21,19 @@ final class Play {
     /// Ce qui vient de se passer (sons, vibrations, fin de partie), rendu sur le fil de l'interface.
     var onEvents: (([Match.Event], Match) -> Void)?
 
-    init(bot: Bot? = nil, loops: Bool = false) {
+    /// `pace` : la vitesse du ballon réglée par le joueur. `calm` : le tutoriel, où l'équipe d'en face ne bouge pas.
+    init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false) {
         self.bot = bot
         self.loops = loops
+        match.pace = pace
+        match.calm = calm
+    }
+
+    /// Change la vitesse du ballon en cours de partie (le curseur du menu pause).
+    func tune(pace: Double) {
+        lock.lock()
+        match.pace = pace
+        lock.unlock()
     }
 
     /// L'état de la partie en ce moment.
@@ -131,7 +141,9 @@ final class Play {
             restartIn += Match.dt
             if restartIn > 2.5 {
                 restartIn = 0
+                let pace = match.pace
                 match = Match()
+                match.pace = pace
             }
         }
         return events

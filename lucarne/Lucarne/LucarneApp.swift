@@ -33,16 +33,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 struct RootView: View {
-    @State private var playing = Shot.route == "ready" || Shot.route == "play" || Shot.route == "aim" || Shot.route == "over"
+    @Environment(Scores.self) private var scores
+    @State private var playing = ["ready", "play", "aim", "over", "tuto"].contains(Shot.route ?? "")
+    /// La partie commence par le tutoriel : la toute première fois, ou quand on le redemande.
+    @State private var teach = Shot.route == "tuto"
 
     var body: some View {
         ZStack {
             if playing {
-                GameView(onExit: { playing = false })
+                GameView(teach: teach, onExit: { playing = false })
                     .transition(.opacity)
             } else {
-                MenuView(onPlay: { playing = true })
-                    .transition(.opacity)
+                MenuView(onPlay: {
+                    teach = !scores.taught
+                    playing = true
+                }, onLearn: {
+                    teach = true
+                    playing = true
+                })
+                .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: playing)
@@ -114,6 +123,38 @@ struct PitchButton: ButtonStyle {
     }
 }
 
+/// Le curseur de vitesse du ballon : plus lent à gauche, plus vif à droite.
+struct PaceSlider: View {
+    @Environment(Scores.self) private var scores
+    /// Appelé à chaque changement (pour régler la partie en cours).
+    var onChange: ((Double) -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label(T("Vitesse du ballon", "Ball speed"), systemImage: "speedometer")
+                Spacer(minLength: 8)
+                Text("\(Int((scores.pace * 100).rounded())) %").monospacedDigit()
+            }
+            .font(.round(15, .heavy))
+            .foregroundStyle(Ink.chalk)
+            Slider(value: Binding(get: { scores.pace }, set: { value in
+                scores.tune(value)
+                onChange?(scores.pace)
+            }), in: Scores.paces, step: 0.05)
+            .tint(Ink.grass)
+            .accessibilityLabel(T("Vitesse du ballon", "Ball speed"))
+            HStack {
+                Text(T("Posé", "Calm"))
+                Spacer()
+                Text(T("Vif", "Lively"))
+            }
+            .font(.round(11, .semibold))
+            .foregroundStyle(Ink.dim)
+        }
+    }
+}
+
 /// Un bouton rond avec un symbole (pause).
 struct RoundIcon: View {
     let symbol: String
@@ -171,12 +212,20 @@ final class Scores {
     private static let totalKey = "lucarne.total"
     private static let runsKey = "lucarne.runs"
     private static let skinKey = "lucarne.skin"
+    private static let paceKey = "lucarne.pace"
+    private static let taughtKey = "lucarne.taught"
+    /// Les bornes du réglage de vitesse du ballon.
+    static let paces = 0.6...1.6
 
     private(set) var best = 0
     private(set) var bestGoals = 0
     private(set) var total = 0
     private(set) var runs = 0
     private(set) var skin = "classic"
+    /// La vitesse du ballon choisie par le joueur (1 = normale).
+    private(set) var pace = 1.0
+    /// Le tutoriel a été suivi (ou passé) une fois.
+    private(set) var taught = false
 
     init() {
         if Shot.route != nil {
@@ -186,6 +235,7 @@ final class Scores {
             total = 131_200
             runs = UserDefaults.standard.integer(forKey: "shotStadium")
             skin = UserDefaults.standard.string(forKey: "shotSkin") ?? "classic"
+            taught = true
         } else {
             let saved = UserDefaults.standard
             best = saved.integer(forKey: Scores.bestKey)
@@ -193,6 +243,9 @@ final class Scores {
             total = saved.integer(forKey: Scores.totalKey)
             runs = saved.integer(forKey: Scores.runsKey)
             skin = saved.string(forKey: Scores.skinKey) ?? "classic"
+            let wanted = saved.double(forKey: Scores.paceKey)
+            if wanted > 0 { pace = min(Scores.paces.upperBound, max(Scores.paces.lowerBound, wanted)) }
+            taught = saved.bool(forKey: Scores.taughtKey)
         }
     }
 
@@ -218,6 +271,16 @@ final class Scores {
 
     /// Le prochain ballon à débloquer, s'il en reste.
     var nextSkin: Skin? { Skins.all.first { !owns($0) } }
+
+    func tune(_ wanted: Double) {
+        pace = min(Scores.paces.upperBound, max(Scores.paces.lowerBound, wanted))
+        if Shot.route == nil { UserDefaults.standard.set(pace, forKey: Scores.paceKey) }
+    }
+
+    func learned() {
+        taught = true
+        if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.taughtKey) }
+    }
 
     func pick(_ wanted: Skin) {
         guard owns(wanted) else { return }
@@ -274,7 +337,7 @@ enum Sound: String {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement des captures : `-shot menu|ready|play|aim|over`, `-shotSeconds 6` (combien de secondes le robot
+/// Arguments de lancement des captures : `-shot menu|ready|play|aim|over|tuto`, `-shotSeconds 6` (combien de secondes le robot
 /// joue avant la capture), `-shotStadium 2` (le stade) et `-shotSkin neon` (le ballon).
 enum Shot {
     static let route: String? = UserDefaults.standard.string(forKey: "shot")

@@ -7,6 +7,9 @@ import UIKit
 struct MenuView: View {
     @Environment(Scores.self) private var scores
     let onPlay: () -> Void
+    /// Revoir le tutoriel.
+    let onLearn: () -> Void
+    @State private var settings = false
 
     /// La partie de démonstration qui tourne en fond.
     @State private var demo = Play(bot: Bot(every: 18, horizon: 70), loops: true)
@@ -38,9 +41,22 @@ struct MenuView: View {
                     }
                     .buttonStyle(PitchButton())
                     balls
-                    Text(T("Glisse pour rouler · Touche pour sauter", "Swipe to roll · Tap to jump"))
-                        .font(.round(13, .semibold))
-                        .foregroundStyle(Ink.dim)
+                    HStack(spacing: 10) {
+                        Button {
+                            Haptics.tap()
+                            onLearn()
+                        } label: {
+                            Label(T("Comment jouer", "How to play"), systemImage: "hand.draw.fill").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(PitchButton(filled: false))
+                        Button {
+                            Haptics.tap()
+                            settings = true
+                        } label: {
+                            Label(T("Réglages", "Settings"), systemImage: "slider.horizontal.3").frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(PitchButton(filled: false))
+                    }
                 }
             }
             .padding(.horizontal, 18)
@@ -49,6 +65,12 @@ struct MenuView: View {
             .frame(maxWidth: 560)
         }
         .background(Ink.night.ignoresSafeArea())
+        .sheet(isPresented: $settings) {
+            SettingsView(onLearn: {
+                settings = false
+                onLearn()
+            })
+        }
     }
 
     private var header: some View {
@@ -162,4 +184,49 @@ struct MenuView: View {
 
     /// 15 000 s'écrit « 15 k » sous un ballon verrouillé.
     private func shortFans(_ count: Int) -> String { "\(count / 1000) k" }
+}
+
+// MARK: - Les réglages
+
+/// Les réglages : la vitesse du ballon, et le tutoriel à revoir.
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    let onLearn: () -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text(T("Réglages", "Settings"))
+                .font(.round(26, .black))
+                .foregroundStyle(Ink.chalk)
+                .padding(.top, 22)
+            VStack(alignment: .leading, spacing: 10) {
+                PaceSlider()
+                Text(T("Règle à quelle vitesse le ballon répond à ton doigt et jusqu'où il accélère. Les adversaires, eux, ne changent pas.",
+                       "Sets how fast the ball answers your finger and how far it speeds up. The opponents stay the same."))
+                    .font(.round(13, .semibold))
+                    .foregroundStyle(Ink.dim)
+            }
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Ink.card))
+            Button {
+                Haptics.tap()
+                onLearn()
+            } label: {
+                Label(T("Revoir le tutoriel", "Replay the tutorial"), systemImage: "hand.draw.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PitchButton(filled: false))
+            Button {
+                dismiss()
+            } label: {
+                Text(T("Terminé", "Done")).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PitchButton())
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 22)
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
+        .background(Ink.deep.ignoresSafeArea())
+        .presentationDetents([.medium, .large])
+    }
 }

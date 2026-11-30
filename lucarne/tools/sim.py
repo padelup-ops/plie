@@ -19,7 +19,7 @@ DT = 1.0 / 60
 WIDTH, LENGTH, GOAL = 40.0, 72.0, 3.6
 BALL = 0.45          # rayon du ballon
 GRAVITY = 20.0
-JUMP = 7.0           # vitesse du saut
+JUMP = 8.5           # vitesse du saut
 TOP = 20.0           # vitesse maximale en roulant
 DRAG = 0.22          # freinage de l'herbe (par seconde)
 BRAKE = 0.5          # freinage constant
@@ -416,7 +416,7 @@ def player(m, i, s, live, chasing, pace, slides):
     if s[2] > 0:
         s[10] = 0
         return
-    if dist < BODY + BALL and m.h < 1.5:
+    if dist < BODY + BALL and m.h < 1.9:
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
         # si le ballon ne freine pas de lui-même.
         side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
