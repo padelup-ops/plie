@@ -139,7 +139,9 @@ final class FreeSlotsModel: ObservableObject {
                 anybuddyRead[key] = Date()
             } catch {
                 lastError = error.localizedDescription
-                if error.localizedDescription.contains("vérification") { break }   // Anybuddy demande une vérification : on s'arrête
+                // Anybuddy refuse ou demande une vérification : on s'arrête (jamais de contournement).
+                if case PlaytomicError.blockedByAnybuddy = error { break }
+                if error.localizedDescription.contains("vérification") { break }
             }
         }
     }

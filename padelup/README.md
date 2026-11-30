@@ -53,7 +53,7 @@ C'est une **app séparée** de « PADELUP (FR) » (`com.padelup.padelup-new`), q
 | Plateforme | Connexion | Créneaux | Réservation |
 |---|---|---|---|
 | **Playtomic** | Sur le site playtomic.com, ouvert dans l'app | En direct, lus sur le site depuis l'iPhone du joueur | L'assistant ouvre directement la page de paiement du créneau exact (club, terrain, heure, durée). Sinon il parcourt la page du club jusqu'au paiement. Le joueur valide et paie |
-| **Anybuddy** | Sur le site anybuddyapp.com (`/fr/login`), ouvert dans l'app | Lus sur la page publique du club, depuis l'iPhone. Arrêt en cas de vérification anti-robot | L'assistant parcourt la page du club (heure, durée, « Continuer ») jusqu'au paiement |
+| **Anybuddy** | Sur le site anybuddyapp.com (`/fr/login`), ouvert dans l'app | Lus depuis l'iPhone par l'appel public que fait la page du club (`/api/v1/availabilities`), une semaine à la fois, avec la durée et le prix de chaque créneau. En cas de refus (403, 429) ou de vérification anti-robot, l'app s'arrête et réessaie 30 minutes plus tard | L'assistant parcourt la page du club (heure, durée, « Continuer ») jusqu'au paiement |
 | **Clubs PadelUp** | Compte PadelUp | Oui | Oui, immédiate, y compris par le serveur 24 h/24 |
 
 **L'assistant de réservation** (`ios/App/ProviderWeb.swift`, `BookingAssistant`) travaille dans un navigateur invisible, avec la session du joueur.

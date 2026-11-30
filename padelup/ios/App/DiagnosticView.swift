@@ -111,15 +111,20 @@ struct DiagnosticView: View {
             add(false, "Aucun club Playtomic trouvé pour tester les créneaux")
         }
 
-        // 4) Anybuddy : la page d'un club reconnu
+        // 4) Anybuddy : les disponibilités d'un club reconnu (l'appel de la page, sur la semaine)
         if let m = abMatches.first {
             let (club, slug) = m
             let today = Calendar.current.startOfDay(for: Date())
+            let tz = TimeZone(identifier: "Europe/Paris") ?? .current
+            let last = Calendar.current.date(byAdding: .day, value: 6, to: today) ?? today
             do {
-                let s = try await AnybuddyAPI.slots(slug: slug, day: today)
-                add(true, "Anybuddy « \(club.displayName) » aujourd'hui : \(s.count) créneau(x) lu(s) sur la page")
+                let s = try await AnybuddyAvailability.fetch(slug: slug, from: FR.string(today, "yyyy-MM-dd", tz: tz), to: FR.string(last, "yyyy-MM-dd", tz: tz))
+                let durations = Set(s.map(\.duration)).sorted().map { "\($0) min" }.joined(separator: ", ")
+                add(!s.isEmpty, "Anybuddy « \(club.displayName) » sur 7 jours : \(s.count) créneau(x)" + (durations.isEmpty ? "" : " (\(durations))")
+                    + " · \(AnybuddyAvailability.lastReport)")
             } catch {
-                add(false, "Anybuddy « \(club.displayName) » : \(error.localizedDescription)")
+                add(false, "Anybuddy « \(club.displayName) » : " + (error as? AnybuddyAvailability.Failure == .refused ? "refusé par Anybuddy" : "réponse illisible")
+                    + " · \(AnybuddyAvailability.lastReport)")
             }
         }
         add(nil, "Fin du diagnostic.")

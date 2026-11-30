@@ -1837,7 +1837,7 @@ final class HiddenBrowser: NSObject, WKNavigationDelegate {
         return ((o["s"] as? NSNumber)?.intValue ?? 0, o["b"] as? String ?? "")
     }
 
-    enum PageSlots { case slots([(time: String, price: Double?, count: Int)]), none, captcha, failed(String) }
+    enum PageSlots { case slots([(time: String, price: Double?, count: Int)]), none, captcha, refused, failed(String) }
 
     /// Créneaux d'un club Anybuddy tels que sa page les affiche (boutons « 19:30, dès 36 €, 2 choix disponibles »).
     /// Si Anybuddy demande une vérification (captcha), on s'arrête : jamais de contournement.

@@ -364,8 +364,8 @@ final class BotEngine: ObservableObject {
 
     func run(ruleID: UUID, force: Bool = false) async {
         guard let rule = rules.first(where: { $0.id == ruleID }), rule.active, !rule.isExhausted, !rule.isPaused else { return }
-        // Anybuddy : lecture de la page du club (une page à la fois) ; pas plus d'une fois toutes les 10 minutes.
-        if rule.provider == .anybuddy, let last = rule.lastCheck, last.timeIntervalSinceNow > -600, !force { return }
+        // Anybuddy : une lecture couvre la semaine ; pas plus d'une fois toutes les 5 minutes.
+        if rule.provider == .anybuddy, let last = rule.lastCheck, last.timeIntervalSinceNow > -300, !force { return }
         let cal = rule.calendar
         let today = cal.startOfDay(for: Date())
         let dayKey = DateFormatter()
@@ -375,8 +375,8 @@ final class BotEngine: ObservableObject {
             .filter { rule.weekdays.contains((cal.component(.weekday, from: $0) + 5) % 7) }
             .filter { !rule.bookedDays.contains(dayKey.string(from: $0)) }
         var candidates: [BookingSlot] = []
-        // Anybuddy se lit page par page : les trois prochaines dates suffisent.
-        let toRead = rule.provider == .anybuddy ? Array(days.prefix(3)) : days
+        // Anybuddy : une semaine par appel (gardée 2 minutes) ; au-delà de deux semaines, inutile.
+        let toRead = rule.provider == .anybuddy ? Array(days.prefix(14)) : days
         do {
             for day in toRead {
                 candidates += try await fetchSlots(rule, day: day).filter { matches(rule, $0) }
@@ -384,6 +384,9 @@ final class BotEngine: ObservableObject {
         } catch PlaytomicError.blockedByPlaytomic {
             // Règle du dossier : on ne contourne jamais, on s'arrête.
             update(ruleID) { $0.lastCheck = Date(); $0.pausedUntil = Date().addingTimeInterval(3600); $0.lastStatus = "Playtomic limite les lectures : je fais une pause d'une heure." }
+            return
+        } catch PlaytomicError.blockedByAnybuddy {
+            update(ruleID) { $0.lastCheck = Date(); $0.pausedUntil = Date().addingTimeInterval(1800); $0.lastStatus = "Anybuddy refuse la lecture pour l'instant : pause de 30 minutes." }
             return
         } catch {
             update(ruleID) { $0.lastCheck = Date(); $0.lastStatus = error.localizedDescription }
@@ -459,7 +462,8 @@ final class BotEngine: ObservableObject {
     private func matches(_ rule: BotRule, _ slot: BookingSlot, minNotice: Bool = true) -> Bool {
         let m = slot.minutesOfDay
         guard m >= rule.timeFrom, m <= rule.timeTo else { return false }
-        guard rule.durations.isEmpty || rule.durations.contains(slot.duration) else { return false }
+        // Durée inconnue (0, lecture de secours sur la page) : on ne l'écarte pas, l'assistant la choisit sur la page.
+        guard rule.durations.isEmpty || slot.duration == 0 || rule.durations.contains(slot.duration) else { return false }
         if rule.court == .indoor, slot.indoor == false { return false }
         if rule.court == .outdoor, slot.indoor == true { return false }
         if let max = rule.maxPrice, let p = slot.price, p > max { return false }

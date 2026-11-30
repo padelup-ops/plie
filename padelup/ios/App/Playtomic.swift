@@ -34,13 +34,15 @@ enum Keychain {
 }
 
 enum PlaytomicError: LocalizedError {
-    case unavailable(String), blockedByPlaytomic
+    case unavailable(String), blockedByPlaytomic, blockedByAnybuddy
 
     var errorDescription: String? {
         switch self {
         case .unavailable(let m): return m
         case .blockedByPlaytomic:
             return "Playtomic limite les requêtes depuis ce réseau. Je m'arrête et je réessaierai plus tard."
+        case .blockedByAnybuddy:
+            return "Anybuddy refuse la lecture des créneaux pour l'instant. Je m'arrête et je réessaierai plus tard."
         }
     }
 }
@@ -60,8 +62,8 @@ enum PlaytomicPrice {
 }
 
 // Anybuddy : la session du joueur vit dans la vue web de l'app (connexion sur leur site, voir ProviderWeb.swift).
-// Leurs disponibilités sont chargées par la page elle-même, derrière une vérification anti-robot (captcha, limite de
-// requêtes) : PadelUp ne les lit pas à sa place. On ouvre la page du club, ou leur réservation automatique, connecté.
+// Créneaux : l'appel public que fait la page du club elle-même (/api/v1/availabilities), lu depuis l'iPhone du joueur,
+// sur une semaine d'un coup. Refus (403, 429) ou vérification anti-robot : on s'arrête, jamais de contournement.
 enum AnybuddyAPI {
     static func slug(from text: String) -> String? {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -87,9 +89,26 @@ enum AnybuddyAPI {
         return URL(string: "https://www.anybuddyapp.com/fr/club/\(slug)?date=\(key)&activity=padel")
     }
 
-    /// Créneaux affichés par la page du club, lus dans le navigateur invisible (comme une personne qui regarde).
-    /// Si Anybuddy demande une vérification, on s'arrête : la page s'ouvre pour le joueur, sans contournement.
+    /// Créneaux d'un jour : lus dans la semaine que renvoie l'appel de disponibilités (gardée 2 minutes en mémoire).
     static func slots(slug: String, day: Date) async throws -> [BookingSlot] {
+        let tz = TimeZone(identifier: "Europe/Paris") ?? .current
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let base = cal.startOfDay(for: day)
+        do {
+            let week = try await AnybuddyWeek.shared.slots(slug: slug, containing: base)
+            let end = cal.date(byAdding: .day, value: 1, to: base) ?? base
+            return week.filter { $0.start >= base && $0.start < end }
+        } catch AnybuddyAvailability.Failure.unreadable {
+            // Réponse d'une forme inconnue : on se rabat sur la lecture de la page (les boutons d'heures).
+            return try await pageSlots(slug: slug, day: base)
+        } catch AnybuddyAvailability.Failure.refused {
+            throw PlaytomicError.blockedByAnybuddy
+        }
+    }
+
+    /// Lecture de secours : les créneaux affichés par la page du club, dans le navigateur invisible.
+    static func pageSlots(slug: String, day: Date) async throws -> [BookingSlot] {
         let tz = TimeZone(identifier: "Europe/Paris") ?? .current
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = tz
@@ -109,9 +128,134 @@ enum AnybuddyAPI {
             return []
         case .captcha:
             throw PlaytomicError.unavailable("Anybuddy demande une vérification : ouvre la page du club pour voir ses créneaux.")
+        case .refused:
+            throw PlaytomicError.blockedByAnybuddy
         case .failed(let why):
             throw PlaytomicError.unavailable("Créneaux Anybuddy illisibles (\(why)).")
         }
+    }
+}
+
+/// L'appel de disponibilités d'Anybuddy, celui que fait la page du club :
+/// GET /api/v1/availabilities?clubSlug=…&dateFrom=AAAA-MM-JJ&dateTo=AAAA-MM-JJT23:59&activity=padel
+/// Réponse : {"data": [{"startDateTime": "2026-12-01T19:30", "services": [{"duration": 90, "price": 3600, "slotId": "…"}]}]}
+/// (prix en centimes, heure du club). D'abord directement depuis l'iPhone, sinon depuis la page du club elle-même.
+enum AnybuddyAvailability {
+    enum Failure: Error { case refused, unreadable }
+
+    static let site = URL(string: "https://www.anybuddyapp.com")!
+
+    static func path(slug: String, from: String, to: String) -> String {
+        var c = URLComponents()
+        c.path = "/api/v1/availabilities"
+        c.queryItems = [URLQueryItem(name: "clubSlug", value: slug), URLQueryItem(name: "dateFrom", value: from),
+                        URLQueryItem(name: "dateTo", value: to + "T23:59"), URLQueryItem(name: "activity", value: "padel")]
+        return c.string ?? ""
+    }
+
+    /// Statut HTTP de la dernière lecture (pour le diagnostic).
+    @MainActor static var lastReport = ""
+
+    @MainActor
+    static func fetch(slug: String, from: String, to: String) async throws -> [BookingSlot] {
+        let p = path(slug: slug, from: from, to: to)
+        var direct = 0
+        if let url = URL(string: site.absoluteString + p) {
+            var req = URLRequest(url: url, timeoutInterval: 20)
+            req.setValue("application/json", forHTTPHeaderField: "Accept")
+            if let cookie = await WebAccount.cookieHeader(domain: "anybuddy") { req.setValue(cookie, forHTTPHeaderField: "Cookie") }
+            if let (data, resp) = try? await URLSession.shared.data(for: req) {
+                direct = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if direct == 200 {
+                    lastReport = "appel direct 200"
+                    return try parse(data, slug: slug)
+                }
+            }
+        }
+        // Depuis la page du club (même site, même session) : la requête que la page ferait elle-même.
+        let page = await HiddenBrowser.shared.pageFetch(origin: URL(string: "https://www.anybuddyapp.com/fr/club/\(slug)")!, path: p)
+        let status = page?.status ?? 0
+        lastReport = "appel direct \(direct), depuis la page \(status)"
+        if status == 200, let body = page?.body { return try parse(Data(body.utf8), slug: slug) }
+        if [401, 403, 429].contains(status) || [403, 429].contains(direct) { throw Failure.refused }
+        throw Failure.unreadable
+    }
+
+    static func parse(_ data: Data, slug: String) throws -> [BookingSlot] {
+        guard let json = try? JSONSerialization.jsonObject(with: data) else { throw Failure.unreadable }
+        let items: [[String: Any]]
+        if let d = json as? [String: Any], let arr = d["data"] as? [[String: Any]] { items = arr }
+        else if let arr = json as? [[String: Any]] { items = arr }
+        else { throw Failure.unreadable }
+        let tz = TimeZone(identifier: "Europe/Paris") ?? .current
+        var out: [BookingSlot] = []
+        for item in items {
+            guard let raw = (item["startDateTime"] ?? item["start"] ?? item["dateTime"]) as? String, let start = date(raw, tz: tz) else { continue }
+            let services = item["services"] as? [[String: Any]] ?? []
+            // Une ligne par durée : le meilleur prix, et le nombre de choix (terrains) à cette durée.
+            var byDuration: [Int: (price: Double?, count: Int, slotID: String)] = [:]
+            for s in services {
+                let duration = (s["duration"] as? NSNumber)?.intValue ?? 0
+                let cents = (s["discountPrice"] as? NSNumber ?? s["price"] as? NSNumber)?.doubleValue
+                let price = cents.map { $0 / 100 }
+                let slotID = s["slotId"] as? String ?? ""
+                if var cur = byDuration[duration] {
+                    cur.count += 1
+                    if let p = price, cur.price == nil || p < cur.price! { cur.price = p }
+                    byDuration[duration] = cur
+                } else {
+                    byDuration[duration] = (price, 1, slotID)
+                }
+            }
+            if byDuration.isEmpty { byDuration[0] = (nil, 1, "") }
+            let key = String(raw.prefix(16))
+            for (duration, v) in byDuration {
+                var slot = BookingSlot(provider: .anybuddy, clubID: slug, resourceID: v.slotID,
+                                       courtName: v.count > 1 ? "\(v.count) terrains" : "1 terrain",
+                                       start: start, duration: duration, price: v.price, currency: "EUR", indoor: nil,
+                                       timezone: tz.identifier, rawStart: key)
+                if !v.slotID.isEmpty { slot.extra["slotId"] = v.slotID }
+                out.append(slot)
+            }
+        }
+        return out.sorted { ($0.start, $0.duration) < ($1.start, $1.duration) }
+    }
+
+    /// « 2026-12-01T19:30 », « …:00 », ou avec fuseau (« +01:00 », « Z »).
+    static func date(_ raw: String, tz: TimeZone) -> Date? {
+        // Avec fuseau (« +01:00 », « Z », avec ou sans millisecondes) : l'instant exact.
+        let iso = ISO8601DateFormatter()
+        if let d = iso.date(from: raw) { return d }
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = iso.date(from: raw) { return d }
+        // Sans fuseau : heure du club.
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = tz
+        for (format, length) in [("yyyy-MM-dd'T'HH:mm:ss", 19), ("yyyy-MM-dd'T'HH:mm", 16), ("yyyy-MM-dd HH:mm:ss", 19), ("yyyy-MM-dd HH:mm", 16)] {
+            f.dateFormat = format
+            if raw.count >= length, let d = f.date(from: String(raw.prefix(length))) { return d }
+        }
+        return nil
+    }
+}
+
+/// Une semaine de créneaux par club, gardée 2 minutes : la réservation auto et « Libre près de toi » lisent jour par jour
+/// sans refaire l'appel à chaque fois.
+actor AnybuddyWeek {
+    static let shared = AnybuddyWeek()
+    private var cache: [String: (at: Date, from: Date, to: Date, slots: [BookingSlot])] = [:]
+
+    func slots(slug: String, containing day: Date) async throws -> [BookingSlot] {
+        if let c = cache[slug], Date().timeIntervalSince(c.at) < 120, day >= c.from, day < c.to { return c.slots }
+        let tz = TimeZone(identifier: "Europe/Paris") ?? .current
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let from = cal.startOfDay(for: day)
+        let last = cal.date(byAdding: .day, value: 6, to: from) ?? from
+        let slots = try await AnybuddyAvailability.fetch(slug: slug, from: FR.string(from, "yyyy-MM-dd", tz: tz), to: FR.string(last, "yyyy-MM-dd", tz: tz))
+        cache[slug] = (Date(), from, cal.date(byAdding: .day, value: 7, to: from) ?? last, slots)
+        return slots
     }
 }
 
