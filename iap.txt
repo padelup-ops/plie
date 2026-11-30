@@ -1,0 +1,21 @@
+APP_ID 6840741911
+ok     achat déjà créé, état MISSING_METADATA
+ok     textes en-US
+ok     textes fr-FR
+ok     textes ja
+ok     textes zh-Hans
+ok     textes zh-Hant
+ok     prix 2.99 € (base France)
+       prix réglé : [(None, None)]
+ok     disponibilité (175 pays)
+ok     réservation de la capture
+ok     capture envoyée
+
+achat com.padelup.noisette.full | ButterPanic Pass | type NON_CONSUMABLE | état READY_TO_SUBMIT
+   en-US | ButterPanic Pass | Every pan, plus honey, chocolate and oil
+   ja | ButterPanic パス | 全フライパンと、はちみつ・チョコ・オイル
+   zh-Hant | ButterPanic 通行證 | 全部平底鍋，外加蜂蜜、巧克力和油
+   zh-Hans | ButterPanic 通行证 | 全部平底锅，外加蜂蜜、巧克力和油
+   fr-FR | Le Pass ButterPanic | Toutes les poêles, et miel, chocolat, huile
+
+ACHAT PRÊT
