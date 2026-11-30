@@ -14,6 +14,7 @@ final class Play {
     private var halted = false
     private var restartIn = 0.0
     private var pulled: (angle: Double, power: Double)?
+    private var steered: (dx: Double, dy: Double, power: Double)?
     /// La partie de l'accueil : elle recommence toute seule quand le ballon est sorti.
     private let loops: Bool
 
@@ -46,6 +47,20 @@ final class Play {
         }
     }
 
+    /// Le doigt posé sur l'écran : la direction et la vitesse qu'il demande, appliquées à chaque pas de la partie.
+    var stick: (dx: Double, dy: Double, power: Double)? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return steered
+        }
+        set {
+            lock.lock()
+            steered = newValue
+            lock.unlock()
+        }
+    }
+
     func send(_ action: Match.Action) {
         lock.lock()
         if !halted, pending.count < 4 { pending.append(action) }
@@ -56,7 +71,10 @@ final class Play {
     func halt(_ on: Bool) {
         lock.lock()
         halted = on
-        if on { pending = [] }
+        if on {
+            pending = []
+            steered = nil
+        }
         lock.unlock()
     }
 
@@ -100,6 +118,8 @@ final class Play {
         var action: Match.Action?
         if !pending.isEmpty {
             action = pending.removeFirst()
+        } else if let steered, match.state == .play || match.state == .ready {
+            action = .steer(dx: steered.dx, dy: steered.dy, power: steered.power)
         } else if bot != nil {
             action = bot?.action(for: match)
         }

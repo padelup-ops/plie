@@ -16,7 +16,7 @@ h la hauteur du ballon au-dessus de l'herbe.
 import math
 
 DT = 1.0 / 60
-WIDTH, LENGTH, GOAL = 24.0, 90.0, 3.6
+WIDTH, LENGTH, GOAL = 40.0, 72.0, 3.6
 BALL = 0.45          # rayon du ballon
 GRAVITY = 20.0
 JUMP = 7.0           # vitesse du saut
@@ -27,25 +27,25 @@ PUSH_MIN = 3.8       # élan d'un petit glissement du doigt
 PUSH_MAX = 8.2       # élan d'un grand glissement
 AIR = 0.4            # part de l'élan qui reste quand le ballon est en l'air
 REST = 0.22          # temps minimal entre deux glissements du doigt
+STEER = 26.0         # accélération du ballon sous un doigt posé
 LOW = 0.5            # au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre
-KICK = 10.0          # force d'un dégagement
-TURN = 16.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
-LUNGE = 9.5          # vitesse de départ d'un tacle glissé
+KICK = 9.0           # force minimale d'un dégagement (il est plus fort quand la touche est loin)
+TURN = 22.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
+LUNGE = 11.5         # vitesse de départ d'un tacle glissé
 NEAR = 1.2           # un tacle qui passe à moins de ça sans toucher : esquive
-ZONE = 7.0           # un joueur sort aussi quand le ballon passe à moins de ça de son poste
+ZONE = 9.5           # un joueur sort aussi quand le ballon passe à moins de ça de son poste
 BODY = 0.55          # rayon d'un joueur
 KEEPER = 0.62        # rayon du gardien
 BAR = 2.3            # au-dessus de cette hauteur, le ballon passe au-dessus de la barre
 BOX_HALF = GOAL + 4.5  # la surface de réparation : sa demi-largeur et sa profondeur
 BOX_DEEP = 9.5
-AIM_TIME = 4.0       # le temps qu'on a pour armer sa frappe
 
 # Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
 # figé dans la surface le temps d'armer la frappe.
 READY, PLAY, GOAL_PAUSE, OVER, AIM = 0, 1, 2, 3, 4
 
 # Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
-SPOTS = [(0.0, 55.0), (-6.5, 59.0), (6.5, 59.0), (0.0, 65.0), (-8.5, 69.0), (8.5, 69.0), (-3.6, 74.0), (3.6, 74.0), (-8.0, 79.0), (8.0, 79.0)]
+SPOTS = [(0.0, 43.0), (-10.0, 45.0), (10.0, 45.0), (0.0, 50.0), (-14.0, 52.0), (14.0, 52.0), (-5.5, 56.0), (5.5, 56.0), (-12.0, 60.0), (12.0, 60.0)]
 KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
 
 # Les gestes et ce qu'ils rapportent (en supporters).
@@ -55,13 +55,13 @@ POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "flash": 500, "post": 700,
 
 def wave(k):
     """L'équipe du k-ième engagement : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés)."""
-    return min(10, 6 + k), min(7.0, 3.4 + 0.3 * k), min(4, 2 + k // 3), min(5.8, 2.2 + 0.3 * k), k >= 1
+    return min(10, 7 + k), min(9.4, 5.0 + 0.45 * k), min(5, 3 + k // 2), min(6.5, 2.6 + 0.35 * k), True
 
 
 class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "fans", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
-                 "peril", "edge", "kicks", "armed", "aim_left", "shot_left", "shot_power")
+                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power")
 
     def __init__(self):
         self.t = 0.0
@@ -84,7 +84,6 @@ class Match:
         self.edge = False       # ... et il a frôlé la ligne
         self.kicks = 0
         self.armed = True       # la frappe est disponible (une par passage dans la surface)
-        self.aim_left = 0.0     # temps qu'il reste pour armer la frappe
         self.shot_left = 0.0    # le ballon vient d'être frappé
         self.shot_power = 0.0
         self.throws = 0
@@ -116,17 +115,14 @@ def trick(m, name, scale=1.0):
 
 
 def step(m, action=None):
-    """Avance d'un soixantième de seconde. `action` : None, ("jump",), ("swipe", dx, dy, force de 0 à 1)
-    ou, quand le jeu est figé dans la surface, ("shoot", angle, force de 0 à 1)."""
+    """Avance d'un soixantième de seconde. `action` : None, ("jump",), ("swipe", dx, dy, force de 0 à 1),
+    ("steer", dx, dy, force de 0 à 1) tant que le doigt est posé, ou, quand le jeu est figé dans la surface,
+    ("shoot", angle, force de 0 à 1)."""
     ev = m.events
     if m.state == AIM:
-        # Tout est figé : on attend la frappe, ou la fin du temps.
-        m.aim_left -= DT
+        # Tout est figé : on attend la frappe, aussi longtemps qu'il faut.
         if action is not None and action[0] == "shoot":
             shoot(m, action[1], action[2])
-        elif m.aim_left <= 0:
-            m.state = PLAY
-            ev.append("aim-end")
         return
     m.t += DT
     if action is not None and m.state == READY:
@@ -154,6 +150,18 @@ def step(m, action=None):
             if m.h <= 0.02:
                 m.vh = JUMP
                 ev.append("jump")
+        elif action[0] == "steer":
+            # Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
+            grip = STEER * (1.0 if m.h <= 0.02 else AIR) * DT
+            ax = action[1] * TOP * action[3] - m.vx
+            ay = action[2] * TOP * action[3] - m.vy
+            need = math.hypot(ax, ay)
+            if need > grip:
+                ax *= grip / need
+                ay *= grip / need
+            m.vx += ax
+            m.vy += ay
+            m.swipe_y = m.y
         elif m.cool <= 0:
             gain = 1.0 if m.h <= 0.02 else AIR
             push = (PUSH_MIN + (PUSH_MAX - PUSH_MIN) * action[3]) * gain
@@ -250,7 +258,6 @@ def step(m, action=None):
     if m.armed and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
         m.armed = False
         m.state = AIM
-        m.aim_left = AIM_TIME
         ev.append("aim")
         return
     # Les poteaux
@@ -268,7 +275,7 @@ def step(m, action=None):
             trick(m, "corner", scale)
         if m.shot_left > 0 and m.shot_power >= 0.75:
             trick(m, "rocket", scale)
-        if m.since < 6.5:
+        if m.since < 5:
             trick(m, "flash", scale)
         if m.post_left > 0:
             trick(m, "post", scale)
@@ -364,7 +371,7 @@ def player(m, i, s, live, chasing, pace, slides):
                 elif s[9] < NEAR:
                     trick(m, "dodge")
             s[3] = 2
-            s[4] = 0.9
+            s[4] = 0.6
             s[7] = s[8] = 0.0
             s[10] = 0
         return
@@ -379,7 +386,7 @@ def player(m, i, s, live, chasing, pace, slides):
     hy = max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * 0.35))
     wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < ZONE)
     if wants:
-        tx, ty = m.x + m.vx * 0.25, m.y + m.vy * 0.25
+        tx, ty = m.x + m.vx * 0.35, m.y + m.vy * 0.35
         if len(chasing) > 1 and i == chasing[-1]:
             # Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
             ty -= 2.5
@@ -410,10 +417,12 @@ def player(m, i, s, live, chasing, pace, slides):
         s[10] = 0
         return
     if dist < BODY + BALL and m.h < 1.5:
-        # Le dégagement : vers la ligne de touche la plus proche, en cloche.
+        # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
+        # si le ballon ne freine pas de lui-même.
         side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
-        m.vx = side * KICK * 0.88
-        m.vy = -KICK * 0.48
+        force = max(KICK, min(22.0, (WIDTH / 2 - abs(m.x) + 4.0) / 1.5))
+        m.vx = side * force * 0.88
+        m.vy = -force * 0.48
         m.vh = 5.5
         struck(m)
         s[2] = 1.1
@@ -427,7 +436,7 @@ def player(m, i, s, live, chasing, pace, slides):
         s[10] = 0
         trick(m, "feint")
     # Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
-    if wants and slides and m.h < 0.3 and 1.5 < dist < 3.1:
+    if wants and slides and m.h < 0.3 and 1.5 < dist < 3.8:
         px, py = m.x + m.vx * 0.22 - s[0], m.y + m.vy * 0.22 - s[1]
         far = math.hypot(px, py) or 1.0
         s[5], s[6] = px / far, py / far
