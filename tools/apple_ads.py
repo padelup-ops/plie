@@ -245,7 +245,7 @@ elif MODE == "kwtrim":
 
 elif MODE == "relaunch":
     # BUDGETS="Foldly – Marque=2;Foldly – Découverte=5" et DAYS=5 : relance ces campagnes pour DAYS jours avec ce budget par jour,
-    # et un plafond strict : budget total de la campagne = déjà dépensé + budget par jour × DAYS ; fin des groupes dans DAYS jours.
+    # avec un plafond strict : les groupes s'arrêtent tout seuls dans DAYS jours.
     days = int(os.environ.get("DAYS", "5"))
     spent = {}
     r = call("POST", "/reports/campaigns", {"startTime": "2026-09-01", "endTime": str(datetime.date.today()), "granularity": None,
@@ -271,9 +271,10 @@ elif MODE == "relaunch":
                 continue
             gr = call("PUT", f"/campaigns/{c['id']}/adgroups/{g['id']}", {"endTime": end})
             print("  groupe", g["name"], g.get("status"), "fin", end, "ÉCHEC " + str(gr)[:300] if gr.get("error") else "ok")
-        r = call("PUT", f"/campaigns/{c['id']}", {"campaign": {"dailyBudgetAmount": {"amount": daily, "currency": CUR},
-                 "budgetAmount": {"amount": str(cap), "currency": CUR}, "status": "ENABLED"}})
-        print(name, "→", daily, "€/jour ·", f"déjà dépensé {spent.get(c['id'], 0.0):.2f} € · plafond total {cap} €", "· ÉCHEC " + str(r)[:400] if r.get("error") else "· relancée")
+        # Le budget total d'une campagne n'existe pas sur ce compte (LIFETIME_BUDGET_NOT_SUPPORTED) : le plafond tient par
+        # le budget par jour et la fin des groupes.
+        r = call("PUT", f"/campaigns/{c['id']}", {"campaign": {"dailyBudgetAmount": {"amount": daily, "currency": CUR}, "status": "ENABLED"}})
+        print(name, "→", daily, "€/jour ·", f"déjà dépensé {spent.get(c['id'], 0.0):.2f} €", "· ÉCHEC " + str(r)[:400] if r.get("error") else "· relancée")
     print(f"BUDGET MAXIMUM DE LA RELANCE : {total:.2f} € sur {days} jours")
     for c in call("GET", "/campaigns?limit=100").get("data", []):
         print("  état", c["name"], c["status"], c.get("servingStatus"), c.get("servingStateReasons"),
