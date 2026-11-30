@@ -14,6 +14,8 @@ import UIKit
 ///
 /// La partie avance ici, dans la boucle d'affichage de SceneKit (`renderer(_:updateAtTime:)`) : chaque image montre
 /// exactement l'état qu'on vient de calculer, sans dépendre du rythme de l'interface.
+/// Règle à tenir : rien ne doit faire attendre cette boucle. Une image qui met plus d'une seconde à venir, et la vue
+/// peut ne plus rien afficher du tout (c'est arrivé quand le robot des captures gardait la partie pour lui).
 final class Stage: NSObject, SCNSceneRendererDelegate {
     static let wallHeight: CGFloat = 0.2
     static let rimWidth = 0.075
@@ -847,13 +849,16 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             shownDry = -1
         }
         if shownFilm != game.filmStamp {
-            shownFilm = game.filmStamp
-            game.readFilm { pixels in Stage.fill(filmTexture, pixels, side: Game.fine) }
+            let stamp = game.filmStamp
+            if game.readFilm({ pixels in Stage.fill(filmTexture, pixels, side: Game.fine) }) { shownFilm = stamp }
         }
         if game.showsDry {
             if shownDry != game.dryStamp {
-                shownDry = game.dryStamp
-                Stage.fill(hintTexture, game.dryPixels(), side: Game.n)
+                let stamp = game.dryStamp
+                if let pixels = game.dryPixels() {
+                    Stage.fill(hintTexture, pixels, side: Game.n)
+                    shownDry = stamp
+                }
             }
             hintNode.isHidden = false
             hintNode.opacity = CGFloat(0.35 + 0.4 * (0.5 + 0.5 * sin(game.clock * 7)))
@@ -902,22 +907,9 @@ final class PanView: SCNView {
         didSet { if panel != oldValue { reframe() } }
     }
 
-    private var started = false
-
     override func layoutSubviews() {
         super.layoutSubviews()
         reframe()
-        // L'affichage ne démarre qu'une fois la vue en place, avec une vraie taille : lancé trop tôt, sur une vue encore
-        // vide, il pouvait ne jamais produire d'image (la poêle restait absente).
-        if !started, window != nil, bounds.width > 1, bounds.height > 1 {
-            started = true
-            isPlaying = true
-        }
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        setNeedsLayout()
     }
 
     private func reframe() {
@@ -938,6 +930,7 @@ final class PanView: SCNView {
         view.scene = stage.scene
         view.pointOfView = stage.cameraNode
         view.delegate = stage
+        view.isPlaying = true
         return view
     }
 }

@@ -60,7 +60,8 @@ final class CrepeGame {
 
     /// Avance jusqu'à l'instant donné. `lift` est l'accélération vers le haut donnée par la main, en g.
     func advance(at now: TimeInterval, tilt: (x: Double, y: Double), lift: Double) {
-        lock.lock()
+        // Appelée par la boucle d'affichage, qui ne doit jamais attendre.
+        guard lock.try() else { return }
         defer { lock.unlock() }
         var dt = 0.0
         if let last { dt = min(0.05, max(0, now - last)) }
