@@ -26,8 +26,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     let scene = SCNScene()
     let cameraNode = SCNNode()
-    let level: Level
-    let ingredient: Ingredient
+    private(set) var level: Level
+    private(set) var ingredient: Ingredient
+    private let withHandle: Bool
 
     private let pan = SCNNode()
     private let butter = SCNNode()
@@ -56,10 +57,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     init(level: Level, ingredient: Ingredient, thumbnail: Bool = false, crepe: Bool = false) {
         self.level = level
         self.ingredient = ingredient
+        withHandle = !thumbnail
         super.init()
         buildRoom(thumbnail: thumbnail)
         buildCooktop()
-        buildPan(handle: !thumbnail)
+        buildFlames()
+        buildPan(handle: withHandle)
         buildObstacles()
         buildButter()
         if crepe { buildCrepe() }
@@ -178,7 +181,13 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         shadeNode.castsShadow = false
         scene.rootNode.addChildNode(shadeNode)
 
-        // Le brûleur à gaz : une couronne de flammes bleues qui dépasse sous la poêle et palpite.
+        flames.position.y = -0.027
+        scene.rootNode.addChildNode(flames)
+    }
+
+    /// Le brûleur à gaz : une couronne de flammes bleues qui dépasse sous la poêle et palpite. Sa taille suit la poêle.
+    private func buildFlames() {
+        for old in flames.childNodes { old.removeFromParentNode() }
         let span: CGFloat = 3.6
         let fire = SCNMaterial()
         fire.lightingModel = .constant
@@ -192,8 +201,24 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         ringNode.renderingOrder = 1
         ringNode.castsShadow = false
         flames.addChildNode(ringNode)
-        flames.position.y = -0.027
-        scene.rootNode.addChildNode(flames)
+    }
+
+    /// Change de poêle (ou d'ingrédient) sans changer de scène : on vide la poêle et on la reconstruit sur place.
+    /// La vue, la caméra et la pièce restent les mêmes ; rien n'est remplacé sous les pieds de l'affichage.
+    private func load(_ level: Level, _ ingredient: Ingredient) {
+        self.level = level
+        self.ingredient = ingredient
+        for old in pan.childNodes { old.removeFromParentNode() }
+        for old in hintNode.childNodes { old.removeFromParentNode() }
+        for old in butter.childNodes { old.removeFromParentNode() }
+        movers = []
+        shownGame = nil
+        shownFilm = -1
+        shownDry = -1
+        buildFlames()
+        buildPan(handle: withHandle)
+        buildObstacles()
+        buildButter()
     }
 
     /// Une tache d'ombre ronde et floue (ombres de contact).
@@ -387,8 +412,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         pan.addChildNode(sheet(floor, y: Stage.floorY, order: 2))
 
         // Le voile et l'indice sont des textures de la carte graphique : on y recopie les points du jeu, sans passer par une image.
-        filmTexture = Stage.texture(side: Game.fine)
-        hintTexture = Stage.texture(side: Game.n)
+        if filmTexture == nil { filmTexture = Stage.texture(side: Game.fine) }
+        if hintTexture == nil { hintTexture = Stage.texture(side: Game.n) }
         Stage.fill(filmTexture, Array(repeating: 0, count: Game.fine * Game.fine * 4), side: Game.fine)
         Stage.fill(hintTexture, Array(repeating: 0, count: Game.n * Game.n * 4), side: Game.n)
         filmMaterial.lightingModel = .physicallyBased
@@ -777,6 +802,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             return
         }
         guard let game else { return }
+        // Poêle suivante du contre-la-montre : la scène se reconstruit ici, dans la boucle d'affichage elle-même.
+        if game.level.id != level.id || game.ingredient.id != ingredient.id { load(game.level, game.ingredient) }
         game.advance(at: time, tilt: Session.tilt())
         sync(game)
     }
@@ -865,13 +892,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
 // MARK: - La vue du jeu
 
-/// La vue 3D. Elle reste la même pendant toute la partie : d'une poêle à l'autre, on change seulement la scène
-/// qu'elle montre (recréer la vue à chaque poêle la laissait parfois vide). Elle recadre la poêle quand sa taille
-/// change (rotation de l'iPad, iPhone Duo qu'on plie), ce que SwiftUI ne signale pas de lui-même.
+/// La vue 3D. Elle garde la même scène pendant toute sa vie : d'une poêle à l'autre, c'est la scène qui se reconstruit
+/// sur place (remplacer la vue ou la scène la laissait parfois vide). Elle recadre la poêle quand sa taille change
+/// (rotation de l'iPad, iPhone Duo qu'on plie), ce que SwiftUI ne signale pas de lui-même.
 final class PanView: SCNView {
     private(set) var stage: Stage?
-    /// La scène précédente, gardée le temps que la boucle d'affichage ait fini de s'en servir.
-    private var retired: Stage?
     /// Part de la largeur réservée au panneau de droite (0 sur un écran haut).
     var panel: CGFloat = 0 {
         didSet { if panel != oldValue { reframe() } }
@@ -886,17 +911,8 @@ final class PanView: SCNView {
         stage?.frame(size: bounds.size, panel: panel)
     }
 
-    func show(_ next: Stage) {
-        retired = stage
-        stage = next
-        scene = next.scene
-        pointOfView = next.cameraNode
-        delegate = next
-        reframe()
-    }
-
-    /// Les réglages communs au jeu et au bonus.
-    static func make() -> PanView {
+    /// Les réglages communs au jeu et au bonus, autour de la scène à montrer.
+    static func make(showing stage: Stage) -> PanView {
         let view = PanView(frame: .zero)
         view.backgroundColor = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
         // Deux points par point d'écran suffisent (au lieu de trois sur les grands iPhone) : plus de deux fois moins
@@ -905,6 +921,10 @@ final class PanView: SCNView {
         view.antialiasingMode = .multisampling2X
         view.preferredFramesPerSecond = 60
         view.isUserInteractionEnabled = false
+        view.stage = stage
+        view.scene = stage.scene
+        view.pointOfView = stage.cameraNode
+        view.delegate = stage
         view.isPlaying = true
         return view
     }
@@ -917,27 +937,18 @@ struct PanScene: UIViewRepresentable {
     var panel: CGFloat = 0
 
     func makeUIView(context: Context) -> PanView {
-        let view = PanView.make()
+        let stage = Stage(level: game.level, ingredient: game.ingredient)
+        stage.game = game
+        stage.sync(game)
+        let view = PanView.make(showing: stage)
         view.panel = panel
-        apply(to: view)
         return view
     }
 
     func updateUIView(_ view: PanView, context: Context) {
         view.panel = panel
-        apply(to: view)
-    }
-
-    /// Confie la partie à la scène ; si la poêle ou l'ingrédient a changé, construit la scène qui va avec.
-    private func apply(to view: PanView) {
-        if let stage = view.stage, stage.level.id == game.level.id, stage.ingredient.id == game.ingredient.id {
-            stage.game = game
-            return
-        }
-        let stage = Stage(level: game.level, ingredient: game.ingredient)
-        stage.game = game
-        stage.sync(game)
-        view.show(stage)
+        // Si la poêle a changé, la scène s'en aperçoit à l'image suivante et se reconstruit.
+        view.stage?.game = game
     }
 }
 

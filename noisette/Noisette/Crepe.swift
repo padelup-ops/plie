@@ -424,12 +424,11 @@ struct CrepeScene: UIViewRepresentable {
     var panel: CGFloat = 0
 
     func makeUIView(context: Context) -> PanView {
-        let view = PanView.make()
-        view.panel = panel
         let stage = Stage(level: Levels.all.first ?? Levels.fallback, ingredient: Ingredients.butter, crepe: true)
         stage.crepeGame = game
         stage.sync(game)
-        view.show(stage)
+        let view = PanView.make(showing: stage)
+        view.panel = panel
         return view
     }
 
