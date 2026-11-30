@@ -94,7 +94,9 @@ struct GameView: View {
                 // La frappe en train d'être armée : le robot amène le ballon dans la surface, et on vise la lucarne.
                 play.fastForward(seconds: 90, untilAim: true)
                 play.halt(true)
-                play.pull = (angle: play.now.x > 0 ? -0.42 : 0.42, power: 0.9)
+                let ball = play.now
+                let corner = (ball.x > 0 ? -1.0 : 1.0) * (Match.goal - 0.9)
+                play.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
             case "over":
                 play.fastForward(seconds: 600, bot: Bot(every: 30, horizon: 70))
                 finish(play.now)
