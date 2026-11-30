@@ -326,11 +326,13 @@ final class Game {
     var shownX: Double { px + vx * pending }
     var shownY: Double { py + vy * pending }
 
-    /// Donne à lire le voile, à l'abri d'une modification en cours.
-    func readFilm(_ body: ([UInt8]) -> Void) {
-        lock.lock()
+    /// Donne à lire le voile, à l'abri d'une modification en cours. Rend faux si la partie est occupée : on réessaiera
+    /// à l'image suivante, sans jamais faire attendre l'affichage.
+    func readFilm(_ body: ([UInt8]) -> Void) -> Bool {
+        guard lock.try() else { return false }
         defer { lock.unlock() }
         body(filmPixels)
+        return true
     }
 
     /// Le voile d'une poêle entièrement nappée (vignettes du menu).
@@ -399,7 +401,9 @@ final class Game {
     }()
 
     /// Les cases encore sèches, en rose (pour l'indice de fin de niveau) : une image de la taille de la grille du jeu.
-    func dryPixels() -> [UInt8] {
+    func dryPixels() -> [UInt8]? {
+        guard lock.try() else { return nil }
+        defer { lock.unlock() }
         let n = Game.n
         var pixels = Array(repeating: UInt8(0), count: n * n * 4)
         for q in 0..<(n * n) where mask[q] && !coated[q] {
@@ -423,8 +427,11 @@ final class Game {
 
     /// Avance jusqu'à l'instant donné (l'horloge de la boucle d'affichage, en secondes).
     /// `tilt` est l'inclinaison voulue par le joueur (-1 à 1 sur chaque axe).
+    ///
+    /// Cette fonction est appelée par la boucle d'affichage, qui ne doit jamais attendre : si la partie est occupée
+    /// ailleurs (le robot des captures), on passe simplement ce tour.
     func advance(at now: TimeInterval, tilt: (x: Double, y: Double)) {
-        lock.lock()
+        guard lock.try() else { return }
         defer { lock.unlock() }
         var dt = 0.0
         if let last { dt = min(0.05, max(0, now - last)) }
@@ -441,20 +448,27 @@ final class Game {
             pending -= Game.step
             stepOnce()
         }
-        if finished { finishedAt = Date() }
+        if finished, finishedAt == nil { finishedAt = Date() }
     }
 
     /// Joue d'un coup plusieurs secondes (captures d'écran). S'arrête si le niveau est terminé.
+    /// La partie est rendue à l'affichage toutes les demi-secondes de jeu : la poêle se nappe à vue d'œil au lieu de rester figée.
     func fastForward(seconds: Double) {
         start()
-        lock.lock()
-        defer { lock.unlock() }
         var left = Int(seconds / Game.step)
-        while left > 0, !finished {
-            stepOnce()
-            left -= 1
+        var over = false
+        while left > 0, !over {
+            lock.lock()
+            var chunk = 60
+            while chunk > 0, left > 0, !finished {
+                stepOnce()
+                chunk -= 1
+                left -= 1
+            }
+            over = finished
+            if finished, finishedAt == nil { finishedAt = Date() }
+            lock.unlock()
         }
-        if finished { finishedAt = Date().addingTimeInterval(-3) }
     }
 
     private func stepOnce() {

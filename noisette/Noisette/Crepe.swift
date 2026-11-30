@@ -60,7 +60,8 @@ final class CrepeGame {
 
     /// Avance jusqu'à l'instant donné. `lift` est l'accélération vers le haut donnée par la main, en g.
     func advance(at now: TimeInterval, tilt: (x: Double, y: Double), lift: Double) {
-        lock.lock()
+        // Appelée par la boucle d'affichage, qui ne doit jamais attendre.
+        guard lock.try() else { return }
         defer { lock.unlock() }
         var dt = 0.0
         if let last { dt = min(0.05, max(0, now - last)) }
@@ -155,13 +156,13 @@ final class CrepeGame {
         score = 12
         catches = 9
         phase = .flying
-        height = 0.85
+        height = 0.55
         rise = 0.0001
-        turn = 0.75
-        turnGoal = 0.75
+        turn = 0.7
+        turnGoal = 0.7
         turnRate = 0
-        x = 0.16
-        y = -0.1
+        x = 0.12
+        y = 0.1
         vx = 0
         vy = 0
         frozen = true
@@ -423,23 +424,17 @@ struct CrepeScene: UIViewRepresentable {
     let game: CrepeGame
     var panel: CGFloat = 0
 
-    func makeCoordinator() -> Stage {
-        Stage(level: Levels.all.first ?? Levels.fallback, ingredient: Ingredients.butter, crepe: true)
-    }
-
     func makeUIView(context: Context) -> PanView {
-        let view = PanView.make(for: context.coordinator)
-        context.coordinator.panel = panel
-        context.coordinator.crepeGame = game
-        context.coordinator.sync(game)
-        view.delegate = context.coordinator
-        view.isPlaying = true
+        let stage = Stage(level: Levels.all.first ?? Levels.fallback, ingredient: Ingredients.butter, crepe: true)
+        stage.crepeGame = game
+        stage.sync(game)
+        let view = PanView.make(showing: stage)
+        view.panel = panel
         return view
     }
 
     func updateUIView(_ view: PanView, context: Context) {
-        context.coordinator.crepeGame = game
-        context.coordinator.panel = panel
-        context.coordinator.frame(size: view.bounds.size, panel: panel)
+        view.panel = panel
+        view.stage?.crepeGame = game
     }
 }
