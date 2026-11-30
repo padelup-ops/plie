@@ -55,6 +55,9 @@ def raw_file(device, lang, number):
 
 
 def compose(device, lang, number, lines):
+    if device == "ipad":
+        # Sur la fiche iPad, on parle d'iPad.
+        lines = tuple(t.replace("ton téléphone", "ton iPad").replace("your phone", "your iPad") for t in lines)
     prefix, (w, h), round_k = DEVICES[device]
     path = raw_file(device, lang, number)
     if not path:
