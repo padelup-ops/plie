@@ -1,0 +1,37 @@
+clubs : https://www.anybuddyapp.com/fr/club/nokort-padel-indoor-villeneuve-sur-lot , https://www.anybuddyapp.com/fr/club/padel-horizon-lomme-lille
+
+==== https://www.anybuddyapp.com/fr/club/nokort-padel-indoor-villeneuve-sur-lot?date=2026-11-30&activity=padel
+  NET GET 200 www.anybuddyapp.com/api/me
+  NET GET 403 www.anybuddyapp.com/api/v1/availabilities?clubSlug=nokort-padel-indoor-villeneuve-sur-lot&dateFrom=2026-11-30&dateTo=2026-11-30T23%3A59&activity=padel
+  NET GET 403 www.anybuddyapp.com/api/v1/availabilities?clubSlug=nokort-padel-indoor-villeneuve-sur-lot&dateFrom=2026-11-30&dateTo=2026-12-06T23%3A59&activity=padel
+URL finale : https://www.anybuddyapp.com/fr/club/nokort-padel-indoor-villeneuve-sur-lot?date=2026-11-30
+aria avec heure (0) :
+heures en texte : 
+dates affichées : Aujourd'hui | Demain | mer. 2 déc. | jeu. 3 déc. | ven. 4 déc. | sam. 5 déc. | dim. 6 déc. | lun. 7 déc. | mar. 8 déc. | mer. 9 déc. | jeu. 10 déc. | ven. 11 déc. | sam. 12 déc. | dim. 13 déc. | lun. 14 déc.
+sélection / onglets : Réserver [page] | Padel 3 [true] | Aujourd'hui 30 novembre [true] | Aujourd'hui [true]
+LECTURE DE L'APP : {"slots":[],"n":0,"empty":true}
+texte (début) : Anybuddy 4,8/5 (+8000 avis) OUVRIR L'APP Aller au contenu principal Anybuddy - Accueil Villeneuve-sur-Lot Nokort Padel Indoor Super club 5 (5 avis) • Villeneuve-sur-Lot Voir les disponibilités Réserver Avis Réserver une piste de padel au Nokort Padel Indoor Terrains 3 Prix Selon créneau Réservation En ligne Intérieur Eclairé Moquette Voir tous les clubs de padel à Villeneuve-sur-Lot → Rejoindre un match de padel à Villeneuve-sur-Lot → Padel 3 Aujourd'hui 30 novembre Mar 1 décembre Mer 2 décembre Jeu 3 décembre Ven 4 décembre Sam 5 décembre Dim 6 décembre Lun 7 décembre Mar 8 décembre Mer 9 décembre Jeu 10 décembre Ven 11 décembre Sam 12 décembre Dim 13 décembre Impossible de charger les crén
+
+==== https://www.anybuddyapp.com/fr/club/nokort-padel-indoor-villeneuve-sur-lot?date=2026-12-01&activity=padel
+  NET GET 200 www.anybuddyapp.com/api/me
+  NET GET 403 www.anybuddyapp.com/api/v1/availabilities?clubSlug=nokort-padel-indoor-villeneuve-sur-lot&dateFrom=2026-12-01&dateTo=2026-12-01T23%3A59&activity=padel
+  NET GET 403 www.anybuddyapp.com/api/v1/availabilities?clubSlug=nokort-padel-indoor-villeneuve-sur-lot&dateFrom=2026-11-30&dateTo=2026-12-06T23%3A59&activity=padel
+URL finale : https://www.anybuddyapp.com/fr/club/nokort-padel-indoor-villeneuve-sur-lot?date=2026-12-01
+aria avec heure (0) :
+heures en texte : 
+dates affichées : Aujourd'hui | Demain | mer. 2 déc. | jeu. 3 déc. | ven. 4 déc. | sam. 5 déc. | dim. 6 déc. | lun. 7 déc. | mar. 8 déc. | mer. 9 déc. | jeu. 10 déc. | ven. 11 déc. | sam. 12 déc. | dim. 13 déc. | lun. 14 déc.
+sélection / onglets : Réserver [page] | Padel 3 [true] | Mar 1 décembre [true] | Demain [true]
+LECTURE DE L'APP : {"slots":[],"n":0,"empty":true}
+texte (début) : Anybuddy 4,8/5 (+8000 avis) OUVRIR L'APP Aller au contenu principal Anybuddy - Accueil Villeneuve-sur-Lot Nokort Padel Indoor Super club 5 (5 avis) • Villeneuve-sur-Lot Voir les disponibilités Réserver Avis Réserver une piste de padel au Nokort Padel Indoor Terrains 3 Prix Selon créneau Réservation En ligne Intérieur Eclairé Moquette Voir tous les clubs de padel à Villeneuve-sur-Lot → Rejoindre un match de padel à Villeneuve-sur-Lot → Padel 3 Aujourd'hui 30 novembre Mar 1 décembre Mer 2 décembre Jeu 3 décembre Ven 4 décembre Sam 5 décembre Dim 6 décembre Lun 7 décembre Mar 8 décembre Mer 9 décembre Jeu 10 décembre Ven 11 décembre Sam 12 décembre Dim 13 décembre Impossible de charger les crén
+
+==== https://www.anybuddyapp.com/fr/club/nokort-padel-indoor-villeneuve-sur-lot?date=2026-12-03&activity=padel
+  NET GET 200 www.anybuddyapp.com/api/me
+  NET GET 403 www.anybuddyapp.com/api/v1/availabilities?clubSlug=nokort-padel-indoor-villeneuve-sur-lot&dateFrom=2026-11-30&dateTo=2026-12-06T23%3A59&activity=padel
+  NET GET 403 www.anybuddyapp.com/api/v1/availabilities?clubSlug=nokort-padel-indoor-villeneuve-sur-lot&dateFrom=2026-12-03&dateTo=2026-12-03T23%3A59&activity=padel
+URL finale : https://www.anybuddyapp.com/fr/club/nokort-padel-indoor-villeneuve-sur-lot?date=2026-12-03
+aria avec heure (0) :
+heures en texte : 
+dates affichées : Aujourd'hui | Demain | mer. 2 déc. | jeu. 3 déc. | ven. 4 déc. | sam. 5 déc. | dim. 6 déc. | lun. 7 déc. | mar. 8 déc. | mer. 9 déc. | jeu. 10 déc. | ven. 11 déc. | sam. 12 déc. | dim. 13 déc. | lun. 14 déc.
+sélection / onglets : Réserver [page] | Padel 3 [true] | Jeu 3 décembre [true] | jeu. 3 déc. [true]
+LECTURE DE L'APP : {"slots":[],"n":0,"empty":true}
+texte (début) : Anybuddy 4,8/5 (+8000 avis) OUVRIR L'APP Aller au contenu principal Anybuddy - Accueil Villeneuve-sur-Lot Nokort Padel Indoor Super club 5 (5 avis) • Villeneuve-sur-Lot Voir les disponibilités Réserver Avis Réserver une piste de padel au Nokort Padel Indoor Terrains 3 Prix Selon créneau Réservation En ligne Intérieur Eclairé Moquette Voir tous les clubs de padel à Villeneuve-sur-Lot → Rejoindre un match de padel à Villeneuve-sur-Lot → Padel 3 Aujourd'hui 30 novembre Mar 1 décembre Mer 2 décembre Jeu 3 décembre Ven 4 décembre Sam 5 décembre Dim 6 décembre Lun 7 décembre Mar 8 décembre Mer 9 décembre Jeu 10 décembre Ven 11 décembre Sam 12 décembre Dim 13 décembre Impossible de charger les crén
