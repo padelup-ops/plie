@@ -254,7 +254,7 @@ struct GameView: View {
     }
 
     /// En haut : le score du match (tes buts, puis ceux de l'équipe d'en face, qui n'en marque jamais),
-    /// le nom de cette équipe, et en petit les supporters gagnés.
+    /// le nom de cette équipe, et en petit les points gagnés.
     private func topBar(_ match: Match) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Color.clear.frame(width: 44, height: 44)
@@ -290,7 +290,7 @@ struct GameView: View {
                 .background(Capsule().fill(Color.black.opacity(0.5)))
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                 HStack(spacing: 6) {
-                    // Le niveau et les supporters gardent toute leur place ; c'est le nom de l'équipe qui se raccourcit.
+                    // Le niveau et les points gardent toute leur place ; c'est le nom de l'équipe qui se raccourcit.
                     Text(T("Niveau \(match.level)", "Level \(match.level)"))
                         .foregroundStyle(Ink.gold)
                         .fixedSize()
@@ -298,10 +298,10 @@ struct GameView: View {
                     Text(match.team.name)
                         .truncationMode(.tail)
                     Text("·")
-                    Image(systemName: "person.3.fill")
+                    Image(systemName: "star.fill")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(Ink.gold)
-                    Text(fansText(match.fans))
+                    Text(pointsText(match.points))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .fixedSize()
@@ -314,8 +314,8 @@ struct GameView: View {
                 .background(Capsule().fill(Color.black.opacity(0.36)))
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(T("Niveau \(match.level). Toi \(match.goals), \(match.team.name) 0, \(match.fans) supporters",
-                                  "Level \(match.level). You \(match.goals), \(match.team.name) 0, \(match.fans) fans"))
+            .accessibilityLabel(T("Niveau \(match.level). Toi \(match.goals), \(match.team.name) 0, \(match.points) points",
+                                  "Level \(match.level). You \(match.goals), \(match.team.name) 0, \(match.points) points"))
             Spacer(minLength: 0)
             Button {
                 Haptics.tap()
@@ -441,7 +441,7 @@ struct GameView: View {
                 HStack(spacing: 6) {
                     Text(line.text)
                         .foregroundStyle(Ink.chalk)
-                    Text("+" + fansText(line.gain))
+                    Text("+" + pointsText(line.gain))
                         .foregroundStyle(Ink.gold)
                         .monospacedDigit()
                 }
@@ -516,7 +516,7 @@ struct GameView: View {
         .transition(.opacity)
     }
 
-    /// La fin de partie : les supporters gagnés, les buts, et le détail des gestes.
+    /// La fin de partie : les points, le rang atteint, les buts, et le détail des gestes.
     private func resultCard(_ match: Match) -> some View {
         let done = Trick.allCases.filter { (match.tricks[$0] ?? 0) > 0 && $0 != .goal }
         return VStack(spacing: 10) {
@@ -524,17 +524,23 @@ struct GameView: View {
                 .font(.round(20, .heavy))
                 .foregroundStyle(Ink.dim)
             HStack(spacing: 10) {
-                Image(systemName: "person.3.fill")
+                Image(systemName: "star.fill")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Ink.gold)
-                Text(fansText(match.fans))
+                Text(pointsText(match.points))
                     .font(.round(46, .black))
                     .foregroundStyle(Ink.chalk)
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
             }
-            Text(record ? T("Nouveau record de supporters !", "New fan record!") : T("supporters · record \(fansText(scores.best))", "fans · best \(fansText(scores.best))"))
+            Text(Rank.of(match.points).name)
+                .font(.round(17, .black))
+                .foregroundStyle(Ink.night)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(Ink.gold))
+            Text(record ? T("Nouveau record !", "New best!") : T("points · record \(pointsText(scores.best))", "points · best \(pointsText(scores.best))"))
                 .font(.round(14, .heavy))
                 .foregroundStyle(record ? Ink.gold : Ink.dim)
             HStack(spacing: 8) {
@@ -563,9 +569,15 @@ struct GameView: View {
                     }
                 }
             }
-            if let next = scores.nextSkin {
-                Text(T("Encore \(fansText(next.fans - scores.total)) supporters pour le ballon « \(next.name) »",
-                       "\(fansText(next.fans - scores.total)) more fans for the “\(next.name)” ball"))
+            if let higher = Rank.after(match.points) {
+                Text(T("Encore \(pointsText(higher.from - match.points)) points pour le rang « \(higher.name) »",
+                       "\(pointsText(higher.from - match.points)) more points for the “\(higher.name)” rank"))
+                    .font(.round(12, .semibold))
+                    .foregroundStyle(Ink.dim)
+                    .multilineTextAlignment(.center)
+            } else if let next = scores.nextSkin {
+                Text(T("Encore \(pointsText(next.cost - scores.total)) points pour le ballon « \(next.name) »",
+                       "\(pointsText(next.cost - scores.total)) more points for the “\(next.name)” ball"))
                     .font(.round(12, .semibold))
                     .foregroundStyle(Ink.dim)
                     .multilineTextAlignment(.center)
@@ -577,8 +589,8 @@ struct GameView: View {
                 } label: { Image(systemName: "house.fill").frame(width: 30) }
                     .buttonStyle(PitchButton(filled: false))
                     .accessibilityLabel(T("Accueil", "Home"))
-                ShareLink(item: T("J'ai réuni \(fansText(match.fans)) supporters et marqué \(match.goals) buts dans Lucarne. Le ballon, c'est moi.",
-                                  "I won over \(fansText(match.fans)) fans and scored \(match.goals) goals in Lucarne. I am the ball.")) {
+                ShareLink(item: T("\(pointsText(match.points)) points, \(match.goals) buts, niveau \(match.level) dans Lucarne. Le ballon, c'est moi.",
+                                  "\(pointsText(match.points)) points, \(match.goals) goals, level \(match.level) in Lucarne. I am the ball.")) {
                     Image(systemName: "square.and.arrow.up").frame(width: 30)
                 }
                 .buttonStyle(PitchButton(filled: false))
@@ -743,7 +755,7 @@ struct GameView: View {
 
     private func finish(_ match: Match) {
         guard outcome == nil, lesson == nil else { return }
-        record = scores.record(fans: match.fans, goals: match.goals)
+        record = scores.record(points: match.points, goals: match.goals)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { outcome = match }
         // Derrière la carte de fin, le terrain rejoue les temps forts de la partie.
         let done = play

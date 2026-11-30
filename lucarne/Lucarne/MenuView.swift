@@ -92,10 +92,10 @@ struct MenuView: View {
         }
     }
 
-    /// Le record de supporters et de buts.
+    /// Le record de points (avec son rang) et le meilleur niveau atteint.
     private var records: some View {
         HStack(spacing: 10) {
-            record("person.3.fill", fansText(scores.best), T("record de supporters", "fan record"))
+            record("star.fill", pointsText(scores.best), T("record · ", "best · ") + Rank.of(scores.best).name)
             record("flag.checkered", "\(scores.bestGoals + 1)", T("meilleur niveau atteint", "best level reached"))
         }
     }
@@ -162,7 +162,7 @@ struct MenuView: View {
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.6)
                             } else {
-                                Label(shortFans(skin.fans), systemImage: "person.3.fill")
+                                Label(shortPoints(skin.cost), systemImage: "star.fill")
                                     .font(.round(10, .heavy))
                                     .foregroundStyle(Ink.gold)
                                     .lineLimit(1)
@@ -176,14 +176,14 @@ struct MenuView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(skin.name)
                     .accessibilityValue(owned ? (chosen ? T("Choisi", "Selected") : "")
-                                              : T("\(fansText(skin.fans)) supporters en tout pour l'obtenir", "\(fansText(skin.fans)) fans in total to unlock"))
+                                              : T("\(pointsText(skin.cost)) points en tout pour l'obtenir", "\(pointsText(skin.cost)) points in total to unlock"))
                 }
             }
         }
     }
 
     /// 15 000 s'écrit « 15 k » sous un ballon verrouillé.
-    private func shortFans(_ count: Int) -> String { "\(count / 1000) k" }
+    private func shortPoints(_ count: Int) -> String { "\(count / 1000) k" }
 }
 
 // MARK: - Les réglages
