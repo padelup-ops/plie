@@ -20,18 +20,18 @@ WIDTH, LENGTH, GOAL = 40.0, 72.0, 3.6
 BALL = 0.45          # rayon du ballon
 GRAVITY = 20.0
 JUMP = 7.0           # vitesse du saut
-TOP = 17.0           # vitesse maximale en roulant
-DRAG = 0.5           # freinage de l'herbe (par seconde)
-BRAKE = 1.1          # freinage constant
-PUSH_MIN = 6.0       # élan d'un petit glissement du doigt
-PUSH_MAX = 12.5      # élan d'un grand glissement
+TOP = 20.0           # vitesse maximale en roulant
+DRAG = 0.22          # freinage de l'herbe (par seconde)
+BRAKE = 0.5          # freinage constant
+PUSH_MIN = 8.0       # élan d'un petit glissement du doigt
+PUSH_MAX = 20.0      # élan d'un grand glissement
 AIR = 0.4            # part de l'élan qui reste quand le ballon est en l'air
-REST = 0.22          # temps minimal entre deux glissements du doigt
-STEER = 48.0         # accélération du ballon sous un doigt posé
+REST = 0.1           # temps minimal entre deux glissements du doigt
+STEER = 85.0         # accélération du ballon sous un doigt posé
 LOW = 0.5            # au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre
 KICK = 12.0          # force minimale d'un dégagement (il est plus fort quand la touche est loin)
-TURN = 32.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
-LUNGE = 16.0         # vitesse de départ d'un tacle glissé
+TURN = 38.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
+LUNGE = 19.0         # vitesse de départ d'un tacle glissé
 NEAR = 1.2           # un tacle qui passe à moins de ça sans toucher : esquive
 ZONE = 9.5           # un joueur sort aussi quand le ballon passe à moins de ça de son poste
 BODY = 0.55          # rayon d'un joueur
@@ -55,7 +55,7 @@ POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "flash": 500, "post": 700,
 
 def wave(k):
     """L'équipe du k-ième engagement : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés)."""
-    return min(10, 7 + k), min(13.5, 7.5 + 0.6 * k), min(5, 3 + k // 2), min(9.0, 3.6 + 0.5 * k), True
+    return min(10, 7 + k), min(16.0, 9.0 + 0.7 * k), min(5, 3 + k // 2), min(10.0, 4.2 + 0.55 * k), True
 
 
 class Match:
@@ -275,7 +275,7 @@ def step(m, action=None):
             trick(m, "corner", scale)
         if m.shot_left > 0 and m.shot_power >= 0.75:
             trick(m, "rocket", scale)
-        if m.since < 3.5:
+        if m.since < 3:
             trick(m, "flash", scale)
         if m.post_left > 0:
             trick(m, "post", scale)
@@ -313,7 +313,7 @@ def shoot(m, angle, power):
     """La frappe : une direction (0 = tout droit, en radians) et une force. Plus c'est fort, plus ça part vite et haut."""
     angle = max(-1.1, min(1.1, angle))
     power = max(0.0, min(1.0, power))
-    speed = 18.0 + 13.0 * power
+    speed = 20.0 + 14.0 * power
     m.vx = math.sin(angle) * speed
     m.vy = math.cos(angle) * speed
     # La hauteur à laquelle le ballon passera la ligne : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
@@ -420,7 +420,7 @@ def player(m, i, s, live, chasing, pace, slides):
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
         # si le ballon ne freine pas de lui-même.
         side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
-        force = max(KICK, min(26.0, (WIDTH / 2 - abs(m.x) + 4.0) / 1.4))
+        force = max(KICK, min(26.0, (WIDTH / 2 - abs(m.x) + 4.0) / 2.2))
         m.vx = side * force * 0.88
         m.vy = -force * 0.48
         m.vh = 5.5

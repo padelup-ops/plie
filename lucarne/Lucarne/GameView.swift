@@ -128,12 +128,12 @@ struct GameView: View {
                     return
                 }
                 play.pull = nil
-                // Ailleurs, le doigt posé est une manette : on le pousse dans un sens, le ballon roule dans ce sens,
-                // d'autant plus vite qu'on pousse loin. La manette suit le doigt s'il s'éloigne trop.
+                // Ailleurs, le doigt posé est une manette : on le pousse dans un sens, le ballon roule dans ce sens.
+                // Un petit déplacement suffit pour la pleine vitesse, et la manette suit le doigt s'il s'éloigne.
                 var from = dragFrom ?? value.startLocation
                 var dx = value.location.x - from.x, dy = value.location.y - from.y
                 var far = hypot(dx, dy)
-                let reach: CGFloat = 64
+                let reach: CGFloat = 30
                 if far > reach {
                     from.x += dx * (far - reach) / far
                     from.y += dy * (far - reach) / far
@@ -143,9 +143,9 @@ struct GameView: View {
                 }
                 dragFrom = from
                 dragMoved = max(dragMoved, hypot(value.translation.width, value.translation.height))
-                if far > 8 {
+                if far > 5 {
                     if play.stick == nil { Haptics.push() }
-                    play.stick = (dx: Double(dx / far), dy: Double(-dy / far), power: Double(min(1, (far - 8) / (reach - 8))))
+                    play.stick = (dx: Double(dx / far), dy: Double(-dy / far), power: Double(min(1, (far - 5) / (reach - 5))))
                 }
             }
             .onEnded { value in
@@ -161,7 +161,16 @@ struct GameView: View {
                     return
                 }
                 // Un doigt qui touche sans glisser : le ballon saute.
-                if moved < 12 { play.send(.jump) }
+                if moved < 12 {
+                    play.send(.jump)
+                    return
+                }
+                // Un coup de doigt vif : le ballon part d'un seul élan dans ce sens, d'autant plus fort que le doigt allait vite.
+                let fast = hypot(Double(value.velocity.width), Double(value.velocity.height))
+                if fast > 260 {
+                    play.send(.swipe(dx: Double(value.velocity.width) / fast, dy: -Double(value.velocity.height) / fast,
+                                     power: min(1, (fast - 260) / 900)))
+                }
             }
     }
 
@@ -180,12 +189,12 @@ struct GameView: View {
         Canvas { ctx, _ in
             guard let from = dragFrom, let to = dragTo else { return }
             let far = hypot(to.x - from.x, to.y - from.y)
-            guard far >= 8 else { return }
+            guard far >= 5 else { return }
             var path = Path()
             path.move(to: from)
             path.addLine(to: to)
-            let strength = min(1, far / 64)
-            ctx.stroke(Path(ellipseIn: CGRect(x: from.x - 64, y: from.y - 64, width: 128, height: 128)),
+            let strength = min(1, far / 30)
+            ctx.stroke(Path(ellipseIn: CGRect(x: from.x - 30, y: from.y - 30, width: 60, height: 60)),
                        with: .color(Color.white.opacity(0.14)), lineWidth: 2)
             ctx.stroke(path, with: .color(Color.white.opacity(0.2 + 0.3 * strength)), style: StrokeStyle(lineWidth: 5 + 5 * strength, lineCap: .round))
             ctx.fill(Path(ellipseIn: CGRect(x: to.x - 11, y: to.y - 11, width: 22, height: 22)), with: .color(Color.white.opacity(0.75)))
