@@ -112,7 +112,8 @@ struct GameView: View {
                 let corner = (ball.x > 0 ? -1.0 : 1.0) * (Match.goal - 0.9)
                 first.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
             case "over":
-                first.fastForward(seconds: 600, bot: Bot(every: 30, horizon: 70))
+                // La fin de partie : le robot joue le temps demandé, puis on arrête là (il ne sort presque jamais de lui-même).
+                first.fastForward(seconds: max(20, Shot.seconds), bot: Bot(every: 20, horizon: 60))
                 finish(first.now)
             default:
                 break

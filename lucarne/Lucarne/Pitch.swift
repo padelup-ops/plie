@@ -866,6 +866,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
                 if s.mode == 1 { pose = .slide } else if s.mode == 2 { pose = .down(left: s.timer) }
             }
             figure.show(x: s.x, y: s.y, fx: s.fx, fy: s.fy, pose: pose, dt: dt)
+            // Quand on arme une frappe, la caméra est juste derrière le ballon : un joueur resté entre elle et lui
+            // boucherait la vue du but. Il s'efface presque entièrement.
+            figure.root.opacity = match.state == .aim && s.y < match.y - 0.3 ? 0.1 : 1
         }
 
         showAim(match)

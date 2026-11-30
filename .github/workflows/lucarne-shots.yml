@@ -16,7 +16,7 @@ on:
       routes:
         description: "Écrans à capturer (écran, écran:stade ou écran:stade:secondes de jeu du robot)"
         required: false
-        default: "menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0"
+        default: "menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0:40"
       lang:
         description: "Langues, séparées par un espace (fr, en)"
         required: false
@@ -41,9 +41,9 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0' }}
+      ROUTES: ${{ inputs.routes || 'menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0:40' }}
       SHOT_LANGS: ${{ inputs.store == '1' && 'fr en' || inputs.lang || 'fr' }}
-      DEVICES: ${{ inputs.store == '1' && 'iphone ipad' || inputs.devices || 'iphone' }}
+      DEVICES: ${{ inputs.store == '1' && (inputs.devices != 'iphone' && inputs.devices || 'iphone ipad') || inputs.devices || 'iphone' }}
       STORE: ${{ inputs.store || '0' }}
     steps:
       - uses: actions/checkout@v5
@@ -103,7 +103,7 @@ jobs:
               *) LIST="menu:0 play:0:12 play:1:9 over:0";;
             esac
             # Fiche App Store : les six mêmes vues partout, dans l'ordre où lucarne/tools/compose.py les attend.
-            if [ "$STORE" = "1" ]; then LIST="play:0:9 aim:1 play:2:16 play:3:30 over:0 menu:0"; fi
+            if [ "$STORE" = "1" ]; then LIST="play:0:9 aim:1 play:2:16 play:3:30 over:0:40 menu:0"; fi
             for L in $SHOT_LANGS; do
               LANGS="($L)"
               N=0
