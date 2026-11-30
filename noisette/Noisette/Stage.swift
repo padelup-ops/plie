@@ -902,9 +902,22 @@ final class PanView: SCNView {
         didSet { if panel != oldValue { reframe() } }
     }
 
+    private var started = false
+
     override func layoutSubviews() {
         super.layoutSubviews()
         reframe()
+        // L'affichage ne démarre qu'une fois la vue en place, avec une vraie taille : lancé trop tôt, sur une vue encore
+        // vide, il pouvait ne jamais produire d'image (la poêle restait absente).
+        if !started, window != nil, bounds.width > 1, bounds.height > 1 {
+            started = true
+            isPlaying = true
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        setNeedsLayout()
     }
 
     private func reframe() {
@@ -925,7 +938,6 @@ final class PanView: SCNView {
         view.scene = stage.scene
         view.pointOfView = stage.cameraNode
         view.delegate = stage
-        view.isPlaying = true
         return view
     }
 }

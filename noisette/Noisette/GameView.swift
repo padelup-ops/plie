@@ -93,12 +93,16 @@ struct GameView: View {
             Session.enter()
             wire(game)
             switch Shot.route {
+            // Captures d'écran : le robot joue d'un coup plusieurs secondes, à l'écart du fil principal pour ne pas
+            // figer l'interface au lancement.
             case "play", "run":
-                game.autopilot = true
-                game.fastForward(seconds: Shot.seconds)
+                let played = game
+                played.autopilot = true
+                DispatchQueue.global(qos: .userInitiated).async { played.fastForward(seconds: Shot.seconds) }
             case "win":
-                game.autopilot = true
-                game.fastForward(seconds: 300)
+                let played = game
+                played.autopilot = true
+                DispatchQueue.global(qos: .userInitiated).async { played.fastForward(seconds: 300) }
             case "runwin":
                 // Capture de l'arrivée d'un contre-la-montre : on saute à la dernière poêle.
                 if let run, let last = run.levels.last {
@@ -108,7 +112,7 @@ struct GameView: View {
                     wire(fresh)
                     game = fresh
                     fresh.autopilot = true
-                    fresh.fastForward(seconds: 300)
+                    DispatchQueue.global(qos: .userInitiated).async { fresh.fastForward(seconds: 300) }
                 }
             default:
                 break
