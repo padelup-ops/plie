@@ -1,0 +1,30 @@
+ok     capacité Game Center (déjà active)
+ok     classement butterpanic.sprint (déjà créé)
+ok       texte en-US
+ok       texte fr-FR
+ok       texte ja
+ok       texte zh-Hans
+ok       texte zh-Hant
+ok     classement butterpanic.marathon (déjà créé)
+ok       texte en-US
+ok       texte fr-FR
+ok       texte ja
+ok       texte zh-Hans
+ok       texte zh-Hant
+ok     classement butterpanic.crepes (déjà créé)
+ok       texte en-US
+ok       texte fr-FR
+ok       texte ja
+ok       texte zh-Hans
+ok       texte zh-Hant
+ÉCHEC  Game Center lié à la version 1.0 -> 409 {
+  "errors" : [ {
+    "id" : "061f812f-3d73-4835-9cca-2c42a010a4c6",
+    "status" : "409",
+    "code" : "ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE",
+    "title" : "There is a problem with the request entity",
+    "detail" : "AppStoreVersion with id '4a6a19a3-1d12-4633-99a6-71d2b4a0e85a' already has a GameCenterAppVersion with the id '31e916d0-4930-4801-bd56-f5cb637a26b8'.",
+    "source" : {
+      
+
+À REVOIR : Game Center lié à la version 1.0
