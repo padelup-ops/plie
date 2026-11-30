@@ -1,4 +1,5 @@
-# LUCARNE : compile le jeu pour le simulateur et capture les écrans sur iPhone, iPad et iPhone Duo (branche ci-lucarne-shots).
+# LUCARNE : compile le jeu pour le simulateur et capture les écrans (branche ci-lucarne-shots). Sur l'iPhone à chaque envoi ;
+# sur l'iPad et l'iPhone Duo aussi quand on le lance à la main avec « devices ».
 # Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une branche claude/**
 # qui modifie le jeu : c'est la vérification de compilation des sessions de travail.
 name: Lucarne - captures
@@ -23,7 +24,7 @@ on:
       devices:
         description: "Appareils, séparés par un espace (iphone, ipad, duo)"
         required: false
-        default: "iphone ipad duo"
+        default: "iphone"
 
 concurrency:
   group: lucarne-shots-${{ github.ref }}
@@ -38,7 +39,7 @@ jobs:
     env:
       ROUTES: ${{ inputs.routes || 'menu:0 ready:0 play:0:5 play:0:16 play:1:9 play:2:30 play:3:22 over:0' }}
       SHOT_LANGS: ${{ inputs.lang || 'fr' }}
-      DEVICES: ${{ inputs.devices || 'iphone ipad duo' }}
+      DEVICES: ${{ inputs.devices || 'iphone' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -88,7 +89,9 @@ jobs:
             UDID=$(xcrun simctl create "Lucarne $KIND" "$DT" "$RUNTIME") || continue
             xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
             xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
-            xcrun simctl install "$UDID" "$APP" || continue
+            # Un simulateur qui ne répond plus ne doit pas bloquer tout le reste : chaque commande a son délai.
+            LIMIT() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+            LIMIT 180 xcrun simctl install "$UDID" "$APP" || { echo "$KIND : installation impossible" | tee -a shots/simulateur.txt; continue; }
             # L'iPhone prend toutes les vues ; l'iPad et le Duo, quelques-unes pour vérifier la mise en page.
             case "$KIND" in
               iphone) LIST="$ROUTES";;
@@ -103,15 +106,15 @@ jobs:
                 IFS=: read -r SCREEN FIELD PLAYED <<< "$R"
                 FIELD=${FIELD:-0}; PLAYED=${PLAYED:-8}
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
                 # Une partie entière jouée par le robot prend un moment avant d'afficher le résultat.
                 case "$SCREEN" in over) sleep 18;; *) sleep 9;; esac
                 OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD-$PLAYED.png"
                 # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur.
                 if [ "$KIND" = "duo" ]; then
-                  xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$OUT" 2>>shots/erreurs-captures.txt || true
+                  LIMIT 60 xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$OUT" 2>>shots/erreurs-captures.txt || true
                 else
-                  xcrun simctl io "$UDID" screenshot "$OUT" 2>>shots/erreurs-captures.txt || true
+                  LIMIT 60 xcrun simctl io "$UDID" screenshot "$OUT" 2>>shots/erreurs-captures.txt || true
                 fi
               done
             done
