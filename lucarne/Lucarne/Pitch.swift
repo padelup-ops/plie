@@ -86,6 +86,8 @@ final class Figure {
     }
 
     let root = SCNNode()
+    /// Son ombre : posée à part dans la scène, parce qu'elle ne tourne pas avec lui.
+    let shadow = Stage.cast()
     private let body = SCNNode()
     private let hips = [SCNNode(), SCNNode()]
     private let knees = [SCNNode(), SCNNode()]
@@ -125,7 +127,7 @@ final class Figure {
         let hair = Figure.paint(Figure.hairs[(look * 3 + 1) % Figure.hairs.count])
         let boots = Figure.paint(0x15171B)
 
-        root.addChildNode(Stage.shade(size: 1.25, strength: 0.3))
+        root.addChildNode(Stage.shade(size: 0.95, strength: 0.4))
         root.addChildNode(body)
 
         // Le tronc : un buste plus large que profond, un short, un cou, une tête.
@@ -213,6 +215,12 @@ final class Figure {
         lean += (leanTo - lean) * ease
         roll += (rollTo - roll) * ease
         reach += (reachTo - reach) * ease
+        // Debout, l'ombre est longue et étroite ; couché, elle se ramasse sous lui.
+        let flat = min(1, max(abs(lean), abs(roll)) / 1.3)
+        let long = 2.3 - 1.2 * flat, wide = 0.8 + 0.75 * flat
+        let far = Double(long) * 0.36
+        shadow.position = SCNVector3(Float(x + Stage.castX * far / 0.71), 0.02, Float(-(y + Stage.castY * far / 0.71)))
+        shadow.scale = SCNVector3(wide, 1, long)
 
         let speed = dt > 0 ? moved / dt : 0
         effort += (Float(min(1, speed / 3.2)) - effort) * Float(min(1, dt * 8))
@@ -280,11 +288,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var eyeY = Match.length / 2
     private var squash: Float = 0
     private let confetti = SCNNode()
-    private let sunNode = SCNNode()
 
     init(theme index: Int, skin: String) {
         theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
-        ballShade = Stage.shade(size: 1.3, strength: 0.42)
+        ballShade = Stage.shade(size: 1.35, strength: 0.6)
         super.init()
         buildLight()
         buildGround()
@@ -312,24 +319,16 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         ambientNode.light = ambient
         scene.rootNode.addChildNode(ambientNode)
 
-        // Le soleil (ou les projecteurs) : c'est lui qui porte les ombres des joueurs sur l'herbe.
+        // Le soleil (ou les projecteurs) : il vient de derrière la caméra, à gauche. Les ombres des joueurs et du ballon
+        // sont des taches douces couchées dans son sens (voir `Stage.cast`) : nettes à cette distance, et sans calcul.
         let sun = SCNLight()
         sun.type = .directional
         sun.intensity = theme.sun
         sun.color = UIColor(hex: theme.light)
-        sun.castsShadow = true
-        sun.shadowMode = .forward
-        sun.shadowColor = UIColor(white: 0, alpha: 0.42)
-        sun.shadowRadius = 3
-        sun.shadowSampleCount = 8
-        sun.shadowMapSize = CGSize(width: 2048, height: 2048)
-        sun.shadowBias = 2
-        // La zone d'ombre est réglée à la main et suit la caméra (voir `aim`) : elle ne couvre que ce qu'on voit.
-        sun.automaticallyAdjustsShadowProjection = false
-        sun.orthographicScale = 34
-        sun.zNear = 1
-        sun.zFar = 110
+        let sunNode = SCNNode()
         sunNode.light = sun
+        sunNode.position = SCNVector3(-16, 36, 20)
+        sunNode.look(at: SCNVector3(0, 0, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
         scene.rootNode.addChildNode(sunNode)
 
         let camera = SCNCamera()
@@ -365,10 +364,6 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         cameraNode.position = SCNVector3(Float(eyeX), 16.5, Float(-(eyeY - 12)))
         let lookY = min(eyeY + 3.5, Match.length - 8)
         cameraNode.look(at: SCNVector3(Float(eyeX), 0, Float(-lookY)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
-        // Le soleil reste au même endroit par rapport à la caméra : derrière elle, à gauche, assez haut.
-        let centre = SCNVector3(Float(eyeX), 0, Float(-(eyeY + 6)))
-        sunNode.position = SCNVector3(centre.x - 16, 36, centre.z + 20)
-        sunNode.look(at: centre, up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
 
     // MARK: La pelouse
@@ -393,6 +388,21 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         node.renderingOrder = -5
         node.castsShadow = false
         return node
+    }
+
+    /// De combien l'ombre s'éloigne, en travers (x) et vers le but (y), pour chaque unité de hauteur.
+    static let castX = 0.44
+    static let castY = 0.56
+
+    /// L'ombre portée d'un joueur : une tache allongée, couchée dans le sens de la lumière, qui part de ses pieds.
+    static func cast() -> SCNNode {
+        let blot = shade(size: 1, strength: 0.5)
+        blot.position = SCNVector3(0, 0, 0)
+        let holder = SCNNode()
+        holder.addChildNode(blot)
+        holder.eulerAngles = SCNVector3(0, -Float(atan2(castX, castY)), 0)
+        holder.position = SCNVector3(0, 0.02, 0)
+        return holder
     }
 
     private static let shadeImage: UIImage = {
@@ -672,10 +682,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             let figure = Figure(kit: kit, look: i)
             figures.append(figure)
             scene.rootNode.addChildNode(figure.root)
+            scene.rootNode.addChildNode(figure.shadow)
         }
         let keeper = Figure(kit: keeperKit, look: 7, keeper: true)
         figures.append(keeper)
         scene.rootNode.addChildNode(keeper.root)
+        scene.rootNode.addChildNode(keeper.shadow)
     }
 
     private func buildBall(skin: String) {
@@ -734,10 +746,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         squash = max(0, squash - Float(dt) * 7)
         ball.scale = SCNVector3(1 + squash * 0.12, 1 - squash * 0.2, 1 + squash * 0.12)
         ball.position = SCNVector3(Float(match.x), Float(match.h + Match.ball) - squash * 0.08, Float(-match.y))
-        let size = Float(max(0.55, 1 - match.h * 0.22))
-        ballShade.position = SCNVector3(Float(match.x), 0.02, Float(-match.y))
+        // L'ombre du ballon s'écarte de lui quand il monte : c'est elle qui dit à quelle hauteur il est.
+        let size = Float(max(0.6, 1 - match.h * 0.18))
+        let lift = match.h + 0.25
+        ballShade.position = SCNVector3(Float(match.x + Stage.castX * lift), 0.02, Float(-(match.y + Stage.castY * lift)))
         ballShade.scale = SCNVector3(size, size, size)
-        ballShade.opacity = CGFloat(max(0.3, 1 - match.h * 0.4))
+        ballShade.opacity = CGFloat(max(0.45, 1 - match.h * 0.3))
 
         let players = match.players
         for (i, figure) in figures.enumerated() {
@@ -749,6 +763,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
                 else if s.mode == 3 { pose = .hold }
             } else {
                 figure.root.isHidden = i >= players
+                figure.shadow.isHidden = i >= players
                 if s.mode == 1 { pose = .slide } else if s.mode == 2 { pose = .down(left: s.timer) }
             }
             figure.show(x: s.x, y: s.y, fx: s.fx, fy: s.fy, pose: pose, dt: dt)

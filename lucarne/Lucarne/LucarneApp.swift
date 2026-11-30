@@ -152,6 +152,11 @@ enum Skins {
     ]
 }
 
+/// « 1 but », « 3 buts ».
+func goalsText(_ count: Int) -> String {
+    count == 1 ? T("1 but", "1 goal") : T("\(count) buts", "\(count) goals")
+}
+
 /// Un nombre de supporters, écrit avec ses espaces ou ses virgules : 12 480.
 func fansText(_ count: Int) -> String { count.formatted(.number) }
 

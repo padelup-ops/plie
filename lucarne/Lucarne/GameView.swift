@@ -171,7 +171,7 @@ struct GameView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "soccerball")
                         .font(.system(size: 12, weight: .bold))
-                    Text(T("\(match.goals) buts", "\(match.goals) goals"))
+                    Text(goalsText(match.goals))
                     Circle()
                         .fill(Color(hex: match.team.kit))
                         .frame(width: 10, height: 10)
@@ -270,7 +270,7 @@ struct GameView: View {
                 .foregroundStyle(record ? Ink.gold : Ink.dim)
             HStack(spacing: 8) {
                 Image(systemName: "soccerball")
-                Text(T("\(match.goals) buts", "\(match.goals) goals"))
+                Text(goalsText(match.goals))
             }
             .font(.round(20, .black))
             .foregroundStyle(Ink.chalk)
