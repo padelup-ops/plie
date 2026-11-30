@@ -96,7 +96,7 @@ struct MenuView: View {
     private var records: some View {
         HStack(spacing: 10) {
             record("person.3.fill", fansText(scores.best), T("record de supporters", "fan record"))
-            record("soccerball", "\(scores.bestGoals)", T("buts en une partie", "goals in one run"))
+            record("flag.checkered", "\(scores.bestGoals + 1)", T("meilleur niveau atteint", "best level reached"))
         }
     }
 

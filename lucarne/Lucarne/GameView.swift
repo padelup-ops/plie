@@ -287,6 +287,9 @@ struct GameView: View {
                 .background(Capsule().fill(Color.black.opacity(0.5)))
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                 HStack(spacing: 6) {
+                    Text(T("Niveau \(match.level)", "Level \(match.level)"))
+                        .foregroundStyle(Ink.gold)
+                    Text("·")
                     Text(match.team.name)
                         .lineLimit(1)
                     Text("·")
@@ -304,8 +307,8 @@ struct GameView: View {
                 .background(Capsule().fill(Color.black.opacity(0.36)))
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(T("Toi \(match.goals), \(match.team.name) 0, \(match.fans) supporters",
-                                  "You \(match.goals), \(match.team.name) 0, \(match.fans) fans"))
+            .accessibilityLabel(T("Niveau \(match.level). Toi \(match.goals), \(match.team.name) 0, \(match.fans) supporters",
+                                  "Level \(match.level). You \(match.goals), \(match.team.name) 0, \(match.fans) fans"))
             Spacer(minLength: 0)
             Button {
                 Haptics.tap()
@@ -431,8 +434,8 @@ struct GameView: View {
                 .font(.round(24, .black))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
-            Text(T("Ils dégagent en touche : rattrape-toi avant la ligne. Si tu sors du terrain, c'est fini. Dans la surface, tu armes ta frappe.",
-                   "They boot you into touch: pull back before the line. Leave the pitch and it's over. In the box, you wind up a shot."))
+            Text(T("Chaque but te fait monter d'un niveau : l'équipe d'en face revient plus nombreuse et plus rapide. Va le plus loin possible. Si tu sors du terrain, c'est fini.",
+                   "Every goal takes you up a level: the other team comes back bigger and faster. Go as far as you can. Leave the pitch and it's over."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -507,7 +510,7 @@ struct GameView: View {
                 .foregroundStyle(record ? Ink.gold : Ink.dim)
             HStack(spacing: 8) {
                 Image(systemName: "soccerball")
-                Text(goalsText(match.goals))
+                Text(goalsText(match.goals) + " · " + T("niveau \(match.level)", "level \(match.level)"))
             }
             .font(.round(20, .black))
             .foregroundStyle(Ink.chalk)
@@ -673,6 +676,8 @@ struct GameView: View {
             if lesson != nil { teachNext(4) }
         case .kickoff:
             Sound.play(.whistle, volume: 0.6)
+            // Chaque but fait monter d'un niveau : l'équipe d'en face revient plus forte.
+            if lesson == nil { shout(T("Niveau \(match.level)", "Level \(match.level)")) }
         case .out:
             Haptics.failure()
             Sound.play(.whistle)

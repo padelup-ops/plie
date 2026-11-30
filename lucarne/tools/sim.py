@@ -33,7 +33,6 @@ KICK = 12.0          # force minimale d'un dégagement (il est plus fort quand l
 TURN = 38.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
 LUNGE = 19.0         # vitesse de départ d'un tacle glissé
 NEAR = 1.2           # un tacle qui passe à moins de ça sans toucher : esquive
-ZONE = 9.5           # un joueur sort aussi quand le ballon passe à moins de ça de son poste
 BODY = 0.55          # rayon d'un joueur
 KEEPER = 0.62        # rayon du gardien
 BAR = 2.3            # au-dessus de cette hauteur, le ballon passe au-dessus de la barre
@@ -54,8 +53,12 @@ POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "flash": 500, "post": 700,
 
 
 def wave(k):
-    """L'équipe du k-ième engagement : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés)."""
-    return min(10, 7 + k), min(16.0, 9.0 + 0.7 * k), min(5, 3 + k // 2), min(10.0, 4.2 + 0.55 * k), True
+    """Le niveau k + 1 (k buts déjà marqués) : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés,
+    rayon de sortie d'un joueur, portée d'un tacle). Chaque but rend l'équipe plus nombreuse, plus pressante, plus rapide,
+    et ça ne s'arrête jamais : passé le dixième niveau, la vitesse continue de monter, plus doucement."""
+    pace = 8.0 + 0.75 * k if k <= 10 else min(19.0, 15.5 + 0.15 * (k - 10))
+    return (min(10, 6 + k), pace, min(5, 2 + k // 2), min(13.0, 4.0 + 0.6 * k), k >= 1,
+            min(13.0, 8.0 + 0.5 * k), min(6.5, 4.2 + 0.25 * k))
 
 
 class Match:
@@ -200,14 +203,14 @@ def step(m, action=None):
         m.y += m.vy * DT
 
     # L'équipe
-    players, pace, press, keeper_pace, slides = wave(m.goals)
+    players, pace, press, keeper_pace, slides, zone, lunge_reach = wave(m.goals)
     near = sorted(((m.x - m.st[i][0]) ** 2 + (m.y - m.st[i][1]) ** 2, i) for i in range(players) if m.st[i][3] == 0)
     chasing = [i for _, i in near[:press]]
     for i in range(players):
         s = m.st[i]
         if s[2] > 0:
             s[2] -= DT
-        player(m, i, s, live, chasing, pace, slides)
+        player(m, i, s, live, chasing, pace, slides, zone, lunge_reach)
     # Deux joueurs debout ne se marchent pas dessus : ils s'écartent l'un de l'autre.
     for i in range(players):
         if m.st[i][3] != 0:
@@ -338,7 +341,7 @@ def struck(m):
     m.combo_left = 0.0
 
 
-def player(m, i, s, live, chasing, pace, slides):
+def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach):
     """Un joueur de l'équipe. Modes : 0 debout, 1 en plein tacle glissé, 2 à terre."""
     dx, dy = m.x - s[0], m.y - s[1]
     dist = math.hypot(dx, dy)
@@ -384,7 +387,7 @@ def player(m, i, s, live, chasing, pace, slides):
     # Debout : il presse le ballon ou revient à son poste (qui suit un peu le ballon).
     hx = SPOTS[i][0] + m.x * 0.2
     hy = max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * 0.35))
-    wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < ZONE)
+    wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < zone)
     if wants:
         tx, ty = m.x + m.vx * 0.35, m.y + m.vy * 0.35
         if len(chasing) > 1 and i == chasing[-1]:
@@ -436,7 +439,7 @@ def player(m, i, s, live, chasing, pace, slides):
         s[10] = 0
         trick(m, "feint")
     # Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
-    if wants and slides and m.h < 0.3 and 1.8 < dist < 5.0:
+    if wants and slides and m.h < 0.3 and 1.8 < dist < lunge_reach:
         px, py = m.x + m.vx * 0.22 - s[0], m.y + m.vy * 0.22 - s[1]
         far = math.hypot(px, py) or 1.0
         s[5], s[6] = px / far, py / far
