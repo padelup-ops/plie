@@ -345,7 +345,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let aspect = Double(size.width / size.height)
         if aspect < 0.8 {
             camera.projectionDirection = .horizontal
-            camera.fieldOfView = aspect < 0.6 ? 37 : 40
+            camera.fieldOfView = aspect < 0.6 ? 40 : 42
         } else {
             camera.projectionDirection = .vertical
             camera.fieldOfView = 46
@@ -355,21 +355,22 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private func aim(_ match: Match, dt: Double) {
         // La caméra suit le ballon de derrière, sans jamais tourner : glisser le doigt vers le haut, c'est toujours vers le but.
         // En arrivant près du but elle s'arrête et plonge vers la pelouse, pour ne pas filmer que les tribunes.
-        let slack = Match.width / 2 - 4.6
-        let wantX = max(-slack, min(slack, match.x * 0.45))
-        let wantY = max(3, min(Match.length - 6, match.y))
+        // Le terrain est plus large que l'écran : elle glisse de côté avec lui, sans jamais montrer que les tribunes.
+        let slack = Match.width / 2 - 6
+        let wantX = max(-slack, min(slack, match.x * 0.8))
+        let wantY = max(4, min(Match.length - 7, match.y))
         let ease = dt <= 0 ? 1 : min(1, dt * 4.5)
         eyeX += (wantX - eyeX) * ease
         eyeY += (wantY - eyeY) * ease
-        cameraNode.position = SCNVector3(Float(eyeX), 16.5, Float(-(eyeY - 12)))
-        let lookY = min(eyeY + 3.5, Match.length - 8)
+        cameraNode.position = SCNVector3(Float(eyeX), 19, Float(-(eyeY - 14)))
+        let lookY = min(eyeY + 4, Match.length - 9)
         cameraNode.look(at: SCNVector3(Float(eyeX), 0, Float(-lookY)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
 
     // MARK: La pelouse
 
     private static let margin = 7.0
-    private static let grain = 26.0
+    private static let grain = 24.0
 
     /// Une ombre ronde et douce posée sous un joueur ou sous le ballon, en plus de l'ombre portée : elle l'ancre au sol.
     /// Dessinée juste après l'herbe et sans tenir compte de la profondeur : jamais de scintillement.
@@ -456,24 +457,33 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             UIColor(white: 0.96, alpha: 0.86).setFill()
             c.setLineWidth(g * 0.14)
             c.stroke(rect(0, length / 2, width, length))
-            let boxWide = min(width - 2, Match.goal * 2 + 5.6), boxDeep = 7.5
-            let smallWide = Match.goal * 2 + 1.8, smallDeep = 2.7
+            let boxWide = Match.goal * 2 + 9, boxDeep = 9.5
+            let smallWide = Match.goal * 2 + 3, smallDeep = 3.2
             for end in [0.0, 1.0] {
                 let sign = end == 0 ? 1.0 : -1.0, base = end == 0 ? 0.0 : length
                 c.stroke(rect(0, base + sign * boxDeep / 2, boxWide, boxDeep))
                 c.stroke(rect(0, base + sign * smallDeep / 2, smallWide, smallDeep))
-                c.fillEllipse(in: rect(0, base + sign * 5.2, 0.32, 0.32))
+                c.fillEllipse(in: rect(0, base + sign * 6.4, 0.34, 0.34))
                 // L'arc de la surface
-                let centre = CGPoint(x: px(0), y: py(base + sign * 5.2))
-                let from: CGFloat = end == 0 ? -0.816 * .pi : 0.184 * .pi
-                c.addArc(center: centre, radius: g * 4.2, startAngle: from, endAngle: from + 0.632 * .pi, clockwise: false)
+                let centre = CGPoint(x: px(0), y: py(base + sign * 6.4))
+                let from: CGFloat = end == 0 ? -0.794 * .pi : 0.206 * .pi
+                c.addArc(center: centre, radius: g * 5.2, startAngle: from, endAngle: from + 0.588 * .pi, clockwise: false)
                 c.strokePath()
             }
             c.move(to: CGPoint(x: px(-width / 2), y: py(length / 2)))
             c.addLine(to: CGPoint(x: px(width / 2), y: py(length / 2)))
             c.strokePath()
-            c.strokeEllipse(in: rect(0, length / 2, 8.4, 8.4))
-            c.fillEllipse(in: rect(0, length / 2, 0.4, 0.4))
+            c.strokeEllipse(in: rect(0, length / 2, 11, 11))
+            c.fillEllipse(in: rect(0, length / 2, 0.44, 0.44))
+            // Les quarts de cercle des corners
+            for cx in [-width / 2, width / 2] {
+                for cy in [0.0, length] {
+                    c.saveGState()
+                    c.clip(to: rect(0, length / 2, width, length))
+                    c.strokeEllipse(in: rect(cx, cy, 2, 2))
+                    c.restoreGState()
+                }
+            }
         }
     }
 

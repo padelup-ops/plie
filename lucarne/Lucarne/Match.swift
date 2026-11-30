@@ -97,41 +97,43 @@ struct ActorState {
 /// C'est le même calcul que tools/sim.py, qui sert à doser la difficulté : ce qui change ici doit changer là-bas.
 struct Match {
     static let dt = 1.0 / 60
-    static let width = 14.0
-    static let length = 60.0
+    static let width = 24.0
+    static let length = 90.0
     /// Demi-largeur du but.
-    static let goal = 3.2
+    static let goal = 3.6
     static let ball = 0.45
     static let gravity = 20.0
     static let jump = 7.0
     /// Vitesse maximale en roulant.
-    static let top = 10.0
+    static let top = 11.0
     static let drag = 0.5
     static let brake = 1.1
-    static let pushMin = 3.5
-    static let pushMax = 7.5
+    static let pushMin = 3.8
+    static let pushMax = 8.2
     /// Part de l'élan qui reste quand le ballon est en l'air.
     static let air = 0.4
     /// Temps minimal entre deux glissements du doigt.
     static let rest = 0.22
     /// Au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre.
     static let low = 0.5
-    static let kick = 7.5
+    static let kick = 10.0
     static let turn = 16.0
     static let lunge = 9.5
     /// Un tacle qui passe à moins de ça sans toucher : esquive.
     static let near = 1.2
+    /// Un joueur sort aussi quand le ballon passe à moins de ça de son poste.
+    static let zone = 7.0
     static let body = 0.55
     static let keeperBody = 0.62
 
     /// Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
-    static let spots: [(x: Double, y: Double)] = [(0, 37), (-4, 40), (4, 40), (0, 44), (-5, 47), (5, 47), (-2.2, 50), (2.2, 50), (-4.8, 53), (4.8, 53)]
+    static let spots: [(x: Double, y: Double)] = [(0, 55), (-6.5, 59), (6.5, 59), (0, 65), (-8.5, 69), (8.5, 69), (-3.6, 74), (3.6, 74), (-8, 79), (8, 79)]
     /// Le gardien est le dernier acteur.
     static let keeperAt = spots.count
 
     /// L'équipe du k-ième engagement : de plus en plus de joueurs, de plus en plus rapides.
     static func wave(_ k: Int) -> (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool) {
-        (min(10, 6 + k), min(6.4, 3.0 + 0.26 * Double(k)), min(3, 1 + k / 3), min(5.6, 2.0 + 0.3 * Double(k)), k >= 1)
+        (min(10, 6 + k), min(7.0, 3.4 + 0.3 * Double(k)), min(4, 2 + k / 3), min(5.8, 2.2 + 0.3 * Double(k)), k >= 1)
     }
 
     /// Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti).
@@ -351,8 +353,8 @@ struct Match {
             score(.goal, scale)
             if abs(x) > Match.goal - 0.95 { score(.corner, scale) }
             if h > 0.35 { score(.lob, scale) }
-            if swipeY < Match.length - 16 { score(.long, scale) }
-            if since < 7 { score(.flash, scale) }
+            if swipeY < Match.length - 18 { score(.long, scale) }
+            if since < 6.5 { score(.flash, scale) }
             if postLeft > 0 { score(.post, scale) }
             goals += 1
             state = .goal
@@ -461,8 +463,8 @@ struct Match {
         // Debout : il presse le ballon ou revient à son poste (qui suit un peu le ballon).
         let spot = Match.spots[i]
         let hx = spot.x + x * 0.2
-        let hy = max(7.0, min(Match.length - 5.0, spot.y + (y - Match.length / 2) * 0.35))
-        let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < 5.0)
+        let hy = max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * 0.35))
+        let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < Match.zone)
         var speed = pace
         var tx = hx, ty = hy
         if wants {
@@ -594,7 +596,7 @@ struct Match {
             s.timer -= Match.dt
             if s.timer <= 0 { s.mode = 0 }
         } else {
-            let close = live && y > Match.length - 16
+            let close = live && y > Match.length - 18
             let aim = close ? max(-span, min(span, x + vx * 0.25)) : 0.0
             let gap = aim - s.x
             if abs(gap) > 0.02 {
@@ -677,7 +679,7 @@ struct Bot {
         score -= 30 * Double(trial.kicks - before)
         if trial.held { score -= 30 }
         // Loin des lignes de touche, et face au but quand on s'en approche.
-        score -= 1.2 * max(0, abs(trial.x) - 4.5)
+        score -= 1.2 * max(0, abs(trial.x) - (Match.width / 2 - 3))
         // À côté du but, près de la ligne de fond : il n'y a rien à gagner et tout à perdre.
         if trial.y > Match.length - 3, abs(trial.x) > Match.goal { score -= 25 }
         if trial.y > Match.length - 14 { score -= 0.6 * max(0, abs(trial.x) - (Match.goal - 1)) }

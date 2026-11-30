@@ -14,22 +14,23 @@ h la hauteur du ballon au-dessus de l'herbe.
 import math
 
 DT = 1.0 / 60
-WIDTH, LENGTH, GOAL = 14.0, 60.0, 3.2
+WIDTH, LENGTH, GOAL = 24.0, 90.0, 3.6
 BALL = 0.45          # rayon du ballon
 GRAVITY = 20.0
 JUMP = 7.0           # vitesse du saut
-TOP = 10.0           # vitesse maximale en roulant
+TOP = 11.0           # vitesse maximale en roulant
 DRAG = 0.5           # freinage de l'herbe (par seconde)
 BRAKE = 1.1          # freinage constant
-PUSH_MIN = 3.5       # élan d'un petit glissement du doigt
-PUSH_MAX = 7.5       # élan d'un grand glissement
+PUSH_MIN = 3.8       # élan d'un petit glissement du doigt
+PUSH_MAX = 8.2       # élan d'un grand glissement
 AIR = 0.4            # part de l'élan qui reste quand le ballon est en l'air
 REST = 0.22          # temps minimal entre deux glissements du doigt
 LOW = 0.5            # au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre
-KICK = 7.5           # force d'un dégagement
+KICK = 10.0          # force d'un dégagement
 TURN = 16.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
 LUNGE = 9.5          # vitesse de départ d'un tacle glissé
 NEAR = 1.2           # un tacle qui passe à moins de ça sans toucher : esquive
+ZONE = 7.0           # un joueur sort aussi quand le ballon passe à moins de ça de son poste
 BODY = 0.55          # rayon d'un joueur
 KEEPER = 0.62        # rayon du gardien
 
@@ -37,7 +38,7 @@ KEEPER = 0.62        # rayon du gardien
 READY, PLAY, GOAL_PAUSE, OVER = 0, 1, 2, 3
 
 # Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
-SPOTS = [(0.0, 37.0), (-4.0, 40.0), (4.0, 40.0), (0.0, 44.0), (-5.0, 47.0), (5.0, 47.0), (-2.2, 50.0), (2.2, 50.0), (-4.8, 53.0), (4.8, 53.0)]
+SPOTS = [(0.0, 55.0), (-6.5, 59.0), (6.5, 59.0), (0.0, 65.0), (-8.5, 69.0), (8.5, 69.0), (-3.6, 74.0), (3.6, 74.0), (-8.0, 79.0), (8.0, 79.0)]
 KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
 
 # Les gestes et ce qu'ils rapportent (en supporters).
@@ -47,7 +48,7 @@ POINTS = {"goal": 1000, "corner": 500, "lob": 400, "long": 600, "flash": 500, "p
 
 def wave(k):
     """L'équipe du k-ième engagement : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés)."""
-    return min(10, 6 + k), min(6.4, 3.0 + 0.26 * k), min(3, 1 + k // 3), min(5.6, 2.0 + 0.3 * k), k >= 1
+    return min(10, 6 + k), min(7.0, 3.4 + 0.3 * k), min(4, 2 + k // 3), min(5.8, 2.2 + 0.3 * k), k >= 1
 
 
 class Match:
@@ -234,9 +235,9 @@ def step(m, action=None):
             trick(m, "corner", scale)
         if m.h > 0.35:
             trick(m, "lob", scale)
-        if m.swipe_y < LENGTH - 16:
+        if m.swipe_y < LENGTH - 18:
             trick(m, "long", scale)
-        if m.since < 7:
+        if m.since < 6.5:
             trick(m, "flash", scale)
         if m.post_left > 0:
             trick(m, "post", scale)
@@ -323,8 +324,8 @@ def player(m, i, s, live, chasing, pace, slides):
         return
     # Debout : il presse le ballon ou revient à son poste (qui suit un peu le ballon).
     hx = SPOTS[i][0] + m.x * 0.2
-    hy = max(7.0, min(LENGTH - 5.0, SPOTS[i][1] + (m.y - LENGTH / 2) * 0.35))
-    wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < 5.0)
+    hy = max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * 0.35))
+    wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < ZONE)
     if wants:
         tx, ty = m.x + m.vx * 0.25, m.y + m.vy * 0.25
         if len(chasing) > 1 and i == chasing[-1]:
@@ -438,7 +439,7 @@ def keeper(m, s, live, pace):
         if s[4] <= 0:
             s[3] = 0
     else:
-        close = live and m.y > LENGTH - 16
+        close = live and m.y > LENGTH - 18
         aim = max(-span, min(span, m.x + m.vx * 0.25)) if close else 0.0
         gap = aim - s[0]
         if abs(gap) > 0.02:
@@ -493,7 +494,7 @@ def worth(m, plan, horizon=HORIZON):
     if trial.held:
         score -= 30.0
     # Loin des lignes de touche, et face au but quand on s'en approche.
-    score -= 1.2 * max(0.0, abs(trial.x) - 4.5)
+    score -= 1.2 * max(0.0, abs(trial.x) - (WIDTH / 2 - 3.0))
     # À côté du but, près de la ligne de fond : il n'y a rien à gagner et tout à perdre.
     if trial.y > LENGTH - 3 and abs(trial.x) > GOAL:
         score -= 25.0
