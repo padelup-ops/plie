@@ -80,7 +80,7 @@ struct GameView: View {
                 play.fastForward(seconds: Shot.seconds)
                 play.halt(true)
             case "over":
-                play.fastForward(seconds: 600, bot: Bot(every: 26, horizon: 45))
+                play.fastForward(seconds: 600, bot: Bot(every: 30, horizon: 70))
                 finish(play.now)
             default:
                 break

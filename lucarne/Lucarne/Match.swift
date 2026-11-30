@@ -131,7 +131,7 @@ struct Match {
 
     /// L'équipe du k-ième engagement : de plus en plus de joueurs, de plus en plus rapides.
     static func wave(_ k: Int) -> (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool) {
-        (min(10, 3 + k), min(6.6, 3.2 + 0.28 * Double(k)), min(3, 1 + k / 3), min(5.6, 2.0 + 0.3 * Double(k)), k >= 1)
+        (min(10, 6 + k), min(6.4, 3.0 + 0.26 * Double(k)), min(3, 1 + k / 3), min(5.6, 2.0 + 0.3 * Double(k)), k >= 1)
     }
 
     /// Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti).
@@ -204,7 +204,8 @@ struct Match {
         return all
     }
 
-    var live: Bool { state == .ready || state == .play }
+    /// Tant que le joueur n'a pas fait son premier geste, personne ne bouge.
+    var live: Bool { state == .play }
     /// Combien de joueurs de champ sont sur le terrain en ce moment.
     var players: Int { Match.wave(goals).players }
     var team: Team { Team.at(goals) }
@@ -219,7 +220,7 @@ struct Match {
             if pause <= 0 { kickoff() }
         }
         let live = self.live
-        if state == .play { since += Match.dt }
+        if live { since += Match.dt }
         if comboLeft > 0 { comboLeft -= Match.dt }
         if postLeft > 0 { postLeft -= Match.dt }
 
@@ -677,6 +678,8 @@ struct Bot {
         if trial.held { score -= 30 }
         // Loin des lignes de touche, et face au but quand on s'en approche.
         score -= 1.2 * max(0, abs(trial.x) - 4.5)
+        // À côté du but, près de la ligne de fond : il n'y a rien à gagner et tout à perdre.
+        if trial.y > Match.length - 3, abs(trial.x) > Match.goal { score -= 25 }
         if trial.y > Match.length - 14 { score -= 0.6 * max(0, abs(trial.x) - (Match.goal - 1)) }
         return score
     }

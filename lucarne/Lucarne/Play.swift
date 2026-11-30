@@ -67,7 +67,7 @@ final class Play {
     }
 
     /// Captures d'écran : le robot joue `seconds` secondes d'un coup (ou jusqu'à ce que le ballon sorte).
-    func fastForward(seconds: Double, bot player: Bot = Bot(every: 15, horizon: 45)) {
+    func fastForward(seconds: Double, bot player: Bot = Bot()) {
         lock.lock()
         let kept = bot
         bot = player

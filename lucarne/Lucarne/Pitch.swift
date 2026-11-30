@@ -280,6 +280,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var eyeY = Match.length / 2
     private var squash: Float = 0
     private let confetti = SCNNode()
+    private let sunNode = SCNNode()
 
     init(theme index: Int, skin: String) {
         theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
@@ -317,17 +318,18 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         sun.intensity = theme.sun
         sun.color = UIColor(hex: theme.light)
         sun.castsShadow = true
-        sun.shadowColor = UIColor(white: 0, alpha: 0.4)
-        sun.shadowRadius = 4
+        sun.shadowMode = .forward
+        sun.shadowColor = UIColor(white: 0, alpha: 0.42)
+        sun.shadowRadius = 3
         sun.shadowSampleCount = 8
         sun.shadowMapSize = CGSize(width: 2048, height: 2048)
         sun.shadowBias = 2
-        sun.maximumShadowDistance = 75
-        sun.shadowCascadeCount = 2
-        sun.automaticallyAdjustsShadowProjection = true
-        let sunNode = SCNNode()
+        // La zone d'ombre est réglée à la main et suit la caméra (voir `aim`) : elle ne couvre que ce qu'on voit.
+        sun.automaticallyAdjustsShadowProjection = false
+        sun.orthographicScale = 34
+        sun.zNear = 1
+        sun.zFar = 110
         sunNode.light = sun
-        sunNode.eulerAngles = SCNVector3(-0.95, 0.6, 0)
         scene.rootNode.addChildNode(sunNode)
 
         let camera = SCNCamera()
@@ -344,7 +346,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let aspect = Double(size.width / size.height)
         if aspect < 0.8 {
             camera.projectionDirection = .horizontal
-            camera.fieldOfView = aspect < 0.6 ? 34 : 38
+            camera.fieldOfView = aspect < 0.6 ? 37 : 40
         } else {
             camera.projectionDirection = .vertical
             camera.fieldOfView = 46
@@ -354,8 +356,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private func aim(_ match: Match, dt: Double) {
         // La caméra suit le ballon de derrière, sans jamais tourner : glisser le doigt vers le haut, c'est toujours vers le but.
         // En arrivant près du but elle s'arrête et plonge vers la pelouse, pour ne pas filmer que les tribunes.
-        let slack = Match.width / 2 - 3.6
-        let wantX = max(-slack, min(slack, match.x * 0.6))
+        let slack = Match.width / 2 - 4.6
+        let wantX = max(-slack, min(slack, match.x * 0.45))
         let wantY = max(3, min(Match.length - 6, match.y))
         let ease = dt <= 0 ? 1 : min(1, dt * 4.5)
         eyeX += (wantX - eyeX) * ease
@@ -363,6 +365,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         cameraNode.position = SCNVector3(Float(eyeX), 16.5, Float(-(eyeY - 12)))
         let lookY = min(eyeY + 3.5, Match.length - 8)
         cameraNode.look(at: SCNVector3(Float(eyeX), 0, Float(-lookY)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        // Le soleil reste au même endroit par rapport à la caméra : derrière elle, à gauche, assez haut.
+        let centre = SCNVector3(Float(eyeX), 0, Float(-(eyeY + 6)))
+        sunNode.position = SCNVector3(centre.x - 16, 36, centre.z + 20)
+        sunNode.look(at: centre, up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
 
     // MARK: La pelouse
@@ -755,20 +761,20 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     /// Les confettis d'un but.
     private func burst() {
         let system = SCNParticleSystem()
-        system.birthRate = 900
-        system.emissionDuration = 0.35
+        system.birthRate = 420
+        system.emissionDuration = 0.3
         system.loops = false
-        system.particleLifeSpan = 2.6
-        system.particleLifeSpanVariation = 0.8
-        system.particleVelocity = 11
-        system.particleVelocityVariation = 5
-        system.spreadingAngle = 55
-        system.emittingDirection = SCNVector3(0, 1, 0.35)
+        system.particleLifeSpan = 1.9
+        system.particleLifeSpanVariation = 0.5
+        system.particleVelocity = 9
+        system.particleVelocityVariation = 4
+        system.spreadingAngle = 40
+        system.emittingDirection = SCNVector3(0, 1, 0.15)
         system.acceleration = SCNVector3(0, -9, 0)
-        system.particleSize = 0.13
-        system.particleSizeVariation = 0.06
-        system.particleColor = UIColor(hex: 0xFFD75E)
-        system.particleColorVariation = SCNVector4(1, 0.2, 0.1, 0)
+        system.particleSize = 0.075
+        system.particleSizeVariation = 0.03
+        system.particleColor = UIColor(hex: 0xFFE9A8)
+        system.particleColorVariation = SCNVector4(0.06, 0.35, 0.1, 0)
         system.particleAngularVelocity = 300
         system.particleAngularVelocityVariation = 300
         system.blendMode = .alpha

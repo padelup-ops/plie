@@ -47,7 +47,7 @@ POINTS = {"goal": 1000, "corner": 500, "lob": 400, "long": 600, "flash": 500, "p
 
 def wave(k):
     """L'équipe du k-ième engagement : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés)."""
-    return min(10, 3 + k), min(6.6, 3.2 + 0.28 * k), min(3, 1 + k // 3), min(5.6, 2.0 + 0.3 * k), k >= 1
+    return min(10, 6 + k), min(6.4, 3.0 + 0.26 * k), min(3, 1 + k // 3), min(5.6, 2.0 + 0.3 * k), k >= 1
 
 
 class Match:
@@ -113,8 +113,9 @@ def step(m, action=None):
         m.pause -= DT
         if m.pause <= 0:
             kickoff(m)
-    live = m.state <= PLAY
-    if m.state == PLAY:
+    # Tant que le joueur n'a pas fait son premier geste, personne ne bouge.
+    live = m.state == PLAY
+    if live:
         m.since += DT
     if m.combo_left > 0:
         m.combo_left -= DT
@@ -493,6 +494,9 @@ def worth(m, plan, horizon=HORIZON):
         score -= 30.0
     # Loin des lignes de touche, et face au but quand on s'en approche.
     score -= 1.2 * max(0.0, abs(trial.x) - 4.5)
+    # À côté du but, près de la ligne de fond : il n'y a rien à gagner et tout à perdre.
+    if trial.y > LENGTH - 3 and abs(trial.x) > GOAL:
+        score -= 25.0
     if trial.y > LENGTH - 14:
         score -= 0.6 * max(0.0, abs(trial.x) - (GOAL - 1.0))
     return score

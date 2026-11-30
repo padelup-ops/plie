@@ -9,7 +9,7 @@ struct MenuView: View {
     let onPlay: () -> Void
 
     /// La partie de démonstration qui tourne en fond.
-    @State private var demo = Play(bot: Bot(every: 20, horizon: 50), loops: true)
+    @State private var demo = Play(bot: Bot(every: 18, horizon: 70), loops: true)
 
     var body: some View {
         ZStack {
