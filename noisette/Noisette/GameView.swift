@@ -52,7 +52,6 @@ struct GameView: View {
                 let _ = tick(now)
                 ZStack {
                     PanScene(game: game, panel: panel)
-                        .id(level.id)
                         .ignoresSafeArea()
                         .accessibilityLabel(T("La poêle", "The pan"))
                     // Sans capteur (ou pour s'entraîner), on incline la poêle en faisant glisser le doigt.

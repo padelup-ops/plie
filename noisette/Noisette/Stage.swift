@@ -661,10 +661,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             }
             // Les taches de cuisson : beaucoup de petites, quelques grandes
             for spot in 0..<(golden ? 150 : 60) {
-                let big = spot % 9 == 0
-                let r: CGFloat = (big ? 26 : 7) + next() * (big ? 30 : 16)
+                let big = spot % 14 == 0
+                let r: CGFloat = (big ? 22 : 6) + next() * (big ? 22 : 14)
                 let c = CGPoint(x: next() * side, y: next() * side)
-                let dark = golden ? UIColor(red: 0.55, green: 0.3, blue: 0.08, alpha: 0.2 + next() * 0.28) : UIColor(red: 0.8, green: 0.58, blue: 0.24, alpha: 0.16 + next() * 0.2)
+                let dark = golden ? UIColor(red: 0.55, green: 0.3, blue: 0.08, alpha: 0.12 + next() * 0.22) : UIColor(red: 0.8, green: 0.58, blue: 0.24, alpha: 0.16 + next() * 0.2)
                 dark.setFill()
                 cg.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r * (0.7 + next() * 0.5), width: r * 2, height: r * 2 * (0.7 + next() * 0.5)))
             }
@@ -715,8 +715,6 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     private var framedSize = CGSize.zero
     private var framedPanel: CGFloat = -1
-    /// La part de la largeur laissée au panneau de droite, telle que l'interface l'a demandée.
-    var panel: CGFloat = 0
 
     /// Cadre la poêle selon l'écran. Écran haut (iPhone, iPad debout) : la poêle prend la largeur, sans dépasser
     /// la moitié de la hauteur. Écran large (iPad couché, iPhone Duo déplié) : elle prend la hauteur et se range
@@ -867,21 +865,39 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
 // MARK: - La vue du jeu
 
-/// La vue 3D : elle prévient quand sa taille change (rotation de l'iPad, iPhone Duo qu'on plie), pour recadrer la poêle.
-/// SwiftUI ne le signale pas de lui-même, puisque rien ne change dans ce qu'il confie à la vue.
+/// La vue 3D. Elle reste la même pendant toute la partie : d'une poêle à l'autre, on change seulement la scène
+/// qu'elle montre (recréer la vue à chaque poêle la laissait parfois vide). Elle recadre la poêle quand sa taille
+/// change (rotation de l'iPad, iPhone Duo qu'on plie), ce que SwiftUI ne signale pas de lui-même.
 final class PanView: SCNView {
-    var onLayout: ((CGSize) -> Void)?
+    private(set) var stage: Stage?
+    /// La scène précédente, gardée le temps que la boucle d'affichage ait fini de s'en servir.
+    private var retired: Stage?
+    /// Part de la largeur réservée au panneau de droite (0 sur un écran haut).
+    var panel: CGFloat = 0 {
+        didSet { if panel != oldValue { reframe() } }
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        onLayout?(bounds.size)
+        reframe()
+    }
+
+    private func reframe() {
+        stage?.frame(size: bounds.size, panel: panel)
+    }
+
+    func show(_ next: Stage) {
+        retired = stage
+        stage = next
+        scene = next.scene
+        pointOfView = next.cameraNode
+        delegate = next
+        reframe()
     }
 
     /// Les réglages communs au jeu et au bonus.
-    static func make(for stage: Stage) -> PanView {
+    static func make() -> PanView {
         let view = PanView(frame: .zero)
-        view.scene = stage.scene
-        view.pointOfView = stage.cameraNode
         view.backgroundColor = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
         // Deux points par point d'écran suffisent (au lieu de trois sur les grands iPhone) : plus de deux fois moins
         // de pixels à dessiner, pour une image à peine différente.
@@ -889,10 +905,7 @@ final class PanView: SCNView {
         view.antialiasingMode = .multisampling2X
         view.preferredFramesPerSecond = 60
         view.isUserInteractionEnabled = false
-        view.onLayout = { [weak stage] size in
-            guard let stage else { return }
-            stage.frame(size: size, panel: stage.panel)
-        }
+        view.isPlaying = true
         return view
     }
 }
@@ -903,22 +916,28 @@ struct PanScene: UIViewRepresentable {
     /// Part de la largeur réservée au panneau de droite (0 sur un écran haut).
     var panel: CGFloat = 0
 
-    func makeCoordinator() -> Stage { Stage(level: game.level, ingredient: game.ingredient) }
-
     func makeUIView(context: Context) -> PanView {
-        let view = PanView.make(for: context.coordinator)
-        context.coordinator.panel = panel
-        context.coordinator.game = game
-        context.coordinator.sync(game)
-        view.delegate = context.coordinator
-        view.isPlaying = true
+        let view = PanView.make()
+        view.panel = panel
+        apply(to: view)
         return view
     }
 
     func updateUIView(_ view: PanView, context: Context) {
-        context.coordinator.game = game
-        context.coordinator.panel = panel
-        context.coordinator.frame(size: view.bounds.size, panel: panel)
+        view.panel = panel
+        apply(to: view)
+    }
+
+    /// Confie la partie à la scène ; si la poêle ou l'ingrédient a changé, construit la scène qui va avec.
+    private func apply(to view: PanView) {
+        if let stage = view.stage, stage.level.id == game.level.id, stage.ingredient.id == game.ingredient.id {
+            stage.game = game
+            return
+        }
+        let stage = Stage(level: game.level, ingredient: game.ingredient)
+        stage.game = game
+        stage.sync(game)
+        view.show(stage)
     }
 }
 
