@@ -105,23 +105,23 @@ struct Match {
     static let gravity = 20.0
     static let jump = 7.0
     /// Vitesse maximale en roulant.
-    static let top = 11.0
+    static let top = 17.0
     static let drag = 0.5
     static let brake = 1.1
-    static let pushMin = 3.8
-    static let pushMax = 8.2
+    static let pushMin = 6.0
+    static let pushMax = 12.5
     /// Part de l'élan qui reste quand le ballon est en l'air.
     static let air = 0.4
     /// Temps minimal entre deux glissements du doigt.
     static let rest = 0.22
     /// Accélération du ballon sous un doigt posé.
-    static let steer = 26.0
+    static let steer = 48.0
     /// Au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre.
     static let low = 0.5
     /// Force minimale d'un dégagement (il est plus fort quand la touche est loin).
-    static let kick = 9.0
-    static let turn = 22.0
-    static let lunge = 11.5
+    static let kick = 12.0
+    static let turn = 32.0
+    static let lunge = 16.0
     /// Un tacle qui passe à moins de ça sans toucher : esquive.
     static let near = 1.2
     /// Un joueur sort aussi quand le ballon passe à moins de ça de son poste.
@@ -141,7 +141,7 @@ struct Match {
 
     /// L'équipe du k-ième engagement : de plus en plus de joueurs, de plus en plus rapides.
     static func wave(_ k: Int) -> (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool) {
-        (min(10, 7 + k), min(9.4, 5.0 + 0.45 * Double(k)), min(5, 3 + k / 2), min(6.5, 2.6 + 0.35 * Double(k)), true)
+        (min(10, 7 + k), min(13.5, 7.5 + 0.6 * Double(k)), min(5, 3 + k / 2), min(9.0, 3.6 + 0.5 * Double(k)), true)
     }
 
     /// Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
@@ -403,7 +403,7 @@ struct Match {
             score(.goal, scale)
             if abs(x) > Match.goal - 1.1, h > 1.3 { score(.corner, scale) }
             if shotLeft > 0, shotPower >= 0.75 { score(.rocket, scale) }
-            if since < 5 { score(.flash, scale) }
+            if since < 3.5 { score(.flash, scale) }
             if postLeft > 0 { score(.post, scale) }
             goals += 1
             state = .goal
@@ -454,7 +454,7 @@ struct Match {
     /// à laquelle le ballon passera la ligne de but : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
     func strike(_ angle: Double, _ power: Double) -> (vx: Double, vy: Double, vh: Double, height: Double) {
         let a = max(-1.1, min(1.1, angle)), p = max(0, min(1, power))
-        let speed = 12.0 + 10.0 * p
+        let speed = 18.0 + 13.0 * p
         let vx = sin(a) * speed, vy = cos(a) * speed
         let over = max(0.3, (Match.length - y) / vy)
         let height = 0.2 + 2.4 * p * p
@@ -585,7 +585,7 @@ struct Match {
             // Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
             // si le ballon ne freine pas de lui-même.
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
-            let force = max(Match.kick, min(22.0, (Match.width / 2 - abs(x) + 4.0) / 1.5))
+            let force = max(Match.kick, min(26.0, (Match.width / 2 - abs(x) + 4.0) / 1.4))
             vx = side * force * 0.88
             vy = -force * 0.48
             vh = 5.5
@@ -603,7 +603,7 @@ struct Match {
             score(.feint)
         }
         // Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
-        if wants, slides, h < 0.3, dist > 1.5, dist < 3.8 {
+        if wants, slides, h < 0.3, dist > 1.8, dist < 5.0 {
             let px = x + vx * 0.22 - s.x, py = y + vy * 0.22 - s.y
             let far = max(1e-6, hypot(px, py))
             s.fx = px / far
