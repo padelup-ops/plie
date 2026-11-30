@@ -108,9 +108,9 @@ struct Match {
     static let jump = 8.5
     /// Vitesse maximale en roulant.
     static let top = 20.0
-    /// L'herbe freine peu : un ballon lancé garde longtemps son élan.
-    static let drag = 0.22
-    static let brake = 0.5
+    /// L'herbe freine franchement : doigt levé, un ballon lancé à fond s'arrête en deux secondes.
+    static let drag = 1.0
+    static let brake = 3.0
     static let pushMin = 8.0
     static let pushMax = 20.0
     /// Part de l'élan qui reste quand le ballon est en l'air.
@@ -118,7 +118,9 @@ struct Match {
     /// Temps minimal entre deux glissements du doigt.
     static let rest = 0.1
     /// Accélération du ballon sous un doigt posé.
-    static let steer = 85.0
+    static let steer = 150.0
+    /// Ce qui reste de travers s'efface à ce rythme (par seconde) : le ballon accroche, il ne dérape pas.
+    static let grip = 9.0
     /// Au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre.
     static let low = 0.5
     /// Force minimale d'un dégagement (il est plus fort quand la touche est loin).
@@ -209,7 +211,7 @@ struct Match {
     /// Le tutoriel : l'équipe d'en face ne bouge pas, et sortir du terrain ne coûte rien.
     var calm = false
     /// La frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
-    /// (un saut, un dégagement, un tacle, une relance du gardien) — c'est la reprise de volée.
+    /// (un saut, un dégagement, un tacle) — c'est la reprise de volée. Pas après une relance du gardien.
     var armed = true
     /// Le ballon vient d'être frappé, et avec quelle force.
     var shotLeft = 0.0
@@ -277,8 +279,8 @@ struct Match {
             case .jump:
                 if h <= 0.02 {
                     vh = Match.jump
-                    // Un ballon qui décolle dans la surface peut être repris de volée.
-                    armed = true
+                    // Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
+                    if aimRest <= 0 { armed = true }
                     events.append(.jump)
                 }
             case .swipe(let dx, let dy, let power):
@@ -286,6 +288,12 @@ struct Match {
                     let gain = (h <= 0.02 ? 1.0 : Match.air) * pace
                     let push = (Match.pushMin + (Match.pushMax - Match.pushMin) * power) * gain
                     let before = hypot(vx, vy)
+                    if h <= 0.02 {
+                        // Au sol, le ballon repart dans le sens du doigt : ce qu'il avait de travers est effacé, il ne dérape pas.
+                        let along = max(0, vx * dx + vy * dy)
+                        vx = dx * along
+                        vy = dy * along
+                    }
                     vx += dx * push
                     vy += dy * push
                     // Le doigt ne fait pas dépasser la vitesse maximale (mais ne freine pas un ballon dégagé).
@@ -301,15 +309,19 @@ struct Match {
                 }
             case .steer(let dx, let dy, let power):
                 // Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
-                let grip = Match.steer * pace * (h <= 0.02 ? 1.0 : Match.air) * Match.dt
-                var ax = dx * Match.top * pace * power - vx, ay = dy * Match.top * pace * power - vy
-                let need = hypot(ax, ay)
-                if need > grip {
-                    ax *= grip / need
-                    ay *= grip / need
+                let grounded = h <= 0.02
+                let reach = Match.steer * pace * (grounded ? 1.0 : Match.air) * Match.dt
+                // La vitesse dans le sens du doigt rejoint celle qu'il demande ; ce qui reste de travers s'efface vite.
+                var along = vx * dx + vy * dy
+                var px = vx - dx * along, py = vy - dy * along
+                if grounded {
+                    let fade = exp(-Match.grip * Match.dt)
+                    px *= fade
+                    py *= fade
                 }
-                vx += ax
-                vy += ay
+                along += max(-reach, min(reach, Match.top * pace * power - along))
+                vx = dx * along + px
+                vy = dy * along + py
                 swipeY = y
             case .shoot:
                 break
@@ -511,8 +523,8 @@ struct Match {
         kicks += 1
         peril = 1.7
         edge = false
-        // Renvoyé en l'air dans la surface, il peut être repris de volée.
-        armed = true
+        // Renvoyé en l'air dans la surface, il peut être repris de volée (sauf juste après une relance du gardien).
+        if aimRest <= 0 { armed = true }
         combo = 0
         comboLeft = 0
     }
@@ -619,7 +631,7 @@ struct Match {
             // Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
             // si le ballon ne freine pas de lui-même.
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
-            let force = max(Match.kick, min(26.0, (Match.width / 2 - abs(x) + 4.0) / 2.2))
+            let force = max(Match.kick, min(26.0, (Match.width / 2 - abs(x) + 4.0) / 1.2))
             vx = side * force * 0.88
             vy = -force * 0.48
             vh = 5.5
@@ -687,7 +699,9 @@ struct Match {
                 let side = throwCount % 2 == 0 ? 1.0 : -1.0
                 throwCount += 1
                 held = false
-                armed = true
+                // Une relance n'offre pas de frappe : il faut ressortir de la surface et y revenir.
+                armed = false
+                aimRest = 2.5
                 vx = side * 2.0 - s.x * 0.5
                 vy = -10.5
                 vh = 6.5
