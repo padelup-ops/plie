@@ -243,6 +243,42 @@ elif MODE == "kwtrim":
         if not changes:
             print("  aucun mot-clé à baisser")
 
+elif MODE == "relaunch":
+    # BUDGETS="Foldly – Marque=2;Foldly – Découverte=5" et DAYS=5 : relance ces campagnes pour DAYS jours avec ce budget par jour,
+    # et un plafond strict : budget total de la campagne = déjà dépensé + budget par jour × DAYS ; fin des groupes dans DAYS jours.
+    days = int(os.environ.get("DAYS", "5"))
+    spent = {}
+    r = call("POST", "/reports/campaigns", {"startTime": "2026-09-01", "endTime": str(datetime.date.today()), "granularity": None,
+             "selector": {"orderBy": [{"field": "localSpend", "sortOrder": "DESCENDING"}], "pagination": {"offset": 0, "limit": 100}},
+             "returnRowTotals": True, "returnRecordsWithNoMetrics": True})
+    if r.get("error"):
+        print("ÉCHEC rapport des dépenses", str(r)[:400]); sys.exit(1)
+    for row in r.get("data", {}).get("reportingDataResponse", {}).get("row", []):
+        spent[row["metadata"]["campaignId"]] = float((row.get("total", {}).get("localSpend") or {}).get("amount") or 0)
+    end = (datetime.datetime.utcnow() + datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S.000")
+    total = 0.0
+    for part in os.environ.get("BUDGETS", "").split(";"):
+        if "=" not in part:
+            continue
+        name, daily = [x.strip() for x in part.rsplit("=", 1)]
+        c = by_name.get(name)
+        if not c:
+            print("ÉCHEC campagne introuvable", name); continue
+        cap = round(spent.get(c["id"], 0.0) + float(daily) * days, 2)
+        total += float(daily) * days
+        for g in call("GET", f"/campaigns/{c['id']}/adgroups").get("data", []):
+            if g.get("deleted"):
+                continue
+            gr = call("PUT", f"/campaigns/{c['id']}/adgroups/{g['id']}", {"endTime": end})
+            print("  groupe", g["name"], g.get("status"), "fin", end, "ÉCHEC " + str(gr)[:300] if gr.get("error") else "ok")
+        r = call("PUT", f"/campaigns/{c['id']}", {"campaign": {"dailyBudgetAmount": {"amount": daily, "currency": CUR},
+                 "budgetAmount": {"amount": str(cap), "currency": CUR}, "status": "ENABLED"}})
+        print(name, "→", daily, "€/jour ·", f"déjà dépensé {spent.get(c['id'], 0.0):.2f} € · plafond total {cap} €", "· ÉCHEC " + str(r)[:400] if r.get("error") else "· relancée")
+    print(f"BUDGET MAXIMUM DE LA RELANCE : {total:.2f} € sur {days} jours")
+    for c in call("GET", "/campaigns?limit=100").get("data", []):
+        print("  état", c["name"], c["status"], c.get("servingStatus"), c.get("servingStateReasons"),
+              (c.get("dailyBudgetAmount") or {}).get("amount"), "€/jour · total", (c.get("budgetAmount") or {}).get("amount"))
+
 elif MODE in ("pause", "resume"):
     # Avec « budgets » (noms séparés par ;) : seulement ces campagnes. Sans : toutes.
     only = [n.split("=")[0].strip() for n in os.environ.get("BUDGETS", "").split(";") if n.strip()]
