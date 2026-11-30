@@ -34,7 +34,9 @@ if not apps:
 app = apps[0]
 print("FICHE", app["id"], "|", app["attributes"]["name"])
 
-builds = call(f"/v1/builds?filter[app]={app['id']}&sort=-uploadedDate&limit=8&include=buildBetaDetail,preReleaseVersion")
+# Sans ce filtre, Apple ne montre que les builds valides : ceux qui sont encore en traitement ou refusés restent cachés.
+builds = call(f"/v1/builds?filter[app]={app['id']}&filter[processingState]=PROCESSING,FAILED,INVALID,VALID"
+              "&sort=-uploadedDate&limit=8&include=buildBetaDetail,preReleaseVersion")
 extra = {(i["type"], i["id"]): i["attributes"] for i in builds.get("included", [])}
 if "error" in builds:
     print("ERREUR builds", builds)
