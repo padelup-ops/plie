@@ -106,7 +106,7 @@ jobs:
               case "$KIND" in
                 iphone) LIST="$ROUTES"; WAIT=8;;
                 ipad) LIST="menu play:2:honey runwin ready:1:butter:W play:5:chocolate:W runwin:1:butter:W"; WAIT=11;;
-                *) LIST="menu ready:1 play:2:honey runwin"; WAIT=9;;
+                *) LIST="menu ready:1 play:2:honey runwin aim"; WAIT=9;;
               esac
             fi
             for L in $SHOT_LANGS; do
