@@ -16,7 +16,7 @@ on:
       routes:
         description: "Écrans à capturer (écran, écran:stade ou écran:stade:secondes de jeu du robot)"
         required: false
-        default: "menu:0 ready:0 play:0:6 play:0:19 aim:0 aim:1 play:2:30 play:3:14 over:0"
+        default: "menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0"
       lang:
         description: "Langues, séparées par un espace (fr, en)"
         required: false
@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu:0 ready:0 play:0:6 play:0:19 aim:0 aim:1 play:2:30 play:3:14 over:0' }}
+      ROUTES: ${{ inputs.routes || 'menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0' }}
       SHOT_LANGS: ${{ inputs.lang || 'fr' }}
       DEVICES: ${{ inputs.devices || 'iphone' }}
     steps:

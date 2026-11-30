@@ -6,6 +6,8 @@ import UIKit
 /// Une partie. Le doigt glisse : le ballon roule dans ce sens. Le doigt touche : le ballon saute.
 /// On marque autant de buts que possible ; la partie s'arrête quand le ballon sort du terrain.
 struct GameView: View {
+    /// La partie commence par le tutoriel : on apprend les gestes en jouant, sans adversaire qui bouge.
+    var teach = false
     let onExit: () -> Void
 
     @Environment(Scores.self) private var scores
@@ -28,6 +30,8 @@ struct GameView: View {
     /// La partie est finie : son état à la sortie du ballon.
     @State private var outcome: Match?
     @State private var record = false
+    /// L'étape du tutoriel en cours : 0 rouler, 1 sauter, 2 aller dans la surface, 3 frapper, 4 c'est fini. Rien : pas de tutoriel.
+    @State private var lesson: Int?
 
     /// Un geste réussi, affiché un instant.
     private struct Line: Identifiable {
@@ -74,6 +78,12 @@ struct GameView: View {
                         .offset(y: -70)
                         .allowsHitTesting(false)
                 }
+                if let lesson, !paused, lesson == 0 || lesson == 1 || (lesson == 3 && match.state == .aim) {
+                    Finger(move: lesson)
+                        .id(lesson)
+                        .offset(y: 110)
+                        .allowsHitTesting(false)
+                }
                 hud(match)
                     .frame(maxWidth: 560)
                 if paused { pauseCard }
@@ -85,21 +95,25 @@ struct GameView: View {
             stadium = scores.runs
             UIApplication.shared.isIdleTimerDisabled = true
             Sound.ambience(0.22)
-            wire(play)
+            // La vitesse du ballon réglée par le joueur, et le tutoriel s'il est demandé.
+            let first = Play(pace: scores.pace, calm: teach)
+            wire(first)
+            play = first
+            lesson = teach ? 0 : nil
             switch Shot.route {
             case "play":
-                play.fastForward(seconds: Shot.seconds)
-                play.halt(true)
+                first.fastForward(seconds: Shot.seconds)
+                first.halt(true)
             case "aim":
                 // La frappe en train d'être armée : le robot amène le ballon dans la surface, et on vise la lucarne.
-                play.fastForward(seconds: 90, untilAim: true)
-                play.halt(true)
-                let ball = play.now
+                first.fastForward(seconds: 90, untilAim: true)
+                first.halt(true)
+                let ball = first.now
                 let corner = (ball.x > 0 ? -1.0 : 1.0) * (Match.goal - 0.9)
-                play.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
+                first.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
             case "over":
-                play.fastForward(seconds: 600, bot: Bot(every: 30, horizon: 70))
-                finish(play.now)
+                first.fastForward(seconds: 600, bot: Bot(every: 30, horizon: 70))
+                finish(first.now)
             default:
                 break
             }
@@ -107,6 +121,13 @@ struct GameView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             Sound.silence()
+        }
+        .onReceive(Timer.publish(every: 0.2, on: .main, in: .common).autoconnect()) { _ in
+            // Le tutoriel avance quand le joueur a fait ce qu'on lui montre.
+            guard let step = lesson else { return }
+            let match = play.now
+            if step == 0, hypot(match.x, match.y - Match.length / 2) > 7 { teachNext(1) }
+            if step < 3, match.state == .aim { teachNext(3) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             if outcome == nil, play.now.state == .play { setPaused(true) }
@@ -208,11 +229,17 @@ struct GameView: View {
     private func hud(_ match: Match) -> some View {
         VStack(spacing: 0) {
             topBar(match)
-            if outcome == nil { tricks }
+            if let lesson, !paused {
+                lessonCard(lesson)
+            } else if outcome == nil {
+                tricks
+            }
             Spacer(minLength: 0)
             if let outcome {
                 resultCard(outcome)
-            } else if match.state == .ready, !paused {
+            } else if lesson == 4, !paused {
+                graduateCard
+            } else if match.state == .ready, !paused, lesson == nil {
                 readyCard
             } else if match.state == .aim, !paused {
                 aimCard(match)
@@ -223,40 +250,65 @@ struct GameView: View {
         .padding(.bottom, 12)
     }
 
-    /// En haut : les supporters gagnés, les buts, l'équipe d'en face.
+    /// En haut : le score du match (tes buts, puis ceux de l'équipe d'en face, qui n'en marque jamais),
+    /// le nom de cette équipe, et en petit les supporters gagnés.
     private func topBar(_ match: Match) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 7) {
-                    Image(systemName: "person.3.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Ink.gold)
-                    Text(fansText(match.fans))
-                        .font(.round(26, .black))
+            Color.clear.frame(width: 44, height: 44)
+            Spacer(minLength: 0)
+            VStack(spacing: 4) {
+                HStack(spacing: 12) {
+                    Image(systemName: "soccerball")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(Ink.chalk)
+                    Text("\(match.goals)")
+                        .font(.round(32, .black))
                         .foregroundStyle(Ink.chalk)
                         .monospacedDigit()
                         .contentTransition(.numericText())
-                }
-                HStack(spacing: 6) {
-                    Image(systemName: "soccerball")
-                        .font(.system(size: 12, weight: .bold))
-                    Text(goalsText(match.goals))
+                    Text("–")
+                        .font(.round(24, .black))
+                        .foregroundStyle(Ink.dim)
+                    Text("0")
+                        .font(.round(32, .black))
+                        .foregroundStyle(Ink.chalk)
+                        .monospacedDigit()
                     Circle()
                         .fill(Color(hex: match.team.kit))
-                        .frame(width: 10, height: 10)
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
+                        .frame(width: 22, height: 22)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Color(hex: match.team.shorts)).frame(height: 8)
+                        }
+                        .clipShape(Circle())
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 1.5))
+                }
+                .padding(.horizontal, 18)
+                .frame(height: 50)
+                .background(Capsule().fill(Color.black.opacity(0.5)))
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+                HStack(spacing: 6) {
+                    Text(T("Niveau \(match.level)", "Level \(match.level)"))
+                        .foregroundStyle(Ink.gold)
+                    Text("·")
                     Text(match.team.name)
                         .lineLimit(1)
+                    Text("·")
+                    Image(systemName: "person.3.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Ink.gold)
+                    Text(fansText(match.fans))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
                 }
-                .font(.round(13, .heavy))
-                .foregroundStyle(Ink.chalk.opacity(0.85))
+                .font(.round(12, .heavy))
+                .foregroundStyle(Ink.chalk.opacity(0.9))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(Color.black.opacity(0.36)))
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.42)))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(T("\(match.fans) supporters, \(match.goals) buts, contre \(match.team.name)",
-                                  "\(match.fans) fans, \(match.goals) goals, against \(match.team.name)"))
+            .accessibilityLabel(T("Niveau \(match.level). Toi \(match.goals), \(match.team.name) 0, \(match.fans) supporters",
+                                  "Level \(match.level). You \(match.goals), \(match.team.name) 0, \(match.fans) fans"))
             Spacer(minLength: 0)
             Button {
                 Haptics.tap()
@@ -265,6 +317,92 @@ struct GameView: View {
                 .accessibilityLabel(T("Pause", "Pause"))
                 .opacity(outcome == nil ? 1 : 0)
         }
+    }
+
+    // MARK: Le tutoriel
+
+    /// La consigne de l'étape en cours, en haut de l'écran pour laisser le bas au pouce.
+    private func lessonCard(_ step: Int) -> some View {
+        let lines: [(String, String)] = [
+            (T("Glisse le doigt", "Drag your finger"), T("Le ballon roule dans ce sens. Un coup de doigt vif le lance d'un coup.", "The ball rolls that way. A quick flick sends it off at once.")),
+            (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
+            (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
+            (T("Arme ta frappe", "Wind up your shot"), T("Tire le doigt vers l'arrière, vise, puis relâche.", "Pull your finger back, aim, then let go.")),
+            (T("But !", "Goal!"), T("Tu connais tous les gestes.", "You know every move.")),
+        ]
+        let line = lines[max(0, min(lines.count - 1, step))]
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                ForEach(0..<4, id: \.self) { k in
+                    Capsule()
+                        .fill(k < step ? Ink.grass : (k == step ? Ink.gold : Color.white.opacity(0.25)))
+                        .frame(width: k == step ? 22 : 10, height: 5)
+                }
+                Spacer(minLength: 0)
+                if step < 4 {
+                    Button(T("Passer", "Skip")) {
+                        Haptics.tap()
+                        graduate()
+                    }
+                    .font(.round(13, .heavy))
+                    .foregroundStyle(Ink.dim)
+                }
+            }
+            Text(line.0)
+                .font(.round(22, .black))
+                .foregroundStyle(Ink.gold)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(line.1)
+                .font(.round(15, .semibold))
+                .foregroundStyle(Ink.chalk)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.62)))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Ink.gold.opacity(0.45), lineWidth: 1))
+        .padding(.top, 8)
+        .animation(.easeOut(duration: 0.2), value: step)
+    }
+
+    /// La fin du tutoriel : ce qui change dans une vraie partie, et le bouton pour y aller.
+    private var graduateCard: some View {
+        VStack(spacing: 10) {
+            Text(T("À toi de jouer !", "Your turn!"))
+                .font(.round(26, .black))
+                .foregroundStyle(Ink.chalk)
+            Text(T("En vrai, ils te courent après, taclent, et dégagent en touche. Marque tant que tu peux : si tu sors du terrain, c'est fini.",
+                   "For real, they chase you, tackle, and boot you into touch. Score while you can: leave the pitch and it's over."))
+                .font(.round(15, .semibold))
+                .foregroundStyle(Ink.dim)
+                .multilineTextAlignment(.center)
+            Button {
+                Haptics.tap()
+                graduate()
+            } label: {
+                Label(T("Jouer", "Play"), systemImage: "play.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PitchButton())
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.7)))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// Passe à une étape du tutoriel (jamais en arrière).
+    private func teachNext(_ step: Int) {
+        guard let now = lesson, step > now else { return }
+        Haptics.success()
+        Sound.play(.dodge, volume: 0.6)
+        withAnimation(.easeOut(duration: 0.25)) { lesson = step }
+    }
+
+    /// Le tutoriel est fini (ou passé) : on ne le remontrera plus, et la vraie partie commence.
+    private func graduate() {
+        scores.learned()
+        lesson = nil
+        restart()
     }
 
     /// Les derniers gestes réussis, sous le score.
@@ -296,8 +434,8 @@ struct GameView: View {
                 .font(.round(24, .black))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
-            Text(T("Ils dégagent en touche : rattrape-toi avant la ligne. Si tu sors du terrain, c'est fini. Dans la surface, tu armes ta frappe.",
-                   "They boot you into touch: pull back before the line. Leave the pitch and it's over. In the box, you wind up a shot."))
+            Text(T("Chaque but te fait monter d'un niveau : l'équipe d'en face revient plus nombreuse et plus rapide. Va le plus loin possible. Si tu sors du terrain, c'est fini.",
+                   "Every goal takes you up a level: the other team comes back bigger and faster. Go as far as you can. Leave the pitch and it's over."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -372,7 +510,7 @@ struct GameView: View {
                 .foregroundStyle(record ? Ink.gold : Ink.dim)
             HStack(spacing: 8) {
                 Image(systemName: "soccerball")
-                Text(goalsText(match.goals))
+                Text(goalsText(match.goals) + " · " + T("niveau \(match.level)", "level \(match.level)"))
             }
             .font(.round(20, .black))
             .foregroundStyle(Ink.chalk)
@@ -440,6 +578,8 @@ struct GameView: View {
                 Text(T("Pause", "Paused"))
                     .font(.round(28, .black))
                     .foregroundStyle(Ink.chalk)
+                PaceSlider { pace in play.tune(pace: pace) }
+                    .padding(.bottom, 4)
                 Button {
                     Haptics.tap()
                     setPaused(false)
@@ -471,9 +611,10 @@ struct GameView: View {
         play.halt(on)
     }
 
-    /// Une nouvelle partie, dans le stade suivant.
+    /// Une nouvelle partie, dans le stade suivant (ou le tutoriel, repris au début).
     private func restart() {
-        let fresh = Play()
+        let fresh = Play(pace: scores.pace, calm: lesson != nil)
+        if lesson != nil { lesson = 0 }
         wire(fresh)
         withAnimation(.easeOut(duration: 0.2)) {
             outcome = nil
@@ -504,6 +645,7 @@ struct GameView: View {
         case .jump:
             Haptics.bump()
             Sound.play(.jump, volume: 0.5)
+            if lesson == 1 { teachNext(2) }
         case .land:
             Haptics.bump()
             Sound.play(.bounce, volume: 0.5)
@@ -531,8 +673,11 @@ struct GameView: View {
             Haptics.buzz()
             Sound.play(.cheer)
             shout(T("BUT !", "GOAL!"))
+            if lesson != nil { teachNext(4) }
         case .kickoff:
             Sound.play(.whistle, volume: 0.6)
+            // Chaque but fait monter d'un niveau : l'équipe d'en face revient plus forte.
+            if lesson == nil { shout(T("Niveau \(match.level)", "Level \(match.level)")) }
         case .out:
             Haptics.failure()
             Sound.play(.whistle)
@@ -568,8 +713,45 @@ struct GameView: View {
     }
 
     private func finish(_ match: Match) {
-        guard outcome == nil else { return }
+        guard outcome == nil, lesson == nil else { return }
         record = scores.record(fans: match.fans, goals: match.goals)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { outcome = match }
+    }
+}
+
+// MARK: - La main qui montre le geste
+
+/// Une main dessinée qui refait en boucle le geste à apprendre : 0 glisser vers le haut, 1 toucher, 3 tirer vers le bas puis relâcher.
+struct Finger: View {
+    let move: Int
+    @State private var on = false
+
+    var body: some View {
+        ZStack {
+            // La trace du geste : un trait pour le glissement, un rond pour le toucher.
+            if move == 1 {
+                Circle()
+                    .strokeBorder(Color.white.opacity(on ? 0 : 0.7), lineWidth: 3)
+                    .frame(width: on ? 96 : 30, height: on ? 96 : 30)
+            } else {
+                Capsule()
+                    .fill(Color.white.opacity(0.28))
+                    .frame(width: 8, height: 120)
+            }
+            Image(systemName: "hand.point.up.left.fill")
+                .font(.system(size: 56, weight: .bold))
+                .foregroundStyle(Ink.chalk)
+                .shadow(color: .black.opacity(0.6), radius: 8, y: 3)
+                .offset(x: 16, y: 26)
+                .offset(y: move == 0 ? (on ? -60 : 60) : (move == 3 ? (on ? 60 : -60) : 0))
+                .scaleEffect(move == 1 ? (on ? 0.84 : 1.04) : 1)
+        }
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(move == 1 ? .easeInOut(duration: 0.5).repeatForever(autoreverses: true)
+                                    : .easeInOut(duration: 1.0).delay(0.2).repeatForever(autoreverses: false)) {
+                on = true
+            }
+        }
     }
 }

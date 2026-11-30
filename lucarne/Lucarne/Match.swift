@@ -103,7 +103,7 @@ struct Match {
     static let goal = 3.6
     static let ball = 0.45
     static let gravity = 20.0
-    static let jump = 7.0
+    static let jump = 8.5
     /// Vitesse maximale en roulant.
     static let top = 20.0
     /// L'herbe freine peu : un ballon lancé garde longtemps son élan.
@@ -125,8 +125,6 @@ struct Match {
     static let lunge = 19.0
     /// Un tacle qui passe à moins de ça sans toucher : esquive.
     static let near = 1.2
-    /// Un joueur sort aussi quand le ballon passe à moins de ça de son poste.
-    static let zone = 9.5
     static let body = 0.55
     static let keeperBody = 0.62
     /// Au-dessus de cette hauteur, le ballon passe au-dessus de la barre.
@@ -141,8 +139,13 @@ struct Match {
     static let keeperAt = spots.count
 
     /// L'équipe du k-ième engagement : de plus en plus de joueurs, de plus en plus rapides.
-    static func wave(_ k: Int) -> (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool) {
-        (min(10, 7 + k), min(16.0, 9.0 + 0.7 * Double(k)), min(5, 3 + k / 2), min(10.0, 4.2 + 0.55 * Double(k)), true)
+    /// `zone` : un joueur sort aussi quand le ballon passe à moins de ça de son poste. `reach` : la portée d'un tacle.
+    /// Chaque but rend l'équipe plus nombreuse, plus pressante, plus rapide, et ça ne s'arrête jamais : passé le
+    /// dixième niveau, la vitesse continue de monter, plus doucement.
+    static func wave(_ k: Int) -> (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool, zone: Double, reach: Double) {
+        let n = Double(k)
+        let pace = k <= 10 ? 8.0 + 0.75 * n : min(19.0, 15.5 + 0.15 * (n - 10))
+        return (min(10, 6 + k), pace, min(5, 2 + k / 2), min(13.0, 4.0 + 0.6 * n), k >= 1, min(13.0, 8.0 + 0.5 * n), min(6.5, 4.2 + 0.25 * n))
     }
 
     /// Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
@@ -199,6 +202,10 @@ struct Match {
     var peril = 0.0
     var edge = false
     var kicks = 0
+    /// Le réglage du joueur : la vitesse du ballon (1 = normale).
+    var pace = 1.0
+    /// Le tutoriel : l'équipe d'en face ne bouge pas, et sortir du terrain ne coûte rien.
+    var calm = false
     /// La frappe est disponible (une par passage dans la surface).
     var armed = true
     /// Le ballon vient d'être frappé, et avec quelle force.
@@ -231,6 +238,8 @@ struct Match {
     var live: Bool { state == .play }
     /// Combien de joueurs de champ sont sur le terrain en ce moment.
     var players: Int { Match.wave(goals).players }
+    /// Le niveau en cours : le premier, puis un de plus à chaque but.
+    var level: Int { goals + 1 }
     var team: Team { Team.at(goals) }
 
     // MARK: Un soixantième de seconde
@@ -264,14 +273,14 @@ struct Match {
                 }
             case .swipe(let dx, let dy, let power):
                 if cool <= 0 {
-                    let gain = h <= 0.02 ? 1.0 : Match.air
+                    let gain = (h <= 0.02 ? 1.0 : Match.air) * pace
                     let push = (Match.pushMin + (Match.pushMax - Match.pushMin) * power) * gain
                     let before = hypot(vx, vy)
                     vx += dx * push
                     vy += dy * push
                     // Le doigt ne fait pas dépasser la vitesse maximale (mais ne freine pas un ballon dégagé).
                     let after = hypot(vx, vy)
-                    let limit = max(Match.top, before)
+                    let limit = max(Match.top * pace, before)
                     if after > limit {
                         vx *= limit / after
                         vy *= limit / after
@@ -282,8 +291,8 @@ struct Match {
                 }
             case .steer(let dx, let dy, let power):
                 // Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
-                let grip = Match.steer * (h <= 0.02 ? 1.0 : Match.air) * Match.dt
-                var ax = dx * Match.top * power - vx, ay = dy * Match.top * power - vy
+                let grip = Match.steer * pace * (h <= 0.02 ? 1.0 : Match.air) * Match.dt
+                var ax = dx * Match.top * pace * power - vx, ay = dy * Match.top * pace * power - vy
                 let need = hypot(ax, ay)
                 if need > grip {
                     ax *= grip / need
@@ -335,7 +344,7 @@ struct Match {
         for i in 0..<wave.players {
             var s = st[i]
             if s.cool > 0 { s.cool -= Match.dt }
-            player(i, &s, live: live, chasing: chasing, pace: wave.pace, slides: wave.slides)
+            player(i, &s, live: live && !calm, chasing: chasing, wave: wave)
             st[i] = s
         }
         // Deux joueurs debout ne se marchent pas dessus : ils s'écartent l'un de l'autre.
@@ -358,7 +367,7 @@ struct Match {
         }
         var k = st[Match.keeperAt]
         if k.cool > 0 { k.cool -= Match.dt }
-        keeper(&k, live: live, pace: wave.keeper)
+        keeper(&k, live: live && !calm, pace: wave.keeper)
         st[Match.keeperAt] = k
 
         if held { return }
@@ -414,6 +423,14 @@ struct Match {
         }
         // La sortie : le ballon a franchi une ligne en entier.
         if abs(x) > Match.width / 2 + Match.ball || y < -Match.ball || y > Match.length + Match.ball {
+            if calm {
+                // Pendant le tutoriel, le ballon revient simplement au centre.
+                x = 0
+                y = Match.length / 2
+                vx = 0; vy = 0; h = 0; vh = 0
+                armed = true
+                return
+            }
             state = .over
             events.append(.out)
         }
@@ -486,7 +503,8 @@ struct Match {
     }
 
     /// Un joueur de l'équipe.
-    private mutating func player(_ i: Int, _ s: inout ActorState, live: Bool, chasing: [Int], pace: Double, slides: Bool) {
+    private mutating func player(_ i: Int, _ s: inout ActorState, live: Bool, chasing: [Int],
+                                 wave: (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool, zone: Double, reach: Double)) {
         var dx = x - s.x, dy = y - s.y
         var dist = hypot(dx, dy)
         if s.mode == 1 {
@@ -540,8 +558,8 @@ struct Match {
         let spot = Match.spots[i]
         let hx = spot.x + x * 0.2
         let hy = max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * 0.35))
-        let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < Match.zone)
-        var speed = pace
+        let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
+        var speed = wave.pace
         var tx = hx, ty = hy
         if wants {
             tx = x + vx * 0.35
@@ -582,7 +600,7 @@ struct Match {
             s.brushed = false
             return
         }
-        if dist < Match.body + Match.ball, h < 1.5 {
+        if dist < Match.body + Match.ball, h < 1.9 {
             // Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
             // si le ballon ne freine pas de lui-même.
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
@@ -604,7 +622,7 @@ struct Match {
             score(.feint)
         }
         // Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
-        if wants, slides, h < 0.3, dist > 1.8, dist < 5.0 {
+        if wants, wave.slides, h < 0.3, dist > 1.8, dist < wave.reach {
             let px = x + vx * 0.22 - s.x, py = y + vy * 0.22 - s.y
             let far = max(1e-6, hypot(px, py))
             s.fx = px / far
