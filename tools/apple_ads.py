@@ -280,6 +280,35 @@ elif MODE == "relaunch":
         print("  état", c["name"], c["status"], c.get("servingStatus"), c.get("servingStateReasons"),
               (c.get("dailyBudgetAmount") or {}).get("amount"), "€/jour · total", (c.get("budgetAmount") or {}).get("amount"))
 
+elif MODE == "guard":
+    # Garde-fou d'une relance (lancé toutes les heures) : BUDGETS="Foldly – Marque;…", LIMIT (€), SINCE (date UTC du début),
+    # UNTIL (fin, UTC). Si la dépense depuis SINCE atteint LIMIT, ou à la fin, ces campagnes passent en pause.
+    # En dehors de la relance (plus de 12 h après la fin), il ne touche à rien.
+    names = [n.split("=")[0].strip() for n in os.environ.get("BUDGETS", "").split(";") if n.strip()]
+    limit = float(os.environ["LIMIT"]); since = os.environ["SINCE"]
+    until = datetime.datetime.strptime(os.environ["UNTIL"], "%Y-%m-%dT%H:%M")
+    now = datetime.datetime.utcnow()
+    if now > until + datetime.timedelta(hours=12):
+        print("relance terminée depuis plus de 12 h : rien à faire"); sys.exit(0)
+    r = call("POST", "/reports/campaigns", {"startTime": since, "endTime": str(now.date()), "granularity": None, "timeZone": "UTC",
+             "selector": {"orderBy": [{"field": "localSpend", "sortOrder": "DESCENDING"}], "pagination": {"offset": 0, "limit": 100}},
+             "returnRowTotals": True, "returnRecordsWithNoMetrics": True})
+    if r.get("error"):
+        print("ÉCHEC rapport", str(r)[:400])
+    spend = 0.0
+    for row in r.get("data", {}).get("reportingDataResponse", {}).get("row", []):
+        if row["metadata"].get("campaignName") in names:
+            v = float((row.get("total", {}).get("localSpend") or {}).get("amount") or 0)
+            spend += v
+            print(f"  {row['metadata']['campaignName']} : {v:.2f} € depuis le {since}")
+    print(f"DÉPENSE DE LA RELANCE : {spend:.2f} € (plafond {limit:.2f} €, fin {until} UTC)")
+    # Rapport illisible : par prudence, on arrête aussi.
+    if spend >= limit or now >= until or r.get("error"):
+        for c in camps:
+            if c["name"] in names and c["status"] != "PAUSED":
+                pr = call("PUT", f"/campaigns/{c['id']}", {"campaign": {"status": "PAUSED"}})
+                print("PAUSE", c["name"], "ÉCHEC " + str(pr)[:300] if pr.get("error") else "ok")
+
 elif MODE in ("pause", "resume"):
     # Avec « budgets » (noms séparés par ;) : seulement ces campagnes. Sans : toutes.
     only = [n.split("=")[0].strip() for n in os.environ.get("BUDGETS", "").split(";") if n.strip()]
