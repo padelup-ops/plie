@@ -156,8 +156,9 @@ def step(m, action=None):
         if action[0] == "jump":
             if m.h <= 0.02:
                 m.vh = JUMP
-                # Un ballon qui décolle dans la surface peut être repris de volée.
-                m.armed = True
+                # Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
+                if m.aim_rest <= 0:
+                    m.armed = True
                 ev.append("jump")
         elif action[0] == "steer":
             # Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
@@ -347,7 +348,8 @@ def struck(m):
     m.kicks += 1
     m.peril = 1.7
     m.edge = False
-    m.armed = True          # renvoyé en l'air dans la surface, il peut être repris de volée
+    if m.aim_rest <= 0:
+        m.armed = True      # renvoyé en l'air dans la surface, il peut être repris de volée
     m.combo = 0
     m.combo_left = 0.0
 
@@ -496,7 +498,9 @@ def keeper(m, s, live, pace):
             side = 1.0 if m.throws % 2 == 0 else -1.0
             m.throws += 1
             m.held = False
-            m.armed = True
+            # Une relance n'offre pas de frappe : il faut ressortir de la surface et y revenir.
+            m.armed = False
+            m.aim_rest = 2.5
             m.vx = side * 2.0 - s[0] * 0.5
             m.vy = -10.5
             m.vh = 6.5

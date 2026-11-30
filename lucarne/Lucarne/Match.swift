@@ -209,7 +209,7 @@ struct Match {
     /// Le tutoriel : l'équipe d'en face ne bouge pas, et sortir du terrain ne coûte rien.
     var calm = false
     /// La frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
-    /// (un saut, un dégagement, un tacle, une relance du gardien) — c'est la reprise de volée.
+    /// (un saut, un dégagement, un tacle) — c'est la reprise de volée. Pas après une relance du gardien.
     var armed = true
     /// Le ballon vient d'être frappé, et avec quelle force.
     var shotLeft = 0.0
@@ -277,8 +277,8 @@ struct Match {
             case .jump:
                 if h <= 0.02 {
                     vh = Match.jump
-                    // Un ballon qui décolle dans la surface peut être repris de volée.
-                    armed = true
+                    // Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
+                    if aimRest <= 0 { armed = true }
                     events.append(.jump)
                 }
             case .swipe(let dx, let dy, let power):
@@ -511,8 +511,8 @@ struct Match {
         kicks += 1
         peril = 1.7
         edge = false
-        // Renvoyé en l'air dans la surface, il peut être repris de volée.
-        armed = true
+        // Renvoyé en l'air dans la surface, il peut être repris de volée (sauf juste après une relance du gardien).
+        if aimRest <= 0 { armed = true }
         combo = 0
         comboLeft = 0
     }
@@ -687,7 +687,9 @@ struct Match {
                 let side = throwCount % 2 == 0 ? 1.0 : -1.0
                 throwCount += 1
                 held = false
-                armed = true
+                // Une relance n'offre pas de frappe : il faut ressortir de la surface et y revenir.
+                armed = false
+                aimRest = 2.5
                 vx = side * 2.0 - s.x * 0.5
                 vy = -10.5
                 vh = 6.5
