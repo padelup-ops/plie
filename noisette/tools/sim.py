@@ -21,7 +21,8 @@ N = 128
 CELL = 2.0 / N
 BODY = 0.70         # rayon de collision = BODY x rayon
 RIDGE = 3.5         # frottement multiplié en travers des rainures
-DONE = 0.992        # part nappée qui termine le niveau
+DONE = 1.0          # part nappée qui termine le niveau : tout, sans rien laisser
+BRUSH = 1.07        # une case compte dès que le voile la teinte nettement (il déborde un peu de la flaque)
 STEP = 1.0 / 120
 LEAD = 0.22        # robot : anticipation de l'élan
 GAIN = 40.0        # robot : raideur du pilotage
@@ -78,21 +79,69 @@ def build_mask(level, ing):
                 stack.append((a, b))
     reach = rmin - 0.5 * CELL
     k = int(math.ceil(reach / CELL))
-    mask = np.zeros_like(ok)
-    for di in range(-k, k + 1):
-        for dj in range(-k, k + 1):
-            if (di * di + dj * dj) * CELL * CELL <= reach * reach:
-                sh = np.zeros_like(ok)
-                a0, a1 = max(0, di), min(N, N + di)
-                b0, b1 = max(0, dj), min(N, N + dj)
-                sh[a0:a1, b0:b1] = seen[a0 - di:a1 - di, b0 - dj:b1 - dj]
-                mask |= sh
-    return mask & inside, inside, X, Y
+    offsets = [(di, dj) for di in range(-k, k + 1) for dj in range(-k, k + 1)
+               if (di * di + dj * dj) * CELL * CELL <= reach * reach]
+    mask = spread(seen, offsets)
+    return mask & inside, inside, X, Y, seen, offsets
+
+
+def spread(cells, offsets):
+    """Toutes les cases à portée (`offsets`) d'une des cases données."""
+    out = np.zeros_like(cells)
+    for di, dj in offsets:
+        a0, a1 = max(0, di), min(N, N + di)
+        b0, b1 = max(0, dj), min(N, N + dj)
+        out[a0:a1, b0:b1] |= cells[a0 - di:a1 - di, b0 - dj:b1 - dj]
+    return out
+
+
+def route_field(seen, dry, offsets):
+    """Pour chaque case où le centre peut aller : le nombre de pas jusqu'à une case d'où l'on nappe du sec,
+    en contournant les parois. Sert au robot quand la ligne droite vers le sec est barrée."""
+    goal = spread(dry, offsets) & seen
+    dist = np.full(seen.shape, 10 ** 6, dtype=np.int32)
+    dist[goal] = 0
+    front, d = goal, 0
+    while front.any():
+        d += 1
+        nb = np.zeros_like(seen)
+        nb[1:, :] |= front[:-1, :]
+        nb[:-1, :] |= front[1:, :]
+        nb[:, 1:] |= front[:, :-1]
+        nb[:, :-1] |= front[:, 1:]
+        nb &= seen & (dist == 10 ** 6)
+        dist[nb] = d
+        front = nb
+    return dist
+
+
+def waypoint(dist, px, py, ahead=6):
+    """La case à viser pour descendre vers le sec : quelques pas plus loin sur le chemin le plus court."""
+    i, j = min(N - 1, max(0, int((py + 1) / CELL))), min(N - 1, max(0, int((px + 1) / CELL)))
+    if dist[i, j] == 10 ** 6:
+        # Le centre est sur une case de bord : on repart de la case libre la plus proche.
+        i0, i1, j0, j1 = max(0, i - 3), min(N, i + 4), max(0, j - 3), min(N, j + 4)
+        sub = dist[i0:i1, j0:j1]
+        if sub.min() == 10 ** 6:
+            return None
+        a, b = np.unravel_index(np.argmin(sub), sub.shape)
+        i, j = i0 + a, j0 + b
+    for _ in range(ahead):
+        best = (dist[i, j], i, j)
+        for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1), (i + 1, j + 1), (i + 1, j - 1), (i - 1, j + 1), (i - 1, j - 1)):
+            if 0 <= a < N and 0 <= b < N and dist[a, b] < best[0]:
+                best = (dist[a, b], a, b)
+        if (best[1], best[2]) == (i, j):
+            break
+        i, j = best[1], best[2]
+    return (j + 0.5) * CELL - 1, (i + 0.5) * CELL - 1
 
 
 def play(level, ing, seed=0, limit=400.0, trace=None):
     rng = random.Random(seed)
-    mask, inside, X, Y = build_mask(level, ing)
+    mask, inside, X, Y, seen, offsets = build_mask(level, ing)
+    field = None
+    field_at = -1.0
     R0, MELT, GRAV = ing["radius"], ing["melt"], ing["gravity"]
     FRICTION_DRY, FRICTION_WET, BOUNCE = ing["frictionDry"], ing["frictionWet"], ing["bounce"]
     set_after, break_tilt = ing.get("setAfter", 0.0), ing.get("breakTilt", 0.0)
@@ -118,12 +167,20 @@ def play(level, ing, seed=0, limit=400.0, trace=None):
         # Le robot : il vise la case sèche la plus proche de là où il sera dans un quart de seconde.
         if step % 6 == 0:
             dry = mask & ~coated
-            if t - last_gain > 1.2 and wander <= 0:
-                wander = 0.8
-                ys, xs = np.nonzero(dry)
-                q = rng.randrange(len(xs))
-                target = (X[ys[q], xs[q]], Y[ys[q], xs[q]])
+            if t - last_gain > 1.2:
+                # Plus rien à sa portée en ligne droite : il suit le chemin qui contourne les parois jusqu'au sec.
+                if field is None or t - field_at > 0.5:
+                    field, field_at = route_field(seen, dry, offsets), t
+                way = waypoint(field, px, py)
+                if way is not None and field[min(N - 1, max(0, int((py + 1) / CELL))), min(N - 1, max(0, int((px + 1) / CELL)))] > 0:
+                    target = way
+                elif wander <= 0:
+                    wander = 0.8
+                    ys, xs = np.nonzero(dry)
+                    q = rng.randrange(len(xs))
+                    target = (X[ys[q], xs[q]], Y[ys[q], xs[q]])
             elif wander <= 0:
+                field = None
                 fx, fy = px + vx * 0.25, py + vy * 0.25
                 dd = np.where(dry, (X - fx) ** 2 + (Y - fy) ** 2, 1e9)
                 q = np.unravel_index(np.argmin(dd), dd.shape)
@@ -184,9 +241,10 @@ def play(level, ing, seed=0, limit=400.0, trace=None):
                         vx -= (1 + BOUNCE) * vn * nx
                         vy -= (1 + BOUNCE) * vn * ny
         # Le nappage
-        i0, i1 = max(0, int((py - r + 1) / CELL)), min(N, int((py + r + 1) / CELL) + 1)
-        j0, j1 = max(0, int((px - r + 1) / CELL)), min(N, int((px + r + 1) / CELL) + 1)
-        sub = (X[i0:i1, j0:j1] - px) ** 2 + (Y[i0:i1, j0:j1] - py) ** 2 <= r * r
+        rb = r * BRUSH
+        i0, i1 = max(0, int((py - rb + 1) / CELL)), min(N, int((py + rb + 1) / CELL) + 1)
+        j0, j1 = max(0, int((px - rb + 1) / CELL)), min(N, int((px + rb + 1) / CELL) + 1)
+        sub = (X[i0:i1, j0:j1] - px) ** 2 + (Y[i0:i1, j0:j1] - py) ** 2 <= rb * rb
         new = sub & mask[i0:i1, j0:j1] & ~coated[i0:i1, j0:j1]
         gain = int(new.sum())
         if gain:
@@ -199,6 +257,7 @@ def play(level, ing, seed=0, limit=400.0, trace=None):
             trace.append((px, py, done / total))
         if done >= DONE * total:
             return t, total, int(inside.sum())
+    print(f"       reste {total - done} cases sur {total}")
     return None, total, int(inside.sum())
 
 

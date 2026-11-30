@@ -157,7 +157,8 @@ final class Game {
     static let cell = 2.0 / Double(n)
     static let body = 0.70
     static let ridgeDrag = 3.5
-    static let doneShare = 0.992
+    /// Une case compte dès que le voile la teinte nettement : il déborde un peu de la flaque (voir `stepOnce`).
+    static let brush = 1.07
     static let step = 1.0 / 120
 
     let level: Level
@@ -301,11 +302,14 @@ final class Game {
 
     // MARK: État lu par l'affichage
 
-    /// Part nappée, de 0 à 1 (1 = niveau terminé).
+    /// Part nappée, de 0 à 1. Le niveau ne se termine qu'à 1 : toute la poêle, sans rien laisser.
     var coverage: Double {
         guard total > 0 else { return 0 }
-        return min(1, Double(done) / (Game.doneShare * Double(total)))
+        return min(1, Double(done) / Double(total))
     }
+
+    /// Ce qu'affiche la jauge : 100 seulement quand tout est nappé, jamais avant.
+    var percent: Int { done >= total && total > 0 ? 100 : min(99, Int(coverage * 100)) }
 
     /// Rayon de la flaque de beurre : il fond à mesure que la poêle se couvre.
     var radius: Double {
@@ -547,10 +551,11 @@ final class Game {
         }
         if hit > 0.25 { onImpact?(hit) }
 
-        // Le nappage : toutes les cases du jeu sous la flaque comptent.
+        // Le nappage : toutes les cases du jeu sous la flaque comptent, jusqu'où le voile teinte nettement la poêle.
         let n = Game.n, cell = Game.cell
-        let i0 = max(0, Int((py - r + 1) / cell)), i1 = min(n - 1, Int((py + r + 1) / cell))
-        let j0 = max(0, Int((px - r + 1) / cell)), j1 = min(n - 1, Int((px + r + 1) / cell))
+        let reach = r * Game.brush
+        let i0 = max(0, Int((py - reach + 1) / cell)), i1 = min(n - 1, Int((py + reach + 1) / cell))
+        let j0 = max(0, Int((px - reach + 1) / cell)), j1 = min(n - 1, Int((px + reach + 1) / cell))
         var gain = 0
         if i0 <= i1, j0 <= j1 {
             for i in i0...i1 {
@@ -559,7 +564,7 @@ final class Game {
                     let q = i * n + j
                     if !mask[q] || coated[q] { continue }
                     let dx = Game.center(j) - px
-                    if dx * dx + dy * dy <= r * r {
+                    if dx * dx + dy * dy <= reach * reach {
                         coated[q] = true
                         gain += 1
                     }
@@ -607,10 +612,11 @@ final class Game {
         spin += vx * 0.9 * h
 
         time += h
-        if Double(done) >= Game.doneShare * Double(total) {
+        if done >= total {
             finished = true
             running = false
-            // Les dernières miettes et les recoins : tout brille à l'arrivée.
+            // Tout est nappé par le joueur. Il ne reste que les recoins hors d'atteinte et le bord adouci du voile :
+            // tout brille à l'arrivée.
             for q in 0..<(Game.fine * Game.fine) where soak[q] < 255 {
                 soak[q] = 255
                 Game.shade(&filmPixels, q, 255, ingredient)
@@ -622,7 +628,8 @@ final class Game {
 
     // MARK: Le robot
 
-    /// Le même robot que tools/sim.py : il fonce vers la case sèche la plus proche de sa trajectoire.
+    /// Le robot des captures d'écran : il fonce vers la case sèche la plus proche de sa trajectoire.
+    /// Celui de tools/sim.py sait en plus contourner les parois quand la ligne droite est barrée.
     private func botSteer() {
         let n = Game.n
         if botStep % 6 == 0 {
