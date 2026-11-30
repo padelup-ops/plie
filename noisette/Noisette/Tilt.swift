@@ -26,6 +26,31 @@ final class TiltSensor {
     /// Dans quel sens l'écran est affiché (iPad en paysage, par exemple) : l'inclinaison suit l'image, pas le boîtier.
     var orientation: UIInterfaceOrientation = .portrait
 
+    /// De combien de quarts de tour tourner la mesure pour cet écran, quand le joueur l'a réglé lui-même.
+    /// Sur l'écran intérieur de l'iPhone Duo, le sens annoncé par l'écran ne dit pas comment le capteur est posé :
+    /// on ne peut pas le deviner, alors le joueur penche une fois vers la droite et on retient la réponse.
+    /// `nil` : on se fie au sens annoncé par l'écran (tous les autres appareils).
+    var quarter: Int?
+
+    /// Le nombre de quarts de tour qui correspond au sens annoncé par l'écran.
+    static func quarters(for orientation: UIInterfaceOrientation) -> Int {
+        switch orientation {
+        case .landscapeRight: return 1
+        case .portraitUpsideDown: return 2
+        case .landscapeLeft: return 3
+        default: return 0
+        }
+    }
+
+    /// Le joueur penche vers la droite : de combien de quarts de tour faut-il tourner la mesure brute pour qu'elle
+    /// pointe à droite ? `nil` tant que le geste n'est pas assez net (trop faible, ou en biais).
+    static func quarter(pointingRight raw: (x: Double, y: Double)) -> Int? {
+        let major = max(abs(raw.x), abs(raw.y)), minor = min(abs(raw.x), abs(raw.y))
+        guard major > 0.45, minor < major * 0.5 else { return nil }
+        if abs(raw.x) >= abs(raw.y) { return raw.x > 0 ? 0 : 2 }
+        return raw.y < 0 ? 1 : 3
+    }
+
     var available: Bool { manager.isDeviceMotionAvailable }
 
     func start() {
@@ -70,32 +95,44 @@ final class TiltSensor {
         axisY = simd_cross(up, axisX)
     }
 
-    var value: (x: Double, y: Double) {
-        lock.lock()
-        defer { lock.unlock() }
+    /// L'écart par rapport au repos dans le repère du boîtier (x vers sa droite, y vers son haut), sans tenir compte
+    /// du sens de l'écran ni de la zone morte. Sert au réglage du sens. À appeler verrou pris.
+    private func measure() -> (x: Double, y: Double)? {
         // La dernière mesure du capteur ; la toute première sert de position de repos.
-        guard let g = manager.deviceMotion?.gravity else { return (0, 0) }
+        guard let g = manager.deviceMotion?.gravity else { return nil }
         gravity = SIMD3<Double>(g.x, g.y, g.z)
         if !hasReading {
             hasReading = true
             settle()
         }
         let full = sin(TiltSensor.fullTilt * Double.pi / 180)
+        return (simd_dot(gravity, axisX) / full, simd_dot(gravity, axisY) / full)
+    }
+
+    /// La mesure brute, pour le réglage du sens (voir `quarter`).
+    var raw: (x: Double, y: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        return measure() ?? (0, 0)
+    }
+
+    var value: (x: Double, y: Double) {
+        lock.lock()
+        defer { lock.unlock() }
         // L'écart dans le repère du boîtier (x vers sa droite, y vers son haut)…
-        let alongX = simd_dot(gravity, axisX) / full
-        let alongY = simd_dot(gravity, axisY) / full
+        guard let along = measure() else { return (0, 0) }
         // …puis dans celui de l'image affichée (x vers la droite, y vers le haut de l'écran).
-        var right = alongX, top = alongY
-        switch orientation {
-        case .landscapeRight:
-            right = -alongY
-            top = alongX
-        case .landscapeLeft:
-            right = alongY
-            top = -alongX
-        case .portraitUpsideDown:
-            right = -alongX
-            top = -alongY
+        var right = along.x, top = along.y
+        switch ((quarter ?? TiltSensor.quarters(for: orientation)) % 4 + 4) % 4 {
+        case 1:
+            right = -along.y
+            top = along.x
+        case 2:
+            right = -along.x
+            top = -along.y
+        case 3:
+            right = along.y
+            top = -along.x
         default:
             break
         }

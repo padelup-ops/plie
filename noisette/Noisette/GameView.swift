@@ -84,10 +84,11 @@ struct GameView: View {
             .onChange(of: geo.size, initial: true) { _, size in
                 // Peu de hauteur (Duo déplié, iPhone couché) : des cartes plus compactes.
                 tight = size.height < 560
-                sensor.orientation = Session.interfaceOrientation()
+                Session.screenChanged()
             }
         }
         .background(Ink.stove.ignoresSafeArea())
+        .aimGate()
         .onAppear {
             // Capteur, sons, vibrations, écran qui ne se met pas en veille et ne pivote pas : tout ce qui dure le temps du jeu.
             Session.enter()
@@ -339,6 +340,7 @@ struct GameView: View {
                     Text(T("C'est parti !", "Let's go!")).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ButterButton())
+                AimButton()
             }
         }
     }

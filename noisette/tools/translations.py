@@ -132,6 +132,14 @@ T = {
     "Chocolate sets as soon as it stops: a sharp tilt gets it moving again.": ("チョコレートは止まるとすぐ固まります。ぐいっと傾ければまた動きます。", "巧克力一停下就凝固：用力一斜才能让它再动起来。", "巧克力一停下就凝固：用力一斜才能讓它再動起來。"),
     "Oil": ("オイル", "油", "油"),
     "Oil shoots off and bounces everywhere: tiny moves only.": ("オイルは勢いよく走って跳ね回ります。動きはほんの少しだけ。", "油到处飞窜弹跳：动作一定要很小。", "油到處飛竄彈跳：動作一定要很小。"),
+    # --- Réglage du sens du capteur (écran intérieur de l'iPhone Duo)
+    "Open-screen setup": ("開いた画面の設定", "展开屏幕设置", "展開螢幕設定"),
+    "Tilt your phone to the right, as if to slide the butter that way.":
+        ("スマホを右に傾けてください。バターを右にすべらせるように。", "把手机向右倾斜，就像要让黄油滑向右边一样。", "把手機向右傾斜，就像要讓奶油滑向右邊一樣。"),
+    "You only do this once: the game then knows which way to read your moves on this screen.":
+        ("一度だけでOK。この画面での動きの向きをゲームが覚えます。", "只需设置一次：之后游戏就知道在这块屏幕上如何读取你的动作方向。", "只需設定一次：之後遊戲就知道在這塊螢幕上如何讀取你的動作方向。"),
+    "Later": ("あとで", "以后再说", "稍後再說"),
+    "Butter going the wrong way? Fix the direction": ("バターが変な方向に動く？向きを直す", "黄油滑的方向不对？校正方向", "奶油滑的方向不對？校正方向"),
 }
 
 

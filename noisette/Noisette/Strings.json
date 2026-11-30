@@ -109,6 +109,11 @@
   "zh-Hans": "黄油",
   "zh-Hant": "奶油"
  },
+ "Butter going the wrong way? Fix the direction": {
+  "ja": "バターが変な方向に動く？向きを直す",
+  "zh-Hans": "黄油滑的方向不对？校正方向",
+  "zh-Hant": "奶油滑的方向不對？校正方向"
+ },
  "Challenges": {
   "ja": "チャレンジ",
   "zh-Hans": "挑战",
@@ -204,6 +209,11 @@
   "zh-Hans": "蜂蜜：又慢又黏",
   "zh-Hant": "蜂蜜：又慢又黏"
  },
+ "Later": {
+  "ja": "あとで",
+  "zh-Hans": "以后再说",
+  "zh-Hant": "稍後再說"
+ },
  "Lemon slices split the pan in two. Slip through the middle.": {
   "ja": "レモンの輪切りがフライパンを2つに分けています。真ん中を通り抜けよう。",
   "zh-Hans": "柠檬片把锅分成两半。从中间穿过去。",
@@ -273,6 +283,11 @@
   "ja": "一度の購入で、ずっと。サブスクなし、広告なし。",
   "zh-Hans": "一次购买，永久拥有。无订阅，无广告。",
   "zh-Hant": "一次購買，永久擁有。無訂閱，無廣告。"
+ },
+ "Open-screen setup": {
+  "ja": "開いた画面の設定",
+  "zh-Hans": "展开屏幕设置",
+  "zh-Hant": "展開螢幕設定"
  },
  "Pan %@ % coated": {
   "ja": "フライパンの%@%を塗りました",
@@ -484,6 +499,11 @@
   "zh-Hans": "把手机当平底锅来倾斜。食材会滑动、融化并抹满锅底。抹得越快，星星越多。",
   "zh-Hant": "把手機當平底鍋來傾斜。食材會滑動、融化並抹滿鍋底。抹得越快，星星越多。"
  },
+ "Tilt your phone to the right, as if to slide the butter that way.": {
+  "ja": "スマホを右に傾けてください。バターを右にすべらせるように。",
+  "zh-Hans": "把手机向右倾斜，就像要让黄油滑向右边一样。",
+  "zh-Hant": "把手機向右傾斜，就像要讓奶油滑向右邊一樣。"
+ },
  "Tilt your phone: the butter slides and melts. Coat the whole pan!": {
   "ja": "スマホを傾けると、バターがすべって溶けます。フライパン全体に塗ろう！",
   "zh-Hans": "倾斜手机：黄油会滑动并融化。把整个锅抹满！",
@@ -518,6 +538,11 @@
   "ja": "世界ランキング",
   "zh-Hans": "世界排行榜",
   "zh-Hant": "世界排行榜"
+ },
+ "You only do this once: the game then knows which way to read your moves on this screen.": {
+  "ja": "一度だけでOK。この画面での動きの向きをゲームが覚えます。",
+  "zh-Hans": "只需设置一次：之后游戏就知道在这块屏幕上如何读取你的动作方向。",
+  "zh-Hant": "只需設定一次：之後遊戲就知道在這塊螢幕上如何讀取你的動作方向。"
  },
  "Your best ranks #%@ worldwide": {
   "ja": "あなたのベストは世界%@位",

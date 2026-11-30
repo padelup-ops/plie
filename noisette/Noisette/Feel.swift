@@ -90,7 +90,7 @@ enum Session {
     static func enter() {
         screens += 1
         UIApplication.shared.isIdleTimerDisabled = true
-        sensor.orientation = interfaceOrientation()
+        screenChanged()
         AppDelegate.hold(sensor.orientation)
         sensor.start()
         Sound.startLoops()
@@ -108,11 +108,85 @@ enum Session {
         touch = nil
     }
 
+    private static func activeScene() -> UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+    }
+
     /// Dans quel sens l'écran est affiché en ce moment.
     static func interfaceOrientation() -> UIInterfaceOrientation {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        return scene?.interfaceOrientation ?? .portrait
+        activeScene()?.interfaceOrientation ?? .portrait
+    }
+
+    // MARK: Le sens du capteur sur l'écran intérieur de l'iPhone Duo
+    //
+    // Partout ailleurs, le sens annoncé par l'écran suffit pour lire l'inclinaison. Sur le grand écran intérieur
+    // du Duo, il ne dit pas comment le capteur est posé : le joueur penche une fois vers la droite (voir `AimCard`)
+    // et on retient la réponse pour ce sens de l'écran. Les autres sens s'en déduisent, et se corrigent de la même façon.
+
+    private static let aimStore = "tiltQuarters"
+    private static var aimKey = ""
+    private static var aimSkipped = false
+
+    /// Est-on sur l'écran intérieur du Duo ? Un iPhone dont le petit côté dépasse 600 points : aucun autre n'y arrive.
+    private static func onInnerDisplay(_ scene: UIWindowScene?) -> Bool {
+        guard UIDevice.current.userInterfaceIdiom == .phone, let scene else { return false }
+        let screen = scene.screen.bounds.size
+        let window = scene.windows.first?.bounds.size ?? .zero
+        return max(min(screen.width, screen.height), min(window.width, window.height)) >= 600
+    }
+
+    /// L'écran a changé (taille, sens, Duo ouvert ou fermé) : on reprend la lecture du capteur qui lui correspond.
+    static func screenChanged() {
+        let scene = activeScene()
+        let orientation = scene?.interfaceOrientation ?? .portrait
+        sensor.orientation = orientation
+        let aim = Aim.shared
+        guard onInnerDisplay(scene), sensor.available || Shot.route == "aim" else {
+            sensor.quarter = nil
+            aimKey = ""
+            aim.offered = false
+            aim.asking = false
+            return
+        }
+        aimKey = "inner/\(orientation.rawValue)"
+        aim.offered = true
+        let saved = UserDefaults.standard.dictionary(forKey: aimStore) as? [String: Int] ?? [:]
+        if let quarter = saved[aimKey] {
+            sensor.quarter = quarter
+            aim.asking = false
+        } else if let other = saved.first(where: { $0.key.hasPrefix("inner/") }),
+                  let raw = Int(other.key.dropFirst(6)), let known = UIInterfaceOrientation(rawValue: raw) {
+            // Déjà réglé dans un autre sens : l'écart entre le sens annoncé et le vrai sens reste le même.
+            let gap = other.value - TiltSensor.quarters(for: known)
+            sensor.quarter = ((TiltSensor.quarters(for: orientation) + gap) % 4 + 4) % 4
+            aim.asking = false
+        } else {
+            sensor.quarter = nil
+            aim.asking = !aimSkipped
+        }
+    }
+
+    /// Le joueur vient de pencher vers la droite : `quarter` est la bonne lecture pour ce sens de l'écran.
+    static func aimed(_ quarter: Int) {
+        sensor.quarter = quarter
+        if !aimKey.isEmpty {
+            var saved = UserDefaults.standard.dictionary(forKey: aimStore) as? [String: Int] ?? [:]
+            saved[aimKey] = quarter
+            UserDefaults.standard.set(saved, forKey: aimStore)
+        }
+        Aim.shared.asking = false
+    }
+
+    /// Le joueur demande à refaire le réglage.
+    static func askAim() {
+        Aim.shared.asking = true
+    }
+
+    /// « Plus tard » : on ne redemande pas avant le prochain lancement.
+    static func skipAim() {
+        aimSkipped = true
+        Aim.shared.asking = false
     }
 }
 
