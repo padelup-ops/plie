@@ -289,11 +289,13 @@ struct GameView: View {
                 .background(Capsule().fill(Color.black.opacity(0.5)))
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                 HStack(spacing: 6) {
+                    // Le niveau et les supporters gardent toute leur place ; c'est le nom de l'équipe qui se raccourcit.
                     Text(T("Niveau \(match.level)", "Level \(match.level)"))
                         .foregroundStyle(Ink.gold)
+                        .fixedSize()
                     Text("·")
                     Text(match.team.name)
-                        .lineLimit(1)
+                        .truncationMode(.tail)
                     Text("·")
                     Image(systemName: "person.3.fill")
                         .font(.system(size: 10, weight: .bold))
@@ -301,7 +303,9 @@ struct GameView: View {
                     Text(fansText(match.fans))
                         .monospacedDigit()
                         .contentTransition(.numericText())
+                        .fixedSize()
                 }
+                .lineLimit(1)
                 .font(.round(12, .heavy))
                 .foregroundStyle(Ink.chalk.opacity(0.9))
                 .padding(.horizontal, 10)
