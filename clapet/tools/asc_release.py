@@ -292,6 +292,20 @@ APP_NOTES = {
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.30": {
+        "en-US": "• New option: show your all-time total first in the medium widget (Settings › Appearance).\n• More accurate counting: handling your Duo half open no longer counts a burst of folds. It has to really open again (past 45°) to count.",
+        "fr-FR": "• Nouvelle option : ton total depuis toujours en premier dans le widget moyen (Réglages › Apparence).\n• Comptage plus juste : manipuler ton Duo à moitié ouvert ne compte plus une rafale de plis. Il faut vraiment le rouvrir (au-delà de 45°) pour compter.",
+        "de-DE": "• Neue Option: deine Gesamtzahl zuerst im mittleren Widget (Einstellungen › Darstellung).\n• Genauere Zählung: Ein halb geöffnetes Duo zählt keine Serie von Faltungen mehr. Es muss wirklich wieder geöffnet werden (über 45°), um zu zählen.",
+        "es-ES": "• Nueva opción: tu total de siempre primero en el widget mediano (Ajustes › Apariencia).\n• Conteo más preciso: manipular tu Duo medio abierto ya no cuenta una ráfaga de pliegues. Tiene que abrirse de verdad (más de 45°) para contar.",
+        "it": "• Nuova opzione: il tuo totale di sempre per primo nel widget medio (Impostazioni › Aspetto).\n• Conteggio più preciso: maneggiare il Duo mezzo aperto non conta più una raffica di chiusure. Deve riaprirsi davvero (oltre 45°) per contare.",
+        "pt-BR": "• Nova opção: seu total de sempre primeiro no widget médio (Ajustes › Aparência).\n• Contagem mais precisa: mexer no Duo meio aberto não conta mais uma rajada de dobras. Ele precisa abrir de verdade (mais de 45°) para contar.",
+        "nl-NL": "• Nieuwe optie: je totaal aller tijden eerst in de middelgrote widget (Instellingen › Weergave).\n• Nauwkeuriger tellen: een half open Duo hanteren telt geen reeks vouwen meer. Hij moet echt weer open (voorbij 45°) om te tellen.",
+        "ja": "• 新しいオプション：中サイズのウィジェットで累計を先に表示（設定 › 外観）。\n• より正確なカウント：Duo を半開きで扱っても、連続して折りたたみが数えられなくなりました。数えるには本当に開く（45°以上）必要があります。",
+        "ko": "• 새 옵션: 중간 위젯에서 누적 합계를 먼저 표시 (설정 › 모양).\n• 더 정확한 집계: Duo를 반쯤 연 채로 다뤄도 접기가 연달아 집계되지 않아요. 집계되려면 정말로 다시 열어야 해요 (45° 이상).",
+        "zh-Hans": "• 新选项：在中号小组件中优先显示累计总数（设置 › 外观）。\n• 计数更准确：半开状态下摆弄 Duo 不再连续计入折叠。必须真正打开（超过 45°）才会计数。",
+        "zh-Hant": "• 新選項：在中型小工具中優先顯示累計總數（設定 › 外觀）。\n• 計數更準確：半開狀態下擺弄 Duo 不再連續計入折疊。必須真正打開（超過 45°）才會計數。",
+        "ru": "• Новая опция: общий итог за всё время первым в среднем виджете (Настройки › Оформление).\n• Точнее подсчёт: если держать Duo полуоткрытым, серия складываний больше не засчитывается. Чтобы засчитать, его нужно по-настоящему открыть (больше 45°).",
+    },
     "1.0.29": {
         "en-US": "• Black Friday extended: Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good.",
         "fr-FR": "• Black Friday prolongé : Foldly+ est à moitié prix jusqu'au 31 décembre avec le code FOLDLY50. Payé une fois, à toi pour de bon.",
@@ -662,7 +676,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -712,7 +726,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})
