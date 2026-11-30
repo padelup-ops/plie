@@ -49,3 +49,38 @@ document.querySelectorAll('.row').forEach(r=>r.addEventListener('click',e=>{ if(
    s.querySelectorAll('.d').forEach(d=>d.onclick=()=>{s.querySelector('#go').disabled=false;});
    s.querySelector('#go').onclick=()=>{location.href='/checkout?slot='+c.dataset.t;};});}));
 </script></body></html>`;
+
+// Anybuddy tel qu'il est vraiment (journal et capture du 30/11) : puces d'heure avec classes Tailwind « disabled:… »,
+// puis une fenêtre : Durée (60 sélectionné par défaut), Format (Double/Simple), liste des terrains, bouton
+// « Sélectionnez un terrain » actif seulement après le choix d'un terrain.
+exports.anybuddyReal = `<!doctype html><html><head><meta charset=utf-8><style>
+.chip{padding:8px;margin:4px;border-radius:10px}.sheet{position:fixed;inset:10% 0 0 0;background:#fff;z-index:5;overflow:auto;padding:12px}
+.sel{background:#5d5}.card{display:block;width:100%;text-align:left;border:1px solid #ccc;border-radius:12px;padding:12px;margin:6px 0}
+</style></head><body>
+<button class="disabled:opacity-50 disabled:cursor-not-allowed">OUVRIR L'APP</button>
+<h1>PadelBreak Bondues</h1>
+<nav aria-label="Filtres">${["Aujourd'hui 30 novembre","Mar 1 décembre","Mer 2 décembre"].map(d=>`<button class="chip disabled:opacity-50">${d}</button>`).join('')}</nav>
+<div role="group" aria-label="Temps de jeu">${[60,90,120].map(d=>`<button class="chip disabled:opacity-50">${d}min</button>`).join('')}</div>
+<div id="times">${['09:30','12:00','18:00','19:30'].map(t=>`<button class="chip disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100" aria-label="${t}, dès 14 €, 6 choix disponibles"><span>${t}</span><small>dès 14 €</small></button>`).join('')}</div>
+<script>
+document.querySelectorAll('#times button').forEach(b => b.onclick = () => {
+  const t = b.querySelector('span').textContent;
+  const s = document.createElement('div'); s.className = 'sheet'; s.setAttribute('role', 'dialog');
+  let dur = 60, fmt = null, court = null;
+  const price = { 60: 36, 90: 54, 120: 72 };
+  function render() {
+    s.innerHTML = '<h2>' + t + '</h2><h4>Durée</h4>' +
+      [60, 90, 120].map(d => '<button class="chip disabled:opacity-50 ' + (d === dur ? 'sel' : '') + '" data-d="' + d + '">' + d + 'min<br>dès ' + price[d] / 2 + ' €</button>').join('') +
+      '<h4>Format</h4><button class="chip ' + (fmt === 'double' ? 'sel' : '') + '" data-f="double">Double<br>2 contre 2 · dès ' + price[dur] + ' €</button>' +
+      '<button class="chip ' + (fmt === 'simple' ? 'sel' : '') + '" data-f="simple">Simple<br>1 contre 1 · dès ' + price[dur] / 2 + ' €</button>' +
+      '<h4>Double · 2 contre 2 (2 disponibles)</h4>' +
+      [2, 5].map(n => '<div class="card ' + (court === n ? 'sel' : '') + '" style="cursor:pointer" data-c="' + n + '"><b>' + n + '</b><br>Double · Intérieur <span style="float:right">' + dur + 'min<br><b>' + price[dur] + ' €</b></span></div>').join('') +
+      '<button id="go" class="disabled:opacity-50" ' + (court ? '' : 'disabled') + '>' + (court ? 'Réserver · ' + price[dur] + ' €' : 'Sélectionnez un terrain') + '</button>';
+    s.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { dur = +x.dataset.d; court = null; render(); });
+    s.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { fmt = x.dataset.f; render(); });
+    s.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { court = +x.dataset.c; render(); });
+    s.querySelector('#go').onclick = () => { location.href = '/fr/checkout/abc?t=' + t + '&d=' + dur + '&c=' + court + '&f=' + fmt; };
+  }
+  render(); document.body.appendChild(s);
+});
+</script></body></html>`;

@@ -675,7 +675,10 @@ final class BookingAssistant: ObservableObject {
         if (reDur && reDur.test(ctl)) score += 3;
         if (court && ctl.indexOf(court) >= 0) score += 2;
         if (dlg) score += 1;
-        if (/disabled|unavailable|indisponible|complet/i.test(String(c.className) + ' ' + ctl)) score -= 8;
+        // Indisponible : un mot du libellé, ou une classe qui le dit vraiment (pas « disabled:opacity-50 » de Tailwind,
+        // posé sur tous les boutons et actif seulement quand ils sont désactivés).
+        var tokens = String(c.className || '').split(/\s+/);
+        if (/(indisponible|complet|unavailable)/i.test(ctl) || tokens.some(function (k) { return /^(is-)?(disabled|unavailable|full|booked|complet)$/i.test(k); })) score -= 8;
         res.push({ el: c, t: ctl, score: score, sel: selectedish(c) });
       }
       res.sort(function (a, b) { return b.score - a.score || a.t.length - b.t.length; });
@@ -693,7 +696,9 @@ final class BookingAssistant: ObservableObject {
         if (ft !== null && ft !== target) continue;   // la durée d'un AUTRE créneau
         var c = clickable(e);
         if (!c || off(c) || isFinalPay(label(c), c) || selectedish(c)) continue;
-        if (t.length < bl) { best = c; bl = t.length; }
+        // Une puce qui COMMENCE par la durée (« 90min dès 27 € ») plutôt qu'une carte de terrain qui la contient.
+        var lc = label(c), rank = (/^\s*(\d+\s*min|\d\s*h)/i.test(lc) ? 0 : 1000) + lc.length;
+        if (rank < bl) { best = c; bl = rank; }
       }
       return best;
     }
@@ -729,8 +734,29 @@ final class BookingAssistant: ObservableObject {
         var d = findShort(reDur, 60);
         if (d) { P.dur = true; press(d, false); return out('act', 'duration', 'durée : ' + label(d).slice(0, 40)); }
       }
+      // Format (Anybuddy : « Double · 2 contre 2 » ou « Simple ») : le padel se joue à quatre.
+      if (!P.fmt) {
+        var fmts = root.querySelectorAll('button, [role="button"], [role="radio"], [role="option"]'), fmt = null;
+        for (var f = 0; f < fmts.length; f++) {
+          var ft2 = label(fmts[f]);
+          if (/^(double|2 contre 2)\b/i.test(ft2) && ft2.length < 50 && visible(fmts[f]) && !off(fmts[f])) { fmt = fmts[f]; break; }
+        }
+        if (fmt) { P.fmt = true; if (!selectedish(fmt)) { press(fmt, false); return out('act', 'duration', 'format : ' + label(fmt).slice(0, 30)); } }
+      }
       var go = findCTA();
       if (go) { var gn = bump('cta:' + label(go)); press(go, gn > 1); return out('act', 'next', 'bouton : ' + label(go).slice(0, 40)); }
+      // Choisir un terrain dans la liste (« 2 · Double · Intérieur · 90min · 36 € ») : la durée voulue, un prix,
+      // et pas une puce de durée ou de format (« 90min dès 27 € », « Double · dès 36 € »).
+      var opts = root.querySelectorAll('button, [role="button"], [role="radio"], [role="option"], li, label, div'), court2 = null, cl = 1e9;
+      for (var o = 0; o < opts.length; o++) {
+        var oe = opts[o], ot = label(oe);
+        if (!ot || ot.length > 140 || ot.length < 6 || /dès|from/i.test(ot) || /^\s*\d+\s*min/i.test(ot)) continue;
+        if (!/\d+([.,]\d+)?\s*€/.test(ot) || (reDur && !reDur.test(ot)) || !visible(oe)) continue;
+        var oc = clickable(oe);
+        if (!oc || off(oc) || isFinalPay(label(oc), oc) || seen('court:' + label(oc)) >= 2) continue;
+        if (ot.length < cl) { court2 = oc; cl = ot.length; }
+      }
+      if (court2) { var cn = bump('court:' + label(court2)); press(court2, cn > 1); return out('act', 'next', 'terrain : ' + label(court2).slice(0, 50)); }
       if (waited < 5) return out('idle', '', '');
     }
 
@@ -871,6 +897,7 @@ final class BookingAssistant: ObservableObject {
 
     private func walk(_ target: BookingTarget) async {
         status = "Je cherche \(target.time) sur la page…"
+        log("cible : \(target.time)" + (target.duration.map { " · \($0) min" } ?? "") + (target.start.map { " · " + FR.string($0, "EEE d MMM") } ?? ""))
         let end = Date().addingTimeInterval(40)
         var attempt = 0
         while Date() < end, !Task.isCancelled {

@@ -62,6 +62,12 @@ async function scenario(name, start, args, routes, expect) {
   await scenario('Playtomic heure absente 23:00', club, { time: '23:00', duration: 90, resource: '' }, pt, 'missing');
   await scenario('Anybuddy 19:30 90 min', 'https://www.anybuddy.test/fr/club/border-padel-lille', { time: '19:30', duration: 90, resource: '' },
     [[/^\/fr\/club\//, P.anybuddyClub], [/^\/fr\/checkout/, P.payment]], 'payment @ /fr/checkout/abc');
+  await scenario('Anybuddy réel (Tailwind, durée, format, terrain) 19:30 90 min', 'https://www.anybuddy.test/fr/club/padelbreak-bondues?date=2026-12-01',
+    { time: '19:30', duration: 90, resource: '' }, [[/^\/fr\/club\//, P.anybuddyReal], [/^\/fr\/checkout/, P.payment]],
+    'payment @ /fr/checkout/abc?t=19:30&d=90&c=2&f=double');
+  await scenario('Anybuddy réel 12:00 60 min', 'https://www.anybuddy.test/fr/club/padelbreak-bondues?date=2026-12-01',
+    { time: '12:00', duration: 60, resource: '' }, [[/^\/fr\/club\//, P.anybuddyReal], [/^\/fr\/checkout/, P.payment]],
+    'payment @ /fr/checkout/abc?t=12:00&d=60&c=2&f=double');
   await scenario('Terrain qui se déplie sur place + fenêtre promo', 'https://playtomic.test/clubs/y', { time: '19:30', duration: 90, resource: '' },
     [[/^\/clubs\//, P.inlineClub], [/^\/checkout$/, P.payment]], 'payment @ /checkout?slot=19:30');
   await scenario('Lien direct qui demande la connexion', 'https://app.playtomic.test/payments?x=1', { time: '19:30', duration: 90, resource: '' },
