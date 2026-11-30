@@ -142,7 +142,8 @@ enum Session {
         let orientation = scene?.interfaceOrientation ?? .portrait
         sensor.orientation = orientation
         let aim = Aim.shared
-        guard onInnerDisplay(scene), sensor.available || Shot.route == "aim" else {
+        // `-shot aim` : la carte de réglage s'affiche sur n'importe quel écran, pour la vérifier en capture.
+        guard (onInnerDisplay(scene) && sensor.available) || Shot.route == "aim" else {
             sensor.quarter = nil
             aimKey = ""
             aim.offered = false
