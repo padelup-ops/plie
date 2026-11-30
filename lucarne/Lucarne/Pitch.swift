@@ -127,7 +127,7 @@ final class Figure {
         let hair = Figure.paint(Figure.hairs[(look * 3 + 1) % Figure.hairs.count])
         let boots = Figure.paint(0x15171B)
 
-        root.addChildNode(Stage.shade(size: 0.95, strength: 0.4))
+        root.addChildNode(Stage.shade(size: 0.95, strength: 0.5))
         root.addChildNode(body)
 
         // Le tronc : un buste plus large que profond, un short, un cou, une tête.
@@ -219,7 +219,7 @@ final class Figure {
         let flat = min(1, max(abs(lean), abs(roll)) / 1.3)
         let long = 2.3 - 1.2 * flat, wide = 0.8 + 0.75 * flat
         let far = Double(long) * 0.36
-        shadow.position = SCNVector3(Float(x + Stage.castX * far / 0.71), 0.02, Float(-(y + Stage.castY * far / 0.71)))
+        shadow.position = SCNVector3(Float(x + Stage.castX * far / 0.71), 0.03, Float(-(y + Stage.castY * far / 0.71)))
         shadow.scale = SCNVector3(wide, 1, long)
 
         let speed = dt > 0 ? moved / dt : 0
@@ -296,7 +296,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     init(theme index: Int, skin: String) {
         theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
-        ballShade = Stage.shade(size: 1.35, strength: 0.6)
+        ballShade = Stage.shade(size: 1.35, strength: 0.7)
         super.init()
         buildLight()
         buildGround()
@@ -384,19 +384,18 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private static let grain = 24.0
 
     /// Une ombre ronde et douce posée sous un joueur ou sous le ballon, en plus de l'ombre portée : elle l'ancre au sol.
-    /// Dessinée juste après l'herbe et sans tenir compte de la profondeur : jamais de scintillement.
+    /// Elle flotte à trois centimètres de l'herbe et n'écrit pas dans la profondeur : les joueurs se dessinent par-dessus.
     static func shade(size: CGFloat, strength: CGFloat) -> SCNNode {
         let plane = SCNPlane(width: size, height: size)
         let m = SCNMaterial()
         m.diffuse.contents = shadeImage
         m.lightingModel = .constant
         m.writesToDepthBuffer = false
-        m.readsFromDepthBuffer = false
         m.transparency = strength
         plane.firstMaterial = m
         let node = SCNNode(geometry: plane)
         node.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
-        node.position = SCNVector3(0, 0.02, 0)
+        node.position = SCNVector3(0, 0.03, 0)
         node.renderingOrder = -5
         node.castsShadow = false
         return node
@@ -408,12 +407,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     /// L'ombre portée d'un joueur : une tache allongée, couchée dans le sens de la lumière, qui part de ses pieds.
     static func cast() -> SCNNode {
-        let blot = shade(size: 1, strength: 0.5)
+        let blot = shade(size: 1, strength: 0.62)
         blot.position = SCNVector3(0, 0, 0)
         let holder = SCNNode()
         holder.addChildNode(blot)
         holder.eulerAngles = SCNVector3(0, -Float(atan2(castX, castY)), 0)
-        holder.position = SCNVector3(0, 0.02, 0)
+        holder.position = SCNVector3(0, 0.03, 0)
         return holder
     }
 
@@ -423,8 +422,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         format.scale = 1
         format.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { ctx in
-            let colors = [UIColor(white: 0, alpha: 1).cgColor, UIColor(white: 0, alpha: 0.7).cgColor, UIColor(white: 0, alpha: 0).cgColor] as CFArray
-            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.4, 1]) else { return }
+            let colors = [UIColor(white: 0, alpha: 1).cgColor, UIColor(white: 0, alpha: 0.85).cgColor, UIColor(white: 0, alpha: 0).cgColor] as CFArray
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) else { return }
             ctx.cgContext.drawRadialGradient(gradient, startCenter: CGPoint(x: side / 2, y: side / 2), startRadius: 0,
                                              endCenter: CGPoint(x: side / 2, y: side / 2), endRadius: side / 2, options: [])
         }
@@ -744,12 +743,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         target.isHidden = true
         scene.rootNode.addChildNode(target)
 
-        // La flèche : une bande claire couchée sur l'herbe, qui part du ballon dans le sens de la frappe.
-        let band = SCNPlane(width: 0.42, height: 1)
+        // La flèche : une bande dorée couchée sur l'herbe, qui part de devant le ballon dans le sens de la frappe.
+        let band = SCNPlane(width: 0.36, height: 1)
         let paint = SCNMaterial()
-        paint.diffuse.contents = UIColor(white: 1, alpha: 0.7)
+        paint.diffuse.contents = UIColor(hex: 0xFFD75E, alpha: 0.85)
         paint.lightingModel = .constant
-        paint.readsFromDepthBuffer = false
         paint.writesToDepthBuffer = false
         band.firstMaterial = paint
         let lying = SCNNode(geometry: band)
@@ -776,8 +774,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         targetPaint.diffuse.contents = framed ? UIColor(hex: 0x5BFF9A) : UIColor(hex: 0xFF5B4D)
         target.position = SCNVector3(Float(crossX), Float(flight.height + Match.ball), Float(-Match.length))
         target.isHidden = false
-        arrow.position = SCNVector3(Float(match.x), 0.03, Float(-match.y))
-        arrow.eulerAngles = SCNVector3(0, -Float(max(-1.1, min(1.1, pull.angle))), 0)
+        let turn = max(-1.1, min(1.1, pull.angle))
+        arrow.position = SCNVector3(Float(match.x + sin(turn) * 0.75), 0.045, Float(-(match.y + cos(turn) * 0.75)))
+        arrow.eulerAngles = SCNVector3(0, -Float(turn), 0)
         arrow.scale = SCNVector3(1, 1, Float(1.4 + 3.6 * pull.power))
         arrow.isHidden = false
     }
@@ -825,7 +824,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         // L'ombre du ballon s'écarte de lui quand il monte : c'est elle qui dit à quelle hauteur il est.
         let size = Float(max(0.6, 1 - match.h * 0.18))
         let lift = match.h + 0.25
-        ballShade.position = SCNVector3(Float(match.x + Stage.castX * lift), 0.02, Float(-(match.y + Stage.castY * lift)))
+        ballShade.position = SCNVector3(Float(match.x + Stage.castX * lift), 0.035, Float(-(match.y + Stage.castY * lift)))
         ballShade.scale = SCNVector3(size, size, size)
         ballShade.opacity = CGFloat(max(0.45, 1 - match.h * 0.3))
 
