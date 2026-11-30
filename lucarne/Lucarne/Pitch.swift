@@ -1,0 +1,923 @@
+import SceneKit
+import simd
+import SwiftUI
+import UIKit
+
+// MARK: - Les stades
+
+/// L'ambiance d'un stade : la couleur de la pelouse, du ciel et de la lumière. On en change à chaque partie.
+struct Theme {
+    let grassA: UInt32
+    let grassB: UInt32
+    let around: UInt32
+    let sky: UInt32
+    let light: UInt32
+    /// Force de la lumière du ciel et du soleil (ou des projecteurs).
+    let ambient: CGFloat
+    let sun: CGFloat
+    /// Ce qui reste de la clarté des tribunes (elles s'assombrissent le soir).
+    let stands: CGFloat
+    /// La couleur des panneaux lumineux autour du terrain.
+    let glow: UInt32
+
+    static let all: [Theme] = [
+        // La nocturne : pelouse sous les projecteurs, tribunes dans le noir.
+        Theme(grassA: 0x4C8239, grassB: 0x437634, around: 0x2A4A26, sky: 0x070B14, light: 0xEEF4FF, ambient: 470, sun: 1050, stands: 0.55, glow: 0x19B8A6),
+        // La fin d'après-midi : lumière dorée, ombres longues.
+        Theme(grassA: 0x6B9038, grassB: 0x618634, around: 0x486628, sky: 0xE9C9A2, light: 0xFFE3BC, ambient: 560, sun: 1000, stands: 0.95, glow: 0xF08A24),
+        // Le crépuscule.
+        Theme(grassA: 0x4E8348, grassB: 0x467941, around: 0x315733, sky: 0x4B4A78, light: 0xFFD9CF, ambient: 540, sun: 820, stands: 0.7, glow: 0xD8527A),
+        // Le plein jour, ciel couvert.
+        Theme(grassA: 0x5B9040, grassB: 0x52863A, around: 0x3D6A2E, sky: 0xB4CCDA, light: 0xFFFFFF, ambient: 720, sun: 860, stands: 1.0, glow: 0x2F6FE4),
+    ]
+}
+
+extension UIColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+    }
+
+    /// La même couleur, plus sombre (0) ou telle quelle (1).
+    func dimmed(_ keep: CGFloat) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: &a)
+        return UIColor(red: r * keep, green: g * keep, blue: b * keep, alpha: a)
+    }
+}
+
+// MARK: - Un joueur
+
+/// Les couleurs d'une équipe, partagées par tous ses joueurs : changer d'équipe, c'est changer trois couleurs.
+final class Kit {
+    let shirt = SCNMaterial()
+    let shorts = SCNMaterial()
+    let socks = SCNMaterial()
+
+    init() {
+        for m in [shirt, shorts, socks] { m.lightingModel = .lambert }
+    }
+
+    func wear(_ team: Team) {
+        shirt.diffuse.contents = UIColor(hex: team.kit)
+        shorts.diffuse.contents = UIColor(hex: team.shorts)
+        socks.diffuse.contents = UIColor(hex: team.kit).dimmed(0.85)
+    }
+
+    func wear(shirt color: UInt32, shorts other: UInt32) {
+        shirt.diffuse.contents = UIColor(hex: color)
+        shorts.diffuse.contents = UIColor(hex: other)
+        socks.diffuse.contents = UIColor(hex: color).dimmed(0.85)
+    }
+}
+
+/// Un joueur aux proportions humaines, articulé aux hanches, aux genoux, aux épaules et aux coudes :
+/// il court en pliant les jambes, se jette pour tacler, reste à terre, se relève. Le gardien plonge.
+final class Figure {
+    enum Pose {
+        case upright
+        /// En plein tacle glissé.
+        case slide
+        /// À terre ; `left` est le temps qu'il lui reste avant de se relever.
+        case down(left: Double)
+        /// Gardien : plongeon ou au sol, vers la droite (1) ou la gauche (-1) du terrain.
+        case dive(side: Double, left: Double)
+        /// Gardien : ballon dans les mains.
+        case hold
+    }
+
+    let root = SCNNode()
+    /// Son ombre : posée à part dans la scène, parce qu'elle ne tourne pas avec lui.
+    let shadow = Stage.cast()
+    private let body = SCNNode()
+    private let hips = [SCNNode(), SCNNode()]
+    private let knees = [SCNNode(), SCNNode()]
+    private let shoulders = [SCNNode(), SCNNode()]
+    private let elbows = [SCNNode(), SCNNode()]
+    private let keeper: Bool
+    private var stride = 0.0
+    private var effort: Float = 0
+    private var lean: Float = 0
+    private var roll: Float = 0
+    private var reach: Float = 0
+    private var yaw: Float = 0
+    private var lastX = 0.0
+    private var lastY = 0.0
+    private var placed = false
+
+    private static let skins: [UInt32] = [0xE9BE98, 0xC98F5E, 0x8F5F3C, 0x5F3F28, 0xF2CDAA]
+    private static let hairs: [UInt32] = [0x231710, 0x0F0F10, 0x7A4A22, 0x3D2714, 0xC9A45C]
+
+    private static func paint(_ color: UInt32) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.diffuse.contents = UIColor(hex: color)
+        m.lightingModel = .lambert
+        return m
+    }
+
+    private static func part(_ geometry: SCNGeometry, _ material: SCNMaterial, _ x: Float, _ y: Float, _ z: Float) -> SCNNode {
+        geometry.firstMaterial = material
+        let node = SCNNode(geometry: geometry)
+        node.position = SCNVector3(x, y, z)
+        return node
+    }
+
+    init(kit: Kit, look: Int, keeper: Bool = false) {
+        self.keeper = keeper
+        let skin = Figure.paint(Figure.skins[look % Figure.skins.count])
+        let hair = Figure.paint(Figure.hairs[(look * 3 + 1) % Figure.hairs.count])
+        let boots = Figure.paint(0x15171B)
+
+        root.addChildNode(Stage.shade(size: 0.95, strength: 0.5))
+        root.addChildNode(body)
+
+        // Le tronc : un buste plus large que profond, un short, un cou, une tête.
+        let chest = Figure.part(SCNCapsule(capRadius: 0.165, height: 0.58), kit.shirt, 0, 1.2, 0)
+        chest.scale = SCNVector3(1, 1, 0.66)
+        body.addChildNode(chest)
+        let pelvis = Figure.part(SCNCylinder(radius: 0.16, height: 0.27), kit.shorts, 0, 0.87, 0)
+        pelvis.scale = SCNVector3(1, 1, 0.72)
+        body.addChildNode(pelvis)
+        body.addChildNode(Figure.part(SCNCylinder(radius: 0.045, height: 0.1), skin, 0, 1.53, 0))
+        let head = Figure.part(SCNSphere(radius: 0.105), skin, 0, 1.655, 0)
+        head.scale = SCNVector3(0.93, 1.1, 1)
+        body.addChildNode(head)
+        let top = Figure.part(SCNSphere(radius: 0.108), hair, 0, 1.695, 0.02)
+        top.scale = SCNVector3(0.95, 0.82, 1)
+        body.addChildNode(top)
+
+        for (k, side) in [Float(-1), Float(1)].enumerated() {
+            // La jambe : la cuisse part de la hanche, le tibia (en chaussette) du genou.
+            let hip = hips[k]
+            hip.position = SCNVector3(side * 0.085, 0.88, 0)
+            hip.addChildNode(Figure.part(SCNCapsule(capRadius: 0.07, height: 0.46), skin, 0, -0.21, 0))
+            let leg = Figure.part(SCNCapsule(capRadius: 0.072, height: 0.24), kit.shorts, 0, -0.1, 0)
+            hip.addChildNode(leg)
+            let knee = knees[k]
+            knee.position = SCNVector3(0, -0.42, 0)
+            knee.addChildNode(Figure.part(SCNCapsule(capRadius: 0.054, height: 0.44), kit.socks, 0, -0.2, 0))
+            knee.addChildNode(Figure.part(SCNBox(width: 0.1, height: 0.075, length: 0.24, chamferRadius: 0.03), boots, 0, -0.43, -0.055))
+            hip.addChildNode(knee)
+            body.addChildNode(hip)
+
+            // Le bras : la manche part de l'épaule, l'avant-bras du coude.
+            let shoulder = shoulders[k]
+            shoulder.position = SCNVector3(side * 0.21, 1.43, 0)
+            shoulder.addChildNode(Figure.part(SCNCapsule(capRadius: 0.05, height: 0.3), kit.shirt, 0, -0.13, 0))
+            let elbow = elbows[k]
+            elbow.position = SCNVector3(0, -0.27, 0)
+            elbow.addChildNode(Figure.part(SCNCapsule(capRadius: 0.04, height: 0.28), keeper ? kit.shirt : skin, 0, -0.12, 0))
+            if keeper {
+                elbow.addChildNode(Figure.part(SCNSphere(radius: 0.06), Figure.paint(0xF4F4F4), 0, -0.28, 0))
+            }
+            shoulder.addChildNode(elbow)
+            body.addChildNode(shoulder)
+        }
+        root.scale = SCNVector3(1.14, 1.14, 1.14)
+    }
+
+    /// Place le joueur à (x, y), tourné vers (fx, fy), dans la posture voulue.
+    func show(x: Double, y: Double, fx: Double, fy: Double, pose: Pose, dt: Double) {
+        let moved = placed ? min(0.5, hypot(x - lastX, y - lastY)) : 0
+        lastX = x
+        lastY = y
+        placed = true
+        root.position = SCNVector3(Float(x), 0, Float(-y))
+        let ease = Float(min(1, dt * 14))
+
+        // Il se tourne vers là où il va, sans à-coup. Le gardien fait toujours face au terrain.
+        if keeper {
+            yaw = Float.pi
+        } else {
+            var turn = Float(atan2(-fx, fy)) - yaw
+            while turn > Float.pi { turn -= 2 * Float.pi }
+            while turn < -Float.pi { turn += 2 * Float.pi }
+            yaw += turn * Float(min(1, dt * 12))
+        }
+        root.eulerAngles = SCNVector3(0, yaw, 0)
+
+        var leanTo: Float = 0, rollTo: Float = 0, reachTo: Float = 0
+        var grounded = false
+        switch pose {
+        case .upright:
+            break
+        case .slide:
+            leanTo = 1.32
+            grounded = true
+        case .down(let left):
+            leanTo = 1.32 * Float(min(1, left / 0.35))
+            grounded = left > 0.2
+        case .dive(let side, let left):
+            rollTo = Float(side) * 1.38 * Float(min(1, left / 0.3))
+            reachTo = 1
+        case .hold:
+            reachTo = 0.45
+        }
+        lean += (leanTo - lean) * ease
+        roll += (rollTo - roll) * ease
+        reach += (reachTo - reach) * ease
+        // Debout, l'ombre est longue et étroite ; couché, elle se ramasse sous lui.
+        let flat = min(1, max(abs(lean), abs(roll)) / 1.3)
+        let long = 2.3 - 1.2 * flat, wide = 0.8 + 0.75 * flat
+        let far = Double(long) * 0.36
+        shadow.position = SCNVector3(Float(x + Stage.castX * far / 0.71), 0.03, Float(-(y + Stage.castY * far / 0.71)))
+        shadow.scale = SCNVector3(wide, 1, long)
+
+        let speed = dt > 0 ? moved / dt : 0
+        effort += (Float(min(1, speed / 3.2)) - effort) * Float(min(1, dt * 8))
+        stride += moved * 2.9
+        let a = Float(sin(stride)), b = Float(cos(stride))
+        // Penché en avant quand il court, couché en arrière quand il tacle.
+        body.eulerAngles = SCNVector3(lean - 0.17 * effort, 0, roll)
+        body.position = SCNVector3(0, abs(a) * 0.035 * effort - (keeper ? 0.03 : 0), 0)
+
+        if grounded {
+            // À terre : une jambe tendue vers le ballon, l'autre repliée, les bras en arrière.
+            hips[0].eulerAngles = SCNVector3(0.3, 0, 0)
+            knees[0].eulerAngles = SCNVector3(0, 0, 0)
+            hips[1].eulerAngles = SCNVector3(1.0, 0, 0)
+            knees[1].eulerAngles = SCNVector3(-1.7, 0, 0)
+            shoulders[0].eulerAngles = SCNVector3(-0.7, 0, -0.9)
+            shoulders[1].eulerAngles = SCNVector3(-0.7, 0, 0.9)
+            elbows[0].eulerAngles = SCNVector3(0.5, 0, 0)
+            elbows[1].eulerAngles = SCNVector3(0.5, 0, 0)
+            return
+        }
+        // La foulée : la cuisse balance, le genou plie quand la jambe revient vers l'avant.
+        let crouch: Float = keeper ? 0.22 : 0.03
+        hips[0].eulerAngles = SCNVector3(a * 0.85 * effort + crouch, 0, 0)
+        hips[1].eulerAngles = SCNVector3(-a * 0.85 * effort + crouch, 0, 0)
+        knees[0].eulerAngles = SCNVector3(-(0.12 + max(0, b) * 1.25) * effort - crouch * 2, 0, 0)
+        knees[1].eulerAngles = SCNVector3(-(0.12 + max(0, -b) * 1.25) * effort - crouch * 2, 0, 0)
+        // Les bras balancent à contretemps, coudes pliés. Ceux du gardien s'écartent, puis se tendent au-dessus de la tête.
+        let spread: Float = keeper ? 0.55 * (1 - reach) : 0.08
+        let up = reach * 2.85
+        shoulders[0].eulerAngles = SCNVector3(-a * 0.75 * effort + up, 0, -spread)
+        shoulders[1].eulerAngles = SCNVector3(a * 0.75 * effort + up, 0, spread)
+        let bend = (keeper ? 0.5 : 0.25) + 1.15 * effort
+        elbows[0].eulerAngles = SCNVector3(bend * (1 - reach), 0, 0)
+        elbows[1].eulerAngles = SCNVector3(bend * (1 - reach), 0, 0)
+    }
+}
+
+// MARK: - La scène en 3D
+
+/// Le stade en 3D (SceneKit), vu de derrière le ballon comme une caméra de télévision : la pelouse tondue en bandes
+/// avec son grain, les lignes, le but et son filet, les panneaux lumineux, les tribunes, les joueurs et leurs ombres.
+///
+/// Repère de la scène : x vers la droite, y vers le haut, z vers le joueur. Un point (x, y) du terrain, à la
+/// hauteur h, se pose en (x, h, -y) : le but est au fond de l'écran.
+///
+/// La partie avance ici, dans la boucle d'affichage de SceneKit : chaque image montre l'état qu'on vient de calculer.
+final class Stage: NSObject, SCNSceneRendererDelegate {
+    let scene = SCNScene()
+    let cameraNode = SCNNode()
+    let theme: Theme
+    /// La partie montrée.
+    var play: Play?
+
+    private let ball = SCNNode()
+    private let ballSkin = SCNNode()
+    private let ballShade: SCNNode
+    private var spin = simd_quatf(angle: 0, axis: simd_float3(0, 1, 0))
+    private let kit = Kit()
+    private let keeperKit = Kit()
+    private var figures: [Figure] = []
+    private var shownTeam = -1
+    private var lastTime: TimeInterval?
+    private var eyeX = 0.0
+    private var eyeY = Match.length / 2
+    private var squash: Float = 0
+    private let confetti = SCNNode()
+    /// La frappe qu'on arme : la cible dans le but, la flèche au sol, et la caméra qui descend derrière le ballon.
+    private let target = SCNNode()
+    private let targetPaint = SCNMaterial()
+    private let arrow = SCNNode()
+    private var lowered = 0.0
+
+    init(theme index: Int, skin: String) {
+        theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
+        ballShade = Stage.shade(size: 1.35, strength: 0.7)
+        super.init()
+        buildLight()
+        buildGround()
+        buildSurroundings()
+        buildGoal()
+        buildTeam()
+        buildBall(skin: skin)
+        buildAim()
+        scene.rootNode.addChildNode(confetti)
+        sync(Match(), dt: 0)
+    }
+
+    // MARK: Lumière, caméra
+
+    private func buildLight() {
+        scene.background.contents = UIColor(hex: theme.sky)
+        scene.fogColor = UIColor(hex: theme.sky)
+        scene.fogStartDistance = 60
+        scene.fogEndDistance = 150
+
+        let ambient = SCNLight()
+        ambient.type = .ambient
+        ambient.intensity = theme.ambient
+        ambient.color = UIColor(hex: theme.light)
+        let ambientNode = SCNNode()
+        ambientNode.light = ambient
+        scene.rootNode.addChildNode(ambientNode)
+
+        // Le soleil (ou les projecteurs) : il vient de derrière la caméra, à gauche. Les ombres des joueurs et du ballon
+        // sont des taches douces couchées dans son sens (voir `Stage.cast`) : nettes à cette distance, et sans calcul.
+        let sun = SCNLight()
+        sun.type = .directional
+        sun.intensity = theme.sun
+        sun.color = UIColor(hex: theme.light)
+        let sunNode = SCNNode()
+        sunNode.light = sun
+        sunNode.position = SCNVector3(-16, 36, 20)
+        sunNode.look(at: SCNVector3(0, 0, 0), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        scene.rootNode.addChildNode(sunNode)
+
+        let camera = SCNCamera()
+        camera.zNear = 1
+        camera.zFar = 360
+        cameraNode.camera = camera
+        scene.rootNode.addChildNode(cameraNode)
+    }
+
+    /// Règle l'angle de vue selon la forme de l'écran : sur un écran haut on voit toute la largeur utile du terrain,
+    /// sur un écran large on garde la même hauteur de champ qu'un iPad debout.
+    func frame(size: CGSize) {
+        guard size.width > 1, size.height > 1, let camera = cameraNode.camera else { return }
+        let aspect = Double(size.width / size.height)
+        if aspect < 0.8 {
+            camera.projectionDirection = .horizontal
+            camera.fieldOfView = aspect < 0.6 ? 40 : 42
+        } else {
+            camera.projectionDirection = .vertical
+            camera.fieldOfView = 46
+        }
+    }
+
+    private func aim(_ match: Match, dt: Double) {
+        // La caméra suit le ballon de derrière, sans jamais tourner : glisser le doigt vers le haut, c'est toujours vers le but.
+        // En arrivant près du but elle s'arrête et plonge vers la pelouse, pour ne pas filmer que les tribunes.
+        // Le terrain est plus large que l'écran : elle glisse de côté avec lui, sans jamais montrer que les tribunes.
+        let slack = Match.width / 2 - 6
+        let wantX = max(-slack, min(slack, match.x * 0.8))
+        let wantY = max(4, min(Match.length - 7, match.y))
+        let ease = dt <= 0 ? 1 : min(1, dt * 4.5)
+        eyeX += (wantX - eyeX) * ease
+        eyeY += (wantY - eyeY) * ease
+        let lookY = min(eyeY + 4, Match.length - 9)
+        // Quand on arme une frappe, elle descend derrière le ballon, face au but.
+        lowered += ((match.state == .aim ? 1 : 0) - lowered) * (dt <= 0 ? 0 : min(1, dt * 5))
+        let k = lowered * lowered * (3 - 2 * lowered)
+        func blend(_ high: Double, _ low: Double) -> Float { Float(high + (low - high) * k) }
+        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85), blend(19, 3.3), -blend(eyeY - 14, match.y - 7.5))
+        cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, 1.3), -blend(lookY, Match.length)),
+                        up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+    }
+
+    // MARK: La pelouse
+
+    private static let margin = 7.0
+    private static let grain = 24.0
+
+    /// Une ombre ronde et douce posée sous un joueur ou sous le ballon, en plus de l'ombre portée : elle l'ancre au sol.
+    /// Elle flotte à trois centimètres de l'herbe et n'écrit pas dans la profondeur : les joueurs se dessinent par-dessus.
+    static func shade(size: CGFloat, strength: CGFloat) -> SCNNode {
+        let plane = SCNPlane(width: size, height: size)
+        let m = SCNMaterial()
+        m.diffuse.contents = shadeImage
+        m.lightingModel = .constant
+        m.writesToDepthBuffer = false
+        m.transparency = strength
+        plane.firstMaterial = m
+        let node = SCNNode(geometry: plane)
+        node.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        node.position = SCNVector3(0, 0.03, 0)
+        node.renderingOrder = -5
+        node.castsShadow = false
+        return node
+    }
+
+    /// De combien l'ombre s'éloigne, en travers (x) et vers le but (y), pour chaque unité de hauteur.
+    static let castX = 0.44
+    static let castY = 0.56
+
+    /// L'ombre portée d'un joueur : une tache allongée, couchée dans le sens de la lumière, qui part de ses pieds.
+    static func cast() -> SCNNode {
+        let blot = shade(size: 1, strength: 0.62)
+        blot.position = SCNVector3(0, 0, 0)
+        let holder = SCNNode()
+        holder.addChildNode(blot)
+        holder.eulerAngles = SCNVector3(0, -Float(atan2(castX, castY)), 0)
+        holder.position = SCNVector3(0, 0.03, 0)
+        return holder
+    }
+
+    private static let shadeImage: UIImage = {
+        let side: CGFloat = 96
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { ctx in
+            let colors = [UIColor(white: 0, alpha: 1).cgColor, UIColor(white: 0, alpha: 0.85).cgColor, UIColor(white: 0, alpha: 0).cgColor] as CFArray
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.55, 1]) else { return }
+            ctx.cgContext.drawRadialGradient(gradient, startCenter: CGPoint(x: side / 2, y: side / 2), startRadius: 0,
+                                             endCenter: CGPoint(x: side / 2, y: side / 2), endRadius: side / 2, options: [])
+        }
+    }()
+
+    /// La pelouse d'un seul tenant : les bandes de tonte, le grain de l'herbe par-dessus, puis les lignes.
+    private static func groundImage(_ theme: Theme) -> UIImage {
+        let m = margin, g = CGFloat(grain)
+        let width = Match.width, length = Match.length
+        let size = CGSize(width: CGFloat(width + 2 * m) * g, height: CGFloat(length + 2 * m) * g)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        func px(_ x: Double) -> CGFloat { CGFloat(x + width / 2 + m) * g }
+        func py(_ y: Double) -> CGFloat { CGFloat(length + m - y) * g }
+        func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
+            CGRect(x: px(x - w / 2), y: py(y + h / 2), width: CGFloat(w) * g, height: CGFloat(h) * g)
+        }
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let c = ctx.cgContext
+            UIColor(hex: theme.around).setFill()
+            c.fill(CGRect(origin: .zero, size: size))
+            // Les bandes de tonte, en travers du terrain
+            let band = 5.0
+            var k = 0
+            while Double(k) * band < length {
+                let from = Double(k) * band, to = min(length, from + band)
+                UIColor(hex: k % 2 == 0 ? theme.grassA : theme.grassB).setFill()
+                c.fill(rect(0, (from + to) / 2, width, to - from))
+                k += 1
+            }
+            // Le grain de l'herbe : une image grise posée en « overlay », qui éclaircit et assombrit brin par brin.
+            if let grass = UIImage(named: "grass")?.cgImage {
+                c.saveGState()
+                c.setBlendMode(.overlay)
+                c.draw(grass, in: CGRect(x: 0, y: 0, width: 384, height: 384), byTiling: true)
+                c.restoreGState()
+            }
+            // Les lignes : un peu usées, pas tout à fait blanches.
+            UIColor(white: 0.96, alpha: 0.86).setStroke()
+            UIColor(white: 0.96, alpha: 0.86).setFill()
+            c.setLineWidth(g * 0.14)
+            c.stroke(rect(0, length / 2, width, length))
+            let boxWide = Match.goal * 2 + 9, boxDeep = 9.5
+            let smallWide = Match.goal * 2 + 3, smallDeep = 3.2
+            for end in [0.0, 1.0] {
+                let sign = end == 0 ? 1.0 : -1.0, base = end == 0 ? 0.0 : length
+                c.stroke(rect(0, base + sign * boxDeep / 2, boxWide, boxDeep))
+                c.stroke(rect(0, base + sign * smallDeep / 2, smallWide, smallDeep))
+                c.fillEllipse(in: rect(0, base + sign * 6.4, 0.34, 0.34))
+                // L'arc de la surface
+                let centre = CGPoint(x: px(0), y: py(base + sign * 6.4))
+                let from: CGFloat = end == 0 ? -0.794 * .pi : 0.206 * .pi
+                c.addArc(center: centre, radius: g * 5.2, startAngle: from, endAngle: from + 0.588 * .pi, clockwise: false)
+                c.strokePath()
+            }
+            c.move(to: CGPoint(x: px(-width / 2), y: py(length / 2)))
+            c.addLine(to: CGPoint(x: px(width / 2), y: py(length / 2)))
+            c.strokePath()
+            c.strokeEllipse(in: rect(0, length / 2, 11, 11))
+            c.fillEllipse(in: rect(0, length / 2, 0.44, 0.44))
+            // Les quarts de cercle des corners
+            for cx in [-width / 2, width / 2] {
+                for cy in [0.0, length] {
+                    c.saveGState()
+                    c.clip(to: rect(0, length / 2, width, length))
+                    c.strokeEllipse(in: rect(cx, cy, 2, 2))
+                    c.restoreGState()
+                }
+            }
+        }
+    }
+
+    private func buildGround() {
+        let m = Stage.margin
+        // Très loin autour : la même herbe sombre, pour ne jamais voir le bord du monde.
+        let far = SCNPlane(width: 500, height: 600)
+        let farPaint = SCNMaterial()
+        farPaint.diffuse.contents = UIColor(hex: theme.around).dimmed(0.8)
+        farPaint.lightingModel = .lambert
+        far.firstMaterial = farPaint
+        let farNode = SCNNode(geometry: far)
+        farNode.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        farNode.position = SCNVector3(0, -0.06, Float(-Match.length / 2))
+        farNode.renderingOrder = -11
+        farNode.castsShadow = false
+        scene.rootNode.addChildNode(farNode)
+
+        let plane = SCNPlane(width: CGFloat(Match.width + 2 * m), height: CGFloat(Match.length + 2 * m))
+        let paint = SCNMaterial()
+        paint.diffuse.contents = Stage.groundImage(theme)
+        paint.diffuse.mipFilter = .linear
+        paint.diffuse.maxAnisotropy = 8
+        paint.lightingModel = .lambert
+        plane.firstMaterial = paint
+        let node = SCNNode(geometry: plane)
+        node.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        node.position = SCNVector3(0, 0, Float(-Match.length / 2))
+        node.renderingOrder = -10
+        node.castsShadow = false
+        scene.rootNode.addChildNode(node)
+    }
+
+    // MARK: Panneaux et tribunes
+
+    /// Un panneau lumineux : fond sombre, une bande de couleur, un liseré clair.
+    private func boardImage(_ k: Int) -> UIImage {
+        let size = CGSize(width: 256, height: 48)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let glow = UIColor(hex: theme.glow)
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let c = ctx.cgContext
+            UIColor(hex: 0x0C1016).setFill()
+            c.fill(CGRect(origin: .zero, size: size))
+            (k % 2 == 0 ? glow : UIColor(white: 0.9, alpha: 1)).withAlphaComponent(k % 2 == 0 ? 0.95 : 0.2).setFill()
+            c.fill(CGRect(x: 8, y: 12, width: size.width - 16, height: 24))
+            UIColor(white: 1, alpha: 0.5).setFill()
+            c.fill(CGRect(x: 0, y: 0, width: size.width, height: 3))
+        }
+    }
+
+    private func buildSurroundings() {
+        let side = Match.width / 2 + 3.0
+        let from = -5.0, to = Match.length + 5.0
+        let group = SCNNode()
+        let faces = [boardImage(0), boardImage(1)]
+
+        func panel(_ x: Double, _ y: Double, _ long: Double, alongX: Bool, _ k: Int) {
+            let box = SCNBox(width: CGFloat(alongX ? long - 0.06 : 0.16), height: 0.9, length: CGFloat(alongX ? 0.16 : long - 0.06), chamferRadius: 0)
+            let paint = SCNMaterial()
+            paint.diffuse.contents = faces[k % 2]
+            // Les panneaux éclairent d'eux-mêmes, surtout la nuit.
+            paint.emission.contents = faces[k % 2]
+            paint.emission.intensity = 0.55
+            paint.lightingModel = .lambert
+            box.firstMaterial = paint
+            let node = SCNNode(geometry: box)
+            node.position = SCNVector3(Float(x), 0.45, Float(-y))
+            group.addChildNode(node)
+        }
+        let long = 5.0
+        var y = from, k = 0
+        while y < to - 0.01 {
+            let piece = min(long, to - y)
+            panel(-side, y + piece / 2, piece, alongX: false, k)
+            panel(side, y + piece / 2, piece, alongX: false, k + 1)
+            y += piece
+            k += 1
+        }
+        var x = -side
+        k = 0
+        while x < side - 0.01 {
+            let piece = min(long, side - x)
+            panel(x + piece / 2, to, piece, alongX: true, k)
+            panel(x + piece / 2, from, piece, alongX: true, k + 1)
+            x += piece
+            k += 1
+        }
+        let boards = group.flattenedClone()
+        boards.castsShadow = false
+        scene.rootNode.addChildNode(boards)
+
+        // Les tribunes : un muret sombre, puis un grand plan incliné couvert de sièges et de spectateurs.
+        func stand(width: Double, at position: SCNVector3, turn: Float) {
+            let deep = 30.0, slope = 0.95
+            let plane = SCNPlane(width: CGFloat(width), height: CGFloat(deep))
+            let paint = SCNMaterial()
+            paint.diffuse.contents = UIImage(named: "stand") ?? UIColor(hex: 0x1C222E)
+            paint.diffuse.wrapS = .repeat
+            paint.diffuse.wrapT = .repeat
+            paint.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(width / 14), Float(deep / 7), 1)
+            paint.diffuse.mipFilter = .linear
+            paint.diffuse.maxAnisotropy = 4
+            paint.multiply.contents = UIColor(white: theme.stands, alpha: 1)
+            paint.lightingModel = .constant
+            plane.firstMaterial = paint
+            let tilt = SCNNode(geometry: plane)
+            tilt.eulerAngles = SCNVector3(-Float(slope), 0, 0)
+            tilt.position = SCNVector3(0, Float(deep / 2 * cos(slope)) + 1.8, -Float(deep / 2 * sin(slope)))
+            tilt.castsShadow = false
+            let wall = SCNNode(geometry: SCNBox(width: CGFloat(width), height: 1.8, length: 0.3, chamferRadius: 0))
+            wall.geometry?.firstMaterial = solid(UIColor(hex: 0x141922).dimmed(0.4 + 0.6 * theme.stands))
+            wall.position = SCNVector3(0, 0.9, 0)
+            wall.castsShadow = false
+            let holder = SCNNode()
+            holder.addChildNode(tilt)
+            holder.addChildNode(wall)
+            holder.position = position
+            holder.eulerAngles = SCNVector3(0, turn, 0)
+            scene.rootNode.addChildNode(holder)
+        }
+        let longSide = Match.length + 70
+        stand(width: longSide, at: SCNVector3(Float(side + 2.2), 0, Float(-Match.length / 2)), turn: -Float.pi / 2)
+        stand(width: longSide, at: SCNVector3(Float(-side - 2.2), 0, Float(-Match.length / 2)), turn: Float.pi / 2)
+        stand(width: Match.width + 70, at: SCNVector3(0, 0, Float(-(to + 4.5))), turn: 0)
+    }
+
+    private func solid(_ color: UIColor) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.diffuse.contents = color
+        m.lightingModel = .lambert
+        return m
+    }
+
+    // MARK: Le but
+
+    private static let netImage: UIImage = {
+        let side: CGFloat = 64
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { ctx in
+            UIColor(white: 1, alpha: 0.6).setStroke()
+            ctx.cgContext.setLineWidth(4)
+            ctx.cgContext.stroke(CGRect(x: 0, y: 0, width: side, height: side))
+        }
+    }()
+
+    private func buildGoal() {
+        let goal = SCNNode()
+        let tall = 2.5, deep = 2.2
+        let white = solid(UIColor(white: 0.96, alpha: 1))
+        for side in [-1.0, 1.0] {
+            let post = SCNNode(geometry: SCNCylinder(radius: 0.11, height: CGFloat(tall)))
+            post.geometry?.firstMaterial = white
+            post.position = SCNVector3(Float(side * Match.goal), Float(tall / 2), 0)
+            goal.addChildNode(post)
+        }
+        let bar = SCNNode(geometry: SCNCylinder(radius: 0.11, height: CGFloat(Match.goal * 2 + 0.22)))
+        bar.geometry?.firstMaterial = white
+        bar.eulerAngles = SCNVector3(0, 0, Float.pi / 2)
+        bar.position = SCNVector3(0, Float(tall), 0)
+        goal.addChildNode(bar)
+
+        func net(_ width: Double, _ height: Double) -> SCNNode {
+            let plane = SCNPlane(width: CGFloat(width), height: CGFloat(height))
+            let paint = SCNMaterial()
+            paint.diffuse.contents = Stage.netImage
+            paint.diffuse.wrapS = .repeat
+            paint.diffuse.wrapT = .repeat
+            paint.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(width / 0.32), Float(height / 0.32), 1)
+            paint.diffuse.mipFilter = .linear
+            paint.lightingModel = .constant
+            paint.isDoubleSided = true
+            paint.writesToDepthBuffer = false
+            plane.firstMaterial = paint
+            let node = SCNNode(geometry: plane)
+            node.renderingOrder = 5
+            node.castsShadow = false
+            return node
+        }
+        let back = net(Match.goal * 2, tall)
+        back.position = SCNVector3(0, Float(tall / 2), Float(-deep))
+        goal.addChildNode(back)
+        let roof = net(Match.goal * 2, deep)
+        roof.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        roof.position = SCNVector3(0, Float(tall), Float(-deep / 2))
+        goal.addChildNode(roof)
+        for side in [-1.0, 1.0] {
+            let wall = net(deep, tall)
+            wall.eulerAngles = SCNVector3(0, Float.pi / 2, 0)
+            wall.position = SCNVector3(Float(side * Match.goal), Float(tall / 2), Float(-deep / 2))
+            goal.addChildNode(wall)
+        }
+        goal.position = SCNVector3(0, 0, Float(-Match.length))
+        scene.rootNode.addChildNode(goal)
+    }
+
+    // MARK: L'équipe et le ballon
+
+    private func buildTeam() {
+        keeperKit.wear(shirt: 0xB6F03C, shorts: 0x1B1E24)
+        for i in 0..<Match.spots.count {
+            let figure = Figure(kit: kit, look: i)
+            figures.append(figure)
+            scene.rootNode.addChildNode(figure.root)
+            scene.rootNode.addChildNode(figure.shadow)
+        }
+        let keeper = Figure(kit: keeperKit, look: 7, keeper: true)
+        figures.append(keeper)
+        scene.rootNode.addChildNode(keeper.root)
+        scene.rootNode.addChildNode(keeper.shadow)
+    }
+
+    private func buildBall(skin: String) {
+        let sphere = SCNSphere(radius: CGFloat(Match.ball))
+        sphere.segmentCount = 40
+        let paint = SCNMaterial()
+        paint.diffuse.contents = UIImage(named: "ball-" + skin) ?? UIImage(named: "ball-classic") ?? UIColor.white
+        paint.diffuse.mipFilter = .linear
+        paint.lightingModel = .blinn
+        paint.specular.contents = UIColor(white: 0.3, alpha: 1)
+        paint.shininess = 0.35
+        sphere.firstMaterial = paint
+        ballSkin.geometry = sphere
+        ball.addChildNode(ballSkin)
+        scene.rootNode.addChildNode(ball)
+        scene.rootNode.addChildNode(ballShade)
+    }
+
+    private func buildAim() {
+        // La cible : un anneau et un point, toujours visibles, même derrière le gardien ou le filet.
+        targetPaint.lightingModel = .constant
+        targetPaint.readsFromDepthBuffer = false
+        targetPaint.writesToDepthBuffer = false
+        let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.44, pipeRadius: 0.05))
+        ring.geometry?.firstMaterial = targetPaint
+        ring.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+        target.addChildNode(ring)
+        let dot = SCNNode(geometry: SCNSphere(radius: 0.09))
+        dot.geometry?.firstMaterial = targetPaint
+        target.addChildNode(dot)
+        target.renderingOrder = 20
+        target.castsShadow = false
+        target.isHidden = true
+        scene.rootNode.addChildNode(target)
+
+        // La flèche : une bande dorée couchée sur l'herbe, qui part de devant le ballon dans le sens de la frappe.
+        let band = SCNPlane(width: 0.36, height: 1)
+        let paint = SCNMaterial()
+        paint.diffuse.contents = UIColor(hex: 0xFFD75E, alpha: 0.85)
+        paint.lightingModel = .constant
+        paint.writesToDepthBuffer = false
+        band.firstMaterial = paint
+        let lying = SCNNode(geometry: band)
+        lying.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        lying.position = SCNVector3(0, 0, -0.5)
+        arrow.addChildNode(lying)
+        arrow.renderingOrder = -4
+        arrow.castsShadow = false
+        arrow.isHidden = true
+        scene.rootNode.addChildNode(arrow)
+    }
+
+    /// Montre où ira la frappe qu'on arme : la cible passe au vert quand c'est cadré, au rouge quand c'est dehors.
+    private func showAim(_ match: Match) {
+        guard match.state == .aim, let pull = play?.pull else {
+            target.isHidden = true
+            arrow.isHidden = true
+            return
+        }
+        let flight = match.strike(pull.angle, pull.power)
+        let over = max(0.3, (Match.length - match.y) / flight.vy)
+        let crossX = match.x + flight.vx * over
+        let framed = abs(crossX) < Match.goal - 0.35 && flight.height < Match.bar - 0.15
+        targetPaint.diffuse.contents = framed ? UIColor(hex: 0x5BFF9A) : UIColor(hex: 0xFF5B4D)
+        target.position = SCNVector3(Float(crossX), Float(flight.height + Match.ball), Float(-Match.length))
+        target.isHidden = false
+        let turn = max(-1.1, min(1.1, pull.angle))
+        arrow.position = SCNVector3(Float(match.x + sin(turn) * 0.75), 0.045, Float(-(match.y + cos(turn) * 0.75)))
+        arrow.eulerAngles = SCNVector3(0, -Float(turn), 0)
+        arrow.scale = SCNVector3(1, 1, Float(1.4 + 3.6 * pull.power))
+        arrow.isHidden = false
+    }
+
+    // MARK: À chaque image
+
+    /// Appelé par SceneKit juste avant de dessiner : la partie avance, puis la scène la recopie.
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        guard let play else { return }
+        let dt = min(0.1, lastTime.map { time - $0 } ?? 0)
+        lastTime = time
+        let (match, events) = play.advance(at: time)
+        for event in events {
+            switch event {
+            case .goal: burst()
+            case .land: squash = 1
+            default: break
+            }
+        }
+        sync(match, dt: dt)
+    }
+
+    /// Recopie l'état de la partie dans la scène.
+    func sync(_ match: Match, dt: Double) {
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+
+        // Une nouvelle équipe entre en jeu : elle change de maillot.
+        let team = match.goals % Team.all.count
+        if team != shownTeam {
+            shownTeam = team
+            kit.wear(match.team)
+        }
+
+        // Le ballon roule vraiment : il tourne autour de l'axe couché en travers de sa route.
+        let speed = hypot(match.vx, match.vy)
+        if speed > 0.01, dt > 0, !match.held {
+            let axis = simd_normalize(simd_float3(Float(-match.vy), 0, Float(-match.vx)))
+            spin = simd_normalize(simd_quatf(angle: Float(speed * dt / Match.ball), axis: axis) * spin)
+        }
+        ballSkin.simdOrientation = spin
+        squash = max(0, squash - Float(dt) * 7)
+        ball.scale = SCNVector3(1 + squash * 0.12, 1 - squash * 0.2, 1 + squash * 0.12)
+        ball.position = SCNVector3(Float(match.x), Float(match.h + Match.ball) - squash * 0.08, Float(-match.y))
+        // L'ombre du ballon s'écarte de lui quand il monte : c'est elle qui dit à quelle hauteur il est.
+        let size = Float(max(0.6, 1 - match.h * 0.18))
+        let lift = match.h + 0.25
+        ballShade.position = SCNVector3(Float(match.x + Stage.castX * lift), 0.035, Float(-(match.y + Stage.castY * lift)))
+        ballShade.scale = SCNVector3(size, size, size)
+        ballShade.opacity = CGFloat(max(0.45, 1 - match.h * 0.3))
+
+        let players = match.players
+        for (i, figure) in figures.enumerated() {
+            let s = match.st[i]
+            var pose = Figure.Pose.upright
+            if i == Match.keeperAt {
+                if s.mode == 1 { pose = .dive(side: s.fx, left: 1) }
+                else if s.mode == 2 { pose = .dive(side: s.fx, left: s.timer) }
+                else if s.mode == 3 { pose = .hold }
+            } else {
+                figure.root.isHidden = i >= players
+                figure.shadow.isHidden = i >= players
+                if s.mode == 1 { pose = .slide } else if s.mode == 2 { pose = .down(left: s.timer) }
+            }
+            figure.show(x: s.x, y: s.y, fx: s.fx, fy: s.fy, pose: pose, dt: dt)
+        }
+
+        showAim(match)
+        aim(match, dt: dt)
+        SCNTransaction.commit()
+    }
+
+    /// Les confettis d'un but.
+    private func burst() {
+        let system = SCNParticleSystem()
+        system.birthRate = 420
+        system.emissionDuration = 0.3
+        system.loops = false
+        system.particleLifeSpan = 1.9
+        system.particleLifeSpanVariation = 0.5
+        system.particleVelocity = 9
+        system.particleVelocityVariation = 4
+        system.spreadingAngle = 40
+        system.emittingDirection = SCNVector3(0, 1, 0.15)
+        system.acceleration = SCNVector3(0, -9, 0)
+        system.particleSize = 0.075
+        system.particleSizeVariation = 0.03
+        system.particleColor = UIColor(hex: 0xFFE9A8)
+        system.particleColorVariation = SCNVector4(0.06, 0.35, 0.1, 0)
+        system.particleAngularVelocity = 300
+        system.particleAngularVelocityVariation = 300
+        system.blendMode = .alpha
+        let node = SCNNode()
+        node.position = SCNVector3(0, 0.5, Float(-(Match.length + 0.8)))
+        node.addParticleSystem(system)
+        confetti.addChildNode(node)
+        node.runAction(.sequence([.wait(duration: 4), .removeFromParentNode()]))
+    }
+}
+
+// MARK: - La vue du jeu
+
+/// La vue 3D : elle prévient quand sa taille change (rotation de l'iPad, iPhone Duo qu'on plie), pour régler l'angle de vue.
+final class PitchView: SCNView {
+    var onLayout: ((CGSize) -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout?(bounds.size)
+    }
+}
+
+/// La scène 3D dans SwiftUI. C'est SceneKit qui donne le rythme : l'interface ne fait que lui confier la partie à montrer.
+struct PitchScene: UIViewRepresentable {
+    let play: Play
+    /// Le stade (on en change à chaque partie) et le ballon choisi.
+    let theme: Int
+    let skin: String
+
+    func makeCoordinator() -> Stage { Stage(theme: theme, skin: skin) }
+
+    func makeUIView(context: Context) -> PitchView {
+        let stage = context.coordinator
+        let view = PitchView(frame: .zero)
+        view.scene = stage.scene
+        view.pointOfView = stage.cameraNode
+        view.backgroundColor = UIColor(hex: stage.theme.sky)
+        // Deux points par point d'écran suffisent : plus de deux fois moins de pixels à dessiner sur les grands iPhone.
+        view.contentScaleFactor = min(UIScreen.main.scale, 2)
+        view.antialiasingMode = .multisampling2X
+        view.preferredFramesPerSecond = 60
+        view.isUserInteractionEnabled = false
+        view.onLayout = { [weak stage] size in stage?.frame(size: size) }
+        stage.play = play
+        view.delegate = stage
+        view.isPlaying = true
+        return view
+    }
+
+    func updateUIView(_ view: PitchView, context: Context) {
+        context.coordinator.play = play
+        context.coordinator.frame(size: view.bounds.size)
+    }
+}

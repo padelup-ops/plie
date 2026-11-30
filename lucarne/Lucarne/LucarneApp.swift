@@ -1,0 +1,286 @@
+import AVFoundation
+import SwiftUI
+import UIKit
+
+// MARK: - Lucarne
+// Tu es le ballon. Glisse le doigt pour rouler, touche pour sauter, esquive les tacles et va te loger dans le but
+// tout seul. À chaque but, l'équipe d'en face se renforce. La partie s'arrête quand le ballon sort du terrain.
+
+@main
+struct LucarneApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var scores = Scores()
+
+    init() {
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(scores)
+                .preferredColorScheme(.dark)
+                .statusBarHidden()
+        }
+    }
+}
+
+/// L'iPhone reste debout ; l'iPad tourne librement.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait
+    }
+}
+
+struct RootView: View {
+    @State private var playing = Shot.route == "ready" || Shot.route == "play" || Shot.route == "aim" || Shot.route == "over"
+
+    var body: some View {
+        ZStack {
+            if playing {
+                GameView(onExit: { playing = false })
+                    .transition(.opacity)
+            } else {
+                MenuView(onPlay: { playing = true })
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: playing)
+    }
+}
+
+// MARK: - Langue, couleurs, typo
+
+/// La langue du jeu : français ou anglais. Les textes sont écrits dans le code : `T("Rejouer", "Again")`.
+enum Lang {
+    static let code: String = (Locale.preferredLanguages.first ?? "en").lowercased().hasPrefix("fr") ? "fr" : "en"
+
+    /// Un texte qui a ses deux versions dans une liste (nom d'une équipe, d'un ballon).
+    static func text(_ fr: String, _ en: String) -> String { code == "fr" ? fr : en }
+}
+
+/// Le texte dans la langue du jeu.
+func T(_ fr: String, _ en: String) -> String { Lang.code == "fr" ? fr : en }
+
+extension Color {
+    init(hex: UInt32, opacity: Double = 1) {
+        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255, opacity: opacity)
+    }
+
+}
+
+/// Les couleurs du jeu : la nuit d'un stade, le vert de la pelouse, le jaune des projecteurs.
+enum Ink {
+    static let night = Color(hex: 0x0B1410)
+    static let deep = Color(hex: 0x10201A)
+    static let card = Color(hex: 0x16291F)
+    static let line = Color(hex: 0x2C4A3A)
+    static let chalk = Color(hex: 0xF5F7F2)
+    static let dim = Color(hex: 0xA3B5AA)
+    static let grass = Color(hex: 0x3FBF6B)
+    static let grassDeep = Color(hex: 0x1F8F4B)
+    static let gold = Color(hex: 0xFFD75E)
+    static let alert = Color(hex: 0xFF6B5E)
+}
+
+extension Font {
+    static func round(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font { .system(size: size, weight: weight, design: .rounded) }
+}
+
+/// Le bouton principal : vert pelouse, ou discret.
+struct PitchButton: ButtonStyle {
+    var filled = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.round(18))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .foregroundStyle(filled ? Ink.night : Ink.chalk)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(filled ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x7BE495), Ink.grass], startPoint: .top, endPoint: .bottom))
+                                 : AnyShapeStyle(Color.white.opacity(0.1)))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(filled ? Color.white.opacity(0.35) : Color.white.opacity(0.16), lineWidth: 1)
+            )
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+/// Un bouton rond avec un symbole (pause).
+struct RoundIcon: View {
+    let symbol: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 17, weight: .bold))
+            .foregroundStyle(Ink.chalk)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Color.black.opacity(0.38)))
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
+    }
+}
+
+// MARK: - Les ballons
+
+/// Un ballon à choisir : il se débloque à force de gagner des supporters, toutes parties confondues.
+struct Skin: Identifiable {
+    let id: String
+    let fr: String
+    let en: String
+    /// Supporters à réunir, en tout, pour l'obtenir.
+    let fans: Int
+
+    var name: String { Lang.text(fr, en) }
+}
+
+enum Skins {
+    static let all: [Skin] = [
+        Skin(id: "classic", fr: "Le classique", en: "The classic", fans: 0),
+        Skin(id: "sunset", fr: "Le coucher de soleil", en: "The sunset", fans: 15_000),
+        Skin(id: "mint", fr: "Le menthe", en: "The mint", fans: 50_000),
+        Skin(id: "retro", fr: "Le cuir d'époque", en: "The old leather", fans: 120_000),
+        Skin(id: "neon", fr: "Le néon", en: "The neon", fans: 250_000),
+        Skin(id: "gold", fr: "Le ballon d'or", en: "The golden ball", fans: 500_000),
+    ]
+}
+
+/// « 1 but », « 3 buts ».
+func goalsText(_ count: Int) -> String {
+    count == 1 ? T("1 but", "1 goal") : T("\(count) buts", "\(count) goals")
+}
+
+/// Un nombre de supporters, écrit avec ses espaces ou ses virgules : 12 480.
+func fansText(_ count: Int) -> String { count.formatted(.number) }
+
+// MARK: - Les records
+
+/// Ce qui est gardé sur l'appareil : le record de supporters et de buts, le total de supporters de toutes les parties
+/// (il débloque les ballons), le nombre de parties jouées (on change de stade à chaque fois) et le ballon choisi.
+@Observable
+final class Scores {
+    private static let bestKey = "lucarne.best"
+    private static let goalsKey = "lucarne.goals"
+    private static let totalKey = "lucarne.total"
+    private static let runsKey = "lucarne.runs"
+    private static let skinKey = "lucarne.skin"
+
+    private(set) var best = 0
+    private(set) var bestGoals = 0
+    private(set) var total = 0
+    private(set) var runs = 0
+    private(set) var skin = "classic"
+
+    init() {
+        if Shot.route != nil {
+            // Captures d'écran : une progression d'exemple, jamais enregistrée.
+            best = 48_650
+            bestGoals = 6
+            total = 131_200
+            runs = UserDefaults.standard.integer(forKey: "shotStadium")
+            skin = UserDefaults.standard.string(forKey: "shotSkin") ?? "classic"
+        } else {
+            let saved = UserDefaults.standard
+            best = saved.integer(forKey: Scores.bestKey)
+            bestGoals = saved.integer(forKey: Scores.goalsKey)
+            total = saved.integer(forKey: Scores.totalKey)
+            runs = saved.integer(forKey: Scores.runsKey)
+            skin = saved.string(forKey: Scores.skinKey) ?? "classic"
+        }
+    }
+
+    /// Enregistre une partie finie. Rend vrai si c'est un record de supporters.
+    @discardableResult
+    func record(fans: Int, goals: Int) -> Bool {
+        let beaten = fans > best
+        best = max(best, fans)
+        bestGoals = max(bestGoals, goals)
+        total += fans
+        runs += 1
+        if Shot.route == nil {
+            let saved = UserDefaults.standard
+            saved.set(best, forKey: Scores.bestKey)
+            saved.set(bestGoals, forKey: Scores.goalsKey)
+            saved.set(total, forKey: Scores.totalKey)
+            saved.set(runs, forKey: Scores.runsKey)
+        }
+        return beaten
+    }
+
+    func owns(_ wanted: Skin) -> Bool { total >= wanted.fans }
+
+    /// Le prochain ballon à débloquer, s'il en reste.
+    var nextSkin: Skin? { Skins.all.first { !owns($0) } }
+
+    func pick(_ wanted: Skin) {
+        guard owns(wanted) else { return }
+        skin = wanted.id
+        if Shot.route == nil { UserDefaults.standard.set(wanted.id, forKey: Scores.skinKey) }
+    }
+}
+
+// MARK: - Sons
+
+enum Sound: String {
+    case tap, swoosh, jump, bounce, kick, slide, dodge, post, whistle, cheer, groan
+    /// L'ambiance du stade, en boucle.
+    case crowd
+
+    private static var players: [Sound: AVAudioPlayer] = [:]
+    private static var loop: AVAudioPlayer?
+
+    private static func player(_ s: Sound) -> AVAudioPlayer? {
+        if let p = players[s] { return p }
+        guard let url = Bundle.main.url(forResource: s.rawValue, withExtension: "wav"),
+              let p = try? AVAudioPlayer(contentsOf: url) else { return nil }
+        p.prepareToPlay()
+        players[s] = p
+        return p
+    }
+
+    static func play(_ s: Sound, volume: Float = 1) {
+        guard let p = player(s) else { return }
+        p.volume = volume
+        p.currentTime = 0
+        p.play()
+    }
+
+    /// Lance (ou relance, après un appel ou un passage par une autre app) le murmure du public.
+    static func ambience(_ volume: Float) {
+        if loop == nil, let url = Bundle.main.url(forResource: Sound.crowd.rawValue, withExtension: "wav") {
+            loop = try? AVAudioPlayer(contentsOf: url)
+            loop?.numberOfLoops = -1
+        }
+        guard let loop else { return }
+        if !loop.isPlaying {
+            try? AVAudioSession.sharedInstance().setActive(true)
+            loop.play()
+        }
+        if abs(loop.volume - volume) > 0.01 { loop.setVolume(volume, fadeDuration: 0.4) }
+    }
+
+    static func silence() {
+        loop?.stop()
+        loop = nil
+    }
+}
+
+// MARK: - Captures d'écran
+
+/// Arguments de lancement des captures : `-shot menu|ready|play|aim|over`, `-shotSeconds 6` (combien de secondes le robot
+/// joue avant la capture), `-shotStadium 2` (le stade) et `-shotSkin neon` (le ballon).
+enum Shot {
+    static let route: String? = UserDefaults.standard.string(forKey: "shot")
+
+    static var seconds: Double {
+        let wanted = UserDefaults.standard.double(forKey: "shotSeconds")
+        return wanted > 0 ? wanted : 8
+    }
+}
