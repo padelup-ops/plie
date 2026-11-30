@@ -69,13 +69,6 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     private var settingsRelay: KBSettingsRelay?
 
-    /// La vue du clavier accepte le clic d'iOS (UIDevice.playInputClick) : le son « clic » suit alors le réglage
-    /// « Clics du clavier » d'iOS et le mode silencieux, comme le clavier d'Apple.
-    override func loadView() {
-        let v = KBClickInputView(frame: .zero, inputViewStyle: .keyboard)
-        inputView = v
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
         KBCrashNote.install()
@@ -339,9 +332,4 @@ final class KBSettingsRelay {
         CFNotificationCenterRemoveObserver(CFNotificationCenterGetDarwinNotifyCenter(),
             Unmanaged.passUnretained(self).toOpaque(), KBVault.settingsNote, nil)
     }
-}
-
-/// La vue d'un clavier qui joue le clic d'iOS.
-final class KBClickInputView: UIInputView, UIInputViewAudioFeedback {
-    var enableInputClicksWhenVisible: Bool { true }
 }

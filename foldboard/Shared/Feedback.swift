@@ -79,14 +79,7 @@ final class KBFeedback {
 
     /// Un appui : le son choisi et une vibration de la force choisie.
     func tap(sound: KBSound, haptics: Double, strong: Bool = false) {
-        // Le son « clic » est celui du clavier d'iOS (playInputClick) : il suit le réglage « Clics du clavier » d'iOS
-        // (Réglages › Sons et vibrations) et le mode silencieux, comme le clavier d'Apple. Avant, notre propre clic
-        // sonnait même quand ce réglage d'iOS était coupé, jusque dans la voiture par CarPlay (avis d'un utilisateur).
-        if sound == .click {
-            UIDevice.current.playInputClick()
-        } else if sound != .off, let id = ids[sound] {
-            AudioServicesPlaySystemSound(id)
-        }
+        if sound != .off, let id = ids[sound] { AudioServicesPlaySystemSound(id) }
         let now = ProcessInfo.processInfo.systemUptime
         // Après une pause, un générateur neuf : un vieux générateur s'endort parfois et ne vibre plus du tout.
         let orphan = viewBound && attached?.window == nil
