@@ -27,7 +27,7 @@ ALLER LE PLUS LOIN POSSIBLE
 • Il n'y a pas de dernier niveau : jusqu'où iras-tu ?
 
 DES GESTES SIMPLES
-• Glisse le doigt : le ballon roule dans ce sens. Un coup de doigt vif le lance d'un coup.
+• Donne un coup de doigt : le ballon part dans ce sens. Plus le coup est vif, plus il va vite.
 • Touche l'écran : il saute par-dessus les tacles glissés.
 • Dans la surface, le jeu se fige : tire le doigt en arrière, vise, relâche. Trop fort, ça passe au-dessus de la barre.
 • Le ballon décolle dans la surface ? Reprends-le de volée.
@@ -64,7 +64,7 @@ GO AS FAR AS YOU CAN
 • There is no last level: how far will you go?
 
 SIMPLE MOVES
-• Drag your finger: the ball rolls that way. A quick flick sends it off at once.
+• Flick your finger: the ball goes that way. The sharper the flick, the faster it goes.
 • Tap the screen: it jumps over sliding tackles.
 • In the box, the game freezes: pull your finger back, aim, let go. Too hard and it sails over the bar.
 • The ball goes up in the box? Hit it on the volley.
@@ -97,7 +97,7 @@ REVIEW = (
     "each goal raises the level (the opposing team gets more players, faster, pressing harder). The run ends when the ball "
     "leaves the pitch.\n\n"
     "HOW TO PLAY DURING REVIEW: tap \"Play\" on the home screen. The first run is a short interactive tutorial with an animated "
-    "hand (the opposing team stands still): drag a finger to roll the ball, tap without dragging to jump, roll into the penalty "
+    "hand (the opposing team stands still): flick a finger to send the ball rolling (a slow drag does nothing), tap without moving to jump, roll into the penalty "
     "box, then pull the finger back and release to shoot (like a slingshot). \"Skip\" is at the top of the tutorial card, and "
     "\"How to play\" on the home screen replays it. After the tutorial, the real game starts: opponents chase the ball, slide-tackle "
     "(jump over them) and kick it towards the touchline.\n\n"

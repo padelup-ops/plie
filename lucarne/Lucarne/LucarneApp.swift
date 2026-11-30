@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 // MARK: - Lucarne
-// Tu es le ballon. Glisse le doigt pour rouler, touche pour sauter, esquive les tacles et va te loger dans le but
+// Tu es le ballon. Donne des coups de doigt pour rouler, touche pour sauter, esquive les tacles et va te loger dans le but
 // tout seul. À chaque but, l'équipe d'en face se renforce. La partie s'arrête quand le ballon sort du terrain.
 
 @main
