@@ -288,6 +288,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var eyeY = Match.length / 2
     private var squash: Float = 0
     private let confetti = SCNNode()
+    /// La frappe qu'on arme : la cible dans le but, la flèche au sol, et la caméra qui descend derrière le ballon.
+    private let target = SCNNode()
+    private let targetPaint = SCNMaterial()
+    private let arrow = SCNNode()
+    private var lowered = 0.0
 
     init(theme index: Int, skin: String) {
         theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
@@ -299,6 +304,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         buildGoal()
         buildTeam()
         buildBall(skin: skin)
+        buildAim()
         scene.rootNode.addChildNode(confetti)
         sync(Match(), dt: 0)
     }
@@ -362,9 +368,14 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let ease = dt <= 0 ? 1 : min(1, dt * 4.5)
         eyeX += (wantX - eyeX) * ease
         eyeY += (wantY - eyeY) * ease
-        cameraNode.position = SCNVector3(Float(eyeX), 19, Float(-(eyeY - 14)))
         let lookY = min(eyeY + 4, Match.length - 9)
-        cameraNode.look(at: SCNVector3(Float(eyeX), 0, Float(-lookY)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+        // Quand on arme une frappe, elle descend derrière le ballon, face au but.
+        lowered += ((match.state == .aim ? 1 : 0) - lowered) * (dt <= 0 ? 0 : min(1, dt * 5))
+        let k = lowered * lowered * (3 - 2 * lowered)
+        func blend(_ high: Double, _ low: Double) -> Float { Float(high + (low - high) * k) }
+        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85), blend(19, 3.3), -blend(eyeY - 14, match.y - 7.5))
+        cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, 1.3), -blend(lookY, Match.length)),
+                        up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
 
     // MARK: La pelouse
@@ -716,6 +727,61 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         scene.rootNode.addChildNode(ballShade)
     }
 
+    private func buildAim() {
+        // La cible : un anneau et un point, toujours visibles, même derrière le gardien ou le filet.
+        targetPaint.lightingModel = .constant
+        targetPaint.readsFromDepthBuffer = false
+        targetPaint.writesToDepthBuffer = false
+        let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.44, pipeRadius: 0.05))
+        ring.geometry?.firstMaterial = targetPaint
+        ring.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+        target.addChildNode(ring)
+        let dot = SCNNode(geometry: SCNSphere(radius: 0.09))
+        dot.geometry?.firstMaterial = targetPaint
+        target.addChildNode(dot)
+        target.renderingOrder = 20
+        target.castsShadow = false
+        target.isHidden = true
+        scene.rootNode.addChildNode(target)
+
+        // La flèche : une bande claire couchée sur l'herbe, qui part du ballon dans le sens de la frappe.
+        let band = SCNPlane(width: 0.42, height: 1)
+        let paint = SCNMaterial()
+        paint.diffuse.contents = UIColor(white: 1, alpha: 0.7)
+        paint.lightingModel = .constant
+        paint.readsFromDepthBuffer = false
+        paint.writesToDepthBuffer = false
+        band.firstMaterial = paint
+        let lying = SCNNode(geometry: band)
+        lying.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        lying.position = SCNVector3(0, 0, -0.5)
+        arrow.addChildNode(lying)
+        arrow.renderingOrder = -4
+        arrow.castsShadow = false
+        arrow.isHidden = true
+        scene.rootNode.addChildNode(arrow)
+    }
+
+    /// Montre où ira la frappe qu'on arme : la cible passe au vert quand c'est cadré, au rouge quand c'est dehors.
+    private func showAim(_ match: Match) {
+        guard match.state == .aim, let pull = play?.pull else {
+            target.isHidden = true
+            arrow.isHidden = true
+            return
+        }
+        let flight = match.strike(pull.angle, pull.power)
+        let over = max(0.3, (Match.length - match.y) / flight.vy)
+        let crossX = match.x + flight.vx * over
+        let framed = abs(crossX) < Match.goal - 0.35 && flight.height < Match.bar - 0.15
+        targetPaint.diffuse.contents = framed ? UIColor(hex: 0x5BFF9A) : UIColor(hex: 0xFF5B4D)
+        target.position = SCNVector3(Float(crossX), Float(flight.height + Match.ball), Float(-Match.length))
+        target.isHidden = false
+        arrow.position = SCNVector3(Float(match.x), 0.03, Float(-match.y))
+        arrow.eulerAngles = SCNVector3(0, -Float(max(-1.1, min(1.1, pull.angle))), 0)
+        arrow.scale = SCNVector3(1, 1, Float(1.4 + 3.6 * pull.power))
+        arrow.isHidden = false
+    }
+
     // MARK: À chaque image
 
     /// Appelé par SceneKit juste avant de dessiner : la partie avance, puis la scène la recopie.
@@ -779,6 +845,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             figure.show(x: s.x, y: s.y, fx: s.fx, fy: s.fy, pose: pose, dt: dt)
         }
 
+        showAim(match)
         aim(match, dt: dt)
         SCNTransaction.commit()
     }

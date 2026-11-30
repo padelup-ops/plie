@@ -47,6 +47,15 @@ struct GameView: View {
                 RadialGradient(colors: [.clear, .black.opacity(0.34)], center: .center, startRadius: 220, endRadius: 640)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
+                // Quand on arme une frappe : deux bandes noires, comme au cinéma.
+                VStack(spacing: 0) {
+                    Color.black.frame(height: match.state == .aim ? 64 : 0)
+                    Spacer(minLength: 0)
+                    Color.black.frame(height: match.state == .aim ? 64 : 0)
+                }
+                .ignoresSafeArea()
+                .animation(.easeOut(duration: 0.25), value: match.state == .aim)
+                .allowsHitTesting(false)
                 Color.clear
                     .contentShape(Rectangle())
                     .ignoresSafeArea()
@@ -79,6 +88,11 @@ struct GameView: View {
             case "play":
                 play.fastForward(seconds: Shot.seconds)
                 play.halt(true)
+            case "aim":
+                // La frappe en train d'être armée : le robot amène le ballon dans la surface, et on vise la lucarne.
+                play.fastForward(seconds: 90, untilAim: true)
+                play.halt(true)
+                play.pull = (angle: play.now.x > 0 ? -0.42 : 0.42, power: 0.9)
             case "over":
                 play.fastForward(seconds: 600, bot: Bot(every: 30, horizon: 70))
                 finish(play.now)
@@ -103,11 +117,18 @@ struct GameView: View {
                 guard !paused, outcome == nil else { return }
                 dragFrom = value.startLocation
                 dragTo = value.location
+                // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
+                play.pull = play.now.state == .aim ? GameView.strike(value.translation) : nil
             }
             .onEnded { value in
                 dragFrom = nil
                 dragTo = nil
+                play.pull = nil
                 guard !paused, outcome == nil else { return }
+                if play.now.state == .aim {
+                    if let shot = GameView.strike(value.translation) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
+                    return
+                }
                 let dx = Double(value.translation.width), dy = Double(value.translation.height)
                 let far = hypot(dx, dy)
                 if far < 14 {
@@ -117,6 +138,16 @@ struct GameView: View {
                     play.send(.swipe(dx: dx / far, dy: -dy / far, power: min(1, (far - 14) / 150)))
                 }
             }
+    }
+
+    /// La frappe que donne un doigt tiré en arrière, comme un lance-pierre : elle part à l'opposé du doigt,
+    /// d'autant plus fort qu'il a tiré loin. Rien si le doigt a à peine bougé.
+    private static func strike(_ pull: CGSize) -> (angle: Double, power: Double)? {
+        let far = hypot(Double(pull.width), Double(pull.height))
+        guard far >= 24 else { return nil }
+        // Tirer vers le bas de l'écran, c'est frapper vers le but ; on ne frappe jamais vers l'arrière.
+        let forward = max(Double(pull.height), far * 0.35)
+        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
     }
 
     /// Le trait qui suit le doigt pendant qu'il glisse.
@@ -147,6 +178,8 @@ struct GameView: View {
                 resultCard(outcome)
             } else if match.state == .ready, !paused {
                 readyCard
+            } else if match.state == .aim, !paused {
+                aimCard(match)
             }
         }
         .padding(.horizontal, 14)
@@ -227,8 +260,8 @@ struct GameView: View {
                 .font(.round(24, .black))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
-            Text(T("Ils dégagent en touche : rattrape-toi avant la ligne. Si tu sors du terrain, c'est fini.",
-                   "They boot you into touch: pull back before the line. Leave the pitch and it's over."))
+            Text(T("Ils dégagent en touche : rattrape-toi avant la ligne. Si tu sors du terrain, c'est fini. Dans la surface, tu armes ta frappe.",
+                   "They boot you into touch: pull back before the line. Leave the pitch and it's over. In the box, you wind up a shot."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -245,6 +278,35 @@ struct GameView: View {
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.black.opacity(0.55)))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
         .allowsHitTesting(false)
+    }
+
+    /// Dans la surface : la consigne de la frappe, et le temps qu'il reste pour la déclencher.
+    private func aimCard(_ match: Match) -> some View {
+        VStack(spacing: 8) {
+            Text(T("Arme ta frappe !", "Wind up your shot!"))
+                .font(.round(22, .black))
+                .foregroundStyle(Ink.gold)
+            Text(T("Tire le doigt en arrière, vise la cible, relâche. Trop fort, ça passe au-dessus.",
+                   "Pull your finger back, aim the target, let go. Too hard and it sails over."))
+                .font(.round(14, .semibold))
+                .foregroundStyle(Ink.chalk)
+                .multilineTextAlignment(.center)
+            GeometryReader { geo in
+                Capsule()
+                    .fill(Color.white.opacity(0.2))
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(Ink.gold).frame(width: geo.size.width * CGFloat(max(0, min(1, match.aimLeft / Match.aimTime))))
+                    }
+            }
+            .frame(height: 6)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.black.opacity(0.6)))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Ink.gold.opacity(0.5), lineWidth: 1))
+        .padding(.bottom, 58)
+        .allowsHitTesting(false)
+        .transition(.opacity)
     }
 
     /// La fin de partie : les supporters gagnés, les buts, et le détail des gestes.
@@ -408,9 +470,14 @@ struct GameView: View {
         case .post:
             Haptics.hit()
             Sound.play(.post, volume: 0.8)
-        case .kick, .tackle, .caught:
+        case .kick, .tackle, .caught, .shot:
             Haptics.hit()
             Sound.play(.kick, volume: 0.9)
+        case .aim:
+            Haptics.dodge()
+            Sound.play(.tap)
+        case .aimEnd:
+            break
         case .thrown:
             Sound.play(.kick, volume: 0.5)
         case .slide, .dive:

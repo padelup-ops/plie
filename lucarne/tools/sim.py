@@ -7,6 +7,8 @@ python3 lucarne/tools/sim.py        -> quelques parties du robot
 
 La règle : on est le ballon. On marque autant de buts que possible ; à chaque but, l'équipe d'en face se renforce.
 Les joueurs dégagent le ballon vers la touche. La partie s'arrête quand le ballon sort du terrain.
+Quand le ballon entre dans la surface, le jeu se fige : on arme sa frappe (une direction, une force) et on tire.
+Plus la frappe est forte, plus elle part vite et haut ; trop forte, elle passe au-dessus de la barre.
 
 Repère : x en travers du terrain (0 au milieu), y vers le but (0 derrière soi, LENGTH sur la ligne de but),
 h la hauteur du ballon au-dessus de l'herbe.
@@ -33,16 +35,21 @@ NEAR = 1.2           # un tacle qui passe à moins de ça sans toucher : esquive
 ZONE = 7.0           # un joueur sort aussi quand le ballon passe à moins de ça de son poste
 BODY = 0.55          # rayon d'un joueur
 KEEPER = 0.62        # rayon du gardien
+BAR = 2.3            # au-dessus de cette hauteur, le ballon passe au-dessus de la barre
+BOX_HALF = GOAL + 4.5  # la surface de réparation : sa demi-largeur et sa profondeur
+BOX_DEEP = 9.5
+AIM_TIME = 4.0       # le temps qu'on a pour armer sa frappe
 
-# Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti).
-READY, PLAY, GOAL_PAUSE, OVER = 0, 1, 2, 3
+# Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
+# figé dans la surface le temps d'armer la frappe.
+READY, PLAY, GOAL_PAUSE, OVER, AIM = 0, 1, 2, 3, 4
 
 # Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
 SPOTS = [(0.0, 55.0), (-6.5, 59.0), (6.5, 59.0), (0.0, 65.0), (-8.5, 69.0), (8.5, 69.0), (-3.6, 74.0), (3.6, 74.0), (-8.0, 79.0), (8.0, 79.0)]
 KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
 
 # Les gestes et ce qu'ils rapportent (en supporters).
-POINTS = {"goal": 1000, "corner": 500, "lob": 400, "long": 600, "flash": 500, "post": 700,
+POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "flash": 500, "post": 700,
           "dodge": 150, "leap": 250, "feint": 100, "save": 200}
 
 
@@ -54,7 +61,7 @@ def wave(k):
 class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "fans", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
-                 "peril", "edge", "kicks")
+                 "peril", "edge", "kicks", "armed", "aim_left", "shot_left", "shot_power")
 
     def __init__(self):
         self.t = 0.0
@@ -76,6 +83,10 @@ class Match:
         self.peril = 0.0        # le ballon vient d'être dégagé
         self.edge = False       # ... et il a frôlé la ligne
         self.kicks = 0
+        self.armed = True       # la frappe est disponible (une par passage dans la surface)
+        self.aim_left = 0.0     # temps qu'il reste pour armer la frappe
+        self.shot_left = 0.0    # le ballon vient d'être frappé
+        self.shot_power = 0.0
         self.throws = 0
         self.events = []
         # État de chaque acteur : [x, y, délai avant de retoucher le ballon, mode, minuteur, direction x, direction y,
@@ -105,8 +116,18 @@ def trick(m, name, scale=1.0):
 
 
 def step(m, action=None):
-    """Avance d'un soixantième de seconde. `action` : None, ("jump",) ou ("swipe", dx, dy, force de 0 à 1)."""
+    """Avance d'un soixantième de seconde. `action` : None, ("jump",), ("swipe", dx, dy, force de 0 à 1)
+    ou, quand le jeu est figé dans la surface, ("shoot", angle, force de 0 à 1)."""
     ev = m.events
+    if m.state == AIM:
+        # Tout est figé : on attend la frappe, ou la fin du temps.
+        m.aim_left -= DT
+        if action is not None and action[0] == "shoot":
+            shoot(m, action[1], action[2])
+        elif m.aim_left <= 0:
+            m.state = PLAY
+            ev.append("aim-end")
+        return
     m.t += DT
     if action is not None and m.state == READY:
         m.state = PLAY
@@ -122,11 +143,13 @@ def step(m, action=None):
         m.combo_left -= DT
     if m.post_left > 0:
         m.post_left -= DT
+    if m.shot_left > 0:
+        m.shot_left -= DT
 
     # Le geste du joueur
     if m.cool > 0:
         m.cool -= DT
-    if action is not None and m.state == PLAY and not m.held:
+    if action is not None and m.state == PLAY and not m.held and action[0] != "shoot":
         if action[0] == "jump":
             if m.h <= 0.02:
                 m.vh = JUMP
@@ -221,22 +244,30 @@ def step(m, action=None):
             m.edge = True
         if m.peril <= 0 and m.edge:
             trick(m, "save")
+    # La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
+    if not m.armed and m.y < LENGTH - BOX_DEEP - 2.5:
+        m.armed = True
+    if m.armed and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
+        m.armed = False
+        m.state = AIM
+        m.aim_left = AIM_TIME
+        ev.append("aim")
+        return
     # Les poteaux
-    for px in (-GOAL, GOAL):
-        if bounce(m, px, LENGTH, 0.16, 0.7):
-            m.post_left = 1.2
-            ev.append("post")
-    # Le but
-    if m.y > LENGTH + BALL * 0.6 and abs(m.x) < GOAL:
+    if m.h < BAR:
+        for px in (-GOAL, GOAL):
+            if bounce(m, px, LENGTH, 0.16, 0.7):
+                m.post_left = 1.2
+                ev.append("post")
+    # Le but (sous la barre)
+    if m.y > LENGTH + BALL * 0.6 and abs(m.x) < GOAL and m.h < BAR:
         m.net = True
         scale = 1 + 0.25 * m.goals
         trick(m, "goal", scale)
-        if abs(m.x) > GOAL - 0.95:
+        if abs(m.x) > GOAL - 1.1 and m.h > 1.3:
             trick(m, "corner", scale)
-        if m.h > 0.35:
-            trick(m, "lob", scale)
-        if m.swipe_y < LENGTH - 18:
-            trick(m, "long", scale)
+        if m.shot_left > 0 and m.shot_power >= 0.75:
+            trick(m, "rocket", scale)
         if m.since < 6.5:
             trick(m, "flash", scale)
         if m.post_left > 0:
@@ -263,10 +294,31 @@ def kickoff(m):
     m.swipe_y = m.y
     m.peril = 0.0
     m.edge = False
+    m.armed = True
+    m.shot_left = 0.0
     for i, (x, y) in enumerate(SPOTS):
         m.st[i] = [x, y, 0.8, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0]
     m.st[KEEPER_AT] = [0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0]
     m.events.append("kickoff")
+
+
+def shoot(m, angle, power):
+    """La frappe : une direction (0 = tout droit, en radians) et une force. Plus c'est fort, plus ça part vite et haut."""
+    angle = max(-1.1, min(1.1, angle))
+    power = max(0.0, min(1.0, power))
+    speed = 12.0 + 10.0 * power
+    m.vx = math.sin(angle) * speed
+    m.vy = math.cos(angle) * speed
+    # La hauteur à laquelle le ballon passera la ligne : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
+    over = max(0.3, (LENGTH - m.y) / m.vy)
+    height = 0.2 + 2.4 * power * power
+    m.vh = (height - m.h + 0.5 * GRAVITY * over * over) / over
+    m.h = max(m.h, 0.03)
+    m.state = PLAY
+    m.shot_left = 2.0
+    m.shot_power = power
+    m.swipe_y = m.y
+    m.events.append("shot")
 
 
 def struck(m):
@@ -445,15 +497,15 @@ def keeper(m, s, live, pace):
         if abs(gap) > 0.02:
             s[0] += math.copysign(min(abs(gap), pace * DT), gap)
         # Le plongeon : le ballon arrive vite et il est trop loin pour être rejoint en marchant.
-        if close and s[2] <= 0 and m.vy > 3 and line - m.y < 3.5 and m.y < line:
+        if close and s[2] <= 0 and m.vy > 3 and line - m.y < max(3.5, m.vy * 0.3) and m.y < line:
             landing = m.x + m.vx * (line - m.y) / m.vy
             if abs(landing - s[0]) > 0.9 and abs(landing) < GOAL + 0.5:
                 s[3] = 1
                 s[4] = 0.28
                 s[5] = 1.0 if landing > s[0] else -1.0
                 m.events.append("dive")
-    # L'arrêt : debout il attrape à toute hauteur, à terre seulement les ballons au sol.
-    if not m.held and live and s[2] <= 0 and (s[3] != 2 or m.h < LOW):
+    # L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
+    if not m.held and live and s[2] <= 0 and m.h < (2.1 if s[3] == 0 else 1.5 if s[3] == 1 else LOW):
         dx, dy = m.x - s[0], m.y - line
         reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
         if dx * dx + dy * dy < reach * reach:
@@ -487,6 +539,9 @@ def worth(m, plan, horizon=HORIZON):
         step(trial, due.get(i))
         if trial.net:
             return 2000.0 - i
+        if trial.state == AIM:
+            # Arriver dans la surface avec une frappe à armer : presque aussi bien qu'un but.
+            return 1500.0 - i
         if trial.state == OVER:
             return -3000.0 + i
     score = trial.y + 0.2 * max(-6.0, min(10.0, trial.vy))
@@ -508,7 +563,21 @@ def play(limit=600.0, every=EVERY):
     m = Match()
     frame = 0
     queue = {}
+    aimed = 0
     while m.state != OVER and m.t < limit:
+        if m.state == AIM:
+            # La frappe du robot : le côté opposé au gardien, assez fort pour monter.
+            queue = {}
+            aimed += 1
+            action = None
+            if aimed > 20:
+                aimed = 0
+                target = -(GOAL - 0.9) if m.st[KEEPER_AT][0] >= 0 else GOAL - 0.9
+                action = ("shoot", math.atan2(target - m.x, LENGTH - m.y), 0.8)
+            m.events = []
+            step(m, action)
+            frame += 1
+            continue
         if m.state == GOAL_PAUSE:
             queue = {}
         elif frame % every == 0 and not m.held and not queue:

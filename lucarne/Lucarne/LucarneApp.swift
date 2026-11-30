@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 
 struct RootView: View {
-    @State private var playing = Shot.route == "ready" || Shot.route == "play" || Shot.route == "over"
+    @State private var playing = Shot.route == "ready" || Shot.route == "play" || Shot.route == "aim" || Shot.route == "over"
 
     var body: some View {
         ZStack {
@@ -274,7 +274,7 @@ enum Sound: String {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement des captures : `-shot menu|ready|play|over`, `-shotSeconds 6` (combien de secondes le robot
+/// Arguments de lancement des captures : `-shot menu|ready|play|aim|over`, `-shotSeconds 6` (combien de secondes le robot
 /// joue avant la capture), `-shotStadium 2` (le stade) et `-shotSkin neon` (le ballon).
 enum Shot {
     static let route: String? = UserDefaults.standard.string(forKey: "shot")

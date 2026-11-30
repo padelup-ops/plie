@@ -13,6 +13,7 @@ final class Play {
     private var carry = 0.0
     private var halted = false
     private var restartIn = 0.0
+    private var pulled: (angle: Double, power: Double)?
     /// La partie de l'accueil : elle recommence toute seule quand le ballon est sorti.
     private let loops: Bool
 
@@ -29,6 +30,20 @@ final class Play {
         lock.lock()
         defer { lock.unlock() }
         return match
+    }
+
+    /// La frappe que le joueur est en train d'armer (son doigt tire en arrière), pour la montrer dans la scène.
+    var pull: (angle: Double, power: Double)? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return pulled
+        }
+        set {
+            lock.lock()
+            pulled = newValue
+            lock.unlock()
+        }
     }
 
     func send(_ action: Match.Action) {
@@ -67,12 +82,13 @@ final class Play {
     }
 
     /// Captures d'écran : le robot joue `seconds` secondes d'un coup (ou jusqu'à ce que le ballon sorte).
-    func fastForward(seconds: Double, bot player: Bot = Bot()) {
+    /// Avec `untilAim`, il s'arrête dès que le jeu se fige dans la surface, frappe à armer.
+    func fastForward(seconds: Double, bot player: Bot = Bot(), untilAim: Bool = false) {
         lock.lock()
         let kept = bot
         bot = player
         var left = Int(seconds / Match.dt)
-        while left > 0, match.state != .over {
+        while left > 0, match.state != .over, !(untilAim && match.state == .aim) {
             _ = tick()
             left -= 1
         }
