@@ -97,8 +97,8 @@ struct ActorState {
 /// C'est le même calcul que tools/sim.py, qui sert à doser la difficulté : ce qui change ici doit changer là-bas.
 struct Match {
     static let dt = 1.0 / 60
-    static let width = 24.0
-    static let length = 90.0
+    static let width = 40.0
+    static let length = 72.0
     /// Demi-largeur du but.
     static let goal = 3.6
     static let ball = 0.45
@@ -114,15 +114,18 @@ struct Match {
     static let air = 0.4
     /// Temps minimal entre deux glissements du doigt.
     static let rest = 0.22
+    /// Accélération du ballon sous un doigt posé.
+    static let steer = 26.0
     /// Au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre.
     static let low = 0.5
-    static let kick = 10.0
-    static let turn = 16.0
-    static let lunge = 9.5
+    /// Force minimale d'un dégagement (il est plus fort quand la touche est loin).
+    static let kick = 9.0
+    static let turn = 22.0
+    static let lunge = 11.5
     /// Un tacle qui passe à moins de ça sans toucher : esquive.
     static let near = 1.2
     /// Un joueur sort aussi quand le ballon passe à moins de ça de son poste.
-    static let zone = 7.0
+    static let zone = 9.5
     static let body = 0.55
     static let keeperBody = 0.62
     /// Au-dessus de cette hauteur, le ballon passe au-dessus de la barre.
@@ -130,17 +133,15 @@ struct Match {
     /// La surface de réparation : sa demi-largeur et sa profondeur.
     static let boxHalf = goal + 4.5
     static let boxDeep = 9.5
-    /// Le temps qu'on a pour armer sa frappe.
-    static let aimTime = 4.0
 
     /// Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
-    static let spots: [(x: Double, y: Double)] = [(0, 55), (-6.5, 59), (6.5, 59), (0, 65), (-8.5, 69), (8.5, 69), (-3.6, 74), (3.6, 74), (-8, 79), (8, 79)]
+    static let spots: [(x: Double, y: Double)] = [(0, 43), (-10, 45), (10, 45), (0, 50), (-14, 52), (14, 52), (-5.5, 56), (5.5, 56), (-12, 60), (12, 60)]
     /// Le gardien est le dernier acteur.
     static let keeperAt = spots.count
 
     /// L'équipe du k-ième engagement : de plus en plus de joueurs, de plus en plus rapides.
     static func wave(_ k: Int) -> (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool) {
-        (min(10, 6 + k), min(7.0, 3.4 + 0.3 * Double(k)), min(4, 2 + k / 3), min(5.8, 2.2 + 0.3 * Double(k)), k >= 1)
+        (min(10, 7 + k), min(9.4, 5.0 + 0.45 * Double(k)), min(5, 3 + k / 2), min(6.5, 2.6 + 0.35 * Double(k)), true)
     }
 
     /// Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
@@ -149,16 +150,18 @@ struct Match {
 
     enum Action {
         case jump
-        /// Direction (dx, dy) de longueur 1, force de 0 à 1.
+        /// Une impulsion : direction (dx, dy) de longueur 1, force de 0 à 1. C'est le geste du robot.
         case swipe(dx: Double, dy: Double, power: Double)
+        /// Le doigt posé, à chaque image : la direction (dx, dy) de longueur 1 et la vitesse demandée, de 0 à 1.
+        case steer(dx: Double, dy: Double, power: Double)
         /// La frappe, quand le jeu est figé dans la surface : un angle (0 = tout droit, en radians) et une force de 0 à 1.
         case shoot(angle: Double, power: Double)
     }
 
     enum Event {
         case swipe, jump, land, post, kick, tackle, slide, dive, caught, thrown, goal, kickoff, out
-        /// Le jeu se fige dans la surface ; le temps est écoulé sans frappe ; la frappe part.
-        case aim, aimEnd, shot
+        /// Le jeu se fige dans la surface ; la frappe part.
+        case aim, shot
         /// Un geste réussi et les supporters qu'il rapporte.
         case trick(Trick, Int)
     }
@@ -197,8 +200,6 @@ struct Match {
     var kicks = 0
     /// La frappe est disponible (une par passage dans la surface).
     var armed = true
-    /// Temps qu'il reste pour armer la frappe.
-    var aimLeft = 0.0
     /// Le ballon vient d'être frappé, et avec quelle force.
     var shotLeft = 0.0
     var shotPower = 0.0
@@ -235,14 +236,8 @@ struct Match {
 
     mutating func step(_ action: Action?) {
         if state == .aim {
-            // Tout est figé : on attend la frappe, ou la fin du temps.
-            aimLeft -= Match.dt
-            if case .shoot(let angle, let power)? = action {
-                shoot(angle, power)
-            } else if aimLeft <= 0 {
-                state = .play
-                events.append(.aimEnd)
-            }
+            // Tout est figé : on attend la frappe, aussi longtemps qu'il faut.
+            if case .shoot(let angle, let power)? = action { shoot(angle, power) }
             return
         }
         t += Match.dt
@@ -284,6 +279,18 @@ struct Match {
                     swipeY = y
                     events.append(.swipe)
                 }
+            case .steer(let dx, let dy, let power):
+                // Le doigt posé guide le ballon en continu : sa vitesse rejoint celle que le doigt demande.
+                let grip = Match.steer * (h <= 0.02 ? 1.0 : Match.air) * Match.dt
+                var ax = dx * Match.top * power - vx, ay = dy * Match.top * power - vy
+                let need = hypot(ax, ay)
+                if need > grip {
+                    ax *= grip / need
+                    ay *= grip / need
+                }
+                vx += ax
+                vy += ay
+                swipeY = y
             case .shoot:
                 break
             }
@@ -375,7 +382,6 @@ struct Match {
         if armed, y > Match.length - Match.boxDeep, y < Match.length - 1.5, abs(x) < Match.boxHalf {
             armed = false
             state = .aim
-            aimLeft = Match.aimTime
             events.append(.aim)
             return
         }
@@ -397,7 +403,7 @@ struct Match {
             score(.goal, scale)
             if abs(x) > Match.goal - 1.1, h > 1.3 { score(.corner, scale) }
             if shotLeft > 0, shotPower >= 0.75 { score(.rocket, scale) }
-            if since < 6.5 { score(.flash, scale) }
+            if since < 5 { score(.flash, scale) }
             if postLeft > 0 { score(.post, scale) }
             goals += 1
             state = .goal
@@ -514,7 +520,7 @@ struct Match {
                     }
                 }
                 s.mode = 2
-                s.timer = 0.9
+                s.timer = 0.6
                 s.vx = 0
                 s.vy = 0
                 s.brushed = false
@@ -537,8 +543,8 @@ struct Match {
         var speed = pace
         var tx = hx, ty = hy
         if wants {
-            tx = x + vx * 0.25
-            ty = y + vy * 0.25
+            tx = x + vx * 0.35
+            ty = y + vy * 0.35
             // Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
             if chasing.count > 1, chasing.last == i { ty -= 2.5 }
         } else {
@@ -576,10 +582,12 @@ struct Match {
             return
         }
         if dist < Match.body + Match.ball, h < 1.5 {
-            // Le dégagement : vers la ligne de touche la plus proche, en cloche.
+            // Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
+            // si le ballon ne freine pas de lui-même.
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
-            vx = side * Match.kick * 0.88
-            vy = -Match.kick * 0.48
+            let force = max(Match.kick, min(22.0, (Match.width / 2 - abs(x) + 4.0) / 1.5))
+            vx = side * force * 0.88
+            vy = -force * 0.48
             vh = 5.5
             struck()
             s.cool = 1.1
@@ -595,7 +603,7 @@ struct Match {
             score(.feint)
         }
         // Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
-        if wants, slides, h < 0.3, dist > 1.5, dist < 3.1 {
+        if wants, slides, h < 0.3, dist > 1.5, dist < 3.8 {
             let px = x + vx * 0.22 - s.x, py = y + vy * 0.22 - s.y
             let far = max(1e-6, hypot(px, py))
             s.fx = px / far

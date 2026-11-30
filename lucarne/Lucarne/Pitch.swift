@@ -70,8 +70,9 @@ final class Kit {
     }
 }
 
-/// Un joueur aux proportions humaines, articulé aux hanches, aux genoux, aux épaules et aux coudes :
-/// il court en pliant les jambes, se jette pour tacler, reste à terre, se relève. Le gardien plonge.
+/// Un joueur aux proportions d'un athlète, tout en rondeurs : un buste qui s'affine vers la taille, des membres
+/// fuselés, des articulations pleines aux hanches, aux genoux, aux épaules et aux coudes. Il court en pliant
+/// les jambes et en balançant les épaules, se jette pour tacler, reste à terre, se relève. Le gardien plonge.
 final class Figure {
     enum Pose {
         case upright
@@ -89,6 +90,8 @@ final class Figure {
     /// Son ombre : posée à part dans la scène, parce qu'elle ne tourne pas avec lui.
     let shadow = Stage.cast()
     private let body = SCNNode()
+    /// Le haut du corps, qui tourne un peu à chaque foulée.
+    private let chest = SCNNode()
     private let hips = [SCNNode(), SCNNode()]
     private let knees = [SCNNode(), SCNNode()]
     private let shoulders = [SCNNode(), SCNNode()]
@@ -104,75 +107,92 @@ final class Figure {
     private var lastY = 0.0
     private var placed = false
 
-    private static let skins: [UInt32] = [0xE9BE98, 0xC98F5E, 0x8F5F3C, 0x5F3F28, 0xF2CDAA]
-    private static let hairs: [UInt32] = [0x231710, 0x0F0F10, 0x7A4A22, 0x3D2714, 0xC9A45C]
+    private static let skins: [UInt32] = [0xE2B48C, 0xC08A5A, 0x8A5B3A, 0x5C3D27, 0xEBC4A0]
+    private static let hairs: [UInt32] = [0x231710, 0x0F0F10, 0x6B4220, 0x3D2714, 0xB89A5A]
 
-    private static func paint(_ color: UInt32) -> SCNMaterial {
+    private static func paint(_ color: UInt32, shine: CGFloat = 0) -> SCNMaterial {
         let m = SCNMaterial()
         m.diffuse.contents = UIColor(hex: color)
-        m.lightingModel = .lambert
+        m.lightingModel = shine > 0 ? .blinn : .lambert
+        if shine > 0 {
+            m.specular.contents = UIColor(white: shine, alpha: 1)
+            m.shininess = 0.2
+        }
         return m
     }
 
-    private static func part(_ geometry: SCNGeometry, _ material: SCNMaterial, _ x: Float, _ y: Float, _ z: Float) -> SCNNode {
-        geometry.firstMaterial = material
-        let node = SCNNode(geometry: geometry)
+    /// Une forme ronde étirée : un œuf plus ou moins large, haut et profond.
+    private static func egg(_ wide: CGFloat, _ tall: CGFloat, _ deep: CGFloat, _ material: SCNMaterial, _ x: Float, _ y: Float, _ z: Float) -> SCNNode {
+        let sphere = SCNSphere(radius: 0.5)
+        sphere.segmentCount = 20
+        sphere.firstMaterial = material
+        let node = SCNNode(geometry: sphere)
+        node.scale = SCNVector3(Float(wide), Float(tall), Float(deep))
         node.position = SCNVector3(x, y, z)
+        return node
+    }
+
+    /// Un membre fuselé : plus épais en haut qu'en bas, pendu sous son articulation.
+    private static func limb(_ top: CGFloat, _ bottom: CGFloat, _ long: CGFloat, _ material: SCNMaterial) -> SCNNode {
+        let cone = SCNCone(topRadius: top, bottomRadius: bottom, height: long)
+        cone.radialSegmentCount = 14
+        cone.firstMaterial = material
+        let node = SCNNode(geometry: cone)
+        node.position = SCNVector3(0, -Float(long) / 2, 0)
         return node
     }
 
     init(kit: Kit, look: Int, keeper: Bool = false) {
         self.keeper = keeper
-        let skin = Figure.paint(Figure.skins[look % Figure.skins.count])
+        let skin = Figure.paint(Figure.skins[look % Figure.skins.count], shine: 0.12)
         let hair = Figure.paint(Figure.hairs[(look * 3 + 1) % Figure.hairs.count])
-        let boots = Figure.paint(0x15171B)
+        let shoes: [UInt32] = [0x15171B, 0xF4F4F4, 0xE5484D, 0x2B6FE4]
+        let boots = Figure.paint(shoes[look % shoes.count], shine: 0.3)
 
         root.addChildNode(Stage.shade(size: 0.95, strength: 0.5))
         root.addChildNode(body)
 
-        // Le tronc : un buste plus large que profond, un short, un cou, une tête.
-        let chest = Figure.part(SCNCapsule(capRadius: 0.165, height: 0.58), kit.shirt, 0, 1.2, 0)
-        chest.scale = SCNVector3(1, 1, 0.66)
+        // Le bassin et le short
+        body.addChildNode(Figure.egg(0.34, 0.3, 0.25, kit.shorts, 0, 0.9, 0))
+        // Le haut du corps : le ventre, la poitrine plus large, les épaules, le cou, la tête et ses cheveux.
+        chest.position = SCNVector3(0, 0.98, 0)
+        chest.addChildNode(Figure.egg(0.3, 0.36, 0.21, kit.shirt, 0, 0.12, 0))
+        chest.addChildNode(Figure.egg(0.4, 0.38, 0.24, kit.shirt, 0, 0.33, 0))
+        chest.addChildNode(Figure.egg(0.09, 0.12, 0.09, skin, 0, 0.55, 0))
+        chest.addChildNode(Figure.egg(0.195, 0.235, 0.215, skin, 0, 0.69, -0.005))
+        chest.addChildNode(Figure.egg(0.205, 0.17, 0.225, hair, 0, 0.745, 0.012))
         body.addChildNode(chest)
-        let pelvis = Figure.part(SCNCylinder(radius: 0.16, height: 0.27), kit.shorts, 0, 0.87, 0)
-        pelvis.scale = SCNVector3(1, 1, 0.72)
-        body.addChildNode(pelvis)
-        body.addChildNode(Figure.part(SCNCylinder(radius: 0.045, height: 0.1), skin, 0, 1.53, 0))
-        let head = Figure.part(SCNSphere(radius: 0.105), skin, 0, 1.655, 0)
-        head.scale = SCNVector3(0.93, 1.1, 1)
-        body.addChildNode(head)
-        let top = Figure.part(SCNSphere(radius: 0.108), hair, 0, 1.695, 0.02)
-        top.scale = SCNVector3(0.95, 0.82, 1)
-        body.addChildNode(top)
 
         for (k, side) in [Float(-1), Float(1)].enumerated() {
-            // La jambe : la cuisse part de la hanche, le tibia (en chaussette) du genou.
+            // La jambe : le bas du short, la cuisse, le genou, le mollet en chaussette, la chaussure.
             let hip = hips[k]
-            hip.position = SCNVector3(side * 0.085, 0.88, 0)
-            hip.addChildNode(Figure.part(SCNCapsule(capRadius: 0.07, height: 0.46), skin, 0, -0.21, 0))
-            let leg = Figure.part(SCNCapsule(capRadius: 0.072, height: 0.24), kit.shorts, 0, -0.1, 0)
-            hip.addChildNode(leg)
+            hip.position = SCNVector3(side * 0.09, 0.88, 0)
+            hip.addChildNode(Figure.limb(0.092, 0.08, 0.2, kit.shorts))
+            hip.addChildNode(Figure.limb(0.08, 0.058, 0.44, skin))
             let knee = knees[k]
-            knee.position = SCNVector3(0, -0.42, 0)
-            knee.addChildNode(Figure.part(SCNCapsule(capRadius: 0.054, height: 0.44), kit.socks, 0, -0.2, 0))
-            knee.addChildNode(Figure.part(SCNBox(width: 0.1, height: 0.075, length: 0.24, chamferRadius: 0.03), boots, 0, -0.43, -0.055))
+            knee.position = SCNVector3(0, -0.43, 0)
+            knee.addChildNode(Figure.egg(0.118, 0.118, 0.118, skin, 0, 0, 0))
+            knee.addChildNode(Figure.limb(0.06, 0.04, 0.41, kit.socks))
+            knee.addChildNode(Figure.egg(0.105, 0.16, 0.12, kit.socks, 0, -0.14, 0.012))
+            knee.addChildNode(Figure.egg(0.1, 0.085, 0.25, boots, 0, -0.425, -0.055))
             hip.addChildNode(knee)
             body.addChildNode(hip)
 
-            // Le bras : la manche part de l'épaule, l'avant-bras du coude.
+            // Le bras : l'épaule, la manche, le coude, l'avant-bras, la main.
             let shoulder = shoulders[k]
-            shoulder.position = SCNVector3(side * 0.21, 1.43, 0)
-            shoulder.addChildNode(Figure.part(SCNCapsule(capRadius: 0.05, height: 0.3), kit.shirt, 0, -0.13, 0))
+            shoulder.position = SCNVector3(side * 0.2, 0.45, 0)
+            shoulder.addChildNode(Figure.egg(0.13, 0.13, 0.13, kit.shirt, 0, 0, 0))
+            shoulder.addChildNode(Figure.limb(0.056, 0.044, 0.27, keeper ? kit.shirt : skin))
+            shoulder.addChildNode(Figure.limb(0.062, 0.056, 0.13, kit.shirt))
             let elbow = elbows[k]
             elbow.position = SCNVector3(0, -0.27, 0)
-            elbow.addChildNode(Figure.part(SCNCapsule(capRadius: 0.04, height: 0.28), keeper ? kit.shirt : skin, 0, -0.12, 0))
-            if keeper {
-                elbow.addChildNode(Figure.part(SCNSphere(radius: 0.06), Figure.paint(0xF4F4F4), 0, -0.28, 0))
-            }
+            elbow.addChildNode(Figure.egg(0.086, 0.086, 0.086, keeper ? kit.shirt : skin, 0, 0, 0))
+            elbow.addChildNode(Figure.limb(0.042, 0.032, 0.25, keeper ? kit.shirt : skin))
+            elbow.addChildNode(Figure.egg(keeper ? 0.12 : 0.075, keeper ? 0.13 : 0.09, keeper ? 0.1 : 0.06, keeper ? Figure.paint(0xF4F4F4) : skin, 0, -0.28, 0))
             shoulder.addChildNode(elbow)
-            body.addChildNode(shoulder)
+            chest.addChildNode(shoulder)
         }
-        root.scale = SCNVector3(1.14, 1.14, 1.14)
+        root.scale = SCNVector3(1.16, 1.16, 1.16)
     }
 
     /// Place le joueur à (x, y), tourné vers (fx, fy), dans la posture voulue.
@@ -226,9 +246,11 @@ final class Figure {
         effort += (Float(min(1, speed / 3.2)) - effort) * Float(min(1, dt * 8))
         stride += moved * 2.9
         let a = Float(sin(stride)), b = Float(cos(stride))
-        // Penché en avant quand il court, couché en arrière quand il tacle.
-        body.eulerAngles = SCNVector3(lean - 0.17 * effort, 0, roll)
-        body.position = SCNVector3(0, abs(a) * 0.035 * effort - (keeper ? 0.03 : 0), 0)
+        // Penché en avant quand il court, couché en arrière quand il tacle. Les épaules tournent à chaque foulée,
+        // à contresens des hanches, et le corps monte et descend.
+        body.eulerAngles = SCNVector3(lean - 0.24 * effort, 0, roll)
+        body.position = SCNVector3(0, abs(a) * 0.05 * effort - (keeper ? 0.04 : 0.01), 0)
+        chest.eulerAngles = SCNVector3(grounded ? 0 : -0.06 * effort, grounded ? 0 : -a * 0.3 * effort, 0)
 
         if grounded {
             // À terre : une jambe tendue vers le ballon, l'autre repliée, les bras en arrière.
@@ -243,17 +265,19 @@ final class Figure {
             return
         }
         // La foulée : la cuisse balance, le genou plie quand la jambe revient vers l'avant.
-        let crouch: Float = keeper ? 0.22 : 0.03
-        hips[0].eulerAngles = SCNVector3(a * 0.85 * effort + crouch, 0, 0)
-        hips[1].eulerAngles = SCNVector3(-a * 0.85 * effort + crouch, 0, 0)
-        knees[0].eulerAngles = SCNVector3(-(0.12 + max(0, b) * 1.25) * effort - crouch * 2, 0, 0)
-        knees[1].eulerAngles = SCNVector3(-(0.12 + max(0, -b) * 1.25) * effort - crouch * 2, 0, 0)
+        // Même à l'arrêt il n'est pas au garde-à-vous : genoux fléchis, pieds un peu écartés, prêt à partir.
+        let crouch: Float = keeper ? 0.26 : 0.1
+        let apart: Float = 0.07 * (1 - effort)
+        hips[0].eulerAngles = SCNVector3(a * 1.0 * effort + crouch, 0, -apart)
+        hips[1].eulerAngles = SCNVector3(-a * 1.0 * effort + crouch, 0, apart)
+        knees[0].eulerAngles = SCNVector3(-(0.15 + max(0, b) * 1.5) * effort - crouch * 2, 0, 0)
+        knees[1].eulerAngles = SCNVector3(-(0.15 + max(0, -b) * 1.5) * effort - crouch * 2, 0, 0)
         // Les bras balancent à contretemps, coudes pliés. Ceux du gardien s'écartent, puis se tendent au-dessus de la tête.
-        let spread: Float = keeper ? 0.55 * (1 - reach) : 0.08
+        let spread: Float = keeper ? 0.6 * (1 - reach) : 0.16
         let up = reach * 2.85
-        shoulders[0].eulerAngles = SCNVector3(-a * 0.75 * effort + up, 0, -spread)
-        shoulders[1].eulerAngles = SCNVector3(a * 0.75 * effort + up, 0, spread)
-        let bend = (keeper ? 0.5 : 0.25) + 1.15 * effort
+        shoulders[0].eulerAngles = SCNVector3(-a * 0.95 * effort + up, 0, -spread)
+        shoulders[1].eulerAngles = SCNVector3(a * 0.95 * effort + up, 0, spread)
+        let bend = (keeper ? 0.6 : 0.4) + 1.2 * effort
         elbows[0].eulerAngles = SCNVector3(bend * (1 - reach), 0, 0)
         elbows[1].eulerAngles = SCNVector3(bend * (1 - reach), 0, 0)
     }
@@ -288,10 +312,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var eyeY = Match.length / 2
     private var squash: Float = 0
     private let confetti = SCNNode()
-    /// La frappe qu'on arme : la cible dans le but, la flèche au sol, et la caméra qui descend derrière le ballon.
+    /// La frappe qu'on arme : la cible dans le but, la trajectoire en perles, et la caméra qui descend derrière le ballon.
     private let target = SCNNode()
     private let targetPaint = SCNMaterial()
-    private let arrow = SCNNode()
+    private var path: [SCNNode] = []
     private var lowered = 0.0
 
     init(theme index: Int, skin: String) {
@@ -743,28 +767,25 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         target.isHidden = true
         scene.rootNode.addChildNode(target)
 
-        // La flèche : une bande dorée couchée sur l'herbe, qui part de devant le ballon dans le sens de la frappe.
-        let band = SCNPlane(width: 0.36, height: 1)
-        let paint = SCNMaterial()
-        paint.diffuse.contents = UIColor(hex: 0xFFD75E, alpha: 0.85)
-        paint.lightingModel = .constant
-        paint.writesToDepthBuffer = false
-        band.firstMaterial = paint
-        let lying = SCNNode(geometry: band)
-        lying.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
-        lying.position = SCNVector3(0, 0, -0.5)
-        arrow.addChildNode(lying)
-        arrow.renderingOrder = -4
-        arrow.castsShadow = false
-        arrow.isHidden = true
-        scene.rootNode.addChildNode(arrow)
+        // La trajectoire : une suite de perles, du ballon jusqu'à la ligne de but.
+        let pearl = SCNMaterial()
+        pearl.diffuse.contents = UIColor(hex: 0xFFE9A8)
+        pearl.lightingModel = .constant
+        for _ in 0..<18 {
+            let bead = SCNNode(geometry: SCNSphere(radius: 0.085))
+            bead.geometry?.firstMaterial = pearl
+            bead.castsShadow = false
+            bead.isHidden = true
+            scene.rootNode.addChildNode(bead)
+            path.append(bead)
+        }
     }
 
     /// Montre où ira la frappe qu'on arme : la cible passe au vert quand c'est cadré, au rouge quand c'est dehors.
     private func showAim(_ match: Match) {
         guard match.state == .aim, let pull = play?.pull else {
             target.isHidden = true
-            arrow.isHidden = true
+            for bead in path { bead.isHidden = true }
             return
         }
         let flight = match.strike(pull.angle, pull.power)
@@ -774,11 +795,13 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         targetPaint.diffuse.contents = framed ? UIColor(hex: 0x5BFF9A) : UIColor(hex: 0xFF5B4D)
         target.position = SCNVector3(Float(crossX), Float(flight.height + Match.ball), Float(-Match.length))
         target.isHidden = false
-        let turn = max(-1.1, min(1.1, pull.angle))
-        arrow.position = SCNVector3(Float(match.x + sin(turn) * 0.75), 0.045, Float(-(match.y + cos(turn) * 0.75)))
-        arrow.eulerAngles = SCNVector3(0, -Float(turn), 0)
-        arrow.scale = SCNVector3(1, 1, Float(1.4 + 3.6 * pull.power))
-        arrow.isHidden = false
+        // Les perles suivent le vol du ballon : il monte, retombe, et roule s'il touche l'herbe avant la ligne.
+        for (k, bead) in path.enumerated() {
+            let t = over * Double(k + 1) / Double(path.count)
+            let up = max(0, match.h + flight.vh * t - 0.5 * Match.gravity * t * t)
+            bead.position = SCNVector3(Float(match.x + flight.vx * t), Float(up + Match.ball), Float(-(match.y + flight.vy * t)))
+            bead.isHidden = false
+        }
     }
 
     // MARK: À chaque image

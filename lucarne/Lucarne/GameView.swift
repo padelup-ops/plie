@@ -17,6 +17,8 @@ struct GameView: View {
     /// Le glissement en cours : d'où il part, où est le doigt.
     @State private var dragFrom: CGPoint?
     @State private var dragTo: CGPoint?
+    /// De combien le doigt s'est éloigné de son point de départ pendant ce geste (un doigt qui n'a pas bougé : un saut).
+    @State private var dragMoved: CGFloat = 0
     /// Les gestes réussis qui défilent sous le score.
     @State private var feed: [Line] = []
     @State private var lineCount = 0
@@ -115,28 +117,49 @@ struct GameView: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 guard !paused, outcome == nil else { return }
-                dragFrom = value.startLocation
                 dragTo = value.location
-                // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
-                play.pull = play.now.state == .aim ? GameView.strike(value.translation) : nil
+                if play.now.state == .aim {
+                    // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
+                    dragFrom = value.startLocation
+                    play.stick = nil
+                    play.pull = GameView.strike(value.translation)
+                    return
+                }
+                play.pull = nil
+                // Ailleurs, le doigt posé est une manette : on le pousse dans un sens, le ballon roule dans ce sens,
+                // d'autant plus vite qu'on pousse loin. La manette suit le doigt s'il s'éloigne trop.
+                var from = dragFrom ?? value.startLocation
+                var dx = value.location.x - from.x, dy = value.location.y - from.y
+                var far = hypot(dx, dy)
+                let reach: CGFloat = 64
+                if far > reach {
+                    from.x += dx * (far - reach) / far
+                    from.y += dy * (far - reach) / far
+                    dx = value.location.x - from.x
+                    dy = value.location.y - from.y
+                    far = reach
+                }
+                dragFrom = from
+                dragMoved = max(dragMoved, hypot(value.translation.width, value.translation.height))
+                if far > 8 {
+                    if play.stick == nil { Haptics.push() }
+                    play.stick = (dx: Double(dx / far), dy: Double(-dy / far), power: Double(min(1, (far - 8) / (reach - 8))))
+                }
             }
             .onEnded { value in
+                let moved = dragMoved
                 dragFrom = nil
                 dragTo = nil
+                dragMoved = 0
+                play.stick = nil
                 play.pull = nil
                 guard !paused, outcome == nil else { return }
                 if play.now.state == .aim {
                     if let shot = GameView.strike(value.translation) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
                     return
                 }
-                let dx = Double(value.translation.width), dy = Double(value.translation.height)
-                let far = hypot(dx, dy)
-                if far < 14 {
-                    play.send(.jump)
-                } else {
-                    // Vers le haut de l'écran, c'est vers le but. Plus le doigt glisse loin, plus l'élan est fort.
-                    play.send(.swipe(dx: dx / far, dy: -dy / far, power: min(1, (far - 14) / 150)))
-                }
+                // Un doigt qui touche sans glisser : le ballon saute.
+                if moved < 12 { play.send(.jump) }
             }
     }
 
@@ -150,18 +173,20 @@ struct GameView: View {
         return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
     }
 
-    /// Le trait qui suit le doigt pendant qu'il glisse.
+    /// La manette sous le doigt (un rond, et le trait vers le doigt), ou l'élastique de la frappe qu'on arme.
     private var trail: some View {
         Canvas { ctx, _ in
             guard let from = dragFrom, let to = dragTo else { return }
             let far = hypot(to.x - from.x, to.y - from.y)
-            guard far >= 14 else { return }
+            guard far >= 8 else { return }
             var path = Path()
             path.move(to: from)
             path.addLine(to: to)
-            let strength = min(1, (far - 14) / 150)
-            ctx.stroke(path, with: .color(Color.white.opacity(0.22 + 0.33 * strength)), style: StrokeStyle(lineWidth: 5 + 7 * strength, lineCap: .round))
-            ctx.fill(Path(ellipseIn: CGRect(x: to.x - 9, y: to.y - 9, width: 18, height: 18)), with: .color(Color.white.opacity(0.8)))
+            let strength = min(1, far / 64)
+            ctx.stroke(Path(ellipseIn: CGRect(x: from.x - 64, y: from.y - 64, width: 128, height: 128)),
+                       with: .color(Color.white.opacity(0.14)), lineWidth: 2)
+            ctx.stroke(path, with: .color(Color.white.opacity(0.2 + 0.3 * strength)), style: StrokeStyle(lineWidth: 5 + 5 * strength, lineCap: .round))
+            ctx.fill(Path(ellipseIn: CGRect(x: to.x - 11, y: to.y - 11, width: 22, height: 22)), with: .color(Color.white.opacity(0.75)))
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -266,7 +291,7 @@ struct GameView: View {
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
             HStack(spacing: 14) {
-                Label(T("Glisse : rouler", "Swipe: roll"), systemImage: "hand.draw.fill")
+                Label(T("Glisse : rouler", "Drag: roll"), systemImage: "hand.draw.fill")
                 Label(T("Touche : sauter", "Tap: jump"), systemImage: "hand.tap.fill")
             }
             .font(.round(14, .heavy))
@@ -280,25 +305,29 @@ struct GameView: View {
         .allowsHitTesting(false)
     }
 
-    /// Dans la surface : la consigne de la frappe, et le temps qu'il reste pour la déclencher.
+    /// Dans la surface : la consigne de la frappe, et la jauge de sa puissance pendant qu'on l'arme.
     private func aimCard(_ match: Match) -> some View {
-        VStack(spacing: 8) {
-            Text(T("Arme ta frappe !", "Wind up your shot!"))
+        let power = play.pull?.power ?? 0
+        // Au-delà de cette force, la frappe passe au-dessus de la barre : la jauge vire au rouge.
+        let tooHard = power > 0.92
+        return VStack(spacing: 8) {
+            Text(T("À toi de frapper !", "Your shot!"))
                 .font(.round(22, .black))
                 .foregroundStyle(Ink.gold)
-            Text(T("Tire le doigt en arrière, vise la cible, relâche. Trop fort, ça passe au-dessus.",
-                   "Pull your finger back, aim the target, let go. Too hard and it sails over."))
-                .font(.round(14, .semibold))
+            Text(T("Tire le doigt en arrière, vise, relâche.", "Pull your finger back, aim, let go."))
+                .font(.round(15, .semibold))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
             GeometryReader { geo in
                 Capsule()
                     .fill(Color.white.opacity(0.2))
                     .overlay(alignment: .leading) {
-                        Capsule().fill(Ink.gold).frame(width: geo.size.width * CGFloat(max(0, min(1, match.aimLeft / Match.aimTime))))
+                        Capsule().fill(tooHard ? Ink.alert : Ink.grass).frame(width: geo.size.width * CGFloat(power))
                     }
             }
-            .frame(height: 6)
+            .frame(height: 8)
+            .accessibilityLabel(T("Puissance", "Power"))
+            .accessibilityValue("\(Int(power * 100)) %")
         }
         .padding(16)
         .frame(maxWidth: .infinity)
@@ -476,8 +505,6 @@ struct GameView: View {
         case .aim:
             Haptics.dodge()
             Sound.play(.tap)
-        case .aimEnd:
-            break
         case .thrown:
             Sound.play(.kick, volume: 0.5)
         case .slide, .dive:
