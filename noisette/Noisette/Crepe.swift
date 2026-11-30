@@ -198,10 +198,12 @@ struct CrepeView: View {
                     CrepeScene(game: game, panel: panel)
                         .ignoresSafeArea()
                         .accessibilityLabel(T("La poêle et sa crêpe", "The pan and its crêpe"))
-                    // Au doigt : glisser incline la poêle, balayer vers le haut fait sauter la crêpe.
+                    // Au doigt, sans capteur seulement : glisser incline la poêle, balayer vers le haut fait sauter la crêpe.
+                    // Avec un capteur, un pouce posé sur l'écran ne doit pas prendre la main.
                     Color.clear
                         .contentShape(Rectangle())
                         .ignoresSafeArea()
+                        .allowsHitTesting(!Session.sensor.available)
                         .gesture(
                             DragGesture(minimumDistance: 6)
                                 .onChanged { value in
