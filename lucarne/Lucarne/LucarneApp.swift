@@ -171,25 +171,25 @@ struct RoundIcon: View {
 
 // MARK: - Les ballons
 
-/// Un ballon à choisir : il se débloque à force de gagner des supporters, toutes parties confondues.
+/// Un ballon à choisir : il se débloque à force de marquer des points, toutes parties confondues.
 struct Skin: Identifiable {
     let id: String
     let fr: String
     let en: String
-    /// Supporters à réunir, en tout, pour l'obtenir.
-    let fans: Int
+    /// Points à marquer, en tout, pour l'obtenir.
+    let cost: Int
 
     var name: String { Lang.text(fr, en) }
 }
 
 enum Skins {
     static let all: [Skin] = [
-        Skin(id: "classic", fr: "Le classique", en: "The classic", fans: 0),
-        Skin(id: "sunset", fr: "Le coucher de soleil", en: "The sunset", fans: 15_000),
-        Skin(id: "mint", fr: "Le menthe", en: "The mint", fans: 50_000),
-        Skin(id: "retro", fr: "Le cuir d'époque", en: "The old leather", fans: 120_000),
-        Skin(id: "neon", fr: "Le néon", en: "The neon", fans: 250_000),
-        Skin(id: "gold", fr: "Le ballon d'or", en: "The golden ball", fans: 500_000),
+        Skin(id: "classic", fr: "Le classique", en: "The classic", cost: 0),
+        Skin(id: "sunset", fr: "Le coucher de soleil", en: "The sunset", cost: 15_000),
+        Skin(id: "mint", fr: "Le menthe", en: "The mint", cost: 50_000),
+        Skin(id: "retro", fr: "Le cuir d'époque", en: "The old leather", cost: 120_000),
+        Skin(id: "neon", fr: "Le néon", en: "The neon", cost: 250_000),
+        Skin(id: "gold", fr: "Le ballon d'or", en: "The golden ball", cost: 500_000),
     ]
 }
 
@@ -198,12 +198,36 @@ func goalsText(_ count: Int) -> String {
     count == 1 ? T("1 but", "1 goal") : T("\(count) buts", "\(count) goals")
 }
 
-/// Un nombre de supporters, écrit avec ses espaces ou ses virgules : 12 480.
-func fansText(_ count: Int) -> String { count.formatted(.number) }
+/// Le rang d'une partie : six paliers de points, du débutant à la légende. C'est le défi à relever.
+struct Rank {
+    let fr: String
+    let en: String
+    /// Points à marquer en une seule partie pour l'atteindre.
+    let from: Int
+
+    var name: String { Lang.text(fr, en) }
+
+    static let all: [Rank] = [
+        Rank(fr: "Débutant", en: "Rookie", from: 0),
+        Rank(fr: "Amateur", en: "Amateur", from: 5_000),
+        Rank(fr: "Semi-pro", en: "Semi-pro", from: 20_000),
+        Rank(fr: "Professionnel", en: "Professional", from: 50_000),
+        Rank(fr: "International", en: "International", from: 120_000),
+        Rank(fr: "Légende", en: "Legend", from: 300_000),
+    ]
+
+    static func of(_ points: Int) -> Rank { all.last { points >= $0.from } ?? all[0] }
+
+    /// Le rang d'après, s'il y en a un.
+    static func after(_ points: Int) -> Rank? { all.first { $0.from > points } }
+}
+
+/// Un nombre de points, écrit avec ses espaces ou ses virgules : 12 480.
+func pointsText(_ count: Int) -> String { count.formatted(.number) }
 
 // MARK: - Les records
 
-/// Ce qui est gardé sur l'appareil : le record de supporters et de buts, le total de supporters de toutes les parties
+/// Ce qui est gardé sur l'appareil : le record de points et de buts, le total de points de toutes les parties
 /// (il débloque les ballons), le nombre de parties jouées (on change de stade à chaque fois) et le ballon choisi.
 @Observable
 final class Scores {
@@ -249,13 +273,13 @@ final class Scores {
         }
     }
 
-    /// Enregistre une partie finie. Rend vrai si c'est un record de supporters.
+    /// Enregistre une partie finie. Rend vrai si c'est un record de points.
     @discardableResult
-    func record(fans: Int, goals: Int) -> Bool {
-        let beaten = fans > best
-        best = max(best, fans)
+    func record(points: Int, goals: Int) -> Bool {
+        let beaten = points > best
+        best = max(best, points)
         bestGoals = max(bestGoals, goals)
-        total += fans
+        total += points
         runs += 1
         if Shot.route == nil {
             let saved = UserDefaults.standard
@@ -267,7 +291,7 @@ final class Scores {
         return beaten
     }
 
-    func owns(_ wanted: Skin) -> Bool { total >= wanted.fans }
+    func owns(_ wanted: Skin) -> Bool { total >= wanted.cost }
 
     /// Le prochain ballon à débloquer, s'il en reste.
     var nextSkin: Skin? { Skins.all.first { !owns($0) } }

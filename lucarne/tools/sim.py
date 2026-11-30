@@ -19,7 +19,7 @@ DT = 1.0 / 60
 WIDTH, LENGTH, GOAL = 40.0, 72.0, 3.6
 BALL = 0.45          # rayon du ballon
 GRAVITY = 20.0
-JUMP = 8.5           # vitesse du saut
+JUMP = 11.0          # vitesse du saut
 TOP = 20.0           # vitesse maximale en roulant
 DRAG = 1.0           # freinage de l'herbe (par seconde)
 BRAKE = 3.0          # freinage constant
@@ -35,6 +35,7 @@ TURN = 38.0          # accélération d'un joueur (il lui faut un instant pour c
 LUNGE = 19.0         # vitesse de départ d'un tacle glissé
 NEAR = 1.2           # un tacle qui passe à moins de ça sans toucher : esquive
 BODY = 0.55          # rayon d'un joueur
+HEAD = 2.4           # un joueur debout touche le ballon jusqu'à cette hauteur : au sommet d'un grand saut, on lui passe au-dessus
 KEEPER = 0.62        # rayon du gardien
 BAR = 2.3            # au-dessus de cette hauteur, le ballon passe au-dessus de la barre
 BOX_HALF = GOAL + 4.5  # la surface de réparation : sa demi-largeur et sa profondeur
@@ -48,24 +49,25 @@ READY, PLAY, GOAL_PAUSE, OVER, AIM = 0, 1, 2, 3, 4
 SPOTS = [(0.0, 43.0), (-10.0, 45.0), (10.0, 45.0), (0.0, 50.0), (-14.0, 52.0), (14.0, 52.0), (-5.5, 56.0), (5.5, 56.0), (-12.0, 60.0), (12.0, 60.0)]
 KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
 
-# Les gestes et ce qu'ils rapportent (en supporters).
+# Les gestes et ce qu'ils rapportent (en points).
 POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700,
           "dodge": 150, "leap": 250, "feint": 100, "save": 200}
 
 
 def wave(k):
     """Le niveau k + 1 (k buts déjà marqués) : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés,
-    rayon de sortie d'un joueur, portée d'un tacle). Chaque but rend l'équipe plus nombreuse, plus pressante, plus rapide,
-    et ça ne s'arrête jamais : passé le dixième niveau, la vitesse continue de monter, plus doucement."""
-    pace = 8.0 + 0.75 * k if k <= 10 else min(19.0, 15.5 + 0.15 * (k - 10))
-    return (min(10, 6 + k), pace, min(5, 2 + k // 2), min(13.0, 4.0 + 0.6 * k), k >= 1,
-            min(13.0, 8.0 + 0.5 * k), min(6.5, 4.2 + 0.25 * k))
+    rayon de sortie d'un joueur, portée d'un tacle, avance prise sur le ballon, temps passé à terre après un tacle).
+    Les premiers niveaux laissent apprendre. Ensuite ça devient vraiment dur : l'équipe est au complet, presse à
+    cinq puis six, anticipe, tacle de loin, se relève vite, et vers le dixième niveau elle court aussi vite que le ballon."""
+    pace = 9.0 + 1.1 * k if k <= 10 else min(23.0, 20.0 + 0.3 * (k - 10))
+    return (min(10, 6 + k), pace, min(6, 2 + (k + 1) // 2), min(16.0, 4.5 + 0.8 * k), k >= 1,
+            min(16.0, 8.0 + 0.7 * k), min(8.0, 4.2 + 0.35 * k), min(0.6, 0.3 + 0.025 * k), max(0.25, 0.6 - 0.035 * k))
 
 
 class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
-                 "goals", "fans", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
-                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest")
+                 "goals", "points", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
+                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun")
 
     def __init__(self):
         self.t = 0.0
@@ -75,7 +77,7 @@ class Match:
         self.held = False       # le gardien tient le ballon
         self.cool = 0.0         # temps avant le prochain glissement possible
         self.goals = 0
-        self.fans = 0
+        self.points = 0
         self.combo = 0          # gestes enchaînés
         self.combo_left = 0.0
         self.tricks = {}
@@ -90,6 +92,7 @@ class Match:
         self.armed = True       # la frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
         self.shot_air = False   # la dernière frappe est partie en l'air (une reprise de volée)
         self.aim_rest = 0.0     # temps avant de pouvoir armer une nouvelle frappe
+        self.stun = 0.0         # sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps
         self.shot_left = 0.0    # le ballon vient d'être frappé
         self.shot_power = 0.0
         self.throws = 0
@@ -110,12 +113,12 @@ class Match:
 
 
 def trick(m, name, scale=1.0):
-    """Un geste réussi : il rapporte des supporters, et davantage quand les gestes s'enchaînent."""
+    """Un geste réussi : il rapporte des points, et davantage quand les gestes s'enchaînent."""
     if name != "goal":
         m.combo = min(5, m.combo + 1) if m.combo_left > 0 else 1
         m.combo_left = 3.0
     gain = int(POINTS[name] * scale * (1 if name == "goal" else max(1, m.combo)))
-    m.fans += gain
+    m.points += gain
     m.tricks[name] = m.tricks.get(name, 0) + 1
     m.events.append(("trick", name, gain))
 
@@ -149,11 +152,13 @@ def step(m, action=None):
         m.shot_left -= DT
     if m.aim_rest > 0:
         m.aim_rest -= DT
+    if m.stun > 0:
+        m.stun -= DT
 
     # Le geste du joueur
     if m.cool > 0:
         m.cool -= DT
-    if action is not None and m.state == PLAY and not m.held and action[0] != "shoot":
+    if action is not None and m.state == PLAY and not m.held and m.stun <= 0 and action[0] != "shoot":
         if action[0] == "jump":
             if m.h <= 0.02:
                 m.vh = JUMP
@@ -218,14 +223,14 @@ def step(m, action=None):
         m.y += m.vy * DT
 
     # L'équipe
-    players, pace, press, keeper_pace, slides, zone, lunge_reach = wave(m.goals)
+    players, pace, press, keeper_pace, slides, zone, lunge_reach, lead, down = wave(m.goals)
     near = sorted(((m.x - m.st[i][0]) ** 2 + (m.y - m.st[i][1]) ** 2, i) for i in range(players) if m.st[i][3] == 0)
     chasing = [i for _, i in near[:press]]
     for i in range(players):
         s = m.st[i]
         if s[2] > 0:
             s[2] -= DT
-        player(m, i, s, live, chasing, pace, slides, zone, lunge_reach)
+        player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down)
     # Deux joueurs debout ne se marchent pas dessus : ils s'écartent l'un de l'autre.
     for i in range(players):
         if m.st[i][3] != 0:
@@ -356,13 +361,16 @@ def struck(m):
     m.kicks += 1
     m.peril = 1.7
     m.edge = False
+    # Plus le niveau monte, plus un contact sonne le ballon longtemps : aux premiers niveaux on se rattrape,
+    # plus tard un dégagement mène presque toujours en touche.
+    m.stun = min(0.95, 0.35 + 0.05 * m.goals)
     if m.aim_rest <= 0:
         m.armed = True      # renvoyé en l'air dans la surface, il peut être repris de volée
     m.combo = 0
     m.combo_left = 0.0
 
 
-def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach):
+def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
     """Un joueur de l'équipe. Modes : 0 debout, 1 en plein tacle glissé, 2 à terre."""
     dx, dy = m.x - s[0], m.y - s[1]
     dist = math.hypot(dx, dy)
@@ -395,7 +403,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach):
                 elif s[9] < NEAR:
                     trick(m, "dodge")
             s[3] = 2
-            s[4] = 0.6
+            s[4] = down
             s[7] = s[8] = 0.0
             s[10] = 0
         return
@@ -410,7 +418,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach):
     hy = max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * 0.35))
     wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < zone)
     if wants:
-        tx, ty = m.x + m.vx * 0.35, m.y + m.vy * 0.35
+        tx, ty = m.x + m.vx * lead, m.y + m.vy * lead
         if len(chasing) > 1 and i == chasing[-1]:
             # Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
             ty -= 2.5
@@ -440,7 +448,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach):
     if s[2] > 0:
         s[10] = 0
         return
-    if dist < BODY + BALL and m.h < 1.9:
+    if dist < BODY + BALL and m.h < HEAD:
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
         # si le ballon ne freine pas de lui-même.
         side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
@@ -541,7 +549,7 @@ def keeper(m, s, live, pace):
                 s[5] = 1.0 if landing > s[0] else -1.0
                 m.events.append("dive")
     # L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
-    if not m.held and live and s[2] <= 0 and m.h < (2.1 if s[3] == 0 else 1.5 if s[3] == 1 else LOW):
+    if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else 1.5 if s[3] == 1 else LOW):
         dx, dy = m.x - s[0], m.y - line
         reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
         if dx * dx + dy * dy < reach * reach:
@@ -636,5 +644,5 @@ if __name__ == "__main__":
     import sys
     for every in (15, 30, 45):
         m = play(limit=float(sys.argv[1]) if len(sys.argv) > 1 else 240.0, every=every)
-        print(f"décision toutes les {every} images : {m.goals} buts, {m.fans} supporters, {m.t:.0f} s,",
+        print(f"décision toutes les {every} images : {m.goals} buts, {m.points} points, {m.t:.0f} s,",
               "ballon sorti" if m.state == OVER else "encore en jeu", "|", m.tricks)

@@ -23,7 +23,7 @@ Tu roules, tu sautes, tu files entre les défenseurs, et tu vas te loger tout se
 
 ALLER LE PLUS LOIN POSSIBLE
 • Chaque but te fait monter d'un niveau.
-• L'équipe d'en face revient plus nombreuse, plus pressante, plus rapide.
+• L'équipe d'en face revient plus nombreuse, plus pressante, plus rapide, et ses tacles labourent la pelouse.
 • Il n'y a pas de dernier niveau : jusqu'où iras-tu ?
 
 DES GESTES SIMPLES
@@ -34,10 +34,10 @@ DES GESTES SIMPLES
 • Un tutoriel te montre tout en jouant, et tu règles la vitesse du ballon à ton goût.
 
 DES GESTES QUI COMPTENT
-En pleine lucarne, boulet de canon, reprise de volée, tacle esquivé, saute-mouton, crochet, sauvetage sur la ligne : chaque geste réussi te fait gagner des supporters. Bats ton record et partage-le.
+En pleine lucarne, boulet de canon, reprise de volée, tacle esquivé, saute-mouton, crochet, sauvetage sur la ligne : chaque geste réussi rapporte des points, et davantage quand tu les enchaînes. Monte en rang, de débutant à légende, bats ton record et revois tes temps forts à la fin de chaque partie.
 
 SIX BALLONS, QUATRE STADES
-Débloque de nouveaux ballons à force de gagner des supporters, et joue de nuit sous les projecteurs, au crépuscule ou en plein jour.
+Débloque de nouveaux ballons à force de marquer des points, et joue de nuit sous les projecteurs, au crépuscule ou en plein jour.
 
 POUR TOUS LES ÉCRANS
 iPhone et iPad.
@@ -60,7 +60,7 @@ You roll, you jump, you slip between defenders, and you tuck yourself into the b
 
 GO AS FAR AS YOU CAN
 • Every goal takes you up a level.
-• The other team comes back bigger, pressing harder, running faster.
+• The other team comes back bigger, pressing harder, running faster, and its tackles scar the pitch.
 • There is no last level: how far will you go?
 
 SIMPLE MOVES
@@ -71,10 +71,10 @@ SIMPLE MOVES
 • A tutorial teaches you everything as you play, and you set the ball speed to your taste.
 
 MOVES THAT COUNT
-Top corner, thunderbolt, volley, tackle dodged, leapfrog, side-step, saved on the line: every move you pull off wins you fans. Beat your best and share it.
+Top corner, thunderbolt, volley, tackle dodged, leapfrog, side-step, saved on the line: every move you pull off scores points, and more when you chain them. Climb the ranks from rookie to legend, beat your best, and watch your highlights at the end of each run.
 
 SIX BALLS, FOUR STADIUMS
-Unlock new balls as you win fans, and play at night under the floodlights, at dusk or in broad daylight.
+Unlock new balls as you score points, and play at night under the floodlights, at dusk or in broad daylight.
 
 FOR EVERY SCREEN
 iPhone and iPad.
@@ -101,7 +101,7 @@ REVIEW = (
     "box, then pull the finger back and release to shoot (like a slingshot). \"Skip\" is at the top of the tutorial card, and "
     "\"How to play\" on the home screen replays it. After the tutorial, the real game starts: opponents chase the ball, slide-tackle "
     "(jump over them) and kick it towards the touchline.\n\n"
-    "The score at the top is goals scored versus the opposing team (which never scores); the smaller number is the fans won by "
+    "The score at the top is goals scored versus the opposing team (which never scores); the smaller number is the points earned by "
     "moves such as dodging a tackle or scoring in the top corner. Settings (home screen and pause menu) has one slider for the "
     "ball speed.\n\n"
     "The app is free, with no ads, no in-app purchase, no account and no network use. Nothing is collected: best scores and "

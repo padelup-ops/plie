@@ -316,6 +316,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private let target = SCNNode()
     private let targetPaint = SCNMaterial()
     private var path: [SCNNode] = []
+    /// Les traces laissées dans l'herbe par les tacles glissés : la dernière posée par chaque joueur, et toutes celles du terrain.
+    private var lastMark: [Int: (x: Double, y: Double)] = [:]
+    private var marks: [SCNNode] = []
+    private static let markLimit = 320
     private var lowered = 0.0
 
     init(theme index: Int, skin: String) {
@@ -853,6 +857,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         ballShade.opacity = CGFloat(max(0.45, 1 - match.h * 0.3))
 
         let players = match.players
+        // Pendant le ralenti de fin de partie, les tacles ont déjà laissé leurs traces : on n'en rajoute pas.
+        let tracing = dt > 0 && play?.highlight == nil
         for (i, figure) in figures.enumerated() {
             let s = match.st[i]
             var pose = Figure.Pose.upright
@@ -866,6 +872,16 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
                 if s.mode == 1 { pose = .slide } else if s.mode == 2 { pose = .down(left: s.timer) }
             }
             figure.show(x: s.x, y: s.y, fx: s.fx, fy: s.fy, pose: pose, dt: dt)
+            // Un joueur qui glisse laboure la pelouse : il laisse une trace tous les demi-mètres.
+            if i != Match.keeperAt, s.mode == 1, i < players, tracing {
+                let last = lastMark[i]
+                if last == nil || hypot(s.x - (last?.x ?? 0), s.y - (last?.y ?? 0)) > 0.42 {
+                    lastMark[i] = (s.x, s.y)
+                    scuff(x: s.x, y: s.y, fx: s.fx, fy: s.fy)
+                }
+            } else if s.mode != 1 {
+                lastMark[i] = nil
+            }
             // Quand on arme une frappe, la caméra est juste derrière le ballon : un joueur resté entre elle et lui
             // boucherait la vue du but. Il s'efface presque entièrement.
             figure.root.opacity = match.state == .aim && s.y < match.y - 0.3 ? 0.1 : 1
@@ -874,6 +890,47 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         showAim(match)
         aim(match, dt: dt)
         SCNTransaction.commit()
+    }
+
+    /// La trace d'un tacle : une tache de terre allongée dans le sens de la glissade, posée sur l'herbe pour toute la partie.
+    private static let markImage: UIImage = {
+        let size = CGSize(width: 48, height: 96)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let earth = UIColor(hex: 0x3A2C18)
+            let colors = [earth.withAlphaComponent(0.95).cgColor, earth.withAlphaComponent(0.6).cgColor, earth.withAlphaComponent(0).cgColor] as CFArray
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.5, 1]) else { return }
+            // Un dégradé rond, étiré en hauteur : la tache est deux fois plus longue que large.
+            ctx.cgContext.scaleBy(x: 1, y: 2)
+            ctx.cgContext.drawRadialGradient(gradient, startCenter: CGPoint(x: 24, y: 24), startRadius: 0,
+                                             endCenter: CGPoint(x: 24, y: 24), endRadius: 24, options: [])
+        }
+    }()
+
+    private func scuff(x: Double, y: Double, fx: Double, fy: Double) {
+        let plane = SCNPlane(width: 0.62, height: 1.25)
+        let paint = SCNMaterial()
+        paint.diffuse.contents = Stage.markImage
+        paint.lightingModel = .constant
+        paint.writesToDepthBuffer = false
+        paint.transparency = 0.6
+        plane.firstMaterial = paint
+        let lying = SCNNode(geometry: plane)
+        lying.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        let node = SCNNode()
+        node.addChildNode(lying)
+        node.position = SCNVector3(Float(x), 0.02, Float(-y))
+        node.eulerAngles = SCNVector3(0, Float(atan2(-fx, fy)), 0)
+        node.renderingOrder = -6
+        node.castsShadow = false
+        scene.rootNode.addChildNode(node)
+        marks.append(node)
+        // Les plus anciennes s'effacent quand le terrain en est couvert.
+        if marks.count > Stage.markLimit {
+            marks.removeFirst().removeFromParentNode()
+        }
     }
 
     /// Les confettis d'un but.

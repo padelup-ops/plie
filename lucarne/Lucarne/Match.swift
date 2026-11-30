@@ -31,7 +31,7 @@ struct Team {
     static func at(_ k: Int) -> Team { all[k % all.count] }
 }
 
-/// Un geste réussi : chacun rapporte des supporters.
+/// Un geste réussi : chacun rapporte des points.
 enum Trick: String, CaseIterable {
     case goal, corner, rocket, volley, flash, post, dodge, leap, feint, save
 
@@ -105,7 +105,7 @@ struct Match {
     static let goal = 3.6
     static let ball = 0.45
     static let gravity = 20.0
-    static let jump = 8.5
+    static let jump = 11.0
     /// Vitesse maximale en roulant.
     static let top = 20.0
     /// L'herbe freine franchement : doigt levé, un ballon lancé à fond s'arrête en deux secondes.
@@ -130,6 +130,8 @@ struct Match {
     /// Un tacle qui passe à moins de ça sans toucher : esquive.
     static let near = 1.2
     static let body = 0.55
+    /// Un joueur debout touche le ballon jusqu'à cette hauteur : au sommet d'un grand saut, on lui passe au-dessus.
+    static let head = 2.4
     static let keeperBody = 0.62
     /// Au-dessus de cette hauteur, le ballon passe au-dessus de la barre.
     static let bar = 2.3
@@ -143,13 +145,18 @@ struct Match {
     static let keeperAt = spots.count
 
     /// L'équipe du k-ième engagement : de plus en plus de joueurs, de plus en plus rapides.
-    /// `zone` : un joueur sort aussi quand le ballon passe à moins de ça de son poste. `reach` : la portée d'un tacle.
-    /// Chaque but rend l'équipe plus nombreuse, plus pressante, plus rapide, et ça ne s'arrête jamais : passé le
-    /// dixième niveau, la vitesse continue de monter, plus doucement.
-    static func wave(_ k: Int) -> (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool, zone: Double, reach: Double) {
+    /// Ce que vaut l'équipe d'un niveau. `zone` : un joueur sort aussi quand le ballon passe à moins de ça de son poste.
+    /// `reach` : la portée d'un tacle. `lead` : l'avance qu'il prend sur le ballon (en secondes). `down` : le temps
+    /// qu'il passe à terre après un tacle.
+    typealias Wave = (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool, zone: Double, reach: Double, lead: Double, down: Double)
+
+    /// Les premiers niveaux laissent apprendre. Ensuite ça devient vraiment dur : l'équipe est au complet, presse à
+    /// cinq puis six, anticipe, tacle de loin, se relève vite, et vers le dixième niveau elle court aussi vite que le ballon.
+    static func wave(_ k: Int) -> Wave {
         let n = Double(k)
-        let pace = k <= 10 ? 8.0 + 0.75 * n : min(19.0, 15.5 + 0.15 * (n - 10))
-        return (min(10, 6 + k), pace, min(5, 2 + k / 2), min(13.0, 4.0 + 0.6 * n), k >= 1, min(13.0, 8.0 + 0.5 * n), min(6.5, 4.2 + 0.25 * n))
+        let pace = k <= 10 ? 9.0 + 1.1 * n : min(23.0, 20.0 + 0.3 * (n - 10))
+        return (min(10, 6 + k), pace, min(6, 2 + (k + 1) / 2), min(16.0, 4.5 + 0.8 * n), k >= 1,
+                min(16.0, 8.0 + 0.7 * n), min(8.0, 4.2 + 0.35 * n), min(0.6, 0.3 + 0.025 * n), max(0.25, 0.6 - 0.035 * n))
     }
 
     /// Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
@@ -170,7 +177,7 @@ struct Match {
         case swipe, jump, land, post, kick, tackle, slide, dive, caught, thrown, goal, kickoff, out
         /// Le jeu se fige dans la surface ; la frappe part.
         case aim, shot
-        /// Un geste réussi et les supporters qu'il rapporte.
+        /// Un geste réussi et les points qu'il rapporte.
         case trick(Trick, Int)
     }
 
@@ -187,8 +194,8 @@ struct Match {
     var cool = 0.0
     var st: [ActorState]
     var goals = 0
-    /// Le score : les supporters gagnés.
-    var fans = 0
+    /// Le score : les points gagnés par les buts et les gestes.
+    var points = 0
     /// Les gestes enchaînés : chacun compte double, triple… tant qu'on enchaîne.
     var combo = 0
     var comboLeft = 0.0
@@ -219,6 +226,8 @@ struct Match {
     var shotAir = false
     /// Temps avant de pouvoir armer une nouvelle frappe.
     var aimRest = 0.0
+    /// Sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps.
+    var stun = 0.0
     var shotPower = 0.0
     var throwCount = 0
     var events: [Event] = []
@@ -271,10 +280,11 @@ struct Match {
         if postLeft > 0 { postLeft -= Match.dt }
         if shotLeft > 0 { shotLeft -= Match.dt }
         if aimRest > 0 { aimRest -= Match.dt }
+        if stun > 0 { stun -= Match.dt }
 
         // Le geste du joueur
         if cool > 0 { cool -= Match.dt }
-        if let action, state == .play, !held {
+        if let action, state == .play, !held, stun <= 0 {
             switch action {
             case .jump:
                 if h <= 0.02 {
@@ -461,14 +471,14 @@ struct Match {
 
     // MARK: Les morceaux
 
-    /// Un geste réussi : il rapporte des supporters, et davantage quand les gestes s'enchaînent.
+    /// Un geste réussi : il rapporte des points, et davantage quand les gestes s'enchaînent.
     private mutating func score(_ trick: Trick, _ scale: Double = 1) {
         if trick != .goal {
             combo = comboLeft > 0 ? min(5, combo + 1) : 1
             comboLeft = 3.0
         }
         let gain = Int(Double(trick.points) * scale * Double(trick == .goal ? 1 : max(1, combo)))
-        fans += gain
+        points += gain
         tricks[trick, default: 0] += 1
         events.append(.trick(trick, gain))
     }
@@ -523,6 +533,9 @@ struct Match {
         kicks += 1
         peril = 1.7
         edge = false
+        // Plus le niveau monte, plus un contact sonne le ballon longtemps : aux premiers niveaux on se rattrape,
+        // plus tard un dégagement mène presque toujours en touche.
+        stun = min(0.95, 0.35 + 0.05 * Double(goals))
         // Renvoyé en l'air dans la surface, il peut être repris de volée (sauf juste après une relance du gardien).
         if aimRest <= 0 { armed = true }
         combo = 0
@@ -530,8 +543,7 @@ struct Match {
     }
 
     /// Un joueur de l'équipe.
-    private mutating func player(_ i: Int, _ s: inout ActorState, live: Bool, chasing: [Int],
-                                 wave: (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool, zone: Double, reach: Double)) {
+    private mutating func player(_ i: Int, _ s: inout ActorState, live: Bool, chasing: [Int], wave: Wave) {
         var dx = x - s.x, dy = y - s.y
         var dist = hypot(dx, dy)
         if s.mode == 1 {
@@ -566,7 +578,7 @@ struct Match {
                     }
                 }
                 s.mode = 2
-                s.timer = 0.6
+                s.timer = wave.down
                 s.vx = 0
                 s.vy = 0
                 s.brushed = false
@@ -589,8 +601,8 @@ struct Match {
         var speed = wave.pace
         var tx = hx, ty = hy
         if wants {
-            tx = x + vx * 0.35
-            ty = y + vy * 0.35
+            tx = x + vx * wave.lead
+            ty = y + vy * wave.lead
             // Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
             if chasing.count > 1, chasing.last == i { ty -= 2.5 }
         } else {
@@ -627,7 +639,7 @@ struct Match {
             s.brushed = false
             return
         }
-        if dist < Match.body + Match.ball, h < 1.9 {
+        if dist < Match.body + Match.ball, h < Match.head {
             // Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
             // si le ballon ne freine pas de lui-même.
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
@@ -741,7 +753,7 @@ struct Match {
             }
         }
         // L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
-        if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.1 : (s.mode == 1 ? 1.5 : Match.low)) {
+        if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? 1.5 : Match.low)) {
             let dx = x - s.x, dy = y - line
             let reach = Match.keeperBody + Match.ball + (s.mode == 1 ? 0.25 : 0)
             if dx * dx + dy * dy < reach * reach {
