@@ -1,7 +1,8 @@
 """NOISETTE : un robot joue chaque poêle, avec chaque ingrédient, selon la même physique que l'app (Game.swift).
 
 Il vérifie que chaque niveau se termine et écrit dans Levels.json les temps des étoiles ("times", par ingrédient) :
-trois étoiles = temps du robot x 1,25 ; deux étoiles = temps du robot x 2. À relancer après tout changement de niveau
+trois étoiles = temps du robot x 1,35 ; deux étoiles = temps du robot x 2,15 (le robot contourne les parois sans
+hésiter : on laisse au joueur une marge plus large). À relancer après tout changement de niveau
 ou d'ingrédient (Ingredients.json) : python3 noisette/tools/sim.py
 """
 import json
@@ -285,7 +286,7 @@ def main():
                 # de 1,3 fois son temps au beurre (ailleurs, les deux temps sont presque égaux).
                 note = f"  (robot {best:.1f} s, ramené à 1,3 x beurre)"
                 best = butter * 1.3
-            lv["times"][ing["id"]] = [int(math.ceil(best * 1.25)), int(math.ceil(best * 2.0))]
+            lv["times"][ing["id"]] = [int(math.ceil(best * 1.35)), int(math.ceil(best * 2.15))]
             print(f"ok     {lv['id']:10s} {ing['id']:10s} robot {best:5.1f} s  3 étoiles {lv['times'][ing['id']][0]} s  2 étoiles {lv['times'][ing['id']][1]} s{note}")
     if "--dry" not in sys.argv and not failed:
         out = "[\n" + ",\n".join("  " + json.dumps(lv, ensure_ascii=False) for lv in levels) + "\n]\n"
