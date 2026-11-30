@@ -78,7 +78,12 @@ document.querySelectorAll('#times button').forEach(b => b.onclick = () => {
       '<button id="go" class="disabled:opacity-50" ' + (court ? '' : 'disabled') + '>' + (court ? 'Réserver · ' + price[dur] + ' €' : 'Sélectionnez un terrain') + '</button>';
     s.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { dur = +x.dataset.d; court = null; render(); });
     s.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { fmt = x.dataset.f; render(); });
-    s.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { court = +x.dataset.c; render(); });
+    // Comme le vrai site : le choix part au serveur (≈1,2 s) avant d'activer le bouton ; retoucher le terrain le désélectionne.
+    s.querySelectorAll('[data-c]').forEach(x => x.onclick = () => {
+      const n = +x.dataset.c;
+      if (court === n) { court = null; render(); return; }
+      setTimeout(() => { court = n; render(); }, 1200);
+    });
     s.querySelector('#go').onclick = () => { location.href = '/fr/checkout/abc?t=' + t + '&d=' + dur + '&c=' + court + '&f=' + fmt; };
   }
   render(); document.body.appendChild(s);

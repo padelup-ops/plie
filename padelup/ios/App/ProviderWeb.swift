@@ -704,7 +704,8 @@ final class BookingAssistant: ObservableObject {
     }
     // Le bouton qui fait avancer vers le paiement (jamais celui qui paie, jamais un lien vers une autre partie du site).
     function findCTA() {
-      var els = root.querySelectorAll('button, a, [role="button"], input[type="submit"]');
+      // Tout le document (la barre du bas peut être hors de la fenêtre), en préférant la fenêtre ouverte.
+      var els = document.querySelectorAll('button, a, [role="button"], input[type="submit"]');
       var best = null, bs = -1e9;
       for (var i = 0; i < els.length; i++) {
         var e = els[i];
@@ -736,15 +737,20 @@ final class BookingAssistant: ObservableObject {
       }
       // Format (Anybuddy : « Double · 2 contre 2 » ou « Simple ») : le padel se joue à quatre.
       if (!P.fmt) {
-        var fmts = root.querySelectorAll('button, [role="button"], [role="radio"], [role="option"]'), fmt = null;
+        var fmts = root.querySelectorAll('button, [role="button"], [role="radio"], [role="option"], div, li, label'), fmt = null;
         for (var f = 0; f < fmts.length; f++) {
           var ft2 = label(fmts[f]);
-          if (/^(double|2 contre 2)\b/i.test(ft2) && ft2.length < 50 && visible(fmts[f]) && !off(fmts[f])) { fmt = fmts[f]; break; }
+          if (!/^(double|2 contre 2)\b/i.test(ft2) || ft2.length > 50 || /disponible/i.test(ft2) || !visible(fmts[f])) continue;
+          var fc = clickable(fmts[f]);
+          if (fc && !off(fc) && /^(double|2 contre 2)\b/i.test(label(fc))) { fmt = fc; break; }
         }
         if (fmt) { P.fmt = true; if (!selectedish(fmt)) { press(fmt, false); return out('act', 'duration', 'format : ' + label(fmt).slice(0, 30)); } }
       }
       var go = findCTA();
       if (go) { var gn = bump('cta:' + label(go)); press(go, gn > 1); return out('act', 'next', 'bouton : ' + label(go).slice(0, 40)); }
+      // Terrain touché : le site valide le choix auprès de son serveur avant d'activer « Réserver ». On attend
+      // (le retoucher le désélectionnerait).
+      if (P.courtAt && attempt - P.courtAt < 10) return out('idle', '', '');
       // Choisir un terrain dans la liste (« 2 · Double · Intérieur · 90min · 36 € ») : la durée voulue, un prix,
       // et pas une puce de durée ou de format (« 90min dès 27 € », « Double · dès 36 € »).
       var opts = root.querySelectorAll('button, [role="button"], [role="radio"], [role="option"], li, label, div'), court2 = null, cl = 1e9;
@@ -753,10 +759,21 @@ final class BookingAssistant: ObservableObject {
         if (!ot || ot.length > 140 || ot.length < 6 || /dès|from/i.test(ot) || /^\s*\d+\s*min/i.test(ot)) continue;
         if (!/\d+([.,]\d+)?\s*€/.test(ot) || (reDur && !reDur.test(ot)) || !visible(oe)) continue;
         var oc = clickable(oe);
-        if (!oc || off(oc) || isFinalPay(label(oc), oc) || seen('court:' + label(oc)) >= 2) continue;
+        if (!oc || off(oc) || isFinalPay(label(oc), oc) || seen('court:' + label(oc)) >= 1) continue;
         if (ot.length < cl) { court2 = oc; cl = ot.length; }
       }
-      if (court2) { var cn = bump('court:' + label(court2)); press(court2, cn > 1); return out('act', 'next', 'terrain : ' + label(court2).slice(0, 50)); }
+      if (court2) { bump('court:' + label(court2)); P.courtAt = attempt; press(court2, false); return out('act', 'next', 'terrain : ' + label(court2).slice(0, 50)); }
+      // Coincé : on note les boutons visibles (une fois) pour le journal.
+      if (!P.dumped && P.courtAt) {
+        P.dumped = true;
+        var bl2 = [], bb = document.querySelectorAll('button, [role="button"]');
+        for (var q2 = 0; q2 < bb.length && bl2.length < 14; q2++) {
+          var bt = label(bb[q2]);
+          if (!bt || bt.length > 50 || !visible(bb[q2]) || /^\d{1,2}:\d{2},/.test(bt)) continue;
+          bl2.push(bt + (off(bb[q2]) ? ' (inactif)' : '') + (dlg && dlg.contains(bb[q2]) ? '' : ' [hors fenêtre]'));
+        }
+        return out('idle', '', 'boutons : ' + bl2.join(' | '));
+      }
       if (waited < 5) return out('idle', '', '');
     }
 
@@ -789,7 +806,7 @@ final class BookingAssistant: ObservableObject {
     }
     if (dlg && P.row) return out('idle', '', '');
     // Une fenêtre qui n'est pas celle d'un terrain (publicité, « télécharge l'app ») : la fermer.
-    if (dlg && !P.row && seen('popup') < 2) { bump('popup'); closeLayer(dlg); return out('act', 'close', 'fenêtre fermée'); }
+    if (dlg && !P.row && !P.picked && seen('popup') < 2) { bump('popup'); closeLayer(dlg); return out('act', 'close', 'fenêtre fermée'); }
 
     // 6) Playtomic liste d'abord les terrains (« 12 options · À partir de 04:30 jusqu'à 21:00 ») : ouvrir le bon.
     var rows = document.querySelectorAll('button, a, [role="button"], li, div');
