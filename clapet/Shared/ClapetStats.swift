@@ -174,6 +174,17 @@ struct ClapetStats: Codable, Equatable {
     /// Le mode Repos lancé par le raccourci s'arrête tout seul au bout de 12 h (une nuit, pas une journée).
     static let maxRest: TimeInterval = 12 * 3600
 
+    /// La charnière lue par l'app : fermé, ouvert, ou entre les deux (nil, rien ne change).
+    /// Fermé sous 12° (ou quand iOS le dit). Ouvert au-delà de 40° (ou dès 25° quand iOS le dit)… sauf juste après
+    /// un pli : il faut alors vraiment rouvrir, au-delà de 45°. Un Duo manipulé à moitié ouvert (entre 15° et 40°)
+    /// comptait une rafale de plis et d'ouvertures en quelques secondes (vu chez un utilisateur).
+    static func hingeReading(closed: Bool?, degrees: Double, wasClosed: Bool?) -> Bool? {
+        if closed == true || degrees < 12 { return true }
+        if wasClosed == true { return degrees >= 45 ? false : nil }
+        if degrees > 40 || (closed == false && degrees > 25) { return false }
+        return nil
+    }
+
     init() {}
 
     enum CodingKeys: String, CodingKey {

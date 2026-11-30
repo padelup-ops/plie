@@ -113,5 +113,19 @@ do {
     check("enregistrement", back.restBegan == s.restBegan && back.restSince == s.restSince, "début du repos relu : \(back.restBegan == s.restBegan)")
 }
 
+// 9. La charnière manipulée à moitié ouverte (entre 16° et 40°, comme dans le carnet d'un utilisateur) : un seul pli.
+do {
+    var state: Bool? = false
+    var closes = 0, opens = 0
+    let readings: [(Bool?, Double)] = [(false, 47), (true, 16), (false, 27), (true, 24), (false, 26), (true, 25), (false, 25),
+                                       (true, 17), (false, 39), (true, 20), (false, 40), (true, 23), (false, 180), (true, 63), (false, 85)]
+    for (c, d) in readings {
+        guard let now = ClapetStats.hingeReading(closed: c, degrees: d, wasClosed: state) else { continue }
+        if let s = state, s != now { if now { closes += 1 } else { opens += 1 } }
+        state = now
+    }
+    check("charnière à moitié ouverte", closes == 2 && opens == 2, "\(closes) plis, \(opens) ouvertures (attendu 2 et 2)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)

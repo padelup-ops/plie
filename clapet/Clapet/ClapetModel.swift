@@ -75,16 +75,7 @@ final class ClapetModel {
         }
         lastAngleAt = Date()
         self.degrees = degrees
-        // Un peu d'hystérésis : fermé sous 12°, ouvert au-delà de 40°.
-        let nowClosed: Bool?
-        if closed == true || degrees < 12 {
-            nowClosed = true
-        } else if degrees > 40 || (closed == false && degrees > 25) {
-            nowClosed = false
-        } else {
-            nowClosed = nil
-        }
-        guard let nowClosed else { return }
+        guard let nowClosed = ClapetStats.hingeReading(closed: closed, degrees: degrees, wasClosed: state) else { return }
         isClosed = nowClosed
         // Vu ouvert sans ouverture en cours (app lancée Duo ouvert) : on commence à mesurer.
         if !nowClosed && stats.openSince == nil && (state != false || resumed) { stats.startOpen(); BreakReminder.schedule(stats) }
