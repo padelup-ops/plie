@@ -66,8 +66,8 @@ struct Level: Codable, Identifiable {
     /// Par ingrédient : le temps (en secondes) à battre pour trois étoiles, puis pour deux. Calculés par tools/sim.py.
     let times: [String: [Double]]
 
-    var name: String { T(fr, en) }
-    var tip: String { T(tipFr, tipEn) }
+    var name: String { Lang.text(fr, en) }
+    var tip: String { Lang.text(tipFr, tipEn) }
     var obstacles: [Bump] { bumps ?? [] }
 
     func gold(_ ingredient: Ingredient) -> Double { times[ingredient.id]?.first ?? 30 }
@@ -126,8 +126,8 @@ struct Ingredient: Codable, Identifiable, Equatable {
     let piece: String
     let shape: String
 
-    var name: String { T(fr, en) }
-    var tip: String { T(tipFr, tipEn) }
+    var name: String { Lang.text(fr, en) }
+    var tip: String { Lang.text(tipFr, tipEn) }
     var sets: Bool { (setAfter ?? 0) > 0 }
 }
 
@@ -353,9 +353,12 @@ final class Game {
             green = green * keep + Float(froth[q * 4 + 1])
             blue = blue * keep + Float(froth[q * 4 + 2])
         }
-        pixels[q * 4] = UInt8(max(0, min(255, red * alpha)))
-        pixels[q * 4 + 1] = UInt8(max(0, min(255, green * alpha)))
-        pixels[q * 4 + 2] = UInt8(max(0, min(255, blue * alpha)))
+        // Les couleurs sont multipliées par l'opacité, mais la carte graphique décode ensuite ces valeurs (elles sont
+        // en sRGB) : pour que la teinte tombe juste, on multiplie par l'opacité « encodée » de la même façon.
+        let weight = powf(max(0, alpha), 1 / 2.2)
+        pixels[q * 4] = UInt8(max(0, min(255, red * weight)))
+        pixels[q * 4 + 1] = UInt8(max(0, min(255, green * weight)))
+        pixels[q * 4 + 2] = UInt8(max(0, min(255, blue * weight)))
         pixels[q * 4 + 3] = UInt8(max(0, min(255, 255 * alpha)))
     }
 

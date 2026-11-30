@@ -356,7 +356,8 @@ struct PaywallView: View {
                 Button {
                     Task { await store.buy() }
                 } label: {
-                    Text(store.busy ? T("Un instant…", "One moment…") : T("Débloquer tout · \(store.price)", "Unlock everything · \(store.price)"))
+                    Text(store.busy ? T("Un instant…", "One moment…")
+                         : (store.price.map { T("Débloquer tout · \($0)", "Unlock everything · \($0)") } ?? T("Débloquer tout", "Unlock everything")))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ButterButton())

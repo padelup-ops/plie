@@ -155,10 +155,10 @@ final class CrepeGame {
         score = 12
         catches = 9
         phase = .flying
-        height = 0.95
+        height = 0.85
         rise = 0.0001
-        turn = 2.2
-        turnGoal = 2.2
+        turn = 0.75
+        turnGoal = 0.75
         turnRate = 0
         x = 0.16
         y = -0.1
@@ -427,15 +427,9 @@ struct CrepeScene: UIViewRepresentable {
         Stage(level: Levels.all.first ?? Levels.fallback, ingredient: Ingredients.butter, crepe: true)
     }
 
-    func makeUIView(context: Context) -> SCNView {
-        let view = SCNView(frame: .zero)
-        view.scene = context.coordinator.scene
-        view.pointOfView = context.coordinator.cameraNode
-        view.backgroundColor = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
-        view.contentScaleFactor = min(UIScreen.main.scale, 2)
-        view.antialiasingMode = .multisampling2X
-        view.preferredFramesPerSecond = 60
-        view.isUserInteractionEnabled = false
+    func makeUIView(context: Context) -> PanView {
+        let view = PanView.make(for: context.coordinator)
+        context.coordinator.panel = panel
         context.coordinator.crepeGame = game
         context.coordinator.sync(game)
         view.delegate = context.coordinator
@@ -443,8 +437,9 @@ struct CrepeScene: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: SCNView, context: Context) {
+    func updateUIView(_ view: PanView, context: Context) {
         context.coordinator.crepeGame = game
+        context.coordinator.panel = panel
         context.coordinator.frame(size: view.bounds.size, panel: panel)
     }
 }

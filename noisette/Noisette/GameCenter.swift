@@ -16,7 +16,7 @@ struct Course: Identifiable {
     /// Jouable sans le Pass.
     let free: Bool
 
-    var name: String { T(fr, en) }
+    var name: String { Lang.text(fr, en) }
     /// L'identifiant du classement dans Game Center (créé par tools/gamecenter.py).
     var board: String { "butterpanic." + id }
 }

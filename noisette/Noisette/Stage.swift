@@ -715,6 +715,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     private var framedSize = CGSize.zero
     private var framedPanel: CGFloat = -1
+    /// La part de la largeur laissée au panneau de droite, telle que l'interface l'a demandée.
+    var panel: CGFloat = 0
 
     /// Cadre la poêle selon l'écran. Écran haut (iPhone, iPad debout) : la poêle prend la largeur, sans dépasser
     /// la moitié de la hauteur. Écran large (iPad couché, iPhone Duo déplié) : elle prend la hauteur et se range
@@ -865,6 +867,36 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
 // MARK: - La vue du jeu
 
+/// La vue 3D : elle prévient quand sa taille change (rotation de l'iPad, iPhone Duo qu'on plie), pour recadrer la poêle.
+/// SwiftUI ne le signale pas de lui-même, puisque rien ne change dans ce qu'il confie à la vue.
+final class PanView: SCNView {
+    var onLayout: ((CGSize) -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout?(bounds.size)
+    }
+
+    /// Les réglages communs au jeu et au bonus.
+    static func make(for stage: Stage) -> PanView {
+        let view = PanView(frame: .zero)
+        view.scene = stage.scene
+        view.pointOfView = stage.cameraNode
+        view.backgroundColor = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
+        // Deux points par point d'écran suffisent (au lieu de trois sur les grands iPhone) : plus de deux fois moins
+        // de pixels à dessiner, pour une image à peine différente.
+        view.contentScaleFactor = min(UIScreen.main.scale, 2)
+        view.antialiasingMode = .multisampling2X
+        view.preferredFramesPerSecond = 60
+        view.isUserInteractionEnabled = false
+        view.onLayout = { [weak stage] size in
+            guard let stage else { return }
+            stage.frame(size: size, panel: stage.panel)
+        }
+        return view
+    }
+}
+
 /// La scène 3D dans SwiftUI. C'est SceneKit qui donne le rythme : l'interface ne fait que lui confier la partie à montrer.
 struct PanScene: UIViewRepresentable {
     let game: Game
@@ -873,17 +905,9 @@ struct PanScene: UIViewRepresentable {
 
     func makeCoordinator() -> Stage { Stage(level: game.level, ingredient: game.ingredient) }
 
-    func makeUIView(context: Context) -> SCNView {
-        let view = SCNView(frame: .zero)
-        view.scene = context.coordinator.scene
-        view.pointOfView = context.coordinator.cameraNode
-        view.backgroundColor = UIColor(red: 0.03, green: 0.03, blue: 0.035, alpha: 1)
-        // Deux points par point d'écran suffisent (au lieu de trois sur les grands iPhone) : plus de deux fois moins
-        // de pixels à dessiner, pour une image à peine différente.
-        view.contentScaleFactor = min(UIScreen.main.scale, 2)
-        view.antialiasingMode = .multisampling2X
-        view.preferredFramesPerSecond = 60
-        view.isUserInteractionEnabled = false
+    func makeUIView(context: Context) -> PanView {
+        let view = PanView.make(for: context.coordinator)
+        context.coordinator.panel = panel
         context.coordinator.game = game
         context.coordinator.sync(game)
         view.delegate = context.coordinator
@@ -891,8 +915,9 @@ struct PanScene: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: SCNView, context: Context) {
+    func updateUIView(_ view: PanView, context: Context) {
         context.coordinator.game = game
+        context.coordinator.panel = panel
         context.coordinator.frame(size: view.bounds.size, panel: panel)
     }
 }

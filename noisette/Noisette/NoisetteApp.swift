@@ -132,11 +132,108 @@ struct RootView: View {
 
 // MARK: - Langue, couleurs, typo
 
+/// La langue du jeu : français, anglais, japonais, chinois simplifié ou chinois traditionnel.
+///
+/// Le français et l'anglais sont écrits dans le code : `T("Rejouer", "Again")`. Les autres langues sont dans
+/// Strings.json, rangées sous le texte anglais (tools/translations.py les écrit, tools/strings.py vérifie qu'il n'en manque pas).
 enum Lang {
-    static let french: Bool = (Locale.preferredLanguages.first ?? "en").lowercased().hasPrefix("fr")
+    static let code: String = {
+        let first = (Locale.preferredLanguages.first ?? "en").lowercased()
+        if first.hasPrefix("fr") { return "fr" }
+        if first.hasPrefix("ja") { return "ja" }
+        if first.hasPrefix("zh") {
+            let traditional = first.contains("hant") || first.hasSuffix("-tw") || first.hasSuffix("-hk") || first.hasSuffix("-mo")
+            return traditional ? "zh-Hant" : "zh-Hans"
+        }
+        return "en"
+    }()
+
+    private static let table: [String: [String: String]] = {
+        guard let url = Bundle.main.url(forResource: "Strings", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let all = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { return [:] }
+        return all
+    }()
+
+    /// La traduction d'un texte anglais dans la langue du jeu, s'il y en a une.
+    static func translation(of english: String) -> String? { table[english]?[code] }
+
+    /// Un texte venu d'un fichier de données (nom d'une poêle, conseil) : il n'a que son français et son anglais.
+    static func text(_ fr: String, _ en: String) -> String {
+        switch code {
+        case "fr": return fr
+        case "en": return en
+        default: return translation(of: en) ?? en
+        }
+    }
 }
 
-func T(_ fr: String, _ en: String) -> String { Lang.french ? fr : en }
+/// Un texte du jeu tel qu'il est écrit dans le code : ses mots, et les valeurs glissées dedans (`"\(score) points"`).
+/// Garder les deux séparés permet de retrouver la traduction (rangée sous « %@ points ») puis d'y remettre les valeurs.
+struct Phrase: ExpressibleByStringInterpolation {
+    let template: String
+    let values: [String]
+
+    init(stringLiteral value: String) {
+        template = value
+        values = []
+    }
+
+    init(stringInterpolation: Parts) {
+        template = stringInterpolation.template
+        values = stringInterpolation.values
+    }
+
+    struct Parts: StringInterpolationProtocol {
+        var template = ""
+        var values: [String] = []
+
+        init(literalCapacity: Int, interpolationCount: Int) {}
+
+        mutating func appendLiteral(_ literal: String) { template += literal }
+
+        mutating func appendInterpolation<Value>(_ value: Value) {
+            template += "%@"
+            values.append(String(describing: value))
+        }
+    }
+
+    /// Remet les valeurs dans un modèle : `%@` les prend dans l'ordre, `%2$@` prend la deuxième.
+    func filled(_ model: String) -> String {
+        var out = ""
+        var next = 0
+        var rest = Substring(model)
+        while let mark = rest.firstIndex(of: "%") {
+            out += rest[rest.startIndex..<mark]
+            let tail = rest[mark...]
+            if tail.hasPrefix("%@") {
+                if next < values.count { out += values[next] }
+                next += 1
+                rest = tail.dropFirst(2)
+                continue
+            }
+            let digits = tail.dropFirst().prefix { $0.isNumber }
+            if !digits.isEmpty, tail.dropFirst(1 + digits.count).hasPrefix("$@"), let place = Int(digits) {
+                if place >= 1, place <= values.count { out += values[place - 1] }
+                rest = tail.dropFirst(3 + digits.count)
+                continue
+            }
+            out += "%"
+            rest = tail.dropFirst()
+        }
+        out += rest
+        return out
+    }
+}
+
+/// Le texte dans la langue du jeu.
+func T(_ fr: Phrase, _ en: Phrase) -> String {
+    switch Lang.code {
+    case "fr": return fr.filled(fr.template)
+    case "en": return en.filled(en.template)
+    default: return en.filled(Lang.translation(of: en.template) ?? en.template)
+    }
+}
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -355,7 +452,8 @@ final class Store {
         UserDefaults.standard.set(owned, forKey: "noisette.owned")
     }
 
-    var price: String { product?.displayPrice ?? T("2,99 €", "$2.99") }
+    /// Le prix dans la monnaie du joueur, quand l'App Store l'a donné (on n'en invente pas d'autre).
+    var price: String? { product?.displayPrice }
 
     func buy() async {
         guard !busy else { return }
