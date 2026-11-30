@@ -33,13 +33,14 @@ struct Team {
 
 /// Un geste réussi : chacun rapporte des supporters.
 enum Trick: String, CaseIterable {
-    case goal, corner, rocket, flash, post, dodge, leap, feint, save
+    case goal, corner, rocket, volley, flash, post, dodge, leap, feint, save
 
     var points: Int {
         switch self {
         case .goal: return 1000
         case .corner: return 600
         case .rocket: return 400
+        case .volley: return 500
         case .flash: return 500
         case .post: return 700
         case .dodge: return 150
@@ -54,6 +55,7 @@ enum Trick: String, CaseIterable {
         case .goal: return T("But", "Goal")
         case .corner: return T("En pleine lucarne", "Top corner")
         case .rocket: return T("Boulet de canon", "Thunderbolt")
+        case .volley: return T("Reprise de volée", "Volley")
         case .flash: return T("But éclair", "Lightning goal")
         case .post: return T("Poteau rentrant", "In off the post")
         case .dodge: return T("Tacle esquivé", "Tackle dodged")
@@ -206,10 +208,15 @@ struct Match {
     var pace = 1.0
     /// Le tutoriel : l'équipe d'en face ne bouge pas, et sortir du terrain ne coûte rien.
     var calm = false
-    /// La frappe est disponible (une par passage dans la surface).
+    /// La frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
+    /// (un saut, un dégagement, un tacle, une relance du gardien) — c'est la reprise de volée.
     var armed = true
     /// Le ballon vient d'être frappé, et avec quelle force.
     var shotLeft = 0.0
+    /// La dernière frappe est partie en l'air (une reprise de volée).
+    var shotAir = false
+    /// Temps avant de pouvoir armer une nouvelle frappe.
+    var aimRest = 0.0
     var shotPower = 0.0
     var throwCount = 0
     var events: [Event] = []
@@ -261,6 +268,7 @@ struct Match {
         if comboLeft > 0 { comboLeft -= Match.dt }
         if postLeft > 0 { postLeft -= Match.dt }
         if shotLeft > 0 { shotLeft -= Match.dt }
+        if aimRest > 0 { aimRest -= Match.dt }
 
         // Le geste du joueur
         if cool > 0 { cool -= Match.dt }
@@ -269,6 +277,8 @@ struct Match {
             case .jump:
                 if h <= 0.02 {
                     vh = Match.jump
+                    // Un ballon qui décolle dans la surface peut être repris de volée.
+                    armed = true
                     events.append(.jump)
                 }
             case .swipe(let dx, let dy, let power):
@@ -389,7 +399,7 @@ struct Match {
         }
         // La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
         if !armed, y < Match.length - Match.boxDeep - 2.5 { armed = true }
-        if armed, y > Match.length - Match.boxDeep, y < Match.length - 1.5, abs(x) < Match.boxHalf {
+        if armed, aimRest <= 0, y > Match.length - Match.boxDeep, y < Match.length - 1.5, abs(x) < Match.boxHalf {
             armed = false
             state = .aim
             events.append(.aim)
@@ -413,6 +423,7 @@ struct Match {
             score(.goal, scale)
             if abs(x) > Match.goal - 1.1, h > 1.3 { score(.corner, scale) }
             if shotLeft > 0, shotPower >= 0.75 { score(.rocket, scale) }
+            if shotLeft > 0, shotAir { score(.volley, scale) }
             if since < 3 { score(.flash, scale) }
             if postLeft > 0 { score(.post, scale) }
             goals += 1
@@ -487,6 +498,8 @@ struct Match {
         h = max(h, 0.03)
         state = .play
         shotLeft = 2.0
+        shotAir = h > 0.5
+        aimRest = 1.0
         shotPower = max(0, min(1, power))
         swipeY = y
         events.append(.shot)
@@ -498,6 +511,8 @@ struct Match {
         kicks += 1
         peril = 1.7
         edge = false
+        // Renvoyé en l'air dans la surface, il peut être repris de volée.
+        armed = true
         combo = 0
         comboLeft = 0
     }
@@ -672,6 +687,7 @@ struct Match {
                 let side = throwCount % 2 == 0 ? 1.0 : -1.0
                 throwCount += 1
                 held = false
+                armed = true
                 vx = side * 2.0 - s.x * 0.5
                 vy = -10.5
                 vh = 6.5
