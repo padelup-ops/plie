@@ -80,12 +80,12 @@ final class Rumble {
 enum Session {
     static let sensor = TiltSensor()
     static let rumble = Rumble()
-    /// L'inclinaison donnée au doigt, qui passe avant le capteur.
+    /// L'inclinaison donnée au doigt : elle ne sert que sur un appareil sans capteur.
     static var touch: (x: Double, y: Double)?
     private static var screens = 0
 
     /// L'inclinaison voulue par le joueur en ce moment (lue par la boucle d'affichage).
-    static func tilt() -> (x: Double, y: Double) { touch ?? sensor.value }
+    static func tilt() -> (x: Double, y: Double) { sensor.available ? sensor.value : (touch ?? (0, 0)) }
 
     static func enter() {
         screens += 1
@@ -142,7 +142,8 @@ enum Session {
         let orientation = scene?.interfaceOrientation ?? .portrait
         sensor.orientation = orientation
         let aim = Aim.shared
-        guard onInnerDisplay(scene), sensor.available || Shot.route == "aim" else {
+        // `-shot aim` : la carte de réglage s'affiche sur n'importe quel écran, pour la vérifier en capture.
+        guard (onInnerDisplay(scene) && sensor.available) || Shot.route == "aim" else {
             sensor.quarter = nil
             aimKey = ""
             aim.offered = false

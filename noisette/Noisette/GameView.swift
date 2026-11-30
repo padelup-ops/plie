@@ -54,10 +54,12 @@ struct GameView: View {
                     PanScene(game: game, panel: panel)
                         .ignoresSafeArea()
                         .accessibilityLabel(T("La poêle", "The pan"))
-                    // Sans capteur (ou pour s'entraîner), on incline la poêle en faisant glisser le doigt.
+                    // Sans capteur seulement, on incline la poêle en faisant glisser le doigt. Avec un capteur, un pouce
+                    // posé sur l'écran (inévitable sur un grand écran tenu à deux mains) ne doit surtout pas prendre la main.
                     Color.clear
                         .contentShape(Rectangle())
                         .ignoresSafeArea()
+                        .allowsHitTesting(!sensor.available)
                         .gesture(
                             DragGesture(minimumDistance: 6)
                                 .onChanged { value in
