@@ -26,9 +26,9 @@ final class TiltSensor {
     /// Dans quel sens l'écran est affiché (iPad en paysage, par exemple) : l'inclinaison suit l'image, pas le boîtier.
     var orientation: UIInterfaceOrientation = .portrait
 
-    /// De combien de quarts de tour tourner la mesure pour cet écran, quand le joueur l'a réglé lui-même.
+    /// De combien de quarts de tour tourner la mesure pour cet écran, quand on le sait autrement que par le système.
     /// Sur l'écran intérieur de l'iPhone Duo, le sens annoncé par l'écran ne dit pas comment le capteur est posé :
-    /// on ne peut pas le deviner, alors le joueur penche une fois vers la droite et on retient la réponse.
+    /// on le lit dans la pesanteur (voir `quarter(bottomAlong:)`), ou le joueur penche une fois vers la droite.
     /// `nil` : on se fie au sens annoncé par l'écran (tous les autres appareils).
     var quarter: Int?
 
@@ -93,6 +93,23 @@ final class TiltSensor {
         if simd_length(x) < 0.2 { x = simd_cross(SIMD3<Double>(0, 1, 0), up) }
         axisX = simd_normalize(x)
         axisY = simd_cross(up, axisX)
+    }
+
+    /// La pesanteur telle que le capteur la donne, dans son propre repère. `nil` tant qu'il n'a rien mesuré.
+    var gravityNow: SIMD3<Double>? {
+        manager.deviceMotion.map { SIMD3<Double>($0.gravity.x, $0.gravity.y, $0.gravity.z) }
+    }
+
+    /// Quand l'appareil est tenu incliné, le système garde l'image à l'endroit : le bas de l'image est donc du côté
+    /// où la pesanteur tire dans le plan de l'écran. On en déduit de combien de quarts de tour tourner la mesure,
+    /// sans rien demander au système. `facing` vaut 1 si l'axe z du capteur sort de l'écran regardé, -1 s'il y entre.
+    /// `nil` si l'appareil est trop à plat (`minimum`) ou tenu en biais : on ne peut alors rien conclure.
+    static func quarter(bottomAlong g: SIMD3<Double>, facing: Double, minimum: Double) -> Int? {
+        let x = g.x, y = facing * g.y
+        let major = max(abs(x), abs(y)), minor = min(abs(x), abs(y))
+        guard major > minimum, minor < major * 0.5 else { return nil }
+        if abs(y) >= abs(x) { return y < 0 ? 0 : 2 }
+        return x < 0 ? 1 : 3
     }
 
     /// L'écart par rapport au repos dans le repère du boîtier (x vers sa droite, y vers son haut), sans tenir compte

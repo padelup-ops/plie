@@ -237,7 +237,7 @@ struct CrepeView: View {
             }
         }
         .background(Ink.stove.ignoresSafeArea())
-        .aimGate()
+        .aimGate { game.phase == .resting }
         .onAppear {
             Session.enter()
             wire(game)

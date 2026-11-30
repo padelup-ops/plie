@@ -90,7 +90,7 @@ struct GameView: View {
             }
         }
         .background(Ink.stove.ignoresSafeArea())
-        .aimGate()
+        .aimGate { !game.running }
         .onAppear {
             // Capteur, sons, vibrations, écran qui ne se met pas en veille et ne pivote pas : tout ce qui dure le temps du jeu.
             Session.enter()
