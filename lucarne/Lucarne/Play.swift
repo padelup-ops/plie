@@ -1,0 +1,106 @@
+import Foundation
+
+// MARK: - Une partie en cours
+
+/// Une partie qui tourne : elle avance dans la boucle d'affichage 3D (un autre fil que l'interface), reçoit les gestes
+/// du joueur depuis l'interface, et rend à chaque image une copie de son état.
+final class Play {
+    let level: Level
+    private let lock = NSLock()
+    private var match: Match
+    private var pending: [Match.Action] = []
+    private var bot: Bot?
+    private var lastTime: TimeInterval?
+    private var carry = 0.0
+    private var halted = false
+    private var restartIn = 0.0
+    /// Le match du menu : il recommence tout seul quand il est fini.
+    private let loops: Bool
+
+    /// Ce qui vient de se passer (sons, vibrations, fin de partie), rendu sur le fil de l'interface.
+    var onEvents: (([Match.Event], Match) -> Void)?
+
+    init(level: Level, bot: Bot? = nil, loops: Bool = false) {
+        self.level = level
+        self.bot = bot
+        self.loops = loops
+        match = Match(level: level)
+    }
+
+    /// L'état de la partie en ce moment.
+    var now: Match {
+        lock.lock()
+        defer { lock.unlock() }
+        return match
+    }
+
+    func send(_ action: Match.Action) {
+        lock.lock()
+        if !halted, pending.count < 4 { pending.append(action) }
+        lock.unlock()
+    }
+
+    /// Met la partie en pause (ou la fige pour une capture d'écran).
+    func halt(_ on: Bool) {
+        lock.lock()
+        halted = on
+        if on { pending = [] }
+        lock.unlock()
+    }
+
+    /// Fait avancer la partie jusqu'à l'heure `time` de la boucle d'affichage.
+    func advance(at time: TimeInterval) -> (Match, [Match.Event]) {
+        lock.lock()
+        let elapsed = min(0.1, lastTime.map { time - $0 } ?? 0)
+        lastTime = time
+        var events: [Match.Event] = []
+        if !halted {
+            carry += elapsed
+            while carry >= Match.dt {
+                carry -= Match.dt
+                events += tick()
+            }
+        }
+        let shown = match
+        lock.unlock()
+        if !events.isEmpty, let onEvents {
+            DispatchQueue.main.async { onEvents(events, shown) }
+        }
+        return (shown, events)
+    }
+
+    /// Captures d'écran : le robot joue `seconds` secondes d'un coup (ou jusqu'à la fin de la partie).
+    func fastForward(seconds: Double, bot player: Bot = Bot(every: 15, horizon: 45)) {
+        lock.lock()
+        let kept = bot
+        bot = player
+        var left = Int(seconds / Match.dt)
+        while left > 0, match.state != .over {
+            _ = tick()
+            left -= 1
+        }
+        bot = kept
+        lock.unlock()
+    }
+
+    private func tick() -> [Match.Event] {
+        var action: Match.Action?
+        if !pending.isEmpty {
+            action = pending.removeFirst()
+        } else if bot != nil {
+            action = bot?.action(for: match)
+        }
+        match.events = []
+        match.step(action)
+        let events = match.events
+        match.events = []
+        if loops, match.state == .over {
+            restartIn += Match.dt
+            if restartIn > 3 {
+                restartIn = 0
+                match = Match(level: level)
+            }
+        }
+        return events
+    }
+}
