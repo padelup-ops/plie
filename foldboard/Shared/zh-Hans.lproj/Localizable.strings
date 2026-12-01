@@ -668,3 +668,5 @@
 "With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s." = "键盘靠一侧时，开启“将地球键显示为笑脸”后，笑脸按钮会打开 Apple 的表情键盘，而不是 Foldboard 的。";
 "Split when half folded" = "半折时分开";
 "Clear all" = "全部清除";
+"Different space bar row when open" = "展开时使用不同的空格行";
+"Space bar row, Duo open" = "空格行（Duo 展开）";

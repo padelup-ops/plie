@@ -889,7 +889,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private let vgap: CGFloat = 11
 
     private var baseKeyH: CGFloat { CGFloat(screenKeyHeight) * (wideFull ? 1.24 : 1) }
-    private var rowUnits: CGFloat { CGFloat(rowCount) + CGFloat(eff.spaceRowScale - 1) }
+    /// La hauteur de la rangée de la barre d'espace pour l'écran affiché : plié et déplié peuvent avoir chacun la leur.
+    private var spaceScale: Double {
+        gripContext.hasPrefix("open") && eff.spaceRowScaleOpen > 0 ? eff.spaceRowScaleOpen : eff.spaceRowScale
+    }
+    private var rowUnits: CGFloat { CGFloat(rowCount) + CGFloat(spaceScale - 1) }
     private var fixedH: CGFloat { Self.topBarHeight + 6 + CGFloat(rowCount - 1) * vgap + 8 }
     /// La hauteur des touches à l'écran. Duo posé en mode « portable » (à moitié ouvert), iOS donne au clavier tout
     /// l'écran du bas : les touches grandissent pour le remplir (jusqu'à 1,8 fois) au lieu de laisser des bandes vides.
@@ -925,10 +929,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// Le haut de la barre : 0, ou plus bas si l'app hôte a donné plus de hauteur que demandé (le vide va au-dessus).
     private var barTop: CGFloat { max(0, (bounds.height - (fixedH + CGFloat(rowCount) * keyH + bottomExtra)).rounded(.down)) }
     var preferredHeight: CGFloat {
-        fixedH + CGFloat(rowCount) * baseKeyH + (baseKeyH * CGFloat(eff.spaceRowScale - 1)).rounded()
+        fixedH + CGFloat(rowCount) * baseKeyH + (baseKeyH * CGFloat(spaceScale - 1)).rounded()
     }
     /// La rangée de la barre d'espace peut être plus haute (ou plus basse) que les autres (réglage).
-    private var bottomExtra: CGFloat { (keyH * CGFloat(eff.spaceRowScale - 1)).rounded() }
+    private var bottomExtra: CGFloat { (keyH * CGFloat(spaceScale - 1)).rounded() }
 
     /// Banc d'essai de la mémoire (simulateur) : combien de claviers vivent encore.
     static var alive = 0

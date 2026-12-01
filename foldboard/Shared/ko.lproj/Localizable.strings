@@ -668,3 +668,5 @@
 "With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s." = "키보드를 한쪽에 둘 때 ‘지구본을 스마일로 표시’를 켜면 스마일 버튼이 Foldboard 대신 Apple 이모티콘 키보드를 엽니다.";
 "Split when half folded" = "반쯤 접으면 분할";
 "Clear all" = "모두 지우기";
+"Different space bar row when open" = "펼쳤을 때 다른 스페이스 줄";
+"Space bar row, Duo open" = "스페이스 줄, Duo 펼침";

@@ -227,7 +227,8 @@ extension KeyboardPreview {
         if open, b.width >= 560, s.mode(for: ctx) == .full { k *= 1.24 }
         let rows: Double = s.numberRow ? 5 : 4
         let keys: Double = rows * k
-        let spaceExtra: Double = (k * (s.spaceRowScale - 1)).rounded()
+        let space: Double = open && s.spaceRowScaleOpen > 0 ? s.spaceRowScaleOpen : s.spaceRowScale
+        let spaceExtra: Double = (k * (space - 1)).rounded()
         let gaps: Double = (rows - 1) * 11
         let total: Double = keys + spaceExtra + gaps + 14
         return KeyboardCanvas.topBarHeight + CGFloat(total)
@@ -385,6 +386,12 @@ struct PositionView: View {
                     }
                 }
                 slider("Space bar row height", value: $m.settings.spaceRowScale, in: 0.8...1.5, format: { "\(Int(($0 * 100).rounded())) %" })
+                Toggle("Different space bar row when open", isOn: Binding(
+                    get: { m.settings.spaceRowScaleOpen > 0 },
+                    set: { m.settings.spaceRowScaleOpen = $0 ? m.settings.spaceRowScale : 0 }))
+                if m.settings.spaceRowScaleOpen > 0 {
+                    slider("Space bar row, Duo open", value: $m.settings.spaceRowScaleOpen, in: 0.8...1.5, format: { "\(Int(($0 * 100).rounded())) %" })
+                }
             } header: {
                 Text("Keys")
             } footer: {
@@ -414,6 +421,7 @@ struct PositionView: View {
                             m.settings.splitWidth = d.splitWidth
                             m.settings.edgeMargin = d.edgeMargin
                             m.settings.spaceRowScale = d.spaceRowScale
+                            m.settings.spaceRowScaleOpen = d.spaceRowScaleOpen
                         }
                     } message: {
                         Text("Key height and widths go back to their original values. Your positions and everything Foldboard learned stay.")

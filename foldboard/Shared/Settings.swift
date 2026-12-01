@@ -196,6 +196,8 @@ struct KBSettings: Codable, Equatable {
     var numberRow = false
     /// La hauteur de la rangée de la barre d'espace, par rapport aux autres (0,8 à 1,5).
     var spaceRowScale: Double = 1
+    /// La rangée de la barre d'espace, Duo ouvert (0 : la même que plié). Brett : basse déplié, normale plié.
+    var spaceRowScaleOpen: Double = 0
     /// Les touches se décalent vers là où tu tapes vraiment (KBTapMap).
     var tapLearn = true
     /// Le micro au-dessus des touches (dictée, voir KBDictation).
@@ -369,6 +371,8 @@ struct KBSettings: Codable, Equatable {
         positionOrder = (try? c.decodeIfPresent([String].self, forKey: .positionOrder)) ?? d.positionOrder
         numberRow = (try? c.decodeIfPresent(Bool.self, forKey: .numberRow)) ?? d.numberRow
         spaceRowScale = min(1.5, max(0.8, (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScale)) ?? d.spaceRowScale))
+        spaceRowScaleOpen = (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScaleOpen)) ?? d.spaceRowScaleOpen
+        if spaceRowScaleOpen != 0 { spaceRowScaleOpen = min(1.5, max(0.8, spaceRowScaleOpen)) }
         tapLearn = (try? c.decodeIfPresent(Bool.self, forKey: .tapLearn)) ?? d.tapLearn
         dictationKey = (try? c.decodeIfPresent(Bool.self, forKey: .dictationKey)) ?? d.dictationKey
         micByReturn = (try? c.decodeIfPresent(Bool.self, forKey: .micByReturn)) ?? d.micByReturn
