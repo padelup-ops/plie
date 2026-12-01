@@ -666,3 +666,4 @@
 "Settings imported." = "설정을 가져왔습니다.";
 "Test version: Pro stays unlocked." = "테스트 버전: Pro가 계속 잠금 해제됩니다.";
 "With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s." = "키보드를 한쪽에 둘 때 ‘지구본을 스마일로 표시’를 켜면 스마일 버튼이 Foldboard 대신 Apple 이모티콘 키보드를 엽니다.";
+"Split when half folded" = "반쯤 접으면 분할";

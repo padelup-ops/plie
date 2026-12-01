@@ -754,6 +754,8 @@ final class KBSuggest {
                "let’s": ["go", "do", "see"], "have": ["a", "to", "you"], "good": ["morning", "night", "luck"], "can": ["you", "i", "be"]],
     ]
 
+    static let sampleNames: Set<String> = ["tom", "mary", "john", "alice", "bob"]
+
     /// Ce qui vient après le texte : appris de toi d'abord, puis les débuts les plus courants.
     func predictions(before: String) -> [String] {
         let prev = Self.lastWord(before)
@@ -763,7 +765,10 @@ final class KBSuggest {
         if let lm {
             // Ce que tu écris d'habitude après ce mot passe d'abord, puis le modèle de langue.
             if !start, let prev { out = Array(KBWordStore.shared.next(after: prev, limit: 3).filter { KBWordStore.shared.pair(prev, $0) >= 2 }.prefix(2)) }
-            for w in lm.next(before: before, limit: 6) where out.count < 3 && !out.contains(w) { out.append(w) }
+            // Le modèle de langue a appris sur des phrases d'exemple pleines de « Tom » et « Mary » : jamais proposés,
+            // sauf si c'est un de tes contacts ou de tes mots.
+            for w in lm.next(before: before, limit: 8) where out.count < 3 && !out.contains(w)
+                && (!Self.sampleNames.contains(w.lowercased()) || names[w.lowercased()] != nil || mine[w.lowercased()] != nil) { out.append(w) }
         }
         if out.isEmpty, !start, let prev {
             out = KBWordStore.shared.next(after: prev, limit: 3)

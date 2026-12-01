@@ -1344,6 +1344,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private func applyScheduledHinge() {
         let changed = pendingHingeClosed != hingeClosed || pendingHingeHalf != hingeHalf
+        let hingeHalfBefore = hingeHalf
         hingeSettling = false
         // Revenu au même état : rien à refaire (seulement la taille, si elle a bougé entre-temps).
         guard changed else {
@@ -1353,6 +1354,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         hingeClosed = pendingHingeClosed
         hingeHalf = pendingHingeHalf
         hingeApplies += 1
+        if pendingHingeHalf != hingeHalfBefore { syncLayoutSwitch() }
         learnScreen()
         updateGripContext()
         builtFor = .zero
@@ -1388,6 +1390,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         if window == nil, demoContext == nil, !demoOneHand, let last = Self.lastContext { c = last }
         gripContext = c
         if window != nil, demoContext == nil, !demoOneHand { Self.lastContext = c }
+        syncLayoutSwitch()
         applyScreenMode()
         grip.angleOffset = kbAngleOffset(window?.windowScene?.interfaceOrientation)
         grip.useTilt = eff.followTilt
@@ -2787,6 +2790,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         return UIMenu(children: [item(0, L("Follows your hand"), "hand.raised.fingers.spread"),
                                  item(1, L("Full width"), "keyboard"),
                                  item(2, L("Split keyboard"), "rectangle.split.2x1"),
+                                 UIAction(title: L("Split when half folded"), image: UIImage(systemName: "book"),
+                                          state: settings.splitWhenHalf ? .on : .off) { [weak self] _ in self?.barSheetPick("halfsplit") },
                                  toolbarButtonsMenu()])
     }
 
@@ -2819,6 +2824,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     /// 0 : suit la main · 1 : toute la largeur · 2 : coupé en deux.
     private var openLayoutChoice: Int {
+        if halfSplit { return 2 }
         switch settings.screenModes[gripContext] {
         case .full?: return 1
         case .split?: return 2
@@ -3011,7 +3017,15 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         settings.screenModes[gripContext] != nil || settings.mode != .auto || followsHand
     }
 
+    /// Le Duo ouvert et à moitié plié, tenu comme un livre : deux moitiés, comme le clavier coupé de l'iPad (Brett).
+    /// Sauf si « Toute la largeur » a été choisi pour cet écran.
+    private var halfSplit: Bool {
+        hingeHalf && settings.splitWhenHalf && gripContext.hasPrefix("open") && settings.screenModes[gripContext] != .full
+            && pro && splitAllowed
+    }
+
     private var layoutMode: KBMode {
+        if halfSplit { return .split }
         // Un iPhone ou un iPad qui n'est pas un Duo : le clavier entier, comme celui d'Apple (le petit clavier qui suit
         // la main est fait pour l'écran extérieur du Duo). Un choix fait à la main pour cet écran est respecté.
         if settings.screenModes[gripContext] == nil && settings.mode == .auto && !Self.duoScreen(screenSize) {
@@ -3983,12 +3997,18 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     /// La position choisie et l'habillage du raccourci, où qu'il soit posé (barre ou place libre).
-    private func styleLayoutSwitch(width w: CGFloat) {
+    /// Le raccourci montre la disposition de l'écran où l'on est. À l'ouverture du clavier, l'écran d'avant (la main,
+    /// sur l'écran extérieur) restait parfois allumé alors que le clavier était déjà en toute largeur (Brett).
+    private func syncLayoutSwitch() {
         if layoutSwitch.selectedSegmentIndex != openLayoutChoice {
             switchProgrammatic = true
             layoutSwitch.selectedSegmentIndex = openLayoutChoice
             switchProgrammatic = false
         }
+    }
+
+    private func styleLayoutSwitch(width w: CGFloat) {
+        syncLayoutSwitch()
         // L'habillage une fois par thème (le contrôle redessine ses images à chaque changement).
         if switchStyledFor != theme.id {
             switchStyledFor = theme.id
@@ -5750,7 +5770,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             // Après une espace : le mot suivant le plus probable, comme le clavier d'Apple.
             suggestGen += 1
             let gen = suggestGen
-            guard before.hasSuffix(" ") || before.isEmpty else { applySuggestions([], nil); return }
+            // Champ vide : la barre reste vide (des mots au hasard, « Tom » compris, n'aidaient personne. Brett).
+            guard before.hasSuffix(" "), !before.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { applySuggestions([], nil); return }
             suggestQueue.async { [weak self, bgSuggest] in
                 let items = bgSuggest.predictions(before: before)
                 DispatchQueue.main.async {
@@ -5893,6 +5914,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         case "center": settings.showCenterButton.toggle()
         case "menu": settings.showLayoutMenu.toggle()
         case "switch": settings.showLayoutSwitch.toggle()
+        case "halfsplit": settings.splitWhenHalf.toggle()
         case "more": settings.showMoreButton.toggle()
         case "app":
             barSheet?.isHidden = true
@@ -5970,6 +5992,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             ("layout-0", L("Follows your hand"), now == 0),
             ("layout-1", L("Full width"), now == 1),
             ("layout-2", L("Split keyboard"), now == 2),
+            ("halfsplit", L("Split when half folded"), settings.splitWhenHalf),
             ("hand", L("Position button"), settings.showHandButton),
             ("settings", L("Settings button"), settings.showSettingsButton),
             ("mic", L("Mic button"), settings.showMicButton),
@@ -5979,6 +6002,33 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             ("app", L("Open Foldboard settings"), false),
             ("close", L("Done"), false),
         ]
+    }
+
+    /// Duo ouvert à moitié plié : deux moitiés, le raccourci sur « coupé » ; « Toute la largeur » choisi l'emporte ;
+    /// l'option coupée, rien ne change. Et le raccourci suit l'écran quand le contexte change.
+    static func verifyHalfSplit() -> Bool {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 980, height: 420))
+        let c = install(in: host)
+        var s = KBSettings()
+        s.mode = .auto
+        c.demoContext = "open-landscape"
+        c.configure(settings: s, pro: true)
+        c.updateGripContext()
+        c.hingeHalf = true
+        let split = c.layoutMode == .split && c.openLayoutChoice == 2
+        c.settings.splitWhenHalf = false
+        let off = c.layoutMode != .split || c.settings.openLandSplit
+        c.settings.splitWhenHalf = true
+        c.settings.screenModes["open-landscape"] = .full
+        let full = c.layoutMode == .full
+        c.settings.screenModes["open-landscape"] = nil
+        c.hingeHalf = false
+        c.demoContext = "closed-portrait"
+        c.updateGripContext()
+        let synced = c.layoutSwitch.selectedSegmentIndex == c.openLayoutChoice
+        let ok = split && off && full && synced
+        print("RESULT halfsplit split=\(split) off=\(off) full=\(full) synced=\(synced) \(ok ? "yes" : "no")")
+        return ok
     }
 
     /// Le « … » n'utilise pas le menu système, le panneau s'ouvre, un choix change la disposition,

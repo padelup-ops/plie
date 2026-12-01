@@ -133,6 +133,8 @@ struct KBSettings: Codable, Equatable {
     var openLandSplit = false
     /// Duo ouvert en paysage : le petit clavier qui suit la main (option ; sinon entier ou coupé en deux).
     var openLandFollow = false
+    /// Duo ouvert, charnière à moitié pliée (tenu comme un livre) : le clavier se coupe en deux, comme sur iPad.
+    var splitWhenHalf = true
     /// Largeur de chaque moitié en mode deux mains, en part de l'écran.
     var splitWidth: Double = 0.34
     /// Écart avec le bord de l'écran, en points.
@@ -334,6 +336,7 @@ struct KBSettings: Codable, Equatable {
         openFull = (try? c.decodeIfPresent(Bool.self, forKey: .openFull)) ?? d.openFull
         openLandSplit = (try? c.decodeIfPresent(Bool.self, forKey: .openLandSplit)) ?? d.openLandSplit
         openLandFollow = (try? c.decodeIfPresent(Bool.self, forKey: .openLandFollow)) ?? d.openLandFollow
+        splitWhenHalf = (try? c.decodeIfPresent(Bool.self, forKey: .splitWhenHalf)) ?? d.splitWhenHalf
         splitWidth = (try? c.decodeIfPresent(Double.self, forKey: .splitWidth)) ?? d.splitWidth
         edgeMargin = (try? c.decodeIfPresent(Double.self, forKey: .edgeMargin)) ?? d.edgeMargin
         keyHeight = (try? c.decodeIfPresent(Double.self, forKey: .keyHeight)) ?? d.keyHeight
