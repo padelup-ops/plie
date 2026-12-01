@@ -82,7 +82,16 @@ final class Play {
 
     func send(_ action: Match.Action) {
         lock.lock()
-        if !halted, pending.count < 4 { pending.append(action) }
+        guard !halted else {
+            lock.unlock()
+            return
+        }
+        // Les élans d'un même balayage qui n'ont pas encore été joués s'additionnent : aucun mouvement du doigt n'est perdu.
+        if case .nudge(let dx, let dy) = action, case .nudge(let ox, let oy)? = pending.last {
+            pending[pending.count - 1] = .nudge(dx: ox + dx, dy: oy + dy)
+        } else if pending.count < 4 {
+            pending.append(action)
+        }
         lock.unlock()
     }
 
