@@ -43,11 +43,10 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
-        # Publicités. Ces deux identifiants sont ceux de DÉMONSTRATION de Google (annonces de test, sans revenu) :
-        # à remplacer par ceux du compte AdMob avant la mise en vente. Le premier est celui de l'app, le second
-        # celui du bloc d'annonces plein écran.
-        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
-        LucarneAdUnit: ca-app-pub-3940256099942544/4411468910
+        # Publicités : les identifiants du compte AdMob. Le premier est celui de l'app, le second celui du bloc
+        # d'annonces plein écran (« Interstitiel ») montré entre deux parties.
+        GADApplicationIdentifier: ca-app-pub-5157327708319556~1739729019
+        LucarneAdUnit: ca-app-pub-5157327708319556/1394959135
         NSUserTrackingUsageDescription: "Your choice lets the ads shown between runs be more relevant to you."
         # Les régies partenaires de Google, pour la mesure des publicités par iOS (liste de l'exemple officiel de Google).
         SKAdNetworkItems:
