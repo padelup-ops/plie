@@ -10,6 +10,8 @@ import UIKit
 struct LucarneApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var scores = Scores()
+    @State private var shop = Shop()
+    @State private var ads = Ads()
 
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
@@ -19,6 +21,8 @@ struct LucarneApp: App {
         WindowGroup {
             RootView()
                 .environment(scores)
+                .environment(shop)
+                .environment(ads)
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
         }

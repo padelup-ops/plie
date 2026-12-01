@@ -42,11 +42,14 @@ Débloque de nouveaux ballons à force de marquer des points, et joue de nuit so
 POUR TOUS LES ÉCRANS
 iPhone et iPad.
 
-GRATUIT, SANS PUBLICITÉ
-Pas d'achat intégré, pas de publicité, pas de compte.
+GRATUIT
+Le jeu est gratuit et sans compte. Une publicité s'affiche de temps en temps entre deux parties, jamais pendant le jeu.
+
+LUCARNE PRO
+Un achat unique retire toutes les publicités, pour toujours.
 
 TA VIE PRIVÉE
-Aucune donnée collectée. Tes records restent sur ton appareil.""",
+Tes records restent sur ton appareil. Les publicités sont fournies par Google AdMob, selon les choix que tu fais au premier lancement.""",
 }
 
 EN = {
@@ -79,11 +82,14 @@ Unlock new balls as you score points, and play at night under the floodlights, a
 FOR EVERY SCREEN
 iPhone and iPad.
 
-FREE, NO ADS
-No in-app purchase, no ads, no account.
+FREE
+The game is free, with no account. An ad shows from time to time between two runs, never during play.
+
+LUCARNE PRO
+A one-time purchase removes all ads, forever.
 
 YOUR PRIVACY
-No data collected. Your best scores stay on your device.""",
+Your best scores stay on your device. Ads are provided by Google AdMob, following the choices you make on first launch.""",
 }
 
 # code App Store Connect : textes
@@ -104,8 +110,12 @@ REVIEW = (
     "The score at the top is goals scored versus the opposing team (which never scores); the smaller number is the points earned by "
     "moves such as dodging a tackle or scoring in the top corner. Settings (home screen and pause menu) has one slider for the "
     "ball speed.\n\n"
-    "The app is free, with no ads, no in-app purchase, no account and no network use. Nothing is collected: best scores and "
-    "settings are stored on the device only. The share button on the end screen opens the standard share sheet with a short text."
+    "ADS AND PURCHASE: the app is free and has no account. A full-screen ad (Google AdMob) may show when the player taps "
+    "\"Play again\" on the end-of-run card, at most every other run and never during play. One non-consumable in-app purchase, "
+    "\"Lucarne Pro\", removes all ads forever; its card opens from the home screen, from Settings and from the end-of-run card, "
+    "and has a \"Restore purchases\" button. On first launch the app shows Google's consent message where the law requires it, "
+    "then the App Tracking Transparency prompt. Best scores and settings are stored on the device only. The share button on "
+    "the end screen opens the standard share sheet with a short text."
 )
 
 

@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "..", "clapet", "tools", "site", "lucarne")
 ICON = os.path.join(HERE, "..", "Lucarne", "Assets.xcassets", "AppIcon.appiconset", "icon.png")
 MAIL = "hfreecsapple@gmail.com"
-UPDATED = {"fr": "30 novembre 2026", "en": "November 30, 2026"}
+UPDATED = {"fr": "1er décembre 2026", "en": "December 1, 2026"}
 
 CSS = """
 :root{--night:#0B1410;--card:#16291F;--line:#2C4A3A;--chalk:#F5F7F2;--dim:#A3B5AA;--grass:#3FBF6B;--gold:#FFD75E}
@@ -60,11 +60,12 @@ T = {
              ("Je n'entends rien.", "Les sons respectent le bouton silencieux de l'iPhone. Désactive le mode silencieux et monte le volume.")],
         contact="Une question, un problème ? Écris-nous :",
         p_title="Confidentialité", p_updated="Dernière mise à jour :",
-        p=[("En bref", "Lucarne ne collecte aucune donnée. Il n'y a ni compte, ni publicité, ni outil de mesure d'audience."),
+        p=[("En bref", "Lucarne n'a pas de compte et ne te demande aucune information. Le jeu est gratuit et affiche des publicités fournies par Google AdMob ; l'achat Lucarne Pro les retire."),
+           ("Publicités", "Entre deux parties, le jeu peut afficher une publicité fournie par Google AdMob. Pour cela, Google peut recevoir l'identifiant publicitaire de l'appareil, son adresse IP (qui donne une position approximative), des informations sur l'appareil et sur l'usage de l'app, et des données de diagnostic. Au premier lancement, tu choisis si ces données peuvent servir à personnaliser les publicités ; tu peux revenir sur ce choix dans Réglages > Mes choix de publicité, et dans les réglages d'iOS (Confidentialité > Suivi). Avec Lucarne Pro, plus aucune publicité n'est chargée. Règles de Google : https://policies.google.com/technologies/partner-sites"),
            ("Ce qui reste sur ton appareil", "Tes records, tes points, le ballon choisi et le réglage de vitesse sont enregistrés sur ton appareil uniquement. Ils disparaissent si tu supprimes l'app."),
-           ("Réseau", "Le jeu fonctionne entièrement hors ligne. Il n'envoie rien sur Internet."),
+           ("Réseau", "Le jeu se joue hors ligne. Il n'utilise Internet que pour les publicités et pour l'achat Lucarne Pro, traité par Apple."),
            ("Partage", "Le bouton de partage de fin de partie ouvre la feuille de partage d'iOS avec un court texte. Rien n'est envoyé tant que tu ne choisis pas toi-même un destinataire."),
-           ("Enfants", "Le jeu ne demande aucune information personnelle et ne contient aucun achat."),
+           ("Enfants", "Le jeu ne demande aucune information personnelle. Il contient des publicités et un achat intégré, soumis aux réglages de contrôle parental de l'appareil."),
            ("Contact", "Pour toute question sur cette page :")],
     ),
     "en": dict(
@@ -88,11 +89,12 @@ T = {
              ("I can't hear anything.", "Sounds follow the iPhone's silent switch. Turn silent mode off and raise the volume.")],
         contact="A question, a problem? Write to us:",
         p_title="Privacy", p_updated="Last updated:",
-        p=[("In short", "Lucarne collects no data. There is no account, no advertising and no analytics."),
+        p=[("In short", "Lucarne has no account and asks you for no information. The game is free and shows ads provided by Google AdMob; the Lucarne Pro purchase removes them."),
+           ("Advertising", "Between two runs, the game may show an ad provided by Google AdMob. To do so, Google may receive the device's advertising identifier, its IP address (which gives an approximate location), information about the device and how the app is used, and diagnostic data. On first launch you choose whether this data may be used to personalise ads; you can change that choice in Settings > Ad privacy choices, and in the iOS settings (Privacy > Tracking). With Lucarne Pro, no ads are loaded at all. Google's rules: https://policies.google.com/technologies/partner-sites"),
            ("What stays on your device", "Your best scores, your points, the ball you chose and the speed setting are saved on your device only. They are gone if you delete the app."),
-           ("Network", "The game works fully offline. It sends nothing over the Internet."),
+           ("Network", "The game plays offline. It only uses the Internet for ads and for the Lucarne Pro purchase, handled by Apple."),
            ("Sharing", "The share button on the end screen opens the iOS share sheet with a short text. Nothing is sent unless you pick a recipient yourself."),
-           ("Children", "The game asks for no personal information and contains no purchases."),
+           ("Children", "The game asks for no personal information. It contains ads and one in-app purchase, subject to the device's parental controls."),
            ("Contact", "For any question about this page:")],
     ),
 }

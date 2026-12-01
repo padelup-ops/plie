@@ -6,10 +6,13 @@ import UIKit
 /// L'accueil : derrière, une partie jouée par le robot ; devant, le titre, le record, le bouton Jouer et les ballons.
 struct MenuView: View {
     @Environment(Scores.self) private var scores
+    @Environment(Shop.self) private var shop
     let onPlay: () -> Void
     /// Revoir le tutoriel.
     let onLearn: () -> Void
     @State private var settings = false
+    /// La carte Lucarne Pro (ouverte d'emblée pour sa capture d'écran).
+    @State private var pro = Shot.route == "pro"
 
     /// La partie de démonstration qui tourne en fond.
     @State private var demo = Play(bot: Bot(every: 18, horizon: 70), loops: true)
@@ -57,6 +60,18 @@ struct MenuView: View {
                         }
                         .buttonStyle(PitchButton(filled: false))
                     }
+                    if !shop.owned {
+                        Button {
+                            Haptics.tap()
+                            pro = true
+                        } label: {
+                            Label(T("Lucarne Pro · jouer sans pub", "Lucarne Pro · play without ads"), systemImage: "star.circle.fill")
+                                .font(.round(15, .heavy))
+                                .foregroundStyle(Ink.gold)
+                                .frame(maxWidth: .infinity, minHeight: 34)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             .padding(.horizontal, 18)
@@ -71,6 +86,8 @@ struct MenuView: View {
                 onLearn()
             })
         }
+        .sheet(isPresented: $pro) { ProView() }
+        .task { await shop.start() }
     }
 
     private var header: some View {
@@ -188,10 +205,13 @@ struct MenuView: View {
 
 // MARK: - Les réglages
 
-/// Les réglages : la vitesse du ballon, et le tutoriel à revoir.
+/// Les réglages : la vitesse du ballon, le tutoriel à revoir, Lucarne Pro et les choix de publicité.
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(Shop.self) private var shop
+    @Environment(Ads.self) private var ads
     let onLearn: () -> Void
+    @State private var pro = false
 
     var body: some View {
         VStack(spacing: 18) {
@@ -216,6 +236,24 @@ struct SettingsView: View {
             }
             .buttonStyle(PitchButton(filled: false))
             Button {
+                Haptics.tap()
+                pro = true
+            } label: {
+                Label(shop.owned ? T("Lucarne Pro · activé", "Lucarne Pro · active") : T("Lucarne Pro · sans pub", "Lucarne Pro · no ads"),
+                      systemImage: shop.owned ? "checkmark.seal.fill" : "star.circle.fill").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PitchButton(filled: false))
+            if ads.hasChoices && !shop.owned {
+                // Là où la loi le demande, le joueur peut revenir sur ce qu'il a accepté pour les publicités.
+                Button {
+                    Haptics.tap()
+                    ads.showChoices()
+                } label: {
+                    Label(T("Mes choix de publicité", "Ad privacy choices"), systemImage: "hand.raised.fill").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PitchButton(filled: false))
+            }
+            Button {
                 dismiss()
             } label: {
                 Text(T("Terminé", "Done")).frame(maxWidth: .infinity)
@@ -227,6 +265,7 @@ struct SettingsView: View {
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
         .background(Ink.deep.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
+        .sheet(isPresented: $pro) { ProView() }
     }
 }
