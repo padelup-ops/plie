@@ -163,6 +163,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         var hit: CGRect
     }
     private var cells: [Cell] = []
+    /// La disposition et la page du dernier clavier construit : passer d'entier à coupé (ou l'inverse) fait glisser
+    /// les touches à leur nouvelle place, comme le clavier de l'iPad.
+    private var builtMode: KBMode?
+    private var builtPage: KBPage?
+    private var builtWidth: CGFloat = 0
     private var blocks: [CGRect] = []
     private var panelRect: CGRect = .zero
     private var builtFor: CGSize = .zero
@@ -3257,11 +3262,43 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         pageSlideGuard()
         hideBubble()
         accentView.isHidden = true
+        let before = cells.map { ($0.view.spec.kind, $0.frame) }
+        let fromMode = builtMode, fromPage = builtPage, fromWidth = builtWidth
         UIView.performWithoutAnimation {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             rebuildKeys(oldBlocks: oldBlocks)
             CATransaction.commit()
+        }
+        builtMode = layoutMode
+        builtPage = page
+        builtWidth = bounds.width
+        // Entier ⇄ coupé, sur le même écran et la même page : les touches glissent de leur ancienne place à la
+        // nouvelle (une touche en double dans les moitiés part de la plus proche).
+        let pair: Set<KBMode> = [.full, .split]
+        guard let fromMode, fromMode != layoutMode, pair.contains(fromMode), pair.contains(layoutMode), fromPage == page,
+              abs(fromWidth - bounds.width) < 1, !before.isEmpty, !showEmoji, window != nil,
+              !UIAccessibility.isReduceMotionEnabled else { return }
+        var moved: [KeyView] = []
+        UIView.performWithoutAnimation {
+            for cell in cells {
+                let same = before.filter { $0.0 == cell.view.spec.kind }
+                guard let old = same.min(by: { abs($0.1.midX - cell.frame.midX) < abs($1.1.midX - cell.frame.midX) })?.1,
+                      cell.frame.width > 0, cell.frame.height > 0 else { continue }
+                let dx = old.midX - cell.frame.midX, dy = old.midY - cell.frame.midY
+                guard abs(dx) > 0.5 || abs(dy) > 0.5 || abs(old.width - cell.frame.width) > 0.5 else { continue }
+                cell.view.transform = CGAffineTransform(translationX: dx, y: dy)
+                    .scaledBy(x: old.width / cell.frame.width, y: old.height / cell.frame.height)
+                moved.append(cell.view)
+            }
+        }
+        guard !moved.isEmpty else { return }
+        // Hors de la mise en page (qui coupe les animations) : au tour suivant.
+        DispatchQueue.main.async {
+            UIView.animate(withDuration: 0.32, delay: 0, usingSpringWithDamping: 0.88, initialSpringVelocity: 0,
+                           options: [.allowUserInteraction, .beginFromCurrentState]) {
+                for v in moved { v.transform = .identity }
+            }
         }
     }
 

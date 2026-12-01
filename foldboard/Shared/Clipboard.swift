@@ -258,12 +258,25 @@ final class ClipboardList: UIView {
         var y: CGFloat = 4
         // En tête : tout effacer (les épinglés restent).
         if items.contains(where: { !$0.pinned }) {
+            // « Tout effacer », bien visible (Brett ne trouvait pas le petit « Effacer »). Les épinglés restent.
             let clear = UIButton(type: .system)
-            clear.setTitle(L("Clear"), for: .normal)
-            clear.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
-            clear.tintColor = textColor.withAlphaComponent(0.7)
+            var cfg = UIButton.Configuration.plain()
+            cfg.title = L("Clear all")
+            cfg.image = UIImage(systemName: "trash", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+            cfg.imagePadding = 5
+            cfg.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 10)
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in
+                var a = a
+                a.font = .systemFont(ofSize: 13, weight: .semibold)
+                return a
+            }
+            clear.configuration = cfg
+            clear.tintColor = textColor
+            clear.backgroundColor = keyColor
+            clear.layer.cornerRadius = 12
+            clear.layer.cornerCurve = .continuous
             clear.sizeToFit()
-            clear.frame = CGRect(x: w - clear.bounds.width - 16, y: y, width: clear.bounds.width + 8, height: 24)
+            clear.frame = CGRect(x: w - clear.bounds.width - 8, y: y, width: clear.bounds.width, height: 24)
             clear.addAction(UIAction { [weak self] _ in KBClipboard.shared.clearUnpinned(); self?.reload() }, for: .touchUpInside)
             scroll.addSubview(clear)
             let title = UILabel(frame: CGRect(x: 8, y: y, width: w - 100, height: 24))
