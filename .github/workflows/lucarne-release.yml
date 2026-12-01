@@ -38,8 +38,10 @@ jobs:
       LISTING_JSON: lucarne/store/listing.json
       # Jeu de sport, puis d'action : c'est du football d'arcade.
       CATEGORIES: GAMES,GAMES_SPORTS,GAMES_ACTION
-      # Gratuit, sans achat intégré.
+      # Gratuit, avec des publicités et un achat intégré (Lucarne Pro) qui les retire.
       APP_PRICE: "0"
+      # La classification par âge signale la présence de publicités.
+      AGE_EXTRA: advertising=true
       # Pas de vidéo d'en-tête pour cette app.
       ASSETS_DIR: none
       RELEASE_BUILD: ${{ inputs.build }}
