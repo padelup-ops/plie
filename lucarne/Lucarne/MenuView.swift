@@ -212,6 +212,42 @@ struct SettingsView: View {
     @Environment(Ads.self) private var ads
     let onLearn: () -> Void
     @State private var pro = false
+    @State private var copied = false
+
+    /// En version d'essai seulement : l'identifiant publicitaire de l'appareil, à copier dans AdMob (« Appareils de test »)
+    /// pour que les essais ne comptent pas comme de vraies publicités.
+    private var testDevice: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(T("Appareil de test AdMob (version d'essai)", "AdMob test device (trial build)"))
+                .font(.round(13, .heavy))
+                .foregroundStyle(Ink.gold)
+            if let id = Ads.deviceID {
+                Text(id)
+                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Ink.chalk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .textSelection(.enabled)
+                Button {
+                    Haptics.tap()
+                    UIPasteboard.general.string = id
+                    copied = true
+                } label: {
+                    Label(copied ? T("Copié", "Copied") : T("Copier l'identifiant", "Copy the identifier"),
+                          systemImage: copied ? "checkmark" : "doc.on.doc").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PitchButton(filled: false))
+            } else {
+                Text(T("Pour l'afficher, autorise le suivi pour Lucarne : Réglages de l'iPhone > Confidentialité et sécurité > Suivi.",
+                       "To show it, allow tracking for Lucarne: iPhone Settings > Privacy & Security > Tracking."))
+                    .font(.round(13, .semibold))
+                    .foregroundStyle(Ink.dim)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Ink.card))
+    }
 
     var body: some View {
         VStack(spacing: 18) {
@@ -253,6 +289,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(PitchButton(filled: false))
             }
+            if Ads.trial { testDevice }
             Button {
                 dismiss()
             } label: {

@@ -1,3 +1,4 @@
+import AdSupport
 import AppTrackingTransparency
 @preconcurrency import GoogleMobileAds
 import SwiftUI
@@ -32,6 +33,17 @@ final class Ads: NSObject, FullScreenContentDelegate {
     @ObservationIgnored private var last = Date.distantPast
     /// Ce qui doit reprendre quand l'annonce se ferme.
     @ObservationIgnored private var after: (() -> Void)?
+
+    /// Vrai dans une version d'essai (TestFlight) : les réglages y montrent l'identifiant publicitaire de l'appareil,
+    /// pour le déclarer comme appareil de test chez AdMob. Jamais dans la version de l'App Store.
+    static let trial = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+
+    /// L'identifiant publicitaire de cet appareil, si le joueur a autorisé le suivi.
+    static var deviceID: String? {
+        guard ATTrackingManager.trackingAuthorizationStatus == .authorized else { return nil }
+        let id = ASIdentifierManager.shared().advertisingIdentifier.uuidString
+        return id.hasPrefix("00000000-0000") ? nil : id
+    }
 
     /// Au lancement : recueille les choix du joueur, puis prépare la première annonce. Sans effet avec Lucarne Pro.
     @MainActor
