@@ -301,6 +301,17 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     private let ball = SCNNode()
     private let ballSkin = SCNNode()
+    /// Le ballon est élastique : il s'étire dans le sens du coup de doigt, s'écrase en retombant ou quand on le frappe,
+    /// puis tremble un instant avant de reprendre sa forme. `ballPull` porte l'étirement, tourné dans le sens du coup ;
+    /// `ballBack` annule cette rotation pour que le ballon continue de rouler normalement.
+    private let ballPull = SCNNode()
+    private let ballBack = SCNNode()
+    /// Deux ressorts : l'étirement couché (dans le sens `pullTurn`) et l'étirement debout, chacun avec sa vitesse.
+    private var pull: Float = 0
+    private var pullSpeed: Float = 0
+    private var pullTurn: Float = 0
+    private var bounce: Float = 0
+    private var bounceSpeed: Float = 0
     private let ballShade: SCNNode
     private var spin = simd_quatf(angle: 0, axis: simd_float3(0, 1, 0))
     private let kit = Kit()
@@ -309,8 +320,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var shownTeam = -1
     private var lastTime: TimeInterval?
     private var eyeX = 0.0
+    /// De combien la caméra regarde vers le bas, en radians (réglé selon la forme de l'écran).
+    private var tilt = 33.0 * .pi / 180
     private var eyeY = Match.length / 2
-    private var squash: Float = 0
     private let confetti = SCNNode()
     /// La frappe qu'on arme : la cible dans le but, la trajectoire en perles, et la caméra qui descend derrière le ballon.
     private let target = SCNNode()
@@ -377,13 +389,20 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     func frame(size: CGSize) {
         guard size.width > 1, size.height > 1, let camera = cameraNode.camera else { return }
         let aspect = Double(size.width / size.height)
+        // La moitié de l'angle de vue en hauteur, en degrés.
+        let half: Double
         if aspect < 0.8 {
+            let wide = aspect < 0.6 ? 34.0 : 40.0
             camera.projectionDirection = .horizontal
-            camera.fieldOfView = aspect < 0.6 ? 37 : 40
+            camera.fieldOfView = wide
+            half = atan(tan(wide / 2 * .pi / 180) / aspect) * 180 / .pi
         } else {
             camera.projectionDirection = .vertical
             camera.fieldOfView = 58
+            half = 29
         }
+        // Sur un écran très haut, la caméra plonge un peu plus : sinon le haut de l'écran ne montrerait que les tribunes.
+        tilt = max(33, half + 2) * .pi / 180
     }
 
     private func aim(_ match: Match, dt: Double) {
@@ -399,7 +418,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let ease = dt <= 0 || abs(wantY - eyeY) > 22 ? 1 : min(1, dt * 7)
         eyeX += (wantX - eyeX) * ease
         eyeY += (wantY - eyeY) * ease
-        let lookY = min(eyeY + 6.3, Match.length - 4)
+        let lookY = min(eyeY - 16.1 + 14.1 / tan(tilt), Match.length - 2)
         // Quand on arme une frappe, elle descend derrière le ballon, face au but.
         lowered += ((match.state == .aim ? 1 : 0) - lowered) * (dt <= 0 ? 0 : min(1, dt * 5))
         let k = lowered * lowered * (3 - 2 * lowered)
@@ -752,7 +771,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         paint.shininess = 0.35
         sphere.firstMaterial = paint
         ballSkin.geometry = sphere
-        ball.addChildNode(ballSkin)
+        ballBack.addChildNode(ballSkin)
+        ballPull.addChildNode(ballBack)
+        ball.addChildNode(ballPull)
         scene.rootNode.addChildNode(ball)
         scene.rootNode.addChildNode(ballShade)
     }
@@ -822,11 +843,25 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         for event in events {
             switch event {
             case .goal: burst()
-            case .land: squash = 1
+            // Le ballon retombe : il s'écrase sur la pelouse.
+            case .land: bounceSpeed -= 5.5
+            // Il décolle : il s'allonge vers le haut.
+            case .jump: bounceSpeed += 4.5
+            // Un coup de doigt, une frappe : il s'étire dans le sens où il part.
+            case .swipe, .shot, .thrown: tug(match, by: 4.2)
+            // Un pied, un tacle, un poteau, les gants du gardien : il s'écrase contre l'obstacle.
+            case .kick, .tackle, .post, .caught: tug(match, by: -5)
             default: break
             }
         }
         sync(match, dt: dt)
+    }
+
+    /// Étire (ou écrase, si `by` est négatif) le ballon dans le sens où il part.
+    private func tug(_ match: Match, by push: Float) {
+        guard hypot(match.vx, match.vy) > 0.5 else { return }
+        pullTurn = Float(atan2(match.vx, -match.vy))
+        pullSpeed += push
     }
 
     /// Recopie l'état de la partie dans la scène.
@@ -848,9 +883,23 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             spin = simd_normalize(simd_quatf(angle: Float(speed * dt / Match.ball), axis: axis) * spin)
         }
         ballSkin.simdOrientation = spin
-        squash = max(0, squash - Float(dt) * 7)
-        ball.scale = SCNVector3(1 + squash * 0.12, 1 - squash * 0.2, 1 + squash * 0.12)
-        ball.position = SCNVector3(Float(match.x), Float(match.h + Match.ball) - squash * 0.08, Float(-match.y))
+        // Les deux ressorts de sa forme : ils reviennent à zéro en tremblant deux ou trois fois.
+        var left = Float(dt)
+        while left > 0 {
+            let step = min(left, 1 / 120)
+            left -= step
+            pullSpeed += (-300 * pull - 10 * pullSpeed) * step
+            pull = max(-0.34, min(0.42, pull + pullSpeed * step))
+            bounceSpeed += (-300 * bounce - 10 * bounceSpeed) * step
+            bounce = max(-0.4, min(0.4, bounce + bounceSpeed * step))
+        }
+        // Étiré dans un sens, il s'affine dans les deux autres : son volume ne change pas à l'œil.
+        let tall = (1 + bounce) * (1 - pull * 0.45)
+        ballPull.eulerAngles = SCNVector3(0, pullTurn, 0)
+        ballPull.scale = SCNVector3((1 - pull * 0.45) * (1 - bounce * 0.45), tall, (1 + pull) * (1 - bounce * 0.45))
+        ballBack.eulerAngles = SCNVector3(0, -pullTurn, 0)
+        // Écrasé, il reste posé sur la pelouse.
+        ball.position = SCNVector3(Float(match.x), Float(match.h) + Float(Match.ball) * tall, Float(-match.y))
         // L'ombre du ballon s'écarte de lui quand il monte : c'est elle qui dit à quelle hauteur il est.
         let size = Float(max(0.6, 1 - match.h * 0.18))
         let lift = match.h + 0.25

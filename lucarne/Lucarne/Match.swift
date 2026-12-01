@@ -105,7 +105,7 @@ struct Match {
     static let goal = 3.6
     static let ball = 0.45
     static let gravity = 20.0
-    static let jump = 11.0
+    static let jump = 12.0
     /// Vitesse maximale en roulant.
     static let top = 20.0
     /// L'herbe freine franchement : doigt levé, un ballon lancé à fond s'arrête en deux secondes.

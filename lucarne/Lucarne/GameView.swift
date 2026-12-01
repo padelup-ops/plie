@@ -28,7 +28,7 @@ struct GameView: View {
     /// Si ce geste a déjà donné son coup au ballon (un seul coup par geste), et par où le doigt vient de passer.
     @State private var dragStruck = false
     @State private var trace = Trace()
-    /// Les gestes réussis qui défilent sous le score.
+    /// Ce qui vient de se passer, écrit en grand au-dessus de l'action : les gestes réussis et les faits de jeu.
     @State private var feed: [Line] = []
     @State private var lineCount = 0
     /// Le grand mot au milieu de l'écran (« BUT ! »).
@@ -44,6 +44,7 @@ struct GameView: View {
     private struct Line: Identifiable {
         let id: Int
         let text: String
+        /// Les points gagnés (0 : un simple fait de jeu, sans points).
         let gain: Int
     }
 
@@ -452,26 +453,28 @@ struct GameView: View {
         .allowsHitTesting(false)
     }
 
-    /// Les derniers gestes réussis, sous le score.
+    /// Ce qui vient de se passer, écrit en grand au-dessus de l'action : « Tacle esquivé ! », « Saute-mouton ! »...
     private var tricks: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(spacing: 2) {
             ForEach(feed) { line in
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     Text(line.text)
-                        .foregroundStyle(Ink.chalk)
-                    Text("+" + pointsText(line.gain))
-                        .foregroundStyle(Ink.gold)
-                        .monospacedDigit()
+                        .foregroundStyle(line.gain > 0 ? Ink.chalk : Ink.chalk.opacity(0.85))
+                    if line.gain > 0 {
+                        Text("+" + pointsText(line.gain))
+                            .foregroundStyle(Ink.gold)
+                            .monospacedDigit()
+                    }
                 }
-                .font(.round(14, .heavy))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(Color.black.opacity(0.4)))
-                .transition(.move(edge: .leading).combined(with: .opacity))
+                .font(.round(line.gain > 0 ? 25 : 21, .black))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .shadow(color: .black.opacity(0.75), radius: 5, y: 2)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 6)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 14)
         .allowsHitTesting(false)
     }
 
@@ -726,9 +729,19 @@ struct GameView: View {
         case .post:
             Haptics.hit()
             Sound.play(.post, volume: 0.8)
+            if lesson == nil { say(T("Poteau !", "Off the post!"), 0) }
         case .kick, .tackle, .caught, .shot:
             Haptics.hit()
             Sound.play(.kick, volume: 0.9)
+            // Les faits de jeu s'écrivent aussi au-dessus de l'action.
+            if lesson == nil {
+                switch event {
+                case .kick: say(T("Dégagé !", "Cleared!"), 0)
+                case .tackle: say(T("Taclé !", "Tackled!"), 0)
+                case .caught: say(T("Capté par le gardien !", "Caught by the keeper!"), 0)
+                default: break
+                }
+            }
         case .aim:
             Haptics.dodge()
             Sound.play(.tap)
@@ -741,7 +754,7 @@ struct GameView: View {
                 Haptics.dodge()
                 Sound.play(.dodge, volume: 0.6)
             }
-            say(trick.name, gain)
+            say(trick.name + T(" !", "!"), gain)
         case .goal:
             Haptics.success()
             Haptics.buzz()
@@ -760,13 +773,13 @@ struct GameView: View {
         }
     }
 
-    /// Ajoute un geste à la liste qui défile sous le score.
+    /// Écrit en grand, au-dessus de l'action, ce qui vient de se passer (avec les points gagnés s'il y en a).
     private func say(_ text: String, _ gain: Int) {
         lineCount += 1
         let mine = lineCount
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.6)) {
             feed.append(Line(id: mine, text: text, gain: gain))
-            if feed.count > 4 { feed.removeFirst(feed.count - 4) }
+            if feed.count > 3 { feed.removeFirst(feed.count - 3) }
         }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_700_000_000)
