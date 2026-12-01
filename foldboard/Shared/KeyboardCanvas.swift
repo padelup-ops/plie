@@ -1334,7 +1334,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 }
                 // L'angle, comme Foldly (qui le reçoit bien) : à moitié plié entre 30° et 150°, que l'état d'iOS
                 // dise « partiellement ouvert » ou non.
-                let deg = update.hinge?.angle.degrees
+                // UIKit donne l'angle en nombre (en radians a priori ; au-delà de 2π, c'est déjà des degrés).
+                let deg: Double? = update.hinge.map { h in
+                    let v = Double(h.angle)
+                    return v > 6.4 ? v : v * 180 / .pi
+                }
                 self.hingeHeard += 1
                 self.hingeLast = "\(update.hinge.map { "\($0.status)" } ?? "rien") \(deg.map { "\(Int($0))°" } ?? "")"
                 let half = update.hinge?.status == .partiallyOpen || (deg.map { $0 > 30 && $0 < 150 } ?? false)
