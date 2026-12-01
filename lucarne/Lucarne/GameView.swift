@@ -11,7 +11,11 @@ struct GameView: View {
     let onExit: () -> Void
 
     @Environment(Scores.self) private var scores
+    @Environment(Shop.self) private var shop
+    @Environment(Ads.self) private var ads
     @State private var play = Play()
+    /// La carte Lucarne Pro, ouverte depuis la fin de partie.
+    @State private var pro = false
     /// Le stade de cette partie (on en change à chaque partie).
     @State private var stadium = 0
     @State private var round = 0
@@ -126,6 +130,7 @@ struct GameView: View {
             UIApplication.shared.isIdleTimerDisabled = false
             Sound.silence()
         }
+        .sheet(isPresented: $pro) { ProView() }
         .onReceive(Timer.publish(every: 0.2, on: .main, in: .common).autoconnect()) { _ in
             // Le tutoriel avance quand le joueur a fait ce qu'on lui montre.
             guard let step = lesson else { return }
@@ -609,13 +614,26 @@ struct GameView: View {
                 .accessibilityLabel(T("Partager", "Share"))
                 Button {
                     Haptics.tap()
-                    restart()
+                    // Entre deux parties, de temps en temps, une publicité (jamais avec Lucarne Pro) : la partie repart après.
+                    ads.between(pro: shop.owned) { restart() }
                 } label: {
                     Label(T("Rejouer", "Play again"), systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PitchButton())
             }
             .padding(.top, 4)
+            if !shop.owned {
+                Button {
+                    Haptics.tap()
+                    pro = true
+                } label: {
+                    Label(T("Jouer sans pub : Lucarne Pro", "Play without ads: Lucarne Pro"), systemImage: "star.circle.fill")
+                        .font(.round(13, .heavy))
+                        .foregroundStyle(Ink.gold)
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(18)
         .frame(maxWidth: .infinity)
@@ -666,6 +684,8 @@ struct GameView: View {
 
     /// Une nouvelle partie, dans le stade suivant (ou le tutoriel, repris au début).
     private func restart() {
+        // Le murmure du public, coupé le temps d'une publicité, reprend avec la partie.
+        Sound.ambience(0.22)
         let fresh = Play(pace: scores.pace, calm: lesson != nil)
         if lesson != nil { lesson = 0 }
         wire(fresh)
