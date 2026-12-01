@@ -2836,6 +2836,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     private func chooseOpenLayout(_ k: Int) {
+        if halfSplit && k != 2 { settings.splitWhenHalf = false }
         guard k != openLayoutChoice else { return }
         if k == 2 && !pro { setMode(.split); return }
         let portrait = gripContext == "open-portrait"
@@ -3018,10 +3019,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     /// Le Duo ouvert et à moitié plié, tenu comme un livre : deux moitiés, comme le clavier coupé de l'iPad (Brett).
-    /// Seulement en automatique : une disposition choisie à la main (pour cet écran ou partout) est respectée.
+    /// Même en « Toute la largeur » (Brett l'avait choisie, et rien ne se coupait). Choisir une disposition pendant
+    /// que le Duo est à moitié plié coupe l'option : le choix fait à la main gagne.
     private var halfSplit: Bool {
-        hingeHalf && settings.splitWhenHalf && gripContext.hasPrefix("open") && settings.screenModes[gripContext] == nil
-            && settings.mode == .auto && pro && splitAllowed
+        hingeHalf && settings.splitWhenHalf && gripContext.hasPrefix("open") && pro && splitAllowed
     }
 
     private var layoutMode: KBMode {
@@ -4496,6 +4497,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let inWindow = window.map { convert(bounds, to: $0) } ?? .zero
         let inScreen = window?.windowScene.map { convert(bounds, to: $0.screen.coordinateSpace) } ?? .zero
         let rounded = layer.maskedCorners.contains(.layerMinXMaxYCorner)
+        report += "charnière : \(hingeClosed.map { $0 ? "fermée" : "ouverte" } ?? "inconnue")\(hingeHalf ? ", à moitié pliée" : "") · coupé à moitié plié \(settings.splitWhenHalf ? "oui" : "non") · \(halfSplit ? "coupé" : "pas coupé")\n"
         report += "largeurs : clavier \(Int(bounds.width)) · hôte \(Int(hostW)) · fenêtre \(Int(winW)) · écran \(Int(screenSize.width))"
             + " · dans la fenêtre x \(Int(inWindow.minX)) y \(Int(inWindow.minY)) · dans l'écran x \(Int(inScreen.minX)) y \(Int(inScreen.minY))"
             + " · coins du bas arrondis \(rounded ? "oui" : "non") · globe d'iOS \((input?.kbNeedsGlobe ?? false) ? "non (touche globe)" : "oui")\n"
@@ -6020,8 +6022,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let off = c.layoutMode != .split || c.settings.openLandSplit
         c.settings.splitWhenHalf = true
         c.settings.screenModes["open-landscape"] = .full
-        let full = c.layoutMode != .split && c.openLayoutChoice != 2
+        let stillSplit = c.layoutMode == .split
+        c.chooseOpenLayout(1)
+        let full = stillSplit && !c.settings.splitWhenHalf && c.layoutMode != .split
         c.settings.screenModes["open-landscape"] = nil
+        c.settings.splitWhenHalf = true
         c.hingeHalf = false
         c.demoContext = "closed-portrait"
         c.updateGripContext()
@@ -6144,6 +6149,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         c.pendingHingeClosed = false
         c.applyScheduledHinge()
         let once = c.hingeApplies == before + 1 && c.hingeHalf
+        c.hingeHalf = false
+        c.hingeTicket += 1
         let ok = !dirty && aligned && held && once
         print("RESULT laptop anim=\(!dirty) aligned=\(aligned) held=\(held) once=\(once) \(ok ? "yes" : "no")")
         return ok
