@@ -1,0 +1,16 @@
+[Dict]
+	[Key] application-identifier
+	[Value]
+		[String] QG3HZ6Q7VT.com.padelup.noisette
+	[Key] beta-reports-active
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.game-center
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.team-identifier
+	[Value]
+		[String] QG3HZ6Q7VT
+	[Key] get-task-allow
+	[Value]
+		[Bool] false

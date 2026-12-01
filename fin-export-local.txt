@@ -1,0 +1,4 @@
+2026-12-01 00:25:04.472 xcodebuild[3773:15115] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Noisette_2026-12-01_00-25-04.468.xcdistributionlogs".
+Exported Noisette to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
