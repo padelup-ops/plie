@@ -38,6 +38,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
 struct RootView: View {
     @Environment(Scores.self) private var scores
+    @Environment(Shop.self) private var shop
+    @Environment(Ads.self) private var ads
     @State private var playing = ["ready", "play", "aim", "over", "tuto"].contains(Shot.route ?? "")
     /// La partie commence par le tutoriel : la toute première fois, ou quand on le redemande.
     @State private var teach = Shot.route == "tuto"
@@ -59,6 +61,12 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.25), value: playing)
+        .task {
+            // Au lancement : ce que le joueur possède, puis (sans Lucarne Pro) ses choix de publicité, une fois l'accueil affiché.
+            await shop.start()
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            await ads.prepare(pro: shop.owned)
+        }
     }
 }
 

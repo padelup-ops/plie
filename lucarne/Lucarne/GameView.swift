@@ -684,6 +684,8 @@ struct GameView: View {
 
     /// Une nouvelle partie, dans le stade suivant (ou le tutoriel, repris au début).
     private func restart() {
+        // Le murmure du public, coupé le temps d'une publicité, reprend avec la partie.
+        Sound.ambience(0.22)
         let fresh = Play(pace: scores.pace, calm: lesson != nil)
         if lesson != nil { lesson = 0 }
         wire(fresh)
