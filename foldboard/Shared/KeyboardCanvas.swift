@@ -1323,11 +1323,22 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         persist()
     }
 
+    /// La fenêtre où l'on écoute aussi la charnière (le clavier seul ne reçoit rien : « messages 0 » chez Brett).
+    private weak var hingeWindow: UIWindow?
+
     private func watchHinge() {
+        if #available(iOS 27.1, *), let w = window, hingeWindow !== w {
+            hingeWindow = w
+            w.addInteraction(makeHingeInteraction())
+        }
         guard !hingeWatched else { return }
         hingeWatched = true
-        if #available(iOS 27.1, *) {
-            addInteraction(UIHingeInteraction { [weak self] _, update in
+        if #available(iOS 27.1, *) { addInteraction(makeHingeInteraction()) }
+    }
+
+    @available(iOS 27.1, *)
+    private func makeHingeInteraction() -> UIHingeInteraction {
+            UIHingeInteraction { [weak self] _, update in
                 guard let self else { return }
                 let closed: Bool?
                 switch update.hinge?.status {
@@ -1346,8 +1357,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 self.hingeLast = "\(update.hinge.map { "\($0.status)" } ?? "rien") \(deg.map { "\(Int($0))°" } ?? "")"
                 let half = update.hinge?.status == .partiallyOpen || (deg.map { $0 > 30 && $0 < 150 } ?? false)
                 self.scheduleHinge(closed: closed ?? (deg.map { $0 < 12 }), half: closed != true && half)
-            })
-        }
+            }
     }
 
     /// Plusieurs messages arrivent pendant que le téléphone se plie. On n'applique que le dernier,
@@ -4574,6 +4584,29 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         perfDelay = []; perfWork = []; perfStalls = 0; perfCancelled = 0; perfMissed = 0
     }
 
+    private var recentStarts: [CGPoint] = []
+    private var ghostResets = 0
+
+    private func ghostTouch(_ t: UITouch) -> Bool {
+        let q = t.preciseLocation(in: nil)
+        recentStarts.append(q)
+        if recentStarts.count > 3 { recentStarts.removeFirst() }
+        guard recentStarts.count == 3 else { return false }
+        let xs = recentStarts.map(\.x), ys = recentStarts.map(\.y)
+        guard (xs.max()! - xs.min()!) < 0.05, (ys.max()! - ys.min()!) > 30 else { return false }
+        ghostResets += 1
+        recentStarts = []
+        lastHits.append("fantôme x \(Int(q.x)) : clavier remis à zéro (\(ghostResets))")
+        if lastHits.count > 8 { lastHits.removeFirst() }
+        KBCrashNote.step("appuis fantômes à x \(Int(q.x)) : remise à zéro")
+        for tr in tracks.values { tr.done = true; tr.longTimer?.invalidate(); tr.repeatTimer?.invalidate() }
+        tracks.removeAll()
+        order.removeAll()
+        builtFor = .zero
+        setNeedsLayout()
+        return true
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         idleTimer?.invalidate()
         sweepLostTouches(event)
@@ -4583,6 +4616,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         if let t = touches.first { knock.lastTouch = t.timestamp }
         for t in touches {
             let p = t.location(in: self)
+            // Appuis fantômes (Brett, Duo déplié en portrait) : iOS envoyait des appuis tous au même x à la fraction près,
+            // sur des rangées différentes, avec la trace du glisser, jusqu'à masquer le clavier. Un doigt ne tombe jamais
+            // trois fois au même x exact sur trois rangées : on ignore ces appuis et on remet le clavier à zéro.
+            if ghostTouch(t) { continue }
             // Un toucher dans la place libre : on attend de voir si c'est un vrai toucher (voir touchesEnded).
             // Près du bord des touches, c'est une touche visée de peu, pas la place libre.
             let nearKeys = blocks.contains { $0.insetBy(dx: -18, dy: 0).contains(p) }
