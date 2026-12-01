@@ -50,7 +50,7 @@ final class Ads: NSObject, FullScreenContentDelegate {
             _ = await ATTrackingManager.requestTrackingAuthorization()
         }
         started = true
-        MobileAds.shared.start()
+        MobileAds.shared.start(completionHandler: nil)
         load()
     }
 
