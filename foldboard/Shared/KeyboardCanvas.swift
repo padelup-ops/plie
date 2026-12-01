@@ -3018,10 +3018,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     /// Le Duo ouvert et à moitié plié, tenu comme un livre : deux moitiés, comme le clavier coupé de l'iPad (Brett).
-    /// Sauf si « Toute la largeur » a été choisi pour cet écran.
+    /// Seulement en automatique : une disposition choisie à la main (pour cet écran ou partout) est respectée.
     private var halfSplit: Bool {
-        hingeHalf && settings.splitWhenHalf && gripContext.hasPrefix("open") && settings.screenModes[gripContext] != .full
-            && pro && splitAllowed
+        hingeHalf && settings.splitWhenHalf && gripContext.hasPrefix("open") && settings.screenModes[gripContext] == nil
+            && settings.mode == .auto && pro && splitAllowed
     }
 
     private var layoutMode: KBMode {
