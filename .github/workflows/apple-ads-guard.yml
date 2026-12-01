@@ -5,7 +5,7 @@ name: Apple Ads - garde-fou
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 jobs:
