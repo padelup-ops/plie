@@ -1290,6 +1290,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// La charnière à moitié ouverte (mode « portable »).
     private var hingeHalf = false
     private var hingeWatched = false
+    /// Le relevé : combien de messages de la charnière le clavier a reçus, et le dernier.
+    private var hingeHeard = 0
+    private var hingeLast = "—"
     /// Tant que l'angle de la charnière bouge, on ne replace pas les touches (sinon les rangées glissent).
     private var hingeSettling = false
     private var hingeTicket = 0
@@ -1329,7 +1332,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 case .partiallyOpen?, .fullyOpen?: closed = false
                 default: closed = nil
                 }
-                self.scheduleHinge(closed: closed, half: update.hinge?.status == .partiallyOpen)
+                // L'angle, comme Foldly (qui le reçoit bien) : à moitié plié entre 30° et 150°, que l'état d'iOS
+                // dise « partiellement ouvert » ou non.
+                let deg = update.hinge?.angle.degrees
+                self.hingeHeard += 1
+                self.hingeLast = "\(update.hinge.map { "\($0.status)" } ?? "rien") \(deg.map { "\(Int($0))°" } ?? "")"
+                let half = update.hinge?.status == .partiallyOpen || (deg.map { $0 > 30 && $0 < 150 } ?? false)
+                self.scheduleHinge(closed: closed ?? (deg.map { $0 < 12 }), half: closed != true && half)
             })
         }
     }
@@ -4538,7 +4547,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let inWindow = window.map { convert(bounds, to: $0) } ?? .zero
         let inScreen = window?.windowScene.map { convert(bounds, to: $0.screen.coordinateSpace) } ?? .zero
         let rounded = layer.maskedCorners.contains(.layerMinXMaxYCorner)
-        report += "charnière : \(hingeClosed.map { $0 ? "fermée" : "ouverte" } ?? "inconnue")\(hingeHalf ? ", à moitié pliée" : "") · coupé à moitié plié \(settings.splitWhenHalf ? "oui" : "non") · \(halfSplit ? "coupé" : "pas coupé")\n"
+        report += "charnière : \(hingeClosed.map { $0 ? "fermée" : "ouverte" } ?? "inconnue")\(hingeHalf ? ", à moitié pliée" : "") · coupé à moitié plié \(settings.splitWhenHalf ? "oui" : "non") · \(halfSplit ? "coupé" : "pas coupé") · messages \(hingeHeard) (dernier : \(hingeLast))\n"
         report += "largeurs : clavier \(Int(bounds.width)) · hôte \(Int(hostW)) · fenêtre \(Int(winW)) · écran \(Int(screenSize.width))"
             + " · dans la fenêtre x \(Int(inWindow.minX)) y \(Int(inWindow.minY)) · dans l'écran x \(Int(inScreen.minX)) y \(Int(inScreen.minY))"
             + " · coins du bas arrondis \(rounded ? "oui" : "non") · globe d'iOS \((input?.kbNeedsGlobe ?? false) ? "non (touche globe)" : "oui")\n"
