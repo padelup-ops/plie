@@ -105,12 +105,17 @@ struct Match {
     static let goal = 3.6
     static let ball = 0.45
     static let gravity = 20.0
-    static let jump = 12.0
+    static let jump = 13.0
     /// Vitesse maximale en roulant.
     static let top = 20.0
-    /// L'herbe freine franchement : doigt levé, un ballon lancé à fond s'arrête en deux secondes.
-    static let drag = 1.0
-    static let brake = 3.0
+    /// L'herbe freine doucement : doigt levé, le ballon roule longtemps et garde l'essentiel de sa vitesse une seconde.
+    static let drag = 0.55
+    static let brake = 1.2
+    /// L'adhérence : un balayage de cette force (en m/s) efface tout ce que le ballon avait de travers ; un plus léger,
+    /// seulement une part. Le ballon tourne avec le doigt au lieu de déraper.
+    static let grip = 5.0
+    /// Entre deux bruits de balayage (le ballon, lui, répond sans attendre).
+    static let hush = 0.28
     /// L'élan d'un coup de doigt : même léger, il lance franchement le ballon ; plus vif, il le lance à fond.
     static let pushMin = 15.0
     static let pushMax = 20.0
@@ -164,6 +169,9 @@ struct Match {
         case jump
         /// Un coup de doigt : direction (dx, dy) de longueur 1, force de 0 à 1.
         case swipe(dx: Double, dy: Double, power: Double)
+        /// Le doigt qui balaie l'écran : à chaque mouvement, le ballon reçoit l'élan (dx, dy), en mètres par seconde.
+        /// Plusieurs élans se suivent pendant un même geste : le ballon accélère et tourne avec le doigt.
+        case nudge(dx: Double, dy: Double)
         /// La frappe, quand le jeu est figé dans la surface : un angle (0 = tout droit, en radians) et une force de 0 à 1.
         case shoot(angle: Double, power: Double)
     }
@@ -311,6 +319,34 @@ struct Match {
                     cool = Match.rest
                     swipeY = y
                     events.append(.swipe)
+                }
+            case .nudge(let dx, let dy):
+                let far = hypot(dx, dy)
+                if far > 0 {
+                    let push = far * (h <= 0.02 ? 1.0 : Match.air) * pace
+                    let ux = dx / far, uy = dy / far
+                    let before = hypot(vx, vy)
+                    if h <= 0.02 {
+                        // Au sol, ce que le ballon avait de travers s'efface à mesure que le doigt pousse : il tourne, il ne dérape pas.
+                        let along = vx * ux + vy * uy
+                        let keep = max(0, 1 - push / Match.grip)
+                        vx = ux * along + (vx - ux * along) * keep
+                        vy = uy * along + (vy - uy * along) * keep
+                    }
+                    vx += ux * push
+                    vy += uy * push
+                    // Le doigt ne fait pas dépasser la vitesse maximale (mais ne freine pas un ballon dégagé).
+                    let after = hypot(vx, vy)
+                    let limit = max(Match.top * pace, before)
+                    if after > limit {
+                        vx *= limit / after
+                        vy *= limit / after
+                    }
+                    swipeY = y
+                    if cool <= 0 {
+                        cool = Match.hush
+                        events.append(.swipe)
+                    }
                 }
             case .shoot:
                 break

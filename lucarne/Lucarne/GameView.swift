@@ -3,7 +3,7 @@ import UIKit
 
 // MARK: - L'écran de jeu
 
-/// Une partie. Un coup de doigt : le ballon part dans ce sens. Le doigt touche : le ballon saute.
+/// Une partie. Le doigt balaie l'écran : le ballon le suit. Le doigt touche : le ballon saute.
 /// On marque autant de buts que possible ; la partie s'arrête quand le ballon sort du terrain.
 struct GameView: View {
     /// La partie commence par le tutoriel : on apprend les gestes en jouant, sans adversaire qui bouge.
@@ -20,14 +20,13 @@ struct GameView: View {
     @State private var stadium = 0
     @State private var round = 0
     @State private var paused = false
-    /// Le geste en cours : d'où il part, où est le doigt.
-    @State private var dragFrom: CGPoint?
-    @State private var dragTo: CGPoint?
+    /// Le geste en cours : où était le doigt à son dernier mouvement, et quand.
+    @State private var dragLast: CGPoint?
+    @State private var dragTime: Date?
     /// De combien le doigt s'est éloigné de son point de départ pendant ce geste (un doigt qui n'a pas bougé : un saut).
     @State private var dragMoved: CGFloat = 0
-    /// Si ce geste a déjà donné son coup au ballon (un seul coup par geste), et par où le doigt vient de passer.
+    /// Si ce geste a déjà fait bouger le ballon (ce n'est alors plus un simple toucher).
     @State private var dragStruck = false
-    @State private var trace = Trace()
     /// Ce qui vient de se passer, écrit en grand au-dessus de l'action : les gestes réussis et les faits de jeu.
     @State private var feed: [Line] = []
     @State private var lineCount = 0
@@ -75,7 +74,6 @@ struct GameView: View {
                     .ignoresSafeArea()
                     .gesture(swipe)
                     .accessibilityHidden(true)
-                trail
                 if let banner {
                     Text(banner)
                         .font(.round(62, .black))
@@ -150,9 +148,10 @@ struct GameView: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 guard !paused, outcome == nil else { return }
-                dragFrom = value.startLocation
-                dragTo = value.location
-                trace.add(value.location, at: value.time)
+                let before = dragLast ?? value.startLocation
+                let lasted = value.time.timeIntervalSince(dragTime ?? value.time)
+                dragLast = value.location
+                dragTime = value.time
                 dragMoved = max(dragMoved, hypot(value.translation.width, value.translation.height))
                 if play.now.state == .aim {
                     // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
@@ -160,20 +159,19 @@ struct GameView: View {
                     return
                 }
                 play.pull = nil
-                // Ailleurs, seul un coup de doigt fait bouger le ballon : un geste vif, même court et léger. On n'attend
-                // pas que le doigt se lève pour le reconnaître. Un doigt qui reste posé et se promène ne fait rien.
-                if !dragStruck, let flick = GameView.flick(trace.recent(at: value.time)) {
+                // Ailleurs, le ballon suit le doigt qui balaie : chaque mouvement lui donne un élan dans son sens exact,
+                // d'autant plus fort que le doigt va loin. Il part dès les premiers points, sans attendre la fin du geste.
+                // Les tout premiers points ne comptent pas (c'est peut-être un simple toucher, pour sauter).
+                guard dragMoved >= 8 else { return }
+                if let push = GameView.sweep(from: before, to: value.location, lasted: lasted) {
                     dragStruck = true
-                    play.send(.swipe(dx: flick.dx, dy: flick.dy, power: flick.power))
+                    play.send(.nudge(dx: push.dx, dy: push.dy))
                 }
             }
             .onEnded { value in
                 let moved = dragMoved, struck = dragStruck
-                trace.add(value.location, at: value.time)
-                let recent = trace.recent(at: value.time)
-                trace.clear()
-                dragFrom = nil
-                dragTo = nil
+                dragLast = nil
+                dragTime = nil
                 dragMoved = 0
                 dragStruck = false
                 play.pull = nil
@@ -182,39 +180,25 @@ struct GameView: View {
                     if let shot = GameView.strike(value.translation) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
                     return
                 }
-                guard !struck else { return }
                 // Un doigt qui touche sans glisser : le ballon saute.
-                if moved < 12 {
-                    play.send(.jump)
-                    return
-                }
-                // Un coup de doigt court, relâché avant d'avoir été reconnu : il compte s'il était vif.
-                if let flick = GameView.flick(recent, whole: value.translation, released: value.velocity) {
-                    play.send(.swipe(dx: flick.dx, dy: flick.dy, power: flick.power))
-                }
+                if !struck, moved < 12 { play.send(.jump) }
             }
     }
 
-    /// Un coup de doigt, lu sur ce que le doigt vient de faire (son dernier dixième de seconde) : dix points parcourus
-    /// d'un trait suffisent, le ballon part dès que le doigt bouge, dans son sens exact. Un geste plus vif le lance un
-    /// peu plus fort. Rend rien pour un doigt qui traîne, même s'il va loin. Au lever du doigt (`released`, sa vitesse
-    /// à cet instant), un geste plus court compte.
-    private static func flick(_ recent: (move: CGSize, lasted: Double)?, whole: CGSize = .zero, released: CGSize? = nil)
-        -> (dx: Double, dy: Double, power: Double)? {
-        var move = recent?.move ?? .zero
-        var far = hypot(Double(move.width), Double(move.height))
-        var fast = far / max(0.016, recent?.lasted ?? 1)
-        if let released {
-            // Le doigt s'est levé : sa vitesse à cet instant compte aussi, et un geste très bref se lit sur son ensemble.
-            fast = max(fast, hypot(Double(released.width), Double(released.height)))
-            if far < 6 {
-                move = whole
-                far = hypot(Double(move.width), Double(move.height))
-            }
-        }
-        guard far >= (released == nil ? 10 : 6), fast >= 140 else { return nil }
+    /// L'élan que donne un mouvement du doigt, en mètres par seconde : un cinquième de mètre par seconde pour chaque
+    /// point parcouru (un balayage de cent points lance le ballon à fond). Un doigt qui traîne lentement ne donne
+    /// rien : il faut un vrai geste.
+    private static func sweep(from: CGPoint, to: CGPoint, lasted: Double) -> (dx: Double, dy: Double)? {
+        let dx = Double(to.x - from.x), dy = Double(to.y - from.y)
+        let far = hypot(dx, dy)
+        guard far > 0.2 else { return nil }
+        // La vitesse du doigt, en points par seconde : en dessous de 120 rien, au-dessus de 320 tout.
+        let fast = far / max(0.004, lasted)
+        let weight = min(1, max(0, (fast - 120) / 200))
+        guard weight > 0 else { return nil }
+        let push = min(far, 60) * 0.2 * weight
         // Vers le haut de l'écran, c'est vers le but.
-        return (Double(move.width) / far, -Double(move.height) / far, min(1, (fast - 140) / 700))
+        return (dx / far * push, -dy / far * push)
     }
 
     /// La frappe que donne un doigt tiré en arrière, comme un lance-pierre : elle part à l'opposé du doigt,
@@ -225,23 +209,6 @@ struct GameView: View {
         // Tirer vers le bas de l'écran, c'est frapper vers le but ; on ne frappe jamais vers l'arrière.
         let forward = max(Double(pull.height), far * 0.35)
         return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
-    }
-
-    /// Le trait qui suit le doigt pendant un coup de doigt, ou l'élastique de la frappe qu'on arme.
-    private var trail: some View {
-        Canvas { ctx, _ in
-            guard let from = dragFrom, let to = dragTo else { return }
-            let far = hypot(to.x - from.x, to.y - from.y)
-            guard far >= 12 else { return }
-            var path = Path()
-            path.move(to: from)
-            path.addLine(to: to)
-            let strength = min(1, far / 160)
-            ctx.stroke(path, with: .color(Color.white.opacity(0.2 + 0.3 * strength)), style: StrokeStyle(lineWidth: 5 + 6 * strength, lineCap: .round))
-            ctx.fill(Path(ellipseIn: CGRect(x: to.x - 9, y: to.y - 9, width: 18, height: 18)), with: .color(Color.white.opacity(0.75)))
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
     }
 
     // MARK: Ce qui s'affiche par-dessus le terrain
@@ -350,7 +317,7 @@ struct GameView: View {
     /// La consigne de l'étape en cours, en haut de l'écran pour laisser le bas au pouce.
     private func lessonCard(_ step: Int) -> some View {
         let lines: [(String, String)] = [
-            (T("Donne un coup de doigt", "Flick your finger"), T("Le ballon part dans ce sens. Plus le coup est vif, plus il va vite. Un doigt qui traîne ne fait rien.", "The ball goes that way. The sharper the flick, the faster it goes. A slow drag does nothing.")),
+            (T("Balaie l'écran du doigt", "Sweep your finger"), T("Le ballon suit ton geste, dans son sens exact. Plus le geste est long, plus il va vite. Un doigt qui traîne ne fait rien.", "The ball follows your sweep, in its exact direction. The longer the sweep, the faster it goes. A slow drag does nothing.")),
             (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
             (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
             (T("Arme ta frappe", "Wind up your shot"), T("Tire le doigt vers l'arrière, vise, puis relâche.", "Pull your finger back, aim, then let go.")),
@@ -490,7 +457,7 @@ struct GameView: View {
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
             HStack(spacing: 14) {
-                Label(T("Coup de doigt : rouler", "Flick: roll"), systemImage: "hand.draw.fill")
+                Label(T("Balaie : rouler", "Sweep: roll"), systemImage: "hand.draw.fill")
                 Label(T("Touche : sauter", "Tap: jump"), systemImage: "hand.tap.fill")
             }
             .font(.round(14, .heavy))
@@ -846,29 +813,5 @@ struct Finger: View {
                 on = true
             }
         }
-    }
-}
-
-// MARK: - La trace du doigt
-
-/// Par où le doigt vient de passer : ses positions du dernier dixième de seconde, pour mesurer sa vitesse du moment
-/// (et non celle de tout le geste : un doigt posé un instant avant de partir donne quand même un vrai coup).
-final class Trace {
-    private var points: [(at: Date, spot: CGPoint)] = []
-    /// La fenêtre de temps gardée, en secondes.
-    private static let window = 0.12
-
-    func add(_ spot: CGPoint, at time: Date) {
-        points.append((time, spot))
-        points.removeAll { time.timeIntervalSince($0.at) > Trace.window }
-    }
-
-    func clear() { points.removeAll() }
-
-    /// Le déplacement du doigt sur la fenêtre, et le temps qu'il a pris. Rien si le doigt ne bougeait plus.
-    func recent(at time: Date) -> (move: CGSize, lasted: Double)? {
-        guard let first = points.first(where: { time.timeIntervalSince($0.at) <= Trace.window }), let last = points.last,
-              last.at > first.at else { return nil }
-        return (CGSize(width: last.spot.x - first.spot.x, height: last.spot.y - first.spot.y), last.at.timeIntervalSince(first.at))
     }
 }
