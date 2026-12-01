@@ -58,3 +58,21 @@ for g in groups:
     numbers = sorted(x["attributes"].get("version") for x in seen.get("data", [])) if "error" not in seen else seen
     print("GROUPE", a.get("name"), "| interne" if a.get("isInternalGroup") else "| externe", "| tous les builds" if a.get("hasAccessToAllBuilds") else "| builds choisis",
           "| testeurs :", count, "| builds visibles :", numbers)
+
+# Les versions de l'App Store et, pour chacune, les adresses du site montrées sur la fiche (c'est sur le site
+# « du développeur » qu'une régie publicitaire va chercher le fichier app-ads.txt).
+versions = call(f"/v1/apps/{app['id']}/appStoreVersions?limit=5")
+for v in versions.get("data", []):
+    a = v["attributes"]
+    print("VERSION", a.get("versionString"), "|", a.get("appStoreState"), "| sortie", a.get("releaseType"))
+    locs = call(f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations?limit=50")
+    for l in locs.get("data", []):
+        la = l["attributes"]
+        print("  ", la.get("locale"), "| site :", la.get("marketingUrl"), "| assistance :", la.get("supportUrl"))
+infos = call(f"/v1/apps/{app['id']}/appInfos?limit=5")
+for i in infos.get("data", []):
+    locs = call(f"/v1/appInfos/{i['id']}/appInfoLocalizations?limit=50")
+    for l in locs.get("data", []):
+        la = l["attributes"]
+        print("FICHE", i["attributes"].get("appStoreState") or i["attributes"].get("state"), "|", la.get("locale"), "| nom :", la.get("name"),
+              "| confidentialité :", la.get("privacyPolicyUrl"))
