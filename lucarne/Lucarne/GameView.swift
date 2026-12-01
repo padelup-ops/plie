@@ -21,9 +21,9 @@ struct GameView: View {
     @State private var dragTo: CGPoint?
     /// De combien le doigt s'est éloigné de son point de départ pendant ce geste (un doigt qui n'a pas bougé : un saut).
     @State private var dragMoved: CGFloat = 0
-    /// Quand le doigt s'est posé, et si ce geste a déjà donné son coup au ballon (un seul coup par geste).
-    @State private var dragBegan: Date?
+    /// Si ce geste a déjà donné son coup au ballon (un seul coup par geste), et par où le doigt vient de passer.
     @State private var dragStruck = false
+    @State private var trace = Trace()
     /// Les gestes réussis qui défilent sous le score.
     @State private var feed: [Line] = []
     @State private var lineCount = 0
@@ -146,9 +146,7 @@ struct GameView: View {
                 guard !paused, outcome == nil else { return }
                 dragFrom = value.startLocation
                 dragTo = value.location
-                // L'heure à laquelle le doigt s'est posé : celle du premier mouvement reçu.
-                let began = dragBegan ?? value.time
-                if dragBegan == nil { dragBegan = began }
+                trace.add(value.location, at: value.time)
                 dragMoved = max(dragMoved, hypot(value.translation.width, value.translation.height))
                 if play.now.state == .aim {
                     // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
@@ -156,20 +154,22 @@ struct GameView: View {
                     return
                 }
                 play.pull = nil
-                // Ailleurs, seul un coup de doigt fait bouger le ballon : un geste vif, parti d'un trait. On n'attend pas
-                // que le doigt se lève pour le reconnaître. Un doigt qui reste posé et se promène ne fait rien.
-                if !dragStruck, let flick = GameView.flick(value.translation, since: began, now: value.time) {
+                // Ailleurs, seul un coup de doigt fait bouger le ballon : un geste vif, même court et léger. On n'attend
+                // pas que le doigt se lève pour le reconnaître. Un doigt qui reste posé et se promène ne fait rien.
+                if !dragStruck, let flick = GameView.flick(trace.recent(at: value.time)) {
                     dragStruck = true
                     play.send(.swipe(dx: flick.dx, dy: flick.dy, power: flick.power))
                 }
             }
             .onEnded { value in
-                let moved = dragMoved, struck = dragStruck, began = dragBegan
+                let moved = dragMoved, struck = dragStruck
+                trace.add(value.location, at: value.time)
+                let recent = trace.recent(at: value.time)
+                trace.clear()
                 dragFrom = nil
                 dragTo = nil
                 dragMoved = 0
                 dragStruck = false
-                dragBegan = nil
                 play.pull = nil
                 guard !paused, outcome == nil else { return }
                 if play.now.state == .aim {
@@ -183,24 +183,31 @@ struct GameView: View {
                     return
                 }
                 // Un coup de doigt court, relâché avant d'avoir été reconnu : il compte s'il était vif.
-                if let flick = GameView.flick(value.translation, since: began, now: value.time, released: value.velocity) {
+                if let flick = GameView.flick(recent, whole: value.translation, released: value.velocity) {
                     play.send(.swipe(dx: flick.dx, dy: flick.dy, power: flick.power))
                 }
             }
     }
 
-    /// Un coup de doigt : un geste d'au moins trente points, fait vite. Sa force vient de sa vitesse. Rend rien
-    /// pour un doigt qui traîne (trop lent), même s'il va loin.
-    private static func flick(_ move: CGSize, since began: Date?, now: Date, released: CGSize? = nil) -> (dx: Double, dy: Double, power: Double)? {
-        let far = hypot(Double(move.width), Double(move.height))
-        guard far >= (released == nil ? 30 : 14) else { return nil }
-        let lasted = max(0.016, now.timeIntervalSince(began ?? now))
-        // La vitesse du geste, en points par seconde : sur tout le geste, ou celle du doigt au moment où il se lève.
-        var fast = far / lasted
-        if let released { fast = max(fast, hypot(Double(released.width), Double(released.height))) }
-        guard fast >= 380 else { return nil }
+    /// Un coup de doigt, lu sur ce que le doigt vient de faire (son dernier dixième de seconde) : quelques points
+    /// parcourus vite suffisent, sans appuyer ni aller loin. Sa force vient de sa vitesse. Rend rien pour un doigt
+    /// qui traîne, même s'il va loin. Au lever du doigt (`released`, sa vitesse à cet instant), un geste plus court compte.
+    private static func flick(_ recent: (move: CGSize, lasted: Double)?, whole: CGSize = .zero, released: CGSize? = nil)
+        -> (dx: Double, dy: Double, power: Double)? {
+        var move = recent?.move ?? .zero
+        var far = hypot(Double(move.width), Double(move.height))
+        var fast = far / max(0.016, recent?.lasted ?? 1)
+        if let released {
+            // Le doigt s'est levé : sa vitesse à cet instant compte aussi, et un geste très bref se lit sur son ensemble.
+            fast = max(fast, hypot(Double(released.width), Double(released.height)))
+            if far < 6 {
+                move = whole
+                far = hypot(Double(move.width), Double(move.height))
+            }
+        }
+        guard far >= (released == nil ? 16 : 6), fast >= 220 else { return nil }
         // Vers le haut de l'écran, c'est vers le but.
-        return (Double(move.width) / far, -Double(move.height) / far, min(1, (fast - 380) / 1100))
+        return (Double(move.width) / far, -Double(move.height) / far, min(1, (fast - 220) / 800))
     }
 
     /// La frappe que donne un doigt tiré en arrière, comme un lance-pierre : elle part à l'opposé du doigt,
@@ -805,5 +812,29 @@ struct Finger: View {
                 on = true
             }
         }
+    }
+}
+
+// MARK: - La trace du doigt
+
+/// Par où le doigt vient de passer : ses positions du dernier dixième de seconde, pour mesurer sa vitesse du moment
+/// (et non celle de tout le geste : un doigt posé un instant avant de partir donne quand même un vrai coup).
+final class Trace {
+    private var points: [(at: Date, spot: CGPoint)] = []
+    /// La fenêtre de temps gardée, en secondes.
+    private static let window = 0.12
+
+    func add(_ spot: CGPoint, at time: Date) {
+        points.append((time, spot))
+        points.removeAll { time.timeIntervalSince($0.at) > Trace.window }
+    }
+
+    func clear() { points.removeAll() }
+
+    /// Le déplacement du doigt sur la fenêtre, et le temps qu'il a pris. Rien si le doigt ne bougeait plus.
+    func recent(at time: Date) -> (move: CGSize, lasted: Double)? {
+        guard let first = points.first(where: { time.timeIntervalSince($0.at) <= Trace.window }), let last = points.last,
+              last.at > first.at else { return nil }
+        return (CGSize(width: last.spot.x - first.spot.x, height: last.spot.y - first.spot.y), last.at.timeIntervalSince(first.at))
     }
 }
