@@ -194,9 +194,10 @@ struct GameView: View {
             }
     }
 
-    /// Un coup de doigt, lu sur ce que le doigt vient de faire (son dernier dixième de seconde) : quelques points
-    /// parcourus vite suffisent, sans appuyer ni aller loin. Sa force vient de sa vitesse. Rend rien pour un doigt
-    /// qui traîne, même s'il va loin. Au lever du doigt (`released`, sa vitesse à cet instant), un geste plus court compte.
+    /// Un coup de doigt, lu sur ce que le doigt vient de faire (son dernier dixième de seconde) : dix points parcourus
+    /// d'un trait suffisent, le ballon part dès que le doigt bouge, dans son sens exact. Un geste plus vif le lance un
+    /// peu plus fort. Rend rien pour un doigt qui traîne, même s'il va loin. Au lever du doigt (`released`, sa vitesse
+    /// à cet instant), un geste plus court compte.
     private static func flick(_ recent: (move: CGSize, lasted: Double)?, whole: CGSize = .zero, released: CGSize? = nil)
         -> (dx: Double, dy: Double, power: Double)? {
         var move = recent?.move ?? .zero
@@ -210,9 +211,9 @@ struct GameView: View {
                 far = hypot(Double(move.width), Double(move.height))
             }
         }
-        guard far >= (released == nil ? 16 : 6), fast >= 220 else { return nil }
+        guard far >= (released == nil ? 10 : 6), fast >= 140 else { return nil }
         // Vers le haut de l'écran, c'est vers le but.
-        return (Double(move.width) / far, -Double(move.height) / far, min(1, (fast - 220) / 800))
+        return (Double(move.width) / far, -Double(move.height) / far, min(1, (fast - 140) / 700))
     }
 
     /// La frappe que donne un doigt tiré en arrière, comme un lance-pierre : elle part à l'opposé du doigt,

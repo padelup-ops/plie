@@ -379,15 +379,17 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let aspect = Double(size.width / size.height)
         if aspect < 0.8 {
             camera.projectionDirection = .horizontal
-            camera.fieldOfView = aspect < 0.6 ? 40 : 42
+            camera.fieldOfView = aspect < 0.6 ? 37 : 40
         } else {
             camera.projectionDirection = .vertical
-            camera.fieldOfView = 46
+            camera.fieldOfView = 58
         }
     }
 
     private func aim(_ match: Match, dt: Double) {
         // La caméra suit le ballon de derrière, sans jamais tourner : un coup de doigt vers le haut, c'est toujours vers le but.
+        // Elle se tient assez bas et regarde loin devant (une trentaine de degrés sous l'horizon) : le ballon est aux deux
+        // tiers de l'écran, et on voit venir toute l'équipe jusqu'au but.
         // En arrivant près du but elle s'arrête et plonge vers la pelouse, pour ne pas filmer que les tribunes.
         // Le terrain est plus large que l'écran : elle glisse de côté avec lui, sans jamais montrer que les tribunes.
         let slack = Match.width / 2 - 6
@@ -397,12 +399,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let ease = dt <= 0 || abs(wantY - eyeY) > 22 ? 1 : min(1, dt * 7)
         eyeX += (wantX - eyeX) * ease
         eyeY += (wantY - eyeY) * ease
-        let lookY = min(eyeY + 4, Match.length - 9)
+        let lookY = min(eyeY + 6.3, Match.length - 4)
         // Quand on arme une frappe, elle descend derrière le ballon, face au but.
         lowered += ((match.state == .aim ? 1 : 0) - lowered) * (dt <= 0 ? 0 : min(1, dt * 5))
         let k = lowered * lowered * (3 - 2 * lowered)
         func blend(_ high: Double, _ low: Double) -> Float { Float(high + (low - high) * k) }
-        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85), blend(19, 3.3), -blend(eyeY - 14, match.y - 7.5))
+        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85), blend(14.1, 3.3), -blend(eyeY - 16.1, match.y - 7.5))
         cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, 1.3), -blend(lookY, Match.length)),
                         up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }

@@ -111,7 +111,8 @@ struct Match {
     /// L'herbe freine franchement : doigt levé, un ballon lancé à fond s'arrête en deux secondes.
     static let drag = 1.0
     static let brake = 3.0
-    static let pushMin = 8.0
+    /// L'élan d'un coup de doigt : même léger, il lance franchement le ballon ; plus vif, il le lance à fond.
+    static let pushMin = 15.0
     static let pushMax = 20.0
     /// Part de l'élan qui reste quand le ballon est en l'air.
     static let air = 0.4
