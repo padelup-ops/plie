@@ -225,6 +225,7 @@ extension KeyboardPreview {
         let side: String = open ? "open-" : "closed-"
         let ctx: String = side + (landscape ? "landscape" : "portrait")
         if open, b.width >= 560, s.mode(for: ctx) == .full { k *= 1.24 }
+        if s.mode(for: ctx) == .split, s.keyHeightSplit > 0 { k = s.keyHeightSplit }
         let rows: Double = s.numberRow ? 5 : 4
         let keys: Double = rows * k
         let space: Double = open && s.spaceRowScaleOpen > 0 ? s.spaceRowScaleOpen : s.spaceRowScale
@@ -377,6 +378,12 @@ struct PositionView: View {
                 if m.settings.keyHeightOpen > 0 {
                     slider("Key height, Duo open", value: $m.settings.keyHeightOpen, in: 34...60, format: { "\(Int($0)) pt" })
                 }
+                Toggle("Different key height when split", isOn: Binding(
+                    get: { m.settings.keyHeightSplit > 0 },
+                    set: { m.settings.keyHeightSplit = $0 ? (m.settings.keyHeightOpen > 0 ? m.settings.keyHeightOpen : m.settings.keyHeight) * 1.24 : 0 }))
+                if m.settings.keyHeightSplit > 0 {
+                    slider("Key height, split keyboard", value: $m.settings.keyHeightSplit, in: 34...75, format: { "\(Int($0)) pt" })
+                }
                 Toggle("Number row", isOn: $m.settings.numberRow)
                 Toggle(isOn: $m.settings.roundAllCorners) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -416,6 +423,7 @@ struct PositionView: View {
                             let d = KBSettings()
                             m.settings.keyHeight = d.keyHeight
                             m.settings.keyHeightOpen = d.keyHeightOpen
+                            m.settings.keyHeightSplit = d.keyHeightSplit
                             m.settings.oneHandWidth = d.oneHandWidth
                             m.settings.oneHandWidthOpen = d.oneHandWidthOpen
                             m.settings.splitWidth = d.splitWidth

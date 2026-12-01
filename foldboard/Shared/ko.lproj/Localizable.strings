@@ -670,3 +670,5 @@
 "Clear all" = "모두 지우기";
 "Different space bar row when open" = "펼쳤을 때 다른 스페이스 줄";
 "Space bar row, Duo open" = "스페이스 줄, Duo 펼침";
+"Different key height when split" = "분할 시 다른 키 높이";
+"Key height, split keyboard" = "키 높이, 분할 키보드";

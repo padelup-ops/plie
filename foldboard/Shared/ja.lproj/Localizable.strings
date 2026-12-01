@@ -670,3 +670,5 @@
 "Clear all" = "すべて消去";
 "Different space bar row when open" = "開いたときは別のスペース行";
 "Space bar row, Duo open" = "スペース行（Duo を開いたとき）";
+"Different key height when split" = "分割時は別のキーの高さ";
+"Key height, split keyboard" = "キーの高さ（分割キーボード）";

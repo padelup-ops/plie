@@ -888,7 +888,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private let gap: CGFloat = 6
     private let vgap: CGFloat = 11
 
-    private var baseKeyH: CGFloat { CGFloat(screenKeyHeight) * (wideFull ? 1.24 : 1) }
+    private var baseKeyH: CGFloat {
+        if layoutMode == .split && !showEmoji && eff.keyHeightSplit > 0 { return CGFloat(eff.keyHeightSplit) }
+        return CGFloat(screenKeyHeight) * (wideFull ? 1.24 : 1)
+    }
     /// La hauteur de la rangée de la barre d'espace pour l'écran affiché : plié et déplié peuvent avoir chacun la leur.
     private var spaceScale: Double {
         gripContext.hasPrefix("open") && eff.spaceRowScaleOpen > 0 ? eff.spaceRowScaleOpen : eff.spaceRowScale

@@ -670,3 +670,5 @@
 "Clear all" = "Очистить всё";
 "Different space bar row when open" = "Другой ряд пробела в раскрытом виде";
 "Space bar row, Duo open" = "Ряд пробела, Duo раскрыт";
+"Different key height when split" = "Другая высота клавиш при разделении";
+"Key height, split keyboard" = "Высота клавиш, разделённая клавиатура";

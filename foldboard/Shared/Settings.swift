@@ -143,6 +143,9 @@ struct KBSettings: Codable, Equatable {
     var keyHeight: Double = 46
     /// Hauteur des touches sur l'écran déplié (0 : la même que plié).
     var keyHeightOpen: Double = 0
+    /// Hauteur des touches du clavier coupé en deux (0 : la même qu'ailleurs). Le clavier entier, sur un écran large,
+    /// a des touches 24 % plus hautes : les moitiés paraissaient bien plus petites (Brett).
+    var keyHeightSplit: Double = 0
     /// Les boutons position, réglages et masquer dans la barre du haut (on peut les cacher).
     var barButtons = true
     /// Le raccourci des trois dispositions (suit la main, toute la largeur, coupé) seulement Duo ouvert.
@@ -343,6 +346,7 @@ struct KBSettings: Codable, Equatable {
         edgeMargin = (try? c.decodeIfPresent(Double.self, forKey: .edgeMargin)) ?? d.edgeMargin
         keyHeight = (try? c.decodeIfPresent(Double.self, forKey: .keyHeight)) ?? d.keyHeight
         keyHeightOpen = (try? c.decodeIfPresent(Double.self, forKey: .keyHeightOpen)) ?? d.keyHeightOpen
+        keyHeightSplit = (try? c.decodeIfPresent(Double.self, forKey: .keyHeightSplit)) ?? d.keyHeightSplit
         barButtons = (try? c.decodeIfPresent(Bool.self, forKey: .barButtons)) ?? d.barButtons
         layoutSwitchOpenOnly = (try? c.decodeIfPresent(Bool.self, forKey: .layoutSwitchOpenOnly)) ?? d.layoutSwitchOpenOnly
         layoutSwitchLeft = (try? c.decodeIfPresent(Bool.self, forKey: .layoutSwitchLeft)) ?? d.layoutSwitchLeft
@@ -423,6 +427,7 @@ struct KBSettings: Codable, Equatable {
         edgeMargin = min(400, max(0, edgeMargin))
         keyHeight = min(60, max(34, keyHeight))
         if keyHeightOpen != 0 { keyHeightOpen = min(60, max(34, keyHeightOpen)) }
+        if keyHeightSplit != 0 { keyHeightSplit = min(75, max(34, keyHeightSplit)) }
         haptics = min(1, max(0, haptics))
         swipe = min(1, max(0, swipe))
         if emojis.isEmpty { emojis = Self.defaultEmojis }
