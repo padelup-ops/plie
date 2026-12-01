@@ -157,6 +157,9 @@ final class Game {
     static let cell = 2.0 / Double(n)
     static let body = 0.70
     static let ridgeDrag = 3.5
+    /// L'allure du jeu : tout ce qui met l'ingrédient en mouvement (inclinaison, creux, pente) est multiplié par ce nombre.
+    /// Les poêles gardent leur caractère, tout va simplement plus vite.
+    static let pace = 1.6
     /// Une case compte dès que le voile la teinte nettement : il déborde un peu de la flaque (voir `stepOnce`).
     static let brush = 1.07
     static let step = 1.0 / 120
@@ -503,8 +506,8 @@ final class Game {
             vx = 0
             vy = 0
         } else {
-            vx += (ingredient.gravity * tiltX - bowl * px + slopeX) * h
-            vy += (ingredient.gravity * tiltY - bowl * py + slopeY) * h
+            vx += (ingredient.gravity * tiltX - bowl * px + slopeX) * Game.pace * h
+            vy += (ingredient.gravity * tiltY - bowl * py + slopeY) * Game.pace * h
         }
         let under = Game.index(py) * Game.n + Game.index(px)
         let friction = coated[under] ? ingredient.frictionWet : ingredient.frictionDry
@@ -652,9 +655,10 @@ final class Game {
         let bowl = level.bowl ?? 0
         let slopeX = level.slope?.first ?? 0
         let slopeY = (level.slope?.count ?? 0) > 1 ? level.slope![1] : 0
-        let gain = 40.0, lead = 0.22
-        var tx = ((botTarget.x - px) - lead * vx) * gain / ingredient.gravity + (bowl * px - slopeX) / ingredient.gravity
-        var ty = ((botTarget.y - py) - lead * vy) * gain / ingredient.gravity + (bowl * py - slopeY) / ingredient.gravity
+        let gain = 64.0, lead = 0.17
+        let pull = ingredient.gravity * Game.pace
+        var tx = ((botTarget.x - px) - lead * vx) * gain / pull + (bowl * px - slopeX) / ingredient.gravity
+        var ty = ((botTarget.y - py) - lead * vy) * gain / pull + (bowl * py - slopeY) / ingredient.gravity
         let m = hypot(tx, ty)
         if m > 1 { tx /= m; ty /= m }
         tiltX = tx

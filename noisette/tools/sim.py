@@ -1,8 +1,8 @@
 """NOISETTE : un robot joue chaque poêle, avec chaque ingrédient, selon la même physique que l'app (Game.swift).
 
 Il vérifie que chaque niveau se termine et écrit dans Levels.json les temps des étoiles ("times", par ingrédient) :
-trois étoiles = temps du robot x 1,35 ; deux étoiles = temps du robot x 2,15 (le robot contourne les parois sans
-hésiter : on laisse au joueur une marge plus large). À relancer après tout changement de niveau
+trois étoiles = temps du robot x 2 ; deux étoiles = temps du robot x 3,2 (le robot conduit sans hésiter, au plus
+vite que la physique le permet : on laisse au joueur une marge large). À relancer après tout changement de niveau
 ou d'ingrédient (Ingredients.json) : python3 noisette/tools/sim.py
 """
 import json
@@ -22,11 +22,12 @@ N = 128
 CELL = 2.0 / N
 BODY = 0.70         # rayon de collision = BODY x rayon
 RIDGE = 3.5         # frottement multiplié en travers des rainures
+PACE = 1.6          # l'allure du jeu : inclinaison, creux et pente poussent d'autant plus fort
 DONE = 1.0          # part nappée qui termine le niveau : tout, sans rien laisser
 BRUSH = 1.07        # une case compte dès que le voile la teinte nettement (il déborde un peu de la flaque)
 STEP = 1.0 / 120
-LEAD = 0.22        # robot : anticipation de l'élan
-GAIN = 40.0        # robot : raideur du pilotage
+LEAD = 0.17        # robot : anticipation de l'élan (réglée avec PACE : il conduit aussi vite que le jeu le permet)
+GAIN = 64.0        # robot : raideur du pilotage
 
 
 def wall(level, x, y):
@@ -143,7 +144,7 @@ def play(level, ing, seed=0, limit=400.0, trace=None):
     mask, inside, X, Y, seen, offsets = build_mask(level, ing)
     field = None
     field_at = -1.0
-    R0, MELT, GRAV = ing["radius"], ing["melt"], ing["gravity"]
+    R0, MELT, GRAV = ing["radius"], ing["melt"], ing["gravity"] * PACE
     FRICTION_DRY, FRICTION_WET, BOUNCE = ing["frictionDry"], ing["frictionWet"], ing["bounce"]
     set_after, break_tilt = ing.get("setAfter", 0.0), ing.get("breakTilt", 0.0)
     still = 0.0
@@ -153,9 +154,9 @@ def play(level, ing, seed=0, limit=400.0, trace=None):
     done = 0
     px, py = level["start"]
     vx = vy = 0.0
-    bowl = level.get("bowl", 0.0)
+    bowl = level.get("bowl", 0.0) * PACE
     ridges = level.get("ridges", False)
-    sx, sy = level.get("slope", [0.0, 0.0])
+    sx, sy = [v * PACE for v in level.get("slope", [0.0, 0.0])]
     t = 0.0
     target = None
     last_gain = 0.0
@@ -286,7 +287,7 @@ def main():
                 # de 1,3 fois son temps au beurre (ailleurs, les deux temps sont presque égaux).
                 note = f"  (robot {best:.1f} s, ramené à 1,3 x beurre)"
                 best = butter * 1.3
-            lv["times"][ing["id"]] = [int(math.ceil(best * 1.35)), int(math.ceil(best * 2.15))]
+            lv["times"][ing["id"]] = [int(math.ceil(best * 2.0)), int(math.ceil(best * 3.2))]
             print(f"ok     {lv['id']:10s} {ing['id']:10s} robot {best:5.1f} s  3 étoiles {lv['times'][ing['id']][0]} s  2 étoiles {lv['times'][ing['id']][1]} s{note}")
     if "--dry" not in sys.argv and not failed:
         out = "[\n" + ",\n".join("  " + json.dumps(lv, ensure_ascii=False) for lv in levels) + "\n]\n"
