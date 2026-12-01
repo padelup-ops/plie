@@ -532,7 +532,6 @@ let mixedFR: [(String, String, String)] = [
 let memoryOK = KeyboardCanvas.simulateFoldCycles()
 let visibilityOK = KeyboardCanvas.verifyVisibility()
 let sheetOK = KeyboardCanvas.verifyBarSheet()
-let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
 let laptopOK = KeyboardCanvas.verifyLaptopLayout()
 let touchOK = KeyboardCanvas.verifyTouchSafety()
 let shedOK = KeyboardCanvas.verifyMemoryShed()
@@ -669,6 +668,7 @@ for (text, spoken, pair, want) in dirCases {
     if d != want { dictOK = false; print("sens raté: «\(text)» parlé \(spoken) → \(d) (voulu \(want))") }
 }
 print("RESULT dictee sens_traduction \(dictOK ? "yes" : "no") (sur \(dirCases.count))")
+let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
     || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)

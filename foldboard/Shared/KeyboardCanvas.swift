@@ -6020,7 +6020,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let off = c.layoutMode != .split || c.settings.openLandSplit
         c.settings.splitWhenHalf = true
         c.settings.screenModes["open-landscape"] = .full
-        let full = c.layoutMode == .full
+        let full = c.layoutMode != .split && c.openLayoutChoice != 2
         c.settings.screenModes["open-landscape"] = nil
         c.hingeHalf = false
         c.demoContext = "closed-portrait"
