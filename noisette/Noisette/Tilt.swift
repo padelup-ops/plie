@@ -13,7 +13,7 @@ import UIKit
 /// donc le beurre ne prend jamais de retard sur la main, même si l'affichage est chargé.
 final class TiltSensor {
     /// Angle (en degrés) qui donne l'inclinaison maximale.
-    static let fullTilt = 20.0
+    static let fullTilt = 17.0
 
     private let manager = CMMotionManager()
     private var gravity = SIMD3<Double>(0, 0, -1)
