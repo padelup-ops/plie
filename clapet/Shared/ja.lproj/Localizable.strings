@@ -987,3 +987,13 @@
 "Free check-ups left: %lld" = "無料チェックの残り：%lld";
 "Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "無料チェックを使い切りました。Foldly+を解除して、毎月ヒンジをチェックしましょう。";
 "Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "毎月30秒で、ヒンジが初日と同じように閉じ、開き、角度を保てるか確かめられます。";
+/* 5 000 et presse */
+"Thank you for 5,000 downloads! 🎉" = "5,000ダウンロード、ありがとうございます！🎉";
+"Foldly just passed 5,000 downloads, and the press is talking about it: BGR and Gadget Review wrote about Foldly. Thank you for folding with us and for all your ideas!" = "Foldlyが5,000ダウンロードを突破し、メディアでも紹介されました。BGRとGadget ReviewがFoldlyの記事を掲載してくれました。一緒に折りたたんでくださり、たくさんのアイデアをありがとうございます！";
+"Read the articles" = "記事を読む";
+"Foldly passed 5,000 downloads, with no ads, just you sharing it. Thank you for folding with us, for your reviews and for every idea in the idea box." = "Foldlyは広告なしで、皆さんの口コミだけで5,000ダウンロードを突破しました。一緒に折りたたんでくださり、レビューやアイデアボックスへのアイデアをありがとうございます。";
+"Read on %@" = "%@で読む";
+"In the press" = "メディア掲載";
+"New in this version" = "このバージョンの新機能";
+"Settings › Hinge check-up." = "設定 › ヒンジチェック。";
+"What's new" = "新機能";

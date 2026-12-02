@@ -970,3 +970,13 @@
 "Free check-ups left: %lld" = "Осталось бесплатных проверок: %lld";
 "Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "Бесплатные проверки закончились. Откройте Foldly+, чтобы проверять шарнир каждый месяц.";
 "Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "Каждый месяц 30 секунд, чтобы узнать, закрывается, раскрывается и держит ли шарнир положение, как в первый день.";
+/* 5 000 et presse */
+"Thank you for 5,000 downloads! 🎉" = "Спасибо за 5000 загрузок! 🎉";
+"Foldly just passed 5,000 downloads, and the press is talking about it: BGR and Gadget Review wrote about Foldly. Thank you for folding with us and for all your ideas!" = "У Foldly уже больше 5000 загрузок, и о нём пишет пресса: BGR и Gadget Review рассказали о Foldly. Спасибо, что складываете с нами, и за все ваши идеи!";
+"Read the articles" = "Читать статьи";
+"Foldly passed 5,000 downloads, with no ads, just you sharing it. Thank you for folding with us, for your reviews and for every idea in the idea box." = "У Foldly больше 5000 загрузок — без рекламы, только благодаря вам. Спасибо, что складываете с нами, за отзывы и за каждую идею в ящике идей.";
+"Read on %@" = "Читать на %@";
+"In the press" = "В прессе";
+"New in this version" = "Новое в этой версии";
+"Settings › Hinge check-up." = "Настройки › Проверка шарнира.";
+"What's new" = "Что нового";

@@ -11,6 +11,7 @@ struct MinimalHomeView: View {
     @Environment(ClapetStore.self) private var store
     @Environment(\.openURL) private var openURL
     @State private var showSettings = false
+    @State private var showNews = false
     @State private var showBoards = false
     @State private var showHistory = false
     @State private var showWeek = false
@@ -74,6 +75,7 @@ struct MinimalHomeView: View {
         .tint(.primary)
         .modifier(HingeReader { closed, degrees in model.hinge(closed: closed, degrees: degrees) })
         .sheet(isPresented: $showSettings) { SettingsView().environment(model).environment(store) }
+        .sheet(isPresented: $showNews) { WhatsNewView() }
         .sheet(isPresented: $showBoards) { LeaderboardView().environment(model).environment(store) }
         .sheet(isPresented: $showAuto) { AutoCountView().environment(model) }
         .sheet(isPresented: $showWeek, onDismiss: { weekHidden = !WeekRecapRule.shouldShowCard(model.stats) }) {
@@ -329,8 +331,8 @@ struct MinimalHomeView: View {
             if !importHidden && ImportPromoRule.shouldShow {
                 notice(Text("New: import your past folds")) { ImportPromoRule.hide(); importHidden = true; showAdjust = true }
             }
-            if Thanks3000.shouldShow {
-                notice(Text("Thank you for 3,000 downloads! 🎉")) { plusReason = .offer }
+            if Thanks5000.shouldShow {
+                notice(Text("Thank you for 5,000 downloads! 🎉")) { showNews = true }
             } else if GiftOffer.shouldShow(s, hasPlus: store.hasPlus) {
                 notice(Text("Black Friday extended: Foldly+ half price with the code FOLDLY50")) { openURL(GiftOffer.redeemURL) }
             } else if !nudgeHidden && PlusNudgeRule.shouldShowCard(s, hasPlus: store.hasPlus) {

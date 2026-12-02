@@ -987,3 +987,13 @@
 "Free check-ups left: %lld" = "剩余免费检查：%lld";
 "Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "免费检查已用完。解锁 Foldly+，每月继续检查你的铰链。";
 "Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "每月 30 秒，看看铰链是否仍像第一天那样合上、展开并保持角度。";
+/* 5 000 et presse */
+"Thank you for 5,000 downloads! 🎉" = "感谢 5,000 次下载！🎉";
+"Foldly just passed 5,000 downloads, and the press is talking about it: BGR and Gadget Review wrote about Foldly. Thank you for folding with us and for all your ideas!" = "Foldly 下载量刚刚突破 5,000，媒体也报道了：BGR 和 Gadget Review 都写了关于 Foldly 的文章。感谢你们和我们一起折叠，也感谢你们的所有想法！";
+"Read the articles" = "阅读文章";
+"Foldly passed 5,000 downloads, with no ads, just you sharing it. Thank you for folding with us, for your reviews and for every idea in the idea box." = "Foldly 没有投放任何广告，全靠你们的分享，下载量突破了 5,000。感谢你们和我们一起折叠，感谢你们的评价，以及想法箱里的每一个想法。";
+"Read on %@" = "在 %@ 阅读";
+"In the press" = "媒体报道";
+"New in this version" = "此版本的新功能";
+"Settings › Hinge check-up." = "设置 › 铰链检查。";
+"What's new" = "新功能";

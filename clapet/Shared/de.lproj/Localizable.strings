@@ -987,3 +987,13 @@
 "Free check-ups left: %lld" = "Kostenlose Checks übrig: %lld";
 "Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "Deine kostenlosen Checks sind aufgebraucht. Schalte Foldly+ frei, um dein Scharnier weiter jeden Monat zu prüfen.";
 "Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "Jeden Monat 30 Sekunden, um zu sehen, ob dein Scharnier noch wie am ersten Tag schließt, öffnet und die Position hält.";
+/* 5 000 et presse */
+"Thank you for 5,000 downloads! 🎉" = "Danke für 5.000 Downloads! 🎉";
+"Foldly just passed 5,000 downloads, and the press is talking about it: BGR and Gadget Review wrote about Foldly. Thank you for folding with us and for all your ideas!" = "Foldly hat gerade 5.000 Downloads geknackt, und die Presse berichtet: BGR und Gadget Review haben über Foldly geschrieben. Danke, dass ihr mit uns faltet, und für all eure Ideen!";
+"Read the articles" = "Artikel lesen";
+"Foldly passed 5,000 downloads, with no ads, just you sharing it. Thank you for folding with us, for your reviews and for every idea in the idea box." = "Foldly hat 5.000 Downloads geknackt, ohne Werbung, nur weil ihr es weitererzählt. Danke, dass ihr mit uns faltet, für eure Bewertungen und für jede Idee im Ideenkasten.";
+"Read on %@" = "Auf %@ lesen";
+"In the press" = "In der Presse";
+"New in this version" = "Neu in dieser Version";
+"Settings › Hinge check-up." = "Einstellungen › Scharnier-Check.";
+"What's new" = "Neuigkeiten";

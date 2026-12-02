@@ -424,10 +424,10 @@ struct NightHomeView: View {
                     }
                 }
             }
-            if !thanksHidden && Thanks3000.shouldShow {
+            if !thanksHidden && Thanks5000.shouldShow {
                 Card(filled: true) {
-                    Thanks3000Card(hasPlus: store.hasPlus) { plusReason = .offer } onHide: {
-                        Thanks3000.hide()
+                    Thanks5000Card(hasPlus: store.hasPlus) { plusReason = .offer } onHide: {
+                        Thanks5000.hide()
                         withAnimation { thanksHidden = true }
                     }
                 }

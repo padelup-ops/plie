@@ -987,3 +987,13 @@
 "Free check-ups left: %lld" = "남은 무료 점검: %lld";
 "Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "무료 점검을 모두 사용했어요. Foldly+를 잠금 해제하고 매달 힌지를 점검하세요.";
 "Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "매달 30초로 힌지가 첫날처럼 닫히고, 펼쳐지고, 각도를 유지하는지 확인해요.";
+/* 5 000 et presse */
+"Thank you for 5,000 downloads! 🎉" = "5,000 다운로드 감사합니다! 🎉";
+"Foldly just passed 5,000 downloads, and the press is talking about it: BGR and Gadget Review wrote about Foldly. Thank you for folding with us and for all your ideas!" = "Foldly가 5,000 다운로드를 넘었고, 언론에도 소개됐어요. BGR과 Gadget Review가 Foldly에 대한 기사를 썼어요. 함께 접어 주시고 아이디어를 보내 주셔서 감사해요!";
+"Read the articles" = "기사 읽기";
+"Foldly passed 5,000 downloads, with no ads, just you sharing it. Thank you for folding with us, for your reviews and for every idea in the idea box." = "Foldly는 광고 없이 여러분의 입소문만으로 5,000 다운로드를 넘었어요. 함께 접어 주시고, 리뷰와 아이디어 상자의 모든 아이디어에 감사해요.";
+"Read on %@" = "%@에서 읽기";
+"In the press" = "언론 보도";
+"New in this version" = "이번 버전의 새 기능";
+"Settings › Hinge check-up." = "설정 › 힌지 점검.";
+"What's new" = "새로운 기능";
