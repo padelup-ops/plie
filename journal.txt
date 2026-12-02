@@ -1,0 +1,7 @@
+----- HelloWorld.sfc : arrêt de l'app précédente en 2 s : An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3): Simulator device failed to terminate com.padelup.retrofold. found nothing t
+===== HelloWorld.sfc
+2026-12-02 05:54:33 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/71295A62-67F1-4A62-8CF6-78751DF57260/data/Containers/Data/Application/A1031D63-FFA3-48B9-B105-A17CF86C60AD/Documents/HelloWorld.sfc: added 1 skipped 0 
+2026-12-02 05:54:33 +0000 started snes HelloWorld fps 60.09881186234841 rate 48000.0
+2026-12-02 05:54:37 +0000 after 3 s: picture 256x224
+2026-12-02 05:54:40 +0000 back to the library
+2026-12-02 05:54:40 +0000 started gb suivant fps 59.72750056960583 rate 48000.0

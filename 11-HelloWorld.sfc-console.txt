@@ -1,0 +1,9 @@
+Haptics not supported on this device.
+2026-12-02 05:54:31.256 RetroCartridge[9579:35794] -canOpenURL: failed for URL: "melonx://" - error: "The operation couldn’t be completed. (OSStatus error -10814.)"
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+GAMEPAK import /Users/runner/Library/Developer/CoreSimulator/Devices/71295A62-67F1-4A62-8CF6-78751DF57260/data/Containers/Data/Application/A1031D63-FFA3-48B9-B105-A17CF86C60AD/Documents/HelloWorld.sfc: added 1 skipped 0 
+GAMEPAK started snes HelloWorld fps 60.09881186234841 rate 48000.0
+GAMEPAK after 3 s: picture 256x224
+GAMEPAK back to the library
+GAMEPAK started gb suivant fps 59.72750056960583 rate 48000.0
+com.padelup.retrofold: 9579
