@@ -1,0 +1,58 @@
+ok     identifiant déjà là : com.padelup.allonoel
+APP    6838565149 com.padelup.allonoel «Allô Père Noël : appel magique» allonoel
+FICHE  ok 6838565149
+ÉCHEC  testeur interne 1 (409) {
+  "errors" : [ {
+    "id" : "68c78429-e2a0-4e79-b749-adc2f5aff82d",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 2 (409) {
+  "errors" : [ {
+    "id" : "f11b2973-ef71-48ba-b641-7654b6520b83",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ok     testeur interne 3 déjà là
+ok     testeur interne 4 déjà là
+ÉCHEC  testeur interne 5 (409) {
+  "errors" : [ {
+    "id" : "cd146a81-9f7a-4cf5-b677-2cb9dca9c1b6",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 6 (409) {
+  "errors" : [ {
+    "id" : "210f10cf-19bc-45b7-bcdf-35c16d97d219",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+BUILD  17 VALID 2026-11-29T13:11
+BUILD  16 VALID 2026-11-27T02:27
+BUILD  15 VALID 2026-11-27T00:06
+BUILD  14 VALID 2026-11-26T22:59
+BUILD  13 VALID 2026-11-26T22:43

@@ -1,0 +1,10 @@
+fr : 586 phrases, langue complète : oui
+en : 464 phrases, langue complète : oui
+es : 329 phrases, langue complète : oui
+de : 340 phrases, langue complète : oui
+it : 323 phrases, langue complète : oui
+pt : 317 phrases, langue complète : oui
+version 1.0.2 build 18
+appareils : Array {    1}
+caméra : Shows your child in a corner of Santa's 
+taille de l'app :  54M

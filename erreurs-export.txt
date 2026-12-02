@@ -1,0 +1,8 @@
+31-Invalid Pre-Release Train. The train version '1.0.2' is closed for new build submissions
+32-n/a (ID: NDBM6BYZGN7INFSL7DAN4DDMGQ)
+33:error: exportArchive Invalid Pre-Release Train. The train version '1.0.2' is closed for new build submissions. n/a (ID: NDBM6BYZGN7INFSL7DAN4DDMGQ).
+34-
+35:error: exportArchive This bundle is invalid. The value for key CFBundleShortVersionString [1.0.2] in the Info.plist file must contain a higher version than that of the previously approved version [1.0.2]. Please find more information about CFBundleShortVersionString at https://developer.apple.com/documentation/bundleresources/information_property_list/cfbundleshortversionstring. n/a (ID: NDBM6BYZGN7INFSL7DAN4DDMGQ).
+36-
+37-** EXPORT FAILED **
+38-
