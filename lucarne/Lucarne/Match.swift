@@ -33,7 +33,7 @@ struct Team {
 
 /// Un geste réussi : chacun rapporte des points.
 enum Trick: String, CaseIterable {
-    case goal, corner, rocket, volley, flash, post, dodge, leap, feint, save
+    case goal, corner, rocket, volley, flash, post, fire, curl, dodge, leap, feint, save
 
     var points: Int {
         switch self {
@@ -43,6 +43,8 @@ enum Trick: String, CaseIterable {
         case .volley: return 500
         case .flash: return 500
         case .post: return 700
+        case .fire: return 800
+        case .curl: return 600
         case .dodge: return 150
         case .leap: return 250
         case .feint: return 100
@@ -58,6 +60,8 @@ enum Trick: String, CaseIterable {
         case .volley: return T("Reprise de volée", "Volley")
         case .flash: return T("But éclair", "Lightning goal")
         case .post: return T("Poteau rentrant", "In off the post")
+        case .fire: return T("Frappe de feu", "Fire shot")
+        case .curl: return T("Frappe enroulée", "Curler")
         case .dodge: return T("Tacle esquivé", "Tackle dodged")
         case .leap: return T("Saute-mouton", "Leapfrog")
         case .feint: return T("Crochet", "Side-step")
@@ -118,6 +122,14 @@ struct Match {
     static let hush = 0.28
     /// Combien de temps un saut demandé en l'air reste en attente de la retombée.
     static let patience = 0.35
+    /// La jauge de feu : le temps de jeu qu'il faut pour la remplir, ce qu'ajoute chaque geste réussi, la puissance
+    /// qu'elle donne à une frappe quand elle n'est pas pleine, et celle d'une frappe de feu (jauge pleine).
+    static let fill = 28.0
+    static let spark = 0.04
+    static let boost = 0.2
+    static let inferno = 1.45
+    /// L'effet le plus fort qu'on peut donner à une frappe en vol (accélération de côté, en m/s²).
+    static let curve = 26.0
     /// L'élan d'un coup de doigt : même léger, il lance franchement le ballon ; plus vif, il le lance à fond.
     static let pushMin = 15.0
     static let pushMax = 20.0
@@ -181,6 +193,8 @@ struct Match {
 
     enum Event {
         case swipe, jump, land, post, kick, tackle, slide, dive, caught, thrown, goal, kickoff, out
+        /// Une frappe de feu part ; elle renverse un joueur ou le gardien ; une frappe reçoit de l'effet.
+        case blaze, knock, curl
         /// Le jeu se fige dans la surface ; la frappe part.
         case aim, shot
         /// Un geste réussi et les points qu'il rapporte.
@@ -234,6 +248,14 @@ struct Match {
     var aimRest = 0.0
     /// Sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps.
     var stun = 0.0
+    /// La jauge de feu, de 0 à 1 : elle monte avec le temps de jeu et les gestes réussis, et donne de la puissance aux
+    /// frappes. Pleine, la prochaine frappe est une frappe de feu.
+    var gauge = 0.0
+    /// La frappe en vol est une frappe de feu : elle renverse ceux qu'elle touche au lieu d'être arrêtée.
+    var blaze = false
+    /// L'effet donné à la frappe en vol (accélération de côté, vers la droite si positif), et ce qu'il l'a déjà fait tourner.
+    var spin = 0.0
+    var bent = 0.0
     /// Un saut demandé alors que le ballon ne pouvait pas décoller (encore en l'air) : il part dès qu'il touche la pelouse,
     /// si c'est dans ce délai.
     var wish = 0.0
@@ -285,6 +307,13 @@ struct Match {
         }
         let live = self.live
         if live { since += Match.dt }
+        // La jauge de feu monte tant qu'on joue (pas pendant le tutoriel).
+        if live, !calm { gauge = min(1, gauge + Match.dt / Match.fill) }
+        // Une frappe ne reste « en vol » que deux secondes : après, plus d'effet ni de feu.
+        if shotLeft <= 0 {
+            spin = 0
+            blaze = false
+        }
         if comboLeft > 0 { comboLeft -= Match.dt }
         if postLeft > 0 { postLeft -= Match.dt }
         if shotLeft > 0 { shotLeft -= Match.dt }
@@ -332,6 +361,11 @@ struct Match {
                     swipeY = y
                     events.append(.swipe)
                 }
+            case .nudge(let dx, _) where shotLeft > 0 && hypot(vx, vy) > 10:
+                // La frappe vole encore : un balayage de côté lui donne de l'effet, elle tourne dans ce sens.
+                let before = spin
+                spin = max(-Match.curve, min(Match.curve, spin + dx * 1.2))
+                if abs(before) < 6, abs(spin) >= 6 { events.append(.curl) }
             case .nudge(let dx, let dy):
                 let far = hypot(dx, dy)
                 if far > 0 {
@@ -360,9 +394,23 @@ struct Match {
                         events.append(.swipe)
                     }
                 }
-            case .shoot:
-                break
+            case .shoot(let angle, let power):
+                // Hors de la surface, on frappe d'où on veut (le doigt posé, tiré en arrière puis relâché).
+                if aimRest <= 0 { shoot(angle, power) }
             }
+        }
+        // L'effet : la frappe tourne sans perdre de vitesse, de moins en moins fort.
+        if shotLeft > 0, spin != 0, !held {
+            let speed = hypot(vx, vy)
+            if speed > 6 {
+                let turn = spin * Match.dt
+                let nx = vx + vy / speed * turn, ny = vy - vx / speed * turn
+                let after = hypot(nx, ny)
+                vx = nx / after * speed
+                vy = ny / after * speed
+                bent += abs(turn)
+            }
+            spin *= exp(-0.6 * Match.dt)
         }
 
         if !held {
@@ -473,6 +521,8 @@ struct Match {
             if abs(x) > Match.goal - 1.1, h > 1.3 { score(.corner, scale) }
             if shotLeft > 0, shotPower >= 0.75 { score(.rocket, scale) }
             if shotLeft > 0, shotAir { score(.volley, scale) }
+            if shotLeft > 0, blaze { score(.fire, scale) }
+            if shotLeft > 0, bent > 5 { score(.curl, scale) }
             if since < 3 { score(.flash, scale) }
             if postLeft > 0 { score(.post, scale) }
             goals += 1
@@ -504,6 +554,8 @@ struct Match {
             combo = comboLeft > 0 ? min(5, combo + 1) : 1
             comboLeft = 3.0
         }
+        // Chaque geste réussi nourrit la jauge de feu.
+        if trick != .goal, !calm { gauge = min(1, gauge + Match.spark) }
         let gain = Int(Double(trick.points) * scale * Double(trick == .goal ? 1 : max(1, combo)))
         points += gain
         tricks[trick, default: 0] += 1
@@ -532,7 +584,8 @@ struct Match {
     /// à laquelle le ballon passera la ligne de but : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
     func strike(_ angle: Double, _ power: Double) -> (vx: Double, vy: Double, vh: Double, height: Double) {
         let a = max(-1.1, min(1.1, angle)), p = max(0, min(1, power))
-        let speed = 20.0 + 14.0 * p
+        // La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
+        let speed = (20.0 + 14.0 * p) * (gauge >= 1 ? Match.inferno : 1 + Match.boost * gauge)
         let vx = sin(a) * speed, vy = cos(a) * speed
         let over = max(0.3, (Match.length - y) / vy)
         let height = 0.2 + 2.4 * p * p
@@ -551,7 +604,14 @@ struct Match {
         aimRest = 1.0
         shotPower = max(0, min(1, power))
         swipeY = y
+        spin = 0
+        bent = 0
+        blaze = gauge >= 1
         events.append(.shot)
+        if blaze {
+            gauge = 0
+            events.append(.blaze)
+        }
     }
 
     /// Le ballon vient d'être frappé par un adversaire : il file vers la sortie.
@@ -563,6 +623,8 @@ struct Match {
         // Plus le niveau monte, plus un contact sonne le ballon longtemps : aux premiers niveaux on se rattrape,
         // plus tard un dégagement mène presque toujours en touche.
         stun = min(0.95, 0.35 + 0.05 * Double(goals))
+        spin = 0
+        blaze = false
         // Renvoyé en l'air dans la surface, il peut être repris de volée (sauf juste après une relance du gardien).
         if aimRest <= 0 { armed = true }
         combo = 0
@@ -582,6 +644,17 @@ struct Match {
             s.y += s.vy * Match.dt
             s.timer -= Match.dt
             if s.closest >= 0, dist < s.closest { s.closest = dist }
+            if live, !held, blaze, dist < Match.body + Match.ball + 0.1, h < Match.head {
+                // Une frappe de feu ne s'arrête pas : elle l'envoie au tapis.
+                s.mode = 2
+                s.timer = 1.6
+                s.vx = 0
+                s.vy = 0
+                s.closest = -1
+                s.brushed = false
+                events.append(.knock)
+                return
+            }
             if live, !held, s.closest >= 0, dist < Match.body + Match.ball + 0.1 {
                 if h < Match.low {
                     // Il emporte le ballon dans le sens de la glissade.
@@ -664,6 +737,16 @@ struct Match {
         dist = hypot(dx, dy)
         if s.cool > 0 {
             s.brushed = false
+            return
+        }
+        if blaze, dist < Match.body + Match.ball, h < Match.head {
+            // Une frappe de feu ne se dégage pas : elle renverse celui qui s'y frotte.
+            s.mode = 2
+            s.timer = 1.6
+            s.vx = 0
+            s.vy = 0
+            s.brushed = false
+            events.append(.knock)
             return
         }
         if dist < Match.body + Match.ball, h < Match.head {
@@ -783,7 +866,13 @@ struct Match {
         if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? 1.5 : Match.low)) {
             let dx = x - s.x, dy = y - line
             let reach = Match.keeperBody + Match.ball + (s.mode == 1 ? 0.25 : 0)
-            if dx * dx + dy * dy < reach * reach {
+            if dx * dx + dy * dy < reach * reach, blaze {
+                // Une frappe de feu traverse ses gants : il est renversé, le ballon continue.
+                s.mode = 2
+                s.timer = 1.2
+                s.cool = 1.2
+                events.append(.knock)
+            } else if dx * dx + dy * dy < reach * reach {
                 held = true
                 s.mode = 3
                 s.timer = 0.55

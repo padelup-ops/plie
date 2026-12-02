@@ -49,8 +49,15 @@ SPOTS = [(0.0, 43.0), (-10.0, 45.0), (10.0, 45.0), (0.0, 50.0), (-14.0, 52.0), (
 KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
 
 # Les gestes et ce qu'ils rapportent (en points).
-POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700,
+POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700, "fire": 800, "curl": 600,
           "dodge": 150, "leap": 250, "feint": 100, "save": 200}
+# La jauge de feu : le temps de jeu pour la remplir, ce qu'ajoute chaque geste réussi, la puissance qu'elle donne
+# à une frappe quand elle n'est pas pleine, et celle d'une frappe de feu (jauge pleine).
+# (L'effet donné à une frappe en vol n'est pas recopié ici : le robot ne s'en sert pas.)
+FILL = 28.0
+SPARK = 0.04
+BOOST = 0.2
+INFERNO = 1.45
 
 
 def wave(k):
@@ -67,7 +74,7 @@ def wave(k):
 class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "points", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
-                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish")
+                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish", "gauge", "blaze")
 
     def __init__(self):
         self.t = 0.0
@@ -92,6 +99,8 @@ class Match:
         self.armed = True       # la frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
         self.shot_air = False   # la dernière frappe est partie en l'air (une reprise de volée)
         self.aim_rest = 0.0     # temps avant de pouvoir armer une nouvelle frappe
+        self.gauge = 0.0        # la jauge de feu, de 0 à 1
+        self.blaze = False      # la frappe en vol est une frappe de feu : elle renverse ceux qu'elle touche
         self.wish = 0.0         # un saut demandé en l'air attend la retombée pendant ce temps
         self.stun = 0.0         # sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps
         self.shot_left = 0.0    # le ballon vient d'être frappé
@@ -118,6 +127,8 @@ def trick(m, name, scale=1.0):
     if name != "goal":
         m.combo = min(5, m.combo + 1) if m.combo_left > 0 else 1
         m.combo_left = 3.0
+        # Chaque geste réussi nourrit la jauge de feu.
+        m.gauge = min(1.0, m.gauge + SPARK)
     gain = int(POINTS[name] * scale * (1 if name == "goal" else max(1, m.combo)))
     m.points += gain
     m.tricks[name] = m.tricks.get(name, 0) + 1
@@ -144,6 +155,11 @@ def step(m, action=None):
     live = m.state == PLAY
     if live:
         m.since += DT
+        # La jauge de feu monte tant qu'on joue.
+        m.gauge = min(1.0, m.gauge + DT / FILL)
+    # Une frappe ne reste « en vol » que deux secondes : après, plus de feu.
+    if m.shot_left <= 0:
+        m.blaze = False
     if m.combo_left > 0:
         m.combo_left -= DT
     if m.post_left > 0:
@@ -291,6 +307,8 @@ def step(m, action=None):
             trick(m, "rocket", scale)
         if m.shot_left > 0 and m.shot_air:
             trick(m, "volley", scale)
+        if m.shot_left > 0 and m.blaze:
+            trick(m, "fire", scale)
         if m.since < 3:
             trick(m, "flash", scale)
         if m.post_left > 0:
@@ -329,7 +347,8 @@ def shoot(m, angle, power):
     """La frappe : une direction (0 = tout droit, en radians) et une force. Plus c'est fort, plus ça part vite et haut."""
     angle = max(-1.1, min(1.1, angle))
     power = max(0.0, min(1.0, power))
-    speed = 20.0 + 14.0 * power
+    # La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
+    speed = (20.0 + 14.0 * power) * (INFERNO if m.gauge >= 1 else 1 + BOOST * m.gauge)
     m.vx = math.sin(angle) * speed
     m.vy = math.cos(angle) * speed
     # La hauteur à laquelle le ballon passera la ligne : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
@@ -343,7 +362,11 @@ def shoot(m, angle, power):
     m.shot_air = m.h > 0.5
     m.aim_rest = 1.0
     m.swipe_y = m.y
+    m.blaze = m.gauge >= 1
     m.events.append("shot")
+    if m.blaze:
+        m.gauge = 0.0
+        m.events.append("blaze")
 
 
 def struck(m):
@@ -355,6 +378,7 @@ def struck(m):
     # Plus le niveau monte, plus un contact sonne le ballon longtemps : aux premiers niveaux on se rattrape,
     # plus tard un dégagement mène presque toujours en touche.
     m.stun = min(0.95, 0.35 + 0.05 * m.goals)
+    m.blaze = False
     if m.aim_rest <= 0:
         m.armed = True      # renvoyé en l'air dans la surface, il peut être repris de volée
     m.combo = 0
@@ -375,6 +399,15 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
         s[4] -= DT
         if s[9] >= 0 and dist < s[9]:
             s[9] = dist
+        if live and not m.held and m.blaze and dist < BODY + BALL + 0.1 and m.h < HEAD:
+            # Une frappe de feu ne s'arrête pas : elle l'envoie au tapis.
+            s[3] = 2
+            s[4] = 1.6
+            s[7] = s[8] = 0.0
+            s[9] = -1.0
+            s[10] = 0
+            m.events.append("knock")
+            return
         if live and not m.held and s[9] >= 0 and dist < BODY + BALL + 0.1:
             if m.h < LOW:
                 # Il emporte le ballon dans le sens de la glissade.
@@ -438,6 +471,14 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
     dist = math.hypot(dx, dy)
     if s[2] > 0:
         s[10] = 0
+        return
+    if m.blaze and dist < BODY + BALL and m.h < HEAD:
+        # Une frappe de feu ne se dégage pas : elle renverse celui qui s'y frotte.
+        s[3] = 2
+        s[4] = 1.6
+        s[7] = s[8] = 0.0
+        s[10] = 0
+        m.events.append("knock")
         return
     if dist < BODY + BALL and m.h < HEAD:
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
@@ -543,7 +584,13 @@ def keeper(m, s, live, pace):
     if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else 1.5 if s[3] == 1 else LOW):
         dx, dy = m.x - s[0], m.y - line
         reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
-        if dx * dx + dy * dy < reach * reach:
+        if dx * dx + dy * dy < reach * reach and m.blaze:
+            # Une frappe de feu traverse ses gants : il est renversé, le ballon continue.
+            s[3] = 2
+            s[4] = 1.2
+            s[2] = 1.2
+            m.events.append("knock")
+        elif dx * dx + dy * dy < reach * reach:
             m.held = True
             s[3] = 3
             s[4] = 0.55
