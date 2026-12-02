@@ -27,6 +27,10 @@ on:
         description: "Code réutilisable (vide = codes uniques)"
         required: false
         default: ""
+      encrypt:
+        description: "1 = codes chiffrés avec tools/offer-codes.crt (la branche est publique)"
+        required: false
+        default: "0"
       days:
         description: "Jours de validité"
         required: false
@@ -60,6 +64,9 @@ jobs:
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p "$RUNNER_TEMP/r" && touch offer.txt && cp offer.txt "$RUNNER_TEMP/r/" && (cp codes.csv "$RUNNER_TEMP/r/" 2>/dev/null || true) && cd "$RUNNER_TEMP/r"
+          if [ "${{ inputs.encrypt }}" = "1" ] && [ -f codes.csv ]; then
+            openssl cms -encrypt -binary -aes256 -in codes.csv -out codes.csv.p7m -outform PEM tools/offer-codes.crt && rm -f codes.csv
+          fi
+          mkdir -p "$RUNNER_TEMP/r" && touch offer.txt && cp offer.txt "$RUNNER_TEMP/r/" && (cp codes.csv "$RUNNER_TEMP/r/" 2>/dev/null || true) && (cp codes.csv.p7m "$RUNNER_TEMP/r/" 2>/dev/null || true) && cd "$RUNNER_TEMP/r"
           git init -q -b ci-offer-codes && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Codes d'offre" && B=ci-offer-codes; [ "${{ inputs.mode }}" != "create" ] && B=ci-offer-probe; git branch -m "$B" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$B"
