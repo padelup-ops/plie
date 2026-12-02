@@ -76,6 +76,20 @@ jobs:
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0;/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/' ios/Runner.xcodeproj/project.pbxproj
           sed -i '' "s/^# platform :ios, '12.0'/platform :ios, '13.0'/" ios/Podfile
           grep -c "com.padelup.padelup-test" ios/Runner.xcodeproj/project.pbxproj | tee ../ci/identifiant.txt
+      - name: Embarquer les clubs (zone OpenStreetMap à jour, liste publique Anybuddy)
+        continue-on-error: true
+        run: |
+          if git fetch -q --depth 1 origin ci-padelup-clubs 2>/dev/null && git show FETCH_HEAD:clubs-zone.json > /tmp/clubs.json 2>/dev/null && [ -s /tmp/clubs.json ]; then
+            cp /tmp/clubs.json app/assets/data/clubs-zone.json
+          fi
+          UA="padelup-build/1.0 (+https://github.com/padelup-ops/plie)"
+          curl -s -A "$UA" --max-time 30 https://www.anybuddyapp.com/sitemap.xml | grep -oE '<loc>[^<]*sitemap-clubs[^<]*</loc>' | sed -E 's#</?loc>##g' > /tmp/maps.txt || true
+          : > /tmp/slugs.txt
+          while read -r m; do
+            curl -s -A "$UA" --max-time 40 "$m" | grep -oE '<loc>[^<]+/club/[^<]+</loc>' | sed -E 's|.*/club/([^<?/]+).*|\1|' >> /tmp/slugs.txt || true
+          done < /tmp/maps.txt
+          if [ -s /tmp/slugs.txt ]; then sort -u /tmp/slugs.txt > app/assets/data/anybuddy-clubs.txt; cp app/assets/data/anybuddy-clubs.txt ci/; fi
+          echo "clubs de la zone : $(du -h app/assets/data/clubs-zone.json | cut -f1) · clubs Anybuddy : $(wc -l < app/assets/data/anybuddy-clubs.txt 2>/dev/null || echo 0)" | tee ci/clubs.txt
       - name: Compiler (Flutter, sans signature)
         working-directory: app
         run: |
