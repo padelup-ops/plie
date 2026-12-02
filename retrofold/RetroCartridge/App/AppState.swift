@@ -373,8 +373,10 @@ enum ShotMode {
                 // « -gamepakNext chemin » : au bout de 10 s, retour à la bibliothèque (le cœur se ferme et l'état
                 // s'enregistre), puis un autre jeu démarre.
                 if let next = UserDefaults.standard.string(forKey: "gamepakNext") {
+                    // Essai seulement : le bloc repasse sur le fil principal, d'où vient l'état de l'app.
+                    nonisolated(unsafe) let app = appState
                     DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
-                        (appState.activeGame as? GamePakGame)?.returnToLibrary()
+                        (app.activeGame as? GamePakGame)?.returnToLibrary()
                         GamePakLog.write("back to the library")
                         let outcome = RomLibrary.importAll([URL(fileURLWithPath: next)])
                         if let first = outcome.added.first {
