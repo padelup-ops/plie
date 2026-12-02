@@ -1,0 +1,41 @@
+# FOLDLY : la musique seule de la vidéo presse (la voix anglaise retirée avec Demucs, MIT), pour les versions
+# dans d'autres langues. Résultat dans la branche ci-foldly-music-stem.
+name: Foldly - musique sans voix
+
+on:
+  workflow_dispatch:
+
+jobs:
+  stem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Séparer la voix et la musique
+        run: |
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch torchaudio demucs soundfile 2>&1 | tail -2
+          mkdir -p out
+          python - <<'PY'
+          import subprocess, imageio_ffmpeg
+          PY
+          pip install -q imageio-ffmpeg 2>&1 | tail -1
+          FF=$(python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
+          $FF -v error -y -i clapet/tools/site/press/foldly-promo-en.mp4 -vn -ac 2 -ar 44100 promo.wav
+          python -m demucs --two-stems=vocals -n htdemucs -o sep promo.wav 2>&1 | tail -3
+          cp sep/htdemucs/promo/no_vocals.wav out/music.wav
+          cp sep/htdemucs/promo/vocals.wav out/vocals.wav
+          ls -la out
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out && cd out
+          git init -q -b ci-foldly-music-stem
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Musique sans voix" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldly-music-stem
