@@ -139,7 +139,7 @@ struct GameView: View {
     /// faire rouler le ballon, un autre peut toucher pour le faire sauter. Rend vrai si ce mouvement a poussé le ballon.
     private func touch(_ event: Pad.Event) -> Bool {
         switch event {
-        case .move(let from, let to, let lasted, let travel, let far, let first):
+        case .move(let from, let to, let lasted, let travel, let far, let first, let spent):
             guard !paused, outcome == nil else { return false }
             if play.now.state == .aim {
                 // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
@@ -147,10 +147,11 @@ struct GameView: View {
                 return false
             }
             play.pull = nil
-            // Ailleurs, le ballon suit le doigt qui balaie : chaque mouvement lui donne un élan dans son sens exact,
-            // d'autant plus fort que le doigt va loin. Il part dès les premiers points, sans attendre la fin du geste.
-            // Les tout premiers points ne comptent pas (c'est peut-être un simple toucher, pour sauter).
-            guard far >= 16, let push = GameView.sweep(from: from, to: to, lasted: lasted) else { return false }
+            // Ailleurs, un coup de doigt fait rouler le ballon : tant que le doigt file d'un trait, chaque mouvement lui
+            // donne un élan dans son sens, d'autant plus fort que le doigt va loin. Il part dès les premiers points.
+            // Un seul coup par doigt posé : dès qu'il ralentit, s'arrête ou change de sens, il ne compte plus tant
+            // qu'il ne s'est pas levé. Les tout premiers points ne comptent pas (c'est peut-être un toucher, pour sauter).
+            guard !spent, far >= 16, let push = GameView.sweep(from: from, to: to, lasted: lasted) else { return false }
             play.send(.nudge(dx: push.dx, dy: push.dy))
             return true
         case .end(let travel, let far, let struck, let first, let held, let bend):
@@ -179,15 +180,16 @@ struct GameView: View {
         }
     }
 
-    /// La frappe que donne un coup de pouce très vif vers le but (au moins 110 points, à plus de 1 200 points par
-    /// seconde, plutôt vers le haut). Elle part dans le sens du geste ; s'il vise à peu près le but, elle est cadrée,
-    /// plus ou moins à gauche ou à droite selon le geste. Plus le geste est long, plus elle part fort et haut (trop
-    /// long, elle passe au-dessus). Un geste courbe lui donne de l'effet. Rien si le ballon ne peut pas être frappé.
+    /// La frappe que donne un grand coup de pouce très vif vers le but : au moins 170 points d'un trait, à plus de
+    /// 1 400 points par seconde, à moins de trente-cinq degrés de la verticale. Un geste plus court ou moins vif fait
+    /// seulement rouler le ballon. Elle part dans le sens du geste ; s'il vise à peu près le but, elle est cadrée, plus
+    /// ou moins à gauche ou à droite selon le geste. Plus le geste est long, plus elle part fort et haut (trop long,
+    /// elle passe au-dessus). Un geste courbe lui donne de l'effet. Rien si le ballon ne peut pas être frappé.
     private static func flickShot(_ travel: CGSize, held: Double, bend: Double, in match: Match) -> (angle: Double, power: Double, spin: Double)? {
         guard match.state == .play, !match.held, match.aimRest <= 0, match.stun <= 0 else { return nil }
         let side = Double(travel.width), up = -Double(travel.height)
         let far = hypot(side, up)
-        guard far >= 110, far / max(0.03, held) >= 1200, up >= far * 0.5 else { return nil }
+        guard far >= 170, far / max(0.03, held) >= 1400, up >= far * 0.82 else { return nil }
         var angle = atan2(side, up)
         // L'aide à la visée : à moins de dix-huit degrés de l'axe du but, le geste choisit un point entre les poteaux.
         let goalward = atan2(-match.x, Match.length - match.y)
@@ -195,7 +197,7 @@ struct GameView: View {
         if abs(off) <= span {
             angle = atan2(off / span * (Match.goal - 0.6) - match.x, Match.length - match.y)
         }
-        return (angle, max(0.4, min(1, far / 260)), max(-Match.curve, min(Match.curve, bend * 40)))
+        return (angle, max(0.45, min(1, 0.45 + (far - 170) / 300)), max(-Match.curve, min(Match.curve, bend * 40)))
     }
 
     /// L'élan que donne un mouvement du doigt, en mètres par seconde : un cinquième de mètre par seconde pour chaque
@@ -331,7 +333,7 @@ struct GameView: View {
     /// La consigne de l'étape en cours, en haut de l'écran pour laisser le bas au pouce.
     private func lessonCard(_ step: Int) -> some View {
         let lines: [(String, String)] = [
-            (T("Balaie l'écran du doigt", "Sweep your finger"), T("Le ballon suit ton geste, dans son sens exact. Plus le geste est long, plus il va vite. Un doigt qui traîne ne fait rien.", "The ball follows your sweep, in its exact direction. The longer the sweep, the faster it goes. A slow drag does nothing.")),
+            (T("Donne un coup de doigt", "Flick your finger"), T("Le ballon part dans le sens de ton geste. Plus le geste est long, plus il va vite. Lève le doigt entre deux coups : un doigt qui reste posé ne fait plus rien.", "The ball goes the way you flick. The longer the flick, the faster it goes. Lift your finger between two flicks: a finger that stays down does nothing more.")),
             (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
             (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
             (T("Arme ta frappe", "Wind up your shot"), T("Tire le doigt vers l'arrière, vise, puis relâche.", "Pull your finger back, aim, then let go.")),
@@ -499,13 +501,13 @@ struct GameView: View {
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
             HStack(spacing: 14) {
-                Label(T("Balaie : rouler", "Sweep: roll"), systemImage: "hand.draw.fill")
+                Label(T("Coup de doigt : rouler", "Flick: roll"), systemImage: "hand.draw.fill")
                 Label(T("Touche : sauter", "Tap: jump"), systemImage: "hand.tap.fill")
             }
             .font(.round(14, .heavy))
             .foregroundStyle(Ink.gold)
             .padding(.top, 2)
-            Label(T("Coup de pouce vif vers le but : frappe de partout", "Sharp flick at goal: shoot from anywhere"), systemImage: "scope")
+            Label(T("Grand coup de pouce vif vers le but : frappe", "Long sharp flick at goal: shoot"), systemImage: "scope")
                 .font(.round(14, .heavy))
                 .foregroundStyle(Ink.gold)
             Text(T("Un geste courbe, ou un balayage de côté pendant le vol, donne de l'effet. La jauge de feu rend tes frappes plus fortes ; pleine, c'est la frappe de feu.",
@@ -884,8 +886,9 @@ struct Finger: View {
 struct Pad: UIViewRepresentable {
     enum Event {
         /// Un doigt a bougé : d'où à où, en combien de temps, son déplacement depuis qu'il s'est posé, le plus loin
-        /// qu'il soit allé de son point de départ, et s'il est le premier des doigts posés.
-        case move(from: CGPoint, to: CGPoint, lasted: Double, travel: CGSize, far: CGFloat, first: Bool)
+        /// qu'il soit allé de son point de départ, s'il est le premier des doigts posés, et si son coup est fini
+        /// (il a déjà poussé le ballon, puis a ralenti ou changé de sens : il ne compte plus avant de s'être levé).
+        case move(from: CGPoint, to: CGPoint, lasted: Double, travel: CGSize, far: CGFloat, first: Bool, spent: Bool)
         /// Un doigt s'est levé : son déplacement, le plus loin qu'il soit allé, s'il a poussé le ballon, s'il était
         /// le premier posé, combien de temps il est resté sur l'écran, et de combien son geste a tourné (en radians,
         /// vers la droite si positif).
@@ -918,6 +921,9 @@ final class PadView: UIView {
         var struck = false
         /// Où était le doigt après ses quarante premiers points : la suite du geste dit s'il a tourné.
         var early: CGPoint?
+        /// Le sens dans lequel ce doigt a donné son coup au ballon, et si ce coup est fini.
+        var heading: CGVector?
+        var spent = false
         let order: Int
     }
 
@@ -962,9 +968,21 @@ final class PadView: UIView {
             let spot = touch.location(in: self)
             track.far = max(track.far, hypot(spot.x - track.start.x, spot.y - track.start.y))
             if track.early == nil, track.far >= 40 { track.early = spot }
-            let hit = handle?(.move(from: track.last, to: spot, lasted: touch.timestamp - track.time,
-                                    travel: CGSize(width: spot.x - track.start.x, height: spot.y - track.start.y),
-                                    far: track.far, first: isFirst(track))) ?? false
+            // Un seul coup par doigt posé : une fois le ballon poussé, le coup dure tant que le doigt file dans le même
+            // sens. Dès qu'il ralentit, s'arrête ou tourne, c'est fini jusqu'à ce qu'il se lève.
+            let dx = spot.x - track.last.x, dy = spot.y - track.last.y
+            let step = hypot(dx, dy), lasted = touch.timestamp - track.time
+            if let heading = track.heading, !track.spent, step > 0.2 {
+                let fast = Double(step) / max(0.004, lasted)
+                if fast < 110 || (dx * heading.dx + dy * heading.dy) / step < 0.5 { track.spent = true }
+            }
+            let travel = CGSize(width: spot.x - track.start.x, height: spot.y - track.start.y)
+            let hit = handle?(.move(from: track.last, to: spot, lasted: lasted, travel: travel,
+                                    far: track.far, first: isFirst(track), spent: track.spent)) ?? false
+            if hit, track.heading == nil {
+                let whole = max(1, hypot(travel.width, travel.height))
+                track.heading = CGVector(dx: travel.width / whole, dy: travel.height / whole)
+            }
             track.struck = track.struck || hit
             track.last = spot
             track.time = touch.timestamp
