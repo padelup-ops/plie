@@ -23,6 +23,7 @@ struct SettingsView: View {
     @State private var showAuto = false
     @State private var showCheckup = false
     @State private var showNews = false
+    @State private var showAdjust = false
     @AppStorage(DFLook.key) private var lookRaw = ""
     @State private var liveOn = LiveCounter.isOn
     @State private var eveningOn = EveningSummary.isOn
@@ -340,6 +341,10 @@ struct SettingsView: View {
                     Button { showAuto = true } label: {
                         Label { Text("Count even when the app is closed") } icon: { SIcon("bolt.fill", .green) }
                     }
+                    // Toujours ici, quel que soit le thème (avec Bento, seul un appui long sur le compteur y menait : Vlad ne le trouvait plus).
+                    Button { showAdjust = true } label: {
+                        Label { Text("Adjust the count or import your history") } icon: { SIcon("pencil", .blue) }
+                    }
                     Button { showNews = true } label: {
                         Label { Text("What's new") } icon: { SIcon("sparkles", .orange) }
                     }
@@ -404,6 +409,7 @@ struct SettingsView: View {
                 AutoCountView().environment(model)
             }
             .sheet(isPresented: $showNews) { WhatsNewView() }
+            .sheet(isPresented: $showAdjust) { AdjustCountView().environment(model).presentationDetents([.medium, .large]) }
             .sheet(isPresented: $showCheckup) { HingeCheckupView().environment(model).environment(store) }
             .sheet(item: Binding(get: { leaderboard.map(LeaderboardID.init) }, set: { leaderboard = $0?.id })) { item in
                 LeaderboardScreen(leaderboardID: item.id).ignoresSafeArea()
