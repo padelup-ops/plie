@@ -107,9 +107,14 @@ jobs:
             DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
             rm -f "$DATA/Documents/gamepak-log.txt"
             cp "$ROM" "$DATA/Documents/$NAME"
-            xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/$NAME" > "out/$(printf %02d $N)-$NAME-console.txt" 2>&1 &
+            # Après le jeu, l'app revient à la bibliothèque et lance dmg-acid2 : le cœur doit se fermer proprement.
+            cp roms/dmg-acid2.gb "$DATA/Documents/suivant.gb"
+            xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/$NAME" \
+              -gamepakNext "$DATA/Documents/suivant.gb" > "out/$(printf %02d $N)-$NAME-console.txt" 2>&1 &
             LP=$!
-            sleep ${{ inputs.wait }}
+            sleep 8
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/$(printf %02d $N)-$NAME-jeu.png" > /dev/null 2>&1 || true
+            sleep $(( ${{ inputs.wait }} > 8 ? ${{ inputs.wait }} - 8 : 4 ))
             for D in primary primary-1; do xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/$(printf %02d $N)-$NAME-$D.png" > /dev/null 2>&1 || true; done
             # Tenu en paysage (comme sur la photo de l'utilisateur) : la DS doit occuper tout l'écran
             perl -e 'alarm shift; exec @ARGV' 90 xcrun devicectl device orientation set --device "$UDID" landscapeLeft > /dev/null 2>&1 || true

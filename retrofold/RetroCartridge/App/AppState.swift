@@ -370,6 +370,18 @@ enum ShotMode {
                         NotificationCenter.default.post(name: RomLibrary.imported, object: first.id)
                     }
                 }
+                // « -gamepakNext chemin » : au bout de 10 s, retour à la bibliothèque (le cœur se ferme et l'état
+                // s'enregistre), puis un autre jeu démarre.
+                if let next = UserDefaults.standard.string(forKey: "gamepakNext") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+                        (appState.activeGame as? GamePakGame)?.returnToLibrary()
+                        GamePakLog.write("back to the library")
+                        let outcome = RomLibrary.importAll([URL(fileURLWithPath: next)])
+                        if let first = outcome.added.first {
+                            NotificationCenter.default.post(name: RomLibrary.imported, object: first.id)
+                        }
+                    }
+                }
             }
             return
         }
