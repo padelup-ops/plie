@@ -64,7 +64,7 @@ struct GameView: View {
             // la moitié relevée, face au joueur ; le pupitre et le bac prennent la moitié posée sur la table.
             let laptop = game.halfFolded && !wide
             let panel = laptop ? size.height / 2
-                : (wide ? max(120, size.height * (compact ? 0.27 : 0.31)) : min(250 * k, max(190 * k, size.height * 0.27)) + insets.bottom)
+                : (wide ? max(120, size.height * (compact ? 0.27 : 0.22)) : min(250 * k, max(190 * k, size.height * 0.27)) + insets.bottom)
             ZStack {
                 MachineView(game: game, panel: panel)
 
@@ -88,7 +88,14 @@ struct GameView: View {
                     if compact {
                         CornerControls(height: size.height, insets: insets)
                     } else {
-                        ControlBar(width: size.width / k, height: (panel - insets.bottom) / k, wide: wide)
+                        Group {
+                            if wide {
+                                // Écran couché : la machine prend toute la largeur, le pupitre tient sur une seule rangée.
+                                WideConsole(height: (panel - insets.bottom) / k, trailing: max(14, insets.trailing + 6) / k)
+                            } else {
+                                ControlBar(width: size.width / k, height: (panel - insets.bottom) / k, wide: wide)
+                            }
+                        }
                             .frame(width: size.width / k)
                             .scaleEffect(k, anchor: .bottom)
                             .frame(width: size.width, height: panel - insets.bottom, alignment: .bottom)
@@ -789,6 +796,54 @@ struct MenuItem: View {
 
 /// Les commandes, posées sur la face avant de la machine : la plaque (manche, prix, bouton) et, dessous,
 /// la rangée des petits boutons. La gauche reste libre : c'est là que se trouve le bac de sortie, sous la trappe.
+/// Le pupitre de l'écran couché : une seule rangée, serrée à droite pour laisser voir le bac à gauche.
+struct WideConsole: View {
+    @Environment(Game.self) private var game
+    let height: CGFloat
+    let trailing: CGFloat
+
+    var body: some View {
+        let stick = max(70, min(height - 28, 124))
+        HStack(spacing: 10) {
+            ConsolePlate {
+                HStack(spacing: 14) {
+                    Joystick(diameter: stick, ringed: true) { game.stick($0) }.guideGlow(3)
+                    CoinSlot(vertical: true).guideGlow(2).zIndex(5)
+                    DropControl(diameter: stick * 0.8, labelled: false).guideGlow(4)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+            ConsolePlate(radius: 14) {
+                VStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        MenuItem(symbol: "teddybear.fill", title: "\(game.collected)/\(Species.allCases.count)", stacked: true) {
+                            game.say(.pop)
+                            game.showCollection = true
+                        }
+                        MenuItem(symbol: "scope", title: T("Recentrer", "Recenter"), stacked: true) { game.recenter() }
+                    }
+                    HStack(spacing: 0) {
+                        MenuItem(symbol: game.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill", title: T("Son", "Sound"), stacked: true) {
+                            game.setSound(!game.soundOn)
+                            game.setMusic(game.soundOn)
+                        }
+                        MenuItem(symbol: "gearshape.fill", title: T("Réglages", "Settings"), stacked: true) {
+                            game.say(.pop)
+                            game.showSettings = true
+                        }
+                    }
+                }
+                .padding(4)
+                .frame(width: 150, height: stick + 16)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .padding(.trailing, trailing)
+        .frame(height: height)
+    }
+}
+
 struct ControlBar: View {
     @Environment(Game.self) private var game
     let width: CGFloat
