@@ -142,7 +142,8 @@ final class Figure {
         return node
     }
 
-    init(kit: Kit, look: Int, keeper: Bool = false) {
+    /// `racket` : le sport de raquette dont il tient l'instrument (une raquette de tennis, une palette de pickleball).
+    init(kit: Kit, look: Int, keeper: Bool = false, racket: Sport? = nil) {
         self.keeper = keeper
         let skin = Figure.paint(Figure.skins[look % Figure.skins.count], shine: 0.12)
         let hair = Figure.paint(Figure.hairs[(look * 3 + 1) % Figure.hairs.count])
@@ -191,6 +192,38 @@ final class Figure {
             elbow.addChildNode(Figure.egg(keeper ? 0.12 : 0.075, keeper ? 0.13 : 0.09, keeper ? 0.1 : 0.06, keeper ? Figure.paint(0xF4F4F4) : skin, 0, -0.28, 0))
             shoulder.addChildNode(elbow)
             chest.addChildNode(shoulder)
+        }
+        if let racket {
+            // Dans sa main droite, au bout de l'avant-bras : le manche, puis le tamis (ou la palette pleine).
+            let held = SCNNode()
+            held.position = SCNVector3(0, -0.28, 0)
+            let grip = SCNNode(geometry: SCNCylinder(radius: 0.026, height: 0.3))
+            grip.geometry?.firstMaterial = Figure.paint(0x1B1E24)
+            grip.position = SCNVector3(0, -0.15, 0)
+            held.addChildNode(grip)
+            if racket == .tennis {
+                let frame = SCNNode(geometry: SCNTorus(ringRadius: 0.2, pipeRadius: 0.022))
+                frame.geometry?.firstMaterial = Figure.paint(0xE5484D, shine: 0.3)
+                frame.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+                frame.position = SCNVector3(0, -0.5, 0)
+                held.addChildNode(frame)
+                let strings = SCNNode(geometry: SCNCylinder(radius: 0.185, height: 0.006))
+                let gut = SCNMaterial()
+                gut.diffuse.contents = UIColor(white: 1, alpha: 0.55)
+                gut.lightingModel = .constant
+                strings.geometry?.firstMaterial = gut
+                strings.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+                strings.position = SCNVector3(0, -0.5, 0)
+                held.addChildNode(strings)
+            } else {
+                let paddle = SCNNode(geometry: SCNBox(width: 0.3, height: 0.38, length: 0.03, chamferRadius: 0.07))
+                paddle.geometry?.firstMaterial = Figure.paint(0xF2C230, shine: 0.2)
+                paddle.position = SCNVector3(0, -0.47, 0)
+                held.addChildNode(paddle)
+            }
+            // Un peu plus grande que nature, pour qu'on la voie de haut.
+            held.scale = SCNVector3(1.35, 1.35, 1.35)
+            elbows[1].addChildNode(held)
         }
         root.scale = SCNVector3(1.16, 1.16, 1.16)
     }
@@ -296,6 +329,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     let scene = SCNScene()
     let cameraNode = SCNNode()
     let theme: Theme
+    /// Le sport : il décide du sol (pelouse ou parquet), de la cible (but ou panier) et du ballon.
+    let sport: Sport
     /// La partie montrée.
     var play: Play?
 
@@ -340,14 +375,20 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private static let markLimit = 320
     private var lowered = 0.0
 
-    init(theme index: Int, skin: String) {
+    init(theme index: Int, skin: String, sport: Sport = .foot) {
         theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
+        self.sport = sport
         ballShade = Stage.shade(size: 1.35, strength: 0.7)
         super.init()
         buildLight()
         buildGround()
         buildSurroundings()
-        buildGoal()
+        switch sport {
+        case .foot: buildGoal()
+        case .basket: buildHoop()
+        case .gridiron: buildUprights()
+        case .tennis, .pickle: buildNet()
+        }
         buildTeam()
         buildBall(skin: skin)
         buildAim()
@@ -433,9 +474,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         // Pendant toute la frappe de feu, l'image vibre un peu ; au départ et à l'impact, beaucoup.
         if match.blaze, match.state == .play { shake = max(shake, 0.45) }
         let jolt = min(1.3, shake * shake) * 0.55
-        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85) + Float.random(in: -1...1) * jolt, blend(14.1, 3.3) + Float.random(in: -1...1) * jolt,
-                                         -blend(eyeY - 16.1, match.y - 7.5))
-        cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, 1.3), -blend(lookY, Match.length)),
+        // Pour armer un tir au basket, elle reste plus haut et plus loin : il faut voir l'anneau par-dessus le ballon.
+        let hoops = sport == .basket
+        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85) + Float.random(in: -1...1) * jolt,
+                                         blend(14.1, hoops ? 7.2 : 3.3) + Float.random(in: -1...1) * jolt,
+                                         -blend(eyeY - 16.1, match.y - (hoops ? 11.5 : 7.5)))
+        cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, hoops ? 2.4 : 1.3), -blend(lookY, hoops ? Match.hoopY : Match.length)),
                         up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
 
@@ -572,6 +616,174 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         }
     }
 
+    /// Le parquet du basket : des lattes de bois clair dans le sens de la longueur, les deux raquettes peintes, les lignes
+    /// (touches, médiane, rond central, lignes à trois points).
+    private static func courtImage(_ theme: Theme) -> UIImage {
+        let m = margin, g = CGFloat(grain)
+        let width = Match.width, length = Match.length
+        let size = CGSize(width: CGFloat(width + 2 * m) * g, height: CGFloat(length + 2 * m) * g)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        func px(_ x: Double) -> CGFloat { CGFloat(x + width / 2 + m) * g }
+        func py(_ y: Double) -> CGFloat { CGFloat(length + m - y) * g }
+        func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
+            CGRect(x: px(x - w / 2), y: py(y + h / 2), width: CGFloat(w) * g, height: CGFloat(h) * g)
+        }
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let c = ctx.cgContext
+            UIColor(hex: 0x1B1E26).setFill()
+            c.fill(CGRect(origin: .zero, size: size))
+            // Les lattes : des bandes étroites de trois teintes de bois, sur toute la longueur.
+            let tones: [UInt32] = [0xD49A5C, 0xCB9052, 0xDCA468]
+            let plank = 1.0
+            var k = 0
+            while Double(k) * plank < width {
+                UIColor(hex: tones[(k * 7 + k / 3) % tones.count]).setFill()
+                c.fill(rect(-width / 2 + (Double(k) + 0.5) * plank, length / 2, plank, length))
+                k += 1
+            }
+            // Les joints entre les lattes, à peine visibles
+            UIColor(white: 0, alpha: 0.07).setFill()
+            for j in 1..<Int(width / plank) {
+                c.fill(rect(-width / 2 + Double(j) * plank, length / 2, 0.05, length))
+            }
+            // Les raquettes, peintes à la couleur du stade
+            UIColor(hex: theme.glow).withAlphaComponent(0.5).setFill()
+            for base in [0.0, length] {
+                let sign = base == 0 ? 1.0 : -1.0
+                c.fill(rect(0, base + sign * Match.paintDeep / 2, Match.paintHalf * 2, Match.paintDeep))
+            }
+            UIColor(white: 0.98, alpha: 0.92).setStroke()
+            c.setLineWidth(g * 0.16)
+            c.stroke(rect(0, length / 2, width, length))
+            c.move(to: CGPoint(x: px(-width / 2), y: py(length / 2)))
+            c.addLine(to: CGPoint(x: px(width / 2), y: py(length / 2)))
+            c.strokePath()
+            c.strokeEllipse(in: rect(0, length / 2, 9, 9))
+            for base in [0.0, length] {
+                let sign = base == 0 ? 1.0 : -1.0
+                c.stroke(rect(0, base + sign * Match.paintDeep / 2, Match.paintHalf * 2, Match.paintDeep))
+                // Le rond des lancers francs, au sommet de la raquette
+                c.strokeEllipse(in: rect(0, base + sign * Match.paintDeep, Match.paintHalf * 2, Match.paintHalf * 2))
+                // La ligne à trois points : un arc autour du panier, coupé par les touches
+                c.saveGState()
+                c.clip(to: rect(0, length / 2, width, length))
+                c.strokeEllipse(in: rect(0, base + sign * (length - Match.hoopY), Match.arc * 2, Match.arc * 2))
+                c.restoreGState()
+            }
+        }
+    }
+
+    /// Le terrain de football américain : la pelouse, une ligne tous les six mètres avec ses petits traits, et les deux
+    /// en-buts peints à la couleur du stade.
+    private static func gridironImage(_ theme: Theme) -> UIImage {
+        let m = margin, g = CGFloat(grain)
+        let width = Match.width, length = Match.length
+        let size = CGSize(width: CGFloat(width + 2 * m) * g, height: CGFloat(length + 2 * m) * g)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        func px(_ x: Double) -> CGFloat { CGFloat(x + width / 2 + m) * g }
+        func py(_ y: Double) -> CGFloat { CGFloat(length + m - y) * g }
+        func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
+            CGRect(x: px(x - w / 2), y: py(y + h / 2), width: CGFloat(w) * g, height: CGFloat(h) * g)
+        }
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let c = ctx.cgContext
+            UIColor(hex: theme.around).setFill()
+            c.fill(CGRect(origin: .zero, size: size))
+            let band = 6.0
+            var k = 0
+            while Double(k) * band < length {
+                let from = Double(k) * band, to = min(length, from + band)
+                UIColor(hex: k % 2 == 0 ? theme.grassA : theme.grassB).setFill()
+                c.fill(rect(0, (from + to) / 2, width, to - from))
+                k += 1
+            }
+            // Les en-buts
+            UIColor(hex: theme.glow).withAlphaComponent(0.55).setFill()
+            c.fill(rect(0, Match.endZone / 2, width, Match.endZone))
+            c.fill(rect(0, length - Match.endZone / 2, width, Match.endZone))
+            if let grass = UIImage(named: "grass")?.cgImage {
+                c.saveGState()
+                c.setBlendMode(.overlay)
+                c.draw(grass, in: CGRect(x: 0, y: 0, width: 384, height: 384), byTiling: true)
+                c.restoreGState()
+            }
+            UIColor(white: 0.97, alpha: 0.9).setStroke()
+            UIColor(white: 0.97, alpha: 0.9).setFill()
+            c.setLineWidth(g * 0.16)
+            c.stroke(rect(0, length / 2, width, length))
+            // Une ligne tous les six mètres entre les deux en-buts, et des petits traits tous les mètres et demi
+            var line = Match.endZone
+            while line <= length - Match.endZone + 0.01 {
+                c.fill(rect(0, line, width, 0.16))
+                line += (length - 2 * Match.endZone) / 10
+            }
+            var tick = Match.endZone
+            while tick < length - Match.endZone {
+                for side in [-width / 2 + 0.7, -5.0, 5.0, width / 2 - 0.7] {
+                    c.fill(rect(side, tick, 0.9, 0.1))
+                }
+                tick += (length - 2 * Match.endZone) / 40
+            }
+        }
+    }
+
+    /// Un court de tennis ou de pickleball : la surface dure au milieu d'un sol plus sombre, ses lignes, et au
+    /// pickleball la « cuisine » peinte de chaque côté du filet.
+    private static func racketImage(_ theme: Theme, _ sport: Sport) -> UIImage {
+        let m = margin, g = CGFloat(grain)
+        let width = Match.width, length = Match.length, half = sport.half
+        let size = CGSize(width: CGFloat(width + 2 * m) * g, height: CGFloat(length + 2 * m) * g)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        func px(_ x: Double) -> CGFloat { CGFloat(x + width / 2 + m) * g }
+        func py(_ y: Double) -> CGFloat { CGFloat(length + m - y) * g }
+        func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
+            CGRect(x: px(x - w / 2), y: py(y + h / 2), width: CGFloat(w) * g, height: CGFloat(h) * g)
+        }
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let c = ctx.cgContext
+            let tennis = sport == .tennis
+            // Autour du court
+            UIColor(hex: tennis ? 0x2E6E4E : 0x2B5F8A).setFill()
+            c.fill(CGRect(origin: .zero, size: size))
+            // Le court
+            UIColor(hex: tennis ? 0x2F6FB5 : 0x3C9A6B).setFill()
+            c.fill(rect(0, length / 2, half * 2, length))
+            if !tennis {
+                // La cuisine : la bande où l'on ne saute pas, de chaque côté du filet.
+                UIColor(hex: 0xE0A63A).setFill()
+                c.fill(rect(0, length / 2, half * 2, Match.kitchen * 2))
+            }
+            // Un grain léger de surface dure
+            UIColor(white: 1, alpha: 0.03).setFill()
+            for k in 0..<2600 {
+                let x = CGFloat((k * 7919) % Int(size.width)), y = CGFloat((k * 104729) % Int(size.height))
+                c.fill(CGRect(x: x, y: y, width: 5, height: 5))
+            }
+            UIColor(white: 0.98, alpha: 0.95).setStroke()
+            UIColor(white: 0.98, alpha: 0.95).setFill()
+            c.setLineWidth(g * 0.18)
+            c.stroke(rect(0, length / 2, half * 2, length))
+            if tennis {
+                // Les couloirs du double, les carrés de service et leur ligne médiane
+                for side in [-half + 3.2, half - 3.2] { c.fill(rect(side, length / 2, 0.18, length)) }
+                for line in [length / 2 - 15, length / 2 + 15] { c.fill(rect(0, line, (half - 3.2) * 2, 0.18)) }
+                c.fill(rect(0, length / 2, 0.18, 30))
+                for base in [0.0, length] { c.fill(rect(0, base == 0 ? 0.6 : length - 0.6, 0.18, 1.2)) }
+            } else {
+                // Les lignes de la cuisine et la ligne médiane de chaque camp
+                for line in [length / 2 - Match.kitchen, length / 2 + Match.kitchen] { c.fill(rect(0, line, half * 2, 0.18)) }
+                c.fill(rect(0, (length / 2 - Match.kitchen) / 2, 0.18, length / 2 - Match.kitchen))
+                c.fill(rect(0, length - (length / 2 - Match.kitchen) / 2, 0.18, length / 2 - Match.kitchen))
+            }
+        }
+    }
+
     private func buildGround() {
         let m = Stage.margin
         // Très loin autour : la même herbe sombre, pour ne jamais voir le bord du monde.
@@ -589,7 +801,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
         let plane = SCNPlane(width: CGFloat(Match.width + 2 * m), height: CGFloat(Match.length + 2 * m))
         let paint = SCNMaterial()
-        paint.diffuse.contents = Stage.groundImage(theme)
+        switch sport {
+        case .foot: paint.diffuse.contents = Stage.groundImage(theme)
+        case .basket: paint.diffuse.contents = Stage.courtImage(theme)
+        case .gridiron: paint.diffuse.contents = Stage.gridironImage(theme)
+        case .tennis, .pickle: paint.diffuse.contents = Stage.racketImage(theme, sport)
+        }
         paint.diffuse.mipFilter = .linear
         paint.diffuse.maxAnisotropy = 8
         paint.lightingModel = .lambert
@@ -719,6 +936,123 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         }
     }()
 
+    /// Les poteaux du football américain : une fourche jaune sur la ligne de fond d'en face.
+    private func buildUprights() {
+        let posts = goalNode
+        let yellow = solid(UIColor(hex: 0xF2C230))
+        let far = Float(-Match.length)
+        let foot = SCNNode(geometry: SCNCylinder(radius: 0.17, height: CGFloat(Match.crossbar)))
+        foot.geometry?.firstMaterial = yellow
+        foot.position = SCNVector3(0, Float(Match.crossbar / 2), far - 0.4)
+        posts.addChildNode(foot)
+        let bar = SCNNode(geometry: SCNCylinder(radius: 0.13, height: CGFloat(Match.uprights * 2)))
+        bar.geometry?.firstMaterial = yellow
+        bar.eulerAngles = SCNVector3(0, 0, Float.pi / 2)
+        bar.position = SCNVector3(0, Float(Match.crossbar), far - 0.4)
+        posts.addChildNode(bar)
+        for side in [-1.0, 1.0] {
+            let up = SCNNode(geometry: SCNCylinder(radius: 0.11, height: 6))
+            up.geometry?.firstMaterial = yellow
+            up.position = SCNVector3(Float(side * Match.uprights), Float(Match.crossbar + 3), far - 0.4)
+            posts.addChildNode(up)
+        }
+        scene.rootNode.addChildNode(posts)
+    }
+
+    /// Le filet des sports de raquette : tendu en travers du court, avec sa bande blanche et ses deux poteaux.
+    private func buildNet() {
+        let net = goalNode
+        let high = sport == .tennis ? Match.netTennis : Match.netPickle
+        let wide = sport.half * 2 + 1.6
+        let mid = Float(-Match.length / 2)
+        let plane = SCNPlane(width: CGFloat(wide), height: CGFloat(high))
+        let mesh = SCNMaterial()
+        mesh.diffuse.contents = Stage.netImage
+        mesh.diffuse.wrapS = .repeat
+        mesh.diffuse.wrapT = .repeat
+        mesh.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(wide / 0.32), Float(high / 0.32), 1)
+        mesh.multiply.contents = UIColor(white: 0.55, alpha: 1)
+        mesh.lightingModel = .constant
+        mesh.isDoubleSided = true
+        mesh.writesToDepthBuffer = false
+        plane.firstMaterial = mesh
+        let cloth = SCNNode(geometry: plane)
+        cloth.position = SCNVector3(0, Float(high / 2), mid)
+        cloth.renderingOrder = 5
+        cloth.castsShadow = false
+        net.addChildNode(cloth)
+        let white = solid(UIColor(white: 0.97, alpha: 1))
+        let band = SCNNode(geometry: SCNBox(width: CGFloat(wide), height: 0.12, length: 0.06, chamferRadius: 0.02))
+        band.geometry?.firstMaterial = white
+        band.position = SCNVector3(0, Float(high), mid)
+        net.addChildNode(band)
+        for side in [-1.0, 1.0] {
+            let post = SCNNode(geometry: SCNCylinder(radius: 0.12, height: CGFloat(high + 0.15)))
+            post.geometry?.firstMaterial = solid(UIColor(white: 0.2, alpha: 1))
+            post.position = SCNVector3(Float(side * wide / 2), Float((high + 0.15) / 2), mid)
+            net.addChildNode(post)
+        }
+        scene.rootNode.addChildNode(net)
+    }
+
+    /// Le panier (au basket) : un pied derrière la ligne de fond, la planche, l'anneau orange et son filet.
+    private func buildHoop() {
+        let hoop = goalNode
+        let dark = solid(UIColor(white: 0.16, alpha: 1))
+        let far = Float(-Match.length)
+        // Le pied et son bras
+        let pole = SCNNode(geometry: SCNCylinder(radius: 0.16, height: 3.6))
+        pole.geometry?.firstMaterial = dark
+        pole.position = SCNVector3(0, 1.8, far - 1.6)
+        hoop.addChildNode(pole)
+        let arm = SCNNode(geometry: SCNBox(width: 0.22, height: 0.22, length: 2.0, chamferRadius: 0.04))
+        arm.geometry?.firstMaterial = dark
+        arm.position = SCNVector3(0, 3.5, far - 0.3)
+        hoop.addChildNode(arm)
+        // La planche : blanche, un peu translucide, avec son carré
+        let tall = Match.boardTop - Match.boardLow
+        let board = SCNNode(geometry: SCNBox(width: CGFloat(Match.boardHalf * 2), height: CGFloat(tall), length: 0.1, chamferRadius: 0.03))
+        let glass = SCNMaterial()
+        glass.diffuse.contents = UIColor(white: 0.97, alpha: 0.82)
+        glass.lightingModel = .constant
+        board.geometry?.firstMaterial = glass
+        board.position = SCNVector3(0, Float(Match.boardLow + tall / 2), Float(-(Match.boardY + 0.05)))
+        hoop.addChildNode(board)
+        let orange = solid(UIColor(hex: 0xF0621F))
+        for (w, h, x, y) in [(1.5, 0.08, 0.0, 0.5), (1.5, 0.08, 0.0, -0.45), (0.08, 1.0, -0.71, 0.03), (0.08, 1.0, 0.71, 0.03)] {
+            let bar = SCNNode(geometry: SCNBox(width: CGFloat(w), height: CGFloat(h), length: 0.02, chamferRadius: 0))
+            bar.geometry?.firstMaterial = orange
+            bar.position = SCNVector3(Float(x), Float(Match.hoopHigh + 0.55 + y), Float(-(Match.boardY - 0.02)))
+            hoop.addChildNode(bar)
+        }
+        // L'anneau
+        let ring = SCNNode(geometry: SCNTorus(ringRadius: 0.78, pipeRadius: 0.065))
+        ring.geometry?.firstMaterial = orange
+        ring.position = SCNVector3(0, Float(Match.hoopHigh), Float(-Match.hoopY))
+        hoop.addChildNode(ring)
+        // Le filet : un cône ouvert qui se resserre vers le bas
+        let cone = SCNCone(topRadius: 0.76, bottomRadius: 0.48, height: 1.0)
+        let mesh = SCNMaterial()
+        mesh.diffuse.contents = Stage.netImage
+        mesh.diffuse.wrapS = .repeat
+        mesh.diffuse.wrapT = .repeat
+        mesh.diffuse.contentsTransform = SCNMatrix4MakeScale(14, 3, 1)
+        mesh.lightingModel = .constant
+        mesh.isDoubleSided = true
+        mesh.writesToDepthBuffer = false
+        let clear = SCNMaterial()
+        clear.diffuse.contents = UIColor.clear
+        clear.writesToDepthBuffer = false
+        // Le flanc du cône porte le filet ; ses deux fonds restent ouverts.
+        cone.materials = [mesh, clear, clear]
+        let net = SCNNode(geometry: cone)
+        net.position = SCNVector3(0, Float(Match.hoopHigh - 0.5), Float(-Match.hoopY))
+        net.renderingOrder = 5
+        net.castsShadow = false
+        hoop.addChildNode(net)
+        scene.rootNode.addChildNode(hoop)
+    }
+
     private func buildGoal() {
         let goal = goalNode
         let tall = 2.5, deep = 2.2
@@ -774,7 +1108,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private func buildTeam() {
         keeperKit.wear(shirt: 0xB6F03C, shorts: 0x1B1E24)
         for i in 0..<Match.spots.count {
-            let figure = Figure(kit: kit, look: i)
+            let figure = Figure(kit: kit, look: i, racket: sport.racket ? sport : nil)
             figures.append(figure)
             scene.rootNode.addChildNode(figure.root)
             scene.rootNode.addChildNode(figure.shadow)
@@ -785,11 +1119,89 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         scene.rootNode.addChildNode(keeper.shadow)
     }
 
+    /// La peau d'un ballon de basket : orange, avec ses coutures noires (l'équateur et quatre méridiens).
+    private static let basketballImage: UIImage = {
+        let size = CGSize(width: 512, height: 256)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let c = ctx.cgContext
+            UIColor(hex: 0xE2702A).setFill()
+            c.fill(CGRect(origin: .zero, size: size))
+            // Un grain léger, pour que le ballon ne soit pas lisse
+            UIColor(white: 0, alpha: 0.05).setFill()
+            for k in 0..<900 {
+                let x = CGFloat((k * 7919) % 512), y = CGFloat((k * 104729) % 256)
+                c.fillEllipse(in: CGRect(x: x, y: y, width: 3, height: 3))
+            }
+            UIColor(white: 0.08, alpha: 1).setFill()
+            c.fill(CGRect(x: 0, y: 125, width: 512, height: 6))
+            for x in stride(from: 0, to: 512, by: 128) {
+                c.fill(CGRect(x: CGFloat(x) - 3, y: 0, width: 6, height: 256))
+            }
+            c.fill(CGRect(x: 509, y: 0, width: 3, height: 256))
+        }
+    }()
+
+    /// Une peau de ballon dessinée : une couleur de fond et des détails par-dessus.
+    private static func ballImage(_ base: UInt32, _ draw: (CGContext) -> Void) -> UIImage {
+        let size = CGSize(width: 512, height: 256)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            UIColor(hex: base).setFill()
+            ctx.cgContext.fill(CGRect(origin: .zero, size: size))
+            draw(ctx.cgContext)
+        }
+    }
+
+    /// Le ballon ovale : cuir brun, deux bandes blanches et un lacet.
+    private static let gridironBallImage = ballImage(0x8A4B2A) { c in
+        UIColor(white: 0.96, alpha: 1).setFill()
+        c.fill(CGRect(x: 0, y: 44, width: 512, height: 14))
+        c.fill(CGRect(x: 0, y: 198, width: 512, height: 14))
+        c.fill(CGRect(x: 250, y: 92, width: 12, height: 72))
+        for k in 0..<6 { c.fill(CGRect(x: 236, y: 96 + CGFloat(k) * 12, width: 40, height: 5)) }
+    }
+
+    /// La balle de tennis : jaune vif, avec sa couture blanche qui ondule.
+    private static let tennisBallImage = ballImage(0xD7E84A) { c in
+        UIColor(white: 0.98, alpha: 1).setStroke()
+        c.setLineWidth(9)
+        c.move(to: CGPoint(x: 0, y: 128))
+        for k in 1...64 {
+            let x = CGFloat(k) * 8
+            c.addLine(to: CGPoint(x: x, y: 128 + 62 * sin(x / 512 * 4 * .pi)))
+        }
+        c.strokePath()
+    }
+
+    /// La balle de pickleball : en plastique jaune, percée de trous.
+    private static let pickleBallImage = ballImage(0xF4D03F) { c in
+        UIColor(white: 0.12, alpha: 0.85).setFill()
+        for row in 0..<5 {
+            for col in 0..<10 {
+                let x = CGFloat(col) * 51.2 + (row % 2 == 0 ? 12 : 38), y = CGFloat(row) * 48 + 22
+                c.fillEllipse(in: CGRect(x: x, y: y, width: 20, height: 20))
+            }
+        }
+    }
+
     private func buildBall(skin: String) {
         let sphere = SCNSphere(radius: CGFloat(Match.ball))
         sphere.segmentCount = 40
         let paint = SCNMaterial()
-        paint.diffuse.contents = UIImage(named: "ball-" + skin) ?? UIImage(named: "ball-classic") ?? UIColor.white
+        switch sport {
+        case .foot: paint.diffuse.contents = UIImage(named: "ball-" + skin) ?? UIImage(named: "ball-classic") ?? UIColor.white
+        case .basket: paint.diffuse.contents = Stage.basketballImage
+        case .gridiron: paint.diffuse.contents = Stage.gridironBallImage
+        case .tennis: paint.diffuse.contents = Stage.tennisBallImage
+        case .pickle: paint.diffuse.contents = Stage.pickleBallImage
+        }
+        // Le ballon ovale : allongé, il roule en se dandinant.
+        if sport == .gridiron { ballSkin.scale = SCNVector3(0.8, 0.8, 1.25) }
         paint.diffuse.mipFilter = .linear
         paint.lightingModel = .blinn
         paint.specular.contents = UIColor(white: 0.3, alpha: 1)
@@ -867,11 +1279,21 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             return
         }
         let flight = match.strike(pull.angle, pull.power)
-        let over = max(0.3, (Match.length - match.y) / flight.vy)
-        let crossX = match.x + flight.vx * over
-        let framed = abs(crossX) < Match.goal - 0.35 && flight.height < Match.bar - 0.15
-        targetPaint.diffuse.contents = framed ? UIColor(hex: 0x5BFF9A) : UIColor(hex: 0xFF5B4D)
-        target.position = SCNVector3(Float(crossX), Float(flight.height + Match.ball), Float(-Match.length))
+        var over = max(0.3, (Match.length - match.y) / flight.vy)
+        if match.sport == .basket {
+            // Au basket, la cible montre où le ballon redescendra à la hauteur de l'anneau : verte quand c'est dedans.
+            over = flight.height / max(0.1, hypot(flight.vx, flight.vy))
+            let landX = match.x + flight.vx * over, landY = match.y + flight.vy * over
+            let inside = hypot(landX, landY - Match.hoopY) < Match.ring * 0.85
+            targetPaint.diffuse.contents = inside ? UIColor(hex: 0x5BFF9A) : UIColor(hex: 0xFF5B4D)
+            target.position = SCNVector3(Float(landX), Float(Match.hoopHigh), Float(-landY))
+            target.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+        } else {
+            let crossX = match.x + flight.vx * over
+            let framed = abs(crossX) < Match.goal - 0.35 && flight.height < Match.bar - 0.15
+            targetPaint.diffuse.contents = framed ? UIColor(hex: 0x5BFF9A) : UIColor(hex: 0xFF5B4D)
+            target.position = SCNVector3(Float(crossX), Float(flight.height + Match.ball), Float(-Match.length))
+        }
         target.isHidden = false
         // Les perles suivent le vol du ballon : il monte, retombe, et roule s'il touche l'herbe avant la ligne.
         for (k, bead) in path.enumerated() {
@@ -972,6 +1394,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             let s = match.st[i]
             var pose = Figure.Pose.upright
             if i == Match.keeperAt {
+                // Pas de gardien au football américain ni dans les sports de raquette.
+                figure.root.isHidden = !sport.keeps
+                figure.shadow.isHidden = !sport.keeps
                 if s.mode == 1 { pose = .dive(side: s.fx, left: 1) }
                 else if s.mode == 2 { pose = .dive(side: s.fx, left: s.timer) }
                 else if s.mode == 3 { pose = .hold }
@@ -1163,8 +1588,9 @@ struct PitchScene: UIViewRepresentable {
     /// Le stade (on en change à chaque partie) et le ballon choisi.
     let theme: Int
     let skin: String
+    var sport = Sport.foot
 
-    func makeCoordinator() -> Stage { Stage(theme: theme, skin: skin) }
+    func makeCoordinator() -> Stage { Stage(theme: theme, skin: skin, sport: sport) }
 
     func makeUIView(context: Context) -> PitchView {
         let stage = context.coordinator

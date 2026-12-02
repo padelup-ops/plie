@@ -6,6 +6,8 @@ import UIKit
 /// Une partie. Le doigt balaie l'écran : le ballon le suit. Le doigt touche : le ballon saute.
 /// On marque autant de buts que possible ; la partie s'arrête quand le ballon sort du terrain.
 struct GameView: View {
+    /// Le sport de cette partie (le tutoriel n'existe qu'au football).
+    var sport = Sport.foot
     /// La partie commence par le tutoriel : on apprend les gestes en jouant, sans adversaire qui bouge.
     var teach = false
     let onExit: () -> Void
@@ -49,7 +51,7 @@ struct GameView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
             let match = play.now
             ZStack {
-                PitchScene(play: play, theme: stadium, skin: scores.skin)
+                PitchScene(play: play, theme: stadium, skin: scores.skin, sport: sport)
                     .id(round * 10 + stadium % 10)
                     .ignoresSafeArea()
                     .accessibilityLabel(T("Le terrain", "The pitch"))
@@ -101,7 +103,7 @@ struct GameView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             Sound.ambience(0.22)
             // La vitesse du ballon réglée par le joueur, et le tutoriel s'il est demandé.
-            let first = Play(pace: scores.pace, calm: teach)
+            let first = Play(pace: scores.pace, calm: teach, sport: sport)
             wire(first)
             play = first
             lesson = teach ? 0 : nil
@@ -114,8 +116,13 @@ struct GameView: View {
                 first.fastForward(seconds: 90, untilAim: true)
                 first.halt(true)
                 let ball = first.now
-                let corner = (ball.x > 0 ? -1.0 : 1.0) * (Match.goal - 0.9)
-                first.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
+                if sport == .basket {
+                    // Au basket : un tir dosé pour retomber dans l'anneau.
+                    first.pull = (angle: atan2(-ball.x, Match.hoopY - ball.y), power: (hypot(ball.x, Match.hoopY - ball.y) - 3) / 21)
+                } else {
+                    let corner = (ball.x > 0 ? -1.0 : 1.0) * (Match.goal - 0.9)
+                    first.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
+                }
             case "over":
                 // La fin de partie : le robot joue le temps demandé, puis on arrête là (il ne sort presque jamais de lui-même).
                 first.fastForward(seconds: max(20, Shot.seconds), bot: Bot(every: 20, horizon: 60))
@@ -133,7 +140,7 @@ struct GameView: View {
             // Le tutoriel avance quand le joueur a fait ce qu'on lui montre.
             guard let step = lesson else { return }
             let match = play.now
-            if step == 0, hypot(match.x, match.y - Match.length / 2) > 7 { teachNext(1) }
+            if step == 0, hypot(match.x, match.y - match.startY) > 7 { teachNext(1) }
             if step < 3, match.state == .aim { teachNext(3) }
         }
         .onReceive(Timer.publish(every: 0.07, on: .main, in: .common).autoconnect()) { _ in
@@ -163,7 +170,7 @@ struct GameView: View {
             guard !paused, outcome == nil else { return false }
             if play.now.state == .aim {
                 // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
-                if first { play.pull = GameView.strike(travel) }
+                if first { play.pull = GameView.strike(travel, sport) }
                 return false
             }
             play.pull = nil
@@ -179,7 +186,7 @@ struct GameView: View {
             guard !paused, outcome == nil else { return false }
             let match = play.now
             if match.state == .aim {
-                if first, let shot = GameView.strike(travel) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
+                if first, let shot = GameView.strike(travel, sport) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
                 return false
             }
             // Un coup de pouce très vif vers le but : c'est une frappe, d'où qu'on soit, sans que le jeu s'arrête.
@@ -207,11 +214,22 @@ struct GameView: View {
     /// cadrée, plus ou moins à gauche ou à droite selon le geste. Plus le geste est long, plus elle part fort et haut
     /// (trop long, elle passe au-dessus). Un geste courbe lui donne de l'effet. Rien si le ballon ne peut pas être frappé.
     private static func flickShot(_ travel: CGSize, lasted: Double, bend: Double, in match: Match) -> (angle: Double, power: Double, spin: Double)? {
-        guard match.state == .play, !match.held, match.aimRest <= 0, match.stun <= 0 else { return nil }
+        // Dans les sports de raquette, pas de frappe : il faut traverser le court.
+        guard match.state == .play, !match.held, match.aimRest <= 0, match.stun <= 0, !match.sport.racket else { return nil }
         let side = Double(travel.width), up = -Double(travel.height)
         let far = hypot(side, up)
         guard far >= 150, far / max(0.03, lasted) >= 1400, up >= far * 0.5 else { return nil }
         var angle = atan2(side, up)
+        if match.sport == .basket {
+            // Au basket : vers le panier. Bien visé, le tir retombe près de l'anneau ; la longueur du geste dose la
+            // distance (240 points pour tomber juste, plus long c'est trop long, plus court c'est trop court).
+            let hoopward = atan2(-match.x, Match.hoopY - match.y)
+            let off = angle - hoopward
+            guard abs(off) <= 0.79 || abs(angle) <= 0.61 else { return nil }
+            if abs(off) <= 0.44 { angle = atan2(off / 0.44 * 1.6 - match.x, Match.hoopY - match.y) }
+            let reach = hypot(match.x, Match.hoopY - match.y) * (1 + (far - 240) / 900)
+            return (angle, max(0, min(1, (reach - 3) / 21)), max(-Match.curve, min(Match.curve, bend * 40)))
+        }
         // Depuis une aile, le but n'est pas droit devant : le geste compte s'il va vers le but (à quarante-cinq degrés
         // près) ou vers le haut de l'écran (à trente-cinq degrés près).
         let goalward = atan2(-match.x, Match.length - match.y)
@@ -243,12 +261,14 @@ struct GameView: View {
 
     /// La frappe que donne un doigt tiré en arrière, comme un lance-pierre : elle part à l'opposé du doigt,
     /// d'autant plus fort qu'il a tiré loin. Rien si le doigt a à peine bougé.
-    private static func strike(_ pull: CGSize) -> (angle: Double, power: Double)? {
+    private static func strike(_ pull: CGSize, _ sport: Sport = .foot) -> (angle: Double, power: Double)? {
         let far = hypot(Double(pull.width), Double(pull.height))
         guard far >= 24 else { return nil }
         // Tirer vers le bas de l'écran, c'est frapper vers le but ; on ne frappe jamais vers l'arrière.
         let forward = max(Double(pull.height), far * 0.35)
-        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
+        // Au basket, la force dose la distance du tir : dans la raquette le panier est tout près, on garde donc toute
+        // la course du doigt pour les quinze premiers mètres.
+        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190) * (sport == .basket ? 0.6 : 1))
     }
 
     // MARK: Ce qui s'affiche par-dessus le terrain
@@ -287,7 +307,7 @@ struct GameView: View {
             Spacer(minLength: 0)
             VStack(spacing: 4) {
                 HStack(spacing: 12) {
-                    Image(systemName: "soccerball")
+                    Image(systemName: sport.symbol)
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Ink.chalk)
                     Text("\(match.goals)")
@@ -356,14 +376,47 @@ struct GameView: View {
     // MARK: Le tutoriel
 
     /// La consigne de l'étape en cours, en haut de l'écran pour laisser le bas au pouce.
+    /// Les cinq cartes du tutoriel d'un sport : rouler, sauter, où aller, comment marquer, et le mot de la fin.
+    /// (Sans blocage du jeu, la quatrième n'apparaît pas : on passe de la troisième au mot de la fin en marquant.)
+    private static func lessons(_ sport: Sport) -> [(String, String)] {
+        let roll = (T("Donne un coup de doigt", "Flick your finger"),
+                    T("Le ballon part dans le sens de ton geste. Plus le geste est long, plus il va vite. Lève le doigt entre deux coups : un doigt qui reste posé ne fait plus rien.",
+                      "The ball goes the way you flick. The longer the flick, the faster it goes. Lift your finger between two flicks: a finger that stays down does nothing more."))
+        let known = T("Tu connais tous les gestes.", "You know every move.")
+        switch sport {
+        case .foot:
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
+                    (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
+                    (T("Arme ta frappe", "Wind up your shot"), T("Tire le doigt vers l'arrière, vise, puis relâche.", "Pull your finger back, aim, then let go.")),
+                    (T("But !", "Goal!"), known)]
+        case .basket:
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un défenseur qui plonge.", "Without dragging: the ball jumps. That's how you clear a diving defender.")),
+                    (T("File vers le panier", "Drive to the hoop"), T("Entre dans la raquette, la zone peinte sous le panier.", "Roll into the paint, the coloured area under the hoop.")),
+                    (T("Dose ton tir", "Judge your shot"), T("Tire le doigt vers l'arrière : plus tu tires, plus le tir est long. Quand la cible est verte sur l'anneau, relâche.", "Pull your finger back: the further you pull, the longer the shot. When the target turns green on the ring, let go.")),
+                    (T("Panier !", "Basket!"), known)]
+        case .gridiron:
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un plaquage.", "Without dragging: the ball jumps. That's how you clear a diving tackle.")),
+                    (T("Fonce dans l'en-but", "Charge into the end zone"), T("Amène le ballon au sol dans la zone peinte, tout au bout du terrain.", "Bring the ball, on the ground, into the painted zone at the far end.")),
+                    (T("Fonce dans l'en-but", "Charge into the end zone"), T("Amène le ballon au sol dans la zone peinte, tout au bout du terrain.", "Bring the ball, on the ground, into the painted zone at the far end.")),
+                    (T("Touchdown !", "Touchdown!"), known)]
+        case .tennis, .pickle:
+            let over = sport == .pickle
+                ? T("Sans glisser : le ballon saute. Saute avant le filet pour passer par-dessus. Dans la bande juste derrière, tu ne peux plus sauter.",
+                    "Without dragging: the ball jumps. Jump before the net to clear it. In the strip right behind it, you can't jump any more.")
+                : T("Sans glisser : le ballon saute. Saute avant le filet pour passer par-dessus.", "Without dragging: the ball jumps. Jump before the net to clear it.")
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), over),
+                    (T("Traverse le court", "Cross the court"), T("Passe le filet en sautant, puis franchis la ligne de fond d'en face.", "Jump the net, then get past the far baseline.")),
+                    (T("Traverse le court", "Cross the court"), T("Passe le filet en sautant, puis franchis la ligne de fond d'en face.", "Jump the net, then get past the far baseline.")),
+                    (T("Point !", "Point!"), known)]
+        }
+    }
+
     private func lessonCard(_ step: Int) -> some View {
-        let lines: [(String, String)] = [
-            (T("Donne un coup de doigt", "Flick your finger"), T("Le ballon part dans le sens de ton geste. Plus le geste est long, plus il va vite. Lève le doigt entre deux coups : un doigt qui reste posé ne fait plus rien.", "The ball goes the way you flick. The longer the flick, the faster it goes. Lift your finger between two flicks: a finger that stays down does nothing more.")),
-            (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
-            (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
-            (T("Arme ta frappe", "Wind up your shot"), T("Tire le doigt vers l'arrière, vise, puis relâche.", "Pull your finger back, aim, then let go.")),
-            (T("But !", "Goal!"), T("Tu connais tous les gestes.", "You know every move.")),
-        ]
+        let lines = GameView.lessons(sport)
         let line = lines[max(0, min(lines.count - 1, step))]
         return VStack(spacing: 6) {
             HStack(spacing: 6) {
@@ -404,8 +457,11 @@ struct GameView: View {
             Text(T("À toi de jouer !", "Your turn!"))
                 .font(.round(26, .black))
                 .foregroundStyle(Ink.chalk)
-            Text(T("En vrai, ils te courent après, taclent, et dégagent en touche. Marque tant que tu peux : si tu sors du terrain, c'est fini.",
-                   "For real, they chase you, tackle, and boot you into touch. Score while you can: leave the pitch and it's over."))
+            Text(sport.racket
+                 ? T("En vrai, dès que tu passes le filet ils se jettent sur toi et te renvoient d'un coup de raquette. Marque tant que tu peux : si tu sors du court, c'est fini.",
+                     "For real, as soon as you clear the net they rush you and smash you back. Score while you can: leave the court and it's over.")
+                 : T("En vrai, ils te courent après, taclent, et dégagent en touche. Marque tant que tu peux : si tu sors du terrain, c'est fini.",
+                     "For real, they chase you, tackle, and boot you into touch. Score while you can: leave the pitch and it's over."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -447,7 +503,7 @@ struct GameView: View {
             Text(T("Temps forts \(moment.index)/\(moment.count)", "Highlights \(moment.index)/\(moment.count)"))
                 .foregroundStyle(Ink.gold)
             Text("·")
-            Text(moment.trick.name + T(", niveau \(moment.level)", ", level \(moment.level)"))
+            Text(moment.trick.title(in: sport) + T(", niveau \(moment.level)", ", level \(moment.level)"))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -486,6 +542,35 @@ struct GameView: View {
         .allowsHitTesting(false)
     }
 
+    /// Le but du jeu, en deux phrases, selon le sport.
+    private static func pitch(_ sport: Sport) -> String {
+        let after = T(" L'équipe d'en face revient plus nombreuse et plus rapide. Va le plus loin possible. Si tu sors du terrain, c'est fini.",
+                      " The other team comes back bigger and faster. Go as far as you can. Leave the field and it's over.")
+        switch sport {
+        case .foot: return T("Chaque but te fait monter d'un niveau.", "Every goal takes you up a level.") + after
+        case .basket: return T("Chaque panier te fait monter d'un niveau.", "Every basket takes you up a level.") + after
+        case .gridiron: return T("Amène le ballon dans l'en-but : chaque touchdown te fait monter d'un niveau.", "Carry the ball into the end zone: every touchdown takes you up a level.") + after
+        case .tennis, .pickle: return T("Saute le filet, traverse le court et franchis la ligne de fond : chaque point te fait monter d'un niveau.",
+                                        "Jump the net, cross the court and get past the baseline: every point takes you up a level.") + after
+        }
+    }
+
+    /// Ce qu'il faut savoir en plus, selon le sport.
+    private static func tips(_ sport: Sport) -> String {
+        switch sport {
+        case .foot: return T("Un geste courbe, ou un balayage de côté pendant le vol, donne de l'effet. La jauge de feu rend tes frappes plus fortes ; pleine, c'est la frappe de feu.",
+                             "A curved flick, or a sideways sweep during the flight, adds curl. The fire gauge makes your shots stronger; when full, it's the fire shot.")
+        case .basket: return T("Dans la raquette, le jeu se fige : dose ton tir pour qu'il retombe dans l'anneau. Un saut dans le panier, c'est un dunk. Jauge de feu pleine : tir de feu.",
+                               "In the paint the game freezes: judge your shot so it drops through the ring. Jump into the hoop for a dunk. Full fire gauge: fire shot.")
+        case .gridiron: return T("Le ballon doit arriver au sol dans l'en-but. Un coup de pied entre les poteaux, au-dessus de la barre, marque aussi, mais raté il sort.",
+                                 "The ball must reach the end zone on the ground. A kick between the uprights, over the bar, scores too, but a miss goes out.")
+        case .tennis: return T("Le filet t'arrête si tu ne sautes pas. Les joueurs d'en face te renvoient d'un coup de raquette : passe hors de leur portée, ou par-dessus eux.",
+                               "The net stops you unless you jump. The players opposite smash you back with their rackets: get past out of reach, or over them.")
+        case .pickle: return T("Le filet t'arrête si tu ne sautes pas, et tu ne peux pas sauter dans la bande juste derrière lui. Les joueurs d'en face te renvoient d'un coup de raquette.",
+                               "The net stops you unless you jump, and you can't jump in the strip right behind it. The players opposite smash you back with their paddles.")
+        }
+    }
+
     /// La jauge de feu : elle se remplit au fil de la partie et des gestes réussis, et rend les frappes plus fortes.
     /// Pleine, elle annonce la frappe de feu.
     private func fireGauge(_ level: Double) -> some View {
@@ -520,8 +605,7 @@ struct GameView: View {
                 .font(.round(24, .black))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
-            Text(T("Chaque but te fait monter d'un niveau : l'équipe d'en face revient plus nombreuse et plus rapide. Va le plus loin possible. Si tu sors du terrain, c'est fini.",
-                   "Every goal takes you up a level: the other team comes back bigger and faster. Go as far as you can. Leave the pitch and it's over."))
+            Text(GameView.pitch(sport))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -532,11 +616,13 @@ struct GameView: View {
             .font(.round(14, .heavy))
             .foregroundStyle(Ink.gold)
             .padding(.top, 2)
-            Label(T("Grand coup de pouce vif vers le but : frappe", "Long sharp flick at goal: shoot"), systemImage: "scope")
-                .font(.round(14, .heavy))
-                .foregroundStyle(Ink.gold)
-            Text(T("Un geste courbe, ou un balayage de côté pendant le vol, donne de l'effet. La jauge de feu rend tes frappes plus fortes ; pleine, c'est la frappe de feu.",
-                   "A curved flick, or a sideways sweep during the flight, adds curl. The fire gauge makes your shots stronger; when full, it's the fire shot."))
+            if !sport.racket {
+                Label(sport == .basket ? T("Grand coup de pouce vif vers le panier : tir", "Long sharp flick at the hoop: shoot")
+                                       : T("Grand coup de pouce vif vers le but : frappe", "Long sharp flick at goal: shoot"), systemImage: "scope")
+                    .font(.round(14, .heavy))
+                    .foregroundStyle(Ink.gold)
+            }
+            Text(GameView.tips(sport))
                 .font(.round(13, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -554,10 +640,12 @@ struct GameView: View {
         // Au-delà de cette force, la frappe passe au-dessus de la barre : la jauge vire au rouge.
         let tooHard = power > 0.92
         return VStack(spacing: 8) {
-            Text(T("À toi de frapper !", "Your shot!"))
+            Text(sport == .basket ? T("À toi de tirer !", "Your shot!") : T("À toi de frapper !", "Your shot!"))
                 .font(.round(22, .black))
                 .foregroundStyle(Ink.gold)
-            Text(T("Tire le doigt en arrière, vise, relâche.", "Pull your finger back, aim, let go."))
+            Text(sport == .basket ? T("Tire le doigt en arrière : plus tu tires, plus le tir est long. Vise l'anneau, relâche.",
+                                      "Pull your finger back: the further you pull, the longer the shot. Aim at the ring, let go.")
+                                  : T("Tire le doigt en arrière, vise, relâche.", "Pull your finger back, aim, let go."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
@@ -609,8 +697,8 @@ struct GameView: View {
                 .font(.round(14, .heavy))
                 .foregroundStyle(record ? Ink.gold : Ink.dim)
             HStack(spacing: 8) {
-                Image(systemName: "soccerball")
-                Text(goalsText(match.goals) + " · " + T("niveau \(match.level)", "level \(match.level)"))
+                Image(systemName: sport.symbol)
+                Text(goalsText(match.goals, sport) + " · " + T("niveau \(match.level)", "level \(match.level)"))
             }
             .font(.round(20, .black))
             .foregroundStyle(Ink.chalk)
@@ -618,7 +706,7 @@ struct GameView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 6) {
                     ForEach(done, id: \.self) { trick in
                         HStack(spacing: 4) {
-                            Text(trick.name)
+                            Text(trick.title(in: sport))
                                 .foregroundStyle(Ink.chalk)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -654,8 +742,8 @@ struct GameView: View {
                 } label: { Image(systemName: "house.fill").frame(width: 30) }
                     .buttonStyle(PitchButton(filled: false))
                     .accessibilityLabel(T("Accueil", "Home"))
-                ShareLink(item: T("\(pointsText(match.points)) points, \(match.goals) buts, niveau \(match.level) dans Lucarne. Le ballon, c'est moi.",
-                                  "\(pointsText(match.points)) points, \(match.goals) goals, level \(match.level) in Lucarne. I am the ball.")) {
+                ShareLink(item: T("\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), niveau \(match.level) dans Lucarne. Le ballon, c'est moi.",
+                                  "\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), level \(match.level) in Lucarne. I am the ball.")) {
                     Image(systemName: "square.and.arrow.up").frame(width: 30)
                 }
                 .buttonStyle(PitchButton(filled: false))
@@ -734,7 +822,7 @@ struct GameView: View {
     private func restart() {
         // Le murmure du public, coupé le temps d'une publicité, reprend avec la partie.
         Sound.ambience(0.22)
-        let fresh = Play(pace: scores.pace, calm: lesson != nil)
+        let fresh = Play(pace: scores.pace, calm: lesson != nil, sport: sport)
         if lesson != nil { lesson = 0 }
         wire(fresh)
         withAnimation(.easeOut(duration: 0.2)) {
@@ -806,7 +894,7 @@ struct GameView: View {
                 Haptics.dodge()
                 Sound.play(.dodge, volume: 0.6)
             }
-            say(trick.name + T(" !", "!"), gain)
+            say(trick.title(in: sport) + T(" !", "!"), gain)
         case .blaze:
             Haptics.buzz()
             Sound.play(.kick, volume: 1)
@@ -823,7 +911,12 @@ struct GameView: View {
             Haptics.success()
             Haptics.buzz()
             Sound.play(.cheer)
-            shout(T("BUT !", "GOAL!"))
+            switch sport {
+            case .foot: shout(T("BUT !", "GOAL!"))
+            case .basket: shout(T("PANIER !", "BASKET!"))
+            case .gridiron: shout(T("TOUCHDOWN !", "TOUCHDOWN!"))
+            case .tennis, .pickle: shout(T("POINT !", "POINT!"))
+            }
             if lesson != nil { teachNext(4) }
         case .kickoff:
             Sound.play(.whistle, volume: 0.6)

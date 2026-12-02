@@ -47,7 +47,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if playing {
-                GameView(teach: teach, onExit: { playing = false })
+                GameView(sport: scores.sport, teach: teach, onExit: { playing = false })
                     .transition(.opacity)
             } else {
                 MenuView(onPlay: {
@@ -206,8 +206,14 @@ enum Skins {
 }
 
 /// « 1 but », « 3 buts ».
-func goalsText(_ count: Int) -> String {
-    count == 1 ? T("1 but", "1 goal") : T("\(count) buts", "\(count) goals")
+func goalsText(_ count: Int, _ sport: Sport = .foot) -> String {
+    switch sport {
+    case .basket: return count == 1 ? T("1 panier", "1 basket") : T("\(count) paniers", "\(count) baskets")
+    case .gridiron: return count == 1 ? T("1 essai", "1 score") : T("\(count) essais", "\(count) scores")
+    case .tennis, .pickle: return count == 1 ? T("1 point", "1 point") : T("\(count) points gagnés", "\(count) points won")
+    case .foot: break
+    }
+    return count == 1 ? T("1 but", "1 goal") : T("\(count) buts", "\(count) goals")
 }
 
 /// Le rang d'une partie : six paliers de points, du débutant à la légende. C'est le défi à relever.
@@ -253,35 +259,48 @@ final class Scores {
     /// Les bornes du réglage de vitesse du ballon.
     static let paces = 0.6...1.6
 
-    private(set) var best = 0
-    private(set) var bestGoals = 0
+    /// Le sport choisi sur l'accueil. Chaque sport a son record de points et son meilleur niveau.
+    private(set) var sport = Sport.foot
+    private var bests: [Sport: Int] = [:]
+    private var levels: [Sport: Int] = [:]
+    var best: Int { bests[sport] ?? 0 }
+    var bestGoals: Int { levels[sport] ?? 0 }
+    private static let sportKey = "lucarne.sport"
+    /// La clé d'un record : celle d'origine pour le football, suivie du nom du sport pour les autres.
+    private static func key(_ base: String, _ sport: Sport) -> String { sport == .foot ? base : base + "." + sport.rawValue }
     private(set) var total = 0
     private(set) var runs = 0
     private(set) var skin = "classic"
     /// La vitesse du ballon choisie par le joueur (1 = normale).
     private(set) var pace = 1.0
     /// Le tutoriel a été suivi (ou passé) une fois.
-    private(set) var taught = false
+    /// Les sports dont le tutoriel a été suivi (ou passé) une fois.
+    private var learnt: Set<Sport> = []
+    var taught: Bool { learnt.contains(sport) }
 
     init() {
         if Shot.route != nil {
             // Captures d'écran : une progression d'exemple, jamais enregistrée.
-            best = 48_650
-            bestGoals = 6
+            bests[.foot] = 48_650
+            levels[.foot] = 6
+            if let wanted = UserDefaults.standard.string(forKey: "shotSport"), let chosen = Sport(rawValue: wanted) { sport = chosen }
             total = 131_200
             runs = UserDefaults.standard.integer(forKey: "shotStadium")
             skin = UserDefaults.standard.string(forKey: "shotSkin") ?? "classic"
-            taught = true
+            learnt = Set(Sport.allCases)
         } else {
             let saved = UserDefaults.standard
-            best = saved.integer(forKey: Scores.bestKey)
-            bestGoals = saved.integer(forKey: Scores.goalsKey)
+            for each in Sport.allCases {
+                bests[each] = saved.integer(forKey: Scores.key(Scores.bestKey, each))
+                levels[each] = saved.integer(forKey: Scores.key(Scores.goalsKey, each))
+            }
+            if let wanted = saved.string(forKey: Scores.sportKey), let chosen = Sport(rawValue: wanted) { sport = chosen }
             total = saved.integer(forKey: Scores.totalKey)
             runs = saved.integer(forKey: Scores.runsKey)
             skin = saved.string(forKey: Scores.skinKey) ?? "classic"
             let wanted = saved.double(forKey: Scores.paceKey)
             if wanted > 0 { pace = min(Scores.paces.upperBound, max(Scores.paces.lowerBound, wanted)) }
-            taught = saved.bool(forKey: Scores.taughtKey)
+            for each in Sport.allCases where saved.bool(forKey: Scores.key(Scores.taughtKey, each)) { learnt.insert(each) }
         }
     }
 
@@ -289,14 +308,14 @@ final class Scores {
     @discardableResult
     func record(points: Int, goals: Int) -> Bool {
         let beaten = points > best
-        best = max(best, points)
-        bestGoals = max(bestGoals, goals)
+        bests[sport] = max(best, points)
+        levels[sport] = max(bestGoals, goals)
         total += points
         runs += 1
         if Shot.route == nil {
             let saved = UserDefaults.standard
-            saved.set(best, forKey: Scores.bestKey)
-            saved.set(bestGoals, forKey: Scores.goalsKey)
+            saved.set(best, forKey: Scores.key(Scores.bestKey, sport))
+            saved.set(bestGoals, forKey: Scores.key(Scores.goalsKey, sport))
             saved.set(total, forKey: Scores.totalKey)
             saved.set(runs, forKey: Scores.runsKey)
         }
@@ -304,6 +323,12 @@ final class Scores {
     }
 
     func owns(_ wanted: Skin) -> Bool { total >= wanted.cost }
+
+    /// Change de sport (le choix est gardé d'une fois sur l'autre).
+    func choose(_ wanted: Sport) {
+        sport = wanted
+        if Shot.route == nil { UserDefaults.standard.set(wanted.rawValue, forKey: Scores.sportKey) }
+    }
 
     /// Le prochain ballon à débloquer, s'il en reste.
     var nextSkin: Skin? { Skins.all.first { !owns($0) } }
@@ -314,8 +339,8 @@ final class Scores {
     }
 
     func learned() {
-        taught = true
-        if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.taughtKey) }
+        learnt.insert(sport)
+        if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.key(Scores.taughtKey, sport)) }
     }
 
     func pick(_ wanted: Skin) {

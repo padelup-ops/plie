@@ -19,8 +19,8 @@ struct MenuView: View {
 
     var body: some View {
         ZStack {
-            PitchScene(play: demo, theme: scores.runs, skin: scores.skin)
-                .id(scores.skin)
+            PitchScene(play: demo, theme: scores.runs, skin: scores.skin, sport: scores.sport)
+                .id(scores.skin + scores.sport.rawValue)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
             LinearGradient(stops: [.init(color: Ink.night.opacity(0.72), location: 0), .init(color: Ink.night.opacity(0.18), location: 0.3),
@@ -32,6 +32,7 @@ struct MenuView: View {
                 header
                 Spacer(minLength: 12)
                 VStack(spacing: 14) {
+                    sports
                     records
                     Button {
                         Haptics.tap()
@@ -87,6 +88,10 @@ struct MenuView: View {
             })
         }
         .sheet(isPresented: $pro) { ProView() }
+        .onAppear {
+            // La partie de démonstration joue le sport choisi la dernière fois.
+            if demo.now.sport != scores.sport { demo = Play(bot: Bot(every: 18, horizon: 70), loops: true, sport: scores.sport) }
+        }
         .task { await shop.start() }
     }
 
@@ -100,12 +105,54 @@ struct MenuView: View {
                 .font(.round(20, .heavy))
                 .foregroundStyle(Ink.gold)
                 .shadow(color: .black.opacity(0.6), radius: 6, y: 2)
-            Text(T("Esquive les tacles, file au but, et ne sors jamais du terrain.", "Dodge the tackles, run for goal, and never leave the pitch."))
+            Text(MenuView.motto(scores.sport))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.chalk.opacity(0.9))
                 .multilineTextAlignment(.center)
                 .shadow(color: .black.opacity(0.7), radius: 5, y: 1)
                 .padding(.top, 2)
+        }
+    }
+
+    /// La phrase d'accroche du sport choisi.
+    private static func motto(_ sport: Sport) -> String {
+        switch sport {
+        case .foot: return T("Esquive les tacles, file au but, et ne sors jamais du terrain.", "Dodge the tackles, run for goal, and never leave the pitch.")
+        case .basket: return T("Esquive les défenseurs, file au panier, et ne sors jamais du terrain.", "Dodge the defenders, drive to the hoop, and never leave the court.")
+        case .gridiron: return T("Esquive les plaquages, fonce dans l'en-but, et ne sors jamais du terrain.", "Dodge the tackles, charge into the end zone, and never leave the field.")
+        case .tennis, .pickle: return T("Saute le filet, passe les raquettes, et ne sors jamais du court.", "Jump the net, get past the rackets, and never leave the court.")
+        }
+    }
+
+    /// Le choix du sport : le même ballon à diriger, une autre cible et un autre décor.
+    private var sports: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Sport.allCases) { sport in
+                    let chosen = scores.sport == sport
+                    Button {
+                        guard !chosen else { return }
+                        Haptics.tap()
+                        Sound.play(.tap, volume: 0.5)
+                        scores.choose(sport)
+                        // La partie de démonstration change de sport avec lui.
+                        demo = Play(bot: Bot(every: 18, horizon: 70), loops: true, sport: sport)
+                    } label: {
+                        Label(sport.name, systemImage: sport.symbol)
+                            .font(.round(15, .heavy))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .foregroundStyle(chosen ? Ink.night : Ink.chalk)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 40)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(chosen ? AnyShapeStyle(Ink.gold) : AnyShapeStyle(Ink.card.opacity(0.9))))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(chosen ? Color.clear : Ink.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(sport.name)
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
         }
     }
 
