@@ -292,6 +292,20 @@ APP_NOTES = {
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.31": {
+        "en-US": "• New: the hinge check-up. Once a month, 30 seconds to see if your hinge still closes, opens flat and holds its position like on day one. Foldly compares each check-up with your first one. Included with Foldly+, with 2 free check-ups to try it.\n• Settings › Hinge check-up.",
+        "fr-FR": "• Nouveau : le bilan de la charnière. Une fois par mois, 30 secondes pour voir si ta charnière se ferme, s'ouvre à plat et tient sa position comme au premier jour. Foldly compare chaque bilan avec le premier. Inclus dans Foldly+, avec 2 bilans gratuits pour l'essayer.\n• Réglages › Bilan de la charnière.",
+        "de-DE": "• Neu: der Scharnier-Check. Einmal im Monat 30 Sekunden, um zu sehen, ob dein Scharnier noch wie am ersten Tag schließt, flach öffnet und die Position hält. Foldly vergleicht jeden Check mit deinem ersten. In Foldly+ enthalten, mit 2 kostenlosen Checks zum Ausprobieren.\n• Einstellungen › Scharnier-Check.",
+        "es-ES": "• Nuevo: la revisión de la bisagra. Una vez al mes, 30 segundos para ver si tu bisagra se cierra, se abre del todo y mantiene la posición como el primer día. Foldly compara cada revisión con la primera. Incluida en Foldly+, con 2 revisiones gratis para probarla.\n• Ajustes › Revisión de la bisagra.",
+        "it": "• Novità: il controllo della cerniera. Una volta al mese, 30 secondi per vedere se la cerniera si chiude, si apre del tutto e mantiene la posizione come il primo giorno. Foldly confronta ogni controllo con il primo. Incluso in Foldly+, con 2 controlli gratuiti per provarlo.\n• Impostazioni › Controllo della cerniera.",
+        "pt-BR": "• Novo: o check-up da dobradiça. Uma vez por mês, 30 segundos para ver se a dobradiça ainda fecha, abre por completo e mantém a posição como no primeiro dia. O Foldly compara cada check-up com o primeiro. Incluído no Foldly+, com 2 check-ups grátis para experimentar.\n• Ajustes › Check-up da dobradiça.",
+        "nl-NL": "• Nieuw: de scharniercheck. Eén keer per maand 30 seconden om te zien of je scharnier nog sluit, plat opengaat en zijn stand houdt zoals op de eerste dag. Foldly vergelijkt elke check met je eerste. Inbegrepen bij Foldly+, met 2 gratis checks om het te proberen.\n• Instellingen › Scharniercheck.",
+        "ja": "• 新機能：ヒンジチェック。月に一度、30秒で、ヒンジが初日と同じように閉じ、平らに開き、角度を保てるか確かめられます。毎回のチェックを最初のチェックと比べます。Foldly+に含まれ、無料で2回お試しいただけます。\n• 設定 › ヒンジチェック。",
+        "ko": "• 새 기능: 힌지 점검. 한 달에 한 번, 30초로 힌지가 첫날처럼 닫히고, 완전히 펼쳐지고, 각도를 유지하는지 확인해요. 매번 첫 점검과 비교해요. Foldly+에 포함되며, 무료로 2번 써 볼 수 있어요.\n• 설정 › 힌지 점검.",
+        "zh-Hans": "• 新功能：铰链检查。每月一次，30 秒看看铰链是否仍像第一天那样合上、完全展平并保持角度。Foldly 会把每次检查与第一次比较。包含在 Foldly+ 中，可免费试用 2 次。\n• 设置 › 铰链检查。",
+        "zh-Hant": "• 新功能：鉸鏈檢查。每月一次，30 秒看看鉸鏈是否仍像第一天那樣闔上、完全攤平並保持角度。Foldly 會把每次檢查與第一次比較。包含在 Foldly+ 中，可免費試用 2 次。\n• 設定 › 鉸鏈檢查。",
+        "ru": "• Новое: проверка шарнира. Раз в месяц, 30 секунд, чтобы узнать, закрывается ли шарнир, раскрывается ли полностью и держит ли положение, как в первый день. Foldly сравнивает каждую проверку с первой. Входит в Foldly+, 2 проверки можно сделать бесплатно.\n• Настройки › Проверка шарнира.",
+    },
     "1.0.30": {
         "en-US": "• New option: show your all-time total first in the medium widget (Settings › Appearance).\n• More accurate counting: handling your Duo half open no longer counts a burst of folds. It has to really open again (past 45°) to count.",
         "fr-FR": "• Nouvelle option : ton total depuis toujours en premier dans le widget moyen (Réglages › Apparence).\n• Comptage plus juste : manipuler ton Duo à moitié ouvert ne compte plus une rafale de plis. Il faut vraiment le rouvrir (au-delà de 45°) pour compter.",
@@ -676,7 +690,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -726,7 +740,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})
