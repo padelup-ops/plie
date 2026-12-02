@@ -6,6 +6,8 @@ import UIKit
 /// Une partie. Le doigt balaie l'écran : le ballon le suit. Le doigt touche : le ballon saute.
 /// On marque autant de buts que possible ; la partie s'arrête quand le ballon sort du terrain.
 struct GameView: View {
+    /// Le sport de cette partie (le tutoriel n'existe qu'au football).
+    var sport = Sport.foot
     /// La partie commence par le tutoriel : on apprend les gestes en jouant, sans adversaire qui bouge.
     var teach = false
     let onExit: () -> Void
@@ -49,7 +51,7 @@ struct GameView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
             let match = play.now
             ZStack {
-                PitchScene(play: play, theme: stadium, skin: scores.skin)
+                PitchScene(play: play, theme: stadium, skin: scores.skin, sport: sport)
                     .id(round * 10 + stadium % 10)
                     .ignoresSafeArea()
                     .accessibilityLabel(T("Le terrain", "The pitch"))
@@ -101,7 +103,7 @@ struct GameView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             Sound.ambience(0.22)
             // La vitesse du ballon réglée par le joueur, et le tutoriel s'il est demandé.
-            let first = Play(pace: scores.pace, calm: teach)
+            let first = Play(pace: scores.pace, calm: teach, sport: sport)
             wire(first)
             play = first
             lesson = teach ? 0 : nil
@@ -114,8 +116,13 @@ struct GameView: View {
                 first.fastForward(seconds: 90, untilAim: true)
                 first.halt(true)
                 let ball = first.now
-                let corner = (ball.x > 0 ? -1.0 : 1.0) * (Match.goal - 0.9)
-                first.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
+                if sport == .basket {
+                    // Au basket : un tir dosé pour retomber dans l'anneau.
+                    first.pull = (angle: atan2(-ball.x, Match.hoopY - ball.y), power: (hypot(ball.x, Match.hoopY - ball.y) - 3) / 21)
+                } else {
+                    let corner = (ball.x > 0 ? -1.0 : 1.0) * (Match.goal - 0.9)
+                    first.pull = (angle: atan2(corner - ball.x, Match.length - ball.y), power: 0.88)
+                }
             case "over":
                 // La fin de partie : le robot joue le temps demandé, puis on arrête là (il ne sort presque jamais de lui-même).
                 first.fastForward(seconds: max(20, Shot.seconds), bot: Bot(every: 20, horizon: 60))
@@ -163,7 +170,7 @@ struct GameView: View {
             guard !paused, outcome == nil else { return false }
             if play.now.state == .aim {
                 // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
-                if first { play.pull = GameView.strike(travel) }
+                if first { play.pull = GameView.strike(travel, sport) }
                 return false
             }
             play.pull = nil
@@ -179,7 +186,7 @@ struct GameView: View {
             guard !paused, outcome == nil else { return false }
             let match = play.now
             if match.state == .aim {
-                if first, let shot = GameView.strike(travel) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
+                if first, let shot = GameView.strike(travel, sport) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
                 return false
             }
             // Un coup de pouce très vif vers le but : c'est une frappe, d'où qu'on soit, sans que le jeu s'arrête.
@@ -212,6 +219,16 @@ struct GameView: View {
         let far = hypot(side, up)
         guard far >= 150, far / max(0.03, lasted) >= 1400, up >= far * 0.5 else { return nil }
         var angle = atan2(side, up)
+        if match.sport == .basket {
+            // Au basket : vers le panier. Bien visé, le tir retombe près de l'anneau ; la longueur du geste dose la
+            // distance (240 points pour tomber juste, plus long c'est trop long, plus court c'est trop court).
+            let hoopward = atan2(-match.x, Match.hoopY - match.y)
+            let off = angle - hoopward
+            guard abs(off) <= 0.79 || abs(angle) <= 0.61 else { return nil }
+            if abs(off) <= 0.44 { angle = atan2(off / 0.44 * 1.6 - match.x, Match.hoopY - match.y) }
+            let reach = hypot(match.x, Match.hoopY - match.y) * (1 + (far - 240) / 900)
+            return (angle, max(0, min(1, (reach - 3) / 21)), max(-Match.curve, min(Match.curve, bend * 40)))
+        }
         // Depuis une aile, le but n'est pas droit devant : le geste compte s'il va vers le but (à quarante-cinq degrés
         // près) ou vers le haut de l'écran (à trente-cinq degrés près).
         let goalward = atan2(-match.x, Match.length - match.y)
@@ -243,12 +260,14 @@ struct GameView: View {
 
     /// La frappe que donne un doigt tiré en arrière, comme un lance-pierre : elle part à l'opposé du doigt,
     /// d'autant plus fort qu'il a tiré loin. Rien si le doigt a à peine bougé.
-    private static func strike(_ pull: CGSize) -> (angle: Double, power: Double)? {
+    private static func strike(_ pull: CGSize, _ sport: Sport = .foot) -> (angle: Double, power: Double)? {
         let far = hypot(Double(pull.width), Double(pull.height))
         guard far >= 24 else { return nil }
         // Tirer vers le bas de l'écran, c'est frapper vers le but ; on ne frappe jamais vers l'arrière.
         let forward = max(Double(pull.height), far * 0.35)
-        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
+        // Au basket, la force dose la distance du tir : dans la raquette le panier est tout près, on garde donc toute
+        // la course du doigt pour les quinze premiers mètres.
+        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190) * (sport == .basket ? 0.6 : 1))
     }
 
     // MARK: Ce qui s'affiche par-dessus le terrain
@@ -287,7 +306,7 @@ struct GameView: View {
             Spacer(minLength: 0)
             VStack(spacing: 4) {
                 HStack(spacing: 12) {
-                    Image(systemName: "soccerball")
+                    Image(systemName: sport.symbol)
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Ink.chalk)
                     Text("\(match.goals)")
@@ -554,10 +573,12 @@ struct GameView: View {
         // Au-delà de cette force, la frappe passe au-dessus de la barre : la jauge vire au rouge.
         let tooHard = power > 0.92
         return VStack(spacing: 8) {
-            Text(T("À toi de frapper !", "Your shot!"))
+            Text(sport == .basket ? T("À toi de tirer !", "Your shot!") : T("À toi de frapper !", "Your shot!"))
                 .font(.round(22, .black))
                 .foregroundStyle(Ink.gold)
-            Text(T("Tire le doigt en arrière, vise, relâche.", "Pull your finger back, aim, let go."))
+            Text(sport == .basket ? T("Tire le doigt en arrière : plus tu tires, plus le tir est long. Vise l'anneau, relâche.",
+                                      "Pull your finger back: the further you pull, the longer the shot. Aim at the ring, let go.")
+                                  : T("Tire le doigt en arrière, vise, relâche.", "Pull your finger back, aim, let go."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
@@ -609,8 +630,8 @@ struct GameView: View {
                 .font(.round(14, .heavy))
                 .foregroundStyle(record ? Ink.gold : Ink.dim)
             HStack(spacing: 8) {
-                Image(systemName: "soccerball")
-                Text(goalsText(match.goals) + " · " + T("niveau \(match.level)", "level \(match.level)"))
+                Image(systemName: sport.symbol)
+                Text(goalsText(match.goals, sport) + " · " + T("niveau \(match.level)", "level \(match.level)"))
             }
             .font(.round(20, .black))
             .foregroundStyle(Ink.chalk)
@@ -618,7 +639,7 @@ struct GameView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 6) {
                     ForEach(done, id: \.self) { trick in
                         HStack(spacing: 4) {
-                            Text(trick.name)
+                            Text(trick.name(in: sport))
                                 .foregroundStyle(Ink.chalk)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -654,8 +675,8 @@ struct GameView: View {
                 } label: { Image(systemName: "house.fill").frame(width: 30) }
                     .buttonStyle(PitchButton(filled: false))
                     .accessibilityLabel(T("Accueil", "Home"))
-                ShareLink(item: T("\(pointsText(match.points)) points, \(match.goals) buts, niveau \(match.level) dans Lucarne. Le ballon, c'est moi.",
-                                  "\(pointsText(match.points)) points, \(match.goals) goals, level \(match.level) in Lucarne. I am the ball.")) {
+                ShareLink(item: T("\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), niveau \(match.level) dans Lucarne. Le ballon, c'est moi.",
+                                  "\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), level \(match.level) in Lucarne. I am the ball.")) {
                     Image(systemName: "square.and.arrow.up").frame(width: 30)
                 }
                 .buttonStyle(PitchButton(filled: false))
@@ -734,7 +755,7 @@ struct GameView: View {
     private func restart() {
         // Le murmure du public, coupé le temps d'une publicité, reprend avec la partie.
         Sound.ambience(0.22)
-        let fresh = Play(pace: scores.pace, calm: lesson != nil)
+        let fresh = Play(pace: scores.pace, calm: lesson != nil, sport: sport)
         if lesson != nil { lesson = 0 }
         wire(fresh)
         withAnimation(.easeOut(duration: 0.2)) {
@@ -806,7 +827,7 @@ struct GameView: View {
                 Haptics.dodge()
                 Sound.play(.dodge, volume: 0.6)
             }
-            say(trick.name + T(" !", "!"), gain)
+            say(trick.name(in: sport) + T(" !", "!"), gain)
         case .blaze:
             Haptics.buzz()
             Sound.play(.kick, volume: 1)
@@ -823,7 +844,7 @@ struct GameView: View {
             Haptics.success()
             Haptics.buzz()
             Sound.play(.cheer)
-            shout(T("BUT !", "GOAL!"))
+            shout(sport == .basket ? T("PANIER !", "BASKET!") : T("BUT !", "GOAL!"))
             if lesson != nil { teachNext(4) }
         case .kickoff:
             Sound.play(.whistle, volume: 0.6)

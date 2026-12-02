@@ -45,11 +45,12 @@ final class Play {
     var onEvents: (([Match.Event], Match) -> Void)?
 
     /// `pace` : la vitesse du ballon réglée par le joueur. `calm` : le tutoriel, où l'équipe d'en face ne bouge pas.
-    init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false) {
+    init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false, sport: Sport = .foot) {
         self.bot = bot
         self.loops = loops
         match.pace = pace
         match.calm = calm
+        match.sport = sport
     }
 
     /// Change la vitesse du ballon en cours de partie (le curseur du menu pause).
@@ -189,9 +190,10 @@ final class Play {
             restartIn += Match.dt
             if restartIn > 2.5 {
                 restartIn = 0
-                let pace = match.pace
+                let pace = match.pace, sport = match.sport
                 match = Match()
                 match.pace = pace
+                match.sport = sport
             }
         }
         return events

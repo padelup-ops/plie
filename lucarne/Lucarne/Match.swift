@@ -31,9 +31,32 @@ struct Team {
     static func at(_ k: Int) -> Team { all[k % all.count] }
 }
 
+/// Le sport qu'on joue. Le terrain a la même taille et le ballon se dirige pareil ; ce qui change, c'est la cible
+/// (un but, un panier), la façon d'y marquer et le décor.
+enum Sport: String, CaseIterable, Identifiable {
+    case foot, basket
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .foot: return T("Football", "Football")
+        case .basket: return T("Basket", "Basketball")
+        }
+    }
+
+    /// Le pictogramme du sport (SF Symbols).
+    var symbol: String {
+        switch self {
+        case .foot: return "soccerball"
+        case .basket: return "basketball.fill"
+        }
+    }
+}
+
 /// Un geste réussi : chacun rapporte des points.
 enum Trick: String, CaseIterable {
-    case goal, corner, rocket, volley, flash, post, fire, curl, dodge, leap, feint, save
+    case goal, corner, rocket, volley, flash, post, fire, curl, three, dunk, dodge, leap, feint, save
 
     var points: Int {
         switch self {
@@ -45,6 +68,8 @@ enum Trick: String, CaseIterable {
         case .post: return 700
         case .fire: return 800
         case .curl: return 600
+        case .three: return 600
+        case .dunk: return 700
         case .dodge: return 150
         case .leap: return 250
         case .feint: return 100
@@ -62,10 +87,26 @@ enum Trick: String, CaseIterable {
         case .post: return T("Poteau rentrant", "In off the post")
         case .fire: return T("Frappe de feu", "Fire shot")
         case .curl: return T("Frappe enroulée", "Curler")
+        case .three: return T("Panier à trois points", "Three-pointer")
+        case .dunk: return T("Dunk", "Dunk")
         case .dodge: return T("Tacle esquivé", "Tackle dodged")
         case .leap: return T("Saute-mouton", "Leapfrog")
         case .feint: return T("Crochet", "Side-step")
         case .save: return T("Sauvé sur la ligne", "Saved on the line")
+        }
+    }
+
+    /// Le nom du geste dans un sport donné (au basket, un but est un panier, le poteau est la planche...).
+    func name(in sport: Sport) -> String {
+        guard sport == .basket else { return name }
+        switch self {
+        case .goal: return T("Panier", "Basket")
+        case .volley: return T("Alley-oop", "Alley-oop")
+        case .flash: return T("Panier éclair", "Lightning basket")
+        case .post: return T("Avec la planche", "Off the glass")
+        case .fire: return T("Panier de feu", "Fire basket")
+        case .dodge: return T("Défenseur esquivé", "Defender dodged")
+        default: return name
         }
     }
 }
@@ -154,6 +195,22 @@ struct Match {
     static let keeperBody = 0.62
     /// Au-dessus de cette hauteur, le ballon passe au-dessus de la barre.
     static let bar = 2.3
+    /// Le panier (au basket) : la distance de l'anneau à la ligne de fond, sa hauteur, le rayon dans lequel le ballon
+    /// qui redescend compte, et la planche derrière lui (sa distance à la ligne de fond, sa demi-largeur, son bas, son haut).
+    static let hoopY = length - 1.7
+    static let hoopHigh = 3.05
+    static let ring = 0.95
+    static let boardY = length - 0.75
+    static let boardHalf = 1.9
+    static let boardLow = 2.7
+    static let boardTop = 4.8
+    /// La raquette (au basket) : la zone où le jeu se fige pour armer le tir. Sa demi-largeur, sa profondeur depuis
+    /// la ligne de fond, et la bande sous le panier où l'on ne tire plus.
+    static let paintHalf = 5.0
+    static let paintDeep = 12.0
+    static let paintNear = 3.2
+    /// Au-delà de cette distance du panier, un tir vaut trois points.
+    static let arc = 13.0
     /// La surface de réparation : sa demi-largeur et sa profondeur.
     static let boxHalf = goal + 4.5
     static let boxDeep = 9.5
@@ -268,6 +325,10 @@ struct Match {
     var aimRest = 0.0
     /// Sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps.
     var stun = 0.0
+    /// Le sport de cette partie.
+    var sport = Sport.foot
+    /// D'où est parti le dernier tir : sa distance au panier (pour les trois points).
+    var shotFar = 0.0
     /// La jauge de feu, de 0 à 1 : elle monte avec le temps de jeu et les gestes réussis, et donne de la puissance aux
     /// frappes. Pleine, la prochaine frappe est une frappe de feu.
     var gauge = 0.0
@@ -383,7 +444,7 @@ struct Match {
                     swipeY = y
                     events.append(.swipe)
                 }
-            case .nudge(let dx, _) where shotLeft > 0 && hypot(vx, vy) > 10:
+            case .nudge(let dx, _) where shotLeft > 0 && hypot(vx, vy) > (sport == .basket ? 4 : 10):
                 // La frappe vole encore : un balayage de côté lui donne de l'effet, elle tourne dans ce sens.
                 let before = spin
                 spin = max(-Match.curve, min(Match.curve, spin + dx * 1.2))
@@ -519,13 +580,19 @@ struct Match {
         // La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
         // Une frappe partie de loin ne s'arrête pas en entrant dans la surface : tant qu'elle vole, rien ne se fige, et
         // elle n'offre pas de seconde frappe en y arrivant.
-        if !armed, shotLeft <= 0, y < Match.length - Match.boxDeep - 2.5 { armed = true }
-        if armed, aimRest <= 0, shotLeft <= 0, y > Match.length - Match.boxDeep, y < Match.length - 1.5, abs(x) < Match.boxHalf {
+        let deep = sport == .basket ? Match.paintDeep : Match.boxDeep
+        let near = sport == .basket ? Match.paintNear : 1.5
+        let half = sport == .basket ? Match.paintHalf : Match.boxHalf
+        if !armed, shotLeft <= 0, y < Match.length - deep - 2.5 { armed = true }
+        if armed, aimRest <= 0, shotLeft <= 0, y > Match.length - deep, y < Match.length - near, abs(x) < half {
             armed = false
             state = .aim
             events.append(.aim)
             return
         }
+        if sport == .basket {
+            if basket() { return }
+        } else {
         // Les poteaux
         if h < Match.bar {
             if bounce(-Match.goal, Match.length, 0.16, 0.7) {
@@ -554,6 +621,7 @@ struct Match {
             pause = 2.4
             events.append(.goal)
             return
+        }
         }
         // La sortie : le ballon a franchi une ligne en entier.
         if abs(x) > Match.width / 2 + Match.ball || y < -Match.ball || y > Match.length + Match.ball {
@@ -607,6 +675,7 @@ struct Match {
     /// La vitesse et la hauteur que donne une frappe : plus c'est fort, plus ça part vite et haut. La hauteur est celle
     /// à laquelle le ballon passera la ligne de but : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
     func strike(_ angle: Double, _ power: Double) -> (vx: Double, vy: Double, vh: Double, height: Double) {
+        if sport == .basket { return lob(angle, power) }
         let a = max(-1.1, min(1.1, angle)), p = max(0, min(1, power))
         // La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
         let speed = (20.0 + 14.0 * p) * (gauge >= 1 ? Match.inferno : 1 + Match.boost * gauge)
@@ -616,8 +685,56 @@ struct Match {
         return (vx, vy, (height - h + 0.5 * Match.gravity * over * over) / over, height)
     }
 
+    /// Le tir au basket : une cloche. La force choisit la distance à laquelle le ballon redescend à la hauteur de
+    /// l'anneau (de 3 à 24 mètres) : il faut la doser pour tomber dedans. `height` est cette distance.
+    func lob(_ angle: Double, _ power: Double) -> (vx: Double, vy: Double, vh: Double, height: Double) {
+        let a = max(-1.3, min(1.3, angle)), p = max(0, min(1, power))
+        let reach = 3.0 + 21.0 * p
+        // Plus le tir est long, plus la cloche dure (et monte). La frappe de feu est plus tendue.
+        let time = (0.8 + 0.022 * reach) * (gauge >= 1 ? 0.7 : 1 - 0.1 * gauge)
+        let speed = reach / time
+        return (sin(a) * speed, cos(a) * speed, (Match.hoopHigh - h + 0.5 * Match.gravity * time * time) / time, reach)
+    }
+
+    /// Le panier : le ballon qui redescend à travers l'anneau marque ; la planche le renvoie. Rend vrai si c'est marqué.
+    private mutating func basket() -> Bool {
+        // La planche : un mur au-dessus de l'anneau.
+        if vy > 0, h > Match.boardLow, h < Match.boardTop, abs(x) < Match.boardHalf,
+           y > Match.boardY - Match.ball, y < Match.boardY + 0.6 {
+            y = Match.boardY - Match.ball
+            vy = -vy * 0.5
+            vx *= 0.8
+            postLeft = 1.2
+            events.append(.post)
+        }
+        // L'anneau : le ballon le traverse en descendant.
+        guard vh < 0, h <= Match.hoopHigh, h - vh * Match.dt > Match.hoopHigh,
+              hypot(x, y - Match.hoopY) < Match.ring else { return false }
+        net = true
+        let scale = 1 + 0.25 * Double(goals)
+        score(.goal, scale)
+        if shotLeft > 0, shotFar > Match.arc { score(.three, scale) }
+        if shotLeft <= 0 { score(.dunk, scale) }
+        if shotLeft > 0, shotAir { score(.volley, scale) }
+        if shotLeft > 0, blaze { score(.fire, scale) }
+        if shotLeft > 0, bent > 5 { score(.curl, scale) }
+        if since < 3 { score(.flash, scale) }
+        if postLeft > 0 { score(.post, scale) }
+        goals += 1
+        state = .goal
+        pause = 2.4
+        // Il tombe droit sous le filet.
+        x = x * 0.3
+        y = Match.hoopY
+        vx = 0
+        vy = 0
+        events.append(.goal)
+        return true
+    }
+
     private mutating func shoot(_ angle: Double, _ power: Double) {
         let flight = strike(angle, power)
+        shotFar = hypot(x, y - Match.hoopY)
         vx = flight.vx
         vy = flight.vy
         vh = flight.vh
@@ -985,6 +1102,11 @@ struct Bot {
             aimed += 1
             guard aimed > 20 else { return nil }
             aimed = 0
+            if match.sport == .basket {
+                // Au basket : droit sur le panier, dosé pour retomber dedans.
+                let far = hypot(match.x, Match.hoopY - match.y)
+                return .shoot(angle: atan2(-match.x, Match.hoopY - match.y), power: (far - 3) / 21)
+            }
             let target = match.st[Match.keeperAt].x >= 0 ? -(Match.goal - 0.9) : Match.goal - 0.9
             return .shoot(angle: atan2(target - match.x, Match.length - match.y), power: 0.8)
         }

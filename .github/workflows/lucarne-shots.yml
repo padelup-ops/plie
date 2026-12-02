@@ -25,6 +25,10 @@ on:
         description: "Appareils, séparés par un espace (iphone, ipad, duo)"
         required: false
         default: "iphone"
+      sport:
+        description: "Sport à capturer (foot, basket)"
+        required: false
+        default: "foot"
       store:
         description: "1 = les six vues de la fiche App Store, en français et en anglais, sur iPhone et iPad"
         required: false
@@ -45,6 +49,7 @@ jobs:
       SHOT_LANGS: ${{ inputs.store == '1' && 'fr en' || inputs.lang || 'fr' }}
       DEVICES: ${{ inputs.store == '1' && (inputs.devices != 'iphone' && inputs.devices || 'iphone ipad') || inputs.devices || 'iphone' }}
       STORE: ${{ inputs.store || '0' }}
+      SPORT: ${{ inputs.sport || 'foot' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -113,7 +118,7 @@ jobs:
                 IFS=: read -r SCREEN FIELD PLAYED <<< "$R"
                 FIELD=${FIELD:-0}; PLAYED=${PLAYED:-8}
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" -shotSport "$SPORT" > /dev/null 2>&1 || true
                 # Une partie entière jouée par le robot prend un moment avant d'afficher le résultat.
                 case "$SCREEN" in over) sleep 18;; *) sleep 9;; esac
                 OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD-$PLAYED.png"
