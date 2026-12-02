@@ -47,6 +47,20 @@ READY, PLAY, GOAL_PAUSE, OVER, AIM = 0, 1, 2, 3, 4
 # Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
 SPOTS = [(0.0, 43.0), (-10.0, 45.0), (10.0, 45.0), (0.0, 50.0), (-14.0, 52.0), (14.0, 52.0), (-5.5, 56.0), (5.5, 56.0), (-12.0, 60.0), (12.0, 60.0)]
 KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
+# Le caractère de chaque joueur de champ, pour que l'équipe ne bouge pas comme un seul homme : son allure (autour de 1),
+# de combien son poste suit le ballon en travers et en long, la vivacité avec laquelle il le suit, l'avance qu'il prend
+# en pressant (autour de 1), le rayon et le rythme de ses petits pas sur place, leur décalage, et le côté par lequel il
+# arrive sur le ballon. Les moyennes sont celles de l'équipe d'avant.
+QUIRKS = [(1.0, 0.12, 0.52, 3.45, 0.95, 1.58, 1.86, 0.38, -0.93),
+          (0.97, 0.13, 0.23, 2.68, 0.88, 0.72, 1.25, 4.41, -1.07),
+          (1.07, 0.2, 0.49, 3.19, 1.12, 1.02, 1.66, 4.06, -1.23),
+          (0.95, 0.29, 0.3, 1.78, 1.07, 1.36, 1.55, 6.24, 0.75),
+          (1.05, 0.13, 0.26, 1.77, 0.85, 0.75, 1.54, 5.16, -1.04),
+          (1.01, 0.16, 0.25, 2.2, 1.01, 1.09, 1.4, 1.79, -0.71),
+          (0.95, 0.24, 0.31, 3.57, 0.99, 0.64, 1.82, 2.42, -0.31),
+          (1.04, 0.31, 0.47, 2.84, 1.16, 1.27, 1.94, 4.2, 1.04),
+          (0.94, 0.23, 0.27, 2.51, 1.09, 1.36, 1.42, 0.14, -1.17),
+          (1.02, 0.19, 0.4, 3.3, 0.87, 1.17, 1.63, 2.9, -0.14)]
 
 # Les gestes et ce qu'ils rapportent (en points).
 POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700, "fire": 800, "curl": 600,
@@ -109,8 +123,9 @@ class Match:
         self.events = []
         # État de chaque acteur : [x, y, délai avant de retoucher le ballon, mode, minuteur, direction x, direction y,
         #                           vitesse x, vitesse y, plus petite distance au ballon, frôlé]
-        self.st = [[x, y, 0.0, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0] for x, y in SPOTS]
-        self.st.append([0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0])
+        # Les deux derniers nombres : son poste du moment, qui suit le ballon avec son propre temps de retard.
+        self.st = [[x, y, 0.0, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0, x, y] for x, y in SPOTS]
+        self.st.append([0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0])
 
     def clone(self):
         m = Match.__new__(Match)
@@ -340,8 +355,8 @@ def kickoff(m):
     m.armed = True
     m.shot_left = 0.0
     for i, (x, y) in enumerate(SPOTS):
-        m.st[i] = [x, y, 0.8, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0]
-    m.st[KEEPER_AT] = [0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0]
+        m.st[i] = [x, y, 0.8, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0, x, y]
+    m.st[KEEPER_AT] = [0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0]
     m.events.append("kickoff")
 
 
@@ -441,11 +456,21 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
             s[2] = max(s[2], 0.25)
         return
     # Debout : il presse le ballon ou revient à son poste (qui suit un peu le ballon).
-    hx = SPOTS[i][0] + m.x * 0.2
-    hy = max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * 0.35))
+    # Chacun a son caractère : son poste suit le ballon plus ou moins, avec son propre temps de retard, il piétine
+    # à son rythme, court un peu plus ou un peu moins vite et arrive par son côté.
+    q_pace, slide_x, slide_y, react, q_lead, roam, beat, phase, flank = QUIRKS[i]
+    follow = min(1.0, react * DT)
+    s[11] += (SPOTS[i][0] + m.x * slide_x - s[11]) * follow
+    s[12] += (max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * slide_y)) - s[12]) * follow
+    hx = s[11] + math.cos(m.t * beat + phase) * roam
+    hy = s[12] + math.sin(m.t * beat * 0.8 + phase) * roam
     wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < zone)
+    pace *= q_pace
     if wants:
-        tx, ty = m.x + m.vx * lead, m.y + m.vy * lead
+        tx, ty = m.x + m.vx * lead * q_lead, m.y + m.vy * lead * q_lead
+        if dist > 3:
+            # De loin, il vient par son côté ; de près, droit sur le ballon.
+            tx += flank
         if len(chasing) > 1 and i == chasing[-1]:
             # Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
             ty -= 2.5
