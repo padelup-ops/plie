@@ -1,0 +1,68 @@
+ok     identifiant déjà là : com.padelup.vicefold
+ok     identifiant déjà là : com.padelup.vicefold.widget
+capacités : ['GAME_CENTER', 'ICLOUD', 'IN_APP_PURCHASE']
+ok     capacité déjà là : GAME_CENTER
+ok     capacité déjà là : ICLOUD
+APP    6838298570 com.padelup.vicefold «Guide for GTA VI: Leonida» GtaSix
+FICHE  ok 6838298570
+ÉCHEC  testeur interne 1 (409) {
+  "errors" : [ {
+    "id" : "3d55bc93-3549-4c62-84ff-24989b06dda6",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 2 (409) {
+  "errors" : [ {
+    "id" : "1f91e909-59cf-4b2e-82bc-c877bd12ad2c",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ok     testeur interne 3 déjà là
+ÉCHEC  testeur interne 4 (409) {
+  "errors" : [ {
+    "id" : "ef575a8a-04fd-4bbe-9fed-32da0d984301",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 5 (409) {
+  "errors" : [ {
+    "id" : "d8a8b4a2-e2d5-4ccf-9c14-942451d1ea1d",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 6 (409) {
+  "errors" : [ {
+    "id" : "f8ea5c31-f50a-4909-ab18-dc0269febf19",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
