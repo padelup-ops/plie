@@ -93,17 +93,13 @@ Your best scores stay on your device. Ads are provided by Google AdMob, followin
 }
 
 # La version en préparation et ce qu'elle apporte (« Nouveautés » de la fiche), au plus 4 000 signes.
-VERSION = "1.1"
-FR["whatsNew"] = """• Frappe de partout : un grand coup de pouce très vif vers le but, et le ballon part.
-• Tirs à effet : un geste courbe, ou un balayage de côté pendant le vol, fait tourner la frappe.
-• Jauge de feu : elle monte au fil de la partie et rend tes frappes plus fortes. Pleine, c'est la frappe de feu, qui renverse tout sur son passage.
-• Le saut répond toujours, même en pleine action, et d'un doigt pendant que l'autre fait rouler le ballon.
-• L'équipe d'en face court plus vite et presse plus tôt : à toi de tenir."""
-EN["whatsNew"] = """• Shoot from anywhere: one long, very sharp flick towards goal and the ball is off.
-• Curled shots: a curved flick, or a sideways sweep during the flight, bends the shot.
-• Fire gauge: it rises as the run goes on and makes your shots stronger. When full, it's the fire shot, knocking over everything in its way.
-• The jump always answers, even in the thick of it, and with one finger while the other keeps the ball rolling.
-• The other team runs faster and presses sooner: hold on."""
+VERSION = "1.2"
+FR["whatsNew"] = """• Nouveau sport : le basket ! Le même ballon à diriger, un panier à la place du but. Esquive les défenseurs, tire dans la raquette, tente le trois points ou claque un dunk.
+• Choisis ton sport sur l'accueil : chacun a son record.
+• Les joueurs d'en face ont chacun leur caractère : l'équipe ne bouge plus comme un seul homme."""
+EN["whatsNew"] = """• New sport: basketball! Same ball to steer, a hoop instead of a goal. Dodge the defenders, shoot from the paint, go for three or throw down a dunk.
+• Pick your sport on the home screen: each one has its own best score.
+• The other team's players each have their own character: they no longer move as one."""
 
 # code App Store Connect : textes
 LOCALES = {
