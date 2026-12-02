@@ -16,6 +16,9 @@ final class Play {
     private var pulled: (angle: Double, power: Double)?
     /// La partie de l'accueil : elle recommence toute seule quand le ballon est sorti.
     private let loops: Bool
+    /// Le film de présentation : la frappe du robot s'arme sous nos yeux, comme un doigt qui tire en arrière.
+    private let aims: Bool
+    private var aimFor = 0
 
     /// Un temps fort : quelques secondes de jeu autour d'un but ou d'un beau geste, gardées pour le ralenti de fin de partie.
     private struct Clip {
@@ -45,11 +48,19 @@ final class Play {
     var onEvents: (([Match.Event], Match) -> Void)?
 
     /// `pace` : la vitesse du ballon réglée par le joueur. `calm` : le tutoriel, où l'équipe d'en face ne bouge pas.
-    init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false) {
+    init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false, aims: Bool = false) {
         self.bot = bot
         self.loops = loops
+        self.aims = aims
         match.pace = pace
         match.calm = calm
+    }
+
+    /// Le film : la jauge de feu déjà remplie (en partie ou en entier) au coup d'envoi.
+    func prime(gauge: Double) {
+        lock.lock()
+        match.gauge = max(0, min(1, gauge))
+        lock.unlock()
     }
 
     /// Change la vitesse du ballon en cours de partie (le curseur du menu pause).
@@ -180,10 +191,13 @@ final class Play {
         } else if bot != nil {
             action = bot?.action(for: match)
         }
+        if aims { showAim(action) }
+        if Shot.filming, let action { Shot.log("act \(action) \(Play.spot(match))") }
         match.events = []
         match.step(action)
         let events = match.events
         match.events = []
+        if Shot.filming { for event in events { Shot.log("ev \(event) \(Play.spot(match))") } }
         if !loops, !match.calm { record(events) }
         if loops, match.state == .over {
             restartIn += Match.dt
@@ -195,6 +209,33 @@ final class Play {
             }
         }
         return events
+    }
+
+    /// Le film : pendant que le robot arme sa frappe, la scène montre la cible et la trajectoire qui montent peu à peu,
+    /// du milieu du but vers le coin visé.
+    private func showAim(_ action: Match.Action?) {
+        guard match.state == .aim else {
+            if aimFor > 0 {
+                aimFor = 0
+                pulled = nil
+            }
+            return
+        }
+        aimFor += 1
+        if case .shoot? = action {
+            pulled = nil
+            return
+        }
+        guard aimFor >= 8 else { return }
+        let k = min(1, Double(aimFor - 8) / 30)
+        let ease = 1 - pow(1 - k, 3)
+        let shot = Bot.aim(match)
+        pulled = (angle: shot.angle * ease, power: 0.1 + (shot.power - 0.1) * ease)
+    }
+
+    /// Le film : où en est la partie, pour le journal.
+    private static func spot(_ m: Match) -> String {
+        String(format: "t=%.3f x=%.2f y=%.2f h=%.2f state=%ld level=%ld points=%ld gauge=%.2f", m.t, m.x, m.y, m.h, m.state.rawValue, m.level, m.points, m.gauge)
     }
 
     /// Garde la partie en mémoire, et découpe un temps fort autour de chaque but et de chaque beau geste.

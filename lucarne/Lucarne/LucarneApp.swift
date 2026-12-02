@@ -40,7 +40,7 @@ struct RootView: View {
     @Environment(Scores.self) private var scores
     @Environment(Shop.self) private var shop
     @Environment(Ads.self) private var ads
-    @State private var playing = ["ready", "play", "aim", "over", "tuto"].contains(Shot.route ?? "")
+    @State private var playing = ["ready", "play", "aim", "over", "tuto", "film"].contains(Shot.route ?? "")
     /// La partie commence par le tutoriel : la toute première fois, ou quand on le redemande.
     @State private var teach = Shot.route == "tuto"
 
@@ -390,5 +390,21 @@ enum Shot {
     static var seconds: Double {
         let wanted = UserDefaults.standard.double(forKey: "shotSeconds")
         return wanted > 0 ? wanted : 8
+    }
+
+    /// Le film de présentation (`-shot film`) : le robot joue en temps réel. `-shotEvery 15` (images entre deux
+    /// décisions), `-shotGauge 1` (jauge de feu au départ), `-shotFlair YES` (frappes enroulées de loin).
+    static let filming = route == "film"
+    static var every: Int {
+        let wanted = UserDefaults.standard.integer(forKey: "shotEvery")
+        return wanted > 0 ? max(6, wanted) : 15
+    }
+    static var gauge: Double { UserDefaults.standard.double(forKey: "shotGauge") }
+    static var flair: Bool { UserDefaults.standard.bool(forKey: "shotFlair") }
+
+    /// Le journal du film, avec l'heure : il sert à caler le montage sur l'image.
+    static func log(_ text: String) {
+        let line = String(format: "%.3f ", Date().timeIntervalSince1970) + text + "\n"
+        FileHandle.standardError.write(Data(line.utf8))
     }
 }

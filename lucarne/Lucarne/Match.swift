@@ -914,13 +914,62 @@ struct Bot {
     /// Moins il est vif, plus il laisse d'images entre deux décisions.
     let every: Int
     let horizon: Int
+    /// Combien d'images il prend pour armer sa frappe dans la surface.
+    let hold: Int
+    /// Le film de présentation : il tente aussi des frappes enroulées de loin, quand l'essai dit qu'elles rentrent.
+    let flair: Bool
     private var frame = 0
     private var queue: [Int: Match.Action] = [:]
     private var aimed = 0
+    private var lastLong = -100_000
 
-    init(every: Int = 15, horizon: Int = 70) {
+    init(every: Int = 15, horizon: Int = 70, hold: Int = 20, flair: Bool = false) {
         self.every = every
         self.horizon = horizon
+        self.hold = hold
+        self.flair = flair
+    }
+
+    /// Sa frappe dans la surface : le côté opposé au gardien, assez fort pour monter.
+    static func aim(_ match: Match) -> (angle: Double, power: Double) {
+        let target = match.st[Match.keeperAt].x >= 0 ? -(Match.goal - 0.9) : Match.goal - 0.9
+        return (atan2(target - match.x, Match.length - match.y), 0.8)
+    }
+
+    /// Le film : une frappe de loin (vingt à quarante mètres), enroulée de préférence, que l'essai voit rentrer.
+    private func longShot(_ match: Match) -> (angle: Double, power: Double, spin: Double)? {
+        guard match.state == .play || match.state == .ready, !match.held, match.aimRest <= 0, match.stun <= 0,
+              match.h < 0.05, match.shotLeft <= 0 else { return nil }
+        let far = Match.length - match.y
+        guard far > 20, far < 40, abs(match.x) < 12 else { return nil }
+        let goalward = atan2(-match.x, far)
+        var best: (angle: Double, power: Double, spin: Double)?
+        var value = 0.0
+        for spin in [-14.0, -8, 0, 8, 14] {
+            // L'effet ramène la frappe vers le but : on vise d'autant plus à côté qu'elle tourne fort.
+            let offsets = spin == 0 ? [-0.05, 0.05] : [0.1, 0.18, 0.26, 0.34].map { spin > 0 ? -$0 : $0 }
+            for off in offsets {
+                var trial = match
+                trial.events = []
+                trial.step(.shoot(angle: goalward + off, power: 0.55))
+                if spin != 0 { trial.step(.nudge(dx: spin / 1.2, dy: 0)) }
+                for _ in 0..<150 {
+                    trial.step(nil)
+                    if trial.net || trial.state != .play || trial.held || trial.shotLeft <= 0 { break }
+                }
+                guard trial.net else { continue }
+                var v = 1.0
+                for event in trial.events {
+                    if case .trick(.curl, _) = event { v += 2 }
+                    if case .trick(.corner, _) = event { v += 1 }
+                }
+                if v > value {
+                    value = v
+                    best = (angle: goalward + off, power: 0.55, spin: spin)
+                }
+            }
+        }
+        return best
     }
 
     private func worth(_ match: Match, _ plan: Plan) -> Double {
@@ -953,14 +1002,23 @@ struct Bot {
             // Sa frappe : le côté opposé au gardien, assez fort pour monter.
             queue = [:]
             aimed += 1
-            guard aimed > 20 else { return nil }
+            guard aimed > hold else { return nil }
             aimed = 0
-            let target = match.st[Match.keeperAt].x >= 0 ? -(Match.goal - 0.9) : Match.goal - 0.9
-            return .shoot(angle: atan2(target - match.x, Match.length - match.y), power: 0.8)
+            let shot = Bot.aim(match)
+            return .shoot(angle: shot.angle, power: shot.power)
         }
         if match.state == .goal || match.state == .over {
             queue = [:]
             return nil
+        }
+        // Le film : sa frappe de loin vole, il la laisse aller (seul part l'effet prévu).
+        if flair, match.shotLeft > 0, frame - lastLong < 150 { return queue.removeValue(forKey: frame) }
+        // De temps en temps, une frappe de loin qui rentre (l'effet part à l'image suivante, comme un doigt courbe).
+        if flair, frame % 6 == 0, frame - lastLong > 720, let shot = longShot(match) {
+            lastLong = frame
+            queue = [:]
+            if shot.spin != 0 { queue[frame + 1] = .nudge(dx: shot.spin / 1.2, dy: 0) }
+            return .shoot(angle: shot.angle, power: shot.power)
         }
         if frame % every == 0, !match.held, queue.isEmpty {
             var best: Plan = []

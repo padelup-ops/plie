@@ -101,7 +101,11 @@ struct GameView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             Sound.ambience(0.22)
             // La vitesse du ballon réglée par le joueur, et le tutoriel s'il est demandé.
-            let first = Play(pace: scores.pace, calm: teach)
+            // Le film de présentation : le robot joue en temps réel, et chaque frappe s'arme sous nos yeux.
+            let first = Shot.filming
+                ? Play(bot: Bot(every: Shot.every, hold: 54, flair: Shot.flair), pace: scores.pace, aims: true)
+                : Play(pace: scores.pace, calm: teach)
+            if Shot.filming { first.prime(gauge: Shot.gauge) }
             wire(first)
             play = first
             lesson = teach ? 0 : nil
