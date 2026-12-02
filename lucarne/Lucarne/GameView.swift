@@ -16,6 +16,10 @@ struct GameView: View {
     @State private var play = Play()
     /// La carte Lucarne Pro, ouverte depuis la fin de partie.
     @State private var pro = false
+    /// L'éclair orange qui couvre l'écran quand une frappe de feu s'écrase dans le but (de 1 à 0).
+    @State private var flash = 0.0
+    /// Une frappe de feu est en vol (pour savoir quand couper le bruit des flammes).
+    @State private var burning = false
     /// Le stade de cette partie (on en change à chaque partie).
     @State private var stadium = 0
     @State private var round = 0
@@ -65,6 +69,10 @@ struct GameView: View {
                 Pad(handle: touch)
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
+                Color(hex: 0xFF7A1A)
+                    .opacity(flash * 0.42)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
                 if let banner {
                     Text(banner)
                         .font(.round(62, .black))
@@ -127,6 +135,18 @@ struct GameView: View {
             let match = play.now
             if step == 0, hypot(match.x, match.y - Match.length / 2) > 7 { teachNext(1) }
             if step < 3, match.state == .aim { teachNext(3) }
+        }
+        .onReceive(Timer.publish(every: 0.07, on: .main, in: .common).autoconnect()) { _ in
+            // Tant que la frappe de feu vole, le téléphone vibre sans arrêt. Quand elle s'arrête (but, poteau, sortie),
+            // les flammes se taisent.
+            let match = play.now
+            if match.blaze, match.state == .play, !paused {
+                Haptics.hit()
+                burning = true
+            } else if burning {
+                burning = false
+                Sound.stop(.fire)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             if outcome == nil, play.now.state == .play { setPaused(true) }
@@ -774,6 +794,14 @@ struct GameView: View {
         case .slide, .dive:
             Sound.play(.slide, volume: 0.5)
         case .trick(let trick, let gain):
+            if trick == .fire {
+                // La frappe de feu est au fond des filets : le coup sourd, l'écran qui s'embrase, le téléphone qui vibre.
+                Sound.stop(.fire)
+                Sound.play(.boom, volume: 1)
+                Haptics.buzz()
+                flash = 1
+                withAnimation(.easeOut(duration: 0.55)) { flash = 0 }
+            }
             if trick != .goal {
                 Haptics.dodge()
                 Sound.play(.dodge, volume: 0.6)
@@ -781,7 +809,8 @@ struct GameView: View {
             say(trick.name + T(" !", "!"), gain)
         case .blaze:
             Haptics.buzz()
-            Sound.play(.post, volume: 1)
+            Sound.play(.kick, volume: 1)
+            Sound.play(.fire, volume: 1)
             shout(T("FRAPPE DE FEU !", "FIRE SHOT!"))
         case .knock:
             Haptics.hit()

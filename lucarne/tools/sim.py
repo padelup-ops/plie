@@ -57,7 +57,7 @@ POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 50
 FILL = 28.0
 SPARK = 0.04
 BOOST = 0.2
-INFERNO = 1.45
+INFERNO = 1.8
 
 
 def wave(k):

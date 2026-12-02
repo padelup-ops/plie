@@ -322,6 +322,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var eyeX = 0.0
     /// Le tremblement de la caméra après une frappe de feu (de 1 à 0).
     private var shake: Float = 0
+    /// Le but (poteaux et filets) : une frappe de feu qui s'y écrase gonfle les filets.
+    private let goalNode = SCNNode()
     /// Les flammes du ballon : quelques braises quand la jauge de feu est pleine, un brasier pendant la frappe de feu.
     private let flames = SCNParticleSystem()
     /// De combien la caméra regarde vers le bas, en radians (réglé selon la forme de l'écran).
@@ -428,7 +430,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let k = lowered * lowered * (3 - 2 * lowered)
         func blend(_ high: Double, _ low: Double) -> Float { Float(high + (low - high) * k) }
         shake = max(0, shake - Float(dt) * 2.2)
-        let jolt = shake * shake * 0.55
+        // Pendant toute la frappe de feu, l'image vibre un peu ; au départ et à l'impact, beaucoup.
+        if match.blaze, match.state == .play { shake = max(shake, 0.45) }
+        let jolt = min(1.3, shake * shake) * 0.55
         cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85) + Float.random(in: -1...1) * jolt, blend(14.1, 3.3) + Float.random(in: -1...1) * jolt,
                                          -blend(eyeY - 16.1, match.y - 7.5))
         cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, 1.3), -blend(lookY, Match.length)),
@@ -716,7 +720,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     }()
 
     private func buildGoal() {
-        let goal = SCNNode()
+        let goal = goalNode
         let tall = 2.5, deep = 2.2
         let white = solid(UIColor(white: 0.96, alpha: 1))
         for side in [-1.0, 1.0] {
@@ -892,6 +896,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             // Une frappe de feu part, ou renverse quelqu'un : l'image tremble.
             case .blaze: shake = 1
             case .knock: shake = max(shake, 0.7)
+            // La frappe de feu est au fond des filets : elle y explose.
+            case .trick(.fire, _): blast(match)
             // Le ballon retombe : il s'écrase sur la pelouse.
             case .land: bounceSpeed -= 5.5
             // Il décolle : il s'allonge vers le haut.
@@ -933,7 +939,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         }
         ballSkin.simdOrientation = spin
         // Le feu : un brasier pendant la frappe de feu, quelques braises tant que la jauge est pleine.
-        let fire: CGFloat = match.blaze ? 420 : (match.gauge >= 1 && match.state != .over ? 55 : 0)
+        let fire: CGFloat = match.blaze ? 700 : (match.gauge >= 1 && match.state != .over ? 55 : 0)
         if flames.birthRate != fire { flames.birthRate = fire }
         // Les deux ressorts de sa forme : ils reviennent à zéro en tremblant deux ou trois fois.
         var left = Float(dt)
@@ -1037,6 +1043,81 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     }
 
     /// Les confettis d'un but.
+    /// La frappe de feu s'écrase dans le but : une boule de feu, des braises qui retombent, un éclair, les filets qui
+    /// gonflent sous le choc et l'image qui tremble fort.
+    private func blast(_ match: Match) {
+        shake = 1.5
+        let spot = SCNVector3(Float(match.x), Float(max(0.4, match.h) + Match.ball), Float(-(Match.length + 0.9)))
+        let fade = CAKeyframeAnimation()
+        fade.values = [1.0, 0.8, 0.0]
+        fade.keyTimes = [0, 0.4, 1]
+        fade.duration = 1
+        // La boule de feu
+        let ball = SCNParticleSystem()
+        ball.birthRate = 2600
+        ball.emissionDuration = 0.12
+        ball.loops = false
+        ball.particleLifeSpan = 0.7
+        ball.particleLifeSpanVariation = 0.3
+        ball.particleVelocity = 8
+        ball.particleVelocityVariation = 6
+        ball.spreadingAngle = 180
+        ball.acceleration = SCNVector3(0, 2.5, 0)
+        ball.particleSize = 1.1
+        ball.particleSizeVariation = 0.6
+        ball.particleImage = Stage.glowImage
+        ball.particleColor = UIColor(red: 1, green: 0.48, blue: 0.08, alpha: 1)
+        ball.particleColorVariation = SCNVector4(0.03, 0.25, 0, 0)
+        ball.blendMode = .additive
+        ball.isLightingEnabled = false
+        ball.writesToDepthBuffer = false
+        ball.propertyControllers = [.opacity: SCNParticlePropertyController(animation: fade)]
+        // Les braises
+        let embers = SCNParticleSystem()
+        embers.birthRate = 900
+        embers.emissionDuration = 0.15
+        embers.loops = false
+        embers.particleLifeSpan = 1.3
+        embers.particleLifeSpanVariation = 0.5
+        embers.particleVelocity = 13
+        embers.particleVelocityVariation = 7
+        embers.spreadingAngle = 180
+        embers.acceleration = SCNVector3(0, -12, 0)
+        embers.particleSize = 0.14
+        embers.particleSizeVariation = 0.08
+        embers.particleImage = Stage.glowImage
+        embers.particleColor = UIColor(red: 1, green: 0.8, blue: 0.3, alpha: 1)
+        embers.blendMode = .additive
+        embers.isLightingEnabled = false
+        embers.writesToDepthBuffer = false
+        embers.propertyControllers = [.opacity: SCNParticlePropertyController(animation: fade)]
+        let node = SCNNode()
+        node.position = spot
+        node.addParticleSystem(ball)
+        node.addParticleSystem(embers)
+        // L'éclair : une lumière orange qui s'éteint en une demi-seconde.
+        let glow = SCNLight()
+        glow.type = .omni
+        glow.color = UIColor(red: 1, green: 0.55, blue: 0.15, alpha: 1)
+        glow.intensity = 4000
+        glow.attenuationStartDistance = 2
+        glow.attenuationEndDistance = 28
+        node.light = glow
+        node.runAction(.customAction(duration: 0.5) { lit, elapsed in
+            lit.light?.intensity = 4000 * max(0, 1 - elapsed / 0.5)
+        })
+        confetti.addChildNode(node)
+        node.runAction(.sequence([.wait(duration: 2.5), .removeFromParentNode()]))
+        // Les filets gonflent vers l'arrière, puis reviennent en tremblant.
+        goalNode.removeAction(forKey: "punch")
+        goalNode.runAction(.customAction(duration: 0.9) { goal, elapsed in
+            let t = Float(elapsed)
+            let bulge = exp(-4.5 * t) * cos(22 * t)
+            goal.scale = SCNVector3(1 + 0.03 * bulge, 1 + 0.05 * bulge, 1 + 0.45 * exp(-4.5 * t) * abs(cos(11 * t)))
+            if elapsed >= 0.89 { goal.scale = SCNVector3(1, 1, 1) }
+        }, forKey: "punch")
+    }
+
     private func burst() {
         let system = SCNParticleSystem()
         system.birthRate = 420

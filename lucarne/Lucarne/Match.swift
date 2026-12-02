@@ -127,7 +127,7 @@ struct Match {
     static let fill = 28.0
     static let spark = 0.04
     static let boost = 0.2
-    static let inferno = 1.45
+    static let inferno = 1.8
     /// L'effet le plus fort qu'on peut donner à une frappe en vol (accélération de côté, en m/s²).
     static let curve = 26.0
     /// L'élan d'un coup de doigt : même léger, il lance franchement le ballon ; plus vif, il le lance à fond.

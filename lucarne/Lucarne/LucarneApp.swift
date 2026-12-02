@@ -329,6 +329,8 @@ final class Scores {
 
 enum Sound: String {
     case tap, swoosh, jump, bounce, kick, slide, dodge, post, whistle, cheer, groan
+    /// La frappe de feu : les flammes pendant le vol, et le coup sourd quand elle s'écrase dans les filets.
+    case fire, boom
     /// L'ambiance du stade, en boucle.
     case crowd
 
@@ -349,6 +351,13 @@ enum Sound: String {
         p.volume = volume
         p.currentTime = 0
         p.play()
+    }
+
+    /// Coupe un son en cours (les flammes, quand la frappe de feu s'arrête).
+    static func stop(_ s: Sound) {
+        guard let p = players[s], p.isPlaying else { return }
+        p.setVolume(0, fadeDuration: 0.12)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { p.stop() }
     }
 
     /// Lance (ou relance, après un appel ou un passage par une autre app) le murmure du public.
