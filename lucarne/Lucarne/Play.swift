@@ -14,6 +14,8 @@ final class Play {
     private var halted = false
     private var restartIn = 0.0
     private var pulled: (angle: Double, power: Double)?
+    /// Le joueur arme une frappe hors de la surface (doigt posé) : le jeu tourne au ralenti le temps de viser.
+    private var slowed = false
     /// La partie de l'accueil : elle recommence toute seule quand le ballon est sorti.
     private let loops: Bool
 
@@ -64,6 +66,20 @@ final class Play {
         lock.lock()
         defer { lock.unlock() }
         return match
+    }
+
+    /// Vrai pendant qu'on arme une frappe hors de la surface : le jeu passe au ralenti.
+    var arming: Bool {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return slowed
+        }
+        set {
+            lock.lock()
+            slowed = newValue
+            lock.unlock()
+        }
     }
 
     /// La frappe que le joueur est en train d'armer (son doigt tire en arrière), pour la montrer dans la scène.
@@ -144,7 +160,8 @@ final class Play {
         }
         var events: [Match.Event] = []
         if !halted {
-            carry += elapsed
+            // Au ralenti (frappe armée de loin), le temps passe trois fois moins vite.
+            carry += slowed && match.state == .play ? elapsed * 0.3 : elapsed
             while carry >= Match.dt {
                 carry -= Match.dt
                 events += tick()

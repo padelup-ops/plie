@@ -94,11 +94,15 @@ Your best scores stay on your device. Ads are provided by Google AdMob, followin
 
 # La version en préparation et ce qu'elle apporte (« Nouveautés » de la fiche), au plus 4 000 signes.
 VERSION = "1.1"
-FR["whatsNew"] = """• Le saut répond toujours, même en pleine action : touche d'un doigt pendant que l'autre fait rouler le ballon.
-• Un saut demandé en l'air part dès que le ballon retombe.
+FR["whatsNew"] = """• Frappe de partout : garde le doigt posé, le jeu ralentit, tire en arrière et relâche.
+• Tirs à effet : pendant que la frappe vole, balaie de côté pour la faire tourner.
+• Jauge de feu : elle monte au fil de la partie et rend tes frappes plus fortes. Pleine, c'est la frappe de feu, qui renverse tout sur son passage.
+• Le saut répond toujours, même en pleine action, et d'un doigt pendant que l'autre fait rouler le ballon.
 • L'équipe d'en face court plus vite et presse plus tôt : à toi de tenir."""
-EN["whatsNew"] = """• The jump always answers, even in the thick of it: tap with one finger while the other keeps the ball rolling.
-• A jump asked for in mid-air goes off as soon as the ball lands.
+EN["whatsNew"] = """• Shoot from anywhere: hold your finger down, the game slows, pull back and let go.
+• Curled shots: while the shot is in flight, sweep sideways to bend it.
+• Fire gauge: it rises as the run goes on and makes your shots stronger. When full, it's the fire shot, knocking over everything in its way.
+• The jump always answers, even in the thick of it, and with one finger while the other keeps the ball rolling.
 • The other team runs faster and presses sooner: hold on."""
 
 # code App Store Connect : textes

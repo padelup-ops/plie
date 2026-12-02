@@ -320,6 +320,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var shownTeam = -1
     private var lastTime: TimeInterval?
     private var eyeX = 0.0
+    /// Le tremblement de la caméra après une frappe de feu (de 1 à 0).
+    private var shake: Float = 0
+    /// Les flammes du ballon : quelques braises quand la jauge de feu est pleine, un brasier pendant la frappe de feu.
+    private let flames = SCNParticleSystem()
     /// De combien la caméra regarde vers le bas, en radians (réglé selon la forme de l'écran).
     private var tilt = 33.0 * .pi / 180
     private var eyeY = Match.length / 2
@@ -423,7 +427,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         lowered += ((match.state == .aim ? 1 : 0) - lowered) * (dt <= 0 ? 0 : min(1, dt * 5))
         let k = lowered * lowered * (3 - 2 * lowered)
         func blend(_ high: Double, _ low: Double) -> Float { Float(high + (low - high) * k) }
-        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85), blend(14.1, 3.3), -blend(eyeY - 16.1, match.y - 7.5))
+        shake = max(0, shake - Float(dt) * 2.2)
+        let jolt = shake * shake * 0.55
+        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85) + Float.random(in: -1...1) * jolt, blend(14.1, 3.3) + Float.random(in: -1...1) * jolt,
+                                         -blend(eyeY - 16.1, match.y - 7.5))
         cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, 1.3), -blend(lookY, Match.length)),
                         up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
@@ -465,6 +472,20 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         holder.position = SCNVector3(0, 0.03, 0)
         return holder
     }
+
+    /// Un flocon de lumière : un rond blanc qui s'efface vers ses bords (une flamme, une fois teinté et additionné).
+    private static let glowImage: UIImage = {
+        let side: CGFloat = 64
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { ctx in
+            let colors = [UIColor(white: 1, alpha: 1).cgColor, UIColor(white: 1, alpha: 0.5).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.4, 1]) else { return }
+            ctx.cgContext.drawRadialGradient(gradient, startCenter: CGPoint(x: side / 2, y: side / 2), startRadius: 0,
+                                             endCenter: CGPoint(x: side / 2, y: side / 2), endRadius: side / 2, options: [])
+        }
+    }()
 
     private static let shadeImage: UIImage = {
         let side: CGFloat = 96
@@ -771,6 +792,31 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         paint.shininess = 0.35
         sphere.firstMaterial = paint
         ballSkin.geometry = sphere
+        // Les flammes : des flocons de lumière orange qui montent et restent en traînée derrière le ballon.
+        flames.birthRate = 0
+        flames.particleLifeSpan = 0.5
+        flames.particleLifeSpanVariation = 0.2
+        flames.particleSize = 0.8
+        flames.particleSizeVariation = 0.35
+        flames.particleImage = Stage.glowImage
+        flames.particleColor = UIColor(red: 1, green: 0.5, blue: 0.08, alpha: 1)
+        flames.particleColorVariation = SCNVector4(0.03, 0.2, 0, 0)
+        flames.blendMode = .additive
+        flames.isLightingEnabled = false
+        flames.writesToDepthBuffer = false
+        flames.emitterShape = SCNSphere(radius: CGFloat(Match.ball) * 0.9)
+        flames.emittingDirection = SCNVector3(0, 1, 0)
+        flames.spreadingAngle = 55
+        flames.particleVelocity = 1.6
+        flames.particleVelocityVariation = 1.0
+        flames.acceleration = SCNVector3(0, 3.5, 0)
+        flames.isLocal = false
+        let fade = CAKeyframeAnimation()
+        fade.values = [1.0, 0.75, 0.0]
+        fade.keyTimes = [0, 0.5, 1]
+        fade.duration = 1
+        flames.propertyControllers = [.opacity: SCNParticlePropertyController(animation: fade)]
+        ball.addParticleSystem(flames)
         ballBack.addChildNode(ballSkin)
         ballPull.addChildNode(ballBack)
         ball.addChildNode(ballPull)
@@ -811,7 +857,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     /// Montre où ira la frappe qu'on arme : la cible passe au vert quand c'est cadré, au rouge quand c'est dehors.
     private func showAim(_ match: Match) {
-        guard match.state == .aim, let pull = play?.pull else {
+        // Dans la surface (jeu figé) comme de plus loin (doigt posé, jeu au ralenti).
+        guard match.state == .aim || (match.state == .play && play?.arming == true), let pull = play?.pull else {
             target.isHidden = true
             for bead in path { bead.isHidden = true }
             return
@@ -843,6 +890,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         for event in events {
             switch event {
             case .goal: burst()
+            // Une frappe de feu part, ou renverse quelqu'un : l'image tremble.
+            case .blaze: shake = 1
+            case .knock: shake = max(shake, 0.7)
             // Le ballon retombe : il s'écrase sur la pelouse.
             case .land: bounceSpeed -= 5.5
             // Il décolle : il s'allonge vers le haut.
@@ -883,6 +933,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             spin = simd_normalize(simd_quatf(angle: Float(speed * dt / Match.ball), axis: axis) * spin)
         }
         ballSkin.simdOrientation = spin
+        // Le feu : un brasier pendant la frappe de feu, quelques braises tant que la jauge est pleine.
+        let fire: CGFloat = match.blaze ? 420 : (match.gauge >= 1 && match.state != .over ? 55 : 0)
+        if flames.birthRate != fire { flames.birthRate = fire }
         // Les deux ressorts de sa forme : ils reviennent à zéro en tremblant deux ou trois fois.
         var left = Float(dt)
         while left > 0 {
