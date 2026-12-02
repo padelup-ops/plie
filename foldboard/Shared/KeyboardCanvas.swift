@@ -4716,13 +4716,17 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         if live.isEmpty { pinchFired = false }
         guard !pinchFired, live.count == 2, !showEmoji, page == .letters, !trackpadOn else { return false }
         let a = live[live.startIndex], b = live[live.index(after: live.startIndex)]
-        guard abs(a.value.t0 - b.value.t0) < 0.6, !a.value.cursorMode, !b.value.cursorMode else { return false }
+        guard abs(a.value.t0 - b.value.t0) < 1.0, !a.value.cursorMode, !b.value.cursorMode else { return false }
         let pa = a.key.location(in: self), pb = b.key.location(in: self)
         let (l, r) = a.value.start.x < b.value.start.x ? ((a, pa), (b, pb)) : ((b, pb), (a, pa))
         let dl = l.1.x - l.0.value.start.x, dr = r.1.x - r.0.value.start.x
-        let apart = dl < -40 && dr > 40, together = dl > 40 && dr < -40
-        let change = abs(abs(pa.x - pb.x) - abs(a.value.start.x - b.value.start.x))
-        guard (apart || together), change > 110 else { return false }
+        // Plus sensible (le geste demandait trop de chemin) : l'écart change d'au moins 55 pt, un doigt peut rester
+        // presque immobile, et aucun ne part dans le mauvais sens.
+        let spread = dr - dl
+        let moved = max(abs(dl), abs(dr)) >= 25
+        let apart = moved && spread > 55 && dl < 8 && dr > -8
+        let together = moved && spread < -55 && dl > -8 && dr < 8
+        guard apart || together else { return false }
         let wantSplit = apart
         guard wantSplit != (layoutMode == .split) else { pinchFired = true; return true }
         pinchFired = true
