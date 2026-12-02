@@ -8,6 +8,8 @@ from datetime import datetime
 from django.utils import timezone
 import pytz
 
+from .background import run_in_background
+
 
 def avatar_upload_path(instance, filename):
     return f'avatars/{instance.user.username}/{filename}'
@@ -585,6 +587,11 @@ class Match(models.Model):
         self.end_notification_sent = True
         self.save(update_fields=['end_notification_sent'])
 
+        # This runs inside page loads (match list, match page, pending check):
+        # send the emails and pushes without making the app wait.
+        run_in_background(self._send_end_of_match_notifications)
+
+    def _send_end_of_match_notifications(self):
         try:
             from .email_service import send_match_ended_email
             from .fcm_service import create_notification
@@ -597,6 +604,10 @@ class Match(models.Model):
         for p in participants:
             users_to_notify.add(p.user)
 
+        # Organizer played alone: nobody to rate, they win by default
+        # (see _check_and_set_solo_creator_winner).
+        is_solo = users_to_notify == {self.organizer}
+
         for user in users_to_notify:
             # 1. Send match ended email
             try:
@@ -607,7 +618,11 @@ class Match(models.Model):
 
             # 2. Send in-app notification + FCM push
             try:
-                msg = f'Votre match "{self.title}" est terminé ! Donnez votre avis et notez les participants.' if self.title else f"Le match du {(timezone.localtime(self.date_time) if timezone.is_aware(self.date_time) else self.date_time).strftime('%d/%m')} est terminé ! Donnez votre avis et notez les participants."
+                match_label = f'Votre match "{self.title}"' if self.title else f"Le match du {(timezone.localtime(self.date_time) if timezone.is_aware(self.date_time) else self.date_time).strftime('%d/%m')}"
+                if is_solo:
+                    msg = f"{match_label} est terminé. Vous étiez le seul joueur : la victoire vous revient par défaut !"
+                else:
+                    msg = f"{match_label} est terminé ! Donnez votre avis et notez les participants."
                 create_notification(
                     user=user,
                     notification_type='match_ended',
@@ -648,6 +663,10 @@ class Match(models.Model):
         # Set creator as winner
         self.mark_winners([self.organizer.id], [])
 
+        # Also runs inside page loads: don't make the app wait on emails.
+        run_in_background(self._send_auto_resolved_notifications)
+
+    def _send_auto_resolved_notifications(self):
         try:
             from .email_service import send_match_auto_resolved_email
             from .fcm_service import create_notification
@@ -1293,22 +1312,116 @@ class AppVersion(models.Model):
             )
         return config
 
+
+class MaintenanceRun(models.Model):
+    """Last run of each periodic maintenance task (one row per task, see retention.py)."""
+    name = models.CharField(max_length=50, unique=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    result = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True, default='')
+
+    def __str__(self):
+        return f"{self.name} (last run {self.finished_at})"
+
+
+# --- Activity and security logs (see activity.py; retention rules in retention.py) ---
+
+class UserActivity(models.Model):
+    """When a user last used PadelUp and which app version they had (one row per user)."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name='activity')
+    last_seen_at = models.DateTimeField(db_index=True)
+    app_seen_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    web_seen_at = models.DateTimeField(null=True, blank=True)
+    # Sent by the app from version 1.0.7; empty for older versions.
+    app_platform = models.CharField(max_length=10, blank=True, default='')
+    app_version = models.CharField(max_length=20, blank=True, default='')
+
+    def __str__(self):
+        return f"{self.user_id} last seen {self.last_seen_at}"
+
+
+class DailyActiveUser(models.Model):
+    """One row per user per day they used PadelUp."""
+    SOURCES = [('ios', 'iOS'), ('android', 'Android'), ('app', 'App (version too old to tell)'), ('web', 'Web')]
+
+    day = models.DateField(db_index=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='+')
+    source = models.CharField(max_length=10, choices=SOURCES)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['day', 'user'], name='unique_daily_active_user')]
+
+
+class FailedLogin(models.Model):
+    """A failed sign-in, or a wrong reset/confirmation code."""
+    METHODS = [
+        ('password', 'Password'),
+        ('google', 'Google'),
+        ('apple', 'Apple'),
+        ('reset_code', 'Password reset code'),
+        ('verify_code', 'Email confirmation code'),
+    ]
+    REASONS = [
+        ('wrong_password', 'Wrong password'),
+        ('unknown_account', 'Unknown account'),
+        ('inactive_account', 'Inactive account'),
+        ('invalid_token', 'Invalid Google/Apple token'),
+        ('wrong_code', 'Wrong or expired code'),
+    ]
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    method = models.CharField(max_length=20, choices=METHODS)
+    reason = models.CharField(max_length=20, choices=REASONS)
+    # The account targeted, when it exists. What was typed is never stored:
+    # people sometimes type their password in the e-mail field.
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+
+class Alert(models.Model):
+    """A problem found by the periodic checks (alerts.py), e-mailed to admins.
+    At most one open alert per key; it is resolved when the check passes again."""
+    SEVERITIES = [('warning', 'Warning'), ('critical', 'Critical')]
+
+    key = models.CharField(max_length=80, db_index=True)  # e.g. "memory:web", "domain"
+    severity = models.CharField(max_length=10, choices=SEVERITIES)
+    title = models.CharField(max_length=200)
+    message = models.TextField(blank=True, default='')
+    started_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField()
+    notified_at = models.DateTimeField(null=True, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    def __str__(self):
+        return f"{self.key} ({'resolved' if self.resolved_at else 'open'})"
+
+
+class EmailLog(models.Model):
+    """One e-mail the backend tried to send."""
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    kind = models.CharField(max_length=40)
+    success = models.BooleanField()
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    error = models.CharField(max_length=300, blank=True, default='')
+
 from django.dispatch import receiver
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
     """Create Profile when a new user is created"""
-    if created:
+    # Not while restoring a backup (loaddata, raw=True): the backup has the profile.
+    if created and not kwargs.get('raw'):
         Profile.objects.get_or_create(user=instance)
 
 @receiver(post_save, sender=User)
 def create_user_stats(sender, instance, created, **kwargs):
     """Create PlayerStats when a new user is created"""
-    if created:
+    if created and not kwargs.get('raw'):
         PlayerStats.objects.get_or_create(user=instance)
 
 @receiver(post_save, sender=User)
 def save_user_profile(sender, instance, created, **kwargs):
     """Save Profile when user is saved (skip on creation, handled by create_user_profile)"""
-    if not created and hasattr(instance, 'profile'):
+    if not created and not kwargs.get('raw') and hasattr(instance, 'profile'):
         instance.profile.save()

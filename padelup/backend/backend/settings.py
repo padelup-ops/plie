@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
 import os
+import sys
 import dj_database_url
 from pathlib import Path
 
@@ -33,12 +34,22 @@ if SENTRY_DSN:
     try:
         import sentry_sdk
         from sentry_sdk.integrations.django import DjangoIntegration
+        from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
+        # sentry-sdk stays below 3 (requirements.txt): 3.x rejects send_default_pii,
+        # which would stop Sentry from starting.
         sentry_sdk.init(
             dsn=SENTRY_DSN,
             integrations=[DjangoIntegration()],
             traces_sample_rate=0.2,
             send_default_pii=False,
+            # Error reports include local variables: filter secrets by name, also
+            # inside dicts (e.g. the backup bucket's keys in app/backups.py).
+            event_scrubber=EventScrubber(recursive=True, denylist=DEFAULT_DENYLIST + [
+                'secret_key', 'access_key', 'secret_access_key', 'access_key_id',
+                'aws_secret_access_key', 'aws_access_key_id',
+                'application_key', 'application_secret', 'consumer_key', 'email_host_password',
+            ]),
             environment='production' if os.environ.get('DEBUG', 'True').lower() != 'true' else 'development',
         )
     except Exception as e:
@@ -126,6 +137,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Starts the periodic tasks: data cleanup, database backups and alert checks
+    # (app/retention.py, app/backups.py, app/alerts.py).
+    'app.retention.MaintenanceMiddleware',
+    # Last seen, daily active users and app versions, see app/activity.py.
+    'app.activity.ActivityMiddleware',
 ]
 
 
@@ -220,6 +236,14 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
 
+# Periodic tasks: daily cleanup of old logs, daily database backup, alert checks
+# every 10 minutes (app/retention.py). Off while running tests; set
+# DATA_CLEANUP_AUTO=false to pause them all in production.
+DATA_CLEANUP_AUTO = (
+    os.environ.get('DATA_CLEANUP_AUTO', 'true').lower() == 'true'
+    and 'test' not in sys.argv[1:2]
+)
+
 # Logging - ensure errors are visible in Render logs
 LOGGING = {
     'version': 1,
@@ -250,6 +274,9 @@ EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
 EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False') == 'True'
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+# Without a timeout, an unreachable mail server blocks a request forever
+# (Django's default is None). Fail the email instead, after 15 s.
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', 15))
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@padelup.com')
 
 

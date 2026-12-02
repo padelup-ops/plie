@@ -50,7 +50,7 @@ def send_booking_confirmation(user, booking):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='booking_confirmation', user=user)
 
 
 def send_booking_confirmation_fr(user, booking):
@@ -74,12 +74,12 @@ def send_booking_confirmation_fr(user, booking):
     start_time = booking.start_time.strftime('%H:%M')
     end_time = booking.end_time.strftime('%H:%M')
 
-    subject = f'Réservation Confirmée - {club_name}'
+    subject = f'Réservation confirmée - {club_name}'
     html_content = f"""
     <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; padding: 24px;">
         <div style="background: #094A73; color: white; padding: 24px; border-radius: 16px 16px 0 0; text-align: center;">
             <h1 style="margin: 0; font-size: 24px;">PadelUp</h1>
-            <p style="margin: 8px 0 0; opacity: 0.9;">Confirmation de Réservation</p>
+            <p style="margin: 8px 0 0; opacity: 0.9;">Confirmation de réservation</p>
         </div>
         <div style="background: white; padding: 24px; border-radius: 0 0 16px 16px;">
             <p>Bonjour <strong>{escape(user.first_name or user.username)}</strong>,</p>
@@ -98,7 +98,7 @@ def send_booking_confirmation_fr(user, booking):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='booking_confirmation', user=user)
 
 
 def _format_match_details(match):
@@ -198,7 +198,7 @@ def send_match_creation_confirmation(user, match):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='match_created', user=user)
 
 
 def send_match_join_confirmation(user, match):
@@ -230,7 +230,7 @@ def send_match_join_confirmation(user, match):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='match_joined', user=user)
 
 
 def send_player_joined_organizer_email(organizer, player, match):
@@ -261,7 +261,7 @@ def send_player_joined_organizer_email(organizer, player, match):
     </div>
     """
 
-    return _send_email(organizer.email, subject, html_content)
+    return _send_email(organizer.email, subject, html_content, kind='player_joined', user=organizer)
 
 
 def send_player_kicked_email(player, match, organizer=None):
@@ -291,7 +291,7 @@ def send_player_kicked_email(player, match, organizer=None):
     </div>
     """
 
-    return _send_email(player.email, subject, html_content)
+    return _send_email(player.email, subject, html_content, kind='player_removed', user=player)
 
 
 def send_match_cancelled_email(user, match):
@@ -320,7 +320,7 @@ def send_match_cancelled_email(user, match):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='match_cancelled', user=user)
 
 
 def send_welcome_email(user):
@@ -348,7 +348,7 @@ def send_welcome_email(user):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='welcome', user=user)
 
 
 def send_password_reset_email(user, code):
@@ -372,7 +372,7 @@ def send_password_reset_email(user, code):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='password_reset', user=user)
 
 
 def send_verification_email(user, code):
@@ -396,7 +396,7 @@ def send_verification_email(user, code):
     </div>
     """
 
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='email_confirmation', user=user)
 
 
 def send_match_ended_email(user, match):
@@ -409,6 +409,24 @@ def send_match_ended_email(user, match):
     date_str = local_dt.strftime('%d/%m/%Y à %H:%M')
     
     subject = f'PadelUp - Match terminé ({club_name})'
+
+    # Organizer played alone: nobody to rate, they win by default.
+    is_solo = not match.participants.filter(status='confirmed').exclude(user=match.organizer).exists()
+    if is_solo:
+        next_steps = """
+            <p style="margin: 16px 0;"><strong>🏆 Victoire par défaut</strong></p>
+            <p>Vous étiez le seul joueur de ce match : la victoire vous revient automatiquement. Invitez des joueurs à vos prochains matchs pour pouvoir déclarer les vainqueurs.</p>
+        """
+    else:
+        next_steps = """
+            <p style="margin: 16px 0;"><strong>⭐ Évaluez vos coéquipiers et adversaires :</strong></p>
+            <p>Ouvrez l'application PadelUp dès maintenant pour noter le fair-play et le niveau de vos partenaires.</p>
+
+            <p style="color: #6b7280; font-size: 13px; margin-top: 24px;">
+                <em>Note : Vous disposez de 48 heures pour enregistrer les scores et évaluer les joueurs. Passé ce délai, le résultat par défaut sera appliqué.</em>
+            </p>
+        """
+
     html_content = f"""
     <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #f8fafc; padding: 24px;">
         <div style="background: #094A73; color: white; padding: 24px; border-radius: 16px 16px 0 0; text-align: center;">
@@ -425,18 +443,12 @@ def send_match_ended_email(user, match):
                 <p style="margin: 4px 0;"><strong>Date & Heure :</strong> {date_str}</p>
                 <p style="margin: 4px 0;"><strong>Organisateur :</strong> {match.organizer.username}</p>
             </div>
-
-            <p style="margin: 16px 0;"><strong>⭐ Évaluez vos coéquipiers et adversaires :</strong></p>
-            <p>Ouvrez l'application PadelUp dès maintenant pour noter le fair-play et le niveau de vos partenaires.</p>
-            
-            <p style="color: #6b7280; font-size: 13px; margin-top: 24px;">
-                <em>Note : Vous disposez de 48 heures pour enregistrer les scores et évaluer les joueurs. Passé ce délai, le résultat par défaut sera appliqué.</em>
-            </p>
+{next_steps}
             <p style="color: #6b7280; font-size: 14px; margin-top: 16px;">L'équipe PadelUp</p>
         </div>
     </div>
     """
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='match_ended', user=user)
 
 
 def send_match_auto_resolved_email(user, match, is_organizer=False):
@@ -481,11 +493,14 @@ def send_match_auto_resolved_email(user, match, is_organizer=False):
         </div>
     </div>
     """
-    return _send_email(user.email, subject, html_content)
+    return _send_email(user.email, subject, html_content, kind='match_auto_resolved', user=user)
 
 
-def _send_email(to_email, subject, html_content):
-    """Send an email using Django's configured mail backend"""
+def _send_email(to_email, subject, html_content, kind='other', user=None):
+    """Send an email using Django's configured mail backend, and log the attempt
+    (kind and outcome, for the dashboard; see activity.record_email)."""
+    from .activity import record_email
+
     try:
         text_content = strip_tags(html_content)
         msg = EmailMultiAlternatives(
@@ -497,7 +512,9 @@ def _send_email(to_email, subject, html_content):
         msg.attach_alternative(html_content, "text/html")
         msg.send()
         print(f'Email sent to {to_email}')
+        record_email(kind, True, user)
         return True
     except Exception as e:
         print(f'Failed to send email to {to_email}: {e}')
+        record_email(kind, False, user, error=f'{type(e).__name__}: {e}')
         return False
