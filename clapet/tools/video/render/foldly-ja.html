@@ -66,6 +66,7 @@ canvas{position:absolute;inset:0}
 #collab .gift span{display:block;margin-top:14px;font-size:25px;font-weight:600;color:var(--mute)}
 #collab .dates{margin-top:30px}
 #collab .how{margin-top:18px;font-size:24px;font-weight:700;color:var(--mute)}
+#plus1{left:50%;right:auto;top:250px;width:150px;height:150px;margin-left:-75px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font:900 64px "Inter Display",sans-serif;box-shadow:0 20px 50px rgba(16,179,163,.45)}
 #end{top:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding-top:60px;gap:6px}
 #end img{width:120px;height:120px;border-radius:28px;box-shadow:0 18px 40px rgba(16,20,24,.2)}
 #end b{font-size:84px;font-weight:800;letter-spacing:-.02em;margin-top:8px}
@@ -136,6 +137,7 @@ canvas{position:absolute;inset:0}
 </div>
 <div class="t" id="end"><img src="shots-ja/icon.png"><b>Foldly</b><p>iPhone Duo用</p><div class="pill">App Storeで配信中</div></div>
 <div id="tnames"></div>
+<div class="t" id="plus1">+1</div>
 <div class="t" id="cap"></div>
 <div class="t" id="foot"><img src="shots-ja/icon.png">foldly.netlify.app</div>
 </div>
@@ -183,6 +185,53 @@ function screen(g, kind, texture) {
   });
 }
 const folded = await load('iphone_duo_static_folded.fbx');
+
+// Le Duo qui se plie : le modèle ouvert, sa moitié droite (avec l'écran extérieur au dos) tourne autour de la charnière.
+// L'écran intérieur et le cadre du milieu traversent la charnière : deux copies, coupées à la charnière (plans de coupe).
+r.localClippingEnabled = true;
+const duoOpen = await load('iphone_duo_static_opened.fbx');
+const dObj = duoOpen.userData.obj;
+duoOpen.updateMatrixWorld(true);
+const hingeX = dObj.position.x;
+let zFront = -1e9;
+dObj.traverse(m => { if (m.isMesh && /screen_lg/.test(m.name)) zFront = new THREE.Box3().setFromObject(m).max.z; });
+const fold = new THREE.Group(); fold.position.set(hingeX, 0, zFront + 0.03); duoOpen.add(fold); duoOpen.updateMatrixWorld(true);
+const wallC = document.createElement('canvas'); wallC.width = 1436; wallC.height = 1000;
+{ const c = wallC.getContext('2d'); const g = c.createLinearGradient(0, 0, 1436, 1000);
+  g.addColorStop(0, '#16324f'); g.addColorStop(0.55, '#2f8f95'); g.addColorStop(1, '#f0c48c'); c.fillStyle = g; c.fillRect(0, 0, 1436, 1000);
+  for (const [x, y, rr, col] of [[300, 760, 420, 'rgba(255,214,150,.35)'], [1150, 220, 380, 'rgba(120,200,255,.25)']]) {
+    const rg = c.createRadialGradient(x, y, 0, x, y, rr); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rg; c.fillRect(0, 0, 1436, 1000); }
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '600 44px "Noto Sans CJK JP"'; c.fillText('12月4日 木曜日', 718, 190);
+  c.font = '700 230px "Inter Display"'; c.fillText('9:41', 718, 410); }
+const wallT = new THREE.CanvasTexture(wallC); wallT.colorSpace = THREE.SRGBColorSpace;
+const planeL = new THREE.Plane(), planeR = new THREE.Plane();
+const coverMat = new THREE.MeshBasicMaterial({ map: T.h48, toneMapped: false });
+const clipMats = (m, plane) => (Array.isArray(m) ? m : [m]).map(x => { const y = x.clone(); y.clippingPlanes = [plane]; return y; });
+const meshes = []; dObj.traverse(m => { if (m.isMesh) meshes.push(m); });
+for (const m of meshes) {
+  const n = m.name;
+  if (/^screen_sm/.test(n)) { m.material = coverMat; fold.attach(m); }
+  else if (/^right/.test(n)) fold.attach(m);
+  else if (/^screen_lg|^middle/.test(n)) {
+    const isScreen = /^screen_lg/.test(n);
+    const b = m.clone(); b.material = isScreen ? new THREE.MeshBasicMaterial({ map: wallT, toneMapped: false, clippingPlanes: [planeR] }) : clipMats(m.material, planeR);
+    if (Array.isArray(b.material) && b.material.length === 1) b.material = b.material[0];
+    m.parent.add(b); fold.attach(b);
+    m.material = isScreen ? new THREE.MeshBasicMaterial({ map: wallT, toneMapped: false, clippingPlanes: [planeL] }) : clipMats(m.material, planeL);
+    if (Array.isArray(m.material) && m.material.length === 1) m.material = m.material[0];
+  }
+}
+duoOpen.visible = false;
+// phi : 0 ouvert → π fermé. La moitié droite vient vers la caméra et se pose sur la gauche, l'écran extérieur devant.
+function poseFold(x, y, z, yaw, pitch, s, phi) {
+  fold.rotation.set(0, phi, 0);
+  const k = phi / Math.PI;
+  duoOpen.position.set(x - 4.1 * s * k * Math.cos(yaw), y, z); duoOpen.rotation.set(pitch, yaw, 0); duoOpen.scale.setScalar(s);
+  duoOpen.updateMatrixWorld(true);
+  planeL.set(new THREE.Vector3(1, 0, 0), -hingeX).applyMatrix4(duoOpen.matrixWorld);
+  planeR.set(new THREE.Vector3(-1, 0, 0), 0).applyMatrix4(fold.matrixWorld);
+  duoOpen.visible = true;
+}
 const opened = { visible: false, position: new THREE.Vector3(), rotation: new THREE.Euler(), scale: new THREE.Vector3() };
 let coverNow = null;
 function cover(k) { if (coverNow !== k) { screen(folded, 'cover', T[k]); coverNow = k; } }
@@ -214,7 +263,7 @@ window.frame = (t) => {
   for (const id of ['free', 'board', 'count', 'store']) card(id, 0);
   $('watch').style.opacity = 0;
   const cap = (h, o) => { html('cap', h); show('cap', o, 14); };
-  duos.forEach(g => g.visible = false);
+  duos.forEach(g => g.visible = false); duoOpen.visible = false; $('plus1').style.opacity = 0;
   [...document.querySelectorAll('#tnames div')].forEach(e => e.style.opacity = 0);
   if (t >= 24.4 && t < 28.5) {                           // Nouveau : les thèmes
     html('eyebrow', '新機能'); show('eyebrow', win(t, 24.45, 28.45));
@@ -249,22 +298,26 @@ window.frame = (t) => {
   if (t >= 41.7) t -= 8.9; else if (t >= 28.5) t -= 4.1;
 
   if (t < 3.8) {                                         // ついに登場
-    html('eyebrow', 'ついに登場');
+    html('eyebrow', 'ついに登場'); cover('h47');
     show('eyebrow', win(t, 0.2, 3.7)); show('logo', win(t, 0.3, 3.7)); show('logosub', win(t, 1.6, 3.7));
     if (t < 1.9) cap('<em>Foldly</em>が、ついに登場。', win(t, 0.4, 1.9)); else cap('<em>iPhone Duo</em>のために。', win(t, 1.9, 3.7));
-    inner('h49');
+    inner('h47');
     const k = span(t, 0, 3.8);
     poseO(0, -1.2 + 0.8 * k - 22 * (1 - span(t, 0, 0.9)), 0, -0.22 + 0.3 * k, 0.16, 0.02, 1.93);
   } else if (t < 8.0) {                                  // 折るたび、カウント。
     html('title', '折るたび、<em>カウント。</em>');
     show('title', win(t, 3.9, 7.95));
-    if (t < 6.0) cap('折ると、<em>ちゃんと数える。</em>', win(t, 4.1, 6.0)); else cap('毎回、<em>ひとつ残らず。</em>', win(t, 6.0, 7.9));
-    // 4,3 s et 6,4 s : le Duo fait un tour sur lui-même, et le compteur monte à chaque fois (47 → 48 → 49)
-    const t1 = span(t, 4.2, 5.0), t2 = span(t, 6.3, 7.1);
-    cover(t < 4.6 ? 'h47' : t < 6.7 ? 'h48' : 'h49');
-    folded.visible = true;
+    if (t < 6.2) cap('閉じた瞬間、<em>自動でカウント。</em>', win(t, 4.1, 6.2)); else cap('毎回、<em>ひとつ残らず。</em>', win(t, 6.2, 7.9));
+    // Ouvert, on s'en sert ; on le referme → Foldly compte le pli (+1, 48 → 49) ; on le rouvre, on le referme encore.
+    // fermé (47) → on l'ouvre → on le referme : +1 (48) → on l'ouvre → on le referme : +1 (49)
+    const o0 = span(t, 3.85, 4.35), c1 = span(t, 4.55, 5.25), o1 = span(t, 6.3, 6.85), c2 = span(t, 7.0, 7.7);
+    const phi = Math.PI * Math.max(0, Math.min(1, 1 - o0 + c1 - o1 + c2));
+    coverMat.map = t < 5.3 ? T.h47 : t < 7.75 ? T.h48 : T.h49;
     const k = span(t, 3.8, 8.0);
-    poseF(0, -1.0, 0, -0.2 + 0.3 * k + (t1 + t2) * Math.PI * 2, -0.06, 2.2);
+    poseFold(0, -1.0, 0, -0.35 + 0.25 * k, 0.12, 1.75, phi);
+    const second = t >= 7.6, ps = second ? 7.7 : 5.25;
+    const pop = span(t, ps, ps + 0.2) * (1 - span(t, ps + 0.75, ps + 1.05));
+    const pe = $('plus1'); pe.style.opacity = pop; pe.style.transform = `translateY(${(1 - pop) * 30 - 40 * span(t, ps + 0.05, ps + 1.05)}px) scale(${0.6 + 0.4 * Math.min(1, pop * 1.3)})`;
   } else if (t < 12.5) {                                 // 時間帯が、ひと目で。
     html('title', '時間帯が、<em class="b">ひと目で。</em>');
     show('title', win(t, 8.05, 12.45));
