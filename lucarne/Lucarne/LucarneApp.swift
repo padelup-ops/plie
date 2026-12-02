@@ -395,6 +395,8 @@ enum Shot {
     /// Le film de présentation (`-shot film`) : le robot joue en temps réel. `-shotEvery 15` (images entre deux
     /// décisions), `-shotGauge 1` (jauge de feu au départ), `-shotFlair YES` (frappes enroulées de loin).
     static let filming = route == "film"
+    /// `-shotClock YES` : une image dessinée = un soixantième de seconde de jeu, numérotée (voir FilmCode).
+    static let clock = UserDefaults.standard.bool(forKey: "shotClock")
     static var every: Int {
         let wanted = UserDefaults.standard.integer(forKey: "shotEvery")
         return wanted > 0 ? max(6, wanted) : 15

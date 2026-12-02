@@ -12,25 +12,30 @@ on:
         description: "Branche où publier les rushes"
         required: false
         default: "ci-lucarne-film"
+      clock:
+        description: "YES = une image dessinée = 1/60 s de jeu, numérotée (film fluide, remis en place au montage)"
+        required: false
+        default: "YES"
       takes:
         description: "Prises : nom:appareil:langue:écran:stade:ballon:décision:jauge:flair:secondes, séparées par des espaces"
         required: false
         default: >-
-          run:iphone:fr:film:0:classic:15:0:NO:58 run:iphone:en:film:0:classic:15:0:NO:58
-          fire:iphone:fr:film:2:neon:15:1:NO:26 fire:iphone:en:film:2:neon:15:1:NO:26
-          long:iphone:fr:film:1:gold:15:0.3:YES:42 long:iphone:en:film:1:gold:15:0.3:YES:42
-          menu:iphone:fr:menu:0:sunset:15:0:NO:9 menu:iphone:en:menu:0:sunset:15:0:NO:9
-          over:iphone:fr:over:0:classic:15:0:NO:13 over:iphone:en:over:0:classic:15:0:NO:13
-          pad:ipad:fr:film:3:mint:18:0.6:YES:32 pad:ipad:en:film:3:mint:18:0.6:YES:32
+          run:iphone:fr:film:0:classic:15:0:NO:105 run:iphone:en:film:0:classic:15:0:NO:105
+          fire:iphone:fr:film:2:neon:15:1:NO:48 fire:iphone:en:film:2:neon:15:1:NO:48
+          long:iphone:fr:film:1:gold:15:0.3:YES:60 long:iphone:en:film:1:gold:15:0.3:YES:60
+          menu:iphone:fr:menu:0:sunset:15:0:NO:16 menu:iphone:en:menu:0:sunset:15:0:NO:16
+          over:iphone:fr:over:0:classic:15:0:NO:22 over:iphone:en:over:0:classic:15:0:NO:22
+          pad:ipad:fr:film:3:mint:18:0.6:YES:60 pad:ipad:en:film:3:mint:18:0.6:YES:60
 
 jobs:
   film:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 110
     permissions:
       contents: write
     env:
       TAKES: ${{ inputs.takes }}
+      CLOCK: ${{ inputs.clock || 'YES' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -95,7 +100,7 @@ jobs:
               REC=$!
               for i in $(seq 1 50); do grep -q "Recording started" "$OUT.rec.log" && break; sleep 0.1; done
               python3 -c "import time; print('%.3f' % time.time())" > "$OUT.debut"
-              ARGS=(-AppleLanguages "($L)" -shot "$SCREEN" -shotStadium "$FIELD" -shotSkin "$SKIN" -shotEvery "$EVERY" -shotGauge "$GAUGE" -shotFlair "$FLAIR" -shotSeconds 40)
+              ARGS=(-AppleLanguages "($L)" -shot "$SCREEN" -shotStadium "$FIELD" -shotSkin "$SKIN" -shotEvery "$EVERY" -shotGauge "$GAUGE" -shotFlair "$FLAIR" -shotSeconds 40 -shotClock "$CLOCK")
               # Le journal de l'app (sa sortie d'erreur) va dans un fichier. simctl reste alors attaché à l'app : on le
               # laisse tourner à côté ; s'il échoue tout de suite, on relance sans journal.
               xcrun simctl launch --stderr="$PWD/$OUT.log" "$UDID" "$BID" "${ARGS[@]}" > "$OUT.launch.txt" 2>&1 &
@@ -111,9 +116,9 @@ jobs:
               kill $LAUNCH 2>/dev/null || true
               # 60 images par seconde constantes (pour les ralentis), à une taille qui passe dans un push.
               case "$KIND" in ipad) W=1024;; *) W=1080;; esac
-              if "$FFMPEG" -v error -y -i "$OUT.mov" -vf "fps=60,scale=$W:-2:flags=bicubic" -c:v libx264 -preset ultrafast -crf 17 \
+              if "$FFMPEG" -v error -y -i "$OUT.mov" -vf "scale=$W:-2:flags=bicubic" -fps_mode passthrough -c:v libx264 -preset ultrafast -crf 16 \
                    -pix_fmt yuv420p -movflags +faststart -an "$OUT.mp4" 2>> rushes/erreurs-conversion.txt \
-                 || "$FFMPEG" -v error -y -i "$OUT.mov" -vf "fps=60,scale=$W:-2:flags=lanczos" -c:v h264_videotoolbox -b:v 16M \
+                 || "$FFMPEG" -v error -y -i "$OUT.mov" -vf "scale=$W:-2:flags=lanczos" -fps_mode passthrough -c:v h264_videotoolbox -b:v 20M \
                    -pix_fmt yuv420p -movflags +faststart -an "$OUT.mp4" 2>> rushes/erreurs-conversion.txt; then
                 rm -f "$OUT.mov"
               else

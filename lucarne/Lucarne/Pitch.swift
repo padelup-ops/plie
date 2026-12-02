@@ -1,5 +1,6 @@
 import SceneKit
 import simd
+import SpriteKit
 import SwiftUI
 import UIKit
 
@@ -339,6 +340,10 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var marks: [SCNNode] = []
     private static let markLimit = 320
     private var lowered = 0.0
+    /// Le film (`-shotClock YES`) : chaque image dessinée vaut exactement un soixantième de seconde de jeu, quelle que soit
+    /// la vitesse du simulateur, et porte son numéro en code-barres (le montage remet chaque image à sa place).
+    private var filmFrame = 0
+    var filmCode: FilmCode?
 
     init(theme index: Int, skin: String) {
         theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
@@ -394,6 +399,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     /// sur un écran large on garde la même hauteur de champ qu'un iPad debout.
     func frame(size: CGSize) {
         guard size.width > 1, size.height > 1, let camera = cameraNode.camera else { return }
+        filmCode?.layout(size)
         let aspect = Double(size.width / size.height)
         // La moitié de l'angle de vue en hauteur, en degrés.
         let half: Double
@@ -887,9 +893,18 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     /// Appelé par SceneKit juste avant de dessiner : la partie avance, puis la scène la recopie.
     func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
         guard let play else { return }
+        var time = time
+        if Shot.clock {
+            filmFrame += 1
+            time = Double(filmFrame) * (1.0 / 60 + 1e-7)
+        }
         let dt = min(0.1, lastTime.map { time - $0 } ?? 0)
         lastTime = time
         let (match, events) = play.advance(at: time)
+        if Shot.clock {
+            filmCode?.show(filmFrame)
+            if Shot.filming, filmFrame % 30 == 0 { Shot.log("frame \(filmFrame) tick \(play.ticks)") }
+        }
         for event in events {
             switch event {
             case .goal: burst()
@@ -1178,6 +1193,11 @@ struct PitchScene: UIViewRepresentable {
         view.preferredFramesPerSecond = 60
         view.isUserInteractionEnabled = false
         view.onLayout = { [weak stage] size in stage?.frame(size: size) }
+        if Shot.clock {
+            let code = FilmCode(size: CGSize(width: 100, height: 100))
+            view.overlaySKScene = code
+            stage.filmCode = code
+        }
         stage.play = play
         view.delegate = stage
         view.isPlaying = true
@@ -1187,5 +1207,46 @@ struct PitchScene: UIViewRepresentable {
     func updateUIView(_ view: PitchView, context: Context) {
         context.coordinator.play = play
         context.coordinator.frame(size: view.bounds.size)
+    }
+}
+
+// MARK: - Le numéro de l'image, pour le film
+
+/// Le film de présentation : le numéro de l'image en code-barres, sous l'encoche en haut de l'écran
+/// (18 cases : 16 bits, du plus faible au plus fort, puis le nombre de bits à 1 sur deux bits).
+final class FilmCode: SKScene {
+    private let back = SKSpriteNode(color: .black, size: CGSize(width: 10, height: 10))
+    private var cells: [SKSpriteNode] = []
+
+    override init(size: CGSize) {
+        super.init(size: size)
+        backgroundColor = .clear
+        scaleMode = .resizeFill
+        addChild(back)
+        for _ in 0..<18 {
+            let cell = SKSpriteNode(color: .black, size: CGSize(width: 4, height: 12))
+            addChild(cell)
+            cells.append(cell)
+        }
+        layout(size)
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    func layout(_ size: CGSize) {
+        self.size = size
+        let w = max(4, (size.width / 110).rounded())
+        back.size = CGSize(width: w * 18 + 4, height: 16)
+        back.position = CGPoint(x: size.width / 2, y: size.height - 21)
+        for (k, cell) in cells.enumerated() {
+            cell.size = CGSize(width: w, height: 12)
+            cell.position = CGPoint(x: size.width / 2 + (CGFloat(k) - 8.5) * w, y: size.height - 21)
+        }
+    }
+
+    func show(_ n: Int) {
+        let ones = (n & 0xFFFF).nonzeroBitCount
+        let bits = (0..<16).map { (n >> $0) & 1 } + [ones & 1, (ones >> 1) & 1]
+        for (cell, bit) in zip(cells, bits) { cell.color = bit == 1 ? .white : .black }
     }
 }

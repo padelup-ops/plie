@@ -19,6 +19,14 @@ final class Play {
     /// Le film de présentation : la frappe du robot s'arme sous nos yeux, comme un doigt qui tire en arrière.
     private let aims: Bool
     private var aimFor = 0
+    private var count = 0
+
+    /// Le nombre de pas de jeu joués depuis le début (le journal du film s'en sert).
+    var ticks: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return count
+    }
 
     /// Un temps fort : quelques secondes de jeu autour d'un but ou d'un beau geste, gardées pour le ralenti de fin de partie.
     private struct Clip {
@@ -185,6 +193,7 @@ final class Play {
     }
 
     private func tick() -> [Match.Event] {
+        count += 1
         var action: Match.Action?
         if !pending.isEmpty {
             action = pending.removeFirst()
@@ -192,12 +201,12 @@ final class Play {
             action = bot?.action(for: match)
         }
         if aims { showAim(action) }
-        if Shot.filming, let action { Shot.log("act \(action) \(Play.spot(match))") }
+        if Shot.filming, let action { Shot.log("act \(action) \(Play.spot(match)) tick=\(count)") }
         match.events = []
         match.step(action)
         let events = match.events
         match.events = []
-        if Shot.filming { for event in events { Shot.log("ev \(event) \(Play.spot(match))") } }
+        if Shot.filming { for event in events { Shot.log("ev \(event) \(Play.spot(match)) tick=\(count)") } }
         if !loops, !match.calm { record(events) }
         if loops, match.state == .over {
             restartIn += Match.dt
