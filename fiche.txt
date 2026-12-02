@@ -1,0 +1,97 @@
+APP    6842182210 com.padelup.padelup-test «PadelUP TEST» Padeluptest-001
+APP    6840329961 com.padelup.pince «Peekaclaw: 3D Claw Machine» pince-001
+APP    6800102466 com.padelup.padelup-new «PADELUP (FR)» com.padelup.padelup-new
+APP    6840827529 com.padelup.lucarne «Lucarne : egoball» lucarne-001
+APP    6836120890 com.padelup.retrofold «RetroFold: Pocket Console» retrofold
+APP    6827349081 com.padelup.clapet «Foldly : compteur de plis» clapet-001
+APP    6832556606 com.padelup.foldboard «Foldboard» foldboard
+APP    6838298570 com.padelup.vicefold «Guide for GTA VI: Leonida» GtaSix
+APP    6840741911 com.padelup.noisette «ButterPanic: Tilt the Pan» Butter-001
+APP    6838565149 com.padelup.allonoel «Allô Père Noël : appel magique» allonoel
+APP    6840055845 com.padelup.neo «PADELUP Neo» padelup-neo
+APP    6837801236 com.padelup.twinfold «Twinfold – Dual Browser» Twinfold
+APP    6836207612 com.padelup.foldwidgets «Fold Widgets» foldwidget-001
+APP    6836121157 com.padelup.foldfx «FoldFX: Hinge Sounds» foldfx
+APP    6825605393 com.padelup.plie «Origamo: Folding Mini Games» plie-001
+APP    6832373850 com.padelup.waffle «Waffle Fold» com.padelup.waffle
+APP    6830173446 com.padelup.unlocked «Unlocked: Found Phones» unlocked
+IDENT  com.hluffy.padeluptest
+IDENT  com.padelup.app
+IDENT  com.padelup.padelup-new
+IDENT  com.padelup.padelup-test
+ok     identifiant déjà là : com.padelup.padelup-test
+BUNDLE=com.padelup.padelup-test
+FICHE  ok 6842182210
+ok     groupe interne créé
+ÉCHEC  testeur interne 1 (409) {
+  "errors" : [ {
+    "id" : "bf75fdd4-f17f-4837-98cf-48c51123ffa9",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 2 (409) {
+  "errors" : [ {
+    "id" : "f0cafc4f-ac72-49e0-90e6-8177004c6e48",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 3 (409) {
+  "errors" : [ {
+    "id" : "12130be0-a5a5-443e-a958-6d3742daef9a",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 4 (409) {
+  "errors" : [ {
+    "id" : "74eda22c-9329-4c78-9708-cd50c5e813f4",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 5 (409) {
+  "errors" : [ {
+    "id" : "7b19428d-8e22-48b7-81ac-cc0fc3415195",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 6 (409) {
+  "errors" : [ {
+    "id" : "83892d2e-19a2-4d0e-a2e2-91e5ffeb9872",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
