@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "Peekaclaw";
+"NSCameraUsageDescription" = "フロントカメラが頭の位置を追い、マシンを3Dで描きます。映像は保存も送信もされません。";

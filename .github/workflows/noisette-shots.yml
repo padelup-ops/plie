@@ -1,0 +1,149 @@
+# BUTTERPANIC (dossier noisette) : compile le jeu pour le simulateur et capture les écrans sur iPhone, iPad et iPhone Duo
+# (branche ci-noisette-shots).
+# Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une branche claude/**
+# qui modifie le jeu : c'est la vérification de compilation des sessions de travail.
+name: Noisette - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "noisette/Noisette/**"
+      - "noisette/project.yml"
+      - ".github/workflows/noisette-shots.yml"
+  workflow_dispatch:
+    inputs:
+      routes:
+        description: "Écrans à capturer (écran, écran:poêle ou écran:poêle:ingrédient)"
+        required: false
+        default: "menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe"
+      lang:
+        description: "Langues, séparées par un espace (fr, en, ja, zh-Hans, zh-Hant)"
+        required: false
+        default: "fr"
+      devices:
+        description: "Appareils, séparés par un espace (iphone, ipad, duo)"
+        required: false
+        default: "iphone ipad duo"
+      store:
+        description: "1 = les captures de la fiche App Store (tailles de l'App Store, sur les trois appareils)"
+        required: false
+        default: "0"
+
+concurrency:
+  group: noisette-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      ROUTES: ${{ inputs.routes || 'menu paywall ready:3:chocolate play:2:honey play:5:chocolate play:8:oil run runwin win:6 crepe' }}
+      SHOT_LANGS: ${{ inputs.lang || 'fr' }}
+      STORE: ${{ inputs.store || '0' }}
+      DEVICES: ${{ inputs.devices || 'iphone ipad duo' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Générer et compiler pour le simulateur
+        run: |
+          mkdir -p shots
+          echo "commit ${{ github.sha }} - $(date -u)" > shots/build.txt
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd noisette && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project noisette/Noisette.xcodeproj -scheme Noisette -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -E "error:|warning: (var|imm|unused|init)" shots/build.log | sort -u | head -80 > shots/erreurs.txt || true
+          tail -n 60 shots/build.log > shots/fin-build.txt
+          rm -f shots/build.log
+          grep -q "BUILD SUCCEEDED" shots/fin-build.txt
+      - name: Capturer sur iPhone, iPad et iPhone Duo
+        run: |
+          BID=com.padelup.noisette
+          APP=$(find build -name "Noisette.app" -path "*iphonesimulator*" | head -1)
+          for KIND in $DEVICES; do
+            PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
+          import json, os, sys
+          data = json.load(sys.stdin)
+          kind = os.environ['KIND']
+          def fits(d):
+              name = d.get('name', '')
+              # Les tailles de la fiche App Store : iPhone 6,9 pouces, iPad 13 pouces, iPhone Duo ouvert.
+              if kind == 'duo': return 'Duo' in name
+              if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = [d for d in runtime.get('supportedDeviceTypes', []) if fits(d)]
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')") || PICK=""
+            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a shots/simulateur.txt; continue; fi
+            RUNTIME=${PICK% *}; DT=${PICK#* }
+            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+            UDID=$(xcrun simctl create "Noisette $KIND" "$DT" "$RUNTIME") || continue
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$UDID" "$APP" || continue
+            # Fiche App Store : les mêmes vues partout (plus la boutique sur iPhone, pour la vérification de l'achat).
+            # Sinon l'iPhone prend toutes les vues ; l'iPad et le Duo, quelques-unes pour vérifier la mise en page.
+            if [ "$STORE" = "1" ]; then
+              LIST="play:1:butter::6 play:8:butter::7 play:5:chocolate::9 runwin collection crepe"; WAIT=10
+              [ "$KIND" = "iphone" ] && LIST="$LIST paywall"
+              # Sur l'iPad, on en profite pour vérifier la mise en page large (ces vues ne vont pas sur la fiche).
+              [ "$KIND" = "ipad" ] && LIST="$LIST ready:1:butter:W play:5:chocolate:W runwin:1:butter:W"
+            else
+              case "$KIND" in
+                iphone) LIST="$ROUTES"; WAIT=8;;
+                ipad) LIST="menu play:2:honey runwin ready:1:butter:W play:5:chocolate:W runwin:1:butter:W"; WAIT=11;;
+                *) LIST="menu ready:1 play:2:honey runwin aim"; WAIT=9;;
+              esac
+            fi
+            for L in $SHOT_LANGS; do
+              LANGS="($L)"
+              N=0
+              for R in $LIST; do
+                N=$((N+1))
+                # écran:poêle:ingrédient:W (mise en page large forcée):secondes de jeu du robot
+                IFS=: read -r SCREEN PAN WITH TURN PLAYED <<< "$R"
+                PAN=${PAN:-1}; WITH=${WITH:-butter}; PLAYED=${PLAYED:-10}
+                [ "$TURN" = "W" ] && LAID=YES || LAID=NO
+                # Le Pass est débloqué partout, sauf sur le menu et la boutique (pour voir ce que voit un nouveau joueur).
+                case "$SCREEN" in menu|paywall) OWNED=NO;; *) OWNED=YES;; esac
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotLevel "$PAN" -shotIngredient "$WITH" -unlockAll "$OWNED" -shotWide "$LAID" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
+                # Les fins de niveau demandent au robot de jouer toute une poêle : on lui laisse le temps.
+                case "$SCREEN" in runwin|win) sleep $((WAIT + 10));; *) sleep $WAIT;; esac
+                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$PAN-$WITH$TURN.png"
+                # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur.
+                if [ "$KIND" = "duo" ]; then
+                  xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$OUT" 2>>shots/erreurs-captures.txt || true
+                else
+                  xcrun simctl io "$UDID" screenshot "$OUT" 2>>shots/erreurs-captures.txt || true
+                fi
+              done
+            done
+            xcrun simctl shutdown "$UDID" || true
+          done
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          rm -f build.log
+          git init -q -b ci-noisette-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Noisette"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-noisette-shots

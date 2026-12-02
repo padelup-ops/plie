@@ -1,0 +1,689 @@
+"""LUCARNE : la physique du jeu, en Python, et un robot qui joue.
+
+C'est le même calcul que lucarne/Lucarne/Match.swift, ligne pour ligne : il sert à doser la difficulté
+(combien de buts le robot marque avant que le ballon sorte, combien de temps dure une partie).
+
+python3 lucarne/tools/sim.py        -> quelques parties du robot
+
+La règle : on est le ballon. On marque autant de buts que possible ; à chaque but, l'équipe d'en face se renforce.
+Les joueurs dégagent le ballon vers la touche. La partie s'arrête quand le ballon sort du terrain.
+Quand le ballon entre dans la surface, le jeu se fige : on arme sa frappe (une direction, une force) et on tire.
+Plus la frappe est forte, plus elle part vite et haut ; trop forte, elle passe au-dessus de la barre.
+
+Repère : x en travers du terrain (0 au milieu), y vers le but (0 derrière soi, LENGTH sur la ligne de but),
+h la hauteur du ballon au-dessus de l'herbe.
+"""
+import math
+
+DT = 1.0 / 60
+WIDTH, LENGTH, GOAL = 40.0, 72.0, 3.6
+BALL = 0.45          # rayon du ballon
+GRAVITY = 20.0
+PATIENCE = 0.35      # combien de temps un saut demandé en l'air attend la retombée
+JUMP = 13.0          # vitesse du saut
+TOP = 20.0           # vitesse maximale en roulant
+DRAG = 0.55          # freinage de l'herbe (par seconde)
+BRAKE = 1.2          # freinage constant
+PUSH_MIN = 15.0      # élan d'un petit coup de doigt : il lance déjà franchement le ballon
+PUSH_MAX = 20.0      # élan d'un coup de doigt vif
+AIR = 0.4            # part de l'élan qui reste quand le ballon est en l'air
+REST = 0.1           # temps minimal entre deux coups de doigt
+LOW = 0.5            # au-dessus de cette hauteur, le ballon passe par-dessus un joueur à terre
+KICK = 12.0          # force minimale d'un dégagement (il est plus fort quand la touche est loin)
+TURN = 38.0          # accélération d'un joueur (il lui faut un instant pour changer de direction)
+LUNGE = 19.0         # vitesse de départ d'un tacle glissé
+NEAR = 1.2           # un tacle qui passe à moins de ça sans toucher : esquive
+BODY = 0.55          # rayon d'un joueur
+HEAD = 2.4           # un joueur debout touche le ballon jusqu'à cette hauteur : au sommet d'un grand saut, on lui passe au-dessus
+KEEPER = 0.62        # rayon du gardien
+BAR = 2.3            # au-dessus de cette hauteur, le ballon passe au-dessus de la barre
+BOX_HALF = GOAL + 4.5  # la surface de réparation : sa demi-largeur et sa profondeur
+BOX_DEEP = 9.5
+
+# Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
+# figé dans la surface le temps d'armer la frappe.
+READY, PLAY, GOAL_PAUSE, OVER, AIM = 0, 1, 2, 3, 4
+
+# Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
+SPOTS = [(0.0, 43.0), (-10.0, 45.0), (10.0, 45.0), (0.0, 50.0), (-14.0, 52.0), (14.0, 52.0), (-5.5, 56.0), (5.5, 56.0), (-12.0, 60.0), (12.0, 60.0)]
+KEEPER_AT = len(SPOTS)   # le gardien est le dernier acteur
+
+# Les gestes et ce qu'ils rapportent (en points).
+POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700, "fire": 800, "curl": 600,
+          "dodge": 150, "leap": 250, "feint": 100, "save": 200}
+# La jauge de feu : le temps de jeu pour la remplir, ce qu'ajoute chaque geste réussi, la puissance qu'elle donne
+# à une frappe quand elle n'est pas pleine, et celle d'une frappe de feu (jauge pleine).
+# (L'effet donné à une frappe en vol n'est pas recopié ici : le robot ne s'en sert pas.)
+FILL = 28.0
+SPARK = 0.04
+BOOST = 0.2
+INFERNO = 1.45
+
+
+def wave(k):
+    """Le niveau k + 1 (k buts déjà marqués) : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés,
+    rayon de sortie d'un joueur, portée d'un tacle, avance prise sur le ballon, temps passé à terre après un tacle).
+    Le premier niveau laisse apprendre. Ensuite ça devient vraiment dur, et vite : l'équipe est au complet dès le
+    cinquième niveau, presse à trois d'entrée puis à six, anticipe, tacle de loin, se relève vite, et vers le huitième
+    niveau elle court aussi vite que le ballon."""
+    pace = 11.0 + 1.25 * k if k <= 8 else min(25.0, 21.0 + 0.4 * (k - 8))
+    return (min(10, 6 + k), pace, min(6, 2 + (k + 2) // 2), min(16.0, 5.5 + 0.9 * k), k >= 1,
+            min(16.0, 9.0 + 0.8 * k), min(8.0, 4.6 + 0.4 * k), min(0.6, 0.34 + 0.03 * k), max(0.25, 0.55 - 0.04 * k))
+
+
+class Match:
+    __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
+                 "goals", "points", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
+                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish", "gauge", "blaze")
+
+    def __init__(self):
+        self.t = 0.0
+        self.state = READY
+        self.x, self.y = 0.0, LENGTH / 2
+        self.vx = self.vy = self.h = self.vh = 0.0
+        self.held = False       # le gardien tient le ballon
+        self.cool = 0.0         # temps avant le prochain glissement possible
+        self.goals = 0
+        self.points = 0
+        self.combo = 0          # gestes enchaînés
+        self.combo_left = 0.0
+        self.tricks = {}
+        self.pause = 0.0        # temps avant l'engagement, après un but
+        self.net = False        # ballon dans le filet
+        self.since = 0.0        # temps depuis l'engagement
+        self.swipe_y = self.y   # où était le ballon au dernier glissement
+        self.post_left = 0.0    # le ballon vient de toucher le poteau
+        self.peril = 0.0        # le ballon vient d'être dégagé
+        self.edge = False       # ... et il a frôlé la ligne
+        self.kicks = 0
+        self.armed = True       # la frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
+        self.shot_air = False   # la dernière frappe est partie en l'air (une reprise de volée)
+        self.aim_rest = 0.0     # temps avant de pouvoir armer une nouvelle frappe
+        self.gauge = 0.0        # la jauge de feu, de 0 à 1
+        self.blaze = False      # la frappe en vol est une frappe de feu : elle renverse ceux qu'elle touche
+        self.wish = 0.0         # un saut demandé en l'air attend la retombée pendant ce temps
+        self.stun = 0.0         # sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps
+        self.shot_left = 0.0    # le ballon vient d'être frappé
+        self.shot_power = 0.0
+        self.throws = 0
+        self.events = []
+        # État de chaque acteur : [x, y, délai avant de retoucher le ballon, mode, minuteur, direction x, direction y,
+        #                           vitesse x, vitesse y, plus petite distance au ballon, frôlé]
+        self.st = [[x, y, 0.0, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0] for x, y in SPOTS]
+        self.st.append([0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0])
+
+    def clone(self):
+        m = Match.__new__(Match)
+        for name in Match.__slots__:
+            setattr(m, name, getattr(self, name))
+        m.st = [s[:] for s in self.st]
+        m.tricks = dict(self.tricks)
+        m.events = []
+        return m
+
+
+def trick(m, name, scale=1.0):
+    """Un geste réussi : il rapporte des points, et davantage quand les gestes s'enchaînent."""
+    if name != "goal":
+        m.combo = min(5, m.combo + 1) if m.combo_left > 0 else 1
+        m.combo_left = 3.0
+        # Chaque geste réussi nourrit la jauge de feu.
+        m.gauge = min(1.0, m.gauge + SPARK)
+    gain = int(POINTS[name] * scale * (1 if name == "goal" else max(1, m.combo)))
+    m.points += gain
+    m.tricks[name] = m.tricks.get(name, 0) + 1
+    m.events.append(("trick", name, gain))
+
+
+def step(m, action=None):
+    """Avance d'un soixantième de seconde. `action` : None, ("jump",), ("swipe", dx, dy, force de 0 à 1) pour un
+    coup de doigt, ou, quand le jeu est figé dans la surface, ("shoot", angle, force de 0 à 1)."""
+    ev = m.events
+    if m.state == AIM:
+        # Tout est figé : on attend la frappe, aussi longtemps qu'il faut.
+        if action is not None and action[0] == "shoot":
+            shoot(m, action[1], action[2])
+        return
+    m.t += DT
+    if action is not None and m.state == READY:
+        m.state = PLAY
+    if m.state == GOAL_PAUSE:
+        m.pause -= DT
+        if m.pause <= 0:
+            kickoff(m)
+    # Tant que le joueur n'a pas fait son premier geste, personne ne bouge.
+    live = m.state == PLAY
+    if live:
+        m.since += DT
+        # La jauge de feu monte tant qu'on joue.
+        m.gauge = min(1.0, m.gauge + DT / FILL)
+    # Une frappe ne reste « en vol » que deux secondes : après, plus de feu.
+    if m.shot_left <= 0:
+        m.blaze = False
+    if m.combo_left > 0:
+        m.combo_left -= DT
+    if m.post_left > 0:
+        m.post_left -= DT
+    if m.shot_left > 0:
+        m.shot_left -= DT
+    if m.aim_rest > 0:
+        m.aim_rest -= DT
+    if m.stun > 0:
+        m.stun -= DT
+
+    # Le geste du joueur
+    if m.cool > 0:
+        m.cool -= DT
+    # Le saut répond toujours, même juste après un contact. Demandé en l'air, il est gardé un instant et part dès
+    # que le ballon touche la pelouse ; le petit rebond d'une retombée ne l'empêche pas.
+    if m.wish > 0:
+        m.wish -= DT
+    if action is not None and action[0] == "jump" and m.state == PLAY:
+        m.wish = PATIENCE
+    if m.wish > 0 and m.state == PLAY and not m.held and (m.h <= 0.02 or (m.h < 0.6 and abs(m.vh) < 4.5)):
+        m.wish = 0.0
+        m.vh = JUMP
+        # Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
+        if m.aim_rest <= 0:
+            m.armed = True
+        ev.append("jump")
+    if action is not None and m.state == PLAY and not m.held and m.stun <= 0 and action[0] not in ("shoot", "jump"):
+        if m.cool <= 0:
+            gain = 1.0 if m.h <= 0.02 else AIR
+            push = (PUSH_MIN + (PUSH_MAX - PUSH_MIN) * action[3]) * gain
+            before = math.hypot(m.vx, m.vy)
+            if m.h <= 0.02:
+                # Au sol, le ballon repart dans le sens du doigt : ce qu'il avait de travers est effacé, il ne dérape pas.
+                along = max(0.0, m.vx * action[1] + m.vy * action[2])
+                m.vx, m.vy = action[1] * along, action[2] * along
+            m.vx += action[1] * push
+            m.vy += action[2] * push
+            # Le doigt ne fait pas dépasser la vitesse maximale (mais ne freine pas un ballon dégagé).
+            after = math.hypot(m.vx, m.vy)
+            limit = max(TOP, before)
+            if after > limit:
+                m.vx *= limit / after
+                m.vy *= limit / after
+            m.cool = REST
+            m.swipe_y = m.y
+            ev.append("swipe")
+
+    if not m.held:
+        ground = m.h <= 0.02 and m.vh <= 0
+        if not ground:
+            m.vh -= GRAVITY * DT
+            m.h += m.vh * DT
+            if m.h <= 0:
+                m.h = 0.0
+                if m.vh < -5:
+                    m.vh = -m.vh * 0.3
+                    ev.append("land")
+                else:
+                    m.vh = 0.0
+        else:
+            speed = math.hypot(m.vx, m.vy)
+            if speed > 0:
+                slower = max(0.0, speed * math.exp(-DRAG * DT) - BRAKE * DT)
+                m.vx *= slower / speed
+                m.vy *= slower / speed
+        m.x += m.vx * DT
+        m.y += m.vy * DT
+
+    # L'équipe
+    players, pace, press, keeper_pace, slides, zone, lunge_reach, lead, down = wave(m.goals)
+    near = sorted(((m.x - m.st[i][0]) ** 2 + (m.y - m.st[i][1]) ** 2, i) for i in range(players) if m.st[i][3] == 0)
+    chasing = [i for _, i in near[:press]]
+    for i in range(players):
+        s = m.st[i]
+        if s[2] > 0:
+            s[2] -= DT
+        player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down)
+    # Deux joueurs debout ne se marchent pas dessus : ils s'écartent l'un de l'autre.
+    for i in range(players):
+        if m.st[i][3] != 0:
+            continue
+        for j in range(i + 1, players):
+            if m.st[j][3] != 0:
+                continue
+            p, q = m.st[i], m.st[j]
+            dx, dy = q[0] - p[0], q[1] - p[1]
+            d2 = dx * dx + dy * dy
+            if d2 < 1.0:
+                dist = math.sqrt(d2)
+                if dist < 1e-6:
+                    dx, dy, dist, push = 1.0, 0.0, 1.0, 0.5
+                else:
+                    push = (1.0 - dist) / 2
+                p[0] -= dx / dist * push
+                p[1] -= dy / dist * push
+                q[0] += dx / dist * push
+                q[1] += dy / dist * push
+    s = m.st[KEEPER_AT]
+    if s[2] > 0:
+        s[2] -= DT
+    keeper(m, s, live, keeper_pace)
+
+    if m.held:
+        return
+    if m.net:
+        # Le ballon finit sa course dans le filet.
+        m.vx *= 0.9
+        m.vy *= 0.9
+        side = GOAL - BALL
+        m.x = max(-side, min(side, m.x))
+        m.y = min(m.y, LENGTH + 2.0)
+        return
+    if not live:
+        return
+    # Un dégagement rattrapé au bord de la ligne : un sauvetage.
+    if m.peril > 0:
+        m.peril -= DT
+        if abs(m.x) > WIDTH / 2 - 1.5 or m.y < 1.5:
+            m.edge = True
+        if m.peril <= 0 and m.edge:
+            trick(m, "save")
+    # La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
+    # Une frappe partie de loin ne s'arrête pas en entrant dans la surface : tant qu'elle vole, rien ne se fige, et
+    # elle n'offre pas de seconde frappe en y arrivant.
+    if not m.armed and m.shot_left <= 0 and m.y < LENGTH - BOX_DEEP - 2.5:
+        m.armed = True
+    if m.armed and m.aim_rest <= 0 and m.shot_left <= 0 and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
+        m.armed = False
+        m.state = AIM
+        ev.append("aim")
+        return
+    # Les poteaux
+    if m.h < BAR:
+        for px in (-GOAL, GOAL):
+            if bounce(m, px, LENGTH, 0.16, 0.7):
+                m.post_left = 1.2
+                ev.append("post")
+    # Le but (sous la barre)
+    if m.y > LENGTH + BALL * 0.6 and abs(m.x) < GOAL and m.h < BAR:
+        m.net = True
+        scale = 1 + 0.25 * m.goals
+        trick(m, "goal", scale)
+        if abs(m.x) > GOAL - 1.1 and m.h > 1.3:
+            trick(m, "corner", scale)
+        if m.shot_left > 0 and m.shot_power >= 0.75:
+            trick(m, "rocket", scale)
+        if m.shot_left > 0 and m.shot_air:
+            trick(m, "volley", scale)
+        if m.shot_left > 0 and m.blaze:
+            trick(m, "fire", scale)
+        if m.since < 3:
+            trick(m, "flash", scale)
+        if m.post_left > 0:
+            trick(m, "post", scale)
+        m.goals += 1
+        m.state = GOAL_PAUSE
+        m.pause = 2.4
+        ev.append("goal")
+        return
+    # La sortie : le ballon a franchi une ligne en entier.
+    if abs(m.x) > WIDTH / 2 + BALL or m.y < -BALL or m.y > LENGTH + BALL:
+        m.state = OVER
+        ev.append("out")
+
+
+def kickoff(m):
+    """L'engagement : le ballon au centre, chacun à son poste, et une équipe un peu plus forte."""
+    m.state = PLAY
+    m.net = False
+    m.x, m.y = 0.0, LENGTH / 2
+    m.vx = m.vy = m.h = m.vh = 0.0
+    m.held = False
+    m.since = 0.0
+    m.swipe_y = m.y
+    m.peril = 0.0
+    m.edge = False
+    m.armed = True
+    m.shot_left = 0.0
+    for i, (x, y) in enumerate(SPOTS):
+        m.st[i] = [x, y, 0.8, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0]
+    m.st[KEEPER_AT] = [0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0]
+    m.events.append("kickoff")
+
+
+def shoot(m, angle, power):
+    """La frappe : une direction (0 = tout droit, en radians) et une force. Plus c'est fort, plus ça part vite et haut."""
+    angle = max(-1.1, min(1.1, angle))
+    power = max(0.0, min(1.0, power))
+    # La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
+    speed = (20.0 + 14.0 * power) * (INFERNO if m.gauge >= 1 else 1 + BOOST * m.gauge)
+    m.vx = math.sin(angle) * speed
+    m.vy = math.cos(angle) * speed
+    # La hauteur à laquelle le ballon passera la ligne : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
+    over = max(0.3, (LENGTH - m.y) / m.vy)
+    height = 0.2 + 2.4 * power * power
+    m.vh = (height - m.h + 0.5 * GRAVITY * over * over) / over
+    m.h = max(m.h, 0.03)
+    m.state = PLAY
+    m.shot_left = 2.0
+    m.shot_power = power
+    m.shot_air = m.h > 0.5
+    m.aim_rest = 1.0
+    m.swipe_y = m.y
+    m.armed = False
+    m.blaze = m.gauge >= 1
+    m.events.append("shot")
+    if m.blaze:
+        m.gauge = 0.0
+        m.events.append("blaze")
+
+
+def struck(m):
+    """Le ballon vient d'être frappé par un adversaire : il file vers la sortie."""
+    m.h = max(m.h, 0.03)
+    m.kicks += 1
+    m.peril = 1.7
+    m.edge = False
+    # Plus le niveau monte, plus un contact sonne le ballon longtemps : aux premiers niveaux on se rattrape,
+    # plus tard un dégagement mène presque toujours en touche.
+    m.stun = min(0.95, 0.35 + 0.05 * m.goals)
+    m.blaze = False
+    if m.aim_rest <= 0:
+        m.armed = True      # renvoyé en l'air dans la surface, il peut être repris de volée
+    m.combo = 0
+    m.combo_left = 0.0
+
+
+def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
+    """Un joueur de l'équipe. Modes : 0 debout, 1 en plein tacle glissé, 2 à terre."""
+    dx, dy = m.x - s[0], m.y - s[1]
+    dist = math.hypot(dx, dy)
+    if s[3] == 1:
+        # Le tacle : il glisse tout droit en ralentissant. À terre, donc sautable.
+        slow = math.exp(-2.4 * DT)
+        s[7] *= slow
+        s[8] *= slow
+        s[0] += s[7] * DT
+        s[1] += s[8] * DT
+        s[4] -= DT
+        if s[9] >= 0 and dist < s[9]:
+            s[9] = dist
+        if live and not m.held and m.blaze and dist < BODY + BALL + 0.1 and m.h < HEAD:
+            # Une frappe de feu ne s'arrête pas : elle l'envoie au tapis.
+            s[3] = 2
+            s[4] = 1.6
+            s[7] = s[8] = 0.0
+            s[9] = -1.0
+            s[10] = 0
+            m.events.append("knock")
+            return
+        if live and not m.held and s[9] >= 0 and dist < BODY + BALL + 0.1:
+            if m.h < LOW:
+                # Il emporte le ballon dans le sens de la glissade.
+                m.vx = s[5] * 6.5
+                m.vy = s[6] * 6.5 - 1.5
+                m.vh = 4.0
+                struck(m)
+                s[2] = 1.0
+                s[9] = -1.0
+                m.events.append("tackle")
+            else:
+                s[10] = 1
+        if s[4] <= 0:
+            if live and s[9] >= 0:
+                if s[10]:
+                    trick(m, "leap")
+                elif s[9] < NEAR:
+                    trick(m, "dodge")
+            s[3] = 2
+            s[4] = down
+            s[7] = s[8] = 0.0
+            s[10] = 0
+        return
+    if s[3] == 2:
+        s[4] -= DT
+        if s[4] <= 0:
+            s[3] = 0
+            s[2] = max(s[2], 0.25)
+        return
+    # Debout : il presse le ballon ou revient à son poste (qui suit un peu le ballon).
+    hx = SPOTS[i][0] + m.x * 0.2
+    hy = max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * 0.35))
+    wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < zone)
+    if wants:
+        tx, ty = m.x + m.vx * lead, m.y + m.vy * lead
+        if len(chasing) > 1 and i == chasing[-1]:
+            # Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
+            ty -= 2.5
+    else:
+        tx, ty = hx, hy
+        pace *= 0.7
+    gx, gy = tx - s[0], ty - s[1]
+    gap = math.hypot(gx, gy)
+    wx, wy = (gx / gap * pace, gy / gap * pace) if gap > 0.15 else (0.0, 0.0)
+    ax, ay = wx - s[7], wy - s[8]
+    need = math.hypot(ax, ay)
+    most = TURN * DT
+    if need > most:
+        ax *= most / need
+        ay *= most / need
+    s[7] += ax
+    s[8] += ay
+    s[0] += s[7] * DT
+    s[1] += s[8] * DT
+    run = math.hypot(s[7], s[8])
+    if run > 0.3:
+        s[5], s[6] = s[7] / run, s[8] / run
+    if not live or m.held:
+        return
+    dx, dy = m.x - s[0], m.y - s[1]
+    dist = math.hypot(dx, dy)
+    if s[2] > 0:
+        s[10] = 0
+        return
+    if m.blaze and dist < BODY + BALL and m.h < HEAD:
+        # Une frappe de feu ne se dégage pas : elle renverse celui qui s'y frotte.
+        s[3] = 2
+        s[4] = 1.6
+        s[7] = s[8] = 0.0
+        s[10] = 0
+        m.events.append("knock")
+        return
+    if dist < BODY + BALL and m.h < HEAD:
+        # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
+        # si le ballon ne freine pas de lui-même.
+        side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
+        force = max(KICK, min(26.0, (WIDTH / 2 - abs(m.x) + 4.0) / 1.2))
+        m.vx = side * force * 0.88
+        m.vy = -force * 0.48
+        m.vh = 5.5
+        struck(m)
+        s[2] = 1.1
+        s[10] = 0
+        m.events.append("kick")
+        return
+    # Le crochet : il était tout près du ballon, et le ballon lui a échappé.
+    if dist < 1.45:
+        s[10] = 1
+    elif s[10] and dist > 2.3:
+        s[10] = 0
+        trick(m, "feint")
+    # Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
+    if wants and slides and m.h < 0.3 and 1.8 < dist < lunge_reach:
+        px, py = m.x + m.vx * 0.22 - s[0], m.y + m.vy * 0.22 - s[1]
+        far = math.hypot(px, py) or 1.0
+        s[5], s[6] = px / far, py / far
+        s[7], s[8] = s[5] * LUNGE, s[6] * LUNGE
+        s[3] = 1
+        s[4] = 0.5
+        s[9] = dist
+        s[10] = 0
+        m.events.append("slide")
+
+
+def bounce(m, cx, cy, radius, spring):
+    """Le ballon rebondit sur un rond immobile (un poteau)."""
+    dx, dy = m.x - cx, m.y - cy
+    reach = radius + BALL
+    d2 = dx * dx + dy * dy
+    if d2 >= reach * reach or d2 < 1e-9:
+        return False
+    dist = math.sqrt(d2)
+    nx, ny = dx / dist, dy / dist
+    m.x = cx + nx * reach
+    m.y = cy + ny * reach
+    into = m.vx * nx + m.vy * ny
+    if into < 0:
+        m.vx -= (1 + spring) * into * nx
+        m.vy -= (1 + spring) * into * ny
+        return into < -1.5
+    return False
+
+
+def keeper(m, s, live, pace):
+    """Le gardien : il suit le ballon sur sa ligne, plonge, attrape et relance.
+    Modes : 0 debout, 1 en plein plongeon, 2 à terre, 3 ballon en main."""
+    line = LENGTH - 0.9
+    span = GOAL - 0.5
+    s[1] = line
+    if s[3] == 3:
+        m.x, m.y, m.h = s[0], line - 0.5, 0.9
+        m.vx = m.vy = m.vh = 0.0
+        s[4] -= DT
+        if s[4] <= 0:
+            # La relance : loin devant, vers le milieu, d'un côté puis de l'autre.
+            side = 1.0 if m.throws % 2 == 0 else -1.0
+            m.throws += 1
+            m.held = False
+            # Une relance n'offre pas de frappe : il faut ressortir de la surface et y revenir.
+            m.armed = False
+            m.aim_rest = 2.5
+            m.vx = side * 2.0 - s[0] * 0.5
+            m.vy = -10.5
+            m.vh = 6.5
+            s[3] = 0
+            s[2] = 1.2
+            m.events.append("throw")
+        return
+    if s[3] == 1:
+        s[0] = max(-span, min(span, s[0] + s[5] * pace * 2.2 * DT))
+        s[4] -= DT
+        if s[4] <= 0:
+            s[3] = 2
+            s[4] = 1.0
+    elif s[3] == 2:
+        s[4] -= DT
+        if s[4] <= 0:
+            s[3] = 0
+    else:
+        close = live and m.y > LENGTH - 18
+        aim = max(-span, min(span, m.x + m.vx * 0.25)) if close else 0.0
+        gap = aim - s[0]
+        if abs(gap) > 0.02:
+            s[0] += math.copysign(min(abs(gap), pace * DT), gap)
+        # Le plongeon : le ballon arrive vite et il est trop loin pour être rejoint en marchant.
+        if close and s[2] <= 0 and m.vy > 3 and line - m.y < max(3.5, m.vy * 0.3) and m.y < line:
+            landing = m.x + m.vx * (line - m.y) / m.vy
+            if abs(landing - s[0]) > 0.9 and abs(landing) < GOAL + 0.5:
+                s[3] = 1
+                s[4] = 0.28
+                s[5] = 1.0 if landing > s[0] else -1.0
+                m.events.append("dive")
+    # L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
+    if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else 1.5 if s[3] == 1 else LOW):
+        dx, dy = m.x - s[0], m.y - line
+        reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
+        if dx * dx + dy * dy < reach * reach and m.blaze:
+            # Une frappe de feu traverse ses gants : il est renversé, le ballon continue.
+            s[3] = 2
+            s[4] = 1.2
+            s[2] = 1.2
+            m.events.append("knock")
+        elif dx * dx + dy * dy < reach * reach:
+            m.held = True
+            s[3] = 3
+            s[4] = 0.55
+            m.peril = 0.0
+            m.events.append("catch")
+
+
+# ---------------------------------------------------------------- Le robot
+#
+# Un plan, c'est une courte suite de gestes datés : ((image, geste), ...). Le robot essaie chaque plan sur une copie
+# de la partie, regarde où en est le ballon un peu plus tard, et joue le meilleur.
+
+DIRS = [(math.sin(k * math.pi / 8), math.cos(k * math.pi / 8)) for k in range(16)]
+AHEAD = [DIRS[k] for k in (0, 1, 15, 2, 14)]
+PLANS = [(), ((0, ("jump",)),)]
+PLANS += [((0, ("swipe", dx, dy, f)),) for dx, dy in DIRS for f in (0.25, 1.0)]
+# Un élan puis un saut : pour passer par-dessus un tacle ou un gardien à terre.
+PLANS += [((0, ("swipe", dx, dy, 1.0)), (wait, ("jump",))) for dx, dy in AHEAD for wait in (6, 16, 28)]
+HORIZON = 70
+EVERY = 15
+
+
+def worth(m, plan, horizon=HORIZON):
+    trial = m.clone()
+    before = trial.kicks
+    due = dict(plan)
+    for i in range(horizon):
+        step(trial, due.get(i))
+        if trial.net:
+            return 2000.0 - i
+        if trial.state == AIM:
+            # Arriver dans la surface avec une frappe à armer : presque aussi bien qu'un but.
+            return 1500.0 - i
+        if trial.state == OVER:
+            return -3000.0 + i
+    score = trial.y + 0.2 * max(-6.0, min(10.0, trial.vy))
+    score -= 30.0 * (trial.kicks - before)
+    if trial.held:
+        score -= 30.0
+    # Loin des lignes de touche, et face au but quand on s'en approche.
+    score -= 1.2 * max(0.0, abs(trial.x) - (WIDTH / 2 - 3.0))
+    # À côté du but, près de la ligne de fond : il n'y a rien à gagner et tout à perdre.
+    if trial.y > LENGTH - 3 and abs(trial.x) > GOAL:
+        score -= 25.0
+    if trial.y > LENGTH - 14:
+        score -= 0.6 * max(0.0, abs(trial.x) - (GOAL - 1.0))
+    return score
+
+
+def play(limit=600.0, every=EVERY):
+    """Une partie du robot. Rend la partie terminée (ou arrêtée au bout de `limit` secondes)."""
+    m = Match()
+    frame = 0
+    queue = {}
+    aimed = 0
+    while m.state != OVER and m.t < limit:
+        if m.state == AIM:
+            # La frappe du robot : le côté opposé au gardien, assez fort pour monter.
+            queue = {}
+            aimed += 1
+            action = None
+            if aimed > 20:
+                aimed = 0
+                target = -(GOAL - 0.9) if m.st[KEEPER_AT][0] >= 0 else GOAL - 0.9
+                action = ("shoot", math.atan2(target - m.x, LENGTH - m.y), 0.8)
+            m.events = []
+            step(m, action)
+            frame += 1
+            continue
+        if m.state == GOAL_PAUSE:
+            queue = {}
+        elif frame % every == 0 and not m.held and not queue:
+            best, value = (), -1e9
+            for plan in PLANS:
+                v = worth(m, plan) + (0.15 if not plan else 0.0)
+                if v > value:
+                    best, value = plan, v
+            queue = {frame + wait: action for wait, action in best}
+        action = queue.pop(frame, None)
+        if m.state == READY and action is None and not queue:
+            action = ("swipe", 0.0, 1.0, 0.6)
+        m.events = []
+        step(m, action)
+        frame += 1
+    return m
+
+
+if __name__ == "__main__":
+    import sys
+    for every in (15, 30, 45):
+        m = play(limit=float(sys.argv[1]) if len(sys.argv) > 1 else 240.0, every=every)
+        print(f"décision toutes les {every} images : {m.goals} buts, {m.points} points, {m.t:.0f} s,",
+              "ballon sorti" if m.state == OVER else "encore en jeu", "|", m.tricks)

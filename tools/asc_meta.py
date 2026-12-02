@@ -9,7 +9,7 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 MODE = os.environ.get("MODE", "probe")
 APP = os.environ.get("APP", "")
-BUNDLES = {"foldly": "com.padelup.clapet", "origamo": os.environ.get("ORIGAMO_BUNDLE", ""), "waffle": "com.padelup.waffle", "foldboard": "com.padelup.foldboard", "retrofold": "com.padelup.retrofold", "twinfold": "com.padelup.twinfold", "vicefold": "com.padelup.vicefold", "noel": "com.padelup.allonoel"}
+BUNDLES = {"foldly": "com.padelup.clapet", "origamo": os.environ.get("ORIGAMO_BUNDLE", ""), "waffle": "com.padelup.waffle", "foldboard": "com.padelup.foldboard", "retrofold": "com.padelup.retrofold", "twinfold": "com.padelup.twinfold", "vicefold": "com.padelup.vicefold", "noel": "com.padelup.allonoel", "peekaclaw": "com.padelup.pince", "butterpanic": "com.padelup.noisette", "lucarne": "com.padelup.lucarne"}
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
                     "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
                    headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
@@ -112,6 +112,9 @@ for loc, m in data["locales"].items():
     if loc in data.get("skip", []):
         continue
     attrs_i = {"name": m["name"][:30], "subtitle": m["subtitle"][:30]}
+    if loc in have_i and os.environ.get("KEEP_NAME") == "1":
+        # Le nom déjà saisi sur la fiche reste tel quel : on ne met à jour que le sous-titre.
+        attrs_i.pop("name")
     if loc in have_i:
         r = call("PATCH", f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {"data": {"type": "appInfoLocalizations", "id": have_i[loc]["id"], "attributes": attrs_i}})
     else:

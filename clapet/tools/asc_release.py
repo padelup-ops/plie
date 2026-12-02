@@ -290,6 +290,24 @@ APP_NOTES = {
     },
 }
 
+# Peekaclaw : ses nouveautés sont écrites avec sa fiche (pince/tools/listing.py -> tools/meta/peekaclaw.json).
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "meta", "peekaclaw.json"), encoding="utf-8") as _f:
+        _peekaclaw = json.load(_f)
+    APP_NOTES["com.padelup.pince"] = {_peekaclaw.get("version", ""): {loc: m["whatsNew"] for loc, m in _peekaclaw["locales"].items()
+                                                                        if m.get("whatsNew")}}
+except (OSError, ValueError, KeyError):
+    pass
+
+# Lucarne : ses nouveautés sont écrites avec sa fiche (lucarne/tools/listing.py -> tools/meta/lucarne.json).
+try:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "meta", "lucarne.json"), encoding="utf-8") as _f:
+        _lucarne = json.load(_f)
+    APP_NOTES["com.padelup.lucarne"] = {_lucarne.get("version", ""): {loc: m["whatsNew"] for loc, m in _lucarne["locales"].items()
+                                                                      if m.get("whatsNew")}}
+except (OSError, ValueError, KeyError):
+    pass
+
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
     "1.0.31": {
