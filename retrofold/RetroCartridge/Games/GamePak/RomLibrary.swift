@@ -328,7 +328,8 @@ enum RomLibrary {
         case "sg": return n >= 8192 && n <= 1 << 20 ? ("sg", nil) : nil
         case "pce": return n >= 8192 && n <= 3 << 20 ? ("pce", nil) : nil
         case "sfc", "smc", "swc", "fig":
-            guard n >= 64 << 10, n <= (12 << 20) + 512 else { return nil }
+            // Homebrew can be as small as 32 KB (one LoROM bank); commercial games start at 256 KB.
+            guard n >= 32 << 10, n <= (12 << 20) + 512 else { return nil }
             // The internal header (LoROM or HiROM), after a copier's 512 bytes if there are any.
             let skip = n % 1024 == 512 ? 512 : 0
             for base in [0x7FC0, 0xFFC0] where n >= skip + base + 0x20 {
