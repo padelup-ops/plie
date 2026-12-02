@@ -3,6 +3,16 @@
 name: PadelUp - préparation
 on:
   workflow_dispatch:
+    inputs:
+      bundle:
+        description: "Identifiant de l'app (vide : com.padelup.neo)"
+        default: ""
+      name:
+        description: "Nom de l'app (vide : PadelUp Neo)"
+        default: ""
+      sku:
+        description: "Référence (vide : padelup-neo)"
+        default: ""
   push:
     branches: ["claude/**"]
     paths:
@@ -18,6 +28,9 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      PADELUP_BUNDLE: ${{ inputs.bundle }}
+      PADELUP_APP_NAME: ${{ inputs.name }}
+      PADELUP_SKU: ${{ inputs.sku }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 -m pip install --quiet pyjwt cryptography && python3 padelup/ios/tools/setup.py 2>&1 | tee fiche.txt

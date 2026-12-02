@@ -42,11 +42,13 @@ for ident in sorted(existing):
         print("IDENT ", ident)
 
 wanted = os.environ.get("PADELUP_BUNDLE", "").strip() or "com.padelup.neo"
+APP_NAME = os.environ.get("PADELUP_APP_NAME", "").strip() or "PadelUp Neo"
+SKU = os.environ.get("PADELUP_SKU", "").strip() or "padelup-neo"
 if wanted == "com.padelup.padelup-new":
     sys.exit("Refus : l'app PadelUp Neo ne doit pas partir dans la fiche PADELUP (FR).")
 
 if wanted not in existing:
-    r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": wanted, "name": "PadelUp Neo", "platform": "IOS"}}})
+    r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": wanted, "name": APP_NAME, "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", wanted, "" if "data" in r else json.dumps(r)[:600])
     existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
 else:
@@ -66,7 +68,7 @@ if wanted in existing:
 if not any(a["attributes"]["bundleId"] == wanted for a in apps) and wanted in existing:
     # Essai de création de la fiche par l'API (Apple ne l'a longtemps pas permis : dans ce cas, création à la main).
     r = call("POST", "/v1/apps", {"data": {"type": "apps", "attributes": {
-        "name": "PadelUp Neo", "primaryLocale": "fr-FR", "sku": "padelup-neo", "bundleId": wanted},
+        "name": APP_NAME, "primaryLocale": "fr-FR", "sku": SKU, "bundleId": wanted},
         "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": existing[wanted]}}}}})
     if "data" in r:
         print("ok     fiche créée par l'API :", r["data"]["id"])
@@ -76,14 +78,14 @@ if not any(a["attributes"]["bundleId"] == wanted for a in apps) and wanted in ex
 
 mine = [a for a in apps if a["attributes"]["bundleId"] == wanted]
 if not mine:
-    print("FICHE  à créer sur App Store Connect (Nouvelle app, nom PadelUp Neo, langue Français, identifiant " + wanted + ", SKU padelup-neo)")
+    print("FICHE  à créer sur App Store Connect (Nouvelle app, nom " + APP_NAME + ", langue Français, identifiant " + wanted + ", SKU " + SKU + ")")
     sys.exit(0)
 cid = mine[0]["id"]
 print("FICHE  ok", cid)
 
 groups = call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", [])
 if not any(g["attributes"].get("isInternalGroup") for g in groups):
-    r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups", "attributes": {"name": "PadelUp Neo interne", "isInternalGroup": True,
+    r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups", "attributes": {"name": APP_NAME + " interne", "isInternalGroup": True,
                                                                                         "hasAccessToAllBuilds": True},
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
