@@ -8,6 +8,10 @@ name: Lucarne - film
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: "Branche où publier les rushes"
+        required: false
+        default: "ci-lucarne-film"
       takes:
         description: "Prises : nom:appareil:langue:écran:stade:ballon:décision:jauge:flair:secondes, séparées par des espaces"
         required: false
@@ -92,16 +96,22 @@ jobs:
               for i in $(seq 1 50); do grep -q "Recording started" "$OUT.rec.log" && break; sleep 0.1; done
               python3 -c "import time; print('%.3f' % time.time())" > "$OUT.debut"
               ARGS=(-AppleLanguages "($L)" -shot "$SCREEN" -shotStadium "$FIELD" -shotSkin "$SKIN" -shotEvery "$EVERY" -shotGauge "$GAUGE" -shotFlair "$FLAIR" -shotSeconds 40)
-              # Le journal de l'app (sa sortie d'erreur) va dans un fichier ; si simctl ne sait pas faire, on lance sans.
-              LIMIT 60 xcrun simctl launch --stderr="$PWD/$OUT.log" "$UDID" "$BID" "${ARGS[@]}" > "$OUT.launch.txt" 2>&1 \
-                || LIMIT 60 xcrun simctl launch "$UDID" "$BID" "${ARGS[@]}" >> "$OUT.launch.txt" 2>&1 || true
+              # Le journal de l'app (sa sortie d'erreur) va dans un fichier. simctl reste alors attaché à l'app : on le
+              # laisse tourner à côté ; s'il échoue tout de suite, on relance sans journal.
+              xcrun simctl launch --stderr="$PWD/$OUT.log" "$UDID" "$BID" "${ARGS[@]}" > "$OUT.launch.txt" 2>&1 &
+              LAUNCH=$!
+              sleep 3
+              if ! kill -0 $LAUNCH 2>/dev/null && ! grep -q ": [0-9]" "$OUT.launch.txt"; then
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" "${ARGS[@]}" >> "$OUT.launch.txt" 2>&1 || true
+              fi
               python3 -c "import time; print('%.3f' % time.time())" > "$OUT.lancement"
               sleep "$SECS"
               kill -INT $REC
               wait $REC || true
+              kill $LAUNCH 2>/dev/null || true
               # 60 images par seconde constantes (pour les ralentis), à une taille qui passe dans un push.
-              case "$KIND" in ipad) W=1280;; *) W=1080;; esac
-              if "$FFMPEG" -v error -y -i "$OUT.mov" -vf "fps=60,scale=$W:-2:flags=lanczos" -c:v libx264 -preset veryfast -crf 19 \
+              case "$KIND" in ipad) W=1024;; *) W=1080;; esac
+              if "$FFMPEG" -v error -y -i "$OUT.mov" -vf "fps=60,scale=$W:-2:flags=bicubic" -c:v libx264 -preset ultrafast -crf 17 \
                    -pix_fmt yuv420p -movflags +faststart -an "$OUT.mp4" 2>> rushes/erreurs-conversion.txt \
                  || "$FFMPEG" -v error -y -i "$OUT.mov" -vf "fps=60,scale=$W:-2:flags=lanczos" -c:v h264_videotoolbox -b:v 16M \
                    -pix_fmt yuv420p -movflags +faststart -an "$OUT.mp4" 2>> rushes/erreurs-conversion.txt; then
@@ -117,6 +127,7 @@ jobs:
         if: always()
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ inputs.branch || 'ci-lucarne-film' }}
         run: |
           mkdir -p rushes && cd rushes
           echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
@@ -126,8 +137,8 @@ jobs:
             if [ "$(stat -f%z "$F")" -gt 45000000 ]; then split -b 40m "$F" "$F.part-" && rm "$F"; fi
           done
           ls -la
-          git init -q -b ci-lucarne-film
+          git init -q -b "$BRANCH"
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Rushes Lucarne"
-          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-lucarne-film
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
