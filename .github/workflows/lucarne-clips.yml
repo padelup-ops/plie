@@ -1,6 +1,7 @@
 # LUCARNE : filme de vraies parties jouées par le robot, sur le simulateur, pour en tirer des vidéos courtes.
-# Une prise par sport (`-shot film`) ; les rushes partent dans la branche ci-lucarne-film, le montage se fait ensuite.
-name: Lucarne - film
+# Une prise par sport (`-shot film`) ; les rushes partent dans la branche ci-lucarne-clips, le montage se fait ensuite.
+# (La branche ci-lucarne-film appartient à un autre tournage, celui de la vidéo de présentation : ne pas y écrire.)
+name: Lucarne - clips
 
 on:
   workflow_dispatch:
@@ -73,8 +74,8 @@ jobs:
           done
           xcrun simctl shutdown "$UDID" || true
           ls -la rushes
+      # Pas de « always » ici : une prise annulée ne doit rien publier.
       - name: Publier
-        if: always()
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -86,8 +87,8 @@ jobs:
             if [ "$(stat -f%z "$F")" -gt 45000000 ]; then split -b 40m "$F" "$F.part-" && rm "$F"; fi
           done
           ls -la
-          git init -q -b ci-lucarne-film
+          git init -q -b ci-lucarne-clips
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Rushes Lucarne"
-          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-lucarne-film
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-lucarne-clips
