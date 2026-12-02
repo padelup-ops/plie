@@ -116,6 +116,8 @@ struct Match {
     static let grip = 5.0
     /// Entre deux bruits de balayage (le ballon, lui, répond sans attendre).
     static let hush = 0.28
+    /// Combien de temps un saut demandé en l'air reste en attente de la retombée.
+    static let patience = 0.35
     /// L'élan d'un coup de doigt : même léger, il lance franchement le ballon ; plus vif, il le lance à fond.
     static let pushMin = 15.0
     static let pushMax = 20.0
@@ -231,6 +233,9 @@ struct Match {
     var aimRest = 0.0
     /// Sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps.
     var stun = 0.0
+    /// Un saut demandé alors que le ballon ne pouvait pas décoller (encore en l'air) : il part dès qu'il touche la pelouse,
+    /// si c'est dans ce délai.
+    var wish = 0.0
     var shotPower = 0.0
     var throwCount = 0
     var events: [Event] = []
@@ -287,15 +292,21 @@ struct Match {
 
         // Le geste du joueur
         if cool > 0 { cool -= Match.dt }
+        // Le saut répond toujours, même juste après un contact. Demandé en l'air, il est gardé un instant et part dès
+        // que le ballon touche la pelouse ; le petit rebond d'une retombée ne l'empêche pas.
+        if wish > 0 { wish -= Match.dt }
+        if case .jump? = action, state == .play { wish = Match.patience }
+        if wish > 0, state == .play, !held, h <= 0.02 || (h < 0.6 && abs(vh) < 4.5) {
+            wish = 0
+            vh = Match.jump
+            // Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
+            if aimRest <= 0 { armed = true }
+            events.append(.jump)
+        }
         if let action, state == .play, !held, stun <= 0 {
             switch action {
             case .jump:
-                if h <= 0.02 {
-                    vh = Match.jump
-                    // Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
-                    if aimRest <= 0 { armed = true }
-                    events.append(.jump)
-                }
+                break
             case .swipe(let dx, let dy, let power):
                 if cool <= 0 {
                     let gain = (h <= 0.02 ? 1.0 : Match.air) * pace
