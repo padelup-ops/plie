@@ -951,3 +951,36 @@
 "Black Friday extended: half price" = "Black Friday extended: half price";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "With the code FOLDLY50, until December 31. You keep Foldly+ for life.";
 "All-time total first in the medium widget" = "All-time total first in the medium widget";
+
+/* Bilan de la charnière */
+"Hinge check-up" = "Hinge check-up";
+"A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up." = "A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up.";
+"It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating." = "It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating.";
+"This check-up needs an iPhone Duo." = "This check-up needs an iPhone Duo.";
+"Start the check-up" = "Start the check-up";
+"Step %lld of 3" = "Step %lld of 3";
+"Close your Duo completely and keep it closed for 2 seconds." = "Close your Duo completely and keep it closed for 2 seconds.";
+"Too fast. Close it and open it again, more slowly." = "Too fast. Close it and open it again, more slowly.";
+"Now open it slowly, all the way flat. Take about 3 seconds." = "Now open it slowly, all the way flat. Take about 3 seconds.";
+"Hold still… %lld" = "Hold still… %lld";
+"Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds." = "Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds.";
+"Your first check-up is your reference. Come back in a month to compare." = "Your first check-up is your reference. Come back in a month to compare.";
+"Everything looks the same as your first check-up." = "Everything looks the same as your first check-up.";
+"Something changed since your first check-up. Run it again in a few days to confirm." = "Something changed since your first check-up. Run it again in a few days to confirm.";
+"Foldly compares each check-up with your first one. It can't predict how long your hinge will last." = "Foldly compares each check-up with your first one. It can't predict how long your hinge will last.";
+"Run it again" = "Run it again";
+"Reference" = "Reference";
+"Past check-ups" = "Past check-ups";
+"Fully closed" = "Fully closed";
+"Fully open" = "Fully open";
+"Smoothness" = "Smoothness";
+"Holds its position" = "Holds its position";
+"Angle when closed" = "Angle when closed";
+"Angle when open flat" = "Angle when open flat";
+"Biggest jump while opening" = "Biggest jump while opening";
+"Slip in 10 seconds at 90°" = "Slip in 10 seconds at 90°";
+"Same as before" = "Same as before";
+"Slight change" = "Slight change";
+"Changed: keep an eye on it" = "Changed: keep an eye on it";
+"Time for your hinge check-up" = "Time for your hinge check-up";
+"30 seconds to see if your hinge still moves like on day one." = "30 seconds to see if your hinge still moves like on day one.";

@@ -21,6 +21,7 @@ struct SettingsView: View {
     @State private var leaderboard: String?
     @State private var alertsDenied = false
     @State private var showAuto = false
+    @State private var showCheckup = false
     @AppStorage(DFLook.key) private var lookRaw = ""
     @State private var liveOn = LiveCounter.isOn
     @State private var eveningOn = EveningSummary.isOn
@@ -338,6 +339,9 @@ struct SettingsView: View {
                     Button { showAuto = true } label: {
                         Label { Text("Count even when the app is closed") } icon: { SIcon("bolt.fill", .green) }
                     }
+                    Button { showCheckup = true } label: {
+                        Label { Text("Hinge check-up") } icon: { SIcon("stethoscope", .teal) }
+                    }
                     Button { showTour = true } label: {
                         Label { Text("Guided tour") } icon: { SIcon("map.fill", .blue) }
                     }
@@ -395,6 +399,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showAuto) {
                 AutoCountView().environment(model)
             }
+            .sheet(isPresented: $showCheckup) { HingeCheckupView() }
             .sheet(item: Binding(get: { leaderboard.map(LeaderboardID.init) }, set: { leaderboard = $0?.id })) { item in
                 LeaderboardScreen(leaderboardID: item.id).ignoresSafeArea()
             }

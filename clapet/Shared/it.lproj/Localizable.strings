@@ -934,3 +934,36 @@
 "Black Friday extended: half price" = "Black Friday prolungato: metà prezzo";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "Con il codice FOLDLY50, fino al 31 dicembre. Foldly+ resta tuo per sempre.";
 "All-time total first in the medium widget" = "Totale complessivo in grande nel widget medio";
+
+/* Bilan de la charnière */
+"Hinge check-up" = "Controllo della cerniera";
+"A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up." = "Un test di 30 secondi, una volta al mese: Foldly misura come si muove la cerniera e lo confronta con il tuo primo controllo.";
+"It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating." = "Rileva cambiamenti nel modo in cui la cerniera si chiude, si apre del tutto e mantiene la posizione. Non può prevedere quanto durerà: Apple non pubblica un limite di piegature.";
+"This check-up needs an iPhone Duo." = "Questo controllo richiede un iPhone Duo.";
+"Start the check-up" = "Inizia il controllo";
+"Step %lld of 3" = "Passo %lld di 3";
+"Close your Duo completely and keep it closed for 2 seconds." = "Chiudi del tutto il Duo e tienilo chiuso per 2 secondi.";
+"Too fast. Close it and open it again, more slowly." = "Troppo veloce. Chiudilo e riaprilo, più lentamente.";
+"Now open it slowly, all the way flat. Take about 3 seconds." = "Ora aprilo lentamente, fino in fondo. Prenditi circa 3 secondi.";
+"Hold still… %lld" = "Non muoverlo… %lld";
+"Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds." = "Piegalo a circa 90°, come un libro in piedi, appoggialo su un tavolo e lascialo per 10 secondi.";
+"Your first check-up is your reference. Come back in a month to compare." = "Il primo controllo è il tuo riferimento. Torna tra un mese per confrontare.";
+"Everything looks the same as your first check-up." = "Tutto è come al tuo primo controllo.";
+"Something changed since your first check-up. Run it again in a few days to confirm." = "Qualcosa è cambiato dal tuo primo controllo. Ripetilo tra qualche giorno per conferma.";
+"Foldly compares each check-up with your first one. It can't predict how long your hinge will last." = "Foldly confronta ogni controllo con il primo. Non può prevedere quanto durerà la cerniera.";
+"Run it again" = "Ripeti";
+"Reference" = "Riferimento";
+"Past check-ups" = "Controlli precedenti";
+"Fully closed" = "Chiusa del tutto";
+"Fully open" = "Aperta del tutto";
+"Smoothness" = "Fluidità";
+"Holds its position" = "Mantiene la posizione";
+"Angle when closed" = "Angolo da chiusa";
+"Angle when open flat" = "Angolo aperta del tutto";
+"Biggest jump while opening" = "Salto più grande in apertura";
+"Slip in 10 seconds at 90°" = "Scivolamento in 10 secondi a 90°";
+"Same as before" = "Come prima";
+"Slight change" = "Leggero cambiamento";
+"Changed: keep an eye on it" = "Cambiata: tienila d'occhio";
+"Time for your hinge check-up" = "È ora del controllo della cerniera";
+"30 seconds to see if your hinge still moves like on day one." = "30 secondi per vedere se la cerniera si muove ancora come il primo giorno.";

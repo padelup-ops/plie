@@ -934,3 +934,36 @@
 "Black Friday extended: half price" = "Black Friday prorrogada: metade do preço";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "Com o código FOLDLY50, até 31 de dezembro. O Foldly+ é seu para sempre.";
 "All-time total first in the medium widget" = "Total geral em destaque no widget médio";
+
+/* Bilan de la charnière */
+"Hinge check-up" = "Check-up da dobradiça";
+"A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up." = "Um teste de 30 segundos, uma vez por mês: o Foldly mede como sua dobradiça se move e compara com o seu primeiro check-up.";
+"It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating." = "Ele percebe mudanças em como a dobradiça fecha, abre por completo e mantém a posição. Não consegue prever quanto tempo ela vai durar: a Apple não publica um limite de dobras.";
+"This check-up needs an iPhone Duo." = "Este check-up precisa de um iPhone Duo.";
+"Start the check-up" = "Começar o check-up";
+"Step %lld of 3" = "Etapa %lld de 3";
+"Close your Duo completely and keep it closed for 2 seconds." = "Feche o Duo por completo e mantenha fechado por 2 segundos.";
+"Too fast. Close it and open it again, more slowly." = "Rápido demais. Feche e abra de novo, mais devagar.";
+"Now open it slowly, all the way flat. Take about 3 seconds." = "Agora abra devagar, até ficar reto. Leve uns 3 segundos.";
+"Hold still… %lld" = "Não mexa… %lld";
+"Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds." = "Dobre a uns 90°, como um livro em pé, apoie numa mesa e solte por 10 segundos.";
+"Your first check-up is your reference. Come back in a month to compare." = "Seu primeiro check-up é a referência. Volte daqui a um mês para comparar.";
+"Everything looks the same as your first check-up." = "Tudo está igual ao seu primeiro check-up.";
+"Something changed since your first check-up. Run it again in a few days to confirm." = "Algo mudou desde o seu primeiro check-up. Faça de novo em alguns dias para confirmar.";
+"Foldly compares each check-up with your first one. It can't predict how long your hinge will last." = "O Foldly compara cada check-up com o primeiro. Não consegue prever quanto tempo a dobradiça vai durar.";
+"Run it again" = "Fazer de novo";
+"Reference" = "Referência";
+"Past check-ups" = "Check-ups anteriores";
+"Fully closed" = "Bem fechado";
+"Fully open" = "Bem aberto";
+"Smoothness" = "Suavidade";
+"Holds its position" = "Mantém a posição";
+"Angle when closed" = "Ângulo fechado";
+"Angle when open flat" = "Ângulo aberto por completo";
+"Biggest jump while opening" = "Maior salto ao abrir";
+"Slip in 10 seconds at 90°" = "Deslize em 10 segundos a 90°";
+"Same as before" = "Igual a antes";
+"Slight change" = "Pequena mudança";
+"Changed: keep an eye on it" = "Mudou: fique de olho";
+"Time for your hinge check-up" = "Hora do check-up da dobradiça";
+"30 seconds to see if your hinge still moves like on day one." = "30 segundos para ver se a dobradiça ainda se move como no primeiro dia.";

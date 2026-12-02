@@ -934,3 +934,36 @@
 "Black Friday extended: half price" = "Black Friday verlengd: half geld";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "Met de code FOLDLY50, tot 31 december. Foldly+ blijft voor altijd van jou.";
 "All-time total first in the medium widget" = "Totaal groot in de middelgrote widget";
+
+/* Bilan de la charnière */
+"Hinge check-up" = "Scharniercheck";
+"A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up." = "Een test van 30 seconden, één keer per maand: Foldly meet hoe je scharnier beweegt en vergelijkt dat met je eerste check.";
+"It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating." = "Hij ziet veranderingen in hoe je scharnier sluit, plat opengaat en zijn stand vasthoudt. Hoe lang het meegaat, kan hij niet voorspellen: Apple publiceert geen vouwlimiet.";
+"This check-up needs an iPhone Duo." = "Voor deze check heb je een iPhone Duo nodig.";
+"Start the check-up" = "Check starten";
+"Step %lld of 3" = "Stap %lld van 3";
+"Close your Duo completely and keep it closed for 2 seconds." = "Sluit je Duo helemaal en houd hem 2 seconden dicht.";
+"Too fast. Close it and open it again, more slowly." = "Te snel. Sluit hem en open hem opnieuw, langzamer.";
+"Now open it slowly, all the way flat. Take about 3 seconds." = "Open hem nu langzaam, helemaal plat. Neem er ongeveer 3 seconden voor.";
+"Hold still… %lld" = "Niet bewegen… %lld";
+"Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds." = "Vouw hem tot ongeveer 90°, als een staand boek, zet hem op tafel en laat hem 10 seconden los.";
+"Your first check-up is your reference. Come back in a month to compare." = "Je eerste check is je referentie. Kom over een maand terug om te vergelijken.";
+"Everything looks the same as your first check-up." = "Alles is hetzelfde als bij je eerste check.";
+"Something changed since your first check-up. Run it again in a few days to confirm." = "Er is iets veranderd sinds je eerste check. Doe hem over een paar dagen opnieuw om het te bevestigen.";
+"Foldly compares each check-up with your first one. It can't predict how long your hinge will last." = "Foldly vergelijkt elke check met je eerste. Hoe lang je scharnier meegaat, kan het niet voorspellen.";
+"Run it again" = "Opnieuw";
+"Reference" = "Referentie";
+"Past check-ups" = "Eerdere checks";
+"Fully closed" = "Helemaal dicht";
+"Fully open" = "Helemaal open";
+"Smoothness" = "Soepelheid";
+"Holds its position" = "Houdt zijn stand";
+"Angle when closed" = "Hoek als hij dicht is";
+"Angle when open flat" = "Hoek als hij plat open is";
+"Biggest jump while opening" = "Grootste sprong bij openen";
+"Slip in 10 seconds at 90°" = "Wegglijden in 10 seconden bij 90°";
+"Same as before" = "Zoals eerder";
+"Slight change" = "Kleine verandering";
+"Changed: keep an eye on it" = "Veranderd: houd het in de gaten";
+"Time for your hinge check-up" = "Tijd voor je scharniercheck";
+"30 seconds to see if your hinge still moves like on day one." = "30 seconden om te zien of je scharnier nog beweegt zoals op de eerste dag.";

@@ -951,3 +951,36 @@
 "Black Friday extended: half price" = "블랙 프라이데이 연장: 반값";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "코드 FOLDLY50으로 12월 31일까지. Foldly+는 평생 내 것이에요.";
 "All-time total first in the medium widget" = "중간 위젯에서 전체 횟수를 크게";
+
+/* Bilan de la charnière */
+"Hinge check-up" = "힌지 점검";
+"A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up." = "한 달에 한 번, 30초 테스트: Foldly가 힌지의 움직임을 측정해 첫 점검과 비교해요.";
+"It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating." = "힌지가 닫히고, 완전히 펼쳐지고, 각도를 유지하는 방식의 변화를 찾아내요. 힌지 수명은 예측할 수 없어요. Apple은 접기 횟수 한도를 공개하지 않아요.";
+"This check-up needs an iPhone Duo." = "이 점검에는 iPhone Duo가 필요해요.";
+"Start the check-up" = "점검 시작";
+"Step %lld of 3" = "%lld/3단계";
+"Close your Duo completely and keep it closed for 2 seconds." = "Duo를 완전히 닫고 2초 동안 그대로 두세요.";
+"Too fast. Close it and open it again, more slowly." = "너무 빨라요. 닫았다가 더 천천히 다시 펼치세요.";
+"Now open it slowly, all the way flat. Take about 3 seconds." = "이제 천천히 완전히 펼치세요. 3초 정도 걸려서요.";
+"Hold still… %lld" = "움직이지 마세요… %lld";
+"Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds." = "세워 둔 책처럼 약 90°로 접어 테이블에 놓고 10초 동안 손을 떼세요.";
+"Your first check-up is your reference. Come back in a month to compare." = "첫 점검이 기준이 돼요. 한 달 뒤에 다시 비교해 보세요.";
+"Everything looks the same as your first check-up." = "첫 점검과 똑같아요.";
+"Something changed since your first check-up. Run it again in a few days to confirm." = "첫 점검 이후 달라진 점이 있어요. 며칠 뒤 다시 해서 확인해 보세요.";
+"Foldly compares each check-up with your first one. It can't predict how long your hinge will last." = "Foldly는 매번 첫 점검과 비교해요. 힌지 수명은 예측할 수 없어요.";
+"Run it again" = "다시 하기";
+"Reference" = "기준";
+"Past check-ups" = "지난 점검";
+"Fully closed" = "완전히 닫힘";
+"Fully open" = "완전히 펼침";
+"Smoothness" = "부드러움";
+"Holds its position" = "각도 유지";
+"Angle when closed" = "닫았을 때 각도";
+"Angle when open flat" = "완전히 펼쳤을 때 각도";
+"Biggest jump while opening" = "펼칠 때 가장 큰 튐";
+"Slip in 10 seconds at 90°" = "90°에서 10초 동안 밀림";
+"Same as before" = "이전과 같음";
+"Slight change" = "약간 변화";
+"Changed: keep an eye on it" = "변화 있음: 지켜보세요";
+"Time for your hinge check-up" = "힌지 점검할 시간이에요";
+"30 seconds to see if your hinge still moves like on day one." = "30초면 힌지가 첫날처럼 움직이는지 확인할 수 있어요.";

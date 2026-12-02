@@ -951,3 +951,36 @@
 "Black Friday extended: half price" = "黑色星期五延長：半價";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "使用代碼 FOLDLY50，截至 12 月 31 日。Foldly+ 永久歸你。";
 "All-time total first in the medium widget" = "中號小工具中突出顯示累計總數";
+
+/* Bilan de la charnière */
+"Hinge check-up" = "鉸鏈檢查";
+"A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up." = "每月一次、30 秒的測試：Foldly 測量鉸鏈的活動情況，並與你的第一次檢查比較。";
+"It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating." = "它能發現鉸鏈在闔上、完全攤開和保持角度方面的變化。它無法預測鉸鏈能用多久：Apple 沒有公布摺疊次數上限。";
+"This check-up needs an iPhone Duo." = "此檢查需要 iPhone Duo。";
+"Start the check-up" = "開始檢查";
+"Step %lld of 3" = "第 %lld 步，共 3 步";
+"Close your Duo completely and keep it closed for 2 seconds." = "完全闔上 Duo，並保持闔上 2 秒。";
+"Too fast. Close it and open it again, more slowly." = "太快了。闔上後再慢慢打開一次。";
+"Now open it slowly, all the way flat. Take about 3 seconds." = "現在慢慢打開，直到完全攤平。大約用 3 秒。";
+"Hold still… %lld" = "保持不動… %lld";
+"Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds." = "摺到約 90°，像立起來的書一樣放在桌上，放手 10 秒。";
+"Your first check-up is your reference. Come back in a month to compare." = "第一次檢查就是你的基準。一個月後再來比較。";
+"Everything looks the same as your first check-up." = "一切與第一次檢查相同。";
+"Something changed since your first check-up. Run it again in a few days to confirm." = "與第一次檢查相比有變化。過幾天再測一次確認。";
+"Foldly compares each check-up with your first one. It can't predict how long your hinge will last." = "Foldly 會把每次檢查與第一次比較。它無法預測鉸鏈能用多久。";
+"Run it again" = "再測一次";
+"Reference" = "基準";
+"Past check-ups" = "以往檢查";
+"Fully closed" = "完全闔上";
+"Fully open" = "完全攤開";
+"Smoothness" = "順暢度";
+"Holds its position" = "保持角度";
+"Angle when closed" = "闔上時的角度";
+"Angle when open flat" = "完全攤開時的角度";
+"Biggest jump while opening" = "打開時最大的跳動";
+"Slip in 10 seconds at 90°" = "90° 時 10 秒內的滑動";
+"Same as before" = "與之前相同";
+"Slight change" = "輕微變化";
+"Changed: keep an eye on it" = "有變化：請留意";
+"Time for your hinge check-up" = "該檢查鉸鏈了";
+"30 seconds to see if your hinge still moves like on day one." = "30 秒看看你的鉸鏈是否還像第一天那樣活動。";

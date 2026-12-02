@@ -127,5 +127,28 @@ do {
     check("charnière à moitié ouverte", closes == 2 && opens == 2, "\(closes) plis, \(opens) ouvertures (attendu 2 et 2)")
 }
 
+// 10. Le bilan de la charnière : la comparaison avec la référence, une ouverture trop rapide refusée, l'historique.
+do {
+    let base = HingeCheckup(date: Date(timeIntervalSince1970: 0), closed: 1, flat: 179, jump: 4, sag: 0.5)
+    let same = HingeCheckup(date: Date(), closed: 1.5, flat: 178.5, jump: 6, sag: 1)
+    let worn = HingeCheckup(date: Date(), closed: 4.5, flat: 176, jump: 16, sag: 5)
+    let ref = HingeCheckup.overall(HingeCheckup.compare(base, to: nil)) == .reference
+    let ok1 = HingeCheckup.overall(HingeCheckup.compare(same, to: base)) == .same
+    let ok2 = HingeCheckup.compare(worn, to: base).allSatisfy { $0.level == .changed }
+    let fast = HingeCheckup.opening([(0, 5), (0.2, 40), (0.4, 120), (0.6, 178), (0.8, 179)]) == nil
+    var slow: [(t: Double, deg: Double)] = []
+    for i in 0...30 { slow.append((Double(i) * 0.1, min(179.5, 5 + Double(i) * 6))) }
+    let m = HingeCheckup.opening(slow)
+    let measured = m.map { abs($0.flat - 179.5) < 0.01 && abs($0.jump - 6) < 0.01 } ?? false
+    let d = UserDefaults(suiteName: "hinge-test")!
+    d.removePersistentDomain(forName: "hinge-test")
+    HingeCheckup.save((0..<30).map { HingeCheckup(date: Date(timeIntervalSince1970: Double($0) * 86400 * 31), closed: Double($0), flat: 179, jump: 4, sag: 1) }, d)
+    let kept = HingeCheckup.load(d)
+    let history = kept.count == 24 && kept.first?.closed == 0 && kept.last?.closed == 29
+    let due = HingeCheckup.due([]) && !HingeCheckup.due([same])
+    check("bilan de la charnière", ref && ok1 && ok2 && fast && measured && history && due,
+          "référence \(ref), pareil \(ok1), usé \(ok2), trop rapide refusé \(fast), mesure \(measured), historique \(history), rappel \(due)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)

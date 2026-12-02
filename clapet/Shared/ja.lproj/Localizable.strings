@@ -951,3 +951,36 @@
 "Black Friday extended: half price" = "ブラックフライデー延長：半額";
 "With the code FOLDLY50, until December 31. You keep Foldly+ for life." = "コード FOLDLY50 で 12月31日まで。Foldly+ はずっとあなたのものです。";
 "All-time total first in the medium widget" = "中サイズのウィジェットで累計を大きく表示";
+
+/* Bilan de la charnière */
+"Hinge check-up" = "ヒンジチェック";
+"A 30-second test, once a month: Foldly measures how your hinge moves and compares it with your first check-up." = "月に一度の30秒テスト：Foldlyがヒンジの動きを測り、最初のチェックと比べます。";
+"It spots changes in how your hinge closes, opens flat and holds its position. It can't predict how long your hinge will last: Apple doesn't publish a fold rating." = "ヒンジの閉じ方、平らな開き方、角度の保ち方の変化を見つけます。ヒンジの寿命は予測できません。Appleは折りたたみ回数の上限を公表していません。";
+"This check-up needs an iPhone Duo." = "このチェックにはiPhone Duoが必要です。";
+"Start the check-up" = "チェックを始める";
+"Step %lld of 3" = "ステップ %lld/3";
+"Close your Duo completely and keep it closed for 2 seconds." = "Duoを完全に閉じて、2秒間そのままにしてください。";
+"Too fast. Close it and open it again, more slowly." = "速すぎます。閉じてから、もう一度ゆっくり開いてください。";
+"Now open it slowly, all the way flat. Take about 3 seconds." = "ゆっくりと平らになるまで開いてください。3秒ほどかけて。";
+"Hold still… %lld" = "動かさないで… %lld";
+"Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds." = "本を立てるように約90°に折り、テーブルに置いて10秒間手を離してください。";
+"Your first check-up is your reference. Come back in a month to compare." = "最初のチェックが基準になります。1か月後に比べましょう。";
+"Everything looks the same as your first check-up." = "最初のチェックと変わりありません。";
+"Something changed since your first check-up. Run it again in a few days to confirm." = "最初のチェックから変化があります。数日後にもう一度確かめてください。";
+"Foldly compares each check-up with your first one. It can't predict how long your hinge will last." = "Foldlyは毎回のチェックを最初のチェックと比べます。ヒンジの寿命は予測できません。";
+"Run it again" = "もう一度";
+"Reference" = "基準";
+"Past check-ups" = "過去のチェック";
+"Fully closed" = "完全に閉じる";
+"Fully open" = "完全に開く";
+"Smoothness" = "なめらかさ";
+"Holds its position" = "角度を保つ";
+"Angle when closed" = "閉じたときの角度";
+"Angle when open flat" = "平らに開いたときの角度";
+"Biggest jump while opening" = "開くときの最大のずれ";
+"Slip in 10 seconds at 90°" = "90°で10秒間のずれ";
+"Same as before" = "前と同じ";
+"Slight change" = "わずかな変化";
+"Changed: keep an eye on it" = "変化あり：様子を見ましょう";
+"Time for your hinge check-up" = "ヒンジチェックの時間です";
+"30 seconds to see if your hinge still moves like on day one." = "30秒で、ヒンジが初日と同じように動くか確かめましょう。";
