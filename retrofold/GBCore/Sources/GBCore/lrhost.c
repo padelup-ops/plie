@@ -38,7 +38,7 @@ static struct {
     size_t (*get_memory_size)(unsigned);
     bool loaded;
     int format;  // RETRO_PIXEL_FORMAT_*
-    double fps, rate;
+    double fps, rate, aspect;
     uint32_t *pixels;
     int width, height, capacity;
     int16_t ring[LR_RING * 2];
@@ -97,8 +97,16 @@ static bool environment(unsigned cmd, void *data) {
         case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
             *(unsigned *)data = 0;
             return true;
-        case RETRO_ENVIRONMENT_SET_GEOMETRY:
-        case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
+        case RETRO_ENVIRONMENT_SET_GEOMETRY: {
+            const struct retro_game_geometry *g = data;
+            if (g && g->aspect_ratio > 0) lr.aspect = g->aspect_ratio;
+            return true;
+        }
+        case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
+            const struct retro_system_av_info *av = data;
+            if (av && av->geometry.aspect_ratio > 0) lr.aspect = av->geometry.aspect_ratio;
+            return true;
+        }
         case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
         case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
         case RETRO_ENVIRONMENT_SET_CONTROLLER_INFO:
@@ -250,6 +258,7 @@ int lr_load(const char *rom_path) {
     lr.get_system_av_info(&av);
     lr.fps = av.timing.fps > 1 ? av.timing.fps : 60;
     lr.rate = av.timing.sample_rate > 1000 ? av.timing.sample_rate : 32768;
+    lr.aspect = av.geometry.aspect_ratio > 0 ? av.geometry.aspect_ratio : 0;
     return 0;
 }
 
@@ -260,6 +269,7 @@ void lr_close(void) {
     dlclose(lr.lib);
     lr.lib = NULL;
     lr.loaded = false;
+    lr.aspect = 0;
     if (lr.rom_map) { munmap(lr.rom_map, lr.rom_size); lr.rom_map = NULL; }
     free(lr.pixels);
     lr.pixels = NULL;
@@ -272,6 +282,7 @@ void lr_close(void) {
 
 double lr_fps(void) { return lr.fps; }
 double lr_sample_rate(void) { return lr.rate; }
+double lr_aspect(void) { return lr.aspect; }
 void lr_run_frame(void) { if (lr.loaded) lr.run(); }
 
 const uint32_t *lr_pixels(int *width, int *height) {

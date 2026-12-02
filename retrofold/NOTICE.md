@@ -11,7 +11,17 @@ Parts and their own licences:
 | SameBoy core and boot ROMs (Game Boy / Color), Lior Halphon | Expat / MIT |
 | mGBA (Game Boy Advance), Vicki Pfau and contributors | MPL 2.0 — https://github.com/libretro/mgba |
 | melonDS DS (Nintendo DS), Jesse Talavera and the melonDS team | GPL v3 — https://github.com/JesseTG/melonds-ds |
+| FCEUmm (NES / Famicom), the FCE Ultra, FCEUX and libretro teams | GPL v2 or later — https://github.com/libretro/libretro-fceumm |
+| bsnes (Super Nintendo), byuu and contributors | GPL v3 (libco and nall: ISC) — https://github.com/libretro/bsnes |
+| Gearsystem (Master System, Game Gear, SG-1000), Ignacio Sanchez | GPL v3 — https://github.com/drhelius/Gearsystem |
+| clownmdemu (Mega Drive / Genesis), Clownacy | AGPL v3 — https://github.com/Clownacy/clownmdemu-libretro |
+| Beetle PCE Fast (PC Engine / TurboGrafx-16), the Mednafen and libretro teams | GPL v2 or later — https://github.com/libretro/beetle-pce-fast-libretro |
+| PCSX ReARMed (PlayStation), the PCSX teams, notaz and libretro contributors | GPL v2 or later — https://github.com/libretro/pcsx_rearmed |
 | libretro.h | MIT |
 
 The exact versions are pinned in `tools/fetch_sameboy.sh` and `tools/build_cores.sh`.
-RetroFold ships no games, BIOS or firmware from Nintendo: players load their own game files.
+clownmdemu's AGPL v3 is combined with RetroFold's GPL v3 as section 13 of both licences allows; its own terms still
+apply to that core. Snes9x, Genesis Plus GX and PicoDrive are not used: their licences forbid commercial use.
+
+RetroFold ships no games, BIOS or firmware from Nintendo, Sega, NEC or Sony: players load their own game files.
+None of the cores needs a JIT; the PlayStation core runs as an interpreter with its built-in replacement BIOS.

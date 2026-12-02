@@ -38,9 +38,10 @@ size_t gbk_read_audio(gbk_t *k, int16_t *out, size_t max_frames);
 size_t gbk_audio_pending(gbk_t *k);
 
 
-// ---- Cœurs libretro chargés depuis un framework de l'app (GBA : mGBA, DS : melonDS DS). Un seul à la fois. ----
+// ---- Cœurs libretro chargés depuis un framework de l'app (GBA, DS, NES, Super Nintendo, Master System, Mega Drive,
+//      PC Engine, PlayStation). Un seul à la fois. ----
 
-enum { LR_B = 0, LR_Y, LR_SELECT, LR_START, LR_UP, LR_DOWN, LR_LEFT, LR_RIGHT, LR_A, LR_X, LR_L, LR_R };
+enum { LR_B = 0, LR_Y, LR_SELECT, LR_START, LR_UP, LR_DOWN, LR_LEFT, LR_RIGHT, LR_A, LR_X, LR_L, LR_R, LR_L2, LR_R2 };
 
 /// Ouvre le cœur (chemin du binaire du framework). 0 si tout va bien, sinon un message dans lr_error().
 int lr_open(const char *core_path, const char *system_dir, const char *save_dir);
@@ -50,6 +51,8 @@ int lr_load(const char *rom_path);
 void lr_close(void);
 double lr_fps(void);
 double lr_sample_rate(void);
+/// Proportions de l'image voulues par le cœur (largeur / hauteur), 0 s'il n'en donne pas.
+double lr_aspect(void);
 void lr_run_frame(void);
 /// L'image courante en R, G, B, X ; largeur et hauteur en sortie (0 si pas encore d'image).
 const uint32_t *lr_pixels(int *width, int *height);

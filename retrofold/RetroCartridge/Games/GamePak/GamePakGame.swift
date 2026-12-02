@@ -2,13 +2,16 @@
 // RetroCartridge
 //
 // The Game Pak cartridge: plays the player's own Game Boy, Game Boy Color,
-// Game Boy Advance and Nintendo DS games (see GamePakMachines.swift).
+// Game Boy Advance, Nintendo DS, NES, Super Nintendo, Master System, Game Gear,
+// Mega Drive, PC Engine and PlayStation games (see GamePakMachines.swift).
 // RetroFold ships no games; the title screen lists the games the player
 // imported and offers to load more.
 //
 // Controls: the D-Pad, A, B and START go to the game. SELECT goes to the game
 // too; pressing it twice quickly opens RetroFold's pause menu (with Eject).
-// A game controller adds X, Y, L and R, and shows the game full screen.
+// A game controller adds X, Y, L and R (and L2 / R2 for the PlayStation), and
+// shows the game full screen. On the open Duo, consoles with more buttons
+// (Super Nintendo, Mega Drive, PlayStation) get a full on-screen pad.
 // Folding pauses, as with every cartridge.
 
 import AVFoundation
@@ -149,7 +152,7 @@ final class GamePakGame: PixelGameProtocol {
         let m: GamePakMachine?
         switch entry.system {
         case .gb: m = SameBoyMachine(rom: rom)
-        case .gba, .nds: m = RetroCoreMachine(system: entry.system, rom: rom, saveDir: RomLibrary.saveFolder(entry))
+        default: m = RetroCoreMachine(system: entry.system, rom: rom, saveDir: RomLibrary.saveFolder(entry))
         }
         guard let m else {
             notice = String(localized: "THIS GAME CAN'T BE OPENED") + (RetroCoreMachine.lastError.map { " (\($0))" } ?? "")
@@ -231,15 +234,14 @@ final class GamePakGame: PixelGameProtocol {
 
     /// The shape of the console's screen (width / height): the running game's own, or a wide list.
     var screenAspect: CGFloat {
-        if gameState != .menu, let px = machine?.pixelSize, px.height > 0 { return px.width / px.height }
+        if gameState != .menu, let machine, machine.displayAspect > 0 { return machine.displayAspect }
         return 4 / 3
     }
 
-    /// Where the picture goes in a canvas of the given size (centered, as large as fits).
+    /// Where the picture goes in a canvas of the given size (centered, as large as fits, at the console's shape).
     func pictureRect(in size: CGSize) -> CGRect {
-        let px = machine?.pixelSize ?? CGSize(width: 160, height: 144)
-        let scale = min(size.width / px.width, size.height / px.height)
-        let w = px.width * scale, h = px.height * scale
+        let aspect = machine.map { $0.displayAspect > 0 ? $0.displayAspect : 160 / 144 } ?? 160 / 144
+        let w = min(size.width, size.height * aspect), h = w / aspect
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }
 
@@ -267,7 +269,7 @@ final class GamePakGame: PixelGameProtocol {
         context.draw(Text("GAME PAK").font(.pixel(u * 1.3, bold: true)).foregroundColor(green),
                      at: CGPoint(x: size.width / 2, y: y))
         y += u * 1.6
-        context.draw(Text("YOUR OWN GB · GBC · GBA · DS GAMES").font(.pixel(u * 0.58)).foregroundColor(green.opacity(0.6)),
+        context.draw(Text("YOUR OWN GAMES, FROM GAME BOY TO PLAYSTATION").font(.pixel(u * 0.58)).foregroundColor(green.opacity(0.6)),
                      at: CGPoint(x: size.width / 2, y: y))
         y += u * 1.8
         var rows = [String(localized: "+ LOAD GAMES")] + games.map { "\($0.system.badge)  \($0.title.uppercased())" }
@@ -315,6 +317,12 @@ final class GamePakGame: PixelGameProtocol {
 
     /// A DS game is running: the open Duo shows its two screens big, like a real DS.
     var isDS: Bool { current?.system == .nds }
+
+    /// A game whose console has more buttons than the Game Boy's: the open Duo shows it with a full pad.
+    var usesFullPad: Bool { current?.system.needsFullPad ?? false }
+
+    /// The running game's console, for the names printed on the on-screen buttons.
+    var currentSystem: PakSystem? { current?.system }
 
     /// The DS picture split into its top screen and its touch screen.
     func dsScreens() -> (top: CGImage, bottom: CGImage)? {
@@ -451,8 +459,12 @@ final class GamePakGame: PixelGameProtocol {
         if pad.buttonA.isPressed { held.insert(.b) }
         if pad.buttonY.isPressed { held.insert(.x) }
         if pad.buttonX.isPressed { held.insert(.y) }
-        if pad.leftShoulder.isPressed || pad.leftTrigger.isPressed { held.insert(.l) }
-        if pad.rightShoulder.isPressed || pad.rightTrigger.isPressed { held.insert(.r) }
+        // The PlayStation has its own L2 and R2: the triggers. Elsewhere, shoulders and triggers are L and R.
+        let triggersAreL2R2 = current?.system == .psx
+        if pad.leftShoulder.isPressed || (!triggersAreL2R2 && pad.leftTrigger.isPressed) { held.insert(.l) }
+        if pad.rightShoulder.isPressed || (!triggersAreL2R2 && pad.rightTrigger.isPressed) { held.insert(.r) }
+        if triggersAreL2R2 && pad.leftTrigger.isPressed { held.insert(.l2) }
+        if triggersAreL2R2 && pad.rightTrigger.isPressed { held.insert(.r2) }
         if pad.buttonMenu.isPressed { held.insert(.start) }
         let options = pad.buttonOptions?.isPressed ?? false
 

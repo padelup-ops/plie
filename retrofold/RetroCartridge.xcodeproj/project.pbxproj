@@ -10,6 +10,12 @@
 		F4A2619349D6ADD2D8EF23C9 /* GamePakDSScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD4F3AEE3E171BB1C48A5F0 /* GamePakDSScreen.swift */; };
 		4D8CF1289DADDD890C4EEFD6 /* MelonDSCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FC41656DCA4DF7284D2A366B /* MelonDSCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		4A31162E5895249FE211357D /* MGBACore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FA03B0111724891266C3F358 /* MGBACore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		15C4EDCF14C60A17E8110CF3 /* FCEUmmCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 5408AD22677B012C43A94F30 /* FCEUmmCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		93C476870BAD9845AA56535F /* BsnesCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 6499CEEBE9E90DF81EF7EAC9 /* BsnesCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A8F79C43560C25EE712AAD61 /* GearsystemCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 040EF9ECEADE7F47EBB03A59 /* GearsystemCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		F352B21DA9BE36DC9E482D67 /* ClownMDCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E6C549D2EEF18B9049965367 /* ClownMDCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		4FFDBEEFBAA2BEAFAE698C00 /* PCEFastCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = BCD2318C4273E2297EDE9BEC /* PCEFastCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		C4F1623A69D72C3562FD4F0F /* PCSXCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1948FE66D245BCCBF6CC5B0D /* PCSXCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		38C13265823709C3937BE45E /* GamePakScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 058BFB1DE9E814FE5B4744D2 /* GamePakScreens.swift */; };
 		7243AFF0E315B6AB0F635DE5 /* GamePakMachines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5690663BD3A78DA3DAB4553D /* GamePakMachines.swift */; };
 		57F200A1539A54035AD49A0F /* GamePakGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 742414CD884ECCD50510FDF7 /* GamePakGame.swift */; };
@@ -106,6 +112,12 @@
 			files = (
 				4A31162E5895249FE211357D /* MGBACore.framework in Embed Frameworks */,
 				4D8CF1289DADDD890C4EEFD6 /* MelonDSCore.framework in Embed Frameworks */,
+				15C4EDCF14C60A17E8110CF3 /* FCEUmmCore.framework in Embed Frameworks */,
+				93C476870BAD9845AA56535F /* BsnesCore.framework in Embed Frameworks */,
+				A8F79C43560C25EE712AAD61 /* GearsystemCore.framework in Embed Frameworks */,
+				F352B21DA9BE36DC9E482D67 /* ClownMDCore.framework in Embed Frameworks */,
+				4FFDBEEFBAA2BEAFAE698C00 /* PCEFastCore.framework in Embed Frameworks */,
+				C4F1623A69D72C3562FD4F0F /* PCSXCore.framework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -116,6 +128,12 @@
 		6AD4F3AEE3E171BB1C48A5F0 /* GamePakDSScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePakDSScreen.swift; sourceTree = "<group>"; };
 		FC41656DCA4DF7284D2A366B /* MelonDSCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MelonDSCore.framework; path = Cores/MelonDSCore.framework; sourceTree = SOURCE_ROOT; };
 		FA03B0111724891266C3F358 /* MGBACore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MGBACore.framework; path = Cores/MGBACore.framework; sourceTree = SOURCE_ROOT; };
+		5408AD22677B012C43A94F30 /* FCEUmmCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FCEUmmCore.framework; path = Cores/FCEUmmCore.framework; sourceTree = SOURCE_ROOT; };
+		6499CEEBE9E90DF81EF7EAC9 /* BsnesCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = BsnesCore.framework; path = Cores/BsnesCore.framework; sourceTree = SOURCE_ROOT; };
+		040EF9ECEADE7F47EBB03A59 /* GearsystemCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GearsystemCore.framework; path = Cores/GearsystemCore.framework; sourceTree = SOURCE_ROOT; };
+		E6C549D2EEF18B9049965367 /* ClownMDCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ClownMDCore.framework; path = Cores/ClownMDCore.framework; sourceTree = SOURCE_ROOT; };
+		BCD2318C4273E2297EDE9BEC /* PCEFastCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = PCEFastCore.framework; path = Cores/PCEFastCore.framework; sourceTree = SOURCE_ROOT; };
+		1948FE66D245BCCBF6CC5B0D /* PCSXCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = PCSXCore.framework; path = Cores/PCSXCore.framework; sourceTree = SOURCE_ROOT; };
 		058BFB1DE9E814FE5B4744D2 /* GamePakScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePakScreens.swift; sourceTree = "<group>"; };
 		5690663BD3A78DA3DAB4553D /* GamePakMachines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePakMachines.swift; sourceTree = "<group>"; };
 		742414CD884ECCD50510FDF7 /* GamePakGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePakGame.swift; sourceTree = "<group>"; };
@@ -202,6 +220,12 @@
 			children = (
 				FA03B0111724891266C3F358 /* MGBACore.framework */,
 				FC41656DCA4DF7284D2A366B /* MelonDSCore.framework */,
+				5408AD22677B012C43A94F30 /* FCEUmmCore.framework */,
+				6499CEEBE9E90DF81EF7EAC9 /* BsnesCore.framework */,
+				040EF9ECEADE7F47EBB03A59 /* GearsystemCore.framework */,
+				E6C549D2EEF18B9049965367 /* ClownMDCore.framework */,
+				BCD2318C4273E2297EDE9BEC /* PCEFastCore.framework */,
+				1948FE66D245BCCBF6CC5B0D /* PCSXCore.framework */,
 			);
 			name = Cores;
 			sourceTree = "<group>";

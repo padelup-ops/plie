@@ -1,5 +1,7 @@
 # RetroFold : essai de la Game Pak sur le simulateur iPhone Duo, avec des jeux libres (homebrew et ROM de test) :
-# Game Boy (dmg-acid2, cgb-acid2), GBA (gba-tests de jsmolka), DS (homebrew). Captures et journal dans ci-retrofold-gamepak.
+# Game Boy (dmg-acid2, cgb-acid2), GBA (gba-tests de jsmolka), DS (homebrew), NES (tests de blargg), Super Nintendo et
+# PlayStation (« Hello World » de PeterLemon), et des ROM d'essai écrites par tools/gamepak_testroms.py (Master System,
+# Game Gear, Mega Drive, PC Engine). Captures et journal dans ci-retrofold-gamepak.
 name: RetroFold - essai Game Pak
 
 on:
@@ -9,6 +11,9 @@ on:
         description: "Secondes de jeu avant la capture"
         required: false
         default: "12"
+      filtre:
+        description: "Seulement les jeux dont le nom contient ce texte (vide : tous)"
+        required: false
 
 jobs:
   test:
@@ -22,7 +27,7 @@ jobs:
         run: |
           XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
           sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
-      - name: Cœurs (SameBoy, puis mGBA et melonDS DS pour le simulateur)
+      - name: Cœurs (SameBoy, puis les cœurs libretro pour le simulateur)
         run: |
           bash retrofold/tools/fetch_sameboy.sh
           git fetch -q --depth 1 origin ci-retrofold-cores
@@ -46,6 +51,15 @@ jobs:
           done
           git clone -q --depth 1 https://github.com/jsmolka/gba-tests.git "$RUNNER_TEMP/gt"
           cp "$RUNNER_TEMP/gt/ppu/hello.gba" roms/ ; cp "$RUNNER_TEMP/gt/arm/arm.gba" roms/
+          raw() { curl -sSLf -o "$2" "https://raw.githubusercontent.com/$1" || echo "absent : $1"; }
+          raw christopherpow/nes-test-roms/HEAD/instr_test-v5/rom_singles/01-basics.nes roms/01-basics.nes
+          raw PeterLemon/SNES/HEAD/HelloWorld/HelloWorld.sfc roms/HelloWorld.sfc
+          raw PeterLemon/PSX/HEAD/HelloWorld/16BPP/HelloWorld16BPP.exe "$RUNNER_TEMP/hello-ps1.exe"
+          if [ -s "$RUNNER_TEMP/hello-ps1.exe" ]; then
+            python3 retrofold/tools/gamepak_testroms.py roms "$RUNNER_TEMP/hello-ps1.exe"
+          else
+            python3 retrofold/tools/gamepak_testroms.py roms
+          fi
           ls -la roms | tee out/roms.txt
       - name: Compiler et installer sur le simulateur Duo
         run: |
@@ -85,6 +99,7 @@ jobs:
           for ROM in roms/*; do
             N=$((N+1))
             NAME=$(basename "$ROM")
+            if [ -n "${{ inputs.filtre }}" ] && [[ "$NAME" != *"${{ inputs.filtre }}"* ]]; then continue; fi
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
             rm -f "$DATA/Documents/gamepak-log.txt"
