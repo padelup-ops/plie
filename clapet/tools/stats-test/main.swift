@@ -146,6 +146,8 @@ do {
     let kept = HingeCheckup.load(d)
     let history = kept.count == 24 && kept.first?.closed == 0 && kept.last?.closed == 29
     let due = HingeCheckup.due([]) && !HingeCheckup.due([same])
+        && HingeCheckup.canRun(count: 1, hasPlus: false) && !HingeCheckup.canRun(count: 2, hasPlus: false)
+        && HingeCheckup.canRun(count: 9, hasPlus: true) && HingeCheckup.freeLeft(0) == 2 && HingeCheckup.freeLeft(5) == 0
     check("bilan de la charnière", ref && ok1 && ok2 && fast && measured && history && due,
           "référence \(ref), pareil \(ok1), usé \(ok2), trop rapide refusé \(fast), mesure \(measured), historique \(history), rappel \(due)")
 }

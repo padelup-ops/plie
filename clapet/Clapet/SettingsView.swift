@@ -399,7 +399,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showAuto) {
                 AutoCountView().environment(model)
             }
-            .sheet(isPresented: $showCheckup) { HingeCheckupView() }
+            .sheet(isPresented: $showCheckup) { HingeCheckupView().environment(model).environment(store) }
             .sheet(item: Binding(get: { leaderboard.map(LeaderboardID.init) }, set: { leaderboard = $0?.id })) { item in
                 LeaderboardScreen(leaderboardID: item.id).ignoresSafeArea()
             }

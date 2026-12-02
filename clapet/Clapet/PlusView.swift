@@ -40,6 +40,7 @@ struct PlusView: View {
                         perk("lock.rectangle.on.rectangle", Text("Lock Screen counter and evening summary"), Text("Your count live on the Lock Screen, and your day summed up at 9:30 pm."))
                         perk("rectangle.3.group", Text("Every widget"), Text("The big Health-style widget, the medium one and the Lock Screen ones: your folds at a glance."))
                         perk("bell.badge", Text("Limit alerts"), Text("If you set a daily limit: a notification at 80 % and at 100 %."))
+                        perk("stethoscope", Text("Hinge check-up"), Text("Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one."))
                         perk("calendar", Text("Your full history"), Text("30 days, 12 months, the calendar of your days, your trends and records."))
                         perk("paintpalette", Text("Widget colors"), Text("Five colors for your widgets."))
                         perk("square.and.arrow.up", Text("Export"), Text("Your history as a spreadsheet (CSV)."))

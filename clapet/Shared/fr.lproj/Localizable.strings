@@ -984,3 +984,6 @@
 "Changed: keep an eye on it" = "Changé : à surveiller";
 "Time for your hinge check-up" = "C'est l'heure du bilan de ta charnière";
 "30 seconds to see if your hinge still moves like on day one." = "30 secondes pour voir si ta charnière bouge toujours comme au premier jour.";
+"Free check-ups left: %lld" = "Bilans gratuits restants : %lld";
+"Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "Tes bilans gratuits sont utilisés. Débloque Foldly+ pour continuer à vérifier ta charnière chaque mois.";
+"Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "Chaque mois, 30 secondes pour voir si ta charnière se ferme, s'ouvre et tient sa position comme au premier jour.";

@@ -103,6 +103,11 @@ struct HingeCheckup: Codable, Equatable {
         if let data = try? JSONEncoder().encode(keep) { d.set(data, forKey: storeKey) }
     }
 
+    /// Foldly+ : autant de bilans qu'on veut. Sans Foldly+ : un essai de 2 bilans (la référence, puis une comparaison).
+    static let freeChecks = 2
+    static func freeLeft(_ count: Int) -> Int { max(0, freeChecks - count) }
+    static func canRun(count: Int, hasPlus: Bool) -> Bool { hasPlus || count < freeChecks }
+
     /// Un nouveau bilan est conseillé un mois après le dernier.
     static func due(_ list: [HingeCheckup], now: Date = Date()) -> Bool {
         guard let last = list.last else { return true }

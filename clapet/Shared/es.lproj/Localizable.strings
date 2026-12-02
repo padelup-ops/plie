@@ -984,3 +984,6 @@
 "Changed: keep an eye on it" = "Ha cambiado: vigílalo";
 "Time for your hinge check-up" = "Hora de revisar tu bisagra";
 "30 seconds to see if your hinge still moves like on day one." = "30 segundos para ver si tu bisagra se mueve como el primer día.";
+"Free check-ups left: %lld" = "Revisiones gratis restantes: %lld";
+"Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "Ya usaste tus revisiones gratis. Desbloquea Foldly+ para seguir revisando tu bisagra cada mes.";
+"Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "Cada mes, 30 segundos para ver si tu bisagra se cierra, se abre y mantiene la posición como el primer día.";

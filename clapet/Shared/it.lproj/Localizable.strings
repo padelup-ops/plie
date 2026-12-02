@@ -967,3 +967,6 @@
 "Changed: keep an eye on it" = "Cambiata: tienila d'occhio";
 "Time for your hinge check-up" = "È ora del controllo della cerniera";
 "30 seconds to see if your hinge still moves like on day one." = "30 secondi per vedere se la cerniera si muove ancora come il primo giorno.";
+"Free check-ups left: %lld" = "Controlli gratuiti rimasti: %lld";
+"Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "Hai usato i controlli gratuiti. Sblocca Foldly+ per continuare a controllare la cerniera ogni mese.";
+"Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "Ogni mese, 30 secondi per vedere se la cerniera si chiude, si apre e mantiene la posizione come il primo giorno.";

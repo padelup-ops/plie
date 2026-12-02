@@ -4,6 +4,11 @@ import UserNotifications
 /// Le bilan de santé de la charnière : trois gestes guidés, mesurés avec l'angle de la charnière, comparés au premier bilan.
 struct HingeCheckupView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(ClapetModel.self) private var model
+    @Environment(ClapetStore.self) private var store
+    @State private var showPlus = false
+
+    private var canRun: Bool { HingeCheckup.canRun(count: history.count, hasPlus: store.hasPlus) }
 
     enum Step: Equatable { case intro, close, open, stand, result }
 
@@ -48,6 +53,7 @@ struct HingeCheckupView: View {
             }
         }
         .tint(.dfAccent)
+        .sheet(isPresented: $showPlus) { PlusView().environment(model).environment(store) }
         .modifier(HingeReader { closed, degrees in
             heard = true
             isClosed = closed
@@ -75,12 +81,31 @@ struct HingeCheckupView: View {
             if heard && angle == nil {
                 Label { Text("This check-up needs an iPhone Duo.") } icon: { Image(systemName: "exclamationmark.triangle.fill") }
                     .foregroundStyle(.orange)
-            } else {
+            } else if canRun {
                 Button { start() } label: {
                     Label { Text("Start the check-up") } icon: { Image(systemName: "play.fill") }
                 }
+                if !store.hasPlus {
+                    Text("Free check-ups left: \(HingeCheckup.freeLeft(history.count))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                plusOffer
             }
         }
+    }
+
+    /// L'essai est fini : Foldly+ pour continuer (les bilans passés restent visibles).
+    private var plusOffer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month.")
+                .font(.subheadline)
+            Button { showPlus = true } label: {
+                HStack { Text("Unlock Foldly+"); Spacer(); PlusBadge() }
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     private var running: some View {
@@ -138,7 +163,11 @@ struct HingeCheckupView: View {
                 Text("Foldly compares each check-up with your first one. It can't predict how long your hinge will last.")
             }
             Section {
-                Button { start() } label: { Label { Text("Run it again") } icon: { Image(systemName: "arrow.clockwise") } }
+                if canRun {
+                    Button { start() } label: { Label { Text("Run it again") } icon: { Image(systemName: "arrow.clockwise") } }
+                } else {
+                    plusOffer
+                }
             }
         }
     }
@@ -292,6 +321,7 @@ struct HingeCheckupView: View {
 
     /// Le prochain bilan, dans un mois (seulement si les notifications sont déjà autorisées).
     private func scheduleReminder() {
+        guard canRun else { return }
         let center = UNUserNotificationCenter.current()
         center.getNotificationSettings { s in
             guard s.authorizationStatus == .authorized || s.authorizationStatus == .provisional else { return }

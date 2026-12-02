@@ -984,3 +984,6 @@
 "Changed: keep an eye on it" = "有变化：请留意";
 "Time for your hinge check-up" = "该检查铰链了";
 "30 seconds to see if your hinge still moves like on day one." = "30 秒看看你的铰链是否还像第一天那样活动。";
+"Free check-ups left: %lld" = "剩余免费检查：%lld";
+"Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "免费检查已用完。解锁 Foldly+，每月继续检查你的铰链。";
+"Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "每月 30 秒，看看铰链是否仍像第一天那样合上、展开并保持角度。";

@@ -967,3 +967,6 @@
 "Changed: keep an eye on it" = "Изменилось: следите";
 "Time for your hinge check-up" = "Пора проверить шарнир";
 "30 seconds to see if your hinge still moves like on day one." = "30 секунд, чтобы узнать, двигается ли шарнир как в первый день.";
+"Free check-ups left: %lld" = "Осталось бесплатных проверок: %lld";
+"Your free check-ups are used. Unlock Foldly+ to keep checking your hinge every month." = "Бесплатные проверки закончились. Откройте Foldly+, чтобы проверять шарнир каждый месяц.";
+"Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one." = "Каждый месяц 30 секунд, чтобы узнать, закрывается, раскрывается и держит ли шарнир положение, как в первый день.";
