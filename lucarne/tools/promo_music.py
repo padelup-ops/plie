@@ -396,8 +396,12 @@ def compose(sfx=()):
     fx.add(31.45, whistle, 0.7, 0.1)
 
     # ---------- les bruitages posés sur l'image
-    cache = {}
-    for s in sfx:
+    cache, last = {}, {}
+    for s in sorted(sfx, key=lambda x: x["t"]):
+        # Un même son ne se répète pas à moins d'un quart de seconde (les balayages s'enchaînent vite)
+        if s["t"] - last.get(s["sound"], -9) < 0.25:
+            continue
+        last[s["sound"]] = s["t"]
         if s["sound"] not in cache:
             cache[s["sound"]] = load(s["sound"])
         fx.add(s["t"], cache[s["sound"]], s.get("gain", 0.5), s.get("pan", 0.0))
