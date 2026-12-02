@@ -495,8 +495,10 @@ struct Match {
             if peril <= 0, edge { score(.save) }
         }
         // La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
-        if !armed, y < Match.length - Match.boxDeep - 2.5 { armed = true }
-        if armed, aimRest <= 0, y > Match.length - Match.boxDeep, y < Match.length - 1.5, abs(x) < Match.boxHalf {
+        // Une frappe partie de loin ne s'arrête pas en entrant dans la surface : tant qu'elle vole, rien ne se fige, et
+        // elle n'offre pas de seconde frappe en y arrivant.
+        if !armed, shotLeft <= 0, y < Match.length - Match.boxDeep - 2.5 { armed = true }
+        if armed, aimRest <= 0, shotLeft <= 0, y > Match.length - Match.boxDeep, y < Match.length - 1.5, abs(x) < Match.boxHalf {
             armed = false
             state = .aim
             events.append(.aim)
@@ -604,6 +606,7 @@ struct Match {
         aimRest = 1.0
         shotPower = max(0, min(1, power))
         swipeY = y
+        armed = false
         spin = 0
         bent = 0
         blaze = gauge >= 1

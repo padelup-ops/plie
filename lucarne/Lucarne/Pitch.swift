@@ -857,8 +857,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
 
     /// Montre où ira la frappe qu'on arme : la cible passe au vert quand c'est cadré, au rouge quand c'est dehors.
     private func showAim(_ match: Match) {
-        // Dans la surface (jeu figé) comme de plus loin (doigt posé, jeu au ralenti).
-        guard match.state == .aim || (match.state == .play && play?.arming == true), let pull = play?.pull else {
+        guard match.state == .aim, let pull = play?.pull else {
             target.isHidden = true
             for bead in path { bead.isHidden = true }
             return

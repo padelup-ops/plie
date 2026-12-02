@@ -94,13 +94,13 @@ Your best scores stay on your device. Ads are provided by Google AdMob, followin
 
 # La version en préparation et ce qu'elle apporte (« Nouveautés » de la fiche), au plus 4 000 signes.
 VERSION = "1.1"
-FR["whatsNew"] = """• Frappe de partout : garde le doigt posé, le jeu ralentit, tire en arrière et relâche.
-• Tirs à effet : pendant que la frappe vole, balaie de côté pour la faire tourner.
+FR["whatsNew"] = """• Frappe de partout : un coup de pouce très vif vers le but, et le ballon part.
+• Tirs à effet : un geste courbe, ou un balayage de côté pendant le vol, fait tourner la frappe.
 • Jauge de feu : elle monte au fil de la partie et rend tes frappes plus fortes. Pleine, c'est la frappe de feu, qui renverse tout sur son passage.
 • Le saut répond toujours, même en pleine action, et d'un doigt pendant que l'autre fait rouler le ballon.
 • L'équipe d'en face court plus vite et presse plus tôt : à toi de tenir."""
-EN["whatsNew"] = """• Shoot from anywhere: hold your finger down, the game slows, pull back and let go.
-• Curled shots: while the shot is in flight, sweep sideways to bend it.
+EN["whatsNew"] = """• Shoot from anywhere: one very sharp flick towards goal and the ball is off.
+• Curled shots: a curved flick, or a sideways sweep during the flight, bends the shot.
 • Fire gauge: it rises as the run goes on and makes your shots stronger. When full, it's the fire shot, knocking over everything in its way.
 • The jump always answers, even in the thick of it, and with one finger while the other keeps the ball rolling.
 • The other team runs faster and presses sooner: hold on."""
