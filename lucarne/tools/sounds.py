@@ -144,12 +144,40 @@ def crowd():
     return out
 
 
+def fire():
+    """Le ballon en feu : un grondement de flammes qui surgit, ronfle et crépite le temps du vol."""
+    x = t(1.9)
+    n = len(x)
+    rumble = band(noise(n), 60, 420)
+    hiss = band(noise(n), 700, 3200)
+    # Le crépitement : de brèves étincelles, au hasard.
+    sparks = np.zeros(n)
+    for start in rng.integers(0, n - 900, 150):
+        length = int(rng.integers(120, 700))
+        sparks[start:start + length] += noise(length) * np.exp(-np.arange(length) / (length / 4)) * rng.uniform(0.3, 1.0)
+    crackle = band(sparks, 1800, 7000)
+    flutter = 0.7 + 0.3 * np.sin(2 * np.pi * 11 * x) * np.sin(2 * np.pi * 3.1 * x + 0.5)
+    env = np.minimum(1, x * 30) * np.exp(-np.maximum(0, x - 1.1) * 3.2)
+    return (rumble * 1.3 * flutter + hiss * 0.55 + crackle * 0.8) * env
+
+
+def boom():
+    """La frappe de feu s'écrase dans les filets : un coup sourd, un souffle, et des braises qui retombent."""
+    x = t(1.3)
+    n = len(x)
+    drop = 95 * np.exp(-x * 5) + 38
+    thud = np.sin(2 * np.pi * np.cumsum(drop) / RATE) * np.exp(-x * 4.5)
+    blast = band(noise(n), 120, 1800) * np.exp(-x * 7)
+    embers = band(noise(n), 2000, 8000) * np.exp(-x * 3) * (0.6 + 0.4 * np.sin(2 * np.pi * 17 * x))
+    return thud * 1.6 + blast * 1.1 + embers * 0.35
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, maker, peak in (("tap", tap, 0.7), ("swoosh", swoosh, 0.7), ("jump", jump, 0.7), ("bounce", bounce, 0.85),
                               ("kick", kick, 0.95), ("slide", slide, 0.7), ("dodge", dodge, 0.7), ("post", post, 0.9),
                               ("whistle", whistle, 0.8), ("cheer", cheer, 0.95), ("groan", groan, 0.85),
-                              ("crowd", crowd, 0.6)):
+                              ("crowd", crowd, 0.6), ("fire", fire, 0.95), ("boom", boom, 0.98)):
         save(name, maker(), peak)
         print("écrit", name)
 
