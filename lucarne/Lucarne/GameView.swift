@@ -150,10 +150,10 @@ struct GameView: View {
             // Ailleurs, le ballon suit le doigt qui balaie : chaque mouvement lui donne un élan dans son sens exact,
             // d'autant plus fort que le doigt va loin. Il part dès les premiers points, sans attendre la fin du geste.
             // Les tout premiers points ne comptent pas (c'est peut-être un simple toucher, pour sauter).
-            guard far >= 12, let push = GameView.sweep(from: from, to: to, lasted: lasted) else { return false }
+            guard far >= 16, let push = GameView.sweep(from: from, to: to, lasted: lasted) else { return false }
             play.send(.nudge(dx: push.dx, dy: push.dy))
             return true
-        case .end(let travel, let far, let struck, let first):
+        case .end(let travel, let far, let struck, let first, let held):
             if first { play.pull = nil }
             guard !paused, outcome == nil else { return false }
             if play.now.state == .aim {
@@ -161,7 +161,9 @@ struct GameView: View {
                 return false
             }
             // Un doigt qui touche sans glisser : le ballon saute, même si un autre doigt est en train de le faire rouler.
-            if !struck, far < 16 { play.send(.jump) }
+            // Un toucher donné dans le feu de l'action glisse toujours un peu : bref et court, c'est un saut quand même.
+            let short = hypot(Double(travel.width), Double(travel.height)) < 30
+            if (!struck && far < 20) || (held < 0.22 && short) { play.send(.jump) }
             return false
         case .cancel(let first):
             if first { play.pull = nil }
@@ -809,8 +811,9 @@ struct Pad: UIViewRepresentable {
         /// Un doigt a bougé : d'où à où, en combien de temps, son déplacement depuis qu'il s'est posé, le plus loin
         /// qu'il soit allé de son point de départ, et s'il est le premier des doigts posés.
         case move(from: CGPoint, to: CGPoint, lasted: Double, travel: CGSize, far: CGFloat, first: Bool)
-        /// Un doigt s'est levé : son déplacement, le plus loin qu'il soit allé, et s'il a poussé le ballon.
-        case end(travel: CGSize, far: CGFloat, struck: Bool, first: Bool)
+        /// Un doigt s'est levé : son déplacement, le plus loin qu'il soit allé, s'il a poussé le ballon, s'il était
+        /// le premier posé, et combien de temps il est resté sur l'écran.
+        case end(travel: CGSize, far: CGFloat, struck: Bool, first: Bool, held: Double)
         /// Le système a repris la main (appel, geste du système) : ce doigt ne compte plus.
         case cancel(first: Bool)
     }
@@ -832,6 +835,7 @@ final class PadView: UIView {
 
     private struct Track {
         let start: CGPoint
+        let began: TimeInterval
         var last: CGPoint
         var time: TimeInterval
         var far: CGFloat = 0
@@ -857,7 +861,7 @@ final class PadView: UIView {
         for touch in touches {
             count += 1
             let spot = touch.location(in: self)
-            tracks[ObjectIdentifier(touch)] = Track(start: spot, last: spot, time: touch.timestamp, order: count)
+            tracks[ObjectIdentifier(touch)] = Track(start: spot, began: touch.timestamp, last: spot, time: touch.timestamp, order: count)
         }
     }
 
@@ -885,7 +889,8 @@ final class PadView: UIView {
             let first = isFirst(track)
             tracks[key] = nil
             _ = handle?(.end(travel: CGSize(width: spot.x - track.start.x, height: spot.y - track.start.y),
-                             far: max(track.far, hypot(spot.x - track.start.x, spot.y - track.start.y)), struck: track.struck, first: first))
+                             far: max(track.far, hypot(spot.x - track.start.x, spot.y - track.start.y)), struck: track.struck, first: first,
+                             held: touch.timestamp - track.began))
         }
     }
 

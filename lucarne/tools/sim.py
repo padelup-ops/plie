@@ -19,6 +19,7 @@ DT = 1.0 / 60
 WIDTH, LENGTH, GOAL = 40.0, 72.0, 3.6
 BALL = 0.45          # rayon du ballon
 GRAVITY = 20.0
+PATIENCE = 0.35      # combien de temps un saut demandé en l'air attend la retombée
 JUMP = 13.0          # vitesse du saut
 TOP = 20.0           # vitesse maximale en roulant
 DRAG = 0.55          # freinage de l'herbe (par seconde)
@@ -65,7 +66,7 @@ def wave(k):
 class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "points", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
-                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun")
+                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish")
 
     def __init__(self):
         self.t = 0.0
@@ -90,6 +91,7 @@ class Match:
         self.armed = True       # la frappe est disponible : en entrant dans la surface, puis chaque fois que le ballon y décolle
         self.shot_air = False   # la dernière frappe est partie en l'air (une reprise de volée)
         self.aim_rest = 0.0     # temps avant de pouvoir armer une nouvelle frappe
+        self.wish = 0.0         # un saut demandé en l'air attend la retombée pendant ce temps
         self.stun = 0.0         # sonné par un dégagement ou un tacle : le ballon ne répond plus au doigt pendant ce temps
         self.shot_left = 0.0    # le ballon vient d'être frappé
         self.shot_power = 0.0
@@ -155,15 +157,21 @@ def step(m, action=None):
     # Le geste du joueur
     if m.cool > 0:
         m.cool -= DT
-    if action is not None and m.state == PLAY and not m.held and m.stun <= 0 and action[0] != "shoot":
-        if action[0] == "jump":
-            if m.h <= 0.02:
-                m.vh = JUMP
-                # Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
-                if m.aim_rest <= 0:
-                    m.armed = True
-                ev.append("jump")
-        elif m.cool <= 0:
+    # Le saut répond toujours, même juste après un contact. Demandé en l'air, il est gardé un instant et part dès
+    # que le ballon touche la pelouse ; le petit rebond d'une retombée ne l'empêche pas.
+    if m.wish > 0:
+        m.wish -= DT
+    if action is not None and action[0] == "jump" and m.state == PLAY:
+        m.wish = PATIENCE
+    if m.wish > 0 and m.state == PLAY and not m.held and (m.h <= 0.02 or (m.h < 0.6 and abs(m.vh) < 4.5)):
+        m.wish = 0.0
+        m.vh = JUMP
+        # Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
+        if m.aim_rest <= 0:
+            m.armed = True
+        ev.append("jump")
+    if action is not None and m.state == PLAY and not m.held and m.stun <= 0 and action[0] not in ("shoot", "jump"):
+        if m.cool <= 0:
             gain = 1.0 if m.h <= 0.02 else AIR
             push = (PUSH_MIN + (PUSH_MAX - PUSH_MIN) * action[3]) * gain
             before = math.hypot(m.vx, m.vy)
