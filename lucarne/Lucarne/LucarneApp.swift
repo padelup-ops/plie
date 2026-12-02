@@ -40,7 +40,7 @@ struct RootView: View {
     @Environment(Scores.self) private var scores
     @Environment(Shop.self) private var shop
     @Environment(Ads.self) private var ads
-    @State private var playing = ["ready", "play", "aim", "over", "tuto"].contains(Shot.route ?? "")
+    @State private var playing = ["ready", "play", "aim", "over", "tuto", "film"].contains(Shot.route ?? "")
     /// La partie commence par le tutoriel : la toute première fois, ou quand on le redemande.
     @State private var teach = Shot.route == "tuto"
 
@@ -416,4 +416,9 @@ enum Shot {
         let wanted = UserDefaults.standard.double(forKey: "shotSeconds")
         return wanted > 0 ? wanted : 8
     }
+
+    /// Pour le tournage (`-shot film`, le robot joue en vrai devant la caméra) : le niveau où la partie commence
+    /// (`-shotLevel 3`) et la jauge de feu au départ (`-shotGauge 0.9`).
+    static var level: Int { max(1, UserDefaults.standard.integer(forKey: "shotLevel")) }
+    static var gauge: Double { UserDefaults.standard.double(forKey: "shotGauge") }
 }
