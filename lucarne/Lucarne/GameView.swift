@@ -154,7 +154,7 @@ struct GameView: View {
             guard !spent, far >= 16, let push = GameView.sweep(from: from, to: to, lasted: lasted) else { return false }
             play.send(.nudge(dx: push.dx, dy: push.dy))
             return true
-        case .end(let travel, let far, let struck, let first, let held, let bend):
+        case .end(let travel, let far, let struck, let first, let held, let bend, let run):
             if first { play.pull = nil }
             guard !paused, outcome == nil else { return false }
             let match = play.now
@@ -163,7 +163,7 @@ struct GameView: View {
                 return false
             }
             // Un coup de pouce très vif vers le but : c'est une frappe, d'où qu'on soit, sans que le jeu s'arrête.
-            if lesson == nil, let shot = GameView.flickShot(travel, held: held, bend: bend, in: match) {
+            if lesson == nil, let shot = GameView.flickShot(travel, lasted: run, bend: bend, in: match) {
                 play.send(.shoot(angle: shot.angle, power: shot.power))
                 // Un geste courbe donne de l'effet à la frappe.
                 if abs(shot.spin) > 2 { play.send(.nudge(dx: shot.spin / 1.2, dy: 0)) }
@@ -180,24 +180,29 @@ struct GameView: View {
         }
     }
 
-    /// La frappe que donne un grand coup de pouce très vif vers le but : au moins 170 points d'un trait, à plus de
-    /// 1 400 points par seconde, à moins de trente-cinq degrés de la verticale. Un geste plus court ou moins vif fait
-    /// seulement rouler le ballon. Elle part dans le sens du geste ; s'il vise à peu près le but, elle est cadrée, plus
-    /// ou moins à gauche ou à droite selon le geste. Plus le geste est long, plus elle part fort et haut (trop long,
-    /// elle passe au-dessus). Un geste courbe lui donne de l'effet. Rien si le ballon ne peut pas être frappé.
-    private static func flickShot(_ travel: CGSize, held: Double, bend: Double, in match: Match) -> (angle: Double, power: Double, spin: Double)? {
+    /// La frappe que donne un grand coup de pouce très vif vers le but : au moins 150 points d'un trait, à plus de
+    /// 1 400 points par seconde (comptés depuis que le doigt s'est mis à bouger : s'il s'est posé un instant avant de
+    /// partir, ça ne le ralentit pas), et dirigé vers le but ou vers le haut de l'écran. Un geste plus court ou moins
+    /// vif fait seulement rouler le ballon. Elle part dans le sens du geste ; s'il vise à peu près le but, elle est
+    /// cadrée, plus ou moins à gauche ou à droite selon le geste. Plus le geste est long, plus elle part fort et haut
+    /// (trop long, elle passe au-dessus). Un geste courbe lui donne de l'effet. Rien si le ballon ne peut pas être frappé.
+    private static func flickShot(_ travel: CGSize, lasted: Double, bend: Double, in match: Match) -> (angle: Double, power: Double, spin: Double)? {
         guard match.state == .play, !match.held, match.aimRest <= 0, match.stun <= 0 else { return nil }
         let side = Double(travel.width), up = -Double(travel.height)
         let far = hypot(side, up)
-        guard far >= 170, far / max(0.03, held) >= 1400, up >= far * 0.82 else { return nil }
+        guard far >= 150, far / max(0.03, lasted) >= 1400, up >= far * 0.5 else { return nil }
         var angle = atan2(side, up)
-        // L'aide à la visée : à moins de dix-huit degrés de l'axe du but, le geste choisit un point entre les poteaux.
+        // Depuis une aile, le but n'est pas droit devant : le geste compte s'il va vers le but (à quarante-cinq degrés
+        // près) ou vers le haut de l'écran (à trente-cinq degrés près).
         let goalward = atan2(-match.x, Match.length - match.y)
-        let off = angle - goalward, span = 0.32
+        let off = angle - goalward
+        guard abs(off) <= 0.79 || abs(angle) <= 0.61 else { return nil }
+        // L'aide à la visée : à moins de vingt-cinq degrés de l'axe du but, le geste choisit un point entre les poteaux.
+        let span = 0.44
         if abs(off) <= span {
             angle = atan2(off / span * (Match.goal - 0.6) - match.x, Match.length - match.y)
         }
-        return (angle, max(0.45, min(1, 0.45 + (far - 170) / 300)), max(-Match.curve, min(Match.curve, bend * 40)))
+        return (angle, max(0.45, min(1, 0.45 + (far - 150) / 300)), max(-Match.curve, min(Match.curve, bend * 40)))
     }
 
     /// L'élan que donne un mouvement du doigt, en mètres par seconde : un cinquième de mètre par seconde pour chaque
@@ -890,9 +895,9 @@ struct Pad: UIViewRepresentable {
         /// (il a déjà poussé le ballon, puis a ralenti ou changé de sens : il ne compte plus avant de s'être levé).
         case move(from: CGPoint, to: CGPoint, lasted: Double, travel: CGSize, far: CGFloat, first: Bool, spent: Bool)
         /// Un doigt s'est levé : son déplacement, le plus loin qu'il soit allé, s'il a poussé le ballon, s'il était
-        /// le premier posé, combien de temps il est resté sur l'écran, et de combien son geste a tourné (en radians,
-        /// vers la droite si positif).
-        case end(travel: CGSize, far: CGFloat, struck: Bool, first: Bool, held: Double, bend: Double)
+        /// le premier posé, combien de temps il est resté sur l'écran, de combien son geste a tourné (en radians,
+        /// vers la droite si positif), et combien de temps a duré son mouvement (sans le temps passé posé avant de partir).
+        case end(travel: CGSize, far: CGFloat, struck: Bool, first: Bool, held: Double, bend: Double, run: Double)
         /// Le système a repris la main (appel, geste du système) : ce doigt ne compte plus.
         case cancel(first: Bool)
     }
@@ -921,6 +926,8 @@ final class PadView: UIView {
         var struck = false
         /// Où était le doigt après ses quarante premiers points : la suite du geste dit s'il a tourné.
         var early: CGPoint?
+        /// L'instant où le doigt s'est mis à bouger (il a pu rester posé un moment avant).
+        var moved: TimeInterval?
         /// Le sens dans lequel ce doigt a donné son coup au ballon, et si ce coup est fini.
         var heading: CGVector?
         var spent = false
@@ -968,6 +975,8 @@ final class PadView: UIView {
             let spot = touch.location(in: self)
             track.far = max(track.far, hypot(spot.x - track.start.x, spot.y - track.start.y))
             if track.early == nil, track.far >= 40 { track.early = spot }
+            // Le mouvement commence à l'image d'avant celle où le doigt a quitté sa place.
+            if track.moved == nil, track.far >= 6 { track.moved = track.time }
             // Un seul coup par doigt posé : une fois le ballon poussé, le coup dure tant que le doigt file dans le même
             // sens. Dès qu'il ralentit, s'arrête ou tourne, c'est fini jusqu'à ce qu'il se lève.
             let dx = spot.x - track.last.x, dy = spot.y - track.last.y
@@ -999,7 +1008,8 @@ final class PadView: UIView {
             tracks[key] = nil
             _ = handle?(.end(travel: CGSize(width: spot.x - track.start.x, height: spot.y - track.start.y),
                              far: max(track.far, hypot(spot.x - track.start.x, spot.y - track.start.y)), struck: track.struck, first: first,
-                             held: touch.timestamp - track.began, bend: PadView.bend(track, to: spot)))
+                             held: touch.timestamp - track.began, bend: PadView.bend(track, to: spot),
+                             run: touch.timestamp - (track.moved ?? track.began)))
         }
     }
 
