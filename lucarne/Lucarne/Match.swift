@@ -90,6 +90,9 @@ struct ActorState {
     var closest = 9.0
     /// Debout : le ballon est passé tout près. En tacle : le ballon lui est passé par-dessus.
     var brushed = false
+    /// Son poste du moment : il suit le ballon avec un temps de retard qui lui est propre.
+    var ax = 0.0
+    var ay = 0.0
 }
 
 /// Toute la règle du jeu. On est le ballon : on marque autant de buts que possible, l'équipe d'en face se renforce
@@ -159,6 +162,23 @@ struct Match {
     static let spots: [(x: Double, y: Double)] = [(0, 43), (-10, 45), (10, 45), (0, 50), (-14, 52), (14, 52), (-5.5, 56), (5.5, 56), (-12, 60), (12, 60)]
     /// Le gardien est le dernier acteur.
     static let keeperAt = spots.count
+    /// Le caractère de chaque joueur de champ, pour que l'équipe ne bouge pas comme un seul homme : son allure (autour
+    /// de 1), de combien son poste suit le ballon en travers et en long, la vivacité avec laquelle il le suit, l'avance
+    /// qu'il prend en pressant (autour de 1), le rayon et le rythme de ses petits pas sur place, leur décalage, et le
+    /// côté par lequel il arrive sur le ballon. Les moyennes sont celles de l'équipe d'avant : elle n'est ni plus
+    /// forte ni plus faible, seulement moins mécanique.
+    typealias Quirk = (pace: Double, slideX: Double, slideY: Double, react: Double, lead: Double, roam: Double, beat: Double, phase: Double, flank: Double)
+    static let quirks: [Quirk] =
+        [(1.0, 0.12, 0.52, 3.45, 0.95, 1.58, 1.86, 0.38, -0.93),
+         (0.97, 0.13, 0.23, 2.68, 0.88, 0.72, 1.25, 4.41, -1.07),
+         (1.07, 0.2, 0.49, 3.19, 1.12, 1.02, 1.66, 4.06, -1.23),
+         (0.95, 0.29, 0.3, 1.78, 1.07, 1.36, 1.55, 6.24, 0.75),
+         (1.05, 0.13, 0.26, 1.77, 0.85, 0.75, 1.54, 5.16, -1.04),
+         (1.01, 0.16, 0.25, 2.2, 1.01, 1.09, 1.4, 1.79, -0.71),
+         (0.95, 0.24, 0.31, 3.57, 0.99, 0.64, 1.82, 2.42, -0.31),
+         (1.04, 0.31, 0.47, 2.84, 1.16, 1.27, 1.94, 4.2, 1.04),
+         (0.94, 0.23, 0.27, 2.51, 1.09, 1.36, 1.42, 0.14, -1.17),
+         (1.02, 0.19, 0.4, 3.3, 0.87, 1.17, 1.63, 2.9, -0.14)]
 
     /// L'équipe du k-ième engagement : de plus en plus de joueurs, de plus en plus rapides.
     /// Ce que vaut l'équipe d'un niveau. `zone` : un joueur sort aussi quand le ballon passe à moins de ça de son poste.
@@ -272,6 +292,8 @@ struct Match {
             var s = ActorState()
             s.x = spot.x
             s.y = spot.y
+            s.ax = spot.x
+            s.ay = spot.y
             s.cool = wait
             return s
         }
@@ -697,15 +719,23 @@ struct Match {
             return
         }
         // Debout : il presse le ballon ou revient à son poste (qui suit un peu le ballon).
+        // Chacun a son caractère : son poste suit le ballon plus ou moins, avec son propre temps de retard, il piétine
+        // à son rythme, court un peu plus ou un peu moins vite et arrive par son côté.
         let spot = Match.spots[i]
-        let hx = spot.x + x * 0.2
-        let hy = max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * 0.35))
+        let quirk = Match.quirks[i]
+        let follow = min(1, quirk.react * Match.dt)
+        s.ax += (spot.x + x * quirk.slideX - s.ax) * follow
+        s.ay += (max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * quirk.slideY)) - s.ay) * follow
+        let hx = s.ax + cos(t * quirk.beat + quirk.phase) * quirk.roam
+        let hy = s.ay + sin(t * quirk.beat * 0.8 + quirk.phase) * quirk.roam
         let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
-        var speed = wave.pace
+        var speed = wave.pace * quirk.pace
         var tx = hx, ty = hy
         if wants {
-            tx = x + vx * wave.lead
-            ty = y + vy * wave.lead
+            tx = x + vx * wave.lead * quirk.lead
+            ty = y + vy * wave.lead * quirk.lead
+            // De loin, il vient par son côté ; de près, droit sur le ballon.
+            if dist > 3 { tx += quirk.flank }
             // Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
             if chasing.count > 1, chasing.last == i { ty -= 2.5 }
         } else {
