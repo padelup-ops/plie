@@ -103,7 +103,10 @@ struct GameView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             Sound.ambience(0.22)
             // La vitesse du ballon réglée par le joueur, et le tutoriel s'il est demandé.
-            let first = Play(pace: scores.pace, calm: teach, sport: sport)
+            // Pour le tournage, c'est le robot qui joue, en vrai et à vitesse normale.
+            let first = Shot.route == "film" ? Play(bot: Bot(every: 10, horizon: 70), pace: scores.pace, sport: sport)
+                                             : Play(pace: scores.pace, calm: teach, sport: sport)
+            if Shot.route == "film" { first.stage(level: Shot.level, gauge: Shot.gauge) }
             wire(first)
             play = first
             lesson = teach ? 0 : nil

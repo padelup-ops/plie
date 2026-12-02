@@ -96,6 +96,14 @@ final class Play {
         lock.unlock()
     }
 
+    /// Pour le tournage : la partie commence à un niveau donné, la jauge de feu déjà en partie remplie.
+    func stage(level: Int, gauge: Double) {
+        lock.lock()
+        match.goals = max(0, level - 1)
+        match.gauge = max(0, min(1, gauge))
+        lock.unlock()
+    }
+
     /// Met la partie en pause (ou la fige pour une capture d'écran).
     func halt(_ on: Bool) {
         lock.lock()
