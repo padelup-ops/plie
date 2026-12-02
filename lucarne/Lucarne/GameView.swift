@@ -140,7 +140,7 @@ struct GameView: View {
             // Le tutoriel avance quand le joueur a fait ce qu'on lui montre.
             guard let step = lesson else { return }
             let match = play.now
-            if step == 0, hypot(match.x, match.y - Match.length / 2) > 7 { teachNext(1) }
+            if step == 0, hypot(match.x, match.y - match.startY) > 7 { teachNext(1) }
             if step < 3, match.state == .aim { teachNext(3) }
         }
         .onReceive(Timer.publish(every: 0.07, on: .main, in: .common).autoconnect()) { _ in
@@ -376,14 +376,47 @@ struct GameView: View {
     // MARK: Le tutoriel
 
     /// La consigne de l'étape en cours, en haut de l'écran pour laisser le bas au pouce.
+    /// Les cinq cartes du tutoriel d'un sport : rouler, sauter, où aller, comment marquer, et le mot de la fin.
+    /// (Sans blocage du jeu, la quatrième n'apparaît pas : on passe de la troisième au mot de la fin en marquant.)
+    private static func lessons(_ sport: Sport) -> [(String, String)] {
+        let roll = (T("Donne un coup de doigt", "Flick your finger"),
+                    T("Le ballon part dans le sens de ton geste. Plus le geste est long, plus il va vite. Lève le doigt entre deux coups : un doigt qui reste posé ne fait plus rien.",
+                      "The ball goes the way you flick. The longer the flick, the faster it goes. Lift your finger between two flicks: a finger that stays down does nothing more."))
+        let known = T("Tu connais tous les gestes.", "You know every move.")
+        switch sport {
+        case .foot:
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
+                    (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
+                    (T("Arme ta frappe", "Wind up your shot"), T("Tire le doigt vers l'arrière, vise, puis relâche.", "Pull your finger back, aim, then let go.")),
+                    (T("But !", "Goal!"), known)]
+        case .basket:
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un défenseur qui plonge.", "Without dragging: the ball jumps. That's how you clear a diving defender.")),
+                    (T("File vers le panier", "Drive to the hoop"), T("Entre dans la raquette, la zone peinte sous le panier.", "Roll into the paint, the coloured area under the hoop.")),
+                    (T("Dose ton tir", "Judge your shot"), T("Tire le doigt vers l'arrière : plus tu tires, plus le tir est long. Quand la cible est verte sur l'anneau, relâche.", "Pull your finger back: the further you pull, the longer the shot. When the target turns green on the ring, let go.")),
+                    (T("Panier !", "Basket!"), known)]
+        case .gridiron:
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un plaquage.", "Without dragging: the ball jumps. That's how you clear a diving tackle.")),
+                    (T("Fonce dans l'en-but", "Charge into the end zone"), T("Amène le ballon au sol dans la zone peinte, tout au bout du terrain.", "Bring the ball, on the ground, into the painted zone at the far end.")),
+                    (T("Fonce dans l'en-but", "Charge into the end zone"), T("Amène le ballon au sol dans la zone peinte, tout au bout du terrain.", "Bring the ball, on the ground, into the painted zone at the far end.")),
+                    (T("Touchdown !", "Touchdown!"), known)]
+        case .tennis, .pickle:
+            let over = sport == .pickle
+                ? T("Sans glisser : le ballon saute. Saute avant le filet pour passer par-dessus. Dans la bande juste derrière, tu ne peux plus sauter.",
+                    "Without dragging: the ball jumps. Jump before the net to clear it. In the strip right behind it, you can't jump any more.")
+                : T("Sans glisser : le ballon saute. Saute avant le filet pour passer par-dessus.", "Without dragging: the ball jumps. Jump before the net to clear it.")
+            return [roll,
+                    (T("Touche l'écran", "Tap the screen"), over),
+                    (T("Traverse le court", "Cross the court"), T("Passe le filet en sautant, puis franchis la ligne de fond d'en face.", "Jump the net, then get past the far baseline.")),
+                    (T("Traverse le court", "Cross the court"), T("Passe le filet en sautant, puis franchis la ligne de fond d'en face.", "Jump the net, then get past the far baseline.")),
+                    (T("Point !", "Point!"), known)]
+        }
+    }
+
     private func lessonCard(_ step: Int) -> some View {
-        let lines: [(String, String)] = [
-            (T("Donne un coup de doigt", "Flick your finger"), T("Le ballon part dans le sens de ton geste. Plus le geste est long, plus il va vite. Lève le doigt entre deux coups : un doigt qui reste posé ne fait plus rien.", "The ball goes the way you flick. The longer the flick, the faster it goes. Lift your finger between two flicks: a finger that stays down does nothing more.")),
-            (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
-            (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
-            (T("Arme ta frappe", "Wind up your shot"), T("Tire le doigt vers l'arrière, vise, puis relâche.", "Pull your finger back, aim, then let go.")),
-            (T("But !", "Goal!"), T("Tu connais tous les gestes.", "You know every move.")),
-        ]
+        let lines = GameView.lessons(sport)
         let line = lines[max(0, min(lines.count - 1, step))]
         return VStack(spacing: 6) {
             HStack(spacing: 6) {
@@ -424,8 +457,11 @@ struct GameView: View {
             Text(T("À toi de jouer !", "Your turn!"))
                 .font(.round(26, .black))
                 .foregroundStyle(Ink.chalk)
-            Text(T("En vrai, ils te courent après, taclent, et dégagent en touche. Marque tant que tu peux : si tu sors du terrain, c'est fini.",
-                   "For real, they chase you, tackle, and boot you into touch. Score while you can: leave the pitch and it's over."))
+            Text(sport.racket
+                 ? T("En vrai, dès que tu passes le filet ils se jettent sur toi et te renvoient d'un coup de raquette. Marque tant que tu peux : si tu sors du court, c'est fini.",
+                     "For real, as soon as you clear the net they rush you and smash you back. Score while you can: leave the court and it's over.")
+                 : T("En vrai, ils te courent après, taclent, et dégagent en touche. Marque tant que tu peux : si tu sors du terrain, c'est fini.",
+                     "For real, they chase you, tackle, and boot you into touch. Score while you can: leave the pitch and it's over."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)

@@ -47,7 +47,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if playing {
-                GameView(sport: scores.sport, teach: teach && scores.sport == .foot, onExit: { playing = false })
+                GameView(sport: scores.sport, teach: teach, onExit: { playing = false })
                     .transition(.opacity)
             } else {
                 MenuView(onPlay: {
@@ -274,7 +274,9 @@ final class Scores {
     /// La vitesse du ballon choisie par le joueur (1 = normale).
     private(set) var pace = 1.0
     /// Le tutoriel a été suivi (ou passé) une fois.
-    private(set) var taught = false
+    /// Les sports dont le tutoriel a été suivi (ou passé) une fois.
+    private var learnt: Set<Sport> = []
+    var taught: Bool { learnt.contains(sport) }
 
     init() {
         if Shot.route != nil {
@@ -285,7 +287,7 @@ final class Scores {
             total = 131_200
             runs = UserDefaults.standard.integer(forKey: "shotStadium")
             skin = UserDefaults.standard.string(forKey: "shotSkin") ?? "classic"
-            taught = true
+            learnt = Set(Sport.allCases)
         } else {
             let saved = UserDefaults.standard
             for each in Sport.allCases {
@@ -298,7 +300,7 @@ final class Scores {
             skin = saved.string(forKey: Scores.skinKey) ?? "classic"
             let wanted = saved.double(forKey: Scores.paceKey)
             if wanted > 0 { pace = min(Scores.paces.upperBound, max(Scores.paces.lowerBound, wanted)) }
-            taught = saved.bool(forKey: Scores.taughtKey)
+            for each in Sport.allCases where saved.bool(forKey: Scores.key(Scores.taughtKey, each)) { learnt.insert(each) }
         }
     }
 
@@ -337,8 +339,8 @@ final class Scores {
     }
 
     func learned() {
-        taught = true
-        if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.taughtKey) }
+        learnt.insert(sport)
+        if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.key(Scores.taughtKey, sport)) }
     }
 
     func pick(_ wanted: Skin) {

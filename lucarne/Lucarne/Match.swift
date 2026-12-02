@@ -731,9 +731,9 @@ struct Match {
         // La sortie : le ballon a franchi une ligne en entier.
         if abs(x) > sport.half + Match.ball || y < -Match.ball || y > Match.length + Match.ball {
             if calm {
-                // Pendant le tutoriel, le ballon revient simplement au centre.
+                // Pendant le tutoriel, le ballon revient simplement à sa place d'engagement.
                 x = 0
-                y = Match.length / 2
+                y = startY
                 vx = 0; vy = 0; h = 0; vh = 0
                 armed = true
                 return

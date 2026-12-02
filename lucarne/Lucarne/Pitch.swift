@@ -142,7 +142,8 @@ final class Figure {
         return node
     }
 
-    init(kit: Kit, look: Int, keeper: Bool = false) {
+    /// `racket` : le sport de raquette dont il tient l'instrument (une raquette de tennis, une palette de pickleball).
+    init(kit: Kit, look: Int, keeper: Bool = false, racket: Sport? = nil) {
         self.keeper = keeper
         let skin = Figure.paint(Figure.skins[look % Figure.skins.count], shine: 0.12)
         let hair = Figure.paint(Figure.hairs[(look * 3 + 1) % Figure.hairs.count])
@@ -191,6 +192,38 @@ final class Figure {
             elbow.addChildNode(Figure.egg(keeper ? 0.12 : 0.075, keeper ? 0.13 : 0.09, keeper ? 0.1 : 0.06, keeper ? Figure.paint(0xF4F4F4) : skin, 0, -0.28, 0))
             shoulder.addChildNode(elbow)
             chest.addChildNode(shoulder)
+        }
+        if let racket {
+            // Dans sa main droite, au bout de l'avant-bras : le manche, puis le tamis (ou la palette pleine).
+            let held = SCNNode()
+            held.position = SCNVector3(0, -0.28, 0)
+            let grip = SCNNode(geometry: SCNCylinder(radius: 0.026, height: 0.3))
+            grip.geometry?.firstMaterial = Figure.paint(0x1B1E24)
+            grip.position = SCNVector3(0, -0.15, 0)
+            held.addChildNode(grip)
+            if racket == .tennis {
+                let frame = SCNNode(geometry: SCNTorus(ringRadius: 0.2, pipeRadius: 0.022))
+                frame.geometry?.firstMaterial = Figure.paint(0xE5484D, shine: 0.3)
+                frame.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+                frame.position = SCNVector3(0, -0.5, 0)
+                held.addChildNode(frame)
+                let strings = SCNNode(geometry: SCNCylinder(radius: 0.185, height: 0.006))
+                let gut = SCNMaterial()
+                gut.diffuse.contents = UIColor(white: 1, alpha: 0.55)
+                gut.lightingModel = .constant
+                strings.geometry?.firstMaterial = gut
+                strings.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+                strings.position = SCNVector3(0, -0.5, 0)
+                held.addChildNode(strings)
+            } else {
+                let paddle = SCNNode(geometry: SCNBox(width: 0.3, height: 0.38, length: 0.03, chamferRadius: 0.07))
+                paddle.geometry?.firstMaterial = Figure.paint(0xF2C230, shine: 0.2)
+                paddle.position = SCNVector3(0, -0.47, 0)
+                held.addChildNode(paddle)
+            }
+            // Un peu plus grande que nature, pour qu'on la voie de haut.
+            held.scale = SCNVector3(1.35, 1.35, 1.35)
+            elbows[1].addChildNode(held)
         }
         root.scale = SCNVector3(1.16, 1.16, 1.16)
     }
@@ -1075,7 +1108,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private func buildTeam() {
         keeperKit.wear(shirt: 0xB6F03C, shorts: 0x1B1E24)
         for i in 0..<Match.spots.count {
-            let figure = Figure(kit: kit, look: i)
+            let figure = Figure(kit: kit, look: i, racket: sport.racket ? sport : nil)
             figures.append(figure)
             scene.rootNode.addChildNode(figure.root)
             scene.rootNode.addChildNode(figure.shadow)
