@@ -64,6 +64,8 @@ struct PadelUpNeoApp: App {
                         return
                     }
                     await directory.load()
+                    // Une version plus récente existe-t-elle ? (App Store ou TestFlight)
+                    Task { await UpdateChecker.shared.check() }
                     await server.refreshMe()
                     if storeListener == nil { storeListener = StatsResetStore.listen(server: server) }
                     // Réinitialisation payée mais pas encore appliquée (réseau coupé) : on la rejoue, sans repayer.
@@ -74,7 +76,9 @@ struct PadelUpNeoApp: App {
         .onChange(of: scenePhase) { _, phase in
             guard ShotMode.current == nil else { return }
             switch phase {
-            case .active: bot.startForeground()
+            case .active:
+                bot.startForeground()
+                Task { await UpdateChecker.shared.check() }
             case .background: bot.stopForeground()
             default: break
             }

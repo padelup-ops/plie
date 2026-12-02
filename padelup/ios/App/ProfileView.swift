@@ -129,6 +129,7 @@ struct ProfileView: View {
                 Text("Playtomic et Anybuddy : lus avec ton compte, depuis ton iPhone. PadelUp n'est affilié à aucune de ces plateformes.")
                 Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
                     .foregroundStyle(UI.faint)
+                UpdateStatus()
             }
             .font(UI.caption()).foregroundStyle(UI.muted)
             .fixedSize(horizontal: false, vertical: true)

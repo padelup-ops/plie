@@ -30,6 +30,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 header
+                UpdateBanner()
                 nextUp
                 FreeNowBlock()
                 searchEntry
