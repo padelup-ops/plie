@@ -283,9 +283,11 @@ def step(m, action=None):
         if m.peril <= 0 and m.edge:
             trick(m, "save")
     # La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
-    if not m.armed and m.y < LENGTH - BOX_DEEP - 2.5:
+    # Une frappe partie de loin ne s'arrête pas en entrant dans la surface : tant qu'elle vole, rien ne se fige, et
+    # elle n'offre pas de seconde frappe en y arrivant.
+    if not m.armed and m.shot_left <= 0 and m.y < LENGTH - BOX_DEEP - 2.5:
         m.armed = True
-    if m.armed and m.aim_rest <= 0 and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
+    if m.armed and m.aim_rest <= 0 and m.shot_left <= 0 and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
         m.armed = False
         m.state = AIM
         ev.append("aim")
@@ -362,6 +364,7 @@ def shoot(m, angle, power):
     m.shot_air = m.h > 0.5
     m.aim_rest = 1.0
     m.swipe_y = m.y
+    m.armed = False
     m.blaze = m.gauge >= 1
     m.events.append("shot")
     if m.blaze:
