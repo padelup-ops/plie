@@ -440,9 +440,12 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         // Pendant toute la frappe de feu, l'image vibre un peu ; au départ et à l'impact, beaucoup.
         if match.blaze, match.state == .play { shake = max(shake, 0.45) }
         let jolt = min(1.3, shake * shake) * 0.55
-        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85) + Float.random(in: -1...1) * jolt, blend(14.1, 3.3) + Float.random(in: -1...1) * jolt,
-                                         -blend(eyeY - 16.1, match.y - 7.5))
-        cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, 1.3), -blend(lookY, Match.length)),
+        // Pour armer un tir au basket, elle reste plus haut et plus loin : il faut voir l'anneau par-dessus le ballon.
+        let hoops = sport == .basket
+        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85) + Float.random(in: -1...1) * jolt,
+                                         blend(14.1, hoops ? 7.2 : 3.3) + Float.random(in: -1...1) * jolt,
+                                         -blend(eyeY - 16.1, match.y - (hoops ? 11.5 : 7.5)))
+        cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, hoops ? 2.4 : 1.3), -blend(lookY, hoops ? Match.hoopY : Match.length)),
                         up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
 

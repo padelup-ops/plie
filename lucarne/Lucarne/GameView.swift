@@ -466,7 +466,7 @@ struct GameView: View {
             Text(T("Temps forts \(moment.index)/\(moment.count)", "Highlights \(moment.index)/\(moment.count)"))
                 .foregroundStyle(Ink.gold)
             Text("·")
-            Text(moment.trick.name + T(", niveau \(moment.level)", ", level \(moment.level)"))
+            Text(moment.trick.name(in: sport) + T(", niveau \(moment.level)", ", level \(moment.level)"))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -539,8 +539,11 @@ struct GameView: View {
                 .font(.round(24, .black))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
-            Text(T("Chaque but te fait monter d'un niveau : l'équipe d'en face revient plus nombreuse et plus rapide. Va le plus loin possible. Si tu sors du terrain, c'est fini.",
-                   "Every goal takes you up a level: the other team comes back bigger and faster. Go as far as you can. Leave the pitch and it's over."))
+            Text(sport == .basket
+                 ? T("Chaque panier te fait monter d'un niveau : l'équipe d'en face revient plus nombreuse et plus rapide. Va le plus loin possible. Si tu sors du terrain, c'est fini.",
+                     "Every basket takes you up a level: the other team comes back bigger and faster. Go as far as you can. Leave the court and it's over.")
+                 : T("Chaque but te fait monter d'un niveau : l'équipe d'en face revient plus nombreuse et plus rapide. Va le plus loin possible. Si tu sors du terrain, c'est fini.",
+                     "Every goal takes you up a level: the other team comes back bigger and faster. Go as far as you can. Leave the pitch and it's over."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -551,11 +554,15 @@ struct GameView: View {
             .font(.round(14, .heavy))
             .foregroundStyle(Ink.gold)
             .padding(.top, 2)
-            Label(T("Grand coup de pouce vif vers le but : frappe", "Long sharp flick at goal: shoot"), systemImage: "scope")
+            Label(sport == .basket ? T("Grand coup de pouce vif vers le panier : tir", "Long sharp flick at the hoop: shoot")
+                                   : T("Grand coup de pouce vif vers le but : frappe", "Long sharp flick at goal: shoot"), systemImage: "scope")
                 .font(.round(14, .heavy))
                 .foregroundStyle(Ink.gold)
-            Text(T("Un geste courbe, ou un balayage de côté pendant le vol, donne de l'effet. La jauge de feu rend tes frappes plus fortes ; pleine, c'est la frappe de feu.",
-                   "A curved flick, or a sideways sweep during the flight, adds curl. The fire gauge makes your shots stronger; when full, it's the fire shot."))
+            Text(sport == .basket
+                 ? T("Dans la raquette, le jeu se fige : dose ton tir pour qu'il retombe dans l'anneau. Un saut dans le panier, c'est un dunk. Jauge de feu pleine : tir de feu.",
+                     "In the paint the game freezes: judge your shot so it drops through the ring. Jump into the hoop for a dunk. Full fire gauge: fire shot.")
+                 : T("Un geste courbe, ou un balayage de côté pendant le vol, donne de l'effet. La jauge de feu rend tes frappes plus fortes ; pleine, c'est la frappe de feu.",
+                     "A curved flick, or a sideways sweep during the flight, adds curl. The fire gauge makes your shots stronger; when full, it's the fire shot."))
                 .font(.round(13, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
