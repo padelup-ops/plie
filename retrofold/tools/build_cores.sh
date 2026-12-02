@@ -39,6 +39,7 @@ want() { [ -z "${ONLY:-}" ] && return 0; case " ${ONLY//,/ } " in *" $1 "*) retu
 
 # Les cœurs compilés par make (recettes libretro « ios-arm64 ») passent par ces deux compilateurs : ils visent
 # l'iPhone ou le simulateur en iOS $MIN_IOS, quelles que soient les versions minimales écrites dans les recettes.
+# IOS_EXTRA : options de plus pour un cœur (corrections pour le compilateur d'Xcode 27).
 mkdir -p "$WORK/bin"
 for tool in clang clang++; do
   cat > "$WORK/bin/ios-$tool" <<SH
@@ -53,7 +54,7 @@ for a in "\$@"; do
     *) args+=("\$a") ;;
   esac
 done
-exec "$(xcrun --sdk $SDKNAME -f $tool)" -target $TRIPLE -isysroot "$SDK" "\${args[@]}"
+exec "$(xcrun --sdk $SDKNAME -f $tool)" -target $TRIPLE -isysroot "$SDK" \${IOS_EXTRA:-} "\${args[@]}"
 SH
   chmod +x "$WORK/bin/ios-$tool"
 done
@@ -130,15 +131,19 @@ make_core() {
     set -e
     echo "=== $name"
     fetch "$repo" "$rev" "$WORK/$key"
-    make -C "$WORK/$key/$sub" -f "$mf" "${MAKE_IOS[@]}" "$@" -j"$(sysctl -n hw.ncpu)" > "$WORK/$key.log" 2>&1 \
+    IOS_EXTRA="${IOS_EXTRA:-}" make -C "$WORK/$key/$sub" -f "$mf" "${MAKE_IOS[@]}" "$@" -j"$(sysctl -n hw.ncpu)" > "$WORK/$key.log" 2>&1 \
       || { grep -n -E "error|Error" "$WORK/$key.log" | head -40; tail -30 "$WORK/$key.log"; exit 1; }
     framework "$(find "$WORK/$key" -name '*_libretro_ios.dylib' | head -1)" "$name" "com.padelup.retrofold.$key" "$ver"
   ) || { echo "ÉCHEC $name"; FAIL=1; }
 }
 make_core nes  FCEUmmCore     https://github.com/libretro/libretro-fceumm.git          $FCEUMM_REV     .                Makefile.libretro 1.0
+# bsnes spécialise std::is_signed pour les entiers de 128 bits, ce que le clang d'Xcode 27 refuse par défaut.
+IOS_EXTRA=-Wno-invalid-specialization \
 make_core snes BsnesCore      https://github.com/libretro/bsnes.git                    $BSNES_REV      .                Makefile          115
 make_core sms  GearsystemCore https://github.com/drhelius/Gearsystem.git               $GEARSYSTEM_REV platforms/libretro Makefile        3.8
 make_core md   ClownMDCore    https://github.com/Clownacy/clownmdemu-libretro.git      $CLOWNMD_REV    .                Makefile          1.0
+# La zlib 1.2.11 de Beetle PCE remplace fdopen par NULL dès que TARGET_OS_MAC existe, ce qui casse stdio.h.
+IOS_EXTRA=-Dfdopen=fdopen \
 make_core pce  PCEFastCore    https://github.com/libretro/beetle-pce-fast-libretro.git $PCEFAST_REV    .                Makefile          1.0
 make_core psx  PCSXCore       https://github.com/libretro/pcsx_rearmed.git             $PCSX_REV       .                Makefile.libretro r25 DYNAREC=0
 ls -la "$OUT"
