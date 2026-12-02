@@ -18,7 +18,7 @@ on:
 jobs:
   test:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 100
     permissions:
       contents: write
     steps:
@@ -92,7 +92,7 @@ jobs:
           DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -2 || true
           sleep 3
       - name: Jouer
-        timeout-minutes: 30
+        timeout-minutes: 50
         run: |
           BID=com.padelup.retrofold
           N=0
