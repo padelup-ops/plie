@@ -1,0 +1,24 @@
+# PADELUP : version publiée sur l'App Store (recherche publique d'Apple, sans clé), pour comparer avec le dépôt de l'app.
+name: PadelUp - version App Store
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/padelup-appstore.yml"]
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Version publiée
+        run: |
+          for b in com.padelup.padelup-new com.padelup.padelUp; do
+            curl -s "https://itunes.apple.com/lookup?bundleId=$b&country=fr" | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)
+          print('$b :', d.get('resultCount'), 'résultat(s)')
+          for r in d.get('results', []):
+              print('  ', r.get('trackName'), '| version', r.get('version'), '| publiée le', r.get('currentVersionReleaseDate'),
+                    '| première sortie', r.get('releaseDate'), '| notes :', (r.get('releaseNotes') or '').replace(chr(10), ' / ')[:300])
+          "
+          done
