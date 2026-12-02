@@ -1,14 +1,15 @@
-# RetroFold : compile les cœurs GBA (mGBA) et DS (melonDS DS) pour l'iPhone et les range dans la branche ci-retrofold-cores,
+# RetroFold : compile les cœurs libretro de la Game Pak (GBA, DS, NES, Super Nintendo, Master System / Game Gear,
+# Mega Drive, PC Engine, PlayStation) pour l'iPhone et les range dans la branche ci-retrofold-cores,
 # où la compilation de l'app vient les chercher.
 # Avec « switch » : compile à la place l'émulateur Switch libre MeloNX en .ipa non signée, pour un usage personnel
 # (jamais envoyée à Apple) ; elle se télécharge dans les fichiers joints de l'exécution.
-name: RetroFold - cœurs GBA et DS
+name: RetroFold - cœurs de la Game Pak
 
 on:
   workflow_dispatch:
     inputs:
       only:
-        description: "gba, ds, vide (les deux) ; ou switch (l'émulateur Switch, non signé), switch-appareils (iPhone enregistrés), switch-installer (signé pour l'iPhone du champ device), switch-liens (liens d'installation)"
+        description: "cœurs à compiler parmi gba ds nes snes sms md pce psx (vide : tous) ; ou switch (l'émulateur Switch, non signé), switch-appareils (iPhone enregistrés), switch-installer (signé pour l'iPhone du champ device), switch-liens (liens d'installation)"
         required: false
       platform:
         description: "vide : iPhone ; sim : simulateur (rangés dans sim/)"
@@ -59,7 +60,7 @@ jobs:
           for f in ../retrofold/Cores/*.framework; do [ -e "$f" ] || continue; rm -rf "$(basename "$f")"; cp -R "$f" .; done
           mkdir -p sim
           for f in ../retrofold/CoresSim/*.framework; do [ -e "$f" ] || continue; rm -rf "sim/$(basename "$f")"; cp -R "$f" sim/; done
-          git add -A && git commit -qm "Cœurs GBA / DS" && git push -q -f origin ci-retrofold-cores || true
+          git add -A && git commit -qm "Cœurs de la Game Pak" && git push -q -f origin ci-retrofold-cores || true
           ls
 
   switch:
