@@ -135,7 +135,13 @@ do {
     let ref = HingeCheckup.overall(HingeCheckup.compare(base, to: nil)) == .reference
     let ok1 = HingeCheckup.overall(HingeCheckup.compare(same, to: base)) == .same
     let ok2 = HingeCheckup.compare(worn, to: base).allSatisfy { $0.level == .changed }
-    let fast = HingeCheckup.opening([(0, 5), (0.2, 40), (0.4, 120), (0.6, 178), (0.8, 179)]) == nil
+    // Peu de lectures (l'app change d'écran pendant l'ouverture) : l'angle à plat est lu, la fluidité n'est pas mesurée
+    // ni comparée. Rien n'est refusé.
+    let sparse = HingeCheckup.opening([(0, 5), (0.2, 40), (0.4, 120), (0.6, 178), (0.8, 179)])
+    let noJump = HingeCheckup(date: Date(), closed: 1, flat: 179, jump: -1, sag: 0.5)
+    let fast = sparse.map { $0.flat == 179 && $0.jump == -1 } == true
+        && !HingeCheckup.compare(noJump, to: base).contains { $0.metric == .jump }
+        && HingeCheckup.overall(HingeCheckup.compare(noJump, to: base)) == .same
     var slow: [(t: Double, deg: Double)] = []
     for i in 0...30 { slow.append((Double(i) * 0.1, min(179.5, 5 + Double(i) * 6))) }
     let m = HingeCheckup.opening(slow)
@@ -149,7 +155,7 @@ do {
         && HingeCheckup.canRun(count: 1, hasPlus: false) && !HingeCheckup.canRun(count: 2, hasPlus: false)
         && HingeCheckup.canRun(count: 9, hasPlus: true) && HingeCheckup.freeLeft(0) == 2 && HingeCheckup.freeLeft(5) == 0
     check("bilan de la charnière", ref && ok1 && ok2 && fast && measured && history && due,
-          "référence \(ref), pareil \(ok1), usé \(ok2), trop rapide refusé \(fast), mesure \(measured), historique \(history), rappel \(due)")
+          "référence \(ref), pareil \(ok1), usé \(ok2), peu de lectures acceptées \(fast), mesure \(measured), historique \(history), rappel \(due)")
 }
 
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")

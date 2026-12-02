@@ -50,7 +50,8 @@ struct HingeCheckup: Codable, Equatable {
 
     /// Chaque mesure comparée à la référence. Sans référence, ce bilan devient la référence.
     static func compare(_ now: HingeCheckup, to base: HingeCheckup?) -> [Finding] {
-        Metric.allCases.map { m in
+        // La fluidité non mesurée (-1), ici ou dans la référence : pas de ligne.
+        Metric.allCases.filter { $0 != .jump || (now.jump >= 0 && (base?.jump ?? 0) >= 0) }.map { m in
             guard let base else { return Finding(metric: m, level: .reference, worse: 0) }
             let worse: Double
             switch m {
@@ -67,17 +68,18 @@ struct HingeCheckup: Codable, Equatable {
 
     // MARK: Mesure
 
-    /// L'ouverture lente : les lectures (temps, angle) depuis la sortie de la position fermée.
-    /// Trop rapide (moins de 1,5 s pour passer de 20° à 160°) : à refaire, les sauts n'auraient pas de sens.
+    /// L'ouverture : les lectures (temps, angle) depuis la sortie de la position fermée. L'angle à plat se lit toujours.
+    /// La fluidité (le plus grand saut entre deux lectures rapprochées) seulement s'il y a assez de lectures : quand le Duo
+    /// s'ouvre, l'app passe de l'écran extérieur à l'écran intérieur et iOS n'envoie presque rien pendant ce passage
+    /// (chez nous, chaque essai finissait en « trop rapide »). Sinon : -1, non mesurée, pas comparée.
     static func opening(_ samples: [(t: Double, deg: Double)]) -> (flat: Double, jump: Double)? {
-        guard samples.count >= 4, let a = samples.first(where: { $0.deg >= 20 }), let b = samples.first(where: { $0.deg >= 160 }),
-              b.t - a.t >= 1.5 else { return nil }
-        var jump = 0.0
+        guard let flat = samples.map(\.deg).max(), flat >= 160 else { return nil }
+        var jump = 0.0, dense = 0
         for (p, q) in zip(samples, samples.dropFirst()) where q.t - p.t <= 0.25 && p.deg >= 15 && q.deg <= 175 {
             jump = max(jump, abs(q.deg - p.deg))
+            dense += 1
         }
-        let flat = samples.map(\.deg).max() ?? 0
-        return (min(180, flat), jump)
+        return (min(180, flat), dense >= 5 ? jump : -1)
     }
 
     /// Posé vers 90° : de combien l'angle a bougé entre le début et la fin des 10 secondes.

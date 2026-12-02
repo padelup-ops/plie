@@ -121,9 +121,7 @@ struct HingeCheckupView: View {
                 Group {
                     switch step {
                     case .close: Text("Close your Duo completely and keep it closed for 2 seconds.")
-                    case .open:
-                        if tooFast { Text("Too fast. Close it and open it again, more slowly.") }
-                        else { Text("Now open it slowly, all the way flat. Take about 3 seconds.") }
+                    case .open: Text("Now open it slowly, all the way flat. Take about 3 seconds.")
                     default:
                         if standSince != nil { Text("Hold still… \(countdown)") }
                         else { Text("Fold it to about 90°, like a book standing up, set it on a table and let go for 10 seconds.") }
@@ -277,14 +275,10 @@ struct HingeCheckupView: View {
             }
         case .open:
             if let s = flatSince, now.timeIntervalSince(s) >= 1.2 {
-                if let m = HingeCheckup.opening(opening) {
-                    measured = m
-                    withAnimation { step = .stand }
-                } else {
-                    tooFast = true
-                    flatSince = nil
-                    opening = []
-                }
+                // À plat depuis un instant : l'angle à plat est lu, quelle que soit la vitesse d'ouverture.
+                let m = HingeCheckup.opening(opening) ?? (flat: angle ?? 180, jump: -1)
+                measured = m
+                withAnimation { step = .stand }
             }
         case .stand:
             guard let a = angle else { return }
