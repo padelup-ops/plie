@@ -48,9 +48,9 @@ final class Play {
     init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false, sport: Sport = .foot) {
         self.bot = bot
         self.loops = loops
+        match = Match(sport: sport)
         match.pace = pace
         match.calm = calm
-        match.sport = sport
     }
 
     /// Change la vitesse du ballon en cours de partie (le curseur du menu pause).
@@ -190,10 +190,9 @@ final class Play {
             restartIn += Match.dt
             if restartIn > 2.5 {
                 restartIn = 0
-                let pace = match.pace, sport = match.sport
-                match = Match()
+                let pace = match.pace
+                match = Match(sport: match.sport)
                 match.pace = pace
-                match.sport = sport
             }
         }
         return events
