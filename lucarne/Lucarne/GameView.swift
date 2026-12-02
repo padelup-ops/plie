@@ -20,13 +20,6 @@ struct GameView: View {
     @State private var stadium = 0
     @State private var round = 0
     @State private var paused = false
-    /// Le geste en cours : où était le doigt à son dernier mouvement, et quand.
-    @State private var dragLast: CGPoint?
-    @State private var dragTime: Date?
-    /// De combien le doigt s'est éloigné de son point de départ pendant ce geste (un doigt qui n'a pas bougé : un saut).
-    @State private var dragMoved: CGFloat = 0
-    /// Si ce geste a déjà fait bouger le ballon (ce n'est alors plus un simple toucher).
-    @State private var dragStruck = false
     /// Ce qui vient de se passer, écrit en grand au-dessus de l'action : les gestes réussis et les faits de jeu.
     @State private var feed: [Line] = []
     @State private var lineCount = 0
@@ -69,10 +62,8 @@ struct GameView: View {
                 .ignoresSafeArea()
                 .animation(.easeOut(duration: 0.25), value: match.state == .aim)
                 .allowsHitTesting(false)
-                Color.clear
-                    .contentShape(Rectangle())
+                Pad(handle: touch)
                     .ignoresSafeArea()
-                    .gesture(swipe)
                     .accessibilityHidden(true)
                 if let banner {
                     Text(banner)
@@ -144,45 +135,38 @@ struct GameView: View {
 
     // MARK: Le geste
 
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { value in
-                guard !paused, outcome == nil else { return }
-                let before = dragLast ?? value.startLocation
-                let lasted = value.time.timeIntervalSince(dragTime ?? value.time)
-                dragLast = value.location
-                dragTime = value.time
-                dragMoved = max(dragMoved, hypot(value.translation.width, value.translation.height))
-                if play.now.state == .aim {
-                    // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
-                    play.pull = GameView.strike(value.translation)
-                    return
-                }
-                play.pull = nil
-                // Ailleurs, le ballon suit le doigt qui balaie : chaque mouvement lui donne un élan dans son sens exact,
-                // d'autant plus fort que le doigt va loin. Il part dès les premiers points, sans attendre la fin du geste.
-                // Les tout premiers points ne comptent pas (c'est peut-être un simple toucher, pour sauter).
-                guard dragMoved >= 8 else { return }
-                if let push = GameView.sweep(from: before, to: value.location, lasted: lasted) {
-                    dragStruck = true
-                    play.send(.nudge(dx: push.dx, dy: push.dy))
-                }
+    /// Ce que fait chaque doigt posé sur l'écran. Les doigts sont suivis un par un : pendant qu'un doigt balaie pour
+    /// faire rouler le ballon, un autre peut toucher pour le faire sauter. Rend vrai si ce mouvement a poussé le ballon.
+    private func touch(_ event: Pad.Event) -> Bool {
+        switch event {
+        case .move(let from, let to, let lasted, let travel, let far, let first):
+            guard !paused, outcome == nil else { return false }
+            if play.now.state == .aim {
+                // Dans la surface, le doigt qui tire en arrière arme la frappe : la scène montre où elle ira.
+                if first { play.pull = GameView.strike(travel) }
+                return false
             }
-            .onEnded { value in
-                let moved = dragMoved, struck = dragStruck
-                dragLast = nil
-                dragTime = nil
-                dragMoved = 0
-                dragStruck = false
-                play.pull = nil
-                guard !paused, outcome == nil else { return }
-                if play.now.state == .aim {
-                    if let shot = GameView.strike(value.translation) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
-                    return
-                }
-                // Un doigt qui touche sans glisser : le ballon saute.
-                if !struck, moved < 12 { play.send(.jump) }
+            play.pull = nil
+            // Ailleurs, le ballon suit le doigt qui balaie : chaque mouvement lui donne un élan dans son sens exact,
+            // d'autant plus fort que le doigt va loin. Il part dès les premiers points, sans attendre la fin du geste.
+            // Les tout premiers points ne comptent pas (c'est peut-être un simple toucher, pour sauter).
+            guard far >= 12, let push = GameView.sweep(from: from, to: to, lasted: lasted) else { return false }
+            play.send(.nudge(dx: push.dx, dy: push.dy))
+            return true
+        case .end(let travel, let far, let struck, let first):
+            if first { play.pull = nil }
+            guard !paused, outcome == nil else { return false }
+            if play.now.state == .aim {
+                if first, let shot = GameView.strike(travel) { play.send(.shoot(angle: shot.angle, power: shot.power)) }
+                return false
             }
+            // Un doigt qui touche sans glisser : le ballon saute, même si un autre doigt est en train de le faire rouler.
+            if !struck, far < 16 { play.send(.jump) }
+            return false
+        case .cancel(let first):
+            if first { play.pull = nil }
+            return false
+        }
     }
 
     /// L'élan que donne un mouvement du doigt, en mètres par seconde : un cinquième de mètre par seconde pour chaque
@@ -812,6 +796,106 @@ struct Finger: View {
                                     : (move == 0 ? Animation.easeOut(duration: 0.32).delay(0.55) : Animation.easeInOut(duration: 1.0).delay(0.2)).repeatForever(autoreverses: false)) {
                 on = true
             }
+        }
+    }
+}
+
+// MARK: - Les doigts sur l'écran
+
+/// La surface de jeu qui suit chaque doigt séparément (un geste SwiftUI n'en suit qu'un à la fois : avec lui, on ne
+/// pouvait pas faire sauter le ballon d'un doigt pendant qu'un autre le faisait rouler).
+struct Pad: UIViewRepresentable {
+    enum Event {
+        /// Un doigt a bougé : d'où à où, en combien de temps, son déplacement depuis qu'il s'est posé, le plus loin
+        /// qu'il soit allé de son point de départ, et s'il est le premier des doigts posés.
+        case move(from: CGPoint, to: CGPoint, lasted: Double, travel: CGSize, far: CGFloat, first: Bool)
+        /// Un doigt s'est levé : son déplacement, le plus loin qu'il soit allé, et s'il a poussé le ballon.
+        case end(travel: CGSize, far: CGFloat, struck: Bool, first: Bool)
+        /// Le système a repris la main (appel, geste du système) : ce doigt ne compte plus.
+        case cancel(first: Bool)
+    }
+
+    /// Rend vrai si le mouvement a poussé le ballon (ce doigt ne fera alors pas sauter en se levant).
+    let handle: (Event) -> Bool
+
+    func makeUIView(context: Context) -> PadView {
+        let view = PadView()
+        view.handle = handle
+        return view
+    }
+
+    func updateUIView(_ view: PadView, context: Context) { view.handle = handle }
+}
+
+final class PadView: UIView {
+    var handle: ((Pad.Event) -> Bool)?
+
+    private struct Track {
+        let start: CGPoint
+        var last: CGPoint
+        var time: TimeInterval
+        var far: CGFloat = 0
+        var struck = false
+        let order: Int
+    }
+
+    private var tracks: [ObjectIdentifier: Track] = [:]
+    private var count = 0
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isMultipleTouchEnabled = true
+        backgroundColor = .clear
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) n'est pas utilisé") }
+
+    /// Le doigt posé le premier parmi ceux qui sont encore là (c'est lui qui arme la frappe).
+    private func isFirst(_ track: Track) -> Bool { !tracks.values.contains { $0.order < track.order } }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            count += 1
+            let spot = touch.location(in: self)
+            tracks[ObjectIdentifier(touch)] = Track(start: spot, last: spot, time: touch.timestamp, order: count)
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            let key = ObjectIdentifier(touch)
+            guard var track = tracks[key] else { continue }
+            let spot = touch.location(in: self)
+            track.far = max(track.far, hypot(spot.x - track.start.x, spot.y - track.start.y))
+            let hit = handle?(.move(from: track.last, to: spot, lasted: touch.timestamp - track.time,
+                                    travel: CGSize(width: spot.x - track.start.x, height: spot.y - track.start.y),
+                                    far: track.far, first: isFirst(track))) ?? false
+            track.struck = track.struck || hit
+            track.last = spot
+            track.time = touch.timestamp
+            tracks[key] = track
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            let key = ObjectIdentifier(touch)
+            guard let track = tracks[key] else { continue }
+            let spot = touch.location(in: self)
+            let first = isFirst(track)
+            tracks[key] = nil
+            _ = handle?(.end(travel: CGSize(width: spot.x - track.start.x, height: spot.y - track.start.y),
+                             far: max(track.far, hypot(spot.x - track.start.x, spot.y - track.start.y)), struck: track.struck, first: first))
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            let key = ObjectIdentifier(touch)
+            guard let track = tracks[key] else { continue }
+            let first = isFirst(track)
+            tracks[key] = nil
+            _ = handle?(.cancel(first: first))
         }
     }
 }
