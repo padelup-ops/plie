@@ -207,6 +207,10 @@ else:
 # Les nouveautés affichées sur l'App Store, par version.
 APP_NOTES = {
     "com.padelup.foldboard": {
+        "1.0.30": {
+            "en-US": "• Now on every iPhone and iPad: the keyboard spans the full width, like Apple's, on devices other than the iPhone Duo.\n• Word suggestions are sharp again on iOS 26 and later.\n• iPhone Duo unfolded: the layout switcher shows on every screen, and in one-hand mode it sits in the free space next to the keys.\n• With “Show the globe as a smiley”, the one-hand smiley opens Apple's emoji keyboard (stickers, Genmoji).\n• Back up or share all your settings in one file.\n• Fixed: delete could type a letter, and a quick tap could type an accent.\nThanks to our testers!",
+            "fr-FR": "• Sur tous les iPhone et iPad : le clavier prend toute la largeur, comme celui d'Apple, sur les appareils autres que l'iPhone Duo.\n• Les suggestions de mots sont de nouveau nettes sous iOS 26 et suivants.\n• iPhone Duo déplié : le raccourci des dispositions s'affiche sur chaque écran, et à une main il se place dans l'espace libre à côté des touches.\n• Avec « Afficher le globe en smiley », le smiley du clavier à une main ouvre les emojis d'Apple (autocollants, Genmoji).\n• Sauvegarde ou partage tous tes réglages dans un seul fichier.\n• Corrigé : effacer pouvait écrire une lettre, et un appui bref pouvait écrire un accent.\nMerci à nos testeurs !",
+        },
         "1.0.26": {
             "en-US": "• More emoji suggestions in English and French, from yum, ugh, meow and woof to miam, beurk and miaou.\n• Fixed: an empty blue square could appear in the suggestion bar while typing some words.\nThanks to the tester who sent all these words!",
             "fr-FR": "• Plus de suggestions d'emoji en anglais et en français, de yum, ugh, meow et woof à miam, beurk et miaou.\n• Corrigé : un carré bleu vide pouvait apparaître dans la barre de suggestions en tapant certains mots.\nMerci au testeur qui a envoyé tous ces mots !",
@@ -306,6 +310,75 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.31": {
+        "en-US": "• New: the hinge check-up. Once a month, 30 seconds to see if your hinge still closes, opens flat and holds its position like on day one. Foldly compares each check-up with your first one. Included with Foldly+, with 2 free check-ups to try it.\n• Settings › Hinge check-up.\n• Thank you for 5,000 downloads! The press articles are in What's new.",
+        "fr-FR": "• Nouveau : le bilan de la charnière. Une fois par mois, 30 secondes pour voir si ta charnière se ferme, s'ouvre à plat et tient sa position comme au premier jour. Foldly compare chaque bilan avec le premier. Inclus dans Foldly+, avec 2 bilans gratuits pour l'essayer.\n• Réglages › Bilan de la charnière.\n• Merci pour les 5 000 téléchargements ! Les articles de presse sont dans Quoi de neuf.",
+        "de-DE": "• Neu: der Scharnier-Check. Einmal im Monat 30 Sekunden, um zu sehen, ob dein Scharnier noch wie am ersten Tag schließt, flach öffnet und die Position hält. Foldly vergleicht jeden Check mit deinem ersten. In Foldly+ enthalten, mit 2 kostenlosen Checks zum Ausprobieren.\n• Einstellungen › Scharnier-Check.\n• Danke für 5.000 Downloads! Die Presseartikel findest du unter Neuigkeiten.",
+        "es-ES": "• Nuevo: la revisión de la bisagra. Una vez al mes, 30 segundos para ver si tu bisagra se cierra, se abre del todo y mantiene la posición como el primer día. Foldly compara cada revisión con la primera. Incluida en Foldly+, con 2 revisiones gratis para probarla.\n• Ajustes › Revisión de la bisagra.\n• ¡Gracias por las 5000 descargas! Los artículos de prensa están en Novedades.",
+        "it": "• Novità: il controllo della cerniera. Una volta al mese, 30 secondi per vedere se la cerniera si chiude, si apre del tutto e mantiene la posizione come il primo giorno. Foldly confronta ogni controllo con il primo. Incluso in Foldly+, con 2 controlli gratuiti per provarlo.\n• Impostazioni › Controllo della cerniera.\n• Grazie per i 5.000 download! Gli articoli di stampa sono in Novità.",
+        "pt-BR": "• Novo: o check-up da dobradiça. Uma vez por mês, 30 segundos para ver se a dobradiça ainda fecha, abre por completo e mantém a posição como no primeiro dia. O Foldly compara cada check-up com o primeiro. Incluído no Foldly+, com 2 check-ups grátis para experimentar.\n• Ajustes › Check-up da dobradiça.\n• Obrigado pelos 5.000 downloads! Os artigos da imprensa estão em Novidades.",
+        "nl-NL": "• Nieuw: de scharniercheck. Eén keer per maand 30 seconden om te zien of je scharnier nog sluit, plat opengaat en zijn stand houdt zoals op de eerste dag. Foldly vergelijkt elke check met je eerste. Inbegrepen bij Foldly+, met 2 gratis checks om het te proberen.\n• Instellingen › Scharniercheck.\n• Bedankt voor 5.000 downloads! De persartikelen staan in Wat is er nieuw.",
+        "ja": "• 新機能：ヒンジチェック。月に一度、30秒で、ヒンジが初日と同じように閉じ、平らに開き、角度を保てるか確かめられます。毎回のチェックを最初のチェックと比べます。Foldly+に含まれ、無料で2回お試しいただけます。\n• 設定 › ヒンジチェック。\n• 5,000ダウンロード、ありがとうございます！メディア記事は「新機能」でご覧いただけます。",
+        "ko": "• 새 기능: 힌지 점검. 한 달에 한 번, 30초로 힌지가 첫날처럼 닫히고, 완전히 펼쳐지고, 각도를 유지하는지 확인해요. 매번 첫 점검과 비교해요. Foldly+에 포함되며, 무료로 2번 써 볼 수 있어요.\n• 설정 › 힌지 점검.\n• 5,000 다운로드 감사합니다! 언론 기사는 ‘새로운 기능’에서 볼 수 있어요.",
+        "zh-Hans": "• 新功能：铰链检查。每月一次，30 秒看看铰链是否仍像第一天那样合上、完全展平并保持角度。Foldly 会把每次检查与第一次比较。包含在 Foldly+ 中，可免费试用 2 次。\n• 设置 › 铰链检查。\n• 感谢 5,000 次下载！媒体文章见“新功能”。",
+        "zh-Hant": "• 新功能：鉸鏈檢查。每月一次，30 秒看看鉸鏈是否仍像第一天那樣闔上、完全攤平並保持角度。Foldly 會把每次檢查與第一次比較。包含在 Foldly+ 中，可免費試用 2 次。\n• 設定 › 鉸鏈檢查。\n• 感謝 5,000 次下載！媒體文章見「新功能」。",
+        "ru": "• Новое: проверка шарнира. Раз в месяц, 30 секунд, чтобы узнать, закрывается ли шарнир, раскрывается ли полностью и держит ли положение, как в первый день. Foldly сравнивает каждую проверку с первой. Входит в Foldly+, 2 проверки можно сделать бесплатно.\n• Настройки › Проверка шарнира.\n• Спасибо за 5000 загрузок! Статьи в прессе — в разделе «Что нового».",
+    },
+    "1.0.30": {
+        "en-US": "• New option: show your all-time total first in the medium widget (Settings › Appearance).\n• More accurate counting: handling your Duo half open no longer counts a burst of folds. It has to really open again (past 45°) to count.",
+        "fr-FR": "• Nouvelle option : ton total depuis toujours en premier dans le widget moyen (Réglages › Apparence).\n• Comptage plus juste : manipuler ton Duo à moitié ouvert ne compte plus une rafale de plis. Il faut vraiment le rouvrir (au-delà de 45°) pour compter.",
+        "de-DE": "• Neue Option: deine Gesamtzahl zuerst im mittleren Widget (Einstellungen › Darstellung).\n• Genauere Zählung: Ein halb geöffnetes Duo zählt keine Serie von Faltungen mehr. Es muss wirklich wieder geöffnet werden (über 45°), um zu zählen.",
+        "es-ES": "• Nueva opción: tu total de siempre primero en el widget mediano (Ajustes › Apariencia).\n• Conteo más preciso: manipular tu Duo medio abierto ya no cuenta una ráfaga de pliegues. Tiene que abrirse de verdad (más de 45°) para contar.",
+        "it": "• Nuova opzione: il tuo totale di sempre per primo nel widget medio (Impostazioni › Aspetto).\n• Conteggio più preciso: maneggiare il Duo mezzo aperto non conta più una raffica di chiusure. Deve riaprirsi davvero (oltre 45°) per contare.",
+        "pt-BR": "• Nova opção: seu total de sempre primeiro no widget médio (Ajustes › Aparência).\n• Contagem mais precisa: mexer no Duo meio aberto não conta mais uma rajada de dobras. Ele precisa abrir de verdade (mais de 45°) para contar.",
+        "nl-NL": "• Nieuwe optie: je totaal aller tijden eerst in de middelgrote widget (Instellingen › Weergave).\n• Nauwkeuriger tellen: een half open Duo hanteren telt geen reeks vouwen meer. Hij moet echt weer open (voorbij 45°) om te tellen.",
+        "ja": "• 新しいオプション：中サイズのウィジェットで累計を先に表示（設定 › 外観）。\n• より正確なカウント：Duo を半開きで扱っても、連続して折りたたみが数えられなくなりました。数えるには本当に開く（45°以上）必要があります。",
+        "ko": "• 새 옵션: 중간 위젯에서 누적 합계를 먼저 표시 (설정 › 모양).\n• 더 정확한 집계: Duo를 반쯤 연 채로 다뤄도 접기가 연달아 집계되지 않아요. 집계되려면 정말로 다시 열어야 해요 (45° 이상).",
+        "zh-Hans": "• 新选项：在中号小组件中优先显示累计总数（设置 › 外观）。\n• 计数更准确：半开状态下摆弄 Duo 不再连续计入折叠。必须真正打开（超过 45°）才会计数。",
+        "zh-Hant": "• 新選項：在中型小工具中優先顯示累計總數（設定 › 外觀）。\n• 計數更準確：半開狀態下擺弄 Duo 不再連續計入折疊。必須真正打開（超過 45°）才會計數。",
+        "ru": "• Новая опция: общий итог за всё время первым в среднем виджете (Настройки › Оформление).\n• Точнее подсчёт: если держать Duo полуоткрытым, серия складываний больше не засчитывается. Чтобы засчитать, его нужно по-настоящему открыть (больше 45°).",
+    },
+    "1.0.29": {
+        "en-US": "• Black Friday extended: Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good.",
+        "fr-FR": "• Black Friday prolongé : Foldly+ est à moitié prix jusqu'au 31 décembre avec le code FOLDLY50. Payé une fois, à toi pour de bon.",
+        "de-DE": "• Black Friday verlängert: Foldly+ kostet bis zum 31. Dezember mit dem Code FOLDLY50 die Hälfte. Einmal bezahlt, für immer deins.",
+        "es-ES": "• Black Friday ampliado: Foldly+ está a mitad de precio hasta el 31 de diciembre con el código FOLDLY50. Pagas una vez y es tuyo para siempre.",
+        "it": "• Black Friday prolungato: Foldly+ è a metà prezzo fino al 31 dicembre con il codice FOLDLY50. Paghi una volta, è tuo per sempre.",
+        "pt-BR": "• Black Friday prorrogada: o Foldly+ está pela metade do preço até 31 de dezembro com o código FOLDLY50. Pague uma vez, é seu para sempre.",
+        "nl-NL": "• Black Friday verlengd: Foldly+ is tot 31 december half geld met de code FOLDLY50. Eén keer betalen, voor altijd van jou.",
+        "ja": "• ブラックフライデー延長：コード FOLDLY50 で、12月31日まで Foldly+ が半額。一度の支払いでずっと使えます。",
+        "ko": "• 블랙 프라이데이 연장: 코드 FOLDLY50으로 12월 31일까지 Foldly+ 반값. 한 번 결제하면 계속 내 것이에요.",
+        "zh-Hans": "• 黑色星期五延长：使用代码 FOLDLY50，Foldly+ 半价优惠至 12 月 31 日。一次付费，永久拥有。",
+        "zh-Hant": "• 黑色星期五延長：使用代碼 FOLDLY50，Foldly+ 半價優惠至 12 月 31 日。一次付費，永久擁有。",
+        "ru": "• Чёрная пятница продлена: Foldly+ за полцены до 31 декабря с кодом FOLDLY50. Платите один раз — навсегда ваше.",
+    },
+    "1.0.28": {
+        "en-US": "• Now in Traditional Chinese.\n• Fixed: if the “Foldly utilisé” shortcut didn't run after Sleep, rest mode stayed on and time open showed 0. Rest mode now ends by itself after 12 hours, and Foldly shows when it's on, with a button to end it.",
+        "fr-FR": "• Foldly parle maintenant chinois traditionnel.\n• Corrigé : si le raccourci « Foldly utilisé » ne passait pas après le mode Sommeil, le mode Repos restait allumé et le temps ouvert affichait 0. Il s'arrête maintenant tout seul au bout de 12 heures, et Foldly montre quand il est allumé, avec un bouton pour l'arrêter.",
+        "de-DE": "• Jetzt auch auf traditionellem Chinesisch.\n• Behoben: Lief der Kurzbefehl „Foldly utilisé“ nach dem Schlafmodus nicht, blieb der Ruhemodus an und die offene Zeit zeigte 0. Er endet jetzt nach 12 Stunden von selbst, und Foldly zeigt an, wenn er an ist, mit einer Taste zum Beenden.",
+        "es-ES": "• Ahora en chino tradicional.\n• Corregido: si el atajo «Foldly utilisé» no se ejecutaba tras el modo Sueño, el modo Reposo seguía activo y el tiempo abierto mostraba 0. Ahora termina solo a las 12 horas, y Foldly muestra cuándo está activo, con un botón para terminarlo.",
+        "it": "• Ora anche in cinese tradizionale.\n• Corretto: se il comando rapido «Foldly utilisé» non partiva dopo la modalità Sonno, la modalità Riposo restava attiva e il tempo aperto segnava 0. Ora termina da sola dopo 12 ore, e Foldly mostra quando è attiva, con un pulsante per terminarla.",
+        "pt-BR": "• Agora em chinês tradicional.\n• Corrigido: se o atalho “Foldly utilisé” não rodava depois do modo Sono, o modo Repouso ficava ativo e o tempo aberto mostrava 0. Agora ele termina sozinho após 12 horas, e o Foldly mostra quando está ativo, com um botão para encerrar.",
+        "nl-NL": "• Nu ook in traditioneel Chinees.\n• Opgelost: als de opdracht ‘Foldly utilisé’ na de slaapstand niet liep, bleef de rustmodus aan en toonde de open tijd 0. Hij stopt nu vanzelf na 12 uur, en Foldly laat zien wanneer hij aan staat, met een knop om hem te stoppen.",
+        "ja": "• 繁体字中国語に対応しました。\n• 修正：睡眠モードの後に「Foldly utilisé」ショートカットが実行されないと、休息モードがオンのままになり、開いていた時間が 0 と表示されていました。休息モードは 12 時間で自動的に終了し、オンのときは表示され、ボタンで終了できます。",
+        "ko": "• 이제 번체 중국어를 지원해요.\n• 수정: 수면 모드 후 ‘Foldly utilisé’ 단축어가 실행되지 않으면 휴식 모드가 계속 켜져 열린 시간이 0으로 표시되던 문제를 고쳤어요. 휴식 모드는 12시간 후 자동으로 끝나고, 켜져 있을 때 표시되며 버튼으로 끌 수 있어요.",
+        "zh-Hans": "• 现已支持繁体中文。\n• 修复：如果睡眠模式结束后“Foldly utilisé”快捷指令没有运行，休息模式会一直开启，打开时长显示为 0。现在休息模式会在 12 小时后自动结束，开启时会有提示，并可一键结束。",
+        "zh-Hant": "• 現已支援繁體中文。\n• 修正：如果睡眠模式結束後「Foldly utilisé」捷徑沒有執行，休息模式會一直開啟，打開時長顯示為 0。現在休息模式會在 12 小時後自動結束，開啟時會有提示，並可一鍵結束。",
+        "ru": "• Теперь на традиционном китайском.\n• Исправлено: если после режима «Сон» не срабатывала команда «Foldly utilisé», режим отдыха оставался включённым и время открытия показывало 0. Теперь он сам выключается через 12 часов, а Foldly показывает, когда он включён, с кнопкой, чтобы его завершить.",
+    },
+    "1.0.27": {
+        "en-US": "• Importing your history: Foldly now reads many more files from Scriptable, shortcuts and other apps.\n• After an import, Foldly offers to take over the all-time total your previous counter kept.\n• A clearer message when you pick the script instead of its data file.",
+        "fr-FR": "• Import de ton historique : Foldly lit maintenant beaucoup plus de fichiers venus de Scriptable, de Raccourcis et d'autres apps.\n• Après un import, Foldly propose de reprendre le total depuis toujours que tenait ton ancien compteur.\n• Un message plus clair quand tu choisis le script au lieu de son fichier de données.",
+        "de-DE": "• Verlauf importieren: Foldly liest jetzt viel mehr Dateien aus Scriptable, Kurzbefehlen und anderen Apps.\n• Nach einem Import bietet Foldly an, die Gesamtzahl deines bisherigen Zählers zu übernehmen.\n• Eine klarere Meldung, wenn du das Skript statt seiner Datendatei auswählst.",
+        "es-ES": "• Importar tu historial: Foldly ahora lee muchos más archivos de Scriptable, Atajos y otras apps.\n• Tras importar, Foldly te propone recuperar el total histórico de tu contador anterior.\n• Un mensaje más claro si eliges el script en lugar de su archivo de datos.",
+        "it": "• Importazione della cronologia: Foldly ora legge molti più file da Scriptable, Comandi e altre app.\n• Dopo un'importazione, Foldly propone di riprendere il totale complessivo del tuo contatore precedente.\n• Un messaggio più chiaro se scegli lo script invece del suo file di dati.",
+        "pt-BR": "• Importação do histórico: o Foldly agora lê muito mais arquivos do Scriptable, de Atalhos e de outros apps.\n• Depois de importar, o Foldly oferece recuperar o total geral do seu contador anterior.\n• Uma mensagem mais clara quando você escolhe o script em vez do arquivo de dados.",
+        "nl-NL": "• Je geschiedenis importeren: Foldly leest nu veel meer bestanden uit Scriptable, Opdrachten en andere apps.\n• Na een import stelt Foldly voor om het totaal van je vorige teller over te nemen.\n• Een duidelijkere melding als je het script kiest in plaats van het gegevensbestand.",
+        "ja": "• 履歴の読み込み：Scriptable、ショートカット、ほかのアプリのファイルを、より多くの形式で読み込めるようになりました。\n• 読み込み後、以前のカウンターが記録していた累計を引き継ぐかどうかを選べます。\n• データファイルではなくスクリプト本体を選んだときのメッセージをわかりやすくしました。",
+        "ko": "• 기록 가져오기: 이제 Scriptable, 단축어, 다른 앱의 파일을 훨씬 더 다양한 형식으로 읽어요.\n• 가져온 뒤에는 이전 카운터의 전체 횟수를 이어받을 수 있어요.\n• 데이터 파일 대신 스크립트를 선택했을 때 더 알기 쉬운 안내가 나와요.",
+        "zh-Hans": "• 导入历史记录：Foldly 现在能读取更多来自 Scriptable、快捷指令和其他 App 的文件。\n• 导入后，Foldly 会提示沿用你之前计数器的累计次数。\n• 选到脚本而不是数据文件时，提示更清楚。",
+        "ru": "• Импорт истории: Foldly теперь читает гораздо больше файлов из Scriptable, «Команд» и других приложений.\n• После импорта Foldly предлагает взять общий итог прежнего счётчика.\n• Более понятное сообщение, если выбран сам скрипт, а не его файл данных.",
+    },
     "1.0.26": {
         "en-US": "• Fixed: folds could be counted during the night while your iPhone was locked and charging.\n• Report a bug now includes your latest folds, so we can track down any wrong count.",
         "fr-FR": "• Corrigé : des plis pouvaient être comptés la nuit, iPhone verrouillé et en charge.\n• Signaler un bug joint maintenant tes derniers plis, pour retrouver vite un comptage faux.",
@@ -635,7 +708,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -685,7 +758,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})

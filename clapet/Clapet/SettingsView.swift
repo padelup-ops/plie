@@ -21,6 +21,9 @@ struct SettingsView: View {
     @State private var leaderboard: String?
     @State private var alertsDenied = false
     @State private var showAuto = false
+    @State private var showCheckup = false
+    @State private var showNews = false
+    @State private var showAdjust = false
     @AppStorage(DFLook.key) private var lookRaw = ""
     @State private var liveOn = LiveCounter.isOn
     @State private var eveningOn = EveningSummary.isOn
@@ -160,6 +163,9 @@ struct SettingsView: View {
                         Text("Dark").tag(2)
                     } label: {
                         Label { Text("Widget style") } icon: { SIcon("circle.lefthalf.filled", .gray) }
+                    }
+                    Toggle(isOn: Binding(get: { model.stats.widgetTotalFirst }, set: { model.setWidgetTotalFirst($0) })) {
+                        Label { Text("All-time total first in the medium widget") } icon: { SIcon("sum", .gray) }
                     }
                 } header: {
                     Text("Appearance")
@@ -308,6 +314,11 @@ struct SettingsView: View {
 
                 // Heures de repos
                 Section {
+                    if model.stats.isResting() {
+                        Button { model.setRest(false) } label: {
+                            Label { Text("Rest mode is on. Tap to end it.") } icon: { SIcon("moon.zzz.fill", .indigo) }
+                        }
+                    }
                     Toggle(isOn: Binding(get: { model.stats.nightOn }, set: { model.setNight(on: $0) })) {
                         Label { Text("Rest hours") } icon: { SIcon("bed.double.fill", .indigo) }
                     }
@@ -329,6 +340,16 @@ struct SettingsView: View {
                 Section {
                     Button { showAuto = true } label: {
                         Label { Text("Count even when the app is closed") } icon: { SIcon("bolt.fill", .green) }
+                    }
+                    // Toujours ici, quel que soit le thème (avec Bento, seul un appui long sur le compteur y menait : Vlad ne le trouvait plus).
+                    Button { showAdjust = true } label: {
+                        Label { Text("Adjust the count or import your history") } icon: { SIcon("pencil", .blue) }
+                    }
+                    Button { showNews = true } label: {
+                        Label { Text("What's new") } icon: { SIcon("sparkles", .orange) }
+                    }
+                    Button { showCheckup = true } label: {
+                        Label { Text("Hinge check-up") } icon: { SIcon("stethoscope", .teal) }
                     }
                     Button { showTour = true } label: {
                         Label { Text("Guided tour") } icon: { SIcon("map.fill", .blue) }
@@ -387,6 +408,9 @@ struct SettingsView: View {
             .sheet(isPresented: $showAuto) {
                 AutoCountView().environment(model)
             }
+            .sheet(isPresented: $showNews) { WhatsNewView() }
+            .sheet(isPresented: $showAdjust) { AdjustCountView().environment(model).presentationDetents([.medium, .large]) }
+            .sheet(isPresented: $showCheckup) { HingeCheckupView().environment(model).environment(store) }
             .sheet(item: Binding(get: { leaderboard.map(LeaderboardID.init) }, set: { leaderboard = $0?.id })) { item in
                 LeaderboardScreen(leaderboardID: item.id).ignoresSafeArea()
             }
@@ -585,5 +609,17 @@ enum BugReport {
         c.path = "hfreecsapple@gmail.com"
         c.queryItems = [URLQueryItem(name: "subject", value: "Foldly bug"), URLQueryItem(name: "body", value: body)]
         return c.url ?? URL(string: "mailto:hfreecsapple@gmail.com")!
+    }
+
+    /// Le même e-mail pour un fichier d'historique que Foldly n'a pas su lire : le début du fichier y est collé (la
+    /// personne le voit avant d'envoyer), sans le carnet des plis.
+    static func importHelp(excerpt: String) -> URL {
+        let report = url
+        guard var c = URLComponents(url: report, resolvingAgainstBaseURL: false) else { return report }
+        let body = c.queryItems?.first { $0.name == "body" }?.value ?? ""
+        let about = body.components(separatedBy: "\n\nLast folds:").first ?? ""
+        c.queryItems = [URLQueryItem(name: "subject", value: "Foldly import"),
+                        URLQueryItem(name: "body", value: "\n\n\n—\nFile:\n" + excerpt + about)]
+        return c.url ?? report
     }
 }

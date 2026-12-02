@@ -467,6 +467,15 @@ func realSwipes(_ L: Lang, file: String, layout: String, tag: String, limit: Int
 }
 
 let t0 = Date()
+NeuralSwipe.benchIgnoresBudget = true
+func mem(_ name: String) { print("RESULT mem \(name) \(String(format: "%.1f", NeuralSwipe.footprintMB())) Mo alive \(KeyboardCanvas.alive)") }
+mem("demarrage")
+let probe = KBSuggest()
+probe.setLayout(.qwerty)
+mem("liste_en")
+probe.setLayout(.azerty)
+mem("liste_fr")
+mem("modele_langue")
 // Les réglages à comparer : chaque ligne « nom k=v,k=v » (vide = valeurs par défaut du clavier).
 /// Les vraies fautes (Wikipédia, codespell ; accents oubliés en français) : un échantillon fixe de N cas.
 /// Comme le clavier à l'espace : la correction rapide, puis la proposition de la barre si elle n'a rien trouvé.
@@ -520,6 +529,152 @@ let mixedFR: [(String, String, String)] = [
     // Et le français reste français.
     ("je vais ", "a", "à"), ("il fait ", "tres", "très"), ("on se voit ", "apres", "après"),
 ]
+let memoryOK = KeyboardCanvas.simulateFoldCycles()
+let visibilityOK = KeyboardCanvas.verifyVisibility()
+let sheetOK = KeyboardCanvas.verifyBarSheet()
+let laptopOK = KeyboardCanvas.verifyLaptopLayout()
+let touchOK = KeyboardCanvas.verifyTouchSafety()
+let shedOK = KeyboardCanvas.verifyMemoryShed()
+let hostOK = KeyboardCanvas.verifyHostHeight()
+let hapticsOK = KeyboardCanvas.verifyHaptics()
+// Retours des testeurs du 27 novembre : raccourci des dispositions à gauche, bouton de position seulement Duo ouvert,
+// emojis du côté, flèche unique, conseils coupés, message devant le raccourci, ordre des positions.
+let barOptionsOK = KeyboardCanvas.verifyBarOptions()
+let toastsOK = KeyboardCanvas.verifyToasts()
+let orderOK = KeyboardCanvas.verifyPositionOrder()
+// Retours du testeur (27 novembre, suite) : le fichier de réglages se relit à l'identique et un fichier quelconque est
+// refusé ; dans une version de test, un essai lancé ne se termine pas (sauf « fin d'essai simulée »), et dans la
+// version de l'App Store il se termine comme avant.
+// Un appui bref ne sort jamais un accent, même si le minuteur de l'appui long est parti en retard (clavier occupé).
+let accentOK: Bool = {
+    let brief = !KeyboardCanvas.accentHeld(down: 100, up: 100.12) && !KeyboardCanvas.accentHeld(down: 100, up: 100.30)
+    let long = KeyboardCanvas.accentHeld(down: 100, up: 100.40) && KeyboardCanvas.accentHeld(down: 100, up: 101)
+    let still = KeyboardCanvas.accentHeld(down: 100, up: nil)
+    let ok = brief && long && still
+    print("RESULT accents appui_bref_sans_accent=\(brief) appui_long_garde=\(long) doigt_pose=\(still) \(ok ? "yes" : "no")")
+    return ok
+}()
+// L'écran annoncé est encore l'écran extérieur (466 × 678) alors que le clavier est sur l'écran déplié : la largeur
+// du clavier tranche (655 en portrait déplié, 801 en paysage déplié, mesurés sur un vrai Duo). Rien ne change quand
+// l'écran annoncé est le bon, ni sur un iPhone classique.
+let staleScreenOK: Bool = {
+    let outer = CGSize(width: 466, height: 678)
+    func fix(_ w: Double, _ screen: CGSize, _ closed: Bool?) -> String {
+        KBSettings.contextChecked(KBSettings.context(screen: screen, closed: closed), keyboardWidth: w, screen: screen, closed: closed)
+    }
+    let portrait = fix(655, outer, nil) == "open-portrait" && fix(655, outer, false) == "open-portrait" && fix(655, outer, true) == "open-portrait"
+    let landscape = fix(801, outer, nil) == "open-landscape" && fix(801, outer, true) == "open-landscape"
+    let outerKept = fix(466, outer, true) == "closed-portrait" && fix(466, outer, nil) == "closed-portrait"
+    let outerLandscape = fix(678, outer, true) == "closed-landscape"
+    let innerKept = fix(655, CGSize(width: 669, height: 951), nil) == "open-portrait" && fix(801, CGSize(width: 951, height: 669), nil) == "open-landscape"
+    let classic = fix(852, CGSize(width: 393, height: 852), nil) == KBSettings.context(screen: CGSize(width: 393, height: 852))
+    let ok = portrait && landscape && outerKept && outerLandscape && innerKept && classic
+    print("RESULT ecran_annonce_perime portrait_deplie=\(portrait) paysage_deplie=\(landscape) ecran_exterieur_garde=\(outerKept) exterieur_paysage=\(outerLandscape) ecran_interieur_garde=\(innerKept) iphone_classique_inchange=\(classic) \(ok ? "yes" : "no")")
+    return ok
+}()
+// Le fond du thème automatique laisse voir le panneau d'iOS quand le clavier est plus étroit que l'écran (Duo déplié
+// en paysage : 801 sur 951), et seulement là : pas en portrait déplié (655 sur 669), ni sur l'écran extérieur, ni
+// sur un iPhone classique, ni quand l'écran annoncé est encore le petit.
+let seamlessOK: Bool = {
+    func narrow(_ w: CGFloat, _ sw: CGFloat, _ sh: CGFloat) -> Bool { KeyboardCanvas.narrowerThanScreen(keyboard: w, screen: CGSize(width: sw, height: sh)) }
+    let landscape = narrow(801, 951, 669) && narrow(801, 669, 951)
+    let others = !narrow(655, 669, 951) && !narrow(466, 466, 678) && !narrow(852, 852, 393) && !narrow(393, 393, 852) && !narrow(801, 466, 678) && !narrow(801, 0, 0)
+    let ok = landscape && others
+    print("RESULT fond_fondu paysage_deplie=\(landscape) ailleurs_inchange=\(others) \(ok ? "yes" : "no")")
+    return ok
+}()
+// Un appui sur effacer pendant que le clavier est refait (la case devient « M ») n'écrit pas « M ».
+let staleKeyOK: Bool = {
+    let ok = !KeyboardCanvas.sameKey(down: .backspace, now: .char("m")) && KeyboardCanvas.sameKey(down: .char("m"), now: .char("m"))
+        && KeyboardCanvas.sameKey(down: nil, now: .backspace)
+    print("RESULT touche_refaite effacer_pas_en_M=\(ok) \(ok ? "yes" : "no")")
+    return ok
+}()
+// iPhone et iPad classiques : reconnus comme « pas un Duo » (clavier entier par défaut) ; les deux écrans du Duo, oui.
+let deviceOK: Bool = {
+    func duo(_ w: CGFloat, _ h: CGFloat) -> Bool { KeyboardCanvas.duoScreen(CGSize(width: w, height: h)) }
+    let duoScreens = duo(466, 678) && duo(678, 466) && duo(669, 951) && duo(951, 669) && duo(0, 0)
+    let others = !duo(402, 874) && !duo(874, 402) && !duo(440, 956) && !duo(375, 667) && !duo(820, 1180) && !duo(1024, 1366) && !duo(744, 1133)
+    let ok = duoScreens && others
+    print("RESULT appareils duo=\(duoScreens) iphone_ipad_classiques=\(others) \(ok ? "yes" : "no")")
+    return ok
+}()
+let backupOK: Bool = {
+    var s = KBSettings()
+    s.mode = .right
+    s.globeAsEmoji = true
+    s.phrases = ["À tout de suite", "On my way"]
+    s.myWords = ["Foldboard"]
+    s.keyHeight = 51
+    s.positionOrder = ["split", "full"]
+    let back = KBSettingsFile.data(s).flatMap { KBSettingsFile.read($0) }
+    let same = back == s
+    let fields = back?.mode == .right && back?.globeAsEmoji == true && back?.phrases == s.phrases
+        && back?.myWords == s.myWords && back?.keyHeight == 51 && back?.positionOrder == s.positionOrder
+    let foreign = KBSettingsFile.read(Data("{}".utf8)) == nil
+        && KBSettingsFile.read(Data(#"{"mode":"left","phrases":[]}"#.utf8)) == nil
+        && KBSettingsFile.read(Data("bonjour".utf8)) == nil
+    var old = KBAccess()
+    old.trialStart = Date().addingTimeInterval(-10 * 86400)
+    let store = !old.isPro() && old.trialOver()
+    var tester = old
+    tester.tester = true
+    let kept = tester.isPro() && !tester.trialOver()
+    var simulated = tester
+    simulated.simulated = true
+    let simulatedOver = !simulated.isPro() && simulated.trialOver()
+    var never = KBAccess()
+    never.tester = true
+    let locked = !never.isPro()
+    let ok = same && fields && foreign && store && kept && simulatedOver && locked
+    print("RESULT reglages_fichier identique=\(same) champs=\(fields) fichier_etranger_refuse=\(foreign) essai_app_store_fini=\(store) essai_version_test_garde=\(kept) fin_simulee=\(simulatedOver) sans_essai_bloque=\(locked) \(ok ? "yes" : "no")")
+    return ok
+}()
+/// La dictée écrite là où est le curseur : (texte avant, entendu, langue, attendu).
+let dictCases: [(String, String, String, String)] = [
+    ("", "bonjour tout le monde", "fr", "Bonjour tout le monde"),
+    ("Je pense que", "Il fait beau.", "fr", " il fait beau."),
+    ("Je pense que ", "Il fait beau.", "fr", "il fait beau."),
+    ("Salut. ", "comment ça va ?", "fr", "Comment ça va ?"),
+    ("Hier j’ai vu ", "Marie au marché.", "fr", "Marie au marché."),
+    ("Bonjour", "À la ligne comment vas-tu ?", "fr", "\nComment vas-tu ?"),
+    ("", "Bonjour Paul. À la ligne. Merci pour hier, nouveau paragraphe à bientôt", "fr", "Bonjour Paul.\nMerci pour hier\n\nÀ bientôt"),
+    ("On se voit ", "L’autre jour.", "fr", "l’autre jour."),
+    ("I think ", "The weather is nice.", "en", "the weather is nice."),
+    ("I think", "I will come.", "en", " I will come."),
+    ("See you ", "NASA said so", "en", "NASA said so"),
+    ("Hello.", "how are you? New line. Fine", "en", " How are you?\nFine"),
+    ("Dear John", "New paragraph thank you", "en", "\n\nThank you"),
+    ("Ich glaube ", "Der Hund schläft.", "de", "der Hund schläft."),
+    ("Ich sehe ", "Hunde im Park.", "de", "Hunde im Park."),
+    ("(", "Voilà", "fr", "voilà"),
+    ("Merci", ", à demain", "fr", ", à demain"),
+]
+var dictOK = true
+for (before, heard, lang, want) in dictCases {
+    let got = KBDictationText.prepare(heard, before: before, lang: lang)
+    if got != want { dictOK = false; print("dictée ratée: «\(before)» + «\(heard)» → «\(got)» (voulu «\(want)»)") }
+}
+print("RESULT dictee mise_en_forme \(dictOK ? "yes" : "no") (sur \(dictCases.count))")
+/// Le sens de la traduction d'une dictée : de la langue parlée vers l'autre, même pour une phrase courte.
+let dirCases: [(String, String, [String], String)] = [
+    ("Salut ça va", "fr", ["fr", "en"], "fr>en"), ("Ciao", "fr", ["fr", "en"], "fr>en"), ("Ok", "en", ["fr", "en"], "en>fr"),
+    ("Hello, how are you doing today my friend?", "fr", ["fr", "en"], "en>fr"),
+    ("Bonjour, comment allez-vous aujourd’hui mon ami ?", "en", ["fr", "en"], "fr>en"),
+    ("Guten Morgen zusammen, wie geht es euch heute?", "de", ["fr", "en"], "de>fr"),
+]
+for (text, spoken, pair, want) in dirCases {
+    let d = KBTranslate.direction(for: text, spoken: spoken, pair: pair).map { $0.from + ">" + $0.to } ?? "-"
+    if d != want { dictOK = false; print("sens raté: «\(text)» parlé \(spoken) → \(d) (voulu \(want))") }
+}
+print("RESULT dictee sens_traduction \(dictOK ? "yes" : "no") (sur \(dirCases.count))")
+let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
+if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK {
+    fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
+    exit(1)
+}
+
 for (tag, cfg) in configs {
     KBSuggest.tune = cfg
     realCases(fr, realFR, tag: tag)

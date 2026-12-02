@@ -45,6 +45,17 @@ enum KBMode: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var isOneHand: Bool { self == .auto || self == .left || self == .right }
+
+    /// Les cinq positions dans l'ordre choisi dans l'app. Une valeur inconnue ou en double est ignorée, une position
+    /// oubliée revient à la suite dans l'ordre d'origine : le menu montre toujours les cinq.
+    static func ordered(_ raw: [String]) -> [KBMode] {
+        var out: [KBMode] = []
+        for r in raw {
+            if let m = KBMode(rawValue: r), !out.contains(m) { out.append(m) }
+        }
+        for m in allCases where !out.contains(m) { out.append(m) }
+        return out
+    }
     var symbol: String {
         switch self {
         case .auto: return "hand.raised.fingers.spread"
@@ -122,6 +133,8 @@ struct KBSettings: Codable, Equatable {
     var openLandSplit = false
     /// Duo ouvert en paysage : le petit clavier qui suit la main (option ; sinon entier ou coupé en deux).
     var openLandFollow = false
+    /// Duo ouvert, charnière à moitié pliée (tenu comme un livre) : le clavier se coupe en deux, comme sur iPad.
+    var splitWhenHalf = true
     /// Largeur de chaque moitié en mode deux mains, en part de l'écran.
     var splitWidth: Double = 0.34
     /// Écart avec le bord de l'écran, en points.
@@ -130,8 +143,31 @@ struct KBSettings: Codable, Equatable {
     var keyHeight: Double = 46
     /// Hauteur des touches sur l'écran déplié (0 : la même que plié).
     var keyHeightOpen: Double = 0
+    /// Hauteur des touches du clavier coupé en deux (0 : la même qu'ailleurs). Le clavier entier, sur un écran large,
+    /// a des touches 24 % plus hautes : les moitiés paraissaient bien plus petites (Brett).
+    var keyHeightSplit: Double = 0
     /// Les boutons position, réglages et masquer dans la barre du haut (on peut les cacher).
     var barButtons = true
+    /// Le raccourci des trois dispositions (suit la main, toute la largeur, coupé) seulement Duo ouvert.
+    var layoutSwitchOpenOnly = true
+    /// Le raccourci des dispositions à gauche des suggestions (sinon à droite).
+    var layoutSwitchLeft = false
+    /// Le bouton de position seulement Duo ouvert (caché sur l'écran extérieur).
+    var handButtonOpenOnly = false
+    /// Chaque bouton de la barre du haut, un par un. Le « … » caché se rallume dans l'app.
+    /// Position (icône clavier / main), à part des curseurs de réglages.
+    var showHandButton = true
+    /// Les curseurs « ajuster le clavier », indépendants du bouton de position.
+    var showSettingsButton = true
+    /// Le micro dans la barre (en plus du réglage dictée).
+    var showMicButton = true
+    /// Le presse-papier dans la barre.
+    var showClipboardButton = true
+    var showSwapButton = true
+    var showCenterButton = true
+    var showLayoutMenu = true
+    var showLayoutSwitch = true
+    var showMoreButton = true
     /// Les quatre coins du clavier arrondis (Spotlight et les apps où il flotte), pas seulement ceux du haut.
     var roundAllCorners = false
     /// Toucher la place libre à côté du clavier (une main) le met de ce côté.
@@ -154,10 +190,17 @@ struct KBSettings: Codable, Equatable {
     var emojiSuggest = true
     /// Les petits messages « Foldboard connaît mieux ta prise en main » / « Noté » dans le clavier.
     var learningTips = true
+    /// Les emojis (récents, puis favoris) dans la place libre à côté du clavier à une main.
+    var sideEmojis = true
+    /// L'ordre des positions dans le menu du bouton de position et dans l'app (noms de KBMode). Vide : l'ordre
+    /// d'origine. Toujours lu par `orderedModes`, qui tolère les valeurs inconnues ou manquantes.
+    var positionOrder: [String] = []
     /// Une rangée de chiffres au-dessus des lettres (désactivée par défaut : le clavier garde sa hauteur).
     var numberRow = false
     /// La hauteur de la rangée de la barre d'espace, par rapport aux autres (0,8 à 1,5).
     var spaceRowScale: Double = 1
+    /// La rangée de la barre d'espace, Duo ouvert (0 : la même que plié). Brett : basse déplié, normale plié.
+    var spaceRowScaleOpen: Double = 0
     /// Les touches se décalent vers là où tu tapes vraiment (KBTapMap).
     var tapLearn = true
     /// Le micro au-dessus des touches (dictée, voir KBDictation).
@@ -200,6 +243,9 @@ struct KBSettings: Codable, Equatable {
 
     /// La disposition voulue sur cet écran (avant les limites de la version gratuite).
     func mode(for context: String) -> KBMode { screenModes[context] ?? mode }
+
+    /// Les cinq positions, dans l'ordre choisi (voir `positionOrder`).
+    var orderedModes: [KBMode] { KBMode.ordered(positionOrder) }
 
     static let myWordsMax = 500
 
@@ -295,11 +341,25 @@ struct KBSettings: Codable, Equatable {
         openFull = (try? c.decodeIfPresent(Bool.self, forKey: .openFull)) ?? d.openFull
         openLandSplit = (try? c.decodeIfPresent(Bool.self, forKey: .openLandSplit)) ?? d.openLandSplit
         openLandFollow = (try? c.decodeIfPresent(Bool.self, forKey: .openLandFollow)) ?? d.openLandFollow
+        splitWhenHalf = (try? c.decodeIfPresent(Bool.self, forKey: .splitWhenHalf)) ?? d.splitWhenHalf
         splitWidth = (try? c.decodeIfPresent(Double.self, forKey: .splitWidth)) ?? d.splitWidth
         edgeMargin = (try? c.decodeIfPresent(Double.self, forKey: .edgeMargin)) ?? d.edgeMargin
         keyHeight = (try? c.decodeIfPresent(Double.self, forKey: .keyHeight)) ?? d.keyHeight
         keyHeightOpen = (try? c.decodeIfPresent(Double.self, forKey: .keyHeightOpen)) ?? d.keyHeightOpen
+        keyHeightSplit = (try? c.decodeIfPresent(Double.self, forKey: .keyHeightSplit)) ?? d.keyHeightSplit
         barButtons = (try? c.decodeIfPresent(Bool.self, forKey: .barButtons)) ?? d.barButtons
+        layoutSwitchOpenOnly = (try? c.decodeIfPresent(Bool.self, forKey: .layoutSwitchOpenOnly)) ?? d.layoutSwitchOpenOnly
+        layoutSwitchLeft = (try? c.decodeIfPresent(Bool.self, forKey: .layoutSwitchLeft)) ?? d.layoutSwitchLeft
+        handButtonOpenOnly = (try? c.decodeIfPresent(Bool.self, forKey: .handButtonOpenOnly)) ?? d.handButtonOpenOnly
+        showHandButton = (try? c.decodeIfPresent(Bool.self, forKey: .showHandButton)) ?? barButtons
+        showSettingsButton = (try? c.decodeIfPresent(Bool.self, forKey: .showSettingsButton)) ?? barButtons
+        showMicButton = (try? c.decodeIfPresent(Bool.self, forKey: .showMicButton)) ?? d.showMicButton
+        showClipboardButton = (try? c.decodeIfPresent(Bool.self, forKey: .showClipboardButton)) ?? d.showClipboardButton
+        showSwapButton = (try? c.decodeIfPresent(Bool.self, forKey: .showSwapButton)) ?? d.showSwapButton
+        showCenterButton = (try? c.decodeIfPresent(Bool.self, forKey: .showCenterButton)) ?? d.showCenterButton
+        showLayoutMenu = (try? c.decodeIfPresent(Bool.self, forKey: .showLayoutMenu)) ?? d.showLayoutMenu
+        showLayoutSwitch = (try? c.decodeIfPresent(Bool.self, forKey: .showLayoutSwitch)) ?? d.showLayoutSwitch
+        showMoreButton = (try? c.decodeIfPresent(Bool.self, forKey: .showMoreButton)) ?? d.showMoreButton
         roundAllCorners = (try? c.decodeIfPresent(Bool.self, forKey: .roundAllCorners)) ?? d.roundAllCorners
         tapSideToMove = (try? c.decodeIfPresent(Bool.self, forKey: .tapSideToMove)) ?? d.tapSideToMove
         knockToMove = (try? c.decodeIfPresent(Bool.self, forKey: .knockToMove)) ?? d.knockToMove
@@ -311,8 +371,12 @@ struct KBSettings: Codable, Equatable {
         contactNames = (try? c.decodeIfPresent(Bool.self, forKey: .contactNames)) ?? d.contactNames
         emojiSuggest = (try? c.decodeIfPresent(Bool.self, forKey: .emojiSuggest)) ?? d.emojiSuggest
         learningTips = (try? c.decodeIfPresent(Bool.self, forKey: .learningTips)) ?? d.learningTips
+        sideEmojis = (try? c.decodeIfPresent(Bool.self, forKey: .sideEmojis)) ?? d.sideEmojis
+        positionOrder = (try? c.decodeIfPresent([String].self, forKey: .positionOrder)) ?? d.positionOrder
         numberRow = (try? c.decodeIfPresent(Bool.self, forKey: .numberRow)) ?? d.numberRow
         spaceRowScale = min(1.5, max(0.8, (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScale)) ?? d.spaceRowScale))
+        spaceRowScaleOpen = (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScaleOpen)) ?? d.spaceRowScaleOpen
+        if spaceRowScaleOpen != 0 { spaceRowScaleOpen = min(1.5, max(0.8, spaceRowScaleOpen)) }
         tapLearn = (try? c.decodeIfPresent(Bool.self, forKey: .tapLearn)) ?? d.tapLearn
         dictationKey = (try? c.decodeIfPresent(Bool.self, forKey: .dictationKey)) ?? d.dictationKey
         micByReturn = (try? c.decodeIfPresent(Bool.self, forKey: .micByReturn)) ?? d.micByReturn
@@ -363,6 +427,7 @@ struct KBSettings: Codable, Equatable {
         edgeMargin = min(400, max(0, edgeMargin))
         keyHeight = min(60, max(34, keyHeight))
         if keyHeightOpen != 0 { keyHeightOpen = min(60, max(34, keyHeightOpen)) }
+        if keyHeightSplit != 0 { keyHeightSplit = min(75, max(34, keyHeightSplit)) }
         haptics = min(1, max(0, haptics))
         swipe = min(1, max(0, swipe))
         if emojis.isEmpty { emojis = Self.defaultEmojis }
@@ -437,6 +502,20 @@ struct KBSettings: Codable, Equatable {
         return (open ? "open" : "closed") + "-" + (w > h ? "landscape" : "portrait")
     }
 
+    /// La largeur du clavier contredit l'écran annoncé. Quand le clavier apparaît sur l'écran déplié, iOS donne
+    /// parfois encore la taille de l'écran extérieur : le clavier se croyait alors fermé, en clavier entier et sans
+    /// le raccourci des dispositions (vu chez un testeur, en portrait déplié). Un clavier plus large que l'écran
+    /// extérieur tenu en portrait ne peut pas être dessus : la largeur du clavier, elle, ne ment pas.
+    /// Seulement pour un écran annoncé aux proportions de l'écran extérieur du Duo (un iPhone classique est plus allongé).
+    static func contextChecked(_ context: String, keyboardWidth w: Double, screen: CGSize, closed: Bool?) -> String {
+        let sw = Double(screen.width), sh = Double(screen.height)
+        guard w > 50, sw > 0, sh > sw, sw / sh > 0.6, sw >= 420, sw <= 520, w > sw + 20 else { return context }
+        // Aussi large que le grand côté de l'écran extérieur, et la charnière ne dit pas « ouvert » : écran
+        // extérieur tenu en paysage.
+        if closed != false, abs(w - sh) <= 12 { return "closed-landscape" }
+        return w >= 760 ? "open-landscape" : "open-portrait"
+    }
+
     static let contexts = ["closed-portrait", "open-portrait", "open-landscape", "closed-landscape"]
 
     mutating func calibrate(_ grip: String, roll: Double, incline: Double, context: String) {
@@ -501,6 +580,60 @@ struct KBSettings: Codable, Equatable {
         postureTwo = []
     }
 
+    /// Les interrupteurs de la barre et des touches, tels que l'app les a posés.
+    /// Le clavier les recopie avant d'enregistrer, pour ne pas réécrire un réglage plus récent avec son ancienne copie.
+    mutating func takeVisibility(from newer: KBSettings) {
+        barButtons = newer.barButtons
+        hideKeyButton = newer.hideKeyButton
+        wandButton = newer.wandButton
+        translateKey = newer.translateKey
+        emojiKey = newer.emojiKey
+        dictationKey = newer.dictationKey
+        globeAsEmoji = newer.globeAsEmoji
+        micByReturn = newer.micByReturn
+        showHandButton = newer.showHandButton
+        showSettingsButton = newer.showSettingsButton
+        showMicButton = newer.showMicButton
+        showClipboardButton = newer.showClipboardButton
+        showSwapButton = newer.showSwapButton
+        showCenterButton = newer.showCenterButton
+        showLayoutMenu = newer.showLayoutMenu
+        showLayoutSwitch = newer.showLayoutSwitch
+        showMoreButton = newer.showMoreButton
+        layoutSwitchOpenOnly = newer.layoutSwitchOpenOnly
+        layoutSwitchLeft = newer.layoutSwitchLeft
+        handButtonOpenOnly = newer.handButtonOpenOnly
+        barLayout = newer.barLayout
+        compactBar = newer.compactBar
+        learningTips = newer.learningTips
+        sideEmojis = newer.sideEmojis
+        positionOrder = newer.positionOrder
+    }
+
+    /// Les interrupteurs changés depuis le dernier chargement restent, même si une copie plus récente arrive.
+    mutating func restoreVisibilityEdits(from edited: KBSettings, baseline: KBSettings) {
+        func keep(_ edited: Bool, _ base: Bool, _ apply: (Bool) -> Void) {
+            if edited != base { apply(edited) }
+        }
+        keep(edited.showHandButton, baseline.showHandButton) { showHandButton = $0 }
+        keep(edited.showSettingsButton, baseline.showSettingsButton) { showSettingsButton = $0 }
+        keep(edited.showMicButton, baseline.showMicButton) { showMicButton = $0 }
+        keep(edited.showClipboardButton, baseline.showClipboardButton) { showClipboardButton = $0 }
+        keep(edited.hideKeyButton, baseline.hideKeyButton) { hideKeyButton = $0 }
+        keep(edited.showLayoutSwitch, baseline.showLayoutSwitch) { showLayoutSwitch = $0 }
+        keep(edited.layoutSwitchOpenOnly, baseline.layoutSwitchOpenOnly) { layoutSwitchOpenOnly = $0 }
+        keep(edited.layoutSwitchLeft, baseline.layoutSwitchLeft) { layoutSwitchLeft = $0 }
+        keep(edited.handButtonOpenOnly, baseline.handButtonOpenOnly) { handButtonOpenOnly = $0 }
+        keep(edited.sideEmojis, baseline.sideEmojis) { sideEmojis = $0 }
+        keep(edited.showSwapButton, baseline.showSwapButton) { showSwapButton = $0 }
+        keep(edited.showCenterButton, baseline.showCenterButton) { showCenterButton = $0 }
+        keep(edited.showLayoutMenu, baseline.showLayoutMenu) { showLayoutMenu = $0 }
+        keep(edited.showMoreButton, baseline.showMoreButton) { showMoreButton = $0 }
+        keep(edited.emojiKey, baseline.emojiKey) { emojiKey = $0 }
+        keep(edited.dictationKey, baseline.dictationKey) { dictationKey = $0 }
+        keep(edited.barButtons, baseline.barButtons) { barButtons = $0 }
+    }
+
     /// Les réglages vraiment appliqués : sans Foldboard Pro (ni essai), on revient à l'essentiel.
     func effective(pro: Bool) -> KBSettings {
         // Comme le clavier d'Apple sur le Duo : quelques emojis dans la place libre à côté des touches
@@ -530,20 +663,50 @@ struct KBAccess: Codable, Equatable {
     var stamp: Date = .distantPast
     /// Versions de test seulement : « fin d'essai simulée » depuis l'app (les vrais achats sont ignorés).
     var simulated: Bool? = nil
+    /// Versions de test (TestFlight) seulement : l'essai gratuit, une fois lancé, ne se termine pas. Les testeurs
+    /// gardent Pro d'une version à l'autre sans rien racheter. Posé à la lecture par l'app et par le clavier.
+    var tester: Bool? = nil
 
     static let trialDays: Double = 3
 
+    /// Cette app (ou ce clavier) vient de TestFlight : son reçu est celui du « bac à sable », jamais celui de
+    /// l'App Store.
+    static let testBuild: Bool = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+
     var trialEnd: Date? { trialStart.map { $0.addingTimeInterval(Self.trialDays * 86400) } }
 
+    /// Version de test : l'essai lancé reste ouvert (sauf « fin d'essai simulée », qui passe avant).
+    var endlessTrial: Bool { tester == true && simulated != true && trialStart != nil && !purchased }
+
     func isPro(_ now: Date = Date()) -> Bool {
-        if purchased { return true }
+        if purchased || endlessTrial { return true }
         if let end = trialEnd, now < end { return true }
         return false
     }
 
     /// L'essai a été lancé puis est fini (et rien n'a été acheté).
     func trialOver(_ now: Date = Date()) -> Bool {
-        !purchased && trialEnd.map { now >= $0 } == true
+        !purchased && !endlessTrial && trialEnd.map { now >= $0 } == true
+    }
+}
+
+// MARK: - Le fichier de réglages (sauvegarder, partager, reprendre)
+
+/// Tous les réglages dans un fichier. L'enveloppe dit d'où il vient : un JSON quelconque n'est jamais pris pour des
+/// réglages (chaque champ de KBSettings étant facultatif, il aurait tout remis à zéro).
+struct KBSettingsFile: Codable {
+    var foldboard: Int = 1
+    var settings: KBSettings
+
+    static func data(_ settings: KBSettings) -> Data? {
+        let e = JSONEncoder()
+        e.outputFormatting = [.sortedKeys]
+        return try? e.encode(KBSettingsFile(settings: settings))
+    }
+
+    static func read(_ data: Data) -> KBSettings? {
+        guard let file = try? JSONDecoder().decode(KBSettingsFile.self, from: data), file.foldboard >= 1 else { return nil }
+        return file.settings
     }
 }
 
@@ -572,6 +735,38 @@ struct KBLearn: Codable, Equatable {
 
 enum KBVault {
     private static let service = "com.padelup.foldboard"
+    /// Préférences partagées (groupe d'app). Le clavier les relit à chaque apparition.
+    static let settingsNote = CFNotificationName("com.padelup.foldboard.settings" as CFString)
+
+    /// Vrai quand l'accès Pro vient du trousseau ou du groupe d'app. Faux : on n'a que le souvenir local
+    /// (accès complet coupé). On ne montre alors pas un état cassé (« essai fini », « autorisez l'accès complet »).
+    private(set) static var accessTrusted = false
+
+    private static var appGroupID: String? {
+        guard let g = Bundle.main.object(forInfoDictionaryKey: "FoldboardAppGroup") as? String,
+              g.hasPrefix("group.") else { return nil }
+        return g
+    }
+
+    private static var suite: UserDefaults? {
+        guard let id = appGroupID,
+              FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) != nil
+        else { return nil }
+        return UserDefaults(suiteName: id)
+    }
+
+    /// Partagé si on a pu le lire, sinon le dernier accès connu (achat ou essai). Sans les deux : pas Pro, et pas « confirmé ».
+    static func resolveAccess(shared: KBAccess?, cache: KBAccess?) -> (access: KBAccess, trusted: Bool) {
+        if let shared { return (shared, true) }
+        if let cache, cache.purchased || cache.trialStart != nil { return (cache, false) }
+        return (KBAccess(), false)
+    }
+
+    /// L'app vient d'enregistrer : les claviers encore ouverts relisent tout de suite.
+    private static func notifySharedChange() {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             settingsNote, nil, nil, true)
+    }
 
     /// Groupe de trousseau commun à l'app et au clavier.
     private static var group: String? {
@@ -612,35 +807,51 @@ enum KBVault {
         }
     }
 
-    // Réglages : la copie la plus récente gagne (trousseau partagé ou préférences locales).
+    /// La copie la plus récente gagne : trousseau, groupe d'app, puis le souvenir dans ce processus.
     static func loadSettings() -> KBSettings {
-        let shared = read("settings").flatMap { try? JSONDecoder().decode(KBSettings.self, from: $0) }
-        let local = UserDefaults.standard.data(forKey: "foldboard.settings").flatMap { try? JSONDecoder().decode(KBSettings.self, from: $0) }
-        switch (shared, local) {
-        case let (s?, l?): return s.stamp >= l.stamp ? s : l
-        case let (s?, nil): return s
-        case let (nil, l?): return l
-        default: return KBSettings()
-        }
+        let best = newest(KBSettings.self, account: "settings", localKey: "foldboard.settings")
+        return best ?? KBSettings()
+    }
+
+    /// La date des derniers réglages écrits par ce processus. Sa propre notification lui revient aussi : le clavier
+    /// ne doit pas se refaire (touches replacées, appuis en cours annulés) parce qu'il vient lui-même d'enregistrer.
+    private(set) static var ownStamp: Date?
+
+    /// Ces réglages viennent-ils de ce processus ?
+    static func isOwn(_ settings: KBSettings) -> Bool {
+        guard let own = ownStamp else { return false }
+        return abs(settings.stamp.timeIntervalSince(own)) < 0.002
     }
 
     static func save(_ settings: KBSettings) {
         var s = settings
-        s.stamp = Date()
+        // Le clavier vient de poser la date : on la garde, pour que le prochain enregistrement
+        // ne croie pas qu'une copie plus vieille est la plus récente et n'annule l'interrupteur.
+        if abs(s.stamp.timeIntervalSinceNow) > 2 { s.stamp = Date() }
+        ownStamp = s.stamp
         guard let data = try? JSONEncoder().encode(s) else { return }
         write("settings", data)
+        suite?.set(data, forKey: "settings")
         UserDefaults.standard.set(data, forKey: "foldboard.settings")
+        notifySharedChange()
     }
 
+    /// Accès Pro : partagé si on peut le lire, sinon le dernier accès connu de ce clavier (jamais un état vide
+    /// qui ferait croire que l'achat a disparu juste parce que l'accès complet est coupé).
     static func loadAccess() -> KBAccess {
-        let shared = read("access").flatMap { try? JSONDecoder().decode(KBAccess.self, from: $0) }
-        let local = UserDefaults.standard.data(forKey: "foldboard.access").flatMap { try? JSONDecoder().decode(KBAccess.self, from: $0) }
-        switch (shared, local) {
-        case let (s?, l?): return s.stamp >= l.stamp ? s : l
-        case let (s?, nil): return s
-        case let (nil, l?): return l
-        default: return KBAccess()
+        let shared = newest(KBAccess.self, account: "access", localKey: "foldboard.access", includeLocal: false)
+        let cache = UserDefaults.standard.data(forKey: "foldboard.access.cache")
+            .flatMap { try? JSONDecoder().decode(KBAccess.self, from: $0) }
+        let resolved = resolveAccess(shared: shared, cache: cache)
+        accessTrusted = resolved.trusted
+        if resolved.trusted, let data = try? JSONEncoder().encode(resolved.access) {
+            UserDefaults.standard.set(data, forKey: "foldboard.access.cache")
+            UserDefaults.standard.set(data, forKey: "foldboard.access")
         }
+        var access = resolved.access
+        // Version de test : ce que dit ce programme-ci, pas ce qu'une autre version a pu enregistrer.
+        access.tester = KBAccess.testBuild ? true : nil
+        return access
     }
 
     static func loadLearn() -> KBLearn {
@@ -727,9 +938,30 @@ enum KBVault {
         a.stamp = Date()
         guard let data = try? JSONEncoder().encode(a) else { return }
         write("access", data)
+        suite?.set(data, forKey: "access")
         UserDefaults.standard.set(data, forKey: "foldboard.access")
+        UserDefaults.standard.set(data, forKey: "foldboard.access.cache")
+        accessTrusted = true
+        notifySharedChange()
+    }
+
+    /// La plus récente des copies (trousseau, groupe d'app, et éventuellement ce processus).
+    private static func newest<T: Codable & Stampable>(_ type: T.Type, account: String, localKey: String, includeLocal: Bool = true) -> T? {
+        var found: [T] = []
+        if let s = read(account).flatMap({ try? JSONDecoder().decode(type, from: $0) }) { found.append(s) }
+        if let s = suite?.data(forKey: account).flatMap({ try? JSONDecoder().decode(type, from: $0) }) { found.append(s) }
+        if includeLocal, let s = UserDefaults.standard.data(forKey: localKey).flatMap({ try? JSONDecoder().decode(type, from: $0) }) {
+            found.append(s)
+        }
+        return found.max { $0.stamp < $1.stamp }
     }
 }
+
+private protocol Stampable {
+    var stamp: Date { get }
+}
+extension KBSettings: Stampable {}
+extension KBAccess: Stampable {}
 
 /// Les numéros de version : celle qui tourne, et s'il en existe une plus récente sur l'App Store.
 enum KBVersion {

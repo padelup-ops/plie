@@ -1,17 +1,18 @@
 import SwiftUI
 import UserNotifications
 
-// MARK: - Black Friday
+// MARK: - Black Friday prolongé
 //
-// Foldly+ à moitié prix avec le code BLACKFRIDAY (code d'offre App Store, 1,99 € au lieu de 3,99 € en France),
-// jusqu'au lundi 30 novembre inclus. Réservé à ceux qui n'ont pas encore acheté Foldly+.
+// Foldly+ à moitié prix avec le code FOLDLY50 (code d'offre App Store, 1,99 € au lieu de 3,99 € en France),
+// jusqu'au jeudi 31 décembre inclus. Le Black Friday (code BLACKFRIDAY, fini le 30 novembre) a si bien marché qu'il
+// est prolongé : Apple ne permet pas de repousser la date d'un code, d'où ce deuxième code sur la même offre. Réservé à ceux qui n'ont pas encore acheté Foldly+.
 // - Une carte sur l'accueil, pour tous ceux qui n'ont pas Foldly+. On peut la fermer :
 //   elle revient une seule fois le dernier jour, puis plus jamais.
 // - Un seul rappel, le dernier jour à 18 h, seulement si les notifications sont déjà autorisées.
 // - Le bouton ouvre l'App Store avec le code déjà rempli ; l'achat arrive dans l'app par Transaction.updates.
 
 enum GiftOffer {
-    static let code = "BLACKFRIDAY"
+    static let code = "FOLDLY50"
     static var redeemURL: URL {
         URL(string: "https://apps.apple.com/redeem?ctx=offercodes&id=\(UpdateCheck.appID)&code=\(code)")!
     }
@@ -24,17 +25,17 @@ enum GiftOffer {
 
     private static func day(_ m: Int, _ d: Int, hour: Int = 0) -> Date {
         var c = DateComponents()
-        c.year = 2026; c.month = m; c.day = d; c.hour = hour
+        c.year = m == 1 ? 2027 : 2026; c.month = m; c.day = d; c.hour = hour
         return paris.date(from: c) ?? .distantPast
     }
 
-    /// Fin de l'offre : le 1er décembre à 0 h (heure de Paris).
-    static var end: Date { day(12, 1) }
-    /// Le dernier jour : le lundi 30 novembre.
-    static var lastDay: Date { day(11, 30) }
+    /// Fin de l'offre : le 1er janvier 2027 à 0 h (heure de Paris).
+    static var end: Date { day(1, 1) }
+    /// Le dernier jour : le jeudi 31 décembre.
+    static var lastDay: Date { day(12, 31) }
 
-    private static let stageKey = "blackFriday2026HiddenStage"
-    private static let reminderID = "foldly.blackfriday2026"
+    private static let stageKey = "blackFridayExtended2026HiddenStage"
+    private static let reminderID = "foldly.blackfridayextended2026"
 
     /// -demoGift : la carte s'affiche même avec l'historique de démo (captures).
     static var demo: Bool { ProcessInfo.processInfo.arguments.contains("-demoGift") }
@@ -57,19 +58,19 @@ enum GiftOffer {
         d.set(now >= lastDay ? 2 : max(1, d.integer(forKey: stageKey) + 1), forKey: stageKey)
     }
 
-    /// Le rappel du dernier jour (30 novembre, 18 h), une seule fois, sans demander l'autorisation.
+    /// Le rappel du dernier jour (31 décembre, 18 h), une seule fois, sans demander l'autorisation.
     static func scheduleReminder(_ stats: ClapetStats, hasPlus: Bool) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["foldly.gift", "foldly.gift2000"])
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["foldly.gift", "foldly.gift2000", "foldly.blackfriday2026"])
         guard !hasPlus, !Demo.seeded else { return }
-        let fire = day(11, 30, hour: 18)
+        let fire = day(12, 31, hour: 18)
         guard Date() < fire else { return }
         Task {
             let center = UNUserNotificationCenter.current()
             switch await center.notificationSettings().authorizationStatus {
             case .authorized, .provisional, .ephemeral:
                 let content = UNMutableNotificationContent()
-                content.title = String(localized: "Last day of Black Friday")
-                content.body = String(localized: "Foldly+ is half price until tonight with the code BLACKFRIDAY. Paid once, yours for good.")
+                content.title = String(localized: "Last day of the Foldly+ offer")
+                content.body = String(localized: "Foldly+ is half price until tonight with the code FOLDLY50. Paid once, yours for good.")
                 content.userInfo = ["url": "clapet://offer"]
                 let comps = paris.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
                 let request = UNNotificationRequest(identifier: reminderID, content: content,
@@ -98,10 +99,10 @@ struct GiftCard: View {
                     .foregroundStyle(Color.dfAccent)
                     .frame(width: 34)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Black Friday")
+                    Text("Black Friday extended")
                         .font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Foldly+ is half price until Monday, November 30 with the code BLACKFRIDAY. Paid once, yours for good.")
+                    Text("Foldly+ is half price until December 31 with the code FOLDLY50. Paid once, yours for good.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -122,13 +123,13 @@ struct GiftCard: View {
     }
 }
 
-/// « Utiliser le code BLACKFRIDAY » : ouvre l'App Store avec le code rempli.
+/// « Utiliser le code FOLDLY50 » : ouvre l'App Store avec le code rempli.
 struct GiftCodeButton: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         Button { openURL(GiftOffer.redeemURL) } label: {
-            Label { Text("Use the code BLACKFRIDAY") } icon: { Image(systemName: "tag") }
+            Label { Text("Use the code FOLDLY50") } icon: { Image(systemName: "tag") }
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)

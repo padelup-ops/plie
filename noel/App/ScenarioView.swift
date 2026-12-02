@@ -75,6 +75,11 @@ struct ScenarioView: View {
                     .padding(.bottom, 24)
                 }
 
+                // Comme en appel vidéo : le parent décide ici, avant l'appel, si son enfant se voit dans un coin.
+                ReactionOptions()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 10)
+
                 Button {
                     if !model.scenario.isFree && !store.owned {
                         model.sheet = .paywall
@@ -90,7 +95,13 @@ struct ScenarioView: View {
                 }
                 .buttonStyle(MagicButtonStyle())
                 .padding(.horizontal, 28)
-                .padding(.bottom, 10)
+                .padding(.bottom, model.scenario.isFree && !store.owned ? 4 : 10)
+                if model.scenario.isFree && !store.owned {
+                    Text("A short free preview")
+                        .font(.ui(13))
+                        .foregroundStyle(Noel.cream.opacity(0.6))
+                        .padding(.bottom, 10)
+                }
             }
         }
     }

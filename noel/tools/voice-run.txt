@@ -1,0 +1,5 @@
+light
+es:line it:hello:40 es:hello:40 pt:hello:40 de:hello:40 it:hello:40 fr:hello en:hello es:hello de:hello it:hello pt:hello fr:bye en:bye es:bye de:bye it:bye pt:bye
+2
+170
+passage 7
