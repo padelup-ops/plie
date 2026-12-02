@@ -56,11 +56,12 @@ POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 50
 def wave(k):
     """Le niveau k + 1 (k buts déjà marqués) : (joueurs, vitesse, presseurs, vitesse du gardien, tacles glissés,
     rayon de sortie d'un joueur, portée d'un tacle, avance prise sur le ballon, temps passé à terre après un tacle).
-    Les premiers niveaux laissent apprendre. Ensuite ça devient vraiment dur : l'équipe est au complet, presse à
-    cinq puis six, anticipe, tacle de loin, se relève vite, et vers le dixième niveau elle court aussi vite que le ballon."""
-    pace = 9.0 + 1.1 * k if k <= 10 else min(23.0, 20.0 + 0.3 * (k - 10))
-    return (min(10, 6 + k), pace, min(6, 2 + (k + 1) // 2), min(16.0, 4.5 + 0.8 * k), k >= 1,
-            min(16.0, 8.0 + 0.7 * k), min(8.0, 4.2 + 0.35 * k), min(0.6, 0.3 + 0.025 * k), max(0.25, 0.6 - 0.035 * k))
+    Le premier niveau laisse apprendre. Ensuite ça devient vraiment dur, et vite : l'équipe est au complet dès le
+    cinquième niveau, presse à trois d'entrée puis à six, anticipe, tacle de loin, se relève vite, et vers le huitième
+    niveau elle court aussi vite que le ballon."""
+    pace = 11.0 + 1.25 * k if k <= 8 else min(25.0, 21.0 + 0.4 * (k - 8))
+    return (min(10, 6 + k), pace, min(6, 2 + (k + 2) // 2), min(16.0, 5.5 + 0.9 * k), k >= 1,
+            min(16.0, 9.0 + 0.8 * k), min(8.0, 4.6 + 0.4 * k), min(0.6, 0.34 + 0.03 * k), max(0.25, 0.55 - 0.04 * k))
 
 
 class Match:

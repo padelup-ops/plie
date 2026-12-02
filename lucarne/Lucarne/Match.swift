@@ -154,13 +154,14 @@ struct Match {
     /// qu'il passe à terre après un tacle.
     typealias Wave = (players: Int, pace: Double, press: Int, keeper: Double, slides: Bool, zone: Double, reach: Double, lead: Double, down: Double)
 
-    /// Les premiers niveaux laissent apprendre. Ensuite ça devient vraiment dur : l'équipe est au complet, presse à
-    /// cinq puis six, anticipe, tacle de loin, se relève vite, et vers le dixième niveau elle court aussi vite que le ballon.
+    /// Le premier niveau laisse apprendre. Ensuite ça devient vraiment dur, et vite : l'équipe est au complet dès le
+    /// cinquième niveau, presse à trois d'entrée puis à six, anticipe, tacle de loin, se relève vite, et vers le huitième
+    /// niveau elle court aussi vite que le ballon (qui roule plus vite et saute plus librement qu'au début du jeu).
     static func wave(_ k: Int) -> Wave {
         let n = Double(k)
-        let pace = k <= 10 ? 9.0 + 1.1 * n : min(23.0, 20.0 + 0.3 * (n - 10))
-        return (min(10, 6 + k), pace, min(6, 2 + (k + 1) / 2), min(16.0, 4.5 + 0.8 * n), k >= 1,
-                min(16.0, 8.0 + 0.7 * n), min(8.0, 4.2 + 0.35 * n), min(0.6, 0.3 + 0.025 * n), max(0.25, 0.6 - 0.035 * n))
+        let pace = k <= 8 ? 11.0 + 1.25 * n : min(25.0, 21.0 + 0.4 * (n - 8))
+        return (min(10, 6 + k), pace, min(6, 2 + (k + 2) / 2), min(16.0, 5.5 + 0.9 * n), k >= 1,
+                min(16.0, 9.0 + 0.8 * n), min(8.0, 4.6 + 0.4 * n), min(0.6, 0.34 + 0.03 * n), max(0.25, 0.55 - 0.04 * n))
     }
 
     /// Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
