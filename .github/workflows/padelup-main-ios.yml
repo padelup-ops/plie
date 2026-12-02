@@ -1,0 +1,125 @@
+# PADELUP : l'app principale (Flutter, padelup-ops/padelup-mobile-v2) compilée en app de test « PadelUp Test »
+# (com.padelup.padelup-test), branchée sur le serveur de test, et envoyée sur TestFlight.
+# La production (com.padelup.padelUp / api.padel-up.io) n'est pas touchée : identifiant, nom et serveur ne changent
+# qu'ici, à la compilation. Journal dans la branche ci-padelup-main.
+name: PadelUp - app principale (test)
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branche de padelup-mobile-v2"
+        default: "feature/carte-resa-auto"
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/padelup-main-ios.yml"]
+concurrency:
+  group: padelup-main-ios
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 80
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      BUILD_NUMBER: ${{ github.run_number }}
+      PADELUP_BUNDLE: com.padelup.padelup-test
+      PADELUP_APP_NAME: PadelUp Test
+      PADELUP_SKU: padelup-test
+      TEST_API: https://padelup-test-test.up.railway.app/api/
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/checkout@v5
+        with:
+          repository: padelup-ops/padelup-mobile-v2
+          ref: ${{ inputs.ref || 'feature/carte-resa-auto' }}
+          path: app
+          fetch-depth: 1
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | head -1); fi
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+          mkdir -p ci
+          (cd app && git log -1 --format='app : %h %s') | tee ci/source.txt
+      - name: Installer Flutter
+        run: |
+          ARCH=$(uname -m); if [ "$ARCH" = "arm64" ]; then F=flutter_macos_arm64_3.50.1-stable.zip; else F=flutter_macos_3.50.1-stable.zip; fi
+          curl -sSL -o "$RUNNER_TEMP/flutter.zip" "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/$F"
+          unzip -q "$RUNNER_TEMP/flutter.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version | head -2
+      - name: Fiche App Store Connect (PadelUp Test)
+        id: asc
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+          python3 -m pip install --quiet --user pyjwt cryptography >/dev/null 2>&1 || python3 -m pip install --quiet --break-system-packages pyjwt cryptography >/dev/null 2>&1 || true
+          python3 padelup/ios/tools/setup.py 2>&1 | grep -v "^APP \|^IDENT" | tee ci/fiche.txt || true
+          if grep -q "^FICHE  ok" ci/fiche.txt; then echo "record=true" >> "$GITHUB_OUTPUT"; else echo "record=false" >> "$GITHUB_OUTPUT"; fi
+      - name: App de test (identifiant, nom, serveur de test)
+        working-directory: app
+        run: |
+          # Seulement la cible de l'app (pas les tests) : com.padelup.padelUp -> com.padelup.padelup-test
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = com.padelup.padelUp;/PRODUCT_BUNDLE_IDENTIFIER = com.padelup.padelup-test;/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' "s/DEVELOPMENT_TEAM = [A-Z0-9]*;/DEVELOPMENT_TEAM = $APPLE_TEAM_ID;/" ios/Runner.xcodeproj/project.pbxproj
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PadelUp Test" ios/Runner/Info.plist
+          # Flutter 3.50 demande iOS 13 au minimum (le projet dit encore 12.0).
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0;/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' "s/^# platform :ios, '12.0'/platform :ios, '13.0'/" ios/Podfile
+          grep -c "com.padelup.padelup-test" ios/Runner.xcodeproj/project.pbxproj | tee ../ci/identifiant.txt
+      - name: Compiler (Flutter, sans signature)
+        working-directory: app
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tail -3
+          flutter build ipa --release --no-codesign --build-number="$BUILD_NUMBER" \
+            --dart-define=PADELUP_API="$TEST_API" --dart-define=PADELUP_ENV=test 2>&1 | tee ../ci/build.log | tail -25
+          grep -n -E "error|Error:" ../ci/build.log | head -120 > ../ci/erreurs.txt || true
+          ls -d build/ios/archive/Runner.xcarchive
+      - name: Signer et envoyer sur TestFlight
+        run: |
+          set -o pipefail
+          DEST=export
+          if [ "${{ steps.asc.outputs.record }}" = "true" ]; then DEST=upload; fi
+          cat > "$RUNNER_TEMP/Export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>${DEST}</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive -archivePath app/build/ios/archive/Runner.xcarchive -exportOptionsPlist "$RUNNER_TEMP/Export.plist" \
+            -exportPath "$RUNNER_TEMP/out" -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee ci/export.log | tail -20
+          grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" ci/export.log
+          if [ "$DEST" = "upload" ]; then echo "envoyé : build $BUILD_NUMBER" | tee ci/testflight.txt; else echo "fiche absente : build signé, non envoyé" | tee ci/testflight.txt; fi
+      - name: Publier le journal (branche ci-padelup-main)
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pub" && cp -R ci/. "$RUNNER_TEMP/pub/" 2>/dev/null || true
+          tail -c 200000 ci/build.log > "$RUNNER_TEMP/pub/build.log" 2>/dev/null || true
+          cd "$RUNNER_TEMP/pub" && git init -q -b ci-padelup-main
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "PadelUp Test build $BUILD_NUMBER"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-padelup-main
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
