@@ -381,7 +381,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         // Écran couché : la machine prend toute la largeur, on est dedans. Il suffit de voir jusqu'à la pince au
         // repos ; le toit et l'enseigne sortent par le haut.
         let wide = w > h
-        let needed: Float = wide ? Box.restY + 0.2 : Box.top + 0.19
+        let needed: Float = wide ? Box.restY + 0.3 : Box.top + 0.19
         let unitsPerPoint = max((Box.halfW + (wide ? 0.04 : 0.1)) / (w / 2), needed / (h - below))
         let halfH = unitsPerPoint * h / 2
         lock.lock()

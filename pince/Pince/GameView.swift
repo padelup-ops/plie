@@ -64,7 +64,7 @@ struct GameView: View {
             // la moitié relevée, face au joueur ; le pupitre et le bac prennent la moitié posée sur la table.
             let laptop = game.halfFolded && !wide
             let panel = laptop ? size.height / 2
-                : (wide ? max(120, size.height * (compact ? 0.27 : 0.2)) : min(250 * k, max(190 * k, size.height * 0.27)) + insets.bottom)
+                : (wide ? max(120, size.height * (compact ? 0.27 : 0.22)) : min(250 * k, max(190 * k, size.height * 0.27)) + insets.bottom)
             ZStack {
                 MachineView(game: game, panel: panel)
 
