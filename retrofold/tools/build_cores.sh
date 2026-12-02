@@ -145,6 +145,6 @@ make_core md   ClownMDCore    https://github.com/Clownacy/clownmdemu-libretro.gi
 # La zlib 1.2.11 de Beetle PCE remplace fdopen par NULL dès que TARGET_OS_MAC existe, ce qui casse stdio.h.
 IOS_EXTRA=-Dfdopen=fdopen \
 make_core pce  PCEFastCore    https://github.com/libretro/beetle-pce-fast-libretro.git $PCEFAST_REV    .                Makefile          1.0
-make_core psx  PCSXCore       https://github.com/libretro/pcsx_rearmed.git             $PCSX_REV       .                Makefile.libretro r25 DYNAREC=0
+make_core psx  PCSXCore       https://github.com/libretro/pcsx_rearmed.git             $PCSX_REV       .                Makefile.libretro 25.0 DYNAREC=0
 ls -la "$OUT"
 exit $FAIL
