@@ -9,6 +9,10 @@ on:
       build:
         description: "Numéro du build à publier"
         required: true
+      version:
+        description: "Numéro d'une nouvelle version à créer pour une mise à jour (ex. 1.1) ; vide = la version déjà ouverte"
+        required: false
+        default: ""
       submit:
         description: "1 = envoyer à la vérification d'Apple (0 = tout préparer et dire ce qui manque)"
         required: false
@@ -45,6 +49,7 @@ jobs:
       # Pas de vidéo d'en-tête pour cette app.
       ASSETS_DIR: none
       RELEASE_BUILD: ${{ inputs.build }}
+      NEW_VERSION: ${{ inputs.version }}
       SUBMIT: ${{ inputs.submit }}
       WITHDRAW: ${{ inputs.withdraw }}
       KEEP_NAME: ${{ inputs.name == '1' && '0' || '1' }}

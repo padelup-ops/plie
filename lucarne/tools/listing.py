@@ -92,6 +92,15 @@ YOUR PRIVACY
 Your best scores stay on your device. Ads are provided by Google AdMob, following the choices you make on first launch.""",
 }
 
+# La version en préparation et ce qu'elle apporte (« Nouveautés » de la fiche), au plus 4 000 signes.
+VERSION = "1.1"
+FR["whatsNew"] = """• Le saut répond toujours, même en pleine action : touche d'un doigt pendant que l'autre fait rouler le ballon.
+• Un saut demandé en l'air part dès que le ballon retombe.
+• L'équipe d'en face court plus vite et presse plus tôt : à toi de tenir."""
+EN["whatsNew"] = """• The jump always answers, even in the thick of it: tap with one finger while the other keeps the ball rolling.
+• A jump asked for in mid-air goes off as soon as the ball lands.
+• The other team runs faster and presses sooner: hold on."""
+
 # code App Store Connect : textes
 LOCALES = {
     "fr-FR": FR, "fr-CA": FR,
@@ -128,7 +137,7 @@ def main():
         assert len(m["description"]) <= 4000, (code, "description")
     assert len(REVIEW) <= 4000, len(REVIEW)
     with open(os.path.join(ROOT, "tools", "meta", "lucarne.json"), "w", encoding="utf-8") as f:
-        json.dump({"support": SITE, "locales": LOCALES}, f, ensure_ascii=False, indent=1)
+        json.dump({"support": SITE, "version": VERSION, "locales": LOCALES}, f, ensure_ascii=False, indent=1)
         f.write("\n")
     listing = {code: {"name": m["name"], "subtitle": m["subtitle"], "promotionalText": m["promo"],
                       "keywords": m["keywords"], "description": m["description"]} for code, m in LOCALES.items()}
