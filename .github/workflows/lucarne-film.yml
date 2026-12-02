@@ -1,0 +1,133 @@
+# LUCARNE : tourne les rushes de la vidéo de présentation (TikTok, Reddit, X) sur le simulateur, iPhone et iPad.
+# L'app se joue toute seule (`-shot film`, branche video/lucarne-film) : le robot joue en temps réel, chaque frappe
+# s'arme sous nos yeux, et l'app écrit son journal (gestes et faits de jeu, avec l'heure) pour caler le montage.
+# Les rushes (60 images/s, réduits) partent dans la branche ci-lucarne-film ; le montage se fait ensuite.
+# Ne touche ni à la signature ni à App Store Connect.
+name: Lucarne - film
+
+on:
+  workflow_dispatch:
+    inputs:
+      takes:
+        description: "Prises : nom:appareil:langue:écran:stade:ballon:décision:jauge:flair:secondes, séparées par des espaces"
+        required: false
+        default: >-
+          run:iphone:fr:film:0:classic:15:0:NO:58 run:iphone:en:film:0:classic:15:0:NO:58
+          fire:iphone:fr:film:2:neon:15:1:NO:26 fire:iphone:en:film:2:neon:15:1:NO:26
+          long:iphone:fr:film:1:gold:15:0.3:YES:42 long:iphone:en:film:1:gold:15:0.3:YES:42
+          menu:iphone:fr:menu:0:sunset:15:0:NO:9 menu:iphone:en:menu:0:sunset:15:0:NO:9
+          over:iphone:fr:over:0:classic:15:0:NO:13 over:iphone:en:over:0:classic:15:0:NO:13
+          pad:ipad:fr:film:3:mint:18:0.6:YES:32 pad:ipad:en:film:3:mint:18:0.6:YES:32
+
+jobs:
+  film:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    env:
+      TAKES: ${{ inputs.takes }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+      - name: Outil vidéo (ffmpeg)
+        run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install -q imageio-ffmpeg
+          echo "FFMPEG=$(/tmp/v/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" >> "$GITHUB_ENV"
+      - name: Générer et compiler pour le simulateur (Release, pour un robot fluide)
+        run: |
+          mkdir -p rushes
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd lucarne && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project lucarne/Lucarne.xcodeproj -scheme Lucarne -configuration Release -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -B2 -A8 -E "error:" build.log | cut -c1-400 | head -300 > rushes/erreurs.txt || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Tourner
+        run: |
+          BID=com.padelup.lucarne
+          APP=$(find build -name "Lucarne.app" -path "*iphonesimulator*" | head -1)
+          LIMIT() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          for KIND in iphone ipad; do
+            echo "$TAKES" | tr ' ' '\n' | grep -q ":$KIND:" || continue
+            PICK=$(xcrun simctl list -j runtimes devicetypes | KIND=$KIND python3 -c "
+          import json, os, sys
+          data = json.load(sys.stdin)
+          kind = os.environ['KIND']
+          def fits(d):
+              name = d.get('name', '')
+              if kind == 'ipad': return name.startswith('iPad Pro') and ('13' in name or '12.9' in name)
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = [d for d in runtime.get('supportedDeviceTypes', []) if fits(d)]
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')") || PICK=""
+            if [ -z "$PICK" ]; then echo "$KIND : aucun simulateur" | tee -a rushes/simulateur.txt; continue; fi
+            RUNTIME=${PICK% *}; DT=${PICK#* }
+            echo "$KIND : runtime=$RUNTIME device=$DT" | tee -a rushes/simulateur.txt
+            UDID=$(xcrun simctl create "Lucarne film $KIND" "$DT" "$RUNTIME") || continue
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b || continue
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+            LIMIT 180 xcrun simctl install "$UDID" "$APP" || { echo "$KIND : installation impossible" | tee -a rushes/simulateur.txt; continue; }
+            # Un premier lancement à blanc : le suivant démarre plus vite et sans à-coup.
+            LIMIT 60 xcrun simctl launch "$UDID" "$BID" -shot film > /dev/null 2>&1 || true
+            sleep 12
+            for T in $TAKES; do
+              IFS=: read -r NAME DEV L SCREEN FIELD SKIN EVERY GAUGE FLAIR SECS <<< "$T"
+              [ "$DEV" = "$KIND" ] || continue
+              OUT="rushes/$NAME-$KIND-$L"
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              sleep 1.5
+              xcrun simctl io "$UDID" recordVideo --codec=h264 --mask=ignored --force "$OUT.mov" 2> "$OUT.rec.log" &
+              REC=$!
+              for i in $(seq 1 50); do grep -q "Recording started" "$OUT.rec.log" && break; sleep 0.1; done
+              python3 -c "import time; print('%.3f' % time.time())" > "$OUT.debut"
+              ARGS=(-AppleLanguages "($L)" -shot "$SCREEN" -shotStadium "$FIELD" -shotSkin "$SKIN" -shotEvery "$EVERY" -shotGauge "$GAUGE" -shotFlair "$FLAIR" -shotSeconds 40)
+              # Le journal de l'app (sa sortie d'erreur) va dans un fichier ; si simctl ne sait pas faire, on lance sans.
+              LIMIT 60 xcrun simctl launch --stderr="$PWD/$OUT.log" "$UDID" "$BID" "${ARGS[@]}" > "$OUT.launch.txt" 2>&1 \
+                || LIMIT 60 xcrun simctl launch "$UDID" "$BID" "${ARGS[@]}" >> "$OUT.launch.txt" 2>&1 || true
+              python3 -c "import time; print('%.3f' % time.time())" > "$OUT.lancement"
+              sleep "$SECS"
+              kill -INT $REC
+              wait $REC || true
+              # 60 images par seconde constantes (pour les ralentis), à une taille qui passe dans un push.
+              case "$KIND" in ipad) W=1280;; *) W=1080;; esac
+              if "$FFMPEG" -v error -y -i "$OUT.mov" -vf "fps=60,scale=$W:-2:flags=lanczos" -c:v libx264 -preset veryfast -crf 19 \
+                   -pix_fmt yuv420p -movflags +faststart -an "$OUT.mp4" 2>> rushes/erreurs-conversion.txt \
+                 || "$FFMPEG" -v error -y -i "$OUT.mov" -vf "fps=60,scale=$W:-2:flags=lanczos" -c:v h264_videotoolbox -b:v 16M \
+                   -pix_fmt yuv420p -movflags +faststart -an "$OUT.mp4" 2>> rushes/erreurs-conversion.txt; then
+                rm -f "$OUT.mov"
+              else
+                echo "$OUT : conversion impossible" >> rushes/erreurs-conversion.txt
+              fi
+            done
+            xcrun simctl shutdown "$UDID" || true
+          done
+          ls -la rushes
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p rushes && cd rushes
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          # Un fichier trop lourd fait échouer le push : les gros rushes partent en morceaux (à recoller avec cat).
+          for F in *.mp4 *.mov; do
+            [ -f "$F" ] || continue
+            if [ "$(stat -f%z "$F")" -gt 45000000 ]; then split -b 40m "$F" "$F.part-" && rm "$F"; fi
+          done
+          ls -la
+          git init -q -b ci-lucarne-film
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Rushes Lucarne"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-lucarne-film
