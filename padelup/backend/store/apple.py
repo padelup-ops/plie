@@ -44,18 +44,17 @@ def account_token(user):
     return uuid.uuid5(uuid.NAMESPACE_URL, f'padelup:{settings.SECRET_KEY[:12]}:user:{user.pk}')
 
 
-def verify_signed_transaction(jws):
-    """Renvoie la transaction décodée (dict) si Apple l'a bien signée pour une de nos apps, sinon PurchaseError."""
-    from appstoreserverlibrary.models.Environment import Environment
-    from appstoreserverlibrary.signed_data_verifier import SignedDataVerifier, VerificationException
+def accepted_bundles():
+    """Apps dont on accepte les achats : APPLE_BUNDLE_IDS, plus celles qui vendent l'abonnement de réservation auto."""
+    return set(settings.APPLE_BUNDLE_IDS) | set(getattr(settings, 'AUTOBOOK_PRODUCTS', {}))
 
-    if not isinstance(jws, str) or jws.count('.') != 2:
-        raise PurchaseError('Achat illisible.')
-    claimed = _unverified_payload(jws)
-    bundle_id = claimed.get('bundleId')
-    if bundle_id not in settings.APPLE_BUNDLE_IDS:
+
+def _verifier(bundle_id, env_name):
+    from appstoreserverlibrary.models.Environment import Environment
+    from appstoreserverlibrary.signed_data_verifier import SignedDataVerifier
+
+    if bundle_id not in accepted_bundles():
         raise PurchaseError("Cet achat ne vient pas de l'app PadelUp.")
-    env_name = claimed.get('environment')
     if env_name == 'Production':
         environment = Environment.PRODUCTION
         app_id = settings.APPLE_APP_IDS.get(bundle_id)
@@ -67,9 +66,19 @@ def verify_signed_transaction(jws):
     else:
         raise PurchaseError('Environnement d\'achat non accepté.')
 
-    roots = _root_certificates()
+    return SignedDataVerifier(_root_certificates(), settings.APPLE_ONLINE_CHECKS, environment, bundle_id, app_id)
+
+
+def verify_signed_transaction(jws):
+    """Renvoie la transaction décodée (dict) si Apple l'a bien signée pour une de nos apps, sinon PurchaseError."""
+    from appstoreserverlibrary.signed_data_verifier import VerificationException
+
+    if not isinstance(jws, str) or jws.count('.') != 2:
+        raise PurchaseError('Achat illisible.')
+    claimed = _unverified_payload(jws)
+    env_name = claimed.get('environment')
+    verifier = _verifier(claimed.get('bundleId'), env_name)
     try:
-        verifier = SignedDataVerifier(roots, settings.APPLE_ONLINE_CHECKS, environment, bundle_id, app_id)
         decoded = verifier.verify_and_decode_signed_transaction(jws)
     except (VerificationException, ValueError, TypeError, AttributeError, KeyError) as e:
         raise PurchaseError("Achat refusé : la signature d'Apple n'est pas valide.") from e
@@ -77,8 +86,29 @@ def verify_signed_transaction(jws):
         raise PurchaseError("Achat refusé : vérification impossible.") from e
     data = {}
     for key in ('bundleId', 'productId', 'transactionId', 'originalTransactionId', 'purchaseDate', 'revocationDate',
-                'appAccountToken', 'quantity'):
+                'appAccountToken', 'quantity', 'expiresDate'):
         data[key] = getattr(decoded, key, None)
     data['environment'] = getattr(decoded.environment, 'value', str(decoded.environment)) if decoded.environment else env_name
     data['type'] = getattr(decoded.type, 'value', decoded.type) if getattr(decoded, 'type', None) else None
     return data
+
+
+def verify_notification(signed_payload):
+    """Notification serveur d'Apple (App Store Server Notifications V2) : renouvellement, expiration, remboursement…
+    Renvoie (type, sous-type, transaction décodée ou None) si Apple l'a bien signée, sinon PurchaseError."""
+    from appstoreserverlibrary.signed_data_verifier import VerificationException
+
+    if not isinstance(signed_payload, str) or signed_payload.count('.') != 2:
+        raise PurchaseError('Notification illisible.')
+    data = _unverified_payload(signed_payload).get('data') or {}
+    verifier = _verifier(data.get('bundleId'), data.get('environment'))
+    try:
+        decoded = verifier.verify_and_decode_notification(signed_payload)
+    except (VerificationException, ValueError, TypeError, AttributeError, KeyError) as e:
+        raise PurchaseError("Notification refusée : la signature d'Apple n'est pas valide.") from e
+    except Exception as e:
+        raise PurchaseError('Notification refusée : vérification impossible.') from e
+    kind = getattr(decoded.notificationType, 'value', decoded.notificationType)
+    subtype = getattr(decoded.subtype, 'value', decoded.subtype) if decoded.subtype else None
+    signed_tx = getattr(decoded.data, 'signedTransactionInfo', None) if decoded.data else None
+    return kind, subtype, (verify_signed_transaction(signed_tx) if signed_tx else None)

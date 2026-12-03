@@ -295,3 +295,13 @@ for _pair in os.environ.get('APPLE_APP_IDS', 'com.padelup.neo=6840055845').split
 APPLE_ALLOW_SANDBOX = os.environ.get('APPLE_ALLOW_SANDBOX', 'True').lower() == 'true'
 APPLE_ONLINE_CHECKS = os.environ.get('APPLE_ONLINE_CHECKS', 'False').lower() == 'true'
 STATS_RESET_PRODUCT_ID = os.environ.get('STATS_RESET_PRODUCT_ID', 'com.padelup.neo.statsreset')
+
+# PadelUp+ (réservation auto payante) : produits d'abonnement de chaque app, « bundle=mensuel|annuel » séparés par des
+# virgules. Les AUTOBOOK_FREE premières réservations auto de chaque compte sont offertes.
+AUTOBOOK_PRODUCTS = {}
+for _pair in os.environ.get('AUTOBOOK_PRODUCTS', 'com.padelup.padelup-test=padelup.test.plus.mensuel|padelup.test.plus.annuel,'
+                                                 'com.padelup.padelup-new=padelup.plus.mensuel|padelup.plus.annuel').split(','):
+    if '=' in _pair:
+        _bundle, _ids = _pair.split('=', 1)
+        AUTOBOOK_PRODUCTS[_bundle.strip()] = [p.strip() for p in _ids.split('|') if p.strip()]
+AUTOBOOK_FREE = int(os.environ.get('AUTOBOOK_FREE', '3'))
