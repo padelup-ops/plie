@@ -21,7 +21,8 @@ DURATION = 32.0
 # Décalage entre l'heure notée au début de l'enregistrement et la première image (vérifié à l'image).
 SYNC = 0.0
 
-LINE = re.compile(r"^(\d+\.\d+) (act|ev) (.*?) t=([\d.]+) x=([-\d.]+) y=([-\d.]+) h=([-\d.]+) state=(\d+) level=(\d+) points=(\d+) gauge=([\d.]+)")
+LINE = re.compile(r"^(\d+\.\d+) (act|ev) (.*?) t=([\d.]+) x=([-\d.]+) y=([-\d.]+) h=([-\d.]+) state=(\d+) level=(\d+) points=(\d+) gauge=([\d.]+)(?: tick=(\d+))?")
+FRAME = re.compile(r"^\d+\.\d+ frame (\d+) tick (\d+)")
 
 
 _SYNC = {}
@@ -63,6 +64,71 @@ def sync(rushes, name, kickoffs):
     return found
 
 
+_CODES = {}
+
+
+def codes(rushes, name):
+    """Rushes tournés avec l'horloge de film (-shotClock YES) : chaque image porte son numéro F en code-barres
+    (voir FilmCode dans Pitch.swift). Rend {F: rang de l'image dans le fichier}, ou None si la prise n'en a pas.
+    Le numéro F vaut exactement F/60 s de jeu : les rushes remis dans l'ordre des numéros sont parfaitement fluides."""
+    if name in _CODES:
+        return _CODES[name]
+    cache = os.path.join(rushes, name + ".codes.json")
+    if os.path.exists(cache):
+        _CODES[name] = {int(k): v for k, v in json.load(open(cache)).items()} or None
+        return _CODES[name]
+    import numpy as np
+    path = os.path.join(rushes, name + ".mp4")
+    w, h = [int(x) for x in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                                             "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip().split(",")]
+    pts = 1032 if w / h > 0.6 else 440
+    scale = w / pts
+    cell = max(4, round(pts / 110)) * scale
+    top = int(round(21 * scale)) - 20
+    band_h = 40
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"crop={w}:{band_h}:0:{max(0, top)},format=gray", "-fps_mode", "passthrough",
+                          "-f", "rawvideo", "-"], capture_output=True).stdout
+    band = np.frombuffer(raw, dtype=np.uint8).reshape(-1, band_h, w).astype(np.int16)
+
+    def read(f, dy, dc):
+        y = 20 + dy
+        out = []
+        for k in range(18):
+            x = int(round(w / 2 + (k - 8.5) * (cell + dc)))
+            out.append(1 if band[f, y - 1:y + 2, x - 1:x + 2].mean() > 128 else 0)
+        n = sum(b << i for i, b in enumerate(out[:16]))
+        ones = bin(n).count("1")
+        ok = out[16] == (ones & 1) and out[17] == ((ones >> 1) & 1) and band[f, y, int(w / 2 - 9.0 * (cell + dc))] < 60
+        return n if ok else None
+
+    # Le bon réglage (hauteur exacte, pas des cases) : celui qui lit le plus de numéros valides
+    sample = range(0, len(band), max(1, len(band) // 60))
+    best = max(((dy, dc) for dy in range(-6, 7) for dc in (-0.5, -0.25, 0, 0.25, 0.5)),
+               key=lambda p: sum(1 for f in sample if read(f, *p) not in (None, 0)))
+    nums = [read(f, *best) for f in range(len(band))]
+    # La dernière suite croissante (la scène 3D peut être recréée au lancement : les numéros repartent de 1)
+    runs, cur, last = [], [], -1
+    for i, n in enumerate(nums):
+        if n is None:
+            continue
+        if n < last - 3:
+            runs.append(cur)
+            cur = []
+        cur.append((n, i))
+        last = n
+    runs.append(cur)
+    run = max(runs, key=len)
+    mapping = {}
+    for n, i in run:
+        mapping.setdefault(n, i)
+    json.dump(mapping, open(cache, "w"))
+    _CODES[name] = mapping or None
+    lost = (max(mapping) - min(mapping) + 1 - len(mapping)) if mapping else 0
+    print(f"  {name} : {len(mapping)} images numérotées ({min(mapping) if mapping else 0} à {max(mapping) if mapping else 0}), "
+          f"{lost} manquantes, réglage {best}", file=sys.stderr)
+    return _CODES[name]
+
+
 def take(rushes, name):
     """Les faits de jeu d'une prise : (temps vidéo, genre, détail, état de la partie)."""
     base = os.path.join(rushes, name)
@@ -77,7 +143,15 @@ def take(rushes, name):
         wall, kind, what = float(m.group(1)), m.group(2), m.group(3)
         state = dict(t=float(m.group(4)), x=float(m.group(5)), y=float(m.group(6)), h=float(m.group(7)), state=int(m.group(8)),
                      level=int(m.group(9)), points=int(m.group(10)), gauge=float(m.group(11)))
-        out.append(dict(v=round(wall - debut, 3), kind=kind, what=what, **state))
+        out.append(dict(v=round(wall - debut, 3), kind=kind, what=what, tick=int(m.group(12)) if m.group(12) else None, **state))
+    pairs = [(int(m.group(1)), int(m.group(2))) for m in (FRAME.match(l) for l in open(base + ".log", errors="replace")) if m]
+    if pairs and os.path.exists(base + ".mp4") and codes(rushes, name):
+        # Horloge de film : l'image F montre le pas de jeu T = F - décalage (noté toutes les 30 images)
+        offs = sorted(f - t for f, t in pairs)
+        off = offs[len(offs) // 2]
+        for e in out:
+            e["v"] = round((e["tick"] + off) / FPS_IN, 4)
+        return out
     kick = [e["v"] for e in out if e["kind"] == "ev" and e["what"] == "kickoff"]
     if kick and os.path.exists(base + ".mp4"):
         offs = sync(rushes, name, kick)
@@ -233,6 +307,51 @@ def frames_of(rushes, name):
     return int(out)
 
 
+def extract_coded(rushes, name, out, numbers, cmap):
+    """Sort les images numérotées `numbers` (rang dans le fichier d'après `cmap`), et efface le code-barres
+    en recopiant par-dessus la bande d'image juste en dessous."""
+    from PIL import Image
+    if not numbers:
+        return
+    want = {}
+    for n in numbers:
+        want.setdefault(cmap[n], []).append(n)
+    idx = sorted(want)
+    tmp = os.path.join(out, "_tmp")
+    os.makedirs(tmp, exist_ok=True)
+    # Par morceaux de rangs consécutifs (à 40 près)
+    groups = []
+    for i in idx:
+        if groups and i - groups[-1][-1] <= 40:
+            groups[-1].append(i)
+        else:
+            groups.append([i])
+    for g in groups:
+        a, b = g[0], g[-1]
+        for f in os.listdir(tmp):
+            os.remove(os.path.join(tmp, f))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(rushes, name + ".mp4"), "-vf", f"select='between(n\\,{a}\\,{b})'",
+                        "-fps_mode", "passthrough", "-q:v", "2", "-start_number", str(a), os.path.join(tmp, "%06d.jpg")], check=True)
+        for i in g:
+            src = os.path.join(tmp, f"{i:06d}.jpg")
+            if not os.path.exists(src):
+                continue
+            im = Image.open(src).convert("RGB")
+            w, h = im.size
+            pts = 1032 if w / h > 0.6 else 440
+            sc = w / pts
+            half = int(10.5 * max(4, round(pts / 110)) * sc)
+            y0, y1 = max(0, int(round(21 * sc - 12 * sc))), int(round(21 * sc + 12 * sc))
+            box = (w // 2 - half, y0, w // 2 + half, y1)
+            patch = im.crop((box[0], y1 + 2, box[2], y1 + 2 + (y1 - y0)))
+            im.paste(patch, box[:2])
+            for n in want[i]:
+                im.save(os.path.join(out, f"{n:05d}.jpg"), quality=95)
+    for f in os.listdir(tmp):
+        os.remove(os.path.join(tmp, f))
+    os.rmdir(tmp)
+
+
 def montage(rushes, lang, page, plan):
     """plan(ev, lang) -> {"phone": [Remap...], "pad": [Remap...], "hits": [...], "aimPull": t}"""
     takes = {}
@@ -250,11 +369,21 @@ def montage(rushes, lang, page, plan):
         track[dev] = [None] * n_out
         for r in p[dev]:
             name = r.take
+            cmap = codes(rushes, name)
+            if cmap:
+                known = sorted(cmap)
+                import bisect
             total = frames_of(rushes, name)
             for i in range(n_out):
                 T = i / FPS_OUT
                 if r.start <= T < r.end:
-                    f = min(total - 1, max(0, int(round(r.src(T) * FPS_IN))))
+                    f = int(round(r.src(T) * FPS_IN))
+                    if cmap:
+                        # Une image perdue à l'enregistrement : la précédente la remplace
+                        j = max(0, bisect.bisect_right(known, f) - 1)
+                        f = known[j]
+                    else:
+                        f = min(total - 1, max(0, f))
                     track[dev][i] = f"{name}/{f:05d}"
                     need.setdefault(name, set()).add(f)
     # Les gestes du robot à montrer à l'écran, et les sons du jeu
@@ -316,9 +445,14 @@ def montage(rushes, lang, page, plan):
                 ranges[-1][1] = f
             else:
                 ranges.append([f, f])
-        for a, b in ranges:
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a / FPS_IN:.4f}", "-i", os.path.join(rushes, name + ".mp4"),
-                            "-frames:v", str(b - a + 1), "-start_number", str(a), "-q:v", "2", os.path.join(out, "%05d.jpg")], check=True)
+        cmap = codes(rushes, name)
+        if cmap:
+            extract_coded(rushes, name, out, todo, cmap)
+            ranges = todo
+        else:
+            for a, b in ranges:
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a / FPS_IN:.4f}", "-i", os.path.join(rushes, name + ".mp4"),
+                                "-frames:v", str(b - a + 1), "-start_number", str(a), "-q:v", "2", os.path.join(out, "%05d.jpg")], check=True)
         print(name, len(frames), "images,", len(ranges), "morceaux")
     print("écrit", f"edl-{lang}.json", len(touches), "gestes,", len(sfx), "bruitages")
 
@@ -342,60 +476,95 @@ def plan(rushes):
             return out
 
         def S(key, evs, o0, o1, s0, s1, clean=True):
+            clean = clean and not codes(rushes, names[key])
             cut = stalls(rushes, names[key], frozen(evs)) if clean else ()
             return seg(names[key], o0, o1, s0, s1, cut)
 
         kick = lambda evs, n: find(evs, "kickoff", n)["v"]
         phone, padr = [], []
-        # 0 à 3 s : l'accroche. Un engagement, le ballon file entre les joueurs, et le jeu se fige dans la surface.
+        # Les vitesses sont 1 (une image sur deux des rushes à 60 images/s) ou 1/2 (toutes les images, ralenti) : le
+        # mouvement reste régulier. Seuls les moments immobiles (le ballon posé au coup d'envoi) prennent d'autres vitesses.
+        smooth = all(codes(rushes, names[k]) for k in ("run-iphone", "fire-iphone", "long-iphone"))
+        # 0 à 3 s : l'accroche. Le ballon file entre les joueurs, puis le jeu se fige dans la surface (au ralenti).
         k3 = kick(run, 1)
         aim_a = find(run, "aim", after=k3)["v"]
         shot_a = find(run, "shoot", after=aim_a, kind="act")["v"]
-        phone.append(Remap(names["run-iphone"], S("run-iphone", run, 0.0, 3.0, k3 + 0.07, shot_a - 0.06)))
+        if smooth:
+            hold = 2 * (shot_a - 0.06 - aim_a)
+            phone.append(Remap(names["run-iphone"], [(0.0, aim_a - (3.0 - hold)), (3.0 - hold, aim_a), (3.0, shot_a - 0.06)]))
+        else:
+            phone.append(Remap(names["run-iphone"], S("run-iphone", run, 0.0, 3.0, k3 + 0.07, shot_a - 0.06)))
         # 3 à 6 s : glisse pour esquiver (les tacles qui passent à côté)
         k6 = kick(run, 4)
         tackle = find(run, "tackle", after=k6)["v"]
         aim_c = find(run, "aim", after=tackle)["v"]
-        phone.append(Remap(names["run-iphone"], S("run-iphone", run, 3.0, 6.0, tackle - 0.1, aim_c - 0.03)))
+        if smooth:
+            phone.append(Remap(names["run-iphone"], [(3.0, aim_c - 3.03), (6.0, aim_c - 0.03)]))
+        else:
+            phone.append(Remap(names["run-iphone"], S("run-iphone", run, 3.0, 6.0, tackle - 0.1, aim_c - 0.03)))
         # 6 à 8,5 s : touche pour sauter (saute-mouton par-dessus les tacles), au ralenti
         kf3 = kick(fire, 1)
         leap = find(fire, "trick:leap", after=kf3)["v"]
-        phone.append(Remap(names["fire-iphone"], S("fire-iphone", fire, 6.0, 8.5, leap - 1.05, leap + 0.12)))
+        if smooth:
+            phone.append(Remap(names["fire-iphone"], [(6.0, leap + 0.12 - 1.25), (8.5, leap + 0.12)]))
+        else:
+            phone.append(Remap(names["fire-iphone"], S("fire-iphone", fire, 6.0, 8.5, leap - 1.05, leap + 0.12)))
         # 8,5 à 13,5 s : le temps s'arrête dans la surface, on arme, BUT en pleine lucarne à 12 s
         aim_b = find(run, "aim", after=k3, n=1)["v"]
         shot_b = find(run, "shoot", after=aim_b, kind="act")["v"]
         goal_b = find(run, "goal", after=shot_b)["v"]
-        cut = stalls(rushes, names["run-iphone"], frozen(run))
-        a3 = seg(names["run-iphone"], 8.5, 9.1, aim_b - 0.55, aim_b, cut)[:-1] + [(9.1, aim_b), (11.55, shot_b), (12.0, goal_b)] \
-            + seg(names["run-iphone"], 12.0, 13.5, goal_b, goal_b + 1.5, cut)[1:]
+        if smooth:
+            t_shot = 12.0 - 2 * (goal_b - shot_b)
+            t_aim = t_shot - 2 * (shot_b - aim_b)
+            a3 = [(8.5, aim_b - (t_aim - 8.5)), (t_aim, aim_b), (t_shot, shot_b), (12.0, goal_b), (13.5, goal_b + 1.5)]
+        else:
+            cut = stalls(rushes, names["run-iphone"], frozen(run))
+            a3 = seg(names["run-iphone"], 8.5, 9.1, aim_b - 0.55, aim_b, cut)[:-1] + [(9.1, aim_b), (11.55, shot_b), (12.0, goal_b)] \
+                + seg(names["run-iphone"], 12.0, 13.5, goal_b, goal_b + 1.5, cut)[1:]
         phone.append(Remap(names["run-iphone"], a3))
-        # 13,5 à 17 s : une frappe enroulée depuis le rond central, BUT à 16 s
+        # 13,5 à 17 s : une frappe enroulée depuis le rond central, BUT à 16 s (le vol au ralenti)
         curl = find(lng, "curl")["v"]
         shot_l = [e for e in lng if e["kind"] == "act" and e["what"].startswith("shoot") and e["v"] <= curl][-1]["v"]
         kl = [e for e in lng if e["what"] == "kickoff" and e["v"] < shot_l][-1]["v"]
         goal_l = find(lng, "goal", after=curl)["v"]
-        cut = stalls(rushes, names["long-iphone"], frozen(lng))
-        a4 = [(13.5, kl + 0.03), (13.8, shot_l), (16.0, goal_l)] + seg(names["long-iphone"], 16.0, 17.0, goal_l, goal_l + 1.0, cut)[1:]
+        if smooth:
+            t_shot = 16.0 - 2 * (goal_l - shot_l)
+            a4 = [(13.5, kl + 0.03), (t_shot, shot_l), (16.0, goal_l), (17.0, goal_l + 1.0)]
+        else:
+            cut = stalls(rushes, names["long-iphone"], frozen(lng))
+            a4 = [(13.5, kl + 0.03), (13.8, shot_l), (16.0, goal_l)] + seg(names["long-iphone"], 16.0, 17.0, goal_l, goal_l + 1.0, cut)[1:]
         phone.append(Remap(names["long-iphone"], a4))
-        # 17 à 21 s : jauge pleine, frappe de feu, BUT à 20 s (le vol de la frappe au ralenti)
+        # 17 à 21 s : jauge pleine, frappe de feu, BUT à 20 s (la visée et le vol de la frappe au ralenti)
         aim_f = find(fire, "aim")["v"]
         shot_f = find(fire, "shoot", after=aim_f, kind="act")["v"]
         goal_f = find(fire, "goal", after=shot_f)["v"]
-        cut = stalls(rushes, names["fire-iphone"], frozen(fire))
-        a5 = seg(names["fire-iphone"], 17.0, 18.1, aim_f - 1.1, aim_f, cut)[:-1] + [(18.1, aim_f), (19.3, shot_f), (20.0, goal_f)] \
-            + seg(names["fire-iphone"], 20.0, 21.0, goal_f, goal_f + 1.0, cut)[1:]
+        if smooth:
+            t_shot = 20.0 - 2 * (goal_f - shot_f)
+            t_aim = t_shot - 2 * (shot_f - aim_f)
+            a5 = [(17.0, aim_f - (t_aim - 17.0)), (t_aim, aim_f), (t_shot, shot_f), (20.0, goal_f), (21.0, goal_f + 1.0)]
+        else:
+            cut = stalls(rushes, names["fire-iphone"], frozen(fire))
+            a5 = seg(names["fire-iphone"], 17.0, 18.1, aim_f - 1.1, aim_f, cut)[:-1] + [(18.1, aim_f), (19.3, shot_f), (20.0, goal_f)] \
+                + seg(names["fire-iphone"], 20.0, 21.0, goal_f, goal_f + 1.0, cut)[1:]
         phone.append(Remap(names["fire-iphone"], a5))
         # 21 à 24 s : chaque but, un niveau (trois engagements, trois équipes)
         for k, (n, o) in enumerate(((0, 21.0), (2, 22.0), (5, 23.0))):
             kk = kick(run, n)
             phone.append(Remap(names["run-iphone"], S("run-iphone", run, o, o + 1.0, kk + 0.25, kk + 1.25)))
         # 24 à 28 s : l'accueil sur l'iPhone (les ballons), une frappe de feu sur l'iPad
-        menu = ui_start(rushes, names["menu-iphone"])
-        phone.append(Remap(names["menu-iphone"], [(24.0, menu + 0.3), (28.0, menu + 3.2)]))
+        def opening(key, lead):
+            # Le premier moment où l'app est à l'écran (avec l'horloge de film : la première image numérotée)
+            cmap = codes(rushes, names[key])
+            return min(cmap) / FPS_IN + lead if cmap else ui_start(rushes, names[key]) + lead
+
+        menu = opening("menu-iphone", 0.0)
+        span_menu = 4.0 if codes(rushes, names["menu-iphone"]) else 2.9
+        phone.append(Remap(names["menu-iphone"], [(24.0, menu + 0.3), (28.0, menu + 0.3 + span_menu)]))
         kp3 = kick(pad, 1)
-        padr.append(Remap(names["pad-ipad"], S("pad-ipad", pad, 24.0, 32.0, kp3 + 0.08, kp3 + 8.6)))
+        span_pad = 8.0 if codes(rushes, names["pad-ipad"]) else 8.52
+        padr.append(Remap(names["pad-ipad"], S("pad-ipad", pad, 24.0, 32.0, kp3 + 0.08, kp3 + 0.08 + span_pad)))
         # 28 à 32 s : la fin de partie sur l'iPhone
-        over = ui_start(rushes, names["over-iphone"])
+        over = opening("over-iphone", 0.0)
         phone.append(Remap(names["over-iphone"], [(28.0, over + 0.85), (32.0, over + 4.85)]))
         return dict(phone=phone, pad=padr, hits=[dict(t=12.0, kind="goal"), dict(t=16.0, kind="goal"), dict(t=20.0, kind="fire")], aimPull=10.0)
 
