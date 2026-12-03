@@ -11,10 +11,13 @@ import UIKit
 // ampoules s'allument jusqu'au score ; à 999 la cloche sonne. Le meilleur des trois coups est retenu.
 // `Impact.swift` : la mesure. `Scale.swift` : l'échelle et les rangs. `Ambiance.swift` : les décors.
 // `World.swift` : la scène 3D. `GameView.swift` : la partie et l'affichage.
+// `Ads.swift` : la publicité entre deux parties. `Shop.swift` : Punching Pro, l'achat qui la retire.
 
 @main
 struct PichenetteApp: App {
     @State private var game = Game()
+    @State private var shop = Shop()
+    @State private var ads = Ads()
 
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
@@ -24,6 +27,8 @@ struct PichenetteApp: App {
         WindowGroup {
             RootView()
                 .environment(game)
+                .environment(shop)
+                .environment(ads)
                 .preferredColorScheme(.dark)
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)

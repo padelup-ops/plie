@@ -218,6 +218,8 @@ final class Game {
 
 struct RootView: View {
     @Environment(Game.self) private var game
+    @Environment(Shop.self) private var shop
+    @Environment(Ads.self) private var ads
 
     var body: some View {
         ZStack {
@@ -240,6 +242,12 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.25), value: game.phase)
         .defersSystemGestures(on: .all)
+        .task {
+            // Au lancement : ce que le joueur possède, puis (sans Punching Pro) ses choix de publicité, une fois le menu affiché.
+            await shop.start()
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            await ads.prepare(pro: shop.owned)
+        }
         .onAppear {
             switch Shot.route {
             case "waiting":
@@ -317,6 +325,9 @@ struct Caption: View {
 
 struct MenuLayer: View {
     @Environment(Game.self) private var game
+    @Environment(Shop.self) private var shop
+    /// La carte Punching Pro ; la capture d'écran « pro » l'ouvre d'emblée.
+    @State private var showPro = Shot.route == "pro"
 
     var body: some View {
         VStack(spacing: 14) {
@@ -346,10 +357,23 @@ struct MenuLayer: View {
             }
             .buttonStyle(PunchButton())
             .beating()
-            .padding(.bottom, 10)
+            // Le jeu est gratuit, avec une publicité de temps en temps entre deux parties : Punching Pro la retire.
+            Button {
+                Haptics.tap()
+                showPro = true
+            } label: {
+                Label(shop.owned ? T("Punching Pro · activé", "Punching Pro · active") : T("Jouer sans pub · \(shop.price)", "Play without ads · \(shop.price)"),
+                      systemImage: shop.owned ? "checkmark.seal.fill" : "bolt.circle.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(shop.owned ? Ink.dim : Ink.gold)
+                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 8)
+        .padding(.bottom, 4)
+        .sheet(isPresented: $showPro) { ProView() }
     }
 }
 
@@ -670,6 +694,8 @@ struct RisingLayer: View {
 
 struct ResultLayer: View {
     @Environment(Game.self) private var game
+    @Environment(Shop.self) private var shop
+    @Environment(Ads.self) private var ads
 
     var body: some View {
         if let outcome = game.outcome {
@@ -761,7 +787,8 @@ struct ResultLayer: View {
                     Button {
                         Haptics.tap()
                         Sound.play(.tap)
-                        game.again()
+                        // Entre deux parties, et seulement là : une publicité de temps en temps, sauf avec Punching Pro.
+                        ads.between(pro: shop.owned) { game.again() }
                     } label: {
                         Text(T("REJOUER", "AGAIN"))
                             .font(.punch(25))

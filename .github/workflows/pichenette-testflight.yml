@@ -105,6 +105,17 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" 2>&1 | tee ../archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" ../archive.log
 
+      # Les kits de publicité arrivent signés par Google. L'export garde les exigences de cette signature en re-signant,
+      # et Apple refuse alors l'envoi (« Invalid Signature »). On retire donc la signature d'origine : l'export signe à neuf.
+      - name: Retirer la signature d'origine des kits embarqués
+        run: |
+          APP="$RUNNER_TEMP/Pichenette.xcarchive/Products/Applications/Pichenette.app"
+          for F in "$APP"/Frameworks/*.framework; do
+            [ -d "$F" ] || continue
+            codesign --remove-signature "$F"
+            echo "signature retirée : $(basename "$F")"
+          done
+
       - name: Signer pour l'App Store (sans envoyer)
         run: |
           set -o pipefail
@@ -130,6 +141,13 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
           grep -q "EXPORT SUCCEEDED" export-local.log
+          # Contrôle : qui a signé l'app et chacun des kits embarqués (tout doit porter la même équipe).
+          mkdir -p "$RUNNER_TEMP/check" && unzip -q -o "$RUNNER_TEMP/local/"*.ipa -d "$RUNNER_TEMP/check" || true
+          for F in "$RUNNER_TEMP"/check/Payload/Pichenette.app "$RUNNER_TEMP"/check/Payload/Pichenette.app/Frameworks/*.framework; do
+            [ -d "$F" ] || continue
+            echo "SIGNATURE $(basename "$F") : $(codesign -dvv "$F" 2>&1 | grep -E "^(Authority=[^A]|TeamIdentifier)" | head -2 | tr '\n' ' ')" | tee -a signatures.txt
+            codesign --verify --strict "$F" 2>&1 | tee -a signatures.txt || true
+          done
 
       - name: Envoyer sur App Store Connect (TestFlight)
         if: steps.asc.outputs.record == 'true'
@@ -173,7 +191,7 @@ jobs:
           git init -q -b ci-pichenette-logs
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          for f in fiche.txt signatures.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
           for f in build.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true
