@@ -119,8 +119,6 @@ struct MenuView: View {
         switch sport {
         case .foot: return T("Esquive les tacles, file au but, et ne sors jamais du terrain.", "Dodge the tackles, run for goal, and never leave the pitch.")
         case .basket: return T("Esquive les défenseurs, file au panier, et ne sors jamais du terrain.", "Dodge the defenders, drive to the hoop, and never leave the court.")
-        case .gridiron: return T("Esquive les plaquages, fonce dans l'en-but, et ne sors jamais du terrain.", "Dodge the tackles, charge into the end zone, and never leave the field.")
-        case .tennis, .pickle: return T("Saute le filet, passe les raquettes, et ne sors jamais du court.", "Jump the net, get past the rackets, and never leave the court.")
         }
     }
 

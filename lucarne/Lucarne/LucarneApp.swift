@@ -209,8 +209,6 @@ enum Skins {
 func goalsText(_ count: Int, _ sport: Sport = .foot) -> String {
     switch sport {
     case .basket: return count == 1 ? T("1 panier", "1 basket") : T("\(count) paniers", "\(count) baskets")
-    case .gridiron: return count == 1 ? T("1 essai", "1 score") : T("\(count) essais", "\(count) scores")
-    case .tennis, .pickle: return count == 1 ? T("1 point", "1 point") : T("\(count) points gagnés", "\(count) points won")
     case .foot: break
     }
     return count == 1 ? T("1 but", "1 goal") : T("\(count) buts", "\(count) goals")
