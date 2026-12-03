@@ -57,37 +57,46 @@ def tap():
 
 
 def thump():
-    """Le coup sur la plaque : un grave qui tombe, avec un claquement au début."""
+    """Le coup sur le coussin : un grave qui tombe, avec un claquement au début."""
     x = t(0.38)
     low = sweep(x, 170, 48, 0.5) * np.exp(-x * 13)
     crack = band(noise(len(x)), 900, 5000) * np.exp(-x * 90) * 0.6
     return low + crack
 
 
-def launch():
-    """Le décollage : un souffle qui gonfle, et un sifflement qui grimpe puis s'éloigne."""
-    x = t(2.4)
-    swell = np.minimum(1, x * 9) * np.exp(-x * 1.5)
-    roar = band(noise(len(x)), 180, 1800) * swell
-    hiss = band(noise(len(x)), 2000, 7000) * swell * 0.35
-    whistle = sweep(x, 320, 1700, 0.6) * np.minimum(1, x * 6) * np.exp(-x * 2.2) * 0.22
-    return roar + hiss + whistle
+def rise():
+    """Le palet monte : un sifflement qui grimpe, avec un peu de souffle."""
+    x = t(1.9)
+    env = np.minimum(1, x * 14) * np.exp(-x * 1.1)
+    whistle = sweep(x, 260, 1900, 0.55) + 0.3 * sweep(x, 520, 3800, 0.55)
+    air = band(noise(len(x)), 900, 5000) * 0.25
+    return (whistle * 0.5 + air) * env
 
 
 def tick():
-    """Un palier franchi."""
+    """Un rang franchi."""
     x = t(0.07)
     return np.sin(2 * np.pi * 1480 * x) * np.exp(-x * 75)
 
 
 def ding():
-    """Arrivée en haut : deux notes de carillon."""
+    """Le palet s'arrête : deux notes de carillon."""
     out = np.zeros(int(RATE * 1.3))
     for start, freq in ((0.0, 880.0), (0.13, 1318.5)):
         n = note(freq, 1.1, 5)
         i = int(start * RATE)
         out[i:i + len(n)] += n
     return out
+
+
+def bell():
+    """La cloche de la mailloche : un coup franc, des harmoniques qui ne tombent pas juste, une longue résonance."""
+    x = t(2.2)
+    out = np.zeros(len(x))
+    for ratio, level, decay in ((1.0, 1.0, 2.2), (2.0, 0.6, 2.8), (2.76, 0.45, 3.4), (4.07, 0.3, 4.5), (5.4, 0.2, 6), (6.8, 0.12, 8)):
+        out += level * np.sin(2 * np.pi * 620 * ratio * x) * np.exp(-x * decay)
+    clang = band(noise(len(x)), 2500, 9000) * np.exp(-x * 60) * 0.5
+    return (out + clang) * np.minimum(1, x * 900)
 
 
 def record():
@@ -109,7 +118,7 @@ def fizz():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name, make in (("tap", tap), ("thump", thump), ("launch", launch), ("tick", tick), ("ding", ding),
-                       ("record", record), ("fizz", fizz)):
+    for name, make in (("tap", tap), ("thump", thump), ("rise", rise), ("tick", tick), ("ding", ding),
+                       ("bell", bell), ("record", record), ("fizz", fizz)):
         save(name, make(), 0.6 if name == "tick" else 0.9)
         print("ok", name)

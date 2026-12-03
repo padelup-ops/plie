@@ -6,9 +6,7 @@ import UIKit
 struct Outcome {
     /// Le choc mesuré, en g.
     var g: Double
-    /// L'altitude atteinte, en mètres.
-    var altitude: Double
-    var zone: Int
+    var tier: Int
     var record: Bool
     /// La courbe du choc autour du coup.
     var trace: [Double]
@@ -16,28 +14,42 @@ struct Outcome {
 
 @Observable
 final class Game {
-    enum Phase { case menu, armed, measuring, flying, result }
+    enum Phase { case menu, armed, measuring, rising, result }
 
     var phase: Phase = .menu
-    /// L'altitude affichée pendant la montée.
-    var altitude: Double = 0
-    var zone = 0
+    /// Le chiffre affiché pendant la montée du palet, en g.
+    var level: Double = 0
+    var tier = 0
     var outcome: Outcome?
     /// Un mot au joueur quand la mesure est refusée.
     var hint: String?
-    var bestAltitude: Double = 0
-    var bestG: Double = 0
+    /// Le record, en g.
+    var best: Double = 0
+    var ambiance: Ambiance = .fair
 
-    @ObservationIgnored let world = World()
+    @ObservationIgnored let world: World
     @ObservationIgnored private let meter = ImpactMeter()
-    @ObservationIgnored private var target: (g: Double, altitude: Double)?
+    @ObservationIgnored private var target: Double?
     @ObservationIgnored private var trace: [Double] = []
 
     init() {
-        bestAltitude = UserDefaults.standard.double(forKey: "bestAltitude")
-        bestG = UserDefaults.standard.double(forKey: "bestG")
-        world.onAltitude = { [weak self] value in self?.climb(to: value) }
+        let saved = Ambiance.named(Shot.ambiance ?? UserDefaults.standard.string(forKey: "ambiance"))
+        world = World(ambiance: saved)
+        ambiance = saved
+        best = UserDefaults.standard.double(forKey: "best")
+        world.onLevel = { [weak self] value in self?.climb(to: value) }
+        world.onBell = {
+            Sound.play(.bell)
+            Haptics.success()
+        }
         world.onApex = { [weak self] in self?.finish() }
+    }
+
+    func choose(_ chosen: Ambiance) {
+        guard chosen != ambiance else { return }
+        ambiance = chosen
+        UserDefaults.standard.set(chosen.id, forKey: "ambiance")
+        world.show(chosen)
     }
 
     func play() {
@@ -51,8 +63,8 @@ final class Game {
     func again() {
         world.reset()
         outcome = nil
-        altitude = 0
-        zone = 0
+        level = 0
+        tier = 0
         hint = nil
         phase = .armed
     }
@@ -89,46 +101,42 @@ final class Game {
         }
     }
 
-    /// La fusée part avec un choc de `g`. `freeze` fige la montée (captures d'écran).
+    /// Le palet part avec un choc de `g`. `freeze` fige la montée (captures d'écran).
     func fire(g: Double, freeze: Double? = nil) {
-        let goal = Flight.altitude(for: g)
-        target = (g, goal)
-        altitude = 0
-        zone = 0
-        phase = .flying
+        target = g
+        level = 0
+        tier = 0
+        phase = .rising
         Haptics.thump(g / 3)
         Sound.play(.thump, volume: Float(min(1, 0.45 + g / 4)))
-        Sound.play(Flight.height(for: goal) >= Flight.hopHeight ? .launch : .fizz)
-        world.launch(altitude: goal, freeze: freeze)
+        Sound.play(g >= 0.5 ? .rise : .fizz)
+        world.launch(g: g, freeze: freeze)
     }
 
     private func climb(to value: Double) {
-        guard phase == .flying, let target else { return }
-        altitude = min(value, target.altitude)
-        let reached = Zone.index(at: altitude)
-        if reached > zone {
-            zone = reached
-            if reached >= 2 {
-                Sound.play(.tick, volume: 0.7)
-                Haptics.tick()
-            }
+        guard phase == .rising, let target else { return }
+        level = min(value, target)
+        let reached = Tier.index(at: level)
+        if reached > tier {
+            tier = reached
+            Sound.play(.tick, volume: 0.7)
+            Haptics.tick()
         }
     }
 
     private func finish() {
-        guard phase == .flying, let target else { return }
-        altitude = target.altitude
-        zone = Zone.index(at: target.altitude)
-        let record = target.altitude > bestAltitude && zone >= 1
+        guard phase == .rising, let target else { return }
+        level = target
+        tier = Tier.index(at: target)
+        let record = target > best && target >= 0.5
         if record {
-            bestAltitude = target.altitude
-            bestG = target.g
-            UserDefaults.standard.set(bestAltitude, forKey: "bestAltitude")
-            UserDefaults.standard.set(bestG, forKey: "bestG")
+            best = target
+            UserDefaults.standard.set(best, forKey: "best")
         }
-        if trace.isEmpty { trace = meter.trace(touch: 0, peak: target.g) }
-        outcome = Outcome(g: target.g, altitude: target.altitude, zone: zone, record: record, trace: trace)
-        Sound.play(record ? .record : .ding)
+        if trace.isEmpty { trace = meter.trace(touch: 0, peak: target) }
+        outcome = Outcome(g: target, tier: tier, record: record, trace: trace)
+        Sound.stop(.rise)
+        if record { Sound.play(.record) } else if target < Scale.top { Sound.play(.ding) }
         Haptics.success()
         phase = .result
     }
@@ -145,7 +153,7 @@ struct RootView: View {
             switch game.phase {
             case .menu: MenuLayer().transition(.opacity)
             case .armed, .measuring: ArmedLayer().transition(.opacity)
-            case .flying: FlightLayer().transition(.opacity)
+            case .rising: RisingLayer().transition(.opacity)
             case .result: ResultLayer().transition(.opacity)
             }
         }
@@ -180,23 +188,24 @@ struct MenuLayer: View {
     @Environment(Game.self) private var game
 
     var body: some View {
-        VStack(spacing: 14) {
-            VStack(spacing: 8) {
+        VStack(spacing: 12) {
+            VStack(spacing: 6) {
                 Text("PICHENETTE")
-                    .font(.toy(48, .black))
+                    .font(.toy(46, .black))
                     .tracking(1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .outlined(4)
-                Text(T("Frappe l'écran d'un doigt.\nPlus le coup est sec, plus la fusée monte.",
-                       "Strike the screen with one finger.\nThe sharper the hit, the higher the rocket flies."))
-                    .font(.toy(17, .bold))
+                Text(T("Frappe l'écran d'un doigt.\nL'accéléromètre mesure ta force.",
+                       "Strike the screen with one finger.\nThe accelerometer measures your strength."))
+                    .font(.toy(16, .bold))
                     .multilineTextAlignment(.center)
                     .outlined(2)
             }
-            .padding(.top, 34)
+            .padding(.top, 26)
             Spacer()
-            if game.bestAltitude > 0 { BestPill() }
+            AmbiancePicker()
+            if game.best > 0 { BestPill() }
             Button {
                 Haptics.tap()
                 Sound.play(.tap)
@@ -205,21 +214,53 @@ struct MenuLayer: View {
                 Text(T("JOUER", "PLAY"))
                     .font(.toy(27, .black))
                     .frame(maxWidth: .infinity)
-                    .frame(height: 66)
+                    .frame(height: 64)
             }
             .buttonStyle(ToyButton())
-            Text(T("Le choc est mesuré par l'accéléromètre de l'iPhone.", "The hit is measured by the iPhone's accelerometer."))
-                .font(.toy(13, .semibold))
-                .foregroundStyle(.white)
-                .shadow(color: Ink.navy.opacity(0.6), radius: 3, y: 1)
-                .padding(.top, 4)
+            .padding(.bottom, 10)
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 14)
+        .padding(.bottom, 8)
     }
 }
 
-/// Le record : l'altitude et le choc qui l'a donnée.
+/// Le choix de l'ambiance : une pastille par décor, la scène change aussitôt derrière.
+struct AmbiancePicker: View {
+    @Environment(Game.self) private var game
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(game.ambiance.name)
+                .font(.toy(15, .heavy))
+                .outlined(2)
+            HStack(spacing: 12) {
+                ForEach(Ambiance.all) { ambiance in
+                    let chosen = ambiance == game.ambiance
+                    Button {
+                        Haptics.tap()
+                        Sound.play(.tap)
+                        game.choose(ambiance)
+                    } label: {
+                        Circle()
+                            .fill(LinearGradient(stops: [.init(color: Color(hex: ambiance.swatch.0), location: 0.5),
+                                                         .init(color: Color(hex: ambiance.swatch.1), location: 0.5)],
+                                                 startPoint: .top, endPoint: .bottom))
+                            .frame(width: 44, height: 44)
+                            .overlay(Circle().strokeBorder(Ink.navy, lineWidth: 3))
+                            .padding(4)
+                            .overlay(Circle().strokeBorder(.white, lineWidth: chosen ? 3 : 0))
+                            .scaleEffect(chosen ? 1.08 : 1)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(ambiance.name)
+                }
+            }
+        }
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: game.ambiance)
+    }
+}
+
+/// Le record.
 struct BestPill: View {
     @Environment(Game.self) private var game
     var compact = false
@@ -227,12 +268,13 @@ struct BestPill: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "trophy.fill").foregroundStyle(Ink.sun)
-            Text(compact ? Altitude.text(game.bestAltitude) : Altitude.text(game.bestAltitude) + "  ·  " + Altitude.g(game.bestG))
+            Text(compact ? Force.text(game.best) : Force.text(game.best) + "  ·  " + Tier.all[Tier.index(at: game.best)].name)
         }
-        .font(.toy(compact ? 15 : 17, .heavy))
+        .font(.toy(compact ? 15 : 16, .heavy))
         .foregroundStyle(Ink.navy)
+        .lineLimit(1)
         .padding(.horizontal, 14)
-        .frame(height: compact ? 36 : 42)
+        .frame(height: compact ? 36 : 40)
         .background(Capsule().fill(Ink.cream))
         .overlay(Capsule().strokeBorder(Ink.navy, lineWidth: 3))
     }
@@ -249,14 +291,14 @@ struct ArmedLayer: View {
             // Tout l'écran reçoit le coup.
             TouchCatcher { game.strike(at: $0) }.ignoresSafeArea()
 
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 Text(T("FRAPPE !", "STRIKE!"))
-                    .font(.toy(56, .black))
+                    .font(.toy(54, .black))
                     .outlined(4)
                     .scaleEffect(pulse ? 1.07 : 0.95)
-                    .padding(.top, 64)
-                Text(T("Un doigt, un coup sec,\nn'importe où sur l'écran.", "One finger, one sharp hit,\nanywhere on the screen."))
-                    .font(.toy(18, .bold))
+                    .padding(.top, 56)
+                Text(T("Un doigt, un coup sec,\nn'importe où sur l'écran.", "One finger, one sharp tap,\nanywhere on the screen."))
+                    .font(.toy(17, .bold))
                     .multilineTextAlignment(.center)
                     .outlined(2)
                 if let hint = game.hint {
@@ -274,6 +316,8 @@ struct ArmedLayer: View {
                 HStack(spacing: 8) {
                     Image(systemName: "hand.raised.fill").foregroundStyle(Ink.coral)
                     Text(T("Tiens bien ton téléphone dans l'autre main.", "Hold your phone firmly in your other hand."))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 .font(.toy(14, .heavy))
                 .foregroundStyle(Ink.navy)
@@ -300,7 +344,7 @@ struct ArmedLayer: View {
                             .overlay(Circle().strokeBorder(Ink.navy, lineWidth: 3))
                     }
                     Spacer()
-                    if game.bestAltitude > 0 { BestPill(compact: true).allowsHitTesting(false) }
+                    if game.best > 0 { BestPill(compact: true).allowsHitTesting(false) }
                 }
                 Spacer()
             }
@@ -341,37 +385,36 @@ final class CatcherView: UIView {
     }
 }
 
-// MARK: La montée
+// MARK: La montée du palet
 
-/// L'altitude en très gros : le nombre, puis son unité en plus petit.
-struct AltitudeText: View {
-    let meters: Double
+/// Le choc en très gros : le nombre, puis « g » en plus petit.
+struct ForceText: View {
+    let g: Double
 
     var body: some View {
-        let parts = Altitude.parts(meters)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(parts.value).font(.toy(66, .black)).monospacedDigit()
-            Text(parts.unit).font(.toy(28, .heavy))
+            Text(Force.number(g)).font(.toy(72, .black)).monospacedDigit()
+            Text("g").font(.toy(34, .heavy))
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.45)
+        .minimumScaleFactor(0.5)
         .outlined(4)
     }
 }
 
-struct FlightLayer: View {
+struct RisingLayer: View {
     @Environment(Game.self) private var game
 
     var body: some View {
-        VStack(spacing: 2) {
-            AltitudeText(meters: game.altitude)
-            Text(Zone.all[game.zone].name)
+        VStack(spacing: 0) {
+            ForceText(g: game.level)
+            Text(Tier.all[game.tier].name)
                 .font(.toy(24, .heavy))
                 .outlined(3)
             Spacer()
         }
         .padding(.horizontal, 20)
-        .padding(.top, 40)
+        .padding(.top, 30)
         .allowsHitTesting(false)
     }
 }
@@ -383,7 +426,7 @@ struct ResultLayer: View {
 
     var body: some View {
         if let outcome = game.outcome {
-            VStack(spacing: 2) {
+            VStack(spacing: 0) {
                 if outcome.record {
                     Text(T("NOUVEAU RECORD !", "NEW RECORD!"))
                         .font(.toy(15, .black))
@@ -392,11 +435,10 @@ struct ResultLayer: View {
                         .frame(height: 32)
                         .background(Capsule().fill(Ink.sun))
                         .overlay(Capsule().strokeBorder(Ink.navy, lineWidth: 3))
-                        .padding(.bottom, 4)
                 }
-                AltitudeText(meters: outcome.altitude)
-                Text(Zone.all[outcome.zone].name)
-                    .font(.toy(26, .heavy))
+                ForceText(g: outcome.g)
+                Text(Tier.all[outcome.tier].name)
+                    .font(.toy(27, .heavy))
                     .outlined(3)
                 Spacer()
                 card(outcome)
@@ -407,46 +449,46 @@ struct ResultLayer: View {
                     Text("Menu")
                         .font(.toy(16, .heavy))
                         .foregroundStyle(.white)
-                        .shadow(color: Ink.navy.opacity(0.7), radius: 3, y: 1)
+                        .shadow(color: Ink.navy.opacity(0.8), radius: 3, y: 1)
                         .frame(height: 40)
                         .padding(.horizontal, 30)
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, outcome.record ? 22 : 40)
+            .padding(.top, outcome.record ? 14 : 30)
             .padding(.bottom, 4)
         }
     }
 
     private func card(_ outcome: Outcome) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(T("CHOC MESURÉ", "MEASURED HIT"))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(T("LA COURBE DE TON COUP", "YOUR HIT, AS THE SENSOR SAW IT"))
                         .font(.toy(12, .heavy))
                         .foregroundStyle(Ink.navy.opacity(0.6))
-                    Text(Altitude.g(outcome.g))
-                        .font(.toy(36, .black))
-                        .foregroundStyle(Ink.navy)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                    if outcome.tier + 1 < Tier.all.count {
+                        let next = Tier.all[outcome.tier + 1]
+                        Text(T("Prochain rang : \(next.name), à \(Force.short(next.floor))",
+                               "Next rank: \(next.name), at \(Force.short(next.floor))"))
+                            .font(.toy(15, .heavy))
+                            .foregroundStyle(Ink.navy)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(T("La cloche a sonné : rang maximum !", "You rang the bell: top rank!"))
+                            .font(.toy(15, .heavy))
+                            .foregroundStyle(Ink.navy)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                Spacer(minLength: 12)
+                Spacer(minLength: 10)
                 if outcome.trace.count > 1 {
-                    TraceView(samples: outcome.trace).frame(width: 132, height: 54)
+                    TraceView(samples: outcome.trace).frame(width: 112, height: 50)
                 }
-            }
-            if outcome.zone + 1 < Zone.all.count {
-                let next = Zone.all[outcome.zone + 1]
-                Text(T("Prochain palier : \(next.name), à \(Altitude.g(Flight.g(for: next.floor)))",
-                       "Next stop: \(next.name), at \(Altitude.g(Flight.g(for: next.floor)))"))
-                    .font(.toy(14, .bold))
-                    .foregroundStyle(Ink.navy.opacity(0.75))
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 12) {
-                ShareLink(item: T("J'ai envoyé ma fusée à \(Altitude.text(outcome.altitude)) d'une pichenette de \(Altitude.g(outcome.g)). Qui dit mieux ?",
-                                  "I flicked my rocket up to \(Altitude.text(outcome.altitude)) with a \(Altitude.g(outcome.g)) hit. Beat that!")) {
+                ShareLink(item: T("J'ai frappé à \(Force.text(outcome.g)) sur Pichenette : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
+                                  "I hit \(Force.text(outcome.g)) on Pichenette: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 22, weight: .heavy))
                         .frame(width: 36, height: 58)

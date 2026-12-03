@@ -1,5 +1,5 @@
-# PICHENETTE : on frappe l'écran d'un doigt, l'accéléromètre mesure le choc, et une petite fusée monte d'autant plus haut
-# que le coup est fort : les arbres, les nuages, l'espace, la Lune. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+# PICHENETTE : un testeur de force du doigt. On frappe l'écran, l'accéléromètre mesure le choc en g, et le palet de la
+# mailloche monte jusqu'à la cloche. Cinq ambiances. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
 name: Pichenette
 options:
   bundleIdPrefix: com.padelup

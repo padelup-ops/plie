@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: "Écrans à capturer (écran, écran:choc en g ou écran:choc:fraction de la montée)"
+        description: "Écrans à capturer (écran:choc en g:fraction de la montée:ambiance)"
         required: false
-        default: "menu armed flight:1.6:0.75 flight:3.4:0.8 flight:5.2:0.97 flight:10.4:0.97 result:5.2 result:0.05"
+        default: "menu:5:0.6:fair armed:5:0.6:fair flight:6.2:0.6:fair result:5.2:1:fair result:11:1:fair result:0.2:1:fair menu:5:0.6:neon result:7.8:1:neon menu:5:0.6:beach result:3.4:1:beach menu:5:0.6:winter result:6.4:1:winter menu:5:0.6:moon result:9.3:1:moon"
       lang:
         description: "Langues, séparées par un espace (fr, en)"
         required: false
@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu armed flight:1.6:0.75 flight:3.4:0.8 flight:5.2:0.97 flight:10.4:0.97 result:5.2 result:0.05' }}
+      ROUTES: ${{ inputs.routes || 'menu:5:0.6:fair armed:5:0.6:fair flight:6.2:0.6:fair result:5.2:1:fair result:11:1:fair result:0.2:1:fair menu:5:0.6:neon result:7.8:1:neon menu:5:0.6:beach result:3.4:1:beach menu:5:0.6:winter result:6.4:1:winter menu:5:0.6:moon result:9.3:1:moon' }}
       SHOT_LANGS: ${{ inputs.lang || 'fr' }}
     steps:
       - uses: actions/checkout@v5
@@ -86,14 +86,14 @@ jobs:
             N=0
             for R in $ROUTES; do
               N=$((N+1))
-              # écran:choc en g:fraction de la montée
-              IFS=: read -r SCREEN G AT <<< "$R"
-              G=${G:-5.2}; AT=${AT:-0.6}
+              # écran:choc en g:fraction de la montée:ambiance
+              IFS=: read -r SCREEN G AT MOOD <<< "$R"
+              G=${G:-5.2}; AT=${AT:-0.6}; MOOD=${MOOD:-fair}
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotG "$G" -shotAt "$AT" > /dev/null 2>&1 || true
-              # Une montée entière dure jusqu'à huit secondes avant d'afficher le résultat.
-              case "$SCREEN" in result) sleep 14;; *) sleep 9;; esac
-              LIMIT 60 xcrun simctl io "$UDID" screenshot "shots/$L-$(printf %02d $N)-$SCREEN-$G-$AT.png" 2>>shots/erreurs-captures.txt || true
+              LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotG "$G" -shotAt "$AT" -shotAmbiance "$MOOD" > /dev/null 2>&1 || true
+              # Le palet met jusqu'à deux secondes à monter, puis la caméra s'approche.
+              sleep 9
+              LIMIT 60 xcrun simctl io "$UDID" screenshot "shots/$L-$(printf %02d $N)-$SCREEN-$MOOD-$G.png" 2>>shots/erreurs-captures.txt || true
             done
           done
           # L'icône de l'app est rendue par le jeu lui-même, depuis sa scène 3D : on la récupère dans ses documents.

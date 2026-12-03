@@ -4,9 +4,10 @@ import UIKit
 
 // MARK: - Pichenette
 //
-// On frappe l'écran d'un doigt. L'accéléromètre mesure le choc (en g), et la fusée monte d'autant plus haut
-// que le coup est fort. Les fichiers : `Impact.swift` (la mesure), `Flight.swift`
-// (du choc à l'altitude), `World.swift` (la scène 3D), et `GameView.swift` (la partie et l'affichage).
+// Un testeur de force du doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g), et le palet de la
+// mailloche monte d'autant plus haut que le coup est sec ; à 10 g il fait sonner la cloche.
+// `Impact.swift` : la mesure. `Scale.swift` : l'échelle et les rangs. `Ambiance.swift` : les décors.
+// `World.swift` : la scène 3D. `GameView.swift` : la partie et l'affichage.
 
 @main
 struct PichenetteApp: App {
@@ -111,7 +112,7 @@ struct ToyButton: ButtonStyle {
 // MARK: - Sons et vibrations
 
 enum Sound: String {
-    case tap, thump, launch, tick, ding, record, fizz
+    case tap, thump, rise, tick, ding, bell, record, fizz
 
     private static var players: [Sound: AVAudioPlayer] = [:]
 
@@ -126,7 +127,7 @@ enum Sound: String {
 
     /// Charge tous les sons d'avance : rien ne doit ralentir l'instant du coup.
     static func warmUp() {
-        for s in [Sound.tap, .thump, .launch, .tick, .ding, .record, .fizz] { _ = player(s) }
+        for s in [Sound.tap, .thump, .rise, .tick, .ding, .bell, .record, .fizz] { _ = player(s) }
     }
 
     static func play(_ s: Sound, volume: Float = 1) {
@@ -149,7 +150,7 @@ enum Haptics {
     /// Le retour du coup. Jamais pendant la mesure : la vibration fausserait l'accéléromètre.
     static func thump(_ strength: Double) { heavy.impactOccurred(intensity: CGFloat(max(0.4, min(1, strength)))) }
 
-    /// On passe un palier pendant la montée.
+    /// Le palet passe un rang pendant la montée.
     static func tick() { rigid.impactOccurred(intensity: 0.5) }
 
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
@@ -158,8 +159,9 @@ enum Haptics {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement pour les captures (compilation Debug) : `-shot menu|armed|flight|result`,
-/// `-shotG 5.2` (le choc simulé, en g) et `-shotAt 0.6` (où figer la montée, de 0 à 1).
+/// Arguments de lancement pour les captures (compilation Debug) : `-shot menu|armed|flight|result|icon`,
+/// `-shotG 5.2` (le choc simulé, en g), `-shotAt 0.6` (où figer la montée, de 0 à 1) et
+/// `-shotAmbiance neon` (le décor).
 enum Shot {
     static var route: String? {
         #if DEBUG
@@ -167,6 +169,10 @@ enum Shot {
         #else
         return nil
         #endif
+    }
+
+    static var ambiance: String? {
+        route == nil ? nil : UserDefaults.standard.string(forKey: "shotAmbiance")
     }
 
     static var g: Double {
