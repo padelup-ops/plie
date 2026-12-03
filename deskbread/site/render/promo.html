@@ -1,6 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- Deskbread : vidéo promo (23,5 s, 1200×1200) : le problème, sa cause, le patin, le résultat, les couleurs, l'inscription.
-     Paramètres d'adresse : lang (fr | en), name (nom du produit), url (adresse affichée à la fin). Rendu : promo.js. -->
+<!-- Deskbread : vidéo promo (24,8 s, 1200×1200) : le problème, sa cause, le patin, le résultat, les couleurs, la précommande.
+     Paramètres d'adresse : lang (fr | en | ja), name (nom du produit), url (adresse affichée à la fin). Rendu et son : promo.js, sound.py.
+     Le japonais demande la police Noto Sans JP (npm i @fontsource/noto-sans-jp dans ce dossier), utilisée seulement pour le rendu. -->
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css" onerror="this.remove()">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/800.css" onerror="this.remove()">
 <style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:200 800;src:url("fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2")}
 @font-face{font-family:"Instrument Sans";font-weight:400 700;src:url("fonts/instrument-sans-latin-wght-normal.woff2") format("woff2")}
@@ -21,6 +24,12 @@ html,body{margin:0;background:#F3EFE6;overflow:hidden}
 #end .pill{display:inline-block;margin-top:44px;background:#14161B;color:#F3EFE6;border-radius:999px;padding:20px 44px;font-weight:700;font-size:42px}
 #end .url{margin-top:34px;font-weight:600;font-size:40px;color:#565A65}
 #end .url b{color:#14161B;font-weight:700}
+/* Japonais : caractères pleine largeur, donc titres un peu plus petits, sans resserrement, avec plus d'interligne. */
+.ja{font-family:"Instrument Sans","Noto Sans JP",sans-serif}
+.ja #title{font:800 90px/1.14 "Bricolage Grotesque","Noto Sans JP",sans-serif;letter-spacing:0;top:96px}
+.ja #sub{font-weight:700;font-size:40px}
+.ja #clack{font-family:"Bricolage Grotesque","Noto Sans JP",sans-serif;letter-spacing:0}
+.ja #end .pill,.ja #end .url{font-weight:700}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 </head><body>
@@ -37,10 +46,12 @@ import { createScene, COLORS } from './scene3d.js';
 const q = new URLSearchParams(location.search);
 const LANG = q.get('lang') || 'fr', NAME = q.get('name') || 'Deskbread', URL_ = q.get('url') || 'deskbread.netlify.app';
 const TXT = {
-  fr: { s1: 'Votre iPhone Duo<br>bascule<i>&nbsp;?</i>', clack: 'clac !', s2: 'La faute<br>au bloc photo<i>.</i>', s2b: 'Il dépasse. Posé à plat, un coin reste en l’air.', s3: `Voici ${NAME}<i>.</i>`, s3b: 'Un petit patin en caoutchouc, à coller sous les caméras.', s4: 'Vous tapez.<br>Il ne bouge plus<i>.</i>', s5: 'Quelle couleur<br>pour le vôtre<i>&nbsp;?</i>', pill: 'Bientôt disponible', url: `Inscrivez-vous : <b>${URL_}</b>` },
-  en: { s1: 'Does your iPhone Duo<br>wobble<i>?</i>', clack: 'clack!', s2: 'Blame the<br>camera bump<i>.</i>', s2b: 'It sticks out. Lying flat, one corner hangs in the air.', s3: `Meet ${NAME}<i>.</i>`, s3b: 'A small rubber foot that sticks on below the cameras.', s4: 'You tap.<br>It stays put<i>.</i>', s5: 'Which color<br>for yours<i>?</i>', pill: 'Coming soon', url: `Join the list: <b>${URL_}</b>` },
+  fr: { s1: 'Votre iPhone Duo<br>bascule<i>&nbsp;?</i>', clack: 'clac !', s2: 'La faute<br>au bloc photo<i>.</i>', s2b: 'Il dépasse. Posé à plat, un coin reste en l’air.', s3: `Voici ${NAME}<i>.</i>`, s3b: 'Un petit patin en caoutchouc, à coller sous les caméras.', s4: 'Vous tapez.<br>Il ne bouge plus<i>.</i>', s5: 'Quelle couleur<br>pour le vôtre<i>&nbsp;?</i>', pill: 'Précommandes ouvertes', url: `Réservez le vôtre : <b>${URL_}</b>` },
+  en: { s1: 'Does your iPhone Duo<br>wobble<i>?</i>', clack: 'clack!', s2: 'Blame the<br>camera bump<i>.</i>', s2b: 'It sticks out. Lying flat, one corner hangs in the air.', s3: `Meet ${NAME}<i>.</i>`, s3b: 'A small rubber foot that sticks on below the cameras.', s4: 'You tap.<br>It stays put<i>.</i>', s5: 'Which color<br>for yours<i>?</i>', pill: 'Pre-orders open', url: `Reserve yours: <b>${URL_}</b>` },
+  ja: { s1: 'iPhone Duo、<br>ガタつきませんか<i>？</i>', clack: 'カタッ', s2: '原因は<br>カメラの出っ張り<i>。</i>', s2b: '平らに置くと、片方の角が浮いてしまいます。', s3: `これが ${NAME}<i>。</i>`, s3b: 'カメラの下に貼る、小さなゴム足です。', s4: 'タップしても<br>もう動かない<i>。</i>', s5: 'どの色に<br>しますか<i>？</i>', pill: '予約受付中', url: `ご予約はこちら：<b>${URL_}</b>` },
 }[LANG];
 const $ = (id) => document.getElementById(id);
+if (LANG === 'ja') $('stage').classList.add('ja');
 document.querySelectorAll('.name').forEach(n => { n.textContent = NAME; });
 $('end').querySelector('.pill').textContent = TXT.pill; $('end').querySelector('.url').innerHTML = TXT.url; $('clack').textContent = TXT.clack;
 
@@ -52,13 +63,15 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const lerp3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 const pop = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 0.28 * Math.sin(x * Math.PI) * (1 - x) + (out(x) - 1));
 // Le coin descend, rebondit, tient, puis le téléphone retombe sur son appui (t en secondes depuis l'appui).
+// HIT : le coin touche la table ; BOUNCE : il retombe après un petit rebond ; BACK : le téléphone retombe sur ses objectifs ; SETTLE : fin du dernier rebond.
+const HIT = 0.26, BOUNCE = 0.42, BACK = 0.94, SETTLE = 1.12;
 function rock(t) {
-  if (t < 0 || t > 1.12) return 0;
-  if (t < 0.26) return seg(t, 0.10, 0.26) ** 2;
-  if (t < 0.42) return 1 - 0.14 * Math.sin(Math.PI * seg(t, 0.26, 0.42));
+  if (t < 0 || t > SETTLE) return 0;
+  if (t < HIT) return seg(t, 0.10, HIT) ** 2;
+  if (t < BOUNCE) return 1 - 0.14 * Math.sin(Math.PI * seg(t, HIT, BOUNCE));
   if (t < 0.62) return 1;
-  if (t < 0.94) return 1 - seg(t, 0.62, 0.94) ** 2;
-  return 0.10 * Math.sin(Math.PI * seg(t, 0.94, 1.12));
+  if (t < BACK) return 1 - seg(t, 0.62, BACK) ** 2;
+  return 0.10 * Math.sin(Math.PI * seg(t, BACK, SETTLE));
 }
 const ringOf = (t) => (t < 0.04 || t > 0.6 ? null : ease(seg(t, 0.04, 0.6)));
 const NAMES = Object.keys(COLORS);
@@ -69,13 +82,23 @@ const SCENES = [
   { from: 8.7, to: 13.1, title: TXT.s3, sub: TXT.s3b, shift: 230 },
   { from: 13.1, to: 17.3, title: TXT.s4, taps: [13.9, 14.95, 16.0], shift: 150 },
   { from: 17.3, to: 20.4, title: TXT.s5, shift: 60 },
-  { from: 20.4, to: 23.5, shift: 330 },
+  { from: 20.4, to: 24.8, shift: 330 },
 ];
-window.FILM = { duration: 23.5 };
+// Repères pour la bande-son (sound.py) : chocs [instant, force, hauteur], petits « pop » [instant, note], début de chaque phrase de la voix.
+window.FILM = {
+  duration: 24.8,
+  cues: {
+    hits: SCENES[0].taps.flatMap(x => [[x + HIT, 1, 1], [x + BOUNCE, 0.3, 1.05], [x + BACK, 0.6, 0.84], [x + SETTLE, 0.18, 0.88]]),
+    pops: [[SCENES[2].from + 0.3, 0], ...NAMES.map((c, j) => [SCENES[4].from + 0.27 + j * 0.13, j + 1])],
+    reveal: SCENES[2].from,
+    voice: [SCENES[0].from + 0.35, SCENES[1].from + 0.2, SCENES[2].from + 0.2, SCENES[3].from + 0.4, SCENES[4].from + 0.45, SCENES[5].from + 0.35],
+  },
+};
 let S;
 window.ready = (async () => {
   S = await createScene({ width: 1200, height: 1200 }); $('gl').appendChild(S.canvas);
   await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('600 38px "Instrument Sans"'), document.fonts.load('700 38px "Instrument Sans"')]);
+  if (LANG === 'ja') { const all = Object.values(TXT).join('').replace(/<[^>]+>/g, ''); await Promise.all([document.fonts.load('800 90px "Noto Sans JP"', all), document.fonts.load('700 40px "Noto Sans JP"', all)]); }
   window.frame(0);
 })();
 

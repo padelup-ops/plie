@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://deskbread.netlify.app/</loc></url>
 <url><loc>https://deskbread.netlify.app/fr/</loc></url>
+<url><loc>https://deskbread.netlify.app/en/</loc></url>
+<url><loc>https://deskbread.netlify.app/es/</loc></url>
+<url><loc>https://deskbread.netlify.app/it/</loc></url>
+<url><loc>https://deskbread.netlify.app/de/</loc></url>
+<url><loc>https://deskbread.netlify.app/ja/</loc></url>
+<url><loc>https://deskbread.netlify.app/zh/</loc></url>
+<url><loc>https://deskbread.netlify.app/ko/</loc></url>
 </urlset>
