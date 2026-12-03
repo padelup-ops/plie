@@ -1,0 +1,18 @@
+en-01.wav | Foldboard, the keyboard made for iPhone Duo.
+en-02.wav | Knock the side and the keyboard jumps to that side.
+en-03.wav | or just tap the empty space next to it.
+en-04.wav | Left hand, right hand, or both. It stays where you put it.
+en-05.wav | Speak French. Get English.
+en-06.wav | Smarter autocorrect and a bar that's all yours.
+en-07.wav | Every feature free for three days. No subscription.
+en-08.wav | Search Foldboard on the App Store.
+fr-01.wav | Fold board, le clavier fait pour l'iPhone Duo.
+fr-02.wav | Tape le bord du téléphone, le clavier passe de ce côté.
+fr-03.wav | ou touche simplement la place vide à côté.
+fr-04.wav | Main gauche, main droite ou les deux, il reste où tu le mets.
+fr-05.wav | Par le Français écrit anglais.
+fr-06.wav | Une correction plus fine et une barre à ton goût.
+fr-07.wav | Trois jours d'essai gratuits sans abonnement.
+fr-08.wav | Cherche Fullboard sur l'App Store.
+fr-09.wav | Foldboard, le clavier fait pour l'iffon du haut.
+fr-10.wav | Cherche Volbonde sur l'App Store.
