@@ -1,0 +1,8 @@
+  (France : recherche par nom indisponible : Overpass indisponible : HTTP Error 504: Gateway Timeout)
+France         977 éléments OSM →   545 clubs (86 s)
+  (Belgique : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+Belgique      1043 éléments OSM →   337 clubs (96 s)
+  (Suisse : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+Suisse           0 éléments OSM →     0 clubs (249 s)
+Luxembourg       1 éléments OSM →     1 clubs (102 s)
+clubs : avant 5335, maintenant 883
