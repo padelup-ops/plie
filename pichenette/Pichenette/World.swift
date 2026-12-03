@@ -285,7 +285,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         world.place(time: 0, dt: 1.0 / 60)
 
         world.rig.eulerAngles.y = 0
-        world.cameraNode.position = SCNVector3(0, 7.55, 8.0)
+        world.cameraNode.position = SCNVector3(0, 7.8, 7.6)
         world.cameraNode.eulerAngles.x = 0
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
@@ -617,7 +617,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         let plate = World.flat(SCNBox(width: 4.36, height: 3.22, length: 0.06, chamferRadius: 0.16), UIColor(hex: 0x0C0708))
         plate.position = SCNVector3(0, 4.6, 0.52)
         stage.addChildNode(plate)
-        write("PICHENETTE", height: 0.27, color: 0xFFFFFF, at: SCNVector3(-0.5, 5.93, 0.57))
+        write("PICHENETTE", height: 0.3, color: 0xFFFFFF, at: SCNVector3(-0.5, 5.92, 0.57))
 
         // Le score, en grands chiffres ; dessous, le record en petits.
         ledOn = World.constant(UIColor(hex: a.accent))
@@ -797,7 +797,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
     /// Une inscription du panneau, centrée sur sa position ; `height` est la hauteur d'une capitale.
     private static func label(_ string: String, height: Float, color: UIColor) -> SCNNode {
         let text = SCNText(string: string, extrusionDepth: 0.2)
-        text.font = UIFont.systemFont(ofSize: 10, weight: .black)
+        text.font = UIFont(name: "AvenirNextCondensed-Heavy", size: 10) ?? UIFont.systemFont(ofSize: 10, weight: .black)
         text.flatness = 0.15
         text.materials = [constant(color)]
         let node = SCNNode(geometry: text)
