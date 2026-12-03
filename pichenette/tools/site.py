@@ -1,4 +1,4 @@
-"""Le site de Pichenette (accueil + assistance, confidentialité), en français et en anglais.
+"""Le site de Punching, nom de code Pichenette (accueil + assistance, confidentialité), en français et en anglais.
 
 python3 pichenette/tools/site.py  -> clapet/tools/site/pichenette/{fr,en}/index.html et privacy.html
 Une seule feuille de style, écrite dans chaque page : ni police ni script venus d'ailleurs.
@@ -41,27 +41,28 @@ footer{margin:48px 0 30px;padding-top:18px;border-top:2px dashed var(--line);fon
 T = {
     "fr": dict(
         other="en", other_name="English", privacy="Confidentialité", support="Assistance",
-        title="Pichenette : la force de ton doigt",
-        desc="Pichenette est un testeur de force du doigt : frappe l'écran, l'accéléromètre de l'iPhone mesure le choc en g, le punching-ball part en arrière et les ampoules s'allument jusqu'à la cloche.",
-        h1="Quelle force a ton doigt ?",
-        lede="Frappe l'écran d'un doigt. L'accéléromètre mesure le choc, en g : le punching-ball part en arrière et les ampoules s'allument. À 10 g, la cloche sonne.",
+        title="Punching : qui est le plus fort ?",
+        desc="Punching est la machine à coup de poing de la fête foraine, pour le doigt : le bouton fait descendre le ballon, tu frappes l'écran, l'accéléromètre de l'iPhone note ton coup de 0 à 999.",
+        h1="Qui est le plus fort ?",
+        lede="Appuie sur le bouton rouge : le ballon descend. Frappe l'écran d'un doigt. L'accéléromètre mesure le choc et la borne te note de 000 à 999. À 999, la cloche sonne.",
         cta="Gratuit sur l'App Store",
-        cards=[("Une vraie mesure", "Le choc est lu par l'accéléromètre de l'iPhone, cent fois par seconde, et s'affiche en g avec la courbe de ton coup."),
-               ("Dix rangs", "De Caresse à Doigt de légende, en passant par Pivert et Marteau-piqueur. Chaque rang a sa couleur sur la couronne d'ampoules."),
-               ("Cinq ambiances", "Fête foraine, nuit néon, plage au couchant, marché d'hiver, ou carrément sur la Lune."),
+        cards=[("Trois coups par partie", "Comme sur les vraies machines : trois coups, le meilleur est retenu, et ton record reste affiché sur la borne."),
+               ("Une vraie mesure", "Le choc est lu par l'accéléromètre de l'iPhone, cent fois par seconde. C'est la sécheresse du coup qui fait le score."),
+               ("Dix rangs, cinq lieux", "De Poids plume à K.-O., en passant par Uppercut et Marteau-pilon. Salle de boxe, salle d'arcade, fête foraine, toit de la ville ou entrepôt."),
                ("Gratuit, sans publicité", "Pas de compte, pas de publicité, pas d'achat. Ton record reste sur ton appareil.")],
         faq_h="Assistance",
-        faq=[("Comment jouer ?", "Touche « Jouer », tiens ton iPhone dans une main et frappe l'écran d'un doigt de l'autre, n'importe où. Les ampoules s'allument et ton choc s'affiche en g."),
+        faq=[("Comment jouer ?", "Touche « Jouer », puis le gros bouton rouge : le ballon descend. Tiens ton iPhone dans une main et frappe l'écran d'un doigt de l'autre, n'importe où. Le score s'affiche sur la borne. Une partie compte trois coups."),
              ("Mon score est toujours très bas.", "Le téléphone doit être tenu en main : posé sur une table, il ne bouge pas et il n'y a rien à mesurer. C'est la sécheresse du coup qui compte : un coup bref du bout du doigt, pas une pression."),
-             ("Le jeu me dit « Sans secouer ! ».", "Le téléphone bougeait déjà avant le coup. Tiens-le immobile un instant, puis frappe."),
-             ("Est-ce que je peux abîmer mon téléphone ?", "Un coup du bout du doigt ne risque rien. Ne frappe jamais avec un objet, et tiens bien ton téléphone pour ne pas le faire tomber."),
-             ("Comment changer d'ambiance ?", "Sur l'accueil, touche l'une des cinq pastilles rondes : le décor change aussitôt."),
+             ("Le jeu me dit « Sans secouer ! ».", "Le téléphone bougeait déjà avant le coup. Tiens-le immobile un instant, puis frappe. Ce coup-là ne compte pas dans tes trois coups."),
+             ("Est-ce que je peux abîmer mon téléphone ?", "Un coup du bout du doigt ne risque rien. Ne frappe jamais avec le poing ni avec un objet, et tiens bien ton téléphone pour ne pas le faire tomber."),
+             ("Les lumières clignotent trop pour moi.", "Pendant que le score monte, les lumières de la borne battent, jamais plus de trois fois par seconde. Pour les arrêter, active « Réduire les animations » dans Réglages, Accessibilité, Mouvement."),
+             ("Comment changer de lieu ?", "Sur l'accueil, touche l'une des cinq pastilles : le décor change aussitôt."),
              ("Je n'entends rien.", "Les sons respectent le bouton silencieux de l'iPhone. Désactive le mode silencieux et monte le volume.")],
         contact="Une question, un problème ? Écris-nous :",
         p_title="Confidentialité", p_updated="Dernière mise à jour :",
-        p=[("En bref", "Pichenette n'a pas de compte, pas de publicité, et ne recueille aucune information. Le jeu fonctionne entièrement hors ligne."),
+        p=[("En bref", "Punching n'a pas de compte, pas de publicité, et ne recueille aucune information. Le jeu fonctionne entièrement hors ligne."),
            ("L'accéléromètre", "Pour mesurer ton coup de doigt, le jeu lit l'accéléromètre de l'iPhone pendant que tu joues. Ces mesures servent à calculer ton score sur l'instant : elles ne sont ni enregistrées, ni envoyées où que ce soit."),
-           ("Ce qui reste sur ton appareil", "Ton record et l'ambiance choisie sont enregistrés sur ton appareil uniquement. Ils disparaissent si tu supprimes l'app."),
+           ("Ce qui reste sur ton appareil", "Tes records et le lieu choisi sont enregistrés sur ton appareil uniquement. Ils disparaissent si tu supprimes l'app."),
            ("Réseau", "Le jeu ne se connecte jamais à Internet."),
            ("Partage", "Le bouton de partage ouvre la feuille de partage d'iOS avec un court texte. Rien n'est envoyé tant que tu ne choisis pas toi-même un destinataire."),
            ("Enfants", "Le jeu ne demande aucune information personnelle et ne contient ni publicité ni achat."),
@@ -69,27 +70,28 @@ T = {
     ),
     "en": dict(
         other="fr", other_name="Français", privacy="Privacy", support="Support",
-        title="Pichenette: Finger Strength",
-        desc="Pichenette is a finger strength tester: tap the screen, the iPhone's accelerometer measures the hit in g, the punching bag swings back and the bulbs light up, all the way to the bell.",
-        h1="How strong is your finger?",
-        lede="Tap the screen with one finger. The accelerometer measures the hit, in g: the punching bag swings back and the bulbs light up. At 10 g, the bell rings.",
+        title="Punching: Who's the Strongest?",
+        desc="Punching is the funfair boxing machine, for your finger: the button drops the bag, you hit the screen, and the iPhone's accelerometer scores your hit from 0 to 999.",
+        h1="Who's the strongest?",
+        lede="Press the red button: the bag drops. Hit the screen with one finger. The accelerometer measures the hit and the cabinet scores you from 000 to 999. At 999, the bell rings.",
         cta="Free on the App Store",
-        cards=[("A real measurement", "The hit is read by the iPhone's accelerometer, a hundred times a second, and shown in g with the curve of your tap."),
-               ("Ten ranks", "From Feather touch to Legendary finger, by way of Woodpecker and Jackhammer. Each rank has its colour on the ring of bulbs."),
-               ("Five moods", "Funfair, neon night, sunset beach, winter market, or all the way on the Moon."),
+        cards=[("Three hits a game", "Just like the real machines: three hits, the best one counts, and your best score stays lit on the cabinet."),
+               ("A real measurement", "The hit is read by the iPhone's accelerometer, a hundred times a second. A sharp hit scores more than a heavy one."),
+               ("Ten ranks, five venues", "From Featherweight to Knockout, by way of Uppercut and Pile driver. Boxing gym, arcade, funfair, city rooftop or warehouse."),
                ("Free, no ads", "No account, no ads, no purchase. Your best score stays on your device.")],
         faq_h="Support",
-        faq=[("How do I play?", "Tap “Play”, hold your iPhone in one hand and tap the screen with one finger of the other, anywhere. The bulbs light up and your hit shows in g."),
+        faq=[("How do I play?", "Tap “Play”, then the big red button: the bag drops. Hold your iPhone in one hand and hit the screen with one finger of the other, anywhere. The score shows on the cabinet. A game is three hits."),
              ("My score is always very low.", "The phone has to be held in your hand: lying on a table it does not move, so there is nothing to measure. Sharpness is what counts: a quick tap with your fingertip, not a press."),
-             ("The game says “No shaking!”.", "The phone was already moving before the tap. Hold it still for a moment, then tap."),
-             ("Can I damage my phone?", "A fingertip tap is harmless. Never hit the screen with an object, and hold your phone firmly so you do not drop it."),
-             ("How do I change the mood?", "On the home screen, tap one of the five round buttons: the scenery changes right away."),
+             ("The game says “No shaking!”.", "The phone was already moving before the hit. Hold it still for a moment, then hit. That one does not count as one of your three hits."),
+             ("Can I damage my phone?", "A fingertip tap is harmless. Never hit the screen with your fist or an object, and hold your phone firmly so you do not drop it."),
+             ("The lights flash too much for me.", "While the score counts up, the cabinet's lights pulse, never more than three times a second. To stop them, turn on “Reduce Motion” in Settings, Accessibility, Motion."),
+             ("How do I change the venue?", "On the home screen, tap one of the five swatches: the scenery changes right away."),
              ("I can't hear anything.", "Sounds follow the iPhone's silent switch. Turn silent mode off and raise the volume.")],
         contact="A question, a problem? Write to us:",
         p_title="Privacy", p_updated="Last updated:",
-        p=[("In short", "Pichenette has no account, no ads, and collects no information. The game works fully offline."),
-           ("The accelerometer", "To measure your finger tap, the game reads the iPhone's accelerometer while you play. These readings are used to work out your score on the spot: they are neither saved nor sent anywhere."),
-           ("What stays on your device", "Your best score and the mood you chose are saved on your device only. They are gone if you delete the app."),
+        p=[("In short", "Punching has no account, no ads, and collects no information. The game works fully offline."),
+           ("The accelerometer", "To measure your finger hit, the game reads the iPhone's accelerometer while you play. These readings are used to work out your score on the spot: they are neither saved nor sent anywhere."),
+           ("What stays on your device", "Your best scores and the venue you chose are saved on your device only. They are gone if you delete the app."),
            ("Network", "The game never connects to the Internet."),
            ("Sharing", "The share button opens the iOS share sheet with a short text. Nothing is sent unless you pick a recipient yourself."),
            ("Children", "The game asks for no personal information and contains no ads and no purchases."),
@@ -117,11 +119,11 @@ def page(lang, title, desc, body, here):
 <body>
 <div class="wrap">
 <header>
-<a class="brand" href="./"><img src="../icon.png" width="40" height="40" alt="">Pichenette</a>
+<a class="brand" href="./"><img src="../icon.png" width="40" height="40" alt="">Punching</a>
 <nav><a href="./#support">{t['support']}</a><a href="privacy.html">{t['privacy']}</a><a href="{other}">{t['other_name']}</a></nav>
 </header>
 {body}
-<footer><span>© 2026 Pichenette</span><span><a href="./">Pichenette</a> · <a href="privacy.html">{t['privacy']}</a> · <a href="mailto:{MAIL}">{MAIL}</a></span></footer>
+<footer><span>© 2026 Punching</span><span><a href="./">Punching</a> · <a href="privacy.html">{t['privacy']}</a> · <a href="mailto:{MAIL}">{MAIL}</a></span></footer>
 </div>
 </body>
 </html>
@@ -152,7 +154,7 @@ def privacy(lang):
 <p>{t['p_updated']} {UPDATED[lang]}</p>
 {parts}
 </div>"""
-    return page(lang, f"{t['p_title']} · Pichenette", t["desc"], body, "privacy.html")
+    return page(lang, f"{t['p_title']} · Punching", t["desc"], body, "privacy.html")
 
 
 def main():
@@ -164,7 +166,7 @@ def main():
             f.write(privacy(lang))
     # La racine renvoie vers la langue du navigateur.
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
-        f.write('<!doctype html><meta charset="utf-8"><title>Pichenette</title><script>location.replace((navigator.language||"en").toLowerCase().indexOf("fr")===0?"fr/":"en/")</script><a href="en/">Pichenette</a>\n')
+        f.write('<!doctype html><meta charset="utf-8"><title>Punching</title><script>location.replace((navigator.language||"en").toLowerCase().indexOf("fr")===0?"fr/":"en/")</script><a href="en/">Punching</a>\n')
     shutil.copyfile(ICON, os.path.join(SITE, "icon.png"))
     print("écrit", os.path.normpath(SITE))
 
