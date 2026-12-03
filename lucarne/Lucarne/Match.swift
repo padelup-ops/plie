@@ -34,21 +34,17 @@ struct Team {
 /// Le sport qu'on joue. Le terrain a la même taille et le ballon se dirige pareil ; ce qui change, c'est la cible
 /// (un but, un panier), la façon d'y marquer et le décor.
 enum Sport: String, CaseIterable, Identifiable {
-    case foot, basket, gridiron, tennis, pickle
+    case foot, basket
 
     var id: String { rawValue }
 
-    /// Les sports proposés aux joueurs. Pour l'instant le football seul : les autres sont écrits mais restent en
-    /// réserve (tant qu'il n'y en a qu'un, l'accueil ne montre pas de choix).
-    static let offered: [Sport] = [.foot]
+    /// Les sports proposés aux joueurs (tant qu'il n'y en a qu'un, l'accueil ne montre pas de choix).
+    static let offered: [Sport] = [.foot, .basket]
 
     var name: String {
         switch self {
         case .foot: return T("Football", "Soccer")
         case .basket: return T("Basket", "Basketball")
-        case .gridiron: return T("Foot US", "Football")
-        case .tennis: return T("Tennis", "Tennis")
-        case .pickle: return T("Pickleball", "Pickleball")
         }
     }
 
@@ -57,25 +53,9 @@ enum Sport: String, CaseIterable, Identifiable {
         switch self {
         case .foot: return "soccerball"
         case .basket: return "basketball.fill"
-        case .gridiron: return "football.fill"
-        case .tennis: return "tennisball.fill"
-        case .pickle: return "figure.pickleball"
         }
     }
 
-    /// Les sports de raquette : un filet au milieu, des adversaires qui renvoient le ballon, un point à marquer en
-    /// franchissant la ligne de fond d'en face.
-    var racket: Bool { self == .tennis || self == .pickle }
-    /// Les sports où un gardien (ou un pivot) garde la cible, et où le jeu se fige pour armer un tir.
-    var keeps: Bool { self == .foot || self == .basket }
-    /// La demi-largeur du terrain : au-delà, le ballon est sorti. Les courts de raquette sont plus étroits.
-    var half: Double {
-        switch self {
-        case .tennis: return 15
-        case .pickle: return 12
-        default: return Match.width / 2
-        }
-    }
 }
 
 /// Un geste réussi : chacun rapporte des points.
@@ -134,29 +114,8 @@ enum Trick: String, CaseIterable {
         }
     }
 
-    /// Le nom du geste au football américain et dans les sports de raquette.
-    func title(in sport: Sport) -> String {
-        switch sport {
-        case .foot: return name
-        case .basket: return name(in: sport)
-        case .gridiron:
-            switch self {
-            case .goal: return T("Touchdown", "Touchdown")
-            case .three: return T("Entre les poteaux", "Field goal")
-            case .flash: return T("Touchdown éclair", "Lightning touchdown")
-            case .dodge: return T("Plaquage esquivé", "Tackle dodged")
-            default: return name
-            }
-        case .tennis, .pickle:
-            switch self {
-            case .goal: return T("Point", "Point")
-            case .flash: return T("Ace", "Ace")
-            case .leap: return T("Lob", "Lob")
-            case .feint: return T("Passing", "Passing shot")
-            default: return name
-            }
-        }
-    }
+    /// Le nom du geste dans le sport joué.
+    func title(in sport: Sport) -> String { sport == .basket ? name(in: sport) : name }
 }
 
 // MARK: - La partie
@@ -259,17 +218,15 @@ struct Match {
     static let paintNear = 3.2
     /// Au-delà de cette distance du panier, un tir vaut trois points.
     static let arc = 13.0
-    /// La zone d'en-but (au football américain) : sa profondeur. Et les poteaux : leur demi-écart, la hauteur de la barre.
-    static let endZone = 7.0
-    static let uprights = 2.9
-    static let crossbar = 3.2
-    /// Les sports de raquette : la hauteur du filet (tennis, pickleball) et la profondeur de la « cuisine » du
-    /// pickleball, la bande derrière le filet où le ballon ne peut pas sauter.
-    static let netTennis = 1.1
-    static let netPickle = 0.9
-    static let kitchen = 7.0
-    /// Les postes des adversaires dans les sports de raquette (ils restent de leur côté du filet).
-    static let courtSpots: [(x: Double, y: Double)] = [(0, 59), (-6, 49), (6, 49), (0, 44)]
+    /// La salle de basket : le ballon ne sort pas aux lignes. Les panneaux, à cette distance derrière chaque ligne,
+    /// renvoient un ballon bas (sous `boardHigh`) ; plus haut, il part dans les gradins, qui montent de `rise` mètre
+    /// par mètre sur cette profondeur, et le public le renvoie. Mais un ballon claqué qui y arrive plus vite que
+    /// `smash` les traverse, et la partie est finie.
+    static let boards = 3.0
+    static let boardHigh = 1.8
+    static let rise = 0.7
+    static let terraces = 9.0
+    static let smash = 17.0
     /// La surface de réparation : sa demi-largeur et sa profondeur.
     static let boxHalf = goal + 4.5
     static let boxDeep = 9.5
@@ -305,19 +262,8 @@ struct Match {
     /// Le premier niveau laisse apprendre. Ensuite ça devient vraiment dur, et vite : l'équipe est au complet dès le
     /// cinquième niveau, presse à trois d'entrée puis à six, anticipe, tacle de loin, se relève vite, et vers le huitième
     /// niveau elle court aussi vite que le ballon (qui roule plus vite et saute plus librement qu'au début du jeu).
-    /// La même équipe, adaptée au sport : dans les sports de raquette ils sont peu nombreux mais vifs, ne taclent pas,
-    /// et se jettent tous sur le ballon dès qu'il passe le filet.
-    static func wave(_ k: Int, _ sport: Sport) -> Wave {
-        var w = wave(k)
-        if sport.racket {
-            w.players = sport == .tennis ? min(3, 1 + (k + 1) / 2) : min(4, 2 + k / 2)
-            w.press = w.players
-            w.slides = false
-            w.pace *= 1.12
-            w.zone = 40
-        }
-        return w
-    }
+    /// L'équipe d'un niveau dans un sport (la même pour l'instant).
+    static func wave(_ k: Int, _ sport: Sport) -> Wave { wave(k) }
 
     static func wave(_ k: Int) -> Wave {
         let n = Double(k)
@@ -345,6 +291,8 @@ struct Match {
         case swipe, jump, land, post, kick, tackle, slide, dive, caught, thrown, goal, kickoff, out
         /// Une frappe de feu part ; elle renverse un joueur ou le gardien ; une frappe reçoit de l'effet.
         case blaze, knock, curl
+        /// Au basket : le ballon retombe dans le public, qui le renvoie.
+        case crowd
         /// Le jeu se fige dans la surface ; la frappe part.
         case aim, shot
         /// Un geste réussi et les points qu'il rapporte.
@@ -400,8 +348,14 @@ struct Match {
     var stun = 0.0
     /// Le sport de cette partie.
     var sport = Sport.foot
+    /// Au basket, les points marqués : deux par panier, trois de loin.
+    var tally = 0
     /// D'où est parti le dernier tir : sa distance au panier (pour les trois points).
     var shotFar = 0.0
+    /// Le ballon est monté à travers l'anneau par en dessous (un saut sous le panier) : en retombant, il ne marque pas.
+    var below = false
+    /// Temps avant qu'un autre joueur puisse claquer le ballon : une seule claque à la fois.
+    var slap = 0.0
     /// La jauge de feu, de 0 à 1 : elle monte avec le temps de jeu et les gestes réussis, et donne de la puissance aux
     /// frappes. Pleine, la prochaine frappe est une frappe de feu.
     var gauge = 0.0
@@ -428,12 +382,12 @@ struct Match {
         y = startY
     }
 
-    /// Où le ballon est remis en jeu : au centre, ou près de sa ligne de fond dans les sports de raquette (le service).
-    var startY: Double { sport.racket ? 10 : Match.length / 2 }
+    /// Où le ballon est remis en jeu : au centre.
+    var startY: Double { Match.length / 2 }
 
     /// Le poste du joueur i dans ce sport.
     static func spot(_ i: Int, _ sport: Sport) -> (x: Double, y: Double) {
-        sport.racket ? courtSpots[i % courtSpots.count] : spots[i]
+        spots[i]
     }
 
     private static func lineUp(wait: Double, sport: Sport) -> [ActorState] {
@@ -491,6 +445,7 @@ struct Match {
         if shotLeft > 0 { shotLeft -= Match.dt }
         if aimRest > 0 { aimRest -= Match.dt }
         if stun > 0 { stun -= Match.dt }
+        if slap > 0 { slap -= Match.dt }
 
         // Le geste du joueur
         if cool > 0 { cool -= Match.dt }
@@ -498,13 +453,12 @@ struct Match {
         // que le ballon touche la pelouse ; le petit rebond d'une retombée ne l'empêche pas.
         if wish > 0 { wish -= Match.dt }
         if case .jump? = action, state == .play { wish = Match.patience }
-        // Au pickleball, on ne saute pas dans la « cuisine », la bande juste derrière le filet.
-        let grounded = sport == .pickle && y > Match.length / 2 && y < Match.length / 2 + Match.kitchen
-        if wish > 0, state == .play, !held, !grounded, h <= 0.02 || (h < 0.6 && abs(vh) < 4.5) {
+        if wish > 0, state == .play, !held, h <= 0.02 || (h < 0.6 && abs(vh) < 4.5) {
             wish = 0
             vh = Match.jump
             // Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
-            if aimRest <= 0 { armed = true }
+            // Au basket, un saut ne rend pas le tir : il faut ressortir de la ligne à trois points.
+            if aimRest <= 0, sport != .basket { armed = true }
             events.append(.jump)
         }
         if let action, state == .play, !held, stun <= 0 {
@@ -570,7 +524,7 @@ struct Match {
                 }
             case .shoot(let angle, let power):
                 // Hors de la surface, on frappe d'où on veut (le doigt posé, tiré en arrière puis relâché).
-                if aimRest <= 0, !sport.racket { shoot(angle, power) }
+                if aimRest <= 0 { shoot(angle, power) }
             }
         }
         // L'effet : la frappe tourne sans perdre de vitesse, de moins en moins fort.
@@ -613,17 +567,6 @@ struct Match {
             y += vy * Match.dt
         }
 
-        // Le filet des sports de raquette : il arrête le ballon qui ne saute pas assez haut.
-        if sport.racket, !held {
-            let line = Match.length / 2, before = y - vy * Match.dt
-            if (before - line) * (y - line) <= 0, before != y, h < (sport == .tennis ? Match.netTennis : Match.netPickle) {
-                y = before < line ? line - 0.05 : line + 0.05
-                vy = -vy * 0.35
-                vx *= 0.7
-                events.append(.post)
-            }
-        }
-
         // L'équipe
         let wave = Match.wave(goals, sport)
         var nearest: [(d: Double, i: Int)] = []
@@ -657,13 +600,11 @@ struct Match {
                 }
             }
         }
-        // Le gardien (ou le pivot) : seulement là où il y a une cible à garder.
-        if sport.keeps {
-            var k = st[Match.keeperAt]
-            if k.cool > 0 { k.cool -= Match.dt }
-            keeper(&k, live: live && !calm, pace: wave.keeper)
-            st[Match.keeperAt] = k
-        }
+        // Le gardien (au basket, le pivot sous le panier)
+        var k = st[Match.keeperAt]
+        if k.cool > 0 { k.cool -= Match.dt }
+        keeper(&k, live: live && !calm, pace: wave.keeper)
+        st[Match.keeperAt] = k
 
         if held { return }
         if net {
@@ -685,22 +626,29 @@ struct Match {
         // La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
         // Une frappe partie de loin ne s'arrête pas en entrant dans la surface : tant qu'elle vole, rien ne se fige, et
         // elle n'offre pas de seconde frappe en y arrivant.
-        let deep = sport == .basket ? Match.paintDeep : Match.boxDeep
-        let near = sport == .basket ? Match.paintNear : 1.5
-        let half = sport == .basket ? Match.paintHalf : Match.boxHalf
-        if !armed, shotLeft <= 0, y < Match.length - deep - 2.5 { armed = true }
-        if sport.keeps, armed, aimRest <= 0, shotLeft <= 0, y > Match.length - deep, y < Match.length - near, abs(x) < half {
-            armed = false
-            state = .aim
-            events.append(.aim)
-            return
+        if sport == .basket {
+            // Au basket, le jeu se fige dès que le ballon est à portée de tir : à l'intérieur de la ligne à trois points,
+            // où qu'il soit, même en l'air ou dans les gradins derrière le panier. Un tir par passage : il faut ressortir
+            // de la ligne (ou se faire claquer par un défenseur) pour en avoir un autre.
+            let far = hypot(x, y - Match.hoopY)
+            if !armed, shotLeft <= 0, far > Match.arc + 2.5 { armed = true }
+            if armed, aimRest <= 0, shotLeft <= 0, far < Match.arc, far > 2.5 {
+                armed = false
+                state = .aim
+                events.append(.aim)
+                return
+            }
+        } else {
+            if !armed, shotLeft <= 0, y < Match.length - Match.boxDeep - 2.5 { armed = true }
+            if armed, aimRest <= 0, shotLeft <= 0, y > Match.length - Match.boxDeep, y < Match.length - 1.5, abs(x) < Match.boxHalf {
+                armed = false
+                state = .aim
+                events.append(.aim)
+                return
+            }
         }
         if sport == .basket {
             if basket() { return }
-        } else if sport == .gridiron {
-            if touchdown() { return }
-        } else if sport.racket {
-            if point() { return }
         } else {
         // Les poteaux
         if h < Match.bar {
@@ -732,8 +680,14 @@ struct Match {
             return
         }
         }
+        // Au basket, pas de sortie aux lignes : les panneaux et le public renvoient le ballon. On ne perd que s'il
+        // traverse le mur du fond des gradins.
+        if sport == .basket, !calm {
+            arena()
+            return
+        }
         // La sortie : le ballon a franchi une ligne en entier.
-        if abs(x) > sport.half + Match.ball || y < -Match.ball || y > Match.length + Match.ball {
+        if abs(x) > Match.width / 2 + Match.ball || y < -Match.ball || y > Match.length + Match.ball {
             if calm {
                 // Pendant le tutoriel, le ballon revient simplement à sa place d'engagement.
                 x = 0
@@ -786,14 +740,6 @@ struct Match {
     func strike(_ angle: Double, _ power: Double) -> (vx: Double, vy: Double, vh: Double, height: Double) {
         if sport == .basket { return lob(angle, power) }
         let a = max(-1.1, min(1.1, angle)), p = max(0, min(1, power))
-        if sport == .gridiron {
-            // Le coup de pied du football américain : haut. Il faut passer au-dessus de la barre, entre les poteaux.
-            let speed = (22.0 + 12.0 * p) * (gauge >= 1 ? Match.inferno : 1 + Match.boost * gauge)
-            let vx = sin(a) * speed, vy = cos(a) * speed
-            let over = max(0.3, (Match.length - y) / vy)
-            let height = 1.2 + 5.0 * p
-            return (vx, vy, (height - h + 0.5 * Match.gravity * over * over) / over, height)
-        }
         // La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
         let speed = (20.0 + 14.0 * p) * (gauge >= 1 ? Match.inferno : 1 + Match.boost * gauge)
         let vx = sin(a) * speed, vy = cos(a) * speed
@@ -805,7 +751,8 @@ struct Match {
     /// Le tir au basket : une cloche. La force choisit la distance à laquelle le ballon redescend à la hauteur de
     /// l'anneau (de 3 à 24 mètres) : il faut la doser pour tomber dedans. `height` est cette distance.
     func lob(_ angle: Double, _ power: Double) -> (vx: Double, vy: Double, vh: Double, height: Double) {
-        let a = max(-1.3, min(1.3, angle)), p = max(0, min(1, power))
+        // (Au basket on tire dans tous les sens : le panier peut être de côté, ou derrière quand on est dans le public.)
+        let a = angle, p = max(0, min(1, power))
         let reach = 3.0 + 21.0 * p
         // Plus le tir est long, plus la cloche dure (et monte). La frappe de feu est plus tendue.
         let time = (0.8 + 0.022 * reach) * (gauge >= 1 ? 0.7 : 1 - 0.1 * gauge)
@@ -813,48 +760,63 @@ struct Match {
         return (sin(a) * speed, cos(a) * speed, (Match.hoopHigh - h + 0.5 * Match.gravity * time * time) / time, reach)
     }
 
-    /// Un essai marqué : le niveau monte, le jeu s'arrête le temps de la célébration.
-    private mutating func scored() {
-        if since < 3.5 { score(.flash, 1 + 0.25 * Double(goals)) }
-        goals += 1
-        net = true
-        state = .goal
-        pause = 2.4
-        events.append(.goal)
-    }
-
-    /// Le football américain : on marque en amenant le ballon au sol dans l'en-but (touchdown), ou d'un coup de pied
-    /// entre les poteaux, au-dessus de la barre. Rend vrai si c'est marqué.
-    private mutating func touchdown() -> Bool {
-        let scale = 1 + 0.25 * Double(goals)
-        if y > Match.length - Match.endZone, y < Match.length, h < 1.0, abs(x) < sport.half {
-            score(.goal, scale)
-            vx *= 0.2
-            vy *= 0.2
-            scored()
-            return true
+    /// Les bords de la salle de basket : pas de sortie aux lignes. Derrière chaque ligne, un panneau, puis les gradins
+    /// qui montent. Le public renvoie le ballon qui lui arrive ; mais un ballon claqué trop fort traverse les gradins,
+    /// et la partie est finie. Derrière soi (là où la caméra ne regarde pas), le ballon est toujours renvoyé.
+    private mutating func arena() {
+        if y < -Match.boards {
+            y = -Match.boards
+            vy = max(8.0, abs(vy) * 0.6)
+            vx *= 0.8
+            shotLeft = 0
+            events.append(.crowd)
+            return
         }
-        let before = y - vy * Match.dt
-        if before <= Match.length, y > Match.length, abs(x) < Match.uprights, h > Match.crossbar {
-            score(.goal, scale)
-            score(.three, scale)
-            if shotLeft > 0, blaze { score(.fire, scale) }
-            if shotLeft > 0, bent > 5 { score(.curl, scale) }
-            scored()
-            return true
+        // À quelle profondeur le ballon est passé derrière une ligne, et sa vitesse vers l'extérieur de la salle.
+        let sideDeep = abs(x) - Match.width / 2, endDeep = y - Match.length
+        let deep = max(sideDeep, endDeep)
+        guard deep > Match.boards else { return }
+        let alongX = sideDeep >= endDeep
+        let outward = alongX ? (x > 0 ? vx : -vx) : vy
+        // Le panneau et le muret des gradins : un ballon bas rebondit dessus.
+        if h < Match.boardHigh, deep < Match.boards + 0.8 {
+            if outward > 0 {
+                if alongX {
+                    x = (x > 0 ? 1 : -1) * (Match.width / 2 + Match.boards)
+                    vx = (x > 0 ? -1 : 1) * abs(vx) * 0.55
+                    vy *= 0.8
+                } else {
+                    y = Match.length + Match.boards
+                    vy = -abs(vy) * 0.55
+                    vx *= 0.8
+                }
+                events.append(.post)
+            }
+            return
         }
-        return false
-    }
-
-    /// Les sports de raquette : le point est marqué quand le ballon franchit la ligne de fond d'en face, dans le court.
-    private mutating func point() -> Bool {
-        guard y > Match.length, abs(x) < sport.half, h < 3.5 else { return false }
-        score(.goal, 1 + 0.25 * Double(goals))
-        y = Match.length + 0.6
-        vx = 0
-        vy = 0
-        scored()
-        return true
+        // Les gradins montent vers le fond. Le ballon qui y retombe (ou qui arrive tout en haut) est renvoyé par le
+        // public, vers le terrain, sauf s'il arrive trop vite : une claque trop forte, et il traverse. Un tir manqué,
+        // lui, revient toujours.
+        let seat = Match.boardHigh + Match.rise * (deep - Match.boards)
+        if (h <= seat && vh <= 0) || deep > Match.boards + Match.terraces {
+            if outward > Match.smash, shotLeft <= 0 {
+                state = .over
+                events.append(.out)
+                return
+            }
+            h = max(h, seat)
+            vh = 6.5
+            let push = max(8.0, abs(outward) * 0.6)
+            if alongX {
+                vx = (x > 0 ? -1 : 1) * push
+                vy *= 0.6
+            } else {
+                vy = -push
+                vx *= 0.6
+            }
+            shotLeft = 0
+            events.append(.crowd)
+        }
     }
 
     /// Le panier : le ballon qui redescend à travers l'anneau marque ; la planche le renvoie. Rend vrai si c'est marqué.
@@ -869,11 +831,18 @@ struct Match {
             events.append(.post)
         }
         // L'anneau : le ballon le traverse en descendant.
-        guard vh < 0, h <= Match.hoopHigh, h - vh * Match.dt > Match.hoopHigh,
-              hypot(x, y - Match.hoopY) < Match.ring else { return false }
-        net = true
+        let inside = hypot(x, y - Match.hoopY) < Match.ring
+        // Monté à travers l'anneau par en dessous (un saut sous le panier) : ça ne compte pas quand il retombe.
+        if vh > 0, h >= Match.hoopHigh, h - vh * Match.dt < Match.hoopHigh, inside { below = true }
+        if h < 1.0 { below = false }
+        guard vh < 0, h <= Match.hoopHigh, h - vh * Match.dt > Match.hoopHigh, inside else { return false }
+        if below {
+            below = false
+            return false
+        }
         let scale = 1 + 0.25 * Double(goals)
         score(.goal, scale)
+        tally += shotLeft > 0 && shotFar > Match.arc ? 3 : 2
         if shotLeft > 0, shotFar > Match.arc { score(.three, scale) }
         if shotLeft <= 0 { score(.dunk, scale) }
         if shotLeft > 0, shotAir { score(.volley, scale) }
@@ -882,15 +851,20 @@ struct Match {
         if since < 3 { score(.flash, scale) }
         if postLeft > 0 { score(.post, scale) }
         goals += 1
-        state = .goal
-        pause = 2.4
-        // Il tombe droit sous le filet.
-        x = x * 0.3
+        since = 0
+        // Le jeu ne s'arrête pas : le ballon tombe du filet sous le panier, et l'équipe, renforcée, repart à l'assaut.
+        // Pas de nouveau tir avant d'être ressorti de la ligne à trois points (ou d'avoir été claqué).
+        x *= 0.3
         y = Match.hoopY
         vx = 0
         vy = 0
+        shotLeft = 0
+        armed = false
+        aimRest = 1.5
+        blaze = false
+        spin = 0
         events.append(.goal)
-        return true
+        return false
     }
 
     private mutating func shoot(_ angle: Double, _ power: Double) {
@@ -930,6 +904,11 @@ struct Match {
         blaze = false
         // Renvoyé en l'air dans la surface, il peut être repris de volée (sauf juste après une relance du gardien).
         if aimRest <= 0 { armed = true }
+        // Au basket, la claque offre un tir, mais pas tout de suite : le temps que le ballon s'envole vers le public.
+        if sport == .basket {
+            armed = true
+            aimRest = max(aimRest, 0.9)
+        }
         combo = 0
         comboLeft = 0
     }
@@ -1002,15 +981,11 @@ struct Match {
         let spot = Match.spot(i, sport)
         let quirk = Match.quirks[i]
         let follow = min(1, quirk.react * Match.dt)
-        // Dans les sports de raquette, ils ne passent jamais le filet.
-        let back = sport.racket ? Match.length / 2 + 3.0 : 8.0
         s.ax += (spot.x + x * quirk.slideX - s.ax) * follow
-        s.ay += (max(back, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * quirk.slideY)) - s.ay) * follow
+        s.ay += (max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * quirk.slideY)) - s.ay) * follow
         let hx = s.ax + cos(t * quirk.beat + quirk.phase) * quirk.roam
         let hy = s.ay + sin(t * quirk.beat * 0.8 + quirk.phase) * quirk.roam
-        var wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
-        // Tant que le ballon est de l'autre côté du filet, ils attendent à leur poste.
-        if sport.racket, y < Match.length / 2 - 1 { wants = false }
+        let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
         var speed = wave.pace * quirk.pace
         var tx = hx, ty = hy
         if wants {
@@ -1018,7 +993,6 @@ struct Match {
             ty = y + vy * wave.lead * quirk.lead
             // De loin, il vient par son côté ; de près, droit sur le ballon.
             if dist > 3 { tx += quirk.flank }
-            if sport.racket { ty = max(Match.length / 2 + 1.5, ty) }
             // Le dernier des presseurs coupe la route vers l'arrière au lieu de courir dans le dos du ballon.
             if chasing.count > 1, chasing.last == i { ty -= 2.5 }
         } else {
@@ -1065,13 +1039,19 @@ struct Match {
             events.append(.knock)
             return
         }
-        if sport.racket, dist < Match.body + Match.ball + 0.8, h < Match.head + 0.4 {
-            // Le coup de raquette : il renvoie le ballon par-dessus le filet, dans ton camp, de plus en plus fort.
-            vx = -x * 0.3 + (dx >= 0 ? 2.0 : -2.0)
-            vy = -min(30.0, 16.0 + 1.3 * Double(goals))
-            vh = 8.5
+        // Au basket, un tir qui monte ne se contre pas, et une seule claque à la fois.
+        if sport == .basket, (shotLeft > 0 && vh > 0) || slap > 0 { return }
+        if sport == .basket, dist < Match.body + Match.ball, h < Match.head {
+            // La claque : le ballon s'envole vers le public, de plus en plus fort à chaque niveau. Les premières
+            // retombent dans les gradins, qui le renvoient ; plus tard, elles l'expédient à travers.
+            slap = 0.3
+            let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
+            let force = min(34.0, 16.0 + 1.5 * Double(goals))
+            vx = side * force * 0.9
+            vy = -force * 0.3
+            vh = min(16.0, 9.0 + 0.8 * Double(goals))
             struck()
-            s.cool = 1.0
+            s.cool = 1.1
             s.brushed = false
             events.append(.kick)
             return
@@ -1190,6 +1170,8 @@ struct Match {
             }
         }
         // L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
+        // (Au basket, un tir qui monte ne se contre pas.)
+        if sport == .basket, shotLeft > 0, vh > 0 { return }
         if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? 1.5 : Match.low)) {
             let dx = x - s.x, dy = y - line
             let reach = Match.keeperBody + Match.ball + (s.mode == 1 ? 0.25 : 0)
@@ -1258,6 +1240,18 @@ struct Bot {
             // Arriver dans la surface avec une frappe à armer : presque aussi bien qu'un but.
             if trial.state == .aim { return 1500 - Double(i) }
             if trial.state == .over { return -3000 + Double(i) }
+            if trial.goals > match.goals { return 2000 - Double(i) }
+        }
+        if match.sport == .basket {
+            // Au basket : s'approcher du panier quand le tir est disponible, sinon ressortir de la ligne à trois
+            // points ; et rester sur le parquet.
+            let far = hypot(trial.x, trial.y - Match.hoopY)
+            var score = trial.armed ? -far : min(far, Match.arc + 3) - 40
+            score -= 30 * Double(trial.kicks - before)
+            if trial.held { score -= 30 }
+            score -= 2 * max(0, abs(trial.x) - (Match.width / 2 - 3))
+            score -= 2 * max(0, trial.y - (Match.length - 2)) + 2 * max(0, 2 - trial.y)
+            return score
         }
         var score = trial.y + 0.2 * max(-6, min(10, trial.vy))
         score -= 30 * Double(trial.kicks - before)
@@ -1287,7 +1281,8 @@ struct Bot {
             let target = match.st[Match.keeperAt].x >= 0 ? -(Match.goal - 0.9) : Match.goal - 0.9
             return .shoot(angle: atan2(target - match.x, Match.length - match.y), power: 0.8)
         }
-        if match.state == .goal || match.state == .over {
+        // (Au basket, il laisse voler son tir.)
+        if match.state == .goal || match.state == .over || (match.sport == .basket && match.shotLeft > 0 && match.h > 0.5) {
             queue = [:]
             return nil
         }

@@ -217,12 +217,13 @@ struct GameView: View {
     /// cadrée, plus ou moins à gauche ou à droite selon le geste. Plus le geste est long, plus elle part fort et haut
     /// (trop long, elle passe au-dessus). Un geste courbe lui donne de l'effet. Rien si le ballon ne peut pas être frappé.
     private static func flickShot(_ travel: CGSize, lasted: Double, bend: Double, in match: Match) -> (angle: Double, power: Double, spin: Double)? {
-        // Dans les sports de raquette, pas de frappe : il faut traverser le court.
-        guard match.state == .play, !match.held, match.aimRest <= 0, match.stun <= 0, !match.sport.racket else { return nil }
+        guard match.state == .play, !match.held, match.aimRest <= 0, match.stun <= 0 else { return nil }
         let side = Double(travel.width), up = -Double(travel.height)
         let far = hypot(side, up)
         guard far >= 150, far / max(0.03, lasted) >= 1400, up >= far * 0.5 else { return nil }
         var angle = atan2(side, up)
+        // Au basket, passé le panier (dans le public, derrière lui), le geste vers le haut ne tire pas : on y arme son tir.
+        if match.sport == .basket, match.y > Match.hoopY - 1 { return nil }
         if match.sport == .basket {
             // Au basket : vers le panier. Bien visé, le tir retombe près de l'anneau ; la longueur du geste dose la
             // distance (240 points pour tomber juste, plus long c'est trop long, plus court c'est trop court).
@@ -267,11 +268,13 @@ struct GameView: View {
     private static func strike(_ pull: CGSize, _ sport: Sport = .foot) -> (angle: Double, power: Double)? {
         let far = hypot(Double(pull.width), Double(pull.height))
         guard far >= 24 else { return nil }
+        // Au basket, le tir part à l'opposé du doigt, dans tous les sens : le panier peut être de côté, ou derrière
+        // quand on tire depuis le public. La force dose la distance : on garde toute la course du doigt pour les
+        // quinze premiers mètres.
+        if sport == .basket { return (atan2(-Double(pull.width), Double(pull.height)), min(1, (far - 24) / 190) * 0.6) }
         // Tirer vers le bas de l'écran, c'est frapper vers le but ; on ne frappe jamais vers l'arrière.
         let forward = max(Double(pull.height), far * 0.35)
-        // Au basket, la force dose la distance du tir : dans la raquette le panier est tout près, on garde donc toute
-        // la course du doigt pour les quinze premiers mètres.
-        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190) * (sport == .basket ? 0.6 : 1))
+        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
     }
 
     // MARK: Ce qui s'affiche par-dessus le terrain
@@ -313,7 +316,7 @@ struct GameView: View {
                     Image(systemName: sport.symbol)
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Ink.chalk)
-                    Text("\(match.goals)")
+                    Text("\(sport == .basket ? match.tally : match.goals)")
                         .font(.round(32, .black))
                         .foregroundStyle(Ink.chalk)
                         .monospacedDigit()
@@ -396,25 +399,9 @@ struct GameView: View {
         case .basket:
             return [roll,
                     (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un défenseur qui plonge.", "Without dragging: the ball jumps. That's how you clear a diving defender.")),
-                    (T("File vers le panier", "Drive to the hoop"), T("Entre dans la raquette, la zone peinte sous le panier.", "Roll into the paint, the coloured area under the hoop.")),
+                    (T("File vers le panier", "Drive to the hoop"), T("Passe la ligne à trois points, le grand arc autour du panier.", "Get inside the three-point line, the big arc around the hoop.")),
                     (T("Dose ton tir", "Judge your shot"), T("Tire le doigt vers l'arrière : plus tu tires, plus le tir est long. Quand la cible est verte sur l'anneau, relâche.", "Pull your finger back: the further you pull, the longer the shot. When the target turns green on the ring, let go.")),
                     (T("Panier !", "Basket!"), known)]
-        case .gridiron:
-            return [roll,
-                    (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un plaquage.", "Without dragging: the ball jumps. That's how you clear a diving tackle.")),
-                    (T("Fonce dans l'en-but", "Charge into the end zone"), T("Amène le ballon au sol dans la zone peinte, tout au bout du terrain.", "Bring the ball, on the ground, into the painted zone at the far end.")),
-                    (T("Fonce dans l'en-but", "Charge into the end zone"), T("Amène le ballon au sol dans la zone peinte, tout au bout du terrain.", "Bring the ball, on the ground, into the painted zone at the far end.")),
-                    (T("Touchdown !", "Touchdown!"), known)]
-        case .tennis, .pickle:
-            let over = sport == .pickle
-                ? T("Sans glisser : le ballon saute. Saute avant le filet pour passer par-dessus. Dans la bande juste derrière, tu ne peux plus sauter.",
-                    "Without dragging: the ball jumps. Jump before the net to clear it. In the strip right behind it, you can't jump any more.")
-                : T("Sans glisser : le ballon saute. Saute avant le filet pour passer par-dessus.", "Without dragging: the ball jumps. Jump before the net to clear it.")
-            return [roll,
-                    (T("Touche l'écran", "Tap the screen"), over),
-                    (T("Traverse le court", "Cross the court"), T("Passe le filet en sautant, puis franchis la ligne de fond d'en face.", "Jump the net, then get past the far baseline.")),
-                    (T("Traverse le court", "Cross the court"), T("Passe le filet en sautant, puis franchis la ligne de fond d'en face.", "Jump the net, then get past the far baseline.")),
-                    (T("Point !", "Point!"), known)]
         }
     }
 
@@ -460,11 +447,8 @@ struct GameView: View {
             Text(T("À toi de jouer !", "Your turn!"))
                 .font(.round(26, .black))
                 .foregroundStyle(Ink.chalk)
-            Text(sport.racket
-                 ? T("En vrai, dès que tu passes le filet ils se jettent sur toi et te renvoient d'un coup de raquette. Marque tant que tu peux : si tu sors du court, c'est fini.",
-                     "For real, as soon as you clear the net they rush you and smash you back. Score while you can: leave the court and it's over.")
-                 : T("En vrai, ils te courent après, taclent, et dégagent en touche. Marque tant que tu peux : si tu sors du terrain, c'est fini.",
-                     "For real, they chase you, tackle, and boot you into touch. Score while you can: leave the pitch and it's over."))
+            Text(T("En vrai, ils te courent après, taclent, et dégagent. Marque tant que tu peux.",
+                   "For real, they chase you, tackle, and clear the ball. Score while you can."))
                 .font(.round(15, .semibold))
                 .foregroundStyle(Ink.dim)
                 .multilineTextAlignment(.center)
@@ -551,10 +535,8 @@ struct GameView: View {
                       " The other team comes back bigger and faster. Go as far as you can. Leave the field and it's over.")
         switch sport {
         case .foot: return T("Chaque but te fait monter d'un niveau.", "Every goal takes you up a level.") + after
-        case .basket: return T("Chaque panier te fait monter d'un niveau.", "Every basket takes you up a level.") + after
-        case .gridiron: return T("Amène le ballon dans l'en-but : chaque touchdown te fait monter d'un niveau.", "Carry the ball into the end zone: every touchdown takes you up a level.") + after
-        case .tennis, .pickle: return T("Saute le filet, traverse le court et franchis la ligne de fond : chaque point te fait monter d'un niveau.",
-                                        "Jump the net, cross the court and get past the baseline: every point takes you up a level.") + after
+        case .basket: return T("Chaque panier te fait monter d'un niveau. Ici, pas de sortie : les panneaux et le public te renvoient. Mais les claques des défenseurs sont de plus en plus fortes : freine le ballon en l'air, sinon il traverse les gradins et c'est fini.",
+                               "Every basket takes you up a level. No out of bounds here: the boards and the crowd send you back. But the defenders swat harder and harder: slow the ball down in the air, or it flies out through the stands and it's over.")
         }
     }
 
@@ -563,14 +545,8 @@ struct GameView: View {
         switch sport {
         case .foot: return T("Un geste courbe, ou un balayage de côté pendant le vol, donne de l'effet. La jauge de feu rend tes frappes plus fortes ; pleine, c'est la frappe de feu.",
                              "A curved flick, or a sideways sweep during the flight, adds curl. The fire gauge makes your shots stronger; when full, it's the fire shot.")
-        case .basket: return T("Dans la raquette, le jeu se fige : dose ton tir pour qu'il retombe dans l'anneau. Un saut dans le panier, c'est un dunk. Jauge de feu pleine : tir de feu.",
-                               "In the paint the game freezes: judge your shot so it drops through the ring. Jump into the hoop for a dunk. Full fire gauge: fire shot.")
-        case .gridiron: return T("Le ballon doit arriver au sol dans l'en-but. Un coup de pied entre les poteaux, au-dessus de la barre, marque aussi, mais raté il sort.",
-                                 "The ball must reach the end zone on the ground. A kick between the uprights, over the bar, scores too, but a miss goes out.")
-        case .tennis: return T("Le filet t'arrête si tu ne sautes pas. Les joueurs d'en face te renvoient d'un coup de raquette : passe hors de leur portée, ou par-dessus eux.",
-                               "The net stops you unless you jump. The players opposite smash you back with their rackets: get past out of reach, or over them.")
-        case .pickle: return T("Le filet t'arrête si tu ne sautes pas, et tu ne peux pas sauter dans la bande juste derrière lui. Les joueurs d'en face te renvoient d'un coup de raquette.",
-                               "The net stops you unless you jump, and you can't jump in the strip right behind it. The players opposite smash you back with their paddles.")
+        case .basket: return T("À l'intérieur de la ligne à trois points, le jeu se fige : dose ton tir pour qu'il retombe dans l'anneau. Le jeu ne s'arrête pas après un panier. Un saut dans le panier, c'est un dunk.",
+                               "Inside the three-point line the game freezes: judge your shot so it drops through the ring. Play doesn't stop after a basket. Jump into the hoop for a dunk.")
         }
     }
 
@@ -619,12 +595,10 @@ struct GameView: View {
             .font(.round(14, .heavy))
             .foregroundStyle(Ink.gold)
             .padding(.top, 2)
-            if !sport.racket {
-                Label(sport == .basket ? T("Grand coup de pouce vif vers le panier : tir", "Long sharp flick at the hoop: shoot")
-                                       : T("Grand coup de pouce vif vers le but : frappe", "Long sharp flick at goal: shoot"), systemImage: "scope")
-                    .font(.round(14, .heavy))
-                    .foregroundStyle(Ink.gold)
-            }
+            Label(sport == .basket ? T("Grand coup de pouce vif vers le panier : tir", "Long sharp flick at the hoop: shoot")
+                                   : T("Grand coup de pouce vif vers le but : frappe", "Long sharp flick at goal: shoot"), systemImage: "scope")
+                .font(.round(14, .heavy))
+                .foregroundStyle(Ink.gold)
             Text(GameView.tips(sport))
                 .font(.round(13, .semibold))
                 .foregroundStyle(Ink.dim)
@@ -676,7 +650,7 @@ struct GameView: View {
     private func resultCard(_ match: Match) -> some View {
         let done = Trick.allCases.filter { (match.tricks[$0] ?? 0) > 0 && $0 != .goal }
         return VStack(spacing: 10) {
-            Text(T("Sortie de terrain !", "Out of play!"))
+            Text(sport == .basket ? T("Claqué hors de la salle !", "Swatted out of the arena!") : T("Sortie de terrain !", "Out of play!"))
                 .font(.round(20, .heavy))
                 .foregroundStyle(Ink.dim)
             HStack(spacing: 10) {
@@ -864,16 +838,16 @@ struct GameView: View {
         case .post:
             Haptics.hit()
             Sound.play(.post, volume: 0.8)
-            if lesson == nil { say(T("Poteau !", "Off the post!"), 0) }
+            if lesson == nil { say(sport == .basket ? T("Rebond !", "Off the boards!") : T("Poteau !", "Off the post!"), 0) }
         case .kick, .tackle, .caught, .shot:
             Haptics.hit()
             Sound.play(.kick, volume: 0.9)
             // Les faits de jeu s'écrivent aussi au-dessus de l'action.
             if lesson == nil {
                 switch event {
-                case .kick: say(T("Dégagé !", "Cleared!"), 0)
+                case .kick: say(sport == .basket ? T("Claqué !", "Swatted!") : T("Dégagé !", "Cleared!"), 0)
                 case .tackle: say(T("Taclé !", "Tackled!"), 0)
-                case .caught: say(T("Capté par le gardien !", "Caught by the keeper!"), 0)
+                case .caught: say(sport == .basket ? T("Capté sous le panier !", "Caught under the hoop!") : T("Capté par le gardien !", "Caught by the keeper!"), 0)
                 default: break
                 }
             }
@@ -910,15 +884,20 @@ struct GameView: View {
         case .curl:
             Haptics.dodge()
             say(T("Quel effet !", "What a curl!"), 0)
+        case .crowd:
+            Haptics.bump()
+            Sound.play(.bounce, volume: 0.7)
+            say(T("Dans le public !", "Into the crowd!"), 0)
         case .goal:
             Haptics.success()
             Haptics.buzz()
             Sound.play(.cheer)
             switch sport {
             case .foot: shout(T("BUT !", "GOAL!"))
-            case .basket: shout(T("PANIER !", "BASKET!"))
-            case .gridiron: shout(T("TOUCHDOWN !", "TOUCHDOWN!"))
-            case .tennis, .pickle: shout(T("POINT !", "POINT!"))
+            case .basket:
+                shout(T("PANIER !", "BASKET!"))
+                // Au basket le jeu continue : le niveau monte sans engagement.
+                if lesson == nil { say(T("Niveau \(match.level)", "Level \(match.level)"), 0) }
             }
             if lesson != nil { teachNext(4) }
         case .kickoff:
