@@ -1,0 +1,3 @@
+clubs Playtomic de la zone : 0 {}
+REFUS de Playtomic, arrêt : https://playtomic.com/sitemap.xml : HTTP 403
+clubs Playtomic de la zone : avant 0, maintenant 0
