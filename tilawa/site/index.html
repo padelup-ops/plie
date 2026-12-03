@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Suivi de récitation de sourate al-Baqara dans la qirâ'a d'Ibn Kathîr (al-Bazzi et Qunbul), avec la ṣila en rouge.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a17" media="(prefers-color-scheme: dark)">
+<title>Récitation Ibn Kathir</title>
+<style>
+/* Une page de moushaf qui défile : le texte d'abord, les réglages en haut, le micro en bas, à portée de pouce. */
+@font-face { font-family: "Bazzi"; src: url("fonts/bazzi.7.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Qunbul"; src: url("fonts/qumbul.7.woff2") format("woff2"); font-display: block; }
+:root {
+  --paper: #fbfaf6;
+  --sheet: #ffffff;
+  --ink: #1b1a17;
+  --muted: #66655e;
+  --line: #e4dfd0;
+  --green: #0e5a3a;
+  --green-ink: #ffffff;
+  --gold: #b0821a;
+  --silah: #d2142a;
+  --variant: #7a3fb5;
+  --wash: rgba(14, 90, 58, .12);
+  --now: rgba(176, 130, 26, .24);
+  --done: #0e6a44;
+  --blur: rgba(27, 26, 23, .5);
+  --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --arabic-ui: "Amiri", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d1311; --sheet: #121a17; --ink: #ecede6; --muted: #9aa39c; --line: #26312b;
+    --green: #46b07c; --green-ink: #07130d; --gold: #d7ae4b; --silah: #ff5c65; --variant: #b98cf0;
+    --wash: rgba(70, 176, 124, .18); --now: rgba(215, 174, 75, .3); --done: #86d8ab; --blur: rgba(236, 237, 230, .55);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d1311; --sheet: #121a17; --ink: #ecede6; --muted: #9aa39c; --line: #26312b;
+  --green: #46b07c; --green-ink: #07130d; --gold: #d7ae4b; --silah: #ff5c65; --variant: #b98cf0;
+  --wash: rgba(70, 176, 124, .18); --now: rgba(215, 174, 75, .3); --done: #86d8ab; --blur: rgba(236, 237, 230, .55);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--ui); font-size: 15px; margin: 0; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sheet); }
+button { font: inherit; color: inherit; }
+button:focus-visible, .aya:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--sheet); border-bottom: 1px solid var(--line); padding-block: 10px; }
+.bar-in { max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; }
+.title h1 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.2; color: var(--green); }
+.title p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--paper); }
+.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--green); color: var(--green-ink); }
+
+.legend { max-width: 760px; margin: 12px auto 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.key-silah { font-style: normal; font-family: "Bazzi", var(--arabic-ui); font-size: 22px; line-height: 1.2; color: var(--ink); direction: rtl; }
+.key-silah b { font-weight: 400; }
+.key-variant { width: 16px; height: 0; border-bottom: 2px dotted var(--variant); }
+.key-now { width: 16px; height: 12px; border-radius: 4px; background: var(--now); }
+
+main { --quran: "Bazzi", "Amiri", serif; max-width: 760px; margin: 0 auto; padding-top: 12px; padding-bottom: 230px; }
+main[data-riwaya="q"] { --quran: "Qunbul", "Amiri", serif; }
+.surah-head { text-align: center; margin: 4px 0 2px; }
+.surah-head span { display: inline-block; font-family: var(--quran); font-size: 30px; color: var(--green); padding: 0 30px; border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold); }
+.basmala { text-align: center; font-family: var(--quran); font-size: 26px; margin: 10px 0 4px; }
+#mushaf { direction: rtl; text-align: justify; text-align-last: right; font-family: var(--quran); font-size: clamp(25px, 6.4vw, 36px); line-height: 2.15; }
+.w { cursor: pointer; border-radius: 8px; transition: color .25s ease, background-color .25s ease, text-shadow .25s ease; }
+.w.done { color: var(--done); }
+.w.heard { background: var(--wash); }
+.w.next { background: var(--now); }
+/* Le petit wâw de la ṣila est lié au mîm par la police : on le sort de la ligature pour pouvoir le colorer. */
+.silah { color: var(--silah); font-feature-settings: "liga" 0, "calt" 0; }
+.w.variant { text-decoration: underline dotted var(--variant); text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.aya { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4em; height: 1.4em; padding: 0 .14em; margin: 0 .1em;
+  border: 2px solid var(--gold); border-radius: 999px; font-family: var(--arabic-ui); font-size: .6em; line-height: 1; vertical-align: .2em; cursor: pointer; }
+.aya.reached { background: var(--gold); color: var(--sheet); }
+.mem .w:not(.done):not(.heard) { color: transparent; text-shadow: 0 0 .3em var(--blur); text-decoration-color: transparent; }
+.mem .w:not(.done):not(.heard) .silah { color: transparent; }
+.loading { direction: ltr; text-align: center; font-family: var(--ui); font-size: 15px; color: var(--muted); padding: 40px 0; }
+.credit { margin: 36px auto 0; max-width: 60ch; font-size: 12.5px; line-height: 1.5; color: var(--muted); text-align: center; }
+
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--sheet); border-top: 1px solid var(--line);
+  padding-top: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.dock-in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; }
+.said { grid-column: 1 / -1; min-height: 1.7em; direction: rtl; font-family: var(--arabic-ui); font-size: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { min-width: 0; }
+.status b { display: block; font-weight: 600; font-size: 14px; }
+.status span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; margin-top: 1px; }
+.mic { width: 62px; height: 62px; border-radius: 50%; border: 0; background: var(--green); color: var(--green-ink); cursor: pointer; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(14, 90, 58, .28); }
+.mic svg { width: 26px; height: 26px; }
+.mic[disabled] { opacity: .4; cursor: default; box-shadow: none; }
+.mic.live { background: var(--silah); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(210, 20, 42, .35); } 50% { box-shadow: 0 0 0 12px rgba(210, 20, 42, 0); } }
+.tools { grid-column: 1 / -1; display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: baseline; font-size: 13px; color: var(--muted); }
+.link { border: 0; background: none; padding: 0; color: var(--green); font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .w { transition: none; } .mic.live { animation: none; } }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+</head>
+<body>
+<header class="bar gutter">
+  <div class="bar-in">
+    <div class="title">
+      <h1>Al-Baqara</h1>
+      <p>Qirâ'a d'Ibn Kathîr</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Riwaya">
+        <button id="r-b" type="button" aria-pressed="true">al-Bazzi</button>
+        <button id="r-q" type="button" aria-pressed="false">Qunbul</button>
+      </div>
+      <div class="seg" role="group" aria-label="Mode">
+        <button id="m-read" type="button" aria-pressed="true">Lecture</button>
+        <button id="m-mem" type="button" aria-pressed="false">Mémorisation</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="legend gutter" aria-label="Légende">
+  <span><i class="key-silah" lang="ar">فِيهِ<b class="silah">ۦ</b> عَلَيۡهِمُ<b class="silah">ۥ</b></i>Ṣila du hâ' du pronom et du mîm al-jamʿ</span>
+  <span><i class="key-variant"></i>Lu autrement dans l'autre riwaya</span>
+  <span><i class="key-now"></i>Le mot à réciter</span>
+</div>
+
+<main class="gutter" id="page" data-riwaya="b">
+  <div class="surah-head" lang="ar"><span>سُورَةُ ٱلۡبَقَرَةِ</span></div>
+  <div class="basmala" lang="ar">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
+  <div id="mushaf" lang="ar"><p class="loading">Chargement de la sourate…</p></div>
+  <p class="credit">Texte et polices du moushaf : Complexe du Roi Fahd pour l'impression du Noble Coran (KFGQPC). Prototype : le suivi vérifie les mots, pas encore le tajwîd.</p>
+</main>
+
+<footer class="dock gutter">
+  <div class="dock-in">
+    <div class="said" id="said" lang="ar" aria-live="polite"></div>
+    <div class="status"><b id="state">Préparation du micro…</b><span id="hint">Vous pouvez aussi toucher un mot pour commencer à cet endroit.</span></div>
+    <button class="mic" id="mic" type="button" aria-label="Commencer à réciter" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <div class="tools">
+      <span id="where"></span>
+      <button class="link" id="restart" type="button">Recommencer au début</button>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const mushaf = $("mushaf");
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("tilawa." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("tilawa." + k, JSON.stringify(v)); } catch {} },
+  };
+
+  // ---------------------------------------------------------------- texte et comparaison
+  // On compare des squelettes de lettres : sans voyelles ni signes, alifs et yâ' unifiés, sans hamza isolée.
+  const MARKS = /[ؐ-ًؚ-ٟۖ-ۭـ࣓-ࣿ]/g;
+  function norm(s, dagger) {
+    s = (s || "").normalize("NFC");
+    s = s.replace(/ٰ/g, dagger ? "ا" : "");
+    s = s.replace(MARKS, "");
+    s = s.replace(/[ٱآأإا]/g, "ا").replace(/[ىيئی]/g, "ي")
+         .replace(/ؤ/g, "و").replace(/[ةہ]/g, "ه").replace(/ک/g, "ك").replace(/ء/g, "");
+    return s.replace(/[^ء-ي]/g, "");
+  }
+  function lev(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j), cur = new Array(n + 1);
+    for (let i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      [prev, cur] = [cur, prev];
+    }
+    return prev[n];
+  }
+  function sim(a, b) {
+    if (!a || !b) return 0;
+    if (a.length <= 2 || b.length <= 2) return a === b ? 1 : 0;
+    return 1 - lev(a, b) / Math.max(a.length, b.length);
+  }
+  const like = (h, t) => Math.max(sim(h, t.n1), sim(h, t.n2));
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // La ṣila : le petit wâw après mîm ou hâ' portant une ḍamma, le petit yâ' après hâ' portant une kasra (avec la madda qui peut suivre).
+  function withSilah(word) {
+    return esc(word)
+      .replace(/([مه]ُ)(ۥ[ٓٔ]?)/g, '$1<span class="silah">$2</span>')
+      .replace(/(هِ)(ۦ[ٓٔ]?)/g, '$1<span class="silah">$2</span>');
+  }
+  const digits = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+  // ---------------------------------------------------------------- état
+  let data = null, tokens = [], spans = [], ayaEls = [], verseEnd = [];
+  let riwaya = store.get("riwaya", "b") === "q" ? "q" : "b";
+  let mode = store.get("mode", "read") === "mem" ? "mem" : "read";
+  let committed = Math.max(0, store.get("pos", 0) | 0);
+  let tentative = committed;
+  let paintedC = 0, paintedT = 0;
+
+  function build() {
+    tokens = []; spans = []; ayaEls = []; verseEnd = [];
+    const frag = document.createDocumentFragment();
+    data.verses.forEach((v, vi) => {
+      const words = riwaya === "q" && v.q ? v.q : v.b;
+      words.forEach((w, wi) => {
+        const span = document.createElement("span");
+        span.className = "w";
+        span.innerHTML = withSilah(w);
+        if (v.q && v.q[wi] !== v.b[wi]) {
+          span.classList.add("variant");
+          span.dataset.other = (riwaya === "q" ? "al-Bazzi lit " : "Qunbul lit ") + (riwaya === "q" ? v.b[wi] : v.q[wi]);
+          span.title = span.dataset.other;
+        }
+        const n1 = norm(w, false);
+        if (n1) {
+          span.dataset.i = tokens.length;
+          tokens.push({ n1, n2: norm(w, true), verse: vi });
+          spans.push(span);
+        }
+        frag.appendChild(span);
+        frag.appendChild(document.createTextNode(" "));
+      });
+      verseEnd.push(tokens.length);
+      const aya = document.createElement("span");
+      aya.className = "aya";
+      aya.textContent = digits(v.n);
+      aya.dataset.v = vi;
+      aya.setAttribute("role", "button");
+      aya.setAttribute("aria-label", "Fin du verset " + v.n + ", passer au suivant");
+      aya.tabIndex = 0;
+      ayaEls.push(aya);
+      frag.appendChild(aya);
+      frag.appendChild(document.createTextNode(" "));
+    });
+    mushaf.replaceChildren(frag);
+    committed = Math.min(committed, tokens.length);
+    tentative = committed;
+    paint(true);
+  }
+
+  // Ne repeint que les mots dont l'état a pu changer.
+  function paint(all) {
+    const lo = all ? 0 : Math.min(paintedC, paintedT, committed, tentative);
+    const hi = all ? spans.length : Math.min(spans.length, Math.max(paintedC, paintedT, committed, tentative) + 1);
+    for (let i = lo; i < hi; i++) {
+      const c = spans[i].classList;
+      c.toggle("done", i < committed);
+      c.toggle("heard", i >= committed && i < tentative);
+      c.toggle("next", i === tentative);
+    }
+    paintedC = committed; paintedT = tentative;
+    ayaEls.forEach((a, vi) => a.classList.toggle("reached", tentative >= verseEnd[vi]));
+    const cur = tokens[tentative];
+    $("where").textContent = cur ? "Verset " + data.verses[cur.verse].n + " sur " + data.count : "Sourate terminée";
+    follow();
+  }
+  function follow() {
+    const s = spans[tentative] || spans[spans.length - 1];
+    if (!s) return;
+    const r = s.getBoundingClientRect(), h = window.innerHeight;
+    if (r.top < h * 0.2 || r.bottom > h * 0.62) {
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollBy({ top: r.top - h * 0.34, behavior: calm ? "auto" : "smooth" });
+    }
+  }
+
+  // Pose ce qui a été entendu sur le texte attendu, à partir du mot `from`.
+  function align(text, from) {
+    const heard = (text || "").split(/\s+/).map((w) => norm(w, false)).filter(Boolean);
+    let pos = from, misses = [];
+    for (const h of heard) {
+      // Un mot court (من، لا، في…) ne peut pas faire sauter plusieurs mots.
+      const reach = h.length <= 2 ? 2 : 10;
+      let best = -1, score = 0;
+      for (let j = pos; j < Math.min(pos + reach, tokens.length); j++) {
+        const s = like(h, tokens[j]) - (j - pos) * 0.035;
+        if (s > score) { score = s; best = j; }
+      }
+      if (best >= 0 && score >= 0.55) { pos = best + 1; misses = []; continue; }
+      // Un mot répété juste derrière : on n'est pas perdu.
+      let again = false;
+      for (let j = Math.max(0, pos - 3); j < pos; j++) if (like(h, tokens[j]) >= 0.85) { again = true; break; }
+      if (again) continue;
+      misses.push(h);
+      if (misses.length >= 4) {
+        const j = resync(misses.slice(-4), pos);
+        if (j >= 0) pos = j;
+        misses = [];
+      }
+    }
+    return pos;
+  }
+  // Perdu : on cherche ces quatre mots ailleurs dans la sourate, au plus près d'où l'on était.
+  function resync(last, near) {
+    let best = -1, score = 0;
+    for (let j = 0; j + last.length <= tokens.length; j++) {
+      let s = 0;
+      for (let k = 0; k < last.length; k++) s += like(last[k], tokens[j + k]);
+      s = s / last.length - Math.abs(j - near) * 1e-6;
+      if (s > score) { score = s; best = j + last.length; }
+    }
+    return score >= 0.72 ? best : -1;
+  }
+  function partial(text) {
+    tentative = align(text, committed);
+    paint(false);
+    if (text && text.trim()) said(text);
+  }
+  function final(text) {
+    committed = align(text, committed);
+    tentative = committed;
+    store.set("pos", committed);
+    paint(false);
+    if (text && text.trim()) said(text);
+  }
+  function said(t) { $("said").textContent = t.trim().split(/\s+/).slice(-9).join(" "); }
+
+  // ---------------------------------------------------------------- micro
+  const mic = $("mic");
+  let engine = null;
+  function setState(title, hint) { $("state").textContent = title; if (hint !== undefined) $("hint").textContent = hint; }
+  function setLive(on) {
+    mic.classList.toggle("live", on);
+    mic.setAttribute("aria-label", on ? "Arrêter" : "Commencer à réciter");
+    if (on) setState("J'écoute…", "Récitez à votre rythme, le texte vous suit.");
+  }
+  function noMic(hint) {
+    engine = null;
+    mic.disabled = true;
+    setLive(false);
+    setState("Micro indisponible ici", hint);
+  }
+  function ready() {
+    mic.disabled = false;
+    setState("Touchez le micro et récitez", "Vous pouvez aussi toucher un mot pour commencer à cet endroit.");
+  }
+  function explain(code) {
+    switch (code) {
+      case "hidden": setState("En pause", "La page a été quittée. Touchez le micro pour reprendre."); break;
+      case "time_limit": setState("En pause", "Une écoute dure au plus une heure. Touchez le micro pour reprendre."); break;
+      case "not_granted": setState("Micro refusé", "Autorisez la dictée dans le menu Autorisations de cette page, puis touchez le micro."); break;
+      case "dismissed": setState("Micro pas encore autorisé", "Touchez le micro pour répondre à la demande d'autorisation."); break;
+      case "unavailable": noMic("La dictée en arabe n'est pas proposée ici. Touchez les mots pour avancer."); break;
+      case "rate_limited": setState("Micro occupé", "Une autre dictée est en cours. Réessayez dans un instant."); break;
+      case "upstream_error": setState("Le micro s'est arrêté", "La reconnaissance a échoué. Touchez le micro pour réessayer."); break;
+      default: setState("En pause", "Touchez le micro pour reprendre.");
+    }
+  }
+
+  // Dans Claude : la dictée de la plateforme (Chrome sur ordinateur, app Claude pour ordinateur).
+  function dictationEngine(d) {
+    d.onPartial(({ text }) => partial(text));
+    d.onFinal(({ text }) => final(text));
+    d.onState(({ state, reason }) => {
+      if (state === "starting") setState("Ouverture du micro…", "Autorisez le micro si la question s'affiche.");
+      else if (state === "listening") setLive(true);
+      else if (state === "idle") { setLive(false); explain(reason); }
+    });
+    return {
+      toggle() {
+        if (d.active()) { d.stop().catch(() => {}); return; }
+        d.start({ language: "ar" }).catch((e) => { if (e && e.code !== "stopped") explain(e.code); });
+      },
+    };
+  }
+  // Hors de Claude : la reconnaissance vocale du navigateur (Safari sur iPhone, Chrome).
+  function webSpeechEngine(SR) {
+    let rec = null, want = false, note = null, starts = [];
+    function begin(again) {
+      let handled = 0, live = "";
+      rec = new SR();
+      rec.lang = "ar-SA";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (e) => {
+        // Chaque phrase finale ne compte qu'une fois, même si le navigateur renvoie toute la liste.
+        live = "";
+        for (let i = handled; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) { final(r[0].transcript); handled = i + 1; live = ""; }
+          else live += r[0].transcript + " ";
+        }
+        partial(live);
+      };
+      rec.onerror = (e) => {
+        const stop = (title, hint) => { want = false; note = [title, hint]; };
+        if (e.error === "not-allowed") {
+          if (again) stop("En pause", "Touchez le micro pour reprendre.");
+          else stop("Micro refusé", "Autorisez le micro pour cette page. Sur iPhone : Réglages, Safari, Micro.");
+        }
+        else if (e.error === "service-not-allowed") stop("Reconnaissance vocale désactivée", "Sur iPhone, activez la dictée : Réglages, Général, Clavier, Activer Dictée.");
+        else if (e.error === "language-not-supported") stop("Arabe non pris en charge", "Ce navigateur ne reconnaît pas l'arabe. Essayez Safari sur iPhone ou Chrome.");
+        else if (e.error === "audio-capture") stop("Aucun micro trouvé", "Vérifiez le micro de l'appareil, puis touchez le bouton.");
+        else if (e.error === "network") stop("Pas de connexion", "La reconnaissance vocale a besoin d'Internet. Touchez le micro pour réessayer.");
+      };
+      rec.onend = () => {
+        // Les mots encore en cours comptent comme dits (Safari s'arrête parfois sans phrase finale).
+        if (live.trim()) { final(live); live = ""; }
+        if (want) {
+          const now = Date.now();
+          starts = starts.filter((t) => now - t < 10000);
+          if (starts.length < 6) { starts.push(now); try { begin(true); return; } catch {} }
+          want = false;
+        }
+        setLive(false);
+        if (note) setState(note[0], note[1]); else explain();
+        note = null;
+      };
+      rec.start();
+    }
+    return {
+      toggle() {
+        if (want) { want = false; try { rec && rec.stop(); } catch {} return; }
+        want = true; note = null; starts = [Date.now()];
+        try { begin(false); setLive(true); } catch { want = false; setState("Le micro n'a pas démarré", "Touchez-le à nouveau."); }
+      },
+    };
+  }
+  async function setupEngine() {
+    if (window.claude && typeof window.claude.use === "function") {
+      let d = null;
+      try { d = await window.claude.use("dictation"); } catch {}
+      if (d) { engine = dictationEngine(d); ready(); return; }
+      noMic("Le micro marche dans Chrome sur ordinateur ou dans l'app Claude pour ordinateur. Ici, touchez les mots pour avancer.");
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) { engine = webSpeechEngine(SR); ready(); return; }
+    noMic("Ce navigateur ne sait pas écouter. Touchez les mots pour avancer.");
+  }
+  mic.addEventListener("click", () => { if (engine) engine.toggle(); });
+
+  // ---------------------------------------------------------------- toucher le texte
+  mushaf.addEventListener("click", (e) => {
+    const w = e.target.closest(".w[data-i]");
+    const a = e.target.closest(".aya");
+    if (w) {
+      const i = +w.dataset.i;
+      // Toucher le mot à réciter le dévoile et passe au suivant ; toucher un autre mot reprend à cet endroit.
+      committed = i === tentative ? i + 1 : i;
+      if (w.dataset.other) setState("Mot lu autrement", w.dataset.other + ".");
+    } else if (a) {
+      committed = verseEnd[+a.dataset.v];
+    } else return;
+    tentative = committed;
+    store.set("pos", committed);
+    paint(false);
+  });
+  mushaf.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches(".aya")) { e.preventDefault(); e.target.click(); }
+  });
+
+  function setRiwaya(r) {
+    riwaya = r; store.set("riwaya", r);
+    $("r-b").setAttribute("aria-pressed", String(r === "b"));
+    $("r-q").setAttribute("aria-pressed", String(r === "q"));
+    $("page").dataset.riwaya = r;
+    if (data) build();
+  }
+  function setMode(m) {
+    mode = m; store.set("mode", m);
+    $("m-read").setAttribute("aria-pressed", String(m === "read"));
+    $("m-mem").setAttribute("aria-pressed", String(m === "mem"));
+    mushaf.classList.toggle("mem", m === "mem");
+  }
+  $("r-b").addEventListener("click", () => setRiwaya("b"));
+  $("r-q").addEventListener("click", () => setRiwaya("q"));
+  $("m-read").addEventListener("click", () => setMode("read"));
+  $("m-mem").addEventListener("click", () => setMode("mem"));
+  $("restart").addEventListener("click", () => {
+    committed = tentative = 0;
+    store.set("pos", 0);
+    paint(true);
+    window.scrollTo({ top: 0 });
+  });
+
+  if (/[?&]essai\b/.test(location.search)) window.tilawaEssai = { partial, final, state: () => ({ committed, tentative }) };
+
+  // ---------------------------------------------------------------- chargement
+  setMode(mode);
+  setRiwaya(riwaya);
+  setupEngine();
+  fetch("baqara.json").then((r) => r.json()).then((j) => { data = j; build(); })
+    .catch(() => { mushaf.innerHTML = '<p class="loading">Le texte n\'a pas pu être chargé. Rechargez la page.</p>'; });
+})();
+</script>
+</body>
+</html>
