@@ -51,7 +51,7 @@ Tiens bien ton téléphone et frappe du bout du doigt, jamais avec un objet : c'
 EN = {
     "name": "Pichenette: Finger Strength",
     "subtitle": "Tap hard, ring the bell",
-    "promo": "Tap the screen with one finger: the accelerometer measures the hit in g and the bulbs of the machine light up. Can you ring the bell? Five moods, from the funfair to the Moon.",
+    "promo": "Tap the screen with one finger: the accelerometer measures the hit in g and the bulbs light up. Can you ring the bell? Five moods, from the funfair to the Moon.",
     "keywords": "strength,finger,tap,hit,accelerometer,target,measure,impact,force,record,party,challenge",
     "description": """Pichenette measures how hard your finger hits.
 
