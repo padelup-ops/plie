@@ -20,25 +20,51 @@ jobs:
       API: https://recherche-entreprises.api.gouv.fr/search
     steps:
       - name: Établissements padel
+        shell: python3 -u {0}
         run: |
-          : > all.jsonl
-          for naf in 93.11Z 93.12Z 93.13Z 93.19Z; do
-            for page in $(seq 1 40); do
-              r=$(curl -sS --max-time 30 -A "$UA" -G "$API" --data-urlencode "q=padel" --data-urlencode "activite_principale=$naf" \
-                  --data-urlencode "etat_administratif=A" --data-urlencode "per_page=25" --data-urlencode "page=$page" \
-                  --data-urlencode "minimal=true" --data-urlencode "include=matching_etablissements,siege") || break
-              n=$(echo "$r" | jq '.results | length' 2>/dev/null || echo 0)
-              [ "$page" = 1 ] && echo "$naf : $(echo "$r" | jq '.total_results') entreprises"
-              echo "$r" | jq -c --arg naf "$naf" '.results[] | {siren, nom: .nom_complet, nature: .nature_juridique, naf: $naf, nb_etab: .nombre_etablissements_ouverts,
-                etabs: [.matching_etablissements[]? | {siret, nom: (.liste_enseignes // [] | join(" / ")), adresse, cp: .code_postal, ville: .libelle_commune, lat: .latitude, lon: .longitude, ouvert: .etat_administratif, naf: .activite_principale}]}' >> all.jsonl
-              [ "$n" -lt 25 ] && break
-              sleep 0.3
-            done
-          done
-          echo "--- entreprises : $(wc -l < all.jsonl) ; établissements correspondants : $(jq '.etabs | length' all.jsonl | paste -sd+ | bc)"
-          echo "--- natures juridiques"; jq -r '.nature' all.jsonl | sort | uniq -c | sort -rn | head
-          echo "--- établissements avec position"; jq -r '.etabs[] | select(.lat != null) | .siret' all.jsonl | sort -u | wc -l
-          echo "--- autour de Lille (cp 59/62)"
-          jq -c '. as $e | .etabs[] | select((.cp // "") | test("^(59|62)")) | [$e.nom, .nom, .ville, .cp, .lat, .lon, $e.nature, .naf]' all.jsonl | head -60
-          echo "--- tout (une ligne par établissement)"
-          jq -c '. as $e | .etabs[] | [.siret, $e.nom, .nom, .adresse, .cp, .ville, .lat, .lon, $e.nature, .naf]' all.jsonl
+          import json, os, time, urllib.parse, urllib.request, collections
+          API, UA = os.environ['API'], os.environ['UA']
+          def get(params):
+              url = API + '?' + urllib.parse.urlencode(params)
+              for attempt in range(6):
+                  try:
+                      req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'})
+                      with urllib.request.urlopen(req, timeout=30) as r:
+                          return json.loads(r.read().decode())
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429: time.sleep(2 + attempt * 2); continue
+                      print('HTTP', e.code, url); return None
+                  except Exception as e:
+                      print('erreur', e); time.sleep(2)
+              return None
+          companies = {}
+          for naf in ['93.11Z', '93.12Z', '93.13Z', '93.19Z']:
+              page = 1
+              while page <= 60:
+                  r = get({'q': 'padel', 'activite_principale': naf, 'etat_administratif': 'A', 'per_page': 25, 'page': page})
+                  if not r: break
+                  if page == 1: print(naf, ':', r.get('total_results'), 'entreprises', flush=True)
+                  for c in r.get('results', []):
+                      companies[c['siren']] = (naf, c)
+                  if page >= (r.get('total_pages') or 1): break
+                  page += 1
+                  time.sleep(0.25)
+          rows = []
+          for siren, (naf, c) in companies.items():
+              for e in c.get('matching_etablissements') or []:
+                  rows.append({'siret': e.get('siret'), 'societe': c.get('nom_complet'), 'enseignes': e.get('liste_enseignes') or [],
+                               'adresse': e.get('adresse'), 'cp': e.get('code_postal'), 'ville': e.get('libelle_commune'),
+                               'lat': e.get('latitude'), 'lon': e.get('longitude'), 'etat': e.get('etat_administratif'),
+                               'naf': e.get('activite_principale'), 'nature': c.get('nature_juridique'), 'siege': e.get('est_siege'),
+                               'date': e.get('date_creation')})
+          print('entreprises :', len(companies), '· établissements correspondants :', len(rows))
+          print('ouverts :', sum(1 for x in rows if x['etat'] == 'A'), '· avec position :', sum(1 for x in rows if x['lat']))
+          print('natures juridiques :', collections.Counter(x['nature'] for x in rows).most_common(8))
+          print('NAF des établissements :', collections.Counter(x['naf'] for x in rows).most_common(8))
+          print('--- autour de Lille (59, 62)')
+          for x in rows:
+              if (x['cp'] or '').startswith(('59', '62')) and x['etat'] == 'A':
+                  print(json.dumps([x['societe'], ' / '.join(x['enseignes']), x['ville'], x['cp'], x['lat'], x['lon'], x['nature'], x['siege']], ensure_ascii=False))
+          print('--- exemple brut'); print(json.dumps(next(iter(companies.values()))[1], ensure_ascii=False)[:2500])
+          print('--- tout')
+          for x in rows: print('ROW ' + json.dumps(x, ensure_ascii=False))
