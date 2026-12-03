@@ -73,25 +73,25 @@
     <div class="wrap">
       <h2 id="join-h">Bestell deinen vor<i>.</i></h2>
       <p class="intro">Heute zahlst du nichts. Die Vorbestellungen zeigen uns, wie viele wir herstellen sollen: Sobald die Nachfrage da ist, starten wir die Produktion und schreiben dir, damit du bestätigen und bezahlen kannst.</p>
-      <div class="form" data-form data-error="Das hat nicht geklappt. Versuch es noch einmal oder schreib uns an hfreecsapple@gmail.com.">
+      <div class="form" data-form data-error="Das hat nicht geklappt. Versuch es noch einmal oder schreib uns an hfreecsapple@gmail.com." data-currency="EUR" data-pre="" data-post=" €" data-dec=",">
   <form name="preorder" method="POST" action="/de/thanks" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>Dieses Feld bitte leer lassen <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="de">
     <input type="hidden" name="color" value="citron">
     <fieldset class="opts">
       <legend>Menge</legend>
-      <label><input type="radio" name="pack" value="2" checked><span><b>2 Füße</b><em>12,90 €</em><small>eine Farbe</small></span></label>
-      <label><input type="radio" name="pack" value="4"><span><b>4 Füße</b><em>19,90 €</em><small>zwei Farben nach Wahl</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="12.90" checked><span><b>2 Füße</b><em>12,90 €</em><small>eine Farbe</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="19.90"><span><b>4 Füße</b><em>19,90 €</em><small>zwei Farben nach Wahl</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>Befestigung</legend>
-      <label><input type="radio" name="fix" value="adhesive" required><span><b>Zum Kleben</b><small>bleibt an Ort und Stelle</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic"><span><b>Magnetisch</b><small>abnehmen und wieder ansetzen</small></span></label>
+      <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>Zum Kleben</b><small>bleibt an Ort und Stelle</small></span></label>
+      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00"><span><b>Magnetisch</b><em>+3 €</em><small>abnehmen und wieder ansetzen</small></span></label>
     </fieldset>
     <div class="row">
       <label class="hp" for="email">Deine E-Mail</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="du@beispiel.de">
-      <button class="btn" type="submit">Vorbestellen<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
+      <button class="btn" type="submit">Vorbestellen<span data-total></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">Versand nach Frankreich und in die USA inklusive. Andere Länder: Die Versandkosten bestätigen wir vor der Zahlung.</p>
@@ -115,7 +115,7 @@
   <section class="sec faq" id="questions" aria-labelledby="faq-h">
     <div class="wrap faq-grid">
       <h2 id="faq-h">Fragen</h2>
-      <div><details><summary>Was ist Deskbread?</summary><p>Ein kleiner Gummifuß mit einem kleinen Gesicht für die Rückseite des iPhone Duo. Er verhindert, dass das Telefon flach auf dem Tisch über seinen Kamerabuckel wackelt.</p></details><details><summary>Zum Kleben oder magnetisch?</summary><p>Beide halten das Duo auf die gleiche Weise ruhig. Zum Kleben: Der Fuß haftet mit einem Klebepad und bleibt an Ort und Stelle. Magnetisch: Er lässt sich mit einem Griff abnehmen und wieder ansetzen, zum Beispiel bevor das Telefon in die Tasche wandert. Du wählst bei der Vorbestellung.</p></details><details><summary>Wie funktioniert die Vorbestellung?</summary><p>Du reservierst, ohne zu bezahlen. Die Vorbestellungen zeigen uns die Nachfrage: Sobald sie ausreicht, starten wir die Fertigung und schreiben dir, damit du deine Bestellung bestätigen und bezahlen kannst. Du kannst jederzeit stornieren.</p></details><details><summary>Was kostet es?</summary><p>12,90 € für 2 Füße, 19,90 € für 4. Der Versand nach Frankreich und in die USA ist inklusive.</p></details><details><summary>Wann bekomme ich es?</summary><p>Wir nennen noch keinen Termin: Er hängt vom Start der Produktion ab. Du erfährst ihn, bevor du bezahlst.</p></details><details><summary>Wohin liefert ihr?</summary><p>Zunächst nach Frankreich und in die USA, Versand inklusive. Aus anderen Ländern kannst du ebenfalls vorbestellen: Die Versandkosten bestätigen wir vor jeder Zahlung.</p></details><details><summary>Was macht ihr mit meiner E-Mail?</summary><p>Wir nutzen sie nur, um dir wegen deiner Vorbestellung zu schreiben. Wir verkaufen oder teilen sie nicht, und du kannst jederzeit unter hfreecsapple@gmail.com ihre Löschung verlangen.</p></details></div>
+      <div><details><summary>Was ist Deskbread?</summary><p>Ein kleiner Gummifuß mit einem kleinen Gesicht für die Rückseite des iPhone Duo. Er verhindert, dass das Telefon flach auf dem Tisch über seinen Kamerabuckel wackelt.</p></details><details><summary>Zum Kleben oder magnetisch?</summary><p>Beide halten das Duo auf die gleiche Weise ruhig. Zum Kleben: Der Fuß haftet mit einem Klebepad und bleibt an Ort und Stelle. Magnetisch: Ein dünnes Plättchen wird auf die Rückseite geklebt, und der Fuß haftet daran per Magnet. So lässt er sich mit einem Griff abnehmen und wieder ansetzen, zum Beispiel bevor das Telefon in die Tasche wandert. Die magnetische Version kostet 3 € mehr. Du wählst bei der Vorbestellung.</p></details><details><summary>Wie funktioniert die Vorbestellung?</summary><p>Du reservierst, ohne zu bezahlen. Die Vorbestellungen zeigen uns die Nachfrage: Sobald sie ausreicht, starten wir die Fertigung und schreiben dir, damit du deine Bestellung bestätigen und bezahlen kannst. Du kannst jederzeit stornieren.</p></details><details><summary>Was kostet es?</summary><p>12,90 € für 2 Füße, 19,90 € für 4. Magnetische Version: 3 € mehr. Der Versand nach Frankreich und in die USA ist inklusive.</p></details><details><summary>Wann bekomme ich es?</summary><p>Wir nennen noch keinen Termin: Er hängt vom Start der Produktion ab. Du erfährst ihn, bevor du bezahlst.</p></details><details><summary>Wohin liefert ihr?</summary><p>Zunächst nach Frankreich und in die USA, Versand inklusive. Aus anderen Ländern kannst du ebenfalls vorbestellen: Die Versandkosten bestätigen wir vor jeder Zahlung.</p></details><details><summary>Was macht ihr mit meiner E-Mail?</summary><p>Wir nutzen sie nur, um dir wegen deiner Vorbestellung zu schreiben. Wir verkaufen oder teilen sie nicht, und du kannst jederzeit unter hfreecsapple@gmail.com ihre Löschung verlangen.</p></details></div>
     </div>
   </section>
 </main>
@@ -124,12 +124,16 @@
     <div class="foot-in">
       <a class="brand" href="/de/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg>Deskbread</a>
       <span>© 2026 Deskbread</span>
-      <nav aria-label="Kontakt"><a href="/de/privacy/">Datenschutz</a><a href="mailto:hfreecsapple@gmail.com">Kontakt</a></nav>
+      <nav aria-label="Kontakt"><a href="/de/privacy/">Datenschutz</a><a href="mailto:hfreecsapple@gmail.com">Kontakt</a><button type="button" data-consent-open>Cookies</button></nav>
     </div>
     <nav class="foot-langs" aria-label="Sprache"><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/it/" hreflang="it" lang="it">Italiano</a><a href="/ja/" hreflang="ja" lang="ja">日本語</a><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/ko/" hreflang="ko" lang="ko">한국어</a></nav>
     <p class="legal">iPhone ist eine Marke von Apple Inc. Deskbread ist ein unabhängiges Produkt. Es wird nicht von Apple hergestellt, genehmigt oder gesponsert.</p>
   </div>
 </footer>
+<div class="consent" data-consent hidden role="region" aria-label="Cookies">
+  <p>Wir nutzen das X-Pixel, um die Wirkung unserer Werbung zu messen. Einverstanden? <a href="/de/privacy/">Datenschutz</a></p>
+  <div><button class="btn small ghost" type="button" data-consent-no>Ablehnen</button><button class="btn small" type="button" data-consent-yes>Akzeptieren</button></div>
+</div>
 <script src="/assets/site.js" defer></script>
 </body>
 </html>

@@ -18,6 +18,16 @@ EUR = ("12,90 €", "19,90 €")
 USD = ("$12.99", "$19.99")
 USD_INTL = ("US$12.99", "US$19.99")
 
+# Montants et écriture de chaque barème : devise, texte avant, texte après, séparateur décimal, pack de 2, pack de 4.
+MONEY = {
+    EUR: ("EUR", "", " €", ",", 12.90, 19.90),
+    USD: ("USD", "$", "", ".", 12.99, 19.99),
+    USD_INTL: ("USD", "US$", "", ".", 12.99, 19.99),
+}
+# Supplément de la version aimantée, par précommande, dans la devise de la page.
+EXTRA = 3
+EXTRA_LABEL = {EUR: "+3 €", USD: "+$3", USD_INTL: "+US$3"}
+
 # Couleurs du patin : valeur envoyée, teinte, nom par langue.
 COLORS = [
     ("black", "#23252B", {"fr": "Noir", "en": "Black", "ja": "ブラック", "zh": "黑色", "ko": "블랙", "de": "Schwarz", "es": "Negro", "it": "Nero"}),
@@ -77,9 +87,9 @@ T = {
         "faq_h2": "Questions",
         "faq": [
             (f"Qu’est-ce que {NAME} ?", "Un petit patin en caoutchouc, avec un petit visage, pour le dos de l’iPhone Duo. Il empêche le téléphone de basculer sur son bloc photo quand il est posé à plat."),
-            ("À coller ou aimantée ?", "Les deux tiennent le Duo de la même façon. À coller : le patin se fixe par un adhésif et reste en place. Aimantée : il se retire et se remet en un geste, par exemple avant de glisser le téléphone dans une poche. Vous choisissez à la précommande."),
+            ("À coller ou aimantée ?", "Les deux tiennent le Duo de la même façon. À coller : le patin se fixe par un adhésif et reste en place. Aimantée : une fine pastille se colle au dos et le patin s’y aimante ; il se retire et se remet en un geste, par exemple avant de glisser le téléphone dans une poche. La version aimantée coûte 3 € de plus. Vous choisissez à la précommande."),
             ("Comment marche la précommande ?", "Vous réservez sans payer. Les précommandes nous servent à mesurer la demande : dès qu’elle est suffisante, nous lançons la fabrication et vous écrivons pour confirmer votre commande et payer. Vous pouvez annuler à tout moment."),
-            ("Combien ça coûte ?", f"{EUR[0]} les 2 patins, {EUR[1]} les 4. La livraison est incluse en France et aux États-Unis."),
+            ("Combien ça coûte ?", f"{EUR[0]} les 2 patins, {EUR[1]} les 4. Version aimantée : 3 € de plus. La livraison est incluse en France et aux États-Unis."),
             ("Quand serai-je livré ?", "Nous n’annonçons pas encore de date : elle dépend du lancement de la production. Vous la connaîtrez avant de payer."),
             ("Où livrez-vous ?", "En France et aux États-Unis pour commencer, livraison incluse. Ailleurs, vous pouvez précommander aussi : nous vous confirmerons les frais de port avant tout paiement."),
             ("Que faites-vous de mon e-mail ?", f"Il sert uniquement à vous écrire au sujet de votre précommande. Il n’est ni vendu ni partagé, et vous pouvez demander sa suppression à tout moment à {EMAIL}."),
@@ -148,9 +158,9 @@ T = {
         "faq_h2": "Questions",
         "faq": [
             (f"What is {NAME}?", "A small rubber foot with a little face, for the back of iPhone Duo. It stops the phone from rocking on its camera bump when it lies flat."),
-            ("Stick-on or magnetic?", "Both hold the Duo steady in the same way. Stick-on: the foot is held by an adhesive and stays in place. Magnetic: it pops off and back on in one move, for example before the phone goes into a pocket. You choose when you pre-order."),
+            ("Stick-on or magnetic?", "Both hold the Duo steady in the same way. Stick-on: the foot is held by an adhesive and stays in place. Magnetic: a thin disc sticks to the back and the foot snaps onto it, so it pops off and back on in one move, for example before the phone goes into a pocket. The magnetic version costs $3 more. You choose when you pre-order."),
             ("How does the pre-order work?", "You reserve without paying. Pre-orders tell us how much demand there is: once there is enough, we start manufacturing and write to you to confirm your order and pay. You can cancel any time."),
-            ("How much does it cost?", f"{USD[0]} for 2 feet, {USD[1]} for 4. Shipping is included in France and the United States."),
+            ("How much does it cost?", f"{USD[0]} for 2 feet, {USD[1]} for 4. Magnetic version: $3 more. Shipping is included in France and the United States."),
             ("When will I get it?", "We aren’t announcing a date yet: it depends on when production starts. You’ll know it before you pay."),
             ("Where do you ship?", "France and the United States to begin with, shipping included. Elsewhere, you can pre-order too: we’ll confirm the shipping cost before any payment."),
             ("What do you do with my email?", f"We use it only to write to you about your pre-order. We don’t sell or share it, and you can ask us to delete it any time at {EMAIL}."),
@@ -219,9 +229,9 @@ T = {
         "faq_h2": "Preguntas",
         "faq": [
             (f"¿Qué es {NAME}?", "Un pequeño tope de goma, con una carita, para la parte trasera del iPhone Duo. Evita que el teléfono se balancee sobre el módulo de cámaras cuando está apoyado en plano."),
-            ("¿Adhesivo o magnético?", "Los dos sujetan el Duo de la misma manera. Adhesivo: el tope se pega y se queda en su sitio. Magnético: se quita y se pone con un gesto, por ejemplo antes de guardar el teléfono en un bolsillo. Lo eliges al reservar."),
+            ("¿Adhesivo o magnético?", "Los dos sujetan el Duo de la misma manera. Adhesivo: el tope se pega y se queda en su sitio. Magnético: un disco fino se pega a la parte trasera y el tope se acopla a él con un imán; se quita y se pone con un gesto, por ejemplo antes de guardar el teléfono en un bolsillo. La versión magnética cuesta 3 € más. Lo eliges al reservar."),
             ("¿Cómo funciona la reserva?", "Reservas sin pagar. Las reservas nos sirven para medir la demanda: cuando sea suficiente, empezamos a fabricar y te escribimos para confirmar tu pedido y pagar. Puedes cancelar cuando quieras."),
-            ("¿Cuánto cuesta?", f"{EUR[0]} los 2 topes, {EUR[1]} los 4. El envío está incluido en Francia y Estados Unidos."),
+            ("¿Cuánto cuesta?", f"{EUR[0]} los 2 topes, {EUR[1]} los 4. Versión magnética: 3 € más. El envío está incluido en Francia y Estados Unidos."),
             ("¿Cuándo lo recibiré?", "Todavía no anunciamos una fecha: depende de cuándo empiece la producción. La sabrás antes de pagar."),
             ("¿Adónde enviáis?", "A Francia y Estados Unidos para empezar, con envío incluido. Desde otros países también puedes reservar: te confirmaremos los gastos de envío antes de cualquier pago."),
             ("¿Qué hacéis con mi correo?", f"Lo usamos solo para escribirte sobre tu reserva. No lo vendemos ni lo compartimos, y puedes pedir que lo borremos cuando quieras en {EMAIL}."),
@@ -290,9 +300,9 @@ T = {
         "faq_h2": "Domande",
         "faq": [
             (f"Che cos’è {NAME}?", "Un piccolo piedino in gomma, con una faccina, per il retro dell’iPhone Duo. Impedisce al telefono di dondolare sul blocco fotocamere quando è appoggiato in piano."),
-            ("Adesivo o magnetico?", "Entrambi tengono fermo il Duo allo stesso modo. Adesivo: il piedino si incolla e resta al suo posto. Magnetico: si toglie e si rimette con un gesto, per esempio prima di mettere il telefono in tasca. Scegli al momento del preordine."),
+            ("Adesivo o magnetico?", "Entrambi tengono fermo il Duo allo stesso modo. Adesivo: il piedino si incolla e resta al suo posto. Magnetico: un dischetto sottile si incolla sul retro e il piedino vi si aggancia con un magnete; si toglie e si rimette con un gesto, per esempio prima di mettere il telefono in tasca. La versione magnetica costa 3 € in più. Scegli al momento del preordine."),
             ("Come funziona il preordine?", "Prenoti senza pagare. I preordini ci servono a misurare la domanda: quando è sufficiente, avviamo la produzione e ti scriviamo per confermare l’ordine e pagare. Puoi annullare quando vuoi."),
-            ("Quanto costa?", f"{EUR[0]} per 2 piedini, {EUR[1]} per 4. La spedizione è inclusa in Francia e negli Stati Uniti."),
+            ("Quanto costa?", f"{EUR[0]} per 2 piedini, {EUR[1]} per 4. Versione magnetica: 3 € in più. La spedizione è inclusa in Francia e negli Stati Uniti."),
             ("Quando lo riceverò?", "Non annunciamo ancora una data: dipende dall’avvio della produzione. La saprai prima di pagare."),
             ("Dove spedite?", "In Francia e negli Stati Uniti per cominciare, spedizione inclusa. Puoi preordinare anche da altri paesi: ti confermeremo i costi di spedizione prima di qualsiasi pagamento."),
             ("Che cosa fate con la mia e-mail?", f"La usiamo solo per scriverti del tuo preordine. Non la vendiamo né la condividiamo, e puoi chiederne la cancellazione in qualsiasi momento a {EMAIL}."),
@@ -361,9 +371,9 @@ T = {
         "faq_h2": "よくある質問",
         "faq": [
             (f"{NAME}とは？", "iPhone Duoの背面に取り付ける、小さな顔のついたゴム製の足です。平らに置いたときに、カメラの出っ張りでガタつくのを防ぎます。"),
-            ("貼るタイプとマグネットタイプの違いは？", "どちらも同じようにDuoを安定させます。貼るタイプは粘着で固定し、そのまま使えます。マグネットタイプはワンタッチで着脱でき、ポケットに入れるときなどに外せます。ご予約時にお選びください。"),
+            ("貼るタイプとマグネットタイプの違いは？", "どちらも同じようにDuoを安定させます。貼るタイプは粘着で固定し、そのまま使えます。マグネットタイプは、薄いプレートを背面に貼り、足を磁石で取り付けます。ワンタッチで着脱でき、ポケットに入れるときなどに外せます。マグネットタイプはUS$3の追加料金がかかります。ご予約時にお選びください。"),
             ("予約の仕組みは？", "お支払いなしでご予約いただけます。ご予約は需要を知るためのもので、十分に集まり次第、製造を開始し、ご注文の確認とお支払いについてメールでご連絡します。いつでもキャンセルできます。"),
-            ("価格は？", f"2個入りが{USD_INTL[0]}、4個入りが{USD_INTL[1]}です。フランスとアメリカへは送料込みです。"),
+            ("価格は？", f"2個入りが{USD_INTL[0]}、4個入りが{USD_INTL[1]}です。マグネットタイプはUS$3追加です。フランスとアメリカへは送料込みです。"),
             ("いつ届きますか？", "お届け日はまだお知らせしていません。生産開始の時期によって決まり、お支払いの前にお伝えします。"),
             ("どこに発送しますか？", "まずはフランスとアメリカです（送料込み）。その他の国からもご予約いただけます。送料はお支払いの前にお知らせします。"),
             ("メールアドレスは何に使いますか？", f"ご予約に関するご連絡のためだけに使用します。販売や第三者への提供はしません。削除をご希望の場合は、いつでも {EMAIL} までご連絡ください。"),
@@ -432,9 +442,9 @@ T = {
         "faq_h2": "常见问题",
         "faq": [
             (f"{NAME} 是什么？", "一枚带小表情的橡胶小脚垫，装在 iPhone Duo 的背面。手机平放时，它能防止机身因摄像头凸起而晃动。"),
-            ("粘贴款和磁吸款有什么区别？", "两种的稳定效果相同。粘贴款用背胶固定，装上后保持不动。磁吸款可以一下取下、一下装回，比如把手机放进口袋之前。预订时选择即可。"),
+            ("粘贴款和磁吸款有什么区别？", "两种的稳定效果相同。粘贴款用背胶固定，装上后保持不动。磁吸款是在背面贴一枚薄片，脚垫通过磁力吸附在上面，可以一下取下、一下装回，比如把手机放进口袋之前。磁吸款需加 US$3。预订时选择即可。"),
             ("预订是怎么进行的？", "预订时无需付款。预订用来了解需求：需求足够时，我们开始生产，并发邮件请你确认订单和付款。你可以随时取消。"),
-            ("价格是多少？", f"2 枚 {USD_INTL[0]}，4 枚 {USD_INTL[1]}。寄往法国和美国包邮。"),
+            ("价格是多少？", f"2 枚 {USD_INTL[0]}，4 枚 {USD_INTL[1]}。磁吸款加 US$3。寄往法国和美国包邮。"),
             ("什么时候能收到？", "目前还没有公布日期，这取决于何时开始生产。付款之前我们会告诉你。"),
             ("寄往哪些地方？", "首先是法国和美国（包邮）。其他国家和地区也可以预订：付款前我们会确认运费。"),
             ("我的邮箱会被用来做什么？", f"仅用于就你的预订与你联系。我们不会出售或分享它，你可以随时发邮件至 {EMAIL} 要求删除。"),
@@ -503,9 +513,9 @@ T = {
         "faq_h2": "자주 묻는 질문",
         "faq": [
             (f"{NAME}는 무엇인가요?", "iPhone Duo 뒷면에 붙이는, 작은 얼굴이 그려진 고무 받침입니다. 평평하게 놓았을 때 카메라 범프 때문에 흔들리는 것을 막아 줍니다."),
-            ("부착형과 자석형은 어떻게 다른가요?", "둘 다 Duo를 똑같이 잡아 줍니다. 부착형은 접착식으로 고정되어 그대로 붙어 있습니다. 자석형은 한 번에 떼었다 붙일 수 있어, 주머니에 넣기 전 등에 편리합니다. 예약할 때 선택하세요."),
+            ("부착형과 자석형은 어떻게 다른가요?", "둘 다 Duo를 똑같이 잡아 줍니다. 부착형은 접착식으로 고정되어 그대로 붙어 있습니다. 자석형은 얇은 판을 뒷면에 붙이고 받침을 자석으로 고정하는 방식으로, 한 번에 떼었다 붙일 수 있어 주머니에 넣기 전 등에 편리합니다. 자석형은 US$3가 추가됩니다. 예약할 때 선택하세요."),
             ("예약은 어떻게 진행되나요?", "결제 없이 예약합니다. 예약은 수요를 파악하기 위한 것으로, 충분히 모이면 생산을 시작하고 주문 확인과 결제 안내를 이메일로 보내 드립니다. 언제든지 취소할 수 있습니다."),
-            ("가격은 얼마인가요?", f"2개에 {USD_INTL[0]}, 4개에 {USD_INTL[1]}입니다. 프랑스와 미국은 배송비가 포함되어 있습니다."),
+            ("가격은 얼마인가요?", f"2개에 {USD_INTL[0]}, 4개에 {USD_INTL[1]}입니다. 자석형은 US$3 추가입니다. 프랑스와 미국은 배송비가 포함되어 있습니다."),
             ("언제 받을 수 있나요?", "아직 날짜를 발표하지 않았습니다. 생산 시작 시점에 따라 정해지며, 결제 전에 알려 드립니다."),
             ("어디로 배송하나요?", "우선 프랑스와 미국입니다(배송비 포함). 그 밖의 국가에서도 예약할 수 있으며, 결제 전에 배송비를 알려 드립니다."),
             ("제 이메일은 어디에 쓰이나요?", f"예약에 관해 연락드리는 데에만 사용합니다. 판매하거나 공유하지 않으며, 언제든지 {EMAIL} 로 삭제를 요청할 수 있습니다."),
@@ -574,9 +584,9 @@ T = {
         "faq_h2": "Fragen",
         "faq": [
             (f"Was ist {NAME}?", "Ein kleiner Gummifuß mit einem kleinen Gesicht für die Rückseite des iPhone Duo. Er verhindert, dass das Telefon flach auf dem Tisch über seinen Kamerabuckel wackelt."),
-            ("Zum Kleben oder magnetisch?", "Beide halten das Duo auf die gleiche Weise ruhig. Zum Kleben: Der Fuß haftet mit einem Klebepad und bleibt an Ort und Stelle. Magnetisch: Er lässt sich mit einem Griff abnehmen und wieder ansetzen, zum Beispiel bevor das Telefon in die Tasche wandert. Du wählst bei der Vorbestellung."),
+            ("Zum Kleben oder magnetisch?", "Beide halten das Duo auf die gleiche Weise ruhig. Zum Kleben: Der Fuß haftet mit einem Klebepad und bleibt an Ort und Stelle. Magnetisch: Ein dünnes Plättchen wird auf die Rückseite geklebt, und der Fuß haftet daran per Magnet. So lässt er sich mit einem Griff abnehmen und wieder ansetzen, zum Beispiel bevor das Telefon in die Tasche wandert. Die magnetische Version kostet 3 € mehr. Du wählst bei der Vorbestellung."),
             ("Wie funktioniert die Vorbestellung?", "Du reservierst, ohne zu bezahlen. Die Vorbestellungen zeigen uns die Nachfrage: Sobald sie ausreicht, starten wir die Fertigung und schreiben dir, damit du deine Bestellung bestätigen und bezahlen kannst. Du kannst jederzeit stornieren."),
-            ("Was kostet es?", f"{EUR[0]} für 2 Füße, {EUR[1]} für 4. Der Versand nach Frankreich und in die USA ist inklusive."),
+            ("Was kostet es?", f"{EUR[0]} für 2 Füße, {EUR[1]} für 4. Magnetische Version: 3 € mehr. Der Versand nach Frankreich und in die USA ist inklusive."),
             ("Wann bekomme ich es?", "Wir nennen noch keinen Termin: Er hängt vom Start der Produktion ab. Du erfährst ihn, bevor du bezahlst."),
             ("Wohin liefert ihr?", "Zunächst nach Frankreich und in die USA, Versand inklusive. Aus anderen Ländern kannst du ebenfalls vorbestellen: Die Versandkosten bestätigen wir vor jeder Zahlung."),
             ("Was macht ihr mit meiner E-Mail?", f"Wir nutzen sie nur, um dir wegen deiner Vorbestellung zu schreiben. Wir verkaufen oder teilen sie nicht, und du kannst jederzeit unter {EMAIL} ihre Löschung verlangen."),
@@ -598,3 +608,49 @@ T = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------------------------------------
+# Mesure publicitaire : le pixel de X n'est chargé qu'après accord, demandé par un bandeau.
+# Pour chaque langue : texte du bandeau, boutons, lien du pied de page, puis les deux passages
+# de la page de confidentialité (le résumé, et la section consacrée à X).
+# ---------------------------------------------------------------------------------------------
+CONSENT = {
+    "fr": ("Nous utilisons le pixel de X pour mesurer l’efficacité de nos publicités. D’accord ?", "Accepter", "Refuser", "Cookies",
+           "Ce site ne collecte que ce que vous saisissez dans le formulaire de précommande. Si vous l’acceptez, il utilise aussi le pixel publicitaire de X pour mesurer l’efficacité de nos publicités. Sans votre accord, aucun cookie n’est déposé.",
+           "Mesure publicitaire (X)",
+           "Avec votre accord, donné dans le bandeau affiché à votre arrivée, ce site charge le pixel de X Corp. (États-Unis). Ce pixel dépose des cookies et indique à X que vous avez visité le site et, le cas échéant, enregistré une précommande (quantité, fixation, couleur, montant), afin de mesurer l’efficacité de nos publicités sur X. Votre adresse e-mail n’est pas transmise à X. Sans votre accord, rien n’est chargé. Vous pouvez changer d’avis à tout moment avec le lien « Cookies » en bas de page."),
+    "en": ("We use the X pixel to measure how our ads perform. OK with you?", "Accept", "Decline", "Cookies",
+           "This site collects only what you enter in the pre-order form. If you accept, it also uses the X advertising pixel to measure how our ads perform. Without your agreement, no cookies are set.",
+           "Ad measurement (X)",
+           "With your agreement, given in the banner shown when you arrive, this site loads the pixel of X Corp. (United States). The pixel sets cookies and tells X that you visited the site and, if you do, that you saved a pre-order (quantity, attachment, color, amount), so that we can measure how our ads on X perform. Your email address is not sent to X. Without your agreement, nothing is loaded. You can change your mind at any time with the “Cookies” link at the bottom of the page."),
+    "es": ("Usamos el píxel de X para medir el rendimiento de nuestros anuncios. ¿Te parece bien?", "Aceptar", "Rechazar", "Cookies",
+           "Este sitio solo recoge lo que escribes en el formulario de reserva. Si lo aceptas, también usa el píxel publicitario de X para medir el rendimiento de nuestros anuncios. Sin tu consentimiento no se instala ninguna cookie.",
+           "Medición publicitaria (X)",
+           "Con tu consentimiento, que das en el aviso que aparece al llegar, este sitio carga el píxel de X Corp. (Estados Unidos). El píxel instala cookies e indica a X que has visitado el sitio y, en su caso, que has guardado una reserva (cantidad, fijación, color, importe), para medir el rendimiento de nuestros anuncios en X. Tu dirección de correo no se envía a X. Sin tu consentimiento no se carga nada. Puedes cambiar de opinión en cualquier momento con el enlace «Cookies» al pie de la página."),
+    "it": ("Usiamo il pixel di X per misurare l’efficacia delle nostre pubblicità. Sei d’accordo?", "Accetta", "Rifiuta", "Cookie",
+           "Questo sito raccoglie solo ciò che inserisci nel modulo di preordine. Se accetti, usa anche il pixel pubblicitario di X per misurare l’efficacia delle nostre pubblicità. Senza il tuo consenso non viene installato alcun cookie.",
+           "Misurazione pubblicitaria (X)",
+           "Con il tuo consenso, dato nel banner mostrato al tuo arrivo, questo sito carica il pixel di X Corp. (Stati Uniti). Il pixel installa cookie e comunica a X che hai visitato il sito e, se lo fai, che hai registrato un preordine (quantità, fissaggio, colore, importo), per misurare l’efficacia delle nostre pubblicità su X. Il tuo indirizzo e-mail non viene trasmesso a X. Senza il tuo consenso non viene caricato nulla. Puoi cambiare idea in qualsiasi momento con il link «Cookie» in fondo alla pagina."),
+    "de": ("Wir nutzen das X-Pixel, um die Wirkung unserer Werbung zu messen. Einverstanden?", "Akzeptieren", "Ablehnen", "Cookies",
+           "Diese Website erfasst nur, was du in das Vorbestellformular einträgst. Wenn du zustimmst, nutzt sie außerdem das Werbe-Pixel von X, um die Wirkung unserer Werbung zu messen. Ohne deine Zustimmung werden keine Cookies gesetzt.",
+           "Werbemessung (X)",
+           "Mit deiner Zustimmung, die du im Banner beim ersten Besuch gibst, lädt diese Website das Pixel der X Corp. (USA). Das Pixel setzt Cookies und teilt X mit, dass du die Website besucht und gegebenenfalls eine Vorbestellung gespeichert hast (Menge, Befestigung, Farbe, Betrag), damit wir die Wirkung unserer Werbung auf X messen können. Deine E-Mail-Adresse wird nicht an X übermittelt. Ohne deine Zustimmung wird nichts geladen. Du kannst deine Entscheidung jederzeit über den Link „Cookies“ am Seitenende ändern."),
+    "ja": ("広告の効果を測定するためにXのピクセルを使用します。よろしいですか？", "同意する", "拒否する", "Cookie",
+           "このサイトが収集するのは、予約フォームに入力された内容だけです。同意いただいた場合に限り、広告の効果を測定するためにXの広告ピクセルも使用します。同意がない場合、Cookieは保存されません。",
+           "広告の効果測定（X）",
+           "初回アクセス時に表示されるバナーで同意いただいた場合、このサイトはX Corp.（米国）のピクセルを読み込みます。このピクセルはCookieを保存し、サイトを訪問したこと、および予約を行った場合はその内容（数量、取り付け方法、色、金額）をXに伝えます。目的は、Xでの広告の効果を測定することです。メールアドレスはXに送信されません。同意がない場合は何も読み込まれません。ページ下部の「Cookie」リンクから、いつでも選択を変更できます。"),
+    "zh": ("我们使用 X 的像素来衡量广告效果。你同意吗？", "同意", "拒绝", "Cookie",
+           "本网站只收集你在预订表单中填写的内容。在你同意的情况下，网站还会使用 X 的广告像素来衡量广告效果。未经你同意，不会存放任何 Cookie。",
+           "广告效果衡量（X）",
+           "在你通过首次访问时显示的提示条表示同意后，本网站会加载 X Corp.（美国）的像素。该像素会存放 Cookie，并告知 X 你访问过本网站，以及（如有）你提交了预订（数量、固定方式、颜色、金额），以便我们衡量在 X 上投放广告的效果。你的电子邮箱不会发送给 X。未经你同意，不会加载任何内容。你可以随时通过页面底部的“Cookie”链接更改选择。"),
+    "ko": ("광고 효과를 측정하기 위해 X 픽셀을 사용합니다. 동의하시나요?", "동의", "거부", "쿠키",
+           "이 사이트는 예약 양식에 입력하신 내용만 수집합니다. 동의하시는 경우에 한해 광고 효과를 측정하기 위해 X의 광고 픽셀도 사용합니다. 동의하지 않으면 쿠키가 저장되지 않습니다.",
+           "광고 효과 측정(X)",
+           "처음 방문할 때 표시되는 배너에서 동의하시면 이 사이트는 X Corp.(미국)의 픽셀을 불러옵니다. 이 픽셀은 쿠키를 저장하고, 사이트를 방문했다는 사실과 예약을 한 경우 그 내용(수량, 고정 방식, 색상, 금액)을 X에 전달합니다. 목적은 X 광고의 효과를 측정하는 것입니다. 이메일 주소는 X로 전송되지 않습니다. 동의하지 않으면 아무것도 불러오지 않습니다. 페이지 하단의 ‘쿠키’ 링크에서 언제든지 선택을 바꿀 수 있습니다."),
+}
+for _lang, (_text, _yes, _no, _link, _brief, _title, _body) in CONSENT.items():
+    _t = T[_lang]
+    _t.update(consent_text=_text, consent_yes=_yes, consent_no=_no, cookies_link=_link)
+    _t["p_sections"][0] = (_t["p_sections"][0][0], [_brief])
+    _t["p_sections"].insert(3, (_title, [_body]))

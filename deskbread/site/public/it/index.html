@@ -73,25 +73,25 @@
     <div class="wrap">
       <h2 id="join-h">Preordina il tuo<i>.</i></h2>
       <p class="intro">Oggi non paghi nulla. I preordini ci dicono quanti produrne: appena c’è la domanda, avviamo la produzione e ti scriviamo per confermare e pagare.</p>
-      <div class="form" data-form data-error="Invio non riuscito. Riprova o scrivici a hfreecsapple@gmail.com.">
+      <div class="form" data-form data-error="Invio non riuscito. Riprova o scrivici a hfreecsapple@gmail.com." data-currency="EUR" data-pre="" data-post=" €" data-dec=",">
   <form name="preorder" method="POST" action="/it/thanks" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>Non compilare questo campo <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="it">
     <input type="hidden" name="color" value="citron">
     <fieldset class="opts">
       <legend>Quantità</legend>
-      <label><input type="radio" name="pack" value="2" checked><span><b>2 piedini</b><em>12,90 €</em><small>un colore</small></span></label>
-      <label><input type="radio" name="pack" value="4"><span><b>4 piedini</b><em>19,90 €</em><small>due colori a scelta</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="12.90" checked><span><b>2 piedini</b><em>12,90 €</em><small>un colore</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="19.90"><span><b>4 piedini</b><em>19,90 €</em><small>due colori a scelta</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>Fissaggio</legend>
-      <label><input type="radio" name="fix" value="adhesive" required><span><b>Adesivo</b><small>resta al suo posto</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic"><span><b>Magnetico</b><small>si toglie e si rimette</small></span></label>
+      <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>Adesivo</b><small>resta al suo posto</small></span></label>
+      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00"><span><b>Magnetico</b><em>+3 €</em><small>si toglie e si rimette</small></span></label>
     </fieldset>
     <div class="row">
       <label class="hp" for="email">La tua e-mail</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="tu@esempio.it">
-      <button class="btn" type="submit">Preordina<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
+      <button class="btn" type="submit">Preordina<span data-total></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">Spedizione inclusa in Francia e negli Stati Uniti. Altri paesi: costi di spedizione confermati prima del pagamento.</p>
@@ -115,7 +115,7 @@
   <section class="sec faq" id="questions" aria-labelledby="faq-h">
     <div class="wrap faq-grid">
       <h2 id="faq-h">Domande</h2>
-      <div><details><summary>Che cos’è Deskbread?</summary><p>Un piccolo piedino in gomma, con una faccina, per il retro dell’iPhone Duo. Impedisce al telefono di dondolare sul blocco fotocamere quando è appoggiato in piano.</p></details><details><summary>Adesivo o magnetico?</summary><p>Entrambi tengono fermo il Duo allo stesso modo. Adesivo: il piedino si incolla e resta al suo posto. Magnetico: si toglie e si rimette con un gesto, per esempio prima di mettere il telefono in tasca. Scegli al momento del preordine.</p></details><details><summary>Come funziona il preordine?</summary><p>Prenoti senza pagare. I preordini ci servono a misurare la domanda: quando è sufficiente, avviamo la produzione e ti scriviamo per confermare l’ordine e pagare. Puoi annullare quando vuoi.</p></details><details><summary>Quanto costa?</summary><p>12,90 € per 2 piedini, 19,90 € per 4. La spedizione è inclusa in Francia e negli Stati Uniti.</p></details><details><summary>Quando lo riceverò?</summary><p>Non annunciamo ancora una data: dipende dall’avvio della produzione. La saprai prima di pagare.</p></details><details><summary>Dove spedite?</summary><p>In Francia e negli Stati Uniti per cominciare, spedizione inclusa. Puoi preordinare anche da altri paesi: ti confermeremo i costi di spedizione prima di qualsiasi pagamento.</p></details><details><summary>Che cosa fate con la mia e-mail?</summary><p>La usiamo solo per scriverti del tuo preordine. Non la vendiamo né la condividiamo, e puoi chiederne la cancellazione in qualsiasi momento a hfreecsapple@gmail.com.</p></details></div>
+      <div><details><summary>Che cos’è Deskbread?</summary><p>Un piccolo piedino in gomma, con una faccina, per il retro dell’iPhone Duo. Impedisce al telefono di dondolare sul blocco fotocamere quando è appoggiato in piano.</p></details><details><summary>Adesivo o magnetico?</summary><p>Entrambi tengono fermo il Duo allo stesso modo. Adesivo: il piedino si incolla e resta al suo posto. Magnetico: un dischetto sottile si incolla sul retro e il piedino vi si aggancia con un magnete; si toglie e si rimette con un gesto, per esempio prima di mettere il telefono in tasca. La versione magnetica costa 3 € in più. Scegli al momento del preordine.</p></details><details><summary>Come funziona il preordine?</summary><p>Prenoti senza pagare. I preordini ci servono a misurare la domanda: quando è sufficiente, avviamo la produzione e ti scriviamo per confermare l’ordine e pagare. Puoi annullare quando vuoi.</p></details><details><summary>Quanto costa?</summary><p>12,90 € per 2 piedini, 19,90 € per 4. Versione magnetica: 3 € in più. La spedizione è inclusa in Francia e negli Stati Uniti.</p></details><details><summary>Quando lo riceverò?</summary><p>Non annunciamo ancora una data: dipende dall’avvio della produzione. La saprai prima di pagare.</p></details><details><summary>Dove spedite?</summary><p>In Francia e negli Stati Uniti per cominciare, spedizione inclusa. Puoi preordinare anche da altri paesi: ti confermeremo i costi di spedizione prima di qualsiasi pagamento.</p></details><details><summary>Che cosa fate con la mia e-mail?</summary><p>La usiamo solo per scriverti del tuo preordine. Non la vendiamo né la condividiamo, e puoi chiederne la cancellazione in qualsiasi momento a hfreecsapple@gmail.com.</p></details></div>
     </div>
   </section>
 </main>
@@ -124,12 +124,16 @@
     <div class="foot-in">
       <a class="brand" href="/it/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg>Deskbread</a>
       <span>© 2026 Deskbread</span>
-      <nav aria-label="Contatti"><a href="/it/privacy/">Privacy</a><a href="mailto:hfreecsapple@gmail.com">Contatti</a></nav>
+      <nav aria-label="Contatti"><a href="/it/privacy/">Privacy</a><a href="mailto:hfreecsapple@gmail.com">Contatti</a><button type="button" data-consent-open>Cookie</button></nav>
     </div>
     <nav class="foot-langs" aria-label="Lingua"><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ja/" hreflang="ja" lang="ja">日本語</a><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/ko/" hreflang="ko" lang="ko">한국어</a></nav>
     <p class="legal">iPhone è un marchio di Apple Inc. Deskbread è un prodotto indipendente. Non è prodotto, approvato né sponsorizzato da Apple.</p>
   </div>
 </footer>
+<div class="consent" data-consent hidden role="region" aria-label="Cookie">
+  <p>Usiamo il pixel di X per misurare l’efficacia delle nostre pubblicità. Sei d’accordo? <a href="/it/privacy/">Privacy</a></p>
+  <div><button class="btn small ghost" type="button" data-consent-no>Rifiuta</button><button class="btn small" type="button" data-consent-yes>Accetta</button></div>
+</div>
 <script src="/assets/site.js" defer></script>
 </body>
 </html>

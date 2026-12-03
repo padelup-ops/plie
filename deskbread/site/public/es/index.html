@@ -73,25 +73,25 @@
     <div class="wrap">
       <h2 id="join-h">Reserva el tuyo<i>.</i></h2>
       <p class="intro">Hoy no pagas nada. Las reservas nos dicen cuántos fabricar: en cuanto haya demanda, lanzamos la producción y te escribimos para confirmar y pagar.</p>
-      <div class="form" data-form data-error="No se ha podido enviar. Inténtalo de nuevo o escríbenos a hfreecsapple@gmail.com.">
+      <div class="form" data-form data-error="No se ha podido enviar. Inténtalo de nuevo o escríbenos a hfreecsapple@gmail.com." data-currency="EUR" data-pre="" data-post=" €" data-dec=",">
   <form name="preorder" method="POST" action="/es/thanks" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>No rellenes este campo <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="es">
     <input type="hidden" name="color" value="citron">
     <fieldset class="opts">
       <legend>Cantidad</legend>
-      <label><input type="radio" name="pack" value="2" checked><span><b>2 topes</b><em>12,90 €</em><small>un color</small></span></label>
-      <label><input type="radio" name="pack" value="4"><span><b>4 topes</b><em>19,90 €</em><small>dos colores a elegir</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="12.90" checked><span><b>2 topes</b><em>12,90 €</em><small>un color</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="19.90"><span><b>4 topes</b><em>19,90 €</em><small>dos colores a elegir</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>Fijación</legend>
-      <label><input type="radio" name="fix" value="adhesive" required><span><b>Adhesivo</b><small>se queda en su sitio</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic"><span><b>Magnético</b><small>se quita y se pone</small></span></label>
+      <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>Adhesivo</b><small>se queda en su sitio</small></span></label>
+      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00"><span><b>Magnético</b><em>+3 €</em><small>se quita y se pone</small></span></label>
     </fieldset>
     <div class="row">
       <label class="hp" for="email">Tu correo</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="tu@ejemplo.es">
-      <button class="btn" type="submit">Reservar<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
+      <button class="btn" type="submit">Reservar<span data-total></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">Envío incluido en Francia y Estados Unidos. Otros países: gastos de envío confirmados antes del pago.</p>
@@ -115,7 +115,7 @@
   <section class="sec faq" id="questions" aria-labelledby="faq-h">
     <div class="wrap faq-grid">
       <h2 id="faq-h">Preguntas</h2>
-      <div><details><summary>¿Qué es Deskbread?</summary><p>Un pequeño tope de goma, con una carita, para la parte trasera del iPhone Duo. Evita que el teléfono se balancee sobre el módulo de cámaras cuando está apoyado en plano.</p></details><details><summary>¿Adhesivo o magnético?</summary><p>Los dos sujetan el Duo de la misma manera. Adhesivo: el tope se pega y se queda en su sitio. Magnético: se quita y se pone con un gesto, por ejemplo antes de guardar el teléfono en un bolsillo. Lo eliges al reservar.</p></details><details><summary>¿Cómo funciona la reserva?</summary><p>Reservas sin pagar. Las reservas nos sirven para medir la demanda: cuando sea suficiente, empezamos a fabricar y te escribimos para confirmar tu pedido y pagar. Puedes cancelar cuando quieras.</p></details><details><summary>¿Cuánto cuesta?</summary><p>12,90 € los 2 topes, 19,90 € los 4. El envío está incluido en Francia y Estados Unidos.</p></details><details><summary>¿Cuándo lo recibiré?</summary><p>Todavía no anunciamos una fecha: depende de cuándo empiece la producción. La sabrás antes de pagar.</p></details><details><summary>¿Adónde enviáis?</summary><p>A Francia y Estados Unidos para empezar, con envío incluido. Desde otros países también puedes reservar: te confirmaremos los gastos de envío antes de cualquier pago.</p></details><details><summary>¿Qué hacéis con mi correo?</summary><p>Lo usamos solo para escribirte sobre tu reserva. No lo vendemos ni lo compartimos, y puedes pedir que lo borremos cuando quieras en hfreecsapple@gmail.com.</p></details></div>
+      <div><details><summary>¿Qué es Deskbread?</summary><p>Un pequeño tope de goma, con una carita, para la parte trasera del iPhone Duo. Evita que el teléfono se balancee sobre el módulo de cámaras cuando está apoyado en plano.</p></details><details><summary>¿Adhesivo o magnético?</summary><p>Los dos sujetan el Duo de la misma manera. Adhesivo: el tope se pega y se queda en su sitio. Magnético: un disco fino se pega a la parte trasera y el tope se acopla a él con un imán; se quita y se pone con un gesto, por ejemplo antes de guardar el teléfono en un bolsillo. La versión magnética cuesta 3 € más. Lo eliges al reservar.</p></details><details><summary>¿Cómo funciona la reserva?</summary><p>Reservas sin pagar. Las reservas nos sirven para medir la demanda: cuando sea suficiente, empezamos a fabricar y te escribimos para confirmar tu pedido y pagar. Puedes cancelar cuando quieras.</p></details><details><summary>¿Cuánto cuesta?</summary><p>12,90 € los 2 topes, 19,90 € los 4. Versión magnética: 3 € más. El envío está incluido en Francia y Estados Unidos.</p></details><details><summary>¿Cuándo lo recibiré?</summary><p>Todavía no anunciamos una fecha: depende de cuándo empiece la producción. La sabrás antes de pagar.</p></details><details><summary>¿Adónde enviáis?</summary><p>A Francia y Estados Unidos para empezar, con envío incluido. Desde otros países también puedes reservar: te confirmaremos los gastos de envío antes de cualquier pago.</p></details><details><summary>¿Qué hacéis con mi correo?</summary><p>Lo usamos solo para escribirte sobre tu reserva. No lo vendemos ni lo compartimos, y puedes pedir que lo borremos cuando quieras en hfreecsapple@gmail.com.</p></details></div>
     </div>
   </section>
 </main>
@@ -124,12 +124,16 @@
     <div class="foot-in">
       <a class="brand" href="/es/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg>Deskbread</a>
       <span>© 2026 Deskbread</span>
-      <nav aria-label="Contacto"><a href="/es/privacy/">Privacidad</a><a href="mailto:hfreecsapple@gmail.com">Contacto</a></nav>
+      <nav aria-label="Contacto"><a href="/es/privacy/">Privacidad</a><a href="mailto:hfreecsapple@gmail.com">Contacto</a><button type="button" data-consent-open>Cookies</button></nav>
     </div>
     <nav class="foot-langs" aria-label="Idioma"><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/it/" hreflang="it" lang="it">Italiano</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ja/" hreflang="ja" lang="ja">日本語</a><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/ko/" hreflang="ko" lang="ko">한국어</a></nav>
     <p class="legal">iPhone es una marca de Apple Inc. Deskbread es un producto independiente. No está fabricado, aprobado ni patrocinado por Apple.</p>
   </div>
 </footer>
+<div class="consent" data-consent hidden role="region" aria-label="Cookies">
+  <p>Usamos el píxel de X para medir el rendimiento de nuestros anuncios. ¿Te parece bien? <a href="/es/privacy/">Privacidad</a></p>
+  <div><button class="btn small ghost" type="button" data-consent-no>Rechazar</button><button class="btn small" type="button" data-consent-yes>Aceptar</button></div>
+</div>
 <script src="/assets/site.js" defer></script>
 </body>
 </html>

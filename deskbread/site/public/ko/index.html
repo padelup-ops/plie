@@ -73,25 +73,25 @@
     <div class="wrap">
       <h2 id="join-h">지금 예약하세요<i>.</i></h2>
       <p class="intro">오늘은 결제하지 않습니다. 예약 수량을 보고 생산량을 정합니다. 수요가 충분해지면 생산을 시작하고, 확인과 결제 안내를 이메일로 보내 드립니다.</p>
-      <div class="form" data-form data-error="전송하지 못했습니다. 다시 시도하거나 hfreecsapple@gmail.com 로 문의해 주세요.">
+      <div class="form" data-form data-error="전송하지 못했습니다. 다시 시도하거나 hfreecsapple@gmail.com 로 문의해 주세요." data-currency="USD" data-pre="US$" data-post="" data-dec=".">
   <form name="preorder" method="POST" action="/ko/thanks" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>이 칸은 비워 두세요 <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="ko">
     <input type="hidden" name="color" value="citron">
     <fieldset class="opts">
       <legend>수량</legend>
-      <label><input type="radio" name="pack" value="2" checked><span><b>2개</b><em>US$12.99</em><small>한 가지 색상</small></span></label>
-      <label><input type="radio" name="pack" value="4"><span><b>4개</b><em>US$19.99</em><small>원하는 두 가지 색상</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="12.99" checked><span><b>2개</b><em>US$12.99</em><small>한 가지 색상</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="19.99"><span><b>4개</b><em>US$19.99</em><small>원하는 두 가지 색상</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>고정 방식</legend>
-      <label><input type="radio" name="fix" value="adhesive" required><span><b>부착형</b><small>제자리에 고정</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic"><span><b>자석형</b><small>쉽게 떼고 붙이기</small></span></label>
+      <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>부착형</b><small>제자리에 고정</small></span></label>
+      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00"><span><b>자석형</b><em>+US$3</em><small>쉽게 떼고 붙이기</small></span></label>
     </fieldset>
     <div class="row">
       <label class="hp" for="email">이메일</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
-      <button class="btn" type="submit">예약하기<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
+      <button class="btn" type="submit">예약하기<span data-total></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">프랑스와 미국은 배송비가 포함되어 있습니다. 그 밖의 국가는 결제 전에 배송비를 알려 드립니다.</p>
@@ -115,7 +115,7 @@
   <section class="sec faq" id="questions" aria-labelledby="faq-h">
     <div class="wrap faq-grid">
       <h2 id="faq-h">자주 묻는 질문</h2>
-      <div><details><summary>Deskbread는 무엇인가요?</summary><p>iPhone Duo 뒷면에 붙이는, 작은 얼굴이 그려진 고무 받침입니다. 평평하게 놓았을 때 카메라 범프 때문에 흔들리는 것을 막아 줍니다.</p></details><details><summary>부착형과 자석형은 어떻게 다른가요?</summary><p>둘 다 Duo를 똑같이 잡아 줍니다. 부착형은 접착식으로 고정되어 그대로 붙어 있습니다. 자석형은 한 번에 떼었다 붙일 수 있어, 주머니에 넣기 전 등에 편리합니다. 예약할 때 선택하세요.</p></details><details><summary>예약은 어떻게 진행되나요?</summary><p>결제 없이 예약합니다. 예약은 수요를 파악하기 위한 것으로, 충분히 모이면 생산을 시작하고 주문 확인과 결제 안내를 이메일로 보내 드립니다. 언제든지 취소할 수 있습니다.</p></details><details><summary>가격은 얼마인가요?</summary><p>2개에 US$12.99, 4개에 US$19.99입니다. 프랑스와 미국은 배송비가 포함되어 있습니다.</p></details><details><summary>언제 받을 수 있나요?</summary><p>아직 날짜를 발표하지 않았습니다. 생산 시작 시점에 따라 정해지며, 결제 전에 알려 드립니다.</p></details><details><summary>어디로 배송하나요?</summary><p>우선 프랑스와 미국입니다(배송비 포함). 그 밖의 국가에서도 예약할 수 있으며, 결제 전에 배송비를 알려 드립니다.</p></details><details><summary>제 이메일은 어디에 쓰이나요?</summary><p>예약에 관해 연락드리는 데에만 사용합니다. 판매하거나 공유하지 않으며, 언제든지 hfreecsapple@gmail.com 로 삭제를 요청할 수 있습니다.</p></details></div>
+      <div><details><summary>Deskbread는 무엇인가요?</summary><p>iPhone Duo 뒷면에 붙이는, 작은 얼굴이 그려진 고무 받침입니다. 평평하게 놓았을 때 카메라 범프 때문에 흔들리는 것을 막아 줍니다.</p></details><details><summary>부착형과 자석형은 어떻게 다른가요?</summary><p>둘 다 Duo를 똑같이 잡아 줍니다. 부착형은 접착식으로 고정되어 그대로 붙어 있습니다. 자석형은 얇은 판을 뒷면에 붙이고 받침을 자석으로 고정하는 방식으로, 한 번에 떼었다 붙일 수 있어 주머니에 넣기 전 등에 편리합니다. 자석형은 US$3가 추가됩니다. 예약할 때 선택하세요.</p></details><details><summary>예약은 어떻게 진행되나요?</summary><p>결제 없이 예약합니다. 예약은 수요를 파악하기 위한 것으로, 충분히 모이면 생산을 시작하고 주문 확인과 결제 안내를 이메일로 보내 드립니다. 언제든지 취소할 수 있습니다.</p></details><details><summary>가격은 얼마인가요?</summary><p>2개에 US$12.99, 4개에 US$19.99입니다. 자석형은 US$3 추가입니다. 프랑스와 미국은 배송비가 포함되어 있습니다.</p></details><details><summary>언제 받을 수 있나요?</summary><p>아직 날짜를 발표하지 않았습니다. 생산 시작 시점에 따라 정해지며, 결제 전에 알려 드립니다.</p></details><details><summary>어디로 배송하나요?</summary><p>우선 프랑스와 미국입니다(배송비 포함). 그 밖의 국가에서도 예약할 수 있으며, 결제 전에 배송비를 알려 드립니다.</p></details><details><summary>제 이메일은 어디에 쓰이나요?</summary><p>예약에 관해 연락드리는 데에만 사용합니다. 판매하거나 공유하지 않으며, 언제든지 hfreecsapple@gmail.com 로 삭제를 요청할 수 있습니다.</p></details></div>
     </div>
   </section>
 </main>
@@ -124,12 +124,16 @@
     <div class="foot-in">
       <a class="brand" href="/ko/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg>Deskbread</a>
       <span>© 2026 Deskbread</span>
-      <nav aria-label="문의"><a href="/ko/privacy/">개인정보</a><a href="mailto:hfreecsapple@gmail.com">문의</a></nav>
+      <nav aria-label="문의"><a href="/ko/privacy/">개인정보</a><a href="mailto:hfreecsapple@gmail.com">문의</a><button type="button" data-consent-open>쿠키</button></nav>
     </div>
     <nav class="foot-langs" aria-label="언어"><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/it/" hreflang="it" lang="it">Italiano</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/ja/" hreflang="ja" lang="ja">日本語</a><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav>
     <p class="legal">iPhone은 Apple Inc.의 상표입니다. Deskbread는 독립 제품이며 Apple이 제조, 승인 또는 후원하지 않습니다.</p>
   </div>
 </footer>
+<div class="consent" data-consent hidden role="region" aria-label="쿠키">
+  <p>광고 효과를 측정하기 위해 X 픽셀을 사용합니다. 동의하시나요? <a href="/ko/privacy/">개인정보</a></p>
+  <div><button class="btn small ghost" type="button" data-consent-no>거부</button><button class="btn small" type="button" data-consent-yes>동의</button></div>
+</div>
 <script src="/assets/site.js" defer></script>
 </body>
 </html>

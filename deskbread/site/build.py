@@ -10,7 +10,7 @@ import html
 import shutil
 from pathlib import Path
 
-from texts import COLORS, COUNTRIES, EMAIL, LANGS, NAME, T
+from texts import COLORS, COUNTRIES, EMAIL, EXTRA, EXTRA_LABEL, LANGS, MONEY, NAME, T
 
 SITE = "https://deskbread.netlify.app"
 YEAR = "2026"
@@ -100,12 +100,16 @@ def footer(lang, t):
     <div class="foot-in">
       <a class="brand" href="{url(lang)}">{MARK}{e(NAME)}</a>
       <span>© {YEAR} {e(NAME)}</span>
-      <nav aria-label="{e(t["contact"])}"><a href="{url(lang, "privacy")}">{t["privacy_link"]}</a><a href="mailto:{EMAIL}">{t["contact"]}</a></nav>
+      <nav aria-label="{e(t["contact"])}"><a href="{url(lang, "privacy")}">{t["privacy_link"]}</a><a href="mailto:{EMAIL}">{t["contact"]}</a><button type="button" data-consent-open>{t["cookies_link"]}</button></nav>
     </div>
     <nav class="foot-langs" aria-label="{e(t["lang_label"])}">{langs}</nav>
     <p class="legal">{t["legal"]}</p>
   </div>
 </footer>
+<div class="consent" data-consent hidden role="region" aria-label="{e(t["cookies_link"])}">
+  <p>{t["consent_text"]} <a href="{url(lang, "privacy")}">{t["privacy_link"]}</a></p>
+  <div><button class="btn small ghost" type="button" data-consent-no>{t["consent_no"]}</button><button class="btn small" type="button" data-consent-yes>{t["consent_yes"]}</button></div>
+</div>
 """
 
 
@@ -137,10 +141,11 @@ def demo(lang, t):
 </div>"""
 
 
-def option(name, value, title, sub, price="", checked=False, required=False):
+def option(name, value, title, sub, price="", amount=None, checked=False, required=False):
     tag = f"<em>{price}</em>" if price else ""
+    data = f' data-amount="{amount:.2f}"' if amount is not None else ""
     return (
-        f'<label><input type="radio" name="{name}" value="{value}"{" checked" if checked else ""}{" required" if required else ""}>'
+        f'<label><input type="radio" name="{name}" value="{value}"{data}{" checked" if checked else ""}{" required" if required else ""}>'
         f"<span><b>{title}</b>{tag}<small>{sub}</small></span></label>"
     )
 
@@ -148,25 +153,26 @@ def option(name, value, title, sub, price="", checked=False, required=False):
 def form(lang, t):
     tint_name = next(names[lang] for v, _, names in COLORS if v == TINT)
     p2, p4 = t["price"]
-    return f"""<div class="form" data-form data-error="{e(t["error"])}">
+    currency, pre, post, dec, a2, a4 = MONEY[t["price"]]
+    return f"""<div class="form" data-form data-error="{e(t["error"])}" data-currency="{currency}" data-pre="{pre}" data-post="{post}" data-dec="{dec}">
   <form name="preorder" method="POST" action="{url(lang, "thanks")}" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>{t["hp"]} <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="{lang}">
     <input type="hidden" name="color" value="{TINT}">
     <fieldset class="opts">
       <legend>{t["pack_legend"]}</legend>
-      {option("pack", "2", *t["pack2"], price=p2, checked=True)}
-      {option("pack", "4", *t["pack4"], price=p4)}
+      {option("pack", "2", *t["pack2"], price=p2, amount=a2, checked=True)}
+      {option("pack", "4", *t["pack4"], price=p4, amount=a4)}
     </fieldset>
     <fieldset class="opts">
       <legend>{t["fix_legend"]}</legend>
-      {option("fix", "adhesive", *t["fix_glue"], required=True)}
-      {option("fix", "magnetic", *t["fix_mag"])}
+      {option("fix", "adhesive", *t["fix_glue"], amount=0, required=True)}
+      {option("fix", "magnetic", *t["fix_mag"], price=EXTRA_LABEL[t["price"]], amount=EXTRA)}
     </fieldset>
     <div class="row">
       <label class="hp" for="email">{t["f_email"]}</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="{t["f_email_ph"]}">
-      <button class="btn" type="submit">{t["submit"]}{ARROW}</button>
+      <button class="btn" type="submit">{t["submit"]}<span data-total></span>{ARROW}</button>
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">{t["ship"]}</p>

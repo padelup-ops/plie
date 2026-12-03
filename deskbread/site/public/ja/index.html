@@ -73,25 +73,25 @@
     <div class="wrap">
       <h2 id="join-h">いますぐ予約<i>。</i></h2>
       <p class="intro">今日のお支払いはありません。ご予約の数をもとに製造数を決めます。十分なご要望が集まり次第、生産を始め、確認とお支払いのご案内をメールでお送りします。</p>
-      <div class="form" data-form data-error="送信できませんでした。もう一度お試しいただくか、hfreecsapple@gmail.com までご連絡ください。">
+      <div class="form" data-form data-error="送信できませんでした。もう一度お試しいただくか、hfreecsapple@gmail.com までご連絡ください。" data-currency="USD" data-pre="US$" data-post="" data-dec=".">
   <form name="preorder" method="POST" action="/ja/thanks" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>この欄は空のままにしてください <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="ja">
     <input type="hidden" name="color" value="citron">
     <fieldset class="opts">
       <legend>数量</legend>
-      <label><input type="radio" name="pack" value="2" checked><span><b>2個入り</b><em>US$12.99</em><small>1色</small></span></label>
-      <label><input type="radio" name="pack" value="4"><span><b>4個入り</b><em>US$19.99</em><small>お好きな2色</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="12.99" checked><span><b>2個入り</b><em>US$12.99</em><small>1色</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="19.99"><span><b>4個入り</b><em>US$19.99</em><small>お好きな2色</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>取り付け方法</legend>
-      <label><input type="radio" name="fix" value="adhesive" required><span><b>貼るタイプ</b><small>しっかり固定</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic"><span><b>マグネットタイプ</b><small>着脱かんたん</small></span></label>
+      <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>貼るタイプ</b><small>しっかり固定</small></span></label>
+      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00"><span><b>マグネットタイプ</b><em>+US$3</em><small>着脱かんたん</small></span></label>
     </fieldset>
     <div class="row">
       <label class="hp" for="email">メールアドレス</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
-      <button class="btn" type="submit">予約する<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
+      <button class="btn" type="submit">予約する<span data-total></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4"/></svg></button>
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">フランスとアメリカへは送料込みです。その他の国は、お支払いの前に送料をお知らせします。</p>
@@ -115,7 +115,7 @@
   <section class="sec faq" id="questions" aria-labelledby="faq-h">
     <div class="wrap faq-grid">
       <h2 id="faq-h">よくある質問</h2>
-      <div><details><summary>Deskbreadとは？</summary><p>iPhone Duoの背面に取り付ける、小さな顔のついたゴム製の足です。平らに置いたときに、カメラの出っ張りでガタつくのを防ぎます。</p></details><details><summary>貼るタイプとマグネットタイプの違いは？</summary><p>どちらも同じようにDuoを安定させます。貼るタイプは粘着で固定し、そのまま使えます。マグネットタイプはワンタッチで着脱でき、ポケットに入れるときなどに外せます。ご予約時にお選びください。</p></details><details><summary>予約の仕組みは？</summary><p>お支払いなしでご予約いただけます。ご予約は需要を知るためのもので、十分に集まり次第、製造を開始し、ご注文の確認とお支払いについてメールでご連絡します。いつでもキャンセルできます。</p></details><details><summary>価格は？</summary><p>2個入りがUS$12.99、4個入りがUS$19.99です。フランスとアメリカへは送料込みです。</p></details><details><summary>いつ届きますか？</summary><p>お届け日はまだお知らせしていません。生産開始の時期によって決まり、お支払いの前にお伝えします。</p></details><details><summary>どこに発送しますか？</summary><p>まずはフランスとアメリカです（送料込み）。その他の国からもご予約いただけます。送料はお支払いの前にお知らせします。</p></details><details><summary>メールアドレスは何に使いますか？</summary><p>ご予約に関するご連絡のためだけに使用します。販売や第三者への提供はしません。削除をご希望の場合は、いつでも hfreecsapple@gmail.com までご連絡ください。</p></details></div>
+      <div><details><summary>Deskbreadとは？</summary><p>iPhone Duoの背面に取り付ける、小さな顔のついたゴム製の足です。平らに置いたときに、カメラの出っ張りでガタつくのを防ぎます。</p></details><details><summary>貼るタイプとマグネットタイプの違いは？</summary><p>どちらも同じようにDuoを安定させます。貼るタイプは粘着で固定し、そのまま使えます。マグネットタイプは、薄いプレートを背面に貼り、足を磁石で取り付けます。ワンタッチで着脱でき、ポケットに入れるときなどに外せます。マグネットタイプはUS$3の追加料金がかかります。ご予約時にお選びください。</p></details><details><summary>予約の仕組みは？</summary><p>お支払いなしでご予約いただけます。ご予約は需要を知るためのもので、十分に集まり次第、製造を開始し、ご注文の確認とお支払いについてメールでご連絡します。いつでもキャンセルできます。</p></details><details><summary>価格は？</summary><p>2個入りがUS$12.99、4個入りがUS$19.99です。マグネットタイプはUS$3追加です。フランスとアメリカへは送料込みです。</p></details><details><summary>いつ届きますか？</summary><p>お届け日はまだお知らせしていません。生産開始の時期によって決まり、お支払いの前にお伝えします。</p></details><details><summary>どこに発送しますか？</summary><p>まずはフランスとアメリカです（送料込み）。その他の国からもご予約いただけます。送料はお支払いの前にお知らせします。</p></details><details><summary>メールアドレスは何に使いますか？</summary><p>ご予約に関するご連絡のためだけに使用します。販売や第三者への提供はしません。削除をご希望の場合は、いつでも hfreecsapple@gmail.com までご連絡ください。</p></details></div>
     </div>
   </section>
 </main>
@@ -124,12 +124,16 @@
     <div class="foot-in">
       <a class="brand" href="/ja/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg>Deskbread</a>
       <span>© 2026 Deskbread</span>
-      <nav aria-label="お問い合わせ"><a href="/ja/privacy/">プライバシー</a><a href="mailto:hfreecsapple@gmail.com">お問い合わせ</a></nav>
+      <nav aria-label="お問い合わせ"><a href="/ja/privacy/">プライバシー</a><a href="mailto:hfreecsapple@gmail.com">お問い合わせ</a><button type="button" data-consent-open>Cookie</button></nav>
     </div>
     <nav class="foot-langs" aria-label="言語"><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/en/" hreflang="en" lang="en">English</a><a href="/es/" hreflang="es" lang="es">Español</a><a href="/it/" hreflang="it" lang="it">Italiano</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/ko/" hreflang="ko" lang="ko">한국어</a></nav>
     <p class="legal">iPhoneはApple Inc.の商標です。Deskbreadは独立した製品であり、Appleが製造、承認、後援するものではありません。</p>
   </div>
 </footer>
+<div class="consent" data-consent hidden role="region" aria-label="Cookie">
+  <p>広告の効果を測定するためにXのピクセルを使用します。よろしいですか？ <a href="/ja/privacy/">プライバシー</a></p>
+  <div><button class="btn small ghost" type="button" data-consent-no>拒否する</button><button class="btn small" type="button" data-consent-yes>同意する</button></div>
+</div>
 <script src="/assets/site.js" defer></script>
 </body>
 </html>

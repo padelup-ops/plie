@@ -44,6 +44,8 @@ p{margin:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 16px/1 var(--text);text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:15px 24px;background:var(--ink);color:var(--paper);cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s}
 .btn:hover{background:var(--cobalt);border-color:var(--cobalt)}
 .btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .btn.small{padding:10px 16px;font-size:14px}
 .btn svg{width:16px;height:16px;flex:none}
 .btn[disabled]{opacity:.6;cursor:progress}
@@ -145,6 +147,15 @@ p{margin:0}
 .form[data-sent="1"] .done{display:block;animation:say .5s cubic-bezier(.3,1.5,.5,1)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 
+[data-total]:not(:empty)::before{content:"·";margin:0 .4em 0 -.15em;opacity:.6}
+
+/* Bandeau de consentement : le pixel publicitaire n'est chargé qu'après un « oui » */
+.consent{position:fixed;z-index:30;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;width:min(620px,calc(100vw - 24px));display:flex;align-items:center;gap:12px 18px;padding:14px 16px 14px 20px;background:var(--card);border:2px solid var(--ink);border-radius:22px;box-shadow:0 18px 44px rgba(20,22,27,.2);font-size:14.5px;line-height:1.4;text-align:left;animation:say .45s cubic-bezier(.3,1.4,.5,1)}
+.consent[hidden]{display:none}
+.consent p{flex:1}
+.consent a{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.consent div{display:flex;gap:8px;flex:none}
+
 /* Apparition au défilement (posée par le script, donc sans script tout reste visible) */
 [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
 [data-reveal="in"]{opacity:1;transform:none}
@@ -177,6 +188,7 @@ p{margin:0}
 .foot-in{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:baseline}
 .foot .brand{font-size:20px;color:var(--ink);margin-right:0}
 .foot nav{display:flex;flex-wrap:wrap;gap:8px 22px;margin-left:auto}
+.foot nav button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .foot-langs{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px}
 .legal{margin-top:18px;max-width:52em;font-size:13px;line-height:1.5}
 
@@ -201,6 +213,8 @@ p{margin:0}
   .tints{gap:8px}
   .tints span{width:32px;height:32px}
   .note{text-align:center}
+  .consent{flex-direction:column;align-items:stretch;padding:14px}
+  .consent div .btn{flex:1}
   .opts b,.opts em{font-size:16px}
   .opts span{padding:12px 13px}
   .form .row{flex-direction:column;border-radius:24px;padding:8px}

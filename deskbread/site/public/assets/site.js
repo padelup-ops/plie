@@ -1,7 +1,33 @@
 // Deskbread : le testeur (clips 3D sans et avec le patin, bruit du téléphone qui tape la table, choix de la couleur),
-// le menu des langues, l'apparition des sections et l'envoi de la précommande.
+// le menu des langues, l'apparition des sections, l'envoi de la précommande, et le suivi publicitaire X (après accord).
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Suivi des conversions X : pixel et événement « précommande enregistrée ».
+  const X_PIXEL = 'rigcx';
+  const X_PREORDER = 'tw-rigcx-rlt7n';
+  // Code de base du pixel X, tel que fourni par X Ads. Il n'est exécuté qu'après accord du visiteur (bandeau ci-dessous).
+  const loadPixel = () => {
+    if (window.twq) return;
+    !function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
+    },s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
+    a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
+    twq('config', X_PIXEL);
+  };
+
+  // Consentement : « yes » charge le pixel sur chaque page, « no » ne charge rien. Le choix reste modifiable depuis le pied de page.
+  const KEY = 'deskbread-consent';
+  const recall = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const remember = (v) => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const banner = document.querySelector('[data-consent]');
+  if (banner) {
+    const choose = (v) => { remember(v); banner.hidden = true; if (v === 'yes') loadPixel(); };
+    banner.querySelector('[data-consent-yes]').addEventListener('click', () => choose('yes'));
+    banner.querySelector('[data-consent-no]').addEventListener('click', () => choose('no'));
+    document.querySelectorAll('[data-consent-open]').forEach((b) => b.addEventListener('click', () => { banner.hidden = false; banner.querySelector('[data-consent-yes]').focus(); }));
+    const choice = recall();
+    if (choice === 'yes') loadPixel(); else if (choice !== 'no') banner.hidden = false;
+  }
   const MEDIA = '/assets/media/';
 
   const tester = document.querySelector('[data-demo]');
@@ -167,6 +193,16 @@
     const form = box.querySelector('form');
     const msg = box.querySelector('.msg');
     const button = form.querySelector('button[type="submit"]');
+
+    // Total de la précommande : prix du pack, plus le supplément de la version aimantée.
+    const total = () => {
+      const sum = ['pack', 'fix'].reduce((n, name) => { const r = form.querySelector('input[name="' + name + '"]:checked'); return n + (r ? parseFloat(r.dataset.amount) : 0); }, 0);
+      return Math.round(sum * 100) / 100;
+    };
+    const showTotal = () => { form.querySelector('[data-total]').textContent = box.dataset.pre + total().toFixed(2).replace('.', box.dataset.dec) + box.dataset.post; };
+    form.querySelectorAll('input[name="pack"], input[name="fix"]').forEach((r) => r.addEventListener('change', showTotal));
+    showTotal();
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       msg.textContent = '';
@@ -180,6 +216,24 @@
         if (!res.ok) throw new Error(String(res.status));
         box.dataset.sent = '1';
         box.querySelector('.done').focus();
+        // Conversion X : une fois par précommande enregistrée, jamais au chargement d'une page, et seulement si le pixel a été accepté.
+        if (window.twq) {
+          const data = new FormData(form), value = total();
+          const id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+          twq('event', X_PREORDER, {
+            value: value,
+            currency: box.dataset.currency,
+            contents: [{
+              content_type: 'product',
+              content_id: 'deskbread-' + data.get('pack') + '-' + data.get('fix'),
+              content_name: 'Deskbread x' + data.get('pack') + ' ' + data.get('fix') + ' ' + data.get('color'),
+              content_price: value,
+              num_items: 1,
+            }],
+            status: 'completed',
+            conversion_id: id,
+          });
+        }
       } catch (err) {
         msg.textContent = box.dataset.error;
         button.disabled = false;
