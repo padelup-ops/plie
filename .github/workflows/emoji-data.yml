@@ -2,6 +2,9 @@ name: Emoji - liste Unicode
 # Récupère la liste officielle des emojis (emoji-test.txt d'Unicode) et la publie dans la branche ci-emoji-data,
 # pour générer les emojis de Foldboard (la machine de travail n'a pas accès à unicode.org).
 on:
+  push:
+    branches: [claude/optimistic-meitner-atx9mq]
+    paths: [.github/workflows/emoji-data.yml]
   workflow_dispatch:
     inputs:
       version:
