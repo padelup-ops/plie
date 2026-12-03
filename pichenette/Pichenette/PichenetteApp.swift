@@ -1,5 +1,7 @@
 import SwiftUI
 import AVFoundation
+import AudioToolbox
+import CoreHaptics
 import UIKit
 
 // MARK: - Punching (nom de code : Pichenette)
@@ -139,18 +141,121 @@ enum Sound: String {
     static func stop(_ s: Sound) { players[s]?.stop() }
 }
 
+/// Les vibrations du jeu, jouées par le moteur haptique de l'iPhone : le loquet et la chute de la poire, le coup,
+/// le grondement qui monte avec le score, le claquement de chaque rang, la cloche.
+/// Rien ne vibre pendant la mesure : une vibration fausserait l'accéléromètre.
 enum Haptics {
     private static let light = UIImpactFeedbackGenerator(style: .light)
     private static let heavy = UIImpactFeedbackGenerator(style: .heavy)
     private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
+    private static var engine: CHHapticEngine?
+    private static var rumble: CHHapticPatternPlayer?
+
+    /// Prépare le moteur d'avance : rien ne doit ralentir l'instant du coup.
+    static func warmUp() {
+        guard engine == nil, CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        engine = try? CHHapticEngine()
+        engine?.playsHapticsOnly = true
+        engine?.isAutoShutdownEnabled = true
+        engine?.resetHandler = { try? Haptics.engine?.start() }
+        try? engine?.start()
+    }
+
+    /// Un choc bref : `strength` de 0 à 1, `sharp` de 0 (sourd) à 1 (sec), à l'instant `at` du motif.
+    private static func knock(_ strength: Double, sharp: Double, at time: TimeInterval = 0) -> CHHapticEvent {
+        CHHapticEvent(eventType: .hapticTransient, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: Float(max(0, min(1, strength)))),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: Float(sharp)),
+        ], relativeTime: time)
+    }
+
+    /// Un grondement qui dure.
+    private static func hum(_ strength: Double, sharp: Double, at time: TimeInterval = 0, for duration: TimeInterval) -> CHHapticEvent {
+        CHHapticEvent(eventType: .hapticContinuous, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: Float(max(0, min(1, strength)))),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: Float(sharp)),
+        ], relativeTime: time, duration: duration)
+    }
+
+    /// Joue un motif. Rend son lecteur, ou rien si l'appareil n'a pas de moteur haptique.
+    @discardableResult
+    private static func play(_ events: [CHHapticEvent], curves: [CHHapticParameterCurve] = []) -> CHHapticPatternPlayer? {
+        guard let engine else { return nil }
+        do {
+            try engine.start()
+            let player = try engine.makePlayer(with: CHHapticPattern(events: events, parameterCurves: curves))
+            try player.start(atTime: CHHapticTimeImmediate)
+            return player
+        } catch {
+            return nil
+        }
+    }
 
     static func tap() { light.impactOccurred() }
 
-    /// Le retour du coup. Jamais pendant la mesure : la vibration fausserait l'accéléromètre.
-    static func thump(_ strength: Double) { heavy.impactOccurred(intensity: CGFloat(max(0.4, min(1, strength)))) }
+    /// Le bouton de la borne : le loquet claque, puis la poire tombe et se tend au bout de son bras.
+    /// Tout est fini bien avant qu'on puisse frapper.
+    static func drop() {
+        if play([knock(0.6, sharp: 0.9), knock(1, sharp: 0.2, at: 0.28), hum(0.5, sharp: 0.1, at: 0.28, for: 0.12), knock(0.4, sharp: 0.3, at: 0.6)]) == nil {
+            heavy.impactOccurred(intensity: 0.7)
+        }
+    }
+
+    /// Le retour du coup : un choc, puis sa queue. Jamais pendant la mesure.
+    static func thump(_ strength: Double) {
+        let force = max(0.4, min(1, strength))
+        if play([knock(force, sharp: 0.5), hum(force * 0.8, sharp: 0.2, at: 0.02, for: 0.16)]) == nil {
+            heavy.impactOccurred(intensity: CGFloat(force))
+        }
+    }
+
+    /// Le compteur monte : un grondement qui enfle et s'aiguise pendant `duration`, d'autant plus fort que le
+    /// score est haut (`strength`, de 0 à 1).
+    static func rise(for duration: TimeInterval, strength: Double) {
+        let top = Float(max(0.35, min(1, strength)))
+        let swell = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
+            CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: 0.2),
+            CHHapticParameterCurve.ControlPoint(relativeTime: duration, value: top),
+        ], relativeTime: 0.2)
+        let edge = CHHapticParameterCurve(parameterID: .hapticSharpnessControl, controlPoints: [
+            CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: -0.3),
+            CHHapticParameterCurve.ControlPoint(relativeTime: duration, value: 0.4),
+        ], relativeTime: 0.2)
+        rumble = play([hum(1, sharp: 0.4, at: 0.2, for: duration)], curves: [swell, edge])
+    }
+
+    /// Le compteur s'arrête : le grondement se tait.
+    static func settle() {
+        try? rumble?.stop(atTime: CHHapticTimeImmediate)
+        rumble = nil
+    }
 
     /// Le compteur passe un rang.
-    static func tick() { rigid.impactOccurred(intensity: 0.5) }
+    static func tick() {
+        if play([knock(0.7, sharp: 0.9)]) == nil { rigid.impactOccurred(intensity: 0.5) }
+    }
+
+    /// Le compteur est arrivé : un coup franc, d'autant plus fort que le score est haut.
+    static func land(_ strength: Double) {
+        if play([knock(max(0.5, strength), sharp: 0.6), hum(0.4, sharp: 0.2, at: 0.02, for: 0.1)]) == nil {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    /// Record battu : trois coups qui montent.
+    static func record() {
+        if play([knock(0.6, sharp: 0.5), knock(0.8, sharp: 0.7, at: 0.11), knock(1, sharp: 0.9, at: 0.22), hum(0.7, sharp: 0.5, at: 0.24, for: 0.35)]) == nil {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    /// La cloche : le téléphone vibre pour de bon, et le battant cogne huit fois par-dessus.
+    static func bell() {
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+        var events = [hum(1, sharp: 0.3, for: 1.4)]
+        for k in 0..<8 { events.append(knock(1, sharp: 0.9, at: Double(k) * 0.16)) }
+        play(events)
+    }
 
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func failure() { UINotificationFeedbackGenerator().notificationOccurred(.error) }

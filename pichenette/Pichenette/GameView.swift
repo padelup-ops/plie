@@ -65,7 +65,7 @@ final class Game {
         world.onLevel = { [weak self] value in self?.climb(to: value) }
         world.onBell = {
             Sound.play(.bell)
-            Haptics.success()
+            Haptics.bell()
         }
         world.onApex = { [weak self] in self?.finish() }
         world.frame(menu: true)
@@ -82,6 +82,7 @@ final class Game {
 
     func play() {
         Sound.warmUp()
+        Haptics.warmUp()
         meter.start()
         UIApplication.shared.isIdleTimerDisabled = true
         world.frame(menu: false)
@@ -102,6 +103,7 @@ final class Game {
     }
 
     func menu() {
+        Haptics.settle()
         world.reset()
         world.stow()
         meter.stop()
@@ -118,7 +120,7 @@ final class Game {
         world.reset()
         world.lower()
         Sound.play(.drop)
-        Haptics.thump(0.7)
+        Haptics.drop()
         outcome = nil
         level = 0
         tier = 0
@@ -168,6 +170,7 @@ final class Game {
         phase = .rising
         strikes += 1
         Haptics.thump(g / 3)
+        if g >= 0.5 { Haptics.rise(for: Scale.duration(for: g), strength: g / Scale.top) }
         Sound.play(.thump, volume: Float(min(1, 0.45 + g / 4)))
         Sound.play(g >= 0.5 ? .rise : .fizz)
         world.launch(g: g, freeze: freeze)
@@ -205,7 +208,8 @@ final class Game {
         }
         Sound.stop(.rise)
         if record { Sound.play(.record) } else if Scale.score(target) < Scale.best { Sound.play(.ding) }
-        Haptics.success()
+        Haptics.settle()
+        if record { Haptics.record() } else { Haptics.land(target / Scale.top) }
         phase = .result
     }
 }
