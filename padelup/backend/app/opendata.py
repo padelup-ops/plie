@@ -62,7 +62,13 @@ def run_query(query, mirrors=None, retries=2, timeout=200, pause=5.0):
                 data = urllib.parse.urlencode({'data': query}).encode()
                 req = urllib.request.Request(url, data=data, headers={'User-Agent': USER_AGENT})
                 with urllib.request.urlopen(req, timeout=timeout) as resp:
-                    return json.loads(resp.read().decode('utf-8')).get('elements', [])
+                    payload = json.loads(resp.read().decode('utf-8'))
+                # Overpass répond parfois 200 sans résultat quand il manque de temps ou de mémoire : c'est un échec,
+                # pas un pays sans club (sinon tout un pays disparaît du fichier sans que personne le voie).
+                remark = str(payload.get('remark') or '')
+                if 'error' in remark.lower() or 'timed out' in remark.lower():
+                    raise RuntimeError(remark[:160])
+                return payload.get('elements', [])
             except Exception as exc:  # serveur saturé, délai dépassé...
                 last = exc
         time.sleep(pause * (attempt + 1))

@@ -30,7 +30,9 @@ jobs:
         timeout-minutes: 100
         run: |
           set -o pipefail
-          python3 -u padelup/tools/zone_clubs.py "$RUNNER_TEMP/clubs-zone.json" 2>&1 | tee "$RUNNER_TEMP/journal.txt"
+          # Fichier précédent : un pays qu'Overpass ne donne pas cette fois garde ses clubs.
+          (git fetch -q --depth 1 origin ci-padelup-clubs && git show FETCH_HEAD:clubs-zone.json > "$RUNNER_TEMP/previous.json") || true
+          ZONE_CLUBS_PREVIOUS="$RUNNER_TEMP/previous.json" python3 -u padelup/tools/zone_clubs.py "$RUNNER_TEMP/clubs-zone.json" 2>&1 | tee "$RUNNER_TEMP/journal.txt"
       - name: Publier (fichier complet ou partiel, et journal)
         if: always()
         env:
