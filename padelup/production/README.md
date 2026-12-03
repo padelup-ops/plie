@@ -1,14 +1,16 @@
-# Serveur de production : routes attendues par l'app (carte, match OSM, Google Maps, comment réserver)
+# Serveur de production : routes attendues par l'app (carte, match OSM, Google Maps, comment réserver, PadelUp+)
 
-Les six patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
+Les sept patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
 de `main` (commit 2d042f6) :
 
 ```
 git checkout -b feature/clubs-osm main
 git am --keep-cr /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch \
        /chemin/vers/0003-clubs-recensement-sirene.patch /chemin/vers/0004-google-places.patch \
-       /chemin/vers/0005-comment-reserver.patch /chemin/vers/0006-retirer-meteo.patch
-python manage.py test app        # 68 tests, tous passent
+       /chemin/vers/0005-comment-reserver.patch /chemin/vers/0006-retirer-meteo.patch \
+       /chemin/vers/0007-padelup-plus.patch
+pip install -r requirements.txt  # le patch 0007 ajoute app-store-server-library
+python manage.py test app store  # 73 tests, tous passent
 ```
 
 `--keep-cr` est nécessaire : certains fichiers du dépôt (`app/admin.py`) ont des fins de ligne Windows, et sans cette
@@ -67,6 +69,34 @@ table `ClubBookingInfo` (visible dans l'admin). Ce sont des données des joueurs
 plateforme. Sans ce patch, la réservation assistée marche avec le site et le téléphone du club, mais
 l'app ne propose pas aux joueurs de partager comment ils réservent.
 
+## PadelUp+ : réservation auto payante (`0007-padelup-plus.patch`)
+
+La réservation auto devient payante sur iPhone après **3 réservations auto offertes** par compte : abonnement App Store
+au mois ou à l'année. Tout le reste reste gratuit (créneaux libres, réservation manuelle, réservation assistée,
+« Comment réserver ici ? »). Nouvelle app Django `store` (migration `store.0001_initial`) :
+
+| Route | Rôle |
+|---|---|
+| `GET /api/store/autobook/?bundle=` | abonnement en cours, réservations offertes restantes, produits à vendre pour l'app |
+| `POST /api/store/autobook/subscription/` | transactions StoreKit 2 envoyées par l'app (achat, restauration, renouvellement), vérifiées par la signature d'Apple ; un abonnement Apple ne sert qu'à un compte PadelUp |
+| `POST /api/store/autobook/use/` | une réservation auto payée chez le club : offerte tant qu'il en reste, sinon réponse 402 ; une même réservation n'est comptée qu'une fois |
+| `POST /api/store/apple/notifications/` | notifications serveur d'Apple (renouvellement, expiration, remboursement), sans connexion : seule une notification signée par Apple compte |
+
+À faire une fois :
+
+1. **App Store Connect** (titulaire du compte) : accord « Applications payantes » signé, coordonnées bancaires et
+   fiscales remplies.
+2. App PadelUp, **Abonnements** : un groupe « PadelUp+ » avec deux abonnements renouvelables :
+   `padelup.plus.mensuel` (1 mois, 4,99 €) et `padelup.plus.annuel` (1 an, prix réduit, par exemple 39,99 €). Nom et
+   description en français, capture d'écran de l'écran d'achat pour la vérification d'Apple.
+3. **Notifications serveur** (App Store Connect, app PadelUp, Informations sur l'app) : version 2, adresse
+   `https://<serveur de production>/api/store/apple/notifications/` (production et sandbox).
+4. **Variable** `APPLE_APP_IDS=com.padelup.padelup-new=<identifiant Apple de l'app>` (le nombre affiché dans App Store
+   Connect, Informations sur l'app) : sans elle, les achats réels sont refusés (ceux de TestFlight et de la
+   vérification d'Apple passent quand même, en sandbox).
+
+Sans ce patch, l'app ne bloque rien : la route manque (404), la réservation auto reste gratuite.
+
 ## Google Maps, service payant (`0004-google-places.patch`)
 
 L'app ajoute à la carte les clubs que seul Google Maps connaît et affiche sur la fiche d'un club ses photos, sa note
@@ -110,8 +140,8 @@ Faire une sauvegarde de la base avant `--apply`, comme pour toute modification d
 
 ## Avant de déployer
 
-Seul le patch 0004 (Google Maps) demande un réglage : la clé `GOOGLE_PLACES_API_KEY` (voir plus haut). Les autres
-patchs n'ont besoin de rien.
+Le patch 0004 (Google Maps) demande la clé `GOOGLE_PLACES_API_KEY`, et le patch 0007 (PadelUp+) les réglages App
+Store Connect et la variable `APPLE_APP_IDS` (voir plus haut). Les autres patchs n'ont besoin de rien.
 
 ## Tant que ce n'est pas déployé
 

@@ -1,0 +1,796 @@
+From 29213f1cd34a782716cab1ff434a7f2f78e4e9f2 Mon Sep 17 00:00:00 2001
+From: padelup-ops <padelup-ops@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 19:27:01 +0000
+Subject: [PATCH] =?UTF-8?q?PadelUp+=20:=20r=C3=A9servation=20auto=20payant?=
+ =?UTF-8?q?e=20(abonnement=20App=20Store,=203=20r=C3=A9servations=20offert?=
+ =?UTF-8?q?es)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Nouvelle app Django « store » :
+- GET /api/store/autobook/ : abonnement en cours, réservations offertes restantes, produits de l'app.
+- POST /api/store/autobook/subscription/ : transactions StoreKit 2 vérifiées par la signature d'Apple
+  (app-store-server-library, certificat racine d'Apple dans store/certs), un abonnement Apple par compte.
+- POST /api/store/autobook/use/ : une réservation auto payée ; offerte tant qu'il en reste, sinon 402.
+- POST /api/store/apple/notifications/ : notifications serveur d'Apple (renouvellement, remboursement).
+Réglages : APPLE_APP_IDS (identifiant Apple de l'app, requis pour les vrais achats), AUTOBOOK_PRODUCTS,
+AUTOBOOK_FREE (3). 73 tests passent.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Gk2rWnE8tNRHaNbdAjyumN
+---
+ backend/settings.py              |  21 ++++
+ backend/urls.py                  |   1 +
+ requirements.txt                 |   1 +
+ store/__init__.py                |   0
+ store/admin.py                   |  18 ++++
+ store/apple.py                   | 114 ++++++++++++++++++++
+ store/apps.py                    |   7 ++
+ store/autobook.py                | 175 +++++++++++++++++++++++++++++++
+ store/certs/AppleRootCA-G3.cer   | Bin 0 -> 583 bytes
+ store/certs/README.md            |   5 +
+ store/migrations/0001_initial.py |  90 ++++++++++++++++
+ store/migrations/__init__.py     |   0
+ store/models.py                  |  52 +++++++++
+ store/tests.py                   | 135 ++++++++++++++++++++++++
+ store/urls.py                    |  11 ++
+ 15 files changed, 630 insertions(+)
+ create mode 100644 store/__init__.py
+ create mode 100644 store/admin.py
+ create mode 100644 store/apple.py
+ create mode 100644 store/apps.py
+ create mode 100644 store/autobook.py
+ create mode 100644 store/certs/AppleRootCA-G3.cer
+ create mode 100644 store/certs/README.md
+ create mode 100644 store/migrations/0001_initial.py
+ create mode 100644 store/migrations/__init__.py
+ create mode 100644 store/models.py
+ create mode 100644 store/tests.py
+ create mode 100644 store/urls.py
+
+diff --git a/backend/settings.py b/backend/settings.py
+index a22a89c..b63a908 100644
+--- a/backend/settings.py
++++ b/backend/settings.py
+@@ -90,6 +90,7 @@ INSTALLED_APPS = [
+     'corsheaders',
+ 
+     'app',
++    'store',
+ ]
+ 
+ AUTHENTICATION_BACKENDS = [
+@@ -257,3 +258,23 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+ EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', 15))
+ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@padelup.com')
+ 
++
++# PadelUp+ (réservation auto payante) : achats App Store vérifiés par la signature d'Apple (StoreKit 2).
++# APPLE_APP_IDS : « bundle=identifiant Apple de l'app » (le nombre affiché sur App Store Connect), requis pour les achats
++# réels. APPLE_ALLOW_SANDBOX : TestFlight et la vérification d'Apple achètent en « Sandbox ».
++APPLE_BUNDLE_IDS = [b.strip() for b in os.environ.get('APPLE_BUNDLE_IDS', 'com.padelup.padelup-new').split(',') if b.strip()]
++APPLE_APP_IDS = {}
++for _pair in os.environ.get('APPLE_APP_IDS', '').split(','):
++    if '=' in _pair:
++        _bundle, _app_id = _pair.split('=', 1)
++        if _app_id.strip().isdigit():
++            APPLE_APP_IDS[_bundle.strip()] = int(_app_id.strip())
++APPLE_ALLOW_SANDBOX = os.environ.get('APPLE_ALLOW_SANDBOX', 'True').lower() == 'true'
++APPLE_ONLINE_CHECKS = os.environ.get('APPLE_ONLINE_CHECKS', 'False').lower() == 'true'
++# Produits d'abonnement de chaque app (« bundle=mensuel|annuel », séparés par des virgules) et réservations auto offertes.
++AUTOBOOK_PRODUCTS = {}
++for _pair in os.environ.get('AUTOBOOK_PRODUCTS', 'com.padelup.padelup-new=padelup.plus.mensuel|padelup.plus.annuel').split(','):
++    if '=' in _pair:
++        _bundle, _ids = _pair.split('=', 1)
++        AUTOBOOK_PRODUCTS[_bundle.strip()] = [p.strip() for p in _ids.split('|') if p.strip()]
++AUTOBOOK_FREE = int(os.environ.get('AUTOBOOK_FREE', '3'))
+diff --git a/backend/urls.py b/backend/urls.py
+index 33ee6f1..d88b783 100644
+--- a/backend/urls.py
++++ b/backend/urls.py
+@@ -12,6 +12,7 @@ urlpatterns = [
+     path('', health_check, name='health_check'),
+     path('admin/', admin.site.urls),
+     path('api/', include('app.urls')),
++    path('api/', include('store.urls')),
+ ]
+ 
+ # Serve media files
+diff --git a/requirements.txt b/requirements.txt
+index c9dccb9..42b5432 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -14,3 +14,4 @@ cryptography>=41.0.0
+ firebase-admin>=6.5.0
+ sentry-sdk[django]>=2.0.0,<3
+ boto3>=1.35
++app-store-server-library>=1.5
+diff --git a/store/__init__.py b/store/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/store/admin.py b/store/admin.py
+new file mode 100644
+index 0000000..5d39e73
+--- /dev/null
++++ b/store/admin.py
+@@ -0,0 +1,18 @@
++from django.contrib import admin
++
++from .models import AutoBookingUse, StoreSubscription
++
++
++@admin.register(StoreSubscription)
++class StoreSubscriptionAdmin(admin.ModelAdmin):
++    list_display = ('user', 'product_id', 'environment', 'expires_at', 'revoked_at', 'updated_at')
++    list_filter = ('product_id', 'environment')
++    search_fields = ('user__username', 'original_transaction_id')
++    readonly_fields = [f.name for f in StoreSubscription._meta.fields]
++
++
++@admin.register(AutoBookingUse)
++class AutoBookingUseAdmin(admin.ModelAdmin):
++    list_display = ('user', 'club_name', 'provider', 'start', 'free', 'created_at')
++    list_filter = ('free', 'provider')
++    search_fields = ('user__username', 'club_name')
+diff --git a/store/apple.py b/store/apple.py
+new file mode 100644
+index 0000000..cd02dfa
+--- /dev/null
++++ b/store/apple.py
+@@ -0,0 +1,114 @@
++"""Vérification des achats intégrés Apple (StoreKit 2).
++
++L'app envoie la transaction signée par Apple (JWS). On vérifie la chaîne de certificats jusqu'au certificat racine
++d'Apple (store/certs/AppleRootCA-G3.cer), la signature, l'app (bundle) et l'environnement, avec la bibliothèque
++officielle d'Apple (app-store-server-library). Rien n'est envoyé à Apple : la signature suffit.
++"""
++import base64
++import json
++import os
++import uuid
++
++from django.conf import settings
++
++CERTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'certs')
++
++
++class PurchaseError(Exception):
++    """Achat refusé : le message est montré au joueur."""
++
++
++def _root_certificates():
++    certs = []
++    for name in sorted(os.listdir(CERTS_DIR)) if os.path.isdir(CERTS_DIR) else []:
++        if name.endswith('.cer'):
++            with open(os.path.join(CERTS_DIR, name), 'rb') as f:
++                certs.append(f.read())
++    if not certs:
++        raise PurchaseError("Vérification des achats indisponible sur ce serveur (certificat d'Apple manquant).")
++    return certs
++
++
++def _unverified_payload(jws):
++    """Lit l'environnement annoncé (pour choisir le vérificateur) : rien n'est cru avant la vérification complète."""
++    try:
++        part = jws.split('.')[1]
++        return json.loads(base64.urlsafe_b64decode(part + '=' * (-len(part) % 4)))
++    except Exception:
++        raise PurchaseError('Achat illisible.')
++
++
++def account_token(user):
++    """Identifiant d'achat propre à chaque compte (appAccountToken) : l'app le joint à l'achat, le serveur le vérifie.
++    Un achat fait pour un compte ne peut pas servir à un autre."""
++    return uuid.uuid5(uuid.NAMESPACE_URL, f'padelup:{settings.SECRET_KEY[:12]}:user:{user.pk}')
++
++
++def accepted_bundles():
++    """Apps dont on accepte les achats : APPLE_BUNDLE_IDS, plus celles qui vendent l'abonnement de réservation auto."""
++    return set(settings.APPLE_BUNDLE_IDS) | set(getattr(settings, 'AUTOBOOK_PRODUCTS', {}))
++
++
++def _verifier(bundle_id, env_name):
++    from appstoreserverlibrary.models.Environment import Environment
++    from appstoreserverlibrary.signed_data_verifier import SignedDataVerifier
++
++    if bundle_id not in accepted_bundles():
++        raise PurchaseError("Cet achat ne vient pas de l'app PadelUp.")
++    if env_name == 'Production':
++        environment = Environment.PRODUCTION
++        app_id = settings.APPLE_APP_IDS.get(bundle_id)
++        if not app_id:
++            raise PurchaseError('Achats réels pas encore activés sur ce serveur (identifiant Apple de l\'app manquant).')
++    elif env_name == 'Sandbox' and settings.APPLE_ALLOW_SANDBOX:
++        # TestFlight et la vérification d'Apple (App Review) achètent en « Sandbox », y compris contre la production.
++        environment, app_id = Environment.SANDBOX, None
++    else:
++        raise PurchaseError('Environnement d\'achat non accepté.')
++
++    return SignedDataVerifier(_root_certificates(), settings.APPLE_ONLINE_CHECKS, environment, bundle_id, app_id)
++
++
++def verify_signed_transaction(jws):
++    """Renvoie la transaction décodée (dict) si Apple l'a bien signée pour une de nos apps, sinon PurchaseError."""
++    from appstoreserverlibrary.signed_data_verifier import VerificationException
++
++    if not isinstance(jws, str) or jws.count('.') != 2:
++        raise PurchaseError('Achat illisible.')
++    claimed = _unverified_payload(jws)
++    env_name = claimed.get('environment')
++    verifier = _verifier(claimed.get('bundleId'), env_name)
++    try:
++        decoded = verifier.verify_and_decode_signed_transaction(jws)
++    except (VerificationException, ValueError, TypeError, AttributeError, KeyError) as e:
++        raise PurchaseError("Achat refusé : la signature d'Apple n'est pas valide.") from e
++    except Exception as e:  # certificat ou format inattendu : on refuse plutôt que de laisser passer
++        raise PurchaseError("Achat refusé : vérification impossible.") from e
++    data = {}
++    for key in ('bundleId', 'productId', 'transactionId', 'originalTransactionId', 'purchaseDate', 'revocationDate',
++                'appAccountToken', 'quantity', 'expiresDate'):
++        data[key] = getattr(decoded, key, None)
++    data['environment'] = getattr(decoded.environment, 'value', str(decoded.environment)) if decoded.environment else env_name
++    data['type'] = getattr(decoded.type, 'value', decoded.type) if getattr(decoded, 'type', None) else None
++    return data
++
++
++def verify_notification(signed_payload):
++    """Notification serveur d'Apple (App Store Server Notifications V2) : renouvellement, expiration, remboursement…
++    Renvoie (type, sous-type, transaction décodée ou None) si Apple l'a bien signée, sinon PurchaseError."""
++    from appstoreserverlibrary.signed_data_verifier import VerificationException
++
++    if not isinstance(signed_payload, str) or signed_payload.count('.') != 2:
++        raise PurchaseError('Notification illisible.')
++    data = _unverified_payload(signed_payload).get('data') or {}
++    verifier = _verifier(data.get('bundleId'), data.get('environment'))
++    try:
++        decoded = verifier.verify_and_decode_notification(signed_payload)
++    except (VerificationException, ValueError, TypeError, AttributeError, KeyError) as e:
++        raise PurchaseError("Notification refusée : la signature d'Apple n'est pas valide.") from e
++    except Exception as e:
++        raise PurchaseError('Notification refusée : vérification impossible.') from e
++    kind = getattr(decoded.notificationType, 'value', decoded.notificationType)
++    subtype = getattr(decoded.subtype, 'value', decoded.subtype) if decoded.subtype else None
++    signed_tx = getattr(decoded.data, 'signedTransactionInfo', None) if decoded.data else None
++    return kind, subtype, (verify_signed_transaction(signed_tx) if signed_tx else None)
+diff --git a/store/apps.py b/store/apps.py
+new file mode 100644
+index 0000000..4643dd6
+--- /dev/null
++++ b/store/apps.py
+@@ -0,0 +1,7 @@
++from django.apps import AppConfig
++
++
++class StoreConfig(AppConfig):
++    default_auto_field = 'django.db.models.BigAutoField'
++    name = 'store'
++    verbose_name = 'Achats dans l\'app'
+diff --git a/store/autobook.py b/store/autobook.py
+new file mode 100644
+index 0000000..46e523b
+--- /dev/null
++++ b/store/autobook.py
+@@ -0,0 +1,175 @@
++"""PadelUp+ : la réservation auto est payante (abonnement App Store, au mois ou à l'année) ; les AUTOBOOK_FREE
++premières réservations auto sont offertes. Tout le reste de l'app reste gratuit (créneaux libres, réservation
++assistée, « Comment réserver ici ? »).
++
++L'app envoie la transaction signée par Apple (StoreKit 2) ; le serveur la vérifie (store/apple.py) et garde la date
++de fin. Les renouvellements, expirations et remboursements arrivent aussi par les notifications serveur d'Apple
++(App Store Server Notifications V2, à régler dans App Store Connect vers /api/store/apple/notifications/).
++"""
++from datetime import datetime, timezone as dt_timezone
++
++from django.conf import settings
++from django.db import IntegrityError, transaction
++from django.utils import timezone
++from django.utils.dateparse import parse_datetime
++from rest_framework import status
++from rest_framework.permissions import AllowAny, IsAuthenticated
++from rest_framework.response import Response
++from rest_framework.views import APIView
++
++from . import apple
++from .models import AutoBookingUse, StoreSubscription
++
++
++def _ms(value):
++    return datetime.fromtimestamp(value / 1000, tz=dt_timezone.utc) if value else None
++
++
++def products_for(bundle_id):
++    return list(settings.AUTOBOOK_PRODUCTS.get(bundle_id or '', ()))
++
++
++def all_products():
++    return {p for ids in settings.AUTOBOOK_PRODUCTS.values() for p in ids}
++
++
++def active_subscription(user, now=None):
++    now = now or timezone.now()
++    return (StoreSubscription.objects.filter(user=user, revoked_at__isnull=True, expires_at__gt=now)
++            .order_by('-expires_at').first())
++
++
++def state(user, bundle_id=None):
++    sub = active_subscription(user)
++    used = AutoBookingUse.objects.filter(user=user, free=True).count()
++    free_total = settings.AUTOBOOK_FREE
++    free_left = max(0, free_total - used)
++    return {
++        'subscribed': sub is not None,
++        'plan': sub.product_id if sub else None,
++        'expires_at': sub.expires_at if sub else None,
++        'free_total': free_total,
++        'free_used': min(used, free_total),
++        'free_left': free_left,
++        'can_autobook': sub is not None or free_left > 0,
++        'account_token': str(apple.account_token(user)),
++        'products': products_for(bundle_id),
++    }
++
++
++def apply_transaction(tx, user=None):
++    """Enregistre (ou met à jour) l'abonnement d'une transaction vérifiée. Sans `user` (notification d'Apple), seul un
++    abonnement déjà connu est mis à jour. Renvoie l'abonnement, ou lève apple.PurchaseError."""
++    if tx.get('productId') not in products_for(tx.get('bundleId')):
++        raise apple.PurchaseError("Cet achat n'est pas l'abonnement PadelUp+.")
++    original = str(tx.get('originalTransactionId') or tx.get('transactionId') or '')
++    if not original:
++        raise apple.PurchaseError('Achat illisible.')
++    if user is not None:
++        token = tx.get('appAccountToken')
++        if token and str(token).lower() != str(apple.account_token(user)).lower():
++            raise apple.PurchaseError('Cet abonnement a été acheté avec un autre compte PadelUp.')
++    expires = _ms(tx.get('expiresDate'))
++    revoked = _ms(tx.get('revocationDate'))
++    with transaction.atomic():
++        sub = StoreSubscription.objects.select_for_update().filter(original_transaction_id=original).first()
++        if sub is None:
++            if user is None:
++                return None
++            sub = StoreSubscription(user=user, original_transaction_id=original)
++        elif user is not None and sub.user_id != user.id:
++            raise apple.PurchaseError('Cet abonnement est déjà lié à un autre compte PadelUp.')
++        sub.product_id = tx['productId']
++        sub.bundle_id = tx.get('bundleId') or ''
++        sub.environment = tx.get('environment') or ''
++        sub.last_transaction_id = str(tx.get('transactionId') or '')
++        # Une transaction plus ancienne (renvoyée en retard) ne raccourcit pas l'abonnement.
++        if expires and (sub.expires_at is None or expires > sub.expires_at or revoked):
++            sub.expires_at = expires
++        sub.revoked_at = revoked
++        sub.save()
++    return sub
++
++
++class AutoBookingAccessView(APIView):
++    """GET ?bundle= : abonnement en cours, réservations offertes restantes, produits à vendre pour cette app."""
++    permission_classes = [IsAuthenticated]
++
++    def get(self, request):
++        return Response(state(request.user, request.query_params.get('bundle')))
++
++
++class AutoBookingSubscriptionView(APIView):
++    """POST {"signed_transactions": ["<JWS StoreKit 2>", …], "bundle": "…"} : achat, restauration ou renouvellement vu
++    par l'app. Chaque transaction est vérifiée ; les autres produits sont ignorés."""
++    permission_classes = [IsAuthenticated]
++
++    def post(self, request):
++        items = request.data.get('signed_transactions')
++        if items is None and request.data.get('signed_transaction'):
++            items = [request.data.get('signed_transaction')]
++        if not isinstance(items, list) or not items:
++            return Response({'error': 'Aucun achat à vérifier.'}, status=status.HTTP_400_BAD_REQUEST)
++        errors = []
++        for jws in items[:20]:
++            try:
++                tx = apple.verify_signed_transaction(jws)
++                if tx.get('productId') in all_products():
++                    apply_transaction(tx, request.user)
++            except apple.PurchaseError as e:
++                errors.append(str(e))
++        body = state(request.user, request.data.get('bundle'))
++        if errors and not body['subscribed']:
++            return Response({**body, 'error': errors[0]}, status=status.HTTP_400_BAD_REQUEST)
++        return Response(body)
++
++
++class AutoBookingUseView(APIView):
++    """POST {"key", "club", "provider", "start"} : une réservation auto vient d'être payée. Comptée une seule fois
++    (même clé) ; offerte tant qu'il en reste, sinon il faut l'abonnement (402)."""
++    permission_classes = [IsAuthenticated]
++
++    def post(self, request):
++        key = str(request.data.get('key') or '').strip()[:200]
++        if not key:
++            return Response({'error': 'Réservation inconnue.'}, status=status.HTTP_400_BAD_REQUEST)
++        user = request.user
++        start = parse_datetime(str(request.data.get('start') or '')) if request.data.get('start') else None
++        with transaction.atomic():
++            # Verrou sur le compte : deux réservations en même temps ne prennent pas la même place offerte.
++            type(user).objects.select_for_update().filter(pk=user.pk).first()
++            if AutoBookingUse.objects.filter(user=user, key=key).exists():
++                return Response({**state(user), 'counted': False})
++            subscribed = active_subscription(user) is not None
++            free_left = settings.AUTOBOOK_FREE - AutoBookingUse.objects.filter(user=user, free=True).count()
++            if not subscribed and free_left <= 0:
++                return Response({**state(user), 'error': 'Tes réservations auto offertes sont utilisées : abonne-toi à '
++                                 'PadelUp+ pour continuer.'}, status=status.HTTP_402_PAYMENT_REQUIRED)
++            try:
++                AutoBookingUse.objects.create(
++                    user=user, key=key, club_name=str(request.data.get('club') or '')[:200],
++                    provider=str(request.data.get('provider') or '')[:40], start=start, free=not subscribed)
++            except IntegrityError:
++                pass
++        return Response({**state(user), 'counted': True})
++
++
++class AppleNotificationsView(APIView):
++    """Notifications serveur d'Apple (V2) : renouvellement, expiration, remboursement d'un abonnement PadelUp+.
++    Ouverte sans connexion : seule une notification signée par Apple est prise en compte."""
++    permission_classes = [AllowAny]
++    authentication_classes = []
++
++    def post(self, request):
++        try:
++            kind, subtype, tx = apple.verify_notification(request.data.get('signedPayload'))
++        except apple.PurchaseError as e:
++            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
++        if tx and tx.get('productId') in all_products():
++            if kind in ('REFUND', 'REVOKE') and not tx.get('revocationDate'):
++                tx = {**tx, 'revocationDate': int(timezone.now().timestamp() * 1000)}
++            try:
++                apply_transaction(tx)
++            except apple.PurchaseError:
++                pass
++        return Response({'ok': True, 'type': kind, 'subtype': subtype})
+diff --git a/store/certs/AppleRootCA-G3.cer b/store/certs/AppleRootCA-G3.cer
+new file mode 100644
+index 0000000000000000000000000000000000000000..228bfa39cbd5acfe53fb9d196e3c1bbbd28649f8
+GIT binary patch
+literal 583
+zcmXqLVsbWUVm!HknTe5!i9`43pN>mMy{8&*v2kd%d7QIlVP-Z+H<UJzWMd9xVdfEX
+zEGWoHRS3$@FHvxIRM1s$H#Sr=PytDD^T<LZol}cSGSf1X6H7Al^AsFQOEU6{GD|8A
+zg$)Ej>bQ8gAnH8xlJyL^4LCu9Y{E>T!3J{TyoM$QCdLMa7KWAvW>Mn2#+FE2`Z=V`
+zK!A-M?0+UkHdgIM76v8eBnFllFZFF5ik7^ctW?w}EOS?2>c^vt{R;1hh~4CSx{Ot;
+zJf%9`&*JiK8JDf~U*)$MCB>e6*%Iw<;4c`(@HZlYXX#gd9ba~L;nG{vr%%r}jCrd)
+zw_3sa#?FwNaWj`#1#%fKb~11<kOhW^EFX&)i^%Q`_ZCJNcg$MSHS^xSy|35bI<2zW
+zfFC3+%*gnkh1Gx=NEz^f1o%M$EWkKqLykG-3<iT#CPRkimj{oC#Yx4QNZfq;{!0!Y
+zgPZq``<vVZkMjS0R@Jj`S@yX@%va`ooqVihN7nsS%A!mLxoKSjr>^i`@ju(^Y`3K=
+md8u*U<J?=~+f(FE1grh*NGh@97LPt1xPs?}1oQJnn=}AQ?70g7
+
+literal 0
+HcmV?d00001
+
+diff --git a/store/certs/README.md b/store/certs/README.md
+new file mode 100644
+index 0000000..c58c990
+--- /dev/null
++++ b/store/certs/README.md
+@@ -0,0 +1,5 @@
++Certificat racine d'Apple (Apple Root CA - G3, format DER) utilisé pour vérifier la signature des achats intégrés.
++
++- Source : https://www.apple.com/certificateauthority/AppleRootCA-G3.cer
++- Empreinte SHA-256 attendue : 63:34:3A:BF:B8:9A:6A:03:EB:B5:7E:9B:3F:5F:A7:BE:7C:4F:5C:75:6F:30:17:B3:A8:C4:88:C3:65:3E:91:79
++- C'est un certificat public : il ne contient aucun secret.
+diff --git a/store/migrations/0001_initial.py b/store/migrations/0001_initial.py
+new file mode 100644
+index 0000000..9180ff8
+--- /dev/null
++++ b/store/migrations/0001_initial.py
+@@ -0,0 +1,90 @@
++# Generated by Django 4.2.10 on 2026-12-03 19:26
++
++from django.conf import settings
++from django.db import migrations, models
++import django.db.models.deletion
++
++
++class Migration(migrations.Migration):
++
++    initial = True
++
++    dependencies = [
++        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name="StoreSubscription",
++            fields=[
++                (
++                    "id",
++                    models.BigAutoField(
++                        auto_created=True,
++                        primary_key=True,
++                        serialize=False,
++                        verbose_name="ID",
++                    ),
++                ),
++                ("product_id", models.CharField(max_length=200)),
++                (
++                    "original_transaction_id",
++                    models.CharField(max_length=100, unique=True),
++                ),
++                ("last_transaction_id", models.CharField(blank=True, max_length=100)),
++                ("bundle_id", models.CharField(blank=True, max_length=200)),
++                ("environment", models.CharField(blank=True, max_length=20)),
++                ("expires_at", models.DateTimeField(blank=True, null=True)),
++                ("revoked_at", models.DateTimeField(blank=True, null=True)),
++                ("created_at", models.DateTimeField(auto_now_add=True)),
++                ("updated_at", models.DateTimeField(auto_now=True)),
++                (
++                    "user",
++                    models.ForeignKey(
++                        on_delete=django.db.models.deletion.CASCADE,
++                        related_name="store_subscriptions",
++                        to=settings.AUTH_USER_MODEL,
++                    ),
++                ),
++            ],
++            options={
++                "verbose_name": "Abonnement PadelUp+",
++                "verbose_name_plural": "Abonnements PadelUp+",
++                "ordering": ["-expires_at"],
++            },
++        ),
++        migrations.CreateModel(
++            name="AutoBookingUse",
++            fields=[
++                (
++                    "id",
++                    models.BigAutoField(
++                        auto_created=True,
++                        primary_key=True,
++                        serialize=False,
++                        verbose_name="ID",
++                    ),
++                ),
++                ("key", models.CharField(max_length=200)),
++                ("club_name", models.CharField(blank=True, max_length=200)),
++                ("provider", models.CharField(blank=True, max_length=40)),
++                ("start", models.DateTimeField(blank=True, null=True)),
++                ("free", models.BooleanField(default=False)),
++                ("created_at", models.DateTimeField(auto_now_add=True)),
++                (
++                    "user",
++                    models.ForeignKey(
++                        on_delete=django.db.models.deletion.CASCADE,
++                        related_name="autobook_uses",
++                        to=settings.AUTH_USER_MODEL,
++                    ),
++                ),
++            ],
++            options={
++                "verbose_name": "Réservation auto",
++                "verbose_name_plural": "Réservations auto",
++                "ordering": ["-created_at"],
++                "unique_together": {("user", "key")},
++            },
++        ),
++    ]
+diff --git a/store/migrations/__init__.py b/store/migrations/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/store/models.py b/store/models.py
+new file mode 100644
+index 0000000..d8e758a
+--- /dev/null
++++ b/store/models.py
+@@ -0,0 +1,52 @@
++from django.contrib.auth.models import User
++from django.db import models
++
++
++class StoreSubscription(models.Model):
++    """Abonnement PadelUp+ (réservation auto) acheté sur l'App Store, vérifié par le serveur.
++
++    Un abonnement Apple (identifiant d'origine) appartient à un seul compte PadelUp. La date de fin suit les
++    renouvellements (envoyés par l'app ou par les notifications serveur d'Apple)."""
++    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='store_subscriptions')
++    product_id = models.CharField(max_length=200)
++    original_transaction_id = models.CharField(max_length=100, unique=True)
++    last_transaction_id = models.CharField(max_length=100, blank=True)
++    bundle_id = models.CharField(max_length=200, blank=True)
++    environment = models.CharField(max_length=20, blank=True)
++    expires_at = models.DateTimeField(null=True, blank=True)
++    revoked_at = models.DateTimeField(null=True, blank=True)
++    created_at = models.DateTimeField(auto_now_add=True)
++    updated_at = models.DateTimeField(auto_now=True)
++
++    class Meta:
++        ordering = ['-expires_at']
++        verbose_name = 'Abonnement PadelUp+'
++        verbose_name_plural = 'Abonnements PadelUp+'
++
++    def is_active(self, now=None):
++        from django.utils import timezone
++        return bool(self.expires_at and not self.revoked_at and self.expires_at > (now or timezone.now()))
++
++    def __str__(self):
++        return f'{self.user.username} · {self.product_id} · fin {self.expires_at:%Y-%m-%d}' if self.expires_at else self.product_id
++
++
++class AutoBookingUse(models.Model):
++    """Une réservation faite par la réservation auto. Les premières sont offertes (AUTOBOOK_FREE), ensuite il faut
++    l'abonnement. Une même réservation (règle + créneau) n'est comptée qu'une fois."""
++    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='autobook_uses')
++    key = models.CharField(max_length=200)
++    club_name = models.CharField(max_length=200, blank=True)
++    provider = models.CharField(max_length=40, blank=True)
++    start = models.DateTimeField(null=True, blank=True)
++    free = models.BooleanField(default=False)
++    created_at = models.DateTimeField(auto_now_add=True)
++
++    class Meta:
++        unique_together = ('user', 'key')
++        ordering = ['-created_at']
++        verbose_name = 'Réservation auto'
++        verbose_name_plural = 'Réservations auto'
++
++    def __str__(self):
++        return f'{self.user.username} · {self.club_name} · {"offerte" if self.free else "abonnement"}'
+diff --git a/store/tests.py b/store/tests.py
+new file mode 100644
+index 0000000..462231f
+--- /dev/null
++++ b/store/tests.py
+@@ -0,0 +1,135 @@
++"""PadelUp+ : réservation auto payante (abonnement App Store, réservations offertes)."""
++from datetime import timedelta
++from unittest import mock
++
++from django.contrib.auth.models import User
++from django.test import TestCase, override_settings
++from django.utils import timezone
++from rest_framework.test import APIClient
++
++from . import apple
++from .models import AutoBookingUse, StoreSubscription
++
++
++def make_user(name):
++    return User.objects.create_user(username=name, email=f'{name}@example.com', password='pass12345')
++
++
++TEST_BUNDLE = 'com.padelup.padelup-test'
++MONTHLY, YEARLY = 'padelup.test.plus.mensuel', 'padelup.test.plus.annuel'
++PRODUCTS = {TEST_BUNDLE: [MONTHLY, YEARLY]}
++
++
++def sub_tx(user=None, days=30, **extra):
++    now_ms = int(timezone.now().timestamp() * 1000)
++    data = {'bundleId': TEST_BUNDLE, 'productId': MONTHLY, 'transactionId': '3000000001', 'originalTransactionId': '3000000001',
++            'purchaseDate': now_ms, 'expiresDate': now_ms + days * 86400000, 'revocationDate': None, 'environment': 'Sandbox',
++            'type': 'Auto-Renewable Subscription', 'appAccountToken': str(apple.account_token(user)) if user else None,
++            'quantity': 1}
++    data.update(extra)
++    return data
++
++
++@override_settings(AUTOBOOK_PRODUCTS=PRODUCTS, AUTOBOOK_FREE=3)
++class AutoBookingPaywallTests(TestCase):
++    def setUp(self):
++        self.api = APIClient()
++        self.me = make_user('me')
++        self.api.force_authenticate(self.me)
++
++    def use(self, key):
++        return self.api.post('/api/store/autobook/use/', {'key': key, 'club': 'Padel Club', 'provider': 'Playtomic',
++                                                          'start': '2026-12-10T18:00:00Z'}, format='json')
++
++    def test_three_free_then_payment_required(self):
++        r = self.api.get(f'/api/store/autobook/?bundle={TEST_BUNDLE}')
++        self.assertEqual(r.status_code, 200)
++        self.assertEqual((r.data['free_left'], r.data['can_autobook'], r.data['subscribed']), (3, True, False))
++        self.assertEqual(r.data['products'], [MONTHLY, YEARLY])
++        self.assertEqual(r.data['account_token'], str(apple.account_token(self.me)))
++        for i in range(3):
++            self.assertEqual(self.use(f'r1:{i}').status_code, 200)
++        # La même réservation renvoyée (réseau coupé, nouvel essai) n'est pas comptée deux fois.
++        r = self.use('r1:2')
++        self.assertEqual((r.status_code, r.data['counted'], r.data['free_left']), (200, False, 0))
++        r = self.use('r1:3')
++        self.assertEqual(r.status_code, 402)
++        self.assertFalse(r.data['can_autobook'])
++        self.assertEqual(AutoBookingUse.objects.filter(user=self.me).count(), 3)
++        # Un autre joueur a ses propres réservations offertes.
++        other = APIClient()
++        other.force_authenticate(make_user('other'))
++        self.assertEqual(other.get('/api/store/autobook/').data['free_left'], 3)
++
++    def test_subscription_unlocks_and_is_tied_to_one_account(self):
++        for i in range(3):
++            self.use(f'k{i}')
++        with mock.patch('store.apple.verify_signed_transaction', return_value=sub_tx(self.me)):
++            r = self.api.post('/api/store/autobook/subscription/', {'signed_transactions': ['a.b.c'], 'bundle': TEST_BUNDLE},
++                              format='json')
++        self.assertEqual(r.status_code, 200, r.data)
++        self.assertTrue(r.data['subscribed'])
++        self.assertEqual(r.data['plan'], MONTHLY)
++        r = self.use('k3')
++        self.assertEqual(r.status_code, 200)
++        self.assertFalse(AutoBookingUse.objects.get(key='k3').free)
++        # Acheté avec un autre compte PadelUp (identifiant d'achat différent) : refusé.
++        other_user = make_user('other')
++        other = APIClient()
++        other.force_authenticate(other_user)
++        with mock.patch('store.apple.verify_signed_transaction', return_value=sub_tx(self.me)):
++            r = other.post('/api/store/autobook/subscription/', {'signed_transactions': ['a.b.c']}, format='json')
++        self.assertEqual(r.status_code, 400)
++        # Même abonnement Apple sans identifiant d'achat, déjà lié à un autre compte : refusé aussi.
++        with mock.patch('store.apple.verify_signed_transaction', return_value=sub_tx(None)):
++            r = other.post('/api/store/autobook/subscription/', {'signed_transactions': ['a.b.c']}, format='json')
++        self.assertEqual(r.status_code, 400)
++        self.assertIn('autre compte', r.data['error'])
++        self.assertEqual(StoreSubscription.objects.get().user, self.me)
++
++    def test_other_products_and_expired_or_refunded(self):
++        with mock.patch('store.apple.verify_signed_transaction', return_value=sub_tx(self.me, productId='autre.produit')):
++            r = self.api.post('/api/store/autobook/subscription/', {'signed_transactions': ['a.b.c']}, format='json')
++        self.assertFalse(r.data['subscribed'])
++        self.assertEqual(StoreSubscription.objects.count(), 0)
++        with mock.patch('store.apple.verify_signed_transaction', return_value=sub_tx(self.me, days=-1)):
++            r = self.api.post('/api/store/autobook/subscription/', {'signed_transactions': ['a.b.c']}, format='json')
++        self.assertFalse(r.data['subscribed'])
++        with mock.patch('store.apple.verify_signed_transaction', side_effect=apple.PurchaseError('Signature invalide')):
++            r = self.api.post('/api/store/autobook/subscription/', {'signed_transactions': ['a.b.c']}, format='json')
++        self.assertEqual(r.status_code, 400)
++        self.assertEqual(r.data['error'], 'Signature invalide')
++
++    def test_apple_notifications_renew_and_refund(self):
++        with mock.patch('store.apple.verify_signed_transaction', return_value=sub_tx(self.me, productId=YEARLY, days=2)):
++            self.api.post('/api/store/autobook/subscription/', {'signed_transactions': ['a.b.c']}, format='json')
++        sub = StoreSubscription.objects.get()
++        anon = APIClient()
++        renewed = sub_tx(None, productId=YEARLY, days=367, transactionId='3000000002')
++        with mock.patch('store.apple.verify_notification', return_value=('DID_RENEW', None, renewed)):
++            r = anon.post('/api/store/apple/notifications/', {'signedPayload': 'x.y.z'}, format='json')
++        self.assertEqual(r.status_code, 200)
++        sub.refresh_from_db()
++        self.assertGreater(sub.expires_at, timezone.now() + timedelta(days=360))
++        self.assertEqual(sub.last_transaction_id, '3000000002')
++        # Une transaction plus ancienne arrivée en retard ne raccourcit pas l'abonnement.
++        with mock.patch('store.apple.verify_notification', return_value=('DID_RENEW', None, sub_tx(None, productId=YEARLY, days=2))):
++            anon.post('/api/store/apple/notifications/', {'signedPayload': 'x.y.z'}, format='json')
++        sub.refresh_from_db()
++        self.assertGreater(sub.expires_at, timezone.now() + timedelta(days=360))
++        with mock.patch('store.apple.verify_notification', return_value=('REFUND', None, renewed)):
++            anon.post('/api/store/apple/notifications/', {'signedPayload': 'x.y.z'}, format='json')
++        sub.refresh_from_db()
++        self.assertIsNotNone(sub.revoked_at)
++        self.assertFalse(self.api.get('/api/store/autobook/').data['subscribed'])
++        # Abonnement inconnu : rien n'est créé. Signature refusée : 400.
++        with mock.patch('store.apple.verify_notification', return_value=('SUBSCRIBED', None, sub_tx(None, originalTransactionId='9'))):
++            anon.post('/api/store/apple/notifications/', {'signedPayload': 'x.y.z'}, format='json')
++        self.assertEqual(StoreSubscription.objects.count(), 1)
++        with mock.patch('store.apple.verify_notification', side_effect=apple.PurchaseError('non')):
++            self.assertEqual(anon.post('/api/store/apple/notifications/', {'signedPayload': 'x'}, format='json').status_code, 400)
++
++    def test_login_required(self):
++        anon = APIClient()
++        self.assertEqual(anon.get('/api/store/autobook/').status_code, 401)
++        self.assertEqual(anon.post('/api/store/autobook/use/', {'key': 'a'}, format='json').status_code, 401)
+diff --git a/store/urls.py b/store/urls.py
+new file mode 100644
+index 0000000..fe01c81
+--- /dev/null
++++ b/store/urls.py
+@@ -0,0 +1,11 @@
++from django.urls import path
++
++from .autobook import AppleNotificationsView, AutoBookingAccessView, AutoBookingSubscriptionView, AutoBookingUseView
++
++# PadelUp+ : réservation auto payante (abonnement App Store, réservations offertes).
++urlpatterns = [
++    path('store/autobook/', AutoBookingAccessView.as_view(), name='autobook_access'),
++    path('store/autobook/subscription/', AutoBookingSubscriptionView.as_view(), name='autobook_subscription'),
++    path('store/autobook/use/', AutoBookingUseView.as_view(), name='autobook_use'),
++    path('store/apple/notifications/', AppleNotificationsView.as_view(), name='apple_notifications'),
++]
+-- 
+2.43.0
+
