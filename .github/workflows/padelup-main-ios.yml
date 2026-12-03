@@ -95,9 +95,13 @@ jobs:
             done
           fi
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PadelUp Test" ios/Runner/Info.plist
-          # Flutter 3.50 demande iOS 13 au minimum (le projet dit encore 12.0).
-          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0;/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/' ios/Runner.xcodeproj/project.pbxproj
-          sed -i '' "s/^# platform :ios, '12.0'/platform :ios, '13.0'/" ios/Podfile
+          # Xcode 27 n'accepte que iOS 15 au minimum (la 1.0.7 dit 13.0, et l'impose aussi aux pods dans post_install).
+          # Seulement pour l'app de test : la vraie app garde son réglage.
+          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = 1[234]\.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' -E "s/^#? ?platform :ios, '1[234]\.0'/platform :ios, '15.0'/" ios/Podfile
+          sed -i '' -E "s/\['IPHONEOS_DEPLOYMENT_TARGET'\] = '1[234]\.0'/['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'/" ios/Podfile
+          /usr/libexec/PlistBuddy -c "Set :MinimumOSVersion 15.0" ios/Flutter/AppFrameworkInfo.plist 2>/dev/null || true
+          grep -n "platform :ios\|IPHONEOS_DEPLOYMENT_TARGET" ios/Podfile | tee ../ci/ios-min.txt
           grep -c "com.padelup.padelup-test" ios/Runner.xcodeproj/project.pbxproj | tee ../ci/identifiant.txt
       - name: Fichiers Firebase (chiffrés dans plie, secret FIREBASE_KEY)
         env:
@@ -138,8 +142,14 @@ jobs:
         run: |
           set -o pipefail
           flutter pub get 2>&1 | tail -3
-          flutter build ipa --release --no-codesign --build-number="$BUILD_NUMBER" \
-            --dart-define=PADELUP_API="$TEST_API" --dart-define=PADELUP_ENV=test 2>&1 | tee ../ci/build.log | tail -25
+          ARGS=(--release --no-codesign --build-number="$BUILD_NUMBER" --dart-define=PADELUP_API="$TEST_API" --dart-define=PADELUP_ENV=test)
+          if ! flutter build ipa "${ARGS[@]}" 2>&1 | tee ../ci/build.log | tail -25; then
+            # Flutter cache le détail des erreurs de Xcode : second essai en mode détaillé, pour le journal.
+            flutter build ipa -v "${ARGS[@]}" > ../ci/build-verbose.log 2>&1 || true
+            grep -n -E "error:|Error \(Xcode\)|❌|BUILD FAILED|ARCHIVE FAILED" ../ci/build-verbose.log | grep -v "warning:" | head -120 > ../ci/erreurs.txt || true
+            tail -c 150000 ../ci/build-verbose.log > ../ci/build-verbose-fin.log; rm -f ../ci/build-verbose.log
+            exit 1
+          fi
           grep -n -E "error|Error:" ../ci/build.log | head -120 > ../ci/erreurs.txt || true
           ls -d build/ios/archive/Runner.xcarchive
       - name: Signer et envoyer sur TestFlight
