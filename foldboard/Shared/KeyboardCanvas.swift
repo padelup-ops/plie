@@ -1166,6 +1166,12 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             self.flash(L("Saving copies is off: iOS asked each time. Paste still works."), hold: 3.5)
         }
         suggest.useNames = settings.contactNames
+        // « Oublier les mots appris » dans l'app : fait une fois, à l'ouverture suivante du clavier.
+        let doneKey = "foldboard.words.resetDone"
+        if settings.wordsResetAt > UserDefaults.standard.double(forKey: doneKey) {
+            KBWordStore.shared.reset()
+            UserDefaults.standard.set(settings.wordsResetAt, forKey: doneKey)
+        }
         let names = settings.contactNames
         suggestQueue.async { [bgSuggest] in bgSuggest.useNames = names }
         suggest.setMyWords(settings.activeMyWords)
@@ -3876,6 +3882,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 b.layer.cornerRadius = 12
                 b.layer.cornerCurve = .continuous
                 b.addAction(UIAction { [weak self] _ in self?.applySuggestion(i) }, for: .touchUpInside)
+                // Appui long : ce mot n'est plus jamais proposé (Brett). Pas le mot en train d'être tapé.
+                if !(i == 0 && item.lowercased() == suggestionsWord.lowercased()) {
+                    let hold = UILongPressGestureRecognizer(target: self, action: #selector(suggestionHeld(_:)))
+                    hold.minimumPressDuration = 0.5
+                    b.tag = i
+                    b.addGestureRecognizer(hold)
+                }
                 if i > 0 {
                     let line = UIView()
                     line.backgroundColor = theme.text.withAlphaComponent(0.18)
@@ -5836,6 +5849,16 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             }
         }
         return true
+    }
+
+    @objc private func suggestionHeld(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, let b = g.view, b.tag < suggestionItems.count else { return }
+        let word = suggestionItems[b.tag]
+        KBWordStore.shared.forget(word)
+        KBFeedback.shared.tap(sound: .off, haptics: max(0.5, eff.haptics), strong: true)
+        flash(String(format: L("“%@” won't be suggested anymore"), word))
+        suggestionItems = []
+        refreshSuggestions()
     }
 
     private func applySuggestion(_ i: Int) {

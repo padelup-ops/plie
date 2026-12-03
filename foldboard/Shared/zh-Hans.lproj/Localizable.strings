@@ -674,3 +674,8 @@
 "Key height, split keyboard" = "按键高度（分开键盘）";
 "Number row in a different color" = "数字行使用不同颜色";
 "Dictation key in color" = "听写键使用颜色";
+"“%@” won't be suggested anymore" = "“%@”将不再被推荐";
+"Forget learned words" = "忘记已学习的词语";
+"Forget the words Foldboard learned from your typing?" = "要忘记 Foldboard 从你的输入中学到的词语吗？";
+"Forget" = "忘记";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "建议将重新开始。提示：长按某个建议即可只移除那个词。";

@@ -674,3 +674,8 @@
 "Key height, split keyboard" = "Altura das teclas, teclado dividido";
 "Number row in a different color" = "Linha de números em outra cor";
 "Dictation key in color" = "Tecla de ditado colorida";
+"“%@” won't be suggested anymore" = "“%@” não será mais sugerido";
+"Forget learned words" = "Esquecer palavras aprendidas";
+"Forget the words Foldboard learned from your typing?" = "Esquecer as palavras que o Foldboard aprendeu com a sua digitação?";
+"Forget" = "Esquecer";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "As sugestões recomeçam do zero. Dica: toque e segure uma sugestão para remover só essa palavra.";

@@ -668,3 +668,8 @@
 "Key height, split keyboard" = "Key height, split keyboard";
 "Number row in a different color" = "Number row in a different color";
 "Dictation key in color" = "Dictation key in color";
+"“%@” won't be suggested anymore" = "“%@” won't be suggested anymore";
+"Forget learned words" = "Forget learned words";
+"Forget the words Foldboard learned from your typing?" = "Forget the words Foldboard learned from your typing?";
+"Forget" = "Forget";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "Suggestions start fresh. Tip: press and hold a suggestion to remove just that word.";

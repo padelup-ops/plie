@@ -674,3 +674,8 @@
 "Key height, split keyboard" = "Toetshoogte, gesplitst toetsenbord";
 "Number row in a different color" = "Cijferrij in een andere kleur";
 "Dictation key in color" = "Dicteertoets in kleur";
+"“%@” won't be suggested anymore" = "‘%@’ wordt niet meer voorgesteld";
+"Forget learned words" = "Geleerde woorden vergeten";
+"Forget the words Foldboard learned from your typing?" = "De woorden vergeten die Foldboard van je typen heeft geleerd?";
+"Forget" = "Vergeten";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "De suggesties beginnen opnieuw. Tip: houd een suggestie ingedrukt om alleen dat woord te verwijderen.";

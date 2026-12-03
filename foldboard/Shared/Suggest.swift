@@ -41,6 +41,9 @@ final class KBWordStore {
     private var words: [String: Int] = [:]
     private var pairs: [String: [String: Int]] = [:]
     private var dirty = 0
+    /// Les mots retirés des suggestions (appui long sur une suggestion) : plus jamais proposés.
+    private let hiddenKey = "foldboard.words.hidden"
+    private var hidden: Set<String> = []
 
     private struct Stored: Codable { var words: [String: Int]; var pairs: [String: [String: Int]] }
 
@@ -48,6 +51,33 @@ final class KBWordStore {
         if let d = UserDefaults.standard.data(forKey: key), let s = try? JSONDecoder().decode(Stored.self, from: d) {
             words = s.words; pairs = s.pairs
         }
+        hidden = Set(UserDefaults.standard.stringArray(forKey: hiddenKey) ?? [])
+    }
+
+    func isHidden(_ word: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return hidden.contains(word.lowercased())
+    }
+
+    /// Retirer un mot des suggestions : oublié, et plus jamais proposé (même par la liste de mots).
+    func forget(_ word: String) {
+        let w = word.lowercased()
+        lock.lock()
+        words[w] = nil
+        for (p, m) in pairs where m[w] != nil { var k = m; k[w] = nil; pairs[p] = k.isEmpty ? nil : k }
+        hidden.insert(w)
+        save()
+        UserDefaults.standard.set(Array(hidden), forKey: hiddenKey)
+        lock.unlock()
+    }
+
+    /// Tout oublier : les mots appris, les mots qui se suivent, et les mots retirés.
+    func reset() {
+        lock.lock()
+        words = [:]; pairs = [:]; hidden = []
+        save()
+        UserDefaults.standard.removeObject(forKey: hiddenKey)
+        lock.unlock()
     }
 
     private func save() {
@@ -598,6 +628,15 @@ final class KBSuggest {
         return cap
     }
 
+    /// Le nom propre d'un mot tapé en minuscules, s'il n'existe qu'avec une majuscule (Brett, Paris, Netflix).
+    func properNoun(_ word: String) -> String? {
+        let low = word.lowercased()
+        guard word == low, low.count >= 3, low.count <= 20, low.allSatisfy({ $0.isLetter }), rank[low] == nil,
+              mine[low] == nil, isMisspelled(low) else { return nil }
+        let cap = low.prefix(1).uppercased() + low.dropFirst()
+        return isMisspelled(cap) ? nil : cap
+    }
+
     private func isMisspelled(_ word: String, in lang: String? = nil) -> Bool {
         let ns = word as NSString
         let r = checker.rangeOfMisspelledWord(in: word, range: NSRange(location: 0, length: ns.length), startingAt: 0, wrap: false, language: lang ?? language)
@@ -781,7 +820,7 @@ final class KBSuggest {
             return w
         }
         if start { out = out.map { $0.prefix(1).uppercased() + $0.dropFirst() } }
-        return out
+        return out.filter { !KBWordStore.shared.isHidden($0) }
     }
 
     /// Le dernier mot entier avant le curseur (le texte se termine par une espace), dans la même phrase.
@@ -917,6 +956,9 @@ final class KBSuggest {
         }
         // Un prénom de tes contacts tapé en minuscules (et qui n'est pas un mot courant) : la majuscule.
         if useNames, word == low, let n = names[low], rank[low] == nil, n.lowercased() == low { return n }
+        // Un nom propre tapé en minuscules (prénom, ville) : le correcteur d'iOS refuse « brett » mais accepte
+        // « Brett ». Seulement pour un mot absent de la liste (« will », « mark » restent des mots).
+        if let n = properNoun(word) { return n }
         // « a » ou « à » d'après le mot d'avant : « je vais a » → « je vais à », « il a » reste « il a ».
         // Avant « tes mots à toi » : « a » est tapé si souvent (« il a ») qu'il y passerait et ne serait plus jamais
         // corrigé (« aller a la piscine » restait).
@@ -1575,6 +1617,12 @@ final class KBSuggest {
             for g in checker.guesses(forWordRange: range, in: word, language: guessLang) ?? [] where out.count < 3 && !out.contains(g) {
                 out.append(matchCase(g, like: word))
             }
+        }
+        // Les mots retirés par l'utilisateur ne reviennent jamais (le mot tapé, en premier, reste).
+        if out.count > 1 {
+            let bestWord = best.map { out[$0] }
+            out = [out[0]] + out.dropFirst().filter { !KBWordStore.shared.isHidden($0) }
+            best = bestWord.flatMap { out.firstIndex(of: $0) }
         }
         return (out, best)
     }

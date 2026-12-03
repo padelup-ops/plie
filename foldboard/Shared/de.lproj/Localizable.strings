@@ -675,3 +675,8 @@
 "Key height, split keyboard" = "Tastenhöhe, geteilte Tastatur";
 "Number row in a different color" = "Zahlenreihe in anderer Farbe";
 "Dictation key in color" = "Diktiertaste in Farbe";
+"“%@” won't be suggested anymore" = "„%@“ wird nicht mehr vorgeschlagen";
+"Forget learned words" = "Gelernte Wörter vergessen";
+"Forget the words Foldboard learned from your typing?" = "Die Wörter vergessen, die Foldboard aus deinem Tippen gelernt hat?";
+"Forget" = "Vergessen";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "Die Vorschläge fangen neu an. Tipp: Halte einen Vorschlag gedrückt, um nur dieses Wort zu entfernen.";

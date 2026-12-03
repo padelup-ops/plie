@@ -688,3 +688,8 @@
 "Key height, split keyboard" = "Hauteur des touches, clavier coupé";
 "Number row in a different color" = "Rangée des chiffres d'une autre couleur";
 "Dictation key in color" = "Touche de dictée en couleur";
+"“%@” won't be suggested anymore" = "« %@ » ne sera plus proposé";
+"Forget learned words" = "Oublier les mots appris";
+"Forget the words Foldboard learned from your typing?" = "Oublier les mots que Foldboard a appris de ta frappe ?";
+"Forget" = "Oublier";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "Les suggestions repartent de zéro. Astuce : un appui long sur une suggestion retire juste ce mot.";

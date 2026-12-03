@@ -765,6 +765,7 @@ private var futoCredit: some View {
 
 struct TypingView: View {
     @Environment(SettingsModel.self) private var model
+    @State private var confirmForget = false
     @State private var showDictation = false
     @State private var neuralTitle = ""
     @State private var neuralDetail = ""
@@ -777,6 +778,12 @@ struct TypingView: View {
                 Toggle("Slide to type", isOn: $m.settings.glide)
                 Toggle("Word suggestions", isOn: $m.settings.suggestions)
                 Toggle("Contact names in suggestions", isOn: $m.settings.contactNames)
+                Button("Forget learned words", role: .destructive) { confirmForget = true }
+                    .confirmationDialog("Forget the words Foldboard learned from your typing?", isPresented: $confirmForget, titleVisibility: .visible) {
+                        Button("Forget", role: .destructive) { m.settings.wordsResetAt = Date().timeIntervalSince1970 }
+                    } message: {
+                        Text("Suggestions start fresh. Tip: press and hold a suggestion to remove just that word.")
+                    }
                 Toggle("Capital letter at the start of a sentence", isOn: $m.settings.autoCaps)
                 Toggle("Double space adds a period", isOn: $m.settings.doubleSpacePeriod)
             } footer: {

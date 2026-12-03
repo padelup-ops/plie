@@ -674,3 +674,8 @@
 "Key height, split keyboard" = "키 높이, 분할 키보드";
 "Number row in a different color" = "숫자 줄을 다른 색으로";
 "Dictation key in color" = "받아쓰기 키를 색으로";
+"“%@” won't be suggested anymore" = "‘%@’은(는) 더 이상 추천되지 않아요";
+"Forget learned words" = "학습한 단어 지우기";
+"Forget the words Foldboard learned from your typing?" = "Foldboard가 입력에서 학습한 단어를 지울까요?";
+"Forget" = "지우기";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "추천이 처음부터 다시 시작돼요. 팁: 추천 단어를 길게 누르면 그 단어만 지울 수 있어요.";

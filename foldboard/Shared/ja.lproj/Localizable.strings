@@ -674,3 +674,8 @@
 "Key height, split keyboard" = "キーの高さ（分割キーボード）";
 "Number row in a different color" = "数字の行を別の色に";
 "Dictation key in color" = "音声入力キーをカラーに";
+"“%@” won't be suggested anymore" = "「%@」は今後候補に出ません";
+"Forget learned words" = "学習した単語を消去";
+"Forget the words Foldboard learned from your typing?" = "Foldboardが入力から学習した単語を消去しますか？";
+"Forget" = "消去";
+"Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "候補が最初からになります。ヒント：候補を長押しすると、その単語だけを消せます。";
