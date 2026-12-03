@@ -21,6 +21,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
     var onApex: (() -> Void)?
 
     private let rig = SCNNode()
+    private let ground = SCNNode()
+    private let markers = SCNNode()
     private let rocket = SCNNode()
     private let flame = SCNNode()
     private let plate = SCNNode()
@@ -180,11 +182,15 @@ final class World: NSObject, SCNSceneRendererDelegate {
         cameraNode.position.x = shake * Float.random(in: -1...1)
 
         // Le ciel : on fait glisser le dégradé, les étoiles arrivent en altitude.
-        let sky = pow(min(1, max(0, y / 172)), 1.8)
+        let haze = 1 - min(1, max(0, (y - 45) / 40))
+        ground.opacity = CGFloat(haze)
+        ground.isHidden = haze <= 0
+        markers.eulerAngles.y = rig.eulerAngles.y
+        let sky = pow(min(1, max(0, (y - 60) / 105)), 2.2)
         let window: Float = 0.16
         let top = (1 - window) * (1 - sky)
         skyMaterial.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(1, window, 1), SCNMatrix4MakeTranslation(0, top, 0))
-        stars.opacity = CGFloat(min(1, max(0, (y - 118) / 40)))
+        stars.opacity = CGFloat(min(1, max(0, (y - 125) / 35)))
         starMaterial.diffuse.contentsTransform = SCNMatrix4Mult(SCNMatrix4MakeScale(4, 1, 1), SCNMatrix4MakeTranslation(0, -y * 0.0015, 0))
     }
 
@@ -201,25 +207,27 @@ final class World: NSObject, SCNSceneRendererDelegate {
         world.ring.scale = SCNVector3(1.5, 1.5, 1.5)
         world.shadow.opacity = 0.15
 
-        // La fumée du décollage : des boules blanches autour de la plaque (les particules ne se figent pas).
+        world.ground.childNode(withName: "hut", recursively: false)?.isHidden = true
+
+        // La fumée du décollage : des boules blanches de part et d'autre de la plaque (les particules ne se figent pas).
         let white = SCNMaterial()
         white.lightingModel = .lambert
         white.diffuse.contents = UIColor.white
-        white.emission.contents = UIColor(white: 0.4, alpha: 1)
-        var dice = Dice(seed: 12)
-        for i in 0..<9 {
-            let puff = SCNSphere(radius: CGFloat(0.45 + dice.next() * 0.45))
+        white.emission.contents = UIColor(white: 0.45, alpha: 1)
+        let puffs: [(Float, Float, Float, CGFloat)] = [(-2.2, 0.85, 0.3, 0.6), (-1.5, 0.8, -0.9, 0.7), (-3.0, 0.65, -0.2, 0.45),
+                                                       (2.1, 0.85, 0.2, 0.55), (1.5, 0.8, -1.0, 0.7), (2.9, 0.65, -0.4, 0.45),
+                                                       (0, 0.9, -1.7, 0.8), (-0.8, 1.35, -1.4, 0.5), (0.9, 1.25, -1.3, 0.5)]
+        for (x, y, z, radius) in puffs {
+            let puff = SCNSphere(radius: radius)
             puff.materials = [white]
             let node = SCNNode(geometry: puff)
-            let angle = Float(i) / 9 * 2 * .pi
-            let radius = 1.5 + dice.next() * 0.9
-            node.position = SCNVector3(cos(angle) * radius, 0.75 + dice.next() * 0.5, sin(angle) * radius)
+            node.position = SCNVector3(x, y, z)
             node.castsShadow = false
             world.scene.rootNode.addChildNode(node)
         }
 
         world.rig.eulerAngles.y = 0.3
-        world.cameraNode.position = SCNVector3(0, 2.6, 8.4)
+        world.cameraNode.position = SCNVector3(0.35, 3.0, 7.4)
         world.cameraNode.eulerAngles.x = 4 * .pi / 180
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
@@ -299,7 +307,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
     // MARK: L'île
 
     private func buildIsland() {
-        let root = scene.rootNode
+        // Tout ce qui est au sol tient dans un seul noeud : il se fond dans la brume quand la fusée monte.
+        scene.rootNode.addChildNode(ground)
+        let root = ground
 
         let sea = World.node(SCNCylinder(radius: 1400, height: 0.2), 0x2A95D8, at: SCNVector3(0, -1.5, 0))
         sea.castsShadow = false
@@ -349,10 +359,11 @@ final class World: NSObject, SCNSceneRendererDelegate {
         hut.addChildNode(World.node(SCNBox(width: 0.5, height: 0.9, length: 0.06, chamferRadius: 0), 0x14234B, at: SCNVector3(0, 0.45, 1.01)))
         hut.position = SCNVector3(-6.2, 0, -4.5)
         hut.eulerAngles.y = 0.35
+        hut.name = "hut"
         root.addChildNode(hut)
 
         // Des nuages bas sur l'horizon.
-        for (x, y, z, s) in [(-48.0, 17.0, -110.0, 5.0), (40.0, 24.0, -140.0, 6.5), (4.0, 31.0, -170.0, 7.0), (-90.0, 28.0, -190.0, 8.0)] {
+        for (x, y, z, s) in [(-48.0, 10.0, -110.0, 5.0), (40.0, 13.0, -140.0, 6.5), (6.0, 16.0, -170.0, 6.0), (-95.0, 14.0, -190.0, 8.0)] {
             let cloud = World.cloud(seed: UInt64(abs(x) + y))
             cloud.position = SCNVector3(Float(x), Float(y), Float(z))
             cloud.scale = SCNVector3(Float(s), Float(s), Float(s))
@@ -361,7 +372,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
     }
 
     private func buildPad() {
-        let root = scene.rootNode
+        let root = ground
         let baseShape = SCNCylinder(radius: 3.1, height: 0.3)
         baseShape.radialSegmentCount = 40
         root.addChildNode(World.node(baseShape, 0xC9CFDA, at: SCNVector3(0, 0.15, 0)))
@@ -429,10 +440,16 @@ final class World: NSObject, SCNSceneRendererDelegate {
         rocket.addChildNode(glass)
 
         // Trois ailerons.
+        let profile = UIBezierPath()
+        profile.move(to: CGPoint(x: 0, y: 1.05))
+        profile.addLine(to: CGPoint(x: 0.62, y: 0.2))
+        profile.addLine(to: CGPoint(x: 0.62, y: -0.14))
+        profile.addLine(to: CGPoint(x: 0, y: 0.12))
+        profile.close()
         for k in 0..<3 {
             let pivot = SCNNode()
-            pivot.eulerAngles.y = (Float(k) * 120 + 60) * .pi / 180
-            pivot.addChildNode(World.node(SCNBox(width: 0.1, height: 0.9, length: 0.62, chamferRadius: 0.04), coral, at: SCNVector3(0, 0.6, 0.8)))
+            pivot.eulerAngles.y = (Float(k) * 120 + 90) * .pi / 180
+            pivot.addChildNode(World.node(SCNShape(path: profile, extrusionDepth: 0.1), coral, at: SCNVector3(0.5, 0.2, 0)))
             rocket.addChildNode(pivot)
         }
 
@@ -442,8 +459,10 @@ final class World: NSObject, SCNSceneRendererDelegate {
             let glow = SCNMaterial()
             glow.lightingModel = .constant
             glow.diffuse.contents = UIColor(hex: color)
+            glow.readsFromDepthBuffer = radius > 0.3
             cone.materials = [glow]
             let part = SCNNode(geometry: cone)
+            part.renderingOrder = radius > 0.3 ? 0 : 10
             part.position = SCNVector3(0, Float(-height / 2), 0)
             part.castsShadow = false
             flame.addChildNode(part)
@@ -508,18 +527,18 @@ final class World: NSObject, SCNSceneRendererDelegate {
         plane.runAction(.repeatForever(.sequence([.moveBy(x: 28, y: 0, z: 0, duration: 15), .moveBy(x: -28, y: 0, z: 0, duration: 0)])))
         root.addChildNode(plane)
 
-        // Le ballon-sonde, à 32 km.
+        // Le ballon-sonde, à 48 km.
         let probe = SCNNode()
         let skin = World.node(SCNSphere(radius: 0.9), 0xFFFFFF, at: SCNVector3(0, 0, 0), shiny: true)
         skin.opacity = 0.85
         probe.addChildNode(skin)
         probe.addChildNode(World.node(SCNCylinder(radius: 0.015, height: 1.6), 0xFFFFFF, at: SCNVector3(0, -1.7, 0)))
         probe.addChildNode(World.node(SCNBox(width: 0.3, height: 0.3, length: 0.3, chamferRadius: 0.03), 0xFFC83D, at: SCNVector3(0, -2.6, 0)))
-        probe.position = SCNVector3(2.8, y(32_000), -5)
+        probe.position = SCNVector3(2.8, y(48_000), -5)
         root.addChildNode(probe)
 
-        // Les satellites : un à 400 km, un autre en orbite haute.
-        for (altitude, x, z, color) in [(430_000.0, 2.6, -4.0, 0xFFC83D), (40_000_000.0, -2.9, -6.0, 0xE9EDF5)] as [(Double, Float, Float, UInt32)] {
+        // Les satellites : un en orbite basse, un autre en orbite haute.
+        for (altitude, x, z, color) in [(650_000.0, 2.6, -4.0, 0xFFC83D), (70_000_000.0, -2.9, -6.0, 0xE9EDF5)] as [(Double, Float, Float, UInt32)] {
             let satellite = World.satellite(color)
             satellite.position = SCNVector3(x, y(altitude), z)
             satellite.eulerAngles = SCNVector3(0.4, 0, 0.3)
@@ -570,8 +589,10 @@ final class World: NSObject, SCNSceneRendererDelegate {
             marker.addChildNode(height)
             marker.position = SCNVector3(0, padTop + Float(Flight.height(for: zone.floor)), -6)
             marker.castsShadow = false
-            scene.rootNode.addChildNode(marker)
+            markers.addChildNode(marker)
         }
+        // Les repères tournent avec la caméra : ils restent bien en face, pendant que le décor défile.
+        scene.rootNode.addChildNode(markers)
     }
 
     // MARK: Les pièces
