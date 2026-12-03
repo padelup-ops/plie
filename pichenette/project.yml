@@ -1,5 +1,6 @@
-# PICHENETTE : un testeur de force du doigt. On frappe l'écran, l'accéléromètre mesure le choc en g, et les ampoules
-# du punching-ball s'allument jusqu'à la cloche. Cinq ambiances. Projet généré par XcodeGen : `xcodegen generate` ici.
+# PICHENETTE : une machine à coup de poing pour le doigt. Trois coups par partie : le bouton fait descendre la poire,
+# on frappe l'écran, l'accéléromètre mesure le choc et la borne le note de 000 à 999. Cinq ambiances.
+# Projet généré par XcodeGen : `xcodegen generate` ici.
 name: Pichenette
 options:
   bundleIdPrefix: com.padelup

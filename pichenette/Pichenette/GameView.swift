@@ -14,13 +14,19 @@ struct Outcome {
 
 @Observable
 final class Game {
-    enum Phase { case menu, armed, measuring, rising, result }
+    /// `waiting` : la poire est rangée, on attend le bouton. `lowering` : elle descend.
+    enum Phase { case menu, waiting, lowering, armed, measuring, rising, result }
+    /// Les coups d'une partie, comme sur les vraies machines.
+    static let chances = 3
 
     var phase: Phase = .menu
     /// Le chiffre de l'afficheur pendant que le compteur monte, en g.
     var level: Double = 0
     var tier = 0
+    /// Le dernier coup.
     var outcome: Outcome?
+    /// Les coups de la partie en cours, dans l'ordre.
+    var hits: [Outcome] = []
     /// Un mot au joueur quand la mesure est refusée.
     var hint: String?
     /// Le record, en g.
@@ -33,6 +39,16 @@ final class Game {
     @ObservationIgnored private let meter = ImpactMeter()
     @ObservationIgnored private var target: Double?
     @ObservationIgnored private var trace: [Double] = []
+    @ObservationIgnored private var drops = 0
+
+    /// Les trois coups sont joués.
+    var over: Bool { hits.count >= Game.chances }
+    /// Le meilleur coup de la partie : c'est lui qui compte.
+    var top: Outcome? {
+        var best: Outcome?
+        for hit in hits where Scale.score(hit.g) > Scale.score(best?.g ?? -1) { best = hit }
+        return best
+    }
 
     init() {
         let saved = Ambiance.named(Shot.ambiance ?? UserDefaults.standard.string(forKey: "ambiance"))
@@ -46,6 +62,7 @@ final class Game {
         }
         world.onApex = { [weak self] in self?.finish() }
         world.frame(menu: true)
+        world.stow(now: true)
         world.best(best)
     }
 
@@ -60,27 +77,55 @@ final class Game {
         Sound.warmUp()
         meter.start()
         UIApplication.shared.isIdleTimerDisabled = true
-        hint = nil
-        phase = .armed
         world.frame(menu: false)
+        again()
     }
 
+    /// Une nouvelle partie : trois coups, la poire rangée.
     func again() {
         world.reset()
+        world.stow()
+        hits = []
         outcome = nil
         level = 0
         tier = 0
         hint = nil
-        phase = .armed
+        phase = .waiting
     }
 
     func menu() {
         world.reset()
+        world.stow()
         meter.stop()
         UIApplication.shared.isIdleTimerDisabled = false
+        hits = []
         outcome = nil
         phase = .menu
         world.frame(menu: true)
+    }
+
+    /// Le bouton de la borne : la poire se décroche et descend. On ne frappe qu'une fois qu'elle est en bas.
+    func lower() {
+        guard phase == .waiting || (phase == .result && !over) else { return }
+        world.reset()
+        world.lower()
+        Sound.play(.drop)
+        Haptics.thump(0.7)
+        outcome = nil
+        level = 0
+        tier = 0
+        hint = nil
+        phase = .lowering
+        drops += 1
+        let drop = drops
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [self] in
+            if drop == drops, phase == .lowering { phase = .armed }
+        }
+    }
+
+    /// Des coups déjà joués, pour les captures d'écran.
+    func rehearse(_ shocks: [Double]) {
+        hits = shocks.map { Outcome(g: $0, tier: Tier.index(at: $0), record: false, trace: meter.trace(touch: 0, peak: $0)) }
     }
 
     /// Le doigt a touché l'écran à l'instant `touch` (l'horloge des touchers).
@@ -142,7 +187,9 @@ final class Game {
             world.best(best)
         }
         if trace.isEmpty { trace = meter.trace(touch: 0, peak: target) }
-        outcome = Outcome(g: target, tier: tier, record: record, trace: trace)
+        let hit = Outcome(g: target, tier: tier, record: record, trace: trace)
+        outcome = hit
+        hits.append(hit)
         Sound.stop(.rise)
         if record { Sound.play(.record) } else if Scale.score(target) < Scale.best { Sound.play(.ding) }
         Haptics.success()
@@ -166,18 +213,27 @@ struct RootView: View {
                 .allowsHitTesting(false)
             switch game.phase {
             case .menu: MenuLayer().transition(.opacity)
+            case .waiting, .lowering: WaitingLayer().transition(.opacity)
             case .armed, .measuring: ArmedLayer().transition(.opacity)
             case .rising: RisingLayer().transition(.opacity)
             case .result: ResultLayer().transition(.opacity)
             }
+            if game.phase != .menu { TopBar().transition(.opacity) }
             if game.strikes > 0 { Flash().id(game.strikes) }
         }
         .animation(.easeInOut(duration: 0.25), value: game.phase)
         .defersSystemGestures(on: .all)
         .onAppear {
             switch Shot.route {
+            case "waiting":
+                game.play()
             case "armed":
                 game.play()
+                game.lower()
+            case "final":
+                game.play()
+                game.rehearse([Shot.g * 0.62, Shot.g * 1.18])
+                game.fire(g: Shot.g)
             case "flight":
                 game.play()
                 game.fire(g: Shot.g, freeze: Shot.at)
@@ -239,8 +295,8 @@ struct MenuLayer: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .onScene()
-                Text(T("Frappe l'écran d'un doigt.\nL'accéléromètre mesure ta force.",
-                       "Strike the screen with one finger.\nThe accelerometer measures your strength."))
+                Text(T("Trois coups, d'un doigt sur l'écran.\nL'accéléromètre mesure ta force.",
+                       "Three hits, one finger on the screen.\nThe accelerometer measures your strength."))
                     .font(.system(size: 15, weight: .medium))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Ink.dim)
@@ -323,6 +379,135 @@ struct BestLine: View {
     }
 }
 
+// MARK: La partie en cours
+
+/// En haut de l'écran pendant la partie : le retour au menu, les trois coups, le record.
+struct TopBar: View {
+    @Environment(Game.self) private var game
+
+    var body: some View {
+        VStack {
+            ZStack {
+                HStack {
+                    Button {
+                        Haptics.tap()
+                        game.menu()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(Ink.panel.opacity(0.85)))
+                            .overlay(Circle().strokeBorder(Ink.line, lineWidth: 1))
+                    }
+                    .accessibilityLabel("Menu")
+                    Spacer()
+                    if game.best > 0 { BestLine(compact: true).allowsHitTesting(false) }
+                }
+                Chances().allowsHitTesting(false)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+}
+
+/// Les trois coups de la partie : le score de ceux qui sont joués, le coup en cours cerclé.
+struct Chances: View {
+    @Environment(Game.self) private var game
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<Game.chances, id: \.self) { i in
+                let hit = i < game.hits.count ? game.hits[i] : nil
+                let current = i == game.hits.count
+                Text(hit.map { Force.points($0.g) } ?? "\(i + 1)")
+                    .font(.system(size: 14, weight: .heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(hit.map { Color(hex: Tier.all[$0.tier].color) } ?? (current ? .white : Ink.dim))
+                    .frame(width: 44, height: 30)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Ink.panel.opacity(0.85)))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(current ? Ink.ember : Ink.line, lineWidth: current ? 2 : 1))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(T("Coup \(min(game.hits.count + 1, Game.chances)) sur \(Game.chances)",
+                              "Hit \(min(game.hits.count + 1, Game.chances)) of \(Game.chances)"))
+    }
+}
+
+/// Le bouton de la borne : un gros bouton rouge bombé, cerclé de chrome. Il fait descendre la poire.
+struct DropButton: View {
+    @Environment(Game.self) private var game
+    var size: CGFloat = 104
+
+    var body: some View {
+        Button {
+            game.lower()
+        } label: {
+            Image(systemName: "arrow.down")
+                .font(.system(size: size * 0.36, weight: .black))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+        }
+        .buttonStyle(Dome(size: size))
+        .accessibilityLabel(T("Faire descendre le ballon", "Bring the bag down"))
+    }
+}
+
+struct Dome: ButtonStyle {
+    let size: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        let down = configuration.isPressed
+        ZStack {
+            Circle().fill(LinearGradient(colors: [Color(hex: 0xF1F3F7), Color(hex: 0x5E636E)], startPoint: .top, endPoint: .bottom))
+            Circle().fill(Color(hex: 0x121317)).padding(size * 0.07)
+            Circle()
+                .fill(RadialGradient(colors: [Color(hex: 0xFF7A55), Color(hex: 0xE5261B), Color(hex: 0x8A0E0A)],
+                                     center: UnitPoint(x: 0.42, y: 0.3), startRadius: 1, endRadius: size * 0.55))
+                .padding(size * (down ? 0.125 : 0.105))
+            Ellipse()
+                .fill(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
+                .frame(width: size * 0.44, height: size * 0.2)
+                .offset(y: -size * 0.24)
+            configuration.label
+        }
+        .frame(width: size, height: size)
+        .contentShape(Circle())
+        .shadow(color: Ink.ember.opacity(down ? 0.3 : 0.75), radius: down ? 6 : 16)
+        .scaleEffect(down ? 0.96 : 1)
+        .animation(.easeOut(duration: 0.1), value: down)
+    }
+}
+
+/// La poire est rangée : on attend que le joueur appuie sur le bouton.
+struct WaitingLayer: View {
+    @Environment(Game.self) private var game
+
+    var body: some View {
+        let falling = game.phase == .lowering
+        VStack(spacing: 10) {
+            Spacer()
+            DropButton()
+                .disabled(falling)
+                .opacity(falling ? 0.5 : 1)
+            Text(falling ? T("Le ballon descend…", "Here comes the bag…")
+                         : T("Appuie sur le bouton pour faire descendre le ballon.", "Press the button to bring the bag down."))
+                .font(.system(size: 15, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white)
+            Text(T("Tu as \(Game.chances) coups. Le meilleur compte.", "You get \(Game.chances) hits. The best one counts."))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Ink.dim)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 22)
+        .animation(.easeOut(duration: 0.15), value: falling)
+    }
+}
+
 // MARK: Prêt à frapper
 
 struct ArmedLayer: View {
@@ -371,27 +556,6 @@ struct ArmedLayer: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
             .allowsHitTesting(false)
-
-            VStack {
-                HStack {
-                    Button {
-                        Haptics.tap()
-                        game.menu()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 40, height: 40)
-                            .background(Circle().fill(Ink.panel.opacity(0.85)))
-                            .overlay(Circle().strokeBorder(Ink.line, lineWidth: 1))
-                    }
-                    Spacer()
-                    if game.best > 0 { BestLine(compact: true).allowsHitTesting(false) }
-                }
-                Spacer()
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { pulse = true }
@@ -467,8 +631,9 @@ struct ResultLayer: View {
 
     var body: some View {
         if let outcome = game.outcome {
-            VStack(spacing: 0) {
-                if outcome.record {
+            let record = game.over ? game.hits.contains(where: \.record) : outcome.record
+            VStack(spacing: 10) {
+                if record {
                     Text(T("NOUVEAU RECORD", "NEW RECORD"))
                         .font(.system(size: 12, weight: .heavy))
                         .tracking(2)
@@ -478,29 +643,40 @@ struct ResultLayer: View {
                         .background(Capsule().fill(Ink.gold))
                 }
                 Spacer()
-                card(outcome)
-                Button {
-                    Haptics.tap()
-                    game.menu()
-                } label: {
-                    Text("MENU")
-                        .font(.system(size: 13, weight: .bold))
-                        .tracking(2.4)
-                        .foregroundStyle(Ink.dim)
-                        .frame(height: 40)
-                        .padding(.horizontal, 30)
+                if game.over {
+                    card(game.top ?? outcome, final: true)
+                } else {
+                    // Il reste des coups : la carte du coup, et le bouton pour faire redescendre la poire.
+                    card(outcome, final: false)
+                    HStack(spacing: 14) {
+                        DropButton(size: 84)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(T("COUP \(game.hits.count + 1) SUR \(Game.chances)", "HIT \(game.hits.count + 1) OF \(Game.chances)"))
+                                .font(.punch(24))
+                                .foregroundStyle(.white)
+                            Text(T("Appuie pour faire descendre le ballon.", "Press to bring the bag down."))
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Ink.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 10)
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, 6)
+            .padding(.top, 54)
             .padding(.bottom, 4)
         }
     }
 
-    private func card(_ outcome: Outcome) -> some View {
+    /// La carte d'un coup ; à la fin de la partie (`final`), celle du meilleur des trois, avec le partage.
+    private func card(_ outcome: Outcome, final: Bool) -> some View {
         VStack(spacing: 14) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
+                    if final { Caption(text: T("Meilleur des \(Game.chances) coups", "Best of \(Game.chances) hits"), color: Ink.ember) }
                     RankText(tier: outcome.tier, size: 34)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(Force.points(outcome.g) + " / \(Scale.best)")
@@ -529,25 +705,27 @@ struct ResultLayer: View {
                     TraceView(samples: outcome.trace).frame(width: 108, height: 48)
                 }
             }
-            HStack(spacing: 10) {
-                ShareLink(item: T("J'ai fait \(Force.points(outcome.g)) sur \(Scale.best) sur Pichenette : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
-                                  "I scored \(Force.points(outcome.g)) out of \(Scale.best) on Pichenette: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 20, weight: .bold))
-                        .frame(width: 56, height: 56)
+            if final {
+                HStack(spacing: 10) {
+                    ShareLink(item: T("J'ai fait \(Force.points(outcome.g)) sur \(Scale.best) sur Pichenette : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
+                                      "I scored \(Force.points(outcome.g)) out of \(Scale.best) on Pichenette: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 20, weight: .bold))
+                            .frame(width: 56, height: 56)
+                    }
+                    .buttonStyle(PunchButton(fill: Color.white.opacity(0.1), border: true))
+                    Button {
+                        Haptics.tap()
+                        Sound.play(.tap)
+                        game.again()
+                    } label: {
+                        Text(T("REJOUER", "AGAIN"))
+                            .font(.punch(25))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 56)
+                    }
+                    .buttonStyle(PunchButton())
                 }
-                .buttonStyle(PunchButton(fill: Color.white.opacity(0.1), border: true))
-                Button {
-                    Haptics.tap()
-                    Sound.play(.tap)
-                    game.again()
-                } label: {
-                    Text(T("REJOUER", "AGAIN"))
-                        .font(.punch(25))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 56)
-                }
-                .buttonStyle(PunchButton())
             }
         }
         .padding(16)

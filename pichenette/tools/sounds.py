@@ -116,9 +116,20 @@ def fizz():
     return band(noise(len(x)), 1500, 7000) * np.exp(-x * 9) * np.minimum(1, x * 60) + sweep(x, 420, 150) * np.exp(-x * 10) * 0.35
 
 
+def drop():
+    """Le bouton de la borne : le loquet claque, puis la poire tombe et se tend au bout de son bras."""
+    x = t(0.62)
+    out = (band(noise(len(x)), 1800, 7000) * np.exp(-x * 120) + 0.5 * np.sin(2 * np.pi * 1150 * x) * np.exp(-x * 60)) * 0.8
+    y = t(0.32)
+    thud = sweep(y, 120, 55, 0.5) * np.exp(-y * 16) + band(noise(len(y)), 300, 1500) * np.exp(-y * 50) * 0.4
+    i = int(0.28 * RATE)
+    out[i:i + len(thud)] += thud
+    return out
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, make in (("tap", tap), ("thump", thump), ("rise", rise), ("tick", tick), ("ding", ding),
-                       ("bell", bell), ("record", record), ("fizz", fizz)):
+                       ("bell", bell), ("record", record), ("fizz", fizz), ("drop", drop)):
         save(name, make(), 0.6 if name == "tick" else 0.9)
         print("ok", name)

@@ -4,8 +4,9 @@ import UIKit
 
 // MARK: - Pichenette
 //
-// Un punching-ball d'arcade pour le doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g) : la
-// poire part en arrière, le compteur monte, les ampoules s'allument jusqu'à la force mesurée ; à 999 la cloche sonne.
+// Une machine à coup de poing pour le doigt. Une partie, c'est trois coups : le bouton fait descendre la poire,
+// on frappe l'écran, l'accéléromètre mesure le choc (en g) ; la poire repart s'accrocher, le compteur monte, les
+// ampoules s'allument jusqu'au score ; à 999 la cloche sonne. Le meilleur des trois coups est retenu.
 // `Impact.swift` : la mesure. `Scale.swift` : l'échelle et les rangs. `Ambiance.swift` : les décors.
 // `World.swift` : la scène 3D. `GameView.swift` : la partie et l'affichage.
 
@@ -110,7 +111,7 @@ struct PunchButton: ButtonStyle {
 // MARK: - Sons et vibrations
 
 enum Sound: String {
-    case tap, thump, rise, tick, ding, bell, record, fizz
+    case tap, thump, drop, rise, tick, ding, bell, record, fizz
 
     private static var players: [Sound: AVAudioPlayer] = [:]
 
@@ -125,7 +126,7 @@ enum Sound: String {
 
     /// Charge tous les sons d'avance : rien ne doit ralentir l'instant du coup.
     static func warmUp() {
-        for s in [Sound.tap, .thump, .rise, .tick, .ding, .bell, .record, .fizz] { _ = player(s) }
+        for s in [Sound.tap, .thump, .drop, .rise, .tick, .ding, .bell, .record, .fizz] { _ = player(s) }
     }
 
     static func play(_ s: Sound, volume: Float = 1) {
@@ -157,7 +158,7 @@ enum Haptics {
 
 // MARK: - Captures d'écran
 
-/// Arguments de lancement pour les captures (compilation Debug) : `-shot menu|armed|flight|result|icon`,
+/// Arguments de lancement pour les captures (compilation Debug) : `-shot menu|waiting|armed|flight|result|final|icon`,
 /// `-shotG 5.2` (le choc simulé, en g), `-shotAt 0.6` (où figer le compteur, de 0 à 1) et
 /// `-shotAmbiance neon` (le décor).
 enum Shot {

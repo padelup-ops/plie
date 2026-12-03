@@ -7,9 +7,11 @@ import UIKit
 // Une machine à coup de poing de fête foraine, dans un lieu sombre : une grande borne laquée sous un projecteur.
 // En haut, le logement où pend la poire de cuir, bordé d'ampoules qui clignotent ; dessous, le grand panneau
 // avec le score en chiffres lumineux (de 000 à 999), le record, et l'échelle graduée ; en bas, le socle.
-// Le coup envoie la poire en arrière dans son logement, elle cogne le plafond et revient en se balançant ; une
-// onde et des étincelles partent, la caméra tremble. L'afficheur compte jusqu'à la force mesurée et l'échelle
-// monte avec lui ; à 999 la cloche sonne et les ampoules s'affolent. Le lieu dépend de l'ambiance (`Ambiance`).
+// Comme sur une vraie machine, la poire attend rangée sous le chapeau : le bouton la décroche, elle tombe et
+// se balance. Le coup la renvoie en arrière dans son logement, où elle claque contre sa butée et reste
+// accrochée ; une onde et des étincelles partent, la caméra tremble. L'afficheur compte jusqu'à la force
+// mesurée et l'échelle monte avec lui ; à 999 la cloche sonne et les ampoules s'affolent. Le lieu dépend de
+// l'ambiance (`Ambiance`).
 
 final class World: NSObject, SCNSceneRendererDelegate {
     let scene = SCNScene()
@@ -74,6 +76,10 @@ final class World: NSObject, SCNSceneRendererDelegate {
     /// Le balancement de la poire : son angle (vers le fond de la borne) et sa vitesse, en radians.
     private var swing: Float = 0
     private var swingSpeed: Float = 0
+    /// L'angle où la poire revient d'elle-même : 0 quand elle pend, `World.up` quand elle est rangée.
+    private var rest: Float = 0
+    /// Le frein du balancement : plus fort quand la poire descend, pour qu'elle se calme vite.
+    private var damping: Float = 2.6
     private var zoom: Float = 0
     /// Le cadrage : 1 sur le menu (la borne plus loin, sous le titre), 0 en jeu (de près).
     private var wide: Float = 1
@@ -88,6 +94,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
     /// Le centre de la poire au repos, l'attache de son bras, et le nombre d'ampoules de l'échelle.
     private static let center: Float = 7.9
     private static let pivot = SCNVector3(0, 10.1, 0.2)
+    /// L'angle de la poire rangée sous le chapeau : c'est aussi sa butée.
+    private static let up: Float = 1.1
     private static let bulbCount = 10
     /// Les segments allumés de chaque chiffre : a en haut, puis b, c, d, e, f dans le sens des aiguilles, g au milieu.
     private static let glyphs = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"]
@@ -122,6 +130,26 @@ final class World: NSObject, SCNSceneRendererDelegate {
         enqueue { [self] _ in record = g }
     }
 
+    /// Range la poire sous le chapeau : elle y remonte, ou y est posée d'emblée (`now`).
+    func stow(now: Bool = false) {
+        enqueue { [self] _ in
+            rest = World.up
+            damping = 2.6
+            if now {
+                swing = World.up
+                swingSpeed = 0
+            }
+        }
+    }
+
+    /// Le bouton de la borne : la poire se décroche, tombe et se balance, prête à être frappée.
+    func lower() {
+        enqueue { [self] _ in
+            rest = 0
+            damping = 4.2
+        }
+    }
+
     /// Le doigt vient de toucher : la poire part déjà un peu, tout de suite, avant même la mesure.
     func thump() {
         enqueue { [self] time in
@@ -131,7 +159,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
     }
 
-    /// Le coup est mesuré : `g`. La poire part en arrière, l'onde et les étincelles partent, l'afficheur monte.
+    /// Le coup est mesuré : `g`. La poire part en arrière et va s'accrocher sous le chapeau, l'onde et les
+    /// étincelles partent, l'afficheur monte.
     /// `freeze` fige le compteur à cette fraction (captures d'écran).
     func launch(g: Double, freeze: Double? = nil) {
         enqueue { [self] time in
@@ -144,6 +173,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
             kickTime = time
             kick = Float(min(1, 0.35 + force / 8))
             swingSpeed += 3 + Float(min(force, 12))
+            rest = World.up
+            damping = 2.6
             // L'onde : trois anneaux qui s'écartent, l'un derrière l'autre.
             for (i, ring) in rings.enumerated() {
                 ring.removeAllActions()
@@ -204,11 +235,12 @@ final class World: NSObject, SCNSceneRendererDelegate {
             }
         }
 
-        // La poire est un pendule : le coup lui donne de l'élan, elle cogne le plafond de la borne et rebondit,
-        // puis se balance de moins en moins.
-        swingSpeed += (-46 * swing - 2.6 * swingSpeed) * dt
+        // La poire est un pendule, rappelé vers le bas quand elle pend et vers sa butée quand elle est rangée :
+        // le coup lui donne de l'élan, elle claque contre la butée, rebondit et s'y pose ; décrochée, elle tombe
+        // et se balance de moins en moins.
+        swingSpeed += (-46 * (swing - rest) - damping * swingSpeed) * dt
         swing += swingSpeed * dt
-        if swing > 0.95 { swing = 0.95; swingSpeed = -0.45 * swingSpeed }
+        if swing > World.up { swing = World.up; swingSpeed = -0.45 * swingSpeed }
         if swing < -0.8 { swing = -0.8; swingSpeed = -0.45 * swingSpeed }
         arm.eulerAngles.x = swing
         let since = Float(time - kickTime)
