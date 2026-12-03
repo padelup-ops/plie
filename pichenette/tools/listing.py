@@ -16,10 +16,10 @@ FR = {
     "name": "Pichenette : force du doigt",
     "subtitle": "Frappe l'écran, bats le record",
     "promo": "Frappe l'écran d'un doigt : l'accéléromètre mesure le choc en g et les ampoules s'allument. Feras-tu sonner la cloche ? Cinq ambiances, de la fête foraine à la Lune.",
-    "keywords": "force,doigt,frapper,accéléromètre,cible,mesure,choc,puissance,record,défi,amis,soirée,arcade",
+    "keywords": "force,doigt,frapper,accéléromètre,punching-ball,mesure,choc,puissance,record,défi,amis,soirée,arcade",
     "description": """Pichenette mesure la force de ton coup de doigt.
 
-Tiens ton iPhone dans une main, frappe l'écran d'un doigt de l'autre : l'accéléromètre mesure le choc, en g. La cible s'enfonce, le compteur grimpe et les ampoules de la machine s'allument une à une. Plus le coup est sec, plus il y en a. À 10 g, la cloche sonne.
+Tiens ton iPhone dans une main, frappe l'écran d'un doigt de l'autre : l'accéléromètre mesure le choc, en g. Le punching-ball part en arrière, le compteur grimpe et les ampoules de la borne s'allument une à une. Plus le coup est sec, plus il y en a. À 10 g, la cloche sonne.
 
 UNE VRAIE MESURE
 • Le choc est lu par l'accéléromètre de l'iPhone, cent fois par seconde.
@@ -31,7 +31,7 @@ Caresse, Chatouille, Pichenette, Toc-toc, Pivert, Marteau, Marteau-piqueur, Bél
 
 CINQ AMBIANCES
 • Fête foraine, en plein jour.
-• Nuit néon, où la machine brille comme une enseigne.
+• Nuit néon, où la borne brille comme une enseigne.
 • Plage au couchant, sous les palmiers.
 • Marché d'hiver, sous la neige.
 • Sur la Lune, la Terre dans le ciel.
@@ -52,10 +52,10 @@ EN = {
     "name": "Pichenette: Finger Strength",
     "subtitle": "Tap hard, ring the bell",
     "promo": "Tap the screen with one finger: the accelerometer measures the hit in g and the bulbs light up. Can you ring the bell? Five moods, from the funfair to the Moon.",
-    "keywords": "strength,finger,tap,hit,accelerometer,target,measure,impact,force,record,party,challenge",
+    "keywords": "strength,finger,tap,hit,accelerometer,punching bag,measure,impact,force,record,party,challenge",
     "description": """Pichenette measures how hard your finger hits.
 
-Hold your iPhone in one hand and tap the screen with one finger of the other: the accelerometer measures the hit, in g. The target sinks in, the counter climbs and the bulbs of the machine light up one by one. The sharper the tap, the more of them. At 10 g, the bell rings.
+Hold your iPhone in one hand and tap the screen with one finger of the other: the accelerometer measures the hit, in g. The punching bag swings back, the counter climbs and the bulbs of the cabinet light up one by one. The sharper the tap, the more of them. At 10 g, the bell rings.
 
 A REAL MEASUREMENT
 • The hit is read by the iPhone's accelerometer, a hundred times a second.
@@ -67,7 +67,7 @@ Feather touch, Tickle, Flick, Knock-knock, Woodpecker, Hammer, Jackhammer, Batte
 
 FIVE MOODS
 • Funfair, in broad daylight.
-• Neon night, where the machine glows like a sign.
+• Neon night, where the cabinet glows like a sign.
 • Sunset beach, under the palm trees.
 • Winter market, in the snow.
 • On the Moon, with the Earth in the sky.
@@ -94,9 +94,9 @@ LOCALES = {
 }
 
 REVIEW = (
-    "Pichenette is a finger strength tester styled as a funfair strike machine. The player holds the iPhone in one hand and taps "
+    "Pichenette is a finger strength tester styled as a funfair punching-bag machine. The player holds the iPhone in one hand and taps "
     "the screen once with a fingertip of the other hand. The app reads the accelerometer (Core Motion device motion, 100 Hz) in a "
-    "short window around the touch and shows the peak of the tap in g. A ring of twenty bulbs around the target then lights up, one per half g from 0 to 10 g; "
+    "short window around the touch and shows the peak of the tap in g. The punching bag on screen swings back and twenty bulbs around it light up, one per half g from 0 to 10 g; "
     "each colour is a rank, and the bell at the top rings at 10 g.\n\n"
     "HOW TO PLAY DURING REVIEW: tap \"Play\" on the home screen, then tap anywhere on the screen with one finger while holding "
     "the device in the other hand (it must be a real device held in the hand: on a table or in the Simulator there is nothing "

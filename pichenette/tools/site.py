@@ -42,9 +42,9 @@ T = {
     "fr": dict(
         other="en", other_name="English", privacy="Confidentialité", support="Assistance",
         title="Pichenette : la force de ton doigt",
-        desc="Pichenette est un testeur de force du doigt : frappe l'écran, l'accéléromètre de l'iPhone mesure le choc en g et les ampoules de la machine s'allument jusqu'à la cloche.",
+        desc="Pichenette est un testeur de force du doigt : frappe l'écran, l'accéléromètre de l'iPhone mesure le choc en g, le punching-ball part en arrière et les ampoules s'allument jusqu'à la cloche.",
         h1="Quelle force a ton doigt ?",
-        lede="Frappe l'écran d'un doigt. L'accéléromètre mesure le choc, en g, et les ampoules de la machine s'allument. À 10 g, la cloche sonne.",
+        lede="Frappe l'écran d'un doigt. L'accéléromètre mesure le choc, en g : le punching-ball part en arrière et les ampoules s'allument. À 10 g, la cloche sonne.",
         cta="Gratuit sur l'App Store",
         cards=[("Une vraie mesure", "Le choc est lu par l'accéléromètre de l'iPhone, cent fois par seconde, et s'affiche en g avec la courbe de ton coup."),
                ("Dix rangs", "De Caresse à Doigt de légende, en passant par Pivert et Marteau-piqueur. Chaque rang a sa couleur sur la couronne d'ampoules."),
@@ -70,9 +70,9 @@ T = {
     "en": dict(
         other="fr", other_name="Français", privacy="Privacy", support="Support",
         title="Pichenette: Finger Strength",
-        desc="Pichenette is a finger strength tester: tap the screen, the iPhone's accelerometer measures the hit in g and the bulbs of the machine light up, all the way to the bell.",
+        desc="Pichenette is a finger strength tester: tap the screen, the iPhone's accelerometer measures the hit in g, the punching bag swings back and the bulbs light up, all the way to the bell.",
         h1="How strong is your finger?",
-        lede="Tap the screen with one finger. The accelerometer measures the hit, in g, and the bulbs of the machine light up. At 10 g, the bell rings.",
+        lede="Tap the screen with one finger. The accelerometer measures the hit, in g: the punching bag swings back and the bulbs light up. At 10 g, the bell rings.",
         cta="Free on the App Store",
         cards=[("A real measurement", "The hit is read by the iPhone's accelerometer, a hundred times a second, and shown in g with the curve of your tap."),
                ("Ten ranks", "From Feather touch to Legendary finger, by way of Woodpecker and Jackhammer. Each rank has its colour on the ring of bulbs."),
