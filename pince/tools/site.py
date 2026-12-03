@@ -10,7 +10,7 @@ SITE = os.path.join(HERE, "..", "..", "clapet", "tools", "site", "peekaclaw")
 ICON = os.path.join(HERE, "..", "Pince", "Assets.xcassets", "AppIcon.appiconset", "icon.png")
 HERO = os.path.join(HERE, "..", "store", "site-hero.jpg")
 MAIL = "hfreecsapple@gmail.com"
-UPDATED = {"fr": "28 novembre 2026", "en": "November 28, 2026"}
+UPDATED = {"fr": "3 décembre 2026", "en": "December 3, 2026"}
 
 CSS = """
 :root{--cream:#FFF6EC;--rose:#E8558C;--pink:#FFD6E4;--plum:#4A2C4F;--mint:#8FD9C4;--gold:#FFB02E}
@@ -58,7 +58,8 @@ T = {
         contact="Une question, un souci ? Écris-nous :",
         p_title="Peekaclaw : confidentialité",
         p_short="Peekaclaw ne collecte aucune donnée. Pas de compte, pas de publicité, pas de statistiques, aucun service tiers.",
-        p=[("La caméra", "La caméra avant sert uniquement à repérer la position de ta tête, pour dessiner la machine en relief. Le calcul se fait sur ton appareil, à chaque image, avec les outils d'Apple (ARKit et Vision). Aucune image et aucune donnée de visage ne sont enregistrées ni envoyées, à nous ou à qui que ce soit. Tu peux refuser la caméra : le relief suit alors l'inclinaison de l'appareil."),
+        p=[("Données du visage (caméra TrueDepth)", "Sur les appareils équipés d'une caméra TrueDepth, Peekaclaw utilise le suivi du visage d'ARKit, fourni par Apple, dans un seul but : savoir où se trouve ta tête devant l'écran (à gauche ou à droite, plus haut ou plus bas, et à quelle distance), pour redessiner la machine en relief depuis ton point de vue. L'app lit uniquement la position de ta tête et de tes yeux, image après image. Elle n'utilise ni les traits de ton visage, ni tes expressions, ni une carte de ton visage, et elle ne peut pas t'identifier. Cette position sert à l'instant, sur ton appareil, puis elle est oubliée : elle n'est jamais enregistrée, jamais envoyée hors de l'appareil, jamais partagée avec nous ni avec un tiers, et jamais utilisée pour de la publicité, des statistiques ou du profilage. Rien n'est conservé : il n'y a donc rien à supprimer. Le seul réglage que l'app garde est le calage facultatif de l'écran (où sont la gauche, la droite, le haut et le bas pour ton écran), qui ne contient aucune donnée de visage. Sur les appareils sans TrueDepth, la caméra avant et l'outil Vision d'Apple servent de la même façon, avec les mêmes règles."),
+           ("La caméra", "La caméra avant sert uniquement à repérer la position de ta tête, pour dessiner la machine en relief. Le calcul se fait sur ton appareil, à chaque image, avec les outils d'Apple (ARKit et Vision). Aucune image et aucune donnée de visage ne sont enregistrées ni envoyées, à nous ou à qui que ce soit. Tu peux refuser la caméra : le relief suit alors l'inclinaison de l'appareil."),
            ("Sur ton appareil", "Tes pièces, tes doudous et tes réglages restent sur ton appareil. Ils n'en sortent jamais."),
            ("Achat", "L'achat du Pass Peekaclaw est géré par Apple. Nous ne recevons aucune information de paiement."),
            ("Enfants", "Le jeu ne demande aucune information personnelle et ne contient ni publicité ni lien vers des réseaux sociaux."),
@@ -84,7 +85,8 @@ T = {
         contact="A question or a problem? Write to us:",
         p_title="Peekaclaw: privacy",
         p_short="Peekaclaw collects no data. No account, no ads, no analytics, no third-party service.",
-        p=[("The camera", "The front camera is only used to find the position of your head, so the machine can be drawn with depth. The computation happens on your device, frame by frame, with Apple's own tools (ARKit and Vision). No image and no face data are stored or sent, to us or to anyone. You can refuse the camera: the effect then follows the tilt of the device."),
+        p=[("Face data (TrueDepth camera)", "On devices with a TrueDepth camera, Peekaclaw uses Apple's ARKit face tracking for one purpose only: to know where your head is in front of the screen (left or right, higher or lower, and how far away), so that the 3D machine can be redrawn from your point of view. The app reads only the position of your head and eyes, frame by frame. It does not use your facial features, your expressions or a map of your face, and it cannot identify you. This position is used instantly, on your device, and then discarded: it is never stored, never sent off the device, never shared with us or with any third party, and never used for advertising, analytics or profiling. Nothing is retained, so there is nothing to delete. The only setting the app keeps is the optional screen calibration (which way is left, right, up and down for your screen), which contains no face data. On devices without TrueDepth, the front camera and Apple's Vision framework are used in the same way, under the same rules."),
+           ("The camera", "The front camera is only used to find the position of your head, so the machine can be drawn with depth. The computation happens on your device, frame by frame, with Apple's own tools (ARKit and Vision). No image and no face data are stored or sent, to us or to anyone. You can refuse the camera: the effect then follows the tilt of the device."),
            ("On your device", "Your coins, plushies and settings stay on your device. They never leave it."),
            ("Purchase", "The Peekaclaw Pass purchase is handled by Apple. We receive no payment information."),
            ("Children", "The game asks for no personal information and contains no ads and no links to social networks."),
