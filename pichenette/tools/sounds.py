@@ -65,7 +65,7 @@ def thump():
 
 
 def rise():
-    """Le palet monte : un sifflement qui grimpe, avec un peu de souffle."""
+    """Le compteur monte : un sifflement qui grimpe, avec un peu de souffle."""
     x = t(1.9)
     env = np.minimum(1, x * 14) * np.exp(-x * 1.1)
     whistle = sweep(x, 260, 1900, 0.55) + 0.3 * sweep(x, 520, 3800, 0.55)
@@ -80,7 +80,7 @@ def tick():
 
 
 def ding():
-    """Le palet s'arrête : deux notes de carillon."""
+    """Le compteur s'arrête : deux notes de carillon."""
     out = np.zeros(int(RATE * 1.3))
     for start, freq in ((0.0, 880.0), (0.13, 1318.5)):
         n = note(freq, 1.1, 5)
@@ -90,7 +90,7 @@ def ding():
 
 
 def bell():
-    """La cloche de la mailloche : un coup franc, des harmoniques qui ne tombent pas juste, une longue résonance."""
+    """La cloche de la machine : un coup franc, des harmoniques qui ne tombent pas juste, une longue résonance."""
     x = t(2.2)
     out = np.zeros(len(x))
     for ratio, level, decay in ((1.0, 1.0, 2.2), (2.0, 0.6, 2.8), (2.76, 0.45, 3.4), (4.07, 0.3, 4.5), (5.4, 0.2, 6), (6.8, 0.12, 8)):

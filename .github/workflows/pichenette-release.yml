@@ -1,0 +1,62 @@
+# PICHENETTE : prépare la version pour l'App Store (textes de la fiche, catégories, âge, prix, pages d'assistance,
+# captures, build) avec les mêmes outils que les autres apps, et l'envoie à la vérification d'Apple si demandé.
+# Le rapport s'affiche dans le journal du job.
+name: Pichenette - mise en production
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Numéro du build à publier"
+        required: true
+      version:
+        description: "Numéro d'une nouvelle version à créer pour une mise à jour (ex. 1.1) ; vide = la version déjà ouverte"
+        required: false
+        default: ""
+      submit:
+        description: "1 = envoyer à la vérification d'Apple (0 = tout préparer et dire ce qui manque)"
+        required: false
+        default: "0"
+      withdraw:
+        description: "1 = retirer la version de la vérification (rien d'autre)"
+        required: false
+        default: "0"
+      name:
+        description: "1 = écrire aussi le nom de la fiche (celui de pichenette/tools/listing.py) ; 0 = garder le nom déjà saisi"
+        required: false
+        default: "0"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      ORIGAMO_BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      ORIGAMO_BUNDLE: ${{ secrets.BUNDLE_ID }}
+      APP_BUNDLE: com.padelup.pichenette
+      SITE_URL: https://foldly.netlify.app/pichenette
+      SHOTS_DIR: pichenette/store
+      LISTING_JSON: pichenette/store/listing.json
+      # Un jeu d'adresse sans prétention, qu'on se passe entre amis.
+      CATEGORIES: GAMES,GAMES_CASUAL,GAMES_ACTION
+      # Gratuit, sans publicité ni achat intégré.
+      APP_PRICE: "0"
+      # Pas de vidéo d'en-tête pour cette app.
+      ASSETS_DIR: none
+      RELEASE_BUILD: ${{ inputs.build }}
+      NEW_VERSION: ${{ inputs.version }}
+      SUBMIT: ${{ inputs.submit }}
+      WITHDRAW: ${{ inputs.withdraw }}
+      KEEP_NAME: ${{ inputs.name == '1' && '0' || '1' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Outils
+        run: python3 -m pip install --quiet pyjwt cryptography
+      - name: Textes de la fiche (nom, sous-titre, description, mots-clés)
+        if: inputs.withdraw != '1'
+        run: MODE=apply APP=pichenette python3 tools/asc_meta.py 2>&1 | tee meta.txt
+      - name: Version, captures, build, puis envoi si demandé
+        run: python3 clapet/tools/asc_release.py 2>&1 | tee release.txt

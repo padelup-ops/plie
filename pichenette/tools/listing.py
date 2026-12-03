@@ -1,0 +1,139 @@
+"""La fiche App Store de Pichenette, en français et en anglais.
+
+Écrit `tools/meta/pichenette.json` (lu par `tools/asc_meta.py`) et `pichenette/store/listing.json` (les notes pour
+Apple, lues par `clapet/tools/asc_release.py`). Vérifie les longueurs imposées par l'App Store.
+
+python3 pichenette/tools/listing.py
+"""
+import json
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
+SITE = "https://foldly.netlify.app/pichenette/"
+
+FR = {
+    "name": "Pichenette : force du doigt",
+    "subtitle": "Frappe l'écran, bats le record",
+    "promo": "Frappe l'écran d'un doigt : l'accéléromètre mesure le choc en g et les ampoules s'allument. Feras-tu sonner la cloche ? Cinq ambiances, de la fête foraine à la Lune.",
+    "keywords": "force,doigt,frapper,accéléromètre,cible,mesure,choc,puissance,record,défi,amis,soirée,arcade",
+    "description": """Pichenette mesure la force de ton coup de doigt.
+
+Tiens ton iPhone dans une main, frappe l'écran d'un doigt de l'autre : l'accéléromètre mesure le choc, en g. La cible s'enfonce, le compteur grimpe et les ampoules de la machine s'allument une à une. Plus le coup est sec, plus il y en a. À 10 g, la cloche sonne.
+
+UNE VRAIE MESURE
+• Le choc est lu par l'accéléromètre de l'iPhone, cent fois par seconde.
+• Le résultat s'affiche en g, avec la courbe de ton coup.
+• Secouer le téléphone ne rapporte rien : seul le coup de doigt compte.
+
+DIX RANGS À GRAVIR
+Caresse, Chatouille, Pichenette, Toc-toc, Pivert, Marteau, Marteau-piqueur, Bélier, Météorite… et tout en haut, Doigt de légende. Chaque rang a sa couleur sur la couronne d'ampoules.
+
+CINQ AMBIANCES
+• Fête foraine, en plein jour.
+• Nuit néon, où la machine brille comme une enseigne.
+• Plage au couchant, sous les palmiers.
+• Marché d'hiver, sous la neige.
+• Sur la Lune, la Terre dans le ciel.
+
+À TOI, PUIS À TES AMIS
+• Bats ton record, puis passe le téléphone.
+• Partage ton score en un geste.
+• Une partie dure cinq secondes.
+
+GRATUIT, SANS PUBLICITÉ
+Pas de compte, pas de publicité, pas d'achat. Ton record reste sur ton appareil.
+
+UN CONSEIL
+Tiens bien ton téléphone et frappe du bout du doigt, jamais avec un objet : c'est la sécheresse du coup qui compte, pas la brutalité.""",
+}
+
+EN = {
+    "name": "Pichenette: Finger Strength",
+    "subtitle": "Tap hard, ring the bell",
+    "promo": "Tap the screen with one finger: the accelerometer measures the hit in g and the bulbs of the machine light up. Can you ring the bell? Five moods, from the funfair to the Moon.",
+    "keywords": "strength,finger,tap,hit,accelerometer,target,measure,impact,force,record,party,challenge",
+    "description": """Pichenette measures how hard your finger hits.
+
+Hold your iPhone in one hand and tap the screen with one finger of the other: the accelerometer measures the hit, in g. The target sinks in, the counter climbs and the bulbs of the machine light up one by one. The sharper the tap, the more of them. At 10 g, the bell rings.
+
+A REAL MEASUREMENT
+• The hit is read by the iPhone's accelerometer, a hundred times a second.
+• The result shows in g, with the curve of your hit.
+• Shaking the phone earns nothing: only the finger tap counts.
+
+TEN RANKS TO CLIMB
+Feather touch, Tickle, Flick, Knock-knock, Woodpecker, Hammer, Jackhammer, Battering ram, Meteorite… and at the very top, Legendary finger. Each rank has its colour on the ring of bulbs.
+
+FIVE MOODS
+• Funfair, in broad daylight.
+• Neon night, where the machine glows like a sign.
+• Sunset beach, under the palm trees.
+• Winter market, in the snow.
+• On the Moon, with the Earth in the sky.
+
+YOU, THEN YOUR FRIENDS
+• Beat your best, then pass the phone around.
+• Share your score in one tap.
+• A round takes five seconds.
+
+FREE, NO ADS
+No account, no ads, no purchase. Your best score stays on your device.
+
+A TIP
+Hold your phone firmly and tap with your fingertip, never with an object: it is the sharpness of the tap that counts, not brute force.""",
+}
+
+# La version en préparation.
+VERSION = "1.0"
+
+# code App Store Connect : textes
+LOCALES = {
+    "fr-FR": FR, "fr-CA": FR,
+    "en-US": EN, "en-GB": EN, "en-AU": EN, "en-CA": EN,
+}
+
+REVIEW = (
+    "Pichenette is a finger strength tester styled as a funfair strike machine. The player holds the iPhone in one hand and taps "
+    "the screen once with a fingertip of the other hand. The app reads the accelerometer (Core Motion device motion, 100 Hz) in a "
+    "short window around the touch and shows the peak of the tap in g. A ring of twenty bulbs around the target then lights up, one per half g from 0 to 10 g; "
+    "each colour is a rank, and the bell at the top rings at 10 g.\n\n"
+    "HOW TO PLAY DURING REVIEW: tap \"Play\" on the home screen, then tap anywhere on the screen with one finger while holding "
+    "the device in the other hand (it must be a real device held in the hand: on a table or in the Simulator there is nothing "
+    "to measure). The bulbs light up, the measured value is shown in g with the rank and a small curve of the tap. \"Again\" "
+    "starts a new try, the share button opens the standard share sheet with a short text, \"Menu\" goes back home.\n\n"
+    "An ordinary fingertip tap, like tapping on a table, already gives a result of around 1 g; nothing in the app asks for more "
+    "than a fingertip tap, and the app reminds the player to hold the phone firmly. If the phone was already being shaken before "
+    "the tap, the measurement is refused and the app asks the player to hold the phone still.\n\n"
+    "The five round buttons on the home screen change the scenery (funfair, neon night, sunset beach, winter market, on the "
+    "Moon); they are all free. The app is free, has no account, no ads, no in-app purchase and no network access. The best "
+    "score and the chosen scenery are stored on the device only (UserDefaults). No permission is requested."
+)
+
+
+def main():
+    for code, m in LOCALES.items():
+        assert len(m["name"]) <= 30, (code, "name", len(m["name"]))
+        assert len(m["subtitle"]) <= 30, (code, "subtitle", len(m["subtitle"]))
+        assert len(m["keywords"]) <= 100, (code, "keywords", len(m["keywords"]))
+        assert len(m["promo"]) <= 170, (code, "promo", len(m["promo"]))
+        assert len(m["description"]) <= 4000, (code, "description")
+    assert len(REVIEW) <= 4000, len(REVIEW)
+    with open(os.path.join(ROOT, "tools", "meta", "pichenette.json"), "w", encoding="utf-8") as f:
+        json.dump({"support": SITE, "version": VERSION, "locales": LOCALES}, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    listing = {code: {"name": m["name"], "subtitle": m["subtitle"], "promotionalText": m["promo"],
+                      "keywords": m["keywords"], "description": m["description"]} for code, m in LOCALES.items()}
+    listing["reviewNotes"] = REVIEW
+    os.makedirs(os.path.join(ROOT, "pichenette", "store"), exist_ok=True)
+    with open(os.path.join(ROOT, "pichenette", "store", "listing.json"), "w", encoding="utf-8") as f:
+        json.dump(listing, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    for code in ("fr-FR", "en-US"):
+        m = LOCALES[code]
+        print(code, "nom", len(m["name"]), "sous-titre", len(m["subtitle"]), "mots-clés", len(m["keywords"]), "promo", len(m["promo"]), "description", len(m["description"]))
+    print(len(LOCALES), "langues, notes pour Apple :", len(REVIEW), "caractères")
+
+
+if __name__ == "__main__":
+    main()

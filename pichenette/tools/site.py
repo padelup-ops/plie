@@ -1,0 +1,173 @@
+"""Le site de Pichenette (accueil + assistance, confidentialité), en français et en anglais.
+
+python3 pichenette/tools/site.py  -> clapet/tools/site/pichenette/{fr,en}/index.html et privacy.html
+Une seule feuille de style, écrite dans chaque page : ni police ni script venus d'ailleurs.
+"""
+import os
+import shutil
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SITE = os.path.join(HERE, "..", "..", "clapet", "tools", "site", "pichenette")
+ICON = os.path.join(HERE, "..", "Pichenette", "Assets.xcassets", "AppIcon.appiconset", "icon.png")
+MAIL = "hfreecsapple@gmail.com"
+UPDATED = {"fr": "3 décembre 2026", "en": "December 3, 2026"}
+
+CSS = """
+:root{--night:#101A3A;--card:#1A2752;--line:#31407A;--chalk:#FFF7E8;--dim:#B4BEDD;--grass:#FF5A4E;--gold:#FFC83D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--chalk);font:17px/1.6 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
+a{color:var(--gold)}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--chalk);text-decoration:none}
+.brand img{border-radius:22%}
+nav a{margin-right:14px;font-weight:700;text-decoration:none}
+.hero{background:radial-gradient(circle at 50% 0,#2A3C7A,var(--card));border:1px solid var(--line);border-radius:32px;padding:38px 26px;text-align:center;margin:8px 0 34px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:0 0 12px;color:var(--gold)}
+h2{font-size:24px;margin:36px 0 8px}
+.lede{font-size:19px;max-width:620px;margin:0 auto;color:var(--chalk)}
+.pill{display:inline-block;margin-top:20px;background:var(--grass);color:#fff;font-weight:800;padding:12px 26px;border-radius:999px;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:20px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 20px;color:var(--dim)}
+.card b{display:block;font-size:18px;margin-bottom:4px;color:var(--chalk)}
+details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:10px 0}
+details p{color:var(--dim)}
+summary{font-weight:800;cursor:pointer}
+footer{margin:48px 0 30px;padding-top:18px;border-top:2px dashed var(--line);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;color:var(--dim)}
+.page{max-width:680px}
+.page p{color:var(--dim)}
+"""
+
+T = {
+    "fr": dict(
+        other="en", other_name="English", privacy="Confidentialité", support="Assistance",
+        title="Pichenette : la force de ton doigt",
+        desc="Pichenette est un testeur de force du doigt : frappe l'écran, l'accéléromètre de l'iPhone mesure le choc en g et les ampoules de la machine s'allument jusqu'à la cloche.",
+        h1="Quelle force a ton doigt ?",
+        lede="Frappe l'écran d'un doigt. L'accéléromètre mesure le choc, en g, et les ampoules de la machine s'allument. À 10 g, la cloche sonne.",
+        cta="Gratuit sur l'App Store",
+        cards=[("Une vraie mesure", "Le choc est lu par l'accéléromètre de l'iPhone, cent fois par seconde, et s'affiche en g avec la courbe de ton coup."),
+               ("Dix rangs", "De Caresse à Doigt de légende, en passant par Pivert et Marteau-piqueur. Chaque rang a sa couleur sur la couronne d'ampoules."),
+               ("Cinq ambiances", "Fête foraine, nuit néon, plage au couchant, marché d'hiver, ou carrément sur la Lune."),
+               ("Gratuit, sans publicité", "Pas de compte, pas de publicité, pas d'achat. Ton record reste sur ton appareil.")],
+        faq_h="Assistance",
+        faq=[("Comment jouer ?", "Touche « Jouer », tiens ton iPhone dans une main et frappe l'écran d'un doigt de l'autre, n'importe où. Les ampoules s'allument et ton choc s'affiche en g."),
+             ("Mon score est toujours très bas.", "Le téléphone doit être tenu en main : posé sur une table, il ne bouge pas et il n'y a rien à mesurer. C'est la sécheresse du coup qui compte : un coup bref du bout du doigt, pas une pression."),
+             ("Le jeu me dit « Sans secouer ! ».", "Le téléphone bougeait déjà avant le coup. Tiens-le immobile un instant, puis frappe."),
+             ("Est-ce que je peux abîmer mon téléphone ?", "Un coup du bout du doigt ne risque rien. Ne frappe jamais avec un objet, et tiens bien ton téléphone pour ne pas le faire tomber."),
+             ("Comment changer d'ambiance ?", "Sur l'accueil, touche l'une des cinq pastilles rondes : le décor change aussitôt."),
+             ("Je n'entends rien.", "Les sons respectent le bouton silencieux de l'iPhone. Désactive le mode silencieux et monte le volume.")],
+        contact="Une question, un problème ? Écris-nous :",
+        p_title="Confidentialité", p_updated="Dernière mise à jour :",
+        p=[("En bref", "Pichenette n'a pas de compte, pas de publicité, et ne recueille aucune information. Le jeu fonctionne entièrement hors ligne."),
+           ("L'accéléromètre", "Pour mesurer ton coup de doigt, le jeu lit l'accéléromètre de l'iPhone pendant que tu joues. Ces mesures servent à calculer ton score sur l'instant : elles ne sont ni enregistrées, ni envoyées où que ce soit."),
+           ("Ce qui reste sur ton appareil", "Ton record et l'ambiance choisie sont enregistrés sur ton appareil uniquement. Ils disparaissent si tu supprimes l'app."),
+           ("Réseau", "Le jeu ne se connecte jamais à Internet."),
+           ("Partage", "Le bouton de partage ouvre la feuille de partage d'iOS avec un court texte. Rien n'est envoyé tant que tu ne choisis pas toi-même un destinataire."),
+           ("Enfants", "Le jeu ne demande aucune information personnelle et ne contient ni publicité ni achat."),
+           ("Contact", "Pour toute question sur cette page :")],
+    ),
+    "en": dict(
+        other="fr", other_name="Français", privacy="Privacy", support="Support",
+        title="Pichenette: Finger Strength",
+        desc="Pichenette is a finger strength tester: tap the screen, the iPhone's accelerometer measures the hit in g and the bulbs of the machine light up, all the way to the bell.",
+        h1="How strong is your finger?",
+        lede="Tap the screen with one finger. The accelerometer measures the hit, in g, and the bulbs of the machine light up. At 10 g, the bell rings.",
+        cta="Free on the App Store",
+        cards=[("A real measurement", "The hit is read by the iPhone's accelerometer, a hundred times a second, and shown in g with the curve of your tap."),
+               ("Ten ranks", "From Feather touch to Legendary finger, by way of Woodpecker and Jackhammer. Each rank has its colour on the ring of bulbs."),
+               ("Five moods", "Funfair, neon night, sunset beach, winter market, or all the way on the Moon."),
+               ("Free, no ads", "No account, no ads, no purchase. Your best score stays on your device.")],
+        faq_h="Support",
+        faq=[("How do I play?", "Tap “Play”, hold your iPhone in one hand and tap the screen with one finger of the other, anywhere. The bulbs light up and your hit shows in g."),
+             ("My score is always very low.", "The phone has to be held in your hand: lying on a table it does not move, so there is nothing to measure. Sharpness is what counts: a quick tap with your fingertip, not a press."),
+             ("The game says “No shaking!”.", "The phone was already moving before the tap. Hold it still for a moment, then tap."),
+             ("Can I damage my phone?", "A fingertip tap is harmless. Never hit the screen with an object, and hold your phone firmly so you do not drop it."),
+             ("How do I change the mood?", "On the home screen, tap one of the five round buttons: the scenery changes right away."),
+             ("I can't hear anything.", "Sounds follow the iPhone's silent switch. Turn silent mode off and raise the volume.")],
+        contact="A question, a problem? Write to us:",
+        p_title="Privacy", p_updated="Last updated:",
+        p=[("In short", "Pichenette has no account, no ads, and collects no information. The game works fully offline."),
+           ("The accelerometer", "To measure your finger tap, the game reads the iPhone's accelerometer while you play. These readings are used to work out your score on the spot: they are neither saved nor sent anywhere."),
+           ("What stays on your device", "Your best score and the mood you chose are saved on your device only. They are gone if you delete the app."),
+           ("Network", "The game never connects to the Internet."),
+           ("Sharing", "The share button opens the iOS share sheet with a short text. Nothing is sent unless you pick a recipient yourself."),
+           ("Children", "The game asks for no personal information and contains no ads and no purchases."),
+           ("Contact", "For any question about this page:")],
+    ),
+}
+
+
+def page(lang, title, desc, body, here):
+    t = T[lang]
+    other = f"../{t['other']}/{here}"
+    return f"""<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="https://foldly.netlify.app/pichenette/icon.png">
+<link rel="icon" href="../icon.png">
+<style>{CSS}</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<a class="brand" href="./"><img src="../icon.png" width="40" height="40" alt="">Pichenette</a>
+<nav><a href="./#support">{t['support']}</a><a href="privacy.html">{t['privacy']}</a><a href="{other}">{t['other_name']}</a></nav>
+</header>
+{body}
+<footer><span>© 2026 Pichenette</span><span><a href="./">Pichenette</a> · <a href="privacy.html">{t['privacy']}</a> · <a href="mailto:{MAIL}">{MAIL}</a></span></footer>
+</div>
+</body>
+</html>
+"""
+
+
+def home(lang):
+    t = T[lang]
+    cards = "".join(f'<div class="card"><b>{a}</b>{b}</div>' for a, b in t["cards"])
+    faq = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in t["faq"])
+    body = f"""<section class="hero">
+<h1>{t['h1']}</h1>
+<p class="lede">{t['lede']}</p>
+<span class="pill">{t['cta']}</span>
+</section>
+<div class="grid">{cards}</div>
+<h2 id="support">{t['faq_h']}</h2>
+{faq}
+<p>{t['contact']} <a href="mailto:{MAIL}">{MAIL}</a></p>"""
+    return page(lang, t["title"], t["desc"], body, "")
+
+
+def privacy(lang):
+    t = T[lang]
+    parts = "".join(f"<h2>{a}</h2><p>{b}{' <a href=' + chr(34) + 'mailto:' + MAIL + chr(34) + '>' + MAIL + '</a>' if a == 'Contact' else ''}</p>" for a, b in t["p"])
+    body = f"""<div class="page">
+<h1>{t['p_title']}</h1>
+<p>{t['p_updated']} {UPDATED[lang]}</p>
+{parts}
+</div>"""
+    return page(lang, f"{t['p_title']} · Pichenette", t["desc"], body, "privacy.html")
+
+
+def main():
+    for lang in ("fr", "en"):
+        os.makedirs(os.path.join(SITE, lang), exist_ok=True)
+        with open(os.path.join(SITE, lang, "index.html"), "w", encoding="utf-8") as f:
+            f.write(home(lang))
+        with open(os.path.join(SITE, lang, "privacy.html"), "w", encoding="utf-8") as f:
+            f.write(privacy(lang))
+    # La racine renvoie vers la langue du navigateur.
+    with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8") as f:
+        f.write('<!doctype html><meta charset="utf-8"><title>Pichenette</title><script>location.replace((navigator.language||"en").toLowerCase().indexOf("fr")===0?"fr/":"en/")</script><a href="en/">Pichenette</a>\n')
+    shutil.copyfile(ICON, os.path.join(SITE, "icon.png"))
+    print("écrit", os.path.normpath(SITE))
+
+
+if __name__ == "__main__":
+    main()

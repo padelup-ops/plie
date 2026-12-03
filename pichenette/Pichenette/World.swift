@@ -550,10 +550,10 @@ final class World: NSObject, SCNSceneRendererDelegate {
         stage.addChildNode(bell)
 
         // L'étoile reste blanche sous toutes les lumières ; la nuit, la cible et la cloche brillent d'elles-mêmes.
-        badge.geometry?.firstMaterial?.emission.contents = UIColor(white: 0.45, alpha: 1)
+        badge.geometry?.firstMaterial?.emission.contents = UIColor(white: a.glow ? 0.75 : 0.45, alpha: 1)
         if a.glow {
             for (part, hex) in [(cushion, 0xFFC83D), (edge, 0xFF5A4E), (dome, 0xFFC83D)] as [(SCNNode, UInt32)] {
-                part.geometry?.firstMaterial?.emission.contents = UIColor(hex: hex).scaled(0.6)
+                part.geometry?.firstMaterial?.emission.contents = UIColor(hex: hex).scaled(0.8)
             }
         }
 
