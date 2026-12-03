@@ -1,0 +1,116 @@
+# PICHENETTE : compile le jeu pour le simulateur et capture les écrans sur iPhone (branche ci-pichenette-shots).
+# Ne touche ni à la signature ni à App Store Connect. Se lance aussi à chaque envoi sur une branche claude/**
+# qui modifie le jeu : c'est la vérification de compilation des sessions de travail.
+# Le simulateur n'a pas d'accéléromètre : le choc est donné par l'argument de lancement -shotG.
+name: Pichenette - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "pichenette/Pichenette/**"
+      - "pichenette/project.yml"
+      - ".github/workflows/pichenette-shots.yml"
+  workflow_dispatch:
+    inputs:
+      routes:
+        description: "Écrans à capturer (écran, écran:choc en g ou écran:choc:fraction de la montée)"
+        required: false
+        default: "menu armed flight:1.6:0.75 flight:3.4:0.8 flight:5.2:0.97 flight:10.4:0.97 result:5.2 result:0.05"
+      lang:
+        description: "Langues, séparées par un espace (fr, en)"
+        required: false
+        default: "fr"
+
+concurrency:
+  group: pichenette-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      ROUTES: ${{ inputs.routes || 'menu armed flight:1.6:0.75 flight:3.4:0.8 flight:5.2:0.97 flight:10.4:0.97 result:5.2 result:0.05' }}
+      SHOT_LANGS: ${{ inputs.lang || 'fr' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Générer et compiler pour le simulateur
+        run: |
+          mkdir -p shots
+          echo "commit ${{ github.sha }} - $(date -u)" > shots/build.txt
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd pichenette && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project pichenette/Pichenette.xcodeproj -scheme Pichenette -configuration Debug -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -E "error:|warning: (var|imm|unused|init)" shots/build.log | sort -u | head -120 > shots/erreurs.txt || true
+          tail -n 60 shots/build.log > shots/fin-build.txt
+          rm -f shots/build.log
+          grep -q "BUILD SUCCEEDED" shots/fin-build.txt
+      - name: Capturer sur iPhone
+        run: |
+          BID=com.padelup.pichenette
+          APP=$(find build -name "Pichenette.app" -path "*iphonesimulator*" | head -1)
+          PICK=$(xcrun simctl list -j runtimes devicetypes | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          def fits(d):
+              name = d.get('name', '')
+              return name.startswith('iPhone') and 'Duo' not in name and name.endswith(' Pro Max')
+          runtimes = [r for r in data['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')]
+          for runtime in reversed(runtimes):
+              found = [d for d in runtime.get('supportedDeviceTypes', []) if fits(d)]
+              if found:
+                  print(runtime['identifier'], found[-1]['identifier'])
+                  break
+          else:
+              print('')") || PICK=""
+          if [ -z "$PICK" ]; then echo "aucun simulateur" | tee -a shots/simulateur.txt; exit 0; fi
+          RUNTIME=${PICK% *}; DT=${PICK#* }
+          echo "runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+          UDID=$(xcrun simctl create "Pichenette iphone" "$DT" "$RUNTIME")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          # Un simulateur qui ne répond plus ne doit pas bloquer tout le reste : chaque commande a son délai.
+          LIMIT() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          LIMIT 180 xcrun simctl install "$UDID" "$APP" || { echo "installation impossible" | tee -a shots/simulateur.txt; exit 0; }
+          for L in $SHOT_LANGS; do
+            LANGS="($L)"
+            N=0
+            for R in $ROUTES; do
+              N=$((N+1))
+              # écran:choc en g:fraction de la montée
+              IFS=: read -r SCREEN G AT <<< "$R"
+              G=${G:-5.2}; AT=${AT:-0.6}
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotG "$G" -shotAt "$AT" > /dev/null 2>&1 || true
+              # Une montée entière dure jusqu'à huit secondes avant d'afficher le résultat.
+              case "$SCREEN" in result) sleep 14;; *) sleep 9;; esac
+              LIMIT 60 xcrun simctl io "$UDID" screenshot "shots/$L-$(printf %02d $N)-$SCREEN-$G-$AT.png" 2>>shots/erreurs-captures.txt || true
+            done
+          done
+          # L'icône de l'app est rendue par le jeu lui-même, depuis sa scène 3D : on la récupère dans ses documents.
+          xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+          LIMIT 60 xcrun simctl launch "$UDID" "$BID" -shot icon > /dev/null 2>&1 || true
+          sleep 8
+          cp "$(xcrun simctl get_app_container "$UDID" "$BID" data)/Documents/icon.png" shots/icon.png 2>>shots/erreurs-captures.txt || true
+          xcrun simctl shutdown "$UDID" || true
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          rm -f build.log
+          git init -q -b ci-pichenette-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Pichenette"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-pichenette-shots
