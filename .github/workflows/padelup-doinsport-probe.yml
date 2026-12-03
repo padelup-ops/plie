@@ -1,6 +1,7 @@
 # Diagnostic : les créneaux des clubs Doinsport (premier logiciel de réservation des clubs de padel français, après
 # mesure) sont-ils lisibles par leurs pages publiques, comme pour Anybuddy ? Identité honnête, robots.txt respecté,
 # quelques requêtes ; arrêt au premier refus (401/403/429). Rien n'est gardé.
+# Étape 2 : comment la page publique d'un club trouve le club et lit son planning (extraits du script de la page).
 name: PadelUp - Doinsport (diagnostic)
 
 on:
@@ -15,87 +16,38 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - name: Pages publiques Doinsport
+      - name: Script de la page publique d'un club
         run: |
-          git fetch -q --depth 1 origin ci-padelup-clubs
-          git show FETCH_HEAD:clubs-zone.json > known.json
           python3 - <<'EOF'
-          import json, re, sys, urllib.parse, urllib.request, urllib.robotparser, urllib.error
-          sys.path.insert(0, 'padelup/backend/app')
-          import opendata
+          import re, urllib.parse, urllib.request, urllib.robotparser
           UA = 'padelup-diagnostic/1.0 (+https://github.com/padelup-ops/plie)'
-          def get(url, accept='text/html', limit=2_000_000):
+          def get(url, accept='text/html', limit=8_000_000):
               req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': accept})
-              with urllib.request.urlopen(req, timeout=15) as r:
+              with urllib.request.urlopen(req, timeout=20) as r:
                   return r.status, r.geturl(), r.read(limit).decode('utf-8', 'replace')
-          def allowed(url):
-              p = urllib.parse.urlsplit(url)
-              rp = urllib.robotparser.RobotFileParser(f'{p.scheme}://{p.netloc}/robots.txt')
+          site = 'https://padelsauvian.doinsport.club'
+          for h in (site, 'https://api-kirola.doinsport.club'):
               try:
-                  rp.read()
-                  return rp.can_fetch(UA, url)
-              except Exception:
-                  return True
-          clubs = [c for c in opendata.from_compact(json.load(open('known.json'))) if c.get('country') == 'FR' and (c.get('website') or '').startswith('http')]
-          links = []
-          for c in clubs:
-              if len(links) >= 6:
-                  break
-              try:
-                  if not allowed(c['website']):
-                      continue
-                  _, final, html = get(c['website'], limit=800_000)
-              except Exception:
-                  continue
-              for u in re.findall(r'https?://[a-z0-9.-]*doinsport[a-z0-9.-]*\.[a-z]+[^"\'\s<>)]*', final + ' ' + html, re.I):
-                  links.append((c.get('name') or '?', u))
-                  break
-          print(f'{len(links)} liens Doinsport trouvés sur les sites des clubs')
-          hosts = set()
-          for name, u in links:
-              print(f'  {name[:40]:<40} {u[:120]}')
-              hosts.add(urllib.parse.urlsplit(u).netloc.lower())
-          print('\nDomaines :', ', '.join(sorted(hosts)))
-          for h in sorted(hosts)[:4]:
-              print(f'\n== https://{h}/robots.txt')
-              try:
-                  _, _, robots = get(f'https://{h}/robots.txt', 'text/plain', 20000)
-                  print('\n'.join('  ' + l for l in robots.splitlines() if re.match(r'\s*(user-agent|disallow|allow|sitemap)', l, re.I))[:1500])
-              except urllib.error.HTTPError as e:
-                  print('  HTTP', e.code)
+                  st, _, txt = get(h + '/robots.txt', 'text/plain', 5000)
+                  print(f'{h}/robots.txt : HTTP {st}, {len(txt)} caractères :', txt[:300].replace('\n', ' | '))
               except Exception as e:
-                  print('  ', e)
-          # Une page de réservation publique : quels appels d'API fait-elle (adresses présentes dans la page et ses scripts) ?
-          for name, u in links[:3]:
-              print(f'\n== {name} : {u[:100]}')
-              if not allowed(u):
-                  print('  robots.txt : interdit, on passe'); continue
+                  print(f'{h}/robots.txt :', e)
+          _, final, html = get(site + '/home')
+          scripts = re.findall(r'<script[^>]+src=["\']([^"\']+\.js)["\']', html)
+          print('scripts :', scripts)
+          js = ''
+          for s in scripts:
               try:
-                  status, final, html = get(u)
-              except urllib.error.HTTPError as e:
-                  print('  HTTP', e.code)
-                  if e.code in (401, 403, 429):
-                      print('  refusé : arrêt'); break
-                  continue
+                  js += get(urllib.parse.urljoin(final, s), '*/*')[2] + '\n'
               except Exception as e:
-                  print('  ', e); continue
-              print(f'  HTTP {status} → {final[:100]} ({len(html)} caractères)')
-              apis = sorted(set(re.findall(r'https?://api[a-z0-9.-]*doinsport[a-z0-9.-]*\.[a-z]+(?:/[A-Za-z0-9_./{}-]*)?', html)))
-              print('  API dans la page :', apis[:10])
-              scripts = re.findall(r'<script[^>]+src=["\']([^"\']+\.js)["\']', html)[:6]
-              for s in scripts:
-                  su = urllib.parse.urljoin(final, s)
-                  try:
-                      _, _, js = get(su, '*/*', 6_000_000)
-                  except Exception:
-                      continue
-                  paths = sorted(set(re.findall(r'["\'](/(?:clubs|playgrounds|plannings|bookings|activities|timetables)[A-Za-z0-9_./{}?=&-]*)["\']', js)))
-                  hostsjs = sorted(set(re.findall(r'https?://api[a-z0-9.-]*\.[a-z]+', js)))
-                  if paths or hostsjs:
-                      print(f'  script {s[-40:]} : hôtes {hostsjs[:5]} ; chemins {paths[:25]}')
-              ids = sorted(set(re.findall(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', html)))[:3]
-              print('  identifiants dans la page :', ids)
+                  print(s, e)
+          print('taille des scripts :', len(js))
+          paths = sorted(set(re.findall(r'["\'`](/[a-z-]+/(?:playgrounds|plannings|white-labels|bookings|slots|timetables|activities)[A-Za-z0-9_./{}?=&$-]*)', js)))
+          print('\nchemins :', paths[:80])
+          for word in ('plannings', 'white-labels', 'whiteLabel', 'hostname', 'X-Locale', 'Authorization', 'api-kirola.doinsport.club', 'environment.api', 'apiUrl'):
+              print(f'\n== {word}')
+              for m in list(re.finditer(re.escape(word), js))[:6]:
+                  print('  …' + js[max(0, m.start() - 220):m.end() + 220].replace('\n', ' ') + '…')
           EOF
