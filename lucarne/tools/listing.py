@@ -94,12 +94,10 @@ Your best scores stay on your device. Ads are provided by Google AdMob, followin
 
 # La version en préparation et ce qu'elle apporte (« Nouveautés » de la fiche), au plus 4 000 signes.
 VERSION = "1.2"
-FR["whatsNew"] = """• Nouveau sport : le basket ! Le même ballon à diriger, un panier à la place du but. Esquive les défenseurs, tire dans la raquette, tente le trois points ou claque un dunk.
-• Choisis ton sport sur l'accueil : chacun a son record.
-• Les joueurs d'en face ont chacun leur caractère : l'équipe ne bouge plus comme un seul homme."""
-EN["whatsNew"] = """• New sport: basketball! Same ball to steer, a hoop instead of a goal. Dodge the defenders, shoot from the paint, go for three or throw down a dunk.
-• Pick your sport on the home screen: each one has its own best score.
-• The other team's players each have their own character: they no longer move as one."""
+FR["whatsNew"] = """• Les joueurs d'en face ont chacun leur caractère : l'équipe ne bouge plus comme un seul homme.
+• Petites corrections."""
+EN["whatsNew"] = """• The other team's players each have their own character: they no longer move as one.
+• Small fixes."""
 
 # code App Store Connect : textes
 LOCALES = {

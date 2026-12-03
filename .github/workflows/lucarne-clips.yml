@@ -9,7 +9,7 @@ on:
       takes:
         description: "Prises : sport:stade:niveau:jauge:secondes, séparées par un espace"
         required: false
-        default: "foot:0:3:0.9:24 basket:1:2:0.85:24 gridiron:2:2:0:20 tennis:3:1:0:20 pickle:0:1:0:20"
+        default: "foot:0:3:0.9:26 foot:1:5:0.95:26 foot:2:2:0.7:24"
       lang:
         description: "Langue de l'interface (en, fr)"
         required: false
@@ -62,10 +62,10 @@ jobs:
             IFS=: read -r SPORT FIELD LEVEL GAUGE SECONDS <<< "$TAKE"
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             sleep 1
-            OUT="rushes/$SPORT.mov"
-            xcrun simctl io "$UDID" recordVideo --codec=hevc --mask=black --force "$OUT" 2> "rushes/$SPORT.rec.log" &
+            OUT="rushes/$SPORT-$FIELD-$LEVEL.mov"
+            xcrun simctl io "$UDID" recordVideo --codec=hevc --mask=black --force "$OUT" 2> "rushes/$SPORT-$FIELD-$LEVEL.rec.log" &
             REC=$!
-            for i in $(seq 1 50); do grep -q "Recording started" "rushes/$SPORT.rec.log" && break; sleep 0.2; done
+            for i in $(seq 1 50); do grep -q "Recording started" "rushes/$SPORT-$FIELD-$LEVEL.rec.log" && break; sleep 0.2; done
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(${{ inputs.lang }})" -shot film -shotSport "$SPORT" -shotStadium "$FIELD" \
               -shotLevel "$LEVEL" -shotGauge "$GAUGE" > /dev/null 2>&1 || true
             sleep "$SECONDS"

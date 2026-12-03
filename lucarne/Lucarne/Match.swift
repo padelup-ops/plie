@@ -38,6 +38,10 @@ enum Sport: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Les sports proposés aux joueurs. Pour l'instant le football seul : les autres sont écrits mais restent en
+    /// réserve (tant qu'il n'y en a qu'un, l'accueil ne montre pas de choix).
+    static let offered: [Sport] = [.foot]
+
     var name: String {
         switch self {
         case .foot: return T("Football", "Soccer")
