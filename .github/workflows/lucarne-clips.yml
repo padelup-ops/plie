@@ -59,7 +59,8 @@ jobs:
           xcrun simctl launch "$UDID" "$BID" -shot menu > /dev/null 2>&1 || true
           sleep 10
           for TAKE in ${{ inputs.takes }}; do
-            IFS=: read -r SPORT FIELD LEVEL GAUGE SECONDS <<< "$TAKE"
+            # (Pas « SECONDS » : c'est le chronomètre du shell, il ne garde pas la valeur qu'on lui donne.)
+            IFS=: read -r SPORT FIELD LEVEL GAUGE LASTS <<< "$TAKE"
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             sleep 1
             OUT="rushes/$SPORT-$FIELD-$LEVEL.mov"
@@ -68,7 +69,8 @@ jobs:
             for i in $(seq 1 50); do grep -q "Recording started" "rushes/$SPORT-$FIELD-$LEVEL.rec.log" && break; sleep 0.2; done
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(${{ inputs.lang }})" -shot film -shotSport "$SPORT" -shotStadium "$FIELD" \
               -shotLevel "$LEVEL" -shotGauge "$GAUGE" > /dev/null 2>&1 || true
-            sleep "$SECONDS"
+            # Le jeu met une dizaine de secondes à s'ouvrir : la prise dure ce temps-là en plus.
+            sleep "$((LASTS + 10))"
             kill -INT $REC
             wait $REC || true
           done
