@@ -1,0 +1,41 @@
+# Diagnostic : inscription et connexion sur le serveur de test, comme l'app PadelUp Test.
+# Crée un compte jetable (adresse @example.com) ; aucun mot de passe ni jeton n'est affiché.
+name: PadelUp - connexion au serveur de test (diagnostic)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/friendly-gates-w26nfg]
+    paths: ['.github/workflows/padelup-test-auth.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API: https://padelup-test-test.up.railway.app/api
+    steps:
+      - name: Inscription, connexion, Google, Apple
+        run: |
+          H=(-H 'Content-Type: application/json' -H 'Accept: application/json' -H 'X-App-Version: 1.0.7' -H 'X-App-Platform: ios')
+          show() { jq -c 'walk(if type=="object" then with_entries(if (.key|test("token|password|key";"i")) then .value="(masqué)" else . end) else . end)' 2>/dev/null || cat; }
+          U="diag$(date +%s)$RANDOM"; P="$(openssl rand -hex 12)Aa1!"
+          echo "--- inscription ($U@example.com)"
+          jq -n --arg u "$U" --arg e "$U@example.com" --arg p "$P" '{username:$u,email:$e,password:$p,password2:$p}' > reg.json
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d @reg.json "$API/auth/register/"; show < r.json; echo
+          echo "--- connexion (nom d'utilisateur)"
+          jq -n --arg u "$U" --arg p "$P" '{username:$u,password:$p}' > login.json
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d @login.json "$API/auth/login/"; show < r.json; echo
+          echo "--- connexion (e-mail)"
+          jq -n --arg u "$U@example.com" --arg p "$P" '{username:$u,password:$p}' > login.json
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d @login.json "$API/auth/login/"; show < r.json; echo
+          echo "--- mauvais mot de passe"
+          jq -n --arg u "$U" '{username:$u,password:"faux"}' > bad.json
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d @bad.json "$API/auth/login/"; show < r.json; echo
+          echo "--- Google (jeton factice)"
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d '{"id_token":"x.y.z","access_token":"x"}' "$API/auth/google/"; show < r.json; echo
+          echo "--- Apple (jeton factice)"
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d '{"identity_token":"x.y.z"}' "$API/auth/apple/"; show < r.json; echo
