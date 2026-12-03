@@ -219,10 +219,12 @@ struct Match {
     /// Au-delà de cette distance du panier, un tir vaut trois points.
     static let arc = 13.0
     /// La salle de basket : le ballon ne sort pas aux lignes. Les panneaux, à cette distance derrière chaque ligne,
-    /// renvoient un ballon bas ; plus haut, il part dans le public (cette profondeur de gradins), qui le renvoie.
-    /// Au fond des gradins, le mur : un ballon qui y arrive plus vite que `smash` le traverse, et la partie est finie.
+    /// renvoient un ballon bas (sous `boardHigh`) ; plus haut, il part dans les gradins, qui montent de `rise` mètre
+    /// par mètre sur cette profondeur, et le public le renvoie. Mais un ballon claqué qui y arrive plus vite que
+    /// `smash` les traverse, et la partie est finie.
     static let boards = 3.0
-    static let boardHigh = 1.3
+    static let boardHigh = 1.8
+    static let rise = 0.7
     static let terraces = 9.0
     static let smash = 17.0
     /// La surface de réparation : sa demi-largeur et sa profondeur.
@@ -350,6 +352,10 @@ struct Match {
     var tally = 0
     /// D'où est parti le dernier tir : sa distance au panier (pour les trois points).
     var shotFar = 0.0
+    /// Le ballon est monté à travers l'anneau par en dessous (un saut sous le panier) : en retombant, il ne marque pas.
+    var below = false
+    /// Temps avant qu'un autre joueur puisse claquer le ballon : une seule claque à la fois.
+    var slap = 0.0
     /// La jauge de feu, de 0 à 1 : elle monte avec le temps de jeu et les gestes réussis, et donne de la puissance aux
     /// frappes. Pleine, la prochaine frappe est une frappe de feu.
     var gauge = 0.0
@@ -439,6 +445,7 @@ struct Match {
         if shotLeft > 0 { shotLeft -= Match.dt }
         if aimRest > 0 { aimRest -= Match.dt }
         if stun > 0 { stun -= Match.dt }
+        if slap > 0 { slap -= Match.dt }
 
         // Le geste du joueur
         if cool > 0 { cool -= Match.dt }
@@ -450,7 +457,8 @@ struct Match {
             wish = 0
             vh = Match.jump
             // Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
-            if aimRest <= 0 { armed = true }
+            // Au basket, un saut ne rend pas le tir : il faut ressortir de la ligne à trois points.
+            if aimRest <= 0, sport != .basket { armed = true }
             events.append(.jump)
         }
         if let action, state == .play, !held, stun <= 0 {
@@ -743,7 +751,8 @@ struct Match {
     /// Le tir au basket : une cloche. La force choisit la distance à laquelle le ballon redescend à la hauteur de
     /// l'anneau (de 3 à 24 mètres) : il faut la doser pour tomber dedans. `height` est cette distance.
     func lob(_ angle: Double, _ power: Double) -> (vx: Double, vy: Double, vh: Double, height: Double) {
-        let a = max(-1.3, min(1.3, angle)), p = max(0, min(1, power))
+        // (Au basket on tire dans tous les sens : le panier peut être de côté, ou derrière quand on est dans le public.)
+        let a = angle, p = max(0, min(1, power))
         let reach = 3.0 + 21.0 * p
         // Plus le tir est long, plus la cloche dure (et monte). La frappe de feu est plus tendue.
         let time = (0.8 + 0.022 * reach) * (gauge >= 1 ? 0.7 : 1 - 0.1 * gauge)
@@ -751,57 +760,58 @@ struct Match {
         return (sin(a) * speed, cos(a) * speed, (Match.hoopHigh - h + 0.5 * Match.gravity * time * time) / time, reach)
     }
 
-    /// Les bords de la salle de basket. De chaque côté et derrière chaque panier : un panneau bas, des gradins, un mur.
+    /// Les bords de la salle de basket : pas de sortie aux lignes. Derrière chaque ligne, un panneau, puis les gradins
+    /// qui montent. Le public renvoie le ballon qui lui arrive ; mais un ballon claqué trop fort traverse les gradins,
+    /// et la partie est finie. Derrière soi (là où la caméra ne regarde pas), le ballon est toujours renvoyé.
     private mutating func arena() {
-        // À quelle profondeur le ballon est passé derrière une ligne, et de quel côté (vers l'extérieur).
-        let sideDeep = abs(x) - Match.width / 2, endDeep = max(y - Match.length, -y)
+        if y < -Match.boards {
+            y = -Match.boards
+            vy = max(8.0, abs(vy) * 0.6)
+            vx *= 0.8
+            shotLeft = 0
+            events.append(.crowd)
+            return
+        }
+        // À quelle profondeur le ballon est passé derrière une ligne, et sa vitesse vers l'extérieur de la salle.
+        let sideDeep = abs(x) - Match.width / 2, endDeep = y - Match.length
         let deep = max(sideDeep, endDeep)
         guard deep > Match.boards else { return }
         let alongX = sideDeep >= endDeep
-        // La vitesse vers l'extérieur de la salle.
-        let outward = alongX ? (x > 0 ? vx : -vx) : (y > Match.length / 2 ? vy : -vy)
-        func turnBack(_ keep: Double) {
-            if alongX {
-                vx = (x > 0 ? -1 : 1) * abs(vx) * keep
-                vy *= 0.8
-            } else {
-                vy = (y > Match.length / 2 ? -1 : 1) * abs(vy) * keep
-                vx *= 0.8
+        let outward = alongX ? (x > 0 ? vx : -vx) : vy
+        // Le panneau et le muret des gradins : un ballon bas rebondit dessus.
+        if h < Match.boardHigh, deep < Match.boards + 0.8 {
+            if outward > 0 {
+                if alongX {
+                    x = (x > 0 ? 1 : -1) * (Match.width / 2 + Match.boards)
+                    vx = (x > 0 ? -1 : 1) * abs(vx) * 0.55
+                    vy *= 0.8
+                } else {
+                    y = Match.length + Match.boards
+                    vy = -abs(vy) * 0.55
+                    vx *= 0.8
+                }
+                events.append(.post)
             }
+            return
         }
-        // Le mur du fond : trop vite, il passe au travers.
-        if deep > Match.boards + Match.terraces {
-            if outward > Match.smash {
+        // Les gradins montent vers le fond. Le ballon qui y retombe (ou qui arrive tout en haut) est renvoyé par le
+        // public, vers le terrain, sauf s'il arrive trop vite : une claque trop forte, et il traverse. Un tir manqué,
+        // lui, revient toujours.
+        let seat = Match.boardHigh + Match.rise * (deep - Match.boards)
+        if (h <= seat && vh <= 0) || deep > Match.boards + Match.terraces {
+            if outward > Match.smash, shotLeft <= 0 {
                 state = .over
                 events.append(.out)
                 return
             }
-            if outward > 0 {
-                turnBack(0.6)
-                events.append(.post)
-            }
-            return
-        }
-        // Le panneau : un ballon bas qui arrive dessus rebondit.
-        if h < Match.boardHigh, deep < Match.boards + 0.8 {
-            if outward > 0 {
-                if alongX { x = (x > 0 ? 1 : -1) * (Match.width / 2 + Match.boards) } else { y = y > Match.length / 2 ? Match.length + Match.boards : -Match.boards }
-                turnBack(0.55)
-                events.append(.post)
-            }
-            return
-        }
-        // Les gradins montent vers le fond : le ballon qui y retombe est renvoyé par le public, vers le terrain.
-        let seat = Match.boardHigh + 0.45 * (deep - Match.boards)
-        if h <= seat, vh <= 0 {
-            h = seat
+            h = max(h, seat)
             vh = 6.5
             let push = max(8.0, abs(outward) * 0.6)
             if alongX {
                 vx = (x > 0 ? -1 : 1) * push
                 vy *= 0.6
             } else {
-                vy = (y > Match.length / 2 ? -1 : 1) * push
+                vy = -push
                 vx *= 0.6
             }
             shotLeft = 0
@@ -821,8 +831,15 @@ struct Match {
             events.append(.post)
         }
         // L'anneau : le ballon le traverse en descendant.
-        guard vh < 0, h <= Match.hoopHigh, h - vh * Match.dt > Match.hoopHigh,
-              hypot(x, y - Match.hoopY) < Match.ring else { return false }
+        let inside = hypot(x, y - Match.hoopY) < Match.ring
+        // Monté à travers l'anneau par en dessous (un saut sous le panier) : ça ne compte pas quand il retombe.
+        if vh > 0, h >= Match.hoopHigh, h - vh * Match.dt < Match.hoopHigh, inside { below = true }
+        if h < 1.0 { below = false }
+        guard vh < 0, h <= Match.hoopHigh, h - vh * Match.dt > Match.hoopHigh, inside else { return false }
+        if below {
+            below = false
+            return false
+        }
         let scale = 1 + 0.25 * Double(goals)
         score(.goal, scale)
         tally += shotLeft > 0 && shotFar > Match.arc ? 3 : 2
@@ -1022,11 +1039,14 @@ struct Match {
             events.append(.knock)
             return
         }
+        // Au basket, un tir qui monte ne se contre pas, et une seule claque à la fois.
+        if sport == .basket, (shotLeft > 0 && vh > 0) || slap > 0 { return }
         if sport == .basket, dist < Match.body + Match.ball, h < Match.head {
             // La claque : le ballon s'envole vers le public, de plus en plus fort à chaque niveau. Les premières
-            // retombent dans les gradins, qui le renvoient ; plus tard, elles l'expédient à travers le mur.
+            // retombent dans les gradins, qui le renvoient ; plus tard, elles l'expédient à travers.
+            slap = 0.3
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
-            let force = min(34.0, 16.0 + 2.0 * Double(goals))
+            let force = min(34.0, 16.0 + 1.5 * Double(goals))
             vx = side * force * 0.9
             vy = -force * 0.3
             vh = min(16.0, 9.0 + 0.8 * Double(goals))
@@ -1150,6 +1170,8 @@ struct Match {
             }
         }
         // L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
+        // (Au basket, un tir qui monte ne se contre pas.)
+        if sport == .basket, shotLeft > 0, vh > 0 { return }
         if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? 1.5 : Match.low)) {
             let dx = x - s.x, dy = y - line
             let reach = Match.keeperBody + Match.ball + (s.mode == 1 ? 0.25 : 0)
@@ -1218,6 +1240,18 @@ struct Bot {
             // Arriver dans la surface avec une frappe à armer : presque aussi bien qu'un but.
             if trial.state == .aim { return 1500 - Double(i) }
             if trial.state == .over { return -3000 + Double(i) }
+            if trial.goals > match.goals { return 2000 - Double(i) }
+        }
+        if match.sport == .basket {
+            // Au basket : s'approcher du panier quand le tir est disponible, sinon ressortir de la ligne à trois
+            // points ; et rester sur le parquet.
+            let far = hypot(trial.x, trial.y - Match.hoopY)
+            var score = trial.armed ? -far : min(far, Match.arc + 3) - 40
+            score -= 30 * Double(trial.kicks - before)
+            if trial.held { score -= 30 }
+            score -= 2 * max(0, abs(trial.x) - (Match.width / 2 - 3))
+            score -= 2 * max(0, trial.y - (Match.length - 2)) + 2 * max(0, 2 - trial.y)
+            return score
         }
         var score = trial.y + 0.2 * max(-6, min(10, trial.vy))
         score -= 30 * Double(trial.kicks - before)
@@ -1247,7 +1281,8 @@ struct Bot {
             let target = match.st[Match.keeperAt].x >= 0 ? -(Match.goal - 0.9) : Match.goal - 0.9
             return .shoot(angle: atan2(target - match.x, Match.length - match.y), power: 0.8)
         }
-        if match.state == .goal || match.state == .over {
+        // (Au basket, il laisse voler son tir.)
+        if match.state == .goal || match.state == .over || (match.sport == .basket && match.shotLeft > 0 && match.h > 0.5) {
             queue = [:]
             return nil
         }

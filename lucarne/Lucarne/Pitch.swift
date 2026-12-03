@@ -423,14 +423,16 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         // tiers de l'écran, et on voit venir toute l'équipe jusqu'au but.
         // En arrivant près du but elle s'arrête et plonge vers la pelouse, pour ne pas filmer que les tribunes.
         // Le terrain est plus large que l'écran : elle glisse de côté avec lui, sans jamais montrer que les tribunes.
-        let slack = Match.width / 2 - 6
+        // Au basket, le ballon part dans les gradins : elle le suit un peu plus loin, sur les côtés et derrière le panier.
+        let hoops = sport == .basket
+        let slack = Match.width / 2 + (hoops ? 4 : -6)
         let wantX = max(-slack, min(slack, match.x * 0.8))
-        let wantY = max(4, min(Match.length - 7, match.y))
+        let wantY = max(4, min(Match.length - (hoops ? 3 : 7), match.y))
         // Un saut d'un temps fort à l'autre (au ralenti de fin de partie) : la caméra s'y pose d'un coup.
         let ease = dt <= 0 || abs(wantY - eyeY) > 22 ? 1 : min(1, dt * 7)
         eyeX += (wantX - eyeX) * ease
         eyeY += (wantY - eyeY) * ease
-        let lookY = min(eyeY - 16.1 + 14.1 / tan(tilt), Match.length - 2)
+        let lookY = min(eyeY - 16.1 + 14.1 / tan(tilt), Match.length + (hoops ? 3 : -2))
         // Quand on arme une frappe, elle descend derrière le ballon, face au but.
         lowered += ((match.state == .aim ? 1 : 0) - lowered) * (dt <= 0 ? 0 : min(1, dt * 5))
         let k = lowered * lowered * (3 - 2 * lowered)
@@ -439,12 +441,20 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         // Pendant toute la frappe de feu, l'image vibre un peu ; au départ et à l'impact, beaucoup.
         if match.blaze, match.state == .play { shake = max(shake, 0.45) }
         let jolt = min(1.3, shake * shake) * 0.55
-        // Pour armer un tir au basket, elle reste plus haut et plus loin : il faut voir l'anneau par-dessus le ballon.
-        let hoops = sport == .basket
-        cameraNode.position = SCNVector3(blend(eyeX, match.x * 0.85) + Float.random(in: -1...1) * jolt,
-                                         blend(14.1, hoops ? 7.2 : 3.3) + Float.random(in: -1...1) * jolt,
-                                         -blend(eyeY - 16.1, match.y - (hoops ? 11.5 : 7.5)))
-        cameraNode.look(at: SCNVector3(blend(eyeX, match.x * 0.35), blend(0, hoops ? 2.4 : 1.3), -blend(lookY, hoops ? Match.hoopY : Match.length)),
+        // Où elle se pose pour armer une frappe, et ce qu'elle regarde alors.
+        var low = (x: match.x * 0.85, high: 3.3, y: match.y - 7.5)
+        var seen = (x: match.x * 0.35, high: 1.3, y: Match.length)
+        if hoops {
+            // Pour armer un tir au basket, elle reste plus haut, face au panier, et recule assez pour montrer à la fois
+            // le ballon et l'anneau, même quand le ballon est sur un côté ou derrière le panier, dans le public.
+            let back = max(11.5, (abs(match.x) * 0.5 + 2.5) / 0.3)
+            low = (match.x * 0.5, 7.2 + (back - 11.5) * 0.45, min(match.y, Match.hoopY - 1) - back)
+            seen = (low.x, 2.4, Match.hoopY)
+        }
+        cameraNode.position = SCNVector3(blend(eyeX, low.x) + Float.random(in: -1...1) * jolt,
+                                         blend(14.1, low.high) + Float.random(in: -1...1) * jolt,
+                                         -blend(eyeY - 16.1, low.y))
+        cameraNode.look(at: SCNVector3(blend(eyeX, seen.x), blend(0, seen.high), -blend(lookY, seen.y)),
                         up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
     }
 
@@ -694,8 +704,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     }
 
     private func buildSurroundings() {
+        // Au basket, les panneaux sont là où la règle les met, et les gradins commencent juste derrière.
+        let hoops = sport == .basket
         let side = Match.width / 2 + 3.0
-        let from = -5.0, to = Match.length + 5.0
+        let from = hoops ? -Match.boards : -5.0, to = Match.length + (hoops ? Match.boards : 5.0)
+        let gap: Float = hoops ? 0.3 : 2.2
         let group = SCNNode()
         let faces = [boardImage(0), boardImage(1)]
 
@@ -764,9 +777,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             scene.rootNode.addChildNode(holder)
         }
         let longSide = Match.length + 70
-        stand(width: longSide, at: SCNVector3(Float(side + 2.2), 0, Float(-Match.length / 2)), turn: -Float.pi / 2)
-        stand(width: longSide, at: SCNVector3(Float(-side - 2.2), 0, Float(-Match.length / 2)), turn: Float.pi / 2)
-        stand(width: Match.width + 70, at: SCNVector3(0, 0, Float(-(to + 4.5))), turn: 0)
+        stand(width: longSide, at: SCNVector3(Float(side) + gap, 0, Float(-Match.length / 2)), turn: -Float.pi / 2)
+        stand(width: longSide, at: SCNVector3(-Float(side) - gap, 0, Float(-Match.length / 2)), turn: Float.pi / 2)
+        stand(width: Match.width + 70, at: SCNVector3(0, 0, -Float(to) - (hoops ? gap : 4.5)), turn: 0)
     }
 
     private func solid(_ color: UIColor) -> SCNMaterial {
@@ -1065,6 +1078,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             // Une frappe de feu part, ou renverse quelqu'un : l'image tremble.
             case .blaze: shake = 1
             case .knock: shake = max(shake, 0.7)
+            // Au basket, le ballon claqué trop fort traverse les gradins : tout tremble.
+            case .out where sport == .basket: shake = 1
             // La frappe de feu est au fond des filets : elle y explose.
             case .trick(.fire, _): blast(match)
             // Le ballon retombe : il s'écrase sur la pelouse.
@@ -1074,7 +1089,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             // Un coup de doigt, une frappe : il s'étire dans le sens où il part.
             case .swipe, .shot, .thrown: tug(match, by: 4.2)
             // Un pied, un tacle, un poteau, les gants du gardien : il s'écrase contre l'obstacle.
-            case .kick, .tackle, .post, .caught: tug(match, by: -5)
+            case .kick, .tackle, .post, .caught, .crowd: tug(match, by: -5)
             default: break
             }
         }

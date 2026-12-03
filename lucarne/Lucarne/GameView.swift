@@ -222,6 +222,8 @@ struct GameView: View {
         let far = hypot(side, up)
         guard far >= 150, far / max(0.03, lasted) >= 1400, up >= far * 0.5 else { return nil }
         var angle = atan2(side, up)
+        // Au basket, passé le panier (dans le public, derrière lui), le geste vers le haut ne tire pas : on y arme son tir.
+        if match.sport == .basket, match.y > Match.hoopY - 1 { return nil }
         if match.sport == .basket {
             // Au basket : vers le panier. Bien visé, le tir retombe près de l'anneau ; la longueur du geste dose la
             // distance (240 points pour tomber juste, plus long c'est trop long, plus court c'est trop court).
@@ -266,11 +268,13 @@ struct GameView: View {
     private static func strike(_ pull: CGSize, _ sport: Sport = .foot) -> (angle: Double, power: Double)? {
         let far = hypot(Double(pull.width), Double(pull.height))
         guard far >= 24 else { return nil }
+        // Au basket, le tir part à l'opposé du doigt, dans tous les sens : le panier peut être de côté, ou derrière
+        // quand on tire depuis le public. La force dose la distance : on garde toute la course du doigt pour les
+        // quinze premiers mètres.
+        if sport == .basket { return (atan2(-Double(pull.width), Double(pull.height)), min(1, (far - 24) / 190) * 0.6) }
         // Tirer vers le bas de l'écran, c'est frapper vers le but ; on ne frappe jamais vers l'arrière.
         let forward = max(Double(pull.height), far * 0.35)
-        // Au basket, la force dose la distance du tir : dans la raquette le panier est tout près, on garde donc toute
-        // la course du doigt pour les quinze premiers mètres.
-        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190) * (sport == .basket ? 0.6 : 1))
+        return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
     }
 
     // MARK: Ce qui s'affiche par-dessus le terrain
@@ -531,8 +535,8 @@ struct GameView: View {
                       " The other team comes back bigger and faster. Go as far as you can. Leave the field and it's over.")
         switch sport {
         case .foot: return T("Chaque but te fait monter d'un niveau.", "Every goal takes you up a level.") + after
-        case .basket: return T("Chaque panier te fait monter d'un niveau. Ici, pas de sortie : les panneaux et le public te renvoient. Mais les claques des défenseurs sont de plus en plus fortes : si tu traverses le mur, c'est fini.",
-                               "Every basket takes you up a level. No out of bounds here: the boards and the crowd send you back. But the defenders swat harder and harder: go through the wall and it's over.")
+        case .basket: return T("Chaque panier te fait monter d'un niveau. Ici, pas de sortie : les panneaux et le public te renvoient. Mais les claques des défenseurs sont de plus en plus fortes : freine le ballon en l'air, sinon il traverse les gradins et c'est fini.",
+                               "Every basket takes you up a level. No out of bounds here: the boards and the crowd send you back. But the defenders swat harder and harder: slow the ball down in the air, or it flies out through the stands and it's over.")
         }
     }
 
@@ -646,7 +650,7 @@ struct GameView: View {
     private func resultCard(_ match: Match) -> some View {
         let done = Trick.allCases.filter { (match.tricks[$0] ?? 0) > 0 && $0 != .goal }
         return VStack(spacing: 10) {
-            Text(sport == .basket ? T("Le ballon a traversé le mur !", "The ball went through the wall!") : T("Sortie de terrain !", "Out of play!"))
+            Text(sport == .basket ? T("Claqué hors de la salle !", "Swatted out of the arena!") : T("Sortie de terrain !", "Out of play!"))
                 .font(.round(20, .heavy))
                 .foregroundStyle(Ink.dim)
             HStack(spacing: 10) {
@@ -834,16 +838,16 @@ struct GameView: View {
         case .post:
             Haptics.hit()
             Sound.play(.post, volume: 0.8)
-            if lesson == nil { say(T("Poteau !", "Off the post!"), 0) }
+            if lesson == nil { say(sport == .basket ? T("Rebond !", "Off the boards!") : T("Poteau !", "Off the post!"), 0) }
         case .kick, .tackle, .caught, .shot:
             Haptics.hit()
             Sound.play(.kick, volume: 0.9)
             // Les faits de jeu s'écrivent aussi au-dessus de l'action.
             if lesson == nil {
                 switch event {
-                case .kick: say(T("Dégagé !", "Cleared!"), 0)
+                case .kick: say(sport == .basket ? T("Claqué !", "Swatted!") : T("Dégagé !", "Cleared!"), 0)
                 case .tackle: say(T("Taclé !", "Tackled!"), 0)
-                case .caught: say(T("Capté par le gardien !", "Caught by the keeper!"), 0)
+                case .caught: say(sport == .basket ? T("Capté sous le panier !", "Caught under the hoop!") : T("Capté par le gardien !", "Caught by the keeper!"), 0)
                 default: break
                 }
             }
