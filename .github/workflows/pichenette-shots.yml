@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.store == '1' && 'flight:8.6:0.62:gym armed:5:0.6:arcade result:11:1:fair final:7.8:1:gym menu:5:0.6:roof result:6.4:1:depot' || inputs.routes || 'menu:5:0.6:gym pro:5:0.6:gym waiting:5:0.6:gym armed:5:0.6:gym flight:6.2:0.6:gym flight:6.2:0.4:gym result:5.2:1:gym final:7.8:1:gym final:11:1:arcade menu:5:0.6:arcade menu:5:0.6:fair result:3.4:1:fair waiting:5:0.6:roof final:6.4:1:roof menu:5:0.6:depot result:9.3:1:depot' }}
+      ROUTES: ${{ inputs.store == '1' && 'flight:8.6:0.62:gym armed:5:0.6:arcade result:11:1:fair final:7.8:1:gym menu:5:0.6:roof result:6.4:1:depot pro:5:0.6:gym' || inputs.routes || 'menu:5:0.6:gym pro:5:0.6:gym waiting:5:0.6:gym armed:5:0.6:gym flight:6.2:0.6:gym flight:6.2:0.4:gym result:5.2:1:gym final:7.8:1:gym final:11:1:arcade menu:5:0.6:arcade menu:5:0.6:fair result:3.4:1:fair waiting:5:0.6:roof final:6.4:1:roof menu:5:0.6:depot result:9.3:1:depot' }}
       SHOT_LANGS: ${{ inputs.store == '1' && 'fr en' || inputs.lang || 'fr' }}
     steps:
       - uses: actions/checkout@v5
