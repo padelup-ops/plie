@@ -87,6 +87,9 @@ from .views import (
     AppVersionView,
     ClubFromOSMView,
     WeatherView,
+    GooglePadelPlacesView,
+    GooglePlaceDetailsView,
+    GooglePlacePhotoView,
 )
 
 app_name = 'app'
@@ -119,6 +122,10 @@ urlpatterns = [
     path('clubs/', ClubListView.as_view(), name='club_list'),
     path('clubs/from-osm/', ClubFromOSMView.as_view(), name='club_from_osm'),
     path('weather/', WeatherView.as_view(), name='weather'),
+    path('places/google/', GooglePadelPlacesView.as_view(), name='google_places'),
+    path('places/google/match/', GooglePlaceDetailsView.as_view(), name='google_place_match'),
+    path('places/google/photo/', GooglePlacePhotoView.as_view(), name='google_place_photo'),
+    path('places/google/<str:place_id>/', GooglePlaceDetailsView.as_view(), name='google_place_details'),
     path('clubs/<int:club_id>/', ClubDetailView.as_view(), name='club_detail'),
 
     # ============================================================================
