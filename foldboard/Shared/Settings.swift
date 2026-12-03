@@ -197,6 +197,8 @@ struct KBSettings: Codable, Equatable {
     var positionOrder: [String] = []
     /// Une rangée de chiffres au-dessus des lettres (désactivée par défaut : le clavier garde sa hauteur).
     var numberRow = false
+    /// La rangée des chiffres de la couleur des touches spéciales, pour ne plus la confondre avec les lettres (Joshua).
+    var numberRowTint = true
     /// La hauteur de la rangée de la barre d'espace, par rapport aux autres (0,8 à 1,5).
     var spaceRowScale: Double = 1
     /// La rangée de la barre d'espace, Duo ouvert (0 : la même que plié). Brett : basse déplié, normale plié.
@@ -374,6 +376,7 @@ struct KBSettings: Codable, Equatable {
         sideEmojis = (try? c.decodeIfPresent(Bool.self, forKey: .sideEmojis)) ?? d.sideEmojis
         positionOrder = (try? c.decodeIfPresent([String].self, forKey: .positionOrder)) ?? d.positionOrder
         numberRow = (try? c.decodeIfPresent(Bool.self, forKey: .numberRow)) ?? d.numberRow
+        numberRowTint = (try? c.decodeIfPresent(Bool.self, forKey: .numberRowTint)) ?? d.numberRowTint
         spaceRowScale = min(1.5, max(0.8, (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScale)) ?? d.spaceRowScale))
         spaceRowScaleOpen = (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScaleOpen)) ?? d.spaceRowScaleOpen
         if spaceRowScaleOpen != 0 { spaceRowScaleOpen = min(1.5, max(0.8, spaceRowScaleOpen)) }

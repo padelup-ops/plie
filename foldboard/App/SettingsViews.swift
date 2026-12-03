@@ -385,6 +385,9 @@ struct PositionView: View {
                     slider("Key height, split keyboard", value: $m.settings.keyHeightSplit, in: 34...75, format: { "\(Int($0)) pt" })
                 }
                 Toggle("Number row", isOn: $m.settings.numberRow)
+                if m.settings.numberRow {
+                    Toggle("Number row in a different color", isOn: $m.settings.numberRowTint)
+                }
                 Toggle(isOn: $m.settings.roundAllCorners) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Round all four corners")

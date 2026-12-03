@@ -3554,6 +3554,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 }
                 let special: Bool
                 switch k.kind {
+                // La rangée des chiffres au-dessus des lettres : d'une autre couleur, on ne tape plus un chiffre par mégarde.
+                case .char(let c) where page == .letters && eff.numberRow && eff.numberRowTint && c.count == 1 && c.first!.isNumber:
+                    special = true
                 case .char: special = false
                 case .space: special = false
                 default: special = true
@@ -6143,6 +6146,34 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     /// Duo ouvert à moitié plié : deux moitiés, le raccourci sur « coupé » ; « Toute la largeur » choisi l'emporte ;
     /// l'option coupée, rien ne change. Et le raccourci suit l'écran quand le contexte change.
+    /// La rangée des chiffres d'une autre couleur (touches spéciales) quand l'option est allumée, et seulement elle.
+    static func verifyNumberRowTint() -> Bool {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 320))
+        let c = install(in: host)
+        func digits(_ tint: Bool) -> (digits: Int, tinted: Int, letters: Int) {
+            var s = KBSettings()
+            s.layout = .qwerty
+            s.mode = .full
+            s.numberRow = true
+            s.numberRowTint = tint
+            c.demoContext = "closed-portrait"
+            c.configure(settings: s, pro: true)
+            c.builtFor = .zero
+            c.layoutIfNeeded()
+            var d = 0, tinted = 0, letters = 0
+            for cell in c.cells {
+                guard case .char(let ch) = cell.view.spec.kind, let f = ch.first else { continue }
+                if f.isNumber { d += 1; if cell.view.special { tinted += 1 } }
+                else if f.isLetter, cell.view.special { letters += 1 }
+            }
+            return (d, tinted, letters)
+        }
+        let on = digits(true), off = digits(false)
+        let ok = on.digits >= 10 && on.tinted == on.digits && on.letters == 0 && off.tinted == 0
+        print("RESULT rangée chiffres : \(on.digits) chiffres, \(on.tinted) colorés, lettres colorées \(on.letters), éteinte \(off.tinted) \(ok ? "yes" : "no")")
+        return ok
+    }
+
     static func verifyHalfSplit() -> Bool {
         let host = UIView(frame: CGRect(x: 0, y: 0, width: 980, height: 420))
         let c = install(in: host)
