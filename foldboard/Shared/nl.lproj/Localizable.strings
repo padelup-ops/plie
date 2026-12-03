@@ -679,3 +679,9 @@
 "Forget the words Foldboard learned from your typing?" = "De woorden vergeten die Foldboard van je typen heeft geleerd?";
 "Forget" = "Vergeten";
 "Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "De suggesties beginnen opnieuw. Tip: houd een suggestie ingedrukt om alleen dat woord te verwijderen.";
+"Removed suggestions" = "Verwijderde suggesties";
+"No removed words yet. Press and hold a word in the suggestion bar to stop it from being suggested." = "Nog geen verwijderde woorden. Houd een woord in de suggestiebalk ingedrukt om het niet meer voorgesteld te krijgen.";
+"Restore" = "Herstellen";
+"These words are never suggested. Restore one to see it in the suggestion bar again." = "Deze woorden worden nooit voorgesteld. Herstel er een om het weer in de suggestiebalk te zien.";
+"Restore all" = "Alles herstellen";
+"Restore all removed words?" = "Alle verwijderde woorden herstellen?";

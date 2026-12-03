@@ -679,3 +679,9 @@
 "Forget the words Foldboard learned from your typing?" = "Забыть слова, которые Foldboard выучил из вашего набора?";
 "Forget" = "Забыть";
 "Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "Подсказки начнутся заново. Совет: удерживайте подсказку, чтобы убрать только это слово.";
+"Removed suggestions" = "Убранные подсказки";
+"No removed words yet. Press and hold a word in the suggestion bar to stop it from being suggested." = "Пока нет убранных слов. Удерживайте слово в строке подсказок, чтобы оно больше не предлагалось.";
+"Restore" = "Вернуть";
+"These words are never suggested. Restore one to see it in the suggestion bar again." = "Эти слова никогда не предлагаются. Верните слово, чтобы оно снова появлялось в подсказках.";
+"Restore all" = "Вернуть все";
+"Restore all removed words?" = "Вернуть все убранные слова?";

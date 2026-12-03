@@ -679,3 +679,9 @@
 "Forget the words Foldboard learned from your typing?" = "Foldboardが入力から学習した単語を消去しますか？";
 "Forget" = "消去";
 "Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "候補が最初からになります。ヒント：候補を長押しすると、その単語だけを消せます。";
+"Removed suggestions" = "非表示にした候補";
+"No removed words yet. Press and hold a word in the suggestion bar to stop it from being suggested." = "非表示にした単語はまだありません。候補バーの単語を長押しすると、候補に出なくなります。";
+"Restore" = "戻す";
+"These words are never suggested. Restore one to see it in the suggestion bar again." = "これらの単語は候補に出ません。戻すと、また候補バーに表示されます。";
+"Restore all" = "すべて戻す";
+"Restore all removed words?" = "非表示にした単語をすべて戻しますか？";

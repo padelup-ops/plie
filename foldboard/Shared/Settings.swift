@@ -203,6 +203,8 @@ struct KBSettings: Codable, Equatable {
     var micTint = false
     /// L'app demande d'oublier les mots appris (horodatage) : le clavier le fait à sa prochaine ouverture.
     var wordsResetAt: Double = 0
+    /// Les mots retirés des suggestions (appui long), visibles et rétablissables dans l'app (Brett).
+    var hiddenWords: [String] = []
     /// La hauteur de la rangée de la barre d'espace, par rapport aux autres (0,8 à 1,5).
     var spaceRowScale: Double = 1
     /// La rangée de la barre d'espace, Duo ouvert (0 : la même que plié). Brett : basse déplié, normale plié.
@@ -383,6 +385,7 @@ struct KBSettings: Codable, Equatable {
         numberRowTint = (try? c.decodeIfPresent(Bool.self, forKey: .numberRowTint)) ?? d.numberRowTint
         micTint = (try? c.decodeIfPresent(Bool.self, forKey: .micTint)) ?? d.micTint
         wordsResetAt = (try? c.decodeIfPresent(Double.self, forKey: .wordsResetAt)) ?? d.wordsResetAt
+        hiddenWords = (try? c.decodeIfPresent([String].self, forKey: .hiddenWords)) ?? d.hiddenWords
         spaceRowScale = min(1.5, max(0.8, (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScale)) ?? d.spaceRowScale))
         spaceRowScaleOpen = (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScaleOpen)) ?? d.spaceRowScaleOpen
         if spaceRowScaleOpen != 0 { spaceRowScaleOpen = min(1.5, max(0.8, spaceRowScaleOpen)) }

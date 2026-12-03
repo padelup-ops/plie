@@ -679,3 +679,9 @@
 "Forget the words Foldboard learned from your typing?" = "要忘记 Foldboard 从你的输入中学到的词语吗？";
 "Forget" = "忘记";
 "Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "建议将重新开始。提示：长按某个建议即可只移除那个词。";
+"Removed suggestions" = "已移除的建议";
+"No removed words yet. Press and hold a word in the suggestion bar to stop it from being suggested." = "还没有移除的词语。长按建议栏中的词语即可不再推荐它。";
+"Restore" = "恢复";
+"These words are never suggested. Restore one to see it in the suggestion bar again." = "这些词语不会被推荐。恢复后会重新出现在建议栏中。";
+"Restore all" = "全部恢复";
+"Restore all removed words?" = "要恢复所有已移除的词语吗？";

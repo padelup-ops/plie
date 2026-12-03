@@ -679,3 +679,9 @@
 "Forget the words Foldboard learned from your typing?" = "Foldboard가 입력에서 학습한 단어를 지울까요?";
 "Forget" = "지우기";
 "Suggestions start fresh. Tip: press and hold a suggestion to remove just that word." = "추천이 처음부터 다시 시작돼요. 팁: 추천 단어를 길게 누르면 그 단어만 지울 수 있어요.";
+"Removed suggestions" = "숨긴 추천 단어";
+"No removed words yet. Press and hold a word in the suggestion bar to stop it from being suggested." = "아직 숨긴 단어가 없어요. 추천 막대의 단어를 길게 누르면 더 이상 추천되지 않아요.";
+"Restore" = "되돌리기";
+"These words are never suggested. Restore one to see it in the suggestion bar again." = "이 단어들은 추천되지 않아요. 되돌리면 다시 추천 막대에 나타나요.";
+"Restore all" = "모두 되돌리기";
+"Restore all removed words?" = "숨긴 단어를 모두 되돌릴까요?";

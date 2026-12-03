@@ -71,6 +71,22 @@ final class KBWordStore {
         lock.unlock()
     }
 
+    /// La liste des mots retirés vient des réglages (l'app peut en rétablir).
+    func setHidden(_ list: [String]) {
+        lock.lock()
+        let next = Set(list.map { $0.lowercased() })
+        if next != hidden {
+            hidden = next
+            UserDefaults.standard.set(Array(hidden), forKey: hiddenKey)
+        }
+        lock.unlock()
+    }
+
+    var hiddenList: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return hidden.sorted()
+    }
+
     /// Tout oublier : les mots appris, les mots qui se suivent, et les mots retirés.
     func reset() {
         lock.lock()

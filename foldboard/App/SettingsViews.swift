@@ -780,7 +780,10 @@ struct TypingView: View {
                 Toggle("Contact names in suggestions", isOn: $m.settings.contactNames)
                 Button("Forget learned words", role: .destructive) { confirmForget = true }
                     .confirmationDialog("Forget the words Foldboard learned from your typing?", isPresented: $confirmForget, titleVisibility: .visible) {
-                        Button("Forget", role: .destructive) { m.settings.wordsResetAt = Date().timeIntervalSince1970 }
+                        Button("Forget", role: .destructive) {
+                            m.settings.wordsResetAt = Date().timeIntervalSince1970
+                            m.settings.hiddenWords = []
+                        }
                     } message: {
                         Text("Suggestions start fresh. Tip: press and hold a suggestion to remove just that word.")
                     }
@@ -806,6 +809,13 @@ struct TypingView: View {
             }
 
             Section {
+                NavigationLink { RemovedWordsView().fullScreenDuo() } label: {
+                    LabeledContent {
+                        Text(m.settings.hiddenWords.count, format: .number)
+                    } label: {
+                        Label("Removed suggestions", systemImage: "eye.slash")
+                    }
+                }
                 NavigationLink { MyWordsView().fullScreenDuo() } label: {
                     LabeledContent {
                         Text(m.settings.myWords.count, format: .number)

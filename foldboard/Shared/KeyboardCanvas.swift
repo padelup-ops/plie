@@ -1172,6 +1172,18 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             KBWordStore.shared.reset()
             UserDefaults.standard.set(settings.wordsResetAt, forKey: doneKey)
         }
+        // Les mots retirés : les réglages font foi (l'app peut en rétablir). Ceux retirés avant que la liste passe dans
+        // les réglages (build 231) y sont recopiés une fois.
+        let movedKey = "foldboard.words.hiddenMoved"
+        if !UserDefaults.standard.bool(forKey: movedKey) {
+            UserDefaults.standard.set(true, forKey: movedKey)
+            let old = KBWordStore.shared.hiddenList.filter { !self.settings.hiddenWords.contains($0) }
+            if !old.isEmpty {
+                self.settings.hiddenWords += old
+                persist()
+            }
+        }
+        KBWordStore.shared.setHidden(self.settings.hiddenWords)
         let names = settings.contactNames
         suggestQueue.async { [bgSuggest] in bgSuggest.useNames = names }
         suggest.setMyWords(settings.activeMyWords)
@@ -5855,6 +5867,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         guard g.state == .began, let b = g.view, b.tag < suggestionItems.count else { return }
         let word = suggestionItems[b.tag]
         KBWordStore.shared.forget(word)
+        if !settings.hiddenWords.contains(word.lowercased()) {
+            settings.hiddenWords.append(word.lowercased())
+            persist()
+        }
         KBFeedback.shared.tap(sound: .off, haptics: max(0.5, eff.haptics), strong: true)
         flash(String(format: L("“%@” won't be suggested anymore"), word))
         suggestionItems = []
