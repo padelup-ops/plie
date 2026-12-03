@@ -338,7 +338,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         zoom += (target - zoom) * min(1, dt * 2.5)
         let shake = 0.24 * punch
         cameraNode.position = SCNVector3(shake * Float.random(in: -1...1),
-                                         5.6 - 0.7 * wide - 1.65 * zoom + shake * Float.random(in: -1...1),
+                                         5.6 - 0.7 * wide - 2.3 * zoom + shake * Float.random(in: -1...1),
                                          15.6 + 6.6 * wide - 2.1 * zoom - 1.2 * punch)
         cameraNode.eulerAngles.x = (4.1 - 1.1 * wide) * .pi / 180
         rig.eulerAngles.y = sin(Float(time) * 0.3) * 0.04
@@ -377,7 +377,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         world.place(time: 0, dt: 1.0 / 60)
 
         world.rig.eulerAngles.y = 0
-        world.cameraNode.position = SCNVector3(0, 7.5, 8.5)
+        world.cameraNode.position = SCNVector3(0, 7.0, 8.5)
         world.cameraNode.eulerAngles.x = 0
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
