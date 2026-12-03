@@ -1,12 +1,12 @@
 # Serveur de production : routes attendues par l'app (carte, match OSM, météo)
 
-`0001-clubs-osm-meteo.patch` s'applique sur le dépôt du backend de production (padelup-backend-forked), à partir de
-`main` (commit 2d042f6) :
+Les deux patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
+de `main` (commit 2d042f6) :
 
 ```
 git checkout -b feature/clubs-osm-meteo main
-git am /chemin/vers/0001-clubs-osm-meteo.patch
-python manage.py test app        # 60 tests, tous passent
+git am /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch
+python manage.py test app        # 61 tests, tous passent
 ```
 
 Il ajoute :
@@ -18,6 +18,25 @@ Il ajoute :
 
 La migration `0026_clubs_osm_weather` ajoute `Club.source`, `Club.osm_id` et la table `WeatherForecast`. Elle passe
 toute seule au déploiement (`migrate` dans le Procfile). Les clubs saisis à la main ne sont pas touchés.
+
+## Notes et prix inventés (`0002-nettoyer-clubs.patch`)
+
+Sur la production, beaucoup de clubs affichent la même note (4.0) sans aucun avis de joueur, et le prix par défaut
+du modèle (25–60 €) alors qu'aucun terrain n'est saisi. L'app n'affiche plus ces valeurs (note seulement s'il y a des
+avis, prix seulement d'après les terrains du club), mais la base les garde. La commande `nettoyer_clubs` les remet à 0,
+sans rien supprimer :
+
+```
+python manage.py nettoyer_clubs            # aperçu : nombre de clubs touchés, rien n'est modifié
+python manage.py nettoyer_clubs --apply    # applique
+```
+
+- note remise à 0 : seulement les clubs avec `review_count = 0` ;
+- prix remis à 0 : seulement les clubs sans aucun terrain dont la fourchette vaut exactement 25–60 (une fourchette
+  saisie à la main est gardée) ;
+- les clubs, terrains, matchs et réservations ne sont pas touchés.
+
+Faire une sauvegarde de la base avant `--apply`, comme pour toute modification de données.
 
 ## Avant de déployer
 

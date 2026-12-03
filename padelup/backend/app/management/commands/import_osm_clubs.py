@@ -22,6 +22,8 @@ def save_osm_club(c, update=True):
         'country': c.get('country', ''), 'website': c.get('website') or None, 'phone': c.get('phone', ''),
         'email': c.get('email', '') if '@' in (c.get('email') or '') else '', 'source': 'osm',
         'amenities': ['Terrains couverts'] if c.get('indoor') else [],
+        # Pas de prix inventé : la fourchette par défaut (25–60) ne vaut que pour les clubs saisis à la main.
+        'price_min': Decimal('0'), 'price_max': Decimal('0'),
     }
     club = Club.objects.filter(osm_id=c['id']).first()
     if club is None:

@@ -1,0 +1,121 @@
+From 8653b5cfb200702ed0f85e357f3dfc105a6f68ff Mon Sep 17 00:00:00 2001
+From: padelup-ops <padelup-ops@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 13:06:02 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?Clubs=20:=20commande=20nettoyer=5Fclubs=20(?=
+ =?UTF-8?q?notes=20sans=20avis,=20prix=20par=20d=C3=A9faut)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Aperçu par défaut, --apply pour appliquer. Remet à 0 la note des clubs sans
+aucun avis, et la fourchette par défaut 25-60 des clubs sans terrain. Rien
+n'est supprimé.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Gk2rWnE8tNRHaNbdAjyumN
+---
+ app/management/commands/nettoyer_clubs.py | 47 +++++++++++++++++++++++
+ app/tests.py                              | 36 +++++++++++++++++
+ 2 files changed, 83 insertions(+)
+ create mode 100644 app/management/commands/nettoyer_clubs.py
+
+diff --git a/app/management/commands/nettoyer_clubs.py b/app/management/commands/nettoyer_clubs.py
+new file mode 100644
+index 0000000..32ae975
+--- /dev/null
++++ b/app/management/commands/nettoyer_clubs.py
+@@ -0,0 +1,47 @@
++"""Retire des clubs les valeurs qui ne viennent pas de données réelles. Rien n'est supprimé.
++
++  - une note sans aucun avis de joueur (saisie à la main ou par défaut) : remise à 0 ;
++  - la fourchette de prix par défaut du serveur (25–60) d'un club qui n'a aucun terrain dans PadelUp : remise à 0.
++
++    python manage.py nettoyer_clubs            # affiche seulement ce qui changerait
++    python manage.py nettoyer_clubs --apply    # applique
++"""
++from decimal import Decimal
++
++from django.core.management.base import BaseCommand
++
++from app.models import Club
++
++DEFAULT_PRICE = (Decimal('25.00'), Decimal('60.00'))
++
++
++def placeholders():
++    fake_ratings = Club.objects.filter(review_count=0).exclude(rating=0)
++    default_prices = Club.objects.filter(courts__isnull=True, price_min=DEFAULT_PRICE[0], price_max=DEFAULT_PRICE[1])
++    return fake_ratings, default_prices
++
++
++def clean():
++    fake_ratings, default_prices = placeholders()
++    ratings = fake_ratings.update(rating=0)
++    prices = Club.objects.filter(pk__in=list(default_prices.values_list('pk', flat=True))).update(price_min=0, price_max=0)
++    return ratings, prices
++
++
++class Command(BaseCommand):
++    help = 'Retire les notes sans avis et les prix par défaut des clubs (rien n\'est supprimé).'
++
++    def add_arguments(self, parser):
++        parser.add_argument('--apply', action='store_true', help='appliquer (sinon : aperçu seulement)')
++
++    def handle(self, *args, **opts):
++        fake_ratings, default_prices = placeholders()
++        self.stdout.write(f'{fake_ratings.count()} club(s) avec une note sans aucun avis')
++        for c in fake_ratings[:20]:
++            self.stdout.write(f'  - {c.name} : {c.rating}')
++        self.stdout.write(f'{default_prices.distinct().count()} club(s) sans terrain avec le prix par défaut 25–60')
++        if not opts['apply']:
++            self.stdout.write('Aperçu seulement : relancer avec --apply pour appliquer.')
++            return
++        ratings, prices = clean()
++        self.stdout.write(self.style.SUCCESS(f'{ratings} note(s) et {prices} prix remis à 0.'))
+diff --git a/app/tests.py b/app/tests.py
+index d9379df..a9e83c7 100644
+--- a/app/tests.py
++++ b/app/tests.py
+@@ -1162,3 +1162,39 @@ class WeatherTests(TestCase):
+         self.assertEqual((r.status_code, r.json()['hours'], r.json()['source']['name']), (200, hours, 'MET Norway'))
+         with patch('app.weather.forecast', side_effect=self.weather.WeatherUnavailable()):
+             self.assertEqual(client.get('/api/weather/?lat=48.85&lon=2.35').status_code, 503)
++
++
++class CleanClubsTests(TestCase):
++    """nettoyer_clubs : notes sans avis et prix par défaut retirés ; vraies valeurs et clubs gardés."""
++
++    def club(self, name, **extra):
++        return Club.objects.create(name=name, address='1 rue', city='Alger', postal_code='16000', latitude=36.75,
++                                   longitude=3.05, phone='0000000000', email='c@example.com', **extra)
++
++    def test_clean(self):
++        from decimal import Decimal
++        from io import StringIO
++        from django.core.management import call_command
++        from app.models import Court
++        fake = self.club('Note inventée', rating=Decimal('4.0'))
++        real = self.club('Vrais avis', rating=Decimal('4.5'), review_count=12)
++        placeholder = self.club('Sans terrain')
++        priced = self.club('Avec terrain')
++        Court.objects.create(club=priced, name='Court 1')
++        own_price = self.club('Prix saisi', price_min=Decimal('20'), price_max=Decimal('40'))
++
++        out = StringIO()
++        call_command('nettoyer_clubs', stdout=out)
++        self.assertIn('Aperçu seulement', out.getvalue())
++        fake.refresh_from_db()
++        self.assertEqual(fake.rating, Decimal('4.0'))
++
++        call_command('nettoyer_clubs', '--apply', stdout=StringIO())
++        for c in (fake, real, placeholder, priced, own_price):
++            c.refresh_from_db()
++        self.assertEqual(fake.rating, 0)
++        self.assertEqual(real.rating, Decimal('4.5'))
++        self.assertEqual((placeholder.price_min, placeholder.price_max), (0, 0))
++        self.assertEqual((priced.price_min, priced.price_max), (Decimal('25'), Decimal('60')))
++        self.assertEqual((own_price.price_min, own_price.price_max), (Decimal('20'), Decimal('40')))
++        self.assertEqual(Club.objects.count(), 5)
+-- 
+2.43.0
+

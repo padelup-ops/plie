@@ -271,6 +271,7 @@ class OpenDataTests(TestCase):
         club, created = save_osm_club(clubs[0])
         self.assertTrue(created)
         self.assertEqual(club.source, 'osm')
+        self.assertEqual((club.price_min, club.price_max), (0, 0))  # pas de prix inventé
         _, created = save_osm_club(clubs[0])
         self.assertFalse(created)
         compact = opendata.to_compact(clubs)
@@ -1428,3 +1429,33 @@ class WeatherTests(APITestCase):
         self.assertEqual(r.json()['source']['name'], 'MET Norway')
         with mock.patch('app.weather.forecast', side_effect=self.weather.WeatherUnavailable()):
             self.assertEqual(self.client.get('/api/weather/?lat=48.85&lon=2.35').status_code, 503)
+
+
+class CleanClubsTests(TestCase):
+    """Notes sans avis et prix par défaut retirés ; les vraies valeurs et les clubs restent."""
+
+    def test_clean(self):
+        from io import StringIO
+        from django.core.management import call_command
+        fake = make_club(name='Note inventée', rating=Decimal('4.0'))
+        real = make_club(name='Vrais avis', rating=Decimal('4.5'), review_count=12)
+        placeholder = make_club(name='Sans terrain')
+        priced = make_club(name='Avec terrain')
+        Court.objects.create(club=priced, name='Court 1', price_per_hour=Decimal('30'))
+        own_price = make_club(name='Prix saisi', price_min=Decimal('20'), price_max=Decimal('40'))
+
+        out = StringIO()
+        call_command('nettoyer_clubs', stdout=out)
+        self.assertIn('Aperçu seulement', out.getvalue())
+        fake.refresh_from_db()
+        self.assertEqual(fake.rating, Decimal('4.0'))
+
+        call_command('nettoyer_clubs', '--apply', stdout=StringIO())
+        for c in (fake, real, placeholder, priced, own_price):
+            c.refresh_from_db()
+        self.assertEqual(fake.rating, 0)
+        self.assertEqual(real.rating, Decimal('4.5'))
+        self.assertEqual((placeholder.price_min, placeholder.price_max), (0, 0))
+        self.assertEqual((priced.price_min, priced.price_max), (Decimal('25'), Decimal('60')))
+        self.assertEqual((own_price.price_min, own_price.price_max), (Decimal('20'), Decimal('40')))
+        self.assertEqual(Club.objects.count(), 5)
