@@ -1,5 +1,6 @@
 #!/bin/bash
-# App Switch sans ordinateur : compile l'émulateur (MeloNX) et StikDebug (qui active le JIT ; AGPL v3), puis les signe
+# App Switch sans ordinateur : compile l'émulateur (MeloNX) et StikDebug (qui active le JIT ; AGPL v3), prend l'app
+# iPhone de FullDex (GPL v3) publiée par son auteur, puis les signe
 # « développement » pour un iPhone précis avec le compte développeur. Les deux .ipa signées sortent dans
 # retrofold/Switch/ ; elles ne s'installent que sur cet iPhone et ne passent pas par la vérification d'Apple.
 # Usage : switch_install.sh UDID   (variables de switch_sign.py pour le compte développeur)
@@ -12,7 +13,7 @@ OUT="$HERE/Switch"
 WORK=${WORK:-$(mktemp -d)}
 # SIGN_DIR : un dossier gardé d'une fois sur l'autre (certificat et sa clé), pour ne pas en créer un à chaque signature.
 SIGN=${SIGN_DIR:-$WORK/signature}
-# APPS : « switch », « stikdebug » ou les deux.
+# APPS : « switch », « stikdebug », « fulldex », ou plusieurs.
 APPS=${APPS:-switch stikdebug}
 mkdir -p "$OUT" "$SIGN"
 want() { case " $APPS " in *" $1 "*) return 0;; *) return 1;; esac; }
@@ -20,6 +21,23 @@ want() { case " $APPS " in *" $1 "*) return 0;; *) return 1;; esac; }
 if want switch; then
 echo "=== Émulateur Switch"
 WORK="$WORK/melonx-build" bash "$HERE/tools/build_switch.sh"
+fi
+
+if want fulldex; then
+# L'app iPhone publiée par l'auteur de FullDex, non signée (faite pour être signée par chacun), vérifiée par son
+# empreinte publiée. FULLDEX_TAG : une version précise (vide : la dernière).
+FULLDEX_TAG=${FULLDEX_TAG:-$(gh release view -R mamesj/fulldex --json tagName -q .tagName)}
+echo "=== FullDex ($FULLDEX_TAG)"
+rm -rf "$WORK/fulldex" && mkdir -p "$WORK/fulldex"
+gh release download "$FULLDEX_TAG" -R mamesj/fulldex -p pokemon-ds-wide-ios.ipa -p SHA256SUMS.txt -D "$WORK/fulldex"
+WANT_SUM=$(grep "pokemon-ds-wide-ios.ipa" "$WORK/fulldex/SHA256SUMS.txt" | awk '{print $1}' | head -1)
+GOT_SUM=$(shasum -a 256 "$WORK/fulldex/pokemon-ds-wide-ios.ipa" | awk '{print $1}')
+[ -n "$WANT_SUM" ] && [ "$WANT_SUM" = "$GOT_SUM" ] || { echo "ÉCHEC empreinte de l'app FullDex ($GOT_SUM, attendue $WANT_SUM)"; exit 1; }
+echo "ok     empreinte de l'app FullDex vérifiée : $GOT_SUM"
+(cd "$WORK/fulldex" && unzip -q pokemon-ds-wide-ios.ipa)
+FULLDEX_APP=$(find "$WORK/fulldex/Payload" -maxdepth 1 -name "*.app" -type d | head -1)
+[ -n "$FULLDEX_APP" ] || { echo "FullDex : pas d'app dans l'.ipa"; exit 1; }
+/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$FULLDEX_APP/Info.plist" | sed 's/^/ok     version de FullDex : /'
 fi
 
 if want stikdebug; then
@@ -78,6 +96,9 @@ if want switch; then
 fi
 if want stikdebug; then
   sign_app stikdebug "$WORK/StikDebug.xcarchive/Products/Applications/StikDebug.app" RetroFoldStikDebug-signee.ipa
+fi
+if want fulldex; then
+  sign_app fulldex "$FULLDEX_APP" RetroFoldFullDex-signee.ipa
 fi
 security delete-keychain "$KEYCHAIN"
 [ -n "${SIGN_DIR:-}" ] || rm -rf "$SIGN"

@@ -18,7 +18,7 @@ on:
         description: "switch-installer seulement : identifiant (UDID) de l'iPhone qui recevra l'app Switch"
         required: false
       apps:
-        description: "switch-installer seulement : switch, stikdebug, ou vide (les deux)"
+        description: "switch-installer seulement : switch, stikdebug, fulldex (plusieurs séparés par des espaces), ou vide (switch et stikdebug)"
         required: false
       switch_source:
         description: "switch et switch-installer : autre dépôt et version, « adresse version » (vide : la copie fixée dans build_switch.sh)"
@@ -146,6 +146,7 @@ jobs:
           APPS: ${{ inputs.apps || 'switch stikdebug' }}
           SIGN_DIR: ${{ runner.temp }}/retrofold-signature
           SOURCE: ${{ inputs.switch_source }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -o pipefail
           test -n "$DEVICE" || { echo "Il manque l'identifiant de l'iPhone (champ device)"; exit 1; }
@@ -177,6 +178,13 @@ jobs:
           path: retrofold/Switch/RetroFoldStikDebug-signee.ipa
           archive: false
           retention-days: 7
+      - name: Joindre FullDex signé
+        if: ${{ contains(inputs.apps, 'fulldex') }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: retrofold/Switch/RetroFoldFullDex-signee.ipa
+          archive: false
+          retention-days: 7
 
   # Les liens d'installation des deux apps signées : ils pointent sur des adresses temporaires de GitHub, à refaire à
   # chaque fois (elles expirent au bout de quelques minutes).
@@ -198,8 +206,16 @@ jobs:
           path: liens/switch-manifest.plist
           archive: false
           retention-days: 1
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
           path: liens/stikdebug-manifest.plist
           archive: false
           retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          path: liens/fulldex-manifest.plist
+          archive: false
+          retention-days: 1
+          if-no-files-found: ignore

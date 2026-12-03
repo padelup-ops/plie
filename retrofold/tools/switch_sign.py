@@ -22,7 +22,9 @@ import urllib.parse
 import urllib.request
 
 API = "https://api.appstoreconnect.apple.com"
-APPS = {"switch": ("retrofold.switch", "RetroFold Switch"), "stikdebug": ("retrofold.stikdebug", "RetroFold StikDebug")}
+# FullDex : le lanceur libre (GPL v3) des jeux Pokémon DS et GBA de mamesj/fulldex, signé pour l'usage personnel.
+APPS = {"switch": ("retrofold.switch", "RetroFold Switch"), "stikdebug": ("retrofold.stikdebug", "RetroFold StikDebug"),
+        "fulldex": ("retrofold.fulldex", "RetroFold FullDex")}
 _token = None
 
 
@@ -211,13 +213,14 @@ def liens(out):
     téléchargement temporaire de GitHub (elle expire au bout de quelques minutes, d'où des liens à refaire à la demande)."""
     os.makedirs(out, exist_ok=True)
     repo = os.environ["GITHUB_REPOSITORY"]
+    written = 0
     for key, (_, title) in APPS.items():
         name = f"{title.replace(' ', '')}-signee.ipa"
         status, _, raw = github(f"/repos/{repo}/actions/artifacts?name={urllib.parse.quote(name)}&per_page=5")
         rows = [a for a in json.loads(raw).get("artifacts", []) if not a.get("expired")] if status == 200 else []
         if not rows:
-            print("ÉCHEC  aucune app signée jointe sous le nom", name, status)
-            return 1
+            print("note   aucune app signée jointe sous le nom", name, status)
+            continue
         # La plus récente : une signature plus ancienne peut porter un certificat remplacé depuis.
         art = max(rows, key=lambda a: a.get("created_at") or "")
         status, headers, _ = github(f"/repos/{repo}/actions/artifacts/{art['id']}/zip", follow=False)
@@ -237,7 +240,8 @@ def liens(out):
 """
         open(os.path.join(out, f"{key}-manifest.plist"), "w").write(manifest)
         print("ok     manifeste écrit pour", title, "| app jointe le", art.get("created_at"))
-    return 0
+        written += 1
+    return 0 if written else 1
 
 
 if __name__ == "__main__":
