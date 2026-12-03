@@ -259,6 +259,13 @@ struct Match {
     static let paintNear = 3.2
     /// Au-delà de cette distance du panier, un tir vaut trois points.
     static let arc = 13.0
+    /// La salle de basket : le ballon ne sort pas aux lignes. Les panneaux, à cette distance derrière chaque ligne,
+    /// renvoient un ballon bas ; plus haut, il part dans le public (cette profondeur de gradins), qui le renvoie.
+    /// Au fond des gradins, le mur : un ballon qui y arrive plus vite que `smash` le traverse, et la partie est finie.
+    static let boards = 3.0
+    static let boardHigh = 1.3
+    static let terraces = 9.0
+    static let smash = 17.0
     /// La zone d'en-but (au football américain) : sa profondeur. Et les poteaux : leur demi-écart, la hauteur de la barre.
     static let endZone = 7.0
     static let uprights = 2.9
@@ -345,6 +352,8 @@ struct Match {
         case swipe, jump, land, post, kick, tackle, slide, dive, caught, thrown, goal, kickoff, out
         /// Une frappe de feu part ; elle renverse un joueur ou le gardien ; une frappe reçoit de l'effet.
         case blaze, knock, curl
+        /// Au basket : le ballon retombe dans le public, qui le renvoie.
+        case crowd
         /// Le jeu se fige dans la surface ; la frappe part.
         case aim, shot
         /// Un geste réussi et les points qu'il rapporte.
@@ -400,6 +409,8 @@ struct Match {
     var stun = 0.0
     /// Le sport de cette partie.
     var sport = Sport.foot
+    /// Au basket, les points marqués : deux par panier, trois de loin.
+    var tally = 0
     /// D'où est parti le dernier tir : sa distance au panier (pour les trois points).
     var shotFar = 0.0
     /// La jauge de feu, de 0 à 1 : elle monte avec le temps de jeu et les gestes réussis, et donne de la puissance aux
@@ -732,6 +743,12 @@ struct Match {
             return
         }
         }
+        // Au basket, pas de sortie aux lignes : les panneaux et le public renvoient le ballon. On ne perd que s'il
+        // traverse le mur du fond des gradins.
+        if sport == .basket, !calm {
+            arena()
+            return
+        }
         // La sortie : le ballon a franchi une ligne en entier.
         if abs(x) > sport.half + Match.ball || y < -Match.ball || y > Match.length + Match.ball {
             if calm {
@@ -857,6 +874,64 @@ struct Match {
         return true
     }
 
+    /// Les bords de la salle de basket. De chaque côté et derrière chaque panier : un panneau bas, des gradins, un mur.
+    private mutating func arena() {
+        // À quelle profondeur le ballon est passé derrière une ligne, et de quel côté (vers l'extérieur).
+        let sideDeep = abs(x) - sport.half, endDeep = max(y - Match.length, -y)
+        let deep = max(sideDeep, endDeep)
+        guard deep > Match.boards else { return }
+        let alongX = sideDeep >= endDeep
+        // La vitesse vers l'extérieur de la salle.
+        let outward = alongX ? (x > 0 ? vx : -vx) : (y > Match.length / 2 ? vy : -vy)
+        func turnBack(_ keep: Double) {
+            if alongX {
+                vx = (x > 0 ? -1 : 1) * abs(vx) * keep
+                vy *= 0.8
+            } else {
+                vy = (y > Match.length / 2 ? -1 : 1) * abs(vy) * keep
+                vx *= 0.8
+            }
+        }
+        // Le mur du fond : trop vite, il passe au travers.
+        if deep > Match.boards + Match.terraces {
+            if outward > Match.smash {
+                state = .over
+                events.append(.out)
+                return
+            }
+            if outward > 0 {
+                turnBack(0.6)
+                events.append(.post)
+            }
+            return
+        }
+        // Le panneau : un ballon bas qui arrive dessus rebondit.
+        if h < Match.boardHigh, deep < Match.boards + 0.8 {
+            if outward > 0 {
+                if alongX { x = (x > 0 ? 1 : -1) * (sport.half + Match.boards) } else { y = y > Match.length / 2 ? Match.length + Match.boards : -Match.boards }
+                turnBack(0.55)
+                events.append(.post)
+            }
+            return
+        }
+        // Les gradins montent vers le fond : le ballon qui y retombe est renvoyé par le public, vers le terrain.
+        let seat = Match.boardHigh + 0.45 * (deep - Match.boards)
+        if h <= seat, vh <= 0 {
+            h = seat
+            vh = 6.5
+            let push = max(8.0, abs(outward) * 0.6)
+            if alongX {
+                vx = (x > 0 ? -1 : 1) * push
+                vy *= 0.6
+            } else {
+                vy = (y > Match.length / 2 ? -1 : 1) * push
+                vx *= 0.6
+            }
+            shotLeft = 0
+            events.append(.crowd)
+        }
+    }
+
     /// Le panier : le ballon qui redescend à travers l'anneau marque ; la planche le renvoie. Rend vrai si c'est marqué.
     private mutating func basket() -> Bool {
         // La planche : un mur au-dessus de l'anneau.
@@ -874,6 +949,7 @@ struct Match {
         net = true
         let scale = 1 + 0.25 * Double(goals)
         score(.goal, scale)
+        tally += shotLeft > 0 && shotFar > Match.arc ? 3 : 2
         if shotLeft > 0, shotFar > Match.arc { score(.three, scale) }
         if shotLeft <= 0 { score(.dunk, scale) }
         if shotLeft > 0, shotAir { score(.volley, scale) }
@@ -1063,6 +1139,20 @@ struct Match {
             s.vy = 0
             s.brushed = false
             events.append(.knock)
+            return
+        }
+        if sport == .basket, dist < Match.body + Match.ball, h < Match.head {
+            // La claque : le ballon s'envole vers le public, de plus en plus fort à chaque niveau. Les premières
+            // retombent dans les gradins, qui le renvoient ; plus tard, elles l'expédient à travers le mur.
+            let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
+            let force = min(34.0, 16.0 + 2.0 * Double(goals))
+            vx = side * force * 0.9
+            vy = -force * 0.3
+            vh = min(16.0, 9.0 + 0.8 * Double(goals))
+            struck()
+            s.cool = 1.1
+            s.brushed = false
+            events.append(.kick)
             return
         }
         if sport.racket, dist < Match.body + Match.ball + 0.8, h < Match.head + 0.4 {

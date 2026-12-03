@@ -313,7 +313,7 @@ struct GameView: View {
                     Image(systemName: sport.symbol)
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Ink.chalk)
-                    Text("\(match.goals)")
+                    Text("\(sport == .basket ? match.tally : match.goals)")
                         .font(.round(32, .black))
                         .foregroundStyle(Ink.chalk)
                         .monospacedDigit()
@@ -551,7 +551,8 @@ struct GameView: View {
                       " The other team comes back bigger and faster. Go as far as you can. Leave the field and it's over.")
         switch sport {
         case .foot: return T("Chaque but te fait monter d'un niveau.", "Every goal takes you up a level.") + after
-        case .basket: return T("Chaque panier te fait monter d'un niveau.", "Every basket takes you up a level.") + after
+        case .basket: return T("Chaque panier te fait monter d'un niveau. Ici, pas de sortie : les panneaux et le public te renvoient. Mais les claques des défenseurs sont de plus en plus fortes : si tu traverses le mur, c'est fini.",
+                               "Every basket takes you up a level. No out of bounds here: the boards and the crowd send you back. But the defenders swat harder and harder: go through the wall and it's over.")
         case .gridiron: return T("Amène le ballon dans l'en-but : chaque touchdown te fait monter d'un niveau.", "Carry the ball into the end zone: every touchdown takes you up a level.") + after
         case .tennis, .pickle: return T("Saute le filet, traverse le court et franchis la ligne de fond : chaque point te fait monter d'un niveau.",
                                         "Jump the net, cross the court and get past the baseline: every point takes you up a level.") + after
@@ -676,7 +677,7 @@ struct GameView: View {
     private func resultCard(_ match: Match) -> some View {
         let done = Trick.allCases.filter { (match.tricks[$0] ?? 0) > 0 && $0 != .goal }
         return VStack(spacing: 10) {
-            Text(T("Sortie de terrain !", "Out of play!"))
+            Text(sport == .basket ? T("Le ballon a traversé le mur !", "The ball went through the wall!") : T("Sortie de terrain !", "Out of play!"))
                 .font(.round(20, .heavy))
                 .foregroundStyle(Ink.dim)
             HStack(spacing: 10) {
@@ -910,6 +911,10 @@ struct GameView: View {
         case .curl:
             Haptics.dodge()
             say(T("Quel effet !", "What a curl!"), 0)
+        case .crowd:
+            Haptics.bump()
+            Sound.play(.bounce, volume: 0.7)
+            say(T("Dans le public !", "Into the crowd!"), 0)
         case .goal:
             Haptics.success()
             Haptics.buzz()
