@@ -34,12 +34,12 @@ struct Ambiance: Identifiable, Equatable {
     let balloons: Bool
     let extra: Extra
 
-    /// La machine : son socle, son disque, son pied et son cerclage, ses étincelles.
+    /// La borne : son estrade, ses panneaux, ses bordures, ses étincelles.
     let wood: UInt32
     let board: UInt32
     let rail: UInt32
     let bulb: UInt32
-    /// La nuit, la cible et la cloche brillent toutes seules.
+    /// La nuit, la poire et la cloche brillent toutes seules.
     let glow: Bool
 
     let ambient: (UInt32, CGFloat)

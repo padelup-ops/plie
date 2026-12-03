@@ -4,8 +4,8 @@ import UIKit
 
 // MARK: - Pichenette
 //
-// Un testeur de force du doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g) : la cible de la
-// machine s'enfonce, le compteur monte, les ampoules s'allument jusqu'à la force mesurée ; à 10 g la cloche sonne.
+// Un punching-ball de fête foraine pour le doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g) : la
+// poire part en arrière, le compteur monte, les ampoules s'allument jusqu'à la force mesurée ; à 10 g la cloche sonne.
 // `Impact.swift` : la mesure. `Scale.swift` : l'échelle et les rangs. `Ambiance.swift` : les décors.
 // `World.swift` : la scène 3D. `GameView.swift` : la partie et l'affichage.
 

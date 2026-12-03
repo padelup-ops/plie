@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - L'échelle de force
 //
-// Le choc mesuré, en g, se lit sur la couronne d'ampoules de la machine : de 0 à 10 g. À 10 g la cloche
+// Le choc mesuré, en g, se lit sur les ampoules de la borne : de 0 à 10 g. À 10 g la cloche
 // sonne. Un coup de doigt ordinaire sur un téléphone tenu en main donne autour de 1 g ; un coup très sec
 // approche 10 g. Pour rendre le jeu plus facile ou plus dur, il suffit de changer `top` et les seuils des rangs.
 
@@ -21,7 +21,7 @@ struct Tier {
     let floor: Double
     let fr: String
     let en: String
-    /// La couleur de ses ampoules sur la couronne.
+    /// La couleur de ses ampoules sur la borne.
     let color: UInt32
     var name: String { T(fr, en) }
 
