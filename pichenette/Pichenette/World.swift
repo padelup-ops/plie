@@ -331,14 +331,15 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
 
         // La caméra a trois cadrages : loin sur le menu, la borne entière sous son fronton avant le coup, puis de
-        // près sur la poire et le score pendant que le compteur monte. Le coup la secoue.
+        // près sur la poire et le score pendant que le compteur monte (le fronton sort alors tout entier du
+        // cadre, plutôt que d'être coupé en deux). Le coup la secoue.
         wide += (wideTarget - wide) * min(1, dt * 3)
         let target: Float = mode == .idle ? 0 : 1
         zoom += (target - zoom) * min(1, dt * 2.5)
         let shake = 0.24 * punch
         cameraNode.position = SCNVector3(shake * Float.random(in: -1...1),
-                                         5.6 - 1.7 * wide - 1.1 * zoom + shake * Float.random(in: -1...1),
-                                         15.6 + 5.4 * wide - 2.1 * zoom - 1.2 * punch)
+                                         5.6 - 0.7 * wide - 1.65 * zoom + shake * Float.random(in: -1...1),
+                                         15.6 + 6.6 * wide - 2.1 * zoom - 1.2 * punch)
         cameraNode.eulerAngles.x = (4.1 - 1.1 * wide) * .pi / 180
         rig.eulerAngles.y = sin(Float(time) * 0.3) * 0.04
     }
@@ -770,7 +771,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         decal.position = SCNVector3(0, 1.5, 0.54)
         decal.castsShadow = false
         stage.addChildNode(decal)
-        stage.addChildNode(World.node(SCNBox(width: 1.7, height: 1.4, length: 0.06, chamferRadius: 0.06), chrome, at: SCNVector3(0, 1.2, 0.55), rough: 0.3, metal: 0.9))
+        stage.addChildNode(World.node(SCNBox(width: 1.7, height: 1.4, length: 0.06, chamferRadius: 0.06), 0x5C606A, at: SCNVector3(0, 1.2, 0.55), rough: 0.45, metal: 0.7))
         stage.addChildNode(World.node(SCNBox(width: 1.56, height: 1.26, length: 0.06, chamferRadius: 0.04), 0x0E0F12, at: SCNVector3(0, 1.2, 0.58), rough: 0.45, metal: 0.4))
         for side in [-1, 1] as [Float] {
             stage.addChildNode(World.node(SCNBox(width: 0.4, height: 0.6, length: 0.05, chamferRadius: 0.03), chrome, at: SCNVector3(side * 0.38, 1.38, 0.62), rough: 0.3, metal: 0.9))
