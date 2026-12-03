@@ -623,7 +623,10 @@ final class World: NSObject, SCNSceneRendererDelegate {
         // Le fronton, en surplomb : l'afficheur noir, cerclé de chrome, et une rangée d'ampoules tout autour.
         panel(5.2, 2.5, 4.0, at: SCNVector3(0, 9.45, -1.4))
         stage.addChildNode(World.node(SCNBox(width: 4.0, height: 1.56, length: 0.06, chamferRadius: 0.06), chrome, at: SCNVector3(0, 9.45, 0.61), rough: 0.3, metal: 0.9))
-        stage.addChildNode(World.node(SCNBox(width: 3.84, height: 1.4, length: 0.06, chamferRadius: 0.04), 0x050506, at: SCNVector3(0, 9.45, 0.63), rough: 0.6))
+        // Le fond de l'afficheur ne prend pas la lumière : il reste noir, et seuls les segments allumés se lisent.
+        let glass = World.flat(SCNBox(width: 3.84, height: 1.4, length: 0.06, chamferRadius: 0.04), UIColor(hex: 0x030303))
+        glass.position = SCNVector3(0, 9.45, 0.63)
+        stage.addChildNode(glass)
         lampOn = World.constant(UIColor(hex: 0xFFE2A8))
         lampOff = World.matte(0x6A5A3A, rough: 0.4)
         var spots: [(Float, Float)] = []
@@ -644,7 +647,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
         // Les quatre chiffres de l'afficheur, de sept segments chacun, et la virgule après le deuxième.
         ledOn = World.constant(UIColor(hex: a.accent))
-        ledOff = World.constant(UIColor(hex: a.accent).scaled(0.09))
+        ledOff = World.constant(UIColor(hex: a.accent).scaled(0.13))
         let across: [(Float, Float)] = [(0, 0.5), (0, -0.5), (0, 0)]          // a, d, g
         let upright: [(Float, Float)] = [(0.27, 0.25), (0.27, -0.25), (-0.27, -0.25), (-0.27, 0.25)]   // b, c, e, f
         for x in [-1.38, -0.58, 0.42, 1.22] as [Float] {
