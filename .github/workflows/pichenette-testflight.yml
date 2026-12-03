@@ -3,12 +3,15 @@
 
 name: Pichenette - TestFlight
 
+# Sur main, chaque changement du jeu part sur TestFlight. Sur une branche de travail, rien ne part tout seul :
+# on lance le workflow à la main (ou en modifiant ce fichier, ce qui le fait connaître de GitHub la première fois).
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths:
       - "pichenette/Pichenette/**"
       - "pichenette/project.yml"
+      - ".github/workflows/pichenette-testflight.yml"
   workflow_dispatch:
 
 concurrency:
@@ -17,6 +20,8 @@ concurrency:
 
 jobs:
   build:
+    # Une branche de travail n'envoie un build que sur demande, ou quand ce fichier change.
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || contains(join(github.event.commits.*.modified, ' '), 'pichenette-testflight.yml')
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
