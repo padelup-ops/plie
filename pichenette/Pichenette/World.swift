@@ -236,7 +236,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
 
         world.rig.eulerAngles.y = 0
-        world.cameraNode.position = SCNVector3(0, 5.6, 7.6)
+        world.cameraNode.position = SCNVector3(0, 6.0, 7.0)
         world.cameraNode.eulerAngles.x = 0
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
@@ -479,15 +479,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
         let a = ambiance
         let dark: UInt32 = a.glow ? 0x0A0820 : 0x1A2140
 
-        // L'estrade et le bas de la borne, avec sa plaque.
+        // L'estrade et le bas de la borne.
         stage.addChildNode(World.node(SCNBox(width: 6.6, height: 0.5, length: 5, chamferRadius: 0.08), a.wood, at: SCNVector3(0, 0.25, -1.9)))
         stage.addChildNode(World.node(SCNBox(width: 5.4, height: 2.4, length: 3.6, chamferRadius: 0.1), a.rail, at: SCNVector3(0, 1.7, -2)))
-        stage.addChildNode(World.node(SCNBox(width: 3.8, height: 1.3, length: 0.1, chamferRadius: 0.04), a.board, at: SCNVector3(0, 1.75, -0.18)))
-        for (x, color) in [(-1.2, 0xFF5A4E), (0, 0xFFC83D), (1.2, 0x3DD6A3)] as [(Float, UInt32)] {
-            let knob = World.node(SCNCylinder(radius: 0.32, height: 0.14), color, at: SCNVector3(x, 1.75, -0.1), shiny: true)
-            knob.eulerAngles.x = .pi / 2
-            stage.addChildNode(knob)
-        }
 
         // La niche : un fond sombre, deux montants, un plafond et un bandeau devant.
         stage.addChildNode(World.node(SCNBox(width: 5.4, height: 5.1, length: 0.3, chamferRadius: 0), dark, at: SCNVector3(0, 5.45, -3.65)))
@@ -502,7 +496,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         // Chacune prend la couleur du rang qu'elle représente.
         var spots: [(Float, Float)] = []
         for k in 0..<8 { spots.append((-2.3, 3.3 + Float(k) * 0.54)) }
-        for k in 0..<4 { spots.append((-1.2 + Float(k) * 0.8, 7.7)) }
+        for x in [-1.6, -0.85, 0.85, 1.6] as [Float] { spots.append((x, 7.7)) }
         for k in 0..<8 { spots.append((2.3, 7.08 - Float(k) * 0.54)) }
         bulbOff = World.material(0x6E6650)
         for (i, spot) in spots.enumerated() {
@@ -538,7 +532,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         bag.addChildNode(strap)
         let patchShape = SCNCylinder(radius: 0.78, height: 0.16)
         patchShape.radialSegmentCount = 48
-        let patch = World.node(patchShape, 0xFFF7E8, at: SCNVector3(0, 0, 1.13))
+        let patch = World.node(patchShape, 0xFFF7E8, at: SCNVector3(0, 0, 1.2))
         patch.eulerAngles.x = .pi / 2
         bag.addChildNode(patch)
         let star = UIBezierPath()
@@ -549,7 +543,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
             if k == 0 { star.move(to: point) } else { star.addLine(to: point) }
         }
         star.close()
-        let badge = World.node(SCNShape(path: star, extrusionDepth: 0.06), 0xFFC83D, at: SCNVector3(0, 0, 1.23))
+        let badge = World.node(SCNShape(path: star, extrusionDepth: 0.06), 0xFFC83D, at: SCNVector3(0, 0, 1.32))
         bag.addChildNode(badge)
         bag.position = SCNVector3(0, -reach, 0)
         arm.addChildNode(bag)
