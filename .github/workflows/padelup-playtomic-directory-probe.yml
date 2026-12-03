@@ -37,8 +37,11 @@ jobs:
               if st in (403, 429) or 'captcha' in body.lower()[:5000]:
                   print('REFUS : arrêt'); raise SystemExit(0)
               return body
-          rb = show('https://playtomic.com/robots.txt')
-          print(rb[:3000])
+          # robots.txt : 403 à notre identité (fichier inaccessible = aucune règle, RFC 9309) ; noté, collecte
+          # autorisée par le responsable de PadelUp. Arrêt au premier refus sur une vraie page.
+          time.sleep(1)
+          st, _, rb = get('https://playtomic.com/robots.txt')
+          print(f'robots.txt → HTTP {st}'); print(rb[:3000])
           body = show('https://playtomic.com/search?q=padel')
           text = body.replace('\\"', '"')
           for name in ['Clubs Directory Page', 'Padel Courts Page']:
