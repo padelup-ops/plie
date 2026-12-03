@@ -1,0 +1,112 @@
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-01-right-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-02-leftsame-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-03-split-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-04-open-big-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-05-open-split-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-06-bar-open-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-07-themes-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-en-01-right-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-en-02-leftsame-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-en-03-split-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-en-04-open-big-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-en-05-open-split-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-en-06-bar-open-out.png
+Detected file type from extension: PNG
+Error: Device does not have a '0' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a '0' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-en-07-themes-out.png
