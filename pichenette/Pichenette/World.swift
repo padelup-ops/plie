@@ -4,22 +4,20 @@ import UIKit
 
 // MARK: - La scène 3D
 //
-// Une mailloche de fête foraine : un socle, un coussin qu'on frappe, une tour graduée de 0 à 10 g, un palet
-// qui monte le long de la tour et une cloche tout en haut. Les ampoules des montants s'allument au passage
-// du palet. Le décor autour dépend de l'ambiance (`Ambiance`).
-//
-// La caméra regarde d'abord la tour entière, de loin, pour qu'on voie le palet grimper ; à l'arrivée elle
-// s'approche du palet pour le résultat.
+// Une machine à frapper, vue de près : un grand disque sur son pied, une cible ronde au milieu qui s'enfonce
+// sous le coup, une couronne de vingt ampoules autour (une par demi-g, de 0 à 10 g) et une cloche au sommet.
+// Le coup fait partir une onde et des étincelles et secoue la caméra, puis les ampoules s'allument une à une
+// jusqu'à la force mesurée. Le décor derrière dépend de l'ambiance (`Ambiance`).
 
 final class World: NSObject, SCNSceneRendererDelegate {
     let scene = SCNScene()
     let cameraNode = SCNNode()
 
-    /// Le chiffre qui monte avec le palet, en g. Appelé sur le fil principal.
+    /// Le chiffre qui monte avec les ampoules, en g. Appelé sur le fil principal.
     var onLevel: ((Double) -> Void)?
-    /// Le palet a touché la cloche. Appelé sur le fil principal.
+    /// La dernière ampoule s'allume : la cloche sonne. Appelé sur le fil principal.
     var onBell: (() -> Void)?
-    /// Le palet est arrivé. Appelé sur le fil principal.
+    /// Le compteur est arrivé. Appelé sur le fil principal.
     var onApex: (() -> Void)?
 
     private var ambiance: Ambiance
@@ -32,26 +30,27 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private let ambientLight = SCNLight()
     private let sunLight = SCNLight()
 
-    private var puck = SCNNode()
     private var plate = SCNNode()
-    private var ring = SCNNode()
+    private var rings: [SCNNode] = []
     private var bell = SCNNode()
-    private var dustNode = SCNNode()
+    private var sparkNode = SCNNode()
     private var confettiNode = SCNNode()
     private var bulbs: [SCNNode] = []
-    private var bulbOn = SCNMaterial()
+    private var bulbOn: [SCNMaterial] = []
     private var bulbOff = SCNMaterial()
     private var lit = 0
 
-    private enum Mode { case idle, rising, apex }
+    private enum Mode { case idle, counting, done }
     private var mode: Mode = .idle
     private var start: TimeInterval = 0
     private var force = 0.0
     private var duration = 1.0
     private var freeze: Double?
     private var rang = false
-    private var lift: Float = 0
-    private var squash: Float = 0
+    private var level = 0.0
+    /// Le recul de la cible : l'instant du coup et sa force (de 0 à 1).
+    private var kickTime: TimeInterval = -10
+    private var kick: Float = 0
     private var zoom: Float = 0
     private var lastTime: TimeInterval = 0
     private var lastReport: TimeInterval = 0
@@ -60,9 +59,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private var commands: [(TimeInterval) -> Void] = []
     private let lock = NSLock()
 
-    /// Le bas de la graduation (0 g) et sa longueur jusqu'à la cloche.
-    private static let trackBase: Float = 0.9
-    private static let trackLength = Float(Scale.top * Scale.unit)
+    /// Le centre de la cible, et le nombre d'ampoules de la couronne.
+    private static let center: Float = 5.2
+    private static let bulbCount = 20
 
     init(ambiance: Ambiance) {
         self.ambiance = ambiance
@@ -84,20 +83,16 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
     }
 
-    /// Le doigt vient de frapper : le coussin s'écrase et une onde part, tout de suite, avant même la mesure.
+    /// Le doigt vient de toucher : la cible s'enfonce un peu, tout de suite, avant même la mesure.
     func thump() {
-        enqueue { [self] _ in
-            squash = 1
-            ring.removeAllActions()
-            ring.scale = SCNVector3(1, 1, 1)
-            ring.opacity = 0.95
-            let spread = SCNAction.group([.scale(to: 3.6, duration: 0.5), .fadeOut(duration: 0.5)])
-            spread.timingMode = .easeOut
-            ring.runAction(spread)
+        enqueue { [self] time in
+            kickTime = time
+            kick = 0.3
         }
     }
 
-    /// Le palet part pour un choc de `g`. `freeze` fige la montée à cette fraction (captures d'écran).
+    /// Le coup est mesuré : `g`. La cible recule, l'onde et les étincelles partent, les ampoules s'allument.
+    /// `freeze` fige le compteur à cette fraction (captures d'écran).
     func launch(g: Double, freeze: Double? = nil) {
         enqueue { [self] time in
             force = max(0, g)
@@ -105,15 +100,30 @@ final class World: NSObject, SCNSceneRendererDelegate {
             start = time
             self.freeze = freeze
             rang = false
-            mode = .rising
-            dustNode.removeAllParticleSystems()
-            dustNode.addParticleSystem(World.dust(strong: force > 1))
+            mode = .counting
+            kickTime = time
+            kick = Float(min(1, 0.35 + force / 8))
+            // L'onde : trois anneaux qui s'écartent, l'un derrière l'autre.
+            for (i, ring) in rings.enumerated() {
+                ring.removeAllActions()
+                ring.scale = SCNVector3(1, 1, 1)
+                ring.opacity = 0
+                let reach = CGFloat(1.6 + 2.2 * kick) * (1 + CGFloat(i) * 0.25)
+                let spread = SCNAction.group([.scale(to: reach, duration: 0.55), .sequence([.fadeOpacity(to: 0.95, duration: 0.03), .fadeOut(duration: 0.5)])])
+                spread.timingMode = .easeOut
+                ring.runAction(.sequence([.wait(duration: Double(i) * 0.07), spread]))
+            }
+            sparkNode.removeAllParticleSystems()
+            sparkNode.addParticleSystem(World.sparks(strength: kick, color: ambiance.bulb))
         }
     }
 
-    /// Le palet retombe ; la caméra recule toute seule.
+    /// Tout s'éteint pour le coup suivant.
     func reset() {
-        enqueue { [self] _ in mode = .idle }
+        enqueue { [self] _ in
+            mode = .idle
+            level = 0
+        }
     }
 
     private func enqueue(_ command: @escaping (TimeInterval) -> Void) {
@@ -131,65 +141,59 @@ final class World: NSObject, SCNSceneRendererDelegate {
     }
 
     private func place(time: TimeInterval, dt: Float) {
-        switch mode {
-        case .idle:
-            // Le palet retombe vite au pied de la tour.
-            lift += (0 - lift) * min(1, dt * 9)
-            if lift < 0.01 { lift = 0 }
-        case .rising:
+        if mode == .counting {
             var u = (time - start) / duration
             if let freeze { u = min(u, freeze) }
             u = min(1, max(0, u))
             let k = 1 - u
-            let level = force * (1 - k * k * k)
-            lift = min(World.trackLength, Float(level * Scale.unit))
+            level = force * (1 - k * k * k)
             if time - lastReport > 1.0 / 30 {
                 lastReport = time
-                let report = onLevel
-                DispatchQueue.main.async { report?(level) }
+                let report = onLevel, value = level
+                DispatchQueue.main.async { report?(value) }
             }
             if level >= Scale.top && !rang {
                 rang = true
                 ringBell()
             }
             if u >= 1 {
-                mode = .apex
+                mode = .done
                 let done = onApex
                 DispatchQueue.main.async { done?() }
             }
-        case .apex:
-            break
         }
 
-        // Le coussin s'écrase sous le coup puis se redresse.
-        squash = max(0, squash - dt * 5)
-        plate.scale = SCNVector3(1 + 0.12 * squash, 1 - 0.5 * squash, 1 + 0.12 * squash)
-        puck.position.y = World.trackBase + lift
+        // La cible recule sous le coup et revient en rebondissant.
+        let since = Float(time - kickTime)
+        let recoil = since < 2 ? kick * exp(-since * 7) * cos(since * 26) : 0
+        let punch = since < 2 ? kick * exp(-since * 5) : 0
+        plate.position.z = -0.1 - 0.5 * recoil
+        plate.scale = SCNVector3(1 + 0.06 * recoil, 1 + 0.06 * recoil, 1 - 0.3 * max(0, recoil))
 
-        // Les ampoules s'allument jusqu'à la hauteur du palet (une paire par g).
-        let wanted = lift > 0.05 ? min(bulbs.count / 2, Int(lift / Float(Scale.unit)) + 1) : 0
+        // Les ampoules : une par demi-g, allumées jusqu'à la force affichée.
+        let wanted = min(bulbs.count, Int(level / (Scale.top / Double(World.bulbCount)) + 0.0001))
         if wanted != lit {
-            for (i, bulb) in bulbs.enumerated() {
-                let on = i / 2 < wanted
-                if (i / 2 < lit) != on { bulb.geometry?.materials = [on ? bulbOn : bulbOff] }
+            for (i, bulb) in bulbs.enumerated() where (i < wanted) != (i < lit) {
+                bulb.geometry?.materials = [i < wanted ? bulbOn[i] : bulbOff]
+                let size: Float = i < wanted ? 1.3 : 1
+                bulb.scale = SCNVector3(size, size, size)
             }
             lit = wanted
         }
 
-        // La caméra : de loin pendant la montée, tout près du palet à l'arrivée.
-        let target: Float = mode == .apex ? 1 : 0
-        zoom += (target - zoom) * min(1, dt * 3.2)
-        let nearY = World.trackBase + lift + 1.5
-        cameraNode.position = SCNVector3(0, 14 + (nearY - 14) * zoom, 50 + (13 - 50) * zoom)
-        cameraNode.eulerAngles.x = -(2 + 2 * zoom) * .pi / 180
-        rig.eulerAngles.y = sin(Float(time) * 0.22) * 0.13
+        // La caméra : secouée par le coup, puis elle s'approche pendant que le compteur monte.
+        let target: Float = mode == .idle ? 0 : 1
+        zoom += (target - zoom) * min(1, dt * 2.5)
+        let shake = 0.28 * punch
+        cameraNode.position = SCNVector3(shake * Float.random(in: -1...1), 3.4 + shake * Float.random(in: -1...1), 15 - 1.1 * zoom - 1.4 * punch)
+        rig.eulerAngles.y = sin(Float(time) * 0.3) * 0.06
     }
 
     private func ringBell() {
-        let swing = SCNAction.sequence([.rotateTo(x: 0, y: 0, z: 0.35, duration: 0.07), .rotateTo(x: 0, y: 0, z: -0.3, duration: 0.14),
-                                        .rotateTo(x: 0, y: 0, z: 0.2, duration: 0.14), .rotateTo(x: 0, y: 0, z: -0.1, duration: 0.14),
-                                        .rotateTo(x: 0, y: 0, z: 0, duration: 0.12)])
-        bell.runAction(swing)
+        bell.removeAllActions()
+        bell.runAction(SCNAction.sequence([SCNAction.rotateTo(x: 0, y: 0, z: 0.35, duration: 0.07), SCNAction.rotateTo(x: 0, y: 0, z: -0.3, duration: 0.14),
+                                           SCNAction.rotateTo(x: 0, y: 0, z: 0.2, duration: 0.14), SCNAction.rotateTo(x: 0, y: 0, z: -0.1, duration: 0.14),
+                                           SCNAction.rotateTo(x: 0, y: 0, z: 0, duration: 0.12)]))
         confettiNode.removeAllParticleSystems()
         confettiNode.addParticleSystem(World.confetti())
         let done = onBell
@@ -198,29 +202,27 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
     // MARK: L'icône
 
-    /// L'icône de l'app, rendue depuis la vraie scène : le palet qui frappe la cloche (captures : `-shot icon`).
+    /// L'icône de l'app, rendue depuis la vraie scène : la cible et sa couronne allumée (captures : `-shot icon`).
     static func iconImage() -> UIImage {
         let world = World(ambiance: .fair)
-        world.lift = World.trackLength
-        world.mode = .apex
+        world.level = Scale.top
+        world.mode = .done
         world.place(time: 0, dt: 1.0 / 60)
-        world.bell.eulerAngles.z = 0.3
 
-        // Des confettis figés autour de la cloche (les particules ne se figent pas).
+        // Des étincelles figées autour de la cible (les particules ne se figent pas).
         var dice = Dice(seed: 4)
-        let colors: [UInt32] = [0xFF5A4E, 0xFFC83D, 0x3DD6A3, 0x9B5DE5, 0xFFFFFF, 0x4DB8FF]
-        for i in 0..<46 {
-            let piece = World.flat(SCNBox(width: 0.22, height: 0.22, length: 0.02, chamferRadius: 0), UIColor(hex: colors[i % colors.count]))
+        let colors: [UInt32] = [0xFFFFFF, 0xFFE27A, 0xFFC83D, 0xFFFFFF]
+        for i in 0..<26 {
+            let piece = World.flat(SCNSphere(radius: CGFloat(0.06 + dice.next() * 0.1)), UIColor(hex: colors[i % colors.count]))
             let angle = dice.next() * 2 * .pi
-            let reach = 1.3 + dice.next() * 2.6
-            piece.position = SCNVector3(cos(angle) * reach, World.trackBase + World.trackLength + 1.2 + sin(angle) * reach * 0.8, 0.6 + dice.next() * 1.5)
-            piece.eulerAngles = SCNVector3(dice.next() * 3, dice.next() * 3, dice.next() * 3)
+            let reach = 1.7 + dice.next() * 1.5
+            piece.position = SCNVector3(cos(angle) * reach, World.center + sin(angle) * reach, 1.2 + dice.next() * 1.2)
             world.stage.addChildNode(piece)
         }
 
-        world.rig.eulerAngles.y = 0.32
-        world.cameraNode.position = SCNVector3(0, 19.4, 8.6)
-        world.cameraNode.eulerAngles.x = 7 * .pi / 180
+        world.rig.eulerAngles.y = 0.3
+        world.cameraNode.position = SCNVector3(0, 5.1, 8.4)
+        world.cameraNode.eulerAngles.x = 2 * .pi / 180
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
         renderer.pointOfView = world.cameraNode
@@ -235,7 +237,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
         camera.zNear = 0.5
         camera.zFar = 2400
         cameraNode.camera = camera
-        cameraNode.position = SCNVector3(0, 14, 50)
+        cameraNode.position = SCNVector3(0, 3.4, 15)
+        cameraNode.eulerAngles.x = 8 * .pi / 180
         rig.addChildNode(cameraNode)
         scene.rootNode.addChildNode(rig)
 
@@ -271,7 +274,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         cameraNode.addChildNode(stars)
 
         // La neige tombe devant la caméra.
-        weather.position = SCNVector3(0, 16, -22)
+        weather.position = SCNVector3(0, 13, -16)
         cameraNode.addChildNode(weather)
     }
 
@@ -299,8 +302,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
         weather.removeAllParticleSystems()
         bulbs = []
         lit = 0
-        puck = SCNNode(); plate = SCNNode(); ring = SCNNode(); bell = SCNNode()
-        dustNode = SCNNode(); confettiNode = SCNNode()
+        bulbOn = []
+        rings = []
+        plate = SCNNode(); bell = SCNNode(); sparkNode = SCNNode(); confettiNode = SCNNode()
 
         scene.background.contents = UIColor(hex: ambiance.sky.last?.1 ?? 0)
         skyMaterial.diffuse.contents = World.skyImage(ambiance.sky)
@@ -312,8 +316,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
         buildGround()
         buildFair()
-        buildStriker()
-        buildTower()
+        buildMachine()
         if ambiance.extra == .snow { weather.addParticleSystem(World.snow()) }
     }
 
@@ -343,7 +346,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
             let angle = dice.next() * 2 * .pi
             let radius = 9 + dice.next() * 24
             let x = cos(angle) * radius, z = sin(angle) * radius
-            if z > -3 && abs(x) < 9 { continue }
+            if z > -4 && abs(x) < 7 { continue }
             let tree: SCNNode
             switch a.trees {
             case .palm: tree = World.palm(a, lean: dice.next() - 0.5)
@@ -383,7 +386,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
         // Des nuages bas sur l'horizon.
         if let tint = a.clouds {
-            for (x, y, z, s) in [(-60.0, 26.0, -150.0, 7.0), (55.0, 32.0, -190.0, 9.0), (-10.0, 44.0, -240.0, 9.0), (-130.0, 40.0, -260.0, 11.0), (130.0, 46.0, -280.0, 11.0)] {
+            for (x, y, z, s) in [(-34.0, 62.0, -210.0, 9.0), (36.0, 80.0, -240.0, 10.0), (-6.0, 104.0, -260.0, 9.0), (30.0, 40.0, -200.0, 8.0), (-40.0, 26.0, -230.0, 9.0)] {
                 let cloud = World.cloud(seed: UInt64(abs(x) + y), tint: tint)
                 cloud.position = SCNVector3(Float(x), Float(y), Float(z))
                 cloud.scale = SCNVector3(Float(s), Float(s) * 0.75, Float(s))
@@ -394,12 +397,12 @@ final class World: NSObject, SCNSceneRendererDelegate {
         // Ce qu'il y a dans le ciel.
         switch a.extra {
         case .sunset:
-            let sun = World.flat(SCNSphere(radius: 70), UIColor(hex: 0xFFF0B8))
-            sun.position = SCNVector3(-150, 18, -1100)
+            let sun = World.flat(SCNSphere(radius: 230), UIColor(hex: 0xFFE9A8))
+            sun.position = SCNVector3(0, 40, -1100)
             stage.addChildNode(sun)
         case .bigMoon:
             let disc = World.flat(SCNSphere(radius: 40), UIColor(hex: 0xF4EEFF))
-            disc.position = SCNVector3(-170, 196, -1100)
+            disc.position = SCNVector3(185, 430, -1100)
             stage.addChildNode(disc)
         case .earth:
             let ball = SCNSphere(radius: 60)
@@ -410,7 +413,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
             surface.emission.contents = UIColor(white: 0.12, alpha: 1)
             ball.materials = [surface]
             let earth = SCNNode(geometry: ball)
-            earth.position = SCNVector3(-150, 186, -1100)
+            earth.position = SCNVector3(-180, 440, -1100)
             earth.castsShadow = false
             earth.runAction(.repeatForever(.rotateBy(x: 0, y: 2 * .pi, z: 0, duration: 90)))
             stage.addChildNode(earth)
@@ -419,9 +422,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
     }
 
-    /// Les chapiteaux et les ballons : la fête autour de la mailloche.
+    /// Les chapiteaux et les ballons : la fête autour de la machine.
     private func buildFair() {
-        let spots: [(Float, Float, Float)] = [(-11, -9, 1), (12, -13, 1.25)]
+        let spots: [(Float, Float, Float)] = [(-7, -26, 1.5), (8, -32, 1.8)]
         for (i, colors) in ambiance.tents.enumerated() where i < spots.count {
             let (x, z, size) = spots[i]
             let tent = SCNNode()
@@ -439,8 +442,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
             stage.addChildNode(tent)
         }
         if ambiance.balloons {
-            for (x, z, tall, color) in [(3.3, 1.2, 3.4, 0xFF5A4E), (3.8, 0.7, 4.1, 0xFFC83D), (3.0, 0.4, 4.6, 0x3DD6A3),
-                                        (-3.4, 1.0, 3.7, 0x9B5DE5), (-3.9, 0.5, 4.4, 0x4DB8FF)] as [(Float, Float, Float, UInt32)] {
+            for (x, z, tall, color) in [(-2.9, -1.5, 8.6, 0xFF5A4E), (-3.3, -2.2, 9.5, 0xFFC83D), (3.0, -1.6, 8.9, 0x3DD6A3),
+                                        (3.4, -2.4, 9.8, 0x9B5DE5), (-2.5, -2.6, 10.2, 0x4DB8FF)] as [(Float, Float, Float, UInt32)] {
                 stage.addChildNode(World.node(SCNCylinder(radius: 0.02, height: CGFloat(tall)), 0xFFFFFF, at: SCNVector3(x, tall / 2, z)))
                 let balloon = World.node(SCNSphere(radius: 0.55), color, at: SCNVector3(x, tall + 0.5, z), shiny: true)
                 balloon.scale = SCNVector3(1, 1.2, 1)
@@ -449,120 +452,103 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
         if ambiance.extra == .earth {
             // Un drapeau planté là.
-            stage.addChildNode(World.node(SCNCylinder(radius: 0.05, height: 4), 0xDADDE4, at: SCNVector3(4.2, 2, 0.6)))
-            stage.addChildNode(World.node(SCNBox(width: 1.6, height: 1, length: 0.04, chamferRadius: 0), 0xFF5A4E, at: SCNVector3(5.05, 3.5, 0.6)))
+            stage.addChildNode(World.node(SCNCylinder(radius: 0.05, height: 4), 0xDADDE4, at: SCNVector3(5.5, 2, -6)))
+            stage.addChildNode(World.node(SCNBox(width: 1.6, height: 1, length: 0.04, chamferRadius: 0), 0xFF5A4E, at: SCNVector3(6.35, 3.5, -6)))
         }
     }
 
-    // MARK: La mailloche
+    // MARK: La machine
 
-    /// Le socle et le coussin qu'on frappe.
-    private func buildStriker() {
+    /// Le pied, le disque, la cible, la couronne d'ampoules et la cloche au sommet.
+    private func buildMachine() {
         let a = ambiance
-        stage.addChildNode(World.node(SCNBox(width: 3.6, height: 0.6, length: 3.4, chamferRadius: 0.08), a.wood, at: SCNVector3(0, 0.3, 0.8)))
+        let cy = World.center
 
-        // Le coussin : son origine est en bas, pour qu'il s'écrase vers le socle.
-        let cushion = SCNCylinder(radius: 0.95, height: 0.34)
-        cushion.radialSegmentCount = 40
-        plate.addChildNode(World.node(cushion, 0xFFC83D, at: SCNVector3(0, 0.17, 0)))
-        plate.addChildNode(World.node(SCNTorus(ringRadius: 0.95, pipeRadius: 0.08), 0xFF5A4E, at: SCNVector3(0, 0.17, 0)))
-        plate.position = SCNVector3(0, 0.6, 1.5)
+        // Le socle et le pied.
+        stage.addChildNode(World.node(SCNBox(width: 4.4, height: 0.5, length: 3.4, chamferRadius: 0.08), a.wood, at: SCNVector3(0, 0.25, -0.2)))
+        stage.addChildNode(World.node(SCNCylinder(radius: 0.34, height: CGFloat(cy - 2.6)), a.rail, at: SCNVector3(0, 0.5 + (cy - 2.6) / 2, -0.5)))
+
+        // Le disque, debout face à la caméra, cerclé d'un jonc.
+        let back = SCNCylinder(radius: 2.5, height: 0.4)
+        back.radialSegmentCount = 64
+        let disc = World.node(back, a.board, at: SCNVector3(0, cy, -0.4))
+        disc.eulerAngles.x = .pi / 2
+        stage.addChildNode(disc)
+        let hoop = SCNTorus(ringRadius: 2.5, pipeRadius: 0.15)
+        hoop.ringSegmentCount = 64
+        let rim = World.node(hoop, a.rail, at: SCNVector3(0, cy, -0.3))
+        rim.eulerAngles.x = .pi / 2
+        stage.addChildNode(rim)
+
+        // La couronne : vingt ampoules, de bas à gauche jusqu'en bas à droite en passant par le haut.
+        // Chacune prend la couleur du rang qu'elle représente.
+        bulbOff = World.material(0x6E6650)
+        for i in 0..<World.bulbCount {
+            let g = Double(i + 1) * Scale.top / Double(World.bulbCount)
+            bulbOn.append(World.constant(UIColor(hex: Tier.all[Tier.index(at: g)].color)))
+            let angle = (225 - Float(i) * 270 / Float(World.bulbCount - 1)) * .pi / 180
+            let lamp = SCNSphere(radius: 0.17)
+            lamp.segmentCount = 20
+            lamp.materials = [bulbOff]
+            let node = SCNNode(geometry: lamp)
+            node.position = SCNVector3(cos(angle) * 2.05, cy + sin(angle) * 2.05, -0.14)
+            node.castsShadow = false
+            stage.addChildNode(node)
+            bulbs.append(node)
+        }
+
+        // La cible : un ressort, un coussin jaune cerclé de rouge, une étoile au milieu. Son origine est au
+        // fond, contre le disque, pour qu'elle recule et s'écrase vers lui.
+        let neck = World.node(SCNCylinder(radius: 0.55, height: 0.5), 0x3A4460, at: SCNVector3(0, 0, 0.25))
+        neck.eulerAngles.x = .pi / 2
+        plate.addChildNode(neck)
+        let pad = SCNCylinder(radius: 1.45, height: 0.5)
+        pad.radialSegmentCount = 64
+        let cushion = World.node(pad, 0xFFC83D, at: SCNVector3(0, 0, 0.7), shiny: true)
+        cushion.eulerAngles.x = .pi / 2
+        plate.addChildNode(cushion)
+        let band = SCNTorus(ringRadius: 1.45, pipeRadius: 0.13)
+        band.ringSegmentCount = 64
+        let edge = World.node(band, 0xFF5A4E, at: SCNVector3(0, 0, 0.82), shiny: true)
+        edge.eulerAngles.x = .pi / 2
+        plate.addChildNode(edge)
+        let star = UIBezierPath()
+        for k in 0..<10 {
+            let angle = CGFloat(k) * .pi / 5 + .pi / 2
+            let reach: CGFloat = k % 2 == 0 ? 0.82 : 0.36
+            let point = CGPoint(x: cos(angle) * reach, y: sin(angle) * reach)
+            if k == 0 { star.move(to: point) } else { star.addLine(to: point) }
+        }
+        star.close()
+        plate.addChildNode(World.node(SCNShape(path: star, extrusionDepth: 0.08), 0xFFFFFF, at: SCNVector3(0, 0, 0.97)))
+        plate.position = SCNVector3(0, cy, -0.1)
         stage.addChildNode(plate)
 
-        // L'onde du coup.
-        ring.geometry = SCNTorus(ringRadius: 1.2, pipeRadius: 0.06)
-        ring.geometry?.materials = [World.constant(UIColor.white)]
-        ring.position = SCNVector3(0, 0.75, 1.5)
-        ring.opacity = 0
-        ring.castsShadow = false
-        stage.addChildNode(ring)
-
-        dustNode.position = SCNVector3(0, 0.7, 1.5)
-        stage.addChildNode(dustNode)
-    }
-
-    /// La tour : la planche, les bandes des rangs, la rainure du palet, les ampoules, les inscriptions, la cloche.
-    private func buildTower() {
-        let a = ambiance
-        let base = World.trackBase, length = World.trackLength
-        let top = base + length
-
-        stage.addChildNode(World.node(SCNBox(width: 1.9, height: CGFloat(top + 0.5), length: 0.36, chamferRadius: 0.04), a.board,
-                                      at: SCNVector3(0, (top + 0.5) / 2 + 0.3, -0.2)))
-        for side in [-1, 1] as [Float] {
-            stage.addChildNode(World.node(SCNBox(width: 0.16, height: CGFloat(top + 0.7), length: 0.46, chamferRadius: 0.03), a.rail,
-                                          at: SCNVector3(side * 1.03, (top + 0.7) / 2 + 0.3, -0.2)))
+        // L'onde du coup : trois anneaux face à la caméra.
+        for _ in 0..<3 {
+            let wave = SCNTorus(ringRadius: 1.5, pipeRadius: 0.05)
+            wave.ringSegmentCount = 64
+            let ring = World.flat(wave, UIColor.white)
+            ring.eulerAngles.x = .pi / 2
+            ring.position = SCNVector3(0, cy, 1)
+            ring.opacity = 0
+            stage.addChildNode(ring)
+            rings.append(ring)
         }
+        sparkNode.position = SCNVector3(0, cy, 1.1)
+        stage.addChildNode(sparkNode)
 
-        // Une bande de couleur par rang, son nom à droite de la tour, son seuil à gauche.
-        for (i, tier) in Tier.all.enumerated() {
-            let low = base + Float(min(tier.floor, Scale.top) * Scale.unit)
-            if tier.floor < Scale.top {
-                let next = i + 1 < Tier.all.count ? Tier.all[i + 1].floor : Scale.top
-                let high = base + Float(min(next, Scale.top) * Scale.unit)
-                let band = SCNBox(width: 1.74, height: CGFloat(high - low - 0.06), length: 0.06, chamferRadius: 0)
-                let node = a.glow ? World.flat(band, UIColor(hex: tier.color)) : World.node(band, tier.color, at: SCNVector3Zero)
-                node.position = SCNVector3(0, (low + high) / 2, 0)
-                stage.addChildNode(node)
-            }
-            let name = World.label(tier.name, size: 0.62, color: a.label)
-            name.position = SCNVector3(1.35 - name.boundingBox.min.x * name.scale.x, low + 0.12, 0)
-            stage.addChildNode(name)
-            if tier.floor > 0 {
-                let mark = World.label(Force.short(tier.floor), size: 0.5, color: a.label)
-                mark.position = SCNVector3(-1.35 - mark.boundingBox.max.x * mark.scale.x, low + 0.04, 0)
-                stage.addChildNode(mark)
-                let line = World.flat(SCNBox(width: 2.5, height: 0.05, length: 0.02, chamferRadius: 0), UIColor(hex: a.label, alpha: 0.85))
-                line.position = SCNVector3(0, low, 0.05)
-                stage.addChildNode(line)
-            }
-        }
-
-        // La rainure où glisse le palet.
-        let groove = World.flat(SCNBox(width: 0.3, height: CGFloat(length + 0.5), length: 0.03, chamferRadius: 0), UIColor(hex: 0x14234B))
-        groove.position = SCNVector3(0, base + length / 2, 0.045)
-        stage.addChildNode(groove)
-
-        // Le palet.
-        let disc = SCNCylinder(radius: 0.38, height: 0.24)
-        disc.radialSegmentCount = 36
-        let body = World.node(disc, 0xFF5A4E, at: SCNVector3Zero, shiny: true)
-        body.eulerAngles.x = .pi / 2
-        puck.addChildNode(body)
-        let cap = World.node(SCNCylinder(radius: 0.2, height: 0.28), 0xFFC83D, at: SCNVector3Zero, shiny: true)
-        cap.eulerAngles.x = .pi / 2
-        puck.addChildNode(cap)
-        puck.position = SCNVector3(0, base, 0.2)
-        stage.addChildNode(puck)
-
-        // Les ampoules des montants : une paire par g.
-        bulbOff = World.material(0x6E6650)
-        bulbOn = World.constant(UIColor(hex: a.bulb))
-        for k in 0...Int(Scale.top) {
-            for side in [-1, 1] as [Float] {
-                let lamp = SCNSphere(radius: 0.13)
-                lamp.segmentCount = 16
-                lamp.materials = [bulbOff]
-                let node = SCNNode(geometry: lamp)
-                node.position = SCNVector3(side * 1.03, base + Float(Double(k) * Scale.unit), 0.07)
-                node.castsShadow = false
-                stage.addChildNode(node)
-                bulbs.append(node)
-            }
-        }
-
-        // La cloche, pendue à sa potence : elle se balance autour de son attache.
-        stage.addChildNode(World.node(SCNBox(width: 2.9, height: 0.3, length: 0.5, chamferRadius: 0.05), a.rail, at: SCNVector3(0, top + 2.15, -0.2)))
-        let dome = World.node(SCNSphere(radius: 0.85), 0xFFC83D, at: SCNVector3(0, -0.95, 0), shiny: true)
-        dome.scale = SCNVector3(1, 0.9, 1)
+        // La cloche, posée au sommet du disque comme celle d'un réveil : elle se secoue autour de son pied.
+        let top = cy + 2.5
+        bell.addChildNode(World.node(SCNCylinder(radius: 0.2, height: 0.3), a.rail, at: SCNVector3(0, 0.15, 0)))
+        let dome = World.node(SCNSphere(radius: 0.66), 0xFFC83D, at: SCNVector3(0, 0.5, 0), shiny: true)
+        dome.scale = SCNVector3(1, 0.82, 1)
         bell.addChildNode(dome)
-        bell.addChildNode(World.node(SCNTorus(ringRadius: 0.84, pipeRadius: 0.1), 0xE9A91C, at: SCNVector3(0, -1.2, 0), shiny: true))
-        bell.addChildNode(World.node(SCNSphere(radius: 0.2), 0x3A4460, at: SCNVector3(0, -1.55, 0)))
-        bell.addChildNode(World.node(SCNCylinder(radius: 0.07, height: 0.3), 0x3A4460, at: SCNVector3(0, -0.1, 0)))
-        bell.position = SCNVector3(0, top + 2.05, 0.25)
+        bell.addChildNode(World.node(SCNSphere(radius: 0.13), 0xE9A91C, at: SCNVector3(0, 1.08, 0), shiny: true))
+        bell.position = SCNVector3(0, top + 0.05, -0.4)
         stage.addChildNode(bell)
 
-        confettiNode.position = SCNVector3(0, top + 1, 0.6)
+        confettiNode.position = SCNVector3(0, top + 0.8, 0.4)
         stage.addChildNode(confettiNode)
     }
 
@@ -599,18 +585,6 @@ final class World: NSObject, SCNSceneRendererDelegate {
         geometry.materials = [constant(color)]
         let n = SCNNode(geometry: geometry)
         n.castsShadow = false
-        return n
-    }
-
-    private static func label(_ string: String, size: Float, color: UInt32) -> SCNNode {
-        let text = SCNText(string: string, extrusionDepth: 0)
-        let base = UIFont.systemFont(ofSize: 10, weight: .heavy)
-        text.font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 10) } ?? base
-        text.flatness = 0.1
-        let n = flat(text, UIColor(hex: color))
-        // Une lettre de corps 10 fait environ 7 unités de haut : on ramène à `size`.
-        let s = size / 7
-        n.scale = SCNVector3(s, s, s)
         return n
     }
 
@@ -664,27 +638,28 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
     // MARK: Les particules
 
-    /// Le nuage de poussière du coup.
-    private static func dust(strong: Bool) -> SCNParticleSystem {
-        let dust = SCNParticleSystem()
-        dust.particleImage = puffImage()
-        dust.birthRate = strong ? 380 : 140
-        dust.emissionDuration = 0.14
-        dust.loops = false
-        dust.particleLifeSpan = 0.8
-        dust.particleLifeSpanVariation = 0.3
-        dust.particleSize = strong ? 0.6 : 0.35
-        dust.particleSizeVariation = 0.3
-        dust.particleColor = UIColor(hex: 0xFFF7E8, alpha: 0.9)
-        dust.emittingDirection = SCNVector3(0, 1, 0)
-        dust.spreadingAngle = 88
-        dust.particleVelocity = strong ? 6 : 3
-        dust.particleVelocityVariation = 2.5
-        dust.dampingFactor = 2.5
-        dust.blendMode = .alpha
-        dust.isLightingEnabled = false
-        dust.propertyControllers = [.opacity: SCNParticlePropertyController(animation: fade())]
-        return dust
+    /// Les étincelles du coup : elles jaillissent de la cible vers la caméra, d'autant plus loin que le coup est fort.
+    private static func sparks(strength: Float, color: UInt32) -> SCNParticleSystem {
+        let sparks = SCNParticleSystem()
+        sparks.particleImage = puffImage()
+        sparks.birthRate = CGFloat(260 + 900 * strength)
+        sparks.emissionDuration = 0.1
+        sparks.loops = false
+        sparks.particleLifeSpan = 0.55
+        sparks.particleLifeSpanVariation = 0.25
+        sparks.particleSize = 0.26
+        sparks.particleSizeVariation = 0.16
+        sparks.particleColor = UIColor(hex: color)
+        sparks.emitterShape = SCNSphere(radius: 0.9)
+        sparks.emittingDirection = SCNVector3(0, 0, 1)
+        sparks.spreadingAngle = 84
+        sparks.particleVelocity = CGFloat(5 + 13 * strength)
+        sparks.particleVelocityVariation = CGFloat(3 + 5 * strength)
+        sparks.dampingFactor = 2.2
+        sparks.blendMode = .additive
+        sparks.isLightingEnabled = false
+        sparks.propertyControllers = [.opacity: SCNParticlePropertyController(animation: fade())]
+        return sparks
     }
 
     /// Les confettis de la cloche.
@@ -717,14 +692,14 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private static func snow() -> SCNParticleSystem {
         let snow = SCNParticleSystem()
         snow.particleImage = puffImage()
-        snow.birthRate = 190
+        snow.birthRate = 120
         snow.loops = true
         snow.warmupDuration = 8
         snow.particleLifeSpan = 8
-        snow.particleSize = 0.22
-        snow.particleSizeVariation = 0.12
+        snow.particleSize = 0.12
+        snow.particleSizeVariation = 0.06
         snow.particleColor = UIColor(white: 1, alpha: 0.95)
-        snow.emitterShape = SCNBox(width: 60, height: 1, length: 44, chamferRadius: 0)
+        snow.emitterShape = SCNBox(width: 44, height: 1, length: 30, chamferRadius: 0)
         snow.emittingDirection = SCNVector3(0.15, -1, 0)
         snow.spreadingAngle = 8
         snow.particleVelocity = 4.5
@@ -754,7 +729,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private static func skyImage(_ stops: [(CGFloat, UInt32)]) -> UIImage {
         draw(8, 512, opaque: true) { ctx in
             let colors = stops.map { UIColor(hex: $0.1).cgColor } as CFArray
-            let places = stops.map { $0.0 }
+            // L'ambiance place l'horizon à 0,5 ; la caméra regarde un peu vers le haut, il tombe plus bas à l'écran.
+            let places = stops.map { min(1, $0.0 * 1.3) }
             guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: places) else { return }
             ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 512), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         }
@@ -773,7 +749,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
     }
 
-    /// Une boule blanche aux bords flous : la poussière, la neige.
+    /// Une boule blanche aux bords flous : les étincelles, la neige.
     private static func puffImage() -> UIImage {
         draw(64, 64, opaque: false) { ctx in
             let colors = [UIColor(white: 1, alpha: 1).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray

@@ -17,7 +17,7 @@ final class Game {
     enum Phase { case menu, armed, measuring, rising, result }
 
     var phase: Phase = .menu
-    /// Le chiffre affiché pendant la montée du palet, en g.
+    /// Le chiffre affiché pendant que le compteur monte, en g.
     var level: Double = 0
     var tier = 0
     var outcome: Outcome?
@@ -26,6 +26,8 @@ final class Game {
     /// Le record, en g.
     var best: Double = 0
     var ambiance: Ambiance = .fair
+    /// Le nombre de coups donnés : chaque coup fait un éclair blanc sur l'écran.
+    var strikes = 0
 
     @ObservationIgnored let world: World
     @ObservationIgnored private let meter = ImpactMeter()
@@ -101,12 +103,13 @@ final class Game {
         }
     }
 
-    /// Le palet part avec un choc de `g`. `freeze` fige la montée (captures d'écran).
+    /// Le coup est mesuré : `g`. `freeze` fige le compteur en route (captures d'écran).
     func fire(g: Double, freeze: Double? = nil) {
         target = g
         level = 0
         tier = 0
         phase = .rising
+        strikes += 1
         Haptics.thump(g / 3)
         Sound.play(.thump, volume: Float(min(1, 0.45 + g / 4)))
         Sound.play(g >= 0.5 ? .rise : .fizz)
@@ -156,6 +159,7 @@ struct RootView: View {
             case .rising: RisingLayer().transition(.opacity)
             case .result: ResultLayer().transition(.opacity)
             }
+            if game.strikes > 0 { Flash().id(game.strikes) }
         }
         .animation(.easeInOut(duration: 0.25), value: game.phase)
         .defersSystemGestures(on: .all)
@@ -179,6 +183,19 @@ struct RootView: View {
                 break
             }
         }
+    }
+}
+
+/// L'éclair du coup : l'écran blanchit d'un coup, puis revient.
+struct Flash: View {
+    @State private var lit = true
+
+    var body: some View {
+        Color.white
+            .opacity(lit ? 0.7 : 0)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .onAppear { withAnimation(.easeOut(duration: 0.35)) { lit = false } }
     }
 }
 
@@ -231,8 +248,12 @@ struct AmbiancePicker: View {
     var body: some View {
         VStack(spacing: 8) {
             Text(game.ambiance.name)
-                .font(.toy(15, .heavy))
-                .outlined(2)
+                .font(.toy(14, .heavy))
+                .foregroundStyle(Ink.navy)
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(Capsule().fill(Ink.cream))
+                .overlay(Capsule().strokeBorder(Ink.navy, lineWidth: 2.5))
             HStack(spacing: 12) {
                 ForEach(Ambiance.all) { ambiance in
                     let chosen = ambiance == game.ambiance
@@ -385,7 +406,7 @@ final class CatcherView: UIView {
     }
 }
 
-// MARK: La montée du palet
+// MARK: Le compteur
 
 /// Le choc en très gros : le nombre, puis « g » en plus petit.
 struct ForceText: View {

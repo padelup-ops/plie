@@ -2,19 +2,16 @@ import Foundation
 
 // MARK: - L'échelle de force
 //
-// Le choc mesuré, en g, se lit sur la tour : deux unités de scène par g, de 0 à 10 g. À 10 g le palet
-// touche la cloche. Un coup de doigt ordinaire sur un téléphone tenu en main donne autour de 1 g ; un coup
-// très sec approche 10 g. Pour rendre le jeu plus facile ou plus dur, il suffit de changer `top` et les
-// seuils des rangs.
+// Le choc mesuré, en g, se lit sur la couronne d'ampoules de la machine : de 0 à 10 g. À 10 g la cloche
+// sonne. Un coup de doigt ordinaire sur un téléphone tenu en main donne autour de 1 g ; un coup très sec
+// approche 10 g. Pour rendre le jeu plus facile ou plus dur, il suffit de changer `top` et les seuils des rangs.
 
 enum Scale {
     /// Le choc qui fait sonner la cloche, en g.
     static let top = 10.0
-    /// La hauteur de tour, en unités de scène, pour 1 g.
-    static let unit = 2.0
 
-    /// La durée de la montée du palet, en secondes : un gros coup fait durer le suspense.
-    static func duration(for g: Double) -> Double { 0.5 + 0.13 * min(g, 12) }
+    /// La durée du compteur, en secondes : un gros coup fait durer le suspense.
+    static func duration(for g: Double) -> Double { 0.6 + 0.14 * min(g, 12) }
 }
 
 // MARK: - Les rangs
@@ -24,7 +21,7 @@ struct Tier {
     let floor: Double
     let fr: String
     let en: String
-    /// La couleur de sa bande sur la tour.
+    /// La couleur de ses ampoules sur la couronne.
     let color: UInt32
     var name: String { T(fr, en) }
 

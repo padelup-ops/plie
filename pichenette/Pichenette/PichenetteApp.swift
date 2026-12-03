@@ -4,8 +4,8 @@ import UIKit
 
 // MARK: - Pichenette
 //
-// Un testeur de force du doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g), et le palet de la
-// mailloche monte d'autant plus haut que le coup est sec ; à 10 g il fait sonner la cloche.
+// Un testeur de force du doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g) : la cible de la
+// machine s'enfonce, le compteur monte, les ampoules s'allument jusqu'à la force mesurée ; à 10 g la cloche sonne.
 // `Impact.swift` : la mesure. `Scale.swift` : l'échelle et les rangs. `Ambiance.swift` : les décors.
 // `World.swift` : la scène 3D. `GameView.swift` : la partie et l'affichage.
 
@@ -150,7 +150,7 @@ enum Haptics {
     /// Le retour du coup. Jamais pendant la mesure : la vibration fausserait l'accéléromètre.
     static func thump(_ strength: Double) { heavy.impactOccurred(intensity: CGFloat(max(0.4, min(1, strength)))) }
 
-    /// Le palet passe un rang pendant la montée.
+    /// Le compteur passe un rang.
     static func tick() { rigid.impactOccurred(intensity: 0.5) }
 
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
@@ -160,7 +160,7 @@ enum Haptics {
 // MARK: - Captures d'écran
 
 /// Arguments de lancement pour les captures (compilation Debug) : `-shot menu|armed|flight|result|icon`,
-/// `-shotG 5.2` (le choc simulé, en g), `-shotAt 0.6` (où figer la montée, de 0 à 1) et
+/// `-shotG 5.2` (le choc simulé, en g), `-shotAt 0.6` (où figer le compteur, de 0 à 1) et
 /// `-shotAmbiance neon` (le décor).
 enum Shot {
     static var route: String? {

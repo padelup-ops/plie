@@ -91,7 +91,7 @@ jobs:
               G=${G:-5.2}; AT=${AT:-0.6}; MOOD=${MOOD:-fair}
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotG "$G" -shotAt "$AT" -shotAmbiance "$MOOD" > /dev/null 2>&1 || true
-              # Le palet met jusqu'à deux secondes à monter, puis la caméra s'approche.
+              # Le compteur met jusqu'à deux secondes à monter, puis la caméra s'approche.
               sleep 9
               LIMIT 60 xcrun simctl io "$UDID" screenshot "shots/$L-$(printf %02d $N)-$SCREEN-$MOOD-$G.png" 2>>shots/erreurs-captures.txt || true
             done
@@ -102,6 +102,11 @@ jobs:
           sleep 8
           cp "$(xcrun simctl get_app_container "$UDID" "$BID" data)/Documents/icon.png" shots/icon.png 2>>shots/erreurs-captures.txt || true
           xcrun simctl shutdown "$UDID" || true
+          # Si le jeu a planté pendant une capture, le début du rapport dit où.
+          for F in ~/Library/Logs/DiagnosticReports/Pichenette*; do
+            [ -f "$F" ] && head -c 20000 "$F" > "shots/plantage-$(basename "$F").txt"
+          done
+          true
       - name: Publier
         if: always()
         env:
