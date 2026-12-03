@@ -1425,3 +1425,14 @@ def save_user_profile(sender, instance, created, **kwargs):
     """Save Profile when user is saved (skip on creation, handled by create_user_profile)"""
     if not created and not kwargs.get('raw') and hasattr(instance, 'profile'):
         instance.profile.save()
+
+class WeatherForecast(models.Model):
+    """Prévision MET Norway gardée pour une position arrondie au centième (voir app/weather.py)."""
+    key = models.CharField(max_length=32, unique=True)  # « 48.86,2.35 »
+    hours = models.JSONField(default=list, blank=True)
+    fetched_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    last_modified = models.CharField(max_length=64, blank=True)
+
+    def __str__(self):
+        return f'Météo {self.key}'

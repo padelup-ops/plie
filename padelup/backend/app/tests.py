@@ -1338,3 +1338,93 @@ class AlertTests(TestCase):
         self.assertTrue(any(r['label'] == 'Backups' for r in alerts_data['rules']))
         self.assertFalse(client.get('/api/admin/dashboard/backups/').data['configured'])
         self.assertEqual(client.post('/api/admin/dashboard/backups/').status_code, 409)
+
+
+MET_SAMPLE = {
+    'type': 'Feature',
+    'properties': {'timeseries': [
+        {'time': '2026-12-03T12:00:00Z', 'data': {
+            'instant': {'details': {'air_temperature': 9.4, 'wind_speed': 5.0}},
+            'next_1_hours': {'summary': {'symbol_code': 'lightrain'},
+                             'details': {'precipitation_amount': 0.3, 'probability_of_precipitation': 62.4}}}},
+        {'time': '2026-12-03T13:00:00Z', 'data': {
+            'instant': {'details': {'air_temperature': 10.1, 'wind_speed': 3.0}},
+            'next_1_hours': {'summary': {'symbol_code': 'cloudy'}, 'details': {'precipitation_amount': 0.6}}}},
+        {'time': '2026-12-03T14:00:00Z', 'data': {
+            'instant': {'details': {'air_temperature': 10.5, 'wind_speed': 2.0}},
+            'next_1_hours': {'summary': {'symbol_code': 'partlycloudy_day'}, 'details': {'precipitation_amount': 0.0}}}},
+        {'time': '2026-12-03T18:00:00Z', 'data': {
+            'instant': {'details': {'air_temperature': 7.0, 'wind_speed': 2.0}},
+            'next_6_hours': {'summary': {'symbol_code': 'cloudy'}, 'details': {}}}},
+    ]},
+}
+
+
+class WeatherTests(APITestCase):
+    """Météo de jeu : MET Norway via le serveur, gardée 3 h, jamais redemandée après un refus."""
+
+    def setUp(self):
+        from . import weather
+        self.weather = weather
+        self.now = datetime(2026, 12, 3, 11, 40, tzinfo=weather.dt_timezone.utc)
+        self.calls = []
+
+    def fetcher(self, *responses):
+        responses = list(responses)
+
+        def fetch(lat, lon, last_modified=''):
+            self.calls.append((lat, lon, last_modified))
+            return responses.pop(0)
+        return fetch
+
+    def test_normalize(self):
+        hours = self.weather.normalize(MET_SAMPLE)
+        self.assertEqual(len(hours), 3)  # les pas de 6 h sont ignorés
+        self.assertEqual(hours[0], {'time': '2026-12-03T12:00:00Z', 'temperature': 9.4, 'wind': 18.0, 'rain_chance': 62,
+                                    'precipitation': 0.3, 'symbol': 'lightrain'})
+        self.assertEqual(hours[1]['rain_chance'], 70)  # estimée d'après la quantité quand la probabilité manque
+        self.assertEqual(hours[2]['rain_chance'], 0)
+        self.assertEqual(self.weather.normalize({}), [])
+
+    def test_cache_three_hours_then_if_modified_since(self):
+        fetch = self.fetcher((200, MET_SAMPLE, {'Last-Modified': 'Thu, 03 Dec 2026 11:00:00 GMT',
+                                                'Expires': 'Thu, 03 Dec 2026 11:50:00 GMT'}),
+                             (304, None, {}))
+        hours = self.weather.forecast(48.85661, 2.35222, now=self.now, fetch=fetch)
+        self.assertEqual([h['time'] for h in hours][0], '2026-12-03T12:00:00Z')
+        self.assertEqual(self.calls, [(48.86, 2.35, '')])  # position arrondie au centième
+        # Un club voisin, 2 h 59 plus tard : la même prévision, sans nouvelle demande (Expires plus court ignoré).
+        self.weather.forecast(48.8559, 2.3471, now=self.now + timedelta(hours=2, minutes=59), fetch=fetch)
+        self.assertEqual(len(self.calls), 1)
+        # Après 3 h : nouvelle demande avec If-Modified-Since, 304 → la prévision gardée sert encore.
+        later = self.now + timedelta(hours=3, minutes=1)
+        hours = self.weather.forecast(48.86, 2.35, now=later, fetch=fetch)
+        self.assertEqual(self.calls[1], (48.86, 2.35, 'Thu, 03 Dec 2026 11:00:00 GMT'))
+        self.assertEqual(hours[0]['time'], '2026-12-03T14:00:00Z')  # 12 h est passée depuis plus d'une heure
+
+    def test_refusal_stops_requests(self):
+        fetch = self.fetcher((429, None, {}))
+        with self.assertRaises(self.weather.WeatherUnavailable):
+            self.weather.forecast(43.3, 5.4, now=self.now, fetch=fetch)
+        with self.assertRaises(self.weather.WeatherUnavailable):
+            self.weather.forecast(43.3, 5.4, now=self.now + timedelta(hours=2), fetch=fetch)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_user_agent(self):
+        with mock.patch.dict('os.environ', {'MET_USER_AGENT': ''}):
+            self.assertTrue(self.weather.user_agent().startswith('PadelUp/'))
+        with mock.patch.dict('os.environ', {'MET_USER_AGENT': 'PadelUp/1.0.7 support@exemple.fr'}):
+            self.assertEqual(self.weather.user_agent(), 'PadelUp/1.0.7 support@exemple.fr')
+
+    def test_view(self):
+        self.assertEqual(self.client.get('/api/weather/').status_code, 400)
+        self.assertEqual(self.client.get('/api/weather/?lat=120&lon=2').status_code, 400)
+        hours = [{'time': '2026-12-03T12:00:00Z', 'temperature': 9.4, 'wind': 18.0, 'rain_chance': 62,
+                  'precipitation': 0.3, 'symbol': 'lightrain'}]
+        with mock.patch('app.weather.forecast', return_value=hours):
+            r = self.client.get('/api/weather/?lat=48.85&lon=2.35')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['hours'], hours)
+        self.assertEqual(r.json()['source']['name'], 'MET Norway')
+        with mock.patch('app.weather.forecast', side_effect=self.weather.WeatherUnavailable()):
+            self.assertEqual(self.client.get('/api/weather/?lat=48.85&lon=2.35').status_code, 503)

@@ -54,7 +54,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.authentication import TokenAuthentication, SessionAuthentication
 from rest_framework.authtoken.models import Token
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -3936,6 +3936,31 @@ class AppVersionView(APIView):
             'message_text': config.update_message,
             'updated_at': config.updated_at,
         }, status=status.HTTP_200_OK)
+
+class WeatherThrottle(AnonRateThrottle):
+    rate = '60/min'
+
+
+class WeatherView(APIView):
+    """Météo de jeu d'un club : les prochaines heures (MET Norway), gardées 3 h par le serveur. GET ?lat=..&lon=.."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [WeatherThrottle]
+
+    def get(self, request):
+        from . import weather
+        try:
+            lat, lon = float(request.query_params.get('lat')), float(request.query_params.get('lon'))
+        except (TypeError, ValueError):
+            return Response({'error': 'Position manquante'}, status=status.HTTP_400_BAD_REQUEST)
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return Response({'error': 'Position invalide'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            hours = weather.forecast(lat, lon)
+        except weather.WeatherUnavailable:
+            return Response({'error': 'Météo indisponible pour le moment'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        return Response({'source': weather.SOURCE, 'hours': hours}, status=status.HTTP_200_OK)
+
 
 class ClubFromOSMView(APIView):
     """Ajoute à PadelUp un club trouvé sur OpenStreetMap (pour y créer un match ou le suivre).

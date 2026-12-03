@@ -86,6 +86,7 @@ from .views import (
     # App Version
     AppVersionView,
     ClubFromOSMView,
+    WeatherView,
 )
 
 app_name = 'app'
@@ -117,6 +118,7 @@ urlpatterns = [
     # ============================================================================
     path('clubs/', ClubListView.as_view(), name='club_list'),
     path('clubs/from-osm/', ClubFromOSMView.as_view(), name='club_from_osm'),
+    path('weather/', WeatherView.as_view(), name='weather'),
     path('clubs/<int:club_id>/', ClubDetailView.as_view(), name='club_detail'),
 
     # ============================================================================

@@ -152,6 +152,24 @@ jobs:
           fi
           grep -n -E "error|Error:" ../ci/build.log | head -120 > ../ci/erreurs.txt || true
           ls -d build/ios/archive/Runner.xcarchive
+      - name: Bibliothèques Google statiques copiées par erreur dans l'app
+        run: |
+          # Avec le gestionnaire Swift, Xcode copie aussi dans Runner.app/Frameworks des bibliothèques Firebase statiques
+          # (FirebaseAnalytics, GoogleAppMeasurement…) déjà liées dans l'exécutable. Apple refuse ces copies (« Invalid
+          # Signature ») : on retire seulement celles qui sont statiques (archive « ar ») ; les vraies bibliothèques
+          # dynamiques restent et sont signées à l'export.
+          APP=app/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          : > ci/frameworks.txt
+          for fw in "$APP"/Frameworks/*.framework; do
+            name=$(basename "$fw" .framework); bin="$fw/$name"
+            [ -f "$bin" ] || continue
+            kind=$(file -b "$bin")
+            echo "$name : $kind" >> ci/frameworks.txt
+            case "$kind" in
+              *"ar archive"*) rm -rf "$fw"; echo "  -> retirée : statique, déjà liée dans l'app" >> ci/frameworks.txt ;;
+            esac
+          done
+          cat ci/frameworks.txt
       - name: Signer et envoyer sur TestFlight
         run: |
           set -o pipefail
