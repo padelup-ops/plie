@@ -31,6 +31,9 @@ struct Ambiance: Identifiable, Equatable {
     /// Les néons qui cerclent la borne : à la couleur de l'afficheur, sauf sur la borne rouge de la salle de
     /// boxe, où un néon rouge ne se verrait pas : là ils sont d'un blanc chaud.
     var neon: UInt32 { place == .gym ? 0xFFE2B0 : accent }
+    /// Le nom du jeu sur l'enseigne du fronton, et le cœur de ses flammes : un jaune de fête foraine là où
+    /// l'afficheur est rouge, sinon la couleur de l'afficheur.
+    var sign: UInt32 { place == .gym || place == .fair ? 0xFFE23A : accent }
 
     /// Le projecteur au-dessus de la borne, puis les deux lumières de côté.
     let key: (UInt32, CGFloat)

@@ -4,9 +4,11 @@ import UIKit
 
 // MARK: - La scène 3D
 //
-// Une machine à coup de poing de fête foraine, dans un lieu sombre : une grande borne laquée sous un projecteur.
-// En haut, le logement où pend la poire de cuir, bordé d'ampoules qui clignotent ; dessous, le grand panneau
-// avec le score en chiffres lumineux (de 000 à 999), le record, et l'échelle graduée ; en bas, le socle.
+// Une machine à coup de poing de fête foraine, dans un lieu sombre : une grande borne noire et laquée sous un
+// projecteur. Tout en haut, le fronton : une enseigne éclairée au nom du jeu, sur des flammes, coiffée de deux
+// gyrophares. Dessous, le logement où pend la poire de cuir, bordé d'ampoules ; puis le grand panneau avec le
+// score en chiffres lumineux (de 000 à 999), le record et l'échelle graduée ; le pupitre et ses boutons ; et en
+// bas la façade peinte de flammes, la porte de la caisse, la plinthe rayée.
 // Comme sur une vraie machine, la poire attend rangée sous le chapeau : le bouton la décroche, elle tombe et
 // se balance. Le coup la renvoie en arrière dans son logement, où elle claque contre sa butée et reste
 // accrochée ; une onde et des étincelles partent, la caméra tremble. L'afficheur compte jusqu'à la force
@@ -69,6 +71,11 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private var glowLight = SCNLight()
     /// Le stroboscope : une lumière blanche devant la borne.
     private let strobeLight = SCNLight()
+    /// Les deux gyrophares du fronton : de petits feux blancs qui s'affolent pendant le spectacle.
+    private var beacons: [SCNNode] = []
+    private var beaconOn = SCNMaterial()
+    private var beaconOff = SCNMaterial()
+    private var beaconLit = false
     /// Les faisceaux qui balaient la salle, et l'avancée de leur balayage.
     private var beams: [SCNNode] = []
     private var sweep: Float = 0
@@ -189,7 +196,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
             rang = false
             mode = .counting
             showStart = time
-            showUntil = time + duration + 0.3
+            showUntil = time + duration + 1.0
             kickTime = time
             kick = Float(min(1, 0.35 + force / 8))
             swingSpeed += 3 + Float(min(force, 12))
@@ -282,16 +289,23 @@ final class World: NSObject, SCNSceneRendererDelegate {
         shown = display(mode == .idle ? 0 : level, on: segments, was: shown)
         shownRecord = display(record, on: recordSegments, was: shownRecord)
 
-        // Le spectacle de lumière : pendant que le compteur monte, et plus longtemps quand la cloche sonne, un
-        // stroboscope bat (jamais plus de trois éclairs par seconde, et pas du tout si l'on a demandé moins
-        // d'animations). Entre deux éclairs le projecteur baisse : la borne ne tient plus que par ses néons.
+        // Le spectacle de lumière : pendant que le compteur monte et une seconde après, plus longtemps quand la
+        // cloche sonne, un stroboscope bat. La salle tombe dans le noir, et un éclair blanc la rallume un court
+        // instant : jamais plus de trois par seconde, et aucun si l'on a demandé moins d'animations. C'est toute
+        // l'image qui s'assombrit et s'éclaire (l'exposition de la caméra), pas seulement une lampe.
         let show = mode == .counting || time < showUntil
         let turn = (time - showStart) * World.flashes
-        let flash = show && !calm && (freeze != nil || turn - turn.rounded(.down) < 0.3)
-        strobeLight.intensity = flash ? 1500 : 0
-        keyLight.intensity = ambiance.key.1 * (show && !calm && !flash ? 0.4 : 1)
+        let flash = show && !calm && (freeze.map { $0 > 0.5 } ?? (turn - turn.rounded(.down) < 0.3))
+        strobeLight.intensity = flash ? 1800 : 0
+        cameraNode.camera?.exposureOffset = show && !calm ? (flash ? 0.7 : -1.8) : 0
+        // Les gyrophares du fronton : de tout petits feux, eux peuvent battre vite.
+        let blink = show && (calm || Int(time * 14) % 2 == 0)
+        if blink != beaconLit {
+            beaconLit = blink
+            beacons.forEach { $0.geometry?.materials = [blink ? beaconOn : beaconOff] }
+        }
         // Les néons respirent au repos ; pendant le spectacle ils battent avec le stroboscope.
-        let glow = show ? (calm ? 1.0 : (flash ? 1.0 : 0.3)) : 0.74 + 0.26 * sin(time * 2.4)
+        let glow = show ? (calm || flash ? 1.0 : 0.5) : 0.74 + 0.26 * sin(time * 2.4)
         neon.diffuse.intensity = CGFloat(glow)
         glowLight.intensity = CGFloat(340 * glow)
         // Les faisceaux balaient lentement la salle ; pendant le spectacle ils s'allument en grand et s'affolent.
@@ -316,15 +330,16 @@ final class World: NSObject, SCNSceneRendererDelegate {
             }
         }
 
-        // La caméra : plus loin sur le menu, de près en jeu ; secouée par le coup, puis elle s'approche un peu.
+        // La caméra a trois cadrages : loin sur le menu, la borne entière sous son fronton avant le coup, puis de
+        // près sur la poire et le score pendant que le compteur monte. Le coup la secoue.
         wide += (wideTarget - wide) * min(1, dt * 3)
         let target: Float = mode == .idle ? 0 : 1
         zoom += (target - zoom) * min(1, dt * 2.5)
         let shake = 0.24 * punch
         cameraNode.position = SCNVector3(shake * Float.random(in: -1...1),
-                                         4.5 + 0.1 * wide + shake * Float.random(in: -1...1),
-                                         14 + 4.8 * wide - 0.5 * zoom - 1.2 * punch)
-        cameraNode.eulerAngles.x = (4.1 + 0.3 * wide) * .pi / 180
+                                         5.6 - 1.7 * wide - 1.1 * zoom + shake * Float.random(in: -1...1),
+                                         15.6 + 5.4 * wide - 2.1 * zoom - 1.2 * punch)
+        cameraNode.eulerAngles.x = (4.1 - 1.1 * wide) * .pi / 180
         rig.eulerAngles.y = sin(Float(time) * 0.3) * 0.04
     }
 
@@ -479,6 +494,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         marquee = []
         beat = -1
         beams = []
+        beacons = []
         arm = SCNNode(); bag = SCNNode(); sparkNode = SCNNode(); confettiNode = SCNNode()
 
         let a = ambiance
@@ -703,6 +719,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
         func panel(_ w: CGFloat, _ h: CGFloat, _ d: CGFloat, at position: SCNVector3) {
             stage.addChildNode(World.node(SCNBox(width: w, height: h, length: d, chamferRadius: 0.07), a.cabinet, at: position, rough: 0.3, metal: 0.15))
         }
+        func dark(_ w: CGFloat, _ h: CGFloat, _ d: CGFloat, at position: SCNVector3) {
+            stage.addChildNode(World.node(SCNBox(width: w, height: h, length: d, chamferRadius: 0.07), 0x101114, at: position, rough: 0.26, metal: 0.35))
+        }
         // Un néon : un tube allumé, plus clair que la couleur du lieu, qui bave sous l'effet de la caméra.
         neon = World.constant(World.hot(a.neon))
         func strip(_ w: CGFloat, _ h: CGFloat, at position: SCNVector3) {
@@ -718,13 +737,14 @@ final class World: NSObject, SCNSceneRendererDelegate {
             stage.addChildNode(text)
         }
 
-        // Le corps de la borne, d'un bloc, du sol jusqu'au logement de la poire ; des néons le cerclent : deux en
-        // travers, un sur chaque arête, un au ras du sol. Leur lueur colore le sol devant la borne.
-        panel(5.0, 6.4, 3.9, at: SCNVector3(0, 3.2, -1.45))
-        strip(5.04, 0.09, at: SCNVector3(0, 2.74, 0.5))
-        strip(5.04, 0.09, at: SCNVector3(0, 6.38, 0.5))
-        strip(5.04, 0.09, at: SCNVector3(0, 0.16, 0.5))
-        for side in [-1, 1] as [Float] { strip(0.09, 6.3, at: SCNVector3(side * 2.47, 3.25, 0.5)) }
+        // Le corps de la borne : noir laqué, du sol jusqu'au logement de la poire. De chaque côté, un montant à
+        // la couleur de la borne monte du sol au fronton et porte un néon sur toute sa hauteur.
+        dark(5.0, 6.4, 3.9, at: SCNVector3(0, 3.2, -1.45))
+        for side in [-1, 1] as [Float] {
+            panel(0.5, 10.75, 0.7, at: SCNVector3(side * 2.62, 5.375, 0.25))
+            strip(0.09, 10.4, at: SCNVector3(side * 2.62, 5.4, 0.6))
+        }
+        strip(4.74, 0.09, at: SCNVector3(0, 6.38, 0.5))
         glowLight = SCNLight()
         glowLight.type = .omni
         glowLight.color = UIColor(hex: a.neon)
@@ -737,16 +757,58 @@ final class World: NSObject, SCNSceneRendererDelegate {
         glowNode.position = SCNVector3(0, 0.5, 4.6)
         stage.addChildNode(glowNode)
 
-        // Le socle : la plaque avec la fente à pièces, le bouton, la grille du haut-parleur.
-        stage.addChildNode(World.node(SCNBox(width: 3.4, height: 1.5, length: 0.06, chamferRadius: 0.05), 0x0E0F12, at: SCNVector3(0, 1.45, 0.51), rough: 0.5, metal: 0.3))
-        stage.addChildNode(World.node(SCNBox(width: 0.12, height: 0.5, length: 0.04, chamferRadius: 0.01), chrome, at: SCNVector3(-1.1, 1.6, 0.55), rough: 0.3, metal: 0.9))
-        let button = World.flat(SCNCylinder(radius: 0.26, height: 0.1), UIColor(hex: a.accent))
-        button.eulerAngles.x = .pi / 2
-        button.position = SCNVector3(1.05, 1.6, 0.56)
-        stage.addChildNode(button)
-        for k in 0..<4 {
-            stage.addChildNode(World.node(SCNBox(width: 1.1, height: 0.05, length: 0.03, chamferRadius: 0.01), 0x3A3D45, at: SCNVector3(0, 1.3 + Float(k) * 0.16, 0.55), rough: 0.5))
+        // Le bas de la façade : des flammes peintes, qui luisent un peu dans le noir ; au milieu, la porte de
+        // la caisse avec ses deux monnayeurs ; au ras du sol, une plinthe rayée jaune et noir.
+        let fire = [UIColor(hex: a.accent).scaled(0.5), UIColor(hex: a.accent), UIColor(hex: a.sign)]
+        let flames = World.flameImage(fire, width: 940, height: 470, ground: UIColor(hex: 0x0B0B0D))
+        let art = World.matte(0xFFFFFF, rough: 0.35)
+        art.diffuse.contents = flames
+        art.emission.contents = flames
+        art.emission.intensity = 0.45
+        let decal = SCNNode(geometry: SCNPlane(width: 4.7, height: 2.3))
+        decal.geometry?.materials = [art]
+        decal.position = SCNVector3(0, 1.5, 0.54)
+        decal.castsShadow = false
+        stage.addChildNode(decal)
+        stage.addChildNode(World.node(SCNBox(width: 1.7, height: 1.4, length: 0.06, chamferRadius: 0.06), chrome, at: SCNVector3(0, 1.2, 0.55), rough: 0.3, metal: 0.9))
+        stage.addChildNode(World.node(SCNBox(width: 1.56, height: 1.26, length: 0.06, chamferRadius: 0.04), 0x0E0F12, at: SCNVector3(0, 1.2, 0.58), rough: 0.45, metal: 0.4))
+        for side in [-1, 1] as [Float] {
+            stage.addChildNode(World.node(SCNBox(width: 0.4, height: 0.6, length: 0.05, chamferRadius: 0.03), chrome, at: SCNVector3(side * 0.38, 1.38, 0.62), rough: 0.3, metal: 0.9))
+            let slot = World.flat(SCNBox(width: 0.07, height: 0.32, length: 0.03, chamferRadius: 0.01), UIColor(hex: a.accent))
+            slot.position = SCNVector3(side * 0.38, 1.4, 0.65)
+            stage.addChildNode(slot)
         }
+        let lock = World.node(SCNCylinder(radius: 0.07, height: 0.06), chrome, at: SCNVector3(0, 0.82, 0.62), rough: 0.25, metal: 0.9)
+        lock.eulerAngles.x = .pi / 2
+        stage.addChildNode(lock)
+        let stripes = World.matte(0xFFFFFF, rough: 0.5)
+        stripes.diffuse.contents = World.hazardImage()
+        stripes.diffuse.wrapS = .repeat
+        stripes.diffuse.wrapT = .repeat
+        stripes.diffuse.contentsTransform = SCNMatrix4MakeScale(16, 1, 1)
+        let plinth = SCNNode(geometry: SCNBox(width: 5.74, height: 0.36, length: 0.3, chamferRadius: 0.03))
+        plinth.geometry?.materials = [stripes]
+        plinth.position = SCNVector3(0, 0.18, 0.5)
+        stage.addChildNode(plinth)
+
+        // Le pupitre : une tablette inclinée sous le panneau, avec le gros bouton qui fait descendre la poire
+        // et deux petits boutons allumés.
+        let deck = SCNNode()
+        deck.position = SCNVector3(0, 2.8, 0.45)
+        deck.eulerAngles.x = 0.34
+        deck.addChildNode(World.node(SCNBox(width: 5.0, height: 0.26, length: 1.3, chamferRadius: 0.06), a.cabinet, at: SCNVector3(0, 0, 0.6), rough: 0.3, metal: 0.15))
+        deck.addChildNode(World.node(SCNBox(width: 5.02, height: 0.1, length: 0.1, chamferRadius: 0.04), chrome, at: SCNVector3(0, 0.02, 1.25), rough: 0.25, metal: 0.9))
+        deck.addChildNode(World.node(SCNCylinder(radius: 0.46, height: 0.1), chrome, at: SCNVector3(0, 0.17, 0.62), rough: 0.25, metal: 0.9))
+        let start = World.flat(SCNCylinder(radius: 0.36, height: 0.2), UIColor(hex: a.accent))
+        start.position = SCNVector3(0, 0.24, 0.62)
+        deck.addChildNode(start)
+        for side in [-1, 1] as [Float] {
+            deck.addChildNode(World.node(SCNCylinder(radius: 0.24, height: 0.08), chrome, at: SCNVector3(side * 1.55, 0.16, 0.62), rough: 0.25, metal: 0.9))
+            let small = World.flat(SCNCylinder(radius: 0.18, height: 0.14), UIColor(hex: side < 0 ? 0xFFE23A : 0xF2F4F8))
+            small.position = SCNVector3(side * 1.55, 0.2, 0.62)
+            deck.addChildNode(small)
+        }
+        stage.addChildNode(deck)
 
         // Le grand panneau : une plaque sombre cerclée de chrome, le nom du jeu en haut.
         stage.addChildNode(World.node(SCNBox(width: 4.5, height: 3.36, length: 0.06, chamferRadius: 0.2), chrome, at: SCNVector3(0, 4.6, 0.5), rough: 0.3, metal: 0.9))
@@ -807,40 +869,53 @@ final class World: NSObject, SCNSceneRendererDelegate {
             marquee.append(node)
         }
 
-        // La poire : du cuir rouge, deux coutures, un col noir, une plaque frappée d'un éclair.
-        // Le bras tourne autour de son attache, sous le chapeau.
+        // Le fronton : une enseigne éclairée de l'intérieur, penchée vers le joueur, avec le nom du jeu sur des
+        // flammes ; une rangée d'ampoules au-dessus, et deux gyrophares qui s'affolent pendant le spectacle.
+        let head = SCNNode()
+        head.position = SCNVector3(0, 10.75, -0.1)
+        head.eulerAngles.x = 0.1
+        head.addChildNode(World.node(SCNBox(width: 6.0, height: 1.9, length: 1.6, chamferRadius: 0.08), a.cabinet, at: SCNVector3(0, 0.95, -0.3), rough: 0.3, metal: 0.15))
+        let sign = World.flat(SCNPlane(width: 5.6, height: 1.5), UIColor.white)
+        sign.geometry?.firstMaterial?.diffuse.contents = World.signImage(title: UIColor(hex: a.sign), fire: fire)
+        sign.position = SCNVector3(0, 0.9, 0.53)
+        head.addChildNode(sign)
+        for k in 0..<11 {
+            let lamp = SCNSphere(radius: 0.1)
+            lamp.segmentCount = 16
+            lamp.materials = [lampOff]
+            let node = SCNNode(geometry: lamp)
+            node.position = SCNVector3(-2.7 + Float(k) * 0.54, 1.78, 0.52)
+            node.castsShadow = false
+            head.addChildNode(node)
+            marquee.append(node)
+        }
+        beaconOn = World.constant(UIColor.white)
+        beaconOff = World.matte(0x7A1512, rough: 0.25)
+        beaconLit = false
+        for side in [-1, 1] as [Float] {
+            head.addChildNode(World.node(SCNCylinder(radius: 0.32, height: 0.14), 0x101114, at: SCNVector3(side * 2.2, 1.95, -0.3), rough: 0.4, metal: 0.5))
+            let lamp = SCNNode(geometry: SCNCapsule(capRadius: 0.24, height: 0.8))
+            lamp.geometry?.materials = [beaconOff]
+            lamp.position = SCNVector3(side * 2.2, 2.1, -0.3)
+            lamp.castsShadow = false
+            head.addChildNode(lamp)
+            beacons.append(lamp)
+        }
+        stage.addChildNode(head)
+
+        // La poire : une vraie poire de vitesse, ventrue en bas et resserrée vers son col, en cuir à quartiers
+        // d'une couleur sur deux, frappée d'un éclair. Son bras tourne autour de son attache, sous le chapeau.
         let reach = World.pivot.y - World.center
-        stage.addChildNode(World.node(SCNBox(width: 0.5, height: 0.3, length: 0.9, chamferRadius: 0.04), chrome, at: SCNVector3(0, World.pivot.y + 0.08, World.pivot.z - 0.2), rough: 0.35, metal: 0.9))
-        arm.addChildNode(World.node(SCNSphere(radius: 0.2), chrome, at: SCNVector3(0, 0, 0), rough: 0.3, metal: 0.9))
-        arm.addChildNode(World.node(SCNCylinder(radius: 0.08, height: 0.6), chrome, at: SCNVector3(0, -0.3, 0), rough: 0.3, metal: 0.9))
-        let round = SCNSphere(radius: 1.25)
-        round.segmentCount = 64
-        let body = World.node(round, a.leather, at: SCNVector3(0, 0, 0), rough: 0.42)
-        body.scale = SCNVector3(1, 1.1, 1)
-        bag.addChildNode(body)
-        let taper = SCNCone(topRadius: 0.22, bottomRadius: 1.0, height: 1.3)
-        taper.radialSegmentCount = 48
-        bag.addChildNode(World.node(taper, 0x15161A, at: SCNVector3(0, 1.15, 0), rough: 0.5))
-        for y in [-0.5, 0.5] as [Float] {
-            let seam = SCNTorus(ringRadius: 1.168, pipeRadius: 0.03)
-            seam.ringSegmentCount = 64
-            bag.addChildNode(World.node(seam, 0x15161A, at: SCNVector3(0, y, 0), rough: 0.6))
-        }
-        let disc = SCNCylinder(radius: 0.72, height: 0.16)
-        disc.radialSegmentCount = 48
-        let patch = World.node(disc, 0x121317, at: SCNVector3(0, 0, 1.2), rough: 0.5)
-        patch.eulerAngles.x = .pi / 2
-        bag.addChildNode(patch)
-        let bolt = UIBezierPath()
-        let corners: [(CGFloat, CGFloat)] = [(0.16, 0.5), (-0.3, -0.06), (-0.03, -0.06), (-0.18, -0.5), (0.3, 0.09), (0.04, 0.09)]
-        for (k, corner) in corners.enumerated() {
-            let point = CGPoint(x: corner.0, y: corner.1)
-            if k == 0 { bolt.move(to: point) } else { bolt.addLine(to: point) }
-        }
-        bolt.close()
-        let mark = World.flat(SCNShape(path: bolt, extrusionDepth: 0.05), UIColor(hex: 0xF2F4F8))
-        mark.position = SCNVector3(0, 0, 1.31)
-        bag.addChildNode(mark)
+        stage.addChildNode(World.node(SCNBox(width: 0.6, height: 0.3, length: 1.0, chamferRadius: 0.04), chrome, at: SCNVector3(0, World.pivot.y + 0.08, World.pivot.z - 0.2), rough: 0.35, metal: 0.9))
+        arm.addChildNode(World.node(SCNSphere(radius: 0.22), chrome, at: SCNVector3(0, 0, 0), rough: 0.3, metal: 0.9))
+        arm.addChildNode(World.node(SCNCylinder(radius: 0.1, height: 0.8), chrome, at: SCNVector3(0, -0.4, 0), rough: 0.3, metal: 0.9))
+        let hide = World.matte(0xFFFFFF, rough: 0.4)
+        hide.diffuse.contents = World.bagImage(leather: a.leather)
+        let pear = World.pear()
+        pear.materials = [hide]
+        bag.addChildNode(SCNNode(geometry: pear))
+        let collar = SCNTorus(ringRadius: 0.3, pipeRadius: 0.07)
+        bag.addChildNode(World.node(collar, chrome, at: SCNVector3(0, 1.42, 0), rough: 0.3, metal: 0.9))
         bag.position = SCNVector3(0, -reach, 0)
         arm.addChildNode(bag)
         arm.position = World.pivot
@@ -1058,6 +1133,152 @@ final class World: NSObject, SCNSceneRendererDelegate {
             guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.45, 1]) else { return }
             ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 128), options: [])
         }
+    }
+
+    /// Des flammes qui montent du bas de l'image : des nappes de langues, de la plus sombre (la plus haute) à
+    /// la plus claire. `ground` est le fond ; sans lui l'image est transparente autour des flammes.
+    private static func flameImage(_ colors: [UIColor], width: CGFloat, height: CGFloat, ground: UIColor?) -> UIImage {
+        draw(width, height, opaque: ground != nil) { ctx in
+            if let ground {
+                ctx.setFillColor(ground.cgColor)
+                ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            }
+            var dice = Dice(seed: 11)
+            for (layer, color) in colors.enumerated() {
+                let tall = height * (0.96 - 0.27 * CGFloat(layer))
+                let count = 8 + layer * 3
+                let step = width / CGFloat(count)
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: 0, y: height))
+                path.addLine(to: CGPoint(x: 0, y: height - tall * 0.12))
+                for k in 0..<count {
+                    let left = CGFloat(k) * step
+                    let peak = tall * (0.5 + 0.5 * CGFloat(dice.next()))
+                    let lean = step * (CGFloat(dice.next()) - 0.35) * 0.9
+                    path.addCurve(to: CGPoint(x: left + step / 2 + lean, y: height - peak),
+                                  controlPoint1: CGPoint(x: left + step * 0.1, y: height - peak * 0.55),
+                                  controlPoint2: CGPoint(x: left + step * 0.6 + lean, y: height - peak * 0.6))
+                    path.addCurve(to: CGPoint(x: left + step, y: height - tall * 0.12),
+                                  controlPoint1: CGPoint(x: left + step * 0.62 + lean * 0.5, y: height - peak * 0.45),
+                                  controlPoint2: CGPoint(x: left + step * 0.92, y: height - peak * 0.42))
+                }
+                path.addLine(to: CGPoint(x: width, y: height))
+                path.close()
+                ctx.setFillColor(color.cgColor)
+                ctx.addPath(path.cgPath)
+                ctx.fillPath()
+            }
+        }
+    }
+
+    /// L'enseigne du fronton : le nom du jeu en grandes capitales penchées, cernées de noir, sur des flammes.
+    private static func signImage(title: UIColor, fire: [UIColor]) -> UIImage {
+        let width: CGFloat = 1120, height: CGFloat = 300
+        let flames = flameImage(fire, width: width, height: height * 0.66, ground: nil)
+        return draw(width, height, opaque: true) { ctx in
+            ctx.setFillColor(UIColor(hex: 0x08080A).cgColor)
+            ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            flames.draw(at: CGPoint(x: 0, y: height * 0.34), blendMode: .normal, alpha: 0.85)
+            let big = UIFont(name: "AvenirNextCondensed-HeavyItalic", size: 214) ?? UIFont.systemFont(ofSize: 190, weight: .black)
+            let name = NSAttributedString(string: "PUNCHING", attributes: [
+                .font: big, .foregroundColor: title, .strokeColor: UIColor(hex: 0x140404), .strokeWidth: -4.5, .kern: 6])
+            ctx.setShadow(offset: CGSize(width: 0, height: 9), blur: 0, color: UIColor.black.cgColor)
+            name.draw(at: CGPoint(x: (width - name.size().width) / 2, y: 20 - (big.ascender - big.capHeight)))
+            ctx.setShadow(offset: .zero, blur: 0, color: nil)
+            let small = UIFont(name: "AvenirNextCondensed-Heavy", size: 50) ?? UIFont.systemFont(ofSize: 46, weight: .heavy)
+            let motto = NSAttributedString(string: "WHO'S THE STRONGEST?", attributes: [
+                .font: small, .foregroundColor: UIColor.white, .strokeColor: UIColor(hex: 0x140404), .strokeWidth: -3, .kern: 13])
+            motto.draw(at: CGPoint(x: (width - motto.size().width) / 2, y: height - 28 - small.capHeight - (small.ascender - small.capHeight)))
+        }
+    }
+
+    /// La plinthe : des rayures jaunes et noires, en biais.
+    private static func hazardImage() -> UIImage {
+        draw(64, 64, opaque: true) { ctx in
+            ctx.setFillColor(UIColor(hex: 0xF2C21A).cgColor)
+            ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+            ctx.setFillColor(UIColor(hex: 0x101114).cgColor)
+            for start in [-64, 0, 64] as [CGFloat] {
+                ctx.move(to: CGPoint(x: start, y: 64))
+                ctx.addLine(to: CGPoint(x: start + 32, y: 64))
+                ctx.addLine(to: CGPoint(x: start + 96, y: 0))
+                ctx.addLine(to: CGPoint(x: start + 64, y: 0))
+                ctx.closePath()
+            }
+            ctx.fillPath()
+        }
+    }
+
+    /// Le cuir de la poire, déroulé : huit quartiers, un de couleur, un noir, des coutures blanches entre eux,
+    /// un col noir en haut, et un éclair blanc sur le quartier qui fait face au joueur.
+    private static func bagImage(leather: UInt32) -> UIImage {
+        let width: CGFloat = 1024, height: CGFloat = 512, gore: CGFloat = 128
+        return draw(width, height, opaque: true) { ctx in
+            for k in -1..<8 {
+                ctx.setFillColor(UIColor(hex: k % 2 == 0 ? 0x17181C : leather).cgColor)
+                ctx.fill(CGRect(x: 64 + CGFloat(k) * gore, y: 0, width: gore, height: height))
+            }
+            for k in 0..<8 {
+                let x = 64 + CGFloat(k) * gore
+                ctx.setFillColor(UIColor(hex: 0x0A0A0C).cgColor)
+                ctx.fill(CGRect(x: x - 3, y: 0, width: 6, height: height))
+                ctx.setFillColor(UIColor(hex: 0xE8E2D2).cgColor)
+                for row in stride(from: CGFloat(60), to: height - 30, by: 22) {
+                    ctx.fill(CGRect(x: x - 9, y: row, width: 18, height: 3))
+                }
+            }
+            ctx.setFillColor(UIColor(hex: 0x0E0E11).cgColor)
+            ctx.fill(CGRect(x: 0, y: 0, width: width, height: 54))
+            // L'éclair, au milieu du quartier de face (aux trois quarts de l'image), à la hauteur du ventre.
+            let corners: [(CGFloat, CGFloat)] = [(0.16, -0.5), (-0.3, 0.06), (-0.03, 0.06), (-0.18, 0.5), (0.3, -0.09), (0.04, -0.09)]
+            for (k, corner) in corners.enumerated() {
+                let point = CGPoint(x: 768 + corner.0 * 120, y: 300 + corner.1 * 150)
+                if k == 0 { ctx.move(to: point) } else { ctx.addLine(to: point) }
+            }
+            ctx.closePath()
+            ctx.setFillColor(UIColor(hex: 0xF4F4F0).cgColor)
+            ctx.fillPath()
+        }
+    }
+
+    /// La poire : un solide de révolution autour de son axe, de son fond rond (en bas) à son col (en haut).
+    /// L'image de son cuir s'enroule autour, son milieu vertical face au joueur.
+    private static func pear() -> SCNGeometry {
+        let rings = 32, around = 48
+        let radius: Float = 1.2, neck: Float = 0.3, belly: Float = -0.25, bottom: Float = -1.45, top: Float = 1.45
+        // Le profil : `t` va de 0 (le fond) à 1 (le col). Un demi-cercle en bas, puis une épaule qui se resserre.
+        func profile(_ t: Float) -> (r: Float, y: Float) {
+            if t < 0.4 {
+                let angle = (t / 0.4 - 1) * .pi / 2
+                return (radius * cos(angle), belly + (belly - bottom) * sin(angle))
+            }
+            let s = (t - 0.4) / 0.6
+            return (neck + (radius - neck) * (cos(.pi * s) + 1) / 2, belly + (top - belly) * s)
+        }
+        var points: [SCNVector3] = [], normals: [SCNVector3] = [], marks: [CGPoint] = []
+        var indices: [Int32] = []
+        for i in 0...rings {
+            let t = Float(i) / Float(rings)
+            let here = profile(t), before = profile(max(0, t - 0.01)), after = profile(min(1, t + 0.01))
+            let dr = after.r - before.r, dy = after.y - before.y
+            let length = max(0.0001, sqrt(dr * dr + dy * dy))
+            for j in 0...around {
+                let turn = Float(j) / Float(around)
+                let angle = turn * 2 * .pi
+                points.append(SCNVector3(here.r * cos(angle), here.y, here.r * sin(angle)))
+                normals.append(SCNVector3(dy / length * cos(angle), -dr / length, dy / length * sin(angle)))
+                marks.append(CGPoint(x: CGFloat(1 - turn), y: CGFloat(1 - t)))
+            }
+        }
+        for i in 0..<rings {
+            for j in 0..<around {
+                let a = Int32(i * (around + 1) + j), b = a + 1, c = a + Int32(around + 1), d = c + 1
+                indices += [a, c, d, a, d, b]
+            }
+        }
+        return SCNGeometry(sources: [SCNGeometrySource(vertices: points), SCNGeometrySource(normals: normals),
+                                     SCNGeometrySource(textureCoordinates: marks)],
+                           elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
     }
 
     /// Une boule blanche aux bords flous : une étincelle.

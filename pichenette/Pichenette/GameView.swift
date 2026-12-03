@@ -219,7 +219,7 @@ struct RootView: View {
         ZStack {
             WorldView(world: game.world).ignoresSafeArea()
             // Le bas de l'image s'assombrit, et le haut sur le menu : les textes s'y lisent sur tous les décors.
-            LinearGradient(stops: [.init(color: .black.opacity(game.phase == .menu ? 0.75 : 0), location: 0), .init(color: .clear, location: 0.26),
+            LinearGradient(stops: [.init(color: .black.opacity(game.phase == .menu ? 0.7 : 0), location: 0), .init(color: .clear, location: 0.13),
                                    .init(color: .clear, location: 0.66), .init(color: .black.opacity(0.8), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
@@ -317,13 +317,8 @@ struct MenuLayer: View {
     var body: some View {
         VStack(spacing: 14) {
             VStack(spacing: 4) {
+                // Le nom du jeu est sur le fronton de la borne, juste dessous.
                 Caption(text: T("Testeur de force", "Strength tester"), color: Ink.ember)
-                Text("PUNCHING")
-                    .font(.punch(60))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .shadow(color: Ink.ember.opacity(0.9), radius: 18)
-                    .onScene()
                 Text(T("Trois coups, d'un doigt sur l'écran.\nL'accéléromètre mesure ta force.",
                        "Three hits, one finger on the screen.\nThe accelerometer measures your strength."))
                     .font(.system(size: 15, weight: .medium))
