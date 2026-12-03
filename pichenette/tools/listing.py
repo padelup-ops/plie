@@ -1,4 +1,4 @@
-"""La fiche App Store de Pichenette, en français et en anglais.
+"""La fiche App Store de Punching (nom de code : Pichenette), en français et en anglais.
 
 Écrit `tools/meta/pichenette.json` (lu par `tools/asc_meta.py`) et `pichenette/store/listing.json` (les notes pour
 Apple, lues par `clapet/tools/asc_release.py`). Vérifie les longueurs imposées par l'App Store.
@@ -13,75 +13,83 @@ ROOT = os.path.join(HERE, "..", "..")
 SITE = "https://foldly.netlify.app/pichenette/"
 
 FR = {
-    "name": "Pichenette : force du doigt",
-    "subtitle": "Frappe l'écran, bats le record",
-    "promo": "Frappe l'écran d'un doigt : l'accéléromètre mesure le choc en g et les ampoules s'allument. Feras-tu sonner la cloche ? Cinq ambiances, de la fête foraine à la Lune.",
-    "keywords": "force,doigt,frapper,accéléromètre,punching-ball,mesure,choc,puissance,record,défi,amis,soirée,arcade",
-    "description": """Pichenette mesure la force de ton coup de doigt.
+    "name": "Punching: Who's the Strongest?",
+    "subtitle": "Frappe l'écran, vise le 999",
+    "promo": "Appuie sur le bouton, le ballon descend : frappe l'écran d'un doigt. L'accéléromètre note ton coup de 0 à 999. Trois coups par partie. Feras-tu sonner la cloche ?",
+    "keywords": "force,doigt,frapper,punching-ball,boxe,machine,fête foraine,score,record,défi,amis,soirée,arcade",
+    "description": """Punching, c'est la machine à coup de poing de la fête foraine, pour le doigt.
 
-Tiens ton iPhone dans une main, frappe l'écran d'un doigt de l'autre : l'accéléromètre mesure le choc, en g. Le punching-ball part en arrière, le compteur grimpe et les ampoules de la borne s'allument une à une. Plus le coup est sec, plus il y en a. À 10 g, la cloche sonne.
+Appuie sur le gros bouton rouge : le ballon se décroche et descend. Tiens ton iPhone dans une main et frappe l'écran d'un doigt de l'autre. L'accéléromètre mesure le choc, le ballon repart s'accrocher en haut de la borne et l'afficheur compte ton score, de 000 à 999. À 999, la cloche sonne.
+
+TROIS COUPS PAR PARTIE
+• Comme sur les vraies machines, tu as trois coups.
+• Le meilleur des trois est retenu.
+• Ton record reste affiché sur la borne.
 
 UNE VRAIE MESURE
 • Le choc est lu par l'accéléromètre de l'iPhone, cent fois par seconde.
-• Le résultat s'affiche en g, avec la courbe de ton coup.
+• C'est la sécheresse du coup qui fait le score, pas le poids de la main.
 • Secouer le téléphone ne rapporte rien : seul le coup de doigt compte.
 
 DIX RANGS À GRAVIR
-Caresse, Chatouille, Pichenette, Toc-toc, Pivert, Marteau, Marteau-piqueur, Bélier, Météorite… et tout en haut, Doigt de légende. Chaque rang a sa couleur sur la couronne d'ampoules.
+Poids plume, Échauffement, Pichenette, Jab, Crochet, Uppercut, Coup de massue, Marteau-pilon, Bulldozer… et tout en haut, K.-O. Chaque rang a sa couleur sur l'échelle lumineuse de la borne.
 
-CINQ AMBIANCES
-• Fête foraine, en plein jour.
-• Nuit néon, où la borne brille comme une enseigne.
-• Plage au couchant, sous les palmiers.
-• Marché d'hiver, sous la neige.
-• Sur la Lune, la Terre dans le ciel.
+CINQ LIEUX
+• Salle de boxe.
+• Salle d'arcade, sous les néons.
+• Fête foraine, la nuit.
+• Toit de la ville.
+• Entrepôt.
 
 À TOI, PUIS À TES AMIS
-• Bats ton record, puis passe le téléphone.
+• Bats ton record, puis passe le téléphone : qui est le plus fort ?
 • Partage ton score en un geste.
-• Une partie dure cinq secondes.
 
 GRATUIT, SANS PUBLICITÉ
 Pas de compte, pas de publicité, pas d'achat. Ton record reste sur ton appareil.
 
 UN CONSEIL
-Tiens bien ton téléphone et frappe du bout du doigt, jamais avec un objet : c'est la sécheresse du coup qui compte, pas la brutalité.""",
+Tiens bien ton téléphone et frappe du bout du doigt, jamais avec le poing ni avec un objet.""",
 }
 
 EN = {
-    "name": "Pichenette: Finger Strength",
-    "subtitle": "Tap hard, ring the bell",
-    "promo": "Tap the screen with one finger: the accelerometer measures the hit in g and the bulbs light up. Can you ring the bell? Five moods, from the funfair to the Moon.",
-    "keywords": "strength,finger,tap,hit,accelerometer,punching bag,measure,impact,force,record,party,challenge",
-    "description": """Pichenette measures how hard your finger hits.
+    "name": "Punching: Who's the Strongest?",
+    "subtitle": "Hit the screen, score 999",
+    "promo": "Press the button, the bag drops: hit the screen with one finger. The accelerometer scores your hit from 0 to 999. Three hits a game. Can you ring the bell?",
+    "keywords": "strength,finger,tap,hit,punching bag,boxing,machine,arcade,funfair,score,record,party,challenge",
+    "description": """Punching is the funfair boxing machine, for your finger.
 
-Hold your iPhone in one hand and tap the screen with one finger of the other: the accelerometer measures the hit, in g. The punching bag swings back, the counter climbs and the bulbs of the cabinet light up one by one. The sharper the tap, the more of them. At 10 g, the bell rings.
+Press the big red button: the bag unlatches and drops. Hold your iPhone in one hand and hit the screen with one finger of the other. The accelerometer measures the hit, the bag swings back up into the cabinet and the display counts your score, from 000 to 999. At 999, the bell rings.
+
+THREE HITS A GAME
+• Just like the real machines, you get three hits.
+• The best of the three counts.
+• Your best score stays lit on the cabinet.
 
 A REAL MEASUREMENT
 • The hit is read by the iPhone's accelerometer, a hundred times a second.
-• The result shows in g, with the curve of your hit.
-• Shaking the phone earns nothing: only the finger tap counts.
+• A sharp hit scores more than a heavy one.
+• Shaking the phone earns nothing: only the finger hit counts.
 
 TEN RANKS TO CLIMB
-Feather touch, Tickle, Flick, Knock-knock, Woodpecker, Hammer, Jackhammer, Battering ram, Meteorite… and at the very top, Legendary finger. Each rank has its colour on the ring of bulbs.
+Featherweight, Warm-up, Flick, Jab, Hook, Uppercut, Sledgehammer, Pile driver, Bulldozer… and at the very top, Knockout. Each rank has its colour on the cabinet's light ladder.
 
-FIVE MOODS
-• Funfair, in broad daylight.
-• Neon night, where the cabinet glows like a sign.
-• Sunset beach, under the palm trees.
-• Winter market, in the snow.
-• On the Moon, with the Earth in the sky.
+FIVE VENUES
+• Boxing gym.
+• Arcade, under the neon lights.
+• Funfair by night.
+• City rooftop.
+• Warehouse.
 
 YOU, THEN YOUR FRIENDS
-• Beat your best, then pass the phone around.
+• Beat your best, then pass the phone around: who's the strongest?
 • Share your score in one tap.
-• A round takes five seconds.
 
 FREE, NO ADS
 No account, no ads, no purchase. Your best score stays on your device.
 
 A TIP
-Hold your phone firmly and tap with your fingertip, never with an object: it is the sharpness of the tap that counts, not brute force.""",
+Hold your phone firmly and hit with your fingertip, never with your fist or an object.""",
 }
 
 # La version en préparation.
@@ -94,19 +102,20 @@ LOCALES = {
 }
 
 REVIEW = (
-    "Pichenette is a finger strength tester styled as a funfair punching-bag machine. The player holds the iPhone in one hand and taps "
+    "Punching is a finger strength tester styled as a funfair boxing machine. The player holds the iPhone in one hand and taps "
     "the screen once with a fingertip of the other hand. The app reads the accelerometer (Core Motion device motion, 100 Hz) in a "
-    "short window around the touch and shows the peak of the tap in g. The punching bag on screen swings back and twenty bulbs around it light up, one per half g from 0 to 10 g; "
-    "each colour is a rank, and the bell at the top rings at 10 g.\n\n"
-    "HOW TO PLAY DURING REVIEW: tap \"Play\" on the home screen, then tap anywhere on the screen with one finger while holding "
-    "the device in the other hand (it must be a real device held in the hand: on a table or in the Simulator there is nothing "
-    "to measure). The bulbs light up, the measured value is shown in g with the rank and a small curve of the tap. \"Again\" "
-    "starts a new try, the share button opens the standard share sheet with a short text, \"Menu\" goes back home.\n\n"
-    "An ordinary fingertip tap, like tapping on a table, already gives a result of around 1 g; nothing in the app asks for more "
+    "short window around the touch and turns the peak of the tap into a score from 0 to 999 (100 points per g). The score is "
+    "shown on the cabinet's display, a ladder of ten lamps lights up to the score, and a bell rings at 999.\n\n"
+    "HOW TO PLAY DURING REVIEW: tap \"Play\" on the home screen, then tap the round red button: the punching bag drops. Tap "
+    "anywhere on the screen with one finger while holding the device in the other hand (it must be a real device held in the "
+    "hand: on a table or in the Simulator there is nothing to measure). The display counts up to the score and the rank is "
+    "shown. A game is three hits: the red button brings the bag down again for hits 2 and 3, then the best of the three is "
+    "shown with the share button (standard share sheet, a short text) and \"Again\". The arrow at the top left goes back home.\n\n"
+    "An ordinary fingertip tap, like tapping on a table, already gives a score of around 100; nothing in the app asks for more "
     "than a fingertip tap, and the app reminds the player to hold the phone firmly. If the phone was already being shaken before "
     "the tap, the measurement is refused and the app asks the player to hold the phone still.\n\n"
-    "The five round buttons on the home screen change the scenery (funfair, neon night, sunset beach, winter market, on the "
-    "Moon); they are all free. The app is free, has no account, no ads, no in-app purchase and no network access. The best "
+    "The five square buttons on the home screen change the scenery (boxing gym, arcade, funfair by night, city rooftop, "
+    "warehouse); they are all free. The app is free, has no account, no ads, no in-app purchase and no network access. The best "
     "score and the chosen scenery are stored on the device only (UserDefaults). No permission is requested."
 )
 
