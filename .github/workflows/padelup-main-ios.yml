@@ -88,11 +88,11 @@ jobs:
             /usr/libexec/PlistBuddy -c "Delete :$k" ios/Runner/Info.plist 2>/dev/null || true
             /usr/libexec/PlistBuddy -c "Add :$k bool false" ios/Runner/Info.plist
           done
-          # Connexion Apple et liens universels : liés à l'identifiant de la vraie app.
+          # Liens universels : liés au domaine de la vraie app, retirés. « Se connecter avec Apple » est gardé :
+          # l'identifiant de l'app de test a cette capacité (padelup/ios/tools/setup.py) et le serveur de test l'accepte.
           if [ -f ios/Runner/Runner.entitlements ]; then
-            for k in com.apple.developer.applesignin com.apple.developer.associated-domains; do
-              /usr/libexec/PlistBuddy -c "Delete :$k" ios/Runner/Runner.entitlements 2>/dev/null || true
-            done
+            /usr/libexec/PlistBuddy -c "Delete :com.apple.developer.associated-domains" ios/Runner/Runner.entitlements 2>/dev/null || true
+            plutil -p ios/Runner/Runner.entitlements | tee ../ci/droits.txt
           fi
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PadelUp Test" ios/Runner/Info.plist
           # Xcode 27 n'accepte que iOS 15 au minimum (la 1.0.7 dit 13.0, et l'impose aussi aux pods dans post_install).
@@ -171,6 +171,12 @@ jobs:
             fi
           done
           cat ci/frameworks.txt
+      - name: Droits de l'app dans l'archive (entitlements)
+        run: |
+          APP=app/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          X="$APP/archived-expanded-entitlements.xcent"
+          { echo "--- archived-expanded-entitlements.xcent"; if [ -f "$X" ]; then plutil -p "$X"; else echo "absent"; fi
+            echo "--- signature de l'exécutable"; codesign -d --entitlements - "$APP" 2>&1 | tail -20; } | sed "s/${APPLE_TEAM_ID}/EQUIPE/g" | tee -a ci/droits.txt
       - name: Signer et envoyer sur TestFlight
         run: |
           set -o pipefail
@@ -193,6 +199,10 @@ jobs:
           xcodebuild -exportArchive -archivePath app/build/ios/archive/Runner.xcarchive -exportOptionsPlist "$RUNNER_TEMP/Export.plist" \
             -exportPath "$RUNNER_TEMP/out" -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee ci/export.log | tail -20
+          LOGS=$(grep -o '/[^"]*\.xcdistributionlogs' ci/export.log | head -1)
+          if [ -n "$LOGS" ] && [ -d "$LOGS" ]; then
+            { echo "--- droits appliqués à l'export"; grep -h -i -A12 "entitlements" "$LOGS"/*.log 2>/dev/null | grep -i -E "applesignin|aps-environment|application-identifier|entitlement" | sort -u | head -40; } | sed "s/${APPLE_TEAM_ID}/EQUIPE/g" >> ci/droits.txt || true
+          fi
           grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" ci/export.log
           if [ "$DEST" = "upload" ]; then echo "envoyé : build $BUILD_NUMBER" | tee ci/testflight.txt; else echo "fiche absente : build signé, non envoyé" | tee ci/testflight.txt; fi
       - name: Publier le journal (branche ci-padelup-main)
