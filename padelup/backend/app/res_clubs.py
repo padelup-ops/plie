@@ -124,18 +124,22 @@ def distance_m(a, b):
     return 2 * 6371000 * math.asin(math.sqrt(h))
 
 
-def merge(osm_clubs, res_clubs, radius_m=MERGE_RADIUS_M):
-    """Ajoute aux clubs OSM ceux du recensement qui n'y sont pas (aucun club OSM à moins de radius_m). Un club OSM proche
-    d'une installation du recensement garde ses données et prend seulement ce qui lui manque (nom, adresse, site).
-    Les clubs du recensement déjà présents (fichier construit plus tôt) sont remplacés. Renvoie (clubs, ajoutés, complétés)."""
-    base = [c for c in osm_clubs if not str(c.get('id', '')).startswith(PREFIX)]
+def merge(clubs, extra, radius_m=MERGE_RADIUS_M, drop_prefixes=(PREFIX,), add=True):
+    """Ajoute aux clubs ceux d'une source ouverte (recensement, Sirene) qui n'y sont pas (aucun club à moins de
+    radius_m). Un club déjà connu tout près garde ses données et prend seulement ce qui lui manque (nom, adresse, site,
+    nombre de pistes). Les clubs de cette source déjà présents (fichier construit plus tôt, préfixes drop_prefixes)
+    sont d'abord retirés. add=False : la source sert seulement à compléter. Renvoie (clubs, ajoutés, complétés)."""
+    base = [c for c in clubs if not str(c.get('id', '')).startswith(tuple(drop_prefixes))]
     grid = {}
 
     def cell(lat, lon):
         return int(math.floor(lat * 200)), int(math.floor(lon * 200))
 
-    for c in base:
+    def index(c):
         grid.setdefault(cell(c['lat'], c['lon']), []).append(c)
+
+    for c in base:
+        index(c)
 
     def nearest(pt):
         cx, cy = cell(*pt)
@@ -149,10 +153,12 @@ def merge(osm_clubs, res_clubs, radius_m=MERGE_RADIUS_M):
         return best
 
     added, completed = [], 0
-    for r in res_clubs:
+    for r in extra:
         host = nearest((r['lat'], r['lon']))
         if host is None:
-            added.append(r)
+            if add:
+                added.append(r)
+                index(r)  # deux fiches d'un même lieu ne font qu'un club
             continue
         changed = False
         for key in ('name', 'city', 'postcode', 'street', 'website'):

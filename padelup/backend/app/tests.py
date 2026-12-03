@@ -1519,3 +1519,78 @@ class RecensementClubsTests(APITestCase):
             self.assertEqual(r.status_code, 201)
             self.assertEqual(Club.objects.get(osm_id='res/I888888888').source, 'res')
         self.assertEqual(client.post('/api/clubs/from-osm/', {'osm_id': 'res/xyz'}, format='json').status_code, 400)
+
+
+class SireneClubsTests(APITestCase):
+    """Centres de padel du répertoire Sirene : seuls les lieux de jeu probables deviennent des clubs."""
+
+    @staticmethod
+    def row(**kw):
+        base = {'siret': '12345678900021', 'company': 'COPAINS COMPANY', 'full_name': 'COPAINS COMPANY (ALL IN PADEL)',
+                'signs': [], 'address': '12 RUE DU SPORT 59000 LILLE', 'postcode': '59000', 'city': 'LILLE',
+                'lat': '50.63', 'lon': '3.06', 'open': True, 'naf': '93.11Z', 'legal': '5710', 'head_office': False}
+        base.update(kw)
+        return base
+
+    def test_venue_rules(self):
+        from . import sirene_clubs
+        venue = self.row()
+        self.assertTrue(sirene_clubs.is_venue(venue))
+        club = sirene_clubs.to_club(venue)
+        self.assertEqual((club['id'], club['name'], club['city'], club['street'], club['postcode']),
+                         ('sirene/12345678900021', 'All In Padel', 'Lille', '12 Rue du Sport', '59000'))
+        self.assertEqual(sirene_clubs.to_club(self.row(signs=['PADEL ARENA 83']))['name'], 'Padel Arena 83')
+        # Adresses qui peuvent être celles d'une personne : jamais un club.
+        self.assertFalse(sirene_clubs.is_venue(self.row(address='3 RUE DES LILAS APT 12 59000 LILLE')))
+        self.assertFalse(sirene_clubs.is_venue(self.row(address='LOTISSEMENT LES PINS 59000 LILLE')))
+        self.assertFalse(sirene_clubs.is_venue(self.row(legal='1000')))  # entrepreneur individuel
+        self.assertFalse(sirene_clubs.is_venue(self.row(legal='9220')))  # association
+        self.assertFalse(sirene_clubs.is_venue(self.row(head_office=True)))  # siège en ville : souvent un bureau
+        self.assertTrue(sirene_clubs.is_venue(self.row(head_office=True, address='ZA DU MOULIN 59000 LILLE')))
+        self.assertFalse(sirene_clubs.is_venue(self.row(open=False)))
+        self.assertFalse(sirene_clubs.is_venue(self.row(naf='68.20B')))
+        self.assertFalse(sirene_clubs.is_venue(self.row(company='TENNIS ACADEMY', full_name='TENNIS ACADEMY')))
+        self.assertFalse(sirene_clubs.is_venue(self.row(lat=None)))
+        self.assertEqual(sirene_clubs.parse_id('sirene/12345678900021'), '12345678900021')
+        self.assertIsNone(sirene_clubs.parse_id('sirene/123'))
+        self.assertIsNone(sirene_clubs.fetch_establishment('1 or 1=1'))  # rien n'est demandé au site
+
+        head_office = self.row(siret='98765432100011', head_office=True, lat='48.85', lon='2.35')
+        venues, completers = sirene_clubs.split([venue, head_office, self.row(siret='11111111100011', legal='1000')])
+        self.assertEqual([c['id'] for c in venues], ['sirene/12345678900021'])
+        self.assertEqual([c['id'] for c in completers], ['sirene/98765432100011'])  # siège : complète seulement
+
+    def test_merge_and_complete(self):
+        from . import res_clubs, sirene_clubs
+        venues, completers = sirene_clubs.split([self.row(), self.row(siret='98765432100011', head_office=True,
+                                                                       signs=['PADEL SHOT'], lat='48.85', lon='2.35')])
+        osm_paris = {'id': 'way/7', 'name': '', 'lat': 48.8501, 'lon': 2.3501, 'courts': 3, 'city': ''}
+        clubs, added, _ = res_clubs.merge([osm_paris], venues, drop_prefixes=(sirene_clubs.PREFIX,))
+        self.assertEqual((len(clubs), added), (2, 1))
+        clubs, added, completed = res_clubs.merge(clubs, completers, drop_prefixes=(), add=False)
+        self.assertEqual((len(clubs), added, completed), (2, 0, 1))
+        self.assertEqual((osm_paris['name'], osm_paris['courts']), ('Padel Shot', 3))
+        clubs, added, _ = res_clubs.merge(clubs, venues, drop_prefixes=(sirene_clubs.PREFIX,))  # relancé : pas de doublon
+        self.assertEqual((len(clubs), added), (2, 1))
+
+    def test_add_for_match(self):
+        from unittest import mock
+        user = make_user('sirene')
+        client = APIClient()
+        client.force_authenticate(user)
+        with mock.patch('app.sirene_clubs.fetch_establishment', return_value=self.row()) as fetch:
+            r = client.post('/api/clubs/from-osm/', {'osm_id': 'sirene/12345678900021', 'name': 'ignoré'}, format='json')
+            self.assertEqual(r.status_code, 201, r.content)
+            fetch.assert_called_once_with('12345678900021')
+            club = Club.objects.get(osm_id='sirene/12345678900021')
+            self.assertEqual((club.source, club.name, club.city, club.price_min), ('sirene', 'All In Padel', 'Lille', 0))
+            self.assertEqual(client.post('/api/clubs/from-osm/', {'osm_id': 'sirene/12345678900021'}, format='json').status_code, 200)
+            self.assertEqual(fetch.call_count, 1)
+        with mock.patch('app.sirene_clubs.fetch_establishment', return_value=self.row(siret='22222222200022', head_office=True)):
+            r = client.post('/api/clubs/from-osm/', {'osm_id': 'sirene/22222222200022'}, format='json')
+            self.assertEqual(r.status_code, 404)  # siège en ville : pas un club
+        with mock.patch('app.sirene_clubs.fetch_establishment', side_effect=OSError('injoignable')):
+            r = client.post('/api/clubs/from-osm/', {'osm_id': 'sirene/33333333300033', 'name': 'X', 'latitude': 50.6,
+                                                     'longitude': 3.0}, format='json')
+            self.assertEqual(r.status_code, 502)
+            self.assertFalse(Club.objects.filter(osm_id='sirene/33333333300033').exists())

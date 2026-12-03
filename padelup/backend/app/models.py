@@ -154,6 +154,7 @@ class Club(models.Model):
         ('manual', 'Saisi dans PadelUp'),
         ('osm', 'OpenStreetMap'),
         ('res', 'Recensement des équipements sportifs'),
+        ('sirene', 'Répertoire Sirene'),
         ('playtomic', 'Playtomic'),
     ]
     name = models.CharField(max_length=200)
