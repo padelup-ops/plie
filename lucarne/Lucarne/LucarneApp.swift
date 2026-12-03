@@ -294,7 +294,8 @@ final class Scores {
                 bests[each] = saved.integer(forKey: Scores.key(Scores.bestKey, each))
                 levels[each] = saved.integer(forKey: Scores.key(Scores.goalsKey, each))
             }
-            if let wanted = saved.string(forKey: Scores.sportKey), let chosen = Sport(rawValue: wanted) { sport = chosen }
+            // Un sport qui n'est plus proposé (essayé dans une version d'essai) : on revient au football.
+            if let wanted = saved.string(forKey: Scores.sportKey), let chosen = Sport(rawValue: wanted), Sport.offered.contains(chosen) { sport = chosen }
             total = saved.integer(forKey: Scores.totalKey)
             runs = saved.integer(forKey: Scores.runsKey)
             skin = saved.string(forKey: Scores.skinKey) ?? "classic"

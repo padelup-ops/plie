@@ -32,7 +32,7 @@ struct MenuView: View {
                 header
                 Spacer(minLength: 12)
                 VStack(spacing: 14) {
-                    sports
+                    if Sport.offered.count > 1 { sports }
                     records
                     Button {
                         Haptics.tap()
@@ -128,7 +128,7 @@ struct MenuView: View {
     private var sports: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(Sport.allCases) { sport in
+                ForEach(Sport.offered) { sport in
                     let chosen = scores.sport == sport
                     Button {
                         guard !chosen else { return }
