@@ -26,6 +26,20 @@ jobs:
           echo "--- inscription ($U@example.com)"
           jq -n --arg u "$U" --arg e "$U@example.com" --arg p "$P" '{username:$u,email:$e,password:$p,password2:$p}' > reg.json
           curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d @reg.json "$API/auth/register/"; show < r.json; echo
+          TOKEN=$(jq -r '.token // empty' r.json); A=(-H "Authorization: Token $TOKEN")
+          echo "--- profil après inscription (multipart, avec photo, comme l'app)"
+          printf '\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\xff\xff?\0\x05\xfe\x02\xfe\xa75\x81\x84\0\0\0\0IEND\xaeB`\x82' > avatar.png
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' -H 'Accept: application/json' -H 'X-App-Version: 1.0.7' -H 'X-App-Platform: ios' "${A[@]}" \
+            -F 'bio=Diagnostic' -F 'location=Lille' -F 'avatar=@avatar.png;type=image/png' "$API/auth/profile-setup/"; show < r.json | head -c 600; echo
+          echo "--- côté de jeu"
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' -X PUT "${H[@]}" "${A[@]}" -d '{"right_handed":true}' "$API/profile/"; show < r.json | head -c 400; echo
+          echo "--- profil"
+          curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" "${A[@]}" "$API/profile/"; jq -c '{is_completed: (.is_completed // .profile.is_completed), avatar_url: (.avatar_url // .profile.avatar_url)}' r.json 2>/dev/null || head -c 300 r.json; echo
+          echo "--- photo servie ?"
+          url=$(jq -r '.avatar_url // .profile.avatar_url // empty' r.json); [ -n "$url" ] && curl -sS -o /dev/null --max-time 30 -w 'HTTP %{http_code} %{content_type}\n' "$url"
+          echo "--- clubs et matchs (accueil)"
+          for path in "clubs/?page_size=5" "matches/?page_size=5" "friends/" "notifications/"; do
+            curl -sS --max-time 30 -o r.json -w "$path HTTP %{http_code}\n" "${H[@]}" "${A[@]}" "$API/$path"; [ "$(head -c1 r.json)" = "<" ] && head -c 200 r.json; done
           echo "--- connexion (nom d'utilisateur)"
           jq -n --arg u "$U" --arg p "$P" '{username:$u,password:$p}' > login.json
           curl -sS --max-time 30 -o r.json -w 'HTTP %{http_code}\n' "${H[@]}" -d @login.json "$API/auth/login/"; show < r.json; echo
