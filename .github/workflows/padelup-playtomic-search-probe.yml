@@ -1,0 +1,60 @@
+# Diagnostic : la recherche publique du site Playtomic (celle qu'utilise déjà l'app pour retrouver un club) renvoie-t-elle
+# les clubs d'une ville quand on cherche la ville ? Quelques requêtes seulement, identité honnête (pas de faux
+# navigateur) ; on s'arrête au premier refus (403/429).
+name: PadelUp - recherche Playtomic par ville (diagnostic)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/friendly-gates-w26nfg]
+    paths: ['.github/workflows/padelup-playtomic-search-probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Recherche par ville
+        run: |
+          python3 - <<'EOF'
+          import json, re, time, urllib.parse, urllib.request, urllib.error
+          UA = 'padelup-diagnostic/1.0 (+https://github.com/padelup-ops/plie)'
+          def get(q, rsc):
+              url = 'https://playtomic.com/search?' + urllib.parse.urlencode({'q': q, **({'_rsc': 'padelup'} if rsc else {})})
+              h = {'User-Agent': UA, 'Accept': 'text/x-component' if rsc else 'text/html', 'Accept-Language': 'fr-FR,fr;q=0.9'}
+              if rsc:
+                  h['RSC'] = '1'
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=25) as r:
+                      return r.status, r.read().decode('utf-8', 'replace')
+              except urllib.error.HTTPError as e:
+                  return e.code, ''
+          for q in ['Lille', 'Marseille', 'Genève', 'Saint-Genis-Pouilly']:
+              status, body = get(q, True)
+              print(f'\n=== {q} : HTTP {status}, {len(body)} caractères')
+              if status in (403, 429):
+                  print('refusé : arrêt'); break
+              text = body.replace('\\"', '"')
+              keys = sorted(set(re.findall(r'"(coordinate|latitude|lat|lng|longitude|geo|location|distance|address|postal_code|city|country_code|tenant_id|sport_ids|total|page|size)"\s*:', text)))
+              print('clés présentes :', ', '.join(keys))
+              seen = []
+              for m in re.finditer(r'"slug"\s*:\s*"([^"]+)"', text):
+                  around = text[max(0, m.start() - 600): m.end() + 600]
+                  name = re.search(r'"(?:tenant_)?name"\s*:\s*"([^"]{2,80})"', around)
+                  pc = re.search(r'"postal_code"\s*:\s*"([^"]*)"', around)
+                  city = re.search(r'"city"\s*:\s*"([^"]*)"', around)
+                  co = re.search(r'"coordinate"\s*:\s*\{[^}]*\}', around)
+                  key = m.group(1)
+                  if key in seen:
+                      continue
+                  seen.append(key)
+                  print(f"  {(name.group(1) if name else '?')[:40]:<40} {(pc.group(1) if pc else ''):<8} {(city.group(1) if city else '')[:20]:<20} {'coord' if co else ''}")
+              print(f'  → {len(seen)} clubs')
+              if seen:
+                  i = text.find('"slug"')
+                  print('  extrait :', re.sub(r'\s+', ' ', text[max(0, i - 300): i + 500])[:800])
+              time.sleep(3)
+          EOF
