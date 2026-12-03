@@ -1,6 +1,12 @@
 # PUNCHING (Pichenette) : l'achat intégré « Punching Pro », qui retire les publicités (textes, prix, disponibilité, capture)
 name: Pichenette - achat
 on:
+  # Ce workflow ne se lance qu'à la main. L'envoi d'une modification de ce fichier sur une branche de travail ne fait
+  # que le faire connaître de GitHub (le job est alors sauté).
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/pichenette-iap.yml"
   workflow_dispatch:
     inputs:
       price:
@@ -8,6 +14,7 @@ on:
         default: "0.99"
 jobs:
   iap:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write

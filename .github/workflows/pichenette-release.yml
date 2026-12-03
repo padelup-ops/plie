@@ -4,6 +4,12 @@
 name: Pichenette - mise en production
 
 on:
+  # Ce workflow ne se lance qu'à la main. L'envoi d'une modification de ce fichier sur une branche de travail ne fait
+  # que le faire connaître de GitHub (le job est alors sauté).
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/pichenette-release.yml"
   workflow_dispatch:
     inputs:
       build:
@@ -28,6 +34,7 @@ on:
 
 jobs:
   release:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -42,8 +49,10 @@ jobs:
       LISTING_JSON: pichenette/store/listing.json
       # Un jeu d'adresse sans prétention, qu'on se passe entre amis.
       CATEGORIES: GAMES,GAMES_CASUAL,GAMES_ACTION
-      # Gratuit, sans publicité ni achat intégré.
+      # Gratuit, avec des publicités et un achat intégré (Punching Pro) qui les retire.
       APP_PRICE: "0"
+      # La classification par âge signale la présence de publicités.
+      AGE_EXTRA: advertising=true
       # Pas de vidéo d'en-tête pour cette app.
       ASSETS_DIR: none
       RELEASE_BUILD: ${{ inputs.build }}
