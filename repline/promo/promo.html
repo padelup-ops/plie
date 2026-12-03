@@ -113,7 +113,10 @@ const cam = new THREE.PerspectiveCamera(24, 1080 / 1920, 0.1, 100);
 cam.position.set(0, 0, 7.6); cam.lookAt(0, 0, 0);
 
 const phone = createPhone(), pad = createPad(), duo = createDuo({ color: 0x20232b });
-duo.materials.frameMat.envMapIntensity = 0.35;
+duo.root.traverse(o => { if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = 0.4; });   // the studio's white walls stay off its edges
+// The model's back glass comes without its material (plain white): give it the dark glass it was meant to have.
+const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x050608, metalness: 0.1, roughness: 0.08, clearcoat: 1, envMapIntensity: 0.4 });
+duo.root.traverse(o => { const m = o.material; if (m && m.type === 'MeshBasicMaterial' && !m.map && m.color.getHex() === 0xffffff) o.material = backGlass; });
 const rig = new THREE.Group(); rig.add(duo.root);
 scene.add(phone.root, pad.root, rig);
 const ZS = Number(q.get('z') || 1), BT = Number(q.get('bt') || 1);   // which way the closed Duo is turned to stand in portrait
@@ -208,12 +211,12 @@ window.frame = async (i) => {
   const lineUp = ease((t - 21.0) / 0.9);
   rig.position.set(4.0 * (1 - dIn) + kf(t, [[15.7, 0.0], [17.0, 0], [21.0, 0], [21.9, -0.37]]),
     kf(t, [[13.1, -0.42], [18.2, -0.42], [19.4, -0.62], [21.0, -0.62], [21.9, -0.86]]) - gone * 4.5, 0);
-  rig.rotation.set(lay * 27 * D, (kf(t, [[13.1, 55], [14.2, -14], [15.7, 8], [17.0, -6], [18.2, 4], [19.4, -20], [21.0, -8], [21.9, 12]]) + Math.sin(t * 1.1) * 2) * D, 0);
+  rig.rotation.set(lay * 27 * D, (kf(t, [[13.1, 34], [14.2, -14], [15.7, 8], [17.0, -6], [18.2, 4], [19.4, -20], [21.0, -8], [21.9, 12]]) + Math.sin(t * 1.1) * 2) * D, 0);
   duo.root.rotation.set(lay * -90 * D, 0, ZS * turn * 90 * D);
   rig.scale.setScalar(kf(t, [[13.1, 1.75], [15.7, 1.85], [17.0, 1.2], [19.0, 1.2], [19.7, 1.5], [21.0, 1.55], [21.9, 0.74]]));
   rig.visible = t > 13.0 && t < 24;
-  await show(S.outer, 'duo-outer', (t - 13.7) * FPS);
-  if (t < 18.7 || t > 21.4) await show(S.inner, 'duo-book', t > 21.4 ? 65 : (t - 16.4) * FPS, ZS * BT);
+  await show(S.outer, 'duo-outer', (t - 12.9) * FPS);
+  if (t < 18.7 || t > 21.4) await show(S.inner, 'duo-book', t > 21.4 ? 65 : (t - 15.6) * FPS, ZS * BT);
   else await show(S.inner, 'duo-table', loop(t - 18.7, 102));
 
   // ---- iPad: slides in for the line-up

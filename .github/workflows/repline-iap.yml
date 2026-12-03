@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       price:
-        description: "Prix du Repline Pass ($, base États-Unis)"
-        default: "29.99"
+        description: "Prix imposé ($, base États-Unis). Vide : l'offre de repline/app/src/lib/offer.json (14,99 $), puis 29,99 $ le lendemain de sa fin"
+        default: ""
 jobs:
   iap:
     runs-on: ubuntu-latest
