@@ -28,6 +28,9 @@ struct Ambiance: Identifiable, Equatable {
     let cabinet: UInt32
     let leather: UInt32
     let accent: UInt32
+    /// Les néons qui cerclent la borne : à la couleur de l'afficheur, sauf sur la borne rouge de la salle de
+    /// boxe, où un néon rouge ne se verrait pas : là ils sont d'un blanc chaud.
+    var neon: UInt32 { place == .gym ? 0xFFE2B0 : accent }
 
     /// Le projecteur au-dessus de la borne, puis les deux lumières de côté.
     let key: (UInt32, CGFloat)

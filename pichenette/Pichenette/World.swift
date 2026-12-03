@@ -293,7 +293,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         // Les néons respirent au repos ; pendant le spectacle ils battent avec le stroboscope.
         let glow = show ? (calm ? 1.0 : (flash ? 1.0 : 0.3)) : 0.74 + 0.26 * sin(time * 2.4)
         neon.diffuse.intensity = CGFloat(glow)
-        glowLight.intensity = CGFloat(520 * glow)
+        glowLight.intensity = CGFloat(340 * glow)
         // Les faisceaux balaient lentement la salle ; pendant le spectacle ils s'allument en grand et s'affolent.
         sweep += dt * (show ? 3.2 : 0.5)
         for (i, beam) in beams.enumerated() {
@@ -704,7 +704,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
             stage.addChildNode(World.node(SCNBox(width: w, height: h, length: d, chamferRadius: 0.07), a.cabinet, at: position, rough: 0.3, metal: 0.15))
         }
         // Un néon : un tube allumé, plus clair que la couleur du lieu, qui bave sous l'effet de la caméra.
-        neon = World.constant(World.hot(a.accent))
+        neon = World.constant(World.hot(a.neon))
         func strip(_ w: CGFloat, _ h: CGFloat, at position: SCNVector3) {
             let tube = SCNNode(geometry: SCNBox(width: w, height: h, length: 0.08, chamferRadius: 0.03))
             tube.geometry?.materials = [neon]
@@ -727,13 +727,14 @@ final class World: NSObject, SCNSceneRendererDelegate {
         for side in [-1, 1] as [Float] { strip(0.09, 6.3, at: SCNVector3(side * 2.47, 3.25, 0.5)) }
         glowLight = SCNLight()
         glowLight.type = .omni
-        glowLight.color = UIColor(hex: a.accent)
+        glowLight.color = UIColor(hex: a.neon)
         glowLight.attenuationStartDistance = 0
-        glowLight.attenuationEndDistance = 9
+        glowLight.attenuationEndDistance = 6.5
         glowLight.attenuationFalloffExponent = 2
         let glowNode = SCNNode()
         glowNode.light = glowLight
-        glowNode.position = SCNVector3(0, 1.4, 3.4)
+        // Basse et en avant de la borne : elle éclaire le sol, pas la façade.
+        glowNode.position = SCNVector3(0, 0.5, 4.6)
         stage.addChildNode(glowNode)
 
         // Le socle : la plaque avec la fente à pièces, le bouton, la grille du haut-parleur.
