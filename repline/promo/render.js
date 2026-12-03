@@ -6,10 +6,11 @@ const path = require('path')
 const [BASE, LANG = 'en', OUT, PREVIEW] = process.argv.slice(2)
 ;(async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 })
+  const [VW, VH] = (process.env.SIZE || '1200x1200').split('x').map(Number)      // promo.html is square; promo-dark.html is 1080x1920
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 })
   page.on('pageerror', e => console.log('PAGE ERROR', String(e).slice(0, 300)))
   page.on('console', m => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 200)) })
-  await page.goto(`${BASE}/repline/promo/promo.html?lang=${LANG}`)
+  await page.goto(`${BASE}/repline/promo/${process.env.PAGE || 'promo.html'}?lang=${LANG}`)
   await page.evaluate(() => window.ready)
   const total = await page.evaluate(() => window.FRAMES)
   if (PREVIEW) {

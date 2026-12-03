@@ -12,9 +12,9 @@ function roundRect(w, h, r) {
 }
 
 /** A slab with a screen: { root, setScreen(texture) }. `sw` x `sh` is the screen, `bezel` the black edge around it. */
-export function createSlab({ sw, sh, bezel, t, r, color = 0x23252b, lens = 'phone' }) {
+export function createSlab({ sw, sh, bezel, t, r, color = 0x23252b, metalness = 0.75, roughness = 0.28, lens = 'phone' }) {
   const w = sw + bezel * 2, h = sh + bezel * 2;
-  const frame = new THREE.MeshPhysicalMaterial({ color, metalness: 0.75, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+  const frame = new THREE.MeshPhysicalMaterial({ color, metalness, roughness, clearcoat: 0.6, clearcoatRoughness: 0.2 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x050608, metalness: 0.1, roughness: 0.08, clearcoat: 1 });
   const blank = new THREE.DataTexture(new Uint8Array([8, 9, 12, 255]), 1, 1); blank.needsUpdate = true;
   const screenMat = new THREE.MeshBasicMaterial({ map: blank, toneMapped: false });
@@ -50,5 +50,5 @@ export function createSlab({ sw, sh, bezel, t, r, color = 0x23252b, lens = 'phon
 
 // Sizes in points, at the Duo model's scale: its outer display is 466 pt across 0.655 units.
 const PT = 0.655 / 466;
-export const createPhone = () => createSlab({ sw: 393 * PT, sh: 852 * PT, bezel: 0.014, t: 0.055, r: 0.085 });
-export const createPad = () => createSlab({ sw: 1180 * PT, sh: 820 * PT, bezel: 0.04, t: 0.045, r: 0.075, color: 0x2a2c33, lens: 'pad' });
+export const createPhone = (finish = {}) => createSlab({ sw: 393 * PT, sh: 852 * PT, bezel: 0.014, t: 0.055, r: 0.085, ...finish });
+export const createPad = (finish = {}) => createSlab({ sw: 1180 * PT, sh: 820 * PT, bezel: 0.04, t: 0.045, r: 0.075, color: 0x2a2c33, lens: 'pad', ...finish });

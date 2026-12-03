@@ -1,130 +1,128 @@
 <!doctype html><html><head><meta charset="utf-8">
-<!-- Repline's promo video, 1080 x 1920, 30 frames a second. Nothing here runs on a clock: render.js
-     calls window.frame(i) for each frame and photographs the page, so every run gives the same film.
-     The screens on the devices are the app's own (capture.js). ?lang=fr for the French captions. -->
+<!-- Repline : la vidéo de présentation (36,1 s, 1200 × 1200), sur le modèle des vidéos de Foldly et de Foldboard
+     (clapet/tools/video/render/foldboard-promo.html) : même page claire, même musique, mêmes coupes.
+     Les écrans sont ceux de l'app (capture.js), posés sur le vrai modèle 3D de l'iPhone Duo (models/duo.glb, branche
+     ci-foldboard-video-src), un iPhone et un iPad (devices.js). Rien ne tourne sur une horloge : render.js appelle
+     window.frame(i) pour chaque image. ?lang=fr pour la version française. -->
 <style>
-@font-face{font-family:'Outfit';font-weight:100 900;src:url('../app/public/fonts/outfit-latin-wght-normal.woff2') format('woff2')}
-@font-face{font-family:'Outfit';font-weight:100 900;src:url('../app/public/fonts/outfit-latin-ext-wght-normal.woff2') format('woff2');unicode-range:U+0100-02BA}
-html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#07080b;font-family:'Outfit',system-ui,sans-serif;color:#fff}
-#bg{position:absolute;inset:0}
-canvas#gl{position:absolute;inset:0}
-#ui{position:absolute;inset:0;pointer-events:none}
-.cap{position:absolute;left:70px;right:70px;top:150px;text-align:center;font-weight:650;font-size:92px;line-height:1.02;letter-spacing:-.045em;opacity:0}
-.cap small{display:block;font-size:44px;font-weight:500;letter-spacing:-.02em;color:#b9bdc8;margin-top:22px;line-height:1.2}
-.cap em{font-style:normal;background:linear-gradient(100deg,#ff9a4d,#ff6a1a 45%,#ff3d1f);-webkit-background-clip:text;background-clip:text;color:transparent}
-#intro{position:absolute;left:0;right:0;top:560px;text-align:center;opacity:0}
-#intro svg{width:820px;height:auto;overflow:visible}
-#intro h1{font-size:150px;line-height:.98;letter-spacing:-.05em;font-weight:680;margin:30px 0 0}
-#intro h1 span{display:inline-block}
-#nosub{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0}
-#nosub .n0{font-size:50px;font-weight:500;color:#8d919c;letter-spacing:-.02em}
-#nosub .n1{position:relative;margin-top:14px;font-size:84px;font-weight:620;letter-spacing:-.04em;color:#c9ccd4}
-#nosub .n1 i{position:absolute;left:-3%;top:54%;height:11px;width:106%;border-radius:8px;background:linear-gradient(90deg,#ff9a4d,#ff3d1f);transform-origin:0 50%;transform:scaleX(0);box-shadow:0 0 30px rgba(255,90,30,.8)}
-#nosub .n2{margin-top:110px;font-size:190px;line-height:.95;font-weight:700;letter-spacing:-.055em}
-#nosub .n2 em,#end .prices strong{font-style:normal;background:linear-gradient(100deg,#ff9a4d,#ff6a1a 45%,#ff3d1f);-webkit-background-clip:text;background-clip:text;color:transparent}
-#nosub .n3{margin-top:46px;font-size:48px;font-weight:500;color:#b9bdc8;letter-spacing:-.02em}
-#end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;text-align:center}
-#end img{width:250px;height:250px;border-radius:56px;box-shadow:0 40px 90px -20px rgba(255,106,26,.6)}
-#end .name{font-size:150px;font-weight:700;letter-spacing:-.05em;margin-top:30px}
-#end .name b{color:#ff6a1a;font-weight:700}
-#end .offer{margin-top:64px;display:flex;align-items:center;gap:22px;font-size:50px;font-weight:620;letter-spacing:-.02em;padding:14px 16px 14px 36px;border-radius:999px;border:2px solid rgba(255,106,26,.55);background:rgba(255,106,26,.13)}
-#end .offer b{font-size:54px;color:#120a05;padding:8px 26px;border-radius:999px;background:linear-gradient(135deg,#ff9a4d,#ff6a1a 50%,#ff3d1f)}
-#end .prices{margin-top:40px;display:flex;align-items:baseline;gap:40px}
-#end .prices s{font-size:86px;font-weight:500;color:#7e828d;text-decoration-thickness:6px;text-decoration-color:#ff6a1a}
-#end .prices strong{font-size:250px;line-height:1;font-weight:720;letter-spacing:-.06em}
-#end .sub{font-size:42px;color:#b9bdc8;margin-top:22px}
-#end .pill{margin-top:90px;padding:26px 54px;border-radius:999px;font-size:46px;font-weight:650;color:#120a05;background:linear-gradient(135deg,#ff9a4d,#ff6a1a 50%,#ff3d1f);box-shadow:0 30px 60px -24px rgba(255,106,26,.9)}
-#flash{position:absolute;inset:0;opacity:0;background:radial-gradient(80% 50% at 50% 45%,rgba(255,140,60,.55),rgba(255,90,30,0) 70%)}
-#bar{position:absolute;left:0;bottom:0;height:8px;background:linear-gradient(90deg,#ff9a4d,#ff3d1f)}
+:root{--ink:#101418;--mute:#5b636d;--soft:#8a929c;--orange:#ff6a1a;--red:#ff3d1f;--amber:#ff9a4d;--teal:#10b3a3;--blue:#2f6bff}
+html,body{margin:0;background:#f4f5f7;overflow:hidden}
+#stage{position:relative;width:1200px;height:1200px;overflow:hidden;font-family:"Inter Display","Inter",sans-serif;color:var(--ink)}
+#bg{position:absolute;inset:0;background:
+  radial-gradient(620px 520px at 8% 96%,rgba(255,168,92,.30),rgba(255,168,92,0) 70%),
+  radial-gradient(700px 600px at 96% 4%,rgba(120,140,255,.18),rgba(120,140,255,0) 70%),#f4f5f7}
+canvas{position:absolute;inset:0}
+.t{position:absolute;left:0;right:0;text-align:center;opacity:0;will-change:opacity,transform}
+#eyebrow{top:46px;font-size:22px;font-weight:600;color:var(--soft);letter-spacing:.04em}
+#title{top:80px;font-size:64px;font-weight:900;letter-spacing:-.01em;line-height:1.12}
+#title em{font-style:normal;color:var(--orange)}
+#title em.b{background:linear-gradient(90deg,var(--amber),var(--orange) 45%,var(--red));-webkit-background-clip:text;color:transparent}
+#logo{top:92px;display:flex;justify-content:center;align-items:center;gap:20px}
+#logo img{width:86px;height:86px;border-radius:21px;box-shadow:0 12px 30px rgba(16,20,24,.18)}
+#logo b{font-size:76px;font-weight:800;letter-spacing:-.02em}
+#logo b i,#end b i{font-style:normal;color:var(--orange)}
+#logosub{top:192px;font-size:30px;font-weight:600;color:var(--mute)}
+#cap{top:auto;bottom:84px}
+#cap span{display:inline-block;background:rgba(255,255,255,.94);border-radius:16px;padding:10px 22px;box-shadow:0 10px 30px rgba(16,20,24,.10);font-size:29px;font-weight:600;color:var(--mute)}
+#cap em{font-style:normal;color:var(--orange)}
+#foot{left:36px;right:auto;bottom:28px;top:auto;display:flex;align-items:center;gap:10px;font:600 17px "Inter",sans-serif;color:var(--soft);opacity:1}
+#foot img{width:26px;height:26px;border-radius:7px}
+.card{position:absolute;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.93);border-radius:34px;box-shadow:0 30px 80px rgba(16,20,24,.16);opacity:0}
+.pill{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:999px;padding:12px 26px;font-size:24px;font-weight:700}
+.pill.o{background:linear-gradient(90deg,var(--amber),var(--orange) 45%,var(--red));color:#1a0d05}
+#names div{position:absolute;transform:translateX(-50%);background:#fff;border-radius:999px;padding:9px 20px;font-size:23px;font-weight:700;box-shadow:0 8px 24px rgba(16,20,24,.10);opacity:0;white-space:nowrap}
+#price{top:262px;width:800px;padding:40px 0 40px;text-align:center}
+#other{font-size:30px;font-weight:700;color:var(--soft);position:relative;display:inline-block}
+#other i{position:absolute;left:-2%;top:52%;height:5px;width:104%;border-radius:4px;background:var(--red);transform-origin:0 50%;transform:scaleX(0)}
+#nums{display:flex;justify-content:center;align-items:baseline;gap:26px;margin-top:8px}
+#was{font:800 54px/1 "Inter Display",sans-serif;color:var(--soft);text-decoration:line-through;text-decoration-thickness:5px;text-decoration-color:var(--red)}
+#now{font:900 168px/1 "Inter Display",sans-serif;letter-spacing:-.03em;background:linear-gradient(90deg,var(--amber),var(--orange) 45%,var(--red));-webkit-background-clip:text;color:transparent}
+#psub{font-size:36px;font-weight:800;color:var(--ink);margin-top:6px}
+#price .pill{margin-top:26px;font-size:26px}
+#pfree{margin-top:20px;font-size:24px;font-weight:600;color:var(--soft)}
+#end{top:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding-top:60px;gap:6px}
+#end img{width:120px;height:120px;border-radius:28px;box-shadow:0 18px 40px rgba(16,20,24,.2)}
+#end b{font-size:84px;font-weight:800;letter-spacing:-.02em;margin-top:8px}
+#end p{margin:0;font-size:30px;font-weight:600;color:var(--mute)}
+#end .pill{margin-top:16px}
 </style>
-<script type="importmap">{"imports":{"three":"../../clapet/tools/video/render/lib/three.module.js"}}</script>
-</head><body>
-<div id="bg"></div>
-<canvas id="gl" width="1080" height="1920"></canvas>
-<div id="ui">
-  <div id="intro">
-    <svg viewBox="0 0 370 240"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#ff9a4d" stop-opacity=".25"/><stop offset=".5" stop-color="#ff6a1a"/><stop offset="1" stop-color="#ff3d1f"/></linearGradient></defs>
-      <path id="iline" d="M26 214 C70 204 84 170 118 168 S160 190 190 150 S236 132 262 112 S312 96 344 52" fill="none" stroke="url(#lg)" stroke-width="13" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-      <circle id="idot" cx="344" cy="52" r="15" fill="#ff6a1a"/><circle id="idot2" cx="344" cy="52" r="6" fill="#fff"/></svg>
-    <h1><span id="w1"></span><br><span id="w2"></span> <span id="w3"></span></h1>
-  </div>
-  <div class="cap" id="c1"></div><div class="cap" id="c2"></div><div class="cap" id="c3"></div>
-  <div class="cap" id="c4"></div><div class="cap" id="c5"></div><div class="cap" id="c6"></div><div class="cap" id="c7"></div>
-  <div id="nosub"><div class="n0" id="n0"></div><div class="n1"><span id="n1"></span><i id="strike"></i></div><div class="n2" id="n2"></div><div class="n3" id="n3"></div></div>
-  <div id="end"><img src="../app/art/icon-512.png"><div class="name">Rep<b>line</b></div>
-    <div class="offer"><span id="e0"></span><b>−50%</b></div>
-    <div class="prices"><s id="e1"></s><strong id="e2"></strong></div>
-    <div class="sub" id="e3"></div><div class="pill" id="e4"></div></div>
-  <div id="flash"></div>
-  <div id="bar"></div>
+<script type="importmap">{"imports":{"three":"../../clapet/tools/video/render/lib/three.module.js"}}</script></head><body>
+<div id="stage"><div id="bg"></div>
+<canvas id="gl" width="1200" height="1200"></canvas>
+<div class="t" id="eyebrow"></div>
+<div class="t" id="logo"><img src="../app/art/icon-512.png"><b>Rep<i>line</i></b></div>
+<div class="t" id="logosub"></div>
+<div class="t" id="title"></div>
+<div id="names"></div>
+<div class="card" id="price">
+  <div id="other"><span id="pother"></span><i id="strike"></i></div>
+  <div id="nums"><span id="was"></span><span id="now"></span></div>
+  <div id="psub"></div>
+  <div class="pill o" id="ppill"></div>
+  <div id="pfree"></div>
+</div>
+<div class="t" id="end"><img src="../app/art/icon-512.png"><b>Rep<i>line</i></b><p id="endsub"></p><div class="pill" id="endpill"></div></div>
+<div class="t" id="cap"></div>
+<div class="t" id="foot"><img src="../app/art/icon-512.png">repline-app.netlify.app</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from '../../clapet/tools/video/render/lib/loaders/GLTFLoader.js';
 import { RoomEnvironment } from '../../clapet/tools/video/render/lib/addons/RoomEnvironment.js';
-import { createDuo } from '../../clapet/tools/video/render/duo.js';
 import { createPhone, createPad } from './devices.js';
 
-const q = new URLSearchParams(location.search);
-const LANG = q.get('lang') || 'en';
+const LANG = new URLSearchParams(location.search).get('lang') === 'fr' ? 'fr' : 'en';
 const SRC = LANG === 'en' ? 'src' : 'src-' + LANG;
-const FPS = 30, DUR = 30;
-window.FRAMES = FPS * DUR;
-const T = {
-  en: { w: ['Every rep', 'draws', 'the line.'],
-    c1: 'Your week.<br><em>One tap</em> per set.', c2: '5,600+ exercises.<small>Every muscle it works, lit and moving.</small>',
-    c3: 'Set a goal.<br>Get <em>the date.</em>', c4: 'Made for<br><em>iPhone Duo.</em>', c5: 'Open it.<br><em>Two pages.</em>',
-    c6: 'Fold it.<small>A scoreboard on your bench.</small>', c7: 'iPhone. Duo. <em>iPad.</em>',
-    n0: 'Other fitness apps', n1: 'Monthly subscription', n2: 'Pay <em>once.</em>', n3: 'Yours forever. No ads. No account.',
-    e0: 'Holiday offer', e1: '$29.99', e2: '$14.99', e3: 'once · no subscription · until January 1', e4: 'Coming soon to the App Store' },
-  fr: { w: ['Chaque rep', 'trace', 'la ligne.'],
-    c1: 'Ta semaine.<br><em>Un geste</em> par série.', c2: '5 600 exercices.<small>Chaque muscle sollicité, allumé et animé.</small>',
-    c3: 'Fixe un objectif.<br>Reçois <em>la date.</em>', c4: 'Pensé pour<br><em>l’iPhone Duo.</em>', c5: 'Ouvre-le.<br><em>Deux pages.</em>',
-    c6: 'Plie-le.<small>Un tableau d’affichage sur ton banc.</small>', c7: 'iPhone. Duo. <em>iPad.</em>',
-    n0: 'Les autres applis de sport', n1: 'Abonnement mensuel', n2: 'Un <em>seul</em> paiement.', n3: 'À toi pour toujours. Sans pub. Sans compte.',
-    e0: 'Offre de Noël', e1: '29,99 $', e2: '14,99 $', e3: 'une seule fois · sans abonnement · jusqu’au 1er janvier', e4: 'Bientôt sur l’App Store' },
-}[LANG];
+const W = 1200, H = 1200, FPS = 30, DUR = 36.1;
+window.FRAMES = Math.round(FPS * DUR);
 const $ = id => document.getElementById(id);
-['w1', 'w2', 'w3'].forEach((id, i) => { $(id).innerHTML = i === 2 ? `<em style="font-style:normal;background:linear-gradient(100deg,#ff9a4d,#ff6a1a 45%,#ff3d1f);-webkit-background-clip:text;background-clip:text;color:transparent">${T.w[i]}</em>` : T.w[i]; });
-for (const k of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'n0', 'n1', 'n2', 'n3', 'e0', 'e1', 'e2', 'e3', 'e4']) $(k).innerHTML = T[k];
 
-// ---- helpers
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-const out = x => 1 - Math.pow(1 - clamp(x), 3);
-const back = x => { x = clamp(x); const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-/** Value at t along [[time, value], ...], eased between neighbours. */
-const kf = (t, keys, e = ease) => {
-  if (t <= keys[0][0]) return keys[0][1];
-  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, v0] = keys[i - 1], [t1, v1] = keys[i]; return v0 + (v1 - v0) * e((t - t0) / (t1 - t0)); }
-  return keys.at(-1)[1];
-};
-const D = Math.PI / 180;
+const TXT = {
+  en: {
+    e1: 'New', sub: 'for iPhone, iPhone Duo and iPad', c1: '<em>Repline</em>, the strength log that draws your progress.',
+    t2: 'Your week. <em>One tap per set.</em>', c2a: 'Plan the week, start today’s workout…', c2b: '…and log every set <em>in one tap.</em>',
+    t3: 'Every exercise, <em>its muscles.</em>', c3a: '5,600+ exercises, searchable by muscle.', c3b: 'The muscles each one works, <em>lit and moving.</em>',
+    t4: 'Set a goal. <em class="b">Get the date.</em>', c4a: 'Pick a lift, set a number…', c4b: '…Repline tells you <em>the day you’ll hit it.</em>',
+    e5: 'iPhone Duo', t5: 'Open it. <em>Two pages.</em>', c5a: 'Closed, everything in one hand.', c5b: 'Open, <em>two pages side by side.</em>',
+    e6: 'iPhone Duo', t6: 'Fold it. <em>A scoreboard.</em>', c6a: 'Half-folded on the bench:', c6b: '<em>muscles and rest timer</em> up top, your sets below.',
+    t7: 'iPhone. iPhone Duo. <em class="b">iPad.</em>', c7: 'One app, <em>laid out for each screen.</em>', names: ['iPhone Duo', 'iPhone', 'iPad'],
+    e8: 'Holiday offer', t8: 'No subscription. <em class="b">Pay once.</em>', other: 'Other fitness apps: every month', was: '$29.99', now: '$14.99', psub: 'once. Yours forever.',
+    ppill: '−50% until January 1', pfree: 'Your first 5 workouts are free. No ads, no account.', c8a: 'Other fitness apps bill you <em>every month.</em>', c8b: 'Repline: <em>one payment, half price for the holidays.</em>',
+    endpill: 'Coming soon to the App Store', c9: 'Repline. <em>Every rep draws the line.</em>',
+  },
+  fr: {
+    e1: 'Nouveau', sub: 'pour iPhone, iPhone Duo et iPad', c1: '<em>Repline</em>, le carnet de muscu qui trace tes progrès.',
+    t2: 'Ta semaine. <em>Un geste par série.</em>', c2a: 'Planifie la semaine, lance la séance du jour…', c2b: '…et note chaque série <em>d’un seul geste.</em>',
+    t3: 'Chaque exercice, <em>ses muscles.</em>', c3a: 'Plus de 5 600 exercices, à chercher par muscle.', c3b: 'Les muscles sollicités, <em>allumés et animés.</em>',
+    t4: 'Fixe un objectif. <em class="b">Reçois la date.</em>', c4a: 'Choisis un mouvement, fixe un chiffre…', c4b: '…Repline te donne <em>le jour où tu l’atteindras.</em>',
+    e5: 'iPhone Duo', t5: 'Ouvre-le. <em>Deux pages.</em>', c5a: 'Fermé, tout tient dans une main.', c5b: 'Ouvert, <em>deux pages côte à côte.</em>',
+    e6: 'iPhone Duo', t6: 'Plie-le. <em>Un tableau d’affichage.</em>', c6a: 'Plié à moitié sur le banc :', c6b: '<em>muscles et chrono</em> en haut, tes séries en bas.',
+    t7: 'iPhone. iPhone Duo. <em class="b">iPad.</em>', c7: 'Une seule app, <em>pensée pour chaque écran.</em>', names: ['iPhone Duo', 'iPhone', 'iPad'],
+    e8: 'Offre de Noël', t8: 'Pas d’abonnement. <em class="b">Un seul paiement.</em>', other: 'Les autres applis de sport : chaque mois', was: '29,99 $', now: '14,99 $', psub: 'une seule fois. À toi pour toujours.',
+    ppill: '−50 % jusqu’au 1er janvier', pfree: 'Tes 5 premières séances sont gratuites. Sans pub, sans compte.', c8a: 'Les autres applis de sport te facturent <em>chaque mois.</em>', c8b: 'Repline : <em>un seul paiement, à moitié prix pour les fêtes.</em>',
+    endpill: 'Bientôt sur l’App Store', c9: 'Repline. <em>Chaque rep trace la ligne.</em>',
+  },
+}[LANG];
+$('logosub').textContent = TXT.sub; $('endsub').textContent = TXT.sub; $('endpill').textContent = TXT.endpill;
+$('names').innerHTML = TXT.names.map(n => `<div>${n}</div>`).join('');
+$('pother').textContent = TXT.other; $('was').textContent = TXT.was; $('now').textContent = TXT.now; $('psub').textContent = TXT.psub;
+$('ppill').textContent = TXT.ppill; $('pfree').textContent = TXT.pfree;
 
-// ---- scene
-const r = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, preserveDrawingBuffer: true, alpha: true });
-r.setPixelRatio(1); r.setSize(1080, 1920, false);
+// ------------------------------------------------------------------ la scène 3D (un mètre = une unité, comme le modèle du Duo)
+const canvas = $('gl');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
+r.setSize(W, H, false); r.setPixelRatio(1);
 r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
-const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(2, 3, 4); scene.add(key);
-const rim = new THREE.PointLight(0xff6a1a, 26, 12); rim.position.set(-2.2, 1.4, -1.2); scene.add(rim);
-const rim2 = new THREE.PointLight(0xff3d1f, 14, 12); rim2.position.set(2.4, -1.8, -0.8); scene.add(rim2);
-const cam = new THREE.PerspectiveCamera(24, 1080 / 1920, 0.1, 100);
-cam.position.set(0, 0, 7.6); cam.lookAt(0, 0, 0);
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(0.4, 0.8, 0.6); scene.add(key);
+const cam = new THREE.PerspectiveCamera(22, 1, 0.01, 10);
+cam.position.set(0, 0, 0.66); cam.lookAt(0, 0, 0);
 
-const phone = createPhone(), pad = createPad(), duo = createDuo({ color: 0x20232b });
-duo.root.traverse(o => { if (o.material && 'envMapIntensity' in o.material) o.material.envMapIntensity = 0.4; });   // the studio's white walls stay off its edges
-// The model's back glass comes without its material (plain white): give it the dark glass it was meant to have.
-const backGlass = new THREE.MeshPhysicalMaterial({ color: 0x050608, metalness: 0.1, roughness: 0.08, clearcoat: 1, envMapIntensity: 0.4 });
-duo.root.traverse(o => { const m = o.material; if (m && m.type === 'MeshBasicMaterial' && !m.map && m.color.getHex() === 0xffffff) o.material = backGlass; });
-const rig = new THREE.Group(); rig.add(duo.root);
-scene.add(phone.root, pad.root, rig);
-const ZS = Number(q.get('z') || 1), BT = Number(q.get('bt') || 1);   // which way the closed Duo is turned to stand in portrait
-
-// ---- the app's screens: one canvas per screen, the frame of the moment drawn into it
-function screen(w, h) {
+// Les écrans : une toile par écran, l'image du moment dessinée dedans.
+function screenOf(w, h, flipY = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const tex = new THREE.CanvasTexture(c); tex.flipY = flipY; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return { c, g: c.getContext('2d'), tex, shown: null };
 }
 const seqs = {};
@@ -134,114 +132,155 @@ async function seq(name, n) {
   await Promise.all([list[0].decode(), list.at(-1).decode()]);
   seqs[name] = list;
 }
-/** Draws frame `i` of a sequence into a screen; `turn` quarter-turns it (the Duo held like a book). */
-async function show(scr, name, i, turn = 0) {
+/** Dessine l'image `i` d'une séquence ; `quarter` la tourne d'un quart de tour (le Duo ouvert, charnière à l'horizontale). */
+async function paint(scr, name, i, quarter = false) {
   const list = seqs[name]; i = Math.max(0, Math.min(list.length - 1, Math.round(i)));
-  const id = name + i; if (scr.shown === id) return; scr.shown = id;
+  const id = name + i + quarter; if (scr.shown === id) return; scr.shown = id;
   const im = list[i]; await im.decode();
   const { g, c } = scr;
-  g.save();
-  if (turn) { g.translate(c.width / 2, c.height / 2); g.rotate(turn * Math.PI / 2); g.drawImage(im, -c.height / 2, -c.width / 2, c.height, c.width); }
+  if (quarter) { g.save(); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0, c.height, c.width); g.restore(); }
   else g.drawImage(im, 0, 0, c.width, c.height);
-  g.restore(); scr.tex.needsUpdate = true;
+  scr.tex.needsUpdate = true;
 }
-const loop = (t, n) => { const k = Math.floor(t * FPS) % (2 * n - 2); return k < n ? k : 2 * n - 2 - k; };   // there and back, no jump
-const S = { phone: screen(786, 1704), pad: screen(1770, 1230), inner: screen(1338, 1904), outer: screen(932, 1352) };
-phone.setScreen(S.phone.tex); pad.setScreen(S.pad.tex); duo.setInner(S.inner.tex); duo.setOuter(S.outer.tex);
+const loop = (t, n) => { const k = Math.floor(Math.max(0, t) * FPS) % (2 * n - 2); return k < n ? k : 2 * n - 2 - k; };   // aller et retour, sans saut
+const S = { phone: screenOf(786, 1704), pad: screenOf(1770, 1230), inner: screenOf(2048, 1441, false), outer: screenOf(1024, 1490, false) };
+
+// L'iPhone et l'iPad : les modèles de devices.js, ramenés à l'échelle du Duo (sa charnière mesure 0,1175).
+const U = 0.1175, SILVER = { color: 0xdfe2e9, metalness: 0.55, roughness: 0.32 };
+function slab(make, scr) { const d = make(SILVER); d.setScreen(scr.tex); d.root.scale.setScalar(U); const g = new THREE.Group(); g.add(d.root); scene.add(g); g.visible = false; return g; }
+const phone = slab(createPhone, S.phone), pad = slab(createPad, S.pad);
+const pose = (g, x, y, z, spin, tilt, s, roll = 0) => { g.visible = true; g.position.set(x, y, z); g.rotation.set(tilt, spin, roll, 'YXZ'); g.scale.setScalar(s); };
+
+// L'iPhone Duo : le modèle articulé. Temps de l'animation : 0 ouvert à plat, 2,25 fermé.
+let duoRoot, duo, mixer;
+const CLOSED = 2.25;
+const QP = new URLSearchParams(location.search), qn = (k, d) => Number(QP.get(k) ?? d);
+const TF = qn('tf', 1.0), TT = qn('tt', -0.22), TS = qn('ts', 1.22), TY = qn('ty', -0.012);   // le Duo sur le banc : pliage, inclinaison, taille, hauteur
+async function loadDuo() {
+  const g = await new Promise((res, rej) => new GLTFLoader().load('models/duo.glb', res, undefined, rej));
+  ['Armature', 'Armature_off'].forEach(n => { const o = g.scene.getObjectByName(n); o.parent.remove(o); });
+  g.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; const m = o.material;
+    if (m.name === 'duo') { m.map = null; m.color = new THREE.Color(SILVER.color); m.metalness = SILVER.metalness; m.roughness = SILVER.roughness; }
+    if (m.name === 'screen_lg_screen') m.emissiveMap = S.inner.tex;
+    if (m.name === 'screen_screen ') m.emissiveMap = S.outer.tex;
+    if (/screen/.test(m.name) && m.emissiveMap) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 0.98; m.toneMapped = false; }
+    m.needsUpdate = true; });
+  duoRoot = g.scene; duo = new THREE.Group(); duo.add(duoRoot); scene.add(duo); duo.visible = false;
+  mixer = new THREE.AnimationMixer(duoRoot); mixer.clipAction(g.animations.find(c => c.name === 'ArmatureAction_screen')).play();
+}
+/** Pose le Duo : `fold` est le temps de l'animation ; il est recentré à chaque image, plié ou non. */
+function poseDuo(fold, x, y, z, spin, tilt, s, roll = 0) {
+  mixer.setTime(fold); duoRoot.position.set(0, 0, 0); duo.rotation.set(0, 0, 0); duo.scale.setScalar(1); duo.position.set(0, 0, 0);
+  duo.updateMatrixWorld(true); duoRoot.traverse(o => { if (o.isSkinnedMesh) o.computeBoundingBox(); });
+  const c = new THREE.Box3().setFromObject(duoRoot).getCenter(new THREE.Vector3()); duoRoot.position.set(-c.x, -c.y, -c.z);
+  duo.visible = true; duo.rotation.set(tilt, spin, roll, 'YXZ'); duo.scale.setScalar(s); duo.position.set(x, y, z);
+}
 
 window.ready = (async () => {
   await document.fonts.ready;
-  await Promise.all([seq('phone-home', 66), seq('phone-muscles', 102), seq('phone-goal', 36), seq('phone-date', 54), seq('duo-outer', 48), seq('duo-book', 66), seq('duo-table', 102), seq('pad-home', 66)]);
+  await Promise.all([loadDuo(), seq('phone-home', 66), seq('phone-muscles', 102), seq('phone-goal', 36), seq('phone-date', 54),
+    seq('duo-outer', 48), seq('duo-book', 66), seq('duo-table', 102), seq('pad-home', 66)]);
   return true;
 })();
 
-const cap = (id, t, a, b) => {
-  const el = $(id), inn = out((t - a) / 0.5), o = 1 - ease((t - (b - 0.35)) / 0.35);
-  el.style.opacity = t < a || t > b ? 0 : Math.min(inn, o);
-  el.style.transform = `translateY(${(1 - inn) * 46}px) scale(${0.96 + 0.04 * inn})`;
-};
+// ------------------------------------------------------------------ le temps
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const span = (t, a, b) => ease((t - a) / (b - a));
+const win = (t, a, b, f = 0.4) => span(t, a, a + f) * (1 - span(t, b - f, b));
+const lerp = (a, b, k) => a + (b - a) * k;
+const pop = (t, a, d = 0.45) => { const x = (t - a) / d; if (x <= 0) return 0; if (x >= 1) return 1; return 1 - Math.exp(-6 * x) * Math.cos(7.5 * x); };
+function show(id, o, dy = 26) { const e = $(id); e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * dy}px)`; }
+function card(id, o) { const e = $(id); e.style.opacity = o; e.style.transform = `translateX(-50%) translateY(${(1 - o) * 30}px) scale(${0.96 + 0.04 * o})`; }
+function html(id, h) { const e = $(id); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; } }
+const cap = (h, o) => { html('cap', `<span>${h}</span>`); show('cap', o, 14); };
+const toScreen = v => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+const under = g => { g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); const [x, y] = toScreen(new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, b.max.z)); return [x, y + 22]; };
 
-const CUTS = [3.2, 6.7, 10.0, 13.2, 15.7, 18.2, 21.0, 23.4, 26.4];
-
+// Les coupures suivent la musique de Foldly : 3,8 · 8,0 · 12,5 · 17,6 · 20,3 · 24,4 · 28,0 · 32,8 · 36,1 s.
 window.frame = async (i) => {
   const t = i / FPS;
-  // background: two embers drifting
-  const gx = 78 + Math.sin(t * 0.5) * 10, gy = 16 + Math.cos(t * 0.4) * 6;
-  $('bg').style.background = `radial-gradient(70% 42% at ${gx}% ${gy}%,rgba(255,106,26,.34),transparent 70%),radial-gradient(60% 36% at ${18 - Math.sin(t * .45) * 8}% ${88 + Math.cos(t * .5) * 4}%,rgba(255,61,31,.20),transparent 70%),#07080b`;
-  $('bar').style.width = (t / DUR * 100) + '%';
-  let fl = 0; for (const c of CUTS) if (t >= c && t < c + 0.4) fl = Math.max(fl, (1 - (t - c) / 0.4) ** 2);
-  $('flash').style.opacity = fl * 0.55;
+  phone.visible = pad.visible = duo.visible = false;
+  canvas.style.filter = 'none';
+  for (const id of ['eyebrow', 'logo', 'logosub', 'title', 'cap', 'end']) show(id, 0);
+  card('price', 0);
+  const names = [...document.querySelectorAll('#names div')]; names.forEach(e => e.style.opacity = 0);
 
-  // 0 - 3 s: the line, the words
-  const io = t < 2.7 ? 1 : 1 - ease((t - 2.7) / 0.4);
-  $('intro').style.opacity = t > 3.2 ? 0 : io;
-  $('intro').style.transform = `translateY(${-ease((t - 2.7) / 0.5) * 120}px)`;
-  $('iline').setAttribute('stroke-dashoffset', 1 - ease((t - 0.15) / 1.1));
-  const pop = back((t - 1.15) / 0.35) * (t > 1.15 ? 1 : 0);
-  $('idot').setAttribute('r', 15 * pop); $('idot2').setAttribute('r', 6 * pop);
-  [['w1', 0.5], ['w2', 0.95], ['w3', 1.3]].forEach(([id, a]) => { const k = out((t - a) / 0.45); $(id).style.opacity = k; $(id).style.transform = `translateY(${(1 - k) * 60}px)`; });
-
-  // captions
-  cap('c1', t, 3.2, 6.6); cap('c2', t, 6.7, 9.9); cap('c3', t, 10.0, 13.0);
-  cap('c4', t, 13.2, 15.6); cap('c5', t, 15.7, 18.1); cap('c6', t, 18.2, 20.9); cap('c7', t, 21.0, 23.3);
-
-  // ---- iPhone: rises at 2.6, plays its screens, leaves at 12.9, returns for the line-up at 21
-  const pIn = out((t - 2.6) / 1.0), pOut = ease((t - 12.8) / 0.8), pBack = out((t - 21.1) / 0.9), gone = ease((t - 23.2) / 0.6);
-  if (t < 20) {
-    phone.root.position.set(-pOut * 4.2, -3.8 * (1 - pIn) - 0.44, 0);
-    phone.root.rotation.set((-6 + Math.sin(t * 0.9) * 2.5) * D, kf(t, [[2.6, -50], [4.2, 14], [6.7, -12], [10.0, 10], [12.8, -6], [13.6, 70]]) * D, kf(t, [[2.6, -8], [4.2, 2], [12.8, -2]]) * D);
-    phone.root.scale.setScalar(kf(t, [[2.6, 1.6], [6.7, 1.78], [7.6, 1.9], [10.0, 1.82], [12.8, 1.8]]));
+  if (t < 17.6) {
+    // Le même iPhone du début à l'objectif : il monte, se tourne vers nous, s'approche.
+    const up = 1 - span(t, 0, 1.0), k1 = span(t, 0, 3.8);
+    const a = { y: -0.030 + 0.004 * k1 - 0.2 * up, spin: -0.42 + 0.26 * k1, tilt: 0.10, s: 1.0 };
+    const b = { y: -0.0085, spin: -0.10, tilt: 0.03, s: 1.17 };
+    const c = { y: -0.0085, spin: 0.10, tilt: 0.02, s: 1.19 };
+    const d = { y: -0.0085, spin: -0.06, tilt: 0.02, s: 1.17 };
+    const kb = span(t, 3.6, 4.3), kc = span(t, 7.8, 8.6), kd = span(t, 12.3, 13.1), out = span(t, 17.25, 17.6);
+    const mix = k => lerp(lerp(lerp(a[k], b[k], kb), c[k], kc), d[k], kd);
+    const sway = t >= 3.8 ? 0.025 * Math.sin((t - 3.8) * 0.9) : 0;
+    pose(phone, 0, mix('y') - 0.22 * out, 0, mix('spin') + sway, mix('tilt'), mix('s'));
+    if (t < 8.0) await paint(S.phone, 'phone-home', (t - (t < 3.8 ? 1.1 : 4.0)) * FPS);
+    else if (t < 12.5) await paint(S.phone, 'phone-muscles', loop(t - 8.0, 102));
+    else if (t < 14.9) await paint(S.phone, 'phone-goal', (t - 12.8) * FPS);
+    else await paint(S.phone, 'phone-date', (t - 14.9) * FPS);
+    if (t < 3.8) {
+      html('eyebrow', TXT.e1); show('eyebrow', win(t, 0.2, 3.7)); show('logo', win(t, 0.3, 3.7)); show('logosub', win(t, 1.4, 3.7));
+      cap(TXT.c1, win(t, 0.5, 3.7));
+    } else if (t < 8.0) {
+      html('title', TXT.t2); show('title', win(t, 3.9, 7.95));
+      if (t < 6.0) cap(TXT.c2a, win(t, 4.0, 6.0)); else cap(TXT.c2b, win(t, 6.0, 7.9));
+    } else if (t < 12.5) {
+      html('title', TXT.t3); show('title', win(t, 8.05, 12.45));
+      if (t < 10.3) cap(TXT.c3a, win(t, 8.3, 10.3)); else cap(TXT.c3b, win(t, 10.3, 12.4));
+    } else {
+      html('title', TXT.t4); show('title', win(t, 12.55, 17.55));
+      if (t < 14.9) cap(TXT.c4a, win(t, 12.8, 14.9)); else cap(TXT.c4b, win(t, 14.9, 17.5));
+    }
+  } else if (t < 24.4) {
+    // L'iPhone Duo : fermé, ouvert comme un livre, puis plié à moitié sur le banc.
+    const inn = span(t, 17.6, 18.3), open = span(t, 18.7, 19.7), table = span(t, 20.3, 21.4), out = span(t, 24.05, 24.4);
+    const fold = t < 20.3 ? CLOSED * (1 - open) : TF * table;
+    const spin = lerp(lerp(1.74 - 0.14 * inn, 0.14, open), -0.34, table) + 0.02 * Math.sin((t - 17.6) * 1.1);
+    const tilt = lerp(lerp(0.02, -0.05, open), TT, table);
+    const s = lerp(lerp(1.5, 1.22, open), TS, table);
+    const y = lerp(-0.008, TY, table) - 0.22 * (1 - inn) - 0.22 * out;
+    poseDuo(fold, 0, y, 0, spin, tilt, s, table * Math.PI / 2);
+    await paint(S.outer, 'duo-outer', (t - 17.8) * FPS);
+    if (t < 20.85) await paint(S.inner, 'duo-book', (t - 18.9) * FPS); else await paint(S.inner, 'duo-table', loop(t - 20.85, 102), true);
+    if (t < 20.3) {
+      html('eyebrow', TXT.e5); show('eyebrow', win(t, 17.65, 20.25)); html('title', TXT.t5); show('title', win(t, 17.65, 20.25));
+      if (t < 18.9) cap(TXT.c5a, win(t, 17.8, 18.9, 0.3)); else cap(TXT.c5b, win(t, 18.9, 20.2, 0.3));
+    } else {
+      html('eyebrow', TXT.e6); show('eyebrow', win(t, 20.35, 24.35)); html('title', TXT.t6); show('title', win(t, 20.35, 24.35));
+      if (t < 22.3) cap(TXT.c6a, win(t, 20.6, 22.3)); else cap(TXT.c6b, win(t, 22.3, 24.3));
+    }
+  } else if (t < 28.0) {
+    // Les trois appareils côte à côte, leur nom dessous.
+    html('title', TXT.t7); show('title', win(t, 24.45, 27.95)); cap(TXT.c7, win(t, 24.8, 27.9));
+    const k = span(t, 24.4, 28.0), out = 1 - span(t, 27.6, 28.0);
+    const inL = span(t, 24.45, 25.15), inC = span(t, 24.6, 25.3), inR = span(t, 24.75, 25.45);
+    const drop = (q) => -0.2 * (1 - q) + 0.02 * (1 - out);
+    poseDuo(0, -0.0765, -0.012 + drop(inL), 0, 0.30 - 0.08 * k, 0.03, 0.52);
+    pose(phone, -0.001, -0.012 + drop(inC), 0, -0.06 + 0.12 * k, 0.03, 0.70);
+    pose(pad, 0.0765, -0.012 + drop(inR), 0, -0.30 + 0.08 * k, 0.03, 0.43);
+    await paint(S.inner, 'duo-book', (t - 24.9) * FPS); await paint(S.phone, 'phone-home', (t - 25.0) * FPS); await paint(S.pad, 'pad-home', (t - 25.1) * FPS);
+    const place = (e, a, [x, y]) => { e.style.opacity = a; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = `translateX(-50%) translateY(${(1 - a) * 16}px)`; };
+    place(names[0], span(t, 25.1, 25.5) * out, under(duo)); place(names[1], span(t, 25.25, 25.65) * out, under(phone)); place(names[2], span(t, 25.4, 25.8) * out, under(pad));
+  } else if (t < 32.8) {
+    // Pas d'abonnement : la carte du prix, l'iPhone flou derrière.
+    html('eyebrow', TXT.e8); show('eyebrow', win(t, 28.05, 32.75));
+    html('title', TXT.t8); show('title', win(t, 28.1, 32.75)); card('price', win(t, 28.2, 32.75));
+    $('other').style.opacity = span(t, 28.5, 28.85); $('strike').style.transform = `scaleX(${span(t, 29.0, 29.35)})`;
+    $('was').style.opacity = span(t, 29.2, 29.5);
+    const q = pop(t, 29.5); $('now').style.opacity = Math.min(1, Math.max(0, (t - 29.5) / 0.15)); $('now').style.transform = `scale(${0.7 + 0.3 * q})`; $('now').style.display = 'inline-block';
+    show('psub', span(t, 29.9, 30.25), 12); show('ppill', span(t, 30.3, 30.65), 12); show('pfree', span(t, 30.7, 31.05), 12);
+    if (t < 30.4) cap(TXT.c8a, win(t, 28.4, 30.4)); else cap(TXT.c8b, win(t, 30.4, 32.7));
+    await paint(S.phone, 'phone-home', 65);
+    pose(phone, 0, -0.01, -0.07, 0.28 - 0.1 * span(t, 28, 32.8), 0.2, 1.25); canvas.style.filter = 'blur(16px)';
   } else {
-    phone.root.position.set(0.57 + (1 - pBack) * 3, -0.86 - gone * 4.5, 0);
-    phone.root.rotation.set(-4 * D, (-16 + Math.sin(t * 1.2) * 3) * D, 2 * D);
-    phone.root.scale.setScalar(0.8);
+    // Fin
+    show('end', span(t, 32.85, 33.4)); cap(TXT.c9, span(t, 33.2, 33.7));
+    await paint(S.phone, 'phone-home', 65);
+    const k = span(t, 32.8, 36.1);
+    pose(phone, 0, -0.066 - 0.16 * (1 - span(t, 32.8, 33.7)) + 0.004 * k, 0, 0.34 - 0.3 * k, -0.06, 0.92);
   }
-  phone.root.visible = t > 2.5 && (t < 13.7 || t > 21.0) && t < 24;
-  if (t < 6.7) await show(S.phone, 'phone-home', (t - 3.3) * FPS);
-  else if (t < 10.0) await show(S.phone, 'phone-muscles', loop(t - 6.7, 102));
-  else if (t < 11.35) await show(S.phone, 'phone-goal', (t - 10.1) * FPS);
-  else if (t < 20) await show(S.phone, 'phone-date', (t - 11.35) * FPS);
-  else await show(S.phone, 'phone-home', 65);
-
-  // ---- iPhone Duo: closed, opened like a book, stood on the bench, then in the line-up
-  const dIn = out((t - 13.1) / 1.0);
-  duo.setFold(kf(t, [[15.7, 0], [17.0, 180], [18.2, 180], [19.4, 104], [21.0, 104], [21.8, 180]]));
-  const turn = kf(t, [[18.2, 1], [19.2, 0], [21.0, 0], [21.8, 1]]);                  // 1: hinge upright (closed, or held like a book)
-  const lay = kf(t, [[18.2, 0], [19.4, 1], [21.0, 1], [21.8, 0]]);                   // 1: lying on the bench, seen from above
-  const lineUp = ease((t - 21.0) / 0.9);
-  rig.position.set(4.0 * (1 - dIn) + kf(t, [[15.7, 0.0], [17.0, 0], [21.0, 0], [21.9, -0.37]]),
-    kf(t, [[13.1, -0.42], [18.2, -0.42], [19.4, -0.62], [21.0, -0.62], [21.9, -0.86]]) - gone * 4.5, 0);
-  rig.rotation.set(lay * 27 * D, (kf(t, [[13.1, 34], [14.2, -14], [15.7, 8], [17.0, -6], [18.2, 4], [19.4, -20], [21.0, -8], [21.9, 12]]) + Math.sin(t * 1.1) * 2) * D, 0);
-  duo.root.rotation.set(lay * -90 * D, 0, ZS * turn * 90 * D);
-  rig.scale.setScalar(kf(t, [[13.1, 1.75], [15.7, 1.85], [17.0, 1.2], [19.0, 1.2], [19.7, 1.5], [21.0, 1.55], [21.9, 0.74]]));
-  rig.visible = t > 13.0 && t < 24;
-  await show(S.outer, 'duo-outer', (t - 12.9) * FPS);
-  if (t < 18.7 || t > 21.4) await show(S.inner, 'duo-book', t > 21.4 ? 65 : (t - 15.6) * FPS, ZS * BT);
-  else await show(S.inner, 'duo-table', loop(t - 18.7, 102));
-
-  // ---- iPad: slides in for the line-up
-  const aIn = out((t - 21.0) / 1.0);
-  pad.root.position.set(-(1 - aIn) * 4.2, 0.4 - gone * 4.5, 0);
-  pad.root.rotation.set(-3 * D, (10 + Math.sin(t * 1.0) * 3) * D, -1 * D);
-  pad.root.scale.setScalar(0.92);
-  pad.root.visible = t > 20.9 && t < 24;
-  await show(S.pad, 'pad-home', (t - 21.4) * FPS);
-
-  // ---- no subscription
-  const nIn = out((t - 23.5) / 0.5), nOut = 1 - ease((t - 26.1) / 0.35);
-  $('nosub').style.opacity = t < 23.5 || t > 26.5 ? 0 : Math.min(nIn, nOut);
-  $('n0').style.opacity = out((t - 23.5) / 0.4); $('n1').style.opacity = out((t - 23.7) / 0.4) * (1 - 0.45 * ease((t - 24.6) / 0.4));
-  $('strike').style.transform = `scaleX(${ease((t - 24.2) / 0.4)})`;
-  const n2 = back((t - 24.6) / 0.45) * (t > 24.6 ? 1 : 0);
-  $('n2').style.opacity = clamp((t - 24.6) / 0.2); $('n2').style.transform = `scale(${0.6 + 0.4 * n2})`;
-  const n3 = out((t - 25.1) / 0.5); $('n3').style.opacity = n3; $('n3').style.transform = `translateY(${(1 - n3) * 30}px)`;
-
-  // ---- the end card: the offer and the price
-  const eo = out((t - 26.4) / 0.6);
-  $('end').style.opacity = eo; $('end').style.transform = `scale(${0.94 + 0.06 * eo})`;
-  const el = (id, a, pop_) => { const k = pop_ ? back((t - a) / 0.5) * (t > a ? 1 : 0) : out((t - a) / 0.5); const e = document.querySelector(id); e.style.opacity = clamp((t - a) / 0.25); e.style.transform = pop_ ? `scale(${0.7 + 0.3 * k})` : `translateY(${(1 - k) * 30}px)`; };
-  el('#end .offer', 26.8, true); el('#e1', 27.2); el('#e2', 27.5, true); el('#e3', 27.9); el('#e4', 28.3);
-
   r.render(scene, cam);
   return true;
 };

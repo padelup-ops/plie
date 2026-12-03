@@ -58,6 +58,7 @@ lançant le workflow, ou créer la variable de dépôt `REPLINE_MEDIA=1`. Ne l'a
 | `Repline - préparation` | crée les 4 identifiants (app, widgets, montre, widgets de la montre), leurs capacités, le groupe de test interne |
 | `Repline - TestFlight` | assemble, compile sur Xcode 27.1, signe, envoie sur TestFlight si la fiche existe |
 | `Repline - achat` | crée l'achat « Repline Pass » (prix, textes, pays) |
+| `Repline - voix de la vidéo` | la voix de la vidéo (Kokoro), une phrase par scène, dans la branche `ci-repline-voice` |
 
 À faire à la main, une fois : créer la fiche **Repline** sur App Store Connect (identifiant `com.padelup.repline`), l'API
 d'Apple ne le permet pas. Les secrets sont ceux des autres apps du dépôt (`ASC_KEY_ID`, `ASC_ISSUER_ID`,
@@ -67,19 +68,24 @@ Le site (`site/`) est sur Netlify (`repline-app`).
 
 ## La vidéo (`promo/`)
 
-`repline-promo-en.mp4` et `repline-promo-fr.mp4` : 30 s, 1080 × 1920, 30 images par seconde. Rien n'y est filmé à la main :
+`repline-promo-en.mp4` et `repline-promo-fr.mp4` : 36,1 s, 1200 × 1200, 30 images par seconde, sur le modèle des vidéos de Foldly et de Foldboard (`clapet/tools/video/render/foldboard-promo.html`) : la même page claire, les mêmes coupes, la même musique. Rien n'y est filmé à la main :
 
 1. `capture.js` filme les vrais écrans de l'app (la build web) image par image, en faisant avancer ses animations CSS ;
-2. `promo.html` les pose sur trois modèles 3D : l'iPhone Duo de `clapet/tools/video/render/duo.js`, un iPhone et un iPad (`devices.js`) ;
+2. `promo.html` les pose sur le modèle 3D articulé de l'iPhone Duo (`models/duo.glb`), un iPhone et un iPad (`devices.js`) ;
 3. `render.js` photographie chaque image de la scène et les passe à ffmpeg ;
-4. `soundtrack.py` fabrique la musique avec numpy seul (aucun échantillon, aucune musique tierce).
+4. `mix.py` prend la musique et, si elle existe, la voix de chaque scène (workflow « Repline - voix de la vidéo », branche `ci-repline-voice`).
+
+Le modèle et la musique ne sont pas dans `main` (trop lourds), ils viennent des branches où ils vivent déjà :
 
 ```
-node promo/capture.js <url de la build> <état de démo.json> [fr-FR]
-python3 -m http.server 4180            # à la racine du dépôt
-node promo/render.js http://localhost:4180 en promo/out/video-en.mp4
-python3 promo/soundtrack.py promo/out/music.wav
-ffmpeg -i promo/out/video-en.mp4 -i promo/out/music.wav -c:v copy -c:a aac -shortest promo/repline-promo-en.mp4
+cd repline/promo && mkdir -p models out
+git show origin/ci-foldboard-video-src:duo.glb > models/duo.glb
+git show origin/ci-foldly-music-stem:music.wav > out/music.wav
+node capture.js <url de la build> <état de démo.json> [fr-FR]     # src/ ou src-fr/
+(cd ../.. && python3 -m http.server 4180) &                        # à la racine du dépôt
+node render.js http://localhost:4180 en out/video-en.mp4
+python3 mix.py en out/mix-en.wav
+ffmpeg -i out/video-en.mp4 -i out/mix-en.wav -c:v copy -c:a aac -b:a 192k -shortest repline-promo-en.mp4
 ```
 
 ## Ce qui n'a pas pu être vérifié sans Mac
