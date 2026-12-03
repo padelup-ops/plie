@@ -1,0 +1,44 @@
+# Lecture seule : les établissements « padel » du répertoire Sirene (INSEE, Licence Ouverte), par l'API publique
+# Recherche d'entreprises (recherche-entreprises.api.gouv.fr, sans clé). Le conteneur ne peut pas joindre ce site.
+name: PadelUp - établissements padel (Sirene, lecture)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/friendly-gates-w26nfg]
+    paths: ['.github/workflows/padelup-sirene.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UA: "PadelUp/1.0 (+https://padel-up.io)"
+      API: https://recherche-entreprises.api.gouv.fr/search
+    steps:
+      - name: Établissements padel
+        run: |
+          : > all.jsonl
+          for naf in 93.11Z 93.12Z 93.13Z 93.19Z; do
+            for page in $(seq 1 40); do
+              r=$(curl -sS --max-time 30 -A "$UA" -G "$API" --data-urlencode "q=padel" --data-urlencode "activite_principale=$naf" \
+                  --data-urlencode "etat_administratif=A" --data-urlencode "per_page=25" --data-urlencode "page=$page" \
+                  --data-urlencode "minimal=true" --data-urlencode "include=matching_etablissements,siege") || break
+              n=$(echo "$r" | jq '.results | length' 2>/dev/null || echo 0)
+              [ "$page" = 1 ] && echo "$naf : $(echo "$r" | jq '.total_results') entreprises"
+              echo "$r" | jq -c --arg naf "$naf" '.results[] | {siren, nom: .nom_complet, nature: .nature_juridique, naf: $naf, nb_etab: .nombre_etablissements_ouverts,
+                etabs: [.matching_etablissements[]? | {siret, nom: (.liste_enseignes // [] | join(" / ")), adresse, cp: .code_postal, ville: .libelle_commune, lat: .latitude, lon: .longitude, ouvert: .etat_administratif, naf: .activite_principale}]}' >> all.jsonl
+              [ "$n" -lt 25 ] && break
+              sleep 0.3
+            done
+          done
+          echo "--- entreprises : $(wc -l < all.jsonl) ; établissements correspondants : $(jq '.etabs | length' all.jsonl | paste -sd+ | bc)"
+          echo "--- natures juridiques"; jq -r '.nature' all.jsonl | sort | uniq -c | sort -rn | head
+          echo "--- établissements avec position"; jq -r '.etabs[] | select(.lat != null) | .siret' all.jsonl | sort -u | wc -l
+          echo "--- autour de Lille (cp 59/62)"
+          jq -c '. as $e | .etabs[] | select((.cp // "") | test("^(59|62)")) | [$e.nom, .nom, .ville, .cp, .lat, .lon, $e.nature, .naf]' all.jsonl | head -60
+          echo "--- tout (une ligne par établissement)"
+          jq -c '. as $e | .etabs[] | [.siret, $e.nom, .nom, .adresse, .cp, .ville, .lat, .lon, $e.nature, .naf]' all.jsonl
