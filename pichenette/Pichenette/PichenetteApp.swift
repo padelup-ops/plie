@@ -53,6 +53,15 @@ extension UIColor {
     }
 }
 
+extension UIColor {
+    /// La même couleur, plus sombre : `factor` de 0 (noir) à 1 (inchangée).
+    func scaled(_ factor: CGFloat) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: &a)
+        return UIColor(red: r * factor, green: g * factor, blue: b * factor, alpha: a)
+    }
+}
+
 /// Les couleurs du jeu : un jouet au grand air.
 enum Ink {
     static let navy = Color(hex: 0x14234B)

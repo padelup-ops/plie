@@ -212,17 +212,17 @@ final class World: NSObject, SCNSceneRendererDelegate {
         // Des étincelles figées autour de la cible (les particules ne se figent pas).
         var dice = Dice(seed: 4)
         let colors: [UInt32] = [0xFFFFFF, 0xFFE27A, 0xFFC83D, 0xFFFFFF]
-        for i in 0..<26 {
-            let piece = World.flat(SCNSphere(radius: CGFloat(0.06 + dice.next() * 0.1)), UIColor(hex: colors[i % colors.count]))
-            let angle = dice.next() * 2 * .pi
-            let reach = 1.7 + dice.next() * 1.5
-            piece.position = SCNVector3(cos(angle) * reach, World.center + sin(angle) * reach, 1.2 + dice.next() * 1.2)
+        for i in 0..<14 {
+            let piece = World.flat(SCNSphere(radius: CGFloat(0.07 + dice.next() * 0.13)), UIColor(hex: colors[i % colors.count]))
+            let angle = (Float(i) + dice.next() * 0.6) / 14 * 2 * .pi
+            let reach = 3.0 + dice.next() * 0.8
+            piece.position = SCNVector3(cos(angle) * reach, World.center + sin(angle) * reach, 0.4)
             world.stage.addChildNode(piece)
         }
 
-        world.rig.eulerAngles.y = 0.3
-        world.cameraNode.position = SCNVector3(0, 5.1, 8.4)
-        world.cameraNode.eulerAngles.x = 2 * .pi / 180
+        world.rig.eulerAngles.y = 0
+        world.cameraNode.position = SCNVector3(0, 5.75, 7.9)
+        world.cameraNode.eulerAngles.x = 0
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
         renderer.pointOfView = world.cameraNode
@@ -520,7 +520,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
             if k == 0 { star.move(to: point) } else { star.addLine(to: point) }
         }
         star.close()
-        plate.addChildNode(World.node(SCNShape(path: star, extrusionDepth: 0.08), 0xFFFFFF, at: SCNVector3(0, 0, 0.97)))
+        let badge = World.node(SCNShape(path: star, extrusionDepth: 0.08), 0xFFFFFF, at: SCNVector3(0, 0, 0.97))
+        plate.addChildNode(badge)
         plate.position = SCNVector3(0, cy, -0.1)
         stage.addChildNode(plate)
 
@@ -547,6 +548,14 @@ final class World: NSObject, SCNSceneRendererDelegate {
         bell.addChildNode(World.node(SCNSphere(radius: 0.13), 0xE9A91C, at: SCNVector3(0, 1.08, 0), shiny: true))
         bell.position = SCNVector3(0, top + 0.05, -0.4)
         stage.addChildNode(bell)
+
+        // L'étoile reste blanche sous toutes les lumières ; la nuit, la cible et la cloche brillent d'elles-mêmes.
+        badge.geometry?.firstMaterial?.emission.contents = UIColor(white: 0.45, alpha: 1)
+        if a.glow {
+            for (part, hex) in [(cushion, 0xFFC83D), (edge, 0xFF5A4E), (dome, 0xFFC83D)] as [(SCNNode, UInt32)] {
+                part.geometry?.firstMaterial?.emission.contents = UIColor(hex: hex).scaled(0.6)
+            }
+        }
 
         confettiNode.position = SCNVector3(0, top + 0.8, 0.4)
         stage.addChildNode(confettiNode)
@@ -759,9 +768,10 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
     }
 
-    /// Un carré blanc : un confetti, teinté par les particules.
+    /// Un carré blanc : un confetti, teinté par les particules. Avec une couche alpha : Metal refuse de faire
+    /// une texture de particules d'une image qui n'en a pas.
     private static func squareImage() -> UIImage {
-        draw(8, 8, opaque: true) { ctx in
+        draw(8, 8, opaque: false) { ctx in
             ctx.setFillColor(UIColor.white.cgColor)
             ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
         }
