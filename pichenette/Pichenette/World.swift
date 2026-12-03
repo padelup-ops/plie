@@ -624,15 +624,15 @@ final class World: NSObject, SCNSceneRendererDelegate {
         sparkNode.position = SCNVector3(0, World.center, 1.8)
         stage.addChildNode(sparkNode)
 
-        // La cloche de ring, sur la borne : un disque d'acier sur son pied, qui se secoue quand elle sonne.
+        // La cloche de ring, sur la borne : un disque de laiton sur son pied, qui se secoue quand elle sonne.
         let top: Float = 8.14
         bell.addChildNode(World.node(SCNBox(width: 0.3, height: 0.5, length: 0.3, chamferRadius: 0.03), a.cabinet, at: SCNVector3(0, 0.2, 0), rough: 0.45, metal: 0.35))
-        let gong = SCNCylinder(radius: 0.5, height: 0.2)
+        let gong = SCNCylinder(radius: 0.42, height: 0.2)
         gong.radialSegmentCount = 48
-        let dome = World.node(gong, 0xC9CED6, at: SCNVector3(0, 0.62, 0.05), rough: 0.25, metal: 0.95)
+        let dome = World.node(gong, 0x8A6A2A, at: SCNVector3(0, 0.5, 0.05), rough: 0.45, metal: 0.8)
         dome.eulerAngles.x = .pi / 2
         bell.addChildNode(dome)
-        bell.addChildNode(World.node(SCNSphere(radius: 0.11), 0x23262D, at: SCNVector3(0, 0.62, 0.17), rough: 0.4, metal: 0.6))
+        bell.addChildNode(World.node(SCNSphere(radius: 0.1), 0x23262D, at: SCNVector3(0, 0.5, 0.17), rough: 0.4, metal: 0.6))
         bell.position = SCNVector3(0, top, -0.9)
         stage.addChildNode(bell)
 
