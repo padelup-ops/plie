@@ -1,24 +1,30 @@
-# Serveur de production : routes attendues par l'app (carte, match OSM, météo)
+# Serveur de production : routes attendues par l'app (carte, match OSM, Google Maps, comment réserver)
 
-Les cinq patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
+Les six patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
 de `main` (commit 2d042f6) :
 
 ```
-git checkout -b feature/clubs-osm-meteo main
-git am /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch \
+git checkout -b feature/clubs-osm main
+git am --keep-cr /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch \
        /chemin/vers/0003-clubs-recensement-sirene.patch /chemin/vers/0004-google-places.patch \
-       /chemin/vers/0005-comment-reserver.patch
-python manage.py test app        # 72 tests, tous passent
+       /chemin/vers/0005-comment-reserver.patch /chemin/vers/0006-retirer-meteo.patch
+python manage.py test app        # 68 tests, tous passent
 ```
+
+`--keep-cr` est nécessaire : certains fichiers du dépôt (`app/admin.py`) ont des fins de ligne Windows, et sans cette
+option le patch 0004 ne s'applique pas.
+
+La météo de jeu ajoutée par le patch 0001 est retirée par le patch 0006 (l'app ne l'affiche plus) : au bout du compte,
+pas de route `/api/weather/`, pas de table de météo, et rien à régler pour MET Norway. Le 0006 marche aussi si les
+premiers patchs sont déjà en production (la migration `0030` supprime alors la table, qui n'est qu'un cache).
 
 Il ajoute :
 
 | Route | Rôle |
 |---|---|
 | `POST /api/clubs/from-osm/` | « Créer un match ici » sur la fiche d'un club OpenStreetMap. Le serveur relit le lieu chez OSM (Overpass, sans clé) et crée le club (201), ou renvoie celui qu'il connaît déjà (200). Utilisateur connecté, 20 demandes par minute au plus. |
-| `GET /api/weather/?lat=&lon=` | Météo de jeu des fiches club : prévisions heure par heure de MET Norway, gardées 3 h par position. Ouverte sans connexion, 60 demandes par minute et par adresse IP au plus. |
 
-La migration `0026_clubs_osm_weather` ajoute `Club.source`, `Club.osm_id` et la table `WeatherForecast`. Elle passe
+La migration `0026_clubs_osm_weather` ajoute `Club.source`, `Club.osm_id` (et la table de météo, retirée par `0030`). Elle passe
 toute seule au déploiement (`migrate` dans le Procfile). Les clubs saisis à la main ne sont pas touchés.
 
 ## Clubs français absents d'OpenStreetMap (`0003-clubs-recensement-sirene.patch`)
@@ -104,17 +110,13 @@ Faire une sauvegarde de la base avant `--apply`, comme pour toute modification d
 
 ## Avant de déployer
 
-1. **Conditions de MET Norway** (https://api.met.no/doc/TermsOfService) : elles doivent être lues et acceptées par un
-   responsable de PadelUp. Le service est gratuit, même pour une app payante ou avec publicité. Les points à respecter
-   sont déjà dans le code : pas d'appel direct depuis l'app, cache d'au moins 3 h, arrêt sur un refus, mention
-   « MET Norway » sous le bloc météo.
-2. **Variable `MET_USER_AGENT`** : le nom de l'app et un contact de l'équipe, par exemple
-   `PadelUp/1.0.7 support@<domaine de PadelUp>`. Sans elle, le serveur envoie `PadelUp/1.0 (+https://padel-up.io)`.
+Seul le patch 0004 (Google Maps) demande un réglage : la clé `GOOGLE_PLACES_API_KEY` (voir plus haut). Les autres
+patchs n'ont besoin de rien.
 
 ## Tant que ce n'est pas déployé
 
-L'app ne casse pas : elle masque le bouton « Créer un match ici » si la route manque (réponse 404), et le bloc météo ne
-s'affiche pas.
+L'app ne casse pas : elle masque le bouton « Créer un match ici » si la route manque (réponse 404), ce qui vient de
+Google Maps si ses routes ne répondent pas, et le partage de « Comment réserver ici ? » si sa route manque.
 
 ## Si la production passe un jour sur le backend de plie
 
