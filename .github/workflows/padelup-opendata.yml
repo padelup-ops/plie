@@ -22,12 +22,13 @@ jobs:
       - name: Padel dans data ES
         run: |
           get() { curl -sS --max-time 60 -A "$UA" -G "$API/$1" "${@:2}"; }
-          echo "--- jeu de données"; get "" | jq -c '{dataset_id, records: .metas.default.records_count, modified: .metas.default.modified, license: .metas.default.license}'
-          echo "--- champs"; get "" | jq -r '.fields[] | "\(.name) : \(.label)"' | head -90
-          echo "--- types d'équipement contenant padel"
-          get records --data-urlencode 'select=equip_type_name,count(*) as n' --data-urlencode 'where=search(equip_type_name,"padel")' --data-urlencode 'group_by=equip_type_name' --data-urlencode 'limit=20' | jq -c '.'
-          echo "--- autour de Lille (20 km)"
-          get records --data-urlencode 'where=search(equip_type_name,"padel") and within_distance(equip_coordonnees, geom'"'"'POINT(3.0573 50.6292)'"'"', 20km)' --data-urlencode 'limit=100' | tee lille.json | jq -c '.total_count'
-          jq -c '.results[0]' lille.json | head -c 3000; echo
-          echo "--- France : terrains"
-          get records --data-urlencode 'select=count(*) as terrains' --data-urlencode 'where=search(equip_type_name,"padel")' | jq -c '.'
+          echo "--- export complet (pistes de padel, champs utiles)"
+          get exports/json --data-urlencode 'where=equip_type_name="Piste de padel"' \
+            --data-urlencode 'select=inst_numero,inst_nom,equip_nom,inst_adresse,inst_cp,new_name,dep_code,equip_coordonnees,equip_piste_nb,equip_nature,equip_sol,inst_hs_bool,equip_url,equip_acc_libre,equip_utilisateur,equip_maj_date,equip_service_date' > padel.json
+          echo "pistes : $(jq length padel.json) · installations : $(jq '[.[].inst_numero] | unique | length' padel.json)"
+          echo "--- nature"; jq -r '.[].equip_nature // "?"' padel.json | sort | uniq -c
+          echo "--- hors service"; jq -r '.[].inst_hs_bool // "?"' padel.json | sort | uniq -c
+          echo "--- coordonnées absentes"; jq '[.[] | select(.equip_coordonnees == null)] | length' padel.json
+          echo "--- par année de mise en service"; jq -r '.[].equip_service_date // "?" | tostring | .[0:4]' padel.json | sort | uniq -c | tail -12
+          echo "--- toutes (une ligne par piste)"
+          jq -c '.[] | [.inst_numero, .inst_nom, .equip_nom, .new_name, .inst_cp, .equip_coordonnees.lat, .equip_coordonnees.lon, .equip_piste_nb, .equip_nature, .inst_hs_bool]' padel.json
