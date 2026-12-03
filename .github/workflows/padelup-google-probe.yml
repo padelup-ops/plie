@@ -1,10 +1,15 @@
-# Diagnostic : Google Places sur le serveur de test (clubs autour de Lille et de Marseille, fiche, photo), comparés aux
-# clubs déjà embarqués dans l'app (OpenStreetMap + recensement + Sirene). Crée un compte jetable (@example.com) ;
-# aucun mot de passe, jeton ni clé n'est affiché. Environ 7 appels facturés par Google.
+# Diagnostic : Google Places sur le serveur de test (clubs autour de villes choisies, fiche, photo), comparés aux
+# clubs déjà embarqués dans l'app (OpenStreetMap + recensement + Sirene) et à ce qu'OpenStreetMap connaît en direct.
+# Crée un compte jetable (@example.com) ; aucun mot de passe, jeton ni clé n'est affiché.
+# Environ 2 appels facturés par Google par ville, plus 2 pour la fiche et la photo.
 name: PadelUp - Google Places (diagnostic)
 
 on:
   workflow_dispatch:
+    inputs:
+      villes:
+        description: 'Villes : « Nom lat lng » (nom sans espace), séparées par des points-virgules'
+        default: 'Saint-Genis-Pouilly 46.2436 6.0253'
   push:
     branches: [claude/friendly-gates-w26nfg]
     paths: ['.github/workflows/padelup-google-probe.yml']
@@ -15,16 +20,16 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       API: https://padelup-test-test.up.railway.app/api
+      VILLES: ${{ inputs.villes || 'Saint-Genis-Pouilly 46.2436 6.0253' }}
     steps:
       - uses: actions/checkout@v5
       - name: Clubs déjà connus de l'app
         run: |
           git fetch -q --depth 1 origin ci-padelup-clubs
           git show FETCH_HEAD:clubs-zone.json > known.json
-          python3 padelup/tools/fr_clubs_merge.py known.json
       - name: Google Places sur le serveur de test
         run: |
           H=(-H 'Accept: application/json' -H 'X-App-Version: 1.0.7' -H 'X-App-Platform: ios')
@@ -32,13 +37,14 @@ jobs:
           jq -n --arg u "$U" --arg e "$U@example.com" --arg p "$P" '{username:$u,email:$e,password:$p,password2:$p}' > reg.json
           curl -sS --max-time 30 -o r.json -w 'inscription HTTP %{http_code}\n' "${H[@]}" -H 'Content-Type: application/json' -d @reg.json "$API/auth/register/"
           TOKEN=$(jq -r '.token // empty' r.json); A=(-H "Authorization: Token $TOKEN")
-          for city in "Lille 50.6292 3.0573" "Marseille 43.2965 5.3698"; do
+          IFS=';' read -ra CITIES <<< "$VILLES"
+          for city in "${CITIES[@]}"; do
             set -- $city
             curl -sS --max-time 40 -o "g-$1.json" -w "$1 : recherche HTTP %{http_code}\n" "${H[@]}" "${A[@]}" "$API/places/google/?lat=$2&lng=$3&radius_km=20&pages=2"
             jq -c 'if .places then {nombre: (.places|length)} else . end' "g-$1.json"
           done
           python3 - <<'EOF'
-          import json, math, sys
+          import json, math, os, sys
           sys.path.insert(0, 'padelup/backend/app')
           import opendata
           known = opendata.from_compact(json.load(open('known.json')))
@@ -46,33 +52,49 @@ jobs:
               p = math.pi / 180
               h = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
               return 12742 * math.asin(math.sqrt(h))
-          for city, lat, lng in (('Lille', 50.6292, 3.0573), ('Marseille', 43.2965, 5.3698)):
+          first = None
+          for spec in os.environ['VILLES'].split(';'):
+              city, lat, lng = spec.split()
+              lat, lng = float(lat), float(lng)
               try:
                   places = json.load(open(f'g-{city}.json')).get('places') or []
               except Exception:
                   places = []
-              here = [c for c in known if km(lat, lng, c['lat'], c['lon']) <= 20]
+              here = sorted((c for c in known if km(lat, lng, c['lat'], c['lon']) <= 20), key=lambda c: km(lat, lng, c['lat'], c['lon']))
+              print(f'\n=== {city} (20 km) : {len(here)} clubs déjà dans l\'app')
+              for c in here:
+                  print(f"  app     {(c.get('name') or '(sans nom)')[:40]:<40} {c.get('city', '')[:20]:<20} {c.get('country', '')} à {km(lat, lng, c['lat'], c['lon']):.1f} km")
+              # OpenStreetMap en direct (ce que l'app charge quand on ouvre la carte, et ce qu'un fichier complet aurait).
+              try:
+                  d_lat, d_lng = 20 / 111.0, 20 / (111.0 * math.cos(math.radians(lat)))
+                  els = opendata.run_query(opendata.bbox_query(lat - d_lat, lng - d_lng, lat + d_lat, lng + d_lng, timeout=90), timeout=120, retries=1)
+                  osm = [c for c in opendata.group_clubs(els) if km(lat, lng, c['lat'], c['lon']) <= 20]
+                  print(f'  OpenStreetMap en direct : {len(osm)} clubs')
+                  for c in osm:
+                      d = min((km(c['lat'], c['lon'], k['lat'], k['lon']) for k in known), default=99)
+                      print(f"  osm {'(déjà)' if d < 0.2 else 'MANQUE'} {(c.get('name') or '(sans nom)')[:40]:<40} {c.get('city', '')[:20]:<20} {c.get('courts', 0)} terrain(s)")
+              except Exception as exc:
+                  print(f'  OpenStreetMap en direct indisponible : {exc}')
               new = []
-              print(f'\n=== {city} (20 km) : {len(here)} clubs déjà dans l\'app, {len(places)} trouvés par Google')
+              print(f'  Google : {len(places)} clubs trouvés')
               for p in places:
                   d = min((km(p['lat'], p['lng'], c['lat'], c['lon']) for c in known), default=99)
                   tag = 'NOUVEAU' if d > 0.2 else 'connu  '
                   if d > 0.2:
                       new.append(p)
-                  print(f"  {tag} {p['name'][:40]:<40} {p['city'][:20]:<20} (club connu le plus proche : {d*1000:.0f} m)")
-              print(f'  → {len(new)} clubs ajoutés par Google à {city}')
-              json.dump(new, open(f'new-{city}.json', 'w'))
+                  print(f"  {tag} {p['name'][:40]:<40} {p['city'][:20]:<20} {p.get('country', '')} à {km(lat, lng, p['lat'], p['lng']):.1f} km")
+              print(f'  → {len(new)} clubs ajoutés par Google autour de {city}')
+              if first is None:
+                  first = new
+          json.dump(first or [], open('new.json', 'w'))
           EOF
-          ID=$(jq -r '.[0].id // empty' new-Lille.json)
+          ID=$(jq -r '.[0].id // empty' new.json)
           if [ -n "$ID" ]; then
             curl -sS --max-time 40 -o d.json -w "\nfiche d'un nouveau club HTTP %{http_code}\n" "${H[@]}" "${A[@]}" "$API/places/google/$ID/"
-            jq -c '.place | {name, city, rating, rating_count, open_now, horaires: (.hours|length), photos: (.photos|length), site: (.website != ""), telephone: (.phone != ""), booking}' d.json
+            jq -c '.place | {name, city, country, rating, rating_count, open_now, horaires: (.hours|length), photos: (.photos|length), site: .website, telephone: (.phone != ""), booking}' d.json
             PHOTO=$(jq -r '.place.photos[0].name // empty' d.json)
             if [ -n "$PHOTO" ]; then
               curl -sS --max-time 40 -o /dev/null -G --data-urlencode "name=$PHOTO" --data-urlencode "w=400" \
                 -w "photo HTTP %{http_code} → %{redirect_url}\n" "${H[@]}" "${A[@]}" "$API/places/google/photo/" | sed -E 's#(https://[^/]+)/.*#\1/…#'
             fi
           fi
-          curl -sS --max-time 40 -o m.json -G --data-urlencode "name=Padel Horizon Lomme" --data-urlencode "lat=50.654341" --data-urlencode "lng=2.98754" \
-            -w "\nfiche d'un club connu (Padel Horizon Lomme) HTTP %{http_code}\n" "${H[@]}" "${A[@]}" "$API/places/google/match/"
-          jq -c 'if .place then .place | {name, rating, rating_count, photos: (.photos|length), site: .website, booking} else . end' m.json
