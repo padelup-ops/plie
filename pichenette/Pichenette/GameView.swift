@@ -290,7 +290,7 @@ struct MenuLayer: View {
         VStack(spacing: 14) {
             VStack(spacing: 4) {
                 Caption(text: T("Testeur de force", "Strength tester"), color: Ink.ember)
-                Text("PICHENETTE")
+                Text("PUNCHING")
                     .font(.punch(60))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -707,8 +707,8 @@ struct ResultLayer: View {
             }
             if final {
                 HStack(spacing: 10) {
-                    ShareLink(item: T("J'ai fait \(Force.points(outcome.g)) sur \(Scale.best) sur Pichenette : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
-                                      "I scored \(Force.points(outcome.g)) out of \(Scale.best) on Pichenette: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
+                    ShareLink(item: T("J'ai fait \(Force.points(outcome.g)) sur \(Scale.best) sur Punching : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
+                                      "I scored \(Force.points(outcome.g)) out of \(Scale.best) on Punching: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 20, weight: .bold))
                             .frame(width: 56, height: 56)

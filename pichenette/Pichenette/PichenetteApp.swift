@@ -2,7 +2,7 @@ import SwiftUI
 import AVFoundation
 import UIKit
 
-// MARK: - Pichenette
+// MARK: - Punching (nom de code : Pichenette)
 //
 // Une machine à coup de poing pour le doigt. Une partie, c'est trois coups : le bouton fait descendre la poire,
 // on frappe l'écran, l'accéléromètre mesure le choc (en g) ; la poire repart s'accrocher, le compteur monte, les

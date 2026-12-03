@@ -1,4 +1,4 @@
-# PICHENETTE : une machine à coup de poing pour le doigt. Trois coups par partie : le bouton fait descendre la poire,
+# PUNCHING (nom de code : Pichenette) : une machine à coup de poing pour le doigt. Trois coups par partie : le bouton fait descendre la poire,
 # on frappe l'écran, l'accéléromètre mesure le choc et la borne le note de 000 à 999. Cinq ambiances.
 # Projet généré par XcodeGen : `xcodegen generate` ici.
 name: Pichenette
@@ -24,7 +24,7 @@ targets:
     info:
       path: Pichenette/Info.plist
       properties:
-        CFBundleDisplayName: Pichenette
+        CFBundleDisplayName: Punching
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en

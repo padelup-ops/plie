@@ -647,7 +647,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         let plate = World.flat(SCNBox(width: 4.36, height: 3.22, length: 0.06, chamferRadius: 0.16), UIColor(hex: 0x0C0708))
         plate.position = SCNVector3(0, 4.6, 0.52)
         stage.addChildNode(plate)
-        write("PICHENETTE", height: 0.3, color: 0xFFFFFF, at: SCNVector3(-0.5, 5.92, 0.57))
+        write("PUNCHING", height: 0.3, color: 0xFFFFFF, at: SCNVector3(-0.5, 5.92, 0.57))
 
         // Le score, en grands chiffres ; dessous, le record en petits.
         ledOn = World.constant(UIColor(hex: a.accent))
