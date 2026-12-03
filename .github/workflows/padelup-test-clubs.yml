@@ -4,6 +4,9 @@ name: PadelUp - clubs du serveur de test (lecture)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/friendly-gates-w26nfg]
+    paths: ['.github/workflows/padelup-test-clubs.yml']
 
 permissions:
   contents: read
