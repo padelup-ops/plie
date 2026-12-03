@@ -388,7 +388,7 @@ class LoginView(AuthThrottleMixin, APIView):
             if user_obj and not user_obj.is_active and user_obj.check_password(password or ''):
                 record_failed_login(request, 'password', 'inactive_account', user_obj)
                 if user_obj.last_login is None:
-                    return Response({'error': 'Confirme ton adresse e-mail avec le code reçu.', 'verification_required': True,
+                    return Response({'error': 'Confirmez votre adresse e-mail avec le code reçu.', 'verification_required': True,
                                      'email': user_obj.email}, status=status.HTTP_403_FORBIDDEN)
                 return Response({'error': 'Ce compte est désactivé.'}, status=status.HTTP_403_FORBIDDEN)
             if user_obj:
