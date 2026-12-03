@@ -1,0 +1,25 @@
+name: Emoji - liste Unicode
+# Récupère la liste officielle des emojis (emoji-test.txt d'Unicode) et la publie dans la branche ci-emoji-data,
+# pour générer les emojis de Foldboard (la machine de travail n'a pas accès à unicode.org).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version d'emoji (ex. 17.0, ou latest)"
+        required: false
+        default: "latest"
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set -e
+          mkdir out && cd out
+          curl -fsSL "https://unicode.org/Public/emoji/${{ inputs.version || 'latest' }}/emoji-test.txt" -o emoji-test.txt
+          head -5 emoji-test.txt
+          git init -q && git checkout -q -b ci-emoji-data
+          git add emoji-test.txt
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "emoji-test.txt"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-emoji-data
