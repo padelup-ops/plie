@@ -1,0 +1,230 @@
+1796262431.438 act swipe(dx: 0.3826834323650898, dy: 0.9238795325112867, power: 1.0) t=0.000 x=0.00 y=36.00 h=0.00 state=0 level=1 points=0 gauge=1.00 tick=1
+1796262431.449 ev swipe t=0.017 x=0.13 y=36.30 h=0.00 state=1 level=1 points=0 gauge=1.00 tick=1
+1796262431.704 act jump t=0.100 x=0.74 y=37.78 h=0.00 state=1 level=1 points=0 gauge=1.00 tick=7
+1796262431.705 ev jump t=0.117 x=0.86 y=38.07 h=0.21 state=1 level=1 points=0 gauge=1.00 tick=7
+1796262431.856 act swipe(dx: -0.9238795325112866, dy: 0.38268343236509, power: 0.25) t=0.250 x=1.82 y=40.39 h=1.70 state=1 level=1 points=0 gauge=1.00 tick=16
+1796262431.856 ev swipe t=0.267 x=1.84 y=40.72 h=1.86 state=1 level=1 points=0 gauge=1.00 tick=16
+1796262432.066 frame 30 tick 29
+1796262432.360 ev trick(Lucarne.Trick.feint, 100) t=0.750 x=2.42 y=50.32 h=4.12 state=1 level=1 points=100 gauge=1.00 tick=45
+1796262432.400 ev trick(Lucarne.Trick.feint, 200) t=0.817 x=2.50 y=51.65 h=4.06 state=1 level=1 points=300 gauge=1.00 tick=49
+1796262432.607 frame 60 tick 59
+1796262432.998 ev aim t=1.367 x=3.15 y=62.58 h=0.21 state=4 level=1 points=300 gauge=1.00 tick=82
+1796262433.158 frame 90 tick 89
+1796262433.737 frame 120 tick 119
+1796262434.043 act shoot(angle: -0.5556838299290453, power: 0.8) t=1.367 x=3.15 y=62.58 h=0.21 state=4 level=1 points=300 gauge=1.00 tick=137
+1796262434.044 ev shot t=1.367 x=3.15 y=62.58 h=0.21 state=1 level=1 points=300 gauge=0.00 tick=137
+1796262434.044 ev blaze t=1.367 x=3.15 y=62.58 h=0.21 state=1 level=1 points=300 gauge=0.00 tick=137
+1796262434.051 ev dive t=1.383 x=2.66 y=63.37 h=0.34 state=1 level=1 points=300 gauge=0.00 tick=138
+1796262434.289 frame 150 tick 149
+1796262434.311 ev trick(Lucarne.Trick.goal, 1000) t=1.583 x=-3.27 y=72.91 h=1.46 state=2 level=2 points=11200 gauge=0.17 tick=150
+1796262434.311 ev trick(Lucarne.Trick.corner, 1800) t=1.583 x=-3.27 y=72.91 h=1.46 state=2 level=2 points=11200 gauge=0.17 tick=150
+1796262434.311 ev trick(Lucarne.Trick.rocket, 1600) t=1.583 x=-3.27 y=72.91 h=1.46 state=2 level=2 points=11200 gauge=0.17 tick=150
+1796262434.311 ev trick(Lucarne.Trick.fire, 4000) t=1.583 x=-3.27 y=72.91 h=1.46 state=2 level=2 points=11200 gauge=0.17 tick=150
+1796262434.311 ev trick(Lucarne.Trick.flash, 2500) t=1.583 x=-3.27 y=72.91 h=1.46 state=2 level=2 points=11200 gauge=0.17 tick=150
+1796262434.311 ev goal t=1.583 x=-3.27 y=72.91 h=1.46 state=2 level=2 points=11200 gauge=0.17 tick=150
+1796262435.279 frame 180 tick 179
+1796262435.983 frame 210 tick 209
+1796262436.482 frame 240 tick 239
+1796262436.982 frame 270 tick 269
+1796262437.416 ev kickoff t=4.000 x=0.00 y=36.00 h=0.00 state=1 level=2 points=11200 gauge=0.17 tick=295
+1796262437.482 frame 300 tick 299
+1796262437.519 act swipe(dx: 0.3826834323650898, dy: 0.9238795325112867, power: 1.0) t=4.083 x=0.00 y=36.00 h=0.00 state=1 level=2 points=11200 gauge=0.17 tick=301
+1796262437.520 ev swipe t=4.100 x=0.13 y=36.30 h=0.00 state=1 level=2 points=11200 gauge=0.17 tick=301
+1796262437.618 act jump t=4.183 x=0.74 y=37.78 h=0.00 state=1 level=2 points=11200 gauge=0.17 tick=307
+1796262437.618 ev jump t=4.200 x=0.86 y=38.07 h=0.21 state=1 level=2 points=11200 gauge=0.18 tick=307
+1796262437.804 act swipe(dx: 0.0, dy: 1.0, power: 1.0) t=4.333 x=1.82 y=40.39 h=1.70 state=1 level=2 points=11200 gauge=0.18 tick=316
+1796262437.805 ev swipe t=4.350 x=1.91 y=40.71 h=1.86 state=1 level=2 points=11200 gauge=0.18 tick=316
+1796262438.017 frame 330 tick 329
+1796262438.056 act swipe(dx: 0.0, dy: 1.0, power: 1.0) t=4.583 x=3.18 y=45.20 h=3.53 state=1 level=2 points=11200 gauge=0.19 tick=331
+1796262438.056 ev swipe t=4.600 x=3.25 y=45.53 h=3.61 state=1 level=2 points=11200 gauge=0.19 tick=331
+1796262438.518 frame 360 tick 359
+1796262438.916 ev slide t=5.450 x=6.59 y=62.20 h=0.21 state=1 level=2 points=11300 gauge=0.26 tick=382
+1796262438.916 ev trick(Lucarne.Trick.feint, 100) t=5.450 x=6.59 y=62.20 h=0.21 state=1 level=2 points=11300 gauge=0.26 tick=382
+1796262438.916 ev slide t=5.450 x=6.59 y=62.20 h=0.21 state=1 level=2 points=11300 gauge=0.26 tick=382
+1796262438.934 ev land t=5.467 x=6.65 y=62.52 h=0.00 state=4 level=2 points=11300 gauge=0.26 tick=383
+1796262438.934 ev aim t=5.467 x=6.65 y=62.52 h=0.00 state=4 level=2 points=11300 gauge=0.26 tick=383
+1796262439.032 frame 390 tick 389
+1796262439.557 frame 420 tick 419
+1796262440.095 act shoot(angle: -0.7788396379234707, power: 0.8) t=5.467 x=6.65 y=62.52 h=0.00 state=4 level=2 points=11300 gauge=0.26 tick=438
+1796262440.095 ev shot t=5.467 x=6.65 y=62.52 h=0.03 state=1 level=2 points=11300 gauge=0.26 tick=438
+1796262440.287 ev dive t=5.550 x=4.73 y=64.47 h=0.64 state=1 level=2 points=11300 gauge=0.26 tick=443
+1796262440.416 frame 450 tick 449
+1796262440.450 act swipe(dx: 0.7071067811865475, dy: 0.7071067811865476, power: 1.0) t=5.667 x=2.04 y=67.20 h=1.26 state=1 level=2 points=11300 gauge=0.27 tick=451
+1796262440.450 ev swipe t=5.683 x=1.76 y=67.66 h=1.33 state=1 level=2 points=11300 gauge=0.27 tick=451
+1796262440.684 ev trick(Lucarne.Trick.goal, 1250) t=5.850 x=-1.05 y=72.36 h=1.69 state=2 level=3 points=15425 gauge=0.35 tick=461
+1796262440.684 ev trick(Lucarne.Trick.rocket, 1000) t=5.850 x=-1.05 y=72.36 h=1.69 state=2 level=3 points=15425 gauge=0.35 tick=461
+1796262440.684 ev trick(Lucarne.Trick.flash, 1875) t=5.850 x=-1.05 y=72.36 h=1.69 state=2 level=3 points=15425 gauge=0.35 tick=461
+1796262440.684 ev goal t=5.850 x=-1.05 y=72.36 h=1.69 state=2 level=3 points=15425 gauge=0.35 tick=461
+1796262441.107 frame 480 tick 479
+1796262441.312 ev land t=6.300 x=-3.15 y=74.00 h=0.00 state=2 level=3 points=15425 gauge=0.35 tick=488
+1796262441.716 frame 510 tick 509
+1796262442.299 frame 540 tick 539
+1796262442.799 frame 570 tick 569
+1796262443.299 frame 600 tick 599
+1796262443.416 ev kickoff t=8.267 x=0.00 y=36.00 h=0.00 state=1 level=3 points=15425 gauge=0.35 tick=606
+1796262443.590 act swipe(dx: 0.0, dy: 1.0, power: 1.0) t=8.417 x=0.00 y=36.00 h=0.00 state=1 level=3 points=15425 gauge=0.36 tick=616
+1796262443.590 ev swipe t=8.433 x=0.00 y=36.33 h=0.00 state=1 level=3 points=15425 gauge=0.36 tick=616
+1796262443.683 act jump t=8.517 x=0.00 y=37.93 h=0.00 state=1 level=3 points=15425 gauge=0.36 tick=622
+1796262443.683 ev jump t=8.533 x=0.00 y=38.24 h=0.21 state=1 level=3 points=15425 gauge=0.36 tick=622
+1796262443.799 frame 630 tick 629
+1796262443.839 act swipe(dx: 0.7071067811865476, dy: -0.7071067811865475, power: 1.0) t=8.667 x=0.00 y=40.75 h=1.70 state=1 level=3 points=15425 gauge=0.37 tick=631
+1796262443.839 ev swipe t=8.683 x=0.09 y=40.97 h=1.86 state=1 level=3 points=15425 gauge=0.37 tick=631
+1796262444.104 act swipe(dx: 0.9238795325112867, dy: -0.3826834323650897, power: 1.0) t=8.917 x=1.41 y=44.04 h=3.53 state=1 level=3 points=15425 gauge=0.38 tick=646
+1796262444.104 ev swipe t=8.933 x=1.63 y=44.21 h=3.61 state=1 level=3 points=15425 gauge=0.38 tick=646
+1796262444.317 frame 660 tick 659
+1796262444.356 act swipe(dx: 0.0, dy: 1.0, power: 1.0) t=9.167 x=4.68 y=46.56 h=4.12 state=1 level=3 points=15425 gauge=0.39 tick=661
+1796262444.357 ev swipe t=9.183 x=4.87 y=46.83 h=4.11 state=1 level=3 points=15425 gauge=0.39 tick=661
+1796262444.799 ev trick(Lucarne.Trick.feint, 100) t=9.633 x=10.14 y=54.13 h=1.86 state=1 level=3 points=15525 gauge=0.44 tick=688
+1796262444.817 act jump t=9.633 x=10.14 y=54.13 h=1.86 state=1 level=3 points=15525 gauge=0.44 tick=689
+1796262444.818 frame 690 tick 689
+1796262444.852 act swipe(dx: -0.7071067811865475, dy: -0.7071067811865477, power: 0.25) t=9.667 x=10.53 y=54.68 h=1.53 state=1 level=3 points=15525 gauge=0.44 tick=691
+1796262444.852 ev swipe t=9.683 x=10.64 y=54.87 h=1.36 state=1 level=3 points=15525 gauge=0.45 tick=691
+1796262444.949 ev slide t=9.783 x=11.35 y=56.03 h=0.21 state=1 level=3 points=15525 gauge=0.45 tick=697
+1796262444.950 ev slide t=9.783 x=11.35 y=56.03 h=0.21 state=1 level=3 points=15525 gauge=0.45 tick=697
+1796262444.950 ev slide t=9.783 x=11.35 y=56.03 h=0.21 state=1 level=3 points=15525 gauge=0.45 tick=697
+1796262444.967 ev land t=9.800 x=11.47 y=56.23 h=0.00 state=1 level=3 points=15525 gauge=0.45 tick=698
+1796262444.967 ev slide t=9.800 x=11.47 y=56.23 h=0.00 state=1 level=3 points=15525 gauge=0.45 tick=698
+1796262444.984 ev jump t=9.817 x=11.59 y=56.42 h=0.21 state=1 level=3 points=15525 gauge=0.45 tick=699
+1796262445.136 act swipe(dx: -1.0, dy: -1.8369701987210297e-16, power: 1.0) t=9.917 x=12.30 y=57.58 h=1.36 state=1 level=3 points=15525 gauge=0.45 tick=706
+1796262445.136 ev swipe t=9.933 x=12.29 y=57.78 h=1.53 state=1 level=3 points=15525 gauge=0.45 tick=706
+1796262445.349 frame 720 tick 719
+1796262445.385 act swipe(dx: -1.0, dy: -1.8369701987210297e-16, power: 1.0) t=10.167 x=12.08 y=60.49 h=3.36 state=1 level=3 points=15525 gauge=0.46 tick=721
+1796262445.386 ev swipe t=10.183 x=11.93 y=60.68 h=3.45 state=1 level=3 points=15525 gauge=0.46 tick=721
+1796262445.516 ev trick(Lucarne.Trick.leap, 500) t=10.317 x=10.74 y=62.23 h=3.96 state=1 level=3 points=16025 gauge=0.51 tick=729
+1796262445.636 act swipe(dx: -0.9238795325112865, dy: -0.38268343236509034, power: 1.0) t=10.417 x=9.85 y=63.39 h=4.11 state=1 level=3 points=16025 gauge=0.51 tick=736
+1796262445.636 ev swipe t=10.433 x=9.58 y=63.54 h=4.12 state=1 level=3 points=16025 gauge=0.51 tick=736
+1796262445.732 ev aim t=10.533 x=7.95 y=64.39 h=4.03 state=4 level=3 points=16025 gauge=0.52 tick=742
+1796262445.849 frame 750 tick 749
+1796262446.502 frame 780 tick 779
+1796262446.816 act shoot(angle: -0.9506768452504067, power: 0.8) t=10.533 x=7.95 y=64.39 h=4.03 state=4 level=3 points=16025 gauge=0.52 tick=797
+1796262446.816 ev shot t=10.533 x=7.95 y=64.39 h=4.03 state=1 level=3 points=16025 gauge=0.52 tick=797
+1796262446.849 ev trick(Lucarne.Trick.feint, 300) t=10.567 x=7.02 y=65.06 h=3.94 state=1 level=3 points=16325 gauge=0.56 tick=799
+1796262446.866 ev dive t=10.583 x=6.55 y=65.39 h=3.89 state=1 level=3 points=16325 gauge=0.56 tick=800
+1796262447.096 frame 810 tick 809
+1796262447.210 act swipe(dx: 0.0, dy: 1.0, power: 0.25) t=10.750 x=1.88 y=68.73 h=3.04 state=1 level=3 points=16325 gauge=0.56 tick=811
+1796262447.211 ev swipe t=10.767 x=1.47 y=69.12 h=2.93 state=1 level=3 points=16725 gauge=0.60 tick=811
+1796262447.211 ev trick(Lucarne.Trick.feint, 400) t=10.767 x=1.47 y=69.12 h=2.93 state=1 level=3 points=16725 gauge=0.60 tick=811
+1796262447.436 ev trick(Lucarne.Trick.goal, 1500) t=10.900 x=-1.87 y=72.28 h=1.81 state=2 level=4 points=28725 gauge=0.73 tick=819
+1796262447.436 ev trick(Lucarne.Trick.rocket, 3000) t=10.900 x=-1.87 y=72.28 h=1.81 state=2 level=4 points=28725 gauge=0.73 tick=819
+1796262447.436 ev trick(Lucarne.Trick.volley, 3750) t=10.900 x=-1.87 y=72.28 h=1.81 state=2 level=4 points=28725 gauge=0.73 tick=819
+1796262447.436 ev trick(Lucarne.Trick.flash, 3750) t=10.900 x=-1.87 y=72.28 h=1.81 state=2 level=4 points=28725 gauge=0.73 tick=819
+1796262447.436 ev goal t=10.900 x=-1.87 y=72.28 h=1.81 state=2 level=4 points=28725 gauge=0.73 tick=819
+1796262447.618 ev land t=11.067 x=-3.15 y=74.00 h=0.00 state=2 level=4 points=28725 gauge=0.73 tick=829
+1796262447.821 frame 840 tick 839
+1796262448.466 frame 870 tick 869
+1796262448.966 frame 900 tick 899
+1796262449.617 frame 930 tick 929
+1796262450.116 frame 960 tick 959
+1796262450.199 ev kickoff t=13.317 x=0.00 y=36.00 h=0.00 state=1 level=4 points=28725 gauge=0.73 tick=964
+1796262450.422 act swipe(dx: 0.3826834323650898, dy: 0.9238795325112867, power: 1.0) t=13.500 x=0.00 y=36.00 h=0.00 state=1 level=4 points=28725 gauge=0.74 tick=976
+1796262450.422 ev swipe t=13.517 x=0.13 y=36.30 h=0.00 state=1 level=4 points=28725 gauge=0.74 tick=976
+1796262450.516 act jump t=13.600 x=0.74 y=37.78 h=0.00 state=1 level=4 points=28725 gauge=0.74 tick=982
+1796262450.516 ev jump t=13.617 x=0.86 y=38.07 h=0.21 state=1 level=4 points=28725 gauge=0.74 tick=982
+1796262450.632 frame 990 tick 989
+1796262450.672 act swipe(dx: -0.9238795325112865, dy: -0.38268343236509034, power: 0.25) t=13.750 x=1.82 y=40.39 h=1.70 state=1 level=4 points=28725 gauge=0.75 tick=991
+1796262450.672 ev swipe t=13.767 x=1.84 y=40.64 h=1.86 state=1 level=4 points=28725 gauge=0.75 tick=991
+1796262450.922 act swipe(dx: 0.3826834323650898, dy: 0.9238795325112867, power: 0.25) t=14.000 x=2.12 y=44.11 h=3.53 state=1 level=4 points=28725 gauge=0.75 tick=1006
+1796262450.922 ev swipe t=14.017 x=2.17 y=44.44 h=3.61 state=1 level=4 points=28725 gauge=0.75 tick=1006
+1796262451.132 frame 1020 tick 1019
+1796262451.170 act swipe(dx: 0.0, dy: 1.0, power: 0.25) t=14.250 x=2.98 y=49.04 h=4.12 state=1 level=4 points=28725 gauge=0.76 tick=1021
+1796262451.170 ev swipe t=14.267 x=3.03 y=49.37 h=4.11 state=1 level=4 points=28725 gauge=0.76 tick=1021
+1796262451.682 frame 1050 tick 1049
+1796262451.868 ev slide t=14.867 x=4.60 y=61.26 h=0.21 state=1 level=4 points=28725 gauge=0.78 tick=1057
+1796262451.868 ev slide t=14.867 x=4.60 y=61.26 h=0.21 state=1 level=4 points=28725 gauge=0.78 tick=1057
+1796262451.868 ev slide t=14.867 x=4.60 y=61.26 h=0.21 state=1 level=4 points=28725 gauge=0.78 tick=1057
+1796262451.868 ev slide t=14.867 x=4.60 y=61.26 h=0.21 state=1 level=4 points=28725 gauge=0.78 tick=1057
+1796262451.887 ev land t=14.883 x=4.65 y=61.59 h=0.00 state=1 level=4 points=28725 gauge=0.79 tick=1058
+1796262451.934 ev aim t=14.933 x=4.78 y=62.59 h=0.16 state=4 level=4 points=28725 gauge=0.79 tick=1061
+1796262452.233 frame 1080 tick 1079
+1796262452.749 frame 1110 tick 1109
+1796262452.866 act shoot(angle: -0.6713525994689127, power: 0.8) t=14.933 x=4.78 y=62.59 h=0.16 state=4 level=4 points=28725 gauge=0.79 tick=1116
+1796262452.866 ev shot t=14.933 x=4.78 y=62.59 h=0.16 state=1 level=4 points=28725 gauge=0.79 tick=1116
+1796262452.907 ev dive t=14.950 x=4.40 y=63.06 h=0.29 state=1 level=4 points=28725 gauge=0.79 tick=1117
+1796262453.068 act swipe(dx: 0.0, dy: 1.0, power: 0.25) t=15.083 x=1.41 y=66.83 h=1.12 state=1 level=4 points=28725 gauge=0.79 tick=1126
+1796262453.068 ev swipe t=15.100 x=1.08 y=67.33 h=1.20 state=1 level=4 points=28725 gauge=0.79 tick=1126
+1796262453.233 ev trick(Lucarne.Trick.goal, 1750) t=15.267 x=-2.18 y=72.39 h=1.68 state=2 level=5 points=32925 gauge=0.88 tick=1136
+1796262453.233 ev trick(Lucarne.Trick.rocket, 700) t=15.267 x=-2.18 y=72.39 h=1.68 state=2 level=5 points=32925 gauge=0.88 tick=1136
+1796262453.233 ev trick(Lucarne.Trick.flash, 1750) t=15.267 x=-2.18 y=72.39 h=1.68 state=2 level=5 points=32925 gauge=0.88 tick=1136
+1796262453.233 ev goal t=15.267 x=-2.18 y=72.39 h=1.68 state=2 level=5 points=32925 gauge=0.88 tick=1136
+1796262453.284 frame 1140 tick 1139
+1796262453.945 ev land t=15.750 x=-3.15 y=74.00 h=0.00 state=2 level=5 points=32925 gauge=0.88 tick=1165
+1796262454.031 frame 1170 tick 1169
+1796262454.859 frame 1200 tick 1199
+1796262455.383 frame 1230 tick 1229
+1796262455.885 frame 1260 tick 1259
+1796262456.249 ev kickoff t=17.683 x=0.00 y=36.00 h=0.00 state=1 level=5 points=32925 gauge=0.88 tick=1281
+1796262456.383 frame 1290 tick 1289
+1796262456.420 act swipe(dx: 0.3826834323650898, dy: 0.9238795325112867, power: 1.0) t=17.833 x=0.00 y=36.00 h=0.00 state=1 level=5 points=32925 gauge=0.89 tick=1291
+1796262456.421 ev swipe t=17.850 x=0.13 y=36.30 h=0.00 state=1 level=5 points=32925 gauge=0.89 tick=1291
+1796262456.522 act jump t=17.933 x=0.74 y=37.78 h=0.00 state=1 level=5 points=32925 gauge=0.89 tick=1297
+1796262456.522 ev jump t=17.950 x=0.86 y=38.07 h=0.21 state=1 level=5 points=32925 gauge=0.89 tick=1297
+1796262456.722 act swipe(dx: -0.9238795325112865, dy: -0.38268343236509034, power: 0.25) t=18.083 x=1.82 y=40.39 h=1.70 state=1 level=5 points=32925 gauge=0.89 tick=1306
+1796262456.722 ev swipe t=18.100 x=1.84 y=40.64 h=1.86 state=1 level=5 points=32925 gauge=0.89 tick=1306
+1796262457.013 frame 1320 tick 1319
+1796262457.716 frame 1350 tick 1349
+1796262457.983 ev trick(Lucarne.Trick.feint, 100) t=19.083 x=3.01 y=55.28 h=1.53 state=1 level=5 points=33025 gauge=0.97 tick=1365
+1796262458.007 act swipe(dx: -0.7071067811865477, dy: 0.7071067811865474, power: 1.0) t=19.083 x=3.01 y=55.28 h=1.53 state=1 level=5 points=33025 gauge=0.97 tick=1366
+1796262458.008 ev swipe t=19.100 x=2.94 y=55.61 h=1.36 state=1 level=5 points=33025 gauge=0.97 tick=1366
+1796262458.099 act jump t=19.183 x=2.59 y=57.24 h=0.42 state=1 level=5 points=33025 gauge=0.97 tick=1372
+1796262458.099 ev slide t=19.200 x=2.52 y=57.56 h=0.21 state=1 level=5 points=33025 gauge=0.97 tick=1372
+1796262458.099 ev slide t=19.200 x=2.52 y=57.56 h=0.21 state=1 level=5 points=33025 gauge=0.97 tick=1372
+1796262458.099 ev slide t=19.200 x=2.52 y=57.56 h=0.21 state=1 level=5 points=33025 gauge=0.97 tick=1372
+1796262458.099 ev slide t=19.200 x=2.52 y=57.56 h=0.21 state=1 level=5 points=33025 gauge=0.97 tick=1372
+1796262458.118 ev land t=19.217 x=2.45 y=57.89 h=0.00 state=1 level=5 points=33025 gauge=0.97 tick=1373
+1796262458.134 ev jump t=19.233 x=2.38 y=58.21 h=0.21 state=1 level=5 points=33025 gauge=0.98 tick=1374
+1796262458.217 frame 1380 tick 1379
+1796262458.253 act swipe(dx: 0.3826834323650898, dy: 0.9238795325112867, power: 1.0) t=19.333 x=1.95 y=60.17 h=1.36 state=1 level=5 points=33025 gauge=0.98 tick=1381
+1796262458.253 ev swipe t=19.350 x=1.94 y=60.50 h=1.53 state=1 level=5 points=33025 gauge=0.98 tick=1381
+1796262458.367 ev aim t=19.450 x=1.85 y=62.50 h=2.45 state=4 level=5 points=33025 gauge=0.98 tick=1387
+1796262458.771 frame 1410 tick 1409
+1796262459.266 frame 1440 tick 1439
+1796262459.316 act shoot(angle: -0.44659731973774625, power: 0.8) t=19.450 x=1.85 y=62.50 h=2.45 state=4 level=5 points=33025 gauge=0.98 tick=1442
+1796262459.317 ev shot t=19.450 x=1.85 y=62.50 h=2.45 state=1 level=5 points=33025 gauge=0.98 tick=1442
+1796262459.334 ev dive t=19.467 x=1.58 y=63.06 h=2.45 state=1 level=5 points=33025 gauge=0.98 tick=1443
+1796262459.366 ev trick(Lucarne.Trick.feint, 200) t=19.500 x=1.04 y=64.18 h=2.45 state=1 level=5 points=33225 gauge=1.00 tick=1445
+1796262459.451 ev kick t=19.583 x=-0.30 y=66.99 h=2.33 state=1 level=5 points=33225 gauge=1.00 tick=1450
+1796262459.583 ev trick(Lucarne.Trick.leap, 250) t=19.717 x=-2.62 y=65.73 h=2.87 state=1 level=5 points=34725 gauge=1.00 tick=1458
+1796262459.583 ev trick(Lucarne.Trick.leap, 500) t=19.717 x=-2.62 y=65.73 h=2.87 state=1 level=5 points=34725 gauge=1.00 tick=1458
+1796262459.583 ev trick(Lucarne.Trick.leap, 750) t=19.717 x=-2.62 y=65.73 h=2.87 state=1 level=5 points=34725 gauge=1.00 tick=1458
+1796262459.914 frame 1470 tick 1469
+1796262460.467 ev slide t=20.383 x=-14.20 y=59.41 h=0.20 state=1 level=5 points=34725 gauge=1.00 tick=1498
+1796262460.484 frame 1500 tick 1499
+1796262460.518 act swipe(dx: 0.7071067811865476, dy: -0.7071067811865475, power: 1.0) t=20.417 x=-14.78 y=59.09 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1501
+1796262460.518 ev swipe t=20.433 x=-14.55 y=58.86 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1501
+1796262460.583 ev slide t=20.500 x=-13.64 y=57.95 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1505
+1796262460.697 ev slide t=20.550 x=-12.98 y=57.29 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1508
+1796262460.837 act swipe(dx: 0.3826834323650898, dy: 0.9238795325112867, power: 1.0) t=20.667 x=-11.52 y=55.83 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1516
+1796262460.837 ev swipe t=20.683 x=-11.39 y=56.14 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1516
+1796262460.900 ev slide t=20.750 x=-10.90 y=57.32 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1520
+1796262460.932 act jump t=20.767 x=-10.78 y=57.61 h=0.02 state=1 level=5 points=34725 gauge=1.00 tick=1522
+1796262460.932 ev jump t=20.783 x=-10.66 y=57.90 h=0.23 state=1 level=5 points=34725 gauge=1.00 tick=1522
+1796262461.049 frame 1530 tick 1529
+1796262461.220 ev trick(Lucarne.Trick.leap, 1000) t=21.067 x=-8.62 y=62.83 h=2.97 state=1 level=5 points=35725 gauge=1.00 tick=1539
+1796262461.321 ev trick(Lucarne.Trick.feint, 500) t=21.167 x=-7.90 y=64.57 h=3.55 state=1 level=5 points=36225 gauge=1.00 tick=1545
+1796262461.451 ev trick(Lucarne.Trick.leap, 1250) t=21.267 x=-7.18 y=66.30 h=3.94 state=1 level=5 points=37475 gauge=1.00 tick=1551
+1796262461.609 frame 1560 tick 1559
+1796262461.800 ev aim t=21.467 x=-5.74 y=69.78 h=4.10 state=4 level=5 points=37475 gauge=1.00 tick=1563
+1796262462.251 frame 1590 tick 1589
+1796262462.791 act shoot(angle: 1.3136982004355071, power: 0.8) t=21.467 x=-5.74 y=69.78 h=4.10 state=4 level=5 points=37475 gauge=1.00 tick=1618
+1796262462.791 ev shot t=21.467 x=-5.74 y=69.78 h=4.10 state=1 level=5 points=37475 gauge=0.00 tick=1618
+1796262462.792 ev blaze t=21.467 x=-5.74 y=69.78 h=4.10 state=1 level=5 points=37475 gauge=0.00 tick=1618
+1796262462.806 frame 1620 tick 1619
+1796262462.835 act swipe(dx: 0.3826834323650899, dy: -0.9238795325112867, power: 1.0) t=21.500 x=-4.07 y=70.63 h=3.92 state=1 level=5 points=37475 gauge=0.00 tick=1621
+1796262462.835 ev swipe t=21.517 x=-3.19 y=70.93 h=3.82 state=1 level=5 points=37475 gauge=0.00 tick=1621
+1796262462.933 ev out t=21.617 x=2.12 y=72.74 h=3.12 state=3 level=5 points=37475 gauge=0.01 tick=1627
+1796262463.417 ev land t=21.917 x=18.06 y=78.16 h=0.00 state=3 level=5 points=37475 gauge=0.01 tick=1645
+1796262463.513 frame 1650 tick 1649
+1796262464.066 frame 1680 tick 1679
+1796262464.566 frame 1710 tick 1707
+1796262465.066 frame 1740 tick 1707
+1796262465.566 frame 1770 tick 1707
+1796262466.066 frame 1800 tick 1707
+1796262466.566 frame 1830 tick 1707
+1796262467.082 frame 1860 tick 1707
+1796262467.582 frame 1890 tick 1707
+1796262468.099 frame 1920 tick 1707
+1796262468.601 frame 1950 tick 1707
+1796262469.116 frame 1980 tick 1707
+1796262469.616 frame 2010 tick 1707
+1796262470.116 frame 2040 tick 1707
+1796262470.983 frame 2070 tick 1707
