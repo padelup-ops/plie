@@ -3,7 +3,8 @@
 C'est le même calcul que lucarne/Lucarne/Match.swift, ligne pour ligne : il sert à doser la difficulté
 (combien de buts le robot marque avant que le ballon sorte, combien de temps dure une partie).
 
-python3 lucarne/tools/sim.py        -> quelques parties du robot
+python3 lucarne/tools/sim.py               -> quelques parties du robot, au football
+python3 lucarne/tools/sim.py 240 basket    -> les mêmes au basket (240 secondes au plus)
 
 La règle : on est le ballon. On marque autant de buts que possible ; à chaque but, l'équipe d'en face se renforce.
 Les joueurs dégagent le ballon vers la touche. La partie s'arrête quand le ballon sort du terrain.
@@ -40,6 +41,21 @@ BAR = 2.3            # au-dessus de cette hauteur, le ballon passe au-dessus de 
 BOX_HALF = GOAL + 4.5  # la surface de réparation : sa demi-largeur et sa profondeur
 BOX_DEEP = 9.5
 
+# Le basket : le panier (la distance de l'anneau à la ligne de fond, sa hauteur, le rayon qui compte), la planche,
+# la ligne à trois points, puis la salle (les panneaux derrière chaque ligne, leur hauteur, la profondeur des gradins,
+# et la vitesse à laquelle un ballon traverse le mur du fond).
+HOOP_Y = LENGTH - 1.7
+HOOP_HIGH = 3.05
+RING = 0.95
+BOARD_Y = LENGTH - 0.75
+BOARD_HALF, BOARD_LOW, BOARD_TOP = 1.9, 2.7, 4.8
+ARC = 13.0
+BOARDS = 3.0
+BOARD_HIGH = 1.8
+RISE = 0.7
+TERRACES = 9.0
+SMASH = 17.0
+
 # Avant le premier geste, en jeu, après un but (le temps de la célébration), terminé (le ballon est sorti),
 # figé dans la surface le temps d'armer la frappe.
 READY, PLAY, GOAL_PAUSE, OVER, AIM = 0, 1, 2, 3, 4
@@ -64,7 +80,8 @@ QUIRKS = [(1.0, 0.12, 0.52, 3.45, 0.95, 1.58, 1.86, 0.38, -0.93),
 
 # Les gestes et ce qu'ils rapportent (en points).
 POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700, "fire": 800, "curl": 600,
-          "dodge": 150, "leap": 250, "feint": 100, "save": 200}
+          "dodge": 150, "leap": 250, "feint": 100, "save": 200,
+          "three": 600, "dunk": 700}
 # La jauge de feu : le temps de jeu pour la remplir, ce qu'ajoute chaque geste réussi, la puissance qu'elle donne
 # à une frappe quand elle n'est pas pleine, et celle d'une frappe de feu (jauge pleine).
 # (L'effet donné à une frappe en vol n'est pas recopié ici : le robot ne s'en sert pas.)
@@ -88,9 +105,15 @@ def wave(k):
 class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "points", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
-                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish", "gauge", "blaze")
+                 "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish", "gauge", "blaze",
+                 "basket", "tally", "shot_far", "below", "slap")
 
-    def __init__(self):
+    def __init__(self, basket=False):
+        self.basket = basket    # le sport de cette partie : le basket, ou le football
+        self.tally = 0          # au basket, les points marqués : deux par panier, trois de loin
+        self.shot_far = 0.0     # d'où est parti le dernier tir : sa distance au panier
+        self.below = False      # le ballon est monté à travers l'anneau par en dessous : en retombant, il ne marque pas
+        self.slap = 0.0         # temps avant qu'un autre joueur puisse claquer le ballon (une seule claque à la fois)
         self.t = 0.0
         self.state = READY
         self.x, self.y = 0.0, LENGTH / 2
@@ -185,6 +208,8 @@ def step(m, action=None):
         m.aim_rest -= DT
     if m.stun > 0:
         m.stun -= DT
+    if m.slap > 0:
+        m.slap -= DT
 
     # Le geste du joueur
     if m.cool > 0:
@@ -199,7 +224,8 @@ def step(m, action=None):
         m.wish = 0.0
         m.vh = JUMP
         # Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
-        if m.aim_rest <= 0:
+        # (Au basket, un saut ne rend pas le tir : il faut ressortir de la ligne à trois points.)
+        if m.aim_rest <= 0 and not m.basket:
             m.armed = True
         ev.append("jump")
     if action is not None and m.state == PLAY and not m.held and m.stun <= 0 and action[0] not in ("shoot", "jump"):
@@ -300,6 +326,19 @@ def step(m, action=None):
     # La surface : on y entre, le jeu se fige et on arme sa frappe. Une frappe par passage.
     # Une frappe partie de loin ne s'arrête pas en entrant dans la surface : tant qu'elle vole, rien ne se fige, et
     # elle n'offre pas de seconde frappe en y arrivant.
+    if m.basket:
+        # Au basket, le jeu se fige dès que le ballon est à portée de tir : à l'intérieur de la ligne à trois points.
+        far = math.hypot(m.x, m.y - HOOP_Y)
+        if not m.armed and m.shot_left <= 0 and far > ARC + 2.5:
+            m.armed = True
+        if m.armed and m.aim_rest <= 0 and m.shot_left <= 0 and 2.5 < far < ARC:
+            m.armed = False
+            m.state = AIM
+            ev.append("aim")
+            return
+        hoop(m)
+        arena(m)
+        return
     if not m.armed and m.shot_left <= 0 and m.y < LENGTH - BOX_DEEP - 2.5:
         m.armed = True
     if m.armed and m.aim_rest <= 0 and m.shot_left <= 0 and m.y > LENGTH - BOX_DEEP and m.y < LENGTH - 1.5 and abs(m.x) < BOX_HALF:
@@ -341,6 +380,107 @@ def step(m, action=None):
         ev.append("out")
 
 
+def hoop(m):
+    """Le panier : le ballon qui redescend à travers l'anneau marque ; la planche le renvoie. Le jeu ne s'arrête pas."""
+    if (m.vy > 0 and BOARD_LOW < m.h < BOARD_TOP and abs(m.x) < BOARD_HALF
+            and BOARD_Y - BALL < m.y < BOARD_Y + 0.6):
+        m.y = BOARD_Y - BALL
+        m.vy = -m.vy * 0.5
+        m.vx *= 0.8
+        m.post_left = 1.2
+        m.events.append("post")
+    inside = math.hypot(m.x, m.y - HOOP_Y) < RING
+    # Monté à travers l'anneau par en dessous (un saut sous le panier) : ça ne compte pas quand il retombe.
+    if m.vh > 0 and m.h >= HOOP_HIGH and m.h - m.vh * DT < HOOP_HIGH and inside:
+        m.below = True
+    if m.h < 1.0:
+        m.below = False
+    if not (m.vh < 0 and m.h <= HOOP_HIGH and m.h - m.vh * DT > HOOP_HIGH and inside):
+        return
+    if m.below:
+        m.below = False
+        return
+    scale = 1 + 0.25 * m.goals
+    trick(m, "goal", scale)
+    far = m.shot_left > 0 and m.shot_far > ARC
+    m.tally += 3 if far else 2
+    if far:
+        trick(m, "three", scale)
+    if m.shot_left <= 0:
+        trick(m, "dunk", scale)
+    if m.shot_left > 0 and m.shot_air:
+        trick(m, "volley", scale)
+    if m.shot_left > 0 and m.blaze:
+        trick(m, "fire", scale)
+    if m.since < 3:
+        trick(m, "flash", scale)
+    if m.post_left > 0:
+        trick(m, "post", scale)
+    m.goals += 1
+    m.since = 0.0
+    # Le ballon tombe du filet sous le panier, et l'équipe, renforcée, repart à l'assaut.
+    m.x *= 0.3
+    m.y = HOOP_Y
+    m.vx = m.vy = 0.0
+    m.shot_left = 0.0
+    m.armed = False
+    m.aim_rest = 1.5
+    m.blaze = False
+    m.events.append("goal")
+
+
+def arena(m):
+    """Les bords de la salle de basket : pas de sortie aux lignes. Derrière chaque ligne, un panneau, puis les gradins
+    qui montent. Le public renvoie le ballon qui lui arrive ; mais un ballon claqué trop fort traverse les gradins, et
+    la partie est finie. Derrière soi (là où la caméra ne regarde pas), le ballon est toujours renvoyé."""
+    if m.y < -BOARDS:
+        m.y = -BOARDS
+        m.vy = max(8.0, abs(m.vy) * 0.6)
+        m.vx *= 0.8
+        m.shot_left = 0.0
+        m.events.append("crowd")
+        return
+    side_deep, end_deep = abs(m.x) - WIDTH / 2, m.y - LENGTH
+    deep = max(side_deep, end_deep)
+    if deep <= BOARDS:
+        return
+    along_x = side_deep >= end_deep
+    outward = (m.vx if m.x > 0 else -m.vx) if along_x else m.vy
+    # Le panneau et le muret des gradins : un ballon bas rebondit dessus.
+    if m.h < BOARD_HIGH and deep < BOARDS + 0.8:
+        if outward > 0:
+            if along_x:
+                m.x = (1 if m.x > 0 else -1) * (WIDTH / 2 + BOARDS)
+                m.vx = (-1 if m.x > 0 else 1) * abs(m.vx) * 0.55
+                m.vy *= 0.8
+            else:
+                m.y = LENGTH + BOARDS
+                m.vy = -abs(m.vy) * 0.55
+                m.vx *= 0.8
+            m.events.append("post")
+        return
+    # Les gradins montent vers le fond. Le ballon qui y retombe (ou qui arrive tout en haut) est renvoyé par le
+    # public, vers le terrain, sauf s'il arrive trop vite : une claque trop forte, et il traverse. Un tir manqué,
+    # lui, revient toujours.
+    seat = BOARD_HIGH + RISE * (deep - BOARDS)
+    if (m.h <= seat and m.vh <= 0) or deep > BOARDS + TERRACES:
+        if outward > SMASH and m.shot_left <= 0:
+            m.state = OVER
+            m.events.append("out")
+            return
+        m.h = max(m.h, seat)
+        m.vh = 6.5
+        push = max(8.0, abs(outward) * 0.6)
+        if along_x:
+            m.vx = (-1 if m.x > 0 else 1) * push
+            m.vy *= 0.6
+        else:
+            m.vy = -push
+            m.vx *= 0.6
+        m.shot_left = 0.0
+        m.events.append("crowd")
+
+
 def kickoff(m):
     """L'engagement : le ballon au centre, chacun à son poste, et une équipe un peu plus forte."""
     m.state = PLAY
@@ -362,16 +502,28 @@ def kickoff(m):
 
 def shoot(m, angle, power):
     """La frappe : une direction (0 = tout droit, en radians) et une force. Plus c'est fort, plus ça part vite et haut."""
-    angle = max(-1.1, min(1.1, angle))
     power = max(0.0, min(1.0, power))
-    # La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
-    speed = (20.0 + 14.0 * power) * (INFERNO if m.gauge >= 1 else 1 + BOOST * m.gauge)
-    m.vx = math.sin(angle) * speed
-    m.vy = math.cos(angle) * speed
-    # La hauteur à laquelle le ballon passera la ligne : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
-    over = max(0.3, (LENGTH - m.y) / m.vy)
-    height = 0.2 + 2.4 * power * power
-    m.vh = (height - m.h + 0.5 * GRAVITY * over * over) / over
+    m.shot_far = math.hypot(m.x, m.y - HOOP_Y)
+    if m.basket:
+        # Le tir au basket : une cloche. La force choisit la distance à laquelle le ballon redescend à la hauteur
+        # de l'anneau (de 3 à 24 mètres).
+        # (Au basket on tire dans tous les sens : le panier peut être de côté, ou derrière quand on est dans le public.)
+        reach = 3.0 + 21.0 * power
+        time = (0.8 + 0.022 * reach) * (0.7 if m.gauge >= 1 else 1 - 0.1 * m.gauge)
+        speed = reach / time
+        m.vx = math.sin(angle) * speed
+        m.vy = math.cos(angle) * speed
+        m.vh = (HOOP_HIGH - m.h + 0.5 * GRAVITY * time * time) / time
+    else:
+        angle = max(-1.1, min(1.1, angle))
+        # La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
+        speed = (20.0 + 14.0 * power) * (INFERNO if m.gauge >= 1 else 1 + BOOST * m.gauge)
+        m.vx = math.sin(angle) * speed
+        m.vy = math.cos(angle) * speed
+        # La hauteur à laquelle le ballon passera la ligne : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
+        over = max(0.3, (LENGTH - m.y) / m.vy)
+        height = 0.2 + 2.4 * power * power
+        m.vh = (height - m.h + 0.5 * GRAVITY * over * over) / over
     m.h = max(m.h, 0.03)
     m.state = PLAY
     m.shot_left = 2.0
@@ -399,6 +551,10 @@ def struck(m):
     m.blaze = False
     if m.aim_rest <= 0:
         m.armed = True      # renvoyé en l'air dans la surface, il peut être repris de volée
+    if m.basket:
+        # Au basket, la claque offre un tir, mais pas tout de suite : le temps que le ballon s'envole vers le public.
+        m.armed = True
+        m.aim_rest = max(m.aim_rest, 0.9)
     m.combo = 0
     m.combo_left = 0.0
 
@@ -508,6 +664,24 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
         s[10] = 0
         m.events.append("knock")
         return
+    if m.basket and m.shot_left > 0 and m.vh > 0:
+        # Un tir qui monte ne se contre pas.
+        return
+    if m.basket and m.slap > 0:
+        return
+    if m.basket and dist < BODY + BALL and m.h < HEAD:
+        m.slap = 0.3
+        # La claque : le ballon s'envole vers le public, de plus en plus fort à chaque niveau.
+        side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
+        force = min(34.0, 16.0 + 1.5 * m.goals)
+        m.vx = side * force * 0.9
+        m.vy = -force * 0.3
+        m.vh = min(16.0, 9.0 + 0.8 * m.goals)
+        struck(m)
+        s[2] = 1.1
+        s[10] = 0
+        m.events.append("kick")
+        return
     if dist < BODY + BALL and m.h < HEAD:
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
         # si le ballon ne freine pas de lui-même.
@@ -609,6 +783,8 @@ def keeper(m, s, live, pace):
                 s[5] = 1.0 if landing > s[0] else -1.0
                 m.events.append("dive")
     # L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
+    if m.basket and m.shot_left > 0 and m.vh > 0:
+        return
     if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else 1.5 if s[3] == 1 else LOW):
         dx, dy = m.x - s[0], m.y - line
         reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
@@ -654,6 +830,19 @@ def worth(m, plan, horizon=HORIZON):
             return 1500.0 - i
         if trial.state == OVER:
             return -3000.0 + i
+        if trial.goals > m.goals:
+            return 2000.0 - i
+    if m.basket:
+        # Au basket : s'approcher du panier quand le tir est disponible, sinon ressortir de la ligne à trois points ;
+        # et rester sur le parquet.
+        far = math.hypot(trial.x, trial.y - HOOP_Y)
+        score = -far if trial.armed else min(far, ARC + 3.0) - 40.0
+        score -= 30.0 * (trial.kicks - before)
+        if trial.held:
+            score -= 30.0
+        score -= 2.0 * max(0.0, abs(trial.x) - (WIDTH / 2 - 3.0))
+        score -= 2.0 * max(0.0, trial.y - (LENGTH - 2.0)) + 2.0 * max(0.0, 2.0 - trial.y)
+        return score
     score = trial.y + 0.2 * max(-6.0, min(10.0, trial.vy))
     score -= 30.0 * (trial.kicks - before)
     if trial.held:
@@ -668,9 +857,9 @@ def worth(m, plan, horizon=HORIZON):
     return score
 
 
-def play(limit=600.0, every=EVERY):
+def play(limit=600.0, every=EVERY, basket=False, log=None):
     """Une partie du robot. Rend la partie terminée (ou arrêtée au bout de `limit` secondes)."""
-    m = Match()
+    m = Match(basket)
     frame = 0
     queue = {}
     aimed = 0
@@ -682,13 +871,21 @@ def play(limit=600.0, every=EVERY):
             action = None
             if aimed > 20:
                 aimed = 0
-                target = -(GOAL - 0.9) if m.st[KEEPER_AT][0] >= 0 else GOAL - 0.9
-                action = ("shoot", math.atan2(target - m.x, LENGTH - m.y), 0.8)
+                if m.basket:
+                    # Au basket : droit sur le panier, dosé pour retomber dedans.
+                    far = math.hypot(m.x, HOOP_Y - m.y)
+                    action = ("shoot", math.atan2(-m.x, HOOP_Y - m.y), (far - 3) / 21)
+                else:
+                    target = -(GOAL - 0.9) if m.st[KEEPER_AT][0] >= 0 else GOAL - 0.9
+                    action = ("shoot", math.atan2(target - m.x, LENGTH - m.y), 0.8)
             m.events = []
             step(m, action)
+            if log:
+                log(m)
             frame += 1
             continue
-        if m.state == GOAL_PAUSE:
+        if m.state == GOAL_PAUSE or (m.basket and m.shot_left > 0 and m.h > 0.5):
+            # (Au basket, il laisse voler son tir.)
             queue = {}
         elif frame % every == 0 and not m.held and not queue:
             best, value = (), -1e9
@@ -702,13 +899,16 @@ def play(limit=600.0, every=EVERY):
             action = ("swipe", 0.0, 1.0, 0.6)
         m.events = []
         step(m, action)
+        if log:
+            log(m)
         frame += 1
     return m
 
 
 if __name__ == "__main__":
     import sys
+    hoops = "basket" in sys.argv[2:]
     for every in (15, 30, 45):
-        m = play(limit=float(sys.argv[1]) if len(sys.argv) > 1 else 240.0, every=every)
-        print(f"décision toutes les {every} images : {m.goals} buts, {m.points} points, {m.t:.0f} s,",
+        m = play(limit=float(sys.argv[1]) if len(sys.argv) > 1 else 240.0, every=every, basket=hoops)
+        print(f"décision toutes les {every} images : {m.goals} {'paniers' if hoops else 'buts'}, {m.points} points, {m.t:.0f} s,",
               "ballon sorti" if m.state == OVER else "encore en jeu", "|", m.tricks)
