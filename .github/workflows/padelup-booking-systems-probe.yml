@@ -1,0 +1,152 @@
+# Diagnostic : quels logiciels de réservation utilisent les clubs de padel de la zone (France, Belgique, Suisse,
+# Luxembourg) ? Pour chaque club du fichier embarqué qui a un site (OpenStreetMap), on lit la page d'accueil une
+# fois (identité honnête, robots.txt respecté, 10 s au plus) et on repère les liens de réservation : Playtomic,
+# Anybuddy, Doinsport, Ten'Up, Gestion Sports, Matchpoint, Balle Jaune… et les autres domaines des boutons
+# « Réserver ». Rien n'est gardé : seuls les totaux sont affichés.
+name: PadelUp - logiciels de réservation des clubs (diagnostic)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/friendly-gates-w26nfg]
+    paths: ['.github/workflows/padelup-booking-systems-probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sites des clubs
+        run: |
+          git fetch -q --depth 1 origin ci-padelup-clubs
+          git show FETCH_HEAD:clubs-zone.json > known.json
+          python3 - <<'EOF'
+          import collections, concurrent.futures, json, re, sys, urllib.parse, urllib.request, urllib.robotparser
+          sys.path.insert(0, 'padelup/backend/app')
+          import opendata
+          UA = 'padelup-diagnostic/1.0 (+https://github.com/padelup-ops/plie)'
+          SYSTEMS = {
+              'Playtomic': r'playtomic\.(io|com)',
+              'Anybuddy': r'anybuddyapp\.com',
+              'Doinsport': r'doinsport',
+              "Ten'Up (FFT)": r'tenup\.fft\.fr|ten-up\.fft|tenup\.fr',
+              'Gestion Sports': r'gestion-sports\.(com|fr)|gestionsports',
+              'Matchpoint': r'matchpoint|tpcmatchpoint',
+              'Balle Jaune': r'ballejaune\.com',
+              'Kalendes': r'kalendes',
+              'Resamania': r'resamania',
+              'Deciplus': r'deciplus',
+              'OpenResa': r'openresa',
+              'Padel Mania': r'padelmania|padel-mania',
+              'UrbanSoccer / UrbanPadel': r'urbansoccer|urbanpadel',
+              'Le Five': r'lefive\.fr',
+              '4PADEL': r'4padel\.fr',
+              'Calendly / prise de RDV': r'calendly\.com|simplybook|setmore|timify|reservio|zenchef|planity',
+          }
+          clubs = [c for c in opendata.from_compact(json.load(open('known.json')))
+                   if c.get('country') in ('FR', 'BE', 'CH', 'LU')]
+          with_site = [c for c in clubs if (c.get('website') or '').startswith('http')]
+          print(f'{len(clubs)} clubs (FR, BE, CH, LU), {len(with_site)} avec un site dans OpenStreetMap')
+          BOOK = re.compile(r'r[ée]serv|book|r[ée]sa\b|creneau|créneau|terrain', re.I)
+          def fetch(c):
+              url = c['website']
+              try:
+                  parts = urllib.parse.urlsplit(url)
+                  rp = urllib.robotparser.RobotFileParser(f'{parts.scheme}://{parts.netloc}/robots.txt')
+                  try:
+                      rp.read()
+                      if not rp.can_fetch(UA, url):
+                          return c, 'robots', '', []
+                  except Exception:
+                      pass
+                  req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html'})
+                  with urllib.request.urlopen(req, timeout=10) as r:
+                      html = r.read(800_000).decode('utf-8', 'replace')
+                      final = r.geturl()
+              except Exception as exc:
+                  return c, 'erreur', '', []
+              found = [name for name, rx in SYSTEMS.items() if re.search(rx, final + ' ' + html, re.I)]
+              # Domaines des liens dont le texte ou l'adresse parle de réservation (autres logiciels).
+              own = urllib.parse.urlsplit(final).netloc.lower().removeprefix('www.')
+              others = set()
+              for m in re.finditer(r'<a\b[^>]*href=["\'](https?://[^"\']+)["\'][^>]*>(.*?)</a>', html, re.I | re.S):
+                  href, text = m.group(1), re.sub(r'<[^>]+>', ' ', m.group(2))
+                  host = urllib.parse.urlsplit(href).netloc.lower().removeprefix('www.')
+                  if host and host != own and (BOOK.search(text) or BOOK.search(href)):
+                      others.add(host)
+              return c, 'ok', final, sorted(found) + [f'autre:{h}' for h in sorted(others)]
+          per_system = collections.Counter()
+          per_country = collections.defaultdict(collections.Counter)
+          other_domains = collections.Counter()
+          status = collections.Counter()
+          samples = collections.defaultdict(list)
+          with concurrent.futures.ThreadPoolExecutor(12) as pool:
+              for c, st, final, found in pool.map(fetch, with_site):
+                  status[st] += 1
+                  if st != 'ok':
+                      continue
+                  named = [f for f in found if not f.startswith('autre:')]
+                  for f in named or ['(aucun logiciel repéré)']:
+                      per_system[f] += 1
+                      per_country[c['country']][f] += 1
+                      if len(samples[f]) < 4:
+                          samples[f].append(f"{c.get('name') or '?'} ({c.get('city') or c['country']})")
+                  if not named:
+                      for f in found:
+                          other_domains[f[6:]] += 1
+          print('Lecture des sites :', dict(status))
+          print('\nLogiciels repérés (un club peut en avoir plusieurs) :')
+          for name, n in per_system.most_common():
+              print(f'  {n:>4}  {name:<28} ex. : ' + ' ; '.join(samples[name]))
+          print('\nPar pays :')
+          for country, cnt in sorted(per_country.items()):
+              print(f'  {country} : ' + ', '.join(f'{k} {v}' for k, v in cnt.most_common(8)))
+          print('\nAutres domaines des liens « Réserver » (clubs sans logiciel connu) :')
+          for host, n in other_domains.most_common(40):
+              print(f'  {n:>4}  {host}')
+          EOF
+      - name: Plan du site public de Playtomic (pour l'onglet Playtomic)
+        run: |
+          python3 - <<'EOF2'
+          import re, urllib.request
+          UA = 'padelup-diagnostic/1.0 (+https://github.com/padelup-ops/plie)'
+          def get(url):
+              req = urllib.request.Request(url, headers={'User-Agent': UA})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  data = r.read()
+              if url.endswith('.gz'):
+                  import gzip
+                  data = gzip.decompress(data)
+              return data.decode('utf-8', 'replace')
+          for site in ('https://playtomic.com', 'https://playtomic.io'):
+              try:
+                  robots = get(site + '/robots.txt')
+              except Exception as exc:
+                  print(site, 'robots.txt :', exc); continue
+              print(f'\n{site}/robots.txt :')
+              for line in robots.splitlines():
+                  if re.match(r'\s*(user-agent|disallow|allow|sitemap)\s*:', line, re.I):
+                      print('  ' + line.strip())
+              for sm in re.findall(r'(?im)^\s*sitemap\s*:\s*(\S+)', robots)[:3]:
+                  try:
+                      body = get(sm)
+                  except Exception as exc:
+                      print('  ', sm, ':', exc); continue
+                  locs = re.findall(r'<loc>([^<]+)</loc>', body)
+                  print(f'  {sm} : {len(locs)} adresses')
+                  subs = [l for l in locs if 'sitemap' in l.lower()]
+                  for sub in subs[:12]:
+                      try:
+                          inner = re.findall(r'<loc>([^<]+)</loc>', get(sub))
+                      except Exception as exc:
+                          print('    ', sub, ':', exc); continue
+                      clubs = [u for u in inner if '/clubs/' in u]
+                      print(f'    {sub} : {len(inner)} adresses, dont {len(clubs)} pages club ; ex. : {clubs[:2]}')
+                  clubs = [l for l in locs if '/clubs/' in l]
+                  if clubs:
+                      print(f'  pages club directement : {len(clubs)} ; ex. : {clubs[:3]}')
+          EOF2
