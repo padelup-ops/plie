@@ -4421,7 +4421,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 v.icon.image = KBSymbol.image("face.smiling")
             case .mic:
                 v.icon.image = KBSymbol.image(dictState == .idle ? "mic" : "mic.fill")
-                if dictState != .idle { v.icon.tintColor = theme.accent }
+                if let c = micColor {
+                    v.backgroundColor = c
+                    v.icon.tintColor = dictState != .idle ? .white : theme.accent
+                } else if dictState != .idle { v.icon.tintColor = theme.accent }
             }
             // Verre : des touches vraiment transparentes, avec un liseré de lumière (comme le verre d'iOS).
             if theme.id == "glass" {
@@ -5206,6 +5209,21 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// La touche d'un appui est-elle encore à sa place ? (Sinon, l'appui est abandonné sans rien écrire.)
     static func sameKey(down: KeyKind?, now: KeyKind) -> Bool { down == nil || down == now }
 
+    /// La touche de dictée en couleur (réglage) : une teinte de l'accent sur la couleur des touches spéciales, et l'accent
+    /// plein pendant la dictée. Nil : couleur normale.
+    private var micColor: UIColor? {
+        guard eff.micTint else { return nil }
+        if dictState != .idle { return theme.accent }
+        return Self.mix(theme.special, theme.accent, 0.38)
+    }
+
+    static func mix(_ a: UIColor, _ b: UIColor, _ t: CGFloat) -> UIColor {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        guard a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1), b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else { return b }
+        return UIColor(red: r1 + (r2 - r1) * t, green: g1 + (g2 - g1) * t, blue: b1 + (b2 - b1) * t, alpha: max(a1, 0.85))
+    }
+
     private func setPressed(_ i: Int, _ on: Bool) {
         guard i < cells.count else { return }
         let v = cells[i].view
@@ -5217,6 +5235,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             switch v.spec.kind {
             case .shift: if shift != .off { c = theme.key }
             case .ret: if !["auto", "cloud", "night"].contains(theme.id) { c = theme.accent }
+            case .mic: if let m = micColor { c = m }
             default: break
             }
             v.backgroundColor = c

@@ -388,6 +388,7 @@ struct PositionView: View {
                 if m.settings.numberRow {
                     Toggle("Number row in a different color", isOn: $m.settings.numberRowTint)
                 }
+                Toggle("Dictation key in color", isOn: $m.settings.micTint)
                 Toggle(isOn: $m.settings.roundAllCorners) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Round all four corners")
