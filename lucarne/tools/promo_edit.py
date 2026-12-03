@@ -65,6 +65,16 @@ def sync(rushes, name, kickoffs):
 
 
 _CODES = {}
+_GEOM = {}
+
+
+def geometry(rushes, name):
+    """La place du code-barres dans les images d'une prise : (largeur de l'écran en points, décalage vertical, écart des cases)."""
+    if name not in _GEOM:
+        codes(rushes, name)
+        g = os.path.join(rushes, name + ".geom.json")
+        _GEOM[name] = tuple(json.load(open(g))) if os.path.exists(g) else (440, 0, 0)
+    return _GEOM[name]
 
 
 def codes(rushes, name):
@@ -81,30 +91,43 @@ def codes(rushes, name):
     path = os.path.join(rushes, name + ".mp4")
     w, h = [int(x) for x in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                              "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip().split(",")]
-    pts = 1032 if w / h > 0.6 else 440
-    scale = w / pts
-    cell = max(4, round(pts / 110)) * scale
-    top = int(round(21 * scale)) - 20
-    band_h = 40
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"crop={w}:{band_h}:0:{max(0, top)},format=gray", "-fps_mode", "passthrough",
+    # La largeur de l'écran en points dépend du simulateur (iPhone 11 Pro Max : 414, iPhone 17 Pro Max : 440...)
+    candidates = (1024, 1032) if w / h > 0.6 else (414, 428, 430, 440)
+    band_h = 70
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"crop={w}:{band_h}:0:0,format=gray", "-fps_mode", "passthrough",
                           "-f", "rawvideo", "-"], capture_output=True).stdout
-    band = np.frombuffer(raw, dtype=np.uint8).reshape(-1, band_h, w).astype(np.int16)
+    band = np.frombuffer(raw, dtype=np.uint8).reshape(-1, band_h, w)
+    del raw
 
-    def read(f, dy, dc):
-        y = 20 + dy
-        out = []
+    def read(f, pts, dy, dc):
+        scale = w / pts
+        cell = max(4, round(pts / 110)) * scale + dc
+        y = int(round(21 * scale)) + dy
+        if y < 1 or y > band_h - 2:
+            return None
+        vals = []
         for k in range(18):
-            x = int(round(w / 2 + (k - 8.5) * (cell + dc)))
-            out.append(1 if band[f, y - 1:y + 2, x - 1:x + 2].mean() > 128 else 0)
+            x = int(round(w / 2 + (k - 8.5) * cell))
+            vals.append(float(band[f, y - 1:y + 2, x - 1:x + 2].mean()))
+        lo, hi = min(vals), max(vals)
+        # Seuil adaptatif : sur l'iPad, la barre du score passe en transparence par-dessus le code
+        if hi - lo < 30:
+            return None
+        cut = (lo + hi) / 2
+        out = [1 if v > cut else 0 for v in vals]
         n = sum(b << i for i, b in enumerate(out[:16]))
         ones = bin(n).count("1")
-        ok = out[16] == (ones & 1) and out[17] == ((ones >> 1) & 1) and band[f, y, int(w / 2 - 9.0 * (cell + dc))] < 60
+        # La marge noire, juste avant la première case
+        margin = float(band[f, y - 1:y + 2, int(round(w / 2 - 9 * cell - scale))].mean())
+        ok = out[16] == (ones & 1) and out[17] == ((ones >> 1) & 1) and margin < lo + 0.35 * (hi - lo)
         return n if ok else None
 
-    # Le bon réglage (hauteur exacte, pas des cases) : celui qui lit le plus de numéros valides
+    # Le bon réglage (largeur en points, hauteur exacte, pas des cases) : celui qui lit le plus de numéros valides
     sample = range(0, len(band), max(1, len(band) // 60))
-    best = max(((dy, dc) for dy in range(-6, 7) for dc in (-0.5, -0.25, 0, 0.25, 0.5)),
+    best = max(((pts, dy, dc) for pts in candidates for dy in range(-4, 5) for dc in (-0.3, 0, 0.3)),
                key=lambda p: sum(1 for f in sample if read(f, *p) not in (None, 0)))
+    _GEOM[name] = best
+    json.dump(best, open(os.path.join(rushes, name + ".geom.json"), "w"))
     nums = [read(f, *best) for f in range(len(band))]
     # La dernière suite croissante (la scène 3D peut être recréée au lancement : les numéros repartent de 1)
     runs, cur, last = [], [], -1
@@ -121,6 +144,12 @@ def codes(rushes, name):
     mapping = {}
     for n, i in run:
         mapping.setdefault(n, i)
+    # Les images sans numéro lisible (pendant la visée, les bandes noires du cinéma couvrent le code) : leur numéro se
+    # déduit de leur place entre deux images lues
+    for (n0, i0), (n1, i1) in zip(run, run[1:]):
+        if n1 > n0 + 1 and i1 > i0 + 1:
+            for m in range(n0 + 1, n1):
+                mapping.setdefault(m, int(round(i0 + (m - n0) * (i1 - i0) / (n1 - n0))))
     json.dump(mapping, open(cache, "w"))
     _CODES[name] = mapping or None
     lost = (max(mapping) - min(mapping) + 1 - len(mapping)) if mapping else 0
@@ -147,9 +176,11 @@ def take(rushes, name):
     pairs = [(int(m.group(1)), int(m.group(2))) for m in (FRAME.match(l) for l in open(base + ".log", errors="replace")) if m]
     if pairs and os.path.exists(base + ".mp4") and codes(rushes, name):
         # Horloge de film : l'image F montre le pas de jeu T = F - décalage (noté toutes les 30 images)
-        offs = sorted(f - t for f, t in pairs)
-        off = offs[len(offs) // 2]
+        pairs.sort(key=lambda p: p[1])
         for e in out:
+            # Le décalage noté juste avant ce pas de jeu (il change quand le jeu s'arrête, après la sortie du ballon)
+            before = [f - t for f, t in pairs if t <= e["tick"]]
+            off = before[-1] if before else pairs[0][0] - pairs[0][1]
             e["v"] = round((e["tick"] + off) / FPS_IN, 4)
         return out
     kick = [e["v"] for e in out if e["kind"] == "ev" and e["what"] == "kickoff"]
@@ -330,21 +361,36 @@ def extract_coded(rushes, name, out, numbers, cmap):
         a, b = g[0], g[-1]
         for f in os.listdir(tmp):
             os.remove(os.path.join(tmp, f))
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(rushes, name + ".mp4"), "-vf", f"select='between(n\\,{a}\\,{b})'",
-                        "-fps_mode", "passthrough", "-q:v", "2", "-start_number", str(a), os.path.join(tmp, "%06d.jpg")], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(rushes, name + ".mp4"), "-vf", f"select='between(n\\,{a}\\,{b})',setpts=N/(60*TB)",
+                        "-fps_mode", "cfr", "-r", "60", "-q:v", "2", "-start_number", str(a), os.path.join(tmp, "%06d.jpg")], check=True)
         for i in g:
             src = os.path.join(tmp, f"{i:06d}.jpg")
             if not os.path.exists(src):
                 continue
             im = Image.open(src).convert("RGB")
             w, h = im.size
-            pts = 1032 if w / h > 0.6 else 440
+            pts, dy, dc = geometry(rushes, name)
             sc = w / pts
-            half = int(10.5 * max(4, round(pts / 110)) * sc)
-            y0, y1 = max(0, int(round(21 * sc - 12 * sc))), int(round(21 * sc + 12 * sc))
-            box = (w // 2 - half, y0, w // 2 + half, y1)
-            patch = im.crop((box[0], y1 + 2, box[2], y1 + 2 + (y1 - y0)))
-            im.paste(patch, box[:2])
+            half = int(10.5 * (max(4, round(pts / 110)) * sc + dc))
+            yc = 21 * sc + dy
+            y0, y1 = max(0, int(round(yc - 11 * sc))), int(round(yc + 11 * sc))
+            # Le code-barres s'efface en fondant, colonne par colonne, la ligne juste au-dessus dans celle juste en dessous
+            # (sur l'iPad, il passe sous la barre du score : une copie de la bande voisine la dédoublerait)
+            import numpy as np
+            a = np.asarray(im).astype(np.float32).copy()
+            x0, x1 = max(0, w // 2 - half), min(w, w // 2 + half)
+            top_row = a[max(0, y0 - 1), x0:x1]
+            zone = a[y0:y1 + 1, x0:x1]
+            # Ce qui est dessiné par-dessus le code (les chiffres blancs du score, les pastilles de couleur) reste ;
+            # le reste (le code, gris) reprend le fond de la ligne juste au-dessus, adouci
+            lum = zone.mean(axis=2)
+            sat = zone.max(axis=2) - zone.min(axis=2)
+            keep = (lum > 175) | (sat > 45)
+            kernel = np.ones(15) / 15
+            soft = np.stack([np.convolve(np.pad(top_row[:, c], 7, mode="edge"), kernel, mode="valid") for c in range(3)], axis=1)
+            fill = np.repeat(soft[None, :, :], y1 - y0 + 1, axis=0)
+            a[y0:y1 + 1, x0:x1] = np.where(keep[..., None], zone, fill)
+            im = Image.fromarray(a.clip(0, 255).astype(np.uint8))
             for n in want[i]:
                 im.save(os.path.join(out, f"{n:05d}.jpg"), quality=95)
     for f in os.listdir(tmp):
@@ -560,9 +606,13 @@ def plan(rushes):
         menu = opening("menu-iphone", 0.0)
         span_menu = 4.0 if codes(rushes, names["menu-iphone"]) else 2.9
         phone.append(Remap(names["menu-iphone"], [(24.0, menu + 0.3), (28.0, menu + 0.3 + span_menu)]))
-        kp3 = kick(pad, 1)
-        span_pad = 8.0 if codes(rushes, names["pad-ipad"]) else 8.52
-        padr.append(Remap(names["pad-ipad"], S("pad-ipad", pad, 24.0, 32.0, kp3 + 0.08, kp3 + 0.08 + span_pad)))
+        if codes(rushes, names["pad-ipad"]):
+            # Sur l'iPad : une visée et un but, l'engagement suivant, puis la frappe de feu qui renverse tout (≈ 31 s)
+            kp2 = kick(pad, 0)
+            padr.append(Remap(names["pad-ipad"], [(24.0, kp2 + 1.0), (32.0, kp2 + 9.0)]))
+        else:
+            kp3 = kick(pad, 1)
+            padr.append(Remap(names["pad-ipad"], S("pad-ipad", pad, 24.0, 32.0, kp3 + 0.08, kp3 + 8.6)))
         # 28 à 32 s : la fin de partie sur l'iPhone
         over = opening("over-iphone", 0.0)
         phone.append(Remap(names["over-iphone"], [(28.0, over + 0.85), (32.0, over + 4.85)]))
