@@ -135,7 +135,7 @@ final class Game {
         guard phase == .rising, let target else { return }
         level = target
         tier = Tier.index(at: target)
-        let record = target > best && target >= 0.5
+        let record = Scale.score(target) > Scale.score(best) && target >= 0.5
         if record {
             best = target
             UserDefaults.standard.set(best, forKey: "best")
@@ -144,7 +144,7 @@ final class Game {
         if trace.isEmpty { trace = meter.trace(touch: 0, peak: target) }
         outcome = Outcome(g: target, tier: tier, record: record, trace: trace)
         Sound.stop(.rise)
-        if record { Sound.play(.record) } else if target < Scale.top { Sound.play(.ding) }
+        if record { Sound.play(.record) } else if Scale.score(target) < Scale.best { Sound.play(.ding) }
         Haptics.success()
         phase = .result
     }
@@ -307,7 +307,7 @@ struct BestLine: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "trophy.fill").foregroundStyle(Ink.gold)
-            Text(Force.text(game.best)).monospacedDigit()
+            Text(Force.points(game.best)).monospacedDigit()
             if !compact {
                 Text(Tier.all[Tier.index(at: game.best)].name.uppercased(with: Lang.locale))
                     .foregroundStyle(Ink.dim)
@@ -502,15 +502,20 @@ struct ResultLayer: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     RankText(tier: outcome.tier, size: 34)
-                    Text(Force.text(outcome.g))
-                        .font(.system(size: 17, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(Force.points(outcome.g) + " / \(Scale.best)")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                        Text(Force.text(outcome.g))
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Ink.dim)
+                    }
+                    .monospacedDigit()
                     Group {
                         if outcome.tier + 1 < Tier.all.count {
                             let next = Tier.all[outcome.tier + 1]
-                            Text(T("Prochain rang : \(next.name), à \(Force.short(next.floor))",
-                                   "Next rank: \(next.name), at \(Force.short(next.floor))"))
+                            Text(T("Prochain rang : \(next.name), à \(Force.points(next.floor))",
+                                   "Next rank: \(next.name), at \(Force.points(next.floor))"))
                         } else {
                             Text(T("La cloche a sonné : rang maximum.", "You rang the bell: top rank."))
                         }
@@ -525,8 +530,8 @@ struct ResultLayer: View {
                 }
             }
             HStack(spacing: 10) {
-                ShareLink(item: T("J'ai frappé à \(Force.text(outcome.g)) sur Pichenette : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
-                                  "I hit \(Force.text(outcome.g)) on Pichenette: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
+                ShareLink(item: T("J'ai fait \(Force.points(outcome.g)) sur \(Scale.best) sur Pichenette : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
+                                  "I scored \(Force.points(outcome.g)) out of \(Scale.best) on Pichenette: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 20, weight: .bold))
                         .frame(width: 56, height: 56)
