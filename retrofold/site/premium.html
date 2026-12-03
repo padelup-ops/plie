@@ -6,7 +6,7 @@
   </div>
   <div class="progress" aria-live="polite">
     <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    <p class="progress-label"><span id="progress-count">0</span> / 8 étapes faites</p>
+    <p class="progress-label"><span id="progress-count">0</span> / <span id="progress-total">9</span> étapes faites</p>
   </div>
 
   <ol class="steps">
@@ -136,6 +136,32 @@
           </ol>
           <p class="note">Le premier lancement d'un jeu est plus long que les suivants. Toutes les œuvres ne tournent pas : cela dépend du jeu et de la mémoire de ton appareil.</p>
           <label class="done"><input type="checkbox" id="done-8"> Étape faite</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="fulldex">
+  <div class="block-head">
+    <p class="eyebrow">Bonus</p>
+    <h2>FullDex : les jeux Pokémon DS et GBA en grand écran</h2>
+    <p class="lede">FullDex est un lanceur libre (licence GPL v3) fait pour les jeux Pokémon DS et GBA : une seule image large au lieu des deux écrans de la DS, 60 images par seconde, un menu rapide (Vol, Équipe, PC, Carte…) et la prise en charge de nombreux ROM hacks. Il ne demande ni JIT ni StikDebug.</p>
+  </div>
+  <ol class="steps">
+    <li class="step" data-step="9">
+      <details>
+        <summary><span class="num">9</span><span class="step-title">Installe et lance FullDex</span><span class="dur">3 min</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>Ouvre dans Safari le lien d'installation de <strong>FullDex</strong>, puis touche <strong>Installer</strong>, comme à l'étape 2.</li>
+            <li>Le Mode développeur est déjà actif (étape 3) : FullDex s'ouvre directement, sans passer par StikDebug.</li>
+            <li>Dépose tes jeux dans <span class="path">Fichiers › Sur mon iPhone › Pokémon Fulldex › roms</span> : les <code>.nds</code> et les <code>.gba</code> vont dans ce même dossier.</li>
+            <li>Dans FullDex, touche deux fois un jeu pour le lancer. L'appareil passe en paysage.</li>
+          </ol>
+          <p class="note">Sans JIT, la DS tourne en interpréteur : un iPhone 13 ou plus récent est conseillé. Si ça ralentit, baisse <strong>3D RESOLUTION</strong> à 540P dans les réglages.</p>
+          <p class="note">Jeux reconnus : Noir 2 / Blanc 2, Noir / Blanc, HeartGold / SoulSilver, Platine, Diamant / Perle, Émeraude, Rubis / Saphir, Rouge Feu / Vert Feuille. Tu utilises tes propres copies ; FullDex n'en fournit aucune.</p>
+          <label class="done"><input type="checkbox" id="done-9"> Étape faite</label>
         </div>
       </details>
     </li>

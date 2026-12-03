@@ -281,6 +281,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
         <li><span><strong>Les 8 étapes détaillées</strong>, avec le chemin exact de chaque réglage.</span></li>
         <li><span><strong>Le dépannage</strong> des erreurs rencontrées pendant nos essais, message par message.</span></li>
         <li><span><strong>L'assistant</strong> : tu décris ton écran, il te dit quoi faire.</span></li>
+        <li><span><strong>Bonus FullDex</strong> : les jeux Pokémon DS et GBA en grand écran.</span></li>
         <li><span><strong>Les mises à jour du guide</strong>, sans repayer.</span></li>
       </ul>
       <div>
@@ -683,6 +684,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
         if (on) n++;
       });
       $("progress-count").textContent = n;
+      if ($("progress-total")) $("progress-total").textContent = steps.length;
       $("progress-fill").style.width = (n / steps.length * 100) + "%";
     }
     function openNext() {

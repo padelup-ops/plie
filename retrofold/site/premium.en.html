@@ -6,7 +6,7 @@
   </div>
   <div class="progress" aria-live="polite">
     <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    <p class="progress-label"><span id="progress-count">0</span> / 8 steps done</p>
+    <p class="progress-label"><span id="progress-count">0</span> / <span id="progress-total">9</span> steps done</p>
   </div>
 
   <ol class="steps">
@@ -136,6 +136,32 @@
           </ol>
           <p class="note">A game's first launch takes longer than the next ones. Not every title runs: it depends on the game and on your device's memory.</p>
           <label class="done"><input type="checkbox" id="done-8"> Step done</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="fulldex">
+  <div class="block-head">
+    <p class="eyebrow">Bonus</p>
+    <h2>FullDex: Pokémon DS and GBA games on one wide screen</h2>
+    <p class="lede">FullDex is a free launcher (GPL v3 licence) made for the Pokémon DS and GBA games: one wide picture instead of the DS's two screens, 60 frames per second, a quick menu (Fly, Party, PC, Map…) and support for many ROM hacks. It needs neither JIT nor StikDebug.</p>
+  </div>
+  <ol class="steps">
+    <li class="step" data-step="9">
+      <details>
+        <summary><span class="num">9</span><span class="step-title">Install and open FullDex</span><span class="dur">3 min</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>Open the <strong>FullDex</strong> install link in Safari, then tap <strong>Install</strong>, as in step 2.</li>
+            <li>Developer Mode is already on (step 3): FullDex opens straight away, without StikDebug.</li>
+            <li>Drop your games into <span class="path">Files › On My iPhone › Pokémon Fulldex › roms</span>: <code>.nds</code> and <code>.gba</code> files go in that same folder.</li>
+            <li>In FullDex, tap a game twice to play. The device turns sideways.</li>
+          </ol>
+          <p class="note">Without JIT, the DS runs as an interpreter: an iPhone 13 or newer is recommended. If it slows down, lower <strong>3D RESOLUTION</strong> to 540P in the settings.</p>
+          <p class="note">Supported games: Black 2 / White 2, Black / White, HeartGold / SoulSilver, Platinum, Diamond / Pearl, Emerald, Ruby / Sapphire, FireRed / LeafGreen. You use your own copies; FullDex provides none.</p>
+          <label class="done"><input type="checkbox" id="done-9"> Step done</label>
         </div>
       </details>
     </li>
