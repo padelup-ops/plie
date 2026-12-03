@@ -45,11 +45,12 @@ CINQ LIEUX
 • Bats ton record, puis passe le téléphone : qui est le plus fort ?
 • Partage ton score en un geste.
 
-GRATUIT, SANS PUBLICITÉ
-Pas de compte, pas de publicité, pas d'achat. Ton record reste sur ton appareil.
+GRATUIT
+Le jeu est gratuit et sans compte. Une publicité passe de temps en temps entre deux parties, jamais pendant tes trois coups. L'achat unique Punching Pro retire toutes les publicités, pour toujours. Ton record reste sur ton appareil.
 
-UN CONSEIL
-Tiens bien ton téléphone et frappe du bout du doigt, jamais avec le poing ni avec un objet.""",
+DEUX CONSEILS
+• Tiens bien ton téléphone et frappe du bout du doigt, jamais avec le poing ni avec un objet.
+• La borne lance des éclairs lumineux quand le score monte. Le réglage « Réduire les animations » de l'iPhone les coupe.""",
 }
 
 EN = {
@@ -85,11 +86,12 @@ YOU, THEN YOUR FRIENDS
 • Beat your best, then pass the phone around: who's the strongest?
 • Share your score in one tap.
 
-FREE, NO ADS
-No account, no ads, no purchase. Your best score stays on your device.
+FREE
+The game is free, with no account. An ad plays between two games from time to time, never during your three hits. The one-time purchase Punching Pro removes all ads, forever. Your best score stays on your device.
 
-A TIP
-Hold your phone firmly and hit with your fingertip, never with your fist or an object.""",
+TWO TIPS
+• Hold your phone firmly and hit with your fingertip, never with your fist or an object.
+• The cabinet flashes its lights while the score counts up. The iPhone setting "Reduce Motion" turns the flashes off.""",
 }
 
 # La version en préparation.
@@ -115,8 +117,15 @@ REVIEW = (
     "than a fingertip tap, and the app reminds the player to hold the phone firmly. If the phone was already being shaken before "
     "the tap, the measurement is refused and the app asks the player to hold the phone still.\n\n"
     "The five square buttons on the home screen change the scenery (boxing gym, arcade, funfair by night, city rooftop, "
-    "warehouse); they are all free. The app is free, has no account, no ads, no in-app purchase and no network access. The best "
-    "score and the chosen scenery are stored on the device only (UserDefaults). No permission is requested."
+    "warehouse); they are all free. The best score and the chosen scenery are stored on the device only (UserDefaults).\n\n"
+    "ADS AND PURCHASE: the app is free, with no account. It shows a full-screen ad (Google AdMob interstitial) between two games "
+    "from time to time: only when the player taps \"Again\" after the third hit, at most once every two games and never twice "
+    "within 90 seconds, never during a game. At first launch the app shows Google's consent message where the law requires it, "
+    "then the iOS tracking question (App Tracking Transparency); ads work either way. One in-app purchase, Punching Pro "
+    "(non-consumable, com.padelup.pichenette.pro), removes all ads forever. Its card opens from \"Play without ads\" under the "
+    "PLAY button on the home screen; Restore Purchases and, where required, the ad privacy choices are on the same card.\n\n"
+    "FLASHING LIGHTS: while the score counts up, the cabinet's lights flash for about two seconds, below three flashes per "
+    "second. The flashes are turned off when Reduce Motion is enabled in iOS Settings."
 )
 
 
