@@ -25,7 +25,7 @@ final class Game {
     var hint: String?
     /// Le record, en g.
     var best: Double = 0
-    var ambiance: Ambiance = .fair
+    var ambiance: Ambiance = .gym
     /// Le nombre de coups donnés : chaque coup fait un éclair blanc sur l'écran.
     var strikes = 0
 
@@ -153,6 +153,12 @@ struct RootView: View {
     var body: some View {
         ZStack {
             WorldView(world: game.world).ignoresSafeArea()
+            // Le haut et le bas de l'image s'assombrissent : les textes s'y lisent sur tous les décors.
+            LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0), .init(color: .clear, location: 0.3),
+                                   .init(color: .clear, location: 0.68), .init(color: .black.opacity(0.75), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
             switch game.phase {
             case .menu: MenuLayer().transition(.opacity)
             case .armed, .measuring: ArmedLayer().transition(.opacity)
@@ -199,41 +205,57 @@ struct Flash: View {
     }
 }
 
+/// Une petite ligne en capitales espacées : un titre de rubrique.
+struct Caption: View {
+    let text: String
+    var color: Color = Ink.dim
+
+    var body: some View {
+        Text(text.uppercased(with: Lang.locale))
+            .font(.system(size: 12, weight: .bold))
+            .tracking(2.4)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+}
+
 // MARK: Le menu
 
 struct MenuLayer: View {
     @Environment(Game.self) private var game
 
     var body: some View {
-        VStack(spacing: 12) {
-            VStack(spacing: 6) {
+        VStack(spacing: 14) {
+            VStack(spacing: 4) {
+                Caption(text: T("Testeur de force", "Strength tester"), color: Ink.ember)
                 Text("PICHENETTE")
-                    .font(.toy(46, .black))
-                    .tracking(1)
+                    .font(.punch(60))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .outlined(4)
+                    .onScene()
                 Text(T("Frappe l'écran d'un doigt.\nL'accéléromètre mesure ta force.",
                        "Strike the screen with one finger.\nThe accelerometer measures your strength."))
-                    .font(.toy(16, .bold))
+                    .font(.system(size: 15, weight: .medium))
                     .multilineTextAlignment(.center)
-                    .outlined(2)
+                    .foregroundStyle(Ink.dim)
+                    .padding(.top, 2)
             }
-            .padding(.top, 26)
+            .padding(.top, 22)
             Spacer()
             AmbiancePicker()
-            if game.best > 0 { BestPill() }
+            if game.best > 0 { BestLine() }
             Button {
                 Haptics.tap()
                 Sound.play(.tap)
                 game.play()
             } label: {
                 Text(T("JOUER", "PLAY"))
-                    .font(.toy(27, .black))
+                    .font(.punch(28))
                     .frame(maxWidth: .infinity)
-                    .frame(height: 64)
+                    .frame(height: 60)
             }
-            .buttonStyle(ToyButton())
+            .buttonStyle(PunchButton())
             .padding(.bottom, 10)
         }
         .padding(.horizontal, 24)
@@ -241,19 +263,13 @@ struct MenuLayer: View {
     }
 }
 
-/// Le choix de l'ambiance : une pastille par décor, la scène change aussitôt derrière.
+/// Le choix de l'ambiance : une pastille par lieu, la scène change aussitôt derrière.
 struct AmbiancePicker: View {
     @Environment(Game.self) private var game
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(game.ambiance.name)
-                .font(.toy(14, .heavy))
-                .foregroundStyle(Ink.navy)
-                .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(Capsule().fill(Ink.cream))
-                .overlay(Capsule().strokeBorder(Ink.navy, lineWidth: 2.5))
+        VStack(spacing: 10) {
+            Caption(text: game.ambiance.name, color: .white)
             HStack(spacing: 12) {
                 ForEach(Ambiance.all) { ambiance in
                     let chosen = ambiance == game.ambiance
@@ -262,42 +278,43 @@ struct AmbiancePicker: View {
                         Sound.play(.tap)
                         game.choose(ambiance)
                     } label: {
-                        Circle()
-                            .fill(LinearGradient(stops: [.init(color: Color(hex: ambiance.swatch.0), location: 0.5),
-                                                         .init(color: Color(hex: ambiance.swatch.1), location: 0.5)],
-                                                 startPoint: .top, endPoint: .bottom))
-                            .frame(width: 44, height: 44)
-                            .overlay(Circle().strokeBorder(Ink.navy, lineWidth: 3))
-                            .padding(4)
-                            .overlay(Circle().strokeBorder(.white, lineWidth: chosen ? 3 : 0))
-                            .scaleEffect(chosen ? 1.08 : 1)
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(LinearGradient(colors: [Color(hex: ambiance.swatch.0), Color(hex: ambiance.swatch.1)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 46, height: 46)
+                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(chosen ? .white : Ink.line, lineWidth: chosen ? 2.5 : 1))
+                            .opacity(chosen ? 1 : 0.7)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(ambiance.name)
                 }
             }
         }
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: game.ambiance)
+        .animation(.easeOut(duration: 0.2), value: game.ambiance)
     }
 }
 
-/// Le record.
-struct BestPill: View {
+/// Le record, sur une ligne.
+struct BestLine: View {
     @Environment(Game.self) private var game
     var compact = false
 
     var body: some View {
-        HStack(spacing: 7) {
-            Image(systemName: "trophy.fill").foregroundStyle(Ink.sun)
-            Text(compact ? Force.text(game.best) : Force.text(game.best) + "  ·  " + Tier.all[Tier.index(at: game.best)].name)
+        HStack(spacing: 8) {
+            Image(systemName: "trophy.fill").foregroundStyle(Ink.gold)
+            Text(Force.text(game.best)).monospacedDigit()
+            if !compact {
+                Text(Tier.all[Tier.index(at: game.best)].name.uppercased(with: Lang.locale))
+                    .foregroundStyle(Ink.dim)
+            }
         }
-        .font(.toy(compact ? 15 : 16, .heavy))
-        .foregroundStyle(Ink.navy)
+        .font(.system(size: 14, weight: .bold))
+        .foregroundStyle(.white)
         .lineLimit(1)
         .padding(.horizontal, 14)
-        .frame(height: compact ? 36 : 40)
-        .background(Capsule().fill(Ink.cream))
-        .overlay(Capsule().strokeBorder(Ink.navy, lineWidth: 3))
+        .frame(height: 36)
+        .background(Capsule().fill(Ink.panel.opacity(0.85)))
+        .overlay(Capsule().strokeBorder(Ink.line, lineWidth: 1))
     }
 }
 
@@ -312,40 +329,39 @@ struct ArmedLayer: View {
             // Tout l'écran reçoit le coup.
             TouchCatcher { game.strike(at: $0) }.ignoresSafeArea()
 
-            VStack(spacing: 8) {
-                Text(T("FRAPPE !", "STRIKE!"))
-                    .font(.toy(54, .black))
-                    .outlined(4)
-                    .scaleEffect(pulse ? 1.07 : 0.95)
-                    .padding(.top, 56)
-                Text(T("Un doigt, un coup sec,\nn'importe où sur l'écran.", "One finger, one sharp tap,\nanywhere on the screen."))
-                    .font(.toy(17, .bold))
+            VStack(spacing: 6) {
+                Text(T("FRAPPE", "STRIKE"))
+                    .font(.punch(72))
+                    .onScene()
+                    .opacity(pulse ? 1 : 0.55)
+                    .padding(.top, 50)
+                Text(T("Un doigt, un coup sec, n'importe où sur l'écran.", "One finger, one sharp tap, anywhere on the screen."))
+                    .font(.system(size: 15, weight: .medium))
                     .multilineTextAlignment(.center)
-                    .outlined(2)
+                    .foregroundStyle(Ink.dim)
                 if let hint = game.hint {
                     Text(hint)
-                        .font(.toy(15, .heavy))
+                        .font(.system(size: 14, weight: .bold))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(Ink.coral))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Ink.navy, lineWidth: 3))
-                        .padding(.top, 6)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Ink.ember))
+                        .padding(.top, 8)
                 }
                 Spacer()
                 HStack(spacing: 8) {
-                    Image(systemName: "hand.raised.fill").foregroundStyle(Ink.coral)
+                    Image(systemName: "hand.raised.fill").foregroundStyle(Ink.ember)
                     Text(T("Tiens bien ton téléphone dans l'autre main.", "Hold your phone firmly in your other hand."))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
-                .font(.toy(14, .heavy))
-                .foregroundStyle(Ink.navy)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
                 .padding(.horizontal, 14)
-                .frame(height: 40)
-                .background(Capsule().fill(Ink.cream))
-                .overlay(Capsule().strokeBorder(Ink.navy, lineWidth: 3))
+                .frame(height: 38)
+                .background(Capsule().fill(Ink.panel.opacity(0.85)))
+                .overlay(Capsule().strokeBorder(Ink.line, lineWidth: 1))
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
@@ -358,14 +374,14 @@ struct ArmedLayer: View {
                         game.menu()
                     } label: {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 18, weight: .black))
-                            .foregroundStyle(Ink.navy)
-                            .frame(width: 42, height: 42)
-                            .background(Circle().fill(Ink.cream))
-                            .overlay(Circle().strokeBorder(Ink.navy, lineWidth: 3))
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(Circle().fill(Ink.panel.opacity(0.85)))
+                            .overlay(Circle().strokeBorder(Ink.line, lineWidth: 1))
                     }
                     Spacer()
-                    if game.best > 0 { BestPill(compact: true).allowsHitTesting(false) }
+                    if game.best > 0 { BestLine(compact: true).allowsHitTesting(false) }
                 }
                 Spacer()
             }
@@ -373,7 +389,7 @@ struct ArmedLayer: View {
             .padding(.top, 8)
         }
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) { pulse = true }
+            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { pulse = true }
         }
     }
 }
@@ -408,18 +424,29 @@ final class CatcherView: UIView {
 
 // MARK: Le compteur
 
-/// Le choc en très gros : le nombre, puis « g » en plus petit.
+/// Le choc en très gros, comme sur un afficheur lumineux : le nombre, « g », puis le rang, à sa couleur.
 struct ForceText: View {
     let g: Double
+    let tier: Int
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(Force.number(g)).font(.toy(72, .black)).monospacedDigit()
-            Text("g").font(.toy(34, .heavy))
+        let color = Color(hex: Tier.all[tier].color)
+        VStack(spacing: -4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(Force.number(g)).font(.punch(92)).monospacedDigit()
+                Text("g").font(.punch(40))
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(.white)
+            .shadow(color: color.opacity(0.9), radius: 18)
+            .shadow(color: .black.opacity(0.8), radius: 5, y: 2)
+            Text(Tier.all[tier].name.uppercased(with: Lang.locale))
+                .font(.punch(26))
+                .tracking(1.5)
+                .foregroundStyle(color)
+                .shadow(color: .black.opacity(0.9), radius: 5, y: 2)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-        .outlined(4)
     }
 }
 
@@ -428,14 +455,11 @@ struct RisingLayer: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForceText(g: game.level)
-            Text(Tier.all[game.tier].name)
-                .font(.toy(24, .heavy))
-                .outlined(3)
+            ForceText(g: game.level, tier: game.tier)
             Spacer()
         }
         .padding(.horizontal, 20)
-        .padding(.top, 30)
+        .padding(.top, 26)
         .allowsHitTesting(false)
     }
 }
@@ -449,89 +473,82 @@ struct ResultLayer: View {
         if let outcome = game.outcome {
             VStack(spacing: 0) {
                 if outcome.record {
-                    Text(T("NOUVEAU RECORD !", "NEW RECORD!"))
-                        .font(.toy(15, .black))
-                        .foregroundStyle(Ink.navy)
-                        .padding(.horizontal, 14)
-                        .frame(height: 32)
-                        .background(Capsule().fill(Ink.sun))
-                        .overlay(Capsule().strokeBorder(Ink.navy, lineWidth: 3))
+                    Text(T("NOUVEAU RECORD", "NEW RECORD"))
+                        .font(.system(size: 12, weight: .heavy))
+                        .tracking(2)
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 12)
+                        .frame(height: 24)
+                        .background(Capsule().fill(Ink.gold))
                 }
-                ForceText(g: outcome.g)
-                Text(Tier.all[outcome.tier].name)
-                    .font(.toy(27, .heavy))
-                    .outlined(3)
+                ForceText(g: outcome.g, tier: outcome.tier)
                 Spacer()
                 card(outcome)
                 Button {
                     Haptics.tap()
                     game.menu()
                 } label: {
-                    Text("Menu")
-                        .font(.toy(16, .heavy))
-                        .foregroundStyle(.white)
-                        .shadow(color: Ink.navy.opacity(0.8), radius: 3, y: 1)
+                    Text("MENU")
+                        .font(.system(size: 13, weight: .bold))
+                        .tracking(2.4)
+                        .foregroundStyle(Ink.dim)
                         .frame(height: 40)
                         .padding(.horizontal, 30)
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, outcome.record ? 14 : 30)
+            .padding(.top, outcome.record ? 10 : 26)
             .padding(.bottom, 4)
         }
     }
 
     private func card(_ outcome: Outcome) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(T("LA COURBE DE TON COUP", "YOUR HIT, AS THE SENSOR SAW IT"))
-                        .font(.toy(12, .heavy))
-                        .foregroundStyle(Ink.navy.opacity(0.6))
-                    if outcome.tier + 1 < Tier.all.count {
-                        let next = Tier.all[outcome.tier + 1]
-                        Text(T("Prochain rang : \(next.name), à \(Force.short(next.floor))",
-                               "Next rank: \(next.name), at \(Force.short(next.floor))"))
-                            .font(.toy(15, .heavy))
-                            .foregroundStyle(Ink.navy)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        Text(T("La cloche a sonné : rang maximum !", "You rang the bell: top rank!"))
-                            .font(.toy(15, .heavy))
-                            .foregroundStyle(Ink.navy)
-                            .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Caption(text: T("La courbe de ton coup", "Your hit, as the sensor saw it"))
+                    Group {
+                        if outcome.tier + 1 < Tier.all.count {
+                            let next = Tier.all[outcome.tier + 1]
+                            Text(T("Prochain rang : \(next.name), à \(Force.short(next.floor))",
+                                   "Next rank: \(next.name), at \(Force.short(next.floor))"))
+                        } else {
+                            Text(T("La cloche a sonné : rang maximum.", "You rang the bell: top rank."))
+                        }
                     }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 10)
                 if outcome.trace.count > 1 {
-                    TraceView(samples: outcome.trace).frame(width: 112, height: 50)
+                    TraceView(samples: outcome.trace).frame(width: 108, height: 48)
                 }
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 ShareLink(item: T("J'ai frappé à \(Force.text(outcome.g)) sur Pichenette : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
                                   "I hit \(Force.text(outcome.g)) on Pichenette: rank “\(Tier.all[outcome.tier].name)”. Beat that!")) {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 22, weight: .heavy))
-                        .frame(width: 36, height: 58)
+                        .font(.system(size: 20, weight: .bold))
+                        .frame(width: 56, height: 56)
                 }
-                .buttonStyle(ToyButton(color: .white, text: Ink.navy))
+                .buttonStyle(PunchButton(fill: Color.white.opacity(0.1), border: true))
                 Button {
                     Haptics.tap()
                     Sound.play(.tap)
                     game.again()
                 } label: {
                     Text(T("REJOUER", "AGAIN"))
-                        .font(.toy(23, .black))
+                        .font(.punch(25))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 58)
+                        .frame(height: 56)
                 }
-                .buttonStyle(ToyButton())
+                .buttonStyle(PunchButton())
             }
-            .padding(.bottom, 6)
         }
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 28).fill(Ink.cream))
-        .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Ink.navy, lineWidth: 3))
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Ink.panel.opacity(0.92)))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line, lineWidth: 1))
     }
 }
 
@@ -549,7 +566,8 @@ struct TraceView: View {
                     if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
                 }
             }
-            .stroke(Ink.coral, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            .stroke(Ink.ember, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .shadow(color: Ink.ember.opacity(0.8), radius: 4)
         }
     }
 }

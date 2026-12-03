@@ -3,109 +3,89 @@ import CoreGraphics
 
 // MARK: - Les ambiances
 //
-// Le jeu est le même partout : seule la scène change. Une ambiance, c'est un ciel, un sol, des arbres, des
-// lumières, et les couleurs de la machine. `World.build()` lit ces réglages pour monter le décor.
+// Le jeu est le même partout : seul le lieu change. Une ambiance, c'est un lieu sombre (ses murs ou son ciel,
+// son sol, ce qui traîne autour), trois lumières et les couleurs de la borne. `World.build()` lit ces réglages.
 
 struct Ambiance: Identifiable, Equatable {
-    enum Trees: Equatable { case pine, snowyPine, palm, none }
-    enum Extra: Equatable { case none, sunset, bigMoon, snow, earth }
+    enum Place: Equatable { case gym, arcade, fair, roof, depot }
 
     let id: String
     let fr: String
     let en: String
     var name: String { T(fr, en) }
 
-    /// Le ciel, du haut de l'écran (0) au bas (1) : la ligne d'horizon tombe vers le milieu.
+    let place: Place
+    /// Le ciel, du haut de l'écran (0) au bas (1), pour les lieux en plein air ; sinon le noir derrière les murs.
     let sky: [(CGFloat, UInt32)]
     let stars: Bool
-    /// La couleur des nuages bas sur l'horizon, ou rien.
-    let clouds: UInt32?
+    /// La teinte du mur du fond (les lieux fermés).
+    let wall: UInt32
+    let floor: UInt32
+    /// Le sol : de 0 (un miroir) à 1 (mat).
+    let rough: CGFloat
 
-    let ground: UInt32
-    let shore: UInt32
-    let sea: UInt32
-    let hill: UInt32
-    let trees: Trees
-    let leaf: UInt32
-    let leafDark: UInt32
-    /// Les chapiteaux (toit, toile), ou rien.
-    let tents: [(UInt32, UInt32)]
-    /// Des ballons de baudruche près de la machine.
-    let balloons: Bool
-    let extra: Extra
+    /// La borne : son métal, le cuir de la poire, ses filets de lumière et ses étincelles.
+    let cabinet: UInt32
+    let leather: UInt32
+    let accent: UInt32
 
-    /// La borne : son estrade, ses panneaux, ses bordures, ses étincelles.
-    let wood: UInt32
-    let board: UInt32
-    let rail: UInt32
-    let bulb: UInt32
-    /// La nuit, la poire et la cloche brillent toutes seules.
-    let glow: Bool
-
+    /// Le projecteur au-dessus de la borne, puis les deux lumières de côté.
+    let key: (UInt32, CGFloat)
+    let left: (UInt32, CGFloat)
+    let right: (UInt32, CGFloat)
     let ambient: (UInt32, CGFloat)
-    let sun: (UInt32, CGFloat)
 
     /// Deux couleurs pour la pastille du menu.
     let swatch: (UInt32, UInt32)
 
     static func == (a: Ambiance, b: Ambiance) -> Bool { a.id == b.id }
 
-    static let all: [Ambiance] = [fair, neon, beach, winter, moon]
+    static let all: [Ambiance] = [gym, arcade, fair, roof, depot]
 
-    static func named(_ id: String?) -> Ambiance { all.first { $0.id == id } ?? fair }
+    static func named(_ id: String?) -> Ambiance { all.first { $0.id == id } ?? gym }
 
-    /// La fête foraine, en plein jour.
+    /// Une salle de boxe : un mur de briques, des sacs de frappe, des lampes d'atelier.
+    static let gym = Ambiance(
+        id: "gym", fr: "Salle de boxe", en: "Boxing gym", place: .gym,
+        sky: [(0, 0x0B0907), (1, 0x0B0907)], stars: false,
+        wall: 0x6E3626, floor: 0x2A2622, rough: 0.7,
+        cabinet: 0x23262D, leather: 0x9C1C1C, accent: 0xFF4A26,
+        key: (0xFFE2B8, 2000), left: (0xFF8A3D, 500), right: (0x3D8BFF, 350), ambient: (0xFFE8D0, 160),
+        swatch: (0x6E3626, 0xFF4A26))
+
+    /// Une salle d'arcade : des tubes de néon et des bornes allumées.
+    static let arcade = Ambiance(
+        id: "arcade", fr: "Salle d'arcade", en: "Arcade", place: .arcade,
+        sky: [(0, 0x05040D), (1, 0x05040D)], stars: false,
+        wall: 0x14102E, floor: 0x0D0C18, rough: 0.28,
+        cabinet: 0x1C1B2C, leather: 0xB3122F, accent: 0x29E7FF,
+        key: (0xE8E4FF, 1500), left: (0xFF2E93, 900), right: (0x29E7FF, 800), ambient: (0x8E8BFF, 140),
+        swatch: (0x29E7FF, 0xFF2E93))
+
+    /// La fête foraine, la nuit : la grande roue et les guirlandes.
     static let fair = Ambiance(
-        id: "fair", fr: "Fête foraine", en: "Funfair",
-        sky: [(0, 0x3B8FE0), (0.3, 0x6DBBF2), (0.5, 0xC9ECFF), (1, 0xC9ECFF)], stars: false, clouds: 0xFFFFFF,
-        ground: 0x6FCB5F, shore: 0xF3DDA4, sea: 0x2A95D8, hill: 0x58B74F,
-        trees: .pine, leaf: 0x45B866, leafDark: 0x2F9E58,
-        tents: [(0xFF5A4E, 0xFFF7E8), (0x3DD6A3, 0xFFF7E8)], balloons: true, extra: .none,
-        wood: 0xC98A4E, board: 0xFFF7E8, rail: 0x14234B, bulb: 0xFFE27A, glow: false,
-        ambient: (0xEAF2FF, 620), sun: (0xFFF4DC, 950),
-        swatch: (0x58B4F0, 0x6FCB5F))
+        id: "fair", fr: "Fête foraine, la nuit", en: "Funfair by night", place: .fair,
+        sky: [(0, 0x04051A), (0.35, 0x131040), (0.5, 0x3A1D55), (1, 0x3A1D55)], stars: true,
+        wall: 0, floor: 0x1B1C22, rough: 0.6,
+        cabinet: 0x26221F, leather: 0xA61E1E, accent: 0xFFC43D,
+        key: (0xFFE9C2, 1800), left: (0xFFB347, 700), right: (0xFF4F9A, 500), ambient: (0xB9B5FF, 170),
+        swatch: (0x131040, 0xFFC43D))
 
-    /// La nuit : la machine brille comme une enseigne.
-    static let neon = Ambiance(
-        id: "neon", fr: "Nuit néon", en: "Neon night",
-        sky: [(0, 0x05061A), (0.3, 0x141048), (0.5, 0x4A1E7A), (1, 0x4A1E7A)], stars: true, clouds: nil,
-        ground: 0x1D1B52, shore: 0x2B2470, sea: 0x0B0D2E, hill: 0x18164A,
-        trees: .pine, leaf: 0x1F3A6E, leafDark: 0x172C5A,
-        tents: [(0xFF3DAA, 0x2B2470), (0x4DF3FF, 0x2B2470)], balloons: false, extra: .bigMoon,
-        wood: 0x2A1F5C, board: 0x120E33, rail: 0xFF3DAA, bulb: 0x4DF3FF, glow: true,
-        ambient: (0x8E8BFF, 420), sun: (0xC9B8FF, 520),
-        swatch: (0x141048, 0xFF3DAA))
+    /// Un toit, la ville derrière.
+    static let roof = Ambiance(
+        id: "roof", fr: "Toit de la ville", en: "City rooftop", place: .roof,
+        sky: [(0, 0x02040C), (0.38, 0x0A1630), (0.5, 0x22335C), (1, 0x22335C)], stars: true,
+        wall: 0x3A3F4A, floor: 0x1A1D24, rough: 0.55,
+        cabinet: 0x1F232C, leather: 0x8F1D24, accent: 0xFF8A1F,
+        key: (0xDCE8FF, 1700), left: (0x4F8CFF, 700), right: (0xFF8A1F, 600), ambient: (0x9DB6FF, 180),
+        swatch: (0x0A1630, 0xFF8A1F))
 
-    /// La plage, au coucher du soleil.
-    static let beach = Ambiance(
-        id: "beach", fr: "Plage au couchant", en: "Sunset beach",
-        sky: [(0, 0x4B2A7B), (0.25, 0xD9507A), (0.42, 0xFF9A56), (0.5, 0xFFD08A), (1, 0xFFD08A)], stars: false, clouds: 0xFFC9B5,
-        ground: 0xF0C98A, shore: 0xF7DDA8, sea: 0x2C7A9B, hill: 0xD9A866,
-        trees: .palm, leaf: 0x3F9E63, leafDark: 0x2E8556,
-        tents: [(0xFF8A3D, 0xFFF1D6), (0xE0457B, 0xFFF1D6)], balloons: true, extra: .sunset,
-        wood: 0xB5713F, board: 0xFFF1D6, rail: 0x4B2A7B, bulb: 0xFFF1B8, glow: false,
-        ambient: (0xFFD9C2, 560), sun: (0xFFB37A, 900),
-        swatch: (0xFF9A56, 0x4B2A7B))
-
-    /// L'hiver, sous la neige.
-    static let winter = Ambiance(
-        id: "winter", fr: "Marché d'hiver", en: "Winter market",
-        sky: [(0, 0x6F9CCB), (0.3, 0xA9C9E6), (0.5, 0xE4EFF9), (1, 0xE4EFF9)], stars: false, clouds: 0xFFFFFF,
-        ground: 0xF4F8FF, shore: 0xDCE9F7, sea: 0x7FBBDD, hill: 0xE3ECF8,
-        trees: .snowyPine, leaf: 0x2F7D5B, leafDark: 0x256B4D,
-        tents: [(0xC8372F, 0xFFF7E8), (0x2F7D5B, 0xFFF7E8)], balloons: false, extra: .snow,
-        wood: 0x8A5A3C, board: 0xFFF7E8, rail: 0xC8372F, bulb: 0xFFE27A, glow: false,
-        ambient: (0xE6F0FF, 700), sun: (0xFFFFFF, 760),
-        swatch: (0xE4EFF9, 0xC8372F))
-
-    /// La Lune : pas un arbre, la Terre dans le ciel.
-    static let moon = Ambiance(
-        id: "moon", fr: "Sur la Lune", en: "On the Moon",
-        sky: [(0, 0x010207), (0.5, 0x05070F), (1, 0x05070F)], stars: true, clouds: nil,
-        ground: 0xB9BDC7, shore: 0xB9BDC7, sea: 0xA9ADB8, hill: 0xA4A8B3,
-        trees: .none, leaf: 0, leafDark: 0,
-        tents: [], balloons: false, extra: .earth,
-        wood: 0xDADDE4, board: 0xF2F4F8, rail: 0x3A4460, bulb: 0xFFFFFF, glow: false,
-        ambient: (0xBFC8E0, 380), sun: (0xFFFFFF, 1250),
-        swatch: (0x05070F, 0xB9BDC7))
+    /// Un entrepôt : du béton, des caisses, des tubes au plafond.
+    static let depot = Ambiance(
+        id: "depot", fr: "Entrepôt", en: "Warehouse", place: .depot,
+        sky: [(0, 0x08090A), (1, 0x08090A)], stars: false,
+        wall: 0x4A4E55, floor: 0x25272B, rough: 0.65,
+        cabinet: 0x202327, leather: 0x8A1A1A, accent: 0xB6FF3D,
+        key: (0xEAF6FF, 2000), left: (0xB6FF3D, 350), right: (0xFFFFFF, 400), ambient: (0xDDEBFF, 170),
+        swatch: (0x4A4E55, 0xB6FF3D))
 }

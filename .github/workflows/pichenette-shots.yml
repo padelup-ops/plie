@@ -16,7 +16,7 @@ on:
       routes:
         description: "Écrans à capturer (écran:choc en g:fraction de la montée:ambiance)"
         required: false
-        default: "menu:5:0.6:fair armed:5:0.6:fair flight:6.2:0.6:fair result:5.2:1:fair result:11:1:fair result:0.2:1:fair menu:5:0.6:neon result:7.8:1:neon menu:5:0.6:beach result:3.4:1:beach menu:5:0.6:winter result:6.4:1:winter menu:5:0.6:moon result:9.3:1:moon"
+        default: "menu:5:0.6:gym armed:5:0.6:gym flight:6.2:0.6:gym result:5.2:1:gym result:11:1:gym menu:5:0.6:arcade result:7.8:1:arcade menu:5:0.6:fair result:3.4:1:fair menu:5:0.6:roof result:6.4:1:roof menu:5:0.6:depot result:9.3:1:depot"
       lang:
         description: "Langues, séparées par un espace (fr, en)"
         required: false
@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: write
     env:
-      ROUTES: ${{ inputs.routes || 'menu:5:0.6:fair armed:5:0.6:fair flight:6.2:0.6:fair result:5.2:1:fair result:11:1:fair result:0.2:1:fair menu:5:0.6:neon result:7.8:1:neon menu:5:0.6:beach result:3.4:1:beach menu:5:0.6:winter result:6.4:1:winter menu:5:0.6:moon result:9.3:1:moon' }}
+      ROUTES: ${{ inputs.routes || 'menu:5:0.6:gym armed:5:0.6:gym flight:6.2:0.6:gym result:5.2:1:gym result:11:1:gym menu:5:0.6:arcade result:7.8:1:arcade menu:5:0.6:fair result:3.4:1:fair menu:5:0.6:roof result:6.4:1:roof menu:5:0.6:depot result:9.3:1:depot' }}
       SHOT_LANGS: ${{ inputs.lang || 'fr' }}
     steps:
       - uses: actions/checkout@v5
@@ -88,7 +88,7 @@ jobs:
               N=$((N+1))
               # écran:choc en g:fraction de la montée:ambiance
               IFS=: read -r SCREEN G AT MOOD <<< "$R"
-              G=${G:-5.2}; AT=${AT:-0.6}; MOOD=${MOOD:-fair}
+              G=${G:-5.2}; AT=${AT:-0.6}; MOOD=${MOOD:-gym}
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotG "$G" -shotAt "$AT" -shotAmbiance "$MOOD" > /dev/null 2>&1 || true
               # Le compteur met jusqu'à deux secondes à monter, puis la caméra s'approche.

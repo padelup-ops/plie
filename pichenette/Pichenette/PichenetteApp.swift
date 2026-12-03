@@ -4,7 +4,7 @@ import UIKit
 
 // MARK: - Pichenette
 //
-// Un punching-ball de fête foraine pour le doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g) : la
+// Un punching-ball d'arcade pour le doigt. On frappe l'écran, l'accéléromètre mesure le choc (en g) : la
 // poire part en arrière, le compteur monte, les ampoules s'allument jusqu'à la force mesurée ; à 10 g la cloche sonne.
 // `Impact.swift` : la mesure. `Scale.swift` : l'échelle et les rangs. `Ambiance.swift` : les décors.
 // `World.swift` : la scène 3D. `GameView.swift` : la partie et l'affichage.
@@ -21,7 +21,7 @@ struct PichenetteApp: App {
         WindowGroup {
             RootView()
                 .environment(game)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
         }
@@ -62,59 +62,48 @@ extension UIColor {
     }
 }
 
-/// Les couleurs du jeu : un jouet au grand air.
+/// Les couleurs de l'interface : du noir, du blanc, une braise.
 enum Ink {
-    static let navy = Color(hex: 0x14234B)
-    static let cream = Color(hex: 0xFFF7E8)
-    static let coral = Color(hex: 0xFF5A4E)
-    static let sun = Color(hex: 0xFFC83D)
-    static let mint = Color(hex: 0x3DD6A3)
-    static let sky = Color(hex: 0x58B4F0)
+    static let panel = Color(hex: 0x12141A)
+    static let line = Color.white.opacity(0.18)
+    static let dim = Color.white.opacity(0.66)
+    static let ember = Color(hex: 0xFF4A26)
+    static let gold = Color(hex: 0xFFC43D)
 }
 
 extension Font {
-    static func toy(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+    /// Les gros titres et les chiffres : serrés, gras, penchés, comme sur une affiche de combat.
+    static func punch(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .black).width(.condensed).italic()
     }
 }
 
-/// Un texte blanc lisible sur le ciel comme sur l'espace : un contour bleu nuit, décalé vers le bas.
-struct Outlined: ViewModifier {
-    var depth: CGFloat = 3
+/// Un texte blanc posé sur la scène : une ombre noire le détache du décor.
+struct OnScene: ViewModifier {
     func body(content: Content) -> some View {
         content
             .foregroundStyle(.white)
-            .shadow(color: Ink.navy, radius: 0, x: 0, y: depth)
-            .shadow(color: Ink.navy.opacity(0.55), radius: 6, x: 0, y: 2)
+            .shadow(color: .black.opacity(0.85), radius: 6, y: 2)
     }
 }
 
 extension View {
-    func outlined(_ depth: CGFloat = 3) -> some View { modifier(Outlined(depth: depth)) }
+    func onScene() -> some View { modifier(OnScene()) }
 }
 
-/// Le bouton du jeu : une couleur pleine, une épaisseur dessous qui s'écrase quand on appuie.
-struct ToyButton: ButtonStyle {
-    var color: Color = Ink.coral
-    var text: Color = .white
-    var depth: CGFloat = 6
+/// Le bouton du jeu : un aplat franc, qui s'enfonce à peine quand on appuie.
+struct PunchButton: ButtonStyle {
+    var fill: Color = Ink.ember
+    var border = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let down = configuration.isPressed
         configuration.label
-            .foregroundStyle(text)
-            .padding(.horizontal, 18)
-            .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: 22).fill(color)
-                    RoundedRectangle(cornerRadius: 22)
-                        .fill(LinearGradient(colors: [.white.opacity(0.3), .clear], startPoint: .top, endPoint: .center))
-                    RoundedRectangle(cornerRadius: 22).strokeBorder(Ink.navy, lineWidth: 3)
-                }
-            )
-            .offset(y: down ? depth : 0)
-            .background(RoundedRectangle(cornerRadius: 22).fill(Ink.navy).offset(y: depth))
-            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: down)
+            .foregroundStyle(.white)
+            .background(RoundedRectangle(cornerRadius: 14).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Ink.line, lineWidth: border ? 1 : 0))
+            .brightness(configuration.isPressed ? -0.12 : 0)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 

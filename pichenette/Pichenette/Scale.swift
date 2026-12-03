@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - L'échelle de force
 //
-// Le choc mesuré, en g, se lit sur les ampoules de la borne : de 0 à 10 g. À 10 g la cloche
+// Le choc mesuré, en g, se lit sur les voyants de la borne : de 0 à 10 g. À 10 g la cloche
 // sonne. Un coup de doigt ordinaire sur un téléphone tenu en main donne autour de 1 g ; un coup très sec
 // approche 10 g. Pour rendre le jeu plus facile ou plus dur, il suffit de changer `top` et les seuils des rangs.
 
@@ -21,21 +21,21 @@ struct Tier {
     let floor: Double
     let fr: String
     let en: String
-    /// La couleur de ses ampoules sur la borne.
+    /// La couleur de ses voyants sur la borne.
     let color: UInt32
     var name: String { T(fr, en) }
 
     static let all: [Tier] = [
-        Tier(floor: 0, fr: "Caresse", en: "Feather touch", color: 0xA8ECD2),
-        Tier(floor: 0.5, fr: "Chatouille", en: "Tickle", color: 0x3DD6A3),
-        Tier(floor: 1, fr: "Pichenette", en: "Flick", color: 0x8BDD4E),
-        Tier(floor: 2, fr: "Toc-toc", en: "Knock-knock", color: 0xFFD84D),
-        Tier(floor: 3, fr: "Pivert", en: "Woodpecker", color: 0xFFB03B),
-        Tier(floor: 4.5, fr: "Marteau", en: "Hammer", color: 0xFF8A3D),
-        Tier(floor: 6, fr: "Marteau-piqueur", en: "Jackhammer", color: 0xFF5A4E),
-        Tier(floor: 7.5, fr: "Bélier", en: "Battering ram", color: 0xE0457B),
-        Tier(floor: 9, fr: "Météorite", en: "Meteorite", color: 0x9B5DE5),
-        Tier(floor: 10, fr: "Doigt de légende", en: "Legendary finger", color: 0xFFC83D),
+        Tier(floor: 0, fr: "Poids plume", en: "Featherweight", color: 0x2EE6A6),
+        Tier(floor: 0.5, fr: "Échauffement", en: "Warm-up", color: 0x35E05A),
+        Tier(floor: 1, fr: "Pichenette", en: "Flick", color: 0x9BE22D),
+        Tier(floor: 2, fr: "Jab", en: "Jab", color: 0xE6E02A),
+        Tier(floor: 3, fr: "Crochet", en: "Hook", color: 0xFFC21F),
+        Tier(floor: 4.5, fr: "Uppercut", en: "Uppercut", color: 0xFF9A1F),
+        Tier(floor: 6, fr: "Coup de massue", en: "Sledgehammer", color: 0xFF6A1F),
+        Tier(floor: 7.5, fr: "Marteau-pilon", en: "Pile driver", color: 0xFF3B2E),
+        Tier(floor: 9, fr: "Bulldozer", en: "Bulldozer", color: 0xFF2E6E),
+        Tier(floor: 10, fr: "K.-O.", en: "Knockout", color: 0xFFF1C2),
     ]
 
     /// Le rang atteint avec ce choc.
