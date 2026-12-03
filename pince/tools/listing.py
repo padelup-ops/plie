@@ -510,21 +510,43 @@ LOCALES = {
     "ru": RU, "ar-SA": AR, "hi": HI, "id": ID, "tr": TR,
 }
 
+# La rubrique de la politique de confidentialité que la réponse à Apple cite mot pour mot (voir pince/tools/site.py).
+FACE_POLICY = (
+    "On devices with a TrueDepth camera, Peekaclaw uses Apple's ARKit face tracking for one purpose only: to know where your "
+    "head is in front of the screen (left or right, higher or lower, and how far away), so that the 3D machine can be redrawn "
+    "from your point of view. The app reads only the position of your head and eyes, frame by frame. It does not use your "
+    "facial features, your expressions or a map of your face, and it cannot identify you. This position is used instantly, on "
+    "your device, and then discarded: it is never stored, never sent off the device, never shared with us or with any third "
+    "party, and never used for advertising, analytics or profiling. Nothing is retained, so there is nothing to delete."
+)
+
 REVIEW = (
-    "Peekaclaw is a claw-machine game drawn with head-coupled perspective. The front camera (ARKit face tracking, or the "
-    "Vision framework when ARKit sees no face) is used only to estimate where the player's head is, so the 3D scene can be "
-    "redrawn as if the screen were a window. All processing happens on the device; no image or face data is stored or sent "
-    "anywhere. If camera access is refused, the effect follows the tilt of the device instead, and the game is fully playable.\n\n"
-    "TrueDepth / face data: on devices with a TrueDepth camera the app uses ARKit face tracking and reads only the position of "
-    "the head and eyes (left/right, up/down, distance), frame by frame, to set the camera of the 3D scene. It does not use "
-    "facial features, expressions or face geometry, cannot identify the user, stores nothing, sends nothing off the device "
-    "and shares nothing with third parties. This is described in the privacy policy, section \"Face data (TrueDepth camera)\".\n\n"
+    "RESPONSE TO GUIDELINE 2.1 (TrueDepth API)\n"
+    "1. Information collected: none is collected. On devices with a TrueDepth camera the app runs ARKit face tracking and "
+    "reads only the position of the user's head relative to the device (the midpoint between the two eyes of the face "
+    "anchor: left/right, up/down, distance) and which way up the head is. It does not read expressions (blend shapes), face "
+    "geometry or any image, and it cannot identify the user.\n"
+    "2. Purpose, use, retention, deletion, storage: the head position has a single purpose, placing the virtual camera of "
+    "the 3D scene so the claw machine is drawn from the player's point of view. Each value is used for the frame being "
+    "drawn, then replaced in memory by the next one. It is never written to disk, logged or transmitted, and never used "
+    "for advertising, analytics or profiling. Nothing is retained, so there is nothing to delete. The only related setting "
+    "saved on the device is an optional screen calibration (three integers giving the orientation of the axes), which "
+    "contains no face data.\n"
+    "3. Third parties and storage: the data is not shared with anyone and is not stored anywhere. The app has no server, no "
+    "account, no analytics and no advertising SDK; its only network use is Apple's StoreKit purchase.\n"
+    "4. Privacy policy: https://foldly.netlify.app/peekaclaw/en/privacy.html, first section, \"Face data (TrueDepth "
+    "camera)\", and the next section, \"The camera\".\n"
+    "5. Quote from that section: \"" + FACE_POLICY + "\"\n\n"
+    "ABOUT THE APP\n"
+    "Peekaclaw is a claw-machine game drawn with head-coupled perspective: the 3D scene is redrawn as if the screen were a "
+    "window. Without a TrueDepth camera, the front camera and the Vision framework are used the same way, on the device. If "
+    "camera access is refused, the effect follows the tilt of the device and the game is fully playable.\n\n"
     "The app is free with no ads. In-game coins have no real-world value and cannot be bought one by one: every player gets "
     "free coins each day. There is a single optional in-app purchase, the Peekaclaw Pass (non-consumable, "
     "com.padelup.pince.pass): it refills coins without limit and turns the claw golden. It opens from the star \"Pass\" pill "
     "at the top right of the game screen, or from Settings > Peekaclaw Pass; Restore purchases is on the same card.\n\n"
-    "This is not a gambling game: nothing won in the game has any value, prizes are decided by aiming skill (how well the "
-    "claw is centred over the plushie), and the purchase contains no random item."
+    "This is not a gambling game: nothing won has any value, prizes are decided by aiming skill, and the purchase contains "
+    "no random item."
 )
 
 
@@ -535,6 +557,7 @@ def main():
         assert len(m["keywords"]) <= 100, (code, "keywords", len(m["keywords"]))
         assert len(m["promo"]) <= 170, (code, "promo", len(m["promo"]))
         assert len(m["description"]) <= 4000, (code, "description")
+    assert len(REVIEW) <= 4000, len(REVIEW)
     for code in LOCALES:
         assert len(NEWS[NEWS_OF[code]]) <= 4000
     meta = {"support": SITE, "version": VERSION,
