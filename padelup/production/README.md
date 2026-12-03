@@ -1,13 +1,14 @@
 # Serveur de production : routes attendues par l'app (carte, match OSM, météo)
 
-Les quatre patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
+Les cinq patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
 de `main` (commit 2d042f6) :
 
 ```
 git checkout -b feature/clubs-osm-meteo main
 git am /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch \
-       /chemin/vers/0003-clubs-recensement-sirene.patch /chemin/vers/0004-google-places.patch
-python manage.py test app        # 70 tests, tous passent
+       /chemin/vers/0003-clubs-recensement-sirene.patch /chemin/vers/0004-google-places.patch \
+       /chemin/vers/0005-comment-reserver.patch
+python manage.py test app        # 72 tests, tous passent
 ```
 
 Il ajoute :
@@ -36,6 +37,29 @@ Pour Sirene, il revérifie que c'est un lieu de jeu : jamais un siège social en
 lotissement ou de domiciliation, ni un entrepreneur individuel (leur adresse est souvent celle d'une personne).
 
 Sans ce patch, ces clubs restent visibles dans l'app mais « Créer un match ici » y répond « Club introuvable ».
+
+## « Comment réserver ici ? » (`0005-comment-reserver.patch`)
+
+Pour les clubs qui ne sont ni sur Playtomic ni sur Anybuddy, les joueurs indiquent eux-mêmes comment on réserve : le
+lien du club sur Playtomic ou Anybuddy (la réservation automatique devient alors possible pour tous), le site de
+réservation du club (Doinsport, Ten'Up, Gestion Sports… reconnus à l'adresse), le téléphone, ou « réservé aux
+adhérents », et, s'ils le savent, quand les réservations ouvrent (J-7 à 00:00 par exemple). L'app s'en sert pour la
+réservation assistée : un rappel à l'ouverture des réservations, avec le site du club, l'appel ou un message déjà
+rédigé (SMS, WhatsApp, e-mail).
+
+| Route | Rôle |
+|---|---|
+| `GET /api/clubs/booking-info/?ref=` | réponses des joueurs pour un club, regroupées (même lien, même numéro), la plus confirmée d'abord |
+| `POST /api/clubs/booking-info/` | ma réponse `{ref, method, url, phone, release_days, release_minutes}` ; une par joueur et par club, la dernière remplace la précédente ; 60 envois par heure au plus |
+| `DELETE /api/clubs/booking-info/?ref=` | retire ma réponse |
+| `GET /api/clubs/booking-info/bulk/?refs=a,b` | la réponse la plus confirmée de chaque club (200 au plus par appel) : onglets Playtomic et Anybuddy de la carte |
+
+Utilisateur connecté pour toutes les routes. `ref` est l'identifiant du club dans l'app (`way/123`, `google/<id>`,
+`res/…`, `sirene/<siret>`, `club/<id>`). Les liens sont vérifiés (https, nom de domaine, pas d'identifiants dans
+l'adresse ; un lien Playtomic doit contenir l'identifiant du club). La migration `0029_club_booking_info` ajoute la
+table `ClubBookingInfo` (visible dans l'admin). Ce sont des données des joueurs : rien n'est copié depuis une
+plateforme. Sans ce patch, la réservation assistée marche avec le site et le téléphone du club, mais
+l'app ne propose pas aux joueurs de partager comment ils réservent.
 
 ## Google Maps, service payant (`0004-google-places.patch`)
 

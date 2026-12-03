@@ -1,0 +1,480 @@
+From d7e44a7471d08eece04bd6cc67c0ad755168fd09 Mon Sep 17 00:00:00 2001
+From: padelup-ops <padelup-ops@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 18:08:17 +0000
+Subject: [PATCH] =?UTF-8?q?=C2=AB=20Comment=20r=C3=A9server=20ici=20=3F=20?=
+ =?UTF-8?q?=C2=BB=20:=20comment=20on=20r=C3=A9serve=20un=20club,=20d'apr?=
+ =?UTF-8?q?=C3=A8s=20les=20joueurs?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Gk2rWnE8tNRHaNbdAjyumN
+---
+ app/admin.py                             |  10 +-
+ app/booking_info.py                      | 221 +++++++++++++++++++++++
+ app/migrations/0029_club_booking_info.py |  69 +++++++
+ app/models.py                            |  29 +++
+ app/tests.py                             |  61 +++++++
+ app/urls.py                              |   3 +
+ 6 files changed, 392 insertions(+), 1 deletion(-)
+ create mode 100644 app/booking_info.py
+ create mode 100644 app/migrations/0029_club_booking_info.py
+
+diff --git a/app/admin.py b/app/admin.py
+index 1f5fdf1..4916b2e 100644
+--- a/app/admin.py
++++ b/app/admin.py
+@@ -5,7 +5,7 @@ from .models import (
+     Profile, Club, Court, Booking, Match, MatchParticipant, MatchMessage, MatchComment,
+     Rating, CourtRating, Notification, DeviceToken, PlayerStats, CommunityPost, PostReply,
+     CommunityGroup, FriendRequest, Friendship, PrivateMessage, BlockedUser, SavedClub,
+-    EmailVerificationCode, AppVersion, ApiUsage
++    EmailVerificationCode, AppVersion, ApiUsage, ClubBookingInfo
+ )
+ 
+ 
+@@ -216,3 +216,11 @@ class ApiUsageAdmin(admin.ModelAdmin):
+     list_display = ['service', 'day', 'count']
+     list_filter = ['service']
+     readonly_fields = ['service', 'day', 'count']
++
++
++@admin.register(ClubBookingInfo)
++class ClubBookingInfoAdmin(admin.ModelAdmin):
++    list_display = ('club_ref', 'method', 'system', 'url', 'phone', 'release_days', 'release_minutes', 'user', 'updated_at')
++    list_filter = ('method', 'system')
++    search_fields = ('club_ref', 'url', 'phone', 'user__username')
++    raw_id_fields = ('user',)
+diff --git a/app/booking_info.py b/app/booking_info.py
+new file mode 100644
+index 0000000..f9bffa0
+--- /dev/null
++++ b/app/booking_info.py
+@@ -0,0 +1,221 @@
++"""« Comment réserver ici ? » : comment on réserve un club, d'après les joueurs PadelUp.
++
++Pour les clubs qu'aucune plateforme connue de l'app ne relie (ni Playtomic, ni Anybuddy), un joueur indique comment
++il réserve : le lien du club sur Playtomic ou Anybuddy (la réservation auto devient alors possible pour tous), le site
++de réservation du club (Doinsport, Ten'Up, Gestion Sports…), le téléphone, ou « réservé aux adhérents ». Il peut aussi
++indiquer quand les réservations ouvrent (J-7 à 00:00, par exemple), ce qui sert à la réservation assistée.
++
++Une contribution par joueur et par club (la dernière remplace la précédente). L'app affiche la réponse la plus
++confirmée. Ce sont des données des joueurs PadelUp : rien n'est copié depuis une plateforme.
++
++Club visé (« ref ») : l'identifiant du club dans l'app, comme la carte le connaît : « way/123 » (OpenStreetMap),
++« google/<id> » (Google Maps), « res/I… » (recensement), « sirene/<siret> », « club/<id> » (club PadelUp).
++"""
++import re
++import urllib.parse
++
++from django.db import transaction
++from rest_framework import status
++from rest_framework.permissions import IsAuthenticated
++from rest_framework.response import Response
++from rest_framework.throttling import UserRateThrottle
++from rest_framework.views import APIView
++
++REF_RE = re.compile(r'(?:node|way|relation)/\d{1,20}|google/[A-Za-z0-9_-]{10,300}|res/[A-Za-z0-9_-]{1,40}'
++                    r'|sirene/\d{14}|club/\d{1,12}')
++PLAYTOMIC_RE = re.compile(r'playtomic\.(?:io|com)/(?:clubs/)?([a-z0-9][a-z0-9-]{1,120})/'
++                          r'([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})', re.I)
++ANYBUDDY_RE = re.compile(r'anybuddyapp\.com/(?:[a-z]{2}/)?club/([a-z0-9][a-z0-9-]{1,120})', re.I)
++
++# Logiciels de réservation reconnus à l'adresse du site (pour l'affichage, et pour savoir lesquels brancher).
++SYSTEMS = (
++    ('Doinsport', r'doinsport'),
++    ("Ten'Up", r'tenup\.fft\.fr|tenup\.fr'),
++    ('Gestion Sports', r'gestion-sports\.(?:com|fr)'),
++    ('Matchpoint', r'matchpoint'),
++    ('Balle Jaune', r'ballejaune\.com'),
++    ('Kalendes', r'kalendes'),
++    ('Resamania', r'resamania'),
++    ('Deciplus', r'deciplus'),
++    ('OpenResa', r'openresa'),
++    ('UrbanSoccer', r'urbansoccer'),
++    ('Le Five', r'lefive\.fr'),
++)
++
++METHODS = ('playtomic', 'anybuddy', 'site', 'phone', 'members')
++
++
++class Invalid(ValueError):
++    pass
++
++
++def system_of(url):
++    host = urllib.parse.urlsplit(url).netloc.lower()
++    for name, rx in SYSTEMS:
++        if re.search(rx, host):
++            return name
++    return ''
++
++
++def _https(url):
++    url = (url or '').strip()
++    if url and not re.match(r'https?://', url, re.I):
++        url = 'https://' + url
++    parts = urllib.parse.urlsplit(url)
++    host = parts.hostname or ''
++    if (parts.scheme.lower() not in ('http', 'https') or len(url) > 500
++            or not re.fullmatch(r'(?:[a-z0-9-]+\.)+[a-z]{2,}', host) or parts.username or parts.password):
++        raise Invalid('Adresse du site invalide.')
++    return url
++
++
++def clean(data):
++    """Contribution vérifiée : {method, url, phone, system, release_days, release_minutes}. Invalid sinon.
++
++    Un lien Playtomic ou Anybuddy donné comme « site » est reconnu (la réservation auto s'en sert)."""
++    method = str(data.get('method') or '').strip()
++    if method not in METHODS:
++        raise Invalid('Choisis comment on réserve ce club.')
++    url, phone = str(data.get('url') or '').strip(), str(data.get('phone') or '').strip()
++    out = {'method': method, 'url': '', 'phone': '', 'system': ''}
++    if method in ('playtomic', 'anybuddy', 'site'):
++        if not url:
++            raise Invalid('Colle le lien de réservation du club.')
++        url = _https(url)
++        if PLAYTOMIC_RE.search(url):
++            method = 'playtomic'
++        elif ANYBUDDY_RE.search(url):
++            method = 'anybuddy'
++        elif method == 'playtomic' and 'playtomic.' in url.lower():
++            raise Invalid('Lien Playtomic incomplet : dans l\'app Playtomic, ouvre le club, touche « Partager » et '
++                          'colle le lien.')
++        elif method in ('playtomic', 'anybuddy'):
++            raise Invalid(f'Ce n\'est pas un lien {"Playtomic" if method == "playtomic" else "Anybuddy"}.')
++        out.update(method=method, url=url, system=system_of(url) if method == 'site' else '')
++    elif method == 'phone':
++        digits = re.sub(r'\D', '', phone)
++        if not 6 <= len(digits) <= 20 or not re.fullmatch(r'[0-9 +().-]{6,40}', phone):
++            raise Invalid('Numéro de téléphone invalide.')
++        out['phone'] = phone
++    days, minutes = data.get('release_days'), data.get('release_minutes')
++    if days in (None, '') and minutes in (None, ''):
++        out.update(release_days=None, release_minutes=None)
++    else:
++        try:
++            days, minutes = int(days), int(minutes)
++        except (TypeError, ValueError):
++            raise Invalid('Ouverture des réservations invalide.') from None
++        if not (0 <= days <= 60 and 0 <= minutes < 24 * 60):
++            raise Invalid('Ouverture des réservations invalide.')
++        out.update(release_days=days, release_minutes=minutes)
++    return out
++
++
++def _key(e):
++    if e.method in ('playtomic', 'anybuddy'):
++        m = (PLAYTOMIC_RE if e.method == 'playtomic' else ANYBUDDY_RE).search(e.url)
++        return e.method, (m.group(m.lastindex) if m else e.url).lower()
++    if e.method == 'site':
++        p = urllib.parse.urlsplit(e.url)
++        return e.method, (p.netloc.lower().removeprefix('www.') + p.path.rstrip('/').lower())
++    if e.method == 'phone':
++        return e.method, re.sub(r'\D', '', e.phone)[-9:]
++    return e.method, ''
++
++
++def summary(entries, user=None):
++    """Réponses regroupées (même lien, même numéro…), la plus confirmée d'abord ; l'ouverture des réservations est
++    celle de la contribution la plus récente qui en donne une."""
++    groups = {}
++    for e in sorted(entries, key=lambda x: x.updated_at, reverse=True):
++        g = groups.setdefault(_key(e), {'entries': []})
++        g['entries'].append(e)
++    out = []
++    for g in groups.values():
++        latest = g['entries'][0]
++        release = next((x for x in g['entries'] if x.release_days is not None), None)
++        out.append({
++            'method': latest.method,
++            'url': latest.url,
++            'phone': latest.phone,
++            'system': latest.system,
++            'release_days': release.release_days if release else None,
++            'release_minutes': release.release_minutes if release else None,
++            'votes': len(g['entries']),
++            'mine': bool(user and any(x.user_id == user.id for x in g['entries'])),
++            'updated_at': latest.updated_at.isoformat(),
++        })
++    out.sort(key=lambda a: (a['votes'], a['updated_at']), reverse=True)
++    return out
++
++
++def _ref(value):
++    ref = str(value or '').strip()
++    return ref if REF_RE.fullmatch(ref) else None
++
++
++class BookingInfoThrottle(UserRateThrottle):
++    scope = 'booking_info'
++    rate = '60/hour'
++
++    def allow_request(self, request, view):
++        # Seules les contributions sont limitées ; la lecture suit les limites générales.
++        if request.method in ('GET', 'HEAD', 'OPTIONS'):
++            return True
++        return super().allow_request(request, view)
++
++
++class ClubBookingInfoView(APIView):
++    """GET ?ref= : réponses des joueurs. POST {ref, method, url|phone, release_days, release_minutes} : ma réponse.
++    DELETE ?ref= : retire ma réponse."""
++    permission_classes = [IsAuthenticated]
++    throttle_classes = [BookingInfoThrottle]
++
++    def _answers(self, ref, user):
++        from .models import ClubBookingInfo
++        return {'ref': ref, 'answers': summary(list(ClubBookingInfo.objects.filter(club_ref=ref)[:500]), user)}
++
++    def get(self, request):
++        ref = _ref(request.query_params.get('ref'))
++        if not ref:
++            return Response({'error': 'Club inconnu.'}, status=status.HTTP_400_BAD_REQUEST)
++        return Response(self._answers(ref, request.user))
++
++    def post(self, request):
++        from .models import ClubBookingInfo
++        ref = _ref(request.data.get('ref'))
++        if not ref:
++            return Response({'error': 'Club inconnu.'}, status=status.HTTP_400_BAD_REQUEST)
++        try:
++            data = clean(request.data)
++        except Invalid as exc:
++            return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
++        with transaction.atomic():
++            ClubBookingInfo.objects.update_or_create(club_ref=ref, user=request.user, defaults=data)
++        return Response(self._answers(ref, request.user), status=status.HTTP_201_CREATED)
++
++    def delete(self, request):
++        from .models import ClubBookingInfo
++        ref = _ref(request.query_params.get('ref'))
++        if not ref:
++            return Response({'error': 'Club inconnu.'}, status=status.HTTP_400_BAD_REQUEST)
++        ClubBookingInfo.objects.filter(club_ref=ref, user=request.user).delete()
++        return Response(self._answers(ref, request.user))
++
++
++class ClubBookingInfoBulkView(APIView):
++    """GET ?refs=a,b,c (200 au plus) : la réponse la plus confirmée de chaque club qui en a une (onglets Playtomic et
++    Anybuddy de la carte, liens de réservation)."""
++    permission_classes = [IsAuthenticated]
++
++    def get(self, request):
++        from .models import ClubBookingInfo
++        refs = [r for r in (_ref(x) for x in str(request.query_params.get('refs') or '').split(',')[:200]) if r]
++        by_ref = {}
++        for e in ClubBookingInfo.objects.filter(club_ref__in=refs)[:5000]:
++            by_ref.setdefault(e.club_ref, []).append(e)
++        clubs = {}
++        for ref, entries in by_ref.items():
++            best = summary(entries)[0]
++            clubs[ref] = {k: best[k] for k in ('method', 'url', 'phone', 'system', 'release_days', 'release_minutes', 'votes')}
++        return Response({'clubs': clubs})
+diff --git a/app/migrations/0029_club_booking_info.py b/app/migrations/0029_club_booking_info.py
+new file mode 100644
+index 0000000..71f19fa
+--- /dev/null
++++ b/app/migrations/0029_club_booking_info.py
+@@ -0,0 +1,69 @@
++# Generated by Django 4.2.10 on 2026-12-03 18:07
++
++from django.conf import settings
++from django.db import migrations, models
++import django.db.models.deletion
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
++        ("app", "0028_api_usage"),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name="ClubBookingInfo",
++            fields=[
++                (
++                    "id",
++                    models.BigAutoField(
++                        auto_created=True,
++                        primary_key=True,
++                        serialize=False,
++                        verbose_name="ID",
++                    ),
++                ),
++                ("club_ref", models.CharField(db_index=True, max_length=320)),
++                (
++                    "method",
++                    models.CharField(
++                        choices=[
++                            ("playtomic", "Playtomic"),
++                            ("anybuddy", "Anybuddy"),
++                            ("site", "Site de réservation du club"),
++                            ("phone", "Téléphone"),
++                            ("members", "Réservé aux adhérents"),
++                        ],
++                        max_length=20,
++                    ),
++                ),
++                ("url", models.URLField(blank=True, max_length=500)),
++                ("phone", models.CharField(blank=True, max_length=40)),
++                ("system", models.CharField(blank=True, max_length=60)),
++                (
++                    "release_days",
++                    models.PositiveSmallIntegerField(blank=True, null=True),
++                ),
++                (
++                    "release_minutes",
++                    models.PositiveSmallIntegerField(blank=True, null=True),
++                ),
++                ("created_at", models.DateTimeField(auto_now_add=True)),
++                ("updated_at", models.DateTimeField(auto_now=True)),
++                (
++                    "user",
++                    models.ForeignKey(
++                        on_delete=django.db.models.deletion.CASCADE,
++                        related_name="club_booking_infos",
++                        to=settings.AUTH_USER_MODEL,
++                    ),
++                ),
++            ],
++            options={
++                "ordering": ["-updated_at"],
++                "unique_together": {("club_ref", "user")},
++            },
++        ),
++    ]
+diff --git a/app/models.py b/app/models.py
+index 19dee8d..22476fa 100644
+--- a/app/models.py
++++ b/app/models.py
+@@ -1410,3 +1410,32 @@ class WeatherForecast(models.Model):
+ 
+     def __str__(self):
+         return f'Météo {self.key}'
++
++
++class ClubBookingInfo(models.Model):
++    """« Comment réserver ici ? » d'un joueur pour un club (voir app/booking_info.py). Une réponse par joueur et par
++    club ; données des joueurs PadelUp, rien n'est copié d'une plateforme."""
++    METHOD_CHOICES = [
++        ('playtomic', 'Playtomic'),
++        ('anybuddy', 'Anybuddy'),
++        ('site', 'Site de réservation du club'),
++        ('phone', 'Téléphone'),
++        ('members', 'Réservé aux adhérents'),
++    ]
++    club_ref = models.CharField(max_length=320, db_index=True)  # « way/123 », « google/<id> », « club/<id> »…
++    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='club_booking_infos')
++    method = models.CharField(max_length=20, choices=METHOD_CHOICES)
++    url = models.URLField(max_length=500, blank=True)
++    phone = models.CharField(max_length=40, blank=True)
++    system = models.CharField(max_length=60, blank=True)  # logiciel reconnu à l'adresse (Doinsport, Ten'Up…)
++    release_days = models.PositiveSmallIntegerField(null=True, blank=True)  # ouverture : J-x…
++    release_minutes = models.PositiveSmallIntegerField(null=True, blank=True)  # … à hh:mm (minutes depuis minuit)
++    created_at = models.DateTimeField(auto_now_add=True)
++    updated_at = models.DateTimeField(auto_now=True)
++
++    class Meta:
++        unique_together = ('club_ref', 'user')
++        ordering = ['-updated_at']
++
++    def __str__(self):
++        return f'{self.club_ref} : {self.method}'
+diff --git a/app/tests.py b/app/tests.py
+index 15ee9c9..f86e47f 100644
+--- a/app/tests.py
++++ b/app/tests.py
+@@ -1391,3 +1391,64 @@ class GooglePlacesTests(TestCase):
+             r = self.client.get('/api/places/google/', {'lat': 50.63, 'lng': 3.06})
+         self.assertEqual(r.status_code, 502)
+         self.assertNotIn('AIza', r.content.decode())
++
++
++class ClubBookingInfoTests(TestCase):
++    """« Comment réserver ici ? » : réponses des joueurs, regroupées, la plus confirmée d'abord."""
++
++    PT = 'https://playtomic.io/padel-gex/0b7d8c5e-1234-4abc-9def-0123456789ab?utm=share'
++
++    def setUp(self):
++        self.a, self.b, self.c = (User.objects.create_user(username=n, email=f'{n}@example.com', password='pass12345')
++                                  for n in ('resa_a', 'resa_b', 'resa_c'))
++        self.client = APIClient()
++
++    def post(self, user, **data):
++        self.client.force_authenticate(user)
++        return self.client.post('/api/clubs/booking-info/', {'ref': 'way/123', **data}, format='json')
++
++    def test_validation(self):
++        self.assertEqual(APIClient().get('/api/clubs/booking-info/', {'ref': 'way/123'}).status_code, 401)
++        cases = [
++            ({'ref': 'nimporte quoi', 'method': 'phone', 'phone': '0450000000'}, 'Club inconnu.'),
++            ({'method': 'fax'}, 'Choisis comment on réserve ce club.'),
++            ({'method': 'playtomic', 'url': 'https://playtomic.com/clubs/padel-gex'}, 'Lien Playtomic incomplet'),
++            ({'method': 'anybuddy', 'url': 'https://www.doinsport.club/x'}, 'Ce n\'est pas un lien Anybuddy.'),
++            ({'method': 'site', 'url': 'javascript:alert(1)'}, 'Adresse du site invalide.'),
++            ({'method': 'phone', 'phone': '12'}, 'Numéro de téléphone invalide.'),
++            ({'method': 'members', 'release_days': 90, 'release_minutes': 0}, 'Ouverture des réservations invalide.'),
++        ]
++        for data, error in cases:
++            self.client.force_authenticate(self.a)
++            r = self.client.post('/api/clubs/booking-info/', {'ref': 'way/123', **data}, format='json')
++            self.assertEqual(r.status_code, 400, data)
++            self.assertIn(error, r.json()['error'])
++
++    def test_votes_links_and_release(self):
++        from app.models import ClubBookingInfo
++        # Un lien Playtomic donné comme « site » est reconnu comme Playtomic.
++        r = self.post(self.a, method='site', url=self.PT, release_days=7, release_minutes=0)
++        self.assertEqual(r.status_code, 201, r.content)
++        self.post(self.b, method='playtomic', url='playtomic.io/padel-gex/0b7d8c5e-1234-4abc-9def-0123456789ab')
++        self.post(self.c, method='site', url='https://padel-gex.doinsport.club/reservation')
++        r = self.client.get('/api/clubs/booking-info/', {'ref': 'way/123'})
++        answers = r.json()['answers']
++        self.assertEqual([(x['method'], x['votes']) for x in answers], [('playtomic', 2), ('site', 1)])
++        self.assertEqual((answers[0]['release_days'], answers[0]['release_minutes']), (7, 0))
++        self.assertEqual(answers[1]['system'], 'Doinsport')
++        self.assertTrue(answers[1]['mine'])  # dernier connecté : resa_c
++        # Une seule réponse par joueur : la nouvelle remplace l'ancienne.
++        self.post(self.c, method='phone', phone='04 50 00 00 00')
++        self.assertEqual(ClubBookingInfo.objects.filter(club_ref='way/123').count(), 3)
++        # Plusieurs clubs d'un coup (onglets de la carte).
++        self.client.force_authenticate(self.a)
++        self.client.post('/api/clubs/booking-info/', {'ref': 'google/ChIJabcdefghij', 'method': 'anybuddy',
++                                                      'url': 'https://www.anybuddyapp.com/fr/club/padel-gex'}, format='json')
++        r = self.client.get('/api/clubs/booking-info/bulk/', {'refs': 'way/123,google/ChIJabcdefghij,way/999,bad ref'})
++        clubs = r.json()['clubs']
++        self.assertEqual(set(clubs), {'way/123', 'google/ChIJabcdefghij'})
++        self.assertEqual((clubs['way/123']['method'], clubs['way/123']['votes']), ('playtomic', 2))
++        self.assertEqual(clubs['google/ChIJabcdefghij']['method'], 'anybuddy')
++        # Retirer sa réponse.
++        r = self.client.delete('/api/clubs/booking-info/?ref=google/ChIJabcdefghij')
++        self.assertEqual(r.json()['answers'], [])
+diff --git a/app/urls.py b/app/urls.py
+index a0a090c..d0b37f1 100644
+--- a/app/urls.py
++++ b/app/urls.py
+@@ -5,6 +5,7 @@ from .dashboard_analytics import (
+     DashboardActivityView, DashboardAlertsView, DashboardAnalyticsView, DashboardBackupDownloadView,
+     DashboardBackupsView, DashboardMonitoringView, DashboardSystemView,
+ )
++from .booking_info import ClubBookingInfoBulkView, ClubBookingInfoView
+ from .views import (
+     # Authentication
+     RegisterView,
+@@ -122,6 +123,8 @@ urlpatterns = [
+     # ============================================================================
+     path('clubs/', ClubListView.as_view(), name='club_list'),
+     path('clubs/from-osm/', ClubFromOSMView.as_view(), name='club_from_osm'),
++    path('clubs/booking-info/', ClubBookingInfoView.as_view(), name='club_booking_info'),
++    path('clubs/booking-info/bulk/', ClubBookingInfoBulkView.as_view(), name='club_booking_info_bulk'),
+     path('weather/', WeatherView.as_view(), name='weather'),
+     path('places/google/', GooglePadelPlacesView.as_view(), name='google_places'),
+     path('places/google/match/', GooglePlaceDetailsView.as_view(), name='google_place_match'),
+-- 
+2.43.0
+
