@@ -1,0 +1,24 @@
+  (France : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+France         977 éléments OSM →   545 clubs (82 s)
+Belgique      1064 éléments OSM →   348 clubs (128 s)
+  (Suisse : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+Suisse          61 éléments OSM →    39 clubs (57 s)
+Luxembourg       1 éléments OSM →     1 clubs (103 s)
+  (Allemagne : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+Allemagne      254 éléments OSM →   148 clubs (91 s)
+Italie        2367 éléments OSM →  1054 clubs (152 s)
+  (Monaco : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+Monaco           0 éléments OSM →     0 clubs (40 s)
+Andorre          7 éléments OSM →     5 clubs (133 s)
+  (Espagne : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+Espagne       8067 éléments OSM →  3192 clubs (97 s)
+Maroc           41 éléments OSM →    17 clubs (142 s)
+  (Algérie : recherche par nom indisponible : Overpass indisponible : Expecting value: line 1 column 1 (char 0))
+Algérie          0 éléments OSM →     0 clubs (79 s)
+Tunisie          5 éléments OSM →     4 clubs (107 s)
+Recensement des équipements sportifs : 404 installations, 278 ajoutées, 116 clubs complétés
+Répertoire Sirene : 947 établissements « padel », 114 lieux de jeu, 80 ajoutés, 55 clubs complétés
+5711 clubs au total
+Total : 5711 clubs, 11583 terrains, 0.5 Mo, 22 min
+Par pays : ES 3192, IT 1054, FR 903, BE 348, DE 148, CH 39, MA 17, AD 5, TN 4, LU 1
+clubs : avant 5561, maintenant 5711
