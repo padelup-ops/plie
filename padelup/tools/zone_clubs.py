@@ -6,7 +6,8 @@ terrains sont regroupés en clubs (voir app/opendata.py).
 
     python3 padelup/tools/zone_clubs.py sortie.json
 
-Données © contributeurs OpenStreetMap, licence ODbL : l'attribution est affichée dans l'app.
+Données © contributeurs OpenStreetMap, licence ODbL, et Recensement des équipements sportifs (ministère des Sports,
+Licence Ouverte 2.0, voir res_merge.py) : l'attribution est affichée dans l'app.
 """
 import json
 import os
@@ -65,6 +66,10 @@ def main(out):
         print(f'{name:<11} {len(elements):>6} éléments OSM → {here:>5} clubs ({time.time() - started:.0f} s)', flush=True)
         time.sleep(3)
     clubs = write(out, by_country, failures)
+    # Pistes du Recensement des équipements sportifs (France) absentes d'OpenStreetMap.
+    import res_merge
+    res_merge.main(out)
+    clubs = opendata.from_compact(json.load(open(out, encoding='utf-8')))
     per = {}
     for c in clubs:
         per[c['country']] = per.get(c['country'], 0) + 1

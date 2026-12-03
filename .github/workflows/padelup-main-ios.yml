@@ -129,6 +129,8 @@ jobs:
           if git fetch -q --depth 1 origin ci-padelup-clubs 2>/dev/null && git show FETCH_HEAD:clubs-zone.json > /tmp/clubs.json 2>/dev/null && [ -s /tmp/clubs.json ]; then
             cp /tmp/clubs.json app/assets/data/clubs-zone.json
           fi
+          # Pistes du Recensement des équipements sportifs (ministère des Sports) absentes d'OpenStreetMap.
+          python3 padelup/tools/res_merge.py app/assets/data/clubs-zone.json | tee ci/recensement.txt || true
           UA="padelup-build/1.0 (+https://github.com/padelup-ops/plie)"
           curl -s -A "$UA" --max-time 30 https://www.anybuddyapp.com/sitemap.xml | grep -oE '<loc>[^<]*sitemap-clubs[^<]*</loc>' | sed -E 's#</?loc>##g' > /tmp/maps.txt || true
           : > /tmp/slugs.txt

@@ -11,6 +11,8 @@ on:
     paths:
       - "padelup/tools/zone_clubs.py"
       - "padelup/backend/app/opendata.py"
+      - "padelup/backend/app/res_clubs.py"
+      - "padelup/tools/res_merge.py"
       - ".github/workflows/padelup-clubs.yml"
 concurrency:
   group: padelup-clubs

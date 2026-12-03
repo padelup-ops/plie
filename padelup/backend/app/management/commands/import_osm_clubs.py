@@ -15,12 +15,13 @@ from app import opendata
 from app.models import Club
 
 
-def save_osm_club(c, update=True):
+def save_osm_club(c, update=True, source='osm'):
+    """Club d'une source ouverte : OpenStreetMap (« way/123 ») ou Recensement des équipements sportifs (« res/I… »)."""
     defaults = {
         'name': c.get('name') or 'Terrains de padel', 'latitude': Decimal(str(c['lat'])), 'longitude': Decimal(str(c['lon'])),
         'city': c.get('city', ''), 'postal_code': c.get('postcode', ''), 'address': c.get('street', ''),
         'country': c.get('country', ''), 'website': c.get('website') or None, 'phone': c.get('phone', ''),
-        'email': c.get('email', '') if '@' in (c.get('email') or '') else '', 'source': 'osm',
+        'email': c.get('email', '') if '@' in (c.get('email') or '') else '', 'source': source,
         'amenities': ['Terrains couverts'] if c.get('indoor') else [],
         # Pas de prix inventé : la fourchette par défaut (25–60) ne vaut que pour les clubs saisis à la main.
         'price_min': Decimal('0'), 'price_max': Decimal('0'),
@@ -28,7 +29,7 @@ def save_osm_club(c, update=True):
     club = Club.objects.filter(osm_id=c['id']).first()
     if club is None:
         return Club.objects.create(osm_id=c['id'], **defaults), True
-    if update and club.source == 'osm':
+    if update and club.source == source:
         for k, v in defaults.items():
             setattr(club, k, v)
         club.save()

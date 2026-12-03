@@ -153,6 +153,7 @@ class Club(models.Model):
     SOURCE_CHOICES = [
         ('manual', 'Saisi dans PadelUp'),
         ('osm', 'OpenStreetMap'),
+        ('res', 'Recensement des équipements sportifs'),
         ('playtomic', 'Playtomic'),
     ]
     name = models.CharField(max_length=200)

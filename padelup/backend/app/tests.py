@@ -1459,3 +1459,63 @@ class CleanClubsTests(TestCase):
         self.assertEqual((priced.price_min, priced.price_max), (Decimal('25'), Decimal('60')))
         self.assertEqual((own_price.price_min, own_price.price_max), (Decimal('20'), Decimal('40')))
         self.assertEqual(Club.objects.count(), 5)
+
+
+class RecensementClubsTests(APITestCase):
+    """Pistes de padel du Recensement des équipements sportifs : regroupement, fusion avec OSM, ajout pour un match."""
+
+    RECORDS = [
+        {'inst_numero': 'I595080012', 'inst_nom': 'FOOTSAL RONCQ', 'equip_nom': 'Padel 1', 'inst_adresse': '2 bis Avenue de l\'Europe',
+         'inst_cp': '59223', 'new_name': 'Roncq', 'equip_coordonnees': {'lat': 50.75, 'lon': 3.12}, 'equip_nature': 'Intérieur',
+         'inst_hs_bool': 'Non', 'equip_url': 'www.footsal.fr'},
+        {'inst_numero': 'I595080012', 'inst_nom': 'FOOTSAL RONCQ', 'equip_nom': 'Padel 2', 'inst_adresse': '',
+         'inst_cp': '59223', 'new_name': 'Roncq', 'equip_coordonnees': {'lat': 50.7502, 'lon': 3.1202}, 'equip_nature': 'Découvert',
+         'inst_hs_bool': 'Non', 'equip_url': None},
+        {'inst_numero': 'I000000001', 'inst_nom': 'Hors service', 'equip_coordonnees': {'lat': 48.0, 'lon': 2.0}, 'inst_hs_bool': 'Oui'},
+        {'inst_numero': 'I000000002', 'inst_nom': 'Sans position', 'equip_coordonnees': None, 'inst_hs_bool': 'Non'},
+    ]
+
+    def test_group_and_merge(self):
+        from . import res_clubs
+        clubs = res_clubs.group(self.RECORDS)
+        self.assertEqual(len(clubs), 1)
+        c = clubs[0]
+        self.assertEqual((c['id'], c['name'], c['courts'], c['indoor'], c['outdoor']), ('res/I595080012', 'Footsal Roncq', 2, 1, 1))
+        self.assertEqual((c['city'], c['postcode'], c['country'], c['website']), ('Roncq', '59223', 'FR', 'https://www.footsal.fr'))
+        self.assertEqual(res_clubs.parse_id('res/I595080012'), 'I595080012')
+        self.assertIsNone(res_clubs.parse_id('res/I59"or 1=1'))
+        self.assertEqual(res_clubs.fetch_installation('I1" or "1"="1'), [])  # rien n'est demandé au site
+
+        osm_far = {'id': 'way/1', 'name': 'Loin', 'lat': 48.85, 'lon': 2.35, 'courts': 2}
+        osm_near = {'id': 'way/2', 'name': '', 'lat': 50.7505, 'lon': 3.1205, 'courts': 0, 'city': ''}
+        merged, added, completed = res_clubs.merge([osm_far, osm_near], clubs)
+        self.assertEqual((len(merged), added, completed), (2, 0, 1))  # même lieu : le club OSM est complété
+        self.assertEqual((osm_near['name'], osm_near['city'], osm_near['courts']), ('Footsal Roncq', 'Roncq', 2))
+        merged, added, _ = res_clubs.merge([osm_far], clubs)
+        self.assertEqual((len(merged), added, merged[-1]['id']), (2, 1, 'res/I595080012'))
+        merged, added, _ = res_clubs.merge(merged, clubs)  # relancé sur un fichier déjà complété : pas de doublon
+        self.assertEqual((len(merged), added), (2, 1))
+
+    def test_add_for_match(self):
+        from unittest import mock
+        user = make_user('res')
+        client = APIClient()
+        client.force_authenticate(user)
+        with mock.patch('app.res_clubs.fetch_installation', return_value=self.RECORDS[:2]) as fetch:
+            r = client.post('/api/clubs/from-osm/', {'osm_id': 'res/I595080012', 'name': 'ignoré'}, format='json')
+            self.assertEqual(r.status_code, 201, r.content)
+            fetch.assert_called_once_with('I595080012')
+            club = Club.objects.get(osm_id='res/I595080012')
+            self.assertEqual((club.source, club.name, club.city, club.price_min), ('res', 'Footsal Roncq', 'Roncq', 0))
+            r = client.post('/api/clubs/from-osm/', {'osm_id': 'res/I595080012'}, format='json')
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(fetch.call_count, 1)
+        with mock.patch('app.res_clubs.fetch_installation', return_value=[]):
+            r = client.post('/api/clubs/from-osm/', {'osm_id': 'res/I999999999'}, format='json')
+            self.assertEqual(r.status_code, 404)
+        with mock.patch('app.res_clubs.fetch_installation', side_effect=OSError('injoignable')):
+            r = client.post('/api/clubs/from-osm/', {'osm_id': 'res/I888888888', 'name': 'Padel Test', 'latitude': 50.6,
+                                                     'longitude': 3.0, 'city': 'Lille'}, format='json')
+            self.assertEqual(r.status_code, 201)
+            self.assertEqual(Club.objects.get(osm_id='res/I888888888').source, 'res')
+        self.assertEqual(client.post('/api/clubs/from-osm/', {'osm_id': 'res/xyz'}, format='json').status_code, 400)
