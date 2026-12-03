@@ -1,0 +1,13 @@
+.rp-pass { display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
+.rp-pass h3 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+.rp-pass-sub { margin-bottom: 4px; line-height: 1.4; }
+.rp-pass-points { list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.rp-pass-points li { display: flex; gap: 12px; align-items: flex-start; }
+.rp-pass-points li > svg { flex: none; width: 22px; height: 22px; margin-top: 2px; color: var(--acc); }
+.rp-pass-pt { font-weight: 650; }
+.rp-pass-once { text-align: center; margin-top: -4px; }
+.rp-pass-note { text-align: center; color: var(--orange); line-height: 1.35; }
+.rp-pass-legal { text-align: center; margin-top: 2px; }
+.rp-pass-legal a { color: inherit; }
+.rp-pass-badge { align-self: center; color: var(--acc); }
+.rp-pass-badge svg { width: 48px; height: 48px; }

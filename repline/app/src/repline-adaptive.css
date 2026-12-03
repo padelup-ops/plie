@@ -1,0 +1,129 @@
+/* Repline on every screen Apple sells it for (lib/display.js puts data-display, data-fold,
+   data-posture and data-stage on <html>):
+
+     phone   the layout openGym was drawn for, untouched
+     outer   iPhone Duo closed (about 466 x 678 pt): short and wide, so a little tighter
+     inner   iPhone Duo open (about 669 x 871 pt): two pages, the gutter on the crease,
+             sheets on the right-hand page; folded half-way in landscape, the tabletop
+     pad     iPad: two pages, a centred dock, sheets as a centred panel
+
+   Widths are media queries, so an iPad in Split View gets whatever its window is. Upstream
+   already has a computer layout from 1000 px; this brings two columns down to 640 px, which is
+   where the Duo's inner display and an iPad in portrait live. */
+
+/* Home's two pages are plain boxes on a phone: nothing changes there. */
+.rp-pages,.rp-page{display:contents}
+
+@media (min-width:640px){
+  :root{--pad:24px}
+  #app{max-width:1080px}
+  .conn-row{max-width:640px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .cols>*{min-width:0}
+  #app .list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #modal-root .list,#app .narrow .list{display:flex;flex-direction:column}
+  .narrow{max-width:640px;margin:0 auto}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+  .cols .tiles,.center .tiles{grid-template-columns:1fr 1fr}
+  .hm-wrap{display:flex;flex-direction:column;align-items:center}
+  .exmedia img,.exmedia video{height:380px}
+
+  /* Home: today on the left page, everything you follow on the right. */
+  .narrow.rp-home{max-width:1080px}
+  .rp-pages{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .rp-page{display:block;min-width:0}
+
+  /* The dock floats in the middle, as wide as a phone's. */
+  #tabbar{inset-inline:auto;left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 24px));bottom:calc(12px + var(--sab))}
+  #timer{left:50%;right:auto;margin-left:-260px;width:520px}
+  body.no-tabbar #timer{bottom:calc(12px + var(--sab));border-radius:var(--r-xl)}
+
+  /* Sheets: a panel as wide as a phone, centred, instead of a slab across a tablet. */
+  .sheet{left:50%;right:auto;margin-left:-300px;width:600px}
+  .center{width:340px}
+  .center.wide{width:440px}
+
+  /* The first screen: the line on the left, the words on the right. */
+  .ro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:28px;align-items:center;padding-inline:36px}
+  .ro-top{grid-column:1/-1}
+  .ro-art{grid-column:1;grid-row:2;margin:0;min-height:0}
+  .ro-art svg{max-height:60vh}
+  .ro-body{display:block;grid-column:2;grid-row:2;max-width:440px}
+  .ro-points{display:flex}
+}
+@media (min-width:1000px){
+  #tabbar{bottom:16px}
+  #timer{bottom:112px}
+  .sheet{margin-left:-320px;width:640px}
+  .ro{padding-inline:8vw}
+  .ro-title{font-size:3.25rem}
+}
+
+/* --------------------------------------------------- iPhone Duo, opened -- */
+/* Held like a book the crease runs down the middle: the gutter between the two pages sits on it,
+   and nothing you read or tap lies across the fold. */
+:root[data-fold="v"] #app{max-width:none;padding-inline:18px}
+:root[data-fold="v"] .narrow.rp-home{max-width:none}
+:root[data-fold="v"] .rp-pages,:root[data-fold="v"] .cols{gap:14px 30px}
+:root[data-fold="v"] #app .list{column-gap:30px}
+:root[data-fold="v"] #modal-root .list,:root[data-fold="v"] #app .narrow .list{column-gap:0}
+:root[data-fold="v"] .ro{column-gap:44px;padding-inline:24px}
+/* A sheet opens on the right-hand page and leaves the left one in view. */
+:root[data-fold="v"] .sheet{left:calc(50% + 10px);right:10px;margin-left:0;width:auto;bottom:10px;border-radius:30px;padding-bottom:20px;
+  max-height:min(86vh,calc(100dvh - var(--sat) - 28px - var(--native-kb,0px)))}
+:root[dir="rtl"][data-fold="v"] .sheet{left:10px;right:calc(50% + 10px)}
+/* The dock too: under the right thumb, clear of the crease. */
+:root[data-fold="v"] #tabbar{left:calc(50% + 15px);right:15px;width:auto;transform:none}
+:root[dir="rtl"][data-fold="v"] #tabbar{left:15px;right:calc(50% + 15px)}
+:root[data-fold="v"] #timer{left:calc(50% + 15px);right:15px;width:auto;margin-left:0}
+:root[data-fold="v"] #tabbar button{font-size:.625rem}
+
+/* ------------------------------------------- iPhone Duo, on the table -- */
+/* Folded half-way in landscape with a workout running: the standing half is a scoreboard
+   (components/FoldStage.jsx) and the page lives on the half lying flat. Raising --sat is all it
+   takes, since every pinned header and every sheet already stays below it. */
+:root[data-stage]{--sat:50dvh}
+:root[data-stage] body::before{display:none}
+:root[data-stage] .center{top:75%}
+:root[data-stage] #app .mm{display:none}
+#foldstage{
+  position:fixed;inset:0 0 auto 0;height:50dvh;z-index:60;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:18px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(28px,env(safe-area-inset-right,0px)) 16px max(28px,env(safe-area-inset-left,0px));
+  background:radial-gradient(70% 120% at 22% 40%,rgba(255,106,26,.20),transparent 70%),#050608;
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.10),0 18px 30px -20px #000;
+  animation:fs-in .45s var(--ease) backwards;
+}
+@keyframes fs-in{from{opacity:0;transform:translateY(-12px)}}
+.fs-fig{height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.fs-fig .mm{margin:0;height:100%;display:flex;align-items:center}
+.fs-fig .mm .bm-v{max-height:calc(50dvh - 60px)}
+.fs-info{min-width:0;color:#fff}
+.fs-k{font-size:var(--fs-footnote);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ember-hi)}
+.fs-clock{font-family:var(--font-display);font-size:min(6.5rem,24dvh);line-height:.95;font-weight:600;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.fs-clock.rest{background:linear-gradient(100deg,var(--ember-hi),var(--ember) 50%,var(--ember-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.fs-name{font-family:var(--font-display);font-size:1.5rem;font-weight:600;letter-spacing:-.025em;line-height:1.15;margin-top:8px;text-transform:capitalize;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.fs-sets{display:flex;gap:6px;margin-top:12px}
+.fs-sets i{width:26px;height:6px;border-radius:3px;background:rgba(255,255,255,.16)}
+.fs-sets i.on{background:var(--ember)}
+.fs-sets i.cur{background:rgba(255,255,255,.55);animation:fs-cur 1.4s ease-in-out infinite}
+@keyframes fs-cur{50%{opacity:.35}}
+.fs-sub{font-size:var(--fs-footnote);color:rgba(255,255,255,.62);margin-top:6px}
+
+/* --------------------------------------------------- iPhone Duo, closed -- */
+/* The outer display is as wide as a big iPhone and a third shorter: the same page, with less
+   air at the top and a lower dock, so the first thing you came for is still above the fold. */
+:root[data-display="outer"] #app{padding-top:calc(var(--sat) + var(--conn) + 2px)}
+:root[data-display="outer"] .hdr h1{font-size:1.625rem}
+:root[data-display="outer"] .card{padding:15px;margin-bottom:10px}
+:root[data-display="outer"] #tabbar{padding:6px 6px 5px;border-radius:24px}
+:root[data-display="outer"] #tabbar button.start{margin-top:-18px}
+:root[data-display="outer"] #tabbar button.start .cir{width:50px;height:50px}
+:root[data-display="outer"] #tabbar button .icn{font-size:1.375rem}
+:root[data-display="outer"] .ro{padding-top:calc(10px + var(--sat))}
+:root[data-display="outer"] .ro-art{min-height:120px}
+:root[data-display="outer"] .ro-art svg{max-height:30vh}
+:root[data-display="outer"] .ro-title{font-size:2rem}
+:root[data-display="outer"] .ro-points{display:flex;margin-bottom:12px}
+:root[data-display="outer"] .mm .bm-v{max-height:170px}
