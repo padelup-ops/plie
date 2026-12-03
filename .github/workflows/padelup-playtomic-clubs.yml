@@ -3,15 +3,10 @@
 # responsable de PadelUp. Publie playtomic-clubs.json dans la branche ci-padelup-playtomic ; le workflow TestFlight
 # l'embarque dans l'app (onglet Playtomic, créneaux, réservation auto). Voir padelup/tools/playtomic_clubs.py.
 name: PadelUp - clubs Playtomic (annuaire public)
+# Le 3/12/2026, Playtomic a refusé l'accès (HTTP 403 sur sitemap.xml) : collecte arrêtée, plus de lancement
+# automatique. À relancer à la main seulement si Playtomic l'accepte (accord, accès partenaire).
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "41 4 * * 2"   # chaque mardi
-  push:
-    branches: ["claude/**"]
-    paths:
-      - "padelup/tools/playtomic_clubs.py"
-      - ".github/workflows/padelup-playtomic-clubs.yml"
 concurrency:
   group: padelup-playtomic-clubs
   cancel-in-progress: false
