@@ -1,0 +1,78 @@
+# Diagnostic : Google Places sur le serveur de test (clubs autour de Lille et de Marseille, fiche, photo), comparés aux
+# clubs déjà embarqués dans l'app (OpenStreetMap + recensement + Sirene). Crée un compte jetable (@example.com) ;
+# aucun mot de passe, jeton ni clé n'est affiché. Environ 7 appels facturés par Google.
+name: PadelUp - Google Places (diagnostic)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/friendly-gates-w26nfg]
+    paths: ['.github/workflows/padelup-google-probe.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      API: https://padelup-test-test.up.railway.app/api
+    steps:
+      - uses: actions/checkout@v5
+      - name: Clubs déjà connus de l'app
+        run: |
+          git fetch -q --depth 1 origin ci-padelup-clubs
+          git show FETCH_HEAD:clubs-zone.json > known.json
+          python3 padelup/tools/fr_clubs_merge.py known.json
+      - name: Google Places sur le serveur de test
+        run: |
+          H=(-H 'Accept: application/json' -H 'X-App-Version: 1.0.7' -H 'X-App-Platform: ios')
+          U="gplaces$(date +%s)$RANDOM"; P="$(openssl rand -hex 12)Aa1!"
+          jq -n --arg u "$U" --arg e "$U@example.com" --arg p "$P" '{username:$u,email:$e,password:$p,password2:$p}' > reg.json
+          curl -sS --max-time 30 -o r.json -w 'inscription HTTP %{http_code}\n' "${H[@]}" -H 'Content-Type: application/json' -d @reg.json "$API/auth/register/"
+          TOKEN=$(jq -r '.token // empty' r.json); A=(-H "Authorization: Token $TOKEN")
+          for city in "Lille 50.6292 3.0573" "Marseille 43.2965 5.3698"; do
+            set -- $city
+            curl -sS --max-time 40 -o "g-$1.json" -w "$1 : recherche HTTP %{http_code}\n" "${H[@]}" "${A[@]}" "$API/places/google/?lat=$2&lng=$3&radius_km=20&pages=2"
+            jq -c 'if .places then {nombre: (.places|length)} else . end' "g-$1.json"
+          done
+          python3 - <<'EOF'
+          import json, math, sys
+          sys.path.insert(0, 'padelup/backend/app')
+          import opendata
+          known = opendata.from_compact(json.load(open('known.json')))
+          def km(a, b, c, d):
+              p = math.pi / 180
+              h = math.sin((c - a) * p / 2) ** 2 + math.cos(a * p) * math.cos(c * p) * math.sin((d - b) * p / 2) ** 2
+              return 12742 * math.asin(math.sqrt(h))
+          for city, lat, lng in (('Lille', 50.6292, 3.0573), ('Marseille', 43.2965, 5.3698)):
+              try:
+                  places = json.load(open(f'g-{city}.json')).get('places') or []
+              except Exception:
+                  places = []
+              here = [c for c in known if km(lat, lng, c['lat'], c['lon']) <= 20]
+              new = []
+              print(f'\n=== {city} (20 km) : {len(here)} clubs déjà dans l\'app, {len(places)} trouvés par Google')
+              for p in places:
+                  d = min((km(p['lat'], p['lng'], c['lat'], c['lon']) for c in known), default=99)
+                  tag = 'NOUVEAU' if d > 0.2 else 'connu  '
+                  if d > 0.2:
+                      new.append(p)
+                  print(f"  {tag} {p['name'][:40]:<40} {p['city'][:20]:<20} (club connu le plus proche : {d*1000:.0f} m)")
+              print(f'  → {len(new)} clubs ajoutés par Google à {city}')
+              json.dump(new, open(f'new-{city}.json', 'w'))
+          EOF
+          ID=$(jq -r '.[0].id // empty' new-Lille.json)
+          if [ -n "$ID" ]; then
+            curl -sS --max-time 40 -o d.json -w "\nfiche d'un nouveau club HTTP %{http_code}\n" "${H[@]}" "${A[@]}" "$API/places/google/$ID/"
+            jq -c '.place | {name, city, rating, rating_count, open_now, horaires: (.hours|length), photos: (.photos|length), site: (.website != ""), telephone: (.phone != ""), booking}' d.json
+            PHOTO=$(jq -r '.place.photos[0].name // empty' d.json)
+            if [ -n "$PHOTO" ]; then
+              curl -sS --max-time 40 -o /dev/null -G --data-urlencode "name=$PHOTO" --data-urlencode "w=400" \
+                -w "photo HTTP %{http_code} → %{redirect_url}\n" "${H[@]}" "${A[@]}" "$API/places/google/photo/" | sed -E 's#(https://[^/]+)/.*#\1/…#'
+            fi
+          fi
+          curl -sS --max-time 40 -o m.json -G --data-urlencode "name=Padel Horizon Lomme" --data-urlencode "lat=50.654341" --data-urlencode "lng=2.98754" \
+            -w "\nfiche d'un club connu (Padel Horizon Lomme) HTTP %{http_code}\n" "${H[@]}" "${A[@]}" "$API/places/google/match/"
+          jq -c 'if .place then .place | {name, rating, rating_count, photos: (.photos|length), site: .website, booking} else . end' m.json
