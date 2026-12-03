@@ -17,7 +17,7 @@ final class Game {
     enum Phase { case menu, armed, measuring, rising, result }
 
     var phase: Phase = .menu
-    /// Le chiffre affiché pendant que le compteur monte, en g.
+    /// Le chiffre de l'afficheur pendant que le compteur monte, en g.
     var level: Double = 0
     var tier = 0
     var outcome: Outcome?
@@ -45,6 +45,7 @@ final class Game {
             Haptics.success()
         }
         world.onApex = { [weak self] in self?.finish() }
+        world.frame(menu: true, score: best)
     }
 
     func choose(_ chosen: Ambiance) {
@@ -60,6 +61,7 @@ final class Game {
         UIApplication.shared.isIdleTimerDisabled = true
         hint = nil
         phase = .armed
+        world.frame(menu: false)
     }
 
     func again() {
@@ -77,6 +79,7 @@ final class Game {
         UIApplication.shared.isIdleTimerDisabled = false
         outcome = nil
         phase = .menu
+        world.frame(menu: true, score: best)
     }
 
     /// Le doigt a touché l'écran à l'instant `touch` (l'horloge des touchers).
@@ -153,9 +156,9 @@ struct RootView: View {
     var body: some View {
         ZStack {
             WorldView(world: game.world).ignoresSafeArea()
-            // Le haut et le bas de l'image s'assombrissent : les textes s'y lisent sur tous les décors.
-            LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0), .init(color: .clear, location: 0.3),
-                                   .init(color: .clear, location: 0.68), .init(color: .black.opacity(0.75), location: 1)],
+            // Le bas de l'image s'assombrit, et le haut sur le menu : les textes s'y lisent sur tous les décors.
+            LinearGradient(stops: [.init(color: .black.opacity(game.phase == .menu ? 0.75 : 0), location: 0), .init(color: .clear, location: 0.26),
+                                   .init(color: .clear, location: 0.66), .init(color: .black.opacity(0.8), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -330,15 +333,7 @@ struct ArmedLayer: View {
             TouchCatcher { game.strike(at: $0) }.ignoresSafeArea()
 
             VStack(spacing: 6) {
-                Text(T("FRAPPE", "STRIKE"))
-                    .font(.punch(72))
-                    .onScene()
-                    .opacity(pulse ? 1 : 0.55)
-                    .padding(.top, 50)
-                Text(T("Un doigt, un coup sec, n'importe où sur l'écran.", "One finger, one sharp tap, anywhere on the screen."))
-                    .font(.system(size: 15, weight: .medium))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Ink.dim)
+                Spacer()
                 if let hint = game.hint {
                     Text(hint)
                         .font(.system(size: 14, weight: .bold))
@@ -347,9 +342,17 @@ struct ArmedLayer: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Ink.ember))
-                        .padding(.top, 8)
+                        .padding(.bottom, 6)
                 }
-                Spacer()
+                Text(T("FRAPPE", "STRIKE"))
+                    .font(.punch(64))
+                    .onScene()
+                    .opacity(pulse ? 1 : 0.55)
+                Text(T("Un doigt, un coup sec, n'importe où sur l'écran.", "One finger, one sharp tap, anywhere on the screen."))
+                    .font(.system(size: 15, weight: .medium))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Ink.dim)
+                    .padding(.bottom, 10)
                 HStack(spacing: 8) {
                     Image(systemName: "hand.raised.fill").foregroundStyle(Ink.ember)
                     Text(T("Tiens bien ton téléphone dans l'autre main.", "Hold your phone firmly in your other hand."))
@@ -424,29 +427,20 @@ final class CatcherView: UIView {
 
 // MARK: Le compteur
 
-/// Le choc en très gros, comme sur un afficheur lumineux : le nombre, « g », puis le rang, à sa couleur.
-struct ForceText: View {
-    let g: Double
+/// Le rang, à sa couleur. Le chiffre, lui, est sur l'afficheur de la borne.
+struct RankText: View {
     let tier: Int
+    var size: CGFloat = 44
 
     var body: some View {
         let color = Color(hex: Tier.all[tier].color)
-        VStack(spacing: -4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Force.number(g)).font(.punch(92)).monospacedDigit()
-                Text("g").font(.punch(40))
-            }
+        Text(Tier.all[tier].name.uppercased(with: Lang.locale))
+            .font(.punch(size))
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .foregroundStyle(.white)
-            .shadow(color: color.opacity(0.9), radius: 18)
-            .shadow(color: .black.opacity(0.8), radius: 5, y: 2)
-            Text(Tier.all[tier].name.uppercased(with: Lang.locale))
-                .font(.punch(26))
-                .tracking(1.5)
-                .foregroundStyle(color)
-                .shadow(color: .black.opacity(0.9), radius: 5, y: 2)
-        }
+            .foregroundStyle(color)
+            .shadow(color: color.opacity(0.7), radius: 14)
+            .shadow(color: .black.opacity(0.9), radius: 5, y: 2)
     }
 }
 
@@ -455,11 +449,11 @@ struct RisingLayer: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForceText(g: game.level, tier: game.tier)
             Spacer()
+            RankText(tier: game.tier, size: 56)
+                .padding(.bottom, 90)
         }
         .padding(.horizontal, 20)
-        .padding(.top, 26)
         .allowsHitTesting(false)
     }
 }
@@ -481,7 +475,6 @@ struct ResultLayer: View {
                         .frame(height: 24)
                         .background(Capsule().fill(Ink.gold))
                 }
-                ForceText(g: outcome.g, tier: outcome.tier)
                 Spacer()
                 card(outcome)
                 Button {
@@ -497,7 +490,7 @@ struct ResultLayer: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.top, outcome.record ? 10 : 26)
+            .padding(.top, 6)
             .padding(.bottom, 4)
         }
     }
@@ -505,8 +498,12 @@ struct ResultLayer: View {
     private func card(_ outcome: Outcome) -> some View {
         VStack(spacing: 14) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Caption(text: T("La courbe de ton coup", "Your hit, as the sensor saw it"))
+                VStack(alignment: .leading, spacing: 2) {
+                    RankText(tier: outcome.tier, size: 34)
+                    Text(Force.text(outcome.g))
+                        .font(.system(size: 17, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
                     Group {
                         if outcome.tier + 1 < Tier.all.count {
                             let next = Tier.all[outcome.tier + 1]
@@ -516,8 +513,8 @@ struct ResultLayer: View {
                             Text(T("La cloche a sonné : rang maximum.", "You rang the bell: top rank."))
                         }
                     }
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Ink.dim)
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 10)

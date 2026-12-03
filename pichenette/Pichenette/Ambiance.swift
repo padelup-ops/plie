@@ -24,7 +24,7 @@ struct Ambiance: Identifiable, Equatable {
     /// Le sol : de 0 (un miroir) à 1 (mat).
     let rough: CGFloat
 
-    /// La borne : son métal, le cuir de la poire, ses filets de lumière et ses étincelles.
+    /// La borne : sa laque, le cuir de la poire, la couleur de son afficheur et de ses étincelles.
     let cabinet: UInt32
     let leather: UInt32
     let accent: UInt32
@@ -49,16 +49,16 @@ struct Ambiance: Identifiable, Equatable {
         id: "gym", fr: "Salle de boxe", en: "Boxing gym", place: .gym,
         sky: [(0, 0x0B0907), (1, 0x0B0907)], stars: false,
         wall: 0x6E3626, floor: 0x2A2622, rough: 0.7,
-        cabinet: 0x23262D, leather: 0x9C1C1C, accent: 0xFF4A26,
+        cabinet: 0x1C2B4A, leather: 0xB01E1E, accent: 0xFFB21F,
         key: (0xFFE2B8, 2000), left: (0xFF8A3D, 500), right: (0x3D8BFF, 350), ambient: (0xFFE8D0, 160),
-        swatch: (0x6E3626, 0xFF4A26))
+        swatch: (0x6E3626, 0xFFB21F))
 
     /// Une salle d'arcade : des tubes de néon et des bornes allumées.
     static let arcade = Ambiance(
         id: "arcade", fr: "Salle d'arcade", en: "Arcade", place: .arcade,
         sky: [(0, 0x05040D), (1, 0x05040D)], stars: false,
         wall: 0x14102E, floor: 0x0D0C18, rough: 0.28,
-        cabinet: 0x1C1B2C, leather: 0xB3122F, accent: 0x29E7FF,
+        cabinet: 0x2A1B6B, leather: 0xD01A3A, accent: 0x29E7FF,
         key: (0xE8E4FF, 1500), left: (0xFF2E93, 900), right: (0x29E7FF, 800), ambient: (0x8E8BFF, 140),
         swatch: (0x29E7FF, 0xFF2E93))
 
@@ -67,7 +67,7 @@ struct Ambiance: Identifiable, Equatable {
         id: "fair", fr: "Fête foraine, la nuit", en: "Funfair by night", place: .fair,
         sky: [(0, 0x04051A), (0.35, 0x131040), (0.5, 0x3A1D55), (1, 0x3A1D55)], stars: true,
         wall: 0, floor: 0x1B1C22, rough: 0.6,
-        cabinet: 0x26221F, leather: 0xA61E1E, accent: 0xFFC43D,
+        cabinet: 0xC98A12, leather: 0xB01E1E, accent: 0xFF3B2E,
         key: (0xFFE9C2, 1800), left: (0xFFB347, 700), right: (0xFF4F9A, 500), ambient: (0xB9B5FF, 170),
         swatch: (0x131040, 0xFFC43D))
 
@@ -76,7 +76,7 @@ struct Ambiance: Identifiable, Equatable {
         id: "roof", fr: "Toit de la ville", en: "City rooftop", place: .roof,
         sky: [(0, 0x02040C), (0.38, 0x0A1630), (0.5, 0x22335C), (1, 0x22335C)], stars: true,
         wall: 0x3A3F4A, floor: 0x1A1D24, rough: 0.55,
-        cabinet: 0x1F232C, leather: 0x8F1D24, accent: 0xFF8A1F,
+        cabinet: 0x1F232C, leather: 0xB01E24, accent: 0xFF8A1F,
         key: (0xDCE8FF, 1700), left: (0x4F8CFF, 700), right: (0xFF8A1F, 600), ambient: (0x9DB6FF, 180),
         swatch: (0x0A1630, 0xFF8A1F))
 
@@ -85,7 +85,7 @@ struct Ambiance: Identifiable, Equatable {
         id: "depot", fr: "Entrepôt", en: "Warehouse", place: .depot,
         sky: [(0, 0x08090A), (1, 0x08090A)], stars: false,
         wall: 0x4A4E55, floor: 0x25272B, rough: 0.65,
-        cabinet: 0x202327, leather: 0x8A1A1A, accent: 0xB6FF3D,
+        cabinet: 0x1E4D36, leather: 0xA81C1C, accent: 0xB6FF3D,
         key: (0xEAF6FF, 2000), left: (0xB6FF3D, 350), right: (0xFFFFFF, 400), ambient: (0xDDEBFF, 170),
         swatch: (0x4A4E55, 0xB6FF3D))
 }
