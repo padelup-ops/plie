@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#E8E2D4;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+</head><body><script type="module">
+// Vues fixes et clips du site : voir render.js.
+import { createScene } from './scene3d.js';
+const q = new URLSearchParams(location.search);
+window.ready = (async () => {
+  const s = await createScene({ width: +q.get('w') || 1200, height: +q.get('h') || 750, dpr: +q.get('dpr') || 1 });
+  document.body.appendChild(s.canvas); window.shot = s.shot;
+})();
+</script></body></html>

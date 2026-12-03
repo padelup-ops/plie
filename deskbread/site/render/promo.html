@@ -1,0 +1,125 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Deskbread : vidéo promo (23,5 s, 1200×1200) : le problème, sa cause, le patin, le résultat, les couleurs, l'inscription.
+     Paramètres d'adresse : lang (fr | en), name (nom du produit), url (adresse affichée à la fin). Rendu : promo.js. -->
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;src:url("fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;src:url("fonts/instrument-sans-latin-wght-normal.woff2") format("woff2")}
+html,body{margin:0;background:#F3EFE6;overflow:hidden}
+#stage{position:relative;width:1200px;height:1200px;overflow:hidden;color:#14161B;font-family:"Instrument Sans",sans-serif}
+#gl{position:absolute;inset:0;will-change:transform,opacity}
+#gl canvas{display:block}
+.t{position:absolute;left:80px;right:80px;text-align:center;opacity:0;will-change:transform,opacity}
+#title{top:104px;font:800 104px/.94 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em;text-wrap:balance}
+#title i{font-style:normal;color:#2438E8}
+#sub{top:330px;font-weight:600;font-size:42px;line-height:1.25;color:#565A65;text-wrap:balance}
+#clack{left:auto;right:auto;font:800 54px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;transform-origin:left bottom}
+#brand{left:auto;right:44px;bottom:40px;display:flex;align-items:center;gap:14px;font:800 40px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em;opacity:1;background:#F3EFE6;border-radius:22px;padding:12px 22px 12px 12px}
+#brand svg{width:46px;height:46px}
+#end{top:250px}
+#end .logo{display:flex;justify-content:center;align-items:center;gap:26px;font:800 150px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.045em}
+#end .logo svg{width:132px;height:132px}
+#end .pill{display:inline-block;margin-top:44px;background:#14161B;color:#F3EFE6;border-radius:999px;padding:20px 44px;font-weight:700;font-size:42px}
+#end .url{margin-top:34px;font-weight:600;font-size:40px;color:#565A65}
+#end .url b{color:#14161B;font-weight:700}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+</head><body>
+<div id="stage">
+  <div id="gl"></div>
+  <div id="title" class="t"></div>
+  <div id="sub" class="t"></div>
+  <div id="clack" class="t"></div>
+  <div id="end" class="t"><div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg><span class="name"></span></div><div class="pill"></div><div class="url"></div></div>
+  <div id="brand" class="t"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg><span class="name"></span></div>
+</div>
+<script type="module">
+import { createScene, COLORS } from './scene3d.js';
+const q = new URLSearchParams(location.search);
+const LANG = q.get('lang') || 'fr', NAME = q.get('name') || 'Deskbread', URL_ = q.get('url') || 'deskbread.netlify.app';
+const TXT = {
+  fr: { s1: 'Votre iPhone Duo<br>bascule<i>&nbsp;?</i>', clack: 'clac !', s2: 'La faute<br>au bloc photo<i>.</i>', s2b: 'Il dépasse. Posé à plat, un coin reste en l’air.', s3: `Voici ${NAME}<i>.</i>`, s3b: 'Un petit patin en caoutchouc, à coller sous les caméras.', s4: 'Vous tapez.<br>Il ne bouge plus<i>.</i>', s5: 'Quelle couleur<br>pour le vôtre<i>&nbsp;?</i>', pill: 'Bientôt disponible', url: `Inscrivez-vous : <b>${URL_}</b>` },
+  en: { s1: 'Does your iPhone Duo<br>wobble<i>?</i>', clack: 'clack!', s2: 'Blame the<br>camera bump<i>.</i>', s2b: 'It sticks out. Lying flat, one corner hangs in the air.', s3: `Meet ${NAME}<i>.</i>`, s3b: 'A small rubber foot that sticks on below the cameras.', s4: 'You tap.<br>It stays put<i>.</i>', s5: 'Which color<br>for yours<i>?</i>', pill: 'Coming soon', url: `Join the list: <b>${URL_}</b>` },
+}[LANG];
+const $ = (id) => document.getElementById(id);
+document.querySelectorAll('.name').forEach(n => { n.textContent = NAME; });
+$('end').querySelector('.pill').textContent = TXT.pill; $('end').querySelector('.url').innerHTML = TXT.url; $('clack').textContent = TXT.clack;
+
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (x) => x * x * (3 - 2 * x);
+const out = (x) => 1 - (1 - x) ** 3;
+const lerp = (a, b, k) => a + (b - a) * k;
+const lerp3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+const pop = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 0.28 * Math.sin(x * Math.PI) * (1 - x) + (out(x) - 1));
+// Le coin descend, rebondit, tient, puis le téléphone retombe sur son appui (t en secondes depuis l'appui).
+function rock(t) {
+  if (t < 0 || t > 1.12) return 0;
+  if (t < 0.26) return seg(t, 0.10, 0.26) ** 2;
+  if (t < 0.42) return 1 - 0.14 * Math.sin(Math.PI * seg(t, 0.26, 0.42));
+  if (t < 0.62) return 1;
+  if (t < 0.94) return 1 - seg(t, 0.62, 0.94) ** 2;
+  return 0.10 * Math.sin(Math.PI * seg(t, 0.94, 1.12));
+}
+const ringOf = (t) => (t < 0.04 || t > 0.6 ? null : ease(seg(t, 0.04, 0.6)));
+const NAMES = Object.keys(COLORS);
+const FLAT = { cam: [0.19, 0.05, 0.20], target: [0.004, 0.003, -0.047], fov: 37 };
+const SCENES = [
+  { from: 0, to: 4.7, title: TXT.s1, taps: [1.3, 2.45, 3.55], shift: 150 },
+  { from: 4.7, to: 8.7, title: TXT.s2, sub: TXT.s2b, shift: 230 },
+  { from: 8.7, to: 13.1, title: TXT.s3, sub: TXT.s3b, shift: 230 },
+  { from: 13.1, to: 17.3, title: TXT.s4, taps: [13.9, 14.95, 16.0], shift: 150 },
+  { from: 17.3, to: 20.4, title: TXT.s5, shift: 60 },
+  { from: 20.4, to: 23.5, shift: 330 },
+];
+window.FILM = { duration: 23.5 };
+let S;
+window.ready = (async () => {
+  S = await createScene({ width: 1200, height: 1200 }); $('gl').appendChild(S.canvas);
+  await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('600 38px "Instrument Sans"'), document.fonts.load('700 38px "Instrument Sans"')]);
+  window.frame(0);
+})();
+
+window.frame = (t) => {
+  const i = Math.max(0, SCENES.findIndex(s => t >= s.from && t < s.to)), sc = SCENES[i >= 0 ? i : SCENES.length - 1];
+  const u = t - sc.from, d = sc.to - sc.from, k = u / d, last = i === SCENES.length - 1;
+  const fade = Math.min(seg(u, 0, 0.3), last ? 1 : 1 - seg(u, d - 0.22, d));
+  $('gl').style.opacity = fade; $('gl').style.transform = `translateY(${sc.shift}px)`;
+  const tin = out(seg(u, 0.12, 0.6));
+  $('title').innerHTML = sc.title || ''; $('title').style.opacity = sc.title ? Math.min(tin, fade) : 0; $('title').style.transform = `translateY(${(1 - tin) * 36}px)`;
+  const bin = out(seg(u, 0.5, 1.0));
+  $('sub').innerHTML = sc.sub || ''; $('sub').style.opacity = sc.sub ? Math.min(bin, fade) : 0; $('sub').style.transform = `translateY(${(1 - bin) * 24}px)`;
+  $('sub').style.top = ($('title').offsetTop + $('title').offsetHeight + 26) + 'px';
+  $('brand').style.opacity = last ? 0 : 1;
+  const ein = out(seg(u, 0.1, 0.7)); $('end').style.opacity = last ? ein : 0; $('end').style.transform = `translateY(${(1 - ein) * 40}px)`;
+  let clack = 0, o;
+  if (i === 0) {
+    const tap = sc.taps.map(x => t - x).filter(x => x >= 0).pop();
+    const r = tap == null ? 0 : rock(tap);
+    if (tap != null) clack = Math.max(seg(tap, 0.24, 0.3) * (1 - seg(tap, 0.5, 0.62)), seg(tap, 0.92, 0.98) * (1 - seg(tap, 1.2, 1.35)));
+    o = { ...FLAT, cam: lerp3(FLAT.cam, [0.176, 0.046, 0.186], ease(k)), pose: 'rest', rock: r, ring: tap == null ? null : ringOf(tap) };
+  } else if (i === 1) {
+    const e = ease(k);
+    o = { cam: lerp3([0.215, 0.075, -0.25], [0.165, 0.052, -0.185], e), target: [0.035, 0.09, 0], fov: 33, pose: 'stand', ground: false };
+  } else if (i === 2) {
+    if (u < 2.1) { // le patin seul, de face
+      o = { cam: lerp3([0, 0.014, 0.075], [0, 0.012, 0.064], ease(seg(u, 0, 2.1))), target: [0, 0.0034, 0], fov: 26, pose: 'none',
+        loose: [{ color: 'citron', x: 0, z: 0, spin: 180 + (1 - out(seg(u, 0.25, 1.0))) * 300, scale: pop(seg(u, 0.25, 0.75)), y: Math.max(0, Math.sin((u - 1.15) * 7)) ** 4 * 0.002 * seg(u, 1.15, 1.2) * (1 - seg(u, 1.55, 1.6)) }] };
+      $('gl').style.opacity = Math.min(fade, 1 - seg(u, 1.9, 2.1)); $('gl').style.transform = 'translateY(200px)';
+    } else {       // collé sous les caméras
+      const e = ease(seg(u, 2.1, d));
+      o = { cam: lerp3([0.10, 0.10, -0.33], [0.104, 0.088, -0.275], e), target: lerp3([0.006, 0.058, 0], [0.018, 0.052, 0], e), fov: 32, pose: 'stand', ground: false, foot: { color: 'citron', spin: 0 } };
+      $('gl').style.opacity = Math.min(fade, seg(u, 2.1, 2.35)); $('gl').style.transform = 'translateY(240px)';
+    }
+  } else if (i === 3) {
+    const tap = sc.taps.map(x => t - x).filter(x => x >= 0).pop();
+    o = { ...FLAT, cam: lerp3([0.176, 0.046, 0.186], FLAT.cam, ease(k)), pose: 'foot', foot: { color: 'citron', spin: -50 }, ring: tap == null ? null : ringOf(tap) };
+  } else {
+    const start = i === 4 ? 0.25 : -9;
+    o = { cam: lerp3([0.0, 0.03, 0.158], [0.0, 0.026, 0.148], i === 4 ? ease(k) : 1), target: [0, 0.0042, 0], fov: i === 4 ? 31 : 34, pose: 'none',
+      loose: NAMES.map((c, j) => { const a = seg(u, start + j * 0.13, start + j * 0.13 + 0.42); const hop = i === 5 ? Math.max(0, Math.sin((u - 0.5 - j * 0.12) * 5.2)) ** 6 * 0.0035 * (1 - seg(u, 2.2, 2.6)) : 0;
+        return { color: c, x: -0.0345 + j * 0.0138, z: 0, spin: 180 + (1 - out(a)) * 140, scale: pop(a), y: hop }; }) };
+  }
+  $('clack').style.opacity = clack; $('clack').style.left = '960px'; $('clack').style.top = '585px'; $('clack').style.transform = `rotate(-8deg) scale(${0.8 + 0.2 * clack})`;
+  S.shot(o);
+};
+</script></body></html>

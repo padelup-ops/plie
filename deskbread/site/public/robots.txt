@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://deskbread.netlify.app/sitemap.xml
