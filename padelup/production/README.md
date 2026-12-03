@@ -1,13 +1,13 @@
 # Serveur de production : routes attendues par l'app (carte, match OSM, météo)
 
-Les trois patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
+Les quatre patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
 de `main` (commit 2d042f6) :
 
 ```
 git checkout -b feature/clubs-osm-meteo main
 git am /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch \
-       /chemin/vers/0003-clubs-recensement-sirene.patch
-python manage.py test app        # 65 tests, tous passent
+       /chemin/vers/0003-clubs-recensement-sirene.patch /chemin/vers/0004-google-places.patch
+python manage.py test app        # 70 tests, tous passent
 ```
 
 Il ajoute :
@@ -36,6 +36,28 @@ Pour Sirene, il revérifie que c'est un lieu de jeu : jamais un siège social en
 lotissement ou de domiciliation, ni un entrepreneur individuel (leur adresse est souvent celle d'une personne).
 
 Sans ce patch, ces clubs restent visibles dans l'app mais « Créer un match ici » y répond « Club introuvable ».
+
+## Google Maps, service payant (`0004-google-places.patch`)
+
+L'app ajoute à la carte les clubs que seul Google Maps connaît et affiche sur la fiche d'un club ses photos, sa note
+Google, ses horaires, son téléphone et son site. Tout passe par le serveur, qui garde la clé :
+
+| Route | Rôle | Tarif Google |
+|---|---|---|
+| `GET /api/places/google/?lat=&lng=&radius_km=` | clubs de padel autour d'un point (30 km au plus) | Text Search Pro |
+| `GET /api/places/google/<id>/`, `GET /api/places/google/match/?name=&lat=&lng=` | fiche d'un club | Place Details Enterprise (recherche de l'identifiant : gratuite) |
+| `GET /api/places/google/photo/?name=&w=` | une photo (redirection vers l'image chez Google) | Place Photos |
+
+À faire une fois :
+
+1. Console Google Cloud, projet PadelUp (facturation active) : activer « Places API (New) ».
+2. Créer une clé API limitée à « Places API (New) » ; fixer un plafond par jour et une alerte de budget.
+3. Railway, service du serveur : variable `GOOGLE_PLACES_API_KEY` (et, si besoin, `GOOGLE_PLACES_DAILY_LIMIT`,
+   2000 appels facturés par jour par défaut ; 0 = sans plafond).
+
+Les appels facturés du jour sont visibles dans l'admin (« Api usages »). Sans clé, les routes répondent 503 et l'app
+masque tout ce qui vient de Google. Conditions de Google : rien n'est gardé, sauf l'identifiant du lieu ; l'app cite
+« Google Maps » et les auteurs des photos.
 
 ## Notes et prix inventés (`0002-nettoyer-clubs.patch`)
 
