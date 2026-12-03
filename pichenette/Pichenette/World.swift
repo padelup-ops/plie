@@ -285,7 +285,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         world.place(time: 0, dt: 1.0 / 60)
 
         world.rig.eulerAngles.y = 0
-        world.cameraNode.position = SCNVector3(0, 7.8, 7.6)
+        world.cameraNode.position = SCNVector3(0, 7.5, 8.5)
         world.cameraNode.eulerAngles.x = 0
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
