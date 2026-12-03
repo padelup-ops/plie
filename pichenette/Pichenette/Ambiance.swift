@@ -49,9 +49,9 @@ struct Ambiance: Identifiable, Equatable {
         id: "gym", fr: "Salle de boxe", en: "Boxing gym", place: .gym,
         sky: [(0, 0x0B0907), (1, 0x0B0907)], stars: false,
         wall: 0x6E3626, floor: 0x2A2622, rough: 0.7,
-        cabinet: 0x1C2B4A, leather: 0xB01E1E, accent: 0xFFB21F,
+        cabinet: 0xB3161B, leather: 0xB01E1E, accent: 0xFF2A1A,
         key: (0xFFE2B8, 2000), left: (0xFF8A3D, 500), right: (0x3D8BFF, 350), ambient: (0xFFE8D0, 160),
-        swatch: (0x6E3626, 0xFFB21F))
+        swatch: (0x6E3626, 0xFF2A1A))
 
     /// Une salle d'arcade : des tubes de néon et des bornes allumées.
     static let arcade = Ambiance(

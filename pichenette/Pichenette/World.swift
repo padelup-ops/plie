@@ -4,12 +4,12 @@ import UIKit
 
 // MARK: - La scène 3D
 //
-// Une machine à coup de poing de fête foraine, dans un lieu sombre : une grande borne laquée sous un projecteur,
-// un fronton avec son afficheur à chiffres lumineux et ses ampoules qui clignotent, et la poire de cuir pendue
-// sous le fronton. Le coup envoie la poire en arrière dans la borne, elle cogne le plafond et revient en se
-// balançant ; une onde et des étincelles partent, la caméra tremble. L'afficheur compte jusqu'à la force
-// mesurée (en g) et l'échelle d'ampoules monte avec lui, de 0 à 10 g ; à 10 g la cloche sonne et le fronton
-// s'affole. Le lieu et ses lumières dépendent de l'ambiance (`Ambiance`).
+// Une machine à coup de poing de fête foraine, dans un lieu sombre : une grande borne laquée sous un projecteur.
+// En haut, le logement où pend la poire de cuir, bordé d'ampoules qui clignotent ; dessous, le grand panneau
+// avec le score en chiffres lumineux, le record, et l'échelle graduée de 1 à 10 g ; en bas, le socle.
+// Le coup envoie la poire en arrière dans son logement, elle cogne le plafond et revient en se balançant ; une
+// onde et des étincelles partent, la caméra tremble. L'afficheur compte jusqu'à la force mesurée et l'échelle
+// monte avec lui ; à 10 g la cloche sonne et les ampoules s'affolent. Le lieu dépend de l'ambiance (`Ambiance`).
 
 final class World: NSObject, SCNSceneRendererDelegate {
     let scene = SCNScene()
@@ -40,17 +40,20 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private var rings: [SCNNode] = []
     private var sparkNode = SCNNode()
     private var confettiNode = SCNNode()
-    /// L'échelle de force : deux colonnes de dix ampoules, allumées rang par rang, à gauche puis à droite.
+    /// L'échelle graduée du panneau : dix ampoules, une par g.
     private var bulbs: [SCNNode] = []
     private var bulbOn: [SCNMaterial] = []
     private var bulbOff = SCNMaterial()
     private var lit = 0
-    /// L'afficheur du fronton : quatre chiffres de sept segments, et sa virgule.
+    /// Les deux afficheurs du panneau : le score et le record, quatre chiffres de sept segments chacun.
     private var segments: [[SCNNode]] = []
+    private var recordSegments: [[SCNNode]] = []
     private var ledOn = SCNMaterial()
     private var ledOff = SCNMaterial()
     private var shown = -1
-    /// Les ampoules du fronton, qui clignotent une sur deux.
+    private var shownRecord = -1
+    private var record = 0.0
+    /// Les ampoules de fête autour du logement, qui clignotent une sur deux.
     private var marquee: [SCNNode] = []
     private var lampOn = SCNMaterial()
     private var lampOff = SCNMaterial()
@@ -65,8 +68,6 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private var freeze: Double?
     private var rang = false
     private var level = 0.0
-    /// Ce que l'afficheur montre au repos (le record, sur le menu).
-    private var idleScore = 0.0
     /// Le dernier coup : son instant et sa force (de 0 à 1), pour la secousse de la caméra.
     private var kickTime: TimeInterval = -10
     private var kick: Float = 0
@@ -85,9 +86,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private let lock = NSLock()
 
     /// Le centre de la poire au repos, l'attache de son bras, et le nombre d'ampoules de l'échelle.
-    private static let center: Float = 5.4
-    private static let pivot = SCNVector3(0, 8.0, 0.2)
-    private static let bulbCount = 20
+    private static let center: Float = 7.9
+    private static let pivot = SCNVector3(0, 10.1, 0.2)
+    private static let bulbCount = 10
     /// Les segments allumés de chaque chiffre : a en haut, puis b, c, d, e, f dans le sens des aiguilles, g au milieu.
     private static let glyphs = ["abcdef", "bc", "abdeg", "abcdg", "bcfg", "acdfg", "acdefg", "abc", "abcdefg", "abcdfg"]
 
@@ -111,12 +112,14 @@ final class World: NSObject, SCNSceneRendererDelegate {
         }
     }
 
-    /// Le cadrage : sur le menu, la borne recule sous le titre et son afficheur montre `score` (le record).
-    func frame(menu: Bool, score: Double = 0) {
-        enqueue { [self] _ in
-            wideTarget = menu ? 1 : 0
-            idleScore = score
-        }
+    /// Le cadrage : sur le menu, la borne recule sous le titre.
+    func frame(menu: Bool) {
+        enqueue { [self] _ in wideTarget = menu ? 1 : 0 }
+    }
+
+    /// Le record à écrire sur le petit afficheur, en g.
+    func best(_ g: Double) {
+        enqueue { [self] _ in record = g }
     }
 
     /// Le doigt vient de toucher : la poire part déjà un peu, tout de suite, avant même la mesure.
@@ -205,7 +208,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         // puis se balance de moins en moins.
         swingSpeed += (-46 * swing - 2.6 * swingSpeed) * dt
         swing += swingSpeed * dt
-        if swing > 1.0 { swing = 1.0; swingSpeed = -0.45 * swingSpeed }
+        if swing > 0.95 { swing = 0.95; swingSpeed = -0.45 * swingSpeed }
         if swing < -0.8 { swing = -0.8; swingSpeed = -0.45 * swingSpeed }
         arm.eulerAngles.x = swing
         let since = Float(time - kickTime)
@@ -213,7 +216,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         let punch = since < 2 ? kick * exp(-since * 5) : 0
         bag.scale = SCNVector3(1 + 0.12 * squash, 1 + 0.12 * squash, 1 - 0.3 * squash)
 
-        // L'échelle de force : une ampoule par demi-g, allumées jusqu'à la force affichée.
+        // L'échelle graduée : une ampoule par g, allumées jusqu'à la force affichée.
         let wanted = min(bulbs.count, Int(level / (Scale.top / Double(World.bulbCount)) + 0.0001))
         if wanted != lit {
             for (i, bulb) in bulbs.enumerated() where (i < wanted) != (i < lit) {
@@ -222,10 +225,11 @@ final class World: NSObject, SCNSceneRendererDelegate {
             lit = wanted
         }
 
-        // L'afficheur : le compteur en jeu, le record au repos.
-        display(mode == .idle ? idleScore : level)
+        // Les afficheurs : le compteur (zéro au repos), et le record.
+        shown = display(mode == .idle ? 0 : level, on: segments, was: shown)
+        shownRecord = display(record, on: recordSegments, was: shownRecord)
 
-        // Les ampoules du fronton clignotent une sur deux ; très vite quand la cloche sonne.
+        // Les ampoules de fête clignotent une sur deux ; très vite quand la cloche sonne.
         let pace = time < jackpotUntil ? 14.0 : 2.2
         let now = Int(time * pace)
         if now != beat {
@@ -247,11 +251,11 @@ final class World: NSObject, SCNSceneRendererDelegate {
         rig.eulerAngles.y = sin(Float(time) * 0.3) * 0.04
     }
 
-    /// Écrit un score sur l'afficheur : « 5,20 », « 11,00 ». Rien ne change tant que le nombre affiché est le même.
-    private func display(_ value: Double) {
+    /// Écrit un score sur un afficheur : « 5,20 », « 11,00 ». Rien ne change tant que le nombre affiché (`was`,
+    /// en centièmes) est le même. Rend le nombre affiché.
+    private func display(_ value: Double, on segments: [[SCNNode]], was: Int) -> Int {
         let hundredths = min(9999, max(0, Int((value * 100).rounded())))
-        guard hundredths != shown, segments.count == 4 else { return }
-        shown = hundredths
+        guard hundredths != was, segments.count == 4 else { return was }
         let digits = [hundredths / 1000, hundredths / 100 % 10, hundredths / 10 % 10, hundredths % 10]
         for (place, digit) in digits.enumerated() {
             let blank = place == 0 && digit == 0
@@ -260,6 +264,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
                 segments[place][k].geometry?.materials = [!blank && glyph.contains(letter) ? ledOn : ledOff]
             }
         }
+        return hundredths
     }
 
     private func ringBell(time: TimeInterval) {
@@ -272,15 +277,15 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
     // MARK: L'icône
 
-    /// L'icône de l'app, rendue depuis la vraie scène : la poire sous le fronton allumé (captures : `-shot icon`).
+    /// L'icône de l'app, rendue depuis la vraie scène : la poire au-dessus du score (captures : `-shot icon`).
     static func iconImage() -> UIImage {
-        let world = World(ambiance: .fair)
-        world.level = Scale.top
+        let world = World(ambiance: .gym)
+        world.level = 9.99
         world.mode = .done
         world.place(time: 0, dt: 1.0 / 60)
 
         world.rig.eulerAngles.y = 0
-        world.cameraNode.position = SCNVector3(0, 7.2, 8.2)
+        world.cameraNode.position = SCNVector3(0, 7.55, 8.0)
         world.cameraNode.eulerAngles.x = 0
         let renderer = SCNRenderer(device: nil, options: nil)
         renderer.scene = world.scene
@@ -359,8 +364,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
         keyLight.zFar = 80
         let keyNode = SCNNode()
         keyNode.light = keyLight
-        keyNode.position = SCNVector3(2.5, 17, 10)
-        keyNode.look(at: SCNVector3(0, 5.5, -1))
+        keyNode.position = SCNVector3(2.5, 14.5, 14)
+        keyNode.look(at: SCNVector3(0, 6, -1))
         scene.rootNode.addChildNode(keyNode)
 
         // Deux lumières de couleur, une de chaque côté : elles dessinent les bords de la borne et de la poire.
@@ -384,7 +389,9 @@ final class World: NSObject, SCNSceneRendererDelegate {
         bulbOn = []
         rings = []
         segments = []
+        recordSegments = []
         shown = -1
+        shownRecord = -1
         marquee = []
         beat = -1
         arm = SCNNode(); bag = SCNNode(); sparkNode = SCNNode(); confettiNode = SCNNode()
@@ -572,21 +579,29 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
     // MARK: La borne
 
-    /// La machine à coup de poing : un socle, deux montants qui encadrent le creux où part la poire, un fronton
-    /// avec son afficheur et ses ampoules, et la poire de cuir pendue sous le fronton.
+    /// La machine à coup de poing : en haut le logement où pend la poire, dessous le grand panneau (le score,
+    /// le record, l'échelle graduée), en bas le socle avec ses boutons et son monnayeur.
     private func buildMachine() {
         let a = ambiance
         let chrome: UInt32 = 0xB9BEC8
         func panel(_ w: CGFloat, _ h: CGFloat, _ d: CGFloat, at position: SCNVector3) {
-            stage.addChildNode(World.node(SCNBox(width: w, height: h, length: d, chamferRadius: 0.07), a.cabinet, at: position, rough: 0.32, metal: 0.15))
+            stage.addChildNode(World.node(SCNBox(width: w, height: h, length: d, chamferRadius: 0.07), a.cabinet, at: position, rough: 0.3, metal: 0.15))
         }
         func strip(_ w: CGFloat, _ h: CGFloat, at position: SCNVector3) {
             stage.addChildNode(World.node(SCNBox(width: w, height: h, length: 0.08, chamferRadius: 0.03), chrome, at: position, rough: 0.3, metal: 0.9))
         }
+        func write(_ string: String, height: Float, color: UInt32, at position: SCNVector3) {
+            let text = World.label(string, height: height, color: UIColor(hex: color))
+            text.position = position
+            stage.addChildNode(text)
+        }
 
-        // Le socle, avec sa plaque : la fente à pièces, le bouton, la grille du haut-parleur.
-        panel(5.0, 2.8, 3.9, at: SCNVector3(0, 1.4, -1.45))
-        strip(5.04, 0.12, at: SCNVector3(0, 2.74, 0.5))
+        // Le corps de la borne, d'un bloc, du sol jusqu'au logement de la poire ; deux joncs de chrome.
+        panel(5.0, 6.4, 3.9, at: SCNVector3(0, 3.2, -1.45))
+        strip(5.04, 0.1, at: SCNVector3(0, 2.74, 0.5))
+        strip(5.04, 0.1, at: SCNVector3(0, 6.38, 0.5))
+
+        // Le socle : la plaque avec la fente à pièces, le bouton, la grille du haut-parleur.
         stage.addChildNode(World.node(SCNBox(width: 3.4, height: 1.5, length: 0.06, chamferRadius: 0.05), 0x0E0F12, at: SCNVector3(0, 1.45, 0.51), rough: 0.5, metal: 0.3))
         stage.addChildNode(World.node(SCNBox(width: 0.12, height: 0.5, length: 0.04, chamferRadius: 0.01), chrome, at: SCNVector3(-1.1, 1.6, 0.55), rough: 0.3, metal: 0.9))
         let button = World.flat(SCNCylinder(radius: 0.26, height: 0.1), UIColor(hex: a.accent))
@@ -597,90 +612,71 @@ final class World: NSObject, SCNSceneRendererDelegate {
             stage.addChildNode(World.node(SCNBox(width: 1.1, height: 0.05, length: 0.03, chamferRadius: 0.01), 0x3A3D45, at: SCNVector3(0, 1.3 + Float(k) * 0.16, 0.55), rough: 0.5))
         }
 
-        // Le creux où part la poire : un fond noir, deux montants.
-        stage.addChildNode(World.node(SCNBox(width: 4.8, height: 5.4, length: 0.3, chamferRadius: 0), 0x08090B, at: SCNVector3(0, 5.5, -3.5), rough: 0.8))
-        for side in [-1, 1] as [Float] {
-            panel(0.9, 5.4, 3.2, at: SCNVector3(side * 1.95, 5.5, -1.8))
-            strip(0.08, 5.4, at: SCNVector3(side * 1.46, 5.5, -0.2))
-        }
+        // Le grand panneau : une plaque sombre cerclée de chrome, le nom du jeu en haut.
+        stage.addChildNode(World.node(SCNBox(width: 4.5, height: 3.36, length: 0.06, chamferRadius: 0.2), chrome, at: SCNVector3(0, 4.6, 0.5), rough: 0.3, metal: 0.9))
+        let plate = World.flat(SCNBox(width: 4.36, height: 3.22, length: 0.06, chamferRadius: 0.16), UIColor(hex: 0x0C0708))
+        plate.position = SCNVector3(0, 4.6, 0.52)
+        stage.addChildNode(plate)
+        write("PICHENETTE", height: 0.27, color: 0xFFFFFF, at: SCNVector3(-0.5, 5.93, 0.57))
 
-        // L'échelle de force : dix rangées de deux ampoules, de bas en haut. Chaque rangée s'allume à gauche
-        // puis à droite, à la couleur du rang qu'elle représente.
-        bulbOff = World.matte(0x3A342A, rough: 0.4, metal: 0.1)
+        // Le score, en grands chiffres ; dessous, le record en petits.
+        ledOn = World.constant(UIColor(hex: a.accent))
+        ledOff = World.constant(UIColor(hex: a.accent).scaled(0.13))
+        segments = digits(center: SCNVector3(-0.5, 5.0, 0.56), size: 0.74, glass: (3.1, 1.16))
+        write(T("FORCE, EN g", "FORCE, IN g"), height: 0.13, color: 0x9A9EA8, at: SCNVector3(-0.5, 4.27, 0.57))
+        recordSegments = digits(center: SCNVector3(-0.5, 3.78, 0.56), size: 0.38, glass: (1.7, 0.62))
+        write(T("RECORD", "BEST"), height: 0.13, color: 0x9A9EA8, at: SCNVector3(-0.5, 3.3, 0.57))
+
+        // L'échelle graduée, sur le côté du panneau : une ampoule par g, de 1 en bas à 10 en haut, à la
+        // couleur du rang qu'elle représente.
+        bulbOff = World.constant(UIColor(hex: 0x2A2420))
         for i in 0..<World.bulbCount {
             let g = Double(i + 1) * Scale.top / Double(World.bulbCount)
             bulbOn.append(World.constant(UIColor(hex: Tier.all[Tier.index(at: g)].color)))
-            let lamp = SCNSphere(radius: 0.17)
-            lamp.segmentCount = 20
+            let lamp = SCNSphere(radius: 0.105)
+            lamp.segmentCount = 16
             lamp.materials = [bulbOff]
             let node = SCNNode(geometry: lamp)
-            node.position = SCNVector3(i % 2 == 0 ? -1.98 : 1.98, 3.25 + Float(i / 2) * 0.5, -0.17)
+            let y = 3.3 + Float(i) * 0.285
+            node.position = SCNVector3(1.4, y, 0.56)
             node.castsShadow = false
             stage.addChildNode(node)
             bulbs.append(node)
+            write("\(i + 1)", height: 0.15, color: 0xE8EAEE, at: SCNVector3(1.82, y, 0.57))
         }
 
-        // Le fronton, en surplomb : l'afficheur noir, cerclé de chrome, et une rangée d'ampoules tout autour.
-        panel(5.2, 2.5, 4.0, at: SCNVector3(0, 9.45, -1.4))
-        stage.addChildNode(World.node(SCNBox(width: 4.0, height: 1.56, length: 0.06, chamferRadius: 0.06), chrome, at: SCNVector3(0, 9.45, 0.61), rough: 0.3, metal: 0.9))
-        // Le fond de l'afficheur ne prend pas la lumière : il reste noir, et seuls les segments allumés se lisent.
-        let glass = World.flat(SCNBox(width: 3.84, height: 1.4, length: 0.06, chamferRadius: 0.04), UIColor(hex: 0x030303))
-        glass.position = SCNVector3(0, 9.45, 0.63)
-        stage.addChildNode(glass)
+        // Le logement de la poire : un fond noir, deux montants, un chapeau qui avance un peu.
+        stage.addChildNode(World.node(SCNBox(width: 4.8, height: 4.0, length: 0.3, chamferRadius: 0), 0x08090B, at: SCNVector3(0, 8.35, -3.5), rough: 0.8))
+        for side in [-1, 1] as [Float] {
+            panel(0.9, 4.0, 3.9, at: SCNVector3(side * 1.95, 8.35, -1.45))
+            strip(0.08, 3.9, at: SCNVector3(side * 1.46, 8.35, 0.5))
+        }
+        panel(5.2, 0.5, 4.0, at: SCNVector3(0, 10.5, -1.4))
+
+        // Les ampoules de fête : une rangée sur le chapeau, une colonne sur chaque montant. Elles clignotent.
         lampOn = World.constant(UIColor(hex: 0xFFE2A8))
         lampOff = World.matte(0x6A5A3A, rough: 0.4)
-        var spots: [(Float, Float)] = []
-        for k in 0..<9 { spots.append((-2.32 + Float(k) * 0.58, 10.45)) }
-        for k in 0..<3 { spots.append((2.32, 9.95 - Float(k) * 0.5)) }
-        for k in 0..<9 { spots.append((2.32 - Float(k) * 0.58, 8.45)) }
-        for k in 0..<3 { spots.append((-2.32, 8.95 + Float(k) * 0.5)) }
+        var spots: [SCNVector3] = []
+        for k in 0..<9 { spots.append(SCNVector3(-2.32 + Float(k) * 0.58, 10.5, 0.62)) }
+        for k in 0..<7 { spots.append(SCNVector3(1.98, 9.75 - Float(k) * 0.5, 0.52)) }
+        for k in 0..<7 { spots.append(SCNVector3(-1.98, 6.75 + Float(k) * 0.5, 0.52)) }
         for spot in spots {
             let lamp = SCNSphere(radius: 0.13)
             lamp.segmentCount = 16
             lamp.materials = [lampOff]
             let node = SCNNode(geometry: lamp)
-            node.position = SCNVector3(spot.0, spot.1, 0.62)
+            node.position = spot
             node.castsShadow = false
             stage.addChildNode(node)
             marquee.append(node)
         }
 
-        // Les quatre chiffres de l'afficheur, de sept segments chacun, et la virgule après le deuxième.
-        ledOn = World.constant(UIColor(hex: a.accent))
-        ledOff = World.constant(UIColor(hex: a.accent).scaled(0.13))
-        let across: [(Float, Float)] = [(0, 0.5), (0, -0.5), (0, 0)]          // a, d, g
-        let upright: [(Float, Float)] = [(0.27, 0.25), (0.27, -0.25), (-0.27, -0.25), (-0.27, 0.25)]   // b, c, e, f
-        for x in [-1.38, -0.58, 0.42, 1.22] as [Float] {
-            var digit = [SCNNode](repeating: SCNNode(), count: 7)
-            for (k, spot) in across.enumerated() {
-                let bar = SCNNode(geometry: SCNBox(width: 0.4, height: 0.1, length: 0.03, chamferRadius: 0.03))
-                bar.position = SCNVector3(x + spot.0, 9.45 + spot.1, 0.67)
-                digit[[0, 3, 6][k]] = bar
-            }
-            for (k, spot) in upright.enumerated() {
-                let bar = SCNNode(geometry: SCNBox(width: 0.1, height: 0.4, length: 0.03, chamferRadius: 0.03))
-                bar.position = SCNVector3(x + spot.0, 9.45 + spot.1, 0.67)
-                digit[[1, 2, 4, 5][k]] = bar
-            }
-            for bar in digit {
-                bar.geometry?.materials = [ledOff]
-                bar.castsShadow = false
-                stage.addChildNode(bar)
-            }
-            segments.append(digit)
-        }
-        let comma = SCNNode(geometry: SCNBox(width: 0.11, height: 0.11, length: 0.03, chamferRadius: 0.03))
-        comma.geometry?.materials = [ledOn]
-        comma.position = SCNVector3(-0.08, 8.95, 0.67)
-        comma.castsShadow = false
-        stage.addChildNode(comma)
-
         // La poire : du cuir rouge, deux coutures, un col noir, une plaque frappée d'un éclair.
-        // Le bras tourne autour de son attache, sous le fronton.
+        // Le bras tourne autour de son attache, sous le chapeau.
         let reach = World.pivot.y - World.center
         stage.addChildNode(World.node(SCNBox(width: 0.5, height: 0.3, length: 0.9, chamferRadius: 0.04), chrome, at: SCNVector3(0, World.pivot.y + 0.08, World.pivot.z - 0.2), rough: 0.35, metal: 0.9))
         arm.addChildNode(World.node(SCNSphere(radius: 0.2), chrome, at: SCNVector3(0, 0, 0), rough: 0.3, metal: 0.9))
-        arm.addChildNode(World.node(SCNCylinder(radius: 0.08, height: 0.9), chrome, at: SCNVector3(0, -0.45, 0), rough: 0.3, metal: 0.9))
+        arm.addChildNode(World.node(SCNCylinder(radius: 0.08, height: 0.6), chrome, at: SCNVector3(0, -0.3, 0), rough: 0.3, metal: 0.9))
         let round = SCNSphere(radius: 1.25)
         round.segmentCount = 64
         let body = World.node(round, a.leather, at: SCNVector3(0, 0, 0), rough: 0.42)
@@ -728,9 +724,46 @@ final class World: NSObject, SCNSceneRendererDelegate {
         sparkNode.position = SCNVector3(0, World.center, 1.8)
         stage.addChildNode(sparkNode)
 
-        // La gerbe d'étincelles de la cloche part du haut du fronton.
-        confettiNode.position = SCNVector3(0, 10.7, 0.4)
+        // La gerbe d'étincelles de la cloche part du haut de la borne.
+        confettiNode.position = SCNVector3(0, 10.8, 0.4)
         stage.addChildNode(confettiNode)
+    }
+
+    /// Un afficheur : sa vitre noire, quatre chiffres de sept segments, et la virgule après le deuxième.
+    /// `size` est l'échelle des chiffres (1 : un chiffre fait 1,1 de haut). Rend les segments, chiffre par chiffre.
+    private func digits(center: SCNVector3, size: Float, glass: (CGFloat, CGFloat)) -> [[SCNNode]] {
+        let pane = World.flat(SCNBox(width: glass.0, height: glass.1, length: 0.04, chamferRadius: 0.04), UIColor(hex: 0x030303))
+        pane.position = SCNVector3(center.x, center.y, center.z - 0.02)
+        stage.addChildNode(pane)
+        let long = CGFloat(0.4 * size), thin = CGFloat(0.1 * size)
+        let across: [(Float, Float)] = [(0, 0.5), (0, -0.5), (0, 0)]          // a, d, g
+        let upright: [(Float, Float)] = [(0.27, 0.25), (0.27, -0.25), (-0.27, -0.25), (-0.27, 0.25)]   // b, c, e, f
+        var all: [[SCNNode]] = []
+        for x in [-1.38, -0.58, 0.42, 1.22] as [Float] {
+            var digit = [SCNNode](repeating: SCNNode(), count: 7)
+            for (k, spot) in across.enumerated() {
+                let bar = SCNNode(geometry: SCNBox(width: long, height: thin, length: 0.03, chamferRadius: thin * 0.3))
+                bar.position = SCNVector3(center.x + (x + spot.0) * size, center.y + spot.1 * size, center.z + 0.02)
+                digit[[0, 3, 6][k]] = bar
+            }
+            for (k, spot) in upright.enumerated() {
+                let bar = SCNNode(geometry: SCNBox(width: thin, height: long, length: 0.03, chamferRadius: thin * 0.3))
+                bar.position = SCNVector3(center.x + (x + spot.0) * size, center.y + spot.1 * size, center.z + 0.02)
+                digit[[1, 2, 4, 5][k]] = bar
+            }
+            for bar in digit {
+                bar.geometry?.materials = [ledOff]
+                bar.castsShadow = false
+                stage.addChildNode(bar)
+            }
+            all.append(digit)
+        }
+        let comma = SCNNode(geometry: SCNBox(width: thin * 1.1, height: thin * 1.1, length: 0.03, chamferRadius: thin * 0.3))
+        comma.geometry?.materials = [ledOn]
+        comma.position = SCNVector3(center.x - 0.08 * size, center.y - 0.5 * size, center.z + 0.02)
+        comma.castsShadow = false
+        stage.addChildNode(comma)
+        return all
     }
 
     // MARK: Les pièces
@@ -759,6 +792,21 @@ final class World: NSObject, SCNSceneRendererDelegate {
         let n = SCNNode(geometry: geometry)
         n.position = position
         return n
+    }
+
+    /// Une inscription du panneau, centrée sur sa position ; `height` est la hauteur d'une capitale.
+    private static func label(_ string: String, height: Float, color: UIColor) -> SCNNode {
+        let text = SCNText(string: string, extrusionDepth: 0.2)
+        text.font = UIFont.systemFont(ofSize: 10, weight: .black)
+        text.flatness = 0.15
+        text.materials = [constant(color)]
+        let node = SCNNode(geometry: text)
+        let (low, high) = node.boundingBox
+        node.pivot = SCNMatrix4MakeTranslation((low.x + high.x) / 2, (low.y + high.y) / 2, 0)
+        let size = height / 7.1
+        node.scale = SCNVector3(size, size, size)
+        node.castsShadow = false
+        return node
     }
 
     private static func flat(_ geometry: SCNGeometry, _ color: UIColor) -> SCNNode {

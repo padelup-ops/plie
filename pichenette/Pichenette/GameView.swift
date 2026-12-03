@@ -45,7 +45,8 @@ final class Game {
             Haptics.success()
         }
         world.onApex = { [weak self] in self?.finish() }
-        world.frame(menu: true, score: best)
+        world.frame(menu: true)
+        world.best(best)
     }
 
     func choose(_ chosen: Ambiance) {
@@ -79,7 +80,7 @@ final class Game {
         UIApplication.shared.isIdleTimerDisabled = false
         outcome = nil
         phase = .menu
-        world.frame(menu: true, score: best)
+        world.frame(menu: true)
     }
 
     /// Le doigt a touché l'écran à l'instant `touch` (l'horloge des touchers).
@@ -138,6 +139,7 @@ final class Game {
         if record {
             best = target
             UserDefaults.standard.set(best, forKey: "best")
+            world.best(best)
         }
         if trace.isEmpty { trace = meter.trace(touch: 0, peak: target) }
         outcome = Outcome(g: target, tier: tier, record: record, trace: trace)
