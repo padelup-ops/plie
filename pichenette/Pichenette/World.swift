@@ -12,6 +12,8 @@ import UIKit
 // accrochée ; une onde et des étincelles partent, la caméra tremble. L'afficheur compte jusqu'à la force
 // mesurée et l'échelle monte avec lui ; à 999 la cloche sonne et les ampoules s'affolent. Le lieu dépend de
 // l'ambiance (`Ambiance`).
+// Le spectacle : la borne est cerclée de néons qui respirent, ses ampoules courent en chenillard, deux
+// faisceaux balaient la salle et le sol poli renvoie tout. Pendant que le compteur monte, un stroboscope bat.
 
 final class World: NSObject, SCNSceneRendererDelegate {
     let scene = SCNScene()
@@ -61,6 +63,22 @@ final class World: NSObject, SCNSceneRendererDelegate {
     private var lampOff = SCNMaterial()
     private var beat = -1
     private var jackpotUntil: TimeInterval = 0
+    /// Les néons de la borne : une seule matière, dont l'éclat respire au repos et bat pendant le spectacle.
+    private var neon = SCNMaterial()
+    /// La lueur des néons sur le sol, devant la borne.
+    private var glowLight = SCNLight()
+    /// Le stroboscope : une lumière blanche devant la borne.
+    private let strobeLight = SCNLight()
+    /// Les faisceaux qui balaient la salle, et l'avancée de leur balayage.
+    private var beams: [SCNNode] = []
+    private var sweep: Float = 0
+    /// Le spectacle de lumière (stroboscope, néons, faisceaux) : son début et sa fin.
+    private var showStart: TimeInterval = 0
+    private var showUntil: TimeInterval = 0
+    /// Pas de stroboscope pour qui a demandé moins d'animations dans les réglages de l'iPhone.
+    private let calm = UIAccessibility.isReduceMotionEnabled
+    /// Les éclairs du stroboscope par seconde : jamais plus de trois, la limite admise pour les yeux sensibles.
+    private static let flashes = 2.8
 
     private enum Mode { case idle, counting, done }
     private var mode: Mode = .idle
@@ -170,6 +188,8 @@ final class World: NSObject, SCNSceneRendererDelegate {
             self.freeze = freeze
             rang = false
             mode = .counting
+            showStart = time
+            showUntil = time + duration + 0.3
             kickTime = time
             kick = Float(min(1, 0.35 + force / 8))
             swingSpeed += 3 + Float(min(force, 12))
@@ -195,6 +215,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         enqueue { [self] _ in
             mode = .idle
             level = 0
+            showUntil = 0
         }
     }
 
@@ -261,13 +282,37 @@ final class World: NSObject, SCNSceneRendererDelegate {
         shown = display(mode == .idle ? 0 : level, on: segments, was: shown)
         shownRecord = display(record, on: recordSegments, was: shownRecord)
 
-        // Les ampoules de fête clignotent une sur deux ; très vite quand la cloche sonne.
-        let pace = time < jackpotUntil ? 14.0 : 2.2
+        // Le spectacle de lumière : pendant que le compteur monte, et plus longtemps quand la cloche sonne, un
+        // stroboscope bat (jamais plus de trois éclairs par seconde, et pas du tout si l'on a demandé moins
+        // d'animations). Entre deux éclairs le projecteur baisse : la borne ne tient plus que par ses néons.
+        let show = mode == .counting || time < showUntil
+        let turn = (time - showStart) * World.flashes
+        let flash = show && !calm && (freeze != nil || turn - turn.rounded(.down) < 0.3)
+        strobeLight.intensity = flash ? 1500 : 0
+        keyLight.intensity = ambiance.key.1 * (show && !calm && !flash ? 0.4 : 1)
+        // Les néons respirent au repos ; pendant le spectacle ils battent avec le stroboscope.
+        let glow = show ? (calm ? 1.0 : (flash ? 1.0 : 0.3)) : 0.74 + 0.26 * sin(time * 2.4)
+        neon.diffuse.intensity = CGFloat(glow)
+        glowLight.intensity = CGFloat(520 * glow)
+        // Les faisceaux balaient lentement la salle ; pendant le spectacle ils s'allument en grand et s'affolent.
+        sweep += dt * (show ? 3.2 : 0.5)
+        for (i, beam) in beams.enumerated() {
+            let side: Float = i % 2 == 0 ? -1 : 1
+            beam.eulerAngles = SCNVector3(0.42 + 0.2 * sin(sweep * 0.8 + Float(i) * 2.1), 0,
+                                          side * (0.3 + 0.34 * sin(sweep + Float(i) * 1.3)))
+            beam.opacity = show ? (flash || calm ? 1 : 0.5) : 0.34
+        }
+
+        // Les ampoules de fête courent en chenillard autour du logement, deux allumées, deux éteintes ; plus vite
+        // pendant le spectacle, et toutes ensemble avec le stroboscope quand la cloche sonne.
+        let jackpot = time < jackpotUntil
+        let pace = jackpot ? World.flashes * 2 : (show ? 16.0 : 5.0)
         let now = Int(time * pace)
         if now != beat {
             beat = now
             for (i, lamp) in marquee.enumerated() {
-                lamp.geometry?.materials = [(i + now) % 2 == 0 ? lampOn : lampOff]
+                let on = jackpot ? now % 2 == 0 : ((i - now) % 4 + 4) % 4 < 2
+                lamp.geometry?.materials = [on ? lampOn : lampOff]
             }
         }
 
@@ -299,6 +344,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
     private func ringBell(time: TimeInterval) {
         jackpotUntil = time + 3.5
+        showUntil = max(showUntil, time + 3.5)
         confettiNode.removeAllParticleSystems()
         confettiNode.addParticleSystem(World.confetti())
         let done = onBell
@@ -406,6 +452,14 @@ final class World: NSObject, SCNSceneRendererDelegate {
             node.position = place
             scene.rootNode.addChildNode(node)
         }
+        // Le stroboscope : éteint tant que le compteur ne monte pas.
+        strobeLight.type = .omni
+        strobeLight.color = UIColor.white
+        strobeLight.intensity = 0
+        let strobeNode = SCNNode()
+        strobeNode.light = strobeLight
+        strobeNode.position = SCNVector3(0, 8, 11)
+        scene.rootNode.addChildNode(strobeNode)
         scene.lightingEnvironment.contents = World.studioImage()
         scene.lightingEnvironment.intensity = 0.8
     }
@@ -424,6 +478,7 @@ final class World: NSObject, SCNSceneRendererDelegate {
         shownRecord = -1
         marquee = []
         beat = -1
+        beams = []
         arm = SCNNode(); bag = SCNNode(); sparkNode = SCNNode(); confettiNode = SCNNode()
 
         let a = ambiance
@@ -447,10 +502,41 @@ final class World: NSObject, SCNSceneRendererDelegate {
 
     private func buildPlace() {
         let a = ambiance
-        let ground = World.node(SCNBox(width: 240, height: 0.4, length: 240, chamferRadius: 0), a.floor, at: SCNVector3(0, -0.2, -40), rough: a.rough, metal: 0.1)
-        stage.addChildNode(ground)
+        // Un sol poli : il renvoie la borne, ses néons et ses ampoules.
+        let floor = SCNFloor()
+        floor.reflectivity = 0.3
+        floor.reflectionFalloffEnd = 13
+        floor.reflectionResolutionScaleFactor = 0.5
+        floor.materials = [World.matte(a.floor, rough: a.rough, metal: 0.1)]
+        stage.addChildNode(SCNNode(geometry: floor))
         // Un tapis de caoutchouc sous la borne.
-        stage.addChildNode(World.node(SCNBox(width: 8.4, height: 0.12, length: 7, chamferRadius: 0.05), 0x101114, at: SCNVector3(0, 0.06, -1.6), rough: 0.9))
+        stage.addChildNode(World.node(SCNBox(width: 6.6, height: 0.1, length: 5.4, chamferRadius: 0.05), 0x101114, at: SCNVector3(0, 0.05, -1.5), rough: 0.9))
+
+        // Deux faisceaux pendus derrière la borne, aux couleurs du lieu : des cônes de lumière qui s'effacent
+        // en s'éloignant de leur source. `place` les fait balayer.
+        let clear = SCNMaterial()
+        clear.transparency = 0
+        for (i, hex) in [a.accent, a.right.0].enumerated() {
+            let light = SCNMaterial()
+            light.lightingModel = .constant
+            light.diffuse.contents = World.beamImage()
+            light.multiply.contents = UIColor(hex: hex)
+            light.blendMode = .add
+            light.isDoubleSided = true
+            light.writesToDepthBuffer = false
+            let cone = SCNCone(topRadius: 0.1, bottomRadius: 2.0, height: 17)
+            cone.radialSegmentCount = 32
+            cone.materials = [light, clear, clear]
+            let shaft = SCNNode(geometry: cone)
+            shaft.position = SCNVector3(0, -8.5, 0)
+            shaft.castsShadow = false
+            let beam = SCNNode()
+            beam.position = SCNVector3(i == 0 ? -4.2 : 4.2, 16.5, -6.5)
+            beam.addChildNode(shaft)
+            beam.renderingOrder = 50
+            stage.addChildNode(beam)
+            beams.append(beam)
+        }
 
         switch a.place {
         case .gym: buildGym()
@@ -617,8 +703,14 @@ final class World: NSObject, SCNSceneRendererDelegate {
         func panel(_ w: CGFloat, _ h: CGFloat, _ d: CGFloat, at position: SCNVector3) {
             stage.addChildNode(World.node(SCNBox(width: w, height: h, length: d, chamferRadius: 0.07), a.cabinet, at: position, rough: 0.3, metal: 0.15))
         }
+        // Un néon : un tube allumé, plus clair que la couleur du lieu, qui bave sous l'effet de la caméra.
+        neon = World.constant(World.hot(a.accent))
         func strip(_ w: CGFloat, _ h: CGFloat, at position: SCNVector3) {
-            stage.addChildNode(World.node(SCNBox(width: w, height: h, length: 0.08, chamferRadius: 0.03), chrome, at: position, rough: 0.3, metal: 0.9))
+            let tube = SCNNode(geometry: SCNBox(width: w, height: h, length: 0.08, chamferRadius: 0.03))
+            tube.geometry?.materials = [neon]
+            tube.position = position
+            tube.castsShadow = false
+            stage.addChildNode(tube)
         }
         func write(_ string: String, height: Float, color: UInt32, at position: SCNVector3) {
             let text = World.label(string, height: height, color: UIColor(hex: color))
@@ -626,10 +718,23 @@ final class World: NSObject, SCNSceneRendererDelegate {
             stage.addChildNode(text)
         }
 
-        // Le corps de la borne, d'un bloc, du sol jusqu'au logement de la poire ; deux joncs de chrome.
+        // Le corps de la borne, d'un bloc, du sol jusqu'au logement de la poire ; des néons le cerclent : deux en
+        // travers, un sur chaque arête, un au ras du sol. Leur lueur colore le sol devant la borne.
         panel(5.0, 6.4, 3.9, at: SCNVector3(0, 3.2, -1.45))
-        strip(5.04, 0.1, at: SCNVector3(0, 2.74, 0.5))
-        strip(5.04, 0.1, at: SCNVector3(0, 6.38, 0.5))
+        strip(5.04, 0.09, at: SCNVector3(0, 2.74, 0.5))
+        strip(5.04, 0.09, at: SCNVector3(0, 6.38, 0.5))
+        strip(5.04, 0.09, at: SCNVector3(0, 0.16, 0.5))
+        for side in [-1, 1] as [Float] { strip(0.09, 6.3, at: SCNVector3(side * 2.47, 3.25, 0.5)) }
+        glowLight = SCNLight()
+        glowLight.type = .omni
+        glowLight.color = UIColor(hex: a.accent)
+        glowLight.attenuationStartDistance = 0
+        glowLight.attenuationEndDistance = 9
+        glowLight.attenuationFalloffExponent = 2
+        let glowNode = SCNNode()
+        glowNode.light = glowLight
+        glowNode.position = SCNVector3(0, 1.4, 3.4)
+        stage.addChildNode(glowNode)
 
         // Le socle : la plaque avec la fente à pièces, le bouton, la grille du haut-parleur.
         stage.addChildNode(World.node(SCNBox(width: 3.4, height: 1.5, length: 0.06, chamferRadius: 0.05), 0x0E0F12, at: SCNVector3(0, 1.45, 0.51), rough: 0.5, metal: 0.3))
@@ -812,6 +917,13 @@ final class World: NSObject, SCNSceneRendererDelegate {
         return m
     }
 
+    /// La couleur d'un néon allumé : celle du lieu, tirée vers le blanc.
+    private static func hot(_ hex: UInt32) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(hex: hex).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return UIColor(red: r + (1 - r) * 0.35, green: g + (1 - g) * 0.35, blue: b + (1 - b) * 0.35, alpha: 1)
+    }
+
     private static func node(_ geometry: SCNGeometry, _ hex: UInt32, at position: SCNVector3, rough: CGFloat = 0.7, metal: CGFloat = 0) -> SCNNode {
         geometry.materials = [matte(hex, rough: rough, metal: metal)]
         let n = SCNNode(geometry: geometry)
@@ -935,6 +1047,15 @@ final class World: NSObject, SCNSceneRendererDelegate {
                 ctx.setFillColor(UIColor(hex: tint, alpha: 0.35 + CGFloat(dice.next()) * 0.5).cgColor)
                 ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
             }
+        }
+    }
+
+    /// Un faisceau : clair à sa source (en haut), il s'efface en s'éloignant.
+    private static func beamImage() -> UIImage {
+        draw(4, 128, opaque: false) { ctx in
+            let colors = [UIColor(white: 1, alpha: 0.5).cgColor, UIColor(white: 1, alpha: 0.12).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray
+            guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.45, 1]) else { return }
+            ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 128), options: [])
         }
     }
 

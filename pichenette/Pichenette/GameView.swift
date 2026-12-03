@@ -31,6 +31,10 @@ final class Game {
     var hint: String?
     /// Le record, en g.
     var best: Double = 0
+    /// Le record du total des trois coups d'une partie, en points.
+    var bestTotal = 0
+    /// La partie qui vient de finir a battu ce record.
+    var totalRecord = false
     var ambiance: Ambiance = .gym
     /// Le nombre de coups donnés : chaque coup fait un éclair blanc sur l'écran.
     var strikes = 0
@@ -43,6 +47,8 @@ final class Game {
 
     /// Les trois coups sont joués.
     var over: Bool { hits.count >= Game.chances }
+    /// Le total des coups de la partie, en points.
+    var total: Int { hits.reduce(0) { $0 + Scale.score($1.g) } }
     /// Le meilleur coup de la partie : c'est lui qui compte.
     var top: Outcome? {
         var best: Outcome?
@@ -55,6 +61,7 @@ final class Game {
         world = World(ambiance: saved)
         ambiance = saved
         best = UserDefaults.standard.double(forKey: "best")
+        bestTotal = UserDefaults.standard.integer(forKey: "bestTotal")
         world.onLevel = { [weak self] value in self?.climb(to: value) }
         world.onBell = {
             Sound.play(.bell)
@@ -86,6 +93,7 @@ final class Game {
         world.reset()
         world.stow()
         hits = []
+        totalRecord = false
         outcome = nil
         level = 0
         tier = 0
@@ -190,6 +198,11 @@ final class Game {
         let hit = Outcome(g: target, tier: tier, record: record, trace: trace)
         outcome = hit
         hits.append(hit)
+        if over, total > bestTotal {
+            totalRecord = bestTotal > 0
+            bestTotal = total
+            UserDefaults.standard.set(bestTotal, forKey: "bestTotal")
+        }
         Sound.stop(.rise)
         if record { Sound.play(.record) } else if Scale.score(target) < Scale.best { Sound.play(.ding) }
         Haptics.success()
@@ -266,6 +279,21 @@ struct Flash: View {
     }
 }
 
+/// Un bouton qui appelle le doigt : sa lueur bat doucement.
+struct Beating: ViewModifier {
+    @State private var high = false
+
+    func body(content: Content) -> some View {
+        content
+            .shadow(color: Ink.ember.opacity(high ? 0.95 : 0.25), radius: high ? 22 : 8)
+            .onAppear { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { high = true } }
+    }
+}
+
+extension View {
+    func beating() -> some View { modifier(Beating()) }
+}
+
 /// Une petite ligne en capitales espacées : un titre de rubrique.
 struct Caption: View {
     let text: String
@@ -294,6 +322,7 @@ struct MenuLayer: View {
                     .font(.punch(60))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .shadow(color: Ink.ember.opacity(0.9), radius: 18)
                     .onScene()
                 Text(T("Trois coups, d'un doigt sur l'écran.\nL'accéléromètre mesure ta force.",
                        "Three hits, one finger on the screen.\nThe accelerometer measures your strength."))
@@ -317,6 +346,7 @@ struct MenuLayer: View {
                     .frame(height: 60)
             }
             .buttonStyle(PunchButton())
+            .beating()
             .padding(.bottom, 10)
         }
         .padding(.horizontal, 24)
@@ -440,7 +470,9 @@ struct Chances: View {
 /// Le bouton de la borne : un gros bouton rouge bombé, cerclé de chrome. Il fait descendre la poire.
 struct DropButton: View {
     @Environment(Game.self) private var game
+    @Environment(\.isEnabled) private var enabled
     var size: CGFloat = 104
+    @State private var ring = false
 
     var body: some View {
         Button {
@@ -452,6 +484,14 @@ struct DropButton: View {
                 .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
         }
         .buttonStyle(Dome(size: size))
+        // Un anneau s'échappe du bouton, encore et encore : c'est là qu'il faut appuyer.
+        .background(
+            Circle()
+                .stroke(Ink.ember, lineWidth: 3)
+                .scaleEffect(ring ? 1.5 : 0.95)
+                .opacity(enabled ? (ring ? 0 : 0.9) : 0)
+        )
+        .onAppear { withAnimation(.easeOut(duration: 1.1).repeatForever(autoreverses: false)) { ring = true } }
         .accessibilityLabel(T("Faire descendre le ballon", "Bring the bag down"))
     }
 }
@@ -617,10 +657,13 @@ struct RisingLayer: View {
         VStack(spacing: 0) {
             Spacer()
             RankText(tier: game.tier, size: 56)
+                .id(game.tier)
+                .transition(.asymmetric(insertion: .scale(scale: 1.9).combined(with: .opacity), removal: .opacity))
                 .padding(.bottom, 90)
         }
         .padding(.horizontal, 20)
         .allowsHitTesting(false)
+        .animation(.spring(response: 0.22, dampingFraction: 0.5), value: game.tier)
     }
 }
 
@@ -673,7 +716,7 @@ struct ResultLayer: View {
 
     /// La carte d'un coup ; à la fin de la partie (`final`), celle du meilleur des trois, avec le partage.
     private func card(_ outcome: Outcome, final: Bool) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 11) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     if final { Caption(text: T("Meilleur des \(Game.chances) coups", "Best of \(Game.chances) hits"), color: Ink.ember) }
@@ -705,6 +748,8 @@ struct ResultLayer: View {
                     TraceView(samples: outcome.trace).frame(width: 108, height: 48)
                 }
             }
+            RankBar(g: outcome.g, tier: outcome.tier)
+            chase(outcome, final: final)
             if final {
                 HStack(spacing: 10) {
                     ShareLink(item: T("J'ai fait \(Force.points(outcome.g)) sur \(Scale.best) sur Punching : rang « \(Tier.all[outcome.tier].name) ». Qui dit mieux ?",
@@ -725,12 +770,71 @@ struct ResultLayer: View {
                             .frame(height: 56)
                     }
                     .buttonStyle(PunchButton())
+                    .beating()
                 }
             }
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 18).fill(Ink.panel.opacity(0.92)))
         .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line, lineWidth: 1))
+    }
+}
+
+extension ResultLayer {
+    /// Ce qui donne envie d'y retourner : l'écart au record après un coup ; à la fin, le total des trois coups.
+    @ViewBuilder
+    fileprivate func chase(_ outcome: Outcome, final: Bool) -> some View {
+        let gap = Scale.score(game.best) - Scale.score(outcome.g)
+        if final || gap > 0 {
+            HStack(spacing: 8) {
+                if final {
+                    Image(systemName: "sum").foregroundStyle(Ink.gold)
+                    Text(T("Total des \(Game.chances) coups : \(game.total)", "Total of \(Game.chances) hits: \(game.total)"))
+                        .foregroundStyle(.white)
+                    Spacer(minLength: 6)
+                    Text(game.totalRecord ? T("Record du total !", "Best total!") : T("Record : \(game.bestTotal)", "Best: \(game.bestTotal)"))
+                        .foregroundStyle(game.totalRecord ? Ink.gold : Ink.dim)
+                } else {
+                    Image(systemName: "trophy.fill").foregroundStyle(Ink.gold)
+                    Text(gap <= 80 ? T("Si près ! Plus que \(gap) points pour battre ton record.", "So close! \(gap) more points to beat your best.")
+                                   : T("Ton record est à \(gap) points.", "Your best is \(gap) points away."))
+                        .foregroundStyle(gap <= 80 ? Ink.gold : Ink.dim)
+                    Spacer(minLength: 0)
+                }
+            }
+            .font(.system(size: 13, weight: .bold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+    }
+}
+
+/// Où l'on en est entre son rang et le suivant : une barre qui se remplit aux couleurs des deux rangs.
+struct RankBar: View {
+    let g: Double
+    let tier: Int
+    @State private var shown = false
+
+    var body: some View {
+        let last = tier + 1 >= Tier.all.count
+        let low = Double(Scale.score(Tier.all[tier].floor))
+        let high = last ? low : Double(Scale.score(Tier.all[tier + 1].floor))
+        let part = high > low ? min(1, max(0, (Double(Scale.score(g)) - low) / (high - low))) : 1
+        let here = Color(hex: Tier.all[tier].color)
+        let next = Color(hex: Tier.all[last ? tier : tier + 1].color)
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.12))
+                Capsule()
+                    .fill(LinearGradient(colors: [here, next], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(6, geo.size.width * (shown ? part : 0)))
+                    .shadow(color: here.opacity(0.8), radius: 5)
+            }
+        }
+        .frame(height: 6)
+        .onAppear { withAnimation(.easeOut(duration: 0.7).delay(0.15)) { shown = true } }
+        .accessibilityHidden(true)
     }
 }
 
