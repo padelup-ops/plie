@@ -1,0 +1,38 @@
+# Lecture seule : résume les clubs du serveur de test (notes, prix, terrains, source) et teste la météo.
+# Le conteneur de développement ne peut pas joindre le serveur de test ; GitHub Actions, si.
+name: PadelUp - clubs du serveur de test (lecture)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API: https://padelup-test-test.up.railway.app/api
+    steps:
+      - name: Clubs
+        run: |
+          : > clubs.jsonl
+          url="$API/clubs/"
+          for i in $(seq 1 400); do
+            page=$(curl -sS --max-time 30 "$url") || break
+            echo "$page" | jq -c '(if type=="array" then . else .results end)[] | {name, source, rating, review_count, price_min, price_max, courts: (.courts|length), is_partner, created_at}' >> clubs.jsonl
+            url=$(echo "$page" | jq -r 'if type=="object" then (.next // empty) else empty end')
+            [ -z "$url" ] && break
+          done
+          echo "clubs : $(wc -l < clubs.jsonl)"
+          echo "--- par source"; jq -r '.source' clubs.jsonl | sort | uniq -c
+          echo "--- note / avis"; jq -r '"\(.rating) / \(.review_count) avis"' clubs.jsonl | sort | uniq -c | sort -rn | head
+          echo "--- prix min-max"; jq -r '"\(.price_min)-\(.price_max)"' clubs.jsonl | sort | uniq -c | sort -rn | head
+          echo "--- terrains"; jq -r '.courts' clubs.jsonl | sort -n | uniq -c | head
+          echo "--- partenaires"; jq -r '.is_partner' clubs.jsonl | sort | uniq -c
+          echo "--- dates de création"; jq -r '.created_at[0:10]' clubs.jsonl | sort | uniq -c | head
+          echo "--- exemples"; head -5 clubs.jsonl
+      - name: Météo
+        run: |
+          curl -sS --max-time 30 -w '\nHTTP %{http_code}\n' "$API/weather/?lat=48.85&lon=2.35" | head -c 1500
