@@ -1,0 +1,33 @@
+# Lecture seule : ce que le Recensement des équipements sportifs (data ES, ministère des Sports, Licence Ouverte)
+# contient pour le padel. Le conteneur de développement ne peut pas joindre ce site ; GitHub Actions, si.
+name: PadelUp - équipements sportifs (padel, lecture)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/friendly-gates-w26nfg]
+    paths: ['.github/workflows/padelup-opendata.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UA: "PadelUp/1.0 (+https://padel-up.io)"
+      API: https://equipements.sports.gouv.fr/api/explore/v2.1/catalog/datasets/data-es
+    steps:
+      - name: Padel dans data ES
+        run: |
+          get() { curl -sS --max-time 60 -A "$UA" -G "$API/$1" "${@:2}"; }
+          echo "--- jeu de données"; get "" | jq -c '{dataset_id, records: .metas.default.records_count, modified: .metas.default.modified, license: .metas.default.license}'
+          echo "--- champs"; get "" | jq -r '.fields[] | "\(.name) : \(.label)"' | head -90
+          echo "--- types d'équipement contenant padel"
+          get records --data-urlencode 'select=equip_type_name,count(*) as n' --data-urlencode 'where=search(equip_type_name,"padel")' --data-urlencode 'group_by=equip_type_name' --data-urlencode 'limit=20' | jq -c '.'
+          echo "--- autour de Lille (20 km)"
+          get records --data-urlencode 'where=search(equip_type_name,"padel") and within_distance(equip_coordonnees, geom'"'"'POINT(3.0573 50.6292)'"'"', 20km)' --data-urlencode 'limit=100' | tee lille.json | jq -c '.total_count'
+          jq -c '.results[0]' lille.json | head -c 3000; echo
+          echo "--- France : terrains"
+          get records --data-urlencode 'select=count(*) as terrains' --data-urlencode 'where=search(equip_type_name,"padel")' | jq -c '.'
