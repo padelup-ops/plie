@@ -3,8 +3,9 @@
 
      phone   the layout openGym was drawn for, untouched
      outer   iPhone Duo closed (about 466 x 678 pt): short and wide, so a little tighter
-     inner   iPhone Duo open (about 669 x 871 pt): two pages, the gutter on the crease,
-             sheets on the right-hand page; folded half-way in landscape, the tabletop
+     inner   iPhone Duo open (about 871 x 669 pt held like a book): two pages, the gutter on the
+             crease, sheets on the right-hand page; turned so the hinge runs across and folded
+             half-way, the tabletop
      pad     iPad: two pages, a centred dock, sheets as a centred panel
 
    Widths are media queries, so an iPad in Split View gets whatever its window is. Upstream
@@ -79,7 +80,7 @@
 :root[data-fold="v"] #tabbar button{font-size:.625rem}
 
 /* ------------------------------------------- iPhone Duo, on the table -- */
-/* Folded half-way in landscape with a workout running: the standing half is a scoreboard
+/* Standing on a table (hinge across, folded half-way) with a workout running: the standing half is a scoreboard
    (components/FoldStage.jsx) and the page lives on the half lying flat. Raising --sat is all it
    takes, since every pinned header and every sheet already stays below it. */
 :root[data-stage]{--sat:50dvh}
@@ -97,7 +98,8 @@
 @keyframes fs-in{from{opacity:0;transform:translateY(-12px)}}
 .fs-fig{height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
 .fs-fig .mm{margin:0;height:100%;display:flex;align-items:center}
-.fs-fig .mm .bm-v{max-height:calc(50dvh - 60px)}
+.fs-fig .mm .bm-v{height:min(calc(50dvh - 70px),36vw);max-height:none}
+.fs-fig .mm .bodymap{gap:8px}
 .fs-info{min-width:0;color:#fff}
 .fs-k{font-size:var(--fs-footnote);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ember-hi)}
 .fs-clock{font-family:var(--font-display);font-size:min(6.5rem,24dvh);line-height:.95;font-weight:600;letter-spacing:-.045em;font-variant-numeric:tabular-nums}

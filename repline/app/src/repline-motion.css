@@ -78,7 +78,7 @@
 .mm .bm-v{flex:none;width:auto;height:210px;max-height:210px}
 .mm.compact .bm-v{height:104px}
 .mm.mini:not(.bare) .bm-v{height:70px}
-.mm.bare .bm-v{height:calc(50dvh - 60px)}
+.mm.bare .bm-v{height:min(calc(50dvh - 70px),36vw)}
 .mm.compact .mm-stage{padding:10px 10px 2px}
 .mm.mini .mm-stage{padding:8px}
 .mm .bm-ph{height:210px;width:150px}

@@ -43,8 +43,20 @@ describe('Repline Pass', () => {
 
   it('reads the price from the store', async () => {
     localStorage.setItem('repline.pass.demo', '1')
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(2026, 11, 20))
+      expect(await (await load()).refreshPass()).toMatchObject({ owned: false, price: '$14.99', ready: true })
+      vi.resetModules(); localStorage.removeItem('repline.pass.v1')
+      vi.setSystemTime(new Date(2027, 1, 1))
+      expect(await (await load()).refreshPass()).toMatchObject({ owned: false, price: '$29.99', ready: true })
+    } finally { vi.useRealTimers() }
+  })
+
+  it('holds the launch offer through its last day, and not a day more', async () => {
     const pass = await load()
-    const s = await pass.refreshPass()
-    expect(s).toMatchObject({ owned: false, price: '$29.99', ready: true })
+    expect(pass.passOffer(new Date(2026, 11, 25))).toMatchObject({ percent: 50, name: 'Holiday offer' })
+    expect(pass.passOffer(new Date(2027, 0, 1, 23, 30))).not.toBeNull()
+    expect(pass.passOffer(new Date(2027, 0, 2, 0, 0, 1))).toBeNull()
   })
 })

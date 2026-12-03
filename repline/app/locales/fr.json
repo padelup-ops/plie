@@ -15,7 +15,7 @@
   "No Repline Pass found for this Apple Account.": "Aucun Pass Repline trouvé pour ce compte Apple.",
   "No account, no ads, no tracking. Your log stays on your device.": "Pas de compte, pas de pub, pas de pistage. Ton carnet reste sur ton appareil.",
   "Notices": "Mentions",
-  "Now": "Aujourd’hui",
+  "Now": "Maintenant",
   "One purchase. No subscription, nothing to cancel.": "Un achat unique. Pas d’abonnement, rien à résilier.",
   "One-time purchase": "Achat unique",
   "Opening the App Store…": "Ouverture de l’App Store…",
@@ -60,5 +60,8 @@
   "{0} of your {1} free workouts left. Unlock Repline once and keep going for good.": "Il te reste {0} séances gratuites sur {1}. Débloque Repline une fois et continue pour de bon.",
   "{0} of {1} free workouts left": "{0} séances gratuites restantes sur {1}",
   "{0} {1} by {2}": "{0} {1} vers le {2}",
-  "{0}% of the way to {1} {2}": "{0} % du chemin vers {1} {2}"
+  "{0}% of the way to {1} {2}": "{0} % du chemin vers {1} {2}",
+  "Holiday offer": "Offre de Noël",
+  "Half price until {0}": "Moitié prix jusqu’au {0}",
+  "Most training apps bill you every month. Repline is paid once, and it is yours.": "La plupart des applis de sport te facturent chaque mois. Repline se paie une fois, et il est à toi."
 }

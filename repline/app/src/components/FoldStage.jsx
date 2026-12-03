@@ -1,4 +1,4 @@
-// The iPhone Duo on a bench, folded half-way: the top half stands up like a little scoreboard and
+// The iPhone Duo on a bench, hinge across and folded half-way: the top half stands up like a little scoreboard and
 // the half lying flat keeps the controls. While a workout is running this fills the standing half
 // with what you want to see from a metre away: the exercise, the muscles it works, which set you
 // are on and the clock (the rest counting down, or the session's time).

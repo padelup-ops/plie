@@ -8,7 +8,7 @@ licence AGPL-3.0). Ce dossier contient tout ce que Repline ajoute ou change, et 
 c'est la « source correspondante » que la licence demande de publier. Voir [NOTICE.md](NOTICE.md) et [LICENSE](LICENSE).
 
 - Site, confidentialité, assistance : https://repline-app.netlify.app
-- Identifiant : `com.padelup.repline` · achat unique : `com.padelup.repline.pass` (29,99 $, 5 séances gratuites avant)
+- Identifiant : `com.padelup.repline` · achat unique : `com.padelup.repline.pass` (29,99 $, 5 séances gratuites avant ; offre de lancement −50 % : 14,99 $ jusqu'au 1er janvier 2027 inclus)
 
 ## Ce que Repline apporte en plus d'openGym
 
@@ -16,11 +16,12 @@ c'est la « source correspondante » que la licence demande de publier. Voir [NO
 |---|---|
 | **Lignes de force** (`app/src/lib/lift-goals.js`, `components/LiftLines.jsx`) | Les mouvements suivis, chacun en courbe de 1RM estimé, l'évolution sur 30 jours, un objectif chiffré et la date où la tendance des 12 dernières semaines l'atteint. |
 | **Figure musculaire animée** (`components/MuscleMotion.jsx`) | Chaque exercice montre les muscles qu'il travaille, allumés et animés. Dessinée par l'app : aucun média sous licence. |
-| **iPhone Duo** (`lib/display.js`, `repline-adaptive.css`, `ios/HingePlugin.swift`) | Fermé : mise en page resserrée. Ouvert : deux pages, la gouttière sur la pliure, les feuilles et le dock sur la page de droite. Plié à moitié en paysage pendant une séance : la moitié debout devient un tableau d'affichage (exercice, muscles, chrono), les commandes restent sur la moitié à plat (`components/FoldStage.jsx`). |
+| **iPhone Duo** (`lib/display.js`, `repline-adaptive.css`, `ios/HingePlugin.swift`) | Fermé : mise en page resserrée. Ouvert : deux pages, la gouttière sur la pliure, les feuilles et le dock sur la page de droite. Posé sur le banc, plié à moitié, pendant une séance : la moitié debout devient un tableau d'affichage (exercice, muscles, chrono), les commandes restent sur la moitié à plat (`components/FoldStage.jsx`). |
 | **iPad** | Deux pages, dock centré, feuilles en panneau. |
 | **Habillage et animations** (`repline.css`, `repline-motion.css`) | Thème graphite et braise, police Outfit, dock flottant, entrées en cascade, courbes qui se tracent, chiffres qui comptent, écran d'accueil animé. Tout respecte « Réduire les animations ». |
 | **Achat unique** (`lib/pass.js`, `components/Paywall.jsx`, `ios/PassPlugin.swift`) | StoreKit 2, non consommable. 5 séances gratuites, puis le Pass. Pas d'abonnement, pas de pub, pas de compte. |
-| **26 langues** (`app/locales/*.json`) | Les textes propres à Repline, dans toutes les langues d'openGym (dont japonais, chinois simplifié et traditionnel, coréen, arabe). |
+| **Offre de lancement** (`app/src/lib/offer.json`) | Un seul fichier : l'app y lit le bandeau « −50 % jusqu'au… » de l'écran d'achat, `tools/iap.py` y lit le prix à mettre dans l'App Store et programme le retour au prix normal le lendemain de la fin. Passé cette date, le bandeau disparaît tout seul. |
+| **26 langues** (`app/locales/*.json`) | Les textes propres à Repline, dans toutes les langues d'openGym (dont japonais, chinois simplifié et traditionnel, coréen, arabe). L'app suit la langue du téléphone dès le premier écran (openGym restait en anglais sans serveur). |
 
 ## Comment l'app est construite
 
@@ -62,7 +63,24 @@ lançant le workflow, ou créer la variable de dépôt `REPLINE_MEDIA=1`. Ne l'a
 d'Apple ne le permet pas. Les secrets sont ceux des autres apps du dépôt (`ASC_KEY_ID`, `ASC_ISSUER_ID`,
 `ASC_PRIVATE_KEY`, `APPLE_TEAM_ID`).
 
-Le site (`site/`) est sur Netlify (`repline-app`). La vidéo de présentation est dans `promo/`.
+Le site (`site/`) est sur Netlify (`repline-app`).
+
+## La vidéo (`promo/`)
+
+`repline-promo-en.mp4` et `repline-promo-fr.mp4` : 30 s, 1080 × 1920, 30 images par seconde. Rien n'y est filmé à la main :
+
+1. `capture.js` filme les vrais écrans de l'app (la build web) image par image, en faisant avancer ses animations CSS ;
+2. `promo.html` les pose sur trois modèles 3D : l'iPhone Duo de `clapet/tools/video/render/duo.js`, un iPhone et un iPad (`devices.js`) ;
+3. `render.js` photographie chaque image de la scène et les passe à ffmpeg ;
+4. `soundtrack.py` fabrique la musique avec numpy seul (aucun échantillon, aucune musique tierce).
+
+```
+node promo/capture.js <url de la build> <état de démo.json> [fr-FR]
+python3 -m http.server 4180            # à la racine du dépôt
+node promo/render.js http://localhost:4180 en promo/out/video-en.mp4
+python3 promo/soundtrack.py promo/out/music.wav
+ffmpeg -i promo/out/video-en.mp4 -i promo/out/music.wav -c:v copy -c:a aac -shortest promo/repline-promo-en.mp4
+```
 
 ## Ce qui n'a pas pu être vérifié sans Mac
 

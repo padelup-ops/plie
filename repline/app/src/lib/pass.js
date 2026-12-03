@@ -9,6 +9,7 @@
 // localStorage['repline.pass.demo'] is '1': then a stand-in store runs so the screens can be
 // looked at without a phone.
 import { MOBILE } from './mobile.js'
+import OFFER from './offer.json'
 
 export const PASS_PRODUCT = 'com.padelup.repline.pass'
 export const FREE_WORKOUTS = 5
@@ -21,6 +22,18 @@ const write = patch => {
   const next = { ...read(), ...patch }
   try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* private mode: the session keeps its answer below */ }
   return next
+}
+
+/**
+ * The launch offer, or null once it is over. offer.json is the one place it is written: tools/iap.py
+ * reads the same file to set the price in the store and to schedule the regular price for the day
+ * after `until`, so what the card says and what the App Store charges change on the same day.
+ */
+export function passOffer(now = new Date()) {
+  const [y, m, d] = String(OFFER.until || '').split('-').map(Number)
+  if (!y) return null
+  const end = new Date(y, m - 1, d, 23, 59, 59)          // through that day, on this phone's clock
+  return now <= end ? { name: OFFER.name, percent: OFFER.percent, until: new Date(y, m - 1, d) } : null
 }
 
 const demo = () => { try { return localStorage.getItem('repline.pass.demo') === '1' } catch { return false } }
@@ -53,7 +66,7 @@ const plugin = () => pluginP || (pluginP = (async () => {
 function demoStore() {
   const owned = () => read().demoOwned === true
   return {
-    status: async () => ({ owned: owned(), price: '$29.99', available: true }),
+    status: async () => ({ owned: owned(), price: '$' + (passOffer() ? OFFER.price : OFFER.regular), available: true }),
     purchase: async () => { write({ demoOwned: true }); return { owned: true } },
     restore: async () => ({ owned: owned() }),
   }

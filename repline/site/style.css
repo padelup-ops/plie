@@ -34,3 +34,14 @@ h3{font-size:1.1rem;margin:0 0 .3em;letter-spacing:-.01em}
 footer{color:var(--dim);font-size:.9rem;padding:46px 0 60px;border-top:1px solid var(--line);margin-top:60px}
 footer a{color:var(--dim)}
 @media (max-width:760px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.shots{grid-template-columns:1fr}nav a{margin-left:12px}}
+
+.price{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:center;margin:34px 0 8px;padding:28px;border-radius:26px;border:1px solid rgba(255,106,26,.4);background:linear-gradient(135deg,rgba(255,106,26,.14),rgba(255,61,31,.05))}
+.price h2{margin-top:0}
+.offer{text-align:center}
+.offer .tag{display:inline-flex;align-items:center;gap:10px;font-weight:650;padding:6px 6px 6px 16px;border-radius:999px;border:1px solid rgba(255,106,26,.55)}
+.offer .tag b{color:#120a05;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#ff9a4d,#ff6a1a 50%,#ff3d1f)}
+.offer .amount{display:flex;align-items:baseline;justify-content:center;gap:16px;margin-top:10px}
+.offer .amount s{font-size:1.5rem;color:var(--dim);text-decoration-color:#ff6a1a}
+.offer .amount strong{font-size:4.2rem;line-height:1;letter-spacing:-.05em;font-weight:720;background:linear-gradient(100deg,#ff9a4d,#ff6a1a 45%,#ff3d1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.film{display:block;width:100%;max-width:360px;margin:0 auto;border-radius:28px;box-shadow:0 0 0 1px var(--line),0 40px 80px -30px #000;aspect-ratio:9/16;background:#07080b}
+@media (max-width:760px){.price{grid-template-columns:1fr}}

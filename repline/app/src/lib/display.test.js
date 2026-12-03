@@ -19,9 +19,9 @@ describe('which screen this is, from its size in points', () => {
   it('gives an iPad window in Slide Over the phone layout', () => {
     expect(displayOf(375, 1024)).toBe('phone')
   })
-  it('puts the crease down the middle of a book and across a landscape Duo', () => {
-    expect(foldOf('inner', 669, 871)).toBe('v')
-    expect(foldOf('inner', 871, 669)).toBe('h')
+  it('puts the crease down the middle of a book and across a Duo standing on a table', () => {
+    expect(foldOf('inner', 871, 669)).toBe('v')
+    expect(foldOf('inner', 669, 871)).toBe('h')
     expect(foldOf('pad', 820, 1180)).toBe(null)
   })
 })
@@ -40,11 +40,11 @@ describe('how the Duo is held, from its hinge', () => {
 
 describe('what the stylesheet is told', () => {
   beforeEach(() => { localStorage.clear(); startDisplay() })
-  it('marks the tabletop only on the inner display, in landscape, half-folded', () => {
-    size(871, 669); resetDisplay({ status: 'partial', angle: 95 })
+  it('marks the tabletop only on the inner display, hinge across, half-folded', () => {
+    size(669, 871); resetDisplay({ status: 'partial', angle: 95 })
     expect(displayState()).toMatchObject({ display: 'inner', fold: 'h', posture: 'half', tabletop: true })
     expect(document.documentElement.dataset.tabletop).toBe('1')
-    size(669, 871); resetDisplay({ status: 'partial', angle: 95 })
+    size(871, 669); resetDisplay({ status: 'partial', angle: 95 })
     expect(displayState()).toMatchObject({ fold: 'v', posture: 'half', tabletop: false })
     expect(document.documentElement.dataset.tabletop).toBeUndefined()
     expect(document.documentElement.dataset.fold).toBe('v')

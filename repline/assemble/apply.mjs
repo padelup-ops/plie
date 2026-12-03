@@ -181,6 +181,11 @@ function features() {
   edit('ios/App/App.xcodeproj/project.pbxproj', /\t+ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "[^"]*";\n/g, '', 2)
 
   // --- Words Repline adds, in every language the app speaks ---------------------------------------
+  // The language of the phone, from the first screen on. Upstream waits for its server's settings
+  // before it follows the device's language; Repline usually has no server, so a French or Japanese
+  // iPhone stayed in English until someone found the picker.
+  edit('src/lib/default-lang.js', 'if (seen === null) return own', 'if (seen === null) return autoLang(S, {}, navLangs) || own')
+
   // app/locales/<code>.json holds Repline's own phrases (the Pass, Lift lines, the first screen),
   // keyed by the English like upstream's packs. A phrase upstream already translates keeps
   // upstream's translation: one key, one line.
@@ -191,7 +196,13 @@ function features() {
     const have = read(rel)
     const known = k => have.includes(`\n  ${JSON.stringify(k)}:`) || have.includes(`\n  '${k.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}':`)
     const lines = Object.entries(words).filter(([k]) => !known(k)).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)},\n`).join('')
-    edit(rel, /\}\s*$/, '  // --- Repline ---\n' + lines + '}\n')
+    // The pack ends with the object's closing brace, with or without a semicolon. Not through edit():
+    // a translation may hold a "$" followed by a digit.
+    const end = have.match(/\}(;?)\s*$/)
+    if (!end) throw new Error(rel + ': the pack does not end with a closing brace')
+    // Some packs are one line (`export default { ...pt, ...OVERRIDES }`): the last entry then has no comma.
+    const head = have.slice(0, end.index).replace(/\s+$/, '')
+    write(rel, head + (/[,{]$/.test(head) ? '' : ',') + '\n  // --- Repline ---\n' + lines + '}' + end[1] + '\n')
   }
 }
 

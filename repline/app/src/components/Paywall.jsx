@@ -5,11 +5,14 @@ import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { useUI } from '../store/useUI.js'
-import { FREE_WORKOUTS, buyPass, freeLeft, onPassChange, passAllows, passSold, passState, refreshPass, restorePass } from '../lib/pass.js'
+import { FREE_WORKOUTS, buyPass, freeLeft, onPassChange, passAllows, passOffer, passSold, passState, refreshPass, restorePass } from '../lib/pass.js'
 import './Paywall.css'
 
 export const PRIVACY_URL = 'https://repline-app.netlify.app/privacy.html'
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'
+
+// "1 January", in the app's language (the page's lang follows it).
+const offerDay = d => { try { return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { day: 'numeric', month: 'long' }).format(d) } catch { return d.toLocaleDateString() } }
 
 export function usePass() {
   const [s, setS] = useState(passState())
@@ -54,8 +57,13 @@ export default function Paywall({ close, onOwned, limit = false }) {
     </div>
   }
   const left = freeLeft()
+  const offer = passOffer()
   return <div className="rp-pass">
     <h3>{t('Repline Pass')}</h3>
+    {offer && <div className="rp-pass-offer">
+      <b>−{offer.percent}%</b>
+      <div><div className="rp-pass-pt">{t(offer.name)}</div><div className="small">{t('Half price until {0}', offerDay(offer.until))}</div></div>
+    </div>}
     <div className="muted small rp-pass-sub">
       {limit
         ? t('You have used your {0} free workouts. Unlock Repline to keep logging. Everything you logged stays yours either way.', FREE_WORKOUTS)
@@ -73,6 +81,7 @@ export default function Paywall({ close, onOwned, limit = false }) {
       {busy === 'buy' ? t('Opening the App Store…') : pass.price ? t('Unlock for {0}', pass.price) : t('Unlock Repline')}
     </Button>
     <div className="rp-pass-once small dim">{t('One-time purchase')}</div>
+    <div className="rp-pass-vs small">{t('Most training apps bill you every month. Repline is paid once, and it is yours.')}</div>
     {note && <div className="rp-pass-note small" role="status">{note}</div>}
     <Button variant="ghost" disabled={!!busy} onClick={restore}>{busy === 'restore' ? t('Looking…') : t('Restore purchase')}</Button>
     <Button variant="ghost" className="dim" onClick={close}>{t('Not now')}</Button>

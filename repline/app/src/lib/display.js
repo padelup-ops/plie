@@ -8,12 +8,12 @@
 //
 //   phone   an ordinary iPhone, or any narrow window
 //   outer   iPhone Duo closed: short and wide, everything a little tighter
-//   inner   iPhone Duo open: two panes, with the gutter on the crease
+//   inner   iPhone Duo open: two panes; held like a book, the gutter is on the crease
 //   pad     iPad: two or three panes and a side rail
 //
 // The hinge comes from the native Hinge plugin (ios/HingePlugin.swift): `posture` is 'flat', or
-// 'half' while the Duo is folded part-way. Half-folded in landscape is the tabletop: the top half
-// stands up and shows the exercise and the clock, the half lying flat keeps the controls.
+// 'half' while the Duo is folded part-way. Half-folded with the hinge across is the tabletop: the top
+// half stands up and shows the exercise and the clock, the half lying flat keeps the controls.
 //
 // Everything lands on <html> as data-display, data-fold and data-posture, and the stylesheet does
 // the rest (repline.css), so no view re-renders when the phone is opened.
@@ -33,8 +33,13 @@ export function displayOf(w, h) {
   return 'phone'
 }
 
-/** Where the Duo's crease runs on the inner display: 'v' held like a book, 'h' in landscape. */
-export const foldOf = (display, w, h) => (display !== 'inner' ? null : w < h ? 'v' : 'h')
+/**
+ * Where the Duo's crease runs on the inner display. The hinge is parallel to the display's short
+ * side (the closed phone is about 466 pt wide and opens to about 871): wider than tall, it is held
+ * like a book and the crease is vertical ('v'); taller than wide, the crease runs across ('h'),
+ * which is how the Duo stands on a table.
+ */
+export const foldOf = (display, w, h) => (display !== 'inner' ? null : w > h ? 'v' : 'h')
 
 export function postureOf(hinge) {
   if (!hinge || hinge.status === 'closed' || hinge.status === 'open') return 'flat'

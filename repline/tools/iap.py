@@ -1,9 +1,10 @@
-"""Crée l'achat de Repline : « Repline Pass », achat unique (non consommable) à 29,99 $ (base États-Unis),
+"""Crée l'achat de Repline : « Repline Pass », achat unique (non consommable) à 29,99 $ (base États-Unis), ou au prix de l'offre en cours,
 qui lève la limite des 5 séances gratuites. Peut être relancé sans risque : ce qui existe déjà est conservé
 et complété. Ne soumet rien à Apple.
 
-Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, et PRICE (en dollars, 29.99 par défaut).
+Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, et PRICE (en dollars ; par défaut le prix de l'offre de app/src/lib/offer.json, puis son prix normal).
 """
+import datetime
 import hashlib
 import json
 import os
@@ -16,10 +17,16 @@ import jwt
 
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.repline"
-PRICE_USD = os.environ.get("PRICE") or "29.99"
 BASE = "USA"
-LATER_PRICE = ""
-LATER_DATE = ""
+# L'offre de lancement (app/src/lib/offer.json, la même que lit l'app) : son prix jusqu'à `until` inclus,
+# puis le prix normal dès le lendemain, programmé d'avance pour que « -50 % » reste vrai.
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "lib", "offer.json")) as f:
+    OFFER = json.load(f)
+_end = datetime.date.fromisoformat(OFFER["until"])
+_on = datetime.date.today() <= _end
+PRICE_USD = os.environ.get("PRICE") or (OFFER["price"] if _on else OFFER["regular"])
+LATER_PRICE = OFFER["regular"] if (_on and not os.environ.get("PRICE")) else ""
+LATER_DATE = (_end + datetime.timedelta(days=1)).isoformat() if LATER_PRICE else ""
 SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store", "iap-review.png")
 NOTE = ("Repline Pass is the only purchase in the app: a one-time, non-consumable unlock. Repline is free to download and "
         "the first 5 workouts are free with every feature. Starting a 6th workout opens the Repline Pass card. It also "
@@ -123,7 +130,7 @@ for prod in PRODUCTS:
         print("ÉCHEC  palier introuvable :", prod["price"])
     else:
         later = None
-        if False and LATER_PRICE and LATER_DATE:
+        if LATER_PRICE and LATER_DATE:
             later = next((p for p in points if abs(float(p["attributes"].get("customerPrice") or 0) - float(LATER_PRICE)) < 0.001), None)
             if not later:
                 print("ÉCHEC  palier introuvable :", LATER_PRICE)
