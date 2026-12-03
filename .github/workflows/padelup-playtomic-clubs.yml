@@ -1,0 +1,59 @@
+# Clubs Playtomic de la zone PadelUp, lus dans l'annuaire public du site Playtomic (sitemap et pages /clubs/<slug>,
+# règles du robots.txt respectées, une page toutes les 2 s, arrêt au premier refus). Collecte autorisée par le
+# responsable de PadelUp. Publie playtomic-clubs.json dans la branche ci-padelup-playtomic ; le workflow TestFlight
+# l'embarque dans l'app (onglet Playtomic, créneaux, réservation auto). Voir padelup/tools/playtomic_clubs.py.
+name: PadelUp - clubs Playtomic (annuaire public)
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 2"   # chaque mardi
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "padelup/tools/playtomic_clubs.py"
+      - ".github/workflows/padelup-playtomic-clubs.yml"
+concurrency:
+  group: padelup-playtomic-clubs
+  cancel-in-progress: false
+jobs:
+  clubs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Clubs de la carte et collecte précédente
+        run: |
+          git fetch -q --depth 1 origin ci-padelup-clubs && git show FETCH_HEAD:clubs-zone.json > "$RUNNER_TEMP/zone.json"
+          timeout 600 python3 padelup/tools/fr_clubs_merge.py "$RUNNER_TEMP/zone.json" > /dev/null 2>&1 || true
+          (git fetch -q --depth 1 origin ci-padelup-playtomic && git show FETCH_HEAD:playtomic-clubs.json > "$RUNNER_TEMP/previous.json") || echo '{}' > "$RUNNER_TEMP/previous.json"
+      - name: Lire l'annuaire Playtomic
+        timeout-minutes: 108
+        env:
+          PLAYTOMIC_MAX_MINUTES: "100"
+        run: |
+          set -o pipefail
+          python3 -u padelup/tools/playtomic_clubs.py "$RUNNER_TEMP/zone.json" "$RUNNER_TEMP/previous.json" "$RUNNER_TEMP/playtomic-clubs.json" 2>&1 | tee "$RUNNER_TEMP/journal.txt"
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$RUNNER_TEMP/journal.txt" . 2>/dev/null || echo "pas de journal" > journal.txt
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          count() { python3 -c "import json,sys; print(len(json.load(open(sys.argv[1])).get('clubs', [])))" "$1" 2>/dev/null || echo 0; }
+          OLD=$(count "$RUNNER_TEMP/previous.json"); NEW=$(count "$RUNNER_TEMP/playtomic-clubs.json")
+          echo "clubs Playtomic de la zone : avant $OLD, maintenant $NEW" | tee -a journal.txt
+          BRANCH=ci-padelup-playtomic-log
+          if [ "$NEW" -gt 0 ] && [ "$NEW" -ge $(( OLD * 9 / 10 )) ]; then
+            cp "$RUNNER_TEMP/playtomic-clubs.json" .
+            BRANCH=ci-padelup-playtomic
+          fi
+          git checkout -q -b "$BRANCH"
+          git add -A && git commit -qm "Clubs Playtomic de la zone PadelUp (annuaire public)"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
