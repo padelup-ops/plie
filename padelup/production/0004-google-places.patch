@@ -1,4 +1,4 @@
-From 6b65adea37264e878381a990285c33a2d9db2497 Mon Sep 17 00:00:00 2001
+From f3260ea7f0bdaa71888c4804281980a3ed67888b Mon Sep 17 00:00:00 2001
 From: padelup-ops <padelup-ops@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 16:39:06 +0000
 Subject: [PATCH] Google Places (payant) : clubs de padel et fiche club pour
@@ -17,13 +17,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Gk2rWnE8tNRHaNbdAjyumN
 ---
  app/admin.py                     | 428 ++++++++++++++++---------------
- app/google_places.py             | 233 +++++++++++++++++
+ app/google_places.py             | 239 +++++++++++++++++
  app/migrations/0028_api_usage.py |  34 +++
  app/models.py                    |  14 +
- app/tests.py                     | 107 ++++++++
+ app/tests.py                     | 112 ++++++++
  app/urls.py                      |   7 +
  app/views.py                     | 115 +++++++++
- 7 files changed, 728 insertions(+), 210 deletions(-)
+ 7 files changed, 739 insertions(+), 210 deletions(-)
  create mode 100644 app/google_places.py
  create mode 100644 app/migrations/0028_api_usage.py
 
@@ -463,10 +463,10 @@ index 78d0380..1f5fdf1 100644
 +    readonly_fields = ['service', 'day', 'count']
 diff --git a/app/google_places.py b/app/google_places.py
 new file mode 100644
-index 0000000..592e5e9
+index 0000000..8df7ebd
 --- /dev/null
 +++ b/app/google_places.py
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,239 @@
 +"""Google Places API (New) : clubs de padel autour d'un lieu et fiche détaillée (photos, note, horaires), pour l'app.
 +
 +Service payant (Google Maps Platform). La clé GOOGLE_PLACES_API_KEY reste sur le serveur, jamais dans l'app. Chaque
@@ -508,6 +508,10 @@ index 0000000..592e5e9
 +# Ce que « padel » fait aussi remonter et qui n'est pas un lieu de jeu.
 +NOT_A_CLUB = {'sporting_goods_store', 'store', 'clothing_store', 'shoe_store', 'department_store', 'shopping_mall',
 +              'home_goods_store', 'electronics_store', 'travel_agency', 'lodging', 'hotel'}
++# Lieux d'un autre sport que Google relie au padel (avis, site) : écartés quand leur nom ne parle pas de padel.
++OTHER_SPORT_RE = re.compile(r'pickleball|squash|badminton|golf|bowling|trampoline|karting|piscine|natation|'
++                            r'\bski\b|equitation|équitation|centre [ée]questre|escape game', re.I)
++PADEL_NAME_RE = re.compile(r'p[aá]d+e?l|paddle', re.I)
 +SPORT_TYPES = {'sports_club', 'sports_complex', 'sports_activity_location', 'athletic_field', 'tennis_court',
 +               'fitness_center', 'gym', 'stadium', 'arena', 'sports_coaching', 'playground', 'recreation_center'}
 +
@@ -648,8 +652,10 @@ index 0000000..592e5e9
 +    types = set(p.get('types') or [])
 +    if (p.get('primaryType') or '') in NOT_A_CLUB:
 +        return False
-+    name = ((p.get('displayName') or {}).get('text') or '').lower()
-+    return 'padel' in name or bool(types & SPORT_TYPES)
++    name = (p.get('displayName') or {}).get('text') or ''
++    if PADEL_NAME_RE.search(name):
++        return True
++    return bool(types & SPORT_TYPES) and not OTHER_SPORT_RE.search(name)
 +
 +
 +def search(lat, lng, radius_km=15, query='', pages=1):
@@ -766,10 +772,10 @@ index 74848a8..19dee8d 100644
      """Prévision MET Norway gardée pour une position arrondie au centième (voir app/weather.py)."""
      key = models.CharField(max_length=32, unique=True)  # « 48.86,2.35 »
 diff --git a/app/tests.py b/app/tests.py
-index 0b7f447..7d80e1a 100644
+index 0b7f447..15ee9c9 100644
 --- a/app/tests.py
 +++ b/app/tests.py
-@@ -1279,3 +1279,110 @@ class CleanClubsTests(TestCase):
+@@ -1279,3 +1279,115 @@ class CleanClubsTests(TestCase):
          self.assertEqual((priced.price_min, priced.price_max), (Decimal('25'), Decimal('60')))
          self.assertEqual((own_price.price_min, own_price.price_max), (Decimal('20'), Decimal('40')))
          self.assertEqual(Club.objects.count(), 5)
@@ -791,6 +797,10 @@ index 0b7f447..7d80e1a 100644
 +         'location': {'latitude': 50.69, 'longitude': 3.17}},
 +        {'id': 'ChIJbakery0001', 'displayName': {'text': 'Boulangerie du Padel Shop'}, 'primaryType': 'store',
 +         'location': {'latitude': 50.6, 'longitude': 3.0}},
++        {'id': 'ChIJpickle0001', 'displayName': {'text': 'Pickleball Pays de Gex'}, 'types': ['sports_club'],
++         'location': {'latitude': 46.27, 'longitude': 6.08}},
++        {'id': 'ChIJmixed00001', 'displayName': {'text': 'Tennis, badminton et padel de Vernier'}, 'types': ['sports_club'],
++         'location': {'latitude': 46.21, 'longitude': 6.08}},
 +    ]}
 +    DETAILS = {'id': 'ChIJpadel000001', 'displayName': {'text': '4Padel Lille'}, 'location': {'latitude': 50.63, 'longitude': 3.06},
 +               'websiteUri': 'https://playtomic.io/4padel-lille/abc', 'nationalPhoneNumber': '03 20 00 00 00',
@@ -825,7 +835,8 @@ index 0b7f447..7d80e1a 100644
 +            r = self.client.get('/api/places/google/', {'lat': 50.63, 'lng': 3.06, 'radius_km': 500})
 +        self.assertEqual(r.status_code, 200, r.content)
 +        places = r.json()['places']
-+        self.assertEqual([p['id'] for p in places], ['ChIJpadel000001', 'ChIJtennis0001'])
++        # Pas le magasin, ni le club fermé, ni le pickleball ; le club de tennis reste (souvent avec du padel).
++        self.assertEqual([p['id'] for p in places], ['ChIJpadel000001', 'ChIJtennis0001', 'ChIJmixed00001'])
 +        self.assertEqual((places[0]['city'], places[0]['postcode'], places[0]['country']), ('Lille', '59000', 'FR'))
 +        method, path, fields, body = req.call_args.args
 +        self.assertEqual((method, path, body['textQuery']), ('POST', 'places:searchText', 'padel'))

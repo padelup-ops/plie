@@ -1612,6 +1612,10 @@ class GooglePlacesTests(APITestCase):
          'location': {'latitude': 50.69, 'longitude': 3.17}},
         {'id': 'ChIJbakery0001', 'displayName': {'text': 'Boulangerie du Padel Shop'}, 'primaryType': 'store',
          'location': {'latitude': 50.6, 'longitude': 3.0}},
+        {'id': 'ChIJpickle0001', 'displayName': {'text': 'Pickleball Pays de Gex'}, 'types': ['sports_club'],
+         'location': {'latitude': 46.27, 'longitude': 6.08}},
+        {'id': 'ChIJmixed00001', 'displayName': {'text': 'Tennis, badminton et padel de Vernier'}, 'types': ['sports_club'],
+         'location': {'latitude': 46.21, 'longitude': 6.08}},
     ]}
     DETAILS = {'id': 'ChIJpadel000001', 'displayName': {'text': '4Padel Lille'}, 'location': {'latitude': 50.63, 'longitude': 3.06},
                'websiteUri': 'https://playtomic.io/4padel-lille/abc', 'nationalPhoneNumber': '03 20 00 00 00',
@@ -1646,7 +1650,8 @@ class GooglePlacesTests(APITestCase):
             r = self.client.get('/api/places/google/', {'lat': 50.63, 'lng': 3.06, 'radius_km': 500})
         self.assertEqual(r.status_code, 200, r.content)
         places = r.json()['places']
-        self.assertEqual([p['id'] for p in places], ['ChIJpadel000001', 'ChIJtennis0001'])
+        # Pas le magasin, ni le club fermé, ni le pickleball ; le club de tennis reste (souvent avec du padel).
+        self.assertEqual([p['id'] for p in places], ['ChIJpadel000001', 'ChIJtennis0001', 'ChIJmixed00001'])
         self.assertEqual((places[0]['city'], places[0]['postcode'], places[0]['country']), ('Lille', '59000', 'FR'))
         method, path, fields, body = req.call_args.args
         self.assertEqual((method, path, body['textQuery']), ('POST', 'places:searchText', 'padel'))

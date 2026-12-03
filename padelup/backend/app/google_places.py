@@ -39,6 +39,10 @@ DETAILS_FIELDS = ','.join((
 # Ce que « padel » fait aussi remonter et qui n'est pas un lieu de jeu.
 NOT_A_CLUB = {'sporting_goods_store', 'store', 'clothing_store', 'shoe_store', 'department_store', 'shopping_mall',
               'home_goods_store', 'electronics_store', 'travel_agency', 'lodging', 'hotel'}
+# Lieux d'un autre sport que Google relie au padel (avis, site) : écartés quand leur nom ne parle pas de padel.
+OTHER_SPORT_RE = re.compile(r'pickleball|squash|badminton|golf|bowling|trampoline|karting|piscine|natation|'
+                            r'\bski\b|equitation|équitation|centre [ée]questre|escape game', re.I)
+PADEL_NAME_RE = re.compile(r'p[aá]d+e?l|paddle', re.I)
 SPORT_TYPES = {'sports_club', 'sports_complex', 'sports_activity_location', 'athletic_field', 'tennis_court',
                'fitness_center', 'gym', 'stadium', 'arena', 'sports_coaching', 'playground', 'recreation_center'}
 
@@ -179,8 +183,10 @@ def is_club(p):
     types = set(p.get('types') or [])
     if (p.get('primaryType') or '') in NOT_A_CLUB:
         return False
-    name = ((p.get('displayName') or {}).get('text') or '').lower()
-    return 'padel' in name or bool(types & SPORT_TYPES)
+    name = (p.get('displayName') or {}).get('text') or ''
+    if PADEL_NAME_RE.search(name):
+        return True
+    return bool(types & SPORT_TYPES) and not OTHER_SPORT_RE.search(name)
 
 
 def search(lat, lng, radius_km=15, query='', pages=1):
