@@ -1,7 +1,9 @@
 # PADELUP : l'app principale (Flutter, padelup-ops/padelup-mobile-v2) compilée en app de test « PadelUp Test »
 # (com.padelup.padelup-test), branchée sur le serveur de test, et envoyée sur TestFlight.
-# La production (com.padelup.padelUp / api.padel-up.io) n'est pas touchée : identifiant, nom et serveur ne changent
-# qu'ici, à la compilation. Journal dans la branche ci-padelup-main.
+# La production (com.padelup.padelup-new, avant com.padelup.padelUp / api.padel-up.io) n'est pas touchée : identifiant,
+# nom et serveur ne changent qu'ici, à la compilation. Journal dans la branche ci-padelup-main.
+# Fichiers Firebase : chiffrés dans padelup/mobile/firebase-ios.enc (le dépôt de l'app est public), ouverts avec le
+# secret FIREBASE_KEY.
 name: PadelUp - app principale (test)
 on:
   workflow_dispatch:
@@ -68,14 +70,55 @@ jobs:
       - name: App de test (identifiant, nom, serveur de test)
         working-directory: app
         run: |
-          # Seulement la cible de l'app (pas les tests) : com.padelup.padelUp -> com.padelup.padelup-test
+          # Seulement la cible de l'app (pas les tests) : com.padelup.padelup-new (1.0.7) ou com.padelup.padelUp (1.0.0)
+          # -> com.padelup.padelup-test
           sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = com.padelup.padelUp;/PRODUCT_BUNDLE_IDENTIFIER = com.padelup.padelup-test;/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = "com.padelup.padelup-new";/PRODUCT_BUNDLE_IDENTIFIER = com.padelup.padelup-test;/' ios/Runner.xcodeproj/project.pbxproj
           sed -i '' "s/DEVELOPMENT_TEAM = [A-Z0-9]*;/DEVELOPMENT_TEAM = $APPLE_TEAM_ID;/" ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' "s/\"DEVELOPMENT_TEAM\[sdk=iphoneos\*\]\" = [A-Z0-9]*;/\"DEVELOPMENT_TEAM[sdk=iphoneos*]\" = $APPLE_TEAM_ID;/" ios/Runner.xcodeproj/project.pbxproj
+          # Signature automatique pour l'app de test (la 1.0.7 signe en manuel avec fastlane match, pour la vraie app).
+          sed -i '' 's/CODE_SIGN_STYLE = Manual;/CODE_SIGN_STYLE = Automatic;/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' '/PROVISIONING_PROFILE_SPECIFIER\[sdk=iphoneos\*\]/d' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/"CODE_SIGN_IDENTITY\[sdk=iphoneos\*\]" = "iPhone Distribution";/"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";/' ios/Runner.xcodeproj/project.pbxproj
+          # Conformité export : chiffrement standard seulement (HTTPS), plus de question à chaque envoi.
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" ios/Runner/Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Runner/Info.plist
+          # Firebase : statistiques et rapports de plantage coupés, pour ne pas se mêler aux chiffres de la vraie app.
+          for k in FIREBASE_ANALYTICS_COLLECTION_ENABLED FirebaseCrashlyticsCollectionEnabled; do
+            /usr/libexec/PlistBuddy -c "Delete :$k" ios/Runner/Info.plist 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :$k bool false" ios/Runner/Info.plist
+          done
+          # Connexion Apple et liens universels : liés à l'identifiant de la vraie app.
+          if [ -f ios/Runner/Runner.entitlements ]; then
+            for k in com.apple.developer.applesignin com.apple.developer.associated-domains; do
+              /usr/libexec/PlistBuddy -c "Delete :$k" ios/Runner/Runner.entitlements 2>/dev/null || true
+            done
+          fi
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName PadelUp Test" ios/Runner/Info.plist
           # Flutter 3.50 demande iOS 13 au minimum (le projet dit encore 12.0).
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 12.0;/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/' ios/Runner.xcodeproj/project.pbxproj
           sed -i '' "s/^# platform :ios, '12.0'/platform :ios, '13.0'/" ios/Podfile
           grep -c "com.padelup.padelup-test" ios/Runner.xcodeproj/project.pbxproj | tee ../ci/identifiant.txt
+      - name: Fichiers Firebase (chiffrés dans plie, secret FIREBASE_KEY)
+        env:
+          FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
+        run: |
+          if ! grep -q "firebase_core" app/pubspec.yaml; then echo "pas de Firebase dans cette version de l'app"; exit 0; fi
+          if [ -z "$FIREBASE_KEY" ]; then
+            echo "::error::Secret FIREBASE_KEY absent (plie > Settings > Secrets and variables > Actions)" | tee ci/firebase.txt
+            exit 1
+          fi
+          python3 - <<'PY'
+          import io, os, tarfile
+          from cryptography.fernet import Fernet
+          data = Fernet(os.environ['FIREBASE_KEY'].strip().encode()).decrypt(open('padelup/mobile/firebase-ios.enc', 'rb').read())
+          archive = tarfile.open(fileobj=io.BytesIO(data))
+          try:
+              archive.extractall('app', filter='data')
+          except TypeError:
+              archive.extractall('app')
+          print('Firebase :', ', '.join(m.name for m in archive.getmembers() if m.isfile()))
+          PY
       - name: Embarquer les clubs (zone OpenStreetMap à jour, liste publique Anybuddy)
         continue-on-error: true
         run: |
