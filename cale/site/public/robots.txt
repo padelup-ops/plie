@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cale-duo.netlify.app/sitemap.xml
