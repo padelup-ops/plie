@@ -1,12 +1,13 @@
 # Serveur de production : routes attendues par l'app (carte, match OSM, météo)
 
-Les deux patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
+Les trois patchs s'appliquent dans l'ordre sur le dépôt du backend de production (padelup-backend-forked), à partir
 de `main` (commit 2d042f6) :
 
 ```
 git checkout -b feature/clubs-osm-meteo main
-git am /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch
-python manage.py test app        # 61 tests, tous passent
+git am /chemin/vers/0001-clubs-osm-meteo.patch /chemin/vers/0002-nettoyer-clubs.patch \
+       /chemin/vers/0003-clubs-recensement-sirene.patch
+python manage.py test app        # 65 tests, tous passent
 ```
 
 Il ajoute :
@@ -18,6 +19,23 @@ Il ajoute :
 
 La migration `0026_clubs_osm_weather` ajoute `Club.source`, `Club.osm_id` et la table `WeatherForecast`. Elle passe
 toute seule au déploiement (`migrate` dans le Procfile). Les clubs saisis à la main ne sont pas touchés.
+
+## Clubs français absents d'OpenStreetMap (`0003-clubs-recensement-sirene.patch`)
+
+L'app affiche aussi, en France, des clubs qu'OpenStreetMap ne connaît pas, tirés de deux sources ouvertes (Licence
+Ouverte 2.0, réutilisation libre en citant la source, mention affichée sur la fiche du club) :
+
+| Identifiant | Source | Relu sur |
+|---|---|---|
+| `res/I595080012` | Recensement des équipements sportifs (ministère des Sports) : installations avec des pistes de padel | equipements.sports.gouv.fr (sans clé) |
+| `sirene/<siret>` | Répertoire Sirene (INSEE) : centres de padel exploités par une société | recherche-entreprises.api.gouv.fr (sans clé) |
+
+« Créer un match ici » sur un de ces clubs envoie cet identifiant à `POST /api/clubs/from-osm/` : le serveur relit le
+lieu sur l'API publique avant de créer le club (sources `res` et `sirene`, migration `0027_club_source_opendata_fr`).
+Pour Sirene, il revérifie que c'est un lieu de jeu : jamais un siège social en ville, une adresse d'appartement, de
+lotissement ou de domiciliation, ni un entrepreneur individuel (leur adresse est souvent celle d'une personne).
+
+Sans ce patch, ces clubs restent visibles dans l'app mais « Créer un match ici » y répond « Club introuvable ».
 
 ## Notes et prix inventés (`0002-nettoyer-clubs.patch`)
 
