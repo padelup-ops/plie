@@ -670,8 +670,20 @@ for (text, spoken, pair, want) in dirCases {
 print("RESULT dictee sens_traduction \(dictOK ? "yes" : "no") (sur \(dirCases.count))")
 let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
 let numberTintOK = KeyboardCanvas.verifyNumberRowTint()
+let emojiOK: Bool = {
+    let all = KBEmoji.categories.flatMap { $0.list }
+    let thumbs = EmojiData.tones["👍"]
+    KBEmoji.remember(thumbs?[2] ?? "👍", for: "👍")
+    let kept = KBEmoji.shown("👍") == thumbs?[2]
+    KBEmoji.remember("👍", for: "👍")
+    let back = KBEmoji.shown("👍") == "👍"
+    let ok = all.count >= 1800 && Set(all).count == all.count && thumbs?.count == 5 && kept && back
+        && EmojiData.tones.count > 300 && KBEmoji.categories.count == 9
+    print("RESULT emojis : \(all.count) emojis, \(EmojiData.tones.count) avec tons, ton retenu \(kept), retour \(back) \(ok ? "yes" : "no")")
+    return ok
+}()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }
