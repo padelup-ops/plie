@@ -216,7 +216,8 @@ window.frame = async (i) => {
     const mix = k => lerp(lerp(lerp(a[k], b[k], kb), c[k], kc), d[k], kd);
     const sway = t >= 3.8 ? 0.025 * Math.sin((t - 3.8) * 0.9) : 0;
     pose(phone, 0, mix('y') - 0.22 * out, 0, mix('spin') + sway, mix('tilt'), mix('s'));
-    if (t < 8.0) await paint(S.phone, 'phone-home', (t - (t < 3.8 ? 1.1 : 4.0)) * FPS);
+    if (t < 3.8) await paint(S.phone, 'phone-home', (t - 1.1) * FPS);                      // l'écran s'anime pendant la montée
+    else if (t < 8.0) await paint(S.phone, 'phone-home', 40 + loop(t - 3.8, 26));            // puis il respire (le bouton, les reflets)
     else if (t < 12.5) await paint(S.phone, 'phone-muscles', loop(t - 8.0, 102));
     else if (t < 14.9) await paint(S.phone, 'phone-goal', (t - 12.8) * FPS);
     else await paint(S.phone, 'phone-date', (t - 14.9) * FPS);
@@ -239,7 +240,7 @@ window.frame = async (i) => {
     const fold = t < 20.3 ? CLOSED * (1 - open) : TF * table;
     const spin = lerp(lerp(1.74 - 0.14 * inn, 0.14, open), -0.34, table) + 0.02 * Math.sin((t - 17.6) * 1.1);
     const tilt = lerp(lerp(0.02, -0.05, open), TT, table);
-    const s = lerp(lerp(1.5, 1.22, open), TS, table);
+    const s = lerp(lerp(1.5, 1.22, open), TS, table) - 0.3 * Math.sin(Math.PI * table);        // il recule le temps de basculer
     const y = lerp(-0.008, TY, table) - 0.22 * (1 - inn) - 0.22 * out;
     poseDuo(fold, 0, y, 0, spin, tilt, s, table * Math.PI / 2);
     await paint(S.outer, 'duo-outer', (t - 17.8) * FPS);
