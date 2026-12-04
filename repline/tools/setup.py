@@ -1,0 +1,96 @@
+"""REPLINE : prépare App Store Connect (identifiants de l'app, de ses widgets et de l'app Apple Watch, capacités,
+groupe de test interne).
+
+Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
+La fiche de l'app doit être créée à la main sur App Store Connect (l'API d'Apple ne le permet pas) :
+nom « Repline », identifiant com.padelup.repline. Tant qu'elle n'existe pas, le build est signé mais pas envoyé.
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+import jwt
+
+API = "https://api.appstoreconnect.apple.com"
+token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
+                    "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
+                   headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+
+
+def call(method, path, body=None):
+    req = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if body else None,
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        return {"error": e.code, "detail": e.read().decode()[:2000]}
+
+
+APP = "com.padelup.repline"
+# Chaque identifiant et les capacités que son profil doit porter (les mêmes que dans les droits signés par le CI).
+BUNDLES = [
+    (APP, "Repline", ["HEALTHKIT", "APP_GROUPS", "IN_APP_PURCHASE"]),
+    (APP + ".widgets", "Repline Widgets", ["APP_GROUPS"]),
+    (APP + ".watchkitapp", "Repline Watch", ["HEALTHKIT", "APP_GROUPS"]),
+    (APP + ".watchkitapp.widgets", "Repline Watch Widgets", ["APP_GROUPS"]),
+]
+existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200").get("data", [])}
+for ident, name, caps in BUNDLES:
+    if ident in existing:
+        print("ok     identifiant déjà là :", ident)
+        bid = existing[ident]
+    else:
+        r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
+        print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", ident, "" if "data" in r else r)
+        if "data" not in r:
+            continue
+        bid = r["data"]["id"]
+    have = {c["attributes"].get("capabilityType") for c in call("GET", f"/v1/bundleIds/{bid}/bundleIdCapabilities").get("data", [])}
+    for cap in caps:
+        if cap in have:
+            continue
+        r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": cap},
+                 "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
+        print("ok     capacité" if "data" in r else "       capacité non ajoutée (Xcode la demandera à la signature)", cap, "→", ident)
+
+apps = call("GET", "/v1/apps?limit=200").get("data", [])
+mine = [a for a in apps if a["attributes"]["bundleId"] == APP]
+if not mine:
+    print("FICHE  à créer sur App Store Connect (nom Repline, identifiant " + APP + ")")
+    sys.exit(0)
+cid = mine[0]["id"]
+print("FICHE  ok", cid)
+
+groups = call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", [])
+for g in groups:
+    print("GROUPE", g["attributes"]["name"], "| interne" if g["attributes"].get("isInternalGroup") else "| externe")
+if not any(g["attributes"].get("isInternalGroup") for g in groups):
+    r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups", "attributes": {"name": "Repline interne", "isInternalGroup": True,
+                                                                                        "hasAccessToAllBuilds": True},
+                                                 "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
+    print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
+
+# Testeurs internes : les membres de l'équipe App Store Connect (ou la liste REPLINE_TESTERS, séparée par des virgules).
+# Aucune adresse n'est écrite dans ce dépôt.
+wanted = {e.strip().lower() for e in os.environ.get("REPLINE_TESTERS", "").split(",") if e.strip()}
+internal = [g for g in call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", []) if g["attributes"].get("isInternalGroup")]
+if internal:
+    gid = internal[0]["id"]
+    in_group = {t["attributes"].get("email", "").lower() for t in call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", [])}
+    for u in call("GET", "/v1/users?limit=50").get("data", []):
+        email = (u["attributes"].get("username") or "").lower()
+        if not email or (wanted and email not in wanted) or email in in_group:
+            continue
+        found = call("GET", f"/v1/betaTesters?filter[email]={email}&limit=5").get("data", [])
+        if found:
+            r = call("POST", f"/v1/betaGroups/{gid}/relationships/betaTesters", {"data": [{"type": "betaTesters", "id": found[0]["id"]}]})
+        else:
+            r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {
+                "email": email, "firstName": u["attributes"].get("firstName"), "lastName": u["attributes"].get("lastName")},
+                "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
+        print("ÉCHEC  testeur interne" if isinstance(r, dict) and "error" in r else "ok     testeur interne ajouté", "(membre de l'équipe)")

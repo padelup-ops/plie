@@ -1,0 +1,22 @@
+.rp-pass { display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
+.rp-pass h3 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+.rp-pass-sub { margin-bottom: 4px; line-height: 1.4; }
+.rp-pass-points { list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.rp-pass-points li { display: flex; gap: 12px; align-items: flex-start; }
+.rp-pass-points li > svg { flex: none; width: 22px; height: 22px; margin-top: 2px; color: var(--acc); }
+.rp-pass-pt { font-weight: 650; }
+.rp-pass-once { text-align: center; margin-top: -4px; }
+.rp-pass-note { text-align: center; color: var(--orange); line-height: 1.35; }
+.rp-pass-legal { text-align: center; margin-top: 2px; }
+.rp-pass-legal a { color: inherit; }
+.rp-pass-badge { align-self: center; color: var(--acc); }
+.rp-pass-badge svg { width: 48px; height: 48px; }
+
+/* The launch offer, and the line that says what Repline is not: a subscription. */
+.rp-pass-offer { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px;
+  background: rgba(255, 106, 26, .14); border: 1px solid rgba(255, 106, 26, .45); animation: rp-offer-in .5s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+.rp-pass-offer > b { flex: none; font-size: 1.5rem; letter-spacing: -0.03em; color: #120a05; padding: 6px 10px; border-radius: 12px;
+  background: linear-gradient(135deg, #ff9a4d, #ff6a1a 50%, #ff3d1f); }
+.rp-pass-vs { text-align: center; line-height: 1.35; padding: 10px 12px; border-radius: 14px; background: rgba(127, 127, 127, .12); }
+@keyframes rp-offer-in { from { opacity: 0; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .rp-pass-offer { animation: none; } }
