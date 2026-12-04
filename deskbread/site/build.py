@@ -180,7 +180,7 @@ def form(lang, t):
     <input type="hidden" name="lang" value="{lang}">
     <input type="hidden" name="color" value="{TINT}">
     <fieldset class="opts">
-      <legend>{t["pack_legend"]}</legend>
+      <legend>{t["pack_legend"]}<i class="incl">{t["ship_tag"]}</i></legend>
       {option("pack", "2", *t["pack2"], price=p2, amount=a2, checked=True)}
       {option("pack", "4", *t["pack4"], price=p4, amount=a4)}
     </fieldset>
