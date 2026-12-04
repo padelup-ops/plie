@@ -32,10 +32,13 @@ def call(method, path, body=None):
 
 
 APP = "com.padelup.repline"
-# Le groupe d'apps (group.com.padelup.repline) ne se crée pas par l'API, et la signature automatique de Xcode ne sait
-# pas le créer non plus : sans lui, l'export échoue avec « Authentication failed » puis « No profiles for … were
-# found ». Il se crée une fois, à la main : developer.apple.com > Certificates, Identifiers & Profiles > Identifiers >
-# App Groups > +.
+# Le groupe d'apps (group.com.padelup.repline) ne se gère pas par l'API : avec une clé API, Xcode se voit refuser la
+# requête « appGroups » (vu dans son journal détaillé, build 5), et l'export échoue avec « Authentication failed » puis
+# « No profiles for … were found ». Deux gestes à la main, une fois, sur developer.apple.com > Certificates,
+# Identifiers & Profiles > Identifiers :
+#   1. menu « App Groups » > + : créer group.com.padelup.repline ;
+#   2. menu « App IDs » : ouvrir chacun des 4 identifiants ci-dessous, ligne « App Groups » > Configure (ou Edit),
+#      cocher group.com.padelup.repline, Continue, Save.
 GROUP = "group.com.padelup.repline"
 # Chaque identifiant et les capacités que son profil doit porter (les mêmes que dans les droits signés par le CI).
 BUNDLES = [
@@ -74,7 +77,7 @@ if not mine:
     sys.exit(0)
 cid = mine[0]["id"]
 print("FICHE  ok", cid)
-print("GROUPE d'apps à créer à la main s'il n'existe pas encore :", GROUP)
+print("GROUPE d'apps à créer à la main, puis à cocher dans les 4 identifiants (App Groups > Configure) :", GROUP)
 
 groups = call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", [])
 for g in groups:

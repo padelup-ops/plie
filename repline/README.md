@@ -85,8 +85,11 @@ Deux choses ne se font qu'à la main, une seule fois, parce qu'Apple ne les ouvr
 
 1. **la fiche** de l'app sur App Store Connect (identifiant `com.padelup.repline`) ;
 2. **le groupe d'apps** `group.com.padelup.repline` : developer.apple.com → Certificates, Identifiers & Profiles →
-   Identifiers → menu « App Groups » → **+**. Sans lui, la signature échoue avec « Authentication failed » puis
-   « No profiles for 'com.padelup.repline…' were found » (l'app, ses widgets et la montre partagent ce groupe).
+   Identifiers → menu « App Groups » → **+** ; puis, menu « App IDs », dans chacun des 4 identifiants
+   (`com.padelup.repline`, `.widgets`, `.watchkitapp`, `.watchkitapp.widgets`) : ligne « App Groups » → **Configure** →
+   cocher le groupe → Continue → Save. Sans cela, la signature échoue avec « Authentication failed » puis
+   « No profiles for 'com.padelup.repline…' were found » : avec une clé API, Apple refuse à Xcode la requête sur les
+   groupes d'apps (visible dans le journal détaillé que le workflow affiche quand la signature échoue).
 
 À faire à la main, une fois : créer la fiche **Repline** sur App Store Connect (identifiant `com.padelup.repline`), l'API
 d'Apple ne le permet pas. Les secrets sont ceux des autres apps du dépôt (`ASC_KEY_ID`, `ASC_ISSUER_ID`,

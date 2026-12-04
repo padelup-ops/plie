@@ -191,7 +191,7 @@ jobs:
           ls "$LOGS"
           for f in "$LOGS"/*.log; do
             echo "== $(basename "$f")"
-            grep -h -i -E "error|fail|denied|forbidden|not (found|allowed|permitted)|app ?group|capabilit|entitlement|status ?code|response" "$f" \
+            grep -h -i -E "error|fail|denied|forbidden|not (found|allowed|permitted)|app ?group|group\\.|Sending request|capabilit|entitlement|status ?code|response" "$f" \
               | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]+/<adresse>/g; s/((Apple|iPhone|iOS) (Distribution|Development|Developer)): [^"()]*/\1: <nom> /g' \
               | cut -c1-700 | tail -120 || true
           done
