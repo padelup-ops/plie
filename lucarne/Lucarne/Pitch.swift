@@ -441,9 +441,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         if overhead {
             // La vue de dessus : haut au-dessus du ballon, elle regarde presque à la verticale, un peu vers l'avant.
             // Le haut de l'écran reste le côté du but ; elle ne descend pas pour armer une frappe.
-            let slack = Match.width / 2 - (hoops ? -2 : 9)
-            let wantX = max(-slack, min(slack, match.x * 0.7))
-            let wantY = max(-4, min(Match.length + 6, match.y))
+            // Au football elle s'arrête avant la ligne de but, pour ne pas filmer que les tribunes ; au basket le
+            // ballon part dans les gradins, elle le suit plus loin.
+            let slack = Match.width / 2 - (hoops ? -2 : 6)
+            let wantX = max(-slack, min(slack, match.x * 0.75))
+            let wantY = hoops ? max(-4, min(Match.length + 6, match.y)) : max(6, min(Match.length - 14, match.y))
             let ease = dt <= 0 || abs(wantY - eyeY) > 22 ? 1 : min(1, dt * 7)
             eyeX += (wantX - eyeX) * ease
             eyeY += (wantY - eyeY) * ease
@@ -451,8 +453,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             if match.blaze, match.state == .play { shake = max(shake, 0.45) }
             let jolt = min(1.3, shake * shake) * 0.55
             weather.position = SCNVector3(Float(eyeX), 0, Float(-(eyeY + 2)))
-            cameraNode.position = SCNVector3(Float(eyeX) + Float.random(in: -1...1) * jolt, 40 + Float.random(in: -1...1) * jolt, -Float(eyeY - 4))
-            cameraNode.look(at: SCNVector3(Float(eyeX), 0, -Float(eyeY + 6)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+            cameraNode.position = SCNVector3(Float(eyeX) + Float.random(in: -1...1) * jolt, 30 + Float.random(in: -1...1) * jolt, -Float(eyeY - 6))
+            cameraNode.look(at: SCNVector3(Float(eyeX), 0, -Float(eyeY + 5)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
             return
         }
         let slack = Match.width / 2 + (hoops ? 4 : -6)
@@ -538,8 +540,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let fog = match.has(.fog)
         scene.fogColor = fog ? UIColor(white: 0.3 + 0.5 * theme.stands, alpha: 1) : UIColor(hex: theme.sky)
         // (Vue de dessus, la caméra est plus loin de tout : le brouillard commence plus loin lui aussi.)
-        scene.fogStartDistance = fog ? (overhead ? 39 : 15) : (overhead ? 90 : 60)
-        scene.fogEndDistance = fog ? (overhead ? 62 : 40) : (overhead ? 220 : 150)
+        scene.fogStartDistance = fog ? (overhead ? 30 : 15) : (overhead ? 90 : 60)
+        scene.fogEndDistance = fog ? (overhead ? 52 : 40) : (overhead ? 220 : 150)
         // (Au basket on joue en salle : pas de pluie, le parquet est seulement ciré.)
         rain.birthRate = match.has(.rain) && sport != .basket ? 900 : 0
         let tall: Float = match.has(.giant) ? 1.16 * 1.75 : 1.16
