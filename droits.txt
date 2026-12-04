@@ -1,0 +1,56 @@
+{
+  "com.apple.developer.applesignin" => [
+    0 => "Default"
+  ]
+}
+--- archived-expanded-entitlements.xcent
+absent
+--- signature de l'exécutable
+Executable=/Users/runner/work/plie/plie/app/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Runner
+[Dict]
+	[Key] com.apple.developer.applesignin
+	[Value]
+		[Array]
+			[String] Default
+--- droits appliqués à l'export
+        "name" : "Sign in with Apple Entitlement",
+        "profileKey" : "com.apple.developer.applesignin",
+        "relevance" : "profile-entitlement",
+      "cloneEntitlements" : null,
+      "entitlements" : [ {
+    "--entitlements",
+    "--generate-entitlement-der",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~4jGenp",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~ecVbvY",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~epNYT0",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~NKDu9S",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~Pa6qch",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~stSU6K",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~tSbanC",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~wCao3J",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~ZNB4w5",
+    "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/XcodeDistPipeline.~~~yabilE/entitlements~~~zo9u59",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc4e0>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc570>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc5a0>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc5d0>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc600>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc630>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc660>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc690>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc6c0>",
+    "<IDEAppAttestEnvironmentEntitlementsProcessor: 0x79602fc6f0>",
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fc960>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fc9c0>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fca20>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fca50>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fca80>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fcab0>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fcae0>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fcb10>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fcb70>"
+    "<IDEAppIdentifierPrefixedEntitlementsProcessor: 0x79602fcba0>"
+    "<IDEClassKitEntitlementsProcessor: 0x79602fc780>",
+    "<IDEClassKitEntitlementsProcessor: 0x79602fc7b0>",
+    "<IDEClassKitEntitlementsProcessor: 0x79602fc7e0>",
+--- DistributionSummary.plist absent ()
