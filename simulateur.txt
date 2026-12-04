@@ -1,0 +1,5 @@
+ipad : iPad Pro 13-inch (M5) | com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB | com.apple.CoreSimulator.SimRuntime.iOS-27-2
+iphone : iPhone 17 Pro Max | com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max | com.apple.CoreSimulator.SimRuntime.iOS-27-2
+duo : iPhone Duo | com.apple.CoreSimulator.SimDeviceType.iPhone-Duo | com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+180.0
+New Device Orientation: landscapeLeft
