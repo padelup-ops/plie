@@ -1041,7 +1041,8 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down, 
             gx, gy = side * (GOAL - STRIKE_IN) - m.x, -m.y
             gap = math.hypot(gx, gy) or 1.0
             speed = min(STRIKE_MOST, STRIKE + STRIKE_MORE * m.rank)
-            time = gap / speed
+            # (Tout près de sa cible, la frappe ne part pas à la verticale : elle met au moins un instant.)
+            time = max(0.15, gap / speed)
             m.vx, m.vy = gx / gap * speed, gy / gap * speed
             m.vh = (0.4 + 0.3 * (m.kicks % 5) + STRIKE_HIGH * m.rank - m.h + 0.5 * GRAVITY * time * time) / time
             struck(m)

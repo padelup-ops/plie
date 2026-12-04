@@ -1567,7 +1567,8 @@ struct Match {
                 var gap = hypot(gx, gy)
                 if gap == 0 { gap = 1 }
                 let speed = min(Match.strikeMost, Match.strikePace + Match.strikeMore * Double(rank))
-                let time = gap / speed
+                // (Tout près de sa cible, la frappe ne part pas à la verticale : elle met au moins un instant.)
+                let time = max(0.15, gap / speed)
                 vx = gx / gap * speed
                 vy = gy / gap * speed
                 vh = (0.4 + 0.3 * Double(kicks % 5) + Match.strikeHigh * Double(rank) - h + 0.5 * Match.gravity * time * time) / time
