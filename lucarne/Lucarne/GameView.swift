@@ -572,8 +572,8 @@ struct GameView: View {
                       " The other team comes back bigger and faster. Go as far as you can. Leave the field and it's over.")
         switch sport {
         case .foot: return T("Chaque but te fait monter d'un niveau.", "Every goal takes you up a level.") + after
-        case .match: return T("Deux équipes, soixante secondes. Tes coéquipiers, en rouge, te relaient vers l'avant ; ceux d'en face te frappent vers ton but. Marque plus qu'eux : une sortie n'arrête plus le jeu.",
-                              "Two teams, sixty seconds. Your teammates, in red, pass you forward; the others kick you at your own goal. Outscore them: going out no longer ends the game.")
+        case .match: return T("Sept contre sept, soixante secondes. Tes coéquipiers, en rouge, font écran, récupèrent les ballons perdus et te relaient vers l'avant ; ceux d'en face te frappent vers ton but. Marque plus qu'eux : une sortie n'arrête plus le jeu.",
+                              "Seven a side, sixty seconds. Your teammates, in red, screen for you, win back lost balls and pass you forward; the others kick you at your own goal. Outscore them: going out no longer ends the game.")
         case .basket: return T("Chaque panier te fait monter d'un niveau. Ici, pas de sortie : les panneaux et le public te renvoient. Mais les claques des défenseurs sont de plus en plus fortes : freine le ballon en l'air, sinon il traverse les gradins et c'est fini.",
                                "Every basket takes you up a level. No out of bounds here: the boards and the crowd send you back. But the defenders swat harder and harder: slow the ball down in the air, or it flies out through the stands and it's over.")
         }
@@ -971,6 +971,14 @@ struct GameView: View {
             Haptics.hit()
             Sound.play(.kick, volume: 1)
             say(T("Ils frappent ! Dévie-toi !", "They shoot! Swerve!"), 0)
+        case .screen:
+            // Un coéquipier met à terre un adversaire qui nous pressait.
+            Haptics.bump()
+            Sound.play(.slide, volume: 0.5)
+            say(T("Écran d'un coéquipier !", "Teammate's screen!"), 0)
+        case .recovered:
+            // Un coéquipier a repris un ballon perdu (sa relance suit : c'est une passe).
+            say(T("Ballon récupéré !", "Ball won back!"), 0)
         case .restart:
             Sound.play(.whistle, volume: 0.4)
             say(T("Remise en jeu", "Restart"), 0)
