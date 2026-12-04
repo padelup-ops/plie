@@ -44,7 +44,7 @@ html,body{margin:0;background:#F3EFE6;overflow:hidden}
 <script type="module">
 import { createScene, COLORS } from './scene3d.js';
 const q = new URLSearchParams(location.search);
-const LANG = q.get('lang') || 'fr', NAME = q.get('name') || 'Deskbread', URL_ = q.get('url') || 'deskbread.netlify.app';
+const LANG = q.get('lang') || 'fr', NAME = q.get('name') || 'Deskbread', URL_ = q.get('url') || 'deskbread.com';
 const TXT = {
   fr: { s1: 'Votre iPhone Duo<br>bascule<i>&nbsp;?</i>', clack: 'clac !', s2: 'La faute<br>au bloc photo<i>.</i>', s2b: 'Il dépasse. Posé à plat, un coin reste en l’air.', s3: `Voici ${NAME}<i>.</i>`, s3b: 'Un petit patin en caoutchouc, à coller sous les caméras.', s4: 'Vous tapez.<br>Il ne bouge plus<i>.</i>', s5: 'Quelle couleur<br>pour le vôtre<i>&nbsp;?</i>', pill: 'Précommandes ouvertes', url: `Réservez le vôtre : <b>${URL_}</b>` },
   en: { s1: 'Does your iPhone Duo<br>wobble<i>?</i>', clack: 'clack!', s2: 'Blame the<br>camera bump<i>.</i>', s2b: 'It sticks out. Lying flat, one corner hangs in the air.', s3: `Meet ${NAME}<i>.</i>`, s3b: 'A small rubber foot that sticks on below the cameras.', s4: 'You tap.<br>It stays put<i>.</i>', s5: 'Which color<br>for yours<i>?</i>', pill: 'Pre-orders open', url: `Reserve yours: <b>${URL_}</b>` },

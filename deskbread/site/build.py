@@ -13,7 +13,8 @@ from pathlib import Path
 
 from texts import COLORS, COUNTRIES, EMAIL, EXTRA, EXTRA_LABEL, LANGS, MONEY, NAME, T
 
-SITE = "https://deskbread.netlify.app"
+SITE = "https://deskbread.com"
+OLD_SITE = "https://deskbread.netlify.app"  # ancienne adresse, redirigée vers la nouvelle
 YEAR = "2026"
 DEFAULT = "en"  # langue servie à la racine quand ni la langue ni le pays ne correspondent
 TINT = "citron"  # couleur présélectionnée dans le testeur
@@ -299,7 +300,8 @@ def thanks(lang):
 
 def redirects():
     """À la racine : d'abord la langue du navigateur, sinon le pays, sinon la version par défaut."""
-    rules = [f"/  /{l}/  302!  Language={l}" for l in LANGS]
+    rules = [f"{OLD_SITE}/*  {SITE}/:splat  301!"]
+    rules += [f"/  /{l}/  302!  Language={l}" for l in LANGS]
     rules += [f"/  /{l}/  302!  Country={COUNTRIES[l]}" for l in LANGS if l in COUNTRIES]
     # Anciennes adresses de la version anglaise, du temps où elle vivait à la racine.
     rules += ["/privacy/  /en/privacy/  301", "/thanks  /en/thanks  301"]

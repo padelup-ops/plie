@@ -13,7 +13,7 @@ LINES = [
   ('l3', 'Meet Deskbread. A small rubber foot that sticks on below the cameras.'),
   ('l4', 'Now you tap, and it stays put.'),
   ('l5', 'Pick your color.'),
-  ('l6', 'Pre-orders are open, at deskbread dot netlify dot app.'),
+  ('l6', 'Pre-orders are open, at deskbread dot com.'),
 ]
 os.makedirs(f'voice', exist_ok=True)
 info = {}

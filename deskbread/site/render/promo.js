@@ -3,7 +3,7 @@
 // la musique (music6.wav, branche ci-foldboard-video-src) et, pour le japonais, npm i @fontsource/noto-sans-jp.
 // Le son est fabriqué par sound.py à partir des repères de promo.html ; la voix anglaise (dossier voice/) accompagne les versions en et ja.
 const { chromium } = require('playwright'); const fs = require('fs'); const { execFileSync } = require('child_process');
-const lang = process.argv[2] || 'fr', name = process.argv[3] || 'Deskbread', url = process.argv[4] || 'deskbread.netlify.app', FPS = 30;
+const lang = process.argv[2] || 'fr', name = process.argv[3] || 'Deskbread', url = process.argv[4] || 'deskbread.com', FPS = 30;
 const VOICE = { en: true, ja: true };
 (async () => {
   const dir = `frames-${lang}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); fs.mkdirSync('out', { recursive: true });
