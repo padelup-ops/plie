@@ -328,10 +328,12 @@ def rfq():
         return
     dest = OUT / "rfq" / token
     dest.mkdir(parents=True)
-    shutil.copy(RFQ_DIR / "deskbread-spec-rfq.pdf", dest / "deskbread-spec-rfq.pdf")
+    for name in ("deskbread-spec-rfq.pdf", "deskbread-face-artwork.dxf"):
+        if (RFQ_DIR / name).exists():
+            shutil.copy(RFQ_DIR / name, dest / name)
     with zipfile.ZipFile(dest / "deskbread-3d-files.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(RFQ_DIR.iterdir()):
-            if f.suffix in (".step", ".stl", ".svg"):
+            if f.suffix in (".step", ".stl", ".svg", ".dxf"):
                 z.write(f, f.name)
 
 

@@ -5,6 +5,7 @@
 | `files/deskbread-spec-rfq.pdf` | Fiche technique et demande de prix, anglais et chinois, 7 pages |
 | `files/*.step`, `files/*.stl` | Modèles 3D en millimètres ; le STEP fait foi pour la forme |
 | `files/deskbread-face-artwork.svg` | Visage à plat, 1 unité = 1 mm |
+| `files/deskbread-face-artwork.dxf` | Le même visage en DXF (mm), un calque par encre ; refait par `cad/build_artwork_dxf.py` |
 | `rfq-message.md` | Message à envoyer, anglais et chinois |
 | `suppliers.md` | Fabricants à contacter, avec coordonnées |
 
@@ -33,7 +34,7 @@ cette dernière en échantillons d'essai seulement.
 
 ## Liens envoyés aux fabricants
 
-Le PDF et l'archive 3D sont servis par le site, dans un dossier `/rfq/<code>/` non répertorié et exclu des moteurs de
+Le PDF, l'archive 3D et le DXF du visage sont servis par le site, dans un dossier `/rfq/<code>/` non répertorié et exclu des moteurs de
 recherche. Le code n'est pas dans le dépôt : `site/build.py` le lit dans `site/.rfq-token` (ou la variable `RFQ_TOKEN`).
 Sans ce fichier, un nouveau déploiement retire le dossier et les liens déjà envoyés cessent de marcher ; le code se
 retrouve dans les e-mails envoyés (dossier « Envoyés » de la messagerie du site).
@@ -45,3 +46,4 @@ HordRT a répondu le jour même : il décline (« beyond our capacity and we do 
 Même demande envoyée ensuite à RY Silicone (support@rysilicone.com) et à Hangzhou Bright (sales@brightrubberplastic.com).
 Dongguan Qeehin (contacté par le propriétaire via Alibaba) étudie la version aimantée : il a ouvert le modèle 3D et
 demandé les exigences de l'aimant et la matière de la pastille ; réponse fournie (NdFeB Ø6 × 1,5 axial, SUS430 Ø9 × 0,30).
+Better Silicone (Emma Chen) a répondu le 4 décembre et demandé le visage en DWG/DXF : DXF envoyé par lien le jour même.
