@@ -45,10 +45,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         # Publicités : les identifiants AdMob. Le premier est celui de l'app, le second celui du bloc d'annonces plein
-        # écran (« Interstitiel ») montré entre deux parties. Ceux-ci sont les identifiants de démonstration de Google
-        # (annonces de test, sans revenu) : ceux du compte AdMob les remplacent avant la mise en vente.
-        GADApplicationIdentifier: ca-app-pub-3940256099942544~1458002511
-        PunchingAdUnit: ca-app-pub-3940256099942544/4411468910
+        # écran (« Interstitiel ») montré entre deux parties.
+        GADApplicationIdentifier: ca-app-pub-5157327708319556~4146520641
+        PunchingAdUnit: ca-app-pub-5157327708319556/8029925339
         NSUserTrackingUsageDescription: "Your choice lets the ads shown between games be more relevant to you."
         # Les régies partenaires de Google, pour la mesure des publicités par iOS (liste de l'exemple officiel de Google).
         SKAdNetworkItems:
