@@ -1,0 +1,7 @@
+-- watchOS 27.2 --
+    Apple Watch Series 12 (46mm) (5C18F044-56EF-4B57-8276-049F420E7D9D) (Shutdown) 
+    Apple Watch Series 12 (42mm) (DEF93F4F-1A2F-4B49-8285-169086A203BE) (Shutdown) 
+    Apple Watch Ultra 4 (49mm) (2A09F8DF-ADB0-45DD-B07B-6BE3CB55DE6E) (Shutdown) 
+    Apple Watch SE 3 (44mm) (D2BADDB3-AEA2-409E-B693-7D6F3F818021) (Shutdown) 
+    Apple Watch SE 3 (40mm) (D84EEFA2-8DE0-4FA3-95DF-D00333A96DB8) (Shutdown) 
+-- Unavailable: com.apple.CoreSimulator.SimRuntime.watchOS-27-0 --
