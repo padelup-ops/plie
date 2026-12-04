@@ -327,44 +327,84 @@ struct Match {
     static let boxDeep = 9.5
 
     // Le match (deux équipes, un chrono) : on est toujours le ballon, mais on a des coéquipiers, et un but à défendre.
-    // L'équipe d'en face joue à dix, dont deux attaquants qui attendent dans notre camp. Elle ne dégage plus en touche :
-    // celui qui touche le ballon l'envoie vers notre but (un long ballon), et de près il frappe, du côté que notre
-    // gardien laisse ouvert. Pendant ce vol le ballon est sonné, mais pas tout à fait : il répond encore un peu au doigt
-    // (`versusGrip`), de quoi se dévier du cadre. Nos coéquipiers nous relaient vers l'avant (une passe) ; notre gardien
-    // arrête et relance loin. Une sortie n'arrête plus la partie : c'est une remise en jeu.
+    // Sept joueurs de champ et un gardien de chaque côté. En face : deux attaquants qui attendent dans notre camp (ils
+    // ne reviennent pas presser au-delà de `frontLine`), trois milieux, deux défenseurs. L'équipe d'en face ne dégage
+    // plus en touche : celui qui touche le ballon l'envoie vers notre but (un long ballon), et de près il frappe, du
+    // côté que notre gardien laisse ouvert. Pendant ce vol le ballon est sonné, mais pas tout à fait : il répond encore
+    // un peu au doigt (`versusGrip`), de quoi se dévier du cadre.
+    // Les nôtres : deux défenseurs qui marquent chacun son attaquant, du côté du ballon, pour couper les longs ballons ;
+    // trois milieux et deux attaquants. Quand le ballon est perdu (sonné), les plus proches courent le chercher et le
+    // relancent vers l'avant ; quand on l'a, ils font écran sur ceux qui nous pressent ; et si on roule jusqu'à eux,
+    // ils nous relaient (une passe). Notre gardien arrête et relance loin, et sa relance ne peut pas être reprise de
+    // volée. Une sortie n'arrête plus la partie : c'est une remise en jeu.
     // Leur gardien est plus fort qu'en solo : il plonge au bon moment et couvre son but ; on le bat de côté, quand il a
     // suivi le ballon vers un poteau, ou en pleine lucarne (au-dessus de `versusDive`, sous la barre).
 
     /// La durée d'un match, en secondes de jeu.
     static let full = 60.0
-    /// Les postes de l'équipe d'en face en match : deux attaquants dans notre camp, puis les autres.
-    static let versusSpots: [(x: Double, y: Double)] = [(-5, 15), (5, 18), (0, 40), (-11, 44), (11, 44), (-5.5, 54), (5.5, 54), (-13, 58), (13, 58), (0, 60)]
-    /// Les postes de nos coéquipiers. Notre gardien est le dernier des nôtres.
-    static let mateSpots: [(x: Double, y: Double)] = [(-6, 14), (6, 17), (-9, 42), (8, 56)]
+    /// Combien de joueurs de champ dans chaque équipe.
+    static let versusPlayers = 7
+    /// Les postes de l'équipe d'en face en match : deux attaquants dans notre camp, trois milieux, deux défenseurs
+    /// (les trois derniers postes ne servent pas).
+    static let versusSpots: [(x: Double, y: Double)] = [(-6, 17), (6, 20), (0, 40), (-12, 44), (12, 44), (-6, 57), (6, 57), (-13, 58), (13, 58), (0, 60)]
+    /// Les postes de nos coéquipiers : deux défenseurs (chacun marque l'attaquant d'en face de même numéro), trois
+    /// milieux, deux attaquants. Notre gardien est le dernier des nôtres.
+    static let mateSpots: [(x: Double, y: Double)] = [(-6, 11), (6, 13), (0, 30), (-12, 36), (12, 36), (-7, 54), (7, 58)]
     static let guardAt = mateSpots.count
-    /// L'allure d'un coéquipier ; il vient au ballon quand il passe à moins de `mateSeek`.
+    /// L'allure d'un coéquipier.
     static let matePace = 13.0
-    static let mateSeek = 9.0
+    /// Un défenseur se tient à cette distance de son attaquant, du côté du ballon.
+    static let markGap = 2.2
+    /// Combien des nôtres courent sur un ballon perdu (les plus proches de là où il va).
+    static let fetchers = 2
+    /// L'écran : un coéquipier va au contact d'un adversaire debout à moins de `blockNear` du ballon et à moins de
+    /// `blockReach` de lui ; touché, l'adversaire reste à terre `blockDown` seconde, et le coéquipier ne refait pas
+    /// d'écran avant `blockRest` (plus `blockRestMore` par rang).
+    static let blockNear = 11.0
+    static let blockReach = 9.0
+    static let blockDown = 1.3
+    static let blockRest = 6.0
+    static let blockRestMore = 0.4
+    /// Après une passe, les nôtres laissent filer le ballon pendant ce temps (pas de passes en chaîne).
+    static let relayTime = 1.5
     /// Notre gardien : son allure sur sa ligne, la vitesse de son plongeon contre la plus faible équipe, ce qu'il
-    /// perd à chaque rang, son minimum.
+    /// perd à chaque rang, son minimum, et la hauteur jusqu'où il arrête en plongeant.
     static let guardPace = 7.0
-    static let guardDive = 7.0
-    static let guardLess = 0.25
-    static let guardLeast = 4.0
+    static let guardDive = 5.2
+    static let guardLess = 0.3
+    static let guardLeast = 2.5
+    static let guardHigh = 2.0
+    /// Il part quand le ballon est à ce temps de sa ligne (contre la plus faible équipe), ce qu'il perd à chaque rang,
+    /// son minimum.
+    static let guardSees = 0.45
+    static let guardSeesLess = 0.0
+    static let guardSeesLeast = 0.3
+    /// Après sa relance, il peut de nouveau arrêter au bout de `guardReady`, et ceux d'en face ne touchent pas le
+    /// ballon pendant `guardClear`.
+    static let guardReady = 0.5
+    static let guardClear = 1.4
+    /// Leurs deux attaquants ne pressent le ballon qu'en deçà de cette ligne : au-delà, ils attendent.
+    static let frontLine = 34.0
     /// Une frappe adverse : sa vitesse contre la plus faible équipe, ce qu'ajoute chaque rang, son maximum, à quelle
-    /// distance du poteau elle vise, et ce que chaque rang ajoute à sa hauteur.
+    /// distance du poteau elle vise (d'une fois à l'autre, plus ou moins près), ce que chaque rang ajoute à sa
+    /// hauteur, et la hauteur qu'elle ne dépasse jamais (la barre est à 2,3).
     static let strikePace = 19.0
     static let strikeMore = 0.7
     static let strikeMost = 27.0
-    static let strikeIn = 1.0
-    static let strikeHigh = 0.04
-    /// À moins de ça de notre but, un adversaire frappe au lieu d'allonger.
+    static let strikeIns = [1.8, 0.6, 1.2, 0.3]
+    static let strikeHigh = 0.05
+    static let strikeTop = 2.2
+    /// À moins de ça de notre but, un adversaire frappe au lieu d'allonger ; chaque rang frappe d'un peu plus loin.
     static let shootFrom = 26.0
+    static let shootMore = 0.5
+    /// Un long ballon reste sonné ce temps-là après être retombé, plus ce qu'ajoute chaque rang.
+    static let longDaze = 0.2
+    static let longDazeMore = 0.06
     /// La part de contrôle qui reste au ballon sonné, en match.
     static let versusGrip = 0.2
     /// En match, l'équipe de rang r court et presse comme celle du niveau `versusBase + r × versusSlope` du solo.
     static let versusBase = 3.0
-    static let versusSlope = 0.25
+    static let versusSlope = 0.4
     /// Leur gardien : la hauteur jusqu'où il arrête en plongeant, son allure sur sa ligne (et ce qu'ajoute chaque
     /// rang), la vitesse de son plongeon (de même, jusqu'à `versusLeapMost`).
     static let versusDive = 1.9
@@ -440,8 +480,9 @@ struct Match {
     enum Event {
         case swipe, jump, land, post, kick, tackle, slide, dive, caught, thrown, goal, kickoff, out
         /// En match : un but encaissé, le coup de sifflet final, une remise en jeu, une passe d'un coéquipier, une
-        /// frappe adverse vers notre but.
-        case conceded, whistle, restart, pass, strike
+        /// frappe adverse vers notre but, l'écran d'un coéquipier sur un adversaire, un ballon perdu qu'un coéquipier
+        /// récupère.
+        case conceded, whistle, restart, pass, strike, screen, recovered
         /// Une frappe de feu part ; elle renverse un joueur ou le gardien ; une frappe reçoit de l'effet.
         case blaze, knock, curl
         /// Au basket : le ballon retombe dans le public, qui le renvoie.
@@ -535,6 +576,8 @@ struct Match {
     var lofted = false
     var landX = 0.0
     var landY = 0.0
+    /// Le temps pendant lequel les nôtres laissent filer le ballon (il vient d'être passé).
+    var relay = 0.0
     var events: [Event] = []
 
     init() {
@@ -619,11 +662,11 @@ struct Match {
     var versus: Bool { sport.versus }
     /// La force de l'équipe d'en face : en match, celle de l'adversaire du jour ; sinon elle monte à chaque but.
     var tier: Int { versus ? Int(Match.versusBase + Double(rank) * Match.versusSlope) : goals }
-    /// L'équipe d'en face à cet instant. En match elle joue à dix, et son gardien a sa propre allure.
+    /// L'équipe d'en face à cet instant. En match elle joue à sept, et son gardien a sa propre allure.
     var squad: Wave {
         var wave = Match.wave(tier, sport)
         if versus {
-            wave.players = Match.spots.count
+            wave.players = Match.versusPlayers
             wave.keeper = Match.versusKeeper + Match.versusKeeperMore * Double(rank)
         }
         return wave
@@ -808,7 +851,9 @@ struct Match {
         // L'équipe
         let wave = squad
         var nearest: [(d: Double, i: Int)] = []
-        for i in 0..<wave.players where st[i].mode == 0 {
+        // En match, chacun tient son rôle : leurs deux attaquants ne reviennent pas presser au-delà de leur ligne.
+        let front = versus && y > Match.frontLine
+        for i in 0..<wave.players where st[i].mode == 0 && !(front && i < 2) {
             let dx = x - st[i].x, dy = y - st[i].y
             nearest.append((dx * dx + dy * dy, i))
         }
@@ -845,10 +890,25 @@ struct Match {
         st[Match.keeperAt] = k
         if versus {
             // Les nôtres : les coéquipiers, puis le gardien.
+            if relay > 0 { relay -= Match.dt }
+            // Un ballon perdu (sonné) : les plus proches de là où il va courent le chercher.
+            var fetch: [Int] = []
+            if live, stun > 0, !held {
+                let fx = lofted ? landX : x + vx * 0.3, fy = lofted ? landY : y + vy * 0.3
+                var order: [(d: Double, j: Int)] = []
+                for j in 0..<Match.guardAt where mates[j].cool <= 0 {
+                    let dx = mates[j].x - fx, dy = mates[j].y - fy
+                    order.append((dx * dx + dy * dy, j))
+                }
+                order.sort { $0.d < $1.d || ($0.d == $1.d && $0.j < $1.j) }
+                fetch = order.prefix(Match.fetchers).map { $0.j }
+            }
+            var claimed: Set<Int> = []
             for j in 0..<Match.guardAt {
                 var s = mates[j]
                 if s.cool > 0 { s.cool -= Match.dt }
-                mate(j, &s, live: live)
+                if s.timer > 0 { s.timer -= Match.dt }
+                mate(j, &s, live: live, fetching: fetch.contains(j), claimed: &claimed)
                 mates[j] = s
             }
             var g = mates[Match.guardAt]
@@ -1007,6 +1067,7 @@ struct Match {
         let theirs = versus && !own && goals > 0
         own = false
         lofted = false
+        relay = 0
         st = Match.lineUp(wait: 0.8, wall: has(.wall), versus: versus)
         if versus { mates = Match.mateLine() }
         if theirs {
@@ -1040,7 +1101,7 @@ struct Match {
         vy = gy / gap * speed
         vh = 0.5 * Match.gravity * time
         h = max(h, 0.03)
-        stun = time + 0.2
+        stun = time + Match.longDaze + Match.longDazeMore * Double(rank)
         lofted = true
         landX = tx
         landY = ty
@@ -1089,18 +1150,65 @@ struct Match {
         }
     }
 
-    /// Un coéquipier : il tient son poste (qui suit un peu le ballon), vient au ballon quand il passe près de lui,
-    /// et le relaie vers l'avant, vers le coéquipier suivant ou vers la surface.
-    private mutating func mate(_ j: Int, _ s: inout ActorState, live: Bool) {
+    /// Un coéquipier. Il tient son poste (qui suit un peu le ballon) ; les deux défenseurs, eux, marquent chacun son
+    /// attaquant, du côté du ballon, pour couper les longs ballons. Quand le ballon est perdu (sonné), les plus
+    /// proches courent le chercher : celui qui le touche le contrôle et le relance vers l'avant. Quand on a le ballon,
+    /// il fait écran : il va au contact d'un adversaire qui nous presse, et le met à terre un instant. Et si on roule
+    /// jusqu'à lui, il nous relaie vers l'avant (une passe).
+    /// (`s.timer` : le temps avant son prochain écran.)
+    private mutating func mate(_ j: Int, _ s: inout ActorState, live: Bool, fetching: Bool, claimed: inout Set<Int>) {
         let spot = Match.mateSpots[j]
-        let hx = spot.x + x * 0.25
-        let hy = max(10.0, min(Match.length - 11.0, spot.y + (y - Match.length / 2) * 0.35))
-        let free = live && !held && s.cool <= 0 && shotLeft <= 0
-        var tx = hx, ty = hy, speed = Match.matePace * 0.7
-        if free, hypot(x - s.x, y - s.y) < Match.mateSeek {
-            tx = x + vx * 0.2
-            ty = y + vy * 0.2
+        var tx = 0.0, ty = 0.0, speed = Match.matePace * 0.7
+        if j < 2 {
+            let o = st[j]
+            let bx = x - o.x, by = y - o.y
+            var far = hypot(bx, by)
+            if far == 0 { far = 1 }
+            tx = o.x + bx / far * Match.markGap
+            ty = max(3.0, o.y + by / far * Match.markGap)
             speed = Match.matePace
+        } else {
+            tx = spot.x + x * 0.25
+            ty = max(10.0, min(Match.length - 11.0, spot.y + (y - Match.length / 2) * 0.35))
+        }
+        let free = live && !held && s.cool <= 0 && shotLeft <= 0
+        let loose = stun > 0
+        if free, fetching {
+            if lofted {
+                tx = landX
+                ty = landY
+            } else {
+                tx = x + vx * 0.3
+                ty = y + vy * 0.3
+            }
+            speed = Match.matePace
+        } else if free, !loose, s.timer <= 0 {
+            // L'écran : l'adversaire debout le plus proche de lui, parmi ceux qui sont près du ballon.
+            var best = -1, near = Match.blockReach
+            for i in 0..<Match.versusPlayers {
+                let o = st[i]
+                if o.mode != 0 || claimed.contains(i) || hypot(o.x - x, o.y - y) > Match.blockNear { continue }
+                let d = hypot(o.x - s.x, o.y - s.y)
+                if d < near {
+                    best = i
+                    near = d
+                }
+            }
+            if best >= 0 {
+                claimed.insert(best)
+                tx = st[best].x + st[best].vx * 0.15
+                ty = st[best].y + st[best].vy * 0.15
+                speed = Match.matePace
+                if near < 1.1 {
+                    st[best].mode = 2
+                    st[best].timer = Match.blockDown
+                    st[best].vx = 0
+                    st[best].vy = 0
+                    st[best].brushed = false
+                    s.timer = Match.blockRest + Match.blockRestMore * Double(rank)
+                    events.append(.screen)
+                }
+            }
         }
         let gx = tx - s.x, gy = ty - s.y
         let gap = hypot(gx, gy)
@@ -1125,7 +1233,7 @@ struct Match {
             s.fx = s.vx / run
             s.fy = s.vy / run
         }
-        guard free, hypot(x - s.x, y - s.y) < Match.body + Match.ball, h < Match.head else { return }
+        guard free, loose || relay <= 0, hypot(x - s.x, y - s.y) < Match.body + Match.ball, h < Match.head else { return }
         // La passe : vers le coéquipier le plus proche devant lui, sinon vers l'entrée de la surface.
         var px = 0.0, py = Match.length - Match.boxDeep + 1.5
         var best = 1e9
@@ -1145,8 +1253,10 @@ struct Match {
         vy = dy / far * pace
         vh = 4.5
         h = max(h, 0.03)
+        if loose { events.append(.recovered) }
         stun = 0
         lofted = false
+        relay = Match.relayTime
         if aimRest <= 0 { armed = true }
         s.cool = 1.6
         score(.pass)
@@ -1174,7 +1284,9 @@ struct Match {
                 vy = 22.0
                 vh = 9.0
                 s.mode = 0
-                s.cool = 1.2
+                s.cool = Match.guardReady
+                // Sa relance est à nous : ceux d'en face ne peuvent pas la reprendre de volée devant lui.
+                for i in 0..<Match.versusPlayers { st[i].cool = max(st[i].cool, Match.guardClear) }
                 events.append(.thrown)
             }
             return
@@ -1200,18 +1312,19 @@ struct Match {
                 s.x += gap > 0 ? move : -move
             }
             // Le plongeon : le ballon arrive vite et il est trop loin pour être rejoint en marchant.
-            if close, s.cool <= 0, vy < -3, y - line < -vy * 0.4, y > line {
+            let sees = max(Match.guardSeesLeast, Match.guardSees - Match.guardSeesLess * Double(rank))
+            if close, s.cool <= 0, vy < -3, y - line < -vy * sees, y > line {
                 let landing = x + vx * (y - line) / -vy
                 if abs(landing - s.x) > 0.9, abs(landing) < Match.goal + 0.5 {
                     s.mode = 1
-                    s.timer = 0.45
+                    s.timer = sees + 0.05
                     s.fx = landing > s.x ? 1 : -1
                     s.ax = landing
                     events.append(.dive)
                 }
             }
         }
-        if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? Match.versusDive : Match.low)) {
+        if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? Match.guardHigh : Match.low)) {
             let dx = x - s.x, dy = y - line
             let reach = Match.keeperBody + Match.ball + (s.mode == 1 ? 0.25 : 0)
             if dx * dx + dy * dy < reach * reach {
@@ -1482,7 +1595,9 @@ struct Match {
         s.ay += (max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * (walled ? 0.1 : slideY))) - s.ay) * follow
         let hx = s.ax + cos(t * quirk.beat + quirk.phase) * quirk.roam
         let hy = s.ay + sin(t * quirk.beat * 0.8 + quirk.phase) * quirk.roam
-        let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
+        // (En match, leurs deux attaquants attendent tant que le ballon est au-delà de leur ligne.)
+        let waits = versus && i < 2 && y > Match.frontLine
+        let wants = live && s.cool <= 0.4 && !waits && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
         var speed = wave.pace * quirk.pace * (giant ? Match.giantPace : 1)
         var tx = hx, ty = hy
         if versus, lofted, i < 2, live, s.cool <= 0.4 {
@@ -1560,10 +1675,10 @@ struct Match {
         if versus, dist < body + Match.ball, h < head {
             // En match, il ne dégage pas : il allonge vers notre but, et de près il frappe, du côté que notre gardien
             // laisse ouvert, à une hauteur qui change d'une fois à l'autre.
-            if hypot(x, y) < Match.shootFrom {
+            if hypot(x, y) < Match.shootFrom + Match.shootMore * Double(rank) {
                 let g = mates[Match.guardAt].x
                 let side = abs(g) > 0.3 ? (g >= 0 ? -1.0 : 1.0) : (kicks % 2 == 0 ? 1.0 : -1.0)
-                let gx = side * (Match.goal - Match.strikeIn) - x, gy = -y
+                let gx = side * (Match.goal - Match.strikeIns[kicks % Match.strikeIns.count]) - x, gy = -y
                 var gap = hypot(gx, gy)
                 if gap == 0 { gap = 1 }
                 let speed = min(Match.strikeMost, Match.strikePace + Match.strikeMore * Double(rank))
@@ -1571,7 +1686,8 @@ struct Match {
                 let time = max(0.15, gap / speed)
                 vx = gx / gap * speed
                 vy = gy / gap * speed
-                vh = (0.4 + 0.3 * Double(kicks % 5) + Match.strikeHigh * Double(rank) - h + 0.5 * Match.gravity * time * time) / time
+                let high = min(Match.strikeTop, 0.5 + 0.35 * Double(kicks % 5) + Match.strikeHigh * Double(rank))
+                vh = (high - h + 0.5 * Match.gravity * time * time) / time
                 struck()
                 stun = max(stun, time)
                 lofted = false

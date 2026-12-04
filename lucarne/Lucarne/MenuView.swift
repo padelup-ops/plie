@@ -137,7 +137,7 @@ struct MenuView: View {
         switch sport {
         case .foot: return T("Esquive les tacles, file au but, et ne sors jamais du terrain.", "Dodge the tackles, run for goal, and never leave the pitch.")
         case .basket: return T("Esquive les défenseurs, file au panier, et ne sors jamais du terrain.", "Dodge the defenders, drive to the hoop, and never leave the court.")
-        case .match: return T("Deux équipes, soixante secondes : tes coéquipiers te relaient, ceux d'en face visent ton but.", "Two teams, sixty seconds: your teammates pass you on, the others aim at your goal.")
+        case .match: return T("Sept contre sept, soixante secondes : tes coéquipiers te protègent et te relaient, ceux d'en face visent ton but.", "Seven a side, sixty seconds: your teammates shield you and pass you on, the others aim at your goal.")
         }
     }
 
