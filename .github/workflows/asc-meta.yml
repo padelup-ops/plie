@@ -8,7 +8,7 @@ on:
         required: true
         default: "probe"
       app:
-        description: "foldly, origamo, waffle, foldboard, vicefold, noel, peekaclaw, butterpanic ou lucarne (pour apply)"
+        description: "foldly, origamo, waffle, foldboard, vicefold, noel, peekaclaw, butterpanic, lucarne ou repline (pour apply)"
         required: false
         default: ""
 jobs:

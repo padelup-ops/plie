@@ -1,0 +1,4 @@
+# /en/… is the English site, which lives at the root.
+/en            /index.html      200
+/en/           /index.html      200
+/en/*          /:splat          200
