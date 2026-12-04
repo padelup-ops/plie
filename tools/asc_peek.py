@@ -48,3 +48,13 @@ if app:
     if info:
         for rel in ("regulatedMedicalDeviceDeclaration", "medicalDeviceDeclaration"):
             print(f"== essai /v1/appInfos/{{id}}/{rel} :", json.dumps(call(f"/v1/appInfos/{info['id']}/{rel}"))[:400])
+
+# Les achats intégrés et les demandes de vérification en cours : ce qui est réellement parti chez Apple.
+if app:
+    for x in call(f"/v1/apps/{app['id']}/inAppPurchasesV2?limit=50").get("data", []):
+        print("== achat", x["attributes"].get("productId"), "|", x["attributes"].get("state"))
+    for sub in call(f"/v1/reviewSubmissions?filter[app]={app['id']}&limit=10").get("data", []):
+        print("== demande de vérification", sub["id"], "|", sub["attributes"].get("state"), "|", sub["attributes"].get("submittedDate"))
+        for it in call(f"/v1/reviewSubmissions/{sub['id']}/items?limit=50").get("data", []):
+            rel = [k for k, v in (it.get("relationships") or {}).items() if (v or {}).get("data")]
+            print("     élément", it["attributes"].get("state"), "|", ", ".join(rel) or "?")
