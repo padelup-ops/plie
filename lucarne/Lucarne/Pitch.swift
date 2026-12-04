@@ -441,11 +441,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         if overhead {
             // La vue de dessus : haut au-dessus du ballon, elle regarde presque à la verticale, un peu vers l'avant.
             // Le haut de l'écran reste le côté du but ; elle ne descend pas pour armer une frappe.
-            // Au football elle s'arrête avant la ligne de but, pour ne pas filmer que les tribunes ; au basket le
-            // ballon part dans les gradins, elle le suit plus loin.
+            // Elle s'arrête avant la ligne de fond, pour ne pas filmer que les tribunes : de là-haut on voit encore
+            // le but, et au basket les premiers rangs des gradins où le ballon rebondit.
             let slack = Match.width / 2 - (hoops ? -2 : 6)
             let wantX = max(-slack, min(slack, match.x * 0.75))
-            let wantY = hoops ? max(-4, min(Match.length + 6, match.y)) : max(6, min(Match.length - 14, match.y))
+            let wantY = max(hoops ? 2 : 6, min(Match.length - (hoops ? 12 : 16), match.y))
             let ease = dt <= 0 || abs(wantY - eyeY) > 22 ? 1 : min(1, dt * 7)
             eyeX += (wantX - eyeX) * ease
             eyeY += (wantY - eyeY) * ease
