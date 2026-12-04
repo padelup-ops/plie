@@ -5,6 +5,7 @@ C'est le même calcul que lucarne/Lucarne/Match.swift, ligne pour ligne : il ser
 
 python3 lucarne/tools/sim.py               -> quelques parties du robot, au football
 python3 lucarne/tools/sim.py 240 basket    -> les mêmes au basket (240 secondes au plus)
+python3 lucarne/tools/sim.py 240 match     -> des matchs entiers contre chaque équipe, de la plus faible à la plus forte
 
 La règle : on est le ballon. On marque autant de buts que possible ; à chaque but, l'équipe d'en face se renforce.
 Les joueurs dégagent le ballon vers la touche. La partie s'arrête quand le ballon sort du terrain.
@@ -114,8 +115,49 @@ def wind(m, tw):
     return 0.0
 
 
+# Le match (deux équipes, un chrono) : on est toujours le ballon, mais on a des coéquipiers, et un but à défendre.
+# L'équipe d'en face joue à dix, dont deux attaquants qui attendent dans notre camp. Elle ne dégage plus en touche :
+# celui qui touche le ballon l'envoie vers notre but (un long ballon), et de près il frappe, du côté que notre gardien
+# laisse ouvert. Pendant ce vol le ballon est sonné, mais pas tout à fait : il répond encore un peu au doigt
+# (VS_GRIP), de quoi se dévier d'un attaquant ou du cadre. Nos coéquipiers nous relaient vers l'avant (une passe) ;
+# notre gardien arrête et relance loin. Une sortie n'arrête plus la partie : c'est une remise en jeu.
+# Leur gardien est plus fort qu'en solo : il plonge au bon moment et couvre son but ; on le bat de côté, quand il a
+# suivi le ballon vers un poteau, ou en pleine lucarne (au-dessus de VS_DIVE, sous la barre).
+# Le match dure FULL secondes de jeu.
+FULL = 60.0
+VS_SPOTS = [(-5.0, 15.0), (5.0, 18.0), (0.0, 40.0), (-11.0, 44.0), (11.0, 44.0),
+            (-5.5, 54.0), (5.5, 54.0), (-13.0, 58.0), (13.0, 58.0), (0.0, 60.0)]
+MATE_SPOTS = [(-6.0, 14.0), (6.0, 17.0), (-9.0, 42.0), (8.0, 56.0)]   # les postes de nos coéquipiers
+GUARD_AT = len(MATE_SPOTS)   # notre gardien est le dernier des nôtres
+MATE_PACE = 13.0     # l'allure d'un coéquipier
+MATE_SEEK = 9.0      # il vient au ballon quand il passe à moins de ça
+GUARD_PACE = 7.0     # l'allure de notre gardien sur sa ligne
+GUARD_DIVE = 7.0     # la vitesse de son plongeon contre la plus faible équipe, ce qu'il perd à chaque rang, son minimum
+GUARD_LESS = 0.25
+GUARD_LEAST = 4.0
+STRIKE = 19.0        # la vitesse d'une frappe adverse contre la plus faible équipe, ce qu'ajoute chaque rang, son maximum
+STRIKE_MORE = 0.7
+STRIKE_MOST = 27.0
+STRIKE_IN = 1.0      # à quelle distance du poteau elle vise
+STRIKE_HIGH = 0.04   # ce que chaque rang ajoute à la hauteur de ses frappes (les plus hautes passent au-dessus du plongeon)
+SHOOT_FROM = 26.0    # à moins de ça de notre but, un adversaire frappe au lieu d'allonger
+VS_GRIP = 0.2        # la part de contrôle qui reste au ballon sonné, en match
+VS_BASE = 3.0        # en match, l'équipe de rang r court et presse comme celle du niveau VS_BASE + r × VS_SLOPE du solo
+VS_SLOPE = 0.25
+VS_DIVE = 1.9        # leur gardien arrête en plongeant jusqu'à cette hauteur
+VS_KEEPER = 5.0      # son allure sur sa ligne contre la plus faible équipe, et ce qu'ajoute chaque rang
+VS_KEEPER_MORE = 0.3
+VS_LEAP = 6.5        # la vitesse de son plongeon, de même (jusqu'à VS_LEAP_MOST)
+VS_LEAP_MORE = 0.45
+VS_LEAP_MOST = 11.5
+LONG_AT = 18.0       # un long ballon retombe à cette distance de notre but, en LONG_TIME seconde, et s'y écrase
+LONG_TIME = 0.8      # (il ne garde que LONG_KEEP de sa vitesse)
+LONG_KEEP = 0.35
+VS_FIRE = 0.5        # en match, la jauge de feu monte moins vite (une frappe de feu y vaut presque un but)
+
+
 # Les gestes et ce qu'ils rapportent (en points).
-POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700, "fire": 800, "curl": 600,
+POINTS = {"pass": 150, "goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700, "fire": 800, "curl": 600,
           "dodge": 150, "leap": 250, "feint": 100, "save": 200,
           "three": 600, "dunk": 700}
 # La jauge de feu : le temps de jeu pour la remplir, ce qu'ajoute chaque geste réussi, la puissance qu'elle donne
@@ -142,9 +184,19 @@ class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "points", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
                  "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish", "gauge", "blaze",
-                 "basket", "tally", "shot_far", "below", "slap")
+                 "basket", "tally", "shot_far", "below", "slap", "versus", "rank", "against", "clock", "mates", "own", "lob", "land_x", "land_y")
 
-    def __init__(self, basket=False):
+    def __init__(self, basket=False, versus=False, rank=0):
+        self.versus = versus    # un match : deux équipes, un chrono, un but à défendre
+        self.rank = rank        # la force de l'équipe d'en face (elle ne change pas pendant le match)
+        self.against = 0        # les buts encaissés
+        self.clock = FULL       # le temps de jeu qui reste
+        self.own = False        # le ballon est dans notre filet
+        self.lob = False        # un long ballon est en l'air, et voici où il retombera
+        self.land_x = self.land_y = 0.0
+        # Nos coéquipiers, puis notre gardien (même description que les acteurs d'en face).
+        self.mates = [[x, y, 0.0, 0, 0.0, 0.0, 1.0, 0.0, 0.0, 9.0, 0, x, y] for x, y in MATE_SPOTS]
+        self.mates.append([0.0, 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0])
         self.basket = basket    # le sport de cette partie : le basket, ou le football
         self.tally = 0          # au basket, les points marqués : deux par panier, trois de loin
         self.shot_far = 0.0     # d'où est parti le dernier tir : sa distance au panier
@@ -183,7 +235,7 @@ class Match:
         # État de chaque acteur : [x, y, délai avant de retoucher le ballon, mode, minuteur, direction x, direction y,
         #                           vitesse x, vitesse y, plus petite distance au ballon, frôlé]
         # Les deux derniers nombres : son poste du moment, qui suit le ballon avec son propre temps de retard.
-        self.st = [[x, y, 0.0, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0, x, y] for x, y in SPOTS]
+        self.st = [[x, y, 0.0, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0, x, y] for x, y in (VS_SPOTS if versus else SPOTS)]
         self.st.append([0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0])
 
     def clone(self):
@@ -191,6 +243,7 @@ class Match:
         for name in Match.__slots__:
             setattr(m, name, getattr(self, name))
         m.st = [s[:] for s in self.st]
+        m.mates = [s[:] for s in self.mates]
         m.tricks = dict(self.tricks)
         m.events = []
         return m
@@ -202,7 +255,7 @@ def trick(m, name, scale=1.0):
         m.combo = min(5, m.combo + 1) if m.combo_left > 0 else 1
         m.combo_left = 3.0
         # Chaque geste réussi nourrit la jauge de feu.
-        m.gauge = min(1.0, m.gauge + SPARK)
+        m.gauge = min(1.0, m.gauge + SPARK * (VS_FIRE if m.versus else 1.0))
     gain = int(POINTS[name] * scale * (1 if name == "goal" else max(1, m.combo)))
     m.points += gain
     m.tricks[name] = m.tricks.get(name, 0) + 1
@@ -229,12 +282,13 @@ def step(m, action=None):
     live = m.state == PLAY
     # (Pendant la célébration d'un but, c'est encore la manche d'avant : l'équipe suivante et son défi n'entrent
     # qu'à l'engagement.)
-    tw = twist(m.goals - 1 if m.state == GOAL_PAUSE else m.goals)
+    # (Un match n'a pas de défi, et l'équipe d'en face y garde la même force du début à la fin.)
+    tw = 0 if m.versus else twist(m.goals - 1 if m.state == GOAL_PAUSE else m.goals)
     gravity = MOON_GRAVITY if tw & MOON else GRAVITY
     if live:
         m.since += DT
         # La jauge de feu monte tant qu'on joue.
-        m.gauge = min(1.0, m.gauge + DT / FILL)
+        m.gauge = min(1.0, m.gauge + DT / FILL * (VS_FIRE if m.versus else 1.0))
     # Une frappe ne reste « en vol » que deux secondes : après, plus de feu.
     if m.shot_left <= 0:
         m.blaze = False
@@ -260,6 +314,8 @@ def step(m, action=None):
         m.wish -= DT
     if action is not None and action[0] == "jump" and m.state == PLAY:
         m.wish = PATIENCE
+    if m.versus and m.stun > 0:
+        m.wish = 0.0        # en match, un ballon sonné ne saute pas
     if m.wish > 0 and m.state == PLAY and not m.held and (m.h <= 0.02 or (m.h < 0.6 and abs(m.vh) < 4.5)):
         m.wish = 0.0
         m.vh = MOON_JUMP if tw & MOON else JUMP
@@ -268,9 +324,10 @@ def step(m, action=None):
         if m.aim_rest <= 0 and not m.basket:
             m.armed = True
         ev.append("jump")
-    if action is not None and m.state == PLAY and not m.held and m.stun <= 0 and action[0] not in ("shoot", "jump"):
+    if action is not None and m.state == PLAY and not m.held and (m.stun <= 0 or (m.versus and not m.lob)) and action[0] not in ("shoot", "jump"):
         if m.cool <= 0:
-            gain = 1.0 if m.h <= 0.02 else AIR
+            # (En match, une frappe adverse en vol répond encore un peu au doigt : on peut la dévier. Pas un long ballon.)
+            gain = (1.0 if m.h <= 0.02 else AIR) * (VS_GRIP if m.stun > 0 else 1.0)
             push = (PUSH_MIN + (PUSH_MAX - PUSH_MIN) * action[3]) * gain
             before = math.hypot(m.vx, m.vy)
             if m.h <= 0.02:
@@ -304,6 +361,11 @@ def step(m, action=None):
                     ev.append("land")
                 else:
                     m.vh = 0.0
+                if m.lob:
+                    # Un long ballon s'écrase en retombant : il ne roule pas jusqu'au but.
+                    m.lob = False
+                    m.vx *= LONG_KEEP
+                    m.vy *= LONG_KEEP
         else:
             speed = math.hypot(m.vx, m.vy)
             if speed > 0:
@@ -318,7 +380,9 @@ def step(m, action=None):
         m.y += m.vy * DT
 
     # L'équipe
-    players, pace, press, keeper_pace, slides, zone, lunge_reach, lead, down = wave(m.goals)
+    players, pace, press, keeper_pace, slides, zone, lunge_reach, lead, down = wave(tier(m))
+    if m.versus:
+        players, keeper_pace = len(SPOTS), VS_KEEPER + VS_KEEPER_MORE * m.rank
     near = sorted(((m.x - m.st[i][0]) ** 2 + (m.y - m.st[i][1]) ** 2, i) for i in range(players) if m.st[i][3] == 0)
     chasing = [i for _, i in near[:press]]
     for i in range(players):
@@ -350,19 +414,41 @@ def step(m, action=None):
     if s[2] > 0:
         s[2] -= DT
     keeper(m, s, live, keeper_pace)
+    if m.versus:
+        # Les nôtres : les coéquipiers, puis le gardien.
+        for j in range(GUARD_AT):
+            s = m.mates[j]
+            if s[2] > 0:
+                s[2] -= DT
+            mate(m, j, s, live)
+        s = m.mates[GUARD_AT]
+        if s[2] > 0:
+            s[2] -= DT
+        guard(m, s, live)
 
     if m.held:
         return
     if m.net:
-        # Le ballon finit sa course dans le filet.
+        # Le ballon finit sa course dans le filet (le nôtre, quand on vient d'encaisser).
         m.vx *= 0.9
         m.vy *= 0.9
         side = GOAL - BALL
         m.x = max(-side, min(side, m.x))
-        m.y = min(m.y, LENGTH + 2.0)
+        if m.own:
+            m.y = max(m.y, -2.0)
+        else:
+            m.y = min(m.y, LENGTH + 2.0)
         return
     if not live:
         return
+    if m.versus:
+        # Le chrono ne tourne que pendant le jeu. Au bout du temps, coup de sifflet final (une frappe en vol finit sa course).
+        m.clock -= DT
+        if m.clock <= 0 and m.shot_left <= 0:
+            m.clock = 0.0
+            m.state = OVER
+            ev.append("whistle")
+            return
     # Un dégagement rattrapé au bord de la ligne : un sauvetage.
     if m.peril > 0:
         m.peril -= DT
@@ -402,7 +488,7 @@ def step(m, action=None):
     # Le but (sous la barre)
     if m.y > LENGTH + BALL * 0.6 and abs(m.x) < GOAL and m.h < BAR:
         m.net = True
-        scale = 1 + 0.25 * m.goals
+        scale = 1 + 0.25 * tier(m)
         trick(m, "goal", scale)
         if abs(m.x) > GOAL - 1.1 and m.h > 1.3:
             trick(m, "corner", scale)
@@ -421,10 +507,201 @@ def step(m, action=None):
         m.pause = 2.4
         ev.append("goal")
         return
+    if m.versus:
+        restarts(m)
+        return
     # La sortie : le ballon a franchi une ligne en entier.
     if abs(m.x) > WIDTH / 2 + BALL or m.y < -BALL or m.y > LENGTH + BALL:
         m.state = OVER
         ev.append("out")
+
+
+def long_ball(m):
+    """En match : un long ballon vers nos seize mètres, où leurs attaquants attendent. Le ballon est sonné jusqu'à
+    ce qu'il retombe, et un instant de plus."""
+    tx, ty = max(-8.0, min(8.0, m.x * 0.4)), LONG_AT
+    # Il vise celui de ses deux attaquants qui est debout, le plus près de notre but (là où il sera à l'arrivée).
+    for i in (0, 1):
+        o = m.st[i]
+        if o[3] == 0 and o[1] < ty + 12.0 and o[1] < m.y - 6.0:
+            tx, ty = o[0] + o[7] * 0.4, max(6.0, o[1] + o[8] * 0.4)
+            break
+    gx, gy = tx - m.x, ty - m.y
+    gap = math.hypot(gx, gy) or 1.0
+    speed = max(10.0, min(60.0, gap / LONG_TIME))
+    time = gap / speed
+    m.vx, m.vy = gx / gap * speed, gy / gap * speed
+    m.vh = 0.5 * GRAVITY * time
+    m.h = max(m.h, 0.03)
+    m.stun = time + 0.2
+    m.lob = True
+    m.land_x, m.land_y = tx, ty
+
+
+def tier(m):
+    """La force de l'équipe d'en face : en match, celle de l'adversaire du jour ; sinon elle monte à chaque but."""
+    return int(VS_BASE + m.rank * VS_SLOPE) if m.versus else m.goals
+
+
+def restarts(m):
+    """En match : notre but (ses poteaux, le but encaissé) et les remises en jeu, à la place de la fin de partie."""
+    ev = m.events
+    if m.h < BAR:
+        for px in (-GOAL, GOAL):
+            if bounce(m, px, 0.0, 0.16, 0.7):
+                ev.append("post")
+    # Le but encaissé (sous la barre).
+    if m.y < -BALL * 0.6 and abs(m.x) < GOAL and m.h < BAR:
+        m.net = True
+        m.own = True
+        m.against += 1
+        m.state = GOAL_PAUSE
+        m.pause = 2.4
+        m.combo = 0
+        m.combo_left = 0.0
+        ev.append("conceded")
+        return
+    if m.y > LENGTH + BALL:
+        # Sortie derrière leur but : leur gardien a le ballon et relance.
+        k = m.st[KEEPER_AT]
+        m.held = True
+        k[3], k[4] = 3, 0.8
+        m.shot_left = 0.0
+        ev.append("restart")
+    elif m.y < -BALL:
+        # Sortie derrière notre but : notre gardien relance.
+        g = m.mates[GUARD_AT]
+        m.held = True
+        g[3], g[4] = 3, 0.6
+        m.shot_left = 0.0
+        ev.append("restart")
+    elif abs(m.x) > WIDTH / 2 + BALL:
+        # La touche : le ballon est remis sur la ligne, à l'arrêt, et ceux d'en face attendent un instant.
+        m.x = (WIDTH / 2 - 0.6) * (1.0 if m.x > 0 else -1.0)
+        m.vx = m.vy = m.vh = m.h = 0.0
+        m.stun = 0.0
+        m.shot_left = 0.0
+        for i in range(len(SPOTS)):
+            m.st[i][2] = max(m.st[i][2], 1.0)
+        ev.append("restart")
+
+
+def mate(m, j, s, live):
+    """Un coéquipier : il tient son poste (qui suit un peu le ballon), vient au ballon quand il passe près de lui,
+    et le relaie vers l'avant, vers le coéquipier suivant ou vers la surface."""
+    sx, sy = MATE_SPOTS[j]
+    hx = sx + m.x * 0.25
+    hy = max(10.0, min(LENGTH - 11.0, sy + (m.y - LENGTH / 2) * 0.35))
+    dx, dy = m.x - s[0], m.y - s[1]
+    dist = math.hypot(dx, dy)
+    free = live and not m.held and s[2] <= 0 and m.shot_left <= 0
+    if free and dist < MATE_SEEK:
+        tx, ty, pace = m.x + m.vx * 0.2, m.y + m.vy * 0.2, MATE_PACE
+    else:
+        tx, ty, pace = hx, hy, MATE_PACE * 0.7
+    gx, gy = tx - s[0], ty - s[1]
+    gap = math.hypot(gx, gy)
+    wx, wy = (gx / gap * pace, gy / gap * pace) if gap > 0.15 else (0.0, 0.0)
+    ax, ay = wx - s[7], wy - s[8]
+    need = math.hypot(ax, ay)
+    most = TURN * DT
+    if need > most:
+        ax *= most / need
+        ay *= most / need
+    s[7] += ax
+    s[8] += ay
+    s[0] += s[7] * DT
+    s[1] += s[8] * DT
+    run = math.hypot(s[7], s[8])
+    if run > 0.3:
+        s[5], s[6] = s[7] / run, s[8] / run
+    if not free:
+        return
+    dx, dy = m.x - s[0], m.y - s[1]
+    if math.hypot(dx, dy) < BODY + BALL and m.h < HEAD:
+        # La passe : vers le coéquipier le plus proche devant lui, sinon vers l'entrée de la surface.
+        tx, ty = 0.0, LENGTH - BOX_DEEP + 1.5
+        best = 1e9
+        for k in range(GUARD_AT):
+            o = m.mates[k]
+            if k != j and o[1] > s[1] + 5.0 and o[1] - s[1] < best:
+                best = o[1] - s[1]
+                tx, ty = o[0], o[1] + 2.0
+        px, py = tx - m.x, ty - m.y
+        far = math.hypot(px, py) or 1.0
+        speed = max(15.0, min(23.0, 12.0 + 0.6 * far))
+        m.vx, m.vy = px / far * speed, py / far * speed
+        m.vh = 4.5
+        m.h = max(m.h, 0.03)
+        m.stun = 0.0
+        m.lob = False
+        if m.aim_rest <= 0:
+            m.armed = True
+        s[2] = 1.6
+        trick(m, "pass")
+        m.events.append("pass")
+
+
+def guard(m, s, live):
+    """Notre gardien : il suit le ballon sur sa ligne, plonge, attrape et relance loin devant.
+    Modes : 0 debout, 1 en plein plongeon, 2 à terre, 3 ballon en main."""
+    line = 0.9
+    span = GOAL - 0.5
+    s[1] = line
+    if s[3] == 3:
+        m.x, m.y, m.h = s[0], line + 0.5, 0.9
+        m.vx = m.vy = m.vh = 0.0
+        s[4] -= DT
+        if s[4] <= 0:
+            side = 1.0 if m.throws % 2 == 0 else -1.0
+            m.throws += 1
+            m.held = False
+            m.stun = 0.0
+            m.vx = side * 2.0 - s[0] * 0.5
+            m.vy = 22.0
+            m.vh = 9.0
+            s[3] = 0
+            s[2] = 1.2
+            m.events.append("throw")
+        return
+    if s[3] == 1:
+        gap = max(-span, min(span, s[11])) - s[0]
+        move = min(abs(gap), max(GUARD_LEAST, GUARD_DIVE - GUARD_LESS * m.rank) * DT)
+        s[0] += move if gap > 0 else -move
+        s[4] -= DT
+        if s[4] <= 0:
+            s[3] = 2
+            s[4] = 1.0
+    elif s[3] == 2:
+        s[4] -= DT
+        if s[4] <= 0:
+            s[3] = 0
+    else:
+        close = live and m.y < 18
+        aim = max(-1.6, min(1.6, (m.x + m.vx * 0.25) * 0.2)) if close else 0.0
+        gap = aim - s[0]
+        if abs(gap) > 0.02:
+            move = min(abs(gap), GUARD_PACE * DT)
+            s[0] += move if gap > 0 else -move
+        # Le plongeon : le ballon arrive vite et il est trop loin pour être rejoint en marchant.
+        if close and s[2] <= 0 and m.vy < -3 and m.y - line < -m.vy * 0.4 and m.y > line:
+            landing = m.x + m.vx * (m.y - line) / -m.vy
+            if abs(landing - s[0]) > 0.9 and abs(landing) < GOAL + 0.5:
+                s[3] = 1
+                s[4] = 0.45
+                s[5] = 1.0 if landing > s[0] else -1.0
+                s[11] = landing
+                m.events.append("dive")
+    if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else (VS_DIVE if s[3] == 1 else LOW)):
+        dx, dy = m.x - s[0], m.y - line
+        reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
+        if dx * dx + dy * dy < reach * reach:
+            m.held = True
+            s[3] = 3
+            s[4] = 0.5
+            m.peril = 0.0
+            m.shot_left = 0.0
+            m.events.append("catch")
 
 
 def hoop(m):
@@ -541,10 +818,19 @@ def kickoff(m):
     m.edge = False
     m.armed = True
     m.shot_left = 0.0
-    wall = twist(m.goals) & WALL
+    theirs = m.versus and not m.own and m.goals > 0
+    m.own = False
+    m.lob = False
+    if m.versus:
+        m.mates = [[x, y, 0.0, 0, 0.0, 0.0, 1.0, 0.0, 0.0, 9.0, 0, x, y] for x, y in MATE_SPOTS]
+        m.mates.append([0.0, 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0])
+    wall = 0 if m.versus else twist(m.goals) & WALL
     for i in range(len(SPOTS)):
-        x, y = spot(i, wall)
+        x, y = VS_SPOTS[i] if m.versus else spot(i, wall)
         m.st[i] = [x, y, 0.8, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0, x, y]
+    if theirs:
+        # Après un but marqué, c'est l'équipe d'en face qui engage : son milieu est sur le ballon, et l'allonge aussitôt.
+        m.st[2][0], m.st[2][1], m.st[2][2] = 0.0, LENGTH / 2 + 0.7, 0.0
     m.st[KEEPER_AT] = [0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0]
     m.events.append("kickoff")
 
@@ -597,7 +883,7 @@ def struck(m):
     m.edge = False
     # Plus le niveau monte, plus un contact sonne le ballon longtemps : aux premiers niveaux on se rattrape,
     # plus tard un dégagement mène presque toujours en touche.
-    m.stun = min(0.95, 0.35 + 0.05 * m.goals)
+    m.stun = min(0.95, 0.35 + 0.05 * tier(m))
     m.blaze = False
     if m.aim_rest <= 0:
         m.armed = True      # renvoyé en l'air dans la surface, il peut être repris de volée
@@ -671,14 +957,19 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down, 
     follow = min(1.0, react * DT)
     # Ceux du mur restent en ligne : leur poste ne suit presque pas le ballon en long.
     walled = tw & WALL and i < 5
-    px, py = spot(i, walled)
+    px, py = VS_SPOTS[i] if m.versus else spot(i, walled)
     s[11] += (px + m.x * slide_x - s[11]) * follow
+    if m.versus and i < 2:
+        slide_y *= 0.3      # leurs deux attaquants restent dans notre camp
     s[12] += (max(8.0, min(LENGTH - 6.0, py + (m.y - LENGTH / 2) * (0.1 if walled else slide_y))) - s[12]) * follow
     hx = s[11] + math.cos(m.t * beat + phase) * roam
     hy = s[12] + math.sin(m.t * beat * 0.8 + phase) * roam
     wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < zone)
     pace *= q_pace * (GIANT_PACE if giant else 1.0)
-    if wants:
+    if m.versus and m.lob and i < 2 and live and s[2] <= 0.4:
+        # Un long ballon est en l'air : leurs attaquants courent là où il retombera.
+        tx, ty = m.land_x, m.land_y
+    elif wants:
         tx, ty = m.x + m.vx * lead * q_lead, m.y + m.vy * lead * q_lead
         if dist > 3:
             # De loin, il vient par son côté ; de près, droit sur le ballon.
@@ -737,6 +1028,31 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down, 
         s[2] = 1.1
         s[10] = 0
         m.events.append("kick")
+        return
+    if m.versus and dist < body + BALL and m.h < head:
+        # En match, il ne dégage pas : il allonge vers notre but, et de près il frappe, du côté que notre gardien
+        # laisse ouvert, à une hauteur qui change d'une fois à l'autre.
+        far = math.hypot(m.x, m.y)
+        if far < SHOOT_FROM:
+            g = m.mates[GUARD_AT][0]
+            side = (-1.0 if g >= 0 else 1.0) if abs(g) > 0.3 else (1.0 if m.kicks % 2 == 0 else -1.0)
+            gx, gy = side * (GOAL - STRIKE_IN) - m.x, -m.y
+            gap = math.hypot(gx, gy) or 1.0
+            speed = min(STRIKE_MOST, STRIKE + STRIKE_MORE * m.rank)
+            time = gap / speed
+            m.vx, m.vy = gx / gap * speed, gy / gap * speed
+            m.vh = (0.4 + 0.3 * (m.kicks % 5) + STRIKE_HIGH * m.rank - m.h + 0.5 * GRAVITY * time * time) / time
+            struck(m)
+            m.stun = max(m.stun, time)
+            m.lob = False
+            m.events.append("strike")
+        else:
+            struck(m)
+            long_ball(m)
+            m.events.append("kick")
+        m.peril = 0.0
+        s[2] = 1.1
+        s[10] = 0
         return
     if dist < body + BALL and m.h < head:
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
@@ -810,12 +1126,21 @@ def keeper(m, s, live, pace):
             m.vx = side * 2.0 - s[0] * 0.5
             m.vy = -10.5
             m.vh = 6.5
+            if m.versus:
+                # En match il dégage loin, vers ses attaquants.
+                long_ball(m)
             s[3] = 0
             s[2] = 1.2
             m.events.append("throw")
         return
     if s[3] == 1:
-        s[0] = max(-span, min(span, s[0] + s[5] * pace * 2.2 * DT))
+        if m.versus:
+            # En match il plonge vers l'endroit où le ballon arrive, et pas plus loin.
+            gap = max(-span, min(span, s[11])) - s[0]
+            move = min(abs(gap), min(VS_LEAP_MOST, VS_LEAP + VS_LEAP_MORE * m.rank) * DT)
+            s[0] += move if gap > 0 else -move
+        else:
+            s[0] = max(-span, min(span, s[0] + s[5] * pace * 2.2 * DT))
         s[4] -= DT
         if s[4] <= 0:
             s[3] = 2
@@ -827,6 +1152,9 @@ def keeper(m, s, live, pace):
     else:
         close = live and m.y > LENGTH - 18
         aim = max(-span, min(span, m.x + m.vx * 0.25)) if close else 0.0
+        if m.versus:
+            # (En match il ne suit pas le ballon jusqu'au poteau : il reste entre le ballon et le milieu de son but.)
+            aim = max(-1.6, min(1.6, aim * 0.2))
         gap = aim - s[0]
         if abs(gap) > 0.02:
             s[0] += math.copysign(min(abs(gap), pace * DT), gap)
@@ -835,13 +1163,15 @@ def keeper(m, s, live, pace):
             landing = m.x + m.vx * (line - m.y) / m.vy
             if abs(landing - s[0]) > 0.9 and abs(landing) < GOAL + 0.5:
                 s[3] = 1
-                s[4] = 0.28
+                # (En match, son plongeon dure jusqu'à l'arrivée du ballon.)
+                s[4] = 0.45 if m.versus else 0.28
                 s[5] = 1.0 if landing > s[0] else -1.0
+                s[11] = landing
                 m.events.append("dive")
     # L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
     if m.basket and m.shot_left > 0 and m.vh > 0:
         return
-    if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else 1.5 if s[3] == 1 else LOW):
+    if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else (VS_DIVE if m.versus else 1.5) if s[3] == 1 else LOW):
         dx, dy = m.x - s[0], m.y - line
         reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
         if dx * dx + dy * dy < reach * reach and m.blaze:
@@ -879,12 +1209,16 @@ def worth(m, plan, horizon=HORIZON):
     due = dict(plan)
     for i in range(horizon):
         step(trial, due.get(i))
+        if trial.against > m.against:
+            return -2500.0 + i
         if trial.net:
             return 2000.0 - i
         if trial.state == AIM:
             # Arriver dans la surface avec une frappe à armer : presque aussi bien qu'un but.
             return 1500.0 - i
         if trial.state == OVER:
+            if m.versus:
+                break       # le coup de sifflet final : ni bien ni mal
             return -3000.0 + i
         if trial.goals > m.goals:
             return 2000.0 - i
@@ -913,9 +1247,9 @@ def worth(m, plan, horizon=HORIZON):
     return score
 
 
-def play(limit=600.0, every=EVERY, basket=False, log=None):
+def play(limit=600.0, every=EVERY, basket=False, log=None, versus=False, rank=0):
     """Une partie du robot. Rend la partie terminée (ou arrêtée au bout de `limit` secondes)."""
-    m = Match(basket)
+    m = Match(basket, versus, rank)
     frame = 0
     queue = {}
     aimed = 0
@@ -964,6 +1298,15 @@ def play(limit=600.0, every=EVERY, basket=False, log=None):
 if __name__ == "__main__":
     import sys
     hoops = "basket" in sys.argv[2:]
+    if "match" in sys.argv[2:]:
+        ranks = [int(a) for a in sys.argv[3:] if a.isdigit()] or range(0, 12)
+        for rank in ranks:
+            out = []
+            for every in (15, 30, 45):
+                m = play(every=every, versus=True, rank=rank)
+                out.append(f"{m.goals}-{m.against} ({m.tricks.get('pass', 0)} passes, {m.kicks} ballons perdus)")
+            print(f"équipe {rank + 1} : ", "  |  ".join(out), flush=True)
+        sys.exit(0)
     for every in (15, 30, 45):
         m = play(limit=float(sys.argv[1]) if len(sys.argv) > 1 else 240.0, every=every, basket=hoops)
         print(f"décision toutes les {every} images : {m.goals} {'paniers' if hoops else 'buts'}, {m.points} points, {m.t:.0f} s,",
