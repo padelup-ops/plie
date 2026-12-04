@@ -108,7 +108,7 @@ struct MenuView: View {
         .sheet(isPresented: $wardrobe) { WardrobeView() }
         .onAppear {
             // La partie de démonstration joue le sport choisi la dernière fois.
-            if demo.now.sport != scores.sport { demo = Play(bot: Bot(every: 18, horizon: 70), loops: true, sport: scores.sport) }
+            if demo.now.sport != scores.sport { demo = Play(bot: Bot(every: 18, horizon: 70), loops: true, sport: scores.sport, rank: scores.sport.versus ? scores.bestGoals : 0) }
         }
         .task { await shop.start() }
     }
@@ -137,6 +137,7 @@ struct MenuView: View {
         switch sport {
         case .foot: return T("Esquive les tacles, file au but, et ne sors jamais du terrain.", "Dodge the tackles, run for goal, and never leave the pitch.")
         case .basket: return T("Esquive les défenseurs, file au panier, et ne sors jamais du terrain.", "Dodge the defenders, drive to the hoop, and never leave the court.")
+        case .match: return T("Deux équipes, soixante secondes : tes coéquipiers te relaient, ceux d'en face visent ton but.", "Two teams, sixty seconds: your teammates pass you on, the others aim at your goal.")
         }
     }
 
@@ -152,7 +153,7 @@ struct MenuView: View {
                         Sound.play(.tap, volume: 0.5)
                         scores.choose(sport)
                         // La partie de démonstration change de sport avec lui.
-                        demo = Play(bot: Bot(every: 18, horizon: 70), loops: true, sport: sport)
+                        demo = Play(bot: Bot(every: 18, horizon: 70), loops: true, sport: sport, rank: sport.versus ? scores.bestGoals : 0)
                     } label: {
                         Label(sport.name, systemImage: sport.symbol)
                             .font(.round(15, .heavy))
@@ -176,7 +177,12 @@ struct MenuView: View {
     private var records: some View {
         HStack(spacing: 10) {
             record("star.fill", pointsText(scores.best), T("record · ", "best · ") + Rank.of(scores.best).name)
-            record("flag.checkered", "\(scores.bestGoals + 1)", T("meilleur niveau atteint", "best level reached"))
+            if scores.sport.versus {
+                // En match : les équipes déjà battues (la suivante attend).
+                record("trophy.fill", "\(scores.bestGoals)", scores.bestGoals == 1 ? T("équipe battue", "team beaten") : T("équipes battues", "teams beaten"))
+            } else {
+                record("flag.checkered", "\(scores.bestGoals + 1)", T("meilleur niveau atteint", "best level reached"))
+            }
         }
     }
 
