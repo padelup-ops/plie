@@ -82,7 +82,7 @@ l'usage commercial) et les jeux de GIF « ExerciseDB » (ce sont les animations 
 | `Repline - achat` | crée l'achat « Repline Pass » (prix, textes, pays) |
 | `Repline - voix de la vidéo` | la voix de la vidéo (Kokoro), une phrase par scène, dans la branche `ci-repline-voice` |
 
-Deux choses ne se font qu'à la main, une seule fois, parce qu'Apple ne les ouvre pas à l'API :
+Quatre choses ne se font qu'à la main, une seule fois, parce qu'Apple ne les ouvre pas à l'API :
 
 1. **la fiche** de l'app sur App Store Connect (identifiant `com.padelup.repline`) ;
 2. **le groupe d'apps** `group.com.padelup.repline` : developer.apple.com → Certificates, Identifiers & Profiles →
@@ -91,6 +91,16 @@ Deux choses ne se font qu'à la main, une seule fois, parce qu'Apple ne les ouvr
    cocher le groupe → Continue → Save. Sans cela, la signature échoue avec « Authentication failed » puis
    « No profiles for 'com.padelup.repline…' were found » : avec une clé API, Apple refuse à Xcode la requête sur les
    groupes d'apps (visible dans le journal détaillé que le workflow affiche quand la signature échoue).
+
+3. **la déclaration « dispositif médical réglementé »** (App Store Connect → Repline → Informations sur l'app) :
+   répondre Non. Sans elle la soumission est refusée
+   (`CANNOT_SUBMIT_MISSING_REGULATED_MEDICAL_DEVICE_APP_DECLARATION`) ;
+4. **la confidentialité de l'app** (App Privacy) : « aucune donnée collectée », puis Publier.
+
+La mise en production passe par les workflows communs du dépôt : `ASC - fiches multilingues` (app `repline`, textes de
+`tools/meta/repline.json`) puis `Clapet - mise en production` (app `repline`, numéro du build ; `submit` = 1 pour
+envoyer à la vérification). Les captures de `store/` viennent de `store/shots.js` (iPhone, iPhone Duo, iPad) et du
+simulateur de montre.
 
 À faire à la main, une fois : créer la fiche **Repline** sur App Store Connect (identifiant `com.padelup.repline`), l'API
 d'Apple ne le permet pas. Les secrets sont ceux des autres apps du dépôt (`ASC_KEY_ID`, `ASC_ISSUER_ID`,
