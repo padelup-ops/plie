@@ -35,7 +35,7 @@ cd "$WORK/opengym/frontend"
 npm ci --no-audit --no-fund
 if [ "${TESTS:-0}" = "1" ]; then
   cp "$HERE"/app/src/lib/*.test.js src/lib/
-  npx vitest run src/lib/display.test.js src/lib/lift-goals.test.js src/lib/pass.test.js src/color-mix-fallback.test.js
+  npx vitest run src/lib/display.test.js src/lib/lift-goals.test.js src/lib/pass.test.js src/lib/moves.test.js src/color-mix-fallback.test.js
 fi
 
 node "$HERE/assemble/apply.mjs" brand "$WORK/opengym"

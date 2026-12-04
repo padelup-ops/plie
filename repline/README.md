@@ -51,6 +51,27 @@ donc **aucune** par défaut et affiche sa propre figure musculaire animée. Une 
 gymvisual.com (pour une app commerciale), deux façons de les remettre : cocher « Inclure les images et animations » en
 lançant le workflow, ou créer la variable de dépôt `REPLINE_MEDIA=1`. Ne l'active pas avant d'avoir la licence.
 
+### Les dessins des mouvements (libres)
+
+Sans Gym visual, 237 exercices classiques (développés, squats, soulevés de terre, tractions, curls, extensions…) montrent
+quand même leur mouvement : deux dessins au trait, le départ et l'arrivée, que l'app alterne au rythme d'une répétition
+(`app/src/components/MoveClip.jsx`). Ils viennent d'**Everkinetic** (github.com/everkinetic/data, créé par Greg Priday),
+sous licence **CC BY-SA 4.0** : usage commercial permis, à condition de créditer l'auteur (Réglages → À propos, et
+`NOTICE.md`) et de laisser les dessins sous la même licence (ils sont dans ce dépôt public, `app/public/moves`).
+
+La correspondance exercice → dessin est faite à la main dans `tools/moves.py`, chaque paire contrôlée à l'œil : pas de
+rapprochement approximatif, un mauvais dessin enseignerait un mauvais geste. Les autres exercices gardent la figure
+musculaire animée. Pour régénérer :
+
+```sh
+git clone --depth 1 https://github.com/everkinetic/data /tmp/everkinetic
+pip install potracer pillow numpy && npm i -g svgo
+SVGO=$(command -v svgo) python3 repline/tools/moves.py /tmp/everkinetic
+```
+
+Sources écartées : `free-exercise-db` / `wrkout/exercises.json` (photos aspirées du web, leur propre guide déconseille
+l'usage commercial) et les jeux de GIF « ExerciseDB » (ce sont les animations de Gym visual, sous sa licence).
+
 ## Publier
 
 | Workflow | Rôle |

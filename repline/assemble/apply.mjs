@@ -106,7 +106,8 @@ function features() {
         {' · '}
         <a href="https://github.com/padelup-ops/plie/blob/main/repline/LICENSE" target="_blank" rel="noopener"><span>{t('License')}</span></a>
         {' · '}
-        <a href="https://github.com/padelup-ops/plie/blob/main/repline/NOTICE.md" target="_blank" rel="noopener"><span>{t('Notices')}</span></a>
+        <a href="https://github.com/padelup-ops/plie/blob/main/repline/NOTICE.md" target="_blank" rel="noopener"><span>{t('Notices')}</span></a><br />
+        Exercise drawings: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener"><span>Everkinetic</span></a>, created by Greg Priday, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener"><span>CC BY-SA 4.0</span></a> (white backdrop removed).
       </div>
 ` + t2.slice(d + '      </div>\n'.length))
   }
@@ -129,11 +130,14 @@ function features() {
   // The iPhone Duo on the table: the standing half shows the exercise and the clock.
   edit('src/App.jsx', "import TabBar from './components/TabBar.jsx'\n", "import TabBar from './components/TabBar.jsx'\nimport FoldStage from './components/FoldStage.jsx'\n")
   edit('src/App.jsx', '      <div id="app">\n        <Page key={loc.pathname}', '      <FoldStage />\n      <div id="app">\n        <Page key={loc.pathname}')
-  // An exercise with no animation of its own gets Repline's: the muscles it works, lit and moving.
-  edit('src/components/Media.jsx', "import { reducedMotion } from '../lib/seasonal.js'\n", "import { reducedMotion } from '../lib/seasonal.js'\nimport MuscleMotion from './MuscleMotion.jsx'\n")
+  // An exercise with no animation of its own gets Repline's: the movement in two drawings when
+  // there is one (components/MoveClip.jsx), else the muscles it works, lit and moving.
+  edit('src/components/Media.jsx', "import { reducedMotion } from '../lib/seasonal.js'\n",
+    "import { reducedMotion } from '../lib/seasonal.js'\nimport ExerciseFigure, { MoveThumb } from './MoveClip.jsx'\nimport { moveOf } from '../lib/moves.js'\n")
   edit('src/components/Media.jsx', '  if (hidden) return null\n',
-    "  if (hidden) return ex.gif || (minimizable && gifSize === 'off') ? null : <MuscleMotion ex={ex} id={id} compact={compact} mini={mini} />\n")
-  edit('src/components/Media.jsx', 'if (!src || broken === src) return <div className="thumb thumb-x">', 'if (!src || broken === src) return <div className="thumb thumb-x" data-bp={ex.bp || undefined}>')
+    "  if (hidden) return ex.gif || (minimizable && gifSize === 'off') ? null : <ExerciseFigure ex={ex} id={id} compact={compact} mini={mini} />\n")
+  edit('src/components/Media.jsx', 'if (!src || broken === src) return <div className="thumb thumb-x">',
+    'if (!src || broken === src) return moveOf(ex) ? <MoveThumb ex={ex} /> : <div className="thumb thumb-x" data-bp={ex.bp || undefined}>')
   // The first screen.
   edit('src/views/MobileOnboarding.jsx', "import BrandLogo from '../components/BrandLogo.jsx'\n",
     "import BrandLogo from '../components/BrandLogo.jsx'\nimport ReplineWelcome from '../components/ReplineWelcome.jsx'\n")
