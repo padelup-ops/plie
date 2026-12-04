@@ -1,0 +1,4 @@
+2026-12-04 12:46:20.830 xcodebuild[6596:23104] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Lucarne_2026-12-04_12-46-20.809.xcdistributionlogs".
+Exported Lucarne to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
