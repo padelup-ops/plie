@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       tool:
-        description: "Outil à lancer (asc_probe.py, asc_crashes.py, asc_state.py)"
+        description: "Outil à lancer (asc_probe.py, asc_crashes.py, asc_state.py, asc_peek.py)"
         required: false
         default: "asc_probe.py"
       bundle:
@@ -30,4 +30,4 @@ jobs:
       - uses: actions/checkout@v5
       - run: python3 -m pip install --quiet pyjwt cryptography
       - run: |
-          case "$TOOL" in asc_probe.py|asc_crashes.py|asc_state.py|asc_forms.py) python3 "tools/$TOOL" ;; *) echo "outil inconnu"; exit 1 ;; esac
+          case "$TOOL" in asc_probe.py|asc_crashes.py|asc_state.py|asc_forms.py|asc_peek.py) python3 "tools/$TOOL" ;; *) echo "outil inconnu"; exit 1 ;; esac
