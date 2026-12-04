@@ -213,6 +213,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var signNode: SCNNode?
     private var bulbNodes: [SCNNode] = []
     private var baubleNodes: [SCNNode] = []
+    private var wallMaterials: [SCNMaterial] = []
     private var classicOnly: [SCNNode] = []
     private var festiveOnly: [SCNNode] = []
     /// iPhone Duo posé comme un ordinateur portable : le bas de la vue est couché sur la table.
@@ -1194,7 +1195,22 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
                 _ = box(0.09, Box.top + 0.2, 0.09, SIMD3<Float>(x, Box.top / 2 + 0.05, z), cream, chamfer: 0.025)
             }
             panel(depth, Box.top, SIMD3<Float>(x, Box.top / 2, midZ), yaw: .pi / 2, glass(), order: 20)
+            // Derrière la vitre du côté, une paroi pleine, à pois : la machine est une boîte fermée, et ses pois qui
+            // fuient vers le fond font sentir sa profondeur.
+            let paper = textured(Backdrop.dots(0xEADFFB, 0xD8C8F6), repeatX: 5, repeatY: 4)
+            wallMaterials.append(paper)
+            panel(depth, Box.top, SIMD3<Float>(x * 1.004, Box.top / 2, midZ), yaw: x < 0 ? .pi / 2 : -.pi / 2, paper)
         }
+        // La vitre de devant : ses reflets glissent sur tout le reste quand on bouge la tête. Et un linteau en haut,
+        // pour finir l'encadrement.
+        let pane = SCNMaterial()
+        pane.lightingModel = .constant
+        pane.diffuse.contents = Backdrop.glare(veil: 0.015, gain: 0.55)
+        pane.isDoubleSided = true
+        pane.writesToDepthBuffer = false
+        pane.blendMode = .alpha
+        panel(2 * Box.halfW, Box.top, SIMD3<Float>(0, Box.top / 2, Box.front + 0.004), yaw: 0, pane, order: 30)
+        _ = box(2 * Box.halfW, 0.09, 0.09, SIMD3<Float>(0, Box.top - 0.045, Box.front - 0.045), cream, chamfer: 0.025)
         canopyNode = box(2 * Box.halfW + 0.1, 0.16, depth + 0.1, SIMD3<Float>(0, Box.top + 0.08, midZ), coral)
         let sign = box(2.1, 0.64, 0.34, SIMD3<Float>(0, Box.top + 0.5, Box.front - 0.2), coral, chamfer: 0.08)
         signNode = sign
@@ -1404,6 +1420,8 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         title.lightingModel = .constant
         title.diffuse.contents = festive ? Backdrop.marquee("PEEKACLAW", colors: [0xE8505B, 0xC9303F]) : Backdrop.marquee("PEEKACLAW")
         signNode?.geometry?.materials = [title, shell, shell, shell, shell, shell]
+        let walls = festive ? Backdrop.dots(0x3B4A93, 0x5262B4) : Backdrop.dots(0xEADFFB, 0xD8C8F6)
+        for m in wallMaterials { m.diffuse.contents = walls }
         let bulbs = bulbsOf(theme)
         for (i, n) in bulbNodes.enumerated() { n.geometry?.firstMaterial = Paint.flat(bulbs[i % bulbs.count]) }
         for (i, n) in baubleNodes.enumerated() { n.geometry?.firstMaterial = Paint.gloss(bulbs[i % bulbs.count]) }
