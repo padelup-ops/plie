@@ -1,0 +1,4 @@
+2026-12-04 11:26:48.606 xcodebuild[5098:19115] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Pince_2026-12-04_11-26-48.605.xcdistributionlogs".
+Exported Pince to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
