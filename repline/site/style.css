@@ -43,5 +43,5 @@ footer a{color:var(--dim)}
 .offer .amount{display:flex;align-items:baseline;justify-content:center;gap:16px;margin-top:10px}
 .offer .amount s{font-size:1.5rem;color:var(--dim);text-decoration-color:#ff6a1a}
 .offer .amount strong{font-size:4.2rem;line-height:1;letter-spacing:-.05em;font-weight:720;background:linear-gradient(100deg,#ff9a4d,#ff6a1a 45%,#ff3d1f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.film{display:block;width:100%;max-width:360px;margin:0 auto;border-radius:28px;box-shadow:0 0 0 1px var(--line),0 40px 80px -30px #000;aspect-ratio:9/16;background:#07080b}
+.film{display:block;width:100%;max-width:560px;margin:0 auto;border-radius:28px;box-shadow:0 0 0 1px var(--line),0 40px 80px -30px #000;aspect-ratio:1/1;background:#f4f5f7}
 @media (max-width:760px){.price{grid-template-columns:1fr}}
