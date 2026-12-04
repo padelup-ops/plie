@@ -128,6 +128,16 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
     /// Vers où pointe le haut du visage dans l'image de la caméra : 0 vers le haut, 1 vers la droite, 2 vers le bas,
     /// 3 vers la gauche. C'est ce qui dit comment l'appareil est tenu.
     private var quarter = 0
+
+    /// iPhone Duo à moitié plié, posé comme un ordinateur portable : la caméra est sur la moitié couchée sur la table et
+    /// regarde vers le plafond, alors que le joueur regarde la moitié relevée. `fold` est l'angle, en radians, dont la
+    /// moitié relevée est redressée par rapport à elle (un quart de tour quand elle est bien droite) ; `nil` : écran à plat.
+    var fold: Float? {
+        didSet {
+            // La mesure change de repère : on repart d'un point neutre tout neuf.
+            if (oldValue == nil) != (fold == nil) { recenter() }
+        }
+    }
     private var configured = false
     /// La focale, en « grands côtés d'image » : 0,5 / tan(champ / 2).
     private var focal: Float = 0.87
@@ -226,7 +236,15 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
         lastSeen = now
         lastRaw = SIMD2<Float>(raw.x, raw.y)
         let turned = mapping.apply(SIMD2<Float>(raw.x, raw.y))
-        var head = SIMD3<Float>(filterX.step(turned.x, dt: dt), filterY.step(turned.y, dt: dt), filterZ.step(raw.z, dt: dt))
+        var place = SIMD3<Float>(turned.x, turned.y, raw.z)
+        if let lift = fold {
+            // Vue depuis la moitié couchée : ce qui est loin de la caméra est en fait en hauteur devant la moitié
+            // relevée, et ce qui est vers le bas de son image est le recul du joueur. On tourne la mesure autour de
+            // la pliure pour la donner dans le repère de la moitié relevée.
+            let c = cos(lift), s = sin(lift)
+            place = SIMD3<Float>(place.x, place.y * c + place.z * s, max(0.15, -place.y * s + place.z * c))
+        }
+        var head = SIMD3<Float>(filterX.step(place.x, dt: dt), filterY.step(place.y, dt: dt), filterZ.step(place.z, dt: dt))
         // Un rien d'avance : on place la tête là où elle sera quand l'image s'affichera.
         head.x += max(-0.02, min(0.02, filterX.speed * 0.025))
         head.y += max(-0.02, min(0.02, filterY.speed * 0.025))
@@ -263,7 +281,9 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
             case 2: along = -u.y
             default: along = -u.x
             }
-            if now != quarter, along < 0.45 { quarter = now }
+            // Vue d'en dessous (écran à moitié plié), une tête qui se redresse ne doit pas faire croire à un demi-tour.
+            let flip = fold != nil && now == (quarter + 2) % 4
+            if now != quarter, along < 0.45, !flip { quarter = now }
         }
         let turned: SIMD2<Float>
         switch quarter {

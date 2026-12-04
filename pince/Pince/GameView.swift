@@ -157,6 +157,7 @@ struct GameView: View {
             .onHinge { angle in
                 let folded = angle.map { $0 > 40 && $0 < 150 } ?? false
                 if folded != game.halfFolded { game.halfFolded = folded }
+                game.hingeAngle = angle
             }
             .animation(.easeInOut(duration: 0.3), value: game.halfFolded)
             .animation(.easeOut(duration: 0.2), value: game.tuningStep)
@@ -240,6 +241,7 @@ final class StageView: SCNView {
     private func refresh() {
         let pad = traitCollection.userInterfaceIdiom == .pad
         game.machine.resize(bounds.size, panel: panel, pointsPerMeter: pad ? 5200 : 6100, restDistance: pad ? 0.5 : 0.38, deck: deck)
+        game.deckPose = deck
         if let orientation = window?.windowScene?.interfaceOrientation, orientation != .unknown {
             game.tracker.orientation = orientation
             if bounds.width > 20 {
