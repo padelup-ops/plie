@@ -215,6 +215,8 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var baubleNodes: [SCNNode] = []
     private var classicOnly: [SCNNode] = []
     private var festiveOnly: [SCNNode] = []
+    /// iPhone Duo posé comme un ordinateur portable : le bas de la vue est couché sur la table.
+    private var flat = false
     private var leanNow = SIMD2<Float>(0, 0.22)
     /// D'où l'on regarde l'écran : le décalage de l'œil divisé par sa distance. Les commandes dessinées par-dessus la
     /// machine (le manche, le bouton) s'en servent pour avoir le même relief qu'elle.
@@ -373,14 +375,16 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
 
     /// La vue change de taille : on recalcule la fenêtre par laquelle on regarde la machine.
     /// `panel` : la hauteur, en points, de la face avant de la machine en bas de la vue (le pupitre).
-    func resize(_ size: CGSize, panel: CGFloat, pointsPerMeter: Float, restDistance: Float) {
+    func resize(_ size: CGSize, panel: CGFloat, pointsPerMeter: Float, restDistance: Float, deck: Bool = false) {
         let w = Float(size.width), h = Float(size.height)
         guard w > 20, h > 20 else { return }
+        lock.lock(); flat = deck; lock.unlock()
         let below = max(0, min(Float(panel), h * 0.6))
         // Écran debout : au-dessus du pupitre, on voit toute la largeur et toute la hauteur de la machine.
         // Écran couché : la machine prend toute la largeur, on est dedans. Il suffit de voir jusqu'à la pince au
         // repos ; le toit et l'enseigne sortent par le haut.
-        let wide = w > h
+        // iPhone Duo à moitié plié : la moitié relevée est la machine, elle aussi d'un bord à l'autre.
+        let wide = w > h || deck
         let needed: Float = wide ? Box.restY + 0.3 : Box.top + 0.19
         let unitsPerPoint = max((Box.halfW + (wide ? 0.04 : 0.1)) / (w / 2), needed / (h - below))
         let halfH = unitsPerPoint * h / 2
@@ -500,10 +504,22 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         let reach = ez * 1.1
         let ex = max(-reach, min(reach, eye.x * k * w.unitsPerMeter))
         // Bien en face, on regarde quand même un peu d'en haut, comme devant une vraie machine : on voit le sol.
-        let ey = max(-reach, min(reach, eye.y * k * w.unitsPerMeter + ez * 0.22))
-        cameraNode.simdPosition = SIMD3<Float>(ex, w.centerY + ey, ez)
         lock.lock()
-        leanNow = SIMD2<Float>(ex / ez, ey / ez)
+        let folded = flat
+        lock.unlock()
+        // À moitié plié, la pliure passe au milieu de la vue : le joueur fait face au milieu de la moitié relevée.
+        let ey = max(-reach, min(reach, eye.y * k * w.unitsPerMeter + ez * 0.22)) + (folded ? w.halfH * 0.5 : 0)
+        cameraNode.simdPosition = SIMD3<Float>(ex, w.centerY + ey, ez)
+        var slant = SIMD2<Float>(ex / ez, ey / ez)
+        if folded {
+            // Les commandes sont sur la moitié posée à plat : on les regarde d'en haut et de derrière. Ce qui dépasse du
+            // pupitre se décale donc vers la pliure, d'autant plus que le regard est rasant.
+            let back = max(0.1, ez - w.halfH * 0.5)
+            let up = max(0.5 * back, ey + 0.75 * back)
+            slant = SIMD2<Float>(max(-1.4, min(1.4, ex / up)), max(-1.7, min(-0.35, -back / up)))
+        }
+        lock.lock()
+        leanNow = slant
         lock.unlock()
 
         if plain {

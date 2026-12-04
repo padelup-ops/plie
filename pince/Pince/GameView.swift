@@ -41,7 +41,7 @@ struct GameView: View {
         // elles sont annoncées à zéro.
         if game.poster {
             // L'affiche : la machine seule.
-            MachineView(game: game, panel: 0)
+            MachineView(game: game, panel: 0, deck: false)
                 .ignoresSafeArea()
         } else {
             GeometryReader { safe in
@@ -66,7 +66,14 @@ struct GameView: View {
             let panel = laptop ? size.height / 2
                 : (wide ? max(120, size.height * (compact ? 0.27 : 0.22)) : min(250 * k, max(190 * k, size.height * 0.27)) + insets.bottom)
             ZStack {
-                MachineView(game: game, panel: panel)
+                MachineView(game: game, panel: panel, deck: laptop)
+                if laptop {
+                    // La moitié posée à plat : le dessus du pupitre.
+                    DeckSurface()
+                        .frame(height: panel)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .transition(.opacity)
+                }
 
                 VStack(spacing: 0) {
                     ZStack {
@@ -87,6 +94,12 @@ struct GameView: View {
                     Spacer(minLength: 0)
                     if compact {
                         CornerControls(height: size.height, insets: insets)
+                    } else if laptop {
+                        DeckConsole(width: size.width / k, height: (panel - insets.bottom) / k)
+                            .frame(width: size.width / k)
+                            .scaleEffect(k, anchor: .bottom)
+                            .frame(width: size.width, height: panel - insets.bottom, alignment: .bottom)
+                            .padding(.bottom, insets.bottom)
                     } else {
                         Group {
                             if wide {
@@ -166,15 +179,19 @@ struct MachineView: UIViewRepresentable {
     let game: Game
     /// La hauteur, en points, de la face avant de la machine en bas de l'écran.
     let panel: CGFloat
+    /// iPhone Duo à moitié plié : le bas de la vue est couché sur la table.
+    let deck: Bool
 
     func makeUIView(context: Context) -> StageView {
         let view = StageView(game: game)
         view.panel = panel
+        view.deck = deck
         return view
     }
 
     func updateUIView(_ view: StageView, context: Context) {
         view.panel = panel
+        view.deck = deck
     }
 }
 
@@ -182,6 +199,9 @@ final class StageView: SCNView {
     private let game: Game
     var panel: CGFloat = 0 {
         didSet { if oldValue != panel { refresh() } }
+    }
+    var deck = false {
+        didSet { if oldValue != deck { refresh() } }
     }
 
     init(game: Game) {
@@ -219,7 +239,7 @@ final class StageView: SCNView {
     /// La taille de la vue et le sens de l'écran fixent la « fenêtre » par laquelle on regarde la machine.
     private func refresh() {
         let pad = traitCollection.userInterfaceIdiom == .pad
-        game.machine.resize(bounds.size, panel: panel, pointsPerMeter: pad ? 5200 : 6100, restDistance: pad ? 0.5 : 0.38)
+        game.machine.resize(bounds.size, panel: panel, pointsPerMeter: pad ? 5200 : 6100, restDistance: pad ? 0.5 : 0.38, deck: deck)
         if let orientation = window?.windowScene?.interfaceOrientation, orientation != .unknown {
             game.tracker.orientation = orientation
             if bounds.width > 20 {
@@ -796,6 +816,106 @@ struct MenuItem: View {
 
 /// Les commandes, posées sur la face avant de la machine : la plaque (manche, prix, bouton) et, dessous,
 /// la rangée des petits boutons. La gauche reste libre : c'est là que se trouve le bac de sortie, sous la trappe.
+// MARK: - iPhone Duo à moitié plié : le pupitre posé à plat
+
+/// Le dessus du pupitre, sur la moitié de l'écran posée sur la table. La pliure est le bord avant de la machine.
+struct DeckSurface: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(colors: [Color(hex: 0xEBDDF7), Color(hex: 0xF8ECF5), Color(hex: Tint.cream)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(hex: Tint.plum, opacity: 0.3), Color(hex: Tint.plum, opacity: 0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 20)
+            Rectangle().fill(Color(hex: Tint.rose)).frame(height: 4)
+        }
+    }
+}
+
+/// La sortie des lots : un casier creusé dans le pupitre, où attend le dernier doudou gagné. Son fond est plus bas
+/// que le pupitre : il se décale vers celui qui regarde, et l'on voit la paroi du fond.
+struct PrizeTray: View {
+    @Environment(Game.self) private var game
+    let side: CGFloat
+
+    var body: some View {
+        TimelineView(.animation) { _ in
+            let lean = game.machine.lean
+            let depth = side * 0.2
+            let shift = CGSize(width: CGFloat(lean.x) * depth, height: -CGFloat(lean.y) * depth)
+            ZStack {
+                RoundedRectangle(cornerRadius: side * 0.16).fill(Color(hex: 0xB85A82))
+                RoundedRectangle(cornerRadius: side * 0.12)
+                    .fill(Color(hex: 0xF7B4CC))
+                    .padding(side * 0.08)
+                    .offset(shift)
+                if let species = game.lastPrize {
+                    Portrait(species: species, size: side * 0.64)
+                        .offset(x: shift.width * 0.5, y: shift.height * 0.5)
+                }
+            }
+            .frame(width: side, height: side)
+            .clipShape(RoundedRectangle(cornerRadius: side * 0.16))
+            .overlay(RoundedRectangle(cornerRadius: side * 0.16).strokeBorder(Color(hex: Tint.rose), lineWidth: 4))
+        }
+        .frame(width: side, height: side)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Le pupitre de l'iPhone Duo à moitié plié : la sortie des lots, la plaque des commandes, quatre touches de menu.
+struct DeckConsole: View {
+    @Environment(Game.self) private var game
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        let keys: CGFloat = 50
+        let tray = min(92, height * 0.2)
+        let stick = max(84, min(150, height - keys - tray - 110, (width - 190) * 0.42))
+        VStack(spacing: 14) {
+            PrizeTray(side: tray)
+            ConsolePlate {
+                HStack(spacing: 20) {
+                    Joystick(diameter: stick, ringed: true) { game.stick($0) }.guideGlow(3)
+                    CoinSlot(vertical: true).guideGlow(2).zIndex(5)
+                    DropControl(diameter: stick * 0.8, labelled: false).guideGlow(4)
+                }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 12)
+            }
+            HStack(spacing: 8) {
+                ConsolePlate(radius: 12) {
+                    MenuItem(symbol: "teddybear.fill", title: "\(game.collected)/\(Species.allCases.count)", stacked: true) {
+                        game.say(.pop)
+                        game.showCollection = true
+                    }
+                    .frame(height: keys)
+                }
+                ConsolePlate(radius: 12) {
+                    MenuItem(symbol: "scope", title: T("Recentrer", "Recenter"), stacked: true) { game.recenter() }
+                        .frame(height: keys)
+                }
+                ConsolePlate(radius: 12) {
+                    MenuItem(symbol: game.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill", title: T("Son", "Sound"), stacked: true) {
+                        game.setSound(!game.soundOn)
+                        game.setMusic(game.soundOn)
+                    }
+                    .frame(height: keys)
+                }
+                ConsolePlate(radius: 12) {
+                    MenuItem(symbol: "gearshape.fill", title: T("Réglages", "Settings"), stacked: true) {
+                        game.say(.pop)
+                        game.showSettings = true
+                    }
+                    .frame(height: keys)
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .padding(.top, 18)
+        .frame(width: width, height: height)
+    }
+}
+
 /// Le pupitre de l'écran couché : une seule rangée, serrée à droite pour laisser voir le bac à gauche.
 struct WideConsole: View {
     @Environment(Game.self) private var game
