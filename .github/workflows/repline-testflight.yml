@@ -18,6 +18,10 @@ on:
         description: "Inclure les images et animations Gym visual (seulement avec ta propre licence gymvisual.com)"
         type: boolean
         default: false
+      watch_shots:
+        description: "Ne pas compiler pour TestFlight : faire seulement les captures de l'app Apple Watch (simulateur), dans la branche ci-repline-watch"
+        type: boolean
+        default: false
 
 concurrency:
   group: repline-testflight
@@ -25,6 +29,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !inputs.watch_shots }}
     runs-on: xcode-27
     timeout-minutes: 75
     permissions:
@@ -229,3 +234,99 @@ jobs:
       - name: Effacer la clé
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
+
+  # Les captures de l'app Apple Watch pour l'App Store : l'app montre, seule, dans un simulateur, sur la séance de
+  # démonstration qu'elle embarque (texte seul, aucun média d'exercice). Apple exige ces captures dès qu'un build
+  # contient une app montre.
+  watch-shots:
+    if: ${{ inputs.watch_shots }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Outils du projet Xcode (xcodeproj, CocoaPods)
+        run: |
+          ruby -e "require 'xcodeproj'" 2>/dev/null || gem install --user-install xcodeproj || sudo gem install xcodeproj
+          command -v pod >/dev/null || sudo gem install cocoapods
+
+      - name: Assembler Repline
+        run: |
+          set -o pipefail
+          for i in 1 2 3; do
+            bash repline/assemble/prepare.sh "$RUNNER_TEMP/repline" 2>&1 | tail -5 && break
+            [ "$i" = 3 ] && exit 1
+            sleep 30
+          done
+          echo "IOS_DIR=$RUNNER_TEMP/repline/opengym/frontend/ios/App" >> "$GITHUB_ENV"
+
+      - name: Compiler l'app montre pour le simulateur
+        run: |
+          set -o pipefail
+          cd "$IOS_DIR"
+          xcodebuild -list -project App.xcodeproj | sed -n '/Schemes/,$p'
+          xcodebuild build -project App.xcodeproj -scheme OpenGymWatch -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee "$GITHUB_WORKSPACE/watch-build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$GITHUB_WORKSPACE/watch-build.log"
+
+      - name: Captures dans un simulateur Apple Watch Ultra
+        run: |
+          cd "$IOS_DIR"
+          APP=$(ls -d build/dd/Build/Products/Debug-watchsimulator/*.app | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          echo "app montre : $APP ($BID)"
+          if ! xcrun simctl list runtimes | grep -q watchOS; then xcodebuild -downloadPlatform watchOS 2>&1 | tail -3 || true; fi
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devs = [d for rt, ds in json.load(sys.stdin)['devices'].items() if 'watchOS' in rt for d in ds]
+          pick = [d for d in devs if 'Ultra' in d['name']] or [d for d in devs if 'Series' in d['name']] or devs
+          print(pick[-1]['udid'] if pick else '')")
+          mkdir -p "$GITHUB_WORKSPACE/shots"
+          xcrun simctl list devices available | grep -i watch | tee "$GITHUB_WORKSPACE/shots/simulateurs.txt"
+          test -n "$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 10:09 || true
+          xcrun simctl install "$UDID" "$APP"
+          shot() {
+            local file=$1 screen=$2; shift 2
+            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BID" -OpenGymWatchDemo -OpenGymWatchScreen "$screen" -OpenGymWatchShow noclip "$@" >/dev/null
+            sleep 7
+            xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/shots/$file.png" >/dev/null
+          }
+          for lang in en fr; do
+            for screen in idle set rest superset overview metrics metrics-muscles summary; do
+              shot "$lang-$screen" "$screen" -OpenGymWatchLang "$lang"
+            done
+          done
+          ls -la "$GITHUB_WORKSPACE/shots"
+
+      - name: Publier les captures dans la branche ci-repline-watch
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          grep -n -E "error:" ../watch-build.log 2>/dev/null | head -60 > erreurs-compilation.txt || true
+          git init -q -b ci-repline-watch
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Captures Apple Watch de Repline"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-repline-watch
