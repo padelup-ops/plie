@@ -1,0 +1,3 @@
+SIGNATURE Pichenette.app : TeamIdentifier=QG3HZ6Q7VT 
+SIGNATURE GoogleMobileAds.framework : TeamIdentifier=QG3HZ6Q7VT 
+SIGNATURE UserMessagingPlatform.framework : TeamIdentifier=QG3HZ6Q7VT 
