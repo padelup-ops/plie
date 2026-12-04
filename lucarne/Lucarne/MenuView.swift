@@ -11,6 +11,8 @@ struct MenuView: View {
     /// Revoir le tutoriel.
     let onLearn: () -> Void
     @State private var settings = false
+    /// Le vestiaire (ouvert d'emblée pour sa capture d'écran).
+    @State private var wardrobe = Shot.route == "wardrobe"
     /// La carte Lucarne Pro (ouverte d'emblée pour sa capture d'écran).
     @State private var pro = Shot.route == "pro"
 
@@ -19,8 +21,9 @@ struct MenuView: View {
 
     var body: some View {
         ZStack {
-            PitchScene(play: demo, theme: scores.runs, skin: scores.skin, sport: scores.sport)
-                .id(scores.skin + scores.sport.rawValue)
+            PitchScene(play: demo, theme: scores.runs, skin: scores.skin, sport: scores.sport,
+                       goal: scores.goalStyle, outfit: scores.outfit, overhead: scores.overhead)
+                .id([scores.skin, scores.sport.rawValue, scores.goalStyle, scores.outfit, scores.overhead ? "above" : "behind"].joined(separator: "."))
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
             LinearGradient(stops: [.init(color: Ink.night.opacity(0.72), location: 0), .init(color: Ink.night.opacity(0.18), location: 0.3),
@@ -44,7 +47,21 @@ struct MenuView: View {
                             .frame(maxWidth: .infinity, minHeight: 64)
                     }
                     .buttonStyle(PitchButton())
-                    balls
+                    Button {
+                        Haptics.tap()
+                        wardrobe = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Label(T("Vestiaire", "Locker room"), systemImage: "tshirt.fill")
+                            Spacer(minLength: 4)
+                            Label(pointsText(scores.coins), systemImage: "centsign.circle.fill")
+                                .foregroundStyle(Ink.gold)
+                                .monospacedDigit()
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PitchButton(filled: false))
+                    .accessibilityLabel(T("Vestiaire, \(scores.coins) pièces", "Locker room, \(scores.coins) coins"))
                     HStack(spacing: 10) {
                         Button {
                             Haptics.tap()
@@ -88,6 +105,7 @@ struct MenuView: View {
             })
         }
         .sheet(isPresented: $pro) { ProView() }
+        .sheet(isPresented: $wardrobe) { WardrobeView() }
         .onAppear {
             // La partie de démonstration joue le sport choisi la dernière fois.
             if demo.now.sport != scores.sport { demo = Play(bot: Bot(every: 18, horizon: 70), loops: true, sport: scores.sport) }
@@ -187,65 +205,6 @@ struct MenuView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(value + " " + caption)
     }
-
-    // MARK: Les ballons
-
-    private var balls: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 9) {
-                ForEach(Skins.all) { skin in
-                    let owned = scores.owns(skin)
-                    let chosen = scores.skin == skin.id
-                    Button {
-                        Haptics.tap()
-                        if owned {
-                            Sound.play(.tap, volume: 0.5)
-                            scores.pick(skin)
-                        }
-                    } label: {
-                        VStack(spacing: 5) {
-                            ZStack {
-                                if let picture = UIImage(named: "skin-" + skin.id) {
-                                    Image(uiImage: picture)
-                                        .resizable()
-                                        .scaledToFit()
-                                        .saturation(owned ? 1 : 0)
-                                        .opacity(owned ? 1 : 0.35)
-                                }
-                                if !owned {
-                                    Image(systemName: "lock.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Ink.chalk)
-                                }
-                            }
-                            .frame(width: 50, height: 50)
-                            if owned {
-                                Text(skin.name)
-                                    .font(.round(10, .heavy))
-                                    .foregroundStyle(chosen ? Ink.gold : Ink.dim)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.6)
-                            } else {
-                                Label(shortPoints(skin.cost), systemImage: "star.fill")
-                                    .font(.round(10, .heavy))
-                                    .foregroundStyle(Ink.gold)
-                                    .lineLimit(1)
-                            }
-                        }
-                        .frame(width: 84)
-                        .padding(.vertical, 9)
-                        .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Ink.card.opacity(0.9)))
-                        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).strokeBorder(chosen ? Ink.gold : Ink.line, lineWidth: chosen ? 2 : 1))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(skin.name)
-                    .accessibilityValue(owned ? (chosen ? T("Choisi", "Selected") : "")
-                                              : T("\(pointsText(skin.cost)) points en tout pour l'obtenir", "\(pointsText(skin.cost)) points in total to unlock"))
-                }
-            }
-        }
-    }
-
-    /// 15 000 s'écrit « 15 k » sous un ballon verrouillé.
-    private func shortPoints(_ count: Int) -> String { "\(count / 1000) k" }
 }
 
 // MARK: - Les réglages
@@ -255,6 +214,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Shop.self) private var shop
     @Environment(Ads.self) private var ads
+    @Environment(Scores.self) private var scores
     let onLearn: () -> Void
     @State private var pro = false
     @State private var copied = false
@@ -307,6 +267,20 @@ struct SettingsView: View {
                     .font(.round(13, .semibold))
                     .foregroundStyle(Ink.dim)
             }
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Ink.card))
+            // La caméra : derrière le ballon (d'origine), ou au-dessus du terrain.
+            Toggle(isOn: Binding(get: { scores.overhead }, set: { scores.look(fromAbove: $0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(T("Vue de dessus", "Top-down view"))
+                        .font(.round(16, .heavy))
+                        .foregroundStyle(Ink.chalk)
+                    Text(T("La caméra se place au-dessus du terrain.", "The camera sits above the pitch."))
+                        .font(.round(13, .semibold))
+                        .foregroundStyle(Ink.dim)
+                }
+            }
+            .tint(Ink.grass)
             .padding(16)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Ink.card))
             Button {

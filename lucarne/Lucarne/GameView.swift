@@ -51,7 +51,8 @@ struct GameView: View {
         TimelineView(.animation(minimumInterval: 1.0 / 20)) { _ in
             let match = play.now
             ZStack {
-                PitchScene(play: play, theme: stadium, skin: scores.skin, sport: sport)
+                PitchScene(play: play, theme: stadium, skin: scores.skin, sport: sport,
+                           goal: scores.goalStyle, outfit: scores.outfit, overhead: scores.overhead)
                     .id(round * 10 + stadium % 10)
                     .ignoresSafeArea()
                     .accessibilityLabel(T("Le terrain", "The pitch"))
@@ -742,13 +743,12 @@ struct GameView: View {
                     .font(.round(12, .semibold))
                     .foregroundStyle(Ink.dim)
                     .multilineTextAlignment(.center)
-            } else if let next = scores.nextSkin {
-                Text(T("Encore \(pointsText(next.cost - scores.total)) points pour le ballon « \(next.name) »",
-                       "\(pointsText(next.cost - scores.total)) more points for the “\(next.name)” ball"))
-                    .font(.round(12, .semibold))
-                    .foregroundStyle(Ink.dim)
-                    .multilineTextAlignment(.center)
             }
+            // Les pièces gagnées : une pour cent points, à dépenser au vestiaire.
+            Label(T("+\(pointsText(Items.coins(for: match.points))) pièces pour le vestiaire", "+\(pointsText(Items.coins(for: match.points))) coins for the locker room"),
+                  systemImage: "centsign.circle.fill")
+                .font(.round(13, .heavy))
+                .foregroundStyle(Ink.gold)
             HStack(spacing: 10) {
                 Button {
                     Haptics.tap()
