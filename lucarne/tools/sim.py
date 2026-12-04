@@ -125,25 +125,48 @@ def wind(m, tw):
 # suivi le ballon vers un poteau, ou en pleine lucarne (au-dessus de VS_DIVE, sous la barre).
 # Le match dure FULL secondes de jeu.
 FULL = 60.0
-VS_SPOTS = [(-5.0, 15.0), (5.0, 18.0), (0.0, 40.0), (-11.0, 44.0), (11.0, 44.0),
-            (-5.5, 54.0), (5.5, 54.0), (-13.0, 58.0), (13.0, 58.0), (0.0, 60.0)]
-MATE_SPOTS = [(-6.0, 14.0), (6.0, 17.0), (-9.0, 42.0), (8.0, 56.0)]   # les postes de nos coéquipiers
+# Sept joueurs de champ et un gardien de chaque côté.
+VS_PLAYERS = 7
+# Ceux d'en face : deux attaquants dans notre camp, trois milieux, deux défenseurs (les trois derniers postes ne
+# servent pas).
+VS_SPOTS = [(-6.0, 17.0), (6.0, 20.0), (0.0, 40.0), (-12.0, 44.0), (12.0, 44.0), (-6.0, 57.0), (6.0, 57.0),
+            (-13.0, 58.0), (13.0, 58.0), (0.0, 60.0)]
+# Les nôtres : deux défenseurs (chacun marque l'attaquant d'en face de même numéro), trois milieux, deux attaquants.
+MATE_SPOTS = [(-6.0, 11.0), (6.0, 13.0), (0.0, 30.0), (-12.0, 36.0), (12.0, 36.0), (-7.0, 54.0), (7.0, 58.0)]
 GUARD_AT = len(MATE_SPOTS)   # notre gardien est le dernier des nôtres
+MARK = 2.2           # un défenseur se tient à cette distance de son attaquant, du côté du ballon
+FETCH = 2            # combien des nôtres courent sur un ballon perdu (les plus proches de là où il va)
+BLOCK_NEAR = 11.0    # l'écran : un coéquipier va au contact d'un adversaire debout à moins de ça du ballon,
+BLOCK_REACH = 9.0    # et à moins de ça de lui ; touché, l'adversaire reste à terre BLOCK_DOWN seconde,
+BLOCK_DOWN = 1.3
+BLOCK_REST = 6.0     # et le coéquipier ne refait pas d'écran avant ça (plus ce qu'ajoute chaque rang)
+BLOCK_REST_MORE = 0.4
+RELAY = 1.5          # après une passe, les nôtres laissent filer le ballon pendant ce temps (pas de passes en chaîne)
 MATE_PACE = 13.0     # l'allure d'un coéquipier
-MATE_SEEK = 9.0      # il vient au ballon quand il passe à moins de ça
 GUARD_PACE = 7.0     # l'allure de notre gardien sur sa ligne
-GUARD_DIVE = 7.0     # la vitesse de son plongeon contre la plus faible équipe, ce qu'il perd à chaque rang, son minimum
-GUARD_LESS = 0.25
-GUARD_LEAST = 4.0
+GUARD_DIVE = 5.2    # la vitesse de son plongeon contre la plus faible équipe, ce qu'il perd à chaque rang, son minimum
+GUARD_LESS = 0.3
+GUARD_LEAST = 2.5
+GUARD_HIGH = 2.0     # il arrête en plongeant jusqu'à cette hauteur
+FRONT = 34.0         # leurs deux attaquants ne pressent le ballon qu'en deçà de cette ligne : au-delà, ils attendent
+LONG_DAZE = 0.2      # un long ballon reste sonné ce temps-là après être retombé, plus ce qu'ajoute chaque rang
+LONG_DAZE_MORE = 0.06
+SHOOT_MORE = 0.5     # chaque rang frappe d'un peu plus loin
+STRIKE_TOP = 2.2     # une frappe adverse ne vise jamais plus haut (la barre est à 2,3)
+GUARD_READY = 0.5    # après sa relance, il peut de nouveau arrêter au bout de ce temps
+GUARD_CLEAR = 1.4    # et ceux d'en face ne touchent pas le ballon pendant celui-là
+GUARD_SEES = 0.45    # il part quand le ballon est à ce temps de sa ligne (contre la plus faible équipe), ce qu'il perd
+GUARD_SEES_LESS = 0.0   # à chaque rang, son minimum
+GUARD_SEES_LEAST = 0.3
 STRIKE = 19.0        # la vitesse d'une frappe adverse contre la plus faible équipe, ce qu'ajoute chaque rang, son maximum
 STRIKE_MORE = 0.7
 STRIKE_MOST = 27.0
-STRIKE_IN = 1.0      # à quelle distance du poteau elle vise
-STRIKE_HIGH = 0.04   # ce que chaque rang ajoute à la hauteur de ses frappes (les plus hautes passent au-dessus du plongeon)
+STRIKE_INS = (1.8, 0.6, 1.2, 0.3)   # une frappe vise à tant du poteau, à l'intérieur : d'une fois à l'autre, plus ou moins près
+STRIKE_HIGH = 0.05   # ce que chaque rang ajoute à la hauteur de ses frappes (les plus hautes passent au-dessus du plongeon)
 SHOOT_FROM = 26.0    # à moins de ça de notre but, un adversaire frappe au lieu d'allonger
 VS_GRIP = 0.2        # la part de contrôle qui reste au ballon sonné, en match
 VS_BASE = 3.0        # en match, l'équipe de rang r court et presse comme celle du niveau VS_BASE + r × VS_SLOPE du solo
-VS_SLOPE = 0.25
+VS_SLOPE = 0.4
 VS_DIVE = 1.9        # leur gardien arrête en plongeant jusqu'à cette hauteur
 VS_KEEPER = 5.0      # son allure sur sa ligne contre la plus faible équipe, et ce qu'ajoute chaque rang
 VS_KEEPER_MORE = 0.3
@@ -184,7 +207,8 @@ class Match:
     __slots__ = ("t", "state", "x", "y", "vx", "vy", "h", "vh", "held", "cool", "st", "events", "throws",
                  "goals", "points", "combo", "combo_left", "tricks", "pause", "net", "since", "swipe_y", "post_left",
                  "peril", "edge", "kicks", "armed", "shot_left", "shot_power", "shot_air", "aim_rest", "stun", "wish", "gauge", "blaze",
-                 "basket", "tally", "shot_far", "below", "slap", "versus", "rank", "against", "clock", "mates", "own", "lob", "land_x", "land_y")
+                 "basket", "tally", "shot_far", "below", "slap", "versus", "rank", "against", "clock", "mates", "own", "lob", "land_x", "land_y",
+                 "relay")
 
     def __init__(self, basket=False, versus=False, rank=0):
         self.versus = versus    # un match : deux équipes, un chrono, un but à défendre
@@ -194,6 +218,7 @@ class Match:
         self.own = False        # le ballon est dans notre filet
         self.lob = False        # un long ballon est en l'air, et voici où il retombera
         self.land_x = self.land_y = 0.0
+        self.relay = 0.0        # temps pendant lequel les nôtres laissent filer le ballon (il vient d'être passé)
         # Nos coéquipiers, puis notre gardien (même description que les acteurs d'en face).
         self.mates = [[x, y, 0.0, 0, 0.0, 0.0, 1.0, 0.0, 0.0, 9.0, 0, x, y] for x, y in MATE_SPOTS]
         self.mates.append([0.0, 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0])
@@ -383,8 +408,11 @@ def step(m, action=None):
     # L'équipe
     players, pace, press, keeper_pace, slides, zone, lunge_reach, lead, down = wave(tier(m))
     if m.versus:
-        players, keeper_pace = len(SPOTS), VS_KEEPER + VS_KEEPER_MORE * m.rank
-    near = sorted(((m.x - m.st[i][0]) ** 2 + (m.y - m.st[i][1]) ** 2, i) for i in range(players) if m.st[i][3] == 0)
+        players, keeper_pace = VS_PLAYERS, VS_KEEPER + VS_KEEPER_MORE * m.rank
+    # En match, chacun tient son rôle : leurs deux attaquants ne reviennent pas presser au-delà de leur ligne.
+    front = m.versus and m.y > FRONT
+    near = sorted(((m.x - m.st[i][0]) ** 2 + (m.y - m.st[i][1]) ** 2, i) for i in range(players)
+                  if m.st[i][3] == 0 and not (front and i < 2))
     chasing = [i for _, i in near[:press]]
     for i in range(players):
         s = m.st[i]
@@ -417,11 +445,22 @@ def step(m, action=None):
     keeper(m, s, live, keeper_pace)
     if m.versus:
         # Les nôtres : les coéquipiers, puis le gardien.
+        if m.relay > 0:
+            m.relay -= DT
+        # Un ballon perdu (sonné) : les plus proches de là où il va courent le chercher.
+        fetch = ()
+        if live and m.stun > 0 and not m.held:
+            fx, fy = (m.land_x, m.land_y) if m.lob else (m.x + m.vx * 0.3, m.y + m.vy * 0.3)
+            order = sorted(((m.mates[j][0] - fx) ** 2 + (m.mates[j][1] - fy) ** 2, j) for j in range(GUARD_AT) if m.mates[j][2] <= 0)
+            fetch = tuple(j for _, j in order[:FETCH])
+        claimed = set()
         for j in range(GUARD_AT):
             s = m.mates[j]
             if s[2] > 0:
                 s[2] -= DT
-            mate(m, j, s, live)
+            if s[4] > 0:
+                s[4] -= DT
+            mate(m, j, s, live, j in fetch, claimed)
         s = m.mates[GUARD_AT]
         if s[2] > 0:
             s[2] -= DT
@@ -535,7 +574,7 @@ def long_ball(m):
     m.vx, m.vy = gx / gap * speed, gy / gap * speed
     m.vh = 0.5 * GRAVITY * time
     m.h = max(m.h, 0.03)
-    m.stun = time + 0.2
+    m.stun = time + LONG_DAZE + LONG_DAZE_MORE * m.rank
     m.lob = True
     m.land_x, m.land_y = tx, ty
 
@@ -588,19 +627,53 @@ def restarts(m):
         ev.append("restart")
 
 
-def mate(m, j, s, live):
-    """Un coéquipier : il tient son poste (qui suit un peu le ballon), vient au ballon quand il passe près de lui,
-    et le relaie vers l'avant, vers le coéquipier suivant ou vers la surface."""
+def mate(m, j, s, live, fetching, claimed):
+    """Un coéquipier. Il tient son poste (qui suit un peu le ballon) ; les deux défenseurs, eux, marquent chacun
+    son attaquant, du côté du ballon, pour couper les longs ballons. Quand le ballon est perdu (sonné), les plus
+    proches courent le chercher : celui qui le touche le contrôle et le relance vers l'avant. Quand on a le ballon,
+    il fait écran : il va au contact d'un adversaire qui nous presse, et le met à terre un instant. Et si on roule
+    jusqu'à lui, il nous relaie vers l'avant (une passe).
+    (s[4] : le temps avant son prochain écran.)"""
     sx, sy = MATE_SPOTS[j]
-    hx = sx + m.x * 0.25
-    hy = max(10.0, min(LENGTH - 11.0, sy + (m.y - LENGTH / 2) * 0.35))
-    dx, dy = m.x - s[0], m.y - s[1]
-    dist = math.hypot(dx, dy)
-    free = live and not m.held and s[2] <= 0 and m.shot_left <= 0
-    if free and dist < MATE_SEEK:
-        tx, ty, pace = m.x + m.vx * 0.2, m.y + m.vy * 0.2, MATE_PACE
+    pace = MATE_PACE * 0.7
+    if j < 2:
+        o = m.st[j]
+        bx, by = m.x - o[0], m.y - o[1]
+        far = math.hypot(bx, by) or 1.0
+        tx, ty = o[0] + bx / far * MARK, max(3.0, o[1] + by / far * MARK)
+        pace = MATE_PACE
     else:
-        tx, ty, pace = hx, hy, MATE_PACE * 0.7
+        tx = sx + m.x * 0.25
+        ty = max(10.0, min(LENGTH - 11.0, sy + (m.y - LENGTH / 2) * 0.35))
+    free = live and not m.held and s[2] <= 0 and m.shot_left <= 0
+    loose = m.stun > 0
+    if free and fetching:
+        if m.lob:
+            tx, ty = m.land_x, m.land_y
+        else:
+            tx, ty = m.x + m.vx * 0.3, m.y + m.vy * 0.3
+        pace = MATE_PACE
+    elif free and not loose and s[4] <= 0:
+        # L'écran : l'adversaire debout le plus proche de lui, parmi ceux qui sont près du ballon.
+        best, near = -1, BLOCK_REACH
+        for i in range(VS_PLAYERS):
+            o = m.st[i]
+            if o[3] != 0 or i in claimed or math.hypot(o[0] - m.x, o[1] - m.y) > BLOCK_NEAR:
+                continue
+            d = math.hypot(o[0] - s[0], o[1] - s[1])
+            if d < near:
+                best, near = i, d
+        if best >= 0:
+            claimed.add(best)
+            o = m.st[best]
+            tx, ty = o[0] + o[7] * 0.15, o[1] + o[8] * 0.15
+            pace = MATE_PACE
+            if near < 1.1:
+                o[3], o[4] = 2, BLOCK_DOWN
+                o[7] = o[8] = 0.0
+                o[10] = 0
+                s[4] = BLOCK_REST + BLOCK_REST_MORE * m.rank
+                m.events.append("block")
     gx, gy = tx - s[0], ty - s[1]
     gap = math.hypot(gx, gy)
     wx, wy = (gx / gap * pace, gy / gap * pace) if gap > 0.15 else (0.0, 0.0)
@@ -617,7 +690,7 @@ def mate(m, j, s, live):
     run = math.hypot(s[7], s[8])
     if run > 0.3:
         s[5], s[6] = s[7] / run, s[8] / run
-    if not free:
+    if not free or (not loose and m.relay > 0):
         return
     dx, dy = m.x - s[0], m.y - s[1]
     if math.hypot(dx, dy) < BODY + BALL and m.h < HEAD:
@@ -635,8 +708,11 @@ def mate(m, j, s, live):
         m.vx, m.vy = px / far * speed, py / far * speed
         m.vh = 4.5
         m.h = max(m.h, 0.03)
+        if loose:
+            m.events.append("won")
         m.stun = 0.0
         m.lob = False
+        m.relay = RELAY
         if m.aim_rest <= 0:
             m.armed = True
         s[2] = 1.6
@@ -663,7 +739,10 @@ def guard(m, s, live):
             m.vy = 22.0
             m.vh = 9.0
             s[3] = 0
-            s[2] = 1.2
+            s[2] = GUARD_READY
+            # Sa relance est à nous : ceux d'en face ne peuvent pas la reprendre de volée devant lui.
+            for i in range(VS_PLAYERS):
+                m.st[i][2] = max(m.st[i][2], GUARD_CLEAR)
             m.events.append("throw")
         return
     if s[3] == 1:
@@ -686,15 +765,16 @@ def guard(m, s, live):
             move = min(abs(gap), GUARD_PACE * DT)
             s[0] += move if gap > 0 else -move
         # Le plongeon : le ballon arrive vite et il est trop loin pour être rejoint en marchant.
-        if close and s[2] <= 0 and m.vy < -3 and m.y - line < -m.vy * 0.4 and m.y > line:
+        sees = max(GUARD_SEES_LEAST, GUARD_SEES - GUARD_SEES_LESS * m.rank)
+        if close and s[2] <= 0 and m.vy < -3 and m.y - line < -m.vy * sees and m.y > line:
             landing = m.x + m.vx * (m.y - line) / -m.vy
             if abs(landing - s[0]) > 0.9 and abs(landing) < GOAL + 0.5:
                 s[3] = 1
-                s[4] = 0.45
+                s[4] = sees + 0.05
                 s[5] = 1.0 if landing > s[0] else -1.0
                 s[11] = landing
                 m.events.append("dive")
-    if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else (VS_DIVE if s[3] == 1 else LOW)):
+    if not m.held and live and s[2] <= 0 and m.h < (2.6 if s[3] == 0 else (GUARD_HIGH if s[3] == 1 else LOW)):
         dx, dy = m.x - s[0], m.y - line
         reach = KEEPER + BALL + (0.25 if s[3] == 1 else 0.0)
         if dx * dx + dy * dy < reach * reach:
@@ -823,6 +903,7 @@ def kickoff(m):
     theirs = m.versus and not m.own and m.goals > 0
     m.own = False
     m.lob = False
+    m.relay = 0.0
     if m.versus:
         m.mates = [[x, y, 0.0, 0, 0.0, 0.0, 1.0, 0.0, 0.0, 9.0, 0, x, y] for x, y in MATE_SPOTS]
         m.mates.append([0.0, 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0])
@@ -967,6 +1048,8 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down, 
     hx = s[11] + math.cos(m.t * beat + phase) * roam
     hy = s[12] + math.sin(m.t * beat * 0.8 + phase) * roam
     wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < zone)
+    if m.versus and i < 2 and m.y > FRONT:
+        wants = False
     pace *= q_pace * (GIANT_PACE if giant else 1.0)
     if m.versus and m.lob and i < 2 and live and s[2] <= 0.4:
         # Un long ballon est en l'air : leurs attaquants courent là où il retombera.
@@ -1035,16 +1118,17 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down, 
         # En match, il ne dégage pas : il allonge vers notre but, et de près il frappe, du côté que notre gardien
         # laisse ouvert, à une hauteur qui change d'une fois à l'autre.
         far = math.hypot(m.x, m.y)
-        if far < SHOOT_FROM:
+        if far < SHOOT_FROM + SHOOT_MORE * m.rank:
             g = m.mates[GUARD_AT][0]
             side = (-1.0 if g >= 0 else 1.0) if abs(g) > 0.3 else (1.0 if m.kicks % 2 == 0 else -1.0)
-            gx, gy = side * (GOAL - STRIKE_IN) - m.x, -m.y
+            gx, gy = side * (GOAL - STRIKE_INS[m.kicks % len(STRIKE_INS)]) - m.x, -m.y
             gap = math.hypot(gx, gy) or 1.0
             speed = min(STRIKE_MOST, STRIKE + STRIKE_MORE * m.rank)
             # (Tout près de sa cible, la frappe ne part pas à la verticale : elle met au moins un instant.)
             time = max(0.15, gap / speed)
             m.vx, m.vy = gx / gap * speed, gy / gap * speed
-            m.vh = (0.4 + 0.3 * (m.kicks % 5) + STRIKE_HIGH * m.rank - m.h + 0.5 * GRAVITY * time * time) / time
+            high = min(STRIKE_TOP, 0.5 + 0.35 * (m.kicks % 5) + STRIKE_HIGH * m.rank)
+            m.vh = (high - m.h + 0.5 * GRAVITY * time * time) / time
             struck(m)
             m.stun = max(m.stun, time)
             m.lob = False
