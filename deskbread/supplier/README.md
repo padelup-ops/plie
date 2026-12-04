@@ -42,3 +42,4 @@ retrouve dans les e-mails envoyés (dossier « Envoyés » de la messagerie du s
 
 Demande de prix envoyée le 4 décembre 2026 à Qiguang, Better Silicone, HordRT et JWT.
 HordRT a répondu le jour même : il décline (« beyond our capacity and we do not have a price advantage »).
+Même demande envoyée ensuite à RY Silicone (support@rysilicone.com) et à Hangzhou Bright (sales@brightrubberplastic.com).
