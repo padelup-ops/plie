@@ -118,6 +118,73 @@ enum Trick: String, CaseIterable {
     func title(in sport: Sport) -> String { sport == .basket ? name(in: sport) : name }
 }
 
+// MARK: - Les défis
+
+/// Le défi d'un niveau. Les deux premiers niveaux n'en ont pas : on apprend. Ensuite chaque niveau a le sien, et à
+/// partir du dixième, deux à la fois.
+enum Twist: Int, CaseIterable {
+    /// Cinq joueurs en ligne en travers de la route ; le vent de travers ; la pluie (tout glisse) ; un colosse au
+    /// milieu du terrain ; le brouillard ; la gravité de la Lune ; les bourrasques (un vent qui tourne).
+    case wall, wind, rain, giant, fog, moon, gale
+
+    var bit: Int { 1 << rawValue }
+
+    /// Son nom. Au basket on joue en salle : la pluie devient un parquet ciré, le vent un courant d'air.
+    func name(in sport: Sport) -> String {
+        let hoops = sport == .basket
+        switch self {
+        case .wall: return Lang.text("Le mur", "The wall")
+        case .wind: return hoops ? Lang.text("Courant d'air", "Draught") : Lang.text("Vent de travers", "Crosswind")
+        case .rain: return hoops ? Lang.text("Parquet ciré", "Waxed floor") : Lang.text("Sous la pluie", "In the rain")
+        case .giant: return Lang.text("Le colosse", "The giant")
+        case .fog: return hoops ? Lang.text("Fumigènes", "Smoke") : Lang.text("Brouillard", "Fog")
+        case .moon: return Lang.text("Gravité lunaire", "Moon gravity")
+        case .gale: return hoops ? Lang.text("Clim en folie", "Wild air-con") : Lang.text("Bourrasques", "Gusts")
+        }
+    }
+
+    /// Ce qu'il change, en une phrase.
+    var hint: String {
+        switch self {
+        case .wall: return Lang.text("Cinq joueurs en ligne te barrent la route.", "Five players in a line block your way.")
+        case .wind: return Lang.text("Le ballon est poussé de côté, surtout en l'air.", "The ball is pushed sideways, most of all in the air.")
+        case .rain: return Lang.text("Ça glisse : le ballon file et tourne mal.", "It's slippery: the ball runs on and turns badly.")
+        case .giant: return Lang.text("Trop grand pour être sauté : contourne-le.", "Too tall to jump over: go around him.")
+        case .fog: return Lang.text("On ne voit plus le fond du terrain.", "You can't see the far end any more.")
+        case .moon: return Lang.text("Tout retombe lentement, toi compris.", "Everything comes down slowly, you included.")
+        case .gale: return Lang.text("Le vent tourne sans prévenir.", "The wind turns without warning.")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .wall: return "shield.lefthalf.filled"
+        case .wind: return "wind"
+        case .rain: return "cloud.rain.fill"
+        case .giant: return "figure.stand"
+        case .fog: return "cloud.fog.fill"
+        case .moon: return "moon.stars.fill"
+        case .gale: return "tornado"
+        }
+    }
+
+    /// Les défis du niveau k + 1 (k buts déjà marqués).
+    static func at(_ k: Int) -> [Twist] {
+        guard k >= 2 else { return [] }
+        let all = Twist.allCases
+        let first = all[(k - 2) % all.count]
+        return k < 9 ? [first] : [first, all[(k + 1) % all.count]]
+    }
+
+    /// Les mêmes, en un seul nombre (un bit par défi) : c'est ce que la partie regarde à chaque pas.
+    static func mask(_ k: Int) -> Int {
+        guard k >= 2 else { return 0 }
+        let count = Twist.allCases.count
+        let first = 1 << ((k - 2) % count)
+        return k < 9 ? first : first | 1 << ((k + 1) % count)
+    }
+}
+
 // MARK: - La partie
 
 /// L'état d'un acteur (dix joueurs, puis le gardien).
@@ -227,6 +294,26 @@ struct Match {
     static let rise = 0.7
     static let terraces = 9.0
     static let smash = 17.0
+    /// Les défis. Le mur : cinq joueurs en ligne, à cette distance de la ligne de fond. Le colosse : lequel des
+    /// joueurs, son rayon, la hauteur jusqu'où il touche le ballon, son allure. Le vent : l'accélération de côté
+    /// qu'il donne au ballon en l'air (vent de travers, puis bourrasques), et la part qui reste au sol. La pluie :
+    /// les freins de l'herbe, l'adhérence, et l'accélération des joueurs, qui glissent aussi. La Lune : la pesanteur
+    /// et la vitesse du saut.
+    static let wallBack = 16.0
+    static let giantAt = 3
+    static let giantBody = 1.0
+    static let giantHead = 3.6
+    static let giantPace = 0.85
+    static let breeze = 5.0
+    static let gust = 8.0
+    static let windLow = 0.4
+    static let wetDrag = 0.2
+    static let wetBrake = 0.5
+    static let wetGrip = 12.0
+    static let wetKeep = 0.5
+    static let wetTurn = 24.0
+    static let moonGravity = 11.0
+    static let moonJump = 10.5
     /// La surface de réparation : sa demi-largeur et sa profondeur.
     static let boxHalf = goal + 4.5
     static let boxDeep = 9.5
@@ -372,27 +459,42 @@ struct Match {
     var events: [Event] = []
 
     init() {
-        st = Match.lineUp(wait: 0, sport: .foot)
+        st = Match.lineUp(wait: 0, wall: false)
     }
 
     /// Une partie d'un sport donné : l'équipe à ses postes, le ballon à sa place d'engagement.
     init(sport: Sport) {
         self.sport = sport
-        st = Match.lineUp(wait: 0, sport: sport)
+        st = Match.lineUp(wait: 0, wall: false)
         y = startY
     }
 
     /// Où le ballon est remis en jeu : au centre.
     var startY: Double { Match.length / 2 }
 
-    /// Le poste du joueur i dans ce sport.
-    static func spot(_ i: Int, _ sport: Sport) -> (x: Double, y: Double) {
-        spots[i]
+    /// Le poste du joueur i. Quand l'équipe fait le mur, les cinq premiers se mettent en ligne en travers du terrain.
+    static func spot(_ i: Int, wall: Bool) -> (x: Double, y: Double) {
+        if wall, i < 5 { return (x: Double(i - 2) * 6.0, y: length - wallBack) }
+        return spots[i]
     }
 
-    private static func lineUp(wait: Double, sport: Sport) -> [ActorState] {
+    /// Les défis du niveau en cours, un bit par défi (aucun pendant le tutoriel).
+    var twist: Int { calm ? 0 : Twist.mask(goals) }
+    func has(_ twist: Twist) -> Bool { self.twist & twist.bit != 0 }
+    /// La pesanteur et la vitesse du saut de ce niveau.
+    var weight: Double { has(.moon) ? Match.moonGravity : Match.gravity }
+    var leap: Double { has(.moon) ? Match.moonJump : Match.jump }
+    /// Le vent de ce niveau : l'accélération de côté qu'il donne au ballon en l'air (vers la droite si positif).
+    /// Le vent de travers souffle d'un côté, un niveau sur deux ; les bourrasques tournent sans arrêt.
+    var wind: Double {
+        if has(.gale) { return Match.gust * sin(t * 0.8) }
+        if has(.wind) { return goals % 2 == 0 ? Match.breeze : -Match.breeze }
+        return 0
+    }
+
+    private static func lineUp(wait: Double, wall: Bool) -> [ActorState] {
         var all = spots.indices.map { i -> ActorState in
-            let spot = Match.spot(i, sport)
+            let spot = Match.spot(i, wall: wall)
             var s = ActorState()
             s.x = spot.x
             s.y = spot.y
@@ -455,7 +557,7 @@ struct Match {
         if case .jump? = action, state == .play { wish = Match.patience }
         if wish > 0, state == .play, !held, h <= 0.02 || (h < 0.6 && abs(vh) < 4.5) {
             wish = 0
-            vh = Match.jump
+            vh = leap
             // Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
             // Au basket, un saut ne rend pas le tir : il faut ressortir de la ligne à trois points.
             if aimRest <= 0, sport != .basket { armed = true }
@@ -471,10 +573,13 @@ struct Match {
                     let push = (Match.pushMin + (Match.pushMax - Match.pushMin) * power) * gain
                     let before = hypot(vx, vy)
                     if h <= 0.02 {
-                        // Au sol, le ballon repart dans le sens du doigt : ce qu'il avait de travers est effacé, il ne dérape pas.
-                        let along = max(0, vx * dx + vy * dy)
-                        vx = dx * along
-                        vy = dy * along
+                        // Au sol, le ballon repart dans le sens du doigt : ce qu'il avait de travers est effacé, il ne
+                        // dérape pas (sauf sous la pluie, où il en garde une part).
+                        let dot = vx * dx + vy * dy
+                        let along = max(0, dot), keep = has(.rain) ? Match.wetKeep : 0
+                        let sx = vx - dx * dot, sy = vy - dy * dot
+                        vx = dx * along + sx * keep
+                        vy = dy * along + sy * keep
                     }
                     vx += dx * push
                     vy += dy * push
@@ -503,7 +608,7 @@ struct Match {
                     if h <= 0.02 {
                         // Au sol, ce que le ballon avait de travers s'efface à mesure que le doigt pousse : il tourne, il ne dérape pas.
                         let along = vx * ux + vy * uy
-                        let keep = max(0, 1 - push / Match.grip)
+                        let keep = max(0, 1 - push / (has(.rain) ? Match.wetGrip : Match.grip))
                         vx = ux * along + (vx - ux * along) * keep
                         vy = uy * along + (vy - uy * along) * keep
                     }
@@ -544,7 +649,7 @@ struct Match {
         if !held {
             let ground = h <= 0.02 && vh <= 0
             if !ground {
-                vh -= Match.gravity * Match.dt
+                vh -= weight * Match.dt
                 h += vh * Match.dt
                 if h <= 0 {
                     h = 0
@@ -558,11 +663,14 @@ struct Match {
             } else {
                 let speed = hypot(vx, vy)
                 if speed > 0 {
-                    let slower = max(0, speed * exp(-Match.drag * Match.dt) - Match.brake * Match.dt)
+                    let wet = has(.rain)
+                    let slower = max(0, speed * exp(-(wet ? Match.wetDrag : Match.drag) * Match.dt) - (wet ? Match.wetBrake : Match.brake) * Match.dt)
                     vx *= slower / speed
                     vy *= slower / speed
                 }
             }
+            // Le vent pousse le ballon de côté : franchement en l'air, un peu au sol. Une frappe en vol le fend.
+            if live, shotLeft <= 0 { vx += wind * (ground ? Match.windLow : 1) * Match.dt }
             x += vx * Match.dt
             y += vy * Match.dt
         }
@@ -731,7 +839,7 @@ struct Match {
         edge = false
         armed = true
         shotLeft = 0
-        st = Match.lineUp(wait: 0.8, sport: sport)
+        st = Match.lineUp(wait: 0.8, wall: has(.wall))
         events.append(.kickoff)
     }
 
@@ -745,7 +853,7 @@ struct Match {
         let vx = sin(a) * speed, vy = cos(a) * speed
         let over = max(0.3, (Match.length - y) / vy)
         let height = 0.2 + 2.4 * p * p
-        return (vx, vy, (height - h + 0.5 * Match.gravity * over * over) / over, height)
+        return (vx, vy, (height - h + 0.5 * weight * over * over) / over, height)
     }
 
     /// Le tir au basket : une cloche. La force choisit la distance à laquelle le ballon redescend à la hauteur de
@@ -757,7 +865,7 @@ struct Match {
         // Plus le tir est long, plus la cloche dure (et monte). La frappe de feu est plus tendue.
         let time = (0.8 + 0.022 * reach) * (gauge >= 1 ? 0.7 : 1 - 0.1 * gauge)
         let speed = reach / time
-        return (sin(a) * speed, cos(a) * speed, (Match.hoopHigh - h + 0.5 * Match.gravity * time * time) / time, reach)
+        return (sin(a) * speed, cos(a) * speed, (Match.hoopHigh - h + 0.5 * weight * time * time) / time, reach)
     }
 
     /// Les bords de la salle de basket : pas de sortie aux lignes. Derrière chaque ligne, un panneau, puis les gradins
@@ -917,6 +1025,9 @@ struct Match {
     private mutating func player(_ i: Int, _ s: inout ActorState, live: Bool, chasing: [Int], wave: Wave) {
         var dx = x - s.x, dy = y - s.y
         var dist = hypot(dx, dy)
+        // Le colosse : plus large, plus haut (on ne lui passe presque plus au-dessus), un peu plus lent, et il ne tacle pas.
+        let giant = i == Match.giantAt && has(.giant)
+        let body = giant ? Match.giantBody : Match.body, head = giant ? Match.giantHead : Match.head
         if s.mode == 1 {
             // Le tacle : il glisse tout droit en ralentissant. À terre, donc sautable.
             let slow = exp(-2.4 * Match.dt)
@@ -926,7 +1037,7 @@ struct Match {
             s.y += s.vy * Match.dt
             s.timer -= Match.dt
             if s.closest >= 0, dist < s.closest { s.closest = dist }
-            if live, !held, blaze, dist < Match.body + Match.ball + 0.1, h < Match.head {
+            if live, !held, blaze, dist < body + Match.ball + 0.1, h < head {
                 // Une frappe de feu ne s'arrête pas : elle l'envoie au tapis.
                 s.mode = 2
                 s.timer = 1.6
@@ -937,7 +1048,7 @@ struct Match {
                 events.append(.knock)
                 return
             }
-            if live, !held, s.closest >= 0, dist < Match.body + Match.ball + 0.1 {
+            if live, !held, s.closest >= 0, dist < body + Match.ball + 0.1 {
                 if h < Match.low {
                     // Il emporte le ballon dans le sens de la glissade.
                     vx = s.fx * 6.5
@@ -978,15 +1089,17 @@ struct Match {
         // Debout : il presse le ballon ou revient à son poste (qui suit un peu le ballon).
         // Chacun a son caractère : son poste suit le ballon plus ou moins, avec son propre temps de retard, il piétine
         // à son rythme, court un peu plus ou un peu moins vite et arrive par son côté.
-        let spot = Match.spot(i, sport)
+        // Ceux du mur restent en ligne : leur poste ne suit presque pas le ballon en long.
+        let walled = has(.wall) && i < 5
+        let spot = Match.spot(i, wall: walled)
         let quirk = Match.quirks[i]
         let follow = min(1, quirk.react * Match.dt)
         s.ax += (spot.x + x * quirk.slideX - s.ax) * follow
-        s.ay += (max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * quirk.slideY)) - s.ay) * follow
+        s.ay += (max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * (walled ? 0.1 : quirk.slideY))) - s.ay) * follow
         let hx = s.ax + cos(t * quirk.beat + quirk.phase) * quirk.roam
         let hy = s.ay + sin(t * quirk.beat * 0.8 + quirk.phase) * quirk.roam
         let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
-        var speed = wave.pace * quirk.pace
+        var speed = wave.pace * quirk.pace * (giant ? Match.giantPace : 1)
         var tx = hx, ty = hy
         if wants {
             tx = x + vx * wave.lead * quirk.lead
@@ -1007,7 +1120,7 @@ struct Match {
         }
         var ax = wx - s.vx, ay = wy - s.vy
         let need = hypot(ax, ay)
-        let most = Match.turn * Match.dt
+        let most = (has(.rain) ? Match.wetTurn : Match.turn) * Match.dt
         if need > most {
             ax *= most / need
             ay *= most / need
@@ -1029,7 +1142,7 @@ struct Match {
             s.brushed = false
             return
         }
-        if blaze, dist < Match.body + Match.ball, h < Match.head {
+        if blaze, dist < body + Match.ball, h < head {
             // Une frappe de feu ne se dégage pas : elle renverse celui qui s'y frotte.
             s.mode = 2
             s.timer = 1.6
@@ -1041,7 +1154,7 @@ struct Match {
         }
         // Au basket, un tir qui monte ne se contre pas, et une seule claque à la fois.
         if sport == .basket, (shotLeft > 0 && vh > 0) || slap > 0 { return }
-        if sport == .basket, dist < Match.body + Match.ball, h < Match.head {
+        if sport == .basket, dist < body + Match.ball, h < head {
             // La claque : le ballon s'envole vers le public, de plus en plus fort à chaque niveau. Les premières
             // retombent dans les gradins, qui le renvoient ; plus tard, elles l'expédient à travers.
             slap = 0.3
@@ -1056,7 +1169,7 @@ struct Match {
             events.append(.kick)
             return
         }
-        if dist < Match.body + Match.ball, h < Match.head {
+        if dist < body + Match.ball, h < head {
             // Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
             // si le ballon ne freine pas de lui-même.
             let side = (abs(x) > 0.5 ? x : dx) >= 0 ? 1.0 : -1.0
@@ -1078,7 +1191,7 @@ struct Match {
             score(.feint)
         }
         // Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
-        if wants, wave.slides, h < 0.3, dist > 1.8, dist < wave.reach {
+        if wants, wave.slides, !giant, h < 0.3, dist > 1.8, dist < wave.reach {
             let px = x + vx * 0.22 - s.x, py = y + vy * 0.22 - s.y
             let far = max(1e-6, hypot(px, py))
             s.fx = px / far

@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: "Écrans à capturer (écran, écran:stade ou écran:stade:secondes de jeu du robot)"
+        description: "Écrans à capturer (écran, écran:stade, écran:stade:secondes de jeu du robot, ou écran:stade:secondes:niveau de départ)"
         required: false
         default: "menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0:40"
       lang:
@@ -114,14 +114,14 @@ jobs:
               N=0
               for R in $LIST; do
                 N=$((N+1))
-                # écran:stade:secondes de jeu du robot
-                IFS=: read -r SCREEN FIELD PLAYED <<< "$R"
-                FIELD=${FIELD:-0}; PLAYED=${PLAYED:-8}
+                # écran:stade:secondes de jeu du robot:niveau de départ
+                IFS=: read -r SCREEN FIELD PLAYED LEVEL <<< "$R"
+                FIELD=${FIELD:-0}; PLAYED=${PLAYED:-8}; LEVEL=${LEVEL:-1}
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" -shotSport "$SPORT" > /dev/null 2>&1 || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" -shotSport "$SPORT" -shotLevel "$LEVEL" > /dev/null 2>&1 || true
                 # Une partie entière jouée par le robot prend un moment avant d'afficher le résultat.
                 case "$SCREEN" in over) sleep 18;; *) sleep 9;; esac
-                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD-$PLAYED.png"
+                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD-$PLAYED-n$LEVEL.png"
                 # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur.
                 if [ "$KIND" = "duo" ]; then
                   LIMIT 60 xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$OUT" 2>>shots/erreurs-captures.txt || true

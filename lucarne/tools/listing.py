@@ -94,9 +94,11 @@ Your best scores stay on your device. Ads are provided by Google AdMob, followin
 
 # La version en préparation et ce qu'elle apporte (« Nouveautés » de la fiche), au plus 4 000 signes.
 VERSION = "1.2"
-FR["whatsNew"] = """• Les joueurs d'en face ont chacun leur caractère : l'équipe ne bouge plus comme un seul homme.
+FR["whatsNew"] = """• Des niveaux à défi : le mur, le vent de travers, la pluie, le colosse, le brouillard, la gravité lunaire, les bourrasques… puis deux à la fois.
+• Les joueurs d'en face ont chacun leur caractère : l'équipe ne bouge plus comme un seul homme.
 • Petites corrections."""
-EN["whatsNew"] = """• The other team's players each have their own character: they no longer move as one.
+EN["whatsNew"] = """• Challenge levels: the wall, crosswind, rain, the giant, fog, moon gravity, gusts… then two at once.
+• The other team's players each have their own character: they no longer move as one.
 • Small fixes."""
 
 # code App Store Connect : textes

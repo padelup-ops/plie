@@ -106,7 +106,7 @@ struct GameView: View {
             // Pour le tournage, c'est le robot qui joue, en vrai et à vitesse normale.
             let first = Shot.route == "film" ? Play(bot: Bot(every: 10, horizon: 70), pace: scores.pace, sport: sport)
                                              : Play(pace: scores.pace, calm: teach, sport: sport)
-            if Shot.route == "film" { first.stage(level: Shot.level, gauge: Shot.gauge) }
+            if Shot.route == "film" || (Shot.route != nil && Shot.level > 1) { first.stage(level: Shot.level, gauge: Shot.gauge) }
             wire(first)
             play = first
             lesson = teach ? 0 : nil
@@ -365,6 +365,7 @@ struct GameView: View {
                 .padding(.vertical, 3)
                 .background(Capsule().fill(Color.black.opacity(0.36)))
                 if lesson == nil { fireGauge(match.gauge) }
+                if lesson == nil, outcome == nil { twistChips(match) }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(T("Niveau \(match.level). Toi \(match.goals), \(match.team.name) 0, \(match.points) points",
@@ -552,6 +553,42 @@ struct GameView: View {
 
     /// La jauge de feu : elle se remplit au fil de la partie et des gestes réussis, et rend les frappes plus fortes.
     /// Pleine, elle annonce la frappe de feu.
+    /// Les défis du niveau en cours, sous la jauge : leur nom, et pour le vent le sens où il souffle.
+    @ViewBuilder
+    private func twistChips(_ match: Match) -> some View {
+        let twists = match.calm ? [] : Twist.at(match.goals)
+        if !twists.isEmpty {
+            HStack(spacing: 6) {
+                ForEach(twists, id: \.rawValue) { twist in
+                    HStack(spacing: 4) {
+                        Image(systemName: twist.symbol)
+                            .font(.system(size: 11, weight: .bold))
+                        Text(twist.name(in: sport))
+                        if twist == .wind || twist == .gale {
+                            Image(systemName: match.wind >= 0 ? "arrow.right" : "arrow.left")
+                                .font(.system(size: 10, weight: .black))
+                        }
+                    }
+                    .font(.round(11, .heavy))
+                    .foregroundStyle(Ink.chalk)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color(hex: 0x2D6CDF).opacity(0.8)))
+                }
+            }
+        }
+    }
+
+    /// Annonce les défis du niveau qui commence : leur nom en grand, et ce qu'ils changent.
+    private func announce(_ match: Match) {
+        let twists = Twist.at(match.goals)
+        for twist in twists { say(twist.name(in: sport) + T(" !", "!"), 0) }
+        // Un seul défi : on dit aussi ce qu'il change (à deux, les noms suffisent, on les a déjà rencontrés).
+        if twists.count == 1 { say(twists[0].hint, 0) }
+    }
+
     private func fireGauge(_ level: Double) -> some View {
         let full = level >= 1
         return HStack(spacing: 6) {
@@ -897,13 +934,19 @@ struct GameView: View {
             case .basket:
                 shout(T("PANIER !", "BASKET!"))
                 // Au basket le jeu continue : le niveau monte sans engagement.
-                if lesson == nil { say(T("Niveau \(match.level)", "Level \(match.level)"), 0) }
+                if lesson == nil {
+                    say(T("Niveau \(match.level)", "Level \(match.level)"), 0)
+                    announce(match)
+                }
             }
             if lesson != nil { teachNext(4) }
         case .kickoff:
             Sound.play(.whistle, volume: 0.6)
             // Chaque but fait monter d'un niveau : l'équipe d'en face revient plus forte.
-            if lesson == nil { shout(T("Niveau \(match.level)", "Level \(match.level)")) }
+            if lesson == nil {
+                shout(T("Niveau \(match.level)", "Level \(match.level)"))
+                announce(match)
+            }
         case .out:
             Haptics.failure()
             Sound.play(.whistle)
