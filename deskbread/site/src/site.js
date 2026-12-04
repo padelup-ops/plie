@@ -1,5 +1,5 @@
 // Deskbread : le testeur (clips 3D sans et avec le patin, bruit du téléphone qui tape la table, choix de la couleur),
-// le menu des langues, l'apparition des sections, l'envoi de la précommande, et le suivi publicitaire X (après accord).
+// le menu des langues, l'apparition des sections, l'envoi de la précommande, le partage du lien, et le suivi publicitaire X (après accord).
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -185,6 +185,31 @@
       el.style.setProperty('--d', Math.min(n, 4) * 70 + 'ms');
       el.dataset.reveal = '';
       io.observe(el);
+    });
+  }
+
+  // Partage après la précommande : la feuille de partage du téléphone quand elle existe, sinon les liens directs et la copie du lien.
+  const share = document.querySelector('[data-share]');
+  if (share) {
+    const data = { title: document.title, text: share.dataset.text, url: share.dataset.url };
+    const native = share.querySelector('[data-share-native]');
+    if (navigator.share) {
+      native.hidden = false;
+      native.addEventListener('click', () => { navigator.share(data).catch(() => {}); });
+    }
+    const copy = share.querySelector('[data-share-copy]');
+    const label = copy.textContent;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(data.url);
+      } catch (err) {
+        const field = document.createElement('input');
+        field.value = data.url; document.body.appendChild(field); field.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        field.remove();
+      }
+      copy.textContent = copy.dataset.done;
+      setTimeout(() => { copy.textContent = label; }, 2000);
     });
   }
 

@@ -143,6 +143,10 @@ p{margin:0}
 .done{display:none}
 .done h3{font-weight:800;font-size:34px;letter-spacing:-.03em;line-height:1}
 .done p{margin-top:10px;color:var(--muted)}
+.share{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
+.share p{margin:0;color:var(--ink);font-weight:600}
+.share div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.form .share .btn{padding:11px 18px;font-size:15px}
 .form[data-sent="1"] form{display:none}
 .form[data-sent="1"] .done{display:block;animation:say .5s cubic-bezier(.3,1.5,.5,1)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -220,6 +224,7 @@ p{margin:0}
   .form .row{flex-direction:column;border-radius:24px;padding:8px}
   .form input[type=email]{text-align:center;padding:14px 12px}
   .form .btn{width:100%}
+  .form .share .btn{width:auto;flex:1 1 40%}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}

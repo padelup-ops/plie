@@ -654,3 +654,21 @@ for _lang, (_text, _yes, _no, _link, _brief, _title, _body) in CONSENT.items():
     _t.update(consent_text=_text, consent_yes=_yes, consent_no=_no, cookies_link=_link)
     _t["p_sections"][0] = (_t["p_sections"][0][0], [_brief])
     _t["p_sections"].insert(3, (_title, [_body]))
+
+
+# ---------------------------------------------------------------------------------------------
+# Partage après la précommande : invitation, bouton de partage du téléphone, copie du lien,
+# message partagé, et applications proposées en lien direct (WhatsApp, LINE, X).
+# ---------------------------------------------------------------------------------------------
+SHARE = {
+    "fr": ("Un ami a un Duo ? Envoyez-lui le lien.", "Partager", "Copier le lien", "Lien copié", f"{NAME} : le petit patin qui empêche l’iPhone Duo de basculer sur la table.", ("whatsapp", "x")),
+    "en": ("Know someone with a Duo? Send them the link.", "Share", "Copy link", "Link copied", f"{NAME}: the little foot that stops iPhone Duo from rocking on the desk.", ("whatsapp", "x")),
+    "es": ("¿Conoces a alguien con un Duo? Envíale el enlace.", "Compartir", "Copiar enlace", "Enlace copiado", f"{NAME}: el pequeño tope que evita que el iPhone Duo se balancee en la mesa.", ("whatsapp", "x")),
+    "it": ("Conosci qualcuno con un Duo? Mandagli il link.", "Condividi", "Copia link", "Link copiato", f"{NAME}: il piedino che impedisce all’iPhone Duo di dondolare sulla scrivania.", ("whatsapp", "x")),
+    "de": ("Kennst du jemanden mit einem Duo? Schick den Link weiter.", "Teilen", "Link kopieren", "Link kopiert", f"{NAME}: der kleine Fuß, der das iPhone Duo am Wackeln hindert.", ("whatsapp", "x")),
+    "ja": ("Duoをお持ちの方がまわりにいたら、リンクを送ってみてください。", "共有する", "リンクをコピー", "コピーしました", f"{NAME}：iPhone Duoのガタつきを止める小さな足。", ("line", "x")),
+    "zh": ("身边有人用 Duo 吗？把链接发给他们吧。", "分享", "复制链接", "已复制", f"{NAME}：让 iPhone Duo 不再晃动的小脚垫。", ("x",)),
+    "ko": ("주변에 Duo를 쓰는 분이 있나요? 링크를 보내 주세요.", "공유하기", "링크 복사", "복사했어요", f"{NAME}: iPhone Duo의 흔들림을 잡아 주는 작은 받침.", ("x",)),
+}
+for _lang, (_p, _share, _copy, _copied, _text, _apps) in SHARE.items():
+    T[_lang].update(share_p=_p, share=_share, share_copy=_copy, share_copied=_copied, share_text=_text, share_apps=_apps)

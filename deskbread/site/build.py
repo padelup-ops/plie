@@ -8,6 +8,7 @@ Relancer ce script après toute modification, puis publier le dossier public/.
 """
 import html
 import shutil
+from urllib.parse import quote
 from pathlib import Path
 
 from texts import COLORS, COUNTRIES, EMAIL, EXTRA, EXTRA_LABEL, LANGS, MONEY, NAME, T
@@ -141,6 +142,22 @@ def demo(lang, t):
 </div>"""
 
 
+def share(t):
+    """Après la précommande : envoyer le lien du site à quelqu'un. L'adresse partagée est la racine, qui choisit la langue du destinataire."""
+    link = SITE + "/"
+    text = t["share_text"]
+    apps = {
+        "whatsapp": ("WhatsApp", f"https://wa.me/?text={quote(text + ' ' + link)}"),
+        "line": ("LINE", f"https://line.me/R/share?text={quote(text + ' ' + link)}"),
+        "x": ("X", f"https://x.com/intent/post?text={quote(text)}&url={quote(link, safe='')}"),
+    }
+    links = "".join(f'<a class="btn small ghost" href="{apps[a][1]}" target="_blank" rel="noopener">{apps[a][0]}</a>' for a in t["share_apps"])
+    return f"""<div class="share" data-share data-url="{link}" data-text="{e(text)}">
+      <p>{t["share_p"]}</p>
+      <div><button class="btn small" type="button" data-share-native hidden>{t["share"]}</button>{links}<button class="btn small ghost" type="button" data-share-copy data-done="{e(t["share_copied"])}">{t["share_copy"]}</button></div>
+    </div>"""
+
+
 def option(name, value, title, sub, price="", amount=None, checked=False, required=False):
     tag = f"<em>{price}</em>" if price else ""
     data = f' data-amount="{amount:.2f}"' if amount is not None else ""
@@ -181,6 +198,7 @@ def form(lang, t):
   <div class="done" tabindex="-1" role="status">
     <h3>{t["done_h"]}</h3>
     <p>{t["done_p"]}</p>
+    {share(t)}
   </div>
 </div>"""
 
