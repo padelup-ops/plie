@@ -1580,7 +1580,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         roundForHost()
-        if window != nil { Self.active = self }
+        if window != nil { Self.active = self; KBFeedback.shared.host = self }
         // Autre écran, autre fenêtre : on redessine tout pour celui-ci, même si la largeur est la même.
         builtFor = .zero
         setNeedsLayout()
@@ -4595,6 +4595,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let inWindow = window.map { convert(bounds, to: $0) } ?? .zero
         let inScreen = window?.windowScene.map { convert(bounds, to: $0.screen.coordinateSpace) } ?? .zero
         let rounded = layer.maskedCorners.contains(.layerMinXMaxYCorner)
+        report += KBFeedback.shared.status + " · accès complet \(input?.kbFullAccess == true ? "oui" : "non") · force \(String(format: "%.2f", eff.haptics))\n"
         report += "charnière : \(hingeClosed.map { $0 ? "fermée" : "ouverte" } ?? "inconnue")\(hingeHalf ? ", à moitié pliée" : "") · coupé à moitié plié \(settings.splitWhenHalf ? "oui" : "non") · \(halfSplit ? "coupé" : "pas coupé") · messages \(hingeHeard) (dernier : \(hingeLast))\n"
         report += "largeurs : clavier \(Int(bounds.width)) · hôte \(Int(hostW)) · fenêtre \(Int(winW)) · écran \(Int(screenSize.width))"
             + " · dans la fenêtre x \(Int(inWindow.minX)) y \(Int(inWindow.minY)) · dans l'écran x \(Int(inScreen.minX)) y \(Int(inScreen.minY))"

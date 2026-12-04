@@ -76,6 +76,18 @@ final class KBFeedback {
     }
 
     private var lastTap: TimeInterval = 0
+    /// Le clavier affiché en ce moment (mis à jour à chaque arrivée dans une fenêtre) : si la vue des vibrations n'est
+    /// plus à l'écran (pli, rotation, clavier refait), elles sont rattachées à celui-ci au lieu de rester muettes (Brett).
+    weak var host: UIView?
+    /// Le relevé de diagnostic : vibrations demandées, générateurs refaits, rattachées à une vue à l'écran.
+    private(set) var hapticCount = 0
+    private(set) var remakes = 0
+    var status: String {
+        let bound = viewBound && attached?.window != nil
+        let low = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let rec = AVAudioSession.sharedInstance().category == .playAndRecord || AVAudioSession.sharedInstance().category == .record
+        return "vibrations : \(hapticCount) demandées · refaites \(remakes) · à l'écran \(bound ? "oui" : "non") · économie d'énergie \(low ? "oui" : "non") · micro \(rec ? "ouvert" : "fermé")"
+    }
 
     /// Un appui : le son choisi et une vibration de la force choisie.
     func tap(sound: KBSound, haptics: Double, strong: Bool = false) {
@@ -90,8 +102,15 @@ final class KBFeedback {
         let now = ProcessInfo.processInfo.systemUptime
         // Après une pause, un générateur neuf : un vieux générateur s'endort parfois et ne vibre plus du tout.
         let orphan = viewBound && attached?.window == nil
-        if haptics > 0.01, now - lastTap > 20 || orphan {
-            if #available(iOS 17.5, *), let v = attached, v.window != nil {
+        // La vue des vibrations n'est plus à l'écran, mais le clavier affiché, oui : on s'y rattache.
+        let shownHost = host?.window != nil ? host : nil
+        let rebind = shownHost != nil && (shownHost !== attached || !viewBound || attached?.window == nil)
+        if haptics > 0.01, now - lastTap > 10 || orphan || rebind {
+            remakes += 1
+            if #available(iOS 17.5, *), let v = (attached?.window != nil && !rebind ? attached : nil) ?? shownHost {
+                if attached !== v { unhook(from: attached) }
+                attached = v
+                viewBound = true
                 unhook(from: v)
                 haptic = UIImpactFeedbackGenerator(style: .light, view: v)
                 heavy = UIImpactFeedbackGenerator(style: .medium, view: v)
@@ -105,6 +124,7 @@ final class KBFeedback {
         }
         lastTap = now
         if haptics > 0.01 {
+            hapticCount += 1
             let g = strong ? heavy : haptic
             g.impactOccurred(intensity: CGFloat(min(1, max(0.05, haptics))))
             g.prepare()
