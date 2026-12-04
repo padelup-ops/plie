@@ -86,7 +86,7 @@
 :root[data-stage]{--sat:50dvh}
 :root[data-stage] body::before{display:none}
 :root[data-stage] .center{top:75%}
-:root[data-stage] #app .mm{display:none}
+:root[data-stage] #app .mm,:root[data-stage] #app .mv{display:none}
 #foldstage{
   position:fixed;inset:0 0 auto 0;height:50dvh;z-index:60;overflow:hidden;
   display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:18px;

@@ -8,8 +8,8 @@ in [upstream.env](upstream.env).
 
 Repline was first published in December 2026. What it changes, in the terms of section 5 of the licence:
 
-- new features: Lift lines and lift goals, the animated muscle figure, the iPhone Duo and iPad layouts and the
-  tabletop mode, the one-time purchase (Repline Pass), the first screen, the visual theme and motion;
+- new features: Lift lines and lift goals, the animated muscle figure, the two-frame drawings of the movements, the
+  iPhone Duo and iPad layouts and the tabletop mode, the one-time purchase (Repline Pass), the first screen, the visual theme and motion;
 - a different name, icon, colours, bundle identifiers, app group and URL scheme;
 - removed: the bundled exercise media (see below), the donation links, the alternate app icons, the Garmin link,
   NFC stickers, universal links to opengym.ch, the Background Assets animation packs; the seasonal decorations are
@@ -35,6 +35,17 @@ draws its own animated muscle figure from the body outlines openGym uses (derive
 MIT License, reproduced in upstream's `NOTICE.md`) and openGym's own muscle data. A build made with
 `REPLINE_MEDIA=1` includes that media and may only be distributed by someone who holds their own licence from Gym
 visual covering it.
+
+## Exercise drawings
+
+The drawings of the movements (`app/public/moves`, two per exercise: its start and its end) come from
+[Everkinetic](https://github.com/everkinetic/data), an open data project based on everkinetic.com, created by Greg
+Priday, and are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence
+(https://creativecommons.org/licenses/by-sa/4.0/). They were changed as follows by `tools/moves.py`: the white
+backdrop was removed, the numbers were rounded, and the few drawings the project only publishes as bitmaps were
+traced back into lines. The files in `app/public/moves` are offered under the same licence, CC BY-SA 4.0, and anyone
+may copy, change and reuse them on those terms, whatever the terms of the store the app was downloaded from. The app
+credits them in Settings, About. No endorsement by Everkinetic or its author is implied.
 
 ## Outfit
 

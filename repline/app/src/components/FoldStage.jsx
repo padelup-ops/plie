@@ -13,7 +13,7 @@ import { useDisplay } from '../lib/display.js'
 import { exOr } from '../lib/exercises.js'
 import { exerciseNameFor, t } from '../lib/i18n.js'
 import Elapsed from './Elapsed.jsx'
-import MuscleMotion from './MuscleMotion.jsx'
+import ExerciseFigure from './MoveClip.jsx'
 
 const clock = sec => {
   const s = Math.max(0, Math.round(sec))
@@ -38,7 +38,7 @@ export default function FoldStage() {
   const resting = timer && !timer.ready
   return (
     <aside id="foldstage" aria-label={t('Workout')}>
-      <div className="fs-fig">{ex ? <MuscleMotion ex={ex} bare mini /> : null}</div>
+      <div className="fs-fig">{ex ? <ExerciseFigure ex={ex} bare mini /> : null}</div>
       <div className="fs-info">
         <div className="fs-k">{resting ? t('Rest') : t('Now')}</div>
         <div className={'fs-clock' + (resting ? ' rest' : '')} style={resting ? { '--rest-p': Math.max(0, Math.min(1, (timer.left ?? timer.total) / timer.total)) } : undefined}>
