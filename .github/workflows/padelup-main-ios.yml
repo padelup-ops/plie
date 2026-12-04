@@ -181,6 +181,16 @@ jobs:
       - name: Droits de l'app dans l'archive (entitlements)
         run: |
           APP=app/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          # Compilée sans signature, l'archive n'a aucun droit : l'export signait alors l'app sans « Se connecter avec
+          # Apple » (erreur 1000 dans l'app, build 32). Signature provisoire (ad hoc) de l'app seule, avec les droits de
+          # Runner.entitlements : l'export reprend ces droits, puis signe tout avec le certificat de l'équipe. Les
+          # bibliothèques sont mises de côté le temps de cette signature (elles restent sans signature, voir plus haut).
+          ENT=app/ios/Runner/Runner.entitlements
+          if [ -f "$ENT" ]; then
+            [ -d "$APP/Frameworks" ] && mv "$APP/Frameworks" "$RUNNER_TEMP/frameworks-de-cote"
+            codesign --force --sign - --timestamp=none --generate-entitlement-der --entitlements "$ENT" "$APP" 2>&1 | tee -a ci/droits.txt
+            [ -d "$RUNNER_TEMP/frameworks-de-cote" ] && mv "$RUNNER_TEMP/frameworks-de-cote" "$APP/Frameworks"
+          fi
           X="$APP/archived-expanded-entitlements.xcent"
           { echo "--- archived-expanded-entitlements.xcent"; if [ -f "$X" ]; then plutil -p "$X"; else echo "absent"; fi
             echo "--- signature de l'exécutable"; codesign -d --entitlements - "$APP" 2>&1 | tail -20; } | sed "s/${APPLE_TEAM_ID}/EQUIPE/g" | tee -a ci/droits.txt
@@ -209,6 +219,15 @@ jobs:
           LOGS=$(grep -o '/[^"]*\.xcdistributionlogs' ci/export.log | head -1)
           if [ -n "$LOGS" ] && [ -d "$LOGS" ]; then
             { echo "--- droits appliqués à l'export"; grep -h -i -A12 "entitlements" "$LOGS"/*.log 2>/dev/null | grep -i -E "applesignin|aps-environment|application-identifier|entitlement" | sort -u | head -40; } | sed "s/${APPLE_TEAM_ID}/EQUIPE/g" >> ci/droits.txt || true
+          fi
+          # Droits réellement signés dans l'app envoyée (Se connecter avec Apple doit y être).
+          if [ -f "$RUNNER_TEMP/out/DistributionSummary.plist" ]; then
+            { echo "--- droits signés (DistributionSummary.plist)"; plutil -p "$RUNNER_TEMP/out/DistributionSummary.plist" | grep -E "Runner|entitlements|com\.apple|aps-|=> \[|Default" | head -40; } | sed "s/${APPLE_TEAM_ID}/EQUIPE/g" >> ci/droits.txt
+            if ! grep -q "applesignin" "$RUNNER_TEMP/out/DistributionSummary.plist"; then
+              echo "::warning::App signée sans « Se connecter avec Apple »" | tee -a ci/droits.txt
+            fi
+          else
+            echo "--- DistributionSummary.plist absent ($(ls "$RUNNER_TEMP/out" 2>/dev/null | tr '\n' ' '))" >> ci/droits.txt
           fi
           grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" ci/export.log
           if [ "$DEST" = "upload" ]; then echo "envoyé : build $BUILD_NUMBER" | tee ci/testflight.txt; else echo "fiche absente : build signé, non envoyé" | tee ci/testflight.txt; fi
