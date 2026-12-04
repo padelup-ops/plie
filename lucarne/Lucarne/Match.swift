@@ -532,7 +532,7 @@ struct Match {
     /// Le ballon est dans notre filet.
     var own = false
     /// Un long ballon est en l'air, et voici où il retombera.
-    var lob = false
+    var lofted = false
     var landX = 0.0
     var landY = 0.0
     var events: [Event] = []
@@ -687,7 +687,7 @@ struct Match {
         // (En match, une frappe adverse en vol répond encore un peu au doigt : on peut la dévier. Pas un long ballon.)
         let dazed = stun > 0
         let grip = dazed ? Match.versusGrip : 1.0
-        if let action, state == .play, !held, !dazed || (versus && !lob) {
+        if let action, state == .play, !held, !dazed || (versus && !lofted) {
             switch action {
             case .jump:
                 break
@@ -783,9 +783,9 @@ struct Match {
                     } else {
                         vh = 0
                     }
-                    if lob {
+                    if lofted {
                         // Un long ballon s'écrase en retombant : il ne roule pas jusqu'au but.
-                        lob = false
+                        lofted = false
                         vx *= Match.longKeep
                         vy *= Match.longKeep
                     }
@@ -1004,7 +1004,7 @@ struct Match {
         shotLeft = 0
         let theirs = versus && !own && goals > 0
         own = false
-        lob = false
+        lofted = false
         st = Match.lineUp(wait: 0.8, wall: has(.wall), versus: versus)
         if versus { mates = Match.mateLine() }
         if theirs {
@@ -1039,7 +1039,7 @@ struct Match {
         vh = 0.5 * Match.gravity * time
         h = max(h, 0.03)
         stun = time + 0.2
-        lob = true
+        lofted = true
         landX = tx
         landY = ty
     }
@@ -1144,7 +1144,7 @@ struct Match {
         vh = 4.5
         h = max(h, 0.03)
         stun = 0
-        lob = false
+        lofted = false
         if aimRest <= 0 { armed = true }
         s.cool = 1.6
         score(.pass)
@@ -1483,7 +1483,7 @@ struct Match {
         let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
         var speed = wave.pace * quirk.pace * (giant ? Match.giantPace : 1)
         var tx = hx, ty = hy
-        if versus, lob, i < 2, live, s.cool <= 0.4 {
+        if versus, lofted, i < 2, live, s.cool <= 0.4 {
             // Un long ballon est en l'air : leurs attaquants courent là où il retombera.
             tx = landX
             ty = landY
@@ -1571,7 +1571,7 @@ struct Match {
                 vh = (0.4 + 0.3 * Double(kicks % 5) + Match.strikeHigh * Double(rank) - h + 0.5 * Match.gravity * time * time) / time
                 struck()
                 stun = max(stun, time)
-                lob = false
+                lofted = false
                 events.append(.strike)
             } else {
                 struck()
