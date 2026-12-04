@@ -1,0 +1,32 @@
+ok     identifiant déjà là : com.padelup.repline
+       capacités de com.padelup.repline : APP_GROUPS, HEALTHKIT, IN_APP_PURCHASE
+       profils de com.padelup.repline : aucun
+ok     identifiant déjà là : com.padelup.repline.widgets
+       capacités de com.padelup.repline.widgets : APP_GROUPS, IN_APP_PURCHASE
+       profils de com.padelup.repline.widgets : aucun
+ok     identifiant déjà là : com.padelup.repline.watchkitapp
+       capacités de com.padelup.repline.watchkitapp : APP_GROUPS, HEALTHKIT, IN_APP_PURCHASE
+       profils de com.padelup.repline.watchkitapp : aucun
+ok     identifiant déjà là : com.padelup.repline.watchkitapp.widgets
+       capacités de com.padelup.repline.watchkitapp.widgets : APP_GROUPS, IN_APP_PURCHASE
+       profils de com.padelup.repline.watchkitapp.widgets : aucun
+       certificats du compte (types) : DEVELOPMENT, DISTRIBUTION, IOS_DISTRIBUTION
+ok     groupe coché : com.padelup.repline → group.com.padelup.repline
+ok     groupe coché : com.padelup.repline.widgets → group.com.padelup.repline
+ok     groupe coché : com.padelup.repline.watchkitapp → group.com.padelup.repline
+ok     groupe coché : com.padelup.repline.watchkitapp.widgets → group.com.padelup.repline
+       témoin com.padelup.foldboard → group.com.padelup.foldboard
+GROUPE coché dans 4 identifiant(s) sur 4
+FICHE  ok 6842724037
+GROUPE d'apps à créer à la main, puis à cocher dans les 4 identifiants (App Groups > Configure) : group.com.padelup.repline
+GROUPE Repline interne | interne
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)
+ÉCHEC  testeur interne : STATE_ERROR Tester(s) cannot be assigned (membre de l'équipe)

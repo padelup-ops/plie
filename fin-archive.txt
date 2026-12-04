@@ -1,0 +1,200 @@
+2026-12-04 01:51:59.373 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} में मेरा वर्कआउट शुरू करो|${+applicationName} के साथ वर्कआउट शुरू करो' for hi
+2026-12-04 01:51:59.374 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName}-এ আমার ওয়ার্কআউট শুরু করো|${+applicationName} দিয়ে ওয়ার্কআউট শুরু করো' for bn
+2026-12-04 01:51:59.374 appintentsnltrainingprocessor[13149:40822] Training '在 ${+applicationName} 中开始我的训练|用 ${+applicationName} 开始训练' for zh-Hans
+2026-12-04 01:51:59.375 appintentsnltrainingprocessor[13149:40822] Training 'Começar meu treino no ${+applicationName}|Iniciar um treino com o ${+applicationName}' for pt-BR
+2026-12-04 01:51:59.376 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} ile antrenmanımı başlat|${+applicationName} ile antrenman başlat' for tr
+2026-12-04 01:51:59.377 appintentsnltrainingprocessor[13149:40822] Training 'Indítsd az edzésem az ${+applicationName} appban|Edzés kezdése az ${+applicationName} appal' for hu
+2026-12-04 01:51:59.377 appintentsnltrainingprocessor[13149:40822] Training 'Start my workout in ${+applicationName}|Start a workout with ${+applicationName}' for Base
+2026-12-04 01:51:59.377 appintentsnltrainingprocessor[13149:40822] Training 'Lance ma séance dans ${+applicationName}|Commence une séance avec ${+applicationName}' for fr
+2026-12-04 01:51:59.377 appintentsnltrainingprocessor[13149:40822] Training 'Starta mitt träningspass i ${+applicationName}|Börja träna med ${+applicationName}' for sv
+2026-12-04 01:51:59.378 appintentsnltrainingprocessor[13149:40822] Training 'Rozpocznij mój trening w ${+applicationName}|Zacznij trening z ${+applicationName}' for pl
+2026-12-04 01:51:59.378 appintentsnltrainingprocessor[13149:40822] Training 'เริ่มการฝึกของฉันใน ${+applicationName}|เริ่มฝึกด้วย ${+applicationName}' for th
+2026-12-04 01:51:59.379 appintentsnltrainingprocessor[13149:40822] Training '在 ${+applicationName} 中開始我的訓練|用 ${+applicationName} 開始訓練' for zh-Hant
+2026-12-04 01:51:59.380 appintentsnltrainingprocessor[13149:40822] Training 'ابدأ تمريني في ${+applicationName}|ابدأ تمرينًا مع ${+applicationName}' for ar
+2026-12-04 01:51:59.381 appintentsnltrainingprocessor[13149:40822] Training 'Starte mein Training in ${+applicationName}|Training starten mit ${+applicationName}' for de
+2026-12-04 01:51:59.381 appintentsnltrainingprocessor[13149:40822] Training 'Avvia il mio allenamento in ${+applicationName}|Inizia un allenamento con ${+applicationName}' for it
+2026-12-04 01:51:59.381 appintentsnltrainingprocessor[13149:40822] Training 'Запиши мою вагу в ${+applicationName}|Додай зважування в ${+applicationName}' for uk
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training 'Regista o meu peso no ${+applicationName}|Adiciona uma pesagem no ${+applicationName}' for pt-PT
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training 'Log my weight in ${+applicationName}|Log a weigh-in in ${+applicationName}' for en
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training 'Registra mi peso en ${+applicationName}|Apunta mi peso en ${+applicationName}' for es
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName}에 내 체중 기록해 줘|${+applicationName}에 체중 추가' for ko
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training 'Запиши мой вес в ${+applicationName}|Добавь взвешивание в ${+applicationName}' for ru
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} में मेरा वज़न दर्ज करो|${+applicationName} में वज़न जोड़ो' for hi
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName}-এ আমার ওজন লিখে রাখো|${+applicationName}-এ ওজন যোগ করো' for bn
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training '在 ${+applicationName} 中记录我的体重|在 ${+applicationName} 中添加一次称重' for zh-Hans
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training 'Registrar meu peso no ${+applicationName}|Adicionar uma pesagem no ${+applicationName}' for pt-BR
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} uygulamasına kilomu kaydet|${+applicationName} uygulamasına tartı ekle' for tr
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training 'Rögzítsd a súlyom az ${+applicationName} appban|Új mérés az ${+applicationName} appban' for hu
+2026-12-04 01:51:59.382 appintentsnltrainingprocessor[13149:40822] Training 'Log my weight in ${+applicationName}|Log a weigh-in in ${+applicationName}' for Base
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training 'Note mon poids dans ${+applicationName}|Ajoute une pesée dans ${+applicationName}' for fr
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training 'Logga min vikt i ${+applicationName}|Lägg till en vägning i ${+applicationName}' for sv
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training 'Zapisz moją wagę w ${+applicationName}|Dodaj ważenie w ${+applicationName}' for pl
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training 'บันทึกน้ำหนักของฉันใน ${+applicationName}|เพิ่มการชั่งน้ำหนักใน ${+applicationName}' for th
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training '在 ${+applicationName} 中記錄我的體重|在 ${+applicationName} 中新增一次量體重' for zh-Hant
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training 'سجّل وزني في ${+applicationName}|أضف وزنًا جديدًا في ${+applicationName}' for ar
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training 'Trag mein Gewicht in ${+applicationName} ein|Gewicht eintragen in ${+applicationName}' for de
+2026-12-04 01:51:59.383 appintentsnltrainingprocessor[13149:40822] Training 'Registra il mio peso in ${+applicationName}|Aggiungi una pesata in ${+applicationName}' for it
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training 'Яке в мене сьогодні тренування в ${+applicationName}|Що заплановано на сьогодні в ${+applicationName}' for uk
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training 'Qual é o meu treino de hoje no ${+applicationName}|O que está planeado para hoje no ${+applicationName}' for pt-PT
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training 'What's my workout today in ${+applicationName}|What's planned today in ${+applicationName}' for en
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training 'Cuál es mi entreno de hoy en ${+applicationName}|Qué toca hoy en ${+applicationName}' for es
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName}에서 오늘 운동 뭐야|${+applicationName}에서 오늘 계획 알려 줘' for ko
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training 'Какая у меня сегодня тренировка в ${+applicationName}|Что запланировано на сегодня в ${+applicationName}' for ru
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} में आज मेरा वर्कआउट क्या है|${+applicationName} में आज क्या प्लान है' for hi
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName}-এ আজ আমার ওয়ার্কআউট কী|${+applicationName}-এ আজ কী প্ল্যান আছে' for bn
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} 里我今天练什么|${+applicationName} 里今天有什么计划' for zh-Hans
+2026-12-04 01:51:59.384 appintentsnltrainingprocessor[13149:40822] Training 'Qual é meu treino de hoje no ${+applicationName}|O que está planejado para hoje no ${+applicationName}' for pt-BR
+2026-12-04 01:51:59.385 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} bugünkü antrenmanım ne|${+applicationName} bugün ne planlı' for tr
+2026-12-04 01:51:59.385 appintentsnltrainingprocessor[13149:40822] Training 'Mi a mai edzésem az ${+applicationName} appban|Mi van ma tervben az ${+applicationName} appban' for hu
+2026-12-04 01:51:59.385 appintentsnltrainingprocessor[13149:40822] Training 'What's my workout today in ${+applicationName}|What's planned today in ${+applicationName}' for Base
+2026-12-04 01:51:59.385 appintentsnltrainingprocessor[13149:40822] Training 'Quelle est ma séance du jour dans ${+applicationName}|Quel est le programme du jour dans ${+applicationName}' for fr
+2026-12-04 01:51:59.385 appintentsnltrainingprocessor[13149:40822] Training 'Vad är mitt pass i dag i ${+applicationName}|Vad är planerat i dag i ${+applicationName}' for sv
+2026-12-04 01:51:59.386 appintentsnltrainingprocessor[13149:40822] Training 'Jaki mam dziś trening w ${+applicationName}|Co mam dziś w planie w ${+applicationName}' for pl
+2026-12-04 01:51:59.386 appintentsnltrainingprocessor[13149:40822] Training 'วันนี้ฉันฝึกอะไรใน ${+applicationName}|วันนี้มีแผนอะไรใน ${+applicationName}' for th
+2026-12-04 01:51:59.386 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} 裡我今天練什麼|${+applicationName} 裡今天有什麼計畫' for zh-Hant
+2026-12-04 01:51:59.386 appintentsnltrainingprocessor[13149:40822] Training 'ما تمريني اليوم في ${+applicationName}|ما المخطط لليوم في ${+applicationName}' for ar
+2026-12-04 01:51:59.386 appintentsnltrainingprocessor[13149:40822] Training 'Was ist mein Training heute in ${+applicationName}|Was steht heute an in ${+applicationName}' for de
+2026-12-04 01:51:59.386 appintentsnltrainingprocessor[13149:40822] Training 'Qual è il mio allenamento di oggi in ${+applicationName}|Che cosa ho in programma oggi in ${+applicationName}' for it
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training 'Як моя серія в ${+applicationName}|Яка в мене серія в ${+applicationName}' for uk
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training 'Como está a minha sequência no ${+applicationName}|Qual é a minha sequência do ${+applicationName}' for pt-PT
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training 'How's my streak in ${+applicationName}|What's my ${+applicationName} streak' for en
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training 'Cómo va mi racha en ${+applicationName}|Cuál es mi racha de ${+applicationName}' for es
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName}에서 내 연속 기록 어때|내 ${+applicationName} 연속 기록 몇 주야' for ko
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training 'Как моя серия в ${+applicationName}|Какая у меня серия в ${+applicationName}' for ru
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} में मेरी स्ट्रीक कैसी है|मेरी ${+applicationName} स्ट्रीक कितनी है' for hi
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName}-এ আমার স্ট্রিক কেমন চলছে|আমার ${+applicationName} স্ট্রিক কত' for bn
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training '我在 ${+applicationName} 的连续纪录怎么样|我的 ${+applicationName} 连续纪录是多少' for zh-Hans
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training 'Como está minha sequência no ${+applicationName}|Qual é minha sequência do ${+applicationName}' for pt-BR
+2026-12-04 01:51:59.387 appintentsnltrainingprocessor[13149:40822] Training '${+applicationName} serim nasıl gidiyor|${+applicationName} serim kaç hafta' for tr
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'Hogy áll a sorozatom az ${+applicationName} appban|Mekkora az ${+applicationName} sorozatom' for hu
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'How's my streak in ${+applicationName}|What's my ${+applicationName} streak' for Base
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'Où en est ma série dans ${+applicationName}|Quelle est ma série ${+applicationName}' for fr
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'Hur går min svit i ${+applicationName}|Hur lång är min ${+applicationName}-svit' for sv
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'Jak idzie moja seria w ${+applicationName}|Jaka jest moja seria w ${+applicationName}' for pl
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'สถิติต่อเนื่องของฉันใน ${+applicationName} เป็นอย่างไร|สถิติ ${+applicationName} ของฉันเท่าไร' for th
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training '我在 ${+applicationName} 的連續紀錄怎麼樣|我的 ${+applicationName} 連續紀錄是多少' for zh-Hant
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'كيف سلسلتي في ${+applicationName}|ما طول سلسلتي في ${+applicationName}' for ar
+2026-12-04 01:51:59.388 appintentsnltrainingprocessor[13149:40822] Training 'Wie steht meine Serie in ${+applicationName}|Wie lang ist meine ${+applicationName} Serie' for de
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training 'Come va la mia serie in ${+applicationName}|Qual è la mia serie su ${+applicationName}' for it
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for uk
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for pt-PT
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for en
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for es
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for ko
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for ru
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for hi
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for bn
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for zh-Hans
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for pt-BR
+2026-12-04 01:51:59.389 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for tr
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for hu
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for Base
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for fr
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for sv
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for pl
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for th
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for zh-Hant
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for ar
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for de
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Training Negative Phrases '' for it
+2026-12-04 01:51:59.390 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for uk
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for pt-PT
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for en
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for es
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for ko
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for ru
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for hi
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for bn
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for zh-Hans
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for pt-BR
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for tr
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for hu
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for Base
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for fr
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for sv
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for pl
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for th
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for zh-Hant
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for ar
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for de
+2026-12-04 01:51:59.391 appintentsnltrainingprocessor[13149:40822] Application name 'Repline' for it
+2026-12-04 01:51:59.507 appintentsnltrainingprocessor[13149:40822] Generated AppIntents SSU YAML files in file:///Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/App.build/Release-iphoneos/App.build/ssu/
+Archiving all locales.
+[------------------------------------------------------------] 0% archiving ko[🁢🁢----------------------------------------------------------] 4% archived ko[🁢🁢----------------------------------------------------------] 4% archiving zh-Hans[🁢🁢🁢🁢🁢-------------------------------------------------------] 9% archived zh-Hans[🁢🁢🁢🁢🁢-------------------------------------------------------] 9% archiving pl[🁢🁢🁢🁢🁢🁢🁢🁢----------------------------------------------------] 14% archived pl[🁢🁢🁢🁢🁢🁢🁢🁢----------------------------------------------------] 14% archiving th[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-------------------------------------------------] 19% archived th[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-------------------------------------------------] 19% archiving it[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢----------------------------------------------] 23% archived it[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢----------------------------------------------] 23% archiving tr[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-------------------------------------------] 28% archived tr[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-------------------------------------------] 28% archiving hu[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢----------------------------------------] 33% archived hu[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢----------------------------------------] 33% archiving de[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------------------------] 38% archived de[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------------------------] 38% archiving uk[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-----------------------------------] 42% archived uk[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-----------------------------------] 42% archiving hi[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------------------] 47% archived hi[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------------------] 47% archiving fr[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-----------------------------] 52% archived fr[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-----------------------------] 52% archiving es[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------------] 57% archived es[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------------] 57% archiving zh-Hant[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-----------------------] 61% archived zh-Hant[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢-----------------------] 61% archiving ar[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------] 66% archived ar[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢--------------------] 66% archiving pt-PT[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------------] 71% archived pt-PT[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------------] 71% archiving bn[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢---------------] 76% archived bn[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢---------------] 76% archiving sv[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------] 80% archived sv[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------------] 80% archiving pt-BR[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢---------] 85% archived pt-BR[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢---------] 85% archiving ru[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------] 90% archived ru[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢------] 90% archiving en[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢---] 95% archived en[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢---] 95% archiving Base[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived Base[🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢🁢] 100% archived 21 locales/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/ko.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/ko.lproj/nlu.appintents/824e93ca93d790631b1cb27c4490e4e5.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/zh-Hans.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/zh-Hans.lproj/nlu.appintents/3734a128b327560487352cc74f1804a8.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/pl.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/pl.lproj/nlu.appintents/0f0425d760a135560c41af778bfcf5de.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/th.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/th.lproj/nlu.appintents/44031f94a951d74dc94c368cf0dd2062.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/it.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/it.lproj/nlu.appintents/418fde23d93734f2f4f171b91e3e088b.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/tr.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/tr.lproj/nlu.appintents/3a8d8558d9895ef1afc41245d7db2cd2.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/hu.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/hu.lproj/nlu.appintents/c58e310b8301e8ed80a733a46ad2d091.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/de.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/de.lproj/nlu.appintents/a1ed46e682aefcc80a92bdc5b2ecf376.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/uk.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/uk.lproj/nlu.appintents/d46bf09d63acf579c544396c373f98d6.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/hi.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/hi.lproj/nlu.appintents/c48056518fa5cf9545e4fa7d69f6cc83.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/fr.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/fr.lproj/nlu.appintents/9d011fe8cd036c15f87174a447480cf3.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/es.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/es.lproj/nlu.appintents/53bd1b7d04b060672a2a865477a8a789.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/zh-Hant.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/zh-Hant.lproj/nlu.appintents/778fb7ad9c0967666d149c8762d85155.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/ar.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/ar.lproj/nlu.appintents/1e3d75ac2f72e149a22f17690aa7e0f3.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/pt-PT.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/pt-PT.lproj/nlu.appintents/c69a88f8f73f81d6fc82b20eebd698b1.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/bn.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/bn.lproj/nlu.appintents/a358d57a54aa55ce307e593d744fcade.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/sv.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/sv.lproj/nlu.appintents/4428f059e515e9dba836e765ad3ac127.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/pt-BR.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/pt-BR.lproj/nlu.appintents/7a60cf9206ba40379b0647db818b2d72.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/ru.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/ru.lproj/nlu.appintents/662a5585686e23081e23048e1287450a.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/en.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/en.lproj/nlu.appintents/842e48dee5bcc05c555fc4dd3bb02f72.version
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/Base.lproj/nlu.appintents
+/Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/Base.lproj/nlu.appintents/3638a64b898e9bdca1a411bf51576bff.version
+
+
+Strip /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/App (in target 'App' from project 'App')
+    cd /Users/runner/work/_temp/repline/opengym/frontend/ios/App
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -D /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app/App
+
+SetOwnerAndGroup runner:staff /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/_temp/repline/opengym/frontend/ios/App
+    /usr/sbin/chown -RH runner:staff /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app
+
+SetMode u+w,go-w,a+rX /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/_temp/repline/opengym/frontend/ios/App
+    /bin/chmod -RH u+w,go-w,a+rX /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app
+
+RegisterExecutionPolicyException /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/_temp/repline/opengym/frontend/ios/App
+    builtin-RegisterExecutionPolicyException /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app
+
+Validate /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/_temp/repline/opengym/frontend/ios/App
+    builtin-validationUtility /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app -validate-for-store -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app (in target 'App' from project 'App')
+    cd /Users/runner/work/_temp/repline/opengym/frontend/ios/App
+    /usr/bin/touch -c /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/InstallationBuildProductsLocation/Applications/App.app
+
+PruneExplicitPrecompiledModules /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/Library/Developer/Xcode/DerivedData/App-cpzdsveedpcjisarwiscwxcmhkeu/Build/Intermediates.noindex/ArchiveIntermediates/App/IntermediateBuildFilesPath/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
+warning: Run script build phase '[CP] Copy XCFrameworks' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on dependency analysis" in the script phase. (in target 'IONFilesystemLib' from project 'Pods')
+warning: Run script build phase '[CP] Embed Pods Frameworks' will be run during every build because it does not specify any outputs. To address this issue, either add output dependencies to the script phase, or configure it to run in every build by unchecking "Based on dependency analysis" in the script phase. (in target 'App' from project 'App')
+** ARCHIVE SUCCEEDED **
+
