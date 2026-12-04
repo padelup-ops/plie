@@ -78,6 +78,7 @@ l'usage commercial) et les jeux de GIF « ExerciseDB » (ce sont les animations 
 |---|---|
 | `Repline - préparation` | crée les 4 identifiants (app, widgets, montre, widgets de la montre), leurs capacités, le groupe de test interne |
 | `Repline - TestFlight` | assemble, compile sur Xcode 27.1, signe, envoie sur TestFlight si la fiche existe |
+| `Repline - TestFlight`, case « watch_shots » | ne compile pas pour TestFlight : fait les captures de l'app Apple Watch dans un simulateur (branche `ci-repline-watch`), qu'Apple exige avec un build qui contient l'app montre ; elles sont ensuite copiées dans `store/watch-<langue>-N.png` |
 | `Repline - achat` | crée l'achat « Repline Pass » (prix, textes, pays) |
 | `Repline - voix de la vidéo` | la voix de la vidéo (Kokoro), une phrase par scène, dans la branche `ci-repline-voice` |
 
