@@ -930,7 +930,8 @@ struct Match {
         // Le but (sous la barre)
         if y > Match.length + Match.ball * 0.6, abs(x) < Match.goal, h < Match.bar {
             net = true
-            let scale = 1 + 0.25 * Double(tier)
+            // (En match, un but vaut toujours la même chose : c'est le score des deux équipes qui compte.)
+            let scale = versus ? 1 : 1 + 0.25 * Double(goals)
             score(.goal, scale)
             if abs(x) > Match.goal - 1.1, h > 1.3 { score(.corner, scale) }
             if shotLeft > 0, shotPower >= 0.75 { score(.rocket, scale) }
@@ -982,7 +983,8 @@ struct Match {
         }
         // Chaque geste réussi nourrit la jauge de feu.
         if trick != .goal, !calm { gauge = min(1, gauge + Match.spark * (versus ? Match.versusFire : 1)) }
-        let gain = Int(Double(trick.points) * scale * Double(trick == .goal ? 1 : max(1, combo)))
+        // (En match, les gestes ne se multiplient pas : face à dix joueurs d'entrée, ils s'enchaînent sans arrêt.)
+        let gain = Int(Double(trick.points) * scale * Double(trick == .goal || versus ? 1 : max(1, combo)))
         points += gain
         tricks[trick, default: 0] += 1
         events.append(.trick(trick, gain))

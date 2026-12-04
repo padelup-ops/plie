@@ -256,7 +256,8 @@ def trick(m, name, scale=1.0):
         m.combo_left = 3.0
         # Chaque geste réussi nourrit la jauge de feu.
         m.gauge = min(1.0, m.gauge + SPARK * (VS_FIRE if m.versus else 1.0))
-    gain = int(POINTS[name] * scale * (1 if name == "goal" else max(1, m.combo)))
+    # (En match, les gestes ne se multiplient pas : face à dix joueurs d'entrée, ils s'enchaînent sans arrêt.)
+    gain = int(POINTS[name] * scale * (1 if name == "goal" or m.versus else max(1, m.combo)))
     m.points += gain
     m.tricks[name] = m.tricks.get(name, 0) + 1
     m.events.append(("trick", name, gain))
@@ -488,7 +489,8 @@ def step(m, action=None):
     # Le but (sous la barre)
     if m.y > LENGTH + BALL * 0.6 and abs(m.x) < GOAL and m.h < BAR:
         m.net = True
-        scale = 1 + 0.25 * tier(m)
+        # (En match, un but vaut toujours la même chose : c'est le score des deux équipes qui compte.)
+        scale = 1.0 if m.versus else 1 + 0.25 * m.goals
         trick(m, "goal", scale)
         if abs(m.x) > GOAL - 1.1 and m.h > 1.3:
             trick(m, "corner", scale)
