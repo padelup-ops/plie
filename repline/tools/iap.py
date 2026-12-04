@@ -163,8 +163,11 @@ for prod in PRODUCTS:
     # Capture pour la vérification d'Apple (la carte Repline Pass)
     if os.path.exists(SCREENSHOT):
         shot = call("GET", f"/v2/inAppPurchases/{iap_id}/appStoreReviewScreenshot")
-        state = (shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState", {}).get("state")
-        if state in ("COMPLETE", "UPLOAD_COMPLETE"):
+        delivery = (shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {}
+        state = delivery.get("state")
+        same = (shot.get("data") or {}).get("attributes", {}).get("sourceFileChecksum") == hashlib.md5(open(SCREENSHOT, "rb").read()).hexdigest()
+        print("       capture chez Apple :", state or "aucune", "| erreurs :", json.dumps(delivery.get("errors") or [])[:400], "| même fichier" if same else "| fichier différent")
+        if state in ("COMPLETE", "UPLOAD_COMPLETE") and same:
             print("ok     capture déjà envoyée")
         else:
             if shot.get("data"):
@@ -184,7 +187,13 @@ for prod in PRODUCTS:
                     "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}}))
     else:
         print("       pas de capture pour la vérification :", SCREENSHOT)
-    time.sleep(2)
+    # Apple traite la capture pendant quelques secondes : l'état de l'achat ne change qu'après.
+    for _ in range(12):
+        time.sleep(5)
+        delivery = (call("GET", f"/v2/inAppPurchases/{iap_id}/appStoreReviewScreenshot").get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {}
+        if delivery.get("state") in ("COMPLETE", "FAILED"):
+            break
+    print("       capture :", delivery.get("state"), json.dumps(delivery.get("errors") or [])[:400])
     a = call("GET", f"/v2/inAppPurchases/{iap_id}").get("data", {}).get("attributes", {})
     print("achat", a.get("productId"), "|", a.get("name"), "| état", a.get("state"))
 
