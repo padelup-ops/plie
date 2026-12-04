@@ -70,6 +70,38 @@ for ident, name, caps in BUNDLES:
     profiles = call("GET", f"/v1/bundleIds/{bid}/profiles?limit=20").get("data", [])
     print("       profils de", ident, ":", ", ".join(f"{q['attributes'].get('profileType')} {q['attributes'].get('profileState')}" for q in profiles) or "aucun")
 
+# Le groupe d'apps est-il coché dans chaque identifiant ? L'API ne le dit pas : on crée un profil App Store jetable par
+# identifiant, on y lit les droits que le profil accorde, puis on le supprime. (Rien de personnel n'est affiché.)
+import base64
+import plistlib
+certs = call("GET", "/v1/certificates?limit=200").get("data", [])
+kinds = sorted({c["attributes"].get("certificateType") or "?" for c in certs})
+print("       certificats du compte (types) :", ", ".join(kinds) or "aucun")
+dist = [c for c in certs if c["attributes"].get("certificateType") in ("DISTRIBUTION", "IOS_DISTRIBUTION")]
+existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200").get("data", [])}
+linked = 0
+for ident, _, caps in BUNDLES:
+    if not dist or ident not in existing:
+        break
+    r = call("POST", "/v1/profiles", {"data": {"type": "profiles", "attributes": {"name": "Repline verification " + ident.split("repline")[-1].strip(".") or "app",
+             "profileType": "IOS_APP_STORE"}, "relationships": {
+                 "bundleId": {"data": {"type": "bundleIds", "id": existing[ident]}},
+                 "certificates": {"data": [{"type": "certificates", "id": dist[0]["id"]}]}}}})
+    if "data" not in r:
+        print("       profil d'essai refusé pour", ident, ":", str(r.get("detail", ""))[:300])
+        continue
+    raw = base64.b64decode(r["data"]["attributes"].get("profileContent") or "")
+    start, end = raw.find(b"<?xml"), raw.find(b"</plist>")
+    groups = plistlib.loads(raw[start:end + 8]).get("Entitlements", {}).get("com.apple.security.application-groups", []) if start >= 0 else []
+    call("DELETE", f"/v1/profiles/{r['data']['id']}")
+    ok = GROUP in groups
+    linked += ok
+    print("ok     groupe coché :" if ok else "MANQUE groupe d'apps pas coché dans l'identifiant :", ident, "→", ", ".join(groups) or "aucun groupe")
+if dist:
+    print(f"GROUPE coché dans {linked} identifiant(s) sur {len(BUNDLES)}")
+else:
+    print("       pas de certificat de distribution classique : impossible de lire les droits par un profil d'essai")
+
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == APP]
 if not mine:
