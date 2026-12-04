@@ -488,7 +488,7 @@ struct Match {
     /// Le vent de travers souffle d'un côté, un niveau sur deux ; les bourrasques tournent sans arrêt.
     var wind: Double {
         if has(.gale) { return Match.gust * sin(t * 0.8) }
-        if has(.wind) { return goals % 2 == 0 ? Match.breeze : -Match.breeze }
+        if has(.wind) { return round % 2 == 0 ? Match.breeze : -Match.breeze }
         return 0
     }
 
