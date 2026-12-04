@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: "Numéro du build à publier"
+        description: "Numéro du build à publier (0 = préparer la fiche sans build)"
         required: true
       submit:
         description: "1 = envoyer à la vérification d'Apple"
@@ -37,7 +37,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       ORIGAMO_BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
-      RELEASE_BUILD: ${{ inputs.build }}
+      # 0 = pas encore de build : la fiche, les captures et les notes se préparent quand même.
+      RELEASE_BUILD: ${{ inputs.build != '0' && inputs.build || '' }}
       NEW_VERSION: ${{ inputs.version }}
       SUBMIT: ${{ inputs.submit }}
       WITHDRAW: ${{ inputs.withdraw }}
