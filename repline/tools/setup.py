@@ -80,9 +80,10 @@ print("       certificats du compte (types) :", ", ".join(kinds) or "aucun")
 dist = [c for c in certs if c["attributes"].get("certificateType") in ("DISTRIBUTION", "IOS_DISTRIBUTION")]
 existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200").get("data", [])}
 linked = 0
-for ident, _, caps in BUNDLES:
+# Témoin : Foldboard, dont le groupe est rattaché et fonctionne. S'il ne ressort pas ici, c'est la lecture qui est fausse.
+for ident, _, caps in BUNDLES + [("com.padelup.foldboard", "témoin", [])]:
     if not dist or ident not in existing:
-        break
+        continue
     r = call("POST", "/v1/profiles", {"data": {"type": "profiles", "attributes": {"name": "Repline verification " + ident.split("repline")[-1].strip(".") or "app",
              "profileType": "IOS_APP_STORE"}, "relationships": {
                  "bundleId": {"data": {"type": "bundleIds", "id": existing[ident]}},
@@ -94,6 +95,9 @@ for ident, _, caps in BUNDLES:
     start, end = raw.find(b"<?xml"), raw.find(b"</plist>")
     groups = plistlib.loads(raw[start:end + 8]).get("Entitlements", {}).get("com.apple.security.application-groups", []) if start >= 0 else []
     call("DELETE", f"/v1/profiles/{r['data']['id']}")
+    if ident == "com.padelup.foldboard":
+        print("       témoin", ident, "→", ", ".join(groups) or "aucun groupe")
+        continue
     ok = GROUP in groups
     linked += ok
     print("ok     groupe coché :" if ok else "MANQUE groupe d'apps pas coché dans l'identifiant :", ident, "→", ", ".join(groups) or "aucun groupe")
