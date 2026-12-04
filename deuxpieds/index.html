@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux Pieds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Une terrasse de café, la nuit. Le jeu occupe tout l'écran, l'affichage se tient en haut et en bas,
+     et la fin de partie arrive sous la forme d'une addition. Un seul thème, de nuit, par choix. */
+  --night: #14162e;
+  --ink: #f4eedd;
+  --mute: #b4b1d2;
+  --lamp: #ffc24b;
+  --tip: #ff5d47;
+  --ticket: #f3f0e8;
+  --ticket-ink: #1c1d38;
+  --display: "Abril Fatface", "Didot", "Bodoni MT", Georgia, serif;
+  --body: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--night);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app { position: relative; height: 100%; overflow: hidden; touch-action: none; cursor: pointer; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.top, .bottom { position: absolute; left: 0; right: 0; pointer-events: none; }
+.top {
+  top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  padding: 16px 18px 28px;
+  background: linear-gradient(to bottom, rgba(14,15,34,.82), rgba(14,15,34,0));
+}
+.round { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 62%; }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--lamp); }
+#roundName { font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.05; text-wrap: balance; }
+.rule { font-size: 14px; color: var(--mute); text-wrap: balance; }
+
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.total { font-family: var(--display); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.total small { font-family: var(--body); font-weight: 600; font-size: 13px; color: var(--mute); margin-left: 2px; }
+.pips { display: flex; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.pips li { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(244,238,221,.4); }
+.pips li.now { border-color: var(--lamp); }
+.pips li.ok { background: var(--lamp); border-color: var(--lamp); }
+.pips li.ko { background: var(--tip); border-color: var(--tip); }
+#snd {
+  pointer-events: auto; font: 600 12px var(--body); color: var(--ink);
+  background: rgba(20,22,46,.7); border: 1px solid rgba(244,238,221,.3); border-radius: 999px;
+  padding: 6px 12px; cursor: pointer;
+}
+
+.bottom {
+  bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 36px 18px 22px; text-align: center;
+  background: linear-gradient(to top, rgba(14,15,34,.9), rgba(14,15,34,0));
+}
+.nums { display: flex; align-items: baseline; justify-content: center; gap: 22px; }
+.angle {
+  font-family: var(--display); font-size: clamp(46px, 13vw, 76px); line-height: 1;
+  font-variant-numeric: tabular-nums; min-width: 3.2ch;
+}
+.pts { font-family: var(--display); font-size: clamp(30px, 8vw, 46px); line-height: 1; color: var(--lamp); font-variant-numeric: tabular-nums; }
+.pts small { font-family: var(--body); font-weight: 800; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin-left: 4px; }
+.pts.ko { color: var(--tip); }
+.hint { margin: 0; font-size: 15px; font-weight: 600; max-width: 32ch; text-wrap: balance; }
+.result { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.verdict { margin: 0; font-weight: 800; font-size: 17px; }
+.detail { margin: 0 0 8px; color: var(--mute); font-size: 14px; max-width: 36ch; text-wrap: balance; }
+[hidden] { display: none !important; }
+
+.btn {
+  pointer-events: auto; cursor: pointer;
+  font: 800 15px var(--body); letter-spacing: .02em;
+  color: #2a1c00; background: var(--lamp); border: 0; border-radius: 999px;
+  padding: 13px 26px; min-height: 46px;
+  box-shadow: 0 3px 0 #b97f12;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b97f12; }
+.btn.quiet { color: var(--ticket-ink); background: transparent; box-shadow: inset 0 0 0 1.5px var(--ticket-ink); }
+.btn.quiet:active { box-shadow: inset 0 0 0 1.5px var(--ticket-ink); }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.bill button:focus-visible { outline-color: var(--ticket-ink); }
+
+/* L'addition : le total de la partie, présenté comme un ticket de caisse. */
+.bill {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: 24px 16px; background: rgba(12,13,30,.72); cursor: default; overflow-y: auto;
+}
+.ticket {
+  position: relative; width: min(100%, 350px); margin: auto;
+  background: var(--ticket); color: var(--ticket-ink);
+  padding: 22px 20px 20px; font-family: var(--mono); font-size: 13px;
+  -webkit-user-select: text; user-select: text;
+  animation: print .5s cubic-bezier(.2,.8,.2,1);
+}
+.ticket::before, .ticket::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 8px;
+  background:
+    linear-gradient(135deg, var(--ticket) 25%, transparent 25%) 0 0 / 10px 10px repeat-x,
+    linear-gradient(225deg, var(--ticket) 25%, transparent 25%) 0 0 / 10px 10px repeat-x;
+}
+.ticket::after { bottom: -8px; }
+.ticket::before { top: -8px; transform: scaleY(-1); }
+@keyframes print { from { transform: translateY(26px); } to { transform: none; } }
+.ticket h2 { margin: 0; font: 400 21px/1.1 var(--display); text-align: center; }
+.ticket .sub { margin: 4px 0 0; text-align: center; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
+.ticket hr { border: 0; border-top: 1.5px dashed var(--ticket-ink); margin: 12px 0; opacity: .55; }
+.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lines li { display: grid; grid-template-columns: 1fr auto 3.5ch; gap: 10px; align-items: baseline; }
+.lines .what { overflow-wrap: anywhere; }
+.lines .how { font-size: 12px; opacity: .75; white-space: nowrap; }
+.lines .pt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sum { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; letter-spacing: .08em; }
+.sum b { font: 400 34px/1 var(--display); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.sum b small { font: 700 13px var(--mono); }
+.rank { margin: 10px 0 0; font: 800 16px var(--body); text-wrap: balance; }
+.best { margin: 4px 0 0; }
+.fine { margin: 10px 0 0; font-size: 11.5px; opacity: .75; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.acts .btn { flex: 1 1 130px; padding: 13px 14px; font-size: 14px; }
+.note { margin: 8px 0 0; min-height: 1.3em; font-size: 12px; text-align: center; }
+
+@media (max-height: 560px) {
+  .top { padding: 10px 14px 18px; }
+  #roundName { font-size: 20px; }
+  .bottom { padding: 18px 14px 12px; gap: 3px; }
+  .angle { font-size: 40px; }
+  .detail { margin-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <div class="round" aria-live="polite">
+      <span class="eyebrow" id="roundNo"></span>
+      <strong id="roundName"></strong>
+      <span class="rule" id="roundRule"></span>
+    </div>
+    <div class="side">
+      <div class="total"><span id="total">0</span><small>/500</small></div>
+      <ol class="pips" id="pips" aria-hidden="true"></ol>
+      <button id="snd" type="button"></button>
+    </div>
+  </header>
+
+  <footer class="bottom">
+    <div class="nums">
+      <div class="angle" id="angle">0,0°</div>
+      <div class="pts" id="pts" hidden></div>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div class="result" id="result" hidden>
+      <p class="verdict" id="verdict"></p>
+      <p class="detail" id="detail"></p>
+      <button id="next" type="button" class="btn"></button>
+    </div>
+  </footer>
+
+  <section class="bill" id="bill" hidden aria-labelledby="billTitle">
+    <div class="ticket">
+      <h2 id="billTitle">Café des Deux Pieds</h2>
+      <p class="sub" id="billSub"></p>
+      <hr>
+      <ol class="lines" id="billLines"></ol>
+      <hr>
+      <div class="sum"><span id="billTotalLabel"></span><b><span id="billTotal"></span><small>/500</small></b></div>
+      <p class="rank" id="billRank"></p>
+      <p class="best" id="billBest"></p>
+      <p class="fine" id="billFine"></p>
+      <div class="acts">
+        <button id="again" type="button" class="btn"></button>
+        <button id="copy" type="button" class="btn quiet"></button>
+      </div>
+      <p class="note" id="billNote" role="status"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------------------------------------
+// Deux Pieds : on se balance sur une chaise de café. On maintient pour se pencher en arrière,
+// on lâche, l'élan emmène encore un peu plus loin. Plus on s'arrête près de la bascule, plus on
+// marque. Cinq manches, chacune avec sa règle. Tout tient dans ce fichier.
+// ---------------------------------------------------------------------------------------------
+
+const FR = (navigator.language || 'fr').toLowerCase().startsWith('fr');
+document.documentElement.lang = FR ? 'fr' : 'en';
+
+const T = FR ? {
+  round: 'Manche',
+  names: ['La terrasse', 'Le sac à dos', 'Le vent de face', 'Le double expresso', 'La panne de courant'],
+  rules: [
+    'La chaise bascule à 30°.',
+    'Le sac te tire en arrière : bascule à 22°.',
+    'Le vent te pousse : l\'élan t\'emmène plus loin.',
+    'Tu trembles : la chaise avance par à-coups. Bascule à 27°.',
+    'Tout s\'éteint dès que tu te penches. Bascule à 28°.',
+  ],
+  tip: 'bascule',
+  hintReady: 'Maintiens appuyé pour te pencher. Lâche avant la bascule.',
+  hintLean: 'Lâche avant la bascule !',
+  hintDrift: 'L\'élan t\'emmène encore…',
+  grades: ['Sur le fil', 'Culotté', 'Honnête', 'Prudent'],
+  margin: 'marge',
+  fell: 'Par terre',
+  okDetail: (a, d) => `Lâché à ${a}°, l'élan a ajouté ${d}°.`,
+  fellLate: (a) => `Lâché à ${a}°, l'élan a fait le reste.`,
+  fellHeld: 'Tu n\'as pas lâché à temps.',
+  next: 'Manche suivante',
+  last: 'Voir l\'addition',
+  billSub: 'L\'addition',
+  total: 'TOTAL',
+  ranks: ['Abonné au carrelage', 'Prudent du dimanche', 'Habitué du comptoir', 'Équilibriste confirmé', 'Funambule de terrasse'],
+  best: (n) => `Record : ${n}`,
+  newBest: 'Nouveau record !',
+  fine: '100 points à la bascule, 10 de moins par degré de marge, 0 par terre.',
+  again: 'Rejouer',
+  copy: 'Copier le score',
+  copied: 'Score copié.',
+  copyFail: 'Copie impossible ici. Sélectionne le ticket pour le copier.',
+  sndOn: 'Son : oui',
+  sndOff: 'Son : non',
+  pts: 'pts',
+} : {
+  round: 'Round',
+  names: ['The terrace', 'The backpack', 'The headwind', 'The double espresso', 'The power cut'],
+  rules: [
+    'The chair tips at 30°.',
+    'The pack pulls you back: it tips at 22°.',
+    'The wind pushes you: you carry on further.',
+    'You have the jitters: the chair moves in jolts. It tips at 27°.',
+    'Lights go out as soon as you lean. It tips at 28°.',
+  ],
+  tip: 'tips at',
+  hintReady: 'Hold to lean back. Let go before the tipping point.',
+  hintLean: 'Let go before it tips!',
+  hintDrift: 'Momentum carries you on…',
+  grades: ['On the edge', 'Bold', 'Fair', 'Careful'],
+  margin: 'to spare',
+  fell: 'On the floor',
+  okDetail: (a, d) => `Let go at ${a}°, momentum added ${d}°.`,
+  fellLate: (a) => `Let go at ${a}°, momentum did the rest.`,
+  fellHeld: 'You did not let go in time.',
+  next: 'Next round',
+  last: 'See the bill',
+  billSub: 'The bill',
+  total: 'TOTAL',
+  ranks: ['Floor regular', 'Sunday leaner', 'Counter regular', 'Seasoned balancer', 'Terrace tightrope walker'],
+  best: (n) => `Best: ${n}`,
+  newBest: 'New best!',
+  fine: '100 points at the tipping point, 10 fewer per degree to spare, 0 on the floor.',
+  again: 'Play again',
+  copy: 'Copy score',
+  copied: 'Score copied.',
+  copyFail: 'Cannot copy here. Select the ticket to copy it.',
+  sndOn: 'Sound: on',
+  sndOff: 'Sound: off',
+  pts: 'pts',
+};
+
+// Chaque manche : l'angle de bascule, puis la façon dont la chaise prend et perd de la vitesse
+// (degrés par seconde). L'élan après avoir lâché vaut vitesse² / (2 × frein).
+const ROUNDS = [
+  { limit: 30, accel: 12, vmax: 22, brake: 36 },
+  { limit: 22, accel: 12, vmax: 22, brake: 36, pack: true },
+  { limit: 30, accel: 18, vmax: 30, brake: 30, wind: true },
+  { limit: 27, accel: 12, vmax: 22, brake: 36, jitter: true },
+  { limit: 28, accel: 12, vmax: 22, brake: 36, dark: true },
+];
+const START_SPEED = 3;
+// à terre, la chaise repose sur le haut du dossier, ou sur le sac quand il y en a un
+const fallEnd = (round) => (round.pack ? Math.atan2(101, 36) : Math.atan2(106, 12)) * 180 / Math.PI;
+
+const TAU = Math.PI * 2;
+const rad = (d) => d * Math.PI / 180;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, k) => a + (b - a) * k;
+const num = (n, d = 1) => { const s = n.toFixed(d); return FR ? s.replace('.', ',') : s; };
+const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const $ = (id) => document.getElementById(id);
+const app = $('app'), cv = $('scene'), g = cv.getContext('2d');
+const el = {
+  roundNo: $('roundNo'), roundName: $('roundName'), roundRule: $('roundRule'),
+  total: $('total'), pips: $('pips'), snd: $('snd'),
+  angle: $('angle'), pts: $('pts'), hint: $('hint'),
+  result: $('result'), verdict: $('verdict'), detail: $('detail'), next: $('next'),
+  bill: $('bill'), billSub: $('billSub'), billLines: $('billLines'), billTotalLabel: $('billTotalLabel'),
+  billTotal: $('billTotal'), billRank: $('billRank'), billBest: $('billBest'), billFine: $('billFine'),
+  again: $('again'), copy: $('copy'), billNote: $('billNote'),
+};
+
+function store(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch (e) { /* pas de stockage ici : on s'en passe */ }
+  return null;
+}
+
+// --------------------------------------------------------------------------------------- le son
+const Sound = (() => {
+  let ac = null, creak = null;
+  let on = store('deuxpieds.son') !== '0';
+  function ctx() {
+    if (!on) return null;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  function tone(freq, dur, type, vol, delay) {
+    const a = ctx(); if (!a) return;
+    const t = a.currentTime + (delay || 0);
+    const o = a.createOscillator(), v = a.createGain();
+    o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t);
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(vol || 0.1, t + 0.012);
+    v.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(v).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  return {
+    get on() { return on; },
+    toggle() { on = !on; store('deuxpieds.son', on ? '1' : '0'); if (!on) this.stopCreak(); return on; },
+    startCreak() {
+      const a = ctx(); if (!a) return;
+      this.stopCreak();
+      const o = a.createOscillator(), f = a.createBiquadFilter(), v = a.createGain();
+      o.type = 'sawtooth'; o.frequency.value = 70;
+      f.type = 'bandpass'; f.Q.value = 7; f.frequency.value = 500;
+      v.gain.value = 0;
+      o.connect(f).connect(v).connect(a.destination); o.start();
+      creak = { o, f, v };
+    },
+    setCreak(theta, omega) {
+      if (!creak || !ac) return;
+      const t = ac.currentTime;
+      creak.o.frequency.setTargetAtTime(64 + theta * 4.5, t, 0.03);
+      creak.f.frequency.setTargetAtTime(420 + theta * 48, t, 0.03);
+      creak.v.gain.setTargetAtTime(Math.min(0.1, omega / 260), t, 0.04);
+    },
+    stopCreak() {
+      if (!creak || !ac) return;
+      const c = creak; creak = null;
+      const t = ac.currentTime;
+      c.v.gain.setTargetAtTime(0, t, 0.06);
+      try { c.o.stop(t + 0.5); } catch (e) { /* déjà arrêté */ }
+    },
+    settle(quality) {
+      const base = 392 + quality * 260;
+      tone(base, 0.22, 'triangle', 0.11, 0);
+      tone(base * 1.5, 0.34, 'triangle', 0.1, 0.11);
+      if (quality > 0.9) tone(base * 2, 0.5, 'sine', 0.09, 0.24);
+    },
+    thud() {
+      const a = ctx(); if (!a) return;
+      const t = a.currentTime;
+      const len = Math.floor(a.sampleRate * 0.25);
+      const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), v = a.createGain();
+      src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 520; v.gain.value = 0.5;
+      src.connect(f).connect(v).connect(a.destination); src.start(t);
+      const o = a.createOscillator(), ov = a.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.22);
+      ov.gain.setValueAtTime(0.4, t); ov.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(ov).connect(a.destination); o.start(t); o.stop(t + 0.35);
+      tone(1320, 0.09, 'square', 0.03, 0.05); // la tasse qui tinte
+    },
+    click() { tone(660, 0.07, 'triangle', 0.06, 0); },
+  };
+})();
+
+// --------------------------------------------------------------------------------------- l'état
+let state = 'ready';     // ready, lean, drift, hold, fall, down, reset, end
+let stateT = 0;          // temps passé dans l'état
+let clock = 0;
+let roundIdx = 0, R = ROUNDS[0];
+let theta = 0, omega = 0, releaseTheta = null, resetFrom = 0, bounced = false, jitterPhase = 0;
+let results = [], total = 0;
+let ptsTarget = 0, ptsShown = 0;
+let lights = 1, windK = 0, shake = 0, cupY = 0, cupV = 0;
+let particles = [];
+const pigeon = { x: 178, y: 46, vx: 0, vy: 0, away: false };
+const streaks = Array.from({ length: 12 }, (_, i) => ({ x: i * 53 % 520 - 260, y: -40 - (i * 97 % 380), len: 26 + i * 7 % 40, sp: 260 + i * 37 % 160 }));
+
+function startRound(i) {
+  roundIdx = i; R = ROUNDS[i];
+  theta = 0; omega = 0; releaseTheta = null; bounced = false;
+  jitterPhase = Math.random() * TAU;
+  pigeon.x = 178; pigeon.y = 46; pigeon.vx = pigeon.vy = 0; pigeon.away = false;
+  state = 'ready'; stateT = 0;
+  el.roundNo.textContent = `${T.round} ${i + 1}/${ROUNDS.length}`;
+  el.roundName.textContent = T.names[i];
+  el.roundRule.textContent = T.rules[i];
+  el.hint.textContent = T.hintReady;
+  el.hint.hidden = false; el.result.hidden = true; el.pts.hidden = true;
+  drawPips();
+}
+
+function drawPips() {
+  el.pips.textContent = '';
+  ROUNDS.forEach((_, i) => {
+    const li = document.createElement('li');
+    const r = results[i];
+    if (r) li.className = r.fell ? 'ko' : 'ok';
+    else if (i === roundIdx) li.className = 'now';
+    el.pips.appendChild(li);
+  });
+  el.total.textContent = String(total);
+}
+
+function startLean() {
+  state = 'lean'; stateT = 0; omega = START_SPEED; releaseTheta = null;
+  el.hint.textContent = T.hintLean;
+  Sound.startCreak();
+}
+
+function letGo() {
+  if (state !== 'lean') return;
+  state = 'drift'; stateT = 0; releaseTheta = theta;
+  el.hint.textContent = T.hintDrift;
+}
+
+function settle() {
+  Sound.stopCreak();
+  state = 'hold'; stateT = 0;
+  const margin = Math.max(0, R.limit - theta);
+  const pts = Math.max(0, Math.round(100 - 10 * margin));
+  const grade = margin < 0.5 ? 0 : margin < 2 ? 1 : margin < 5 ? 2 : 3;
+  Sound.settle(pts / 100);
+  if (grade === 0) burst(-Math.sin(rad(theta)) * 170, -Math.cos(rad(theta)) * 170);
+  finish({ fell: false, angle: theta, margin, pts, grade, drift: theta - releaseTheta, released: releaseTheta });
+}
+
+function startFall() {
+  Sound.stopCreak();
+  state = 'fall'; stateT = 0; bounced = false;
+  omega = Math.max(omega, 34);
+  el.hint.hidden = true;
+}
+
+function land() {
+  state = 'down'; stateT = 0; omega = 0; theta = fallEnd(R);
+  finish({ fell: true, angle: R.limit, margin: 0, pts: 0, grade: -1, released: releaseTheta });
+}
+
+function impact() {
+  Sound.thud();
+  if (!reduced) shake = 1;
+  cupV = -95;
+  if (!pigeon.away) { pigeon.away = true; pigeon.vx = 150; pigeon.vy = -190; }
+  for (let i = 0; i < 9; i++) {
+    particles.push({
+      x: -30 - Math.random() * 110, y: -2, vx: (Math.random() - 0.5) * 70, vy: -20 - Math.random() * 45,
+      life: 0, max: 0.5 + Math.random() * 0.4, r: 5 + Math.random() * 8, kind: 'dust',
+    });
+  }
+}
+
+function burst(x, y) {
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * TAU, s = 40 + Math.random() * 90;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, life: 0, max: 0.5 + Math.random() * 0.4, r: 1.6 + Math.random() * 2, kind: 'spark' });
+  }
+}
+
+function finish(res) {
+  results[roundIdx] = res;
+  total += res.pts;
+  ptsTarget = res.pts; ptsShown = 0;
+  el.pts.hidden = false; el.pts.classList.toggle('ko', res.fell);
+  el.hint.hidden = true; el.result.hidden = false;
+  if (res.fell) {
+    el.verdict.textContent = T.fell;
+    el.detail.textContent = res.released == null ? T.fellHeld : T.fellLate(num(res.released));
+  } else {
+    el.verdict.textContent = `${T.grades[res.grade]} · ${T.margin} ${num(res.margin)}°`;
+    el.detail.textContent = T.okDetail(num(res.released), num(res.drift));
+  }
+  el.next.textContent = roundIdx === ROUNDS.length - 1 ? T.last : T.next;
+  drawPips();
+}
+
+function next() {
+  if (state !== 'hold' && state !== 'down') return;
+  Sound.click();
+  el.result.hidden = true; el.pts.hidden = true;
+  resetFrom = theta; state = 'reset'; stateT = 0;
+}
+
+function rankOf(score) {
+  return T.ranks[score >= 470 ? 4 : score >= 400 ? 3 : score >= 300 ? 2 : score >= 150 ? 1 : 0];
+}
+
+function openBill() {
+  state = 'end'; stateT = 0; theta = 0;
+  const before = parseInt(store('deuxpieds.record') || '0', 10) || 0;
+  const record = Math.max(before, total);
+  if (total > before) store('deuxpieds.record', String(total));
+  el.billSub.textContent = T.billSub;
+  el.billLines.textContent = '';
+  results.forEach((r, i) => {
+    const li = document.createElement('li');
+    const what = document.createElement('span'); what.className = 'what'; what.textContent = T.names[i];
+    const how = document.createElement('span'); how.className = 'how';
+    how.textContent = r.fell ? T.fell.toLowerCase() : `${num(r.angle)}° / ${ROUNDS[i].limit}°`;
+    const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = String(r.pts);
+    li.append(what, how, pt); el.billLines.appendChild(li);
+  });
+  el.billTotalLabel.textContent = T.total;
+  el.billTotal.textContent = String(total);
+  el.billRank.textContent = rankOf(total);
+  el.billBest.textContent = total > before && before > 0 ? `${T.newBest} ${T.best(record)}` : T.best(record);
+  el.billFine.textContent = T.fine;
+  el.again.textContent = T.again; el.copy.textContent = T.copy; el.billNote.textContent = '';
+  el.bill.hidden = false;
+  el.again.focus({ preventScroll: true });
+}
+
+function newGame() {
+  results = []; total = 0;
+  el.bill.hidden = true;
+  startRound(0);
+}
+
+// --------------------------------------------------------------------------------- la simulation
+function update(dt) {
+  clock += dt; stateT += dt;
+  const jolt = R.jitter ? 1 + 0.6 * Math.sin(clock * 11 + jitterPhase) : 1;
+
+  if (state === 'lean') {
+    omega = Math.min(R.vmax, omega + R.accel * dt);
+    theta += omega * jolt * dt;
+    Sound.setCreak(theta, omega);
+    if (theta >= R.limit) startFall();
+  } else if (state === 'drift') {
+    omega -= R.brake * dt;
+    if (omega <= 0) { omega = 0; settle(); }
+    else {
+      theta += omega * jolt * dt;
+      Sound.setCreak(theta, omega);
+      if (theta >= R.limit) startFall();
+    }
+  } else if (state === 'fall') {
+    omega += (bounced ? 1500 : 150 + 11 * (theta - R.limit)) * dt;
+    theta += omega * dt;
+    if (theta >= fallEnd(R)) {
+      theta = fallEnd(R);
+      if (!bounced) { bounced = true; impact(); omega = -omega * 0.16; }
+      else land();
+    }
+  } else if (state === 'reset') {
+    const dur = resetFrom > 45 ? 0.7 : 0.4;
+    const k = clamp(stateT / dur, 0, 1);
+    theta = resetFrom * (1 - k * k * (3 - 2 * k));
+    if (k >= 1) {
+      if (roundIdx < ROUNDS.length - 1) startRound(roundIdx + 1);
+      else openBill();
+    }
+  }
+
+  // la lumière (manche de la panne), le vent, la secousse, la tasse, le pigeon, les poussières
+  const lit = !(R.dark && (state === 'lean' || state === 'drift' || state === 'fall'));
+  lights += ((lit ? 1 : 0) - lights) * Math.min(1, dt * (lit ? 5 : 12));
+  windK += ((R.wind && state !== 'end' ? 1 : 0) - windK) * Math.min(1, dt * 3);
+  shake = Math.max(0, shake - dt * 2.6);
+  cupV += 620 * dt; cupY += cupV * dt; if (cupY > 0) { cupY = 0; cupV = 0; }
+  if (pigeon.away) { pigeon.x += pigeon.vx * dt; pigeon.y += pigeon.vy * dt; pigeon.vy -= 40 * dt; }
+  for (const p of particles) {
+    p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.kind === 'spark') p.vy += 160 * dt; else { p.vx *= 0.96; p.vy *= 0.94; }
+  }
+  particles = particles.filter((p) => p.life < p.max);
+  if (windK > 0.02) for (const s of streaks) { s.x -= s.sp * dt; if (s.x < -300) s.x += 600; }
+
+  // l'affichage
+  if (ptsShown < ptsTarget) ptsShown = Math.min(ptsTarget, ptsShown + dt * 220);
+  if (!el.pts.hidden) el.pts.innerHTML = `${Math.round(ptsShown)}<small>${T.pts}</small>`;
+  const shown = state === 'fall' || state === 'down' ? R.limit : theta;
+  el.angle.textContent = lights < 0.5 ? '?' : (state === 'fall' || state === 'down') ? `${R.limit}°+` : `${num(shown)}°`;
+}
+
+// ----------------------------------------------------------------------------------- le dessin
+let W = 0, H = 0, DPR = 1, S = 1, PX = 0, GY = 0;
+function resize() {
+  const r = app.getBoundingClientRect();
+  W = Math.max(1, r.width); H = Math.max(1, r.height);
+  DPR = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  GY = Math.round(H * 0.64);
+  // l'échelle garde l'enseigne (424 unités au-dessus du sol) sous le texte du haut de l'écran
+  S = Math.min(H / 760, W / 420, Math.max(0.35, (GY - 112) / 424));
+  PX = W / 2 + 6 * S;
+}
+
+const C = {
+  cream: '#e9e2cf', creamDark: '#b3ac98', lamp: '#ffc24b', tip: '#ff5d47', green: '#1f8a70',
+  sweater: '#f2b134', sweaterDark: '#c48a1c', trousers: '#1c5d63', trousersDark: '#154449',
+  skin: '#c98b63', hair: '#3b2340', scarf: '#ff7b6b', frame: '#151632',
+};
+
+function rr(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+function seg(x1, y1, x2, y2, w, c) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+function dot(x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+
+function drawWindow(ox, main) {
+  const x = ox - 165, y = -282, w = 340, h = 220;
+  const gr = g.createLinearGradient(0, y, 0, y + h);
+  gr.addColorStop(0, '#ffd476'); gr.addColorStop(1, '#f09a3a');
+  g.fillStyle = gr; g.fillRect(x, y, w, h);
+  // l'intérieur : une étagère de bouteilles, un comptoir, une suspension
+  g.fillStyle = 'rgba(150,74,22,.55)';
+  g.fillRect(x, y + 62, w, 4);
+  const bottles = [14, 34, 50, 78, 96, 124, 150, 172, 205, 228, 250, 282, 306];
+  bottles.forEach((bx, i) => {
+    const bh = 22 + (i * 7) % 16, bw = 7 + (i * 3) % 5;
+    g.fillRect(x + bx, y + 62 - bh, bw, bh);
+    g.fillRect(x + bx + bw / 2 - 1.5, y + 62 - bh - 8, 3, 8);
+  });
+  g.fillStyle = 'rgba(132,60,18,.6)'; g.fillRect(x, y + h - 54, w, 54);
+  g.fillStyle = 'rgba(110,48,14,.5)'; g.fillRect(x, y + h - 58, w, 5);
+  if (main) {
+    g.strokeStyle = 'rgba(110,48,14,.7)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(ox + 110, y); g.lineTo(ox + 110, y + 34); g.stroke();
+    g.fillStyle = 'rgba(110,48,14,.8)'; g.beginPath(); g.arc(ox + 110, y + 48, 17, Math.PI, 0); g.fill();
+    dot(ox + 110, y + 50, 5, '#fff3c9');
+  }
+  // le cadre et les croisillons
+  g.strokeStyle = C.frame; g.lineWidth = 7; g.strokeRect(x, y, w, h);
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(x + 113, y); g.lineTo(x + 113, y + h);
+  g.moveTo(x + 227, y); g.lineTo(x + 227, y + h);
+  g.moveTo(x, y + 44); g.lineTo(x + w, y + 44);
+  g.stroke();
+}
+
+function drawBackdrop(L, Rr, Tp, Bt, t) {
+  // le mur
+  let gr = g.createLinearGradient(0, Tp, 0, 0);
+  gr.addColorStop(0, '#1a1c40'); gr.addColorStop(1, '#343160');
+  g.fillStyle = gr; g.fillRect(L, Tp, Rr - L, -Tp);
+  for (let k = -2; k <= 2; k++) if (k * 430 - 180 < Rr && k * 430 + 190 > L) drawWindow(k * 430 + 5, k === 0);
+  g.fillStyle = '#222247'; g.fillRect(L, -58, Rr - L, 58);
+  g.fillStyle = '#17183a'; g.fillRect(L, -62, Rr - L, 5);
+
+  // l'enseigne et le store
+  g.fillStyle = C.frame; g.fillRect(L, -424, Rr - L, 54);
+  g.fillStyle = C.lamp; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '25px "Abril Fatface", Didot, Georgia, serif';
+  try { g.letterSpacing = '2px'; } catch (e) { /* pas pris en charge partout */ }
+  g.fillText('CAFÉ DES DEUX PIEDS', 5, -396);
+  try { g.letterSpacing = '0px'; } catch (e) { /* idem */ }
+  const x0 = Math.floor(L / 30) * 30;
+  for (let x = x0; x < Rr; x += 30) {
+    const odd = ((Math.round(x / 30) % 2) + 2) % 2;
+    g.fillStyle = odd ? C.cream : C.green;
+    g.fillRect(x, -370, 30.5, 40);
+    g.beginPath(); g.arc(x + 15, -330, 15, 0, Math.PI); g.fill();
+  }
+  g.fillStyle = 'rgba(10,11,30,.28)'; g.fillRect(L, -372, Rr - L, 6);
+
+  // la guirlande
+  const sway = Math.sin(t * 1.3) * (1.5 + windK * 5);
+  g.strokeStyle = 'rgba(20,21,48,.9)'; g.lineWidth = 1.4; g.beginPath();
+  const g0 = Math.floor(L / 140) * 140;
+  for (let x = g0; x < Rr; x += 140) { g.moveTo(x, -306); g.quadraticCurveTo(x + 70 + sway, -280, x + 140, -306); }
+  g.stroke();
+  for (let x = g0; x < Rr; x += 140) {
+    for (let i = 1; i < 5; i++) {
+      const u = i / 5, bx = x + 140 * u + sway * 4 * u * (1 - u), by = -306 + 52 * u * (1 - u) * 2 + 3;
+      dot(bx, by, 8, 'rgba(255,194,75,.16)'); dot(bx, by, 2.8, '#ffe2a0');
+    }
+  }
+
+  // les pavés et la flaque de lumière
+  gr = g.createLinearGradient(0, 0, 0, Bt);
+  gr.addColorStop(0, '#3c3963'); gr.addColorStop(1, '#201f3b');
+  g.fillStyle = gr; g.fillRect(L, 0, Rr - L, Bt);
+  g.save(); g.translate(5, 44); g.scale(1, 0.3);
+  gr = g.createRadialGradient(0, 0, 10, 0, 0, 260);
+  gr.addColorStop(0, 'rgba(255,194,75,.26)'); gr.addColorStop(1, 'rgba(255,194,75,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 260, 0, TAU); g.fill(); g.restore();
+  g.strokeStyle = 'rgba(12,12,32,.3)'; g.lineWidth = 1.2; g.beginPath();
+  const rows = [15, 38, 70, 114, 172, 250, 350];
+  rows.forEach((y, i) => {
+    if (y > Bt) return;
+    g.moveTo(L, y); g.lineTo(Rr, y);
+    const step = 46 + i * 12, prev = i ? rows[i - 1] : 0, off = (i % 2) * step / 2;
+    for (let x = Math.floor(L / step) * step + off; x < Rr; x += step) { g.moveTo(x, prev); g.lineTo(x, y); }
+  });
+  g.stroke();
+
+  // la plante
+  g.save(); g.translate(-204, 0);
+  g.fillStyle = '#9c4a3c'; g.beginPath(); g.moveTo(-19, -40); g.lineTo(19, -40); g.lineTo(14, 0); g.lineTo(-14, 0); g.closePath(); g.fill();
+  g.fillStyle = '#7f3a2f'; g.fillRect(-21, -44, 42, 7);
+  const leaf = [[-0.7, 46, '#1f7a63'], [-0.25, 60, '#2c9c7c'], [0.2, 54, '#1f7a63'], [0.62, 44, '#2c9c7c'], [-1.05, 30, '#2c9c7c']];
+  leaf.forEach(([a, len, c], i) => {
+    g.save(); g.translate(0, -44); g.rotate(a - windK * 0.25 + Math.sin(t * (1.4 + windK * 4) + i) * (0.03 + windK * 0.07));
+    g.fillStyle = c; g.beginPath(); g.ellipse(0, -len / 2, 8, len / 2, 0, 0, TAU); g.fill(); g.restore();
+  });
+  g.restore();
+}
+
+function drawTable(t) {
+  g.fillStyle = C.creamDark; g.fillRect(101.5, -70, 5, 66);
+  g.fillStyle = C.cream; rr(70, -75, 68, 6, 3); g.fill();
+  rr(86, -6, 36, 6, 3); g.fill();
+  // la tasse, qui saute quand la chaise tombe
+  g.save(); g.translate(88, -75 + cupY);
+  g.strokeStyle = 'rgba(255,255,255,.34)'; g.lineWidth = 1.6; g.lineCap = 'round';
+  for (let i = 0; i < (R.jitter ? 3 : 2); i++) {
+    const sx = -3 + i * 4;
+    g.beginPath(); g.moveTo(sx, -15);
+    g.bezierCurveTo(sx + Math.sin(t * 2 + i) * 4, -21, sx - Math.sin(t * 2 + i) * 4, -27, sx + Math.sin(t * 1.4 + i) * 3 - windK * 10, -33);
+    g.stroke();
+  }
+  g.fillStyle = '#fff'; rr(-9, -2.5, 18, 2.5, 1.2); g.fill();
+  g.beginPath(); g.moveTo(-6, -12); g.lineTo(6, -12); g.lineTo(4.5, -2.5); g.lineTo(-4.5, -2.5); g.closePath(); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(7, -8, 3, -1.2, 1.4); g.stroke();
+  g.restore();
+}
+
+function drawPigeon(t) {
+  if (pigeon.x > 700 || pigeon.y < -900) return;
+  g.save(); g.translate(pigeon.x, pigeon.y);
+  if (pigeon.away) {
+    g.rotate(-0.35);
+    const flap = Math.sin(t * 34) * 11;
+    g.fillStyle = '#7d81a8';
+    g.beginPath(); g.moveTo(-6, -2); g.lineTo(6, -2); g.lineTo(0, -16 - flap); g.closePath(); g.fill();
+  } else {
+    g.strokeStyle = C.scarf; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(-2, 6); g.lineTo(-2, 12); g.moveTo(3, 6); g.lineTo(3, 12); g.stroke();
+  }
+  const peck = pigeon.away ? 0 : Math.max(0, Math.sin(t * 2.2)) > 0.94 ? 6 : 0;
+  g.fillStyle = '#9195ba'; g.beginPath(); g.ellipse(0, 0, 13, 8, -0.15, 0, TAU); g.fill();
+  g.beginPath(); g.moveTo(-10, -3); g.lineTo(-22, -1); g.lineTo(-10, 4); g.closePath(); g.fill();
+  dot(10 + peck * 0.4, -9 + peck, 5.2, '#a5a9cc');
+  g.fillStyle = C.lamp; g.beginPath(); g.moveTo(14.5 + peck * 0.4, -10 + peck); g.lineTo(19.5 + peck * 0.4, -8 + peck); g.lineTo(14.5 + peck * 0.4, -6.5 + peck); g.closePath(); g.fill();
+  dot(11.5 + peck * 0.4, -10 + peck, 1, '#14162e');
+  g.restore();
+}
+
+function drawGauge(th, alpha) {
+  if (alpha <= 0.01) return;
+  const RG = 170, A = (p) => -Math.PI / 2 - rad(p);
+  g.save(); g.globalAlpha = alpha; g.lineCap = 'butt';
+  g.strokeStyle = 'rgba(16,17,40,.86)'; g.lineWidth = 52;
+  g.beginPath(); g.arc(0, 0, RG + 9, A(-4), A(R.limit + 17), true); g.stroke();
+  g.strokeStyle = 'rgba(244,238,221,.3)'; g.lineWidth = 2;
+  g.beginPath(); g.arc(0, 0, RG, A(0), A(R.limit), true); g.stroke();
+  // la zone où la chaise part en arrière
+  g.strokeStyle = C.tip; g.lineWidth = 13;
+  g.beginPath(); g.arc(0, 0, RG, A(R.limit), A(R.limit + 15), true); g.stroke();
+  g.font = '600 11px "Schibsted Grotesk", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let p = 0; p < R.limit; p += 5) {
+    const big = p % 15 === 0, a = A(p), c = Math.cos(a), s = Math.sin(a), k = big ? 9 : 5;
+    g.strokeStyle = `rgba(244,238,221,${big ? 0.85 : 0.45})`; g.lineWidth = big ? 2 : 1.2;
+    g.beginPath(); g.moveTo(c * (RG - k), s * (RG - k)); g.lineTo(c * (RG + k), s * (RG + k)); g.stroke();
+    if (big) { g.fillStyle = 'rgba(244,238,221,.8)'; g.fillText(`${p}°`, c * (RG + 23), s * (RG + 23)); }
+  }
+  // le chemin parcouru et le curseur
+  const shown = Math.min(th, R.limit + 15);
+  g.strokeStyle = C.lamp; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.arc(0, 0, RG, A(0), A(shown), true); g.stroke();
+  const a = A(shown);
+  dot(Math.cos(a) * RG, Math.sin(a) * RG, 8.5, '#14162e'); dot(Math.cos(a) * RG, Math.sin(a) * RG, 6, C.lamp);
+  // l'étiquette de la bascule
+  const la = A(R.limit + 7.5), lx = Math.cos(la) * (RG + 30), ly = Math.sin(la) * (RG + 30);
+  const label = `${T.tip} ${R.limit}°`;
+  g.font = '800 11.5px "Schibsted Grotesk", Arial, sans-serif';
+  const tw = g.measureText(label).width + 16;
+  g.fillStyle = C.tip; rr(lx - tw / 2, ly - 10, tw, 20, 10); g.fill();
+  g.fillStyle = '#fff'; g.fillText(label, lx, ly + 0.5);
+  g.restore();
+}
+
+function drawSitter(th, t) {
+  const falling = state === 'fall', down = state === 'down';
+  const lean = clamp(th / 6, 0, 1);
+  const danger = (state === 'lean' || state === 'drift' || state === 'hold') ? clamp((th / R.limit - 0.55) / 0.45, 0, 1) : 0;
+  const over = clamp((th - R.limit) / 18, 0, 1);
+  const hold = state === 'hold' ? Math.exp(-stateT * 3) * Math.sin(stateT * 15) * 0.5 : 0;
+
+  // l'ombre au sol
+  g.fillStyle = 'rgba(8,8,24,.34)';
+  g.beginPath(); g.ellipse(22 - th * 1.1, 3, 40 + th * 0.9, 5.5, 0, 0, TAU); g.fill();
+
+  g.save();
+  g.rotate(-rad(th + hold));
+  if (R.jitter && !down && state !== 'reset' && state !== 'end') g.translate(Math.sin(t * 63) * 0.55, 0);
+
+  // la chaise
+  seg(5, 0, 5, -48, 3.5, C.creamDark); seg(50, 0, 48, -48, 3.5, C.creamDark);
+  g.strokeStyle = C.cream; g.lineWidth = 4.5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -50); g.quadraticCurveTo(-1, -80, -8, -104); g.stroke();
+  seg(-5.5, -82, -8, -104, 8, C.cream);
+  seg(45, 0, 43, -48, 4.5, C.cream);
+  seg(0, -17, 44.4, -17, 2.5, C.cream);
+  g.fillStyle = C.cream; rr(-4, -53, 56, 7, 3.5); g.fill();
+
+  if (R.pack) {
+    g.fillStyle = '#8a6cf0'; rr(-36, -101, 26, 40, 8); g.fill();
+    g.fillStyle = '#6f52d6'; rr(-33, -80, 20, 15, 4); g.fill();
+    seg(-12, -98, 9, -100, 4, '#6f52d6');
+  }
+
+  // les bras : posés au repos, tendus pour l'équilibre, puis en moulinets près de la bascule
+  const arm = (ph, color, far) => {
+    const fl = Math.sin(t * 19 + ph) * danger, fl2 = Math.cos(t * 23 + ph) * danger;
+    let ex = mix(24, 36 + fl * 3, lean), ey = mix(-78, -96 - danger * 8 + fl * 9, lean);
+    let hx = mix(42, 60 + fl * 4, lean), hy = mix(-68, -104 - danger * 16 + fl2 * 12, lean);
+    if (falling || down) {
+      const wave = down ? Math.exp(-stateT * 4) * Math.sin(stateT * 20 + ph) * 8 : Math.sin(t * 30 + ph) * 12;
+      ex = mix(ex, 30, over); ey = mix(ey, -114, over);
+      hx = mix(hx, 46 + wave, over); hy = mix(hy, -138 + wave, over);
+    }
+    const sx = far ? 15 : 12, sy = -97;
+    seg(sx, sy, ex, ey, 9, color); seg(ex, ey, hx, hy, 8.5, color); dot(hx, hy, 4.6, far ? '#a9724f' : C.skin);
+  };
+  const leg = (kx, ky, color, ph, far) => {
+    seg(18, -56, kx, ky, 12, color);
+    g.save(); g.translate(kx, ky);
+    const kick = falling ? Math.sin(t * 17 + ph) * 0.3 : down ? Math.exp(-stateT * 3) * Math.sin(stateT * 14 + ph) * 0.25 : 0;
+    g.rotate(rad(th) * (far ? 0.48 : 0.56) + kick);
+    seg(0, 0, 0, 46, 10.5, color);
+    g.fillStyle = far ? C.creamDark : C.cream; rr(-5, 43, 21, 8.5, 4.2); g.fill();
+    g.restore();
+  };
+
+  arm(1.7, C.sweaterDark, true);
+  leg(50, -55, C.trousersDark, 1.3, true);
+  seg(18, -62, 13, -96, 25, C.sweater);
+
+  // l'écharpe, qui pend toujours vers le sol et part au vent
+  g.save(); g.translate(4, -104);
+  g.rotate(rad(th) * 0.85 + 0.45 + over * 1.35 + windK * 0.85 + Math.sin(t * (2 + windK * 8)) * (0.07 + windK * 0.16));
+  g.strokeStyle = C.scarf; g.lineWidth = 6.5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(Math.sin(t * 5) * 3 * (0.3 + windK), 15, 0, 31); g.stroke();
+  g.restore();
+  seg(4, -105, 23, -103, 8, C.scarf);
+
+  // la tête
+  const hx = down ? -2 : 0;
+  dot(14 + hx, -124, 13.5, C.hair); dot(2.5 + hx, -133, 5.2, C.hair);
+  dot(17 + hx, -121.5, 11.3, C.skin); dot(28 + hx, -121, 2.2, C.skin);
+  if (down) {
+    g.strokeStyle = '#14162e'; g.lineWidth = 1.6; g.lineCap = 'round';
+    g.beginPath(); g.arc(22 + hx, -123.5, 2.6, 0.15, Math.PI - 0.15); g.stroke();
+    dot(23 + hx, -114.5, 2.6, '#5a2030');
+  } else {
+    const wide = danger > 0.45 || falling;
+    if (wide) dot(22, -123, 3.5, '#fff');
+    dot(22.3, -123, wide ? 1.9 : 1.7, '#14162e');
+    if (wide) dot(23, -114.5, 2.3 + danger * 0.8, '#5a2030');
+    else { g.strokeStyle = '#5a2030'; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath(); g.arc(21.5, -116.5, 3.6, 0.25, Math.PI - 0.6); g.stroke(); }
+  }
+
+  leg(52, -56, C.trousers, 0, false);
+  arm(0, C.sweater, false);
+  g.restore();
+}
+
+function draw() {
+  const t = clock;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const sx = shake ? Math.sin(t * 90) * shake * shake * 9 : 0, sy = shake ? Math.cos(t * 77) * shake * shake * 7 : 0;
+  g.setTransform(DPR * S, 0, 0, DPR * S, DPR * (PX + sx), DPR * (GY + sy));
+  const L = -PX / S - 30, Rr = (W - PX) / S + 30, Tp = -GY / S - 30, Bt = (H - GY) / S + 30;
+
+  drawBackdrop(L, Rr, Tp, Bt, t);
+  drawTable(t);
+  drawPigeon(t);
+  drawGauge(theta, lights);
+  drawSitter(theta, t);
+
+  if (lights < 0.995) { g.fillStyle = `rgba(7,8,20,${0.88 * (1 - lights)})`; g.fillRect(L, Tp, Rr - L, Bt - Tp); }
+
+  for (const p of particles) {
+    const k = p.life / p.max;
+    if (p.kind === 'dust') dot(p.x, p.y, p.r * (0.6 + k), `rgba(214,206,190,${0.4 * (1 - k)})`);
+    else dot(p.x, p.y, p.r * (1 - k * 0.5), `rgba(255,214,120,${1 - k})`);
+  }
+  if (windK > 0.02 && !reduced) {
+    g.strokeStyle = `rgba(244,238,221,${0.22 * windK})`; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath();
+    for (const s of streaks) { g.moveTo(s.x, s.y); g.lineTo(s.x + s.len, s.y - 2); }
+    g.stroke();
+  }
+}
+
+// ------------------------------------------------------------------------------------ les gestes
+function press() {
+  if (state === 'ready') startLean();
+  else if ((state === 'hold' || state === 'down') && stateT > 0.7) next();
+}
+
+app.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, .bill')) return;
+  if (e.button > 0) return;
+  e.preventDefault();
+  press();
+});
+window.addEventListener('pointerup', letGo);
+window.addEventListener('pointercancel', letGo);
+window.addEventListener('blur', letGo);
+app.addEventListener('contextmenu', (e) => { if (!e.target.closest('.ticket')) e.preventDefault(); });
+
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' && e.code !== 'Enter') return;
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+  if (state === 'end') return;
+  e.preventDefault();
+  if (!e.repeat) press();
+});
+window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'Enter') letGo(); });
+
+el.next.addEventListener('click', () => { next(); el.next.blur(); });
+el.again.addEventListener('click', () => { Sound.click(); newGame(); });
+el.copy.addEventListener('click', () => {
+  const text = `Deux Pieds · ${total}/500 · ${rankOf(total)} · ${results.map((r) => r.pts).join(' · ')}`;
+  const fail = () => { el.billNote.textContent = T.copyFail; };
+  try { navigator.clipboard.writeText(text).then(() => { el.billNote.textContent = T.copied; }, fail); }
+  catch (err) { fail(); }
+});
+function paintSound() { el.snd.textContent = Sound.on ? T.sndOn : T.sndOff; el.snd.setAttribute('aria-pressed', String(Sound.on)); }
+el.snd.addEventListener('click', () => { Sound.toggle(); paintSound(); Sound.click(); el.snd.blur(); });
+
+// ------------------------------------------------------------------------------------ la boucle
+let lastT = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
+  lastT = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function start(saved) {
+  paintSound();
+  resize();
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(app);
+  // reprise après une mise à jour de la page : on repart au début de la manche en cours
+  const ok = saved && Array.isArray(saved.results) && saved.results.length < ROUNDS.length;
+  results = ok ? saved.results : [];
+  total = results.reduce((s, r) => s + (r.pts || 0), 0);
+  startRound(results.length);
+  requestAnimationFrame((now) => { lastT = now; frame(now); });
+}
+
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ results: results.slice(0, state === 'end' ? 0 : results.length) }));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+
+// pour les essais automatiques
+window.__deuxPieds = { get state() { return state; }, get theta() { return theta; }, get round() { return roundIdx; }, get total() { return total; }, get results() { return results; } };
+})();
+</script>
+</body>
+</html>
