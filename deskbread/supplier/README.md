@@ -43,3 +43,5 @@ retrouve dans les e-mails envoyés (dossier « Envoyés » de la messagerie du s
 Demande de prix envoyée le 4 décembre 2026 à Qiguang, Better Silicone, HordRT et JWT.
 HordRT a répondu le jour même : il décline (« beyond our capacity and we do not have a price advantage »).
 Même demande envoyée ensuite à RY Silicone (support@rysilicone.com) et à Hangzhou Bright (sales@brightrubberplastic.com).
+Dongguan Qeehin (contacté par le propriétaire via Alibaba) étudie la version aimantée : il a ouvert le modèle 3D et
+demandé les exigences de l'aimant et la matière de la pastille ; réponse fournie (NdFeB Ø6 × 1,5 axial, SUS430 Ø9 × 0,30).
