@@ -479,7 +479,7 @@ struct Match {
     }
 
     /// Les défis du niveau en cours, un bit par défi (aucun pendant le tutoriel).
-    var twist: Int { calm ? 0 : Twist.mask(goals) }
+    var twist: Int { calm ? 0 : Twist.mask(round) }
     func has(_ twist: Twist) -> Bool { self.twist & twist.bit != 0 }
     /// La pesanteur et la vitesse du saut de ce niveau.
     var weight: Double { has(.moon) ? Match.moonGravity : Match.gravity }
@@ -516,8 +516,11 @@ struct Match {
     /// Combien de joueurs de champ sont sur le terrain en ce moment.
     var players: Int { Match.wave(goals, sport).players }
     /// Le niveau en cours : le premier, puis un de plus à chaque but.
-    var level: Int { goals + 1 }
-    var team: Team { Team.at(goals) }
+    var level: Int { round + 1 }
+    var team: Team { Team.at(round) }
+    /// La manche en cours : le nombre de buts marqués, sauf pendant la célébration d'un but, où c'est encore la
+    /// manche d'avant. L'équipe suivante (son maillot, son défi) n'entre qu'à l'engagement, pas à l'instant du but.
+    var round: Int { state == .goal ? max(0, goals - 1) : goals }
 
     // MARK: Un soixantième de seconde
 

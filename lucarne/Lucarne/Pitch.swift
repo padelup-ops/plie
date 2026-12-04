@@ -1263,7 +1263,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         SCNTransaction.animationDuration = 0
 
         // Une nouvelle équipe entre en jeu : elle change de maillot.
-        let team = match.goals % Team.all.count
+        let team = match.round % Team.all.count
         if team != shownTeam {
             shownTeam = team
             kit.wear(match.team)

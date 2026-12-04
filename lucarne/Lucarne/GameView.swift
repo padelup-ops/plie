@@ -557,7 +557,7 @@ struct GameView: View {
     /// Les défis du niveau en cours, sous la jauge : leur nom, et pour le vent le sens où il souffle.
     @ViewBuilder
     private func twistChips(_ match: Match) -> some View {
-        let twists = match.calm ? [] : Twist.at(match.goals)
+        let twists = match.calm ? [] : Twist.at(match.round)
         if !twists.isEmpty {
             HStack(spacing: 6) {
                 ForEach(twists, id: \.rawValue) { twist in

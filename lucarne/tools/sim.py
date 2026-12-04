@@ -227,7 +227,9 @@ def step(m, action=None):
             kickoff(m)
     # Tant que le joueur n'a pas fait son premier geste, personne ne bouge.
     live = m.state == PLAY
-    tw = twist(m.goals)
+    # (Pendant la célébration d'un but, c'est encore la manche d'avant : l'équipe suivante et son défi n'entrent
+    # qu'à l'engagement.)
+    tw = twist(m.goals - 1 if m.state == GOAL_PAUSE else m.goals)
     gravity = MOON_GRAVITY if tw & MOON else GRAVITY
     if live:
         m.since += DT
