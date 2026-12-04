@@ -1,0 +1,32 @@
+# Dossier fournisseur Deskbread
+
+| Fichier | Rôle |
+|---|---|
+| `files/deskbread-spec-rfq.pdf` | Fiche technique et demande de prix, anglais et chinois, 7 pages |
+| `files/*.step`, `files/*.stl` | Modèles 3D en millimètres ; le STEP fait foi pour la forme |
+| `files/deskbread-face-artwork.svg` | Visage à plat, 1 unité = 1 mm |
+| `rfq-message.md` | Message à envoyer, anglais et chinois |
+| `suppliers.md` | Fabricants à contacter, avec coordonnées |
+
+## Refaire les fichiers
+
+    python cad/build_cad.py files          # cadquery 2.x
+    python3 build_spec.py                  # CJK_FONTS=<dossier @fontsource> pour le chinois
+    node spec_pdf.js                       # Playwright
+
+Les cotes sont déclarées en tête de `cad/build_cad.py` et de `build_spec.py` : changer les deux ensemble.
+
+## D'où viennent les cotes
+
+Plan officiel Apple « iPhone Duo Dimensional Drawings » (9 septembre 2026) : la vitre des caméras dépasse le dos de 5,72 mm.
+Téléphone ouvert, à plat, il repose sur le bord extérieur des objectifs et sur le bord opposé. À l'emplacement du patin,
+le vide à combler vaut entre 5,4 et 5,7 mm selon le point d'appui réel des objectifs : d'où les trois hauteurs d'essai
+(5,4 / 5,6 / 5,8). La bonne hauteur se choisit sur un vrai téléphone avant de lancer l'outillage de série.
+
+## Version aimantée : à valider avant de produire
+
+Le même plan Apple interdit aux accessoires tout aimant ou métal magnétique à cet endroit du dos (zone hachurée
+MagSafe, note 7). Téléphone fermé, le capteur qui détecte un étui rabat se trouve à une dizaine de millimètres du patin et
+l'aimant de fermeture du téléphone est juste à côté. Un aimant ici peut donc éteindre l'écran à tort ou gêner la
+fermeture. La fiche demande deux variantes détachables : B1 à gel réutilisable (sans aimant) et B2 aimantée,
+cette dernière en échantillons d'essai seulement.
