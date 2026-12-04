@@ -300,6 +300,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     let sport: Sport
     /// La partie montrée.
     var play: Play?
+    /// Ce que le joueur a choisi au vestiaire (le but, la tenue du ballon) et sa caméra (vue de dessus ou de derrière).
+    private let goalLook: GoalLook
+    private let overhead: Bool
 
     private let ball = SCNNode()
     private let ballSkin = SCNNode()
@@ -341,10 +344,18 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private var marks: [SCNNode] = []
     private static let markLimit = 320
     private var lowered = 0.0
+    /// Les défis du niveau qu'on montre (un bit par défi), et leur habillage : la pluie qui tombe, le vent qu'on voit
+    /// passer. Les deux suivent la caméra.
+    private var shownTwist = -1
+    private let weather = SCNNode()
+    private let rain = SCNParticleSystem()
+    private let gusts = SCNParticleSystem()
 
-    init(theme index: Int, skin: String, sport: Sport = .foot) {
+    init(theme index: Int, skin: String, sport: Sport = .foot, goal: String = "classic", outfit: String = "none", overhead: Bool = false) {
         theme = Theme.all[((index % Theme.all.count) + Theme.all.count) % Theme.all.count]
         self.sport = sport
+        goalLook = GoalLook.of(goal)
+        self.overhead = overhead
         ballShade = Stage.shade(size: 1.35, strength: 0.7)
         super.init()
         buildLight()
@@ -356,7 +367,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         }
         buildTeam()
         buildBall(skin: skin)
+        buildOutfit(outfit)
         buildAim()
+        buildWeather()
         scene.rootNode.addChildNode(confetti)
         sync(Match(), dt: 0)
     }
@@ -425,6 +438,25 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         // Le terrain est plus large que l'écran : elle glisse de côté avec lui, sans jamais montrer que les tribunes.
         // Au basket, le ballon part dans les gradins : elle le suit un peu plus loin, sur les côtés et derrière le panier.
         let hoops = sport == .basket
+        if overhead {
+            // La vue de dessus : haut au-dessus du ballon, elle regarde presque à la verticale, un peu vers l'avant.
+            // Le haut de l'écran reste le côté du but ; elle ne descend pas pour armer une frappe.
+            // Elle s'arrête avant la ligne de fond, pour ne pas filmer que les tribunes : de là-haut on voit encore
+            // le but, et au basket les premiers rangs des gradins où le ballon rebondit.
+            let slack = Match.width / 2 - (hoops ? -2 : 6)
+            let wantX = max(-slack, min(slack, match.x * 0.75))
+            let wantY = max(hoops ? 2 : 6, min(Match.length - (hoops ? 12 : 16), match.y))
+            let ease = dt <= 0 || abs(wantY - eyeY) > 22 ? 1 : min(1, dt * 7)
+            eyeX += (wantX - eyeX) * ease
+            eyeY += (wantY - eyeY) * ease
+            shake = max(0, shake - Float(dt) * 2.2)
+            if match.blaze, match.state == .play { shake = max(shake, 0.45) }
+            let jolt = min(1.3, shake * shake) * 0.55
+            weather.position = SCNVector3(Float(eyeX), 0, Float(-(eyeY + 2)))
+            cameraNode.position = SCNVector3(Float(eyeX) + Float.random(in: -1...1) * jolt, 30 + Float.random(in: -1...1) * jolt, -Float(eyeY - 6))
+            cameraNode.look(at: SCNVector3(Float(eyeX), 0, -Float(eyeY + 5)), up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+            return
+        }
         let slack = Match.width / 2 + (hoops ? 4 : -6)
         let wantX = max(-slack, min(slack, match.x * 0.8))
         let wantY = max(4, min(Match.length - (hoops ? 3 : 7), match.y))
@@ -433,6 +465,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         eyeX += (wantX - eyeX) * ease
         eyeY += (wantY - eyeY) * ease
         let lookY = min(eyeY - 16.1 + 14.1 / tan(tilt), Match.length + (hoops ? 3 : -2))
+        weather.position = SCNVector3(Float(eyeX), 0, Float(-(eyeY + 2)))
         // Quand on arme une frappe, elle descend derrière le ballon, face au but.
         lowered += ((match.state == .aim ? 1 : 0) - lowered) * (dt <= 0 ? 0 : min(1, dt * 5))
         let k = lowered * lowered * (3 - 2 * lowered)
@@ -456,6 +489,71 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
                                          -blend(eyeY - 16.1, low.y))
         cameraNode.look(at: SCNVector3(blend(eyeX, seen.x), blend(0, seen.high), -blend(lookY, seen.y)),
                         up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 0, -1))
+    }
+
+    // MARK: Les défis
+
+    /// La pluie et le vent : deux nuages de traits clairs, éteints tant qu'aucun défi ne les demande.
+    private func buildWeather() {
+        rain.birthRate = 0
+        rain.particleLifeSpan = 0.75
+        rain.particleSize = 0.045
+        rain.stretchFactor = 0.035
+        rain.particleColor = UIColor(white: 0.92, alpha: 0.55)
+        rain.emitterShape = SCNBox(width: 46, height: 0.2, length: 46, chamferRadius: 0)
+        rain.birthLocation = .volume
+        rain.emittingDirection = SCNVector3(0.06, -1, 0)
+        rain.spreadingAngle = 0
+        rain.particleVelocity = 24
+        rain.isLocal = false
+        rain.isLightingEnabled = false
+        rain.blendMode = .alpha
+        rain.writesToDepthBuffer = false
+        let high = SCNNode()
+        high.position = SCNVector3(0, 17, 0)
+        high.addParticleSystem(rain)
+        weather.addChildNode(high)
+
+        gusts.birthRate = 0
+        gusts.particleLifeSpan = 1.1
+        gusts.particleSize = 0.05
+        gusts.stretchFactor = 0.09
+        gusts.particleColor = UIColor(white: 1, alpha: 0.4)
+        gusts.emitterShape = SCNBox(width: 50, height: 5, length: 44, chamferRadius: 0)
+        gusts.birthLocation = .volume
+        gusts.emittingDirection = SCNVector3(1, 0, 0)
+        gusts.spreadingAngle = 0
+        gusts.particleVelocity = 18
+        gusts.isLocal = false
+        gusts.isLightingEnabled = false
+        gusts.blendMode = .alpha
+        gusts.writesToDepthBuffer = false
+        let low = SCNNode()
+        low.position = SCNVector3(0, 3, 0)
+        low.addParticleSystem(gusts)
+        weather.addChildNode(low)
+        scene.rootNode.addChildNode(weather)
+    }
+
+    /// Habille le niveau selon ses défis : le brouillard tombe, la pluie se met à tomber, le colosse grandit.
+    private func dress(_ match: Match) {
+        let fog = match.has(.fog)
+        scene.fogColor = fog ? UIColor(white: 0.3 + 0.5 * theme.stands, alpha: 1) : UIColor(hex: theme.sky)
+        // (Vue de dessus, la caméra est plus loin de tout : le brouillard commence plus loin lui aussi.)
+        scene.fogStartDistance = fog ? (overhead ? 30 : 15) : (overhead ? 90 : 60)
+        scene.fogEndDistance = fog ? (overhead ? 52 : 40) : (overhead ? 220 : 150)
+        // (Au basket on joue en salle : pas de pluie, le parquet est seulement ciré.)
+        rain.birthRate = match.has(.rain) && sport != .basket ? 900 : 0
+        let tall: Float = match.has(.giant) ? 1.16 * 1.75 : 1.16
+        figures[Match.giantAt].root.scale = SCNVector3(tall, tall, tall)
+    }
+
+    /// Le vent qu'on voit passer : des traits qui filent dans son sens, d'autant plus nombreux qu'il souffle fort.
+    private func blow(_ wind: Double) {
+        let rate = CGFloat(abs(wind) * 22)
+        if abs(gusts.birthRate - rate) > 8 { gusts.birthRate = rate }
+        let side: Float = wind >= 0 ? 1 : -1
+        if gusts.emittingDirection.x != side { gusts.emittingDirection = SCNVector3(side, 0, 0) }
     }
 
     // MARK: La pelouse
@@ -864,7 +962,13 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private func buildGoal() {
         let goal = goalNode
         let tall = 2.5, deep = 2.2
-        let white = solid(UIColor(white: 0.96, alpha: 1))
+        // Les poteaux et les filets prennent les couleurs du but choisi au vestiaire ; certains luisent.
+        let white = solid(UIColor(hex: goalLook.post))
+        if goalLook.glows {
+            white.emission.contents = UIColor(hex: goalLook.post)
+            white.emission.intensity = 0.7
+        }
+        let netTint = UIColor(hex: goalLook.net)
         for side in [-1.0, 1.0] {
             let post = SCNNode(geometry: SCNCylinder(radius: 0.11, height: CGFloat(tall)))
             post.geometry?.firstMaterial = white
@@ -881,6 +985,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             let plane = SCNPlane(width: CGFloat(width), height: CGFloat(height))
             let paint = SCNMaterial()
             paint.diffuse.contents = Stage.netImage
+            paint.multiply.contents = netTint
             paint.diffuse.wrapS = .repeat
             paint.diffuse.wrapT = .repeat
             paint.diffuse.contentsTransform = SCNMatrix4MakeScale(Float(width / 0.32), Float(height / 0.32), 1)
@@ -998,6 +1103,57 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         scene.rootNode.addChildNode(ballShade)
     }
 
+    /// La tenue du ballon, achetée au vestiaire : posée sur lui, elle ne roule pas avec lui. La casquette et les
+    /// lunettes regardent vers la caméra.
+    private func buildOutfit(_ code: String) {
+        let r = Float(Match.ball)
+        let holder = SCNNode()
+        func shiny(_ color: UInt32) -> SCNMaterial {
+            let m = solid(UIColor(hex: color))
+            m.lightingModel = .blinn
+            m.specular.contents = UIColor(white: 0.5, alpha: 1)
+            return m
+        }
+        func add(_ shape: SCNGeometry, _ paint: SCNMaterial, x: Float = 0, y: Float, z: Float = 0) -> SCNNode {
+            shape.firstMaterial = paint
+            let node = SCNNode(geometry: shape)
+            node.position = SCNVector3(x, y, z)
+            node.castsShadow = false
+            holder.addChildNode(node)
+            return node
+        }
+        switch code {
+        case "cap":
+            let red = solid(UIColor(hex: 0xD13B4F))
+            let dome = add(SCNSphere(radius: CGFloat(r * 0.66)), red, y: r * 0.62)
+            dome.scale = SCNVector3(1, 0.62, 1)
+            _ = add(SCNCylinder(radius: CGFloat(r * 0.5), height: 0.04), red, y: r * 0.66, z: r * 0.62)
+        case "shades":
+            let dark = shiny(0x101216)
+            for side: Float in [-1, 1] {
+                let lens = add(SCNCylinder(radius: CGFloat(r * 0.3), height: 0.05), dark, x: side * r * 0.36, y: r * 0.24, z: r * 0.9)
+                lens.eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+            }
+            _ = add(SCNBox(width: CGFloat(r * 0.3), height: 0.05, length: 0.05, chamferRadius: 0), dark, y: r * 0.28, z: r * 0.93)
+        case "hat":
+            let black = shiny(0x15161A)
+            _ = add(SCNCylinder(radius: CGFloat(r * 0.78), height: 0.04), black, y: r * 0.74)
+            _ = add(SCNCylinder(radius: CGFloat(r * 0.46), height: CGFloat(r * 0.95)), black, y: r * 0.74 + r * 0.475)
+            _ = add(SCNCylinder(radius: CGFloat(r * 0.475), height: CGFloat(r * 0.16)), solid(UIColor(hex: 0xD13B4F)), y: r * 0.74 + r * 0.1)
+        case "crown":
+            let gold = shiny(0xF2C230)
+            _ = add(SCNTube(innerRadius: CGFloat(r * 0.44), outerRadius: CGFloat(r * 0.52), height: CGFloat(r * 0.3)), gold, y: r * 0.9)
+            for k in 0..<6 {
+                let turn = Float(k) * Float.pi / 3
+                _ = add(SCNCone(topRadius: 0, bottomRadius: CGFloat(r * 0.12), height: CGFloat(r * 0.34)), gold,
+                        x: sin(turn) * r * 0.48, y: r * 1.2, z: cos(turn) * r * 0.48)
+            }
+        default:
+            return
+        }
+        ball.addChildNode(holder)
+    }
+
     private func buildAim() {
         // La cible : un anneau et un point, toujours visibles, même derrière le gardien ou le filet.
         targetPaint.lightingModel = .constant
@@ -1056,7 +1212,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         // Les perles suivent le vol du ballon : il monte, retombe, et roule s'il touche l'herbe avant la ligne.
         for (k, bead) in path.enumerated() {
             let t = over * Double(k + 1) / Double(path.count)
-            let up = max(0, match.h + flight.vh * t - 0.5 * Match.gravity * t * t)
+            let up = max(0, match.h + flight.vh * t - 0.5 * match.weight * t * t)
             bead.position = SCNVector3(Float(match.x + flight.vx * t), Float(up + Match.ball), Float(-(match.y + flight.vy * t)))
             bead.isHidden = false
         }
@@ -1109,11 +1265,18 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         SCNTransaction.animationDuration = 0
 
         // Une nouvelle équipe entre en jeu : elle change de maillot.
-        let team = match.goals % Team.all.count
+        let team = match.round % Team.all.count
         if team != shownTeam {
             shownTeam = team
             kit.wear(match.team)
         }
+
+        // Un nouveau niveau, de nouveaux défis : la scène change d'habillage.
+        if match.twist != shownTwist {
+            shownTwist = match.twist
+            dress(match)
+        }
+        blow(match.state == .over ? 0 : match.wind)
 
         // Le ballon roule vraiment : il tourne autour de l'axe couché en travers de sa route.
         let speed = hypot(match.vx, match.vy)
@@ -1177,7 +1340,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             }
             // Quand on arme une frappe, la caméra est juste derrière le ballon : un joueur resté entre elle et lui
             // boucherait la vue du but. Il s'efface presque entièrement.
-            figure.root.opacity = match.state == .aim && s.y < match.y - 0.3 ? 0.1 : 1
+            figure.root.opacity = match.state == .aim && !overhead && s.y < match.y - 0.3 ? 0.1 : 1
         }
 
         showAim(match)
@@ -1363,8 +1526,12 @@ struct PitchScene: UIViewRepresentable {
     let theme: Int
     let skin: String
     var sport = Sport.foot
+    /// Le but et la tenue choisis au vestiaire, et la caméra (vue de dessus ou de derrière).
+    var goal = "classic"
+    var outfit = "none"
+    var overhead = false
 
-    func makeCoordinator() -> Stage { Stage(theme: theme, skin: skin, sport: sport) }
+    func makeCoordinator() -> Stage { Stage(theme: theme, skin: skin, sport: sport, goal: goal, outfit: outfit, overhead: overhead) }
 
     func makeUIView(context: Context) -> PitchView {
         let stage = context.coordinator

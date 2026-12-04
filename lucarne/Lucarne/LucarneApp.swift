@@ -181,28 +181,53 @@ struct RoundIcon: View {
     }
 }
 
-// MARK: - Les ballons
+// MARK: - Le vestiaire
 
-/// Un ballon à choisir : il se débloque à force de marquer des points, toutes parties confondues.
-struct Skin: Identifiable {
-    let id: String
+/// Ce qu'on s'offre avec ses pièces : un ballon, un but, une tenue pour le ballon. Les pièces se gagnent à chaque
+/// partie : une pour cent points.
+struct Item: Identifiable {
+    enum Kind: String { case ball, goal, outfit }
+
+    let kind: Kind
+    /// Son nom de code (pour un ballon, celui de ses images).
+    let code: String
     let fr: String
     let en: String
-    /// Points à marquer, en tout, pour l'obtenir.
-    let cost: Int
+    /// Son prix, en pièces (0 : on l'a d'office).
+    let price: Int
+    /// Avant les pièces, les ballons se débloquaient au total de points : ceux qui l'étaient déjà restent acquis.
+    var legacy = 0
 
+    var id: String { kind.rawValue + "." + code }
     var name: String { Lang.text(fr, en) }
 }
 
-enum Skins {
-    static let all: [Skin] = [
-        Skin(id: "classic", fr: "Le classique", en: "The classic", cost: 0),
-        Skin(id: "sunset", fr: "Le coucher de soleil", en: "The sunset", cost: 15_000),
-        Skin(id: "mint", fr: "Le menthe", en: "The mint", cost: 50_000),
-        Skin(id: "retro", fr: "Le cuir d'époque", en: "The old leather", cost: 120_000),
-        Skin(id: "neon", fr: "Le néon", en: "The neon", cost: 250_000),
-        Skin(id: "gold", fr: "Le ballon d'or", en: "The golden ball", cost: 500_000),
+enum Items {
+    static let balls: [Item] = [
+        Item(kind: .ball, code: "classic", fr: "Le classique", en: "The classic", price: 0),
+        Item(kind: .ball, code: "sunset", fr: "Le coucher de soleil", en: "The sunset", price: 150, legacy: 15_000),
+        Item(kind: .ball, code: "mint", fr: "Le menthe", en: "The mint", price: 400, legacy: 50_000),
+        Item(kind: .ball, code: "retro", fr: "Le cuir d'époque", en: "The old leather", price: 900, legacy: 120_000),
+        Item(kind: .ball, code: "neon", fr: "Le néon", en: "The neon", price: 1_800, legacy: 250_000),
+        Item(kind: .ball, code: "gold", fr: "Le ballon d'or", en: "The golden ball", price: 3_500, legacy: 500_000),
     ]
+    static let goals: [Item] = [
+        Item(kind: .goal, code: "classic", fr: "Le classique", en: "The classic", price: 0),
+        Item(kind: .goal, code: "night", fr: "Le but noir", en: "The black goal", price: 300),
+        Item(kind: .goal, code: "gold", fr: "Les poteaux d'or", en: "The golden posts", price: 600),
+        Item(kind: .goal, code: "neon", fr: "Le néon", en: "The neon", price: 1_200),
+        Item(kind: .goal, code: "fire", fr: "Le brasier", en: "The blaze", price: 2_000),
+    ]
+    static let outfits: [Item] = [
+        Item(kind: .outfit, code: "none", fr: "Sans rien", en: "Nothing on", price: 0),
+        Item(kind: .outfit, code: "cap", fr: "La casquette", en: "The cap", price: 300),
+        Item(kind: .outfit, code: "shades", fr: "Les lunettes noires", en: "The shades", price: 600),
+        Item(kind: .outfit, code: "hat", fr: "Le haut-de-forme", en: "The top hat", price: 1_200),
+        Item(kind: .outfit, code: "crown", fr: "La couronne", en: "The crown", price: 2_500),
+    ]
+
+    /// Les pièces que rapporte une partie : une pour cent points.
+    static func coins(for points: Int) -> Int { max(0, points) / 100 }
 }
 
 /// « 1 but », « 3 buts ».
@@ -254,6 +279,11 @@ final class Scores {
     private static let skinKey = "lucarne.skin"
     private static let paceKey = "lucarne.pace"
     private static let taughtKey = "lucarne.taught"
+    private static let coinsKey = "lucarne.coins"
+    private static let ownedKey = "lucarne.owned"
+    private static let goalKey = "lucarne.goalStyle"
+    private static let outfitKey = "lucarne.outfit"
+    private static let overheadKey = "lucarne.overhead"
     /// Les bornes du réglage de vitesse du ballon.
     static let paces = 0.6...1.6
 
@@ -269,6 +299,13 @@ final class Scores {
     private(set) var total = 0
     private(set) var runs = 0
     private(set) var skin = "classic"
+    /// Les pièces à dépenser au vestiaire, ce qu'on y a déjà acheté, puis le but et la tenue choisis.
+    private(set) var coins = 0
+    private var owned: Set<String> = []
+    private(set) var goalStyle = "classic"
+    private(set) var outfit = "none"
+    /// La caméra choisie : la vue de dessus plutôt que la vue de derrière.
+    private(set) var overhead = false
     /// La vitesse du ballon choisie par le joueur (1 = normale).
     private(set) var pace = 1.0
     /// Le tutoriel a été suivi (ou passé) une fois.
@@ -285,6 +322,11 @@ final class Scores {
             total = 131_200
             runs = UserDefaults.standard.integer(forKey: "shotStadium")
             skin = UserDefaults.standard.string(forKey: "shotSkin") ?? "classic"
+            goalStyle = UserDefaults.standard.string(forKey: "shotGoal") ?? "classic"
+            outfit = UserDefaults.standard.string(forKey: "shotOutfit") ?? "none"
+            overhead = UserDefaults.standard.bool(forKey: "shotOverhead")
+            coins = 1_310
+            for ball in Items.balls where ball.legacy > 0 && total >= ball.legacy { owned.insert(ball.id) }
             learnt = Set(Sport.allCases)
         } else {
             let saved = UserDefaults.standard
@@ -297,6 +339,24 @@ final class Scores {
             total = saved.integer(forKey: Scores.totalKey)
             runs = saved.integer(forKey: Scores.runsKey)
             skin = saved.string(forKey: Scores.skinKey) ?? "classic"
+            owned = Set(saved.stringArray(forKey: Scores.ownedKey) ?? [])
+            if saved.object(forKey: Scores.coinsKey) == nil {
+                // La première fois avec les pièces : les ballons déjà débloqués restent acquis, et les points marqués
+                // au-delà du dernier deviennent des pièces.
+                var spent = 0
+                for ball in Items.balls where ball.legacy > 0 && total >= ball.legacy {
+                    owned.insert(ball.id)
+                    spent = max(spent, ball.legacy)
+                }
+                coins = Items.coins(for: total - spent)
+                saved.set(coins, forKey: Scores.coinsKey)
+                saved.set(Array(owned), forKey: Scores.ownedKey)
+            } else {
+                coins = saved.integer(forKey: Scores.coinsKey)
+            }
+            goalStyle = saved.string(forKey: Scores.goalKey) ?? "classic"
+            outfit = saved.string(forKey: Scores.outfitKey) ?? "none"
+            overhead = saved.bool(forKey: Scores.overheadKey)
             let wanted = saved.double(forKey: Scores.paceKey)
             if wanted > 0 { pace = min(Scores.paces.upperBound, max(Scores.paces.lowerBound, wanted)) }
             for each in Sport.allCases where saved.bool(forKey: Scores.key(Scores.taughtKey, each)) { learnt.insert(each) }
@@ -311,8 +371,10 @@ final class Scores {
         levels[sport] = max(bestGoals, goals)
         total += points
         runs += 1
+        coins += Items.coins(for: points)
         if Shot.route == nil {
             let saved = UserDefaults.standard
+            saved.set(coins, forKey: Scores.coinsKey)
             saved.set(best, forKey: Scores.key(Scores.bestKey, sport))
             saved.set(bestGoals, forKey: Scores.key(Scores.goalsKey, sport))
             saved.set(total, forKey: Scores.totalKey)
@@ -321,16 +383,55 @@ final class Scores {
         return beaten
     }
 
-    func owns(_ wanted: Skin) -> Bool { total >= wanted.cost }
+    /// A-t-on cet article ? Est-ce celui qu'on porte ?
+    func owns(_ item: Item) -> Bool { item.price == 0 || owned.contains(item.id) }
+
+    func wears(_ item: Item) -> Bool {
+        switch item.kind {
+        case .ball: return skin == item.code
+        case .goal: return goalStyle == item.code
+        case .outfit: return outfit == item.code
+        }
+    }
+
+    /// Met un article ; s'il n'est pas encore à soi, l'achète d'abord. Rend faux s'il manque des pièces.
+    @discardableResult
+    func take(_ item: Item) -> Bool {
+        let saved = UserDefaults.standard
+        if !owns(item) {
+            guard coins >= item.price else { return false }
+            coins -= item.price
+            owned.insert(item.id)
+            if Shot.route == nil {
+                saved.set(coins, forKey: Scores.coinsKey)
+                saved.set(Array(owned), forKey: Scores.ownedKey)
+            }
+        }
+        switch item.kind {
+        case .ball:
+            skin = item.code
+            if Shot.route == nil { saved.set(item.code, forKey: Scores.skinKey) }
+        case .goal:
+            goalStyle = item.code
+            if Shot.route == nil { saved.set(item.code, forKey: Scores.goalKey) }
+        case .outfit:
+            outfit = item.code
+            if Shot.route == nil { saved.set(item.code, forKey: Scores.outfitKey) }
+        }
+        return true
+    }
+
+    /// Choisit la caméra : vue de dessus ou vue de derrière.
+    func look(fromAbove: Bool) {
+        overhead = fromAbove
+        if Shot.route == nil { UserDefaults.standard.set(fromAbove, forKey: Scores.overheadKey) }
+    }
 
     /// Change de sport (le choix est gardé d'une fois sur l'autre).
     func choose(_ wanted: Sport) {
         sport = wanted
         if Shot.route == nil { UserDefaults.standard.set(wanted.rawValue, forKey: Scores.sportKey) }
     }
-
-    /// Le prochain ballon à débloquer, s'il en reste.
-    var nextSkin: Skin? { Skins.all.first { !owns($0) } }
 
     func tune(_ wanted: Double) {
         pace = min(Scores.paces.upperBound, max(Scores.paces.lowerBound, wanted))
@@ -342,11 +443,6 @@ final class Scores {
         if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.key(Scores.taughtKey, sport)) }
     }
 
-    func pick(_ wanted: Skin) {
-        guard owns(wanted) else { return }
-        skin = wanted.id
-        if Shot.route == nil { UserDefaults.standard.set(wanted.id, forKey: Scores.skinKey) }
-    }
 }
 
 // MARK: - Sons

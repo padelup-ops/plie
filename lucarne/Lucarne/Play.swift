@@ -222,8 +222,8 @@ final class Play {
                 // Un but : il prend la place de ce qui s'enregistrait, et garde les trois secondes qui l'ont amené.
                 if let last = open, !last.goal { keep(last) }
                 taken += 1
-                // Le niveau a déjà monté d'un cran au moment où le but est compté : c'est celui d'avant qu'on retient.
-                open = Clip(frames: tape, goal: true, trick: .goal, level: max(1, match.level - 1), worth: 2000 + gain, left: 110, order: taken)
+                // Le but est déjà compté : le niveau où il a été marqué, c'est le nombre de buts qu'on a maintenant.
+                open = Clip(frames: tape, goal: true, trick: .goal, level: max(1, match.goals), worth: 2000 + gain, left: 110, order: taken)
             } else if var scored = open, scored.goal, match.net {
                 // Les gestes du but lui donnent son nom : la lucarne, la volée, le boulet de canon…
                 scored.worth += gain

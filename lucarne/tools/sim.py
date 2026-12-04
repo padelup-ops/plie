@@ -78,6 +78,42 @@ QUIRKS = [(1.0, 0.12, 0.52, 3.45, 0.95, 1.58, 1.86, 0.38, -0.93),
           (0.94, 0.23, 0.27, 2.51, 1.09, 1.36, 1.42, 0.14, -1.17),
           (1.02, 0.19, 0.4, 3.3, 0.87, 1.17, 1.63, 2.9, -0.14)]
 
+# Les défis : les deux premiers niveaux n'en ont pas, ensuite chaque niveau a le sien, et à partir du dixième, deux
+# à la fois. Le mur (cinq joueurs en ligne), le vent de travers, la pluie (tout glisse), le colosse, le brouillard
+# (qui ne change rien au calcul), la gravité de la Lune, les bourrasques (un vent qui tourne).
+WALL, WIND, RAIN, GIANT, FOG, MOON, GALE = (1 << k for k in range(7))
+WALL_BACK = 16.0
+GIANT_AT, GIANT_BODY, GIANT_HEAD, GIANT_PACE = 3, 1.0, 3.6, 0.85
+BREEZE, GUST, WIND_LOW = 5.0, 8.0, 0.4
+WET_DRAG, WET_BRAKE, WET_GRIP, WET_KEEP, WET_TURN = 0.2, 0.5, 12.0, 0.5, 24.0
+MOON_GRAVITY, MOON_JUMP = 11.0, 10.5
+
+
+TWISTS = True   # (pour comparer : la même partie sans aucun défi)
+
+
+def twist(k):
+    """Les défis du niveau k + 1, un bit par défi."""
+    if k < 2 or not TWISTS:
+        return 0
+    first = 1 << ((k - 2) % 7)
+    return first if k < 9 else first | 1 << ((k + 1) % 7)
+
+
+def spot(i, wall):
+    """Le poste du joueur i. Quand l'équipe fait le mur, les cinq premiers se mettent en ligne en travers du terrain."""
+    return ((i - 2) * 6.0, LENGTH - WALL_BACK) if wall and i < 5 else SPOTS[i]
+
+
+def wind(m, tw):
+    """Le vent du niveau : l'accélération de côté qu'il donne au ballon en l'air."""
+    if tw & GALE:
+        return GUST * math.sin(m.t * 0.8)
+    if tw & WIND:
+        return BREEZE if m.goals % 2 == 0 else -BREEZE
+    return 0.0
+
+
 # Les gestes et ce qu'ils rapportent (en points).
 POINTS = {"goal": 1000, "corner": 600, "rocket": 400, "volley": 500, "flash": 500, "post": 700, "fire": 800, "curl": 600,
           "dodge": 150, "leap": 250, "feint": 100, "save": 200,
@@ -191,6 +227,10 @@ def step(m, action=None):
             kickoff(m)
     # Tant que le joueur n'a pas fait son premier geste, personne ne bouge.
     live = m.state == PLAY
+    # (Pendant la célébration d'un but, c'est encore la manche d'avant : l'équipe suivante et son défi n'entrent
+    # qu'à l'engagement.)
+    tw = twist(m.goals - 1 if m.state == GOAL_PAUSE else m.goals)
+    gravity = MOON_GRAVITY if tw & MOON else GRAVITY
     if live:
         m.since += DT
         # La jauge de feu monte tant qu'on joue.
@@ -222,7 +262,7 @@ def step(m, action=None):
         m.wish = PATIENCE
     if m.wish > 0 and m.state == PLAY and not m.held and (m.h <= 0.02 or (m.h < 0.6 and abs(m.vh) < 4.5)):
         m.wish = 0.0
-        m.vh = JUMP
+        m.vh = MOON_JUMP if tw & MOON else JUMP
         # Un ballon qui décolle dans la surface peut être repris de volée (sauf juste après une relance du gardien).
         # (Au basket, un saut ne rend pas le tir : il faut ressortir de la ligne à trois points.)
         if m.aim_rest <= 0 and not m.basket:
@@ -234,9 +274,12 @@ def step(m, action=None):
             push = (PUSH_MIN + (PUSH_MAX - PUSH_MIN) * action[3]) * gain
             before = math.hypot(m.vx, m.vy)
             if m.h <= 0.02:
-                # Au sol, le ballon repart dans le sens du doigt : ce qu'il avait de travers est effacé, il ne dérape pas.
-                along = max(0.0, m.vx * action[1] + m.vy * action[2])
-                m.vx, m.vy = action[1] * along, action[2] * along
+                # Au sol, le ballon repart dans le sens du doigt : ce qu'il avait de travers est effacé, il ne dérape
+                # pas (sauf sous la pluie, où il en garde une part).
+                dot = m.vx * action[1] + m.vy * action[2]
+                along, keep = max(0.0, dot), (WET_KEEP if tw & RAIN else 0.0)
+                sx, sy = m.vx - action[1] * dot, m.vy - action[2] * dot
+                m.vx, m.vy = action[1] * along + sx * keep, action[2] * along + sy * keep
             m.vx += action[1] * push
             m.vy += action[2] * push
             # Le doigt ne fait pas dépasser la vitesse maximale (mais ne freine pas un ballon dégagé).
@@ -252,7 +295,7 @@ def step(m, action=None):
     if not m.held:
         ground = m.h <= 0.02 and m.vh <= 0
         if not ground:
-            m.vh -= GRAVITY * DT
+            m.vh -= gravity * DT
             m.h += m.vh * DT
             if m.h <= 0:
                 m.h = 0.0
@@ -264,9 +307,13 @@ def step(m, action=None):
         else:
             speed = math.hypot(m.vx, m.vy)
             if speed > 0:
-                slower = max(0.0, speed * math.exp(-DRAG * DT) - BRAKE * DT)
+                wet = tw & RAIN
+                slower = max(0.0, speed * math.exp(-(WET_DRAG if wet else DRAG) * DT) - (WET_BRAKE if wet else BRAKE) * DT)
                 m.vx *= slower / speed
                 m.vy *= slower / speed
+        # Le vent pousse le ballon de côté : franchement en l'air, un peu au sol. Une frappe en vol le fend.
+        if live and m.shot_left <= 0:
+            m.vx += wind(m, tw) * (WIND_LOW if ground else 1.0) * DT
         m.x += m.vx * DT
         m.y += m.vy * DT
 
@@ -278,7 +325,7 @@ def step(m, action=None):
         s = m.st[i]
         if s[2] > 0:
             s[2] -= DT
-        player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down)
+        player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down, tw)
     # Deux joueurs debout ne se marchent pas dessus : ils s'écartent l'un de l'autre.
     for i in range(players):
         if m.st[i][3] != 0:
@@ -494,7 +541,9 @@ def kickoff(m):
     m.edge = False
     m.armed = True
     m.shot_left = 0.0
-    for i, (x, y) in enumerate(SPOTS):
+    wall = twist(m.goals) & WALL
+    for i in range(len(SPOTS)):
+        x, y = spot(i, wall)
         m.st[i] = [x, y, 0.8, 0, 0.0, 0.0, -1.0, 0.0, 0.0, 9.0, 0, x, y]
     m.st[KEEPER_AT] = [0.0, LENGTH - 0.9, 0.0, 0, 0.0, 1.0, 0.0, 0.0, 0.0, 9.0, 0, 0.0, 0.0]
     m.events.append("kickoff")
@@ -503,6 +552,7 @@ def kickoff(m):
 def shoot(m, angle, power):
     """La frappe : une direction (0 = tout droit, en radians) et une force. Plus c'est fort, plus ça part vite et haut."""
     power = max(0.0, min(1.0, power))
+    gravity = MOON_GRAVITY if twist(m.goals) & MOON else GRAVITY
     m.shot_far = math.hypot(m.x, m.y - HOOP_Y)
     if m.basket:
         # Le tir au basket : une cloche. La force choisit la distance à laquelle le ballon redescend à la hauteur
@@ -513,7 +563,7 @@ def shoot(m, angle, power):
         speed = reach / time
         m.vx = math.sin(angle) * speed
         m.vy = math.cos(angle) * speed
-        m.vh = (HOOP_HIGH - m.h + 0.5 * GRAVITY * time * time) / time
+        m.vh = (HOOP_HIGH - m.h + 0.5 * gravity * time * time) / time
     else:
         angle = max(-1.1, min(1.1, angle))
         # La jauge de feu donne de la puissance ; pleine, c'est une frappe de feu, bien plus rapide.
@@ -523,7 +573,7 @@ def shoot(m, angle, power):
         # La hauteur à laquelle le ballon passera la ligne : au ras du sol pour une petite frappe, au-dessus de la barre pour la plus forte.
         over = max(0.3, (LENGTH - m.y) / m.vy)
         height = 0.2 + 2.4 * power * power
-        m.vh = (height - m.h + 0.5 * GRAVITY * over * over) / over
+        m.vh = (height - m.h + 0.5 * gravity * over * over) / over
     m.h = max(m.h, 0.03)
     m.state = PLAY
     m.shot_left = 2.0
@@ -559,10 +609,13 @@ def struck(m):
     m.combo_left = 0.0
 
 
-def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
+def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down, tw=0):
     """Un joueur de l'équipe. Modes : 0 debout, 1 en plein tacle glissé, 2 à terre."""
     dx, dy = m.x - s[0], m.y - s[1]
     dist = math.hypot(dx, dy)
+    # Le colosse : plus large, plus haut (on ne lui passe presque plus au-dessus), un peu plus lent, et il ne tacle pas.
+    giant = i == GIANT_AT and tw & GIANT
+    body, head = (GIANT_BODY, GIANT_HEAD) if giant else (BODY, HEAD)
     if s[3] == 1:
         # Le tacle : il glisse tout droit en ralentissant. À terre, donc sautable.
         slow = math.exp(-2.4 * DT)
@@ -573,7 +626,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
         s[4] -= DT
         if s[9] >= 0 and dist < s[9]:
             s[9] = dist
-        if live and not m.held and m.blaze and dist < BODY + BALL + 0.1 and m.h < HEAD:
+        if live and not m.held and m.blaze and dist < body + BALL + 0.1 and m.h < head:
             # Une frappe de feu ne s'arrête pas : elle l'envoie au tapis.
             s[3] = 2
             s[4] = 1.6
@@ -582,7 +635,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
             s[10] = 0
             m.events.append("knock")
             return
-        if live and not m.held and s[9] >= 0 and dist < BODY + BALL + 0.1:
+        if live and not m.held and s[9] >= 0 and dist < body + BALL + 0.1:
             if m.h < LOW:
                 # Il emporte le ballon dans le sens de la glissade.
                 m.vx = s[5] * 6.5
@@ -616,12 +669,15 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
     # à son rythme, court un peu plus ou un peu moins vite et arrive par son côté.
     q_pace, slide_x, slide_y, react, q_lead, roam, beat, phase, flank = QUIRKS[i]
     follow = min(1.0, react * DT)
-    s[11] += (SPOTS[i][0] + m.x * slide_x - s[11]) * follow
-    s[12] += (max(8.0, min(LENGTH - 6.0, SPOTS[i][1] + (m.y - LENGTH / 2) * slide_y)) - s[12]) * follow
+    # Ceux du mur restent en ligne : leur poste ne suit presque pas le ballon en long.
+    walled = tw & WALL and i < 5
+    px, py = spot(i, walled)
+    s[11] += (px + m.x * slide_x - s[11]) * follow
+    s[12] += (max(8.0, min(LENGTH - 6.0, py + (m.y - LENGTH / 2) * (0.1 if walled else slide_y))) - s[12]) * follow
     hx = s[11] + math.cos(m.t * beat + phase) * roam
     hy = s[12] + math.sin(m.t * beat * 0.8 + phase) * roam
     wants = live and s[2] <= 0.4 and (i in chasing or math.hypot(m.x - hx, m.y - hy) < zone)
-    pace *= q_pace
+    pace *= q_pace * (GIANT_PACE if giant else 1.0)
     if wants:
         tx, ty = m.x + m.vx * lead * q_lead, m.y + m.vy * lead * q_lead
         if dist > 3:
@@ -638,7 +694,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
     wx, wy = (gx / gap * pace, gy / gap * pace) if gap > 0.15 else (0.0, 0.0)
     ax, ay = wx - s[7], wy - s[8]
     need = math.hypot(ax, ay)
-    most = TURN * DT
+    most = (WET_TURN if tw & RAIN else TURN) * DT
     if need > most:
         ax *= most / need
         ay *= most / need
@@ -656,7 +712,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
     if s[2] > 0:
         s[10] = 0
         return
-    if m.blaze and dist < BODY + BALL and m.h < HEAD:
+    if m.blaze and dist < body + BALL and m.h < head:
         # Une frappe de feu ne se dégage pas : elle renverse celui qui s'y frotte.
         s[3] = 2
         s[4] = 1.6
@@ -669,7 +725,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
         return
     if m.basket and m.slap > 0:
         return
-    if m.basket and dist < BODY + BALL and m.h < HEAD:
+    if m.basket and dist < body + BALL and m.h < head:
         m.slap = 0.3
         # La claque : le ballon s'envole vers le public, de plus en plus fort à chaque niveau.
         side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
@@ -682,7 +738,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
         s[10] = 0
         m.events.append("kick")
         return
-    if dist < BODY + BALL and m.h < HEAD:
+    if dist < body + BALL and m.h < head:
         # Le dégagement : vers la ligne de touche la plus proche, en cloche, et juste assez fort pour sortir
         # si le ballon ne freine pas de lui-même.
         side = 1.0 if (m.x if abs(m.x) > 0.5 else dx) >= 0 else -1.0
@@ -702,7 +758,7 @@ def player(m, i, s, live, chasing, pace, slides, zone, lunge_reach, lead, down):
         s[10] = 0
         trick(m, "feint")
     # Le tacle glissé : à bonne distance, ballon au sol, il se jette vers l'endroit où le ballon sera.
-    if wants and slides and m.h < 0.3 and 1.8 < dist < lunge_reach:
+    if wants and slides and not giant and m.h < 0.3 and 1.8 < dist < lunge_reach:
         px, py = m.x + m.vx * 0.22 - s[0], m.y + m.vy * 0.22 - s[1]
         far = math.hypot(px, py) or 1.0
         s[5], s[6] = px / far, py / far
