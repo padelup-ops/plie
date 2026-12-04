@@ -62,6 +62,10 @@ for ident, name, caps in BUNDLES:
         r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": cap},
                  "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
         print("ok     capacité" if "data" in r else "       capacité non ajoutée (Xcode la demandera à la signature)", cap, "→", ident)
+    print("       capacités de", ident, ":", ", ".join(sorted(c["attributes"].get("capabilityType") or "?" for c in
+          call("GET", f"/v1/bundleIds/{bid}/bundleIdCapabilities").get("data", []))) or "aucune")
+    profiles = call("GET", f"/v1/bundleIds/{bid}/profiles?limit=20").get("data", [])
+    print("       profils de", ident, ":", ", ".join(f"{q['attributes'].get('profileType')} {q['attributes'].get('profileState')}" for q in profiles) or "aucun")
 
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == APP]
@@ -99,4 +103,13 @@ if internal:
             r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {
                 "email": email, "firstName": u["attributes"].get("firstName"), "lastName": u["attributes"].get("lastName")},
                 "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
-        print("ÉCHEC  testeur interne" if isinstance(r, dict) and "error" in r else "ok     testeur interne ajouté", "(membre de l'équipe)")
+        bad = isinstance(r, dict) and "error" in r
+        # La raison du refus, sans l'adresse du membre : ce journal est publié.
+        why = ""
+        if bad:
+            try:
+                why = " : " + "; ".join((e.get("code") or "") + " " + (e.get("detail") or "") for e in json.loads(r["detail"]).get("errors", []))
+            except ValueError:
+                why = " : " + str(r["error"])
+            why = why.replace(email, "<adresse>")[:300]
+        print("ÉCHEC  testeur interne" + why if bad else "ok     testeur interne ajouté", "(membre de l'équipe)")

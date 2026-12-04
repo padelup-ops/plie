@@ -182,7 +182,19 @@ jobs:
 
       - name: Afficher les erreurs de signature ou d'envoi
         if: failure()
-        run: grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
+        run: |
+          grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
+          # Le journal détaillé de Xcode dit quelle demande Apple a refusée (« Authentication failed » ne le dit pas).
+          # Seules les lignes utiles sont affichées, sans adresse ni nom de certificat : ce dépôt est public.
+          LOGS=$(ls -dt "${TMPDIR%/}"/*.xcdistributionlogs /var/folders/*/*/T/*.xcdistributionlogs 2>/dev/null | head -1)
+          [ -d "$LOGS" ] || exit 0
+          ls "$LOGS"
+          for f in "$LOGS"/*.log; do
+            echo "== $(basename "$f")"
+            grep -h -i -E "error|fail|denied|forbidden|not (found|allowed|permitted)|app ?group|capabilit|entitlement|status ?code|response" "$f" \
+              | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]+/<adresse>/g; s/((Apple|iPhone|iOS) (Distribution|Development|Developer)): [^"()]*/\1: <nom> /g' \
+              | cut -c1-700 | tail -120 || true
+          done
 
       - name: Garder les symboles du build (pour lire une pile d'appels après un plantage)
         if: always()
