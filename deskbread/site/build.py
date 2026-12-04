@@ -7,7 +7,9 @@ Les textes, les langues, les prix et l'e-mail de contact sont dans texts.py.
 Relancer ce script après toute modification, puis publier le dossier public/.
 """
 import html
+import os
 import shutil
+import zipfile
 from urllib.parse import quote
 from pathlib import Path
 
@@ -314,6 +316,25 @@ def write(rel, text):
     p.write_text(text, encoding="utf-8")
 
 
+# Dossier fournisseur : fiche technique et modèles 3D, à une adresse non répertoriée (liens envoyés par e-mail aux fabricants).
+RFQ_DIR = Path(__file__).parent.parent / "supplier" / "files"
+RFQ_TOKEN_FILE = Path(__file__).parent / ".rfq-token"   # hors dépôt : le dossier du lien envoyé aux fabricants
+
+
+def rfq():
+    token = os.environ.get("RFQ_TOKEN") or (RFQ_TOKEN_FILE.read_text().strip() if RFQ_TOKEN_FILE.exists() else "")
+    if not token or not (RFQ_DIR / "deskbread-spec-rfq.pdf").exists():
+        print("ATTENTION : dossier fournisseur absent du site (.rfq-token manquant) : les liens envoyés aux fabricants ne marcheront plus après ce déploiement.")
+        return
+    dest = OUT / "rfq" / token
+    dest.mkdir(parents=True)
+    shutil.copy(RFQ_DIR / "deskbread-spec-rfq.pdf", dest / "deskbread-spec-rfq.pdf")
+    with zipfile.ZipFile(dest / "deskbread-3d-files.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(RFQ_DIR.iterdir()):
+            if f.suffix in (".step", ".stl", ".svg"):
+                z.write(f, f.name)
+
+
 def main():
     keep = {p.name: p.read_bytes() for p in OUT.glob("og-*.png")} if OUT.exists() else {}
     if OUT.exists():
@@ -334,7 +355,9 @@ def main():
         write(f"{lang}/{T[lang]['privacy_slug']}index.html", privacy(lang))
         write(f"{lang}/{T[lang]['thanks_slug']}.html", thanks(lang))
     write("_redirects", redirects())
-    write("_headers", "/assets/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n")
+    write("_headers", "/assets/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n"
+          "/rfq/*\n  X-Robots-Tag: noindex, nofollow\n")
+    rfq()
     write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
     write(
         "sitemap.xml",

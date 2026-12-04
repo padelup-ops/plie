@@ -30,3 +30,14 @@ MagSafe, note 7). Téléphone fermé, le capteur qui détecte un étui rabat se 
 l'aimant de fermeture du téléphone est juste à côté. Un aimant ici peut donc éteindre l'écran à tort ou gêner la
 fermeture. La fiche demande deux variantes détachables : B1 à gel réutilisable (sans aimant) et B2 aimantée,
 cette dernière en échantillons d'essai seulement.
+
+## Liens envoyés aux fabricants
+
+Le PDF et l'archive 3D sont servis par le site, dans un dossier `/rfq/<code>/` non répertorié et exclu des moteurs de
+recherche. Le code n'est pas dans le dépôt : `site/build.py` le lit dans `site/.rfq-token` (ou la variable `RFQ_TOKEN`).
+Sans ce fichier, un nouveau déploiement retire le dossier et les liens déjà envoyés cessent de marcher ; le code se
+retrouve dans les e-mails envoyés (dossier « Envoyés » de la messagerie du site).
+
+## Suivi
+
+Demande de prix envoyée le 4 décembre 2026 à Qiguang, Better Silicone, HordRT et JWT.
