@@ -124,31 +124,39 @@ if not any(g["attributes"].get("isInternalGroup") for g in groups):
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
 
-# Testeurs internes : les membres de l'équipe App Store Connect (ou la liste REPLINE_TESTERS, séparée par des virgules).
-# Aucune adresse n'est écrite dans ce dépôt.
+# Testeurs internes : les personnes déjà testeuses internes de Foldly (ou la liste REPLINE_TESTERS, séparée par des
+# virgules). On n'invite pas toute l'équipe App Store Connect : Apple refuse d'ailleurs ceux qui n'ont pas accès à l'app
+# (« Tester(s) cannot be assigned »). Aucune adresse n'est écrite dans ce dépôt ni dans ce journal.
 wanted = {e.strip().lower() for e in os.environ.get("REPLINE_TESTERS", "").split(",") if e.strip()}
 internal = [g for g in call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", []) if g["attributes"].get("isInternalGroup")]
-if internal:
+model = {}
+for other in [a for a in apps if a["attributes"]["bundleId"] == "com.padelup.clapet"]:
+    for g in call("GET", f"/v1/apps/{other['id']}/betaGroups?limit=50").get("data", []):
+        if g["attributes"].get("isInternalGroup"):
+            for t in call("GET", f"/v1/betaGroups/{g['id']}/betaTesters?limit=200").get("data", []):
+                if not wanted or (t["attributes"].get("email") or "").lower() in wanted:
+                    model[t["id"]] = t
+print(f"{len(model)} testeur(s) interne(s) repris de Foldly")
+if internal and model:
     gid = internal[0]["id"]
-    in_group = {t["attributes"].get("email", "").lower() for t in call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", [])}
-    for u in call("GET", "/v1/users?limit=50").get("data", []):
-        email = (u["attributes"].get("username") or "").lower()
-        if not email or (wanted and email not in wanted) or email in in_group:
-            continue
-        found = call("GET", f"/v1/betaTesters?filter[email]={email}&limit=5").get("data", [])
-        if found:
-            r = call("POST", f"/v1/betaGroups/{gid}/relationships/betaTesters", {"data": [{"type": "betaTesters", "id": found[0]["id"]}]})
-        else:
-            r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {
-                "email": email, "firstName": u["attributes"].get("firstName"), "lastName": u["attributes"].get("lastName")},
-                "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
-        bad = isinstance(r, dict) and "error" in r
-        # La raison du refus, sans l'adresse du membre : ce journal est publié.
-        why = ""
-        if bad:
-            try:
-                why = " : " + "; ".join((e.get("code") or "") + " " + (e.get("detail") or "") for e in json.loads(r["detail"]).get("errors", []))
-            except ValueError:
-                why = " : " + str(r["error"])
-            why = why.replace(email, "<adresse>")[:300]
-        print("ÉCHEC  testeur interne" + why if bad else "ok     testeur interne ajouté", "(membre de l'équipe)")
+    have = {t["id"] for t in call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", [])}
+    missing = [tid for tid in model if tid not in have]
+    if missing:
+        r = call("POST", f"/v1/betaGroups/{gid}/relationships/betaTesters", {"data": [{"type": "betaTesters", "id": tid} for tid in missing]})
+        if isinstance(r, dict) and "error" in r:
+            # Refusés d'un bloc : on les invite un par un, par leur adresse (jamais affichée).
+            for tid in missing:
+                at = model[tid]["attributes"]
+                r1 = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
+                          "attributes": {k: at.get(k) for k in ("email", "firstName", "lastName") if at.get(k)},
+                          "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
+                why = ""
+                if "error" in r1:
+                    try:
+                        why = " : " + "; ".join((e.get("code") or "") + " " + (e.get("detail") or "") for e in json.loads(r1["detail"]).get("errors", []))
+                    except ValueError:
+                        why = " : " + str(r1["error"])
+                    why = why.replace(at.get("email") or "\0", "<adresse>")[:300]
+                print("ÉCHEC  testeur interne" + why if "error" in r1 else "ok     testeur interne invité")
+    count = len(call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", []))
+    print(f"GROUPE interne : {count} testeur(s)")
