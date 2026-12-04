@@ -32,6 +32,11 @@ def call(method, path, body=None):
 
 
 APP = "com.padelup.repline"
+# Le groupe d'apps (group.com.padelup.repline) ne se crée pas par l'API, et la signature automatique de Xcode ne sait
+# pas le créer non plus : sans lui, l'export échoue avec « Authentication failed » puis « No profiles for … were
+# found ». Il se crée une fois, à la main : developer.apple.com > Certificates, Identifiers & Profiles > Identifiers >
+# App Groups > +.
+GROUP = "group.com.padelup.repline"
 # Chaque identifiant et les capacités que son profil doit porter (les mêmes que dans les droits signés par le CI).
 BUNDLES = [
     (APP, "Repline", ["HEALTHKIT", "APP_GROUPS", "IN_APP_PURCHASE"]),
@@ -65,6 +70,7 @@ if not mine:
     sys.exit(0)
 cid = mine[0]["id"]
 print("FICHE  ok", cid)
+print("GROUPE d'apps à créer à la main s'il n'existe pas encore :", GROUP)
 
 groups = call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", [])
 for g in groups:

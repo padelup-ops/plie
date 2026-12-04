@@ -81,6 +81,13 @@ l'usage commercial) et les jeux de GIF « ExerciseDB » (ce sont les animations 
 | `Repline - achat` | crée l'achat « Repline Pass » (prix, textes, pays) |
 | `Repline - voix de la vidéo` | la voix de la vidéo (Kokoro), une phrase par scène, dans la branche `ci-repline-voice` |
 
+Deux choses ne se font qu'à la main, une seule fois, parce qu'Apple ne les ouvre pas à l'API :
+
+1. **la fiche** de l'app sur App Store Connect (identifiant `com.padelup.repline`) ;
+2. **le groupe d'apps** `group.com.padelup.repline` : developer.apple.com → Certificates, Identifiers & Profiles →
+   Identifiers → menu « App Groups » → **+**. Sans lui, la signature échoue avec « Authentication failed » puis
+   « No profiles for 'com.padelup.repline…' were found » (l'app, ses widgets et la montre partagent ce groupe).
+
 À faire à la main, une fois : créer la fiche **Repline** sur App Store Connect (identifiant `com.padelup.repline`), l'API
 d'Apple ne le permet pas. Les secrets sont ceux des autres apps du dépôt (`ASC_KEY_ID`, `ASC_ISSUER_ID`,
 `ASC_PRIVATE_KEY`, `APPLE_TEAM_ID`).
