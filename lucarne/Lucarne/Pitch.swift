@@ -97,6 +97,8 @@ final class Figure {
     private let shoulders = [SCNNode(), SCNNode()]
     private let elbows = [SCNNode(), SCNNode()]
     private let keeper: Bool
+    /// Vers où regarde un gardien : le terrain. Celui d'en face nous fait face ; le nôtre nous tourne le dos.
+    private let facing: Float
     private var stride = 0.0
     private var effort: Float = 0
     private var lean: Float = 0
@@ -142,8 +144,9 @@ final class Figure {
         return node
     }
 
-    init(kit: Kit, look: Int, keeper: Bool = false) {
+    init(kit: Kit, look: Int, keeper: Bool = false, ours: Bool = false) {
         self.keeper = keeper
+        facing = ours ? 0 : Float.pi
         let skin = Figure.paint(Figure.skins[look % Figure.skins.count], shine: 0.12)
         let hair = Figure.paint(Figure.hairs[(look * 3 + 1) % Figure.hairs.count])
         let shoes: [UInt32] = [0x15171B, 0xF4F4F4, 0xE5484D, 0x2B6FE4]
@@ -206,7 +209,7 @@ final class Figure {
 
         // Il se tourne vers là où il va, sans à-coup. Le gardien fait toujours face au terrain.
         if keeper {
-            yaw = Float.pi
+            yaw = facing
         } else {
             var turn = Float(atan2(-fx, fy)) - yaw
             while turn > Float.pi { turn -= 2 * Float.pi }
@@ -322,6 +325,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     private let kit = Kit()
     private let keeperKit = Kit()
     private var figures: [Figure] = []
+    /// En match : nos coéquipiers puis notre gardien, leurs couleurs, et notre but.
+    private let mateKit = Kit()
+    private let guardKit = Kit()
+    private var mates: [Figure] = []
+    private let ownGoal = SCNNode()
     private var shownTeam = -1
     private var lastTime: TimeInterval?
     private var eyeX = 0.0
@@ -362,16 +370,20 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         buildGround()
         buildSurroundings()
         switch sport {
-        case .foot: buildGoal()
+        case .foot: buildGoal(goalNode, ours: false)
         case .basket: buildHoop()
+        case .match:
+            buildGoal(goalNode, ours: false)
+            buildGoal(ownGoal, ours: true)
         }
         buildTeam()
+        if sport.versus { buildMates() }
         buildBall(skin: skin)
         buildOutfit(outfit)
         buildAim()
         buildWeather()
         scene.rootNode.addChildNode(confetti)
-        sync(Match(), dt: 0)
+        sync(Match(sport: sport), dt: 0)
     }
 
     // MARK: Lumière, caméra
@@ -766,7 +778,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         let plane = SCNPlane(width: CGFloat(Match.width + 2 * m), height: CGFloat(Match.length + 2 * m))
         let paint = SCNMaterial()
         switch sport {
-        case .foot: paint.diffuse.contents = Stage.groundImage(theme)
+        case .foot, .match: paint.diffuse.contents = Stage.groundImage(theme)
         case .basket: paint.diffuse.contents = Stage.courtImage(theme)
         }
         paint.diffuse.mipFilter = .linear
@@ -959,8 +971,8 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         scene.rootNode.addChildNode(hoop)
     }
 
-    private func buildGoal() {
-        let goal = goalNode
+    /// Un but : celui d'en face, au fond du terrain, ou (en match) le nôtre, derrière nous, tourné dans l'autre sens.
+    private func buildGoal(_ goal: SCNNode, ours: Bool) {
         let tall = 2.5, deep = 2.2
         // Les poteaux et les filets prennent les couleurs du but choisi au vestiaire ; certains luisent.
         let white = solid(UIColor(hex: goalLook.post))
@@ -1012,7 +1024,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             wall.position = SCNVector3(Float(side * Match.goal), Float(tall / 2), Float(-deep / 2))
             goal.addChildNode(wall)
         }
-        goal.position = SCNVector3(0, 0, Float(-Match.length))
+        if ours {
+            goal.eulerAngles = SCNVector3(0, Float.pi, 0)
+        } else {
+            goal.position = SCNVector3(0, 0, Float(-Match.length))
+        }
         scene.rootNode.addChildNode(goal)
     }
 
@@ -1030,6 +1046,19 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         figures.append(keeper)
         scene.rootNode.addChildNode(keeper.root)
         scene.rootNode.addChildNode(keeper.shadow)
+    }
+
+    /// Les nôtres, en match : les coéquipiers en rouge et blanc, et notre gardien.
+    private func buildMates() {
+        mateKit.wear(shirt: 0xE5343A, shorts: 0xF4F4F4)
+        guardKit.wear(shirt: 0x35D6F5, shorts: 0x1B1E24)
+        for j in 0...Match.guardAt {
+            let last = j == Match.guardAt
+            let figure = Figure(kit: last ? guardKit : mateKit, look: j + 2, keeper: last, ours: true)
+            mates.append(figure)
+            scene.rootNode.addChildNode(figure.root)
+            scene.rootNode.addChildNode(figure.shadow)
+        }
     }
 
     /// La peau d'un ballon de basket : orange, avec ses coutures noires (l'équateur et quatre méridiens).
@@ -1062,7 +1091,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         sphere.segmentCount = 40
         let paint = SCNMaterial()
         switch sport {
-        case .foot: paint.diffuse.contents = UIImage(named: "ball-" + skin) ?? UIImage(named: "ball-classic") ?? UIColor.white
+        case .foot, .match: paint.diffuse.contents = UIImage(named: "ball-" + skin) ?? UIImage(named: "ball-classic") ?? UIColor.white
         case .basket: paint.diffuse.contents = Stage.basketballImage
         }
         paint.diffuse.mipFilter = .linear
@@ -1245,7 +1274,9 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             // Un coup de doigt, une frappe : il s'étire dans le sens où il part.
             case .swipe, .shot, .thrown: tug(match, by: 4.2)
             // Un pied, un tacle, un poteau, les gants du gardien : il s'écrase contre l'obstacle.
-            case .kick, .tackle, .post, .caught, .crowd: tug(match, by: -5)
+            case .kick, .tackle, .post, .caught, .crowd, .strike: tug(match, by: -5)
+            // Une passe d'un coéquipier : il repart, étiré vers l'avant.
+            case .pass: tug(match, by: 4.2)
             default: break
             }
         }
@@ -1340,6 +1371,25 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             }
             // Quand on arme une frappe, la caméra est juste derrière le ballon : un joueur resté entre elle et lui
             // boucherait la vue du but. Il s'efface presque entièrement.
+            figure.root.opacity = match.state == .aim && !overhead && s.y < match.y - 0.3 ? 0.1 : 1
+        }
+        // Les nôtres (en match) : les coéquipiers, puis le gardien, qui plonge du côté où il regarde.
+        for (j, figure) in mates.enumerated() {
+            guard match.mates.indices.contains(j) else {
+                figure.root.isHidden = true
+                figure.shadow.isHidden = true
+                continue
+            }
+            figure.root.isHidden = false
+            figure.shadow.isHidden = false
+            let s = match.mates[j]
+            var pose = Figure.Pose.upright
+            if j == Match.guardAt {
+                if s.mode == 1 { pose = .dive(side: -s.fx, left: 1) }
+                else if s.mode == 2 { pose = .dive(side: -s.fx, left: s.timer) }
+                else if s.mode == 3 { pose = .hold }
+            }
+            figure.show(x: s.x, y: s.y, fx: s.fx, fy: s.fy, pose: pose, dt: dt)
             figure.root.opacity = match.state == .aim && !overhead && s.y < match.y - 0.3 ? 0.1 : 1
         }
 

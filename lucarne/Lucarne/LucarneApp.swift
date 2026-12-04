@@ -47,7 +47,8 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if playing {
-                GameView(sport: scores.sport, teach: teach, onExit: { playing = false })
+                // (Le tutoriel se joue au football : le match se joue avec les mêmes gestes.)
+                GameView(sport: teach && scores.sport.versus ? .foot : scores.sport, teach: teach, onExit: { playing = false })
                     .transition(.opacity)
             } else {
                 MenuView(onPlay: {
@@ -234,7 +235,7 @@ enum Items {
 func goalsText(_ count: Int, _ sport: Sport = .foot) -> String {
     switch sport {
     case .basket: return count == 1 ? T("1 panier", "1 basket") : T("\(count) paniers", "\(count) baskets")
-    case .foot: break
+    case .foot, .match: break
     }
     return count == 1 ? T("1 but", "1 goal") : T("\(count) buts", "\(count) goals")
 }
@@ -311,7 +312,9 @@ final class Scores {
     /// Le tutoriel a été suivi (ou passé) une fois.
     /// Les sports dont le tutoriel a été suivi (ou passé) une fois.
     private var learnt: Set<Sport> = []
-    var taught: Bool { learnt.contains(sport) }
+    var taught: Bool { learnt.contains(school) }
+    /// Le sport dont on suit le tutoriel : le match s'apprend au football (ce sont les mêmes gestes).
+    private var school: Sport { sport.versus ? .foot : sport }
 
     init() {
         if Shot.route != nil {
@@ -365,7 +368,10 @@ final class Scores {
 
     /// Enregistre une partie finie. Rend vrai si c'est un record de points.
     @discardableResult
-    func record(points: Int, goals: Int) -> Bool {
+    func record(points: Int, goals: Int, in played: Sport? = nil) -> Bool {
+        // (Le sport joué n'est pas toujours celui de l'accueil : le tutoriel du match se joue au football.)
+        let sport = played ?? self.sport
+        let best = bests[sport] ?? 0, bestGoals = levels[sport] ?? 0
         let beaten = points > best
         bests[sport] = max(best, points)
         levels[sport] = max(bestGoals, goals)
@@ -375,8 +381,8 @@ final class Scores {
         if Shot.route == nil {
             let saved = UserDefaults.standard
             saved.set(coins, forKey: Scores.coinsKey)
-            saved.set(best, forKey: Scores.key(Scores.bestKey, sport))
-            saved.set(bestGoals, forKey: Scores.key(Scores.goalsKey, sport))
+            saved.set(bests[sport] ?? 0, forKey: Scores.key(Scores.bestKey, sport))
+            saved.set(levels[sport] ?? 0, forKey: Scores.key(Scores.goalsKey, sport))
             saved.set(total, forKey: Scores.totalKey)
             saved.set(runs, forKey: Scores.runsKey)
         }
@@ -439,8 +445,8 @@ final class Scores {
     }
 
     func learned() {
-        learnt.insert(sport)
-        if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.key(Scores.taughtKey, sport)) }
+        learnt.insert(school)
+        if Shot.route == nil { UserDefaults.standard.set(true, forKey: Scores.key(Scores.taughtKey, school)) }
     }
 
 }

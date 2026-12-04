@@ -34,17 +34,19 @@ struct Team {
 /// Le sport qu'on joue. Le terrain a la même taille et le ballon se dirige pareil ; ce qui change, c'est la cible
 /// (un but, un panier), la façon d'y marquer et le décor.
 enum Sport: String, CaseIterable, Identifiable {
-    case foot, basket
+    /// (Le match : du football à deux équipes, avec un chrono et un but à défendre.)
+    case foot, basket, match
 
     var id: String { rawValue }
 
     /// Les sports proposés aux joueurs (tant qu'il n'y en a qu'un, l'accueil ne montre pas de choix).
-    static let offered: [Sport] = [.foot, .basket]
+    static let offered: [Sport] = [.foot, .basket, .match]
 
     var name: String {
         switch self {
         case .foot: return T("Football", "Soccer")
         case .basket: return T("Basket", "Basketball")
+        case .match: return T("Match", "Match")
         }
     }
 
@@ -53,14 +55,18 @@ enum Sport: String, CaseIterable, Identifiable {
         switch self {
         case .foot: return "soccerball"
         case .basket: return "basketball.fill"
+        case .match: return "sportscourt.fill"
         }
     }
+
+    /// Deux équipes, un chrono : on a des coéquipiers, et un but à défendre.
+    var versus: Bool { self == .match }
 
 }
 
 /// Un geste réussi : chacun rapporte des points.
 enum Trick: String, CaseIterable {
-    case goal, corner, rocket, volley, flash, post, fire, curl, three, dunk, dodge, leap, feint, save
+    case goal, corner, rocket, volley, flash, post, fire, curl, three, dunk, dodge, leap, feint, save, pass
 
     var points: Int {
         switch self {
@@ -78,6 +84,7 @@ enum Trick: String, CaseIterable {
         case .leap: return 250
         case .feint: return 100
         case .save: return 200
+        case .pass: return 150
         }
     }
 
@@ -97,6 +104,7 @@ enum Trick: String, CaseIterable {
         case .leap: return T("Saute-mouton", "Leapfrog")
         case .feint: return T("Crochet", "Side-step")
         case .save: return T("Sauvé sur la ligne", "Saved on the line")
+        case .pass: return T("Passe", "Pass")
         }
     }
 
@@ -318,6 +326,61 @@ struct Match {
     static let boxHalf = goal + 4.5
     static let boxDeep = 9.5
 
+    // Le match (deux équipes, un chrono) : on est toujours le ballon, mais on a des coéquipiers, et un but à défendre.
+    // L'équipe d'en face joue à dix, dont deux attaquants qui attendent dans notre camp. Elle ne dégage plus en touche :
+    // celui qui touche le ballon l'envoie vers notre but (un long ballon), et de près il frappe, du côté que notre
+    // gardien laisse ouvert. Pendant ce vol le ballon est sonné, mais pas tout à fait : il répond encore un peu au doigt
+    // (`versusGrip`), de quoi se dévier du cadre. Nos coéquipiers nous relaient vers l'avant (une passe) ; notre gardien
+    // arrête et relance loin. Une sortie n'arrête plus la partie : c'est une remise en jeu.
+    // Leur gardien est plus fort qu'en solo : il plonge au bon moment et couvre son but ; on le bat de côté, quand il a
+    // suivi le ballon vers un poteau, ou en pleine lucarne (au-dessus de `versusDive`, sous la barre).
+
+    /// La durée d'un match, en secondes de jeu.
+    static let full = 60.0
+    /// Les postes de l'équipe d'en face en match : deux attaquants dans notre camp, puis les autres.
+    static let versusSpots: [(x: Double, y: Double)] = [(-5, 15), (5, 18), (0, 40), (-11, 44), (11, 44), (-5.5, 54), (5.5, 54), (-13, 58), (13, 58), (0, 60)]
+    /// Les postes de nos coéquipiers. Notre gardien est le dernier des nôtres.
+    static let mateSpots: [(x: Double, y: Double)] = [(-6, 14), (6, 17), (-9, 42), (8, 56)]
+    static let guardAt = mateSpots.count
+    /// L'allure d'un coéquipier ; il vient au ballon quand il passe à moins de `mateSeek`.
+    static let matePace = 13.0
+    static let mateSeek = 9.0
+    /// Notre gardien : son allure sur sa ligne, la vitesse de son plongeon contre la plus faible équipe, ce qu'il
+    /// perd à chaque rang, son minimum.
+    static let guardPace = 7.0
+    static let guardDive = 7.0
+    static let guardLess = 0.25
+    static let guardLeast = 4.0
+    /// Une frappe adverse : sa vitesse contre la plus faible équipe, ce qu'ajoute chaque rang, son maximum, à quelle
+    /// distance du poteau elle vise, et ce que chaque rang ajoute à sa hauteur.
+    static let strikePace = 19.0
+    static let strikeMore = 0.7
+    static let strikeMost = 27.0
+    static let strikeIn = 1.0
+    static let strikeHigh = 0.04
+    /// À moins de ça de notre but, un adversaire frappe au lieu d'allonger.
+    static let shootFrom = 26.0
+    /// La part de contrôle qui reste au ballon sonné, en match.
+    static let versusGrip = 0.2
+    /// En match, l'équipe de rang r court et presse comme celle du niveau `versusBase + r × versusSlope` du solo.
+    static let versusBase = 3.0
+    static let versusSlope = 0.25
+    /// Leur gardien : la hauteur jusqu'où il arrête en plongeant, son allure sur sa ligne (et ce qu'ajoute chaque
+    /// rang), la vitesse de son plongeon (de même, jusqu'à `versusLeapMost`).
+    static let versusDive = 1.9
+    static let versusKeeper = 5.0
+    static let versusKeeperMore = 0.3
+    static let versusLeap = 6.5
+    static let versusLeapMore = 0.45
+    static let versusLeapMost = 11.5
+    /// Un long ballon retombe à cette distance de notre but, en `longTime` seconde, et s'y écrase (il ne garde que
+    /// `longKeep` de sa vitesse).
+    static let longAt = 18.0
+    static let longTime = 0.8
+    static let longKeep = 0.35
+    /// En match, la jauge de feu monte moins vite (une frappe de feu y vaut presque un but).
+    static let versusFire = 0.5
+
     /// Les postes de l'équipe, du plus avancé au plus reculé (le ballon engage au centre).
     static let spots: [(x: Double, y: Double)] = [(0, 43), (-10, 45), (10, 45), (0, 50), (-14, 52), (14, 52), (-5.5, 56), (5.5, 56), (-12, 60), (12, 60)]
     /// Le gardien est le dernier acteur.
@@ -376,6 +439,9 @@ struct Match {
 
     enum Event {
         case swipe, jump, land, post, kick, tackle, slide, dive, caught, thrown, goal, kickoff, out
+        /// En match : un but encaissé, le coup de sifflet final, une remise en jeu, une passe d'un coéquipier, une
+        /// frappe adverse vers notre but.
+        case conceded, whistle, restart, pass, strike
         /// Une frappe de feu part ; elle renverse un joueur ou le gardien ; une frappe reçoit de l'effet.
         case blaze, knock, curl
         /// Au basket : le ballon retombe dans le public, qui le renvoie.
@@ -456,16 +522,32 @@ struct Match {
     var wish = 0.0
     var shotPower = 0.0
     var throwCount = 0
+    /// En match : la force de l'équipe d'en face (elle ne change pas pendant le match), les buts encaissés, le temps
+    /// de jeu qui reste.
+    var rank = 0
+    var against = 0
+    var clock = Match.full
+    /// Nos coéquipiers, puis notre gardien (vides hors match).
+    var mates: [ActorState] = []
+    /// Le ballon est dans notre filet.
+    var own = false
+    /// Un long ballon est en l'air, et voici où il retombera.
+    var lob = false
+    var landX = 0.0
+    var landY = 0.0
     var events: [Event] = []
 
     init() {
-        st = Match.lineUp(wait: 0, wall: false)
+        st = Match.lineUp(wait: 0, wall: false, versus: false)
     }
 
     /// Une partie d'un sport donné : l'équipe à ses postes, le ballon à sa place d'engagement.
-    init(sport: Sport) {
+    /// (En match, `rank` est la force de l'équipe d'en face.)
+    init(sport: Sport, rank: Int = 0) {
         self.sport = sport
-        st = Match.lineUp(wait: 0, wall: false)
+        self.rank = rank
+        st = Match.lineUp(wait: 0, wall: false, versus: sport.versus)
+        if sport.versus { mates = Match.mateLine() }
         y = startY
     }
 
@@ -479,7 +561,8 @@ struct Match {
     }
 
     /// Les défis du niveau en cours, un bit par défi (aucun pendant le tutoriel).
-    var twist: Int { calm ? 0 : Twist.mask(round) }
+    /// (Un match n'a pas de défi.)
+    var twist: Int { calm || versus ? 0 : Twist.mask(round) }
     func has(_ twist: Twist) -> Bool { self.twist & twist.bit != 0 }
     /// La pesanteur et la vitesse du saut de ce niveau.
     var weight: Double { has(.moon) ? Match.moonGravity : Match.gravity }
@@ -492,9 +575,9 @@ struct Match {
         return 0
     }
 
-    private static func lineUp(wait: Double, wall: Bool) -> [ActorState] {
+    private static func lineUp(wait: Double, wall: Bool, versus: Bool) -> [ActorState] {
         var all = spots.indices.map { i -> ActorState in
-            let spot = Match.spot(i, wall: wall)
+            let spot = versus ? versusSpots[i] : Match.spot(i, wall: wall)
             var s = ActorState()
             s.x = spot.x
             s.y = spot.y
@@ -511,16 +594,49 @@ struct Match {
         return all
     }
 
+    /// Les nôtres, en match : les coéquipiers à leurs postes, puis le gardien sur sa ligne.
+    private static func mateLine() -> [ActorState] {
+        var all = mateSpots.map { spot -> ActorState in
+            var s = ActorState()
+            s.x = spot.x
+            s.y = spot.y
+            s.ax = spot.x
+            s.ay = spot.y
+            s.fy = 1
+            return s
+        }
+        var guardian = ActorState()
+        guardian.y = 0.9
+        guardian.fx = 1
+        guardian.fy = 0
+        all.append(guardian)
+        return all
+    }
+
     /// Tant que le joueur n'a pas fait son premier geste, personne ne bouge.
     var live: Bool { state == .play }
+    /// Un match : deux équipes, un chrono, un but à défendre.
+    var versus: Bool { sport.versus }
+    /// La force de l'équipe d'en face : en match, celle de l'adversaire du jour ; sinon elle monte à chaque but.
+    var tier: Int { versus ? Int(Match.versusBase + Double(rank) * Match.versusSlope) : goals }
+    /// L'équipe d'en face à cet instant. En match elle joue à dix, et son gardien a sa propre allure.
+    var squad: Wave {
+        var wave = Match.wave(tier, sport)
+        if versus {
+            wave.players = Match.spots.count
+            wave.keeper = Match.versusKeeper + Match.versusKeeperMore * Double(rank)
+        }
+        return wave
+    }
     /// Combien de joueurs de champ sont sur le terrain en ce moment.
-    var players: Int { Match.wave(goals, sport).players }
+    var players: Int { squad.players }
     /// Le niveau en cours : le premier, puis un de plus à chaque but.
     var level: Int { round + 1 }
     var team: Team { Team.at(round) }
     /// La manche en cours : le nombre de buts marqués, sauf pendant la célébration d'un but, où c'est encore la
     /// manche d'avant. L'équipe suivante (son maillot, son défi) n'entre qu'à l'engagement, pas à l'instant du but.
-    var round: Int { state == .goal ? max(0, goals - 1) : goals }
+    /// (En match, c'est l'adversaire du jour, du début à la fin.)
+    var round: Int { versus ? rank : (state == .goal ? max(0, goals - 1) : goals) }
 
     // MARK: Un soixantième de seconde
 
@@ -539,7 +655,7 @@ struct Match {
         let live = self.live
         if live { since += Match.dt }
         // La jauge de feu monte tant qu'on joue (pas pendant le tutoriel).
-        if live, !calm { gauge = min(1, gauge + Match.dt / Match.fill) }
+        if live, !calm { gauge = min(1, gauge + Match.dt / Match.fill * (versus ? Match.versusFire : 1)) }
         // Une frappe ne reste « en vol » que deux secondes : après, plus d'effet ni de feu.
         if shotLeft <= 0 {
             spin = 0
@@ -558,6 +674,8 @@ struct Match {
         // que le ballon touche la pelouse ; le petit rebond d'une retombée ne l'empêche pas.
         if wish > 0 { wish -= Match.dt }
         if case .jump? = action, state == .play { wish = Match.patience }
+        // En match, un ballon sonné ne saute pas.
+        if versus, stun > 0 { wish = 0 }
         if wish > 0, state == .play, !held, h <= 0.02 || (h < 0.6 && abs(vh) < 4.5) {
             wish = 0
             vh = leap
@@ -566,13 +684,16 @@ struct Match {
             if aimRest <= 0, sport != .basket { armed = true }
             events.append(.jump)
         }
-        if let action, state == .play, !held, stun <= 0 {
+        // (En match, une frappe adverse en vol répond encore un peu au doigt : on peut la dévier. Pas un long ballon.)
+        let dazed = stun > 0
+        let grip = dazed ? Match.versusGrip : 1.0
+        if let action, state == .play, !held, !dazed || (versus && !lob) {
             switch action {
             case .jump:
                 break
             case .swipe(let dx, let dy, let power):
                 if cool <= 0 {
-                    let gain = (h <= 0.02 ? 1.0 : Match.air) * pace
+                    let gain = (h <= 0.02 ? 1.0 : Match.air) * pace * grip
                     let push = (Match.pushMin + (Match.pushMax - Match.pushMin) * power) * gain
                     let before = hypot(vx, vy)
                     if h <= 0.02 {
@@ -597,7 +718,7 @@ struct Match {
                     swipeY = y
                     events.append(.swipe)
                 }
-            case .nudge(let dx, _) where shotLeft > 0 && hypot(vx, vy) > (sport == .basket ? 4 : 10):
+            case .nudge(let dx, _) where !dazed && shotLeft > 0 && hypot(vx, vy) > (sport == .basket ? 4 : 10):
                 // La frappe vole encore : un balayage de côté lui donne de l'effet, elle tourne dans ce sens.
                 let before = spin
                 spin = max(-Match.curve, min(Match.curve, spin + dx * 1.2))
@@ -605,7 +726,7 @@ struct Match {
             case .nudge(let dx, let dy):
                 let far = hypot(dx, dy)
                 if far > 0 {
-                    let push = far * (h <= 0.02 ? 1.0 : Match.air) * pace
+                    let push = far * (h <= 0.02 ? 1.0 : Match.air) * pace * grip
                     let ux = dx / far, uy = dy / far
                     let before = hypot(vx, vy)
                     if h <= 0.02 {
@@ -632,7 +753,7 @@ struct Match {
                 }
             case .shoot(let angle, let power):
                 // Hors de la surface, on frappe d'où on veut (le doigt posé, tiré en arrière puis relâché).
-                if aimRest <= 0 { shoot(angle, power) }
+                if aimRest <= 0, !dazed { shoot(angle, power) }
             }
         }
         // L'effet : la frappe tourne sans perdre de vitesse, de moins en moins fort.
@@ -662,6 +783,12 @@ struct Match {
                     } else {
                         vh = 0
                     }
+                    if lob {
+                        // Un long ballon s'écrase en retombant : il ne roule pas jusqu'au but.
+                        lob = false
+                        vx *= Match.longKeep
+                        vy *= Match.longKeep
+                    }
                 }
             } else {
                 let speed = hypot(vx, vy)
@@ -679,7 +806,7 @@ struct Match {
         }
 
         // L'équipe
-        let wave = Match.wave(goals, sport)
+        let wave = squad
         var nearest: [(d: Double, i: Int)] = []
         for i in 0..<wave.players where st[i].mode == 0 {
             let dx = x - st[i].x, dy = y - st[i].y
@@ -716,18 +843,46 @@ struct Match {
         if k.cool > 0 { k.cool -= Match.dt }
         keeper(&k, live: live && !calm, pace: wave.keeper)
         st[Match.keeperAt] = k
+        if versus {
+            // Les nôtres : les coéquipiers, puis le gardien.
+            for j in 0..<Match.guardAt {
+                var s = mates[j]
+                if s.cool > 0 { s.cool -= Match.dt }
+                mate(j, &s, live: live)
+                mates[j] = s
+            }
+            var g = mates[Match.guardAt]
+            if g.cool > 0 { g.cool -= Match.dt }
+            guardian(&g, live: live)
+            mates[Match.guardAt] = g
+        }
 
         if held { return }
         if net {
-            // Le ballon finit sa course dans le filet.
+            // Le ballon finit sa course dans le filet (le nôtre, quand on vient d'encaisser).
             vx *= 0.9
             vy *= 0.9
             let side = Match.goal - Match.ball
             x = max(-side, min(side, x))
-            y = min(y, Match.length + 2.0)
+            if own {
+                y = max(y, -2.0)
+            } else {
+                y = min(y, Match.length + 2.0)
+            }
             return
         }
         if !live { return }
+        if versus {
+            // Le chrono ne tourne que pendant le jeu. Au bout du temps, coup de sifflet final (une frappe en vol
+            // finit sa course).
+            clock -= Match.dt
+            if clock <= 0, shotLeft <= 0 {
+                clock = 0
+                state = .over
+                events.append(.whistle)
+                return
+            }
+        }
         // Un dégagement rattrapé au bord de la ligne : un sauvetage.
         if peril > 0 {
             peril -= Match.dt
@@ -775,7 +930,7 @@ struct Match {
         // Le but (sous la barre)
         if y > Match.length + Match.ball * 0.6, abs(x) < Match.goal, h < Match.bar {
             net = true
-            let scale = 1 + 0.25 * Double(goals)
+            let scale = 1 + 0.25 * Double(tier)
             score(.goal, scale)
             if abs(x) > Match.goal - 1.1, h > 1.3 { score(.corner, scale) }
             if shotLeft > 0, shotPower >= 0.75 { score(.rocket, scale) }
@@ -795,6 +950,11 @@ struct Match {
         // traverse le mur du fond des gradins.
         if sport == .basket, !calm {
             arena()
+            return
+        }
+        // En match, une sortie n'arrête pas la partie : c'est une remise en jeu.
+        if versus {
+            restarts()
             return
         }
         // La sortie : le ballon a franchi une ligne en entier.
@@ -821,7 +981,7 @@ struct Match {
             comboLeft = 3.0
         }
         // Chaque geste réussi nourrit la jauge de feu.
-        if trick != .goal, !calm { gauge = min(1, gauge + Match.spark) }
+        if trick != .goal, !calm { gauge = min(1, gauge + Match.spark * (versus ? Match.versusFire : 1)) }
         let gain = Int(Double(trick.points) * scale * Double(trick == .goal ? 1 : max(1, combo)))
         points += gain
         tricks[trick, default: 0] += 1
@@ -842,8 +1002,225 @@ struct Match {
         edge = false
         armed = true
         shotLeft = 0
-        st = Match.lineUp(wait: 0.8, wall: has(.wall))
+        let theirs = versus && !own && goals > 0
+        own = false
+        lob = false
+        st = Match.lineUp(wait: 0.8, wall: has(.wall), versus: versus)
+        if versus { mates = Match.mateLine() }
+        if theirs {
+            // Après un but marqué, c'est l'équipe d'en face qui engage : son milieu est sur le ballon, et l'allonge aussitôt.
+            st[2].x = 0
+            st[2].y = Match.length / 2 + 0.7
+            st[2].cool = 0
+        }
         events.append(.kickoff)
+    }
+
+    /// En match : un long ballon vers nos seize mètres, où leurs attaquants attendent. Le ballon est sonné jusqu'à
+    /// ce qu'il retombe, et un instant de plus.
+    private mutating func longBall() {
+        var tx = max(-8.0, min(8.0, x * 0.4)), ty = Match.longAt
+        // Il vise celui de ses deux attaquants qui est debout, le plus près de notre but (là où il sera à l'arrivée).
+        for i in 0..<2 {
+            let o = st[i]
+            if o.mode == 0, o.y < ty + 12, o.y < y - 6 {
+                tx = o.x + o.vx * 0.4
+                ty = max(6.0, o.y + o.vy * 0.4)
+                break
+            }
+        }
+        let gx = tx - x, gy = ty - y
+        var gap = hypot(gx, gy)
+        if gap == 0 { gap = 1 }
+        let speed = max(10.0, min(60.0, gap / Match.longTime))
+        let time = gap / speed
+        vx = gx / gap * speed
+        vy = gy / gap * speed
+        vh = 0.5 * Match.gravity * time
+        h = max(h, 0.03)
+        stun = time + 0.2
+        lob = true
+        landX = tx
+        landY = ty
+    }
+
+    /// En match : notre but (ses poteaux, le but encaissé) et les remises en jeu, à la place de la fin de partie.
+    private mutating func restarts() {
+        if h < Match.bar {
+            if bounce(-Match.goal, 0, 0.16, 0.7) { events.append(.post) }
+            if bounce(Match.goal, 0, 0.16, 0.7) { events.append(.post) }
+        }
+        // Le but encaissé (sous la barre).
+        if y < -Match.ball * 0.6, abs(x) < Match.goal, h < Match.bar {
+            net = true
+            own = true
+            against += 1
+            state = .goal
+            pause = 2.4
+            combo = 0
+            comboLeft = 0
+            events.append(.conceded)
+            return
+        }
+        if y > Match.length + Match.ball {
+            // Sortie derrière leur but : leur gardien a le ballon et relance.
+            held = true
+            st[Match.keeperAt].mode = 3
+            st[Match.keeperAt].timer = 0.8
+            shotLeft = 0
+            events.append(.restart)
+        } else if y < -Match.ball {
+            // Sortie derrière notre but : notre gardien relance.
+            held = true
+            mates[Match.guardAt].mode = 3
+            mates[Match.guardAt].timer = 0.6
+            shotLeft = 0
+            events.append(.restart)
+        } else if abs(x) > Match.width / 2 + Match.ball {
+            // La touche : le ballon est remis sur la ligne, à l'arrêt, et ceux d'en face attendent un instant.
+            x = (Match.width / 2 - 0.6) * (x > 0 ? 1 : -1)
+            vx = 0; vy = 0; vh = 0; h = 0
+            stun = 0
+            shotLeft = 0
+            for i in Match.spots.indices { st[i].cool = max(st[i].cool, 1.0) }
+            events.append(.restart)
+        }
+    }
+
+    /// Un coéquipier : il tient son poste (qui suit un peu le ballon), vient au ballon quand il passe près de lui,
+    /// et le relaie vers l'avant, vers le coéquipier suivant ou vers la surface.
+    private mutating func mate(_ j: Int, _ s: inout ActorState, live: Bool) {
+        let spot = Match.mateSpots[j]
+        let hx = spot.x + x * 0.25
+        let hy = max(10.0, min(Match.length - 11.0, spot.y + (y - Match.length / 2) * 0.35))
+        let free = live && !held && s.cool <= 0 && shotLeft <= 0
+        var tx = hx, ty = hy, speed = Match.matePace * 0.7
+        if free, hypot(x - s.x, y - s.y) < Match.mateSeek {
+            tx = x + vx * 0.2
+            ty = y + vy * 0.2
+            speed = Match.matePace
+        }
+        let gx = tx - s.x, gy = ty - s.y
+        let gap = hypot(gx, gy)
+        var wx = 0.0, wy = 0.0
+        if gap > 0.15 {
+            wx = gx / gap * speed
+            wy = gy / gap * speed
+        }
+        var ax = wx - s.vx, ay = wy - s.vy
+        let need = hypot(ax, ay)
+        let most = Match.turn * Match.dt
+        if need > most {
+            ax *= most / need
+            ay *= most / need
+        }
+        s.vx += ax
+        s.vy += ay
+        s.x += s.vx * Match.dt
+        s.y += s.vy * Match.dt
+        let run = hypot(s.vx, s.vy)
+        if run > 0.3 {
+            s.fx = s.vx / run
+            s.fy = s.vy / run
+        }
+        guard free, hypot(x - s.x, y - s.y) < Match.body + Match.ball, h < Match.head else { return }
+        // La passe : vers le coéquipier le plus proche devant lui, sinon vers l'entrée de la surface.
+        var px = 0.0, py = Match.length - Match.boxDeep + 1.5
+        var best = 1e9
+        for k in 0..<Match.guardAt where k != j {
+            let o = mates[k]
+            if o.y > s.y + 5, o.y - s.y < best {
+                best = o.y - s.y
+                px = o.x
+                py = o.y + 2
+            }
+        }
+        let dx = px - x, dy = py - y
+        var far = hypot(dx, dy)
+        if far == 0 { far = 1 }
+        let pace = max(15.0, min(23.0, 12.0 + 0.6 * far))
+        vx = dx / far * pace
+        vy = dy / far * pace
+        vh = 4.5
+        h = max(h, 0.03)
+        stun = 0
+        lob = false
+        if aimRest <= 0 { armed = true }
+        s.cool = 1.6
+        score(.pass)
+        events.append(.pass)
+    }
+
+    /// Notre gardien : il suit le ballon sur sa ligne, plonge, attrape et relance loin devant.
+    /// Modes : 0 debout, 1 en plein plongeon, 2 à terre, 3 ballon en main.
+    private mutating func guardian(_ s: inout ActorState, live: Bool) {
+        let line = 0.9
+        let span = Match.goal - 0.5
+        s.y = line
+        if s.mode == 3 {
+            x = s.x
+            y = line + 0.5
+            h = 0.9
+            vx = 0; vy = 0; vh = 0
+            s.timer -= Match.dt
+            if s.timer <= 0 {
+                let side = throwCount % 2 == 0 ? 1.0 : -1.0
+                throwCount += 1
+                held = false
+                stun = 0
+                vx = side * 2.0 - s.x * 0.5
+                vy = 22.0
+                vh = 9.0
+                s.mode = 0
+                s.cool = 1.2
+                events.append(.thrown)
+            }
+            return
+        }
+        if s.mode == 1 {
+            let gap = max(-span, min(span, s.ax)) - s.x
+            let move = min(abs(gap), max(Match.guardLeast, Match.guardDive - Match.guardLess * Double(rank)) * Match.dt)
+            s.x += gap > 0 ? move : -move
+            s.timer -= Match.dt
+            if s.timer <= 0 {
+                s.mode = 2
+                s.timer = 1.0
+            }
+        } else if s.mode == 2 {
+            s.timer -= Match.dt
+            if s.timer <= 0 { s.mode = 0 }
+        } else {
+            let close = live && y < 18
+            let aim = close ? max(-1.6, min(1.6, (x + vx * 0.25) * 0.2)) : 0.0
+            let gap = aim - s.x
+            if abs(gap) > 0.02 {
+                let move = min(abs(gap), Match.guardPace * Match.dt)
+                s.x += gap > 0 ? move : -move
+            }
+            // Le plongeon : le ballon arrive vite et il est trop loin pour être rejoint en marchant.
+            if close, s.cool <= 0, vy < -3, y - line < -vy * 0.4, y > line {
+                let landing = x + vx * (y - line) / -vy
+                if abs(landing - s.x) > 0.9, abs(landing) < Match.goal + 0.5 {
+                    s.mode = 1
+                    s.timer = 0.45
+                    s.fx = landing > s.x ? 1 : -1
+                    s.ax = landing
+                    events.append(.dive)
+                }
+            }
+        }
+        if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? Match.versusDive : Match.low)) {
+            let dx = x - s.x, dy = y - line
+            let reach = Match.keeperBody + Match.ball + (s.mode == 1 ? 0.25 : 0)
+            if dx * dx + dy * dy < reach * reach {
+                held = true
+                s.mode = 3
+                s.timer = 0.5
+                peril = 0
+                shotLeft = 0
+                events.append(.caught)
+            }
+        }
     }
 
     /// La vitesse et la hauteur que donne une frappe : plus c'est fort, plus ça part vite et haut. La hauteur est celle
@@ -1010,7 +1387,7 @@ struct Match {
         edge = false
         // Plus le niveau monte, plus un contact sonne le ballon longtemps : aux premiers niveaux on se rattrape,
         // plus tard un dégagement mène presque toujours en touche.
-        stun = min(0.95, 0.35 + 0.05 * Double(goals))
+        stun = min(0.95, 0.35 + 0.05 * Double(tier))
         spin = 0
         blaze = false
         // Renvoyé en l'air dans la surface, il peut être repris de volée (sauf juste après une relance du gardien).
@@ -1094,17 +1471,23 @@ struct Match {
         // à son rythme, court un peu plus ou un peu moins vite et arrive par son côté.
         // Ceux du mur restent en ligne : leur poste ne suit presque pas le ballon en long.
         let walled = has(.wall) && i < 5
-        let spot = Match.spot(i, wall: walled)
+        let spot = versus ? Match.versusSpots[i] : Match.spot(i, wall: walled)
         let quirk = Match.quirks[i]
         let follow = min(1, quirk.react * Match.dt)
+        // (En match, leurs deux attaquants restent dans notre camp.)
+        let slideY = versus && i < 2 ? quirk.slideY * 0.3 : quirk.slideY
         s.ax += (spot.x + x * quirk.slideX - s.ax) * follow
-        s.ay += (max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * (walled ? 0.1 : quirk.slideY))) - s.ay) * follow
+        s.ay += (max(8.0, min(Match.length - 6.0, spot.y + (y - Match.length / 2) * (walled ? 0.1 : slideY))) - s.ay) * follow
         let hx = s.ax + cos(t * quirk.beat + quirk.phase) * quirk.roam
         let hy = s.ay + sin(t * quirk.beat * 0.8 + quirk.phase) * quirk.roam
         let wants = live && s.cool <= 0.4 && (chasing.contains(i) || hypot(x - hx, y - hy) < wave.zone)
         var speed = wave.pace * quirk.pace * (giant ? Match.giantPace : 1)
         var tx = hx, ty = hy
-        if wants {
+        if versus, lob, i < 2, live, s.cool <= 0.4 {
+            // Un long ballon est en l'air : leurs attaquants courent là où il retombera.
+            tx = landX
+            ty = landY
+        } else if wants {
             tx = x + vx * wave.lead * quirk.lead
             ty = y + vy * wave.lead * quirk.lead
             // De loin, il vient par son côté ; de près, droit sur le ballon.
@@ -1170,6 +1553,34 @@ struct Match {
             s.cool = 1.1
             s.brushed = false
             events.append(.kick)
+            return
+        }
+        if versus, dist < body + Match.ball, h < head {
+            // En match, il ne dégage pas : il allonge vers notre but, et de près il frappe, du côté que notre gardien
+            // laisse ouvert, à une hauteur qui change d'une fois à l'autre.
+            if hypot(x, y) < Match.shootFrom {
+                let g = mates[Match.guardAt].x
+                let side = abs(g) > 0.3 ? (g >= 0 ? -1.0 : 1.0) : (kicks % 2 == 0 ? 1.0 : -1.0)
+                let gx = side * (Match.goal - Match.strikeIn) - x, gy = -y
+                var gap = hypot(gx, gy)
+                if gap == 0 { gap = 1 }
+                let speed = min(Match.strikeMost, Match.strikePace + Match.strikeMore * Double(rank))
+                let time = gap / speed
+                vx = gx / gap * speed
+                vy = gy / gap * speed
+                vh = (0.4 + 0.3 * Double(kicks % 5) + Match.strikeHigh * Double(rank) - h + 0.5 * Match.gravity * time * time) / time
+                struck()
+                stun = max(stun, time)
+                lob = false
+                events.append(.strike)
+            } else {
+                struck()
+                longBall()
+                events.append(.kick)
+            }
+            peril = 0
+            s.cool = 1.1
+            s.brushed = false
             return
         }
         if dist < body + Match.ball, h < head {
@@ -1250,6 +1661,8 @@ struct Match {
                 vx = side * 2.0 - s.x * 0.5
                 vy = -10.5
                 vh = 6.5
+                // En match il dégage loin, vers ses attaquants.
+                if versus { longBall() }
                 s.mode = 0
                 s.cool = 1.2
                 events.append(.thrown)
@@ -1257,7 +1670,14 @@ struct Match {
             return
         }
         if s.mode == 1 {
-            s.x = max(-span, min(span, s.x + s.fx * pace * 2.2 * Match.dt))
+            if versus {
+                // En match il plonge vers l'endroit où le ballon arrive, et pas plus loin.
+                let gap = max(-span, min(span, s.ax)) - s.x
+                let move = min(abs(gap), min(Match.versusLeapMost, Match.versusLeap + Match.versusLeapMore * Double(rank)) * Match.dt)
+                s.x += gap > 0 ? move : -move
+            } else {
+                s.x = max(-span, min(span, s.x + s.fx * pace * 2.2 * Match.dt))
+            }
             s.timer -= Match.dt
             if s.timer <= 0 {
                 s.mode = 2
@@ -1268,7 +1688,9 @@ struct Match {
             if s.timer <= 0 { s.mode = 0 }
         } else {
             let close = live && y > Match.length - 18
-            let aim = close ? max(-span, min(span, x + vx * 0.25)) : 0.0
+            var aim = close ? max(-span, min(span, x + vx * 0.25)) : 0.0
+            // (En match il ne suit pas le ballon jusqu'au poteau : il reste entre le ballon et le milieu de son but.)
+            if versus { aim = max(-1.6, min(1.6, aim * 0.2)) }
             let gap = aim - s.x
             if abs(gap) > 0.02 {
                 let move = min(abs(gap), pace * Match.dt)
@@ -1279,8 +1701,10 @@ struct Match {
                 let landing = x + vx * (line - y) / vy
                 if abs(landing - s.x) > 0.9, abs(landing) < Match.goal + 0.5 {
                     s.mode = 1
-                    s.timer = 0.28
+                    // (En match, son plongeon dure jusqu'à l'arrivée du ballon.)
+                    s.timer = versus ? 0.45 : 0.28
                     s.fx = landing > s.x ? 1 : -1
+                    s.ax = landing
                     events.append(.dive)
                 }
             }
@@ -1288,7 +1712,7 @@ struct Match {
         // L'arrêt : debout il attrape jusqu'au-dessus de sa tête, en plongeant moins haut, à terre seulement les ballons au sol.
         // (Au basket, un tir qui monte ne se contre pas.)
         if sport == .basket, shotLeft > 0, vh > 0 { return }
-        if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? 1.5 : Match.low)) {
+        if !held, live, s.cool <= 0, h < (s.mode == 0 ? 2.6 : (s.mode == 1 ? (versus ? Match.versusDive : 1.5) : Match.low)) {
             let dx = x - s.x, dy = y - line
             let reach = Match.keeperBody + Match.ball + (s.mode == 1 ? 0.25 : 0)
             if dx * dx + dy * dy < reach * reach, blaze {
@@ -1352,9 +1776,13 @@ struct Bot {
         for i in 0..<horizon {
             trial.step(plan.first { $0.wait == i }?.action)
             trial.events.removeAll(keepingCapacity: true)
+            // (En match : encaisser un but, c'est le pire.)
+            if trial.against > match.against { return -2500 + Double(i) }
             if trial.net { return 2000 - Double(i) }
             // Arriver dans la surface avec une frappe à armer : presque aussi bien qu'un but.
             if trial.state == .aim { return 1500 - Double(i) }
+            // (Le coup de sifflet final d'un match : ni bien ni mal.)
+            if trial.state == .over, match.versus { break }
             if trial.state == .over { return -3000 + Double(i) }
             if trial.goals > match.goals { return 2000 - Double(i) }
         }

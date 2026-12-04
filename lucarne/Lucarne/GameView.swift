@@ -105,8 +105,9 @@ struct GameView: View {
             Sound.ambience(0.22)
             // La vitesse du ballon réglée par le joueur, et le tutoriel s'il est demandé.
             // Pour le tournage, c'est le robot qui joue, en vrai et à vitesse normale.
-            let first = Shot.route == "film" ? Play(bot: Bot(every: 10, horizon: 70), pace: scores.pace, sport: sport)
-                                             : Play(pace: scores.pace, calm: teach, sport: sport)
+            // (En match, on affronte l'équipe qui suit la dernière battue.)
+            let first = Shot.route == "film" ? Play(bot: Bot(every: 10, horizon: 70), pace: scores.pace, sport: sport, rank: opponent)
+                                             : Play(pace: scores.pace, calm: teach, sport: sport, rank: opponent)
             if Shot.route == "film" || (Shot.route != nil && Shot.level > 1) { first.stage(level: Shot.level, gauge: Shot.gauge) }
             wire(first)
             play = first
@@ -278,6 +279,27 @@ struct GameView: View {
         return (atan2(-Double(pull.width), forward), min(1, (far - 24) / 190))
     }
 
+    /// En match : le rang de l'équipe à affronter, celle qui suit la dernière battue.
+    private var opponent: Int { sport.versus ? scores.bestGoals : 0 }
+
+    /// Le chrono d'un match : « 0:47 ».
+    private static func clockText(_ left: Double) -> String {
+        let seconds = Int(max(0, left).rounded(.up))
+        return "\(seconds / 60):" + (seconds % 60 < 10 ? "0" : "") + "\(seconds % 60)"
+    }
+
+    /// La pastille d'une équipe : son maillot, et son short en bas.
+    private func disc(_ shirt: UInt32, _ shorts: UInt32) -> some View {
+        Circle()
+            .fill(Color(hex: shirt))
+            .frame(width: 22, height: 22)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Color(hex: shorts)).frame(height: 8)
+            }
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 1.5))
+    }
+
     // MARK: Ce qui s'affiche par-dessus le terrain
 
     private func hud(_ match: Match) -> some View {
@@ -309,14 +331,25 @@ struct GameView: View {
     /// En haut : le score du match (tes buts, puis ceux de l'équipe d'en face, qui n'en marque jamais),
     /// le nom de cette équipe, et en petit les points gagnés.
     private func topBar(_ match: Match) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        let seconds = Int(match.clock.rounded(.up))
+        let spoken: String = match.versus
+            ? T("Toi \(match.goals), \(match.team.name) \(match.against). Il reste \(seconds) secondes. \(match.points) points",
+                "You \(match.goals), \(match.team.name) \(match.against). \(seconds) seconds left. \(match.points) points")
+            : T("Niveau \(match.level). Toi \(match.goals), \(match.team.name) 0, \(match.points) points",
+                "Level \(match.level). You \(match.goals), \(match.team.name) 0, \(match.points) points")
+        return HStack(alignment: .top, spacing: 10) {
             Color.clear.frame(width: 44, height: 44)
             Spacer(minLength: 0)
             VStack(spacing: 4) {
                 HStack(spacing: 12) {
-                    Image(systemName: sport.symbol)
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(Ink.chalk)
+                    if match.versus {
+                        // En match : nos couleurs à gauche, les leurs à droite.
+                        disc(0xE5343A, 0xF4F4F4)
+                    } else {
+                        Image(systemName: sport.symbol)
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(Ink.chalk)
+                    }
                     Text("\(sport == .basket ? match.tally : match.goals)")
                         .font(.round(32, .black))
                         .foregroundStyle(Ink.chalk)
@@ -325,18 +358,12 @@ struct GameView: View {
                     Text("–")
                         .font(.round(24, .black))
                         .foregroundStyle(Ink.dim)
-                    Text("0")
+                    Text("\(match.against)")
                         .font(.round(32, .black))
                         .foregroundStyle(Ink.chalk)
                         .monospacedDigit()
-                    Circle()
-                        .fill(Color(hex: match.team.kit))
-                        .frame(width: 22, height: 22)
-                        .overlay(alignment: .bottom) {
-                            Rectangle().fill(Color(hex: match.team.shorts)).frame(height: 8)
-                        }
-                        .clipShape(Circle())
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.7), lineWidth: 1.5))
+                        .contentTransition(.numericText())
+                    disc(match.team.kit, match.team.shorts)
                 }
                 .padding(.horizontal, 18)
                 .frame(height: 50)
@@ -344,9 +371,18 @@ struct GameView: View {
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
                 HStack(spacing: 6) {
                     // Le niveau et les points gardent toute leur place ; c'est le nom de l'équipe qui se raccourcit.
-                    Text(T("Niveau \(match.level)", "Level \(match.level)"))
-                        .foregroundStyle(Ink.gold)
-                        .fixedSize()
+                    if match.versus {
+                        // En match, le chrono à la place du niveau ; il rougit dans les dix dernières secondes.
+                        Label(GameView.clockText(match.clock), systemImage: "timer")
+                            .labelStyle(.titleAndIcon)
+                            .foregroundStyle(match.clock <= 10 ? Ink.alert : Ink.gold)
+                            .monospacedDigit()
+                            .fixedSize()
+                    } else {
+                        Text(T("Niveau \(match.level)", "Level \(match.level)"))
+                            .foregroundStyle(Ink.gold)
+                            .fixedSize()
+                    }
                     Text("·")
                     Text(match.team.name)
                         .truncationMode(.tail)
@@ -369,8 +405,7 @@ struct GameView: View {
                 if lesson == nil, outcome == nil { twistChips(match) }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(T("Niveau \(match.level). Toi \(match.goals), \(match.team.name) 0, \(match.points) points",
-                                  "Level \(match.level). You \(match.goals), \(match.team.name) 0, \(match.points) points"))
+            .accessibilityLabel(spoken)
             Spacer(minLength: 0)
             Button {
                 Haptics.tap()
@@ -392,7 +427,7 @@ struct GameView: View {
                       "The ball goes the way you flick. The longer the flick, the faster it goes. Lift your finger between two flicks: a finger that stays down does nothing more."))
         let known = T("Tu connais tous les gestes.", "You know every move.")
         switch sport {
-        case .foot:
+        case .foot, .match:
             return [roll,
                     (T("Touche l'écran", "Tap the screen"), T("Sans glisser : le ballon saute. C'est comme ça qu'on passe par-dessus un tacle.", "Without dragging: the ball jumps. That's how you clear a sliding tackle.")),
                     (T("File vers le but", "Head for goal"), T("Entre dans la surface, devant le but.", "Roll into the box, in front of the goal.")),
@@ -492,7 +527,7 @@ struct GameView: View {
             Text(T("Temps forts \(moment.index)/\(moment.count)", "Highlights \(moment.index)/\(moment.count)"))
                 .foregroundStyle(Ink.gold)
             Text("·")
-            Text(moment.trick.title(in: sport) + T(", niveau \(moment.level)", ", level \(moment.level)"))
+            Text(moment.trick.title(in: sport) + (sport.versus ? "" : T(", niveau \(moment.level)", ", level \(moment.level)")))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -537,6 +572,8 @@ struct GameView: View {
                       " The other team comes back bigger and faster. Go as far as you can. Leave the field and it's over.")
         switch sport {
         case .foot: return T("Chaque but te fait monter d'un niveau.", "Every goal takes you up a level.") + after
+        case .match: return T("Deux équipes, soixante secondes. Tes coéquipiers, en rouge, te relaient vers l'avant ; ceux d'en face te frappent vers ton but. Marque plus qu'eux : une sortie n'arrête plus le jeu.",
+                              "Two teams, sixty seconds. Your teammates, in red, pass you forward; the others kick you at your own goal. Outscore them: going out no longer ends the game.")
         case .basket: return T("Chaque panier te fait monter d'un niveau. Ici, pas de sortie : les panneaux et le public te renvoient. Mais les claques des défenseurs sont de plus en plus fortes : freine le ballon en l'air, sinon il traverse les gradins et c'est fini.",
                                "Every basket takes you up a level. No out of bounds here: the boards and the crowd send you back. But the defenders swat harder and harder: slow the ball down in the air, or it flies out through the stands and it's over.")
         }
@@ -547,6 +584,8 @@ struct GameView: View {
         switch sport {
         case .foot: return T("Un geste courbe, ou un balayage de côté pendant le vol, donne de l'effet. La jauge de feu rend tes frappes plus fortes ; pleine, c'est la frappe de feu.",
                              "A curved flick, or a sideways sweep during the flight, adds curl. The fire gauge makes your shots stronger; when full, it's the fire shot.")
+        case .match: return T("Quand ils te frappent vers ton but, tu réponds encore un peu au doigt : balaie de côté pour sortir du cadre. Gagne pour affronter l'équipe suivante.",
+                              "When they kick you at your goal, you still answer the finger a little: sweep sideways to miss the frame. Win to face the next team.")
         case .basket: return T("À l'intérieur de la ligne à trois points, le jeu se fige : dose ton tir pour qu'il retombe dans l'anneau. Le jeu ne s'arrête pas après un panier. Un saut dans le panier, c'est un dunk.",
                                "Inside the three-point line the game freezes: judge your shot so it drops through the ring. Play doesn't stop after a basket. Jump into the hoop for a dunk.")
         }
@@ -557,7 +596,7 @@ struct GameView: View {
     /// Les défis du niveau en cours, sous la jauge : leur nom, et pour le vent le sens où il souffle.
     @ViewBuilder
     private func twistChips(_ match: Match) -> some View {
-        let twists = match.calm ? [] : Twist.at(match.round)
+        let twists = match.calm || match.versus ? [] : Twist.at(match.round)
         if !twists.isEmpty {
             HStack(spacing: 6) {
                 ForEach(twists, id: \.rawValue) { twist in
@@ -618,7 +657,7 @@ struct GameView: View {
 
     private var readyCard: some View {
         VStack(spacing: 8) {
-            Text(T("Marque tant que tu peux !", "Score while you can!"))
+            Text(sport.versus ? T("Bats \(Team.at(opponent).name) !", "Beat \(Team.at(opponent).name)!") : T("Marque tant que tu peux !", "Score while you can!"))
                 .font(.round(24, .black))
                 .foregroundStyle(Ink.chalk)
                 .multilineTextAlignment(.center)
@@ -687,10 +726,21 @@ struct GameView: View {
     /// La fin de partie : les points, le rang atteint, les buts, et le détail des gestes.
     private func resultCard(_ match: Match) -> some View {
         let done = Trick.allCases.filter { (match.tricks[$0] ?? 0) > 0 && $0 != .goal }
+        // En match : gagné ou non, le score des deux équipes, et la suite.
+        let won = match.versus && match.goals > match.against
+        let tally: String = match.versus ? "\(match.goals) – \(match.against) · " + match.team.name
+                                         : goalsText(match.goals, sport) + " · " + T("niveau \(match.level)", "level \(match.level)")
+        let next: String = won ? T("Prochain adversaire : \(Team.at(match.rank + 1).name)", "Next opponent: \(Team.at(match.rank + 1).name)")
+                               : T("Il faut gagner pour passer à l'équipe suivante.", "Win to move on to the next team.")
+        let boast: String = match.versus
+            ? T("\(match.goals) – \(match.against) contre \(match.team.name), \(pointsText(match.points)) points dans Lucarne. Le ballon, c'est moi.",
+                "\(match.goals) – \(match.against) against \(match.team.name), \(pointsText(match.points)) points in Lucarne. I am the ball.")
+            : T("\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), niveau \(match.level) dans Lucarne. Le ballon, c'est moi.",
+                "\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), level \(match.level) in Lucarne. I am the ball.")
         return VStack(spacing: 10) {
-            Text(sport == .basket ? T("Claqué hors de la salle !", "Swatted out of the arena!") : T("Sortie de terrain !", "Out of play!"))
+            Text(GameView.verdict(match))
                 .font(.round(20, .heavy))
-                .foregroundStyle(Ink.dim)
+                .foregroundStyle(won ? Ink.gold : Ink.dim)
             HStack(spacing: 10) {
                 Image(systemName: "star.fill")
                     .font(.system(size: 22, weight: .bold))
@@ -713,10 +763,19 @@ struct GameView: View {
                 .foregroundStyle(record ? Ink.gold : Ink.dim)
             HStack(spacing: 8) {
                 Image(systemName: sport.symbol)
-                Text(goalsText(match.goals, sport) + " · " + T("niveau \(match.level)", "level \(match.level)"))
+                Text(tally)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
             .font(.round(20, .black))
             .foregroundStyle(Ink.chalk)
+            if match.versus {
+                // Gagné : l'équipe suivante attend. Sinon, la revanche.
+                Text(next)
+                    .font(.round(13, .heavy))
+                    .foregroundStyle(Ink.dim)
+                    .multilineTextAlignment(.center)
+            }
             if !done.isEmpty {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 6) {
                     ForEach(done, id: \.self) { trick in
@@ -756,8 +815,7 @@ struct GameView: View {
                 } label: { Image(systemName: "house.fill").frame(width: 30) }
                     .buttonStyle(PitchButton(filled: false))
                     .accessibilityLabel(T("Accueil", "Home"))
-                ShareLink(item: T("\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), niveau \(match.level) dans Lucarne. Le ballon, c'est moi.",
-                                  "\(pointsText(match.points)) points, \(goalsText(match.goals, sport)), level \(match.level) in Lucarne. I am the ball.")) {
+                ShareLink(item: boast) {
                     Image(systemName: "square.and.arrow.up").frame(width: 30)
                 }
                 .buttonStyle(PitchButton(filled: false))
@@ -767,7 +825,8 @@ struct GameView: View {
                     // Entre deux parties, de temps en temps, une publicité (jamais avec Lucarne Pro) : la partie repart après.
                     ads.between(pro: shop.owned) { restart() }
                 } label: {
-                    Label(T("Rejouer", "Play again"), systemImage: "arrow.counterclockwise").frame(maxWidth: .infinity)
+                    Label(won ? T("Match suivant", "Next match") : T("Rejouer", "Play again"),
+                          systemImage: won ? "arrow.right" : "arrow.counterclockwise").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PitchButton())
             }
@@ -790,6 +849,15 @@ struct GameView: View {
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black.opacity(0.7)))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 1))
         .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// Le mot de la fin : comment la partie s'est terminée (en match : gagné, perdu ou nul).
+    private static func verdict(_ match: Match) -> String {
+        if match.versus {
+            if match.goals > match.against { return T("Victoire !", "You win!") }
+            return match.goals == match.against ? T("Match nul", "Draw") : T("Défaite", "Defeat")
+        }
+        return match.sport == .basket ? T("Claqué hors de la salle !", "Swatted out of the arena!") : T("Sortie de terrain !", "Out of play!")
     }
 
     private var pauseCard: some View {
@@ -836,7 +904,7 @@ struct GameView: View {
     private func restart() {
         // Le murmure du public, coupé le temps d'une publicité, reprend avec la partie.
         Sound.ambience(0.22)
-        let fresh = Play(pace: scores.pace, calm: lesson != nil, sport: sport)
+        let fresh = Play(pace: scores.pace, calm: lesson != nil, sport: sport, rank: opponent)
         if lesson != nil { lesson = 0 }
         wire(fresh)
         withAnimation(.easeOut(duration: 0.2)) {
@@ -882,9 +950,11 @@ struct GameView: View {
             // Les faits de jeu s'écrivent aussi au-dessus de l'action.
             if lesson == nil {
                 switch event {
-                case .kick: say(sport == .basket ? T("Claqué !", "Swatted!") : T("Dégagé !", "Cleared!"), 0)
+                case .kick: say(sport == .basket ? T("Claqué !", "Swatted!") : (match.versus ? T("Long ballon !", "Long ball!") : T("Dégagé !", "Cleared!")), 0)
                 case .tackle: say(T("Taclé !", "Tackled!"), 0)
-                case .caught: say(sport == .basket ? T("Capté sous le panier !", "Caught under the hoop!") : T("Capté par le gardien !", "Caught by the keeper!"), 0)
+                // (En match, il y a deux gardiens : le nôtre est celui de notre moitié de terrain.)
+                case .caught: say(sport == .basket ? T("Capté sous le panier !", "Caught under the hoop!")
+                                  : (match.versus && match.y < Match.length / 2 ? T("Arrêt de ton gardien !", "Your keeper saves!") : T("Capté par le gardien !", "Caught by the keeper!")), 0)
                 default: break
                 }
             }
@@ -893,6 +963,31 @@ struct GameView: View {
             Sound.play(.tap)
         case .thrown:
             Sound.play(.kick, volume: 0.5)
+        case .pass:
+            // La passe d'un coéquipier (ses points s'écrivent avec le geste).
+            Haptics.bump()
+            Sound.play(.kick, volume: 0.6)
+        case .strike:
+            Haptics.hit()
+            Sound.play(.kick, volume: 1)
+            say(T("Ils frappent ! Dévie-toi !", "They shoot! Swerve!"), 0)
+        case .restart:
+            Sound.play(.whistle, volume: 0.4)
+            say(T("Remise en jeu", "Restart"), 0)
+        case .conceded:
+            Haptics.failure()
+            Sound.play(.groan, volume: 0.8)
+            shout(T("BUT ENCAISSÉ", "GOAL AGAINST"))
+        case .whistle:
+            // Le coup de sifflet final : gagné ou pas, le match est fini.
+            Sound.play(.whistle)
+            if match.goals > match.against {
+                Haptics.success()
+                Sound.play(.cheer)
+            } else {
+                Haptics.failure()
+            }
+            finish(match)
         case .slide, .dive:
             Sound.play(.slide, volume: 0.5)
         case .trick(let trick, let gain):
@@ -930,7 +1025,7 @@ struct GameView: View {
             Haptics.buzz()
             Sound.play(.cheer)
             switch sport {
-            case .foot: shout(T("BUT !", "GOAL!"))
+            case .foot, .match: shout(T("BUT !", "GOAL!"))
             case .basket:
                 shout(T("PANIER !", "BASKET!"))
                 // Au basket le jeu continue : le niveau monte sans engagement.
@@ -943,7 +1038,9 @@ struct GameView: View {
         case .kickoff:
             Sound.play(.whistle, volume: 0.6)
             // Chaque but fait monter d'un niveau : l'équipe d'en face revient plus forte.
-            if lesson == nil {
+            if lesson == nil, match.versus {
+                shout(T("Engagement", "Kick-off"))
+            } else if lesson == nil {
                 shout(T("Niveau \(match.level)", "Level \(match.level)"))
                 announce(match)
             }
@@ -983,7 +1080,8 @@ struct GameView: View {
 
     private func finish(_ match: Match) {
         guard outcome == nil, lesson == nil else { return }
-        record = scores.record(points: match.points, goals: match.goals)
+        // (En match, ce qu'on garde, ce sont les équipes battues : une de plus si on a gagné.)
+        record = scores.record(points: match.points, goals: match.versus ? (match.goals > match.against ? match.rank + 1 : 0) : match.goals, in: sport)
         withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { outcome = match }
         // Derrière la carte de fin, le terrain rejoue les temps forts de la partie.
         let done = play
