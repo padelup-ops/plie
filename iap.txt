@@ -1,0 +1,16 @@
+APP_ID 6842637625
+
+== com.padelup.pichenette.pro
+ok     achat déjà créé, état WAITING_FOR_REVIEW
+ÉCHEC  textes fr-FR -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (NAME) can not be modified; ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (DESCRIPTION) can not be modified
+ÉCHEC  textes fr-CA -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (NAME) can not be modified; ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (DESCRIPTION) can not be modified
+ÉCHEC  textes en-US -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (NAME) can not be modified; ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (DESCRIPTION) can not be modified
+ÉCHEC  textes en-GB -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (NAME) can not be modified; ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (DESCRIPTION) can not be modified
+ÉCHEC  textes en-AU -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (NAME) can not be modified; ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (DESCRIPTION) can not be modified
+ÉCHEC  textes en-CA -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (NAME) can not be modified; ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: The field (DESCRIPTION) can not be modified
+ok     prix 0.99 € (base France)
+ok     disponibilité (175 pays)
+ok     capture déjà envoyée
+achat com.padelup.pichenette.pro | Punching Pro | état WAITING_FOR_REVIEW
+
+PROBLÈMES : textes fr-FR, textes fr-CA, textes en-US, textes en-GB, textes en-AU, textes en-CA
