@@ -6204,6 +6204,17 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     /// Duo ouvert à moitié plié : deux moitiés, le raccourci sur « coupé » ; « Toute la largeur » choisi l'emporte ;
     /// l'option coupée, rien ne change. Et le raccourci suit l'écran quand le contexte change.
+    /// Les noms propres tapés en minuscules prennent leur majuscule (Brett), les mots courants non (will, mark, love).
+    static func verifyProperNouns() -> Bool {
+        let s = KBSuggest()
+        s.language = "en_US"
+        let paris = s.properNoun("paris"), london = s.properNoun("london")
+        let will = s.properNoun("will"), love = s.properNoun("love"), people = s.properNoun("people")
+        let ok = paris == "Paris" && london == "London" && will == nil && love == nil && people == nil
+        print("RESULT noms propres : paris→\(paris ?? "—") london→\(london ?? "—") brett→\(s.properNoun("brett") ?? "—") will→\(will ?? "—") love→\(love ?? "—") \(ok ? "yes" : "no")")
+        return ok
+    }
+
     /// La rangée des chiffres d'une autre couleur (touches spéciales) quand l'option est allumée, et seulement elle.
     static func verifyNumberRowTint() -> Bool {
         let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 320))

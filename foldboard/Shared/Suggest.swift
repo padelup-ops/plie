@@ -645,12 +645,19 @@ final class KBSuggest {
     }
 
     /// Le nom propre d'un mot tapé en minuscules, s'il n'existe qu'avec une majuscule (Brett, Paris, Netflix).
+    /// Les listes de mots viennent de sous-titres, en minuscules : « brett », « paris », « london » y sont. On ne s'y fie
+    /// donc pas : seul le correcteur d'iOS décide (il refuse « paris » et accepte « Paris », mais accepte « will » et
+    /// « mark », qui restent des mots). Résultat gardé en mémoire, le correcteur n'est consulté qu'une fois par mot.
+    private var properCache: [String: String] = [:]
     func properNoun(_ word: String) -> String? {
         let low = word.lowercased()
-        guard word == low, low.count >= 3, low.count <= 20, low.allSatisfy({ $0.isLetter }), rank[low] == nil,
-              mine[low] == nil, isMisspelled(low) else { return nil }
+        guard word == low, low.count >= 3, low.count <= 20, low.allSatisfy({ $0.isLetter }), mine[low] == nil else { return nil }
+        if let c = properCache[low] { return c.isEmpty ? nil : c }
         let cap = low.prefix(1).uppercased() + low.dropFirst()
-        return isMisspelled(cap) ? nil : cap
+        let found = isMisspelled(low) && !isMisspelled(cap) ? cap : ""
+        if properCache.count > 2000 { properCache.removeAll() }
+        properCache[low] = found
+        return found.isEmpty ? nil : found
     }
 
     private func isMisspelled(_ word: String, in lang: String? = nil) -> Bool {
