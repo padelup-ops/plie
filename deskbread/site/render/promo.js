@@ -1,10 +1,10 @@
 // Deskbread : rendu de la vidéo promo.  node promo.js fr|en|ja [nom] [adresse]  ->  out/promo-<lang>.mp4 (1200×1200, 30 i/s).
 // Même préparation que render.js (modèle duo.glb, lib/, serveur local sur le port 8766), plus le dossier fonts/ du site,
 // la musique (music6.wav, branche ci-foldboard-video-src) et, pour le japonais, npm i @fontsource/noto-sans-jp.
-// Le son est fabriqué par sound.py à partir des repères de promo.html ; la voix anglaise (dossier voice/) accompagne les versions en et ja.
+// Le son est fabriqué par sound.py à partir des repères de promo.html ; la voix (voice.py) accompagne la version anglaise (voice/) et la version japonaise (voice-ja/).
 const { chromium } = require('playwright'); const fs = require('fs'); const { execFileSync } = require('child_process');
 const lang = process.argv[2] || 'fr', name = process.argv[3] || 'Deskbread', url = process.argv[4] || 'deskbread.com', FPS = 30;
-const VOICE = { en: true, ja: true };
+const VOICE = { en: 'voice', ja: 'voice-ja' };
 (async () => {
   const dir = `frames-${lang}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); fs.mkdirSync('out', { recursive: true });
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -13,7 +13,7 @@ const VOICE = { en: true, ja: true };
   await p.waitForFunction(() => window.ready, null, { timeout: 120000 }); await p.evaluate(() => window.ready);
   const film = await p.evaluate(() => window.FILM), dur = film.duration, n = Math.round(dur * FPS);
   fs.writeFileSync('out/cues.json', JSON.stringify(film));
-  execFileSync('python3', ['sound.py', 'out/cues.json', `out/sound-${lang}.wav`, ...(VOICE[lang] ? ['--voice'] : [])], { stdio: 'inherit' });
+  execFileSync('python3', ['sound.py', 'out/cues.json', `out/sound-${lang}.wav`, ...(VOICE[lang] ? ['--voice', VOICE[lang]] : [])], { stdio: 'inherit' });
   if (process.env.SOUND_ONLY) { await b.close(); return; }
   for (let i = 0; i < n; i++) { await p.evaluate(t => window.frame(t), i / FPS); await p.screenshot({ path: `${dir}/f_${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 95 }); }
   await b.close();

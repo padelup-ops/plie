@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deskbread : bande-son de la vidéo promo (numpy seul).
 
-    python3 sound.py cues.json sortie.wav [--voice] [--music music6.wav]
+    python3 sound.py cues.json sortie.wav [--voice [dossier]] [--music music6.wav]
 
 cues.json vient de promo.html (window.FILM) : durée, chocs, « pop », début des phrases de la voix.
 Sans le patin, chaque choc du téléphone contre la table fait « clac » ; avec le patin, les appuis sont muets.
@@ -88,6 +88,7 @@ def main():
     args = sys.argv[1:]
     cues_path, out = args[0], args[1]
     with_voice = '--voice' in args
+    voice_dir = args[args.index('--voice') + 1] if with_voice and len(args) > args.index('--voice') + 1 and not args[args.index('--voice') + 1].startswith('--') else 'voice'
     music_path = args[args.index('--music') + 1] if '--music' in args else 'music6.wav'
     film = json.load(open(cues_path))
     dur, cues = film['duration'], film['cues']
@@ -98,7 +99,7 @@ def main():
     duck = np.ones(n)
     if with_voice:
         for k, at in enumerate(cues['voice']):
-            v, sr = read_wav(f'voice/l{k + 1}.wav')
+            v, sr = read_wav(f'{voice_dir}/l{k + 1}.wav')
             v = resample(v[:, 0], sr)
             loud = np.sqrt((v[np.abs(v) > 0.02 * np.abs(v).max()] ** 2).mean())
             v *= min(0.11 / loud, 0.7 / np.abs(v).max())            # même niveau perçu d'une phrase à l'autre
