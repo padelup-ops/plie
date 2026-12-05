@@ -16,52 +16,33 @@ final class Aquarium: Placeable {
     let node = SCNNode()
     let slot: Slot = .aquarium
     var placement: Placement?
-    /// `false` : le mode nuit. Les poissons ralentissent, la rampe et les filets de lumière baissent.
+    /// `false` : le mode nuit. Les poissons ralentissent, la lueur du bac et les filets de lumière baissent.
     var lively: Bool = true
 
     // MARK: Les mesures
 
-    private static let width: Float = 0.42
-    private static let depth: Float = 0.24
-    /// Le dessus du socle, du sable, de l'eau et du verre.
-    private static let baseTop: Float = 0.024
-    private static let sandTop: Float = 0.052
-    private static let waterTop: Float = 0.218
-    private static let glassTop: Float = 0.238
-    /// L'épaisseur du verre.
+    private static let width: Float = 0.42, depth: Float = 0.24
+    /// Le dessus du socle, du sable, de l'eau et du verre ; l'épaisseur du verre.
+    private static let baseTop: Float = 0.024, sandTop: Float = 0.052, waterTop: Float = 0.218, glassTop: Float = 0.238
     private static let pane: Float = 0.006
     /// Le rocher percé (les poissons passent par-dessus) et la pierre d'où montent les bulles.
-    private static let rockX: Float = -0.125
-    private static let rockZ: Float = -0.045
-    private static let springX: Float = 0.168
-    private static let springZ: Float = -0.082
-    private static let up = Vec3(0, 1, 0)
-    private static let across = Vec3(1, 0, 0)
-    private static let out = Vec3(0, 0, 1)
+    private static let rockX: Float = -0.125, rockZ: Float = -0.045
+    private static let springX: Float = 0.165, springZ: Float = -0.04
+    private static let up = Vec3(0, 1, 0), across = Vec3(1, 0, 0), out = Vec3(0, 0, 1)
 
     // MARK: Ce qui bouge
 
-    /// Un poisson : son nœud (nez vers +x), sa queue, et la promenade qui lui est propre.
+    /// Un poisson : son nœud (nez vers +x), sa queue, son rôle, et où il en est.
     private struct Swimmer {
-        let node: SCNNode
-        let tail: SCNNode
-        let home: Vec3
-        let reach: Vec3
-        let rate: Vec3
-        let phase: Vec3
-        var yaw: Float = 0
-        var beat: Float = 0
-        var speed: Float = 0
+        let node: SCNNode, tail: SCNNode
+        let role: Role
+        var yaw: Float = 0, beat: Float = 0, speed: Float = 0
     }
 
     /// Une feuille en deux morceaux : le haut suit le bas avec un temps de retard, d'où l'ondulation.
     private struct Blade {
-        let lower: SCNNode
-        let upper: SCNNode
-        let yaw: Float
-        let lean: Float
-        let rate: Float
-        let phase: Float
+        let lower: SCNNode, upper: SCNNode
+        let yaw: Float, lean: Float, rate: Float, phase: Float
     }
 
     /// Un voile de lumière ajouté par-dessus le reste : un reflet, une couche de filets de lumière.
@@ -84,7 +65,7 @@ final class Aquarium: Placeable {
     private var lampLevel: Float = -1
     /// De la pièce vers le repère de l'aquarium : pour savoir d'où le spectateur et la lumière le regardent.
     private var toLocal: simd_float4x4 = matrix_identity_float4x4
-    /// L'horloge des poissons (elle ralentit la nuit) et leur allure, de 0,28 (nuit) à 1.
+    /// L'horloge des poissons (elle ralentit la nuit) et leur allure, de 0,28 (la nuit) à 1.
     private var swim: Double = 0
     private var pace: Float = 1
 
@@ -165,18 +146,17 @@ final class Aquarium: Placeable {
         let size = Vec3(Aquarium.width - 2 * Aquarium.pane - 0.002, top - bottom, Aquarium.depth - 2 * Aquarium.pane - 0.002)
         bed.addChildNode(Build.box(size, at: Vec3(0, (top + bottom) / 2, 0), material: grain))
         // Une petite dune sous le rocher
-        let dune = Build.sphere(radius: 0.045, at: Vec3(Aquarium.rockX, top - 0.002, Aquarium.rockZ), material: grain)
+        let dune = Aquarium.bead(0.045, at: Vec3(Aquarium.rockX, top - 0.002, Aquarium.rockZ), material: grain, segments: 24)
         dune.simdScale = Vec3(1.25, 0.2, 0.9)
         bed.addChildNode(dune)
-
         let pebbles: [(Vec3, Float, UInt32)] = [(Vec3(0.10, 0, 0.06), 0.016, 0x8E9499), (Vec3(0.135, 0, 0.042), 0.011, 0x6F7A82),
                                                 (Vec3(0.072, 0, 0.076), 0.009, 0xB8B2A6)]
         for (at, radius, tone) in pebbles {
-            let pebble = Build.sphere(radius: radius, at: at + Vec3(0, top + radius * 0.3, 0), material: Paint.gloss(UIColor(hex: tone), shine: 0.2))
+            let smooth = Paint.gloss(UIColor(hex: tone), shine: 0.2)
+            let pebble = Aquarium.bead(radius, at: at + Vec3(0, top + radius * 0.3, 0), material: smooth, segments: 16)
             pebble.simdScale = Vec3(1.2, 0.6, 1)
             bed.addChildNode(pebble)
         }
-
         // Le rocher percé : un anneau dressé, à demi enfoui, épaulé par deux blocs.
         let stone = Paint.matte(UIColor(hex: 0x6B6258))
         let ring = SCNTorus(ringRadius: 0.028, pipeRadius: 0.013)
@@ -186,11 +166,10 @@ final class Aquarium: Placeable {
         arch.simdOrientation = simd_quatf(angle: 0.5, axis: Aquarium.up) * simd_quatf(angle: Float.pi / 2 - 0.15, axis: Aquarium.across)
         arch.simdScale = Vec3(1.15, 1.3, 1)
         bed.addChildNode(arch)
-        let shoulder = Build.sphere(radius: 0.024, at: Vec3(Aquarium.rockX - 0.036, top + 0.012, Aquarium.rockZ + 0.006), material: stone)
+        let shoulder = Aquarium.bead(0.024, at: Vec3(Aquarium.rockX - 0.036, top + 0.012, Aquarium.rockZ + 0.006), material: stone, segments: 16)
         shoulder.simdScale = Vec3(1.2, 0.8, 1)
         bed.addChildNode(shoulder)
-        bed.addChildNode(Build.sphere(radius: 0.016, at: Vec3(Aquarium.rockX + 0.04, top + 0.007, Aquarium.rockZ - 0.012), material: stone))
-
+        bed.addChildNode(Aquarium.bead(0.016, at: Vec3(Aquarium.rockX + 0.04, top + 0.007, Aquarium.rockZ - 0.012), material: stone, segments: 16))
         bed.addChildNode(Build.cylinder(radius: 0.012, height: 0.01, at: Vec3(Aquarium.springX, top + 0.004, Aquarium.springZ),
                                         material: Paint.matte(UIColor(hex: 0x2B3138))))
         node.addChildNode(bed.flattenedClone())
@@ -200,22 +179,18 @@ final class Aquarium: Placeable {
     private func buildLife() {
         plant(at: Vec3(0.075, Aquarium.sandTop, -0.072), count: 5, height: 0.135, tones: [0x2E9E5B, 0x45BF6E, 0x23805A], seed: 0.4)
         plant(at: Vec3(-0.035, Aquarium.sandTop, -0.086), count: 4, height: 0.095, tones: [0xC2456B, 0xD9627E, 0x9E3558], seed: 2.3)
-
         for role in Aquarium.cast {
-            let fish = Aquarium.fish(Aquarium.looks[role.kind % Aquarium.looks.count], size: role.size)
-            node.addChildNode(fish.root)
-            school.append(Swimmer(node: fish.root, tail: fish.tail, home: role.home, reach: role.reach, rate: role.rate, phase: role.phase))
+            let made = Aquarium.fish(Aquarium.looks[role.kind % Aquarium.looks.count], size: role.size)
+            node.addChildNode(made.root)
+            school.append(Swimmer(node: made.root, tail: made.tail, role: role))
         }
-
         // Les bulles : dix nœuds pour une seule forme, recyclés sans fin.
-        let pearl = SCNSphere(radius: 0.0055)
-        pearl.segmentCount = 10
         let film = SCNMaterial()
         film.lightingModel = .constant
         film.diffuse.contents = UIColor(hex: 0xE8FBFF)
         film.transparency = 0.55
         film.writesToDepthBuffer = false
-        pearl.materials = [film]
+        let pearl: SCNGeometry? = Aquarium.bead(0.0055, at: Vec3(0, 0, 0), material: film, segments: 10).geometry
         for _ in 0..<10 {
             let bubble = SCNNode(geometry: pearl)
             bubble.renderingOrder = 11
@@ -228,6 +203,10 @@ final class Aquarium: Placeable {
     /// L'eau, sa surface, les filets de lumière sur le sable, les reflets du verre et la lueur du bac.
     private func buildLight() {
         let ix: Float = Aquarium.width / 2 - Aquarium.pane - 0.001, iz: Float = Aquarium.depth / 2 - Aquarium.pane - 0.001
+        /// Un rectangle couché, centré sur l'axe du bac.
+        func flat(_ hx: Float, _ hz: Float, _ y: Float) -> [Vec3] {
+            [Vec3(-hx, y, hz), Vec3(hx, y, hz), Vec3(hx, y, -hz), Vec3(-hx, y, -hz)]
+        }
         // L'eau : un volume à peine teinté, qui ne dépend pas des lampes (le bac a sa propre rampe).
         let tint = SCNMaterial()
         tint.lightingModel = .constant
@@ -243,10 +222,10 @@ final class Aquarium: Placeable {
         // La surface : des rides qui défilent sur un plan qui tangue à peine.
         let skin = Paint.image(Aquarium.ripples, tile: true, lit: false)
         skin.writesToDepthBuffer = false
-        let plane = Build.panel([Vec3(-ix, 0, iz), Vec3(ix, 0, iz), Vec3(ix, 0, -iz), Vec3(-ix, 0, -iz)],
-                                uv: [Vec2(0, 1.25), Vec2(2.2, 1.25), Vec2(2.2, 0), Vec2(0, 0)], material: skin)
+        let plane = Build.panel(flat(ix, iz, 0), uv: [Vec2(0, 1.25), Vec2(2.2, 1.25), Vec2(2.2, 0), Vec2(0, 0)], material: skin)
         plane.renderingOrder = 12
         plane.castsShadow = false
+        // `Build.panel` copie la matière : c'est la copie qu'on anime.
         ripple = plane.geometry?.firstMaterial
         surface.simdPosition = Vec3(0, Aquarium.waterTop, 0)
         surface.addChildNode(plane)
@@ -255,13 +234,10 @@ final class Aquarium: Placeable {
         // Les filets de lumière : deux couches de la même image, tournées l'une par rapport à l'autre, qui glissent en
         // sens contraires. Là où elles se croisent, le sable s'allume.
         let y: Float = Aquarium.sandTop + 0.0015
-        let first = Aquarium.veil([Vec3(-ix, y, iz), Vec3(ix, y, iz), Vec3(ix, y, -iz), Vec3(-ix, y, -iz)],
-                                  uv: [Vec2(0, 0.9), Vec2(1.6, 0.9), Vec2(1.6, 0), Vec2(0, 0)], image: Aquarium.web, order: 1)
-        let second = Aquarium.veil([Vec3(-ix, y + 0.0005, iz), Vec3(ix, y + 0.0005, iz), Vec3(ix, y + 0.0005, -iz), Vec3(-ix, y + 0.0005, -iz)],
-                                   uv: [Vec2(0.2, 1.3), Vec2(2.0, 0.6), Vec2(2.4, 1.5), Vec2(0.6, 2.2)], image: Aquarium.web, order: 1)
+        let first = Aquarium.veil(flat(ix, iz, y), uv: [Vec2(0, 0.9), Vec2(1.6, 0.9), Vec2(1.6, 0), Vec2(0, 0)], image: Aquarium.web, order: 1)
+        let second = Aquarium.veil(flat(ix, iz, y + 0.0005), uv: [Vec2(0.2, 1.3), Vec2(2.0, 0.6), Vec2(2.4, 1.5), Vec2(0.6, 2.2)],
+                                   image: Aquarium.web, order: 1)
         caustics = [first, second]
-        node.addChildNode(first.node)
-        node.addChildNode(second.node)
 
         // Les reflets : un éclat sur la face avant, un sur le flanc que l'on voit, un sur l'eau. `update` les fait
         // glisser avec la tête du spectateur.
@@ -269,14 +245,11 @@ final class Aquarium: Placeable {
                                   image: Aquarium.streak, order: 30)
         let flank = Aquarium.veil([Vec3(0, -0.08, 0.045), Vec3(0, -0.08, -0.045), Vec3(0, 0.08, -0.045), Vec3(0, 0.08, 0.045)],
                                   image: Aquarium.streak, order: 30)
-        let above = Aquarium.veil([Vec3(-0.08, 0, 0.045), Vec3(0.08, 0, 0.045), Vec3(0.08, 0, -0.045), Vec3(-0.08, 0, -0.045)],
-                                  image: Aquarium.sheen, order: 30)
+        let above = Aquarium.veil(flat(0.08, 0.045, 0), image: Aquarium.sheen, order: 30)
         frontGlint = front
         sideGlint = flank
         topGlint = above
-        node.addChildNode(front.node)
-        node.addChildNode(flank.node)
-        node.addChildNode(above.node)
+        for layer in [first, second, front, flank, above] { node.addChildNode(layer.node) }
 
         // La lueur du bac. Son support annule l'échelle de l'aquarium (voir `layout`) : la portée reste en mètres.
         lampHolder.simdPosition = Vec3(0, 0.2, 0)
@@ -292,8 +265,17 @@ final class Aquarium: Placeable {
         let panel = Build.panel(corners, uv: uv, material: base)
         panel.renderingOrder = order
         panel.castsShadow = false
-        // `Build.panel` copie la matière : c'est la copie qu'on anime.
         return Veil(node: panel, paint: panel.geometry?.firstMaterial ?? base)
+    }
+
+    /// Une boule à peu de facettes : à cette taille, celles de `Build.sphere` seraient du gâchis.
+    private static func bead(_ radius: Float, at center: Vec3, material: SCNMaterial, segments: Int) -> SCNNode {
+        let sphere = SCNSphere(radius: CGFloat(radius))
+        sphere.segmentCount = segments
+        sphere.materials = [material]
+        let ball = SCNNode(geometry: sphere)
+        ball.simdPosition = center
+        return ball
     }
 
     /// Une plante : des feuilles en fer de lance, en deux morceaux articulés, plantées en rond.
@@ -311,7 +293,8 @@ final class Aquarium: Placeable {
             lower.addChildNode(upper)
             let stem = SCNCone(topRadius: CGFloat(wide), bottomRadius: CGFloat(wide * 0.45), height: CGFloat(tall * 0.5))
             let tip = SCNCone(topRadius: 0, bottomRadius: CGFloat(wide), height: CGFloat(tall * 0.5))
-            for (shape, holder) in [(stem, lower), (tip, upper)] {
+            let halves: [(SCNCone, SCNNode)] = [(stem, lower), (tip, upper)]
+            for (shape, holder) in halves {
                 shape.radialSegmentCount = 8
                 shape.materials = [leaf]
                 let part = SCNNode(geometry: shape)
@@ -320,7 +303,8 @@ final class Aquarium: Placeable {
                 holder.addChildNode(part)
             }
             node.addChildNode(lower)
-            blades.append(Blade(lower: lower, upper: upper, yaw: turn, lean: 0.1 + 0.1 * abs(cos(k * 1.3)), rate: 0.9 + 0.12 * k, phase: k * 1.1 + seed))
+            let lean: Float = 0.1 + 0.1 * abs(cos(k * 1.3))
+            blades.append(Blade(lower: lower, upper: upper, yaw: turn, lean: lean, rate: 0.9 + 0.12 * k, phase: k * 1.1 + seed))
         }
     }
 
@@ -328,28 +312,22 @@ final class Aquarium: Placeable {
 
     /// L'allure d'une espèce. Les proportions sont données pour un corps de demi-longueur 1.
     private struct Look {
-        let body: UInt32
-        let fins: UInt32
-        let mark: UInt32
+        let body: UInt32, fins: UInt32, mark: UInt32
         /// La hauteur et l'épaisseur du corps.
-        let tall: Float
-        let thick: Float
+        let tall: Float, thick: Float
         /// La marque (ventre clair, bande) : sa taille et sa place.
-        let markSize: Vec3
-        let markAt: Vec3
+        let markSize: Vec3, markAt: Vec3
         /// La queue : fourchue ou en éventail, sa longueur, son ouverture.
         let forked: Bool
-        let tail: Float
-        let fan: Float
+        let tail: Float, fan: Float
         /// La nageoire du dos et celle du ventre (0 : pas de nageoire).
-        let crest: Float
-        let keel: Float
+        let crest: Float, keel: Float
     }
 
-    /// La braise (ronde, corail, queue fourchue jaune), la flèche (effilée, turquoise, nageoires magenta) et la lune
-    /// (un disque doré, haut, aux grandes nageoires violettes).
+    /// La braise (ronde, corail, ventre crème, queue fourchue jaune), la flèche (effilée, turquoise, nageoires magenta)
+    /// et la lune (un disque doré, haut, aux grandes nageoires violettes).
     private static let looks: [Look] = [
-        Look(body: 0xFF5236, fins: 0xFFC531, mark: 0xFFE7C2, tall: 0.72, thick: 0.46, markSize: Vec3(0.72, 0.40, 0.475), markAt: Vec3(0.04, -0.36, 0),
+        Look(body: 0xFF5236, fins: 0xFFC531, mark: 0xFFE7C2, tall: 0.72, thick: 0.46, markSize: Vec3(0.72, 0.40, 0.43), markAt: Vec3(0.04, -0.36, 0),
              forked: true, tail: 0.95, fan: 0.3, crest: 0.5, keel: 0),
         Look(body: 0x12CFC0, fins: 0xE83E8C, mark: 0xF2FFFB, tall: 0.44, thick: 0.32, markSize: Vec3(0.78, 0.11, 0.335), markAt: Vec3(0.02, 0.05, 0),
              forked: false, tail: 1.1, fan: 0.42, crest: 0.4, keel: 0.3),
@@ -357,14 +335,12 @@ final class Aquarium: Placeable {
              forked: false, tail: 0.8, fan: 0.7, crest: 0.75, keel: 0.6),
     ]
 
-    /// Un rôle : quelle espèce, quelle taille, et sa promenade (centre, amplitude, pulsations, phases).
+    /// Un rôle : quelle espèce, quelle taille (la demi-longueur du corps), et sa promenade : son centre, son amplitude,
+    /// ses pulsations et ses phases sur chaque axe.
     private struct Role {
         let kind: Int
         let size: Float
-        let home: Vec3
-        let reach: Vec3
-        let rate: Vec3
-        let phase: Vec3
+        let home: Vec3, reach: Vec3, rate: Vec3, phase: Vec3
     }
 
     /// Les amplitudes laissent toujours un poisson entier entre la promenade et le verre, le sable ou la surface :
@@ -392,29 +368,27 @@ final class Aquarium: Placeable {
         let cone = SCNCone(topRadius: 0, bottomRadius: CGFloat(spread), height: CGFloat(length))
         cone.radialSegmentCount = 10
         cone.materials = [material]
-        let fin = SCNNode(geometry: cone)
-        fin.simdScale = Vec3(1, 1, 0.12)
-        fin.simdEulerAngles = Vec3(0, 0, -Float.pi / 2 - angle)
-        fin.simdPosition = tip + Vec3(-cos(angle), sin(angle), 0) * (length / 2)
-        return fin
+        let shape = SCNNode(geometry: cone)
+        shape.simdScale = Vec3(1, 1, 0.12)
+        shape.simdEulerAngles = Vec3(0, 0, -Float.pi / 2 - angle)
+        shape.simdPosition = tip + Vec3(-cos(angle), sin(angle), 0) * (length / 2)
+        return shape
     }
 
     /// Une nageoire du dos ou du ventre : sa base est sur le corps, en `base`, et sa pointe part dans la direction `angle`.
     private static func crest(length: Float, spread: Float, angle: Float, base: Vec3, material: SCNMaterial) -> SCNNode {
-        fin(length: length, spread: spread, angle: angle + Float.pi, tip: base + Vec3(-cos(angle), sin(angle), 0) * length, material: material)
+        let tip: Vec3 = base + Vec3(-cos(angle), sin(angle), 0) * length
+        return fin(length: length, spread: spread, angle: angle + Float.pi, tip: tip, material: material)
     }
 
     /// Un poisson, le nez vers +x. `size` : la demi-longueur du corps. Seule la queue reste un nœud à part : elle bat.
     private static func fish(_ look: Look, size r: Float) -> (root: SCNNode, tail: SCNNode) {
         let skin = vivid(look.body), fins = vivid(look.fins)
         let fixed = SCNNode()
-        let ball = SCNSphere(radius: CGFloat(r))
-        ball.segmentCount = 20
-        ball.materials = [skin]
-        let body = SCNNode(geometry: ball)
+        let body = bead(r, at: Vec3(0, 0, 0), material: skin, segments: 20)
         body.simdScale = Vec3(1, look.tall, look.thick)
         fixed.addChildNode(body)
-        let mark = Build.sphere(radius: r, at: look.markAt * r, material: vivid(look.mark))
+        let mark = bead(r, at: look.markAt * r, material: vivid(look.mark), segments: 16)
         mark.simdScale = look.markSize
         fixed.addChildNode(mark)
         let top: Float = r * look.tall * 0.85
@@ -426,29 +400,16 @@ final class Aquarium: Placeable {
         let white = Paint.matte(UIColor(hex: 0xFDFDF8)), pupil = Paint.gloss(UIColor(hex: 0x10151C), shine: 0.8)
         for side in [-1, 1] as [Float] {
             let z: Float = side * r * look.thick * 0.74
-            let eye = SCNSphere(radius: CGFloat(r * 0.13))
-            eye.segmentCount = 10
-            eye.materials = [white]
-            let socket = SCNNode(geometry: eye)
-            socket.simdPosition = Vec3(r * 0.6, r * look.tall * 0.2, z)
-            fixed.addChildNode(socket)
-            let dot = SCNSphere(radius: CGFloat(r * 0.08))
-            dot.segmentCount = 8
-            dot.materials = [pupil]
-            let iris = SCNNode(geometry: dot)
-            iris.simdPosition = Vec3(r * 0.64, r * look.tall * 0.2, z + side * r * 0.075)
-            fixed.addChildNode(iris)
+            fixed.addChildNode(bead(r * 0.13, at: Vec3(r * 0.6, r * look.tall * 0.2, z), material: white, segments: 10))
+            fixed.addChildNode(bead(r * 0.08, at: Vec3(r * 0.64, r * look.tall * 0.2, z + side * r * 0.075), material: pupil, segments: 8))
         }
         let root = SCNNode()
         root.addChildNode(fixed.flattenedClone())
         let tail = SCNNode()
         tail.simdPosition = Vec3(-r * 0.9, 0, 0)
-        if look.forked {
-            for lobe in [-0.5, 0.5] as [Float] {
-                tail.addChildNode(fin(length: r * look.tail, spread: r * look.fan, angle: lobe, tip: Vec3(0, 0, 0), material: fins))
-            }
-        } else {
-            tail.addChildNode(fin(length: r * look.tail, spread: r * look.fan, angle: 0, tip: Vec3(0, 0, 0), material: fins))
+        let lobes: [Float] = look.forked ? [-0.5, 0.5] : [0]
+        for lobe in lobes {
+            tail.addChildNode(fin(length: r * look.tail, spread: r * look.fan, angle: lobe, tip: Vec3(0, 0, 0), material: fins))
         }
         root.addChildNode(tail)
         return (root, tail)
@@ -483,6 +444,14 @@ final class Aquarium: Placeable {
         Float((t * rate).truncatingRemainder(dividingBy: 1))
     }
 
+    /// Pose un reflet et règle sa force (0 : caché).
+    private static func show(_ glint: Veil?, at position: Vec3, strength: Float) {
+        guard let glint else { return }
+        glint.node.simdPosition = position
+        glint.node.isHidden = strength < 0.02
+        glint.paint.diffuse.intensity = CGFloat(strength)
+    }
+
     func update(_ frame: RoomFrame) {
         let dt: Float = frame.dt
         let now: Double = frame.time
@@ -497,11 +466,12 @@ final class Aquarium: Placeable {
         let ease: Float = dt > 0 ? 1 - exp(-dt * 5) : 1
         for i in 0..<school.count {
             var s: Swimmer = school[i]
-            let x = Aquarium.stroll(swim, rate: s.rate.x, phase: s.phase.x)
-            let y = Aquarium.stroll(swim, rate: s.rate.y, phase: s.phase.y)
-            let z = Aquarium.stroll(swim, rate: s.rate.z, phase: s.phase.z)
-            var at: Vec3 = s.home + s.reach * Vec3(x.at, y.at, z.at)
-            let v: Vec3 = s.reach * Vec3(x.slope, y.slope, z.slope) * pace
+            let role: Role = s.role
+            let x = Aquarium.stroll(swim, rate: role.rate.x, phase: role.phase.x)
+            let y = Aquarium.stroll(swim, rate: role.rate.y, phase: role.phase.y)
+            let z = Aquarium.stroll(swim, rate: role.rate.z, phase: role.phase.z)
+            var at: Vec3 = role.home + role.reach * Vec3(x.at, y.at, z.at)
+            let v: Vec3 = role.reach * Vec3(x.slope, y.slope, z.slope) * pace
             // Près du rocher, il passe par-dessus.
             let dx: Float = at.x - Aquarium.rockX, dz: Float = at.z - Aquarium.rockZ
             let near: Float = max(0, 1 - (dx * dx + dz * dz) / 0.0049)
@@ -510,6 +480,7 @@ final class Aquarium: Placeable {
             let speed: Float = simd_length(v)
             let flat: Float = max(0.0001, (v.x * v.x + v.z * v.z).squareRoot())
             if speed > 0.0005 {
+                // Le nez est en +x : tourner de θ autour de la verticale le porte vers (cos θ, 0, −sin θ).
                 var turn: Float = atan2(-v.z, v.x) - s.yaw
                 if turn > Float.pi { turn -= 2 * Float.pi } else if turn < -Float.pi { turn += 2 * Float.pi }
                 s.yaw += turn * ease
@@ -568,37 +539,29 @@ final class Aquarium: Placeable {
 
         // Les reflets du verre. Un vrai reflet de la lampe de la pièce ne reviendrait pas vers le spectateur (elle est
         // de son côté) : on triche comme un reflet de fenêtre, qui glisse sur le verre du côté où va la tête et penche
-        // du côté d'où vient la lumière.
+        // du côté d'où vient la lumière. Les yeux sont d'ordinaire à 4 ou 5 unités de haut et 7 en avant.
         let e4: SIMD4<Float> = toLocal * SIMD4<Float>(frame.eye.x, frame.eye.y, frame.eye.z, 1)
         let eye = Vec3(e4.x, e4.y, e4.z)
         let azimuth: Float = frame.light.azimuth, elevation: Float = frame.light.height
         let s4: SIMD4<Float> = toLocal * SIMD4<Float>(sin(azimuth) * cos(elevation), sin(elevation), cos(azimuth) * cos(elevation), 0)
         let sun: Vec3 = simd_normalize(Vec3(s4.x, s4.y, s4.z))
         let shine: Float = max(0, min(0.9, frame.light.brightness * 0.75))
-        if let glint = frontGlint {
-            let seen: Float = max(0, min(1, (eye.z - Aquarium.depth / 2) * 2))
-            let gx: Float = max(-0.135, min(0.135, 0.06 * eye.x + 0.1 * sun.x))
-            let gy: Float = max(0.116, min(0.146, 0.131 + 0.008 * (eye.y - 3)))
-            glint.node.simdPosition = Vec3(gx, gy, Aquarium.depth / 2 + 0.002)
-            glint.node.isHidden = shine * seen < 0.02
-            glint.paint.diffuse.intensity = CGFloat(shine * seen)
-        }
-        if let glint = sideGlint {
-            let side: Float = eye.x >= 0 ? 1 : -1
-            let seen: Float = max(0, min(1, (abs(eye.x) - Aquarium.width / 2) * 1.2))
-            let gz: Float = max(-0.06, min(0.06, 0.03 * (eye.z - 5) + 0.06 * sun.z))
-            glint.node.simdPosition = Vec3(side * (Aquarium.width / 2 + 0.002), 0.131, gz)
-            glint.node.isHidden = shine * seen < 0.02
-            glint.paint.diffuse.intensity = CGFloat(shine * seen * 0.8)
-        }
-        if let glint = topGlint {
-            let seen: Float = max(0, min(1, (eye.y - 0.3) * 0.6))
-            let gx: Float = max(-0.12, min(0.12, 0.05 * eye.x + 0.1 * sun.x))
-            let gz: Float = max(-0.01, min(0.055, 0.02 + 0.01 * (eye.z - 5)))
-            glint.node.simdPosition = Vec3(gx, Aquarium.waterTop + 0.003, gz)
-            glint.node.isHidden = shine * seen < 0.02
-            glint.paint.diffuse.intensity = CGFloat(shine * seen * 0.9)
-        }
+        let w: Float = Aquarium.width, d: Float = Aquarium.depth
+
+        let frontSeen: Float = max(0, min(1, (eye.z - d / 2) * 2))
+        let frontX: Float = max(-0.135, min(0.135, 0.06 * eye.x + 0.1 * sun.x))
+        let frontY: Float = max(0.116, min(0.146, 0.131 + 0.008 * (eye.y - 4.5)))
+        Aquarium.show(frontGlint, at: Vec3(frontX, frontY, d / 2 + 0.002), strength: shine * frontSeen)
+
+        let side: Float = eye.x >= 0 ? 1 : -1
+        let sideSeen: Float = max(0, min(1, (abs(eye.x) - w / 2) * 1.2))
+        let sideZ: Float = max(-0.06, min(0.06, 0.03 * (eye.z - 7) + 0.06 * sun.z))
+        Aquarium.show(sideGlint, at: Vec3(side * (w / 2 + 0.002), 0.131, sideZ), strength: shine * sideSeen * 0.8)
+
+        let topSeen: Float = max(0, min(1, (eye.y - 0.3) * 0.6))
+        let topX: Float = max(-0.12, min(0.12, 0.05 * eye.x + 0.1 * sun.x))
+        let topZ: Float = max(-0.01, min(0.055, 0.02 + 0.01 * (eye.z - 7)))
+        Aquarium.show(topGlint, at: Vec3(topX, Aquarium.waterTop + 0.003, topZ), strength: shine * topSeen * 0.9)
 
         // La lueur du bac : plus la pièce est sombre, plus elle compte. La nuit, elle se fait discrète.
         let level: Float = (70 + 520 * dark) * (0.45 + 0.55 * awake)
@@ -642,16 +605,16 @@ final class Aquarium: Placeable {
             let cells: Int = 4, points: Int = 7
             let step: CGFloat = size.width / CGFloat(cells)
             // Une boucle par case, décalée et cabossée au hasard.
-            var loops: [[CGPoint]] = []
+            var outlines: [[CGPoint]] = []
             for _ in 0..<(cells * cells) {
                 let shift = CGPoint(x: (dice.next() - 0.5) * step * 0.5, y: (dice.next() - 0.5) * step * 0.5)
-                var loop: [CGPoint] = []
+                var outline: [CGPoint] = []
                 for m in 0..<points {
-                    let angle: CGFloat = CGFloat(m) / CGFloat(points) * 2 * .pi
+                    let angle: CGFloat = CGFloat(m) / CGFloat(points) * 2 * CGFloat.pi
                     let radius: CGFloat = step * (0.5 + dice.next() * 0.22)
-                    loop.append(CGPoint(x: shift.x + cos(angle) * radius, y: shift.y + sin(angle) * radius))
+                    outline.append(CGPoint(x: shift.x + cos(angle) * radius, y: shift.y + sin(angle) * radius))
                 }
-                loops.append(loop)
+                outlines.append(outline)
             }
             c.setLineJoin(.round)
             for pass in 0..<2 {
@@ -661,10 +624,10 @@ final class Aquarium: Placeable {
                 // Les cases du bord sont redessinées de l'autre côté : l'image se répète sans couture.
                 for i in -1...cells {
                     for j in -1...cells {
-                        let loop: [CGPoint] = loops[((i + cells) % cells) * cells + (j + cells) % cells]
+                        let outline: [CGPoint] = outlines[((i + cells) % cells) * cells + (j + cells) % cells]
                         let ox: CGFloat = (CGFloat(i) + 0.5) * step, oy: CGFloat = (CGFloat(j) + 0.5) * step
                         func corner(_ m: Int) -> CGPoint {
-                            let p: CGPoint = loop[m % points]
+                            let p: CGPoint = outline[m % points]
                             return CGPoint(x: ox + p.x, y: oy + p.y)
                         }
                         func middle(_ m: Int) -> CGPoint {
@@ -699,7 +662,7 @@ final class Aquarium: Placeable {
                     c.move(to: CGPoint(x: x, y: y0 + sin(shift) * 9))
                     while x < size.width {
                         x += 8
-                        let angle: CGFloat = x / size.width * 2 * .pi * waves + shift
+                        let angle: CGFloat = x / size.width * 2 * CGFloat.pi * waves + shift
                         c.addLine(to: CGPoint(x: x, y: y0 + sin(angle) * 9))
                     }
                     c.strokePath()
