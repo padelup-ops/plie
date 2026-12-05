@@ -13,6 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, "..", "site")
 ICON = os.path.join(HERE, "..", "App", "Resources", "Assets.xcassets", "AppIcon.appiconset", "icon.png")
 MAIL = "hfreecsapple@gmail.com"
+# L'adresse publique du site (à remplacer par le nom de domaine quand il sera acheté).
+BASE = "https://foldview-clock.netlify.app"
 UPDATED = {"fr": "5 décembre 2026", "en": "December 5, 2026"}
 HERO_FRAMES, LOOK_COLUMNS, LOOK_ROWS, TURN_FRAMES = 84, 25, 3, 60
 
@@ -199,7 +201,7 @@ def head(t, page_title, depth, path):
 <meta name="theme-color" content="#05070c">
 <meta property="og:title" content="{page_title}">
 <meta property="og:description" content="{t['description']}">
-<meta property="og:image" content="{up}assets/share.jpg">
+<meta property="og:image" content="{BASE}/assets/share.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="{t['other']}" href="{up}{t['other']}/{path}">

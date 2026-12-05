@@ -87,16 +87,15 @@
       // Les bords de l'image se fondent dans le fond de la page.
       const fade = (x0, y0, x1, y1, rx, ry, rw, rh) => {
         const g = c.createLinearGradient(x0, y0, x1, y1);
-        g.addColorStop(0, BG);
-        g.addColorStop(1, 'rgba(5,7,12,0)');
+        for (const [at, alpha] of [[0, 1], [0.2, 0.86], [0.4, 0.6], [0.6, 0.33], [0.8, 0.11], [1, 0]]) g.addColorStop(at, `rgba(5,7,12,${alpha})`);
         c.fillStyle = g;
         c.fillRect(rx, ry, rw, rh);
       };
-      const m = Math.round(h * 0.16);
+      const m = Math.round(h * 0.2), n = Math.round(w * 0.2);
       if (y > 0.5) fade(0, y, 0, y + m, 0, y - 1, cw, m + 1);
       if (y + h < ch - 0.5) fade(0, y + h, 0, y + h - m, 0, y + h - m, cw, m + 1);
-      if (x > 0.5) fade(x, 0, x + m, 0, x - 1, 0, m + 1, ch);
-      if (x + w < cw - 0.5) fade(x + w, 0, x + w - m, 0, x + w - m, 0, m + 1, ch);
+      if (x > 0.5) fade(x, 0, x + n, 0, x - 1, 0, n + 1, ch);
+      if (x + w < cw - 0.5) fade(x + w, 0, x + w - n, 0, x + w - n, 0, n + 1, ch);
     }
   }
 

@@ -1,0 +1,8 @@
+# Site de FoldView Clock : pages fixes écrites par tools/site.py, images rendues par tools/sim/capture.mjs.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/assets/seq/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

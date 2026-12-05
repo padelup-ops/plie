@@ -66,7 +66,7 @@ p { margin: 0; text-wrap: pretty; }
 .beat.three .lede { margin-left: auto; }
 .beat h2 { font-size: clamp(32px, 4.6vw, 64px); }
 @media (max-width: 960px) {
-  .beat.one { top: 13vh; max-width: none; text-align: center; }
+  .beat.one { top: 17vh; max-width: none; text-align: center; }
   .beat.one h1 { font-size: clamp(40px, 9vw, 76px); max-width: 9em; margin: 0 auto; }
   .beat.one .lede { margin-left: auto; margin-right: auto; }
   .beat.two, .beat.three { bottom: 6vh; left: var(--pad); right: var(--pad); max-width: 30em; text-align: left; }
@@ -100,8 +100,8 @@ section { position: relative; }
 
 /* Les deux démonstrations : le regard, la rotation */
 .lab { position: relative; height: min(78vh, 760px); min-height: 440px; border: 1px solid var(--line); border-radius: 28px; overflow: hidden; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
-.lab.look { height: auto; aspect-ratio: 16 / 9; max-height: 84vh; }
-.lab.turn { cursor: grab; height: auto; aspect-ratio: 1; max-height: 80vh; }
+.lab.look { height: auto; min-height: 0; aspect-ratio: 16 / 10; max-height: 86vh; }
+.lab.turn { cursor: grab; height: auto; min-height: 0; aspect-ratio: 1; max-height: 80vh; }
 .lab.turn.held { cursor: grabbing; }
 .lab .hud { inset: 16px; }
 .lab .hint { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; white-space: nowrap;
@@ -156,7 +156,7 @@ section { position: relative; }
 /* iPhone Duo */
 .poses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .pose { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; background: var(--bg); }
-.pose img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.pose img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
 .pose div { padding: 22px 24px 26px; display: grid; gap: 8px; }
 .pose p { color: var(--dim); font-size: 15.5px; }
 @media (max-width: 900px) { .poses { grid-template-columns: 1fr; } }
