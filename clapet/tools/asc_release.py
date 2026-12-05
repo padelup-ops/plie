@@ -207,6 +207,10 @@ else:
 # Les nouveautés affichées sur l'App Store, par version.
 APP_NOTES = {
     "com.padelup.foldboard": {
+        "1.0.33": {
+            "en-US": "• Keys that stop responding where you tap: when iOS sends taps to the wrong place (delete typing k, a swipe line out of nowhere), Foldboard now spots it, ignores those taps and fixes the keyboard by itself.\n• New option: Use iOS system vibration (Vibrations), if your keyboard sometimes stops vibrating.\n• Symbols like ( ) are now properly centered on their keys.",
+            "fr-FR": "• Quand iOS envoie les appuis au mauvais endroit (effacer qui écrit k, un trait de glissé qui apparaît tout seul), Foldboard le repère maintenant, ignore ces appuis et remet le clavier d'aplomb tout seul.\n• Nouvelle option : Utiliser la vibration système d'iOS (Vibrations), si ton clavier arrête parfois de vibrer.\n• Les signes comme ( ) sont maintenant bien centrés sur leur touche.",
+        },
         "1.0.32": {
             "en-US": "• Names get their capital letter: brett becomes Brett, paris becomes Paris, while everyday words stay as they are.\n• Press and hold a word in the suggestion bar to stop it from being suggested. Find and restore removed words in the app (Typing › Removed suggestions).\n• New: Forget learned words, to start suggestions fresh.\n• The colored dictation key is now off by default (Keys › Dictation key in color).",
             "fr-FR": "• Les noms prennent leur majuscule : brett devient Brett, paris devient Paris, et les mots courants restent tels quels.\n• Un appui long sur un mot de la barre de suggestions pour qu'il ne soit plus proposé. Retrouve et rétablis les mots retirés dans l'app (Frappe › Suggestions retirées).\n• Nouveau : Oublier les mots appris, pour repartir de zéro.\n• La touche de dictée en couleur est maintenant éteinte par défaut (Touches › Touche de dictée en couleur).",
