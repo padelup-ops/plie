@@ -203,9 +203,10 @@ final class NeonClock: ClockFace {
         // Le halo : une lampe rose devant les heures, une cyan devant les minutes.
         let glowY: Float = 0.018 + rowY * cos(lean)
         node.addChildNode(lampRig)
-        for (tone, side) in [(NeonClock.pinkTone, -1), (NeonClock.cyanTone, 1)] as [(UIColor, Float)] {
-            let home = Vec3(side * rowW * 0.27, glowY, 0.09)
-            let lamp = Build.lamp(color: tone, intensity: 450, reach: NeonClock.reach * size, at: home * size)
+        let halos: [(tone: UIColor, side: Float)] = [(NeonClock.pinkTone, -1), (NeonClock.cyanTone, 1)]
+        for halo in halos {
+            let home = Vec3(halo.side * rowW * 0.27, glowY, 0.09)
+            let lamp = Build.lamp(color: halo.tone, intensity: 450, reach: NeonClock.reach * size, at: home * size)
             lampRig.addChildNode(lamp)
             lamps.append((node: lamp, home: home))
         }

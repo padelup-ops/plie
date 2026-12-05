@@ -58,6 +58,8 @@ final class Celebration: RoomFeature {
     private var box = RoomBox(minX: 0, maxX: 0, floorY: 0, ceilingY: 0, backZ: 0, frontZ: 0)
     private var unit: Float = 0
     private var visible: Float = 0.6
+    /// La profondeur du bord haut de l'écran : au-delà, c'est lui qui borne ce qu'on voit vers le haut.
+    private var topZ: Float = 0
     private var glassPoint = Vec3(0, 0, 0)
     private var glassNormal = Vec3(0, 0, 1)
 
@@ -176,6 +178,7 @@ final class Celebration: RoomFeature {
         box = anchors.box
         unit = anchors.unit
         visible = anchors.backWallVisible
+        topZ = anchors.layout.ceilingFrontZ
         glassPoint = anchors.layout.window.center
         glassNormal = anchors.layout.window.normal
     }
@@ -218,11 +221,15 @@ final class Celebration: RoomFeature {
         low + (high - low) * random()
     }
 
-    /// Le plus haut qu'une particule puisse être à cette profondeur tout en étant vue : sous le rayon qui passe par le
-    /// bord haut de l'écran et, sauf pour celles qui sortent, derrière la vitre penchée.
+    /// Le plus haut qu'une particule puisse être à cette profondeur tout en étant vue : sous le rayon qui part des yeux
+    /// et rase le bord haut de l'écran et, sauf pour celles qui sortent, derrière la vitre penchée.
     private func roof(_ z: Float, pops: Bool) -> Float {
-        let back: Float = max(0, min(1, (box.frontZ - z) / max(0.0001, box.depth)))
-        var y: Float = box.floorY + box.height * (visible + (1 - visible) * (1 - back))
+        var y: Float = box.ceilingY
+        let span: Float = topZ - box.backZ
+        if z < topZ, span > 0.0001 {
+            let far: Float = box.floorY + box.height * visible
+            y = box.ceilingY + (far - box.ceilingY) * (topZ - z) / span
+        }
         if !pops, glassNormal.y > 0.05 {
             let glass: Float = glassPoint.y - glassNormal.z * (z - glassPoint.z) / glassNormal.y
             y = min(y, glass - 0.06 * unit)
@@ -254,7 +261,7 @@ final class Celebration: RoomFeature {
             m.size = random(0.05, 0.08) * u
             let fall: Float = top - ground
             let speed: Float = max(0.36 * u, fall / 3) * random(0.85, 1.2)
-            m.position = Vec3(x, top, z)
+            m.position = Vec3(x, top + 0.03 * u, z)
             m.velocity = Vec3(random(-0.05, 0.05) * u, -speed, 0)
             m.angles = Vec3(random(0, 6.283), random(0, 6.283), random(0, 6.283))
             m.spin = Vec3(random(1.2, 2.8), random(0.6, 1.8), random(-1.2, 1.2))

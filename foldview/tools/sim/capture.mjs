@@ -5,10 +5,11 @@
 //   node capture.mjs shot "requête" nom  une capture libre (paramètres de l'adresse : voir main.js)
 //   node capture.mjs inspect fichier.fbx  ce que contient un modèle 3D (maillages, os, animations)
 //   node capture.mjs film [secondes]     le mouvement de tête de démonstration, out/film.mp4 (30 images par seconde)
+//   node capture.mjs site [essai]        les images du site (appareil qui se déplie, regard, tour complet)
 //
 // Le modèle 3D acheté est utilisé s'il est dans models/iphone_duo_static_opened.fbx ; sinon, le Duo dessiné.
 import { execFileSync, spawn } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,11 +33,11 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-async function open(query, width = 1600, height = 1000, scale = 1) {
+async function open(query, width = 1600, height = 1000, scale = 1, file = 'index.html') {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('  [page]', m.text().slice(0, 300)); });
   page.on('pageerror', e => console.log('  [erreur]', String(e).slice(0, 400)));
-  await page.goto(`${origin}/index.html?scale=${scale}&${query}`);
+  await page.goto(`${origin}/${file}?scale=${scale}&${query}`);
   await page.waitForFunction('window.ready === true', null, { timeout: 120000 });
   return page;
 }
@@ -87,6 +88,40 @@ if (command === 'stills') {
   }
   console.log(worst >= 28 ? `OK : au pire ${worst} dB, les deux rendus se superposent.` : `ÉCART : ${worst} dB seulement.`);
   process.exitCode = worst >= 28 ? 0 : 1;
+} else if (command === 'site') {
+  // node capture.mjs site [essai] : les images du site (dans ../../site/assets/seq), filmées sur le modèle 3D.
+  // « essai » : quelques images seulement, dans out/, pour juger le cadrage.
+  const trial = process.argv[3] === 'essai';
+  const dir = trial ? join(out, 'site') : join(here, '..', '..', 'site', 'assets', 'seq');
+  mkdirSync(dir, { recursive: true });
+  const page = await open('shot=hero&k=0', 1280, 800, 1, 'site.html');
+  const save = async (name, spec) => {
+    const url = await page.evaluate(s => window.render(s), spec);
+    writeFileSync(join(dir, name), Buffer.from(url.split(',')[1], 'base64'));
+  };
+  const pad = n => String(n).padStart(3, '0');
+  const HERO = 84, LOOK_X = 25, LOOK_Y = 3, TURN = 60;
+  if (trial) {
+    for (const k of [0, 0.2, 0.4, 0.55, 0.7, 0.8, 1]) await save(`hero-${k}.png`, { shot: 'hero', k, type: 'image/png' });
+    for (const [x, y] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) await save(`look-${x}-${y}.png`, { shot: 'look', x, y, type: 'image/png' });
+    for (const az of [0, 60, 120, 180, 240, 300]) await save(`turn-${az}.png`, { shot: 'turn', az, el: 24, type: 'image/png' });
+  } else {
+    for (let i = 0; i < HERO; i++) await save(`hero-${pad(i)}.webp`, { shot: 'hero', k: i / (HERO - 1) });
+    console.log('hero', HERO);
+    for (let j = 0; j < LOOK_Y; j++) for (let i = 0; i < LOOK_X; i++) {
+      await save(`look-${j}-${pad(i)}.webp`, { shot: 'look', x: i / (LOOK_X - 1) * 2 - 1, y: 1 - j / (LOOK_Y - 1) * 2 });
+    }
+    console.log('look', LOOK_X * LOOK_Y);
+    for (let i = 0; i < TURN; i++) await save(`turn-${pad(i)}.webp`, { shot: 'turn', az: i * 360 / TURN, el: 24 });
+    console.log('turn', TURN);
+  }
+  await page.close();
+  // L'appareil debout, grand ouvert : une page à part (la pose déplace le modèle une fois pour toutes).
+  const standing = await open('shot=stand', 1280, 800, 1, 'site.html');
+  const url = await standing.evaluate(s => window.render(s), { shot: 'stand', type: trial ? 'image/png' : 'image/webp', quality: 0.9 });
+  writeFileSync(trial ? join(dir, 'stand.png') : join(dir, '..', 'pose-open.webp'), Buffer.from(url.split(',')[1], 'base64'));
+  await standing.close();
+  console.log('images du site dans', dir);
 } else if (command === 'film') {
   const seconds = Number(process.argv[3] ?? 8), fps = 30;
   for (const mode of ['window', 'flat']) {

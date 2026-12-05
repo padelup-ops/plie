@@ -53,6 +53,12 @@ enum Catalog {
     static let baseDecors: [DecorEntry] = [
         DecorEntry(id: "zen", name: T("Bureau zen", "Zen desk"), symbol: "leaf", access: .free,
                    mood: RoomLight(brightness: 1, warmth: 0.7, azimuth: -0.7, height: 0.9), make: { ZenDecor() }),
+        DecorEntry(id: "night", name: T("Chambre de nuit", "Night bedroom"), symbol: "moon.stars", access: .free,
+                   mood: RoomLight(brightness: 0.5, warmth: 0.22, azimuth: 0.55, height: 0.8), make: { NightDecor() }),
+        DecorEntry(id: "neon", name: T("Néon rétro", "Retro neon"), symbol: "bolt", access: .pro,
+                   mood: RoomLight(brightness: 0.5, warmth: 0.12, azimuth: -0.35, height: 1.05), make: { NeonDecor() }),
+        DecorEntry(id: "greenhouse", name: T("Serre au clair de lune", "Moonlit greenhouse"), symbol: "tree", access: .pro,
+                   mood: RoomLight(brightness: 0.6, warmth: 0.08, azimuth: 1.25, height: 0.85), make: { GreenhouseDecor() }),
     ]
 
     /// La pièce quadrillée du prototype : elle sert à régler et à juger l'effet.
@@ -68,7 +74,12 @@ enum Catalog {
     }
 
     /// Les horloges. Les deux premières sont offertes.
-    static let clocks: [ClockEntry] = []
+    static let clocks: [ClockEntry] = [
+        ClockEntry(id: "flip", name: T("À volets", "Flip clock"), symbol: "rectangle.split.2x1", access: .free, make: { FlipClock() }),
+        ClockEntry(id: "analog", name: T("À aiguilles", "Analog"), symbol: "clock", access: .free, make: { AnalogClock() }),
+        ClockEntry(id: "neon", name: T("Néon", "Neon"), symbol: "bolt", access: .pro, make: { NeonClock() }),
+        ClockEntry(id: "blocks", name: T("Chiffres en volume", "Block digits"), symbol: "cube", access: .pro, make: { BlockClock() }),
+    ]
 
     static func clock(_ id: String) -> ClockEntry? {
         clocks.first { $0.id == id } ?? clocks.first

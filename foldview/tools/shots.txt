@@ -2,13 +2,28 @@
 # appareil (all, duo, iphone) | nom | arguments de lancement (voir AppModel.readLaunchArguments ; « n22 » vaut −22)
 # « duo | @orient | portrait » tourne le simulateur de l'iPhone Duo avant les captures suivantes.
 all | 0-accueil | -lang fr
-all | 1-zen-face | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09
-all | 2-zen-gauche | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09 -eye n22,28,48
-all | 3-zen-droite | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09 -eye 22,28,48
-all | 4-zen-haut | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09 -eye 0,48,36
+all | 1-zen-face | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09
+all | 2-zen-gauche | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -eye n22,28,48
+all | 3-zen-droite | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -eye 22,28,48
+all | 4-zen-haut | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -eye 0,48,36
 all | 5-panneau-decor | -lang fr -skipIntro YES -elevation 70 -decor zen -panel decor
 all | 6-panneau-boutique | -lang en -skipIntro YES -elevation 70 -decor zen -panel shop
 all | 7-grille | -lang fr -skipIntro YES -elevation 70 -decor grid
+all | 10-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock analog
+all | 11-neon | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor neon -clock neon
+all | 12-serre | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor greenhouse -clock blocks
+all | 13-noel | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor christmas -clock flip -timer.effect snow -effect YES
+all | 14-halloween | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor halloween -clock neon -timer.effect bats -effect YES
+all | 15-valentin | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor valentine -clock analog -timer.effect hearts -effect YES
+all | 16-zen-plein | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -aquarium YES -companion wave -sky partlyCloudy -event 14:30|Dentiste -track Nocturne|Chopin
+all | 17-minuteur | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock analog -countdown 90 -companion work -focus work
+all | 18-pluie | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock flip -sky rain -aquarium YES -companion sleep
+all | 19-mode-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock flip -night YES
+all | 20-panneau-focus | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -stats YES -focus work -panel focus
+all | 21-panneau-minuteur | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel timer
+all | 22-panneau-vivant | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel living
+all | 23-panneau-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel night
+all | 24-panneau-photos | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel photos
 duo | @orient | portrait
-duo | 8-pose-zen | -lang fr -skipIntro YES -hinge 110 -decor zen -time 10:09
+duo | 8-pose-zen | -lang fr -skipIntro YES -hinge 110 -decor zen -clock flip -time 10:09
 duo | 9-pose-panneau | -lang fr -skipIntro YES -hinge 110 -decor zen -panel clock

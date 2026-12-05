@@ -117,6 +117,7 @@ async function fromModel(elevation, raise) {
   }
   // La moitié qui tourne se relève vers +Z du modèle (le côté de l'écran), de `elevation` au-dessus de la moitié couchée.
   fold.rotation.y = -side * elevation;
+  const movingNormal = new THREE.Vector3(side === -1 ? -1 : 1, 0, 0);
 
   // Mise à l'échelle et en place : la pliure sur l'axe x de la pièce, la moitié fixe couchée vers le spectateur.
   const size = screenBox.getSize(new THREE.Vector3());
@@ -130,11 +131,17 @@ async function fromModel(elevation, raise) {
     .setPosition(hinge.clone().multiplyScalar(-scale).applyMatrix4(rotation).add(new THREE.Vector3(0, -LIFT, 0)));
   holder.updateMatrixWorld(true);
   planeFixed.set(new THREE.Vector3(side === -1 ? 1 : -1, 0, 0), side === -1 ? -hingeX : hingeX).applyMatrix4(holder.matrixWorld);
-  planeMoving.set(new THREE.Vector3(side === -1 ? -1 : 1, 0, 0), 0).applyMatrix4(fold.matrixWorld);
+  planeMoving.set(movingNormal, 0).applyMatrix4(fold.matrixWorld);
+  /** Change l'angle de la moitié relevée (radians au-dessus du bureau) : pour les films où l'appareil se déplie. */
+  const setElevation = angle => {
+    fold.rotation.y = -side * angle;
+    group.updateMatrixWorld(true);
+    planeMoving.set(movingNormal, 0).applyMatrix4(fold.matrixWorld);
+  };
   group.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   // L'épaisseur : du plan de l'écran au point le plus bas de la moitié couchée (c'est là qu'est le bureau).
   const thickness = fixedBox.isEmpty() ? THICK : (zFront - fixedBox.min.z) * scale;
-  return { group, width: DUO_SCREEN.along, height: size.x / 2 * scale, thickness, source: 'modèle 3D acheté', clipping: true };
+  return { group, width: DUO_SCREEN.along, height: size.x / 2 * scale, thickness, source: 'modèle 3D acheté', clipping: true, setElevation };
 }
 
 // MARK: 2. Le Duo dessiné

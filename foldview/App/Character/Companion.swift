@@ -296,7 +296,7 @@ final class Companion: Placeable {
         let wood = Paint.matte(UIColor(hex: 0x8A5A36))
         raw.addChildNode(Build.cylinder(radius: 0.024, height: 0.005, at: Vec3(0, 0.0025, 0), material: wood))
         raw.addChildNode(Build.cylinder(radius: 0.006, height: 0.043, at: Vec3(0, 0.0215, 0), material: wood))
-        raw.addChildNode(Build.cylinder(radius: 0.034, height: 0.012, at: Vec3(0, 0.049, 0), material: Paint.matte(UIColor(hex: 0xC8553D))))
+        raw.addChildNode(Build.cylinder(radius: 0.03, height: 0.012, at: Vec3(0, 0.049, 0), material: Paint.matte(UIColor(hex: 0xC8553D))))
         let flat = raw.flattenedClone()
         flat.isHidden = true
         return flat
@@ -532,8 +532,8 @@ final class Companion: Placeable {
             // Assis par terre, les jambes devant lui, les mains sur les genoux, la tête qui tombe.
             goal.body = SIMD4<Float>(Sizes.groundY, 0.2, 0.05, 0)
             goal.legs = SIMD4<Float>(1.45, 1.45, 0.24, 0)
-            goal.armA = SIMD4<Float>(0.22, 0.55, 0.5, 0.3)
-            goal.armB = SIMD4<Float>(0.22, 0.55, 0.5, 0.3)
+            goal.armA = SIMD4<Float>(0.2, 0.35, 0.35, 0.3)
+            goal.armB = SIMD4<Float>(0.2, 0.35, 0.35, 0.3)
             goal.head.z = 0.22
             goal.head.w = 0.75
             goal.mix.y = 1
@@ -550,11 +550,11 @@ final class Companion: Placeable {
             lidGoal = modeTime < 1.0 ? 0.8 : 0.2
         case .work:
             // Assis au bureau, les pieds qui se balancent, les mains sur le clavier.
-            let kick: Float = 0.16 * osc(2.3)
+            let kick: Float = 0.14 * osc(2.3)
             goal.body.y = 0.1
-            goal.legs = SIMD4<Float>(1.15 + kick, 1.15 - kick, 0.05, 0)
-            goal.armA = SIMD4<Float>(0.1, 0.7, 0.4, 0.35)
-            goal.armB = SIMD4<Float>(0.1, 0.7, 0.4, 0.35)
+            goal.legs = SIMD4<Float>(1.3 + kick, 1.3 - kick, 0.05, 0)
+            goal.armA = SIMD4<Float>(0.1, 0.7, 0.47, 0.35)
+            goal.armB = SIMD4<Float>(0.1, 0.7, 0.47, 0.35)
             goal.mix.x = 1
             if clock >= nextGlance {
                 glanceUntil = clock + 1.4 + Double(chance()) * 1.2
@@ -562,8 +562,8 @@ final class Companion: Placeable {
             }
             if clock < glanceUntil {
                 // De temps en temps il lève les yeux vers le spectateur, les mains en suspens.
-                goal.armA.z = 0.55
-                goal.armB.z = 0.55
+                goal.armA.z = 0.62
+                goal.armB.z = 0.62
             } else {
                 lookGoal = SIMD2<Float>(0.22 * osc(0.8), -0.75)
                 lidGoal = 0.22
@@ -680,11 +680,11 @@ final class Companion: Placeable {
         eyeA.pupil.simdPosition = pupil
         eyeB.pupil.simdPosition = pupil
         let shut = Vec3(1, max(0.02, lid), 1)
-        let open: Bool = lid < 0.03
+        let lifted: Bool = lid < 0.03
         eyeA.lid.simdScale = shut
         eyeB.lid.simdScale = shut
-        eyeA.lid.isHidden = open
-        eyeB.lid.isHidden = open
+        eyeA.lid.isHidden = lifted
+        eyeB.lid.isHidden = lifted
 
         // Les oreilles : tombantes quand il dort, dressées quand il salue, et un frémissement de temps en temps.
         if clock >= nextTwitch {

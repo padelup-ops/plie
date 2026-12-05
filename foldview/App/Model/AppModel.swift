@@ -176,6 +176,8 @@ final class AppModel {
         let beat = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(beat, forMode: .common)
         heartbeat = beat
+        // Une séance de concentration reprise au lancement : la lumière et le personnage la rejoignent.
+        if focus.phase != .idle { focus.onPhaseChange?(focus.phase) }
     }
 
     private func tick() {
@@ -388,6 +390,15 @@ final class AppModel {
         }
         if let page = store.string(forKey: "panel").flatMap(PanelPage.init(rawValue:)) { panel = page }
         if store.bool(forKey: "sweep") { startSweep() }
+        // Les modules, pour les captures : chacun se montre dans un état imposé, sans achat ni autorisation.
+        if store.bool(forKey: "aquarium") { aquarium.force(true) }
+        if let state = store.string(forKey: "companion") { companion.force(true, state: state == "idle" ? nil : state) }
+        if store.bool(forKey: "night") { night.force(true) }
+        if let seconds = store.string(forKey: "countdown").flatMap(Double.init) { timer.force(remaining: seconds, of: max(seconds, 300)) }
+        if store.bool(forKey: "effect") { timer.previewEffect() }
+        if store.bool(forKey: "stats") { focus.stats.fillSample() }
+        if let phase = store.string(forKey: "focus").flatMap(FocusDesk.Phase.init(rawValue:)) { focus.force(phase, remaining: 754, round: 2) }
+        living.readLaunchArguments()
         #endif
     }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 import UserNotifications
 
 /// Le mode concentration, vu depuis l'interface : un minuteur Pomodoro (une séance de travail, une pause, et ainsi de
@@ -21,6 +22,9 @@ final class FocusDesk {
     @ObservationIgnored private var display: FocusDisplay?
     /// L'autorisation des notifications a-t-elle été demandée depuis le lancement ?
     @ObservationIgnored private var asked = false
+    /// La notification de fin a été retirée parce que l'app est à l'écran et sonnera elle-même (voir `tick`).
+    @ObservationIgnored private var silenced = false
+    @ObservationIgnored private var resignObserver: NSObjectProtocol?
 
     /// Les séances terminées.
     @ObservationIgnored let stats = FocusStats()
@@ -96,6 +100,14 @@ final class FocusDesk {
         // Une séance était en cours : l'objet revient dans la pièce. Si elle a fini entre-temps, le premier `tick`
         // passera à la suite.
         refreshDisplay()
+        resignObserver = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil,
+                                                                queue: .main) { [weak self] _ in
+            self?.leaveFront()
+        }
+    }
+
+    deinit {
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
     }
 
     // MARK: Les durées qui s'appliquent
@@ -196,8 +208,23 @@ final class FocusDesk {
 
     /// Appelé chaque seconde par `AppModel` : la phase en cours est-elle finie ?
     func tick(_ now: Date) {
-        guard phase != .idle, pausedRemaining == nil, let end = endsAt, now >= end else { return }
+        guard phase != .idle, pausedRemaining == nil, let end = endsAt else { return }
+        guard now >= end else {
+            // À l'écran, c'est le pupitre qui sonne : à deux secondes de la fin, la notification est retirée, pour ne
+            // pas entendre deux sonneries (si l'app quitte l'écran d'ici là, `leaveFront` la remet).
+            if !silenced, end.timeIntervalSince(now) < 2.5, UIApplication.shared.applicationState == .active {
+                silenced = true
+                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [FocusDesk.notificationID])
+            }
+            return
+        }
         finish(at: end, now: now, skipped: false)
+    }
+
+    /// L'app quitte l'écran : si la notification de fin avait été retirée, elle est reprogrammée.
+    private func leaveFront() {
+        guard silenced else { return }
+        scheduleNotification()
     }
 
     // MARK: Les phases
@@ -217,7 +244,7 @@ final class FocusDesk {
             }
         }
         // Le son, seulement si l'on est là pour l'entendre : après une absence, la notification a déjà sonné.
-        if late < 5 { SoundBox.shared.play(ended == .work ? "chime" : "kalimba") }
+        if late < 2 { SoundBox.shared.play(ended == .work ? "chime" : "kalimba") }
 
         if ended == .work {
             enter(.rest)
@@ -355,6 +382,7 @@ final class FocusDesk {
     /// Une notification pour la fin de la phase en cours, pour que ça sonne même si l'app est à l'arrière-plan.
     /// Toujours le même identifiant : la nouvelle remplace l'ancienne. En pause ou au repos, elle est retirée.
     private func scheduleNotification() {
+        silenced = false
         let center = UNUserNotificationCenter.current()
         // Celle qui a déjà sonné n'a plus à traîner dans le centre de notifications.
         center.removeDeliveredNotifications(withIdentifiers: [FocusDesk.notificationID])
