@@ -1,0 +1,263 @@
+import HeadTracking
+import Observation
+import Projection
+import SwiftUI
+import UIKit
+import simd
+
+/// L'état de l'app : les réglages, les capteurs, et le lien entre eux et la fenêtre 3D.
+@Observable
+final class AppModel {
+    @ObservationIgnored let rig = WindowRig()
+    @ObservationIgnored let tracker = HeadTracker()
+    @ObservationIgnored let tilt = TiltSensor()
+    @ObservationIgnored private let store = UserDefaults.standard
+
+    // MARK: Les réglages (gardés d'un lancement à l'autre)
+
+    /// Le suivi de la tête. Coupé, la caméra n'est pas utilisée du tout.
+    var trackingEnabled: Bool { didSet { store.set(trackingEnabled, forKey: "trackingEnabled"); applyTracking() } }
+    /// Écran toujours allumé : pour servir de réveil de bureau.
+    var keepAwake: Bool { didSet { store.set(keepAwake, forKey: "keepAwake"); applyAwake() } }
+    /// La profondeur de la pièce, en multiple du grand côté de la fenêtre.
+    var depth: Double { didSet { store.set(depth, forKey: "depth"); updateRig() } }
+    /// La force de l'effet (1 : perspective exacte).
+    var strength: Double { didSet { store.set(strength, forKey: "strength"); updateRig() } }
+    /// Correction de la distance mesurée (1 : telle quelle).
+    var distanceScale: Double { didSet { store.set(distanceScale, forKey: "distanceScale"); updateRig() } }
+    /// Décalage du centre, en centimètres.
+    var centerX: Double { didSet { store.set(centerX, forKey: "centerX"); updateRig() } }
+    var centerY: Double { didSet { store.set(centerY, forKey: "centerY"); updateRig() } }
+    /// iPhone Duo à moitié plié : la caméra est sur la moitié posée à plat (sinon, sur la moitié relevée).
+    var cameraOnDeck: Bool { didSet { store.set(cameraOnDeck, forKey: "cameraOnDeck"); updateRig() } }
+    /// Ne pas essayer le capteur de profondeur : caméra ordinaire tout de suite.
+    var plainCamera: Bool { didSet { store.set(plainCamera, forKey: "plainCamera"); restartTracking() } }
+    var onboardingDone: Bool { didSet { store.set(onboardingDone, forKey: "onboardingDone"); applyTracking() } }
+
+    // MARK: L'état du moment
+
+    var showSettings = false
+    var source: HeadTracker.Source = .none
+    var cameraDenied = false
+    var faceVisible = false
+    /// La distance des yeux à la caméra, en centimètres.
+    var eyeDistance: Int?
+    /// L'angle entre l'écran et le bureau, en degrés.
+    var elevation = 70
+    var tiltAvailable = false
+    var posture: Posture = .single { didSet { if oldValue != posture { updateRig() } } }
+    var hingeAngle: Double? { didSet { if oldValue != hingeAngle { updateRig() } } }
+    /// La taille de la fenêtre, en millimètres.
+    var windowMillimeters = CGSize(width: 70, height: 150)
+    var pointsPerMeter: CGFloat = 6000
+
+    @ObservationIgnored private var stageSize = CGSize(width: 390, height: 844)
+    @ObservationIgnored private var rotation = InterfaceRotation.portrait
+    @ObservationIgnored private var gravity: Vec3?
+    @ObservationIgnored private var active = false
+    /// Pour les captures : l'angle est imposé.
+    @ObservationIgnored private var forcedElevation: Float?
+
+    init() {
+        trackingEnabled = store.object(forKey: "trackingEnabled") as? Bool ?? true
+        keepAwake = store.object(forKey: "keepAwake") as? Bool ?? true
+        depth = store.object(forKey: "depth") as? Double ?? 1.2
+        strength = store.object(forKey: "strength") as? Double ?? 1
+        distanceScale = store.object(forKey: "distanceScale") as? Double ?? 1
+        centerX = store.double(forKey: "centerX")
+        centerY = store.double(forKey: "centerY")
+        cameraOnDeck = store.object(forKey: "cameraOnDeck") as? Bool ?? true
+        plainCamera = store.bool(forKey: "plainCamera")
+        onboardingDone = store.bool(forKey: "onboardingDone")
+        if let span = store.object(forKey: "referenceSpan") as? Double { tracker.estimator.referenceSpan = Float(span) }
+        tiltAvailable = tilt.isAvailable
+
+        rig.show(GridRoom())
+        tracker.onSample = { [weak self] sample in
+            guard let self else { return }
+            self.rig.feed(sample)
+            let seen = sample != nil
+            if seen != self.faceVisible { self.faceVisible = seen }
+            let distance = sample.map { Int(($0.eye.z * Float(self.distanceScale) * 100).rounded()) }
+            if distance != self.eyeDistance { self.eyeDistance = distance }
+        }
+        tracker.onSource = { [weak self] in self?.source = $0 }
+        tracker.onFailure = { [weak self] failure in
+            if failure == .denied { self?.cameraDenied = true }
+        }
+        tilt.onGravity = { [weak self] g in
+            self?.gravity = g
+            self?.updateRig()
+        }
+        readLaunchArguments()
+        updateRig()
+    }
+
+    // MARK: La vie de l'app
+
+    func setActive(_ on: Bool) {
+        active = on
+        if on { tilt.start() } else { tilt.stop() }
+        applyTracking()
+        applyAwake()
+    }
+
+    private func applyAwake() {
+        UIApplication.shared.isIdleTimerDisabled = active && keepAwake
+    }
+
+    private func applyTracking() {
+        tracker.prefersCamera = plainCamera
+        if active, trackingEnabled, onboardingDone, !cameraDenied {
+            tracker.start()
+        } else {
+            tracker.stop()
+            rig.feed(nil)
+            if faceVisible { faceVisible = false }
+            if eyeDistance != nil { eyeDistance = nil }
+        }
+    }
+
+    private func restartTracking() {
+        tracker.stop()
+        applyTracking()
+    }
+
+    // MARK: La fenêtre
+
+    /// La vue 3D a changé de taille ou d'orientation.
+    func stageResized(_ size: CGSize, orientation: UIInterfaceOrientation, screen: UIScreen) {
+        stageSize = size
+        pointsPerMeter = Device.pointsPerMeter(screen: screen)
+        switch orientation {
+        case .landscapeLeft: rotation = .landscapeLeft
+        case .landscapeRight: rotation = .landscapeRight
+        case .portraitUpsideDown: rotation = .upsideDown
+        default: rotation = .portrait
+        }
+        updateRig()
+    }
+
+    /// Tout ce que la fenêtre doit savoir, recalculé à chaque changement.
+    private func updateRig() {
+        var inputs = WindowRig.Inputs()
+        let width = Float(stageSize.width / pointsPerMeter), height = Float(stageSize.height / pointsPerMeter)
+        inputs.size = Vec2(width, height)
+        let mm = CGSize(width: CGFloat(width * 1000).rounded(), height: CGFloat(height * 1000).rounded())
+        if mm != windowMillimeters { windowMillimeters = mm }
+
+        let measured = gravity.map { ScreenPose(gravity: rotation.toInterface($0)) }
+        var onDeck = false
+        if let forcedElevation {
+            inputs.pose = ScreenPose(elevation: forcedElevation)
+        } else if posture == .stand, let hinge = hingeAngle {
+            // La moitié basse est couchée sur le bureau : c'est la charnière qui donne l'angle de la moitié relevée.
+            let fromHinge = Float((180 - min(150, max(40, hinge))) * .pi / 180)
+            if let measured, abs(measured.elevation - fromHinge) < 25 * .pi / 180, measured.elevation > 30 * .pi / 180 {
+                // Le capteur d'inclinaison est sur la moitié relevée : il donne en plus l'inclinaison sur le côté.
+                inputs.pose = measured
+            } else {
+                inputs.pose = ScreenPose(elevation: fromHinge)
+            }
+            onDeck = cameraOnDeck
+        } else if let measured {
+            inputs.pose = measured
+        }
+        let degrees = Int((inputs.pose.elevation * 180 / .pi).rounded())
+        if degrees != elevation { elevation = degrees }
+
+        if onDeck {
+            inputs.mount = .deck(lateral: 0, fromHinge: height * 0.85)
+        } else {
+            let edge: CameraMount.Edge
+            switch rotation {
+            case .portrait: edge = .top
+            case .landscapeRight: edge = .left
+            case .landscapeLeft: edge = .right
+            case .upsideDown: edge = .bottom
+            }
+            inputs.mount = .onEdge(posture == .stand ? .top : edge, width: width, height: height)
+        }
+        if tracker.seenFromBelow != onDeck { tracker.seenFromBelow = onDeck }
+        inputs.adjustment = EyeAdjustment(distanceScale: Float(distanceScale),
+                                          center: Vec2(Float(centerX) / 100, Float(centerY) / 100), strength: Float(strength))
+        inputs.depthFactor = Float(depth)
+        rig.set(inputs)
+    }
+
+    // MARK: La calibration
+
+    /// L'appareil est posé à plat, écran vers le haut : l'inclinaison est remise à zéro.
+    func calibrateTilt() -> Bool {
+        tilt.calibrateFlat()
+    }
+
+    func resetTilt() {
+        tilt.calibration = nil
+    }
+
+    var tiltCalibrated: Bool { tilt.calibration != nil }
+
+    /// La position actuelle de la tête devient « bien en face ».
+    func recenter() -> Bool {
+        guard let (eye, window) = rig.measuredEye() else { return false }
+        let delta = WindowRig.restEye(for: window) - eye
+        centerX = Double(max(-20, min(20, simd_dot(delta, window.right) * 100)))
+        if case .deck = currentMount {
+            centerY = Double(max(-20, min(20, -delta.z * 100)))
+        } else {
+            centerY = Double(max(-20, min(20, simd_dot(delta, window.up) * 100)))
+        }
+        return true
+    }
+
+    private var currentMount: CameraMount {
+        posture == .stand && cameraOnDeck ? .deck(lateral: 0, fromHinge: 0) : .window(offset: .zero)
+    }
+
+    func resetCenter() {
+        centerX = 0
+        centerY = 0
+    }
+
+    /// « Je suis à 55 cm » : étalonne la distance de la caméra ordinaire.
+    func calibrateDistance() -> Bool {
+        guard tracker.calibrateReferenceDistance() else { return false }
+        store.set(Double(tracker.estimator.referenceSpan), forKey: "referenceSpan")
+        distanceScale = 1
+        return true
+    }
+
+    /// Glisser le doigt pour jeter un œil, quand le suivi est coupé : la largeur de l'écran vaut 40 cm de déplacement.
+    func peek(_ translation: CGSize?) {
+        guard let translation, stageSize.width > 0 else {
+            rig.setPeek(.zero)
+            return
+        }
+        let reach: CGFloat = 0.4
+        // Le doigt joue la tête : à droite, on découvre le mur gauche ; vers le haut, on voit le sol de plus haut.
+        rig.setPeek(Vec2(Float(translation.width / stageSize.width * reach), Float(-translation.height / stageSize.width * reach)))
+    }
+
+    // MARK: Les captures
+
+    /// Arguments de lancement pour les captures et les démonstrations (compilation DEBUG seulement) :
+    /// `-eye "x,y,z"` impose la position des yeux dans la pièce, en centimètres ; `-elevation 70` impose l'angle de l'écran ;
+    /// `-hinge 110` simule la charnière ; `-skipIntro YES` passe l'accueil.
+    private func readLaunchArguments() {
+        #if DEBUG
+        if let text = store.string(forKey: "eye") {
+            let parts = text.split(separator: ",").compactMap { Float($0.trimmingCharacters(in: .whitespaces)) }
+            if parts.count == 3 { rig.force(eye: Vec3(parts[0], parts[1], parts[2]) / 100) }
+        }
+        if let degrees = store.object(forKey: "elevation") as? Double ?? store.string(forKey: "elevation").flatMap(Double.init) {
+            forcedElevation = Float(degrees * .pi / 180)
+        }
+        if let hinge = store.string(forKey: "hinge").flatMap(Double.init) { debugHinge = hinge }
+        if store.bool(forKey: "skipIntro") { onboardingDone = true }
+        #endif
+    }
+
+    /// Une charnière simulée, pour le simulateur.
+    @ObservationIgnored var debugHinge: Double?
+}

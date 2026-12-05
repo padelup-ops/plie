@@ -1,0 +1,151 @@
+# FOLDVIEW CLOCK : lance les tests du cœur (projection, suivi de la tête), compile l'app et capture la pièce sur les
+# simulateurs depuis plusieurs positions de l'œil. Les journaux et les captures partent dans la branche ci-foldview.
+# Projet Xcode généré par XcodeGen depuis foldview/project.yml.
+
+name: FoldView - tests et captures
+
+on:
+  push:
+    paths:
+      - "foldview/App/**"
+      - "foldview/Core/**"
+      - "foldview/project.yml"
+      - ".github/workflows/foldview-build.yml"
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: "Simulateurs : duo, iphone"
+        required: false
+        default: "duo iphone"
+
+concurrency:
+  group: foldview-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      DEVICES: ${{ inputs.devices || 'duo iphone' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | head -1); fi
+          if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; echo "::warning::Xcode 27.1 introuvable"; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          mkdir -p out
+
+      - name: Tests du cœur (swift test)
+        run: |
+          set -o pipefail
+          cd foldview/Core
+          swift test 2>&1 | tee "$GITHUB_WORKSPACE/out/tests.log" | grep -E "error|failed|passed|Executed|warning: unre" || true
+          grep -E "error:|: error|failed" "$GITHUB_WORKSPACE/out/tests.log" | head -60 > "$GITHUB_WORKSPACE/out/tests-erreurs.txt" || true
+          grep -E "Executed [0-9]+ tests?, with 0 failures" "$GITHUB_WORKSPACE/out/tests.log"
+
+      - name: Générer le projet et compiler pour le simulateur
+        if: always()
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1 || true
+          if ! command -v xcodegen >/dev/null; then
+            curl -sSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xg"
+            export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
+          fi
+          cd foldview && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project foldview/FoldView.xcodeproj -scheme FoldView -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -B2 -A8 -E "error:" build.log | cut -c1-400 | head -400 > out/build-erreurs.txt || true
+          grep -E "warning:" build.log | grep "foldview/" | sort -u | cut -c1-300 | head -80 > out/build-avertissements.txt || true
+          tail -n 40 build.log > out/build-fin.txt
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Compiler pour un vrai appareil (sans signer)
+        run: |
+          set -o pipefail
+          xcodebuild build -project foldview/FoldView.xcodeproj -scheme FoldView -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO 2>&1 | tee device.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -B2 -A8 -E "error:" device.log | cut -c1-400 | head -200 > out/appareil-erreurs.txt || true
+          grep -q "BUILD SUCCEEDED" device.log
+
+      - name: Capturer
+        run: |
+          BID=com.padelup.foldview
+          APP=$(find build -name "FoldView.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          for r in json.load(sys.stdin)['runtimes']:
+              if r.get('platform') == 'iOS' and r.get('isAvailable'):
+                  for d in r.get('supportedDeviceTypes', []):
+                      print(d['name'] + ' | ' + d['identifier'] + ' | ' + r['identifier'])" > out/appareils.txt
+          pick() { grep -E "$1" out/appareils.txt | tail -1; }
+          shoot() {  # appareil, nom de la capture, arguments de lancement
+            local UDID="$1" SHOT="$2"; shift 2
+            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1 || true
+            sleep 8
+            for D in primary primary-1; do
+              xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/$SHOT-$D.png" > /dev/null 2>>out/captures-erreurs.txt || true
+            done
+          }
+          capture() {  # nom, ligne de appareils.txt
+            local NAME="$1" LINE="$2"
+            [ -z "$LINE" ] && { echo "pas d'appareil pour $NAME" >> out/simulateur.txt; return 0; }
+            local DT RT UDID
+            DT=$(echo "$LINE" | awk -F' [|] ' '{print $2}')
+            RT=$(echo "$LINE" | awk -F' [|] ' '{print $3}')
+            UDID=$(xcrun simctl create "FoldView $NAME" "$DT" "$RT") || return 0
+            echo "$NAME : $LINE" >> out/simulateur.txt
+            xcrun simctl boot "$UDID" || return 0
+            xcrun simctl bootstatus "$UDID" -b || true
+            xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$UDID" "$APP" || return 0
+            local STAND=""
+            if [ "$NAME" = duo ]; then
+              # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+              [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> out/simulateur.txt || true
+              sleep 3
+              # Le simulateur n'a pas de charnière à moitié pliée : on la simule (110°, la moitié haute à 70° du bureau).
+              STAND="-hinge 110"
+            fi
+            shoot "$UDID" "$NAME-0-accueil" -lang fr
+            shoot "$UDID" "$NAME-1-face" -lang fr -skipIntro YES -elevation 70 $STAND
+            shoot "$UDID" "$NAME-2-gauche" -lang fr -skipIntro YES -elevation 70 $STAND -eye "-22,28,48"
+            shoot "$UDID" "$NAME-3-droite" -lang fr -skipIntro YES -elevation 70 $STAND -eye "22,28,48"
+            shoot "$UDID" "$NAME-4-haut" -lang fr -skipIntro YES -elevation 70 $STAND -eye "0,48,36"
+            shoot "$UDID" "$NAME-5-plat" -lang en -skipIntro YES -elevation 0 -eye "6,45,14"
+            xcrun simctl shutdown "$UDID" || true
+          }
+          for DEVICE in $DEVICES; do
+            case "$DEVICE" in
+              duo) capture duo "$(pick '^iPhone Duo')" ;;
+              iphone) capture iphone "$(pick '^iPhone 17 Pro Max [|]')" ;;
+            esac
+          done
+          # Des copies légères, pour relire vite
+          mkdir -p out/petit
+          for f in out/*.png; do [ -f "$f" ] && sips -Z 900 -s format jpeg -s formatOptions 80 "$f" --out "out/petit/$(basename "${f%.png}").jpg" > /dev/null 2>&1 || true; done
+          ls -la out | head -60
+
+      - name: Publier les journaux et les captures dans la branche ci-foldview
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out && cd out
+          rm -f tests.log
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          git init -q -b ci-foldview
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "FoldView : journaux et captures"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldview || echo "::warning::Impossible de publier"

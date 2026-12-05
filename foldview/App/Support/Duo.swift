@@ -1,0 +1,50 @@
+import SwiftUI
+
+// MARK: - L'iPhone Duo
+//
+// Le code qui appelle les API de l'iPhone Duo (iOS 27.1) est entouré de `#if DUO_SDK`. Le drapeau est activé dans
+// project.yml ; il faut Xcode 27.1 ou plus récent. Avec un Xcode plus ancien, retire DUO_SDK : l'app compile et marche
+// partout, sans la lecture de la charnière.
+
+/// La charnière du Duo : son angle en degrés (180 = ouvert à plat, 90 = en équerre), ou `nil` sur un appareil sans charnière.
+struct HingeReader: ViewModifier {
+    let action: (Double?) -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if DUO_SDK
+        if #available(iOS 27.1, *) {
+            content.onHingeChange { _, context in
+                action(context.hinge?.angle.degrees)
+            }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+extension View {
+    func onHinge(_ action: @escaping (Double?) -> Void) -> some View { modifier(HingeReader(action: action)) }
+}
+
+/// Comment l'appareil est posé.
+enum Posture: Equatable {
+    /// Un écran d'un seul tenant : iPhone ordinaire, ou iPhone Duo fermé ou grand ouvert, sur un support.
+    case single
+    /// iPhone Duo à moitié plié, posé comme un ordinateur portable : la moitié basse est couchée sur le bureau et sert
+    /// de support, la moitié haute est la fenêtre.
+    case stand
+    /// iPhone Duo à moitié plié, debout comme un livre ouvert : la pliure est verticale.
+    case book
+
+    /// Entre ces deux angles de charnière, on considère l'appareil « à moitié plié ».
+    static let halfFolded: ClosedRange<Double> = 40...150
+
+    static func from(hinge: Double?, wide: Bool) -> Posture {
+        guard let hinge, halfFolded.contains(hinge) else { return .single }
+        return wide ? .book : .stand
+    }
+}

@@ -1,0 +1,6 @@
+# Générés par XcodeGen et par Swift Package Manager
+*.xcodeproj
+App/Info.plist
+.build/
+.swiftpm/
+Package.resolved
