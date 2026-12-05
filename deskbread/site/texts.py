@@ -714,3 +714,35 @@ for _lang, (_s2, _s4, _note, _faq) in NOEL_T.items():
     _q, _a = _t["faq"][_i]
     _t["faq"][_i] = (_q, _a + (" " if _lang not in ("ja", "zh") else "") + _faq.format(p2=_p2, p4=_p4))
 
+
+# Saison de Noël : bandeau du prix réduit, surtitre du haut de page. {n2} = prix de Noël du pack de 2, {p2} = prix habituel.
+XMAS_T = {
+    "fr": ("Édition Noël", "{n2} les 2 au lieu de {p2}", "Je la veux", "Édition Noël · Prix de fêtes", "−{pct} %"),
+    "en": ("Christmas edition", "{n2} for 2 instead of {p2}", "Get it", "Christmas edition · Holiday price", "−{pct}%"),
+    "es": ("Edición Navidad", "{n2} los 2 en vez de {p2}", "La quiero", "Edición Navidad · Precio de fiestas", "−{pct} %"),
+    "it": ("Edizione Natale", "{n2} per 2 invece di {p2}", "La voglio", "Edizione Natale · Prezzo delle feste", "−{pct}%"),
+    "de": ("Weihnachtsedition", "{n2} für 2 statt {p2}", "Will ich", "Weihnachtsedition · Festtagspreis", "−{pct} %"),
+    "ja": ("クリスマス限定", "2個 {p2} → {n2}", "これにする", "クリスマス限定 · ホリデー価格", "{pct}%オフ"),
+    "zh": ("圣诞限定", "2 枚 {p2} → {n2}", "我要这个", "圣诞限定 · 节日特价", "立减 {pct}%"),
+    "ko": ("크리스마스 에디션", "2개 {p2} → {n2}", "이걸로 할게요", "크리스마스 에디션 · 연말 특가", "{pct}% 할인"),
+}
+for _lang, (_name, _deal, _cta, _eyebrow, _badge) in XMAS_T.items():
+    _t = T[_lang]; _n2 = NOEL_PRICE[_t["price"]][0]; _a = MONEY[_t["price"]][4]; _b = NOEL_PRICE[_t["price"]][2]
+    _pct = round((_a - _b) / _a * 100)
+    _t.update(xmas_name=_name, xmas_deal=_deal.format(n2=_n2, p2=_t["price"][0]), xmas_cta=_cta, xmas_eyebrow=_eyebrow, xmas_badge=_badge.format(pct=_pct))
+
+
+# Vue 3D à 360° : titre, phrase d'introduction, nom du curseur pour les lecteurs d'écran.
+SPIN_T = {
+    "fr": ("Faites-le tourner.", "Chaque patin sous tous les angles, en 3D. Glissez pour le faire tourner.", "Faire tourner le patin"),
+    "en": ("Spin it around.", "Every foot from every angle, in 3D. Drag to turn it.", "Turn the foot"),
+    "es": ("Dale la vuelta.", "Cada tope desde todos los ángulos, en 3D. Desliza para girarlo.", "Girar el tope"),
+    "it": ("Fallo girare.", "Ogni piedino da ogni angolazione, in 3D. Trascina per ruotarlo.", "Ruota il piedino"),
+    "de": ("Dreh ihn mal.", "Jeder Fuß von allen Seiten, in 3D. Zum Drehen ziehen.", "Fuß drehen"),
+    "ja": ("ぐるっと見てみる。", "どの色も、あらゆる角度から3Dで。ドラッグして回せます。", "足を回す"),
+    "zh": ("转一圈看看。", "每一款脚垫都能 3D 全方位查看。拖动即可旋转。", "旋转脚垫"),
+    "ko": ("한 바퀴 돌려 보세요.", "모든 받침을 3D로 360° 살펴보세요. 드래그해서 돌릴 수 있어요.", "받침 돌리기"),
+}
+for _lang, (_h, _intro, _label) in SPIN_T.items():
+    T[_lang].update(spin_h2=_h, spin_intro=_intro, spin_label=_label)
+

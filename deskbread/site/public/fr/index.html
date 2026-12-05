@@ -29,9 +29,9 @@
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 </head>
-<body>
+<body class="xmas">
 <a class="skip" href="#main">Aller au contenu</a>
-<header class="top">
+<a class="xmas-bar" href="#order" data-pick-noel><b>Édition Noël</b><span>9,90 € les 2 au lieu de 12,90 €</span><i>−23 %</i><u>Je la veux →</u></a><header class="top">
   <div class="wrap top-in">
     <a class="brand" href="/fr/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg>Deskbread</a>
     <details class="langs"><summary aria-label="Langue">FR</summary><ul><li><a href="/fr/" hreflang="fr" lang="fr" aria-current="true">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/es/" hreflang="es" lang="es">Español</a></li><li><a href="/it/" hreflang="it" lang="it">Italiano</a></li><li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li><li><a href="/ja/" hreflang="ja" lang="ja">日本語</a></li><li><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li><li><a href="/ko/" hreflang="ko" lang="ko">한국어</a></li></ul></details>
@@ -41,15 +41,16 @@
 
 <main id="main">
   <section class="hero">
+    <div class="snow" aria-hidden="true"></div>
     <div class="wrap">
-      <p class="eyebrow">Pour iPhone Duo · Précommandes ouvertes</p>
+      <a class="eyebrow deal" href="#order" data-pick-noel><b>Édition Noël</b> 9,90 € les 2 au lieu de 12,90 € <i>−23 %</i></a>
       <h1>Votre Duo, enfin calé<i>.</i></h1>
       <p class="lede">Posé à plat, l’iPhone Duo bascule sur son bloc photo dès qu’on touche l’écran. Deskbread est un petit patin, à coller ou aimanté, qui le tient immobile.</p>
       <div class="tester" id="test" data-demo data-on="0" data-rocks="Ça bascule." data-steady="Rien ne bouge.">
   <div class="stage">
     <video data-clip="0" muted playsinline preload="auto" aria-label="Rendu 3D : un iPhone Duo posé à plat sur un bureau, avec et sans Deskbread" poster="/assets/media/rock.jpg" src="/assets/media/rock.mp4"></video>
-    <video data-clip="1" muted playsinline preload="auto" aria-label="Rendu 3D : un iPhone Duo posé à plat sur un bureau, avec et sans Deskbread" poster="/assets/media/steady-citron.jpg" src="/assets/media/steady-citron.mp4"></video>
-    <img class="loupe" src="/assets/media/loupe-citron.jpg" width="480" height="480" alt="">
+    <video data-clip="1" muted playsinline preload="auto" aria-label="Rendu 3D : un iPhone Duo posé à plat sur un bureau, avec et sans Deskbread" poster="/assets/media/steady-noel.jpg" src="/assets/media/steady-noel.mp4"></video>
+    <img class="loupe" src="/assets/media/loupe-noel.jpg" width="480" height="480" alt="">
     <p class="status" data-status aria-live="polite"></p>
     <button class="mute" type="button" data-sound aria-pressed="true" aria-label="Son" title="Son"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.8h2.6L10 4.6v10.8l-3.9-3.2H3.5z" fill="currentColor"/><path class="on" d="M13 7.4a3.6 3.6 0 0 1 0 5.2M15.2 5.4a6.5 6.5 0 0 1 0 9.2"/><path class="off" d="M13.2 7.8l4 4.4M17.2 7.8l-4 4.4"/></svg></button>
     <button class="hint" type="button" data-tap><i></i>Touchez l’écran pour tester</button>
@@ -61,10 +62,26 @@
     </fieldset>
     <fieldset class="tints">
       <legend class="hp">Couleur du patin</legend>
-      <label title="Noir"><input type="radio" name="tint" value="black" data-label="Noir"><span style="--c:#23252B"></span><b class="hp">Noir</b></label><label title="Craie"><input type="radio" name="tint" value="chalk" data-label="Craie"><span style="--c:#F4F1EA"></span><b class="hp">Craie</b></label><label title="Cobalt"><input type="radio" name="tint" value="cobalt" data-label="Cobalt"><span style="--c:#2438E8"></span><b class="hp">Cobalt</b></label><label title="Citron"><input type="radio" name="tint" value="citron" data-label="Citron" checked><span style="--c:#DDF247"></span><b class="hp">Citron</b></label><label title="Corail"><input type="radio" name="tint" value="coral" data-label="Corail"><span style="--c:#FF6F59"></span><b class="hp">Corail</b></label><label title="Sapin"><input type="radio" name="tint" value="forest" data-label="Sapin"><span style="--c:#1F6B4E"></span><b class="hp">Sapin</b></label><label title="Noël"><input type="radio" name="tint" value="noel" data-label="Noël"><span style="--c:#C8102E" class="noel"></span><b class="hp">Noël</b></label>
+      <label title="Noir"><input type="radio" name="tint" value="black" data-label="Noir"><span style="--c:#23252B"></span><b class="hp">Noir</b></label><label title="Craie"><input type="radio" name="tint" value="chalk" data-label="Craie"><span style="--c:#F4F1EA"></span><b class="hp">Craie</b></label><label title="Cobalt"><input type="radio" name="tint" value="cobalt" data-label="Cobalt"><span style="--c:#2438E8"></span><b class="hp">Cobalt</b></label><label title="Citron"><input type="radio" name="tint" value="citron" data-label="Citron"><span style="--c:#DDF247"></span><b class="hp">Citron</b></label><label title="Corail"><input type="radio" name="tint" value="coral" data-label="Corail"><span style="--c:#FF6F59"></span><b class="hp">Corail</b></label><label title="Sapin"><input type="radio" name="tint" value="forest" data-label="Sapin"><span style="--c:#1F6B4E"></span><b class="hp">Sapin</b></label><label title="Noël"><input type="radio" name="tint" value="noel" data-label="Noël" checked><span style="--c:#C8102E" class="noel"></span><b class="hp">Noël</b></label>
     </fieldset>
   </div>
   <p class="note">Rendu 3D. Deskbread est en cours de mise au point : le produit final peut différer.</p>
+</div>
+    </div>
+  </section>
+
+  <section class="sec spin3d" aria-labelledby="spin-h">
+    <div class="wrap">
+      <h2 id="spin-h">Faites-le tourner.</h2>
+      <p class="intro">Chaque patin sous tous les angles, en 3D. Glissez pour le faire tourner.</p>
+      <div class="spin" data-spin>
+  <div class="spin-view" role="slider" tabindex="0" aria-label="Faire tourner le patin" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0" aria-valuetext="0°" data-sheet="/assets/media/spin-noel.webp">
+    <span class="spin-ring" aria-hidden="true">360°</span>
+  </div>
+  <fieldset class="tints">
+    <legend class="hp">Couleur du patin</legend>
+    <label title="Noir"><input type="radio" name="spin" value="black"><span style="--c:#23252B"></span><b class="hp">Noir</b></label><label title="Craie"><input type="radio" name="spin" value="chalk"><span style="--c:#F4F1EA"></span><b class="hp">Craie</b></label><label title="Cobalt"><input type="radio" name="spin" value="cobalt"><span style="--c:#2438E8"></span><b class="hp">Cobalt</b></label><label title="Citron"><input type="radio" name="spin" value="citron"><span style="--c:#DDF247"></span><b class="hp">Citron</b></label><label title="Corail"><input type="radio" name="spin" value="coral"><span style="--c:#FF6F59"></span><b class="hp">Corail</b></label><label title="Sapin"><input type="radio" name="spin" value="forest"><span style="--c:#1F6B4E"></span><b class="hp">Sapin</b></label><label title="Noël"><input type="radio" name="spin" value="noel" checked><span style="--c:#C8102E" class="noel"></span><b class="hp">Noël</b></label>
+  </fieldset>
 </div>
     </div>
   </section>
@@ -73,22 +90,22 @@
     <div class="wrap">
       <h2 id="join-h">Précommandez le vôtre<i>.</i></h2>
       <p class="intro">Rien à payer aujourd’hui. Vos précommandes nous disent combien en fabriquer : dès que la demande est là, nous lançons la production et vous écrivons pour confirmer et payer.</p>
-      <div class="form" data-form data-error="L’envoi n’a pas abouti. Réessayez, ou écrivez-nous à hfreecsapple@gmail.com." data-currency="EUR" data-pre="" data-post=" €" data-dec=",">
+      <div class="form" data-form data-edition="noel" data-error="L’envoi n’a pas abouti. Réessayez, ou écrivez-nous à hfreecsapple@gmail.com." data-currency="EUR" data-pre="" data-post=" €" data-dec=",">
   <form name="preorder" method="POST" action="/fr/merci" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>Ne remplissez pas ce champ <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="fr">
-    <input type="hidden" name="color" value="citron">
+    <input type="hidden" name="color" value="noel">
     <fieldset class="opts">
       <legend>Quantité<i class="incl">Livraison incluse · France et États-Unis</i></legend>
-      <label><input type="radio" name="pack" value="2" data-amount="12.90" data-amount-std="12.90" data-amount-noel="9.90" checked><span><b>2 patins</b><em data-std="12,90 €" data-noel="9,90 €">12,90 €</em><small data-std="une couleur" data-noel="édition Noël">une couleur</small></span></label>
-      <label><input type="radio" name="pack" value="4" data-amount="19.90" data-amount-std="19.90" data-amount-noel="14.90"><span><b>4 patins</b><em data-std="19,90 €" data-noel="14,90 €">19,90 €</em><small data-std="deux couleurs au choix" data-noel="édition Noël">deux couleurs au choix</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="9.90" data-amount-std="12.90" data-amount-noel="9.90" checked><span><b>2 patins</b><em><s class="was">12,90 €</s><span data-std="12,90 €" data-noel="9,90 €">9,90 €</span></em><small data-std="une couleur" data-noel="édition Noël">édition Noël</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="14.90" data-amount-std="19.90" data-amount-noel="14.90"><span><b>4 patins</b><em><s class="was">19,90 €</s><span data-std="19,90 €" data-noel="14,90 €">14,90 €</span></em><small data-std="deux couleurs au choix" data-noel="édition Noël">édition Noël</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>Fixation</legend>
       <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>À coller</b><small>reste en place</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00" data-noel-off><span><b>Aimantée</b><em>+3 €</em><small>se retire et se remet</small></span></label>
+      <label class="off"><input type="radio" name="fix" value="magnetic" data-amount="3.00" data-noel-off disabled><span><b>Aimantée</b><em>+3 €</em><small>se retire et se remet</small></span></label>
     </fieldset>
-    <p class="fine noel-note" data-noel-note hidden>Édition Noël : à coller uniquement, à prix de fêtes. Elle part avec la première production : livraison avant le 25 décembre non garantie.</p>
+    <p class="fine noel-note" data-noel-note>Édition Noël : à coller uniquement, à prix de fêtes. Elle part avec la première production : livraison avant le 25 décembre non garantie.</p>
     <div class="row">
       <label class="hp" for="email">Votre e-mail</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="vous@exemple.fr">
@@ -96,7 +113,7 @@
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">Livraison incluse en France et aux États-Unis. Autres pays : frais de port confirmés avant paiement.</p>
-    <p class="fine"><span class="picked">Couleur choisie : <b data-picked>Citron</b>.</span> Sans paiement ni engagement : vous pouvez annuler à tout moment. Votre e-mail sert uniquement à votre précommande. <a href="/fr/confidentialite/">Confidentialité</a></p>
+    <p class="fine"><span class="picked">Couleur choisie : <b data-picked>Noël</b>.</span> Sans paiement ni engagement : vous pouvez annuler à tout moment. Votre e-mail sert uniquement à votre précommande. <a href="/fr/confidentialite/">Confidentialité</a></p>
   </form>
   <div class="done" tabindex="-1" role="status">
     <h3>Précommande enregistrée.</h3>

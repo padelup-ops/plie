@@ -29,9 +29,9 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 </head>
-<body>
+<body class="xmas">
 <a class="skip" href="#main">跳到正文</a>
-<header class="top">
+<a class="xmas-bar" href="#order" data-pick-noel><b>圣诞限定</b><span>2 枚 US$12.99 → US$9.99</span><i>立减 23%</i><u>我要这个 →</u></a><header class="top">
   <div class="wrap top-in">
     <a class="brand" href="/zh/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#14161B"/><path d="M6 23v-2.5C6 14.7 10.5 10 16 10s10 4.7 10 10.5V23z" fill="#DDF247"/></svg>Deskbread</a>
     <details class="langs"><summary aria-label="语言">中文</summary><ul><li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li><li><a href="/en/" hreflang="en" lang="en">English</a></li><li><a href="/es/" hreflang="es" lang="es">Español</a></li><li><a href="/it/" hreflang="it" lang="it">Italiano</a></li><li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li><li><a href="/ja/" hreflang="ja" lang="ja">日本語</a></li><li><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans" aria-current="true">简体中文</a></li><li><a href="/ko/" hreflang="ko" lang="ko">한국어</a></li></ul></details>
@@ -41,15 +41,16 @@
 
 <main id="main">
   <section class="hero">
+    <div class="snow" aria-hidden="true"></div>
     <div class="wrap">
-      <p class="eyebrow">适用于 iPhone Duo · 预订已开放</p>
+      <a class="eyebrow deal" href="#order" data-pick-noel><b>圣诞限定</b> 2 枚 US$12.99 → US$9.99 <i>立减 23%</i></a>
       <h1>你的 Duo，<wbr>终于放稳了<i>。</i></h1>
       <p class="lede">iPhone Duo 平放时，每次触碰屏幕都会因摄像头凸起而晃动。Deskbread 是一枚小脚垫，可粘贴或磁吸，让它稳稳不动。</p>
       <div class="tester" id="test" data-demo data-on="0" data-rocks="会晃动。" data-steady="纹丝不动。">
   <div class="stage">
     <video data-clip="0" muted playsinline preload="auto" aria-label="3D 渲染图：平放在桌面上的 iPhone Duo，使用与不用 Deskbread" poster="/assets/media/rock.jpg" src="/assets/media/rock.mp4"></video>
-    <video data-clip="1" muted playsinline preload="auto" aria-label="3D 渲染图：平放在桌面上的 iPhone Duo，使用与不用 Deskbread" poster="/assets/media/steady-citron.jpg" src="/assets/media/steady-citron.mp4"></video>
-    <img class="loupe" src="/assets/media/loupe-citron.jpg" width="480" height="480" alt="">
+    <video data-clip="1" muted playsinline preload="auto" aria-label="3D 渲染图：平放在桌面上的 iPhone Duo，使用与不用 Deskbread" poster="/assets/media/steady-noel.jpg" src="/assets/media/steady-noel.mp4"></video>
+    <img class="loupe" src="/assets/media/loupe-noel.jpg" width="480" height="480" alt="">
     <p class="status" data-status aria-live="polite"></p>
     <button class="mute" type="button" data-sound aria-pressed="true" aria-label="声音" title="声音"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.8h2.6L10 4.6v10.8l-3.9-3.2H3.5z" fill="currentColor"/><path class="on" d="M13 7.4a3.6 3.6 0 0 1 0 5.2M15.2 5.4a6.5 6.5 0 0 1 0 9.2"/><path class="off" d="M13.2 7.8l4 4.4M17.2 7.8l-4 4.4"/></svg></button>
     <button class="hint" type="button" data-tap><i></i>点按屏幕试一试</button>
@@ -61,10 +62,26 @@
     </fieldset>
     <fieldset class="tints">
       <legend class="hp">脚垫颜色</legend>
-      <label title="黑色"><input type="radio" name="tint" value="black" data-label="黑色"><span style="--c:#23252B"></span><b class="hp">黑色</b></label><label title="粉笔白"><input type="radio" name="tint" value="chalk" data-label="粉笔白"><span style="--c:#F4F1EA"></span><b class="hp">粉笔白</b></label><label title="钴蓝"><input type="radio" name="tint" value="cobalt" data-label="钴蓝"><span style="--c:#2438E8"></span><b class="hp">钴蓝</b></label><label title="柠檬黄"><input type="radio" name="tint" value="citron" data-label="柠檬黄" checked><span style="--c:#DDF247"></span><b class="hp">柠檬黄</b></label><label title="珊瑚橙"><input type="radio" name="tint" value="coral" data-label="珊瑚橙"><span style="--c:#FF6F59"></span><b class="hp">珊瑚橙</b></label><label title="森林绿"><input type="radio" name="tint" value="forest" data-label="森林绿"><span style="--c:#1F6B4E"></span><b class="hp">森林绿</b></label><label title="圣诞"><input type="radio" name="tint" value="noel" data-label="圣诞"><span style="--c:#C8102E" class="noel"></span><b class="hp">圣诞</b></label>
+      <label title="黑色"><input type="radio" name="tint" value="black" data-label="黑色"><span style="--c:#23252B"></span><b class="hp">黑色</b></label><label title="粉笔白"><input type="radio" name="tint" value="chalk" data-label="粉笔白"><span style="--c:#F4F1EA"></span><b class="hp">粉笔白</b></label><label title="钴蓝"><input type="radio" name="tint" value="cobalt" data-label="钴蓝"><span style="--c:#2438E8"></span><b class="hp">钴蓝</b></label><label title="柠檬黄"><input type="radio" name="tint" value="citron" data-label="柠檬黄"><span style="--c:#DDF247"></span><b class="hp">柠檬黄</b></label><label title="珊瑚橙"><input type="radio" name="tint" value="coral" data-label="珊瑚橙"><span style="--c:#FF6F59"></span><b class="hp">珊瑚橙</b></label><label title="森林绿"><input type="radio" name="tint" value="forest" data-label="森林绿"><span style="--c:#1F6B4E"></span><b class="hp">森林绿</b></label><label title="圣诞"><input type="radio" name="tint" value="noel" data-label="圣诞" checked><span style="--c:#C8102E" class="noel"></span><b class="hp">圣诞</b></label>
     </fieldset>
   </div>
   <p class="note">3D 渲染图。Deskbread 仍在开发中，最终产品可能有所不同。</p>
+</div>
+    </div>
+  </section>
+
+  <section class="sec spin3d" aria-labelledby="spin-h">
+    <div class="wrap">
+      <h2 id="spin-h">转一圈看看。</h2>
+      <p class="intro">每一款脚垫都能 3D 全方位查看。拖动即可旋转。</p>
+      <div class="spin" data-spin>
+  <div class="spin-view" role="slider" tabindex="0" aria-label="旋转脚垫" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0" aria-valuetext="0°" data-sheet="/assets/media/spin-noel.webp">
+    <span class="spin-ring" aria-hidden="true">360°</span>
+  </div>
+  <fieldset class="tints">
+    <legend class="hp">脚垫颜色</legend>
+    <label title="黑色"><input type="radio" name="spin" value="black"><span style="--c:#23252B"></span><b class="hp">黑色</b></label><label title="粉笔白"><input type="radio" name="spin" value="chalk"><span style="--c:#F4F1EA"></span><b class="hp">粉笔白</b></label><label title="钴蓝"><input type="radio" name="spin" value="cobalt"><span style="--c:#2438E8"></span><b class="hp">钴蓝</b></label><label title="柠檬黄"><input type="radio" name="spin" value="citron"><span style="--c:#DDF247"></span><b class="hp">柠檬黄</b></label><label title="珊瑚橙"><input type="radio" name="spin" value="coral"><span style="--c:#FF6F59"></span><b class="hp">珊瑚橙</b></label><label title="森林绿"><input type="radio" name="spin" value="forest"><span style="--c:#1F6B4E"></span><b class="hp">森林绿</b></label><label title="圣诞"><input type="radio" name="spin" value="noel" checked><span style="--c:#C8102E" class="noel"></span><b class="hp">圣诞</b></label>
+  </fieldset>
 </div>
     </div>
   </section>
@@ -73,22 +90,22 @@
     <div class="wrap">
       <h2 id="join-h">预订你的 Deskbread<i>。</i></h2>
       <p class="intro">今天无需付款。预订数量将帮助我们决定生产多少：需求足够时，我们就开始生产，并发邮件请你确认和付款。</p>
-      <div class="form" data-form data-error="提交未成功。请重试，或发邮件至 hfreecsapple@gmail.com。" data-currency="USD" data-pre="US$" data-post="" data-dec=".">
+      <div class="form" data-form data-edition="noel" data-error="提交未成功。请重试，或发邮件至 hfreecsapple@gmail.com。" data-currency="USD" data-pre="US$" data-post="" data-dec=".">
   <form name="preorder" method="POST" action="/zh/thanks" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>请勿填写此栏 <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="zh">
-    <input type="hidden" name="color" value="citron">
+    <input type="hidden" name="color" value="noel">
     <fieldset class="opts">
       <legend>数量<i class="incl">包邮 · 法国、美国</i></legend>
-      <label><input type="radio" name="pack" value="2" data-amount="12.99" data-amount-std="12.99" data-amount-noel="9.99" checked><span><b>2 枚</b><em data-std="US$12.99" data-noel="US$9.99">US$12.99</em><small data-std="一种颜色" data-noel="圣诞限定">一种颜色</small></span></label>
-      <label><input type="radio" name="pack" value="4" data-amount="19.99" data-amount-std="19.99" data-amount-noel="14.99"><span><b>4 枚</b><em data-std="US$19.99" data-noel="US$14.99">US$19.99</em><small data-std="任选两种颜色" data-noel="圣诞限定">任选两种颜色</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="9.99" data-amount-std="12.99" data-amount-noel="9.99" checked><span><b>2 枚</b><em><s class="was">US$12.99</s><span data-std="US$12.99" data-noel="US$9.99">US$9.99</span></em><small data-std="一种颜色" data-noel="圣诞限定">圣诞限定</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="14.99" data-amount-std="19.99" data-amount-noel="14.99"><span><b>4 枚</b><em><s class="was">US$19.99</s><span data-std="US$19.99" data-noel="US$14.99">US$14.99</span></em><small data-std="任选两种颜色" data-noel="圣诞限定">圣诞限定</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>固定方式</legend>
       <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>粘贴款</b><small>牢固不移位</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00" data-noel-off><span><b>磁吸款</b><em>+US$3</em><small>随取随放</small></span></label>
+      <label class="off"><input type="radio" name="fix" value="magnetic" data-amount="3.00" data-noel-off disabled><span><b>磁吸款</b><em>+US$3</em><small>随取随放</small></span></label>
     </fieldset>
-    <p class="fine noel-note" data-noel-note hidden>圣诞款：仅有粘贴款，节日特价。随首批生产一起发货，不保证 12 月 25 日前送达。</p>
+    <p class="fine noel-note" data-noel-note>圣诞款：仅有粘贴款，节日特价。随首批生产一起发货，不保证 12 月 25 日前送达。</p>
     <div class="row">
       <label class="hp" for="email">电子邮箱</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
@@ -96,7 +113,7 @@
     </div>
     <p class="msg" role="alert"></p>
     <p class="fine">寄往法国和美国包邮。其他国家和地区：付款前确认运费。</p>
-    <p class="fine"><span class="picked">已选颜色： <b data-picked>柠檬黄</b>.</span> 无需付款，没有任何义务，可随时取消。你的邮箱仅用于本次预订。 <a href="/zh/privacy/">隐私</a></p>
+    <p class="fine"><span class="picked">已选颜色： <b data-picked>圣诞</b>.</span> 无需付款，没有任何义务，可随时取消。你的邮箱仅用于本次预订。 <a href="/zh/privacy/">隐私</a></p>
   </form>
   <div class="done" tabindex="-1" role="status">
     <h3>预订已记录。</h3>

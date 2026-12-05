@@ -19,7 +19,9 @@ SITE = "https://deskbread.com"
 OLD_SITE = "https://deskbread.netlify.app"  # ancienne adresse, redirigée vers la nouvelle
 YEAR = "2026"
 DEFAULT = "en"  # langue servie à la racine quand ni la langue ni le pays ne correspondent
-TINT = "citron"  # couleur présélectionnée dans le testeur
+# Saison de Noël : bandeau du prix réduit, neige, accent rouge, et l'édition Noël présélectionnée. None après les fêtes.
+SEASON = "noel"
+TINT = NOEL if SEASON == "noel" else "citron"  # couleur présélectionnée dans le testeur
 
 HERE = Path(__file__).parent
 SRC = HERE / "src"
@@ -84,8 +86,12 @@ def header(lang, t, kind="home"):
         f'<li><a href="{url(l, kind)}" hreflang="{T[l]["html_lang"]}" lang="{T[l]["html_lang"]}"{current if l == lang else ""}>{T[l]["native"]}</a></li>'
         for l in LANGS
     )
+    bar = ""
+    if SEASON == "noel" and kind == "home":
+        bar = (f'<a class="xmas-bar" href="#order" data-pick-noel><b>{t["xmas_name"]}</b><span>{t["xmas_deal"]}</span>'
+               f'<i>{t["xmas_badge"]}</i><u>{t["xmas_cta"]} →</u></a>')
     return f"""<a class="skip" href="#main">{t["skip"]}</a>
-<header class="top">
+{bar}<header class="top">
   <div class="wrap top-in">
     <a class="brand" href="{url(lang)}">{MARK}{e(NAME)}</a>
     <details class="langs"><summary aria-label="{e(t["lang_label"])}">{t["code"]}</summary><ul>{items}</ul></details>
@@ -145,6 +151,23 @@ def demo(lang, t):
 </div>"""
 
 
+def spin(lang, t):
+    """Vue 3D à 360° : une planche de 36 vues par couleur (render/spin360.js), que l'on fait défiler en glissant. Démarre sur la couleur du testeur."""
+    swatches = "".join(
+        f'<label title="{e(names[lang])}"><input type="radio" name="spin" value="{v}"{" checked" if v == TINT else ""}><span style="--c:{c}"{' class="noel"' if v == NOEL else ''}></span><b class="hp">{e(names[lang])}</b></label>'
+        for v, c, names in COLORS
+    )
+    return f"""<div class="spin" data-spin>
+  <div class="spin-view" role="slider" tabindex="0" aria-label="{e(t["spin_label"])}" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0" aria-valuetext="0°" data-sheet="/assets/media/spin-{TINT}.webp">
+    <span class="spin-ring" aria-hidden="true">360°</span>
+  </div>
+  <fieldset class="tints">
+    <legend class="hp">{t["color_legend"]}</legend>
+    {swatches}
+  </fieldset>
+</div>"""
+
+
 def share(t):
     """Après la précommande : envoyer le lien du site à quelqu'un. L'adresse partagée est la racine, qui choisit la langue du destinataire."""
     link = SITE + "/"
@@ -164,15 +187,20 @@ def share(t):
 def option(name, value, title, sub, price="", amount=None, checked=False, required=False, noel=None):
     # noel : (prix affiché, montant, sous-titre) de l'édition Noël ; "off" : option indisponible pour l'édition Noël.
     alt = lambda std, new: f' data-std="{e(std)}" data-noel="{e(new)}"' if isinstance(noel, tuple) else ""
-    tag = f"<em{alt(price, noel[0]) if isinstance(noel, tuple) else ''}>{price}</em>" if price else ""
-    data = f' data-amount="{amount:.2f}"' if amount is not None else ""
+    on = isinstance(noel, tuple) and TINT == NOEL       # l'édition Noël est présélectionnée : prix des fêtes dès le chargement
     if isinstance(noel, tuple):
-        data += f' data-amount-std="{amount:.2f}" data-amount-noel="{noel[1]:.2f}"'
+        tag = f'<em><s class="was">{price}</s><span{alt(price, noel[0])}>{noel[0] if on else price}</span></em>'
+    else:
+        tag = f"<em>{price}</em>" if price else ""
+    data = f' data-amount="{amount:.2f}"' if amount is not None else ""
+    off = noel == "off" and TINT == NOEL
+    if isinstance(noel, tuple):
+        data = f' data-amount="{(noel[1] if on else amount):.2f}" data-amount-std="{amount:.2f}" data-amount-noel="{noel[1]:.2f}"'
     elif noel == "off":
-        data += " data-noel-off"
-    small = f"<small{alt(sub, noel[2]) if isinstance(noel, tuple) else ''}>{sub}</small>"
+        data += " data-noel-off" + (" disabled" if off else "")
+    small = f"<small{alt(sub, noel[2]) if isinstance(noel, tuple) else ''}>{noel[2] if on else sub}</small>"
     return (
-        f'<label><input type="radio" name="{name}" value="{value}"{data}{" checked" if checked else ""}{" required" if required else ""}>'
+        f'<label{" class=\"off\"" if off else ""}><input type="radio" name="{name}" value="{value}"{data}{" checked" if checked else ""}{" required" if required else ""}>'
         f"<span><b>{title}</b>{tag}{small}</span></label>"
     )
 
@@ -182,7 +210,7 @@ def form(lang, t):
     p2, p4 = t["price"]
     currency, pre, post, dec, a2, a4 = MONEY[t["price"]]
     n2, n4, na2, na4 = NOEL_PRICE[t["price"]]
-    return f"""<div class="form" data-form data-error="{e(t["error"])}" data-currency="{currency}" data-pre="{pre}" data-post="{post}" data-dec="{dec}">
+    return f"""<div class="form" data-form{' data-edition="noel"' if TINT == NOEL else ""} data-error="{e(t["error"])}" data-currency="{currency}" data-pre="{pre}" data-post="{post}" data-dec="{dec}">
   <form name="preorder" method="POST" action="{url(lang, "thanks")}" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>{t["hp"]} <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
     <input type="hidden" name="lang" value="{lang}">
@@ -197,7 +225,7 @@ def form(lang, t):
       {option("fix", "adhesive", *t["fix_glue"], amount=0, required=True)}
       {option("fix", "magnetic", *t["fix_mag"], price=EXTRA_LABEL[t["price"]], amount=EXTRA, noel="off")}
     </fieldset>
-    <p class="fine noel-note" data-noel-note hidden>{t["noel_note"]}</p>
+    <p class="fine noel-note" data-noel-note{"" if TINT == NOEL else " hidden"}>{t["noel_note"]}</p>
     <div class="row">
       <label class="hp" for="email">{t["f_email"]}</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="{t["f_email_ph"]}">
@@ -224,15 +252,24 @@ def home(lang, path=None):
     faq = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in t["faq"])
     return (
         head(lang, t, path or url(lang), t["title"], t["desc"])
-        + f"""<body>
+        + f"""<body{' class="xmas"' if SEASON == "noel" else ""}>
 {header(lang, t)}
 <main id="main">
   <section class="hero">
+    {'<div class="snow" aria-hidden="true"></div>' if SEASON == "noel" else ""}
     <div class="wrap">
-      <p class="eyebrow">{t["eyebrow"]}</p>
+      {f'<a class="eyebrow deal" href="#order" data-pick-noel><b>{t["xmas_name"]}</b> {t["xmas_deal"]} <i>{t["xmas_badge"]}</i></a>' if SEASON == "noel" else f'<p class="eyebrow">{t["eyebrow"]}</p>'}
       <h1>{t["h1"]}</h1>
       <p class="lede">{t["lede"]}</p>
       {demo(lang, t)}
+    </div>
+  </section>
+
+  <section class="sec spin3d" aria-labelledby="spin-h">
+    <div class="wrap">
+      <h2 id="spin-h">{t["spin_h2"]}</h2>
+      <p class="intro">{t["spin_intro"]}</p>
+      {spin(lang, t)}
     </div>
   </section>
 
@@ -337,7 +374,7 @@ def rfq():
         return
     dest = OUT / "rfq" / token
     dest.mkdir(parents=True)
-    for name in ("deskbread-spec-rfq.pdf", "deskbread-face-artwork.dxf"):
+    for name in ("deskbread-spec-rfq.pdf", "deskbread-face-artwork.dxf", "deskbread-noel-sheet.png", "deskbread-noel-artwork.dxf"):
         if (RFQ_DIR / name).exists():
             shutil.copy(RFQ_DIR / name, dest / name)
     with zipfile.ZipFile(dest / "deskbread-3d-files.zip", "w", zipfile.ZIP_DEFLATED) as z:

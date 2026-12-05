@@ -30,6 +30,42 @@
   }
   const MEDIA = '/assets/media/';
 
+  // Vue 3D à 360° : la planche de 36 vues (6 × 6) défile au glisser, aux flèches du clavier, et tourne seule tant qu'on n'y a pas touché.
+  const spinBox = document.querySelector('[data-spin]');
+  if (spinBox) {
+    const view = spinBox.querySelector('.spin-view');
+    const N = 36, COLS = 6;
+    let frame = 0, timer = null, idle = true, seen = false;
+    const draw = () => {
+      const f = ((Math.round(frame) % N) + N) % N;
+      view.style.backgroundPosition = `${(f % COLS) * 20}% ${Math.floor(f / COLS) * 20}%`;
+      view.setAttribute('aria-valuenow', String(f * 10)); view.setAttribute('aria-valuetext', `${f * 10}°`);
+    };
+    const load = (src) => {
+      const img = new Image();
+      img.onload = () => { view.style.backgroundImage = `url("${src}")`; view.classList.add('ready'); draw(); };
+      img.src = src;
+    };
+    const stop = () => { idle = false; if (timer) { clearInterval(timer); timer = null; } };
+    const play = () => { if (reduce || timer || !idle) return; timer = setInterval(() => { frame += 1; draw(); }, 90); };
+    new IntersectionObserver((es) => es.forEach((en) => {
+      if (en.isIntersecting) { if (!seen) { seen = true; load(view.dataset.sheet); } play(); }
+      else if (timer) { clearInterval(timer); timer = null; }
+    }), { rootMargin: '200px' }).observe(view);
+    let x0 = null, f0 = 0;
+    view.addEventListener('pointerdown', (ev) => { stop(); x0 = ev.clientX; f0 = frame; view.setPointerCapture(ev.pointerId); view.classList.add('grab'); });
+    view.addEventListener('pointermove', (ev) => { if (x0 === null) return; frame = f0 - (ev.clientX - x0) / (view.clientWidth / N * 1.4); draw(); });
+    const end = () => { x0 = null; view.classList.remove('grab'); };
+    view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+    view.addEventListener('keydown', (ev) => {
+      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+      if (!d) return; ev.preventDefault(); stop(); frame += d; draw();
+    });
+    spinBox.querySelectorAll('input[name="spin"]').forEach((r) => r.addEventListener('change', () => {
+      const src = MEDIA + 'spin-' + r.value + '.webp'; view.dataset.sheet = src; seen = true; load(src);
+    }));
+  }
+
   const tester = document.querySelector('[data-demo]');
   if (tester) {
     const stage = tester.querySelector('.stage');
@@ -236,8 +272,14 @@
         if (noel && r.checked) { r.checked = false; const glue = form.querySelector('input[name="fix"]:not([data-noel-off])'); if (glue) glue.checked = true; }
       });
       const note = form.querySelector('[data-noel-note]'); if (note) note.hidden = !noel;
+      if (noel) box.dataset.edition = 'noel'; else delete box.dataset.edition;
       showTotal();
     };
+    // Le bandeau de Noël : choisit l'édition Noël dans le testeur (même effet qu'un clic sur la pastille), puis descend au formulaire.
+    document.querySelectorAll('[data-pick-noel]').forEach((a) => a.addEventListener('click', () => {
+      const r = document.querySelector('input[name="tint"][value="noel"]');
+      if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+    }));
     document.querySelectorAll('input[name="tint"]').forEach((r) => r.addEventListener('change', () => edition(r.value === 'noel')));
     const color = form.querySelector('input[name="color"]');
     edition(!!color && color.value === 'noel');
