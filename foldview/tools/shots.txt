@@ -27,3 +27,5 @@ all | 24-panneau-photos | -lang fr -skipIntro YES -elevation 70 -time 10:09 -dec
 duo | @orient | portrait
 duo | 8-pose-zen | -lang fr -skipIntro YES -hinge 110 -decor zen -clock flip -time 10:09
 duo | 9-pose-panneau | -lang fr -skipIntro YES -hinge 110 -decor zen -panel clock
+# Le film de la page d'achat (9 s, le point de vue se promène tout seul) : repris dans App/Resources/paywall.mp4.
+iphone | @film:paywall | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -aquarium YES -companion wave -sweep YES
