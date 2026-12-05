@@ -17,7 +17,7 @@ enum RetroFoldPromoRule {
 /// Précommandes ouvertes sur deskbread.com (rien à payer). La vidéo est servie par le site de Foldly (pas dans l'app).
 enum DeskbreadRule {
     static let key = "deskbreadPromoHidden"
-    static let siteURL = URL(string: "https://deskbread.com/")!
+    static let siteURL = URL(string: "https://deskbread.com/?utm_source=foldly&utm_medium=app")!
     static var videoURL: URL {
         let lang = Locale.current.language.languageCode?.identifier ?? "en"
         let v = ["fr", "ja", "zh"].contains(lang) ? lang : "en"
