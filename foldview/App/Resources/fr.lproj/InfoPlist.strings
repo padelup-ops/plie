@@ -1,2 +1,5 @@
 "CFBundleDisplayName" = "FoldView Clock";
 "NSCameraUsageDescription" = "La caméra avant repère où sont tes yeux pour dessiner la pièce en relief depuis ton point de vue. Les images sont analysées sur l'appareil uniquement. Rien n'est enregistré ni envoyé.";
+"NSLocationWhenInUseUsageDescription" = "Ta position approximative sert à afficher la météo du lieu à la fenêtre de la pièce et à suivre le lever et le coucher du soleil. Elle n'est pas gardée.";
+"NSCalendarsFullAccessUsageDescription" = "Ton calendrier est lu sur l'appareil pour afficher ton prochain rendez-vous sur un post-it dans la pièce. Rien n'est envoyé ni modifié.";
+"NSAppleMusicUsageDescription" = "Le morceau en cours dans Musique s'affiche en poster dans la pièce. Rien n'est envoyé.";

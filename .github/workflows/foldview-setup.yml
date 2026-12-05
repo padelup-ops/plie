@@ -1,0 +1,37 @@
+# FOLDVIEW CLOCK : identifiant de l'app, capacités et groupe de testeurs internes sur App Store Connect.
+# Dit aussi si la fiche de l'app existe (elle se crée à la main). Le rapport arrive dans la branche ci-foldview-logs.
+name: FoldView - préparation
+on:
+  push:
+    branches: ["claude/quirky-ritchie-b16qju"]
+    paths:
+      - "foldview/tools/setup.py"
+  workflow_dispatch:
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m pip install --quiet pyjwt cryptography && python3 foldview/tools/setup.py 2>&1 | tee fiche.txt
+      - name: Publier le rapport dans la branche ci-foldview-logs
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-foldview-logs
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/fiche.txt" . 2>/dev/null || true
+          echo "préparation - commit ${{ github.sha }} - $(date -u)" > build.txt
+          git add -A
+          git commit -qm "Rapport de préparation FoldView"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldview-logs || echo "::warning::Impossible de publier le rapport"
