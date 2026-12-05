@@ -685,3 +685,5 @@
 "These words are never suggested. Restore one to see it in the suggestion bar again." = "Essas palavras nunca são sugeridas. Restaure uma para ela voltar à barra de sugestões.";
 "Restore all" = "Restaurar todas";
 "Restore all removed words?" = "Restaurar todas as palavras removidas?";
+"Use iOS system vibration" = "Usar a vibração do sistema iOS";
+"Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Vibrações e sons precisam de acesso total nos ajustes do teclado. Se o teclado às vezes para de vibrar, ative a vibração do sistema iOS: sempre a mesma intensidade, mas o iOS a reproduz de forma mais confiável.";

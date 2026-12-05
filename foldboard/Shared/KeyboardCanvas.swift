@@ -113,6 +113,17 @@ final class KeyView: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Les signes ( ) [ ] { } / \ : centrés sur leur dessin, pas sur leur largeur de police (qui laisse « ) » décalé
+    /// d'un côté, Brett). Les lettres et les chiffres ne bougent pas.
+    private func inkShift() -> CGFloat {
+        guard let s = label.text, s.count == 1, let ch = s.first, !ch.isLetter, !ch.isNumber, let font = label.font else { return 0 }
+        let a = NSAttributedString(string: s, attributes: [.font: font])
+        let advance = a.size().width
+        let ink = a.boundingRect(with: CGSize(width: 200, height: 200), options: [.usesLineFragmentOrigin, .usesDeviceMetrics], context: nil)
+        guard ink.width > 0 else { return 0 }
+        return max(-4, min(4, (advance / 2 - ink.midX).rounded()))
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         // Jamais animé : quand iOS redimensionne le clavier dans une animation (pli, rotation, mode portable), la
@@ -127,7 +138,7 @@ final class KeyView: UIView {
             let room = bounds.insetBy(dx: 2, dy: 0)
             let fit = label.sizeThatFits(room.size)
             let lw = min(room.width, ceil(fit.width) + 6), lh = min(room.height, ceil(fit.height) + 4)
-            label.frame = CGRect(x: room.midX - lw / 2, y: room.midY - lh / 2, width: lw, height: lh).integral
+            label.frame = CGRect(x: room.midX - lw / 2 + inkShift(), y: room.midY - lh / 2, width: lw, height: lh).integral
             let s = min(bounds.width, bounds.height) * 0.46
             icon.frame = CGRect(x: (bounds.width - s) / 2, y: (bounds.height - s) / 2, width: s, height: s)
             let r = square ? min(4, bounds.height * 0.08) : min(13, bounds.height * 0.26)
@@ -1158,6 +1169,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         suggest.setLayout(eff.layout)
         KBLayouts.currentLayoutIsFrench = eff.layout == .azerty
         KBClipboard.shared.autoSave = settings.clipAutoSave
+        KBFeedback.shared.useSystem = settings.systemHaptics
         KBClipboard.shared.onDenied = { [weak self] in
             guard let self else { return }
             // Refusé deux fois : on arrête de lire tout seul (la demande ne revient plus à chaque copie).

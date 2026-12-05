@@ -287,6 +287,9 @@ struct KBSettings: Codable, Equatable {
     var font: KBFont = .system
     /// Force des vibrations, de 0 (coupées) à 1.
     var haptics: Double = 0.5
+    /// Les vibrations par le son système d'iOS (1519/1520) au lieu du générateur : chez certains, iOS ignore le générateur
+    /// dans un clavier alors que tout est en ordre (Brett : 2 621 demandées, à l'écran, accès complet, rien ne vibre).
+    var systemHaptics = false
     var sound: KBSound = .click
     /// Sensibilité du glissement sur la barre d'espace (curseur), de 0 à 1.
     var swipe: Double = 0.5
@@ -411,6 +414,7 @@ struct KBSettings: Codable, Equatable {
         theme = (try? c.decodeIfPresent(String.self, forKey: .theme)) ?? d.theme
         font = (try? c.decodeIfPresent(KBFont.self, forKey: .font)) ?? d.font
         haptics = (try? c.decodeIfPresent(Double.self, forKey: .haptics)) ?? d.haptics
+        systemHaptics = (try? c.decodeIfPresent(Bool.self, forKey: .systemHaptics)) ?? d.systemHaptics
         sound = (try? c.decodeIfPresent(KBSound.self, forKey: .sound)) ?? d.sound
         swipe = (try? c.decodeIfPresent(Double.self, forKey: .swipe)) ?? d.swipe
         sidePanel = (try? c.decodeIfPresent(KBSidePanel.self, forKey: .sidePanel)) ?? d.sidePanel

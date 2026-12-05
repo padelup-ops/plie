@@ -640,10 +640,11 @@ struct FeelView: View {
         List {
             Section {
                 slider("Vibration strength", value: $m.settings.haptics, in: 0...1, format: { $0 < 0.01 ? NSLocalizedString("Off", comment: "") : "\(Int($0 * 100)) %" })
+                Toggle("Use iOS system vibration", isOn: $m.settings.systemHaptics)
             } header: {
                 HStack { Text("Vibrations"); ProBadge() }
             } footer: {
-                Text("Vibrations and sounds need Full Access in the keyboard settings.")
+                Text("Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably.")
             }
 
             Section {

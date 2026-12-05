@@ -679,3 +679,5 @@
 "These words are never suggested. Restore one to see it in the suggestion bar again." = "These words are never suggested. Restore one to see it in the suggestion bar again.";
 "Restore all" = "Restore all";
 "Restore all removed words?" = "Restore all removed words?";
+"Use iOS system vibration" = "Use iOS system vibration";
+"Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably.";

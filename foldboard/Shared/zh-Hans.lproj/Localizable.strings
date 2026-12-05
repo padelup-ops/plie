@@ -685,3 +685,5 @@
 "These words are never suggested. Restore one to see it in the suggestion bar again." = "这些词语不会被推荐。恢复后会重新出现在建议栏中。";
 "Restore all" = "全部恢复";
 "Restore all removed words?" = "要恢复所有已移除的词语吗？";
+"Use iOS system vibration" = "使用 iOS 系统振动";
+"Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "振动和声音需要在键盘设置中开启完全访问。如果键盘有时不振动，请开启 iOS 系统振动：强度固定，但 iOS 播放得更可靠。";

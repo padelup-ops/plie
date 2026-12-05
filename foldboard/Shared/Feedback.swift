@@ -79,6 +79,9 @@ final class KBFeedback {
     /// Le clavier affiché en ce moment (mis à jour à chaque arrivée dans une fenêtre) : si la vue des vibrations n'est
     /// plus à l'écran (pli, rotation, clavier refait), elles sont rattachées à celui-ci au lieu de rester muettes (Brett).
     weak var host: UIView?
+    /// Vibrer par le son système d'iOS (réglage « Autre type de vibration ») : sans réglage de force, mais iOS le joue
+    /// même quand il ignore le générateur de vibrations d'un clavier.
+    var useSystem = false
     /// Le relevé de diagnostic : vibrations demandées, générateurs refaits, rattachées à une vue à l'écran.
     private(set) var hapticCount = 0
     private(set) var remakes = 0
@@ -86,7 +89,7 @@ final class KBFeedback {
         let bound = viewBound && attached?.window != nil
         let low = ProcessInfo.processInfo.isLowPowerModeEnabled
         let rec = AVAudioSession.sharedInstance().category == .playAndRecord || AVAudioSession.sharedInstance().category == .record
-        return "vibrations : \(hapticCount) demandées · refaites \(remakes) · à l'écran \(bound ? "oui" : "non") · économie d'énergie \(low ? "oui" : "non") · micro \(rec ? "ouvert" : "fermé")"
+        return "vibrations\(useSystem ? " (système)" : "") : \(hapticCount) demandées · refaites \(remakes) · à l'écran \(bound ? "oui" : "non") · économie d'énergie \(low ? "oui" : "non") · micro \(rec ? "ouvert" : "fermé")"
     }
 
     /// Un appui : le son choisi et une vibration de la force choisie.
@@ -123,6 +126,12 @@ final class KBFeedback {
             allowDuringRecording()
         }
         lastTap = now
+        if haptics > 0.01, useSystem {
+            hapticCount += 1
+            lastTap = now
+            AudioServicesPlaySystemSound(strong ? 1520 : 1519)
+            return
+        }
         if haptics > 0.01 {
             hapticCount += 1
             let g = strong ? heavy : haptic

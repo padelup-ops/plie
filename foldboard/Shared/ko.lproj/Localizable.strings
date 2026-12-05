@@ -685,3 +685,5 @@
 "These words are never suggested. Restore one to see it in the suggestion bar again." = "이 단어들은 추천되지 않아요. 되돌리면 다시 추천 막대에 나타나요.";
 "Restore all" = "모두 되돌리기";
 "Restore all removed words?" = "숨긴 단어를 모두 되돌릴까요?";
+"Use iOS system vibration" = "iOS 시스템 진동 사용";
+"Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "진동과 소리는 키보드 설정에서 전체 접근 허용이 필요해요. 키보드가 가끔 진동하지 않으면 iOS 시스템 진동을 켜세요. 세기는 항상 같지만 iOS가 더 안정적으로 재생해요.";

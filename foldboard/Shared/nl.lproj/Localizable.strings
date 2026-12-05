@@ -685,3 +685,5 @@
 "These words are never suggested. Restore one to see it in the suggestion bar again." = "Deze woorden worden nooit voorgesteld. Herstel er een om het weer in de suggestiebalk te zien.";
 "Restore all" = "Alles herstellen";
 "Restore all removed words?" = "Alle verwijderde woorden herstellen?";
+"Use iOS system vibration" = "iOS-systeemtrilling gebruiken";
+"Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Trillingen en geluiden hebben volledige toegang nodig in de toetsenbordinstellingen. Stopt je toetsenbord soms met trillen, zet dan de iOS-systeemtrilling aan: altijd even sterk, maar iOS speelt hem betrouwbaarder af.";
