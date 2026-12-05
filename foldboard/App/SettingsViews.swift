@@ -644,7 +644,7 @@ struct FeelView: View {
             } header: {
                 HStack { Text("Vibrations"); ProBadge() }
             } footer: {
-                Text("Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably.")
+                Text("Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS.")
             }
 
             Section {

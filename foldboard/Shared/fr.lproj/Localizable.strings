@@ -701,3 +701,4 @@
 "Restore all removed words?" = "Rétablir tous les mots retirés ?";
 "Use iOS system vibration" = "Utiliser la vibration système d'iOS";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Les vibrations et les sons demandent l'accès complet dans les réglages du clavier. Si ton clavier arrête parfois de vibrer, active la vibration système d'iOS : toujours la même force, mais iOS la joue de façon plus fiable.";
+"Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "Les vibrations et les sons demandent l'accès complet dans les réglages du clavier. Si ton clavier arrête parfois de vibrer, active la vibration système d'iOS : un tic net, joué de façon plus fiable par iOS.";

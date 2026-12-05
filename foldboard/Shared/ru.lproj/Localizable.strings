@@ -687,3 +687,4 @@
 "Restore all removed words?" = "Вернуть все убранные слова?";
 "Use iOS system vibration" = "Системная вибрация iOS";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Для вибрации и звуков нужен полный доступ в настройках клавиатуры. Если клавиатура иногда перестаёт вибрировать, включите системную вибрацию iOS: сила всегда одинаковая, но iOS воспроизводит её надёжнее.";
+"Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "Для вибрации и звуков нужен полный доступ в настройках клавиатуры. Если клавиатура иногда перестаёт вибрировать, включите системную вибрацию iOS: чёткий отклик, который iOS воспроизводит надёжнее.";

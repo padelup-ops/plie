@@ -1,5 +1,6 @@
 import AVFoundation
 import AudioToolbox
+import CoreHaptics
 import UIKit
 
 /// Les sons de frappe et les vibrations.
@@ -84,12 +85,47 @@ final class KBFeedback {
     var useSystem = false
     /// Le relevé de diagnostic : vibrations demandées, générateurs refaits, rattachées à une vue à l'écran.
     private(set) var hapticCount = 0
+    private(set) var systemSoundUsed = 0
+    private var engine: CHHapticEngine?
+    private var engineFailed = false
+
+    /// Un tic Core Haptics. Faux si le moteur ne démarre pas dans le clavier (le son système prend le relais).
+    private func playCore(intensity: Float, strong: Bool) -> Bool {
+        guard !engineFailed else { return false }
+        if engine == nil {
+            guard CHHapticEngine.capabilitiesForHardware().supportsHaptics, let e = try? CHHapticEngine() else {
+                engineFailed = true
+                return false
+            }
+            e.playsHapticsOnly = true
+            e.isAutoShutdownEnabled = true
+            e.resetHandler = { [weak e] in try? e?.start() }
+            engine = e
+        }
+        guard let engine else { return false }
+        let event = CHHapticEvent(eventType: .hapticTransient, parameters: [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: strong ? min(1, intensity * 1.25) : intensity),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: strong ? 0.45 : 0.7),
+        ], relativeTime: 0)
+        guard let pattern = try? CHHapticPattern(events: [event], parameters: []) else { return false }
+        for attempt in 0..<2 {
+            do {
+                if attempt == 1 { try engine.start() }
+                try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+                return true
+            } catch {
+                if attempt == 1 { engineFailed = systemSoundUsed > 20 }
+            }
+        }
+        return false
+    }
     private(set) var remakes = 0
     var status: String {
         let bound = viewBound && attached?.window != nil
         let low = ProcessInfo.processInfo.isLowPowerModeEnabled
         let rec = AVAudioSession.sharedInstance().category == .playAndRecord || AVAudioSession.sharedInstance().category == .record
-        return "vibrations\(useSystem ? " (système)" : "") : \(hapticCount) demandées · refaites \(remakes) · à l'écran \(bound ? "oui" : "non") · économie d'énergie \(low ? "oui" : "non") · micro \(rec ? "ouvert" : "fermé")"
+        let mode = !useSystem ? "" : (engineFailed ? " (son système)" : " (Core Haptics, son système \(systemSoundUsed))")
+        return "vibrations\(mode) : \(hapticCount) demandées · refaites \(remakes) · à l'écran \(bound ? "oui" : "non") · économie d'énergie \(low ? "oui" : "non") · micro \(rec ? "ouvert" : "fermé")"
     }
 
     /// Un appui : le son choisi et une vibration de la force choisie.
@@ -129,7 +165,12 @@ final class KBFeedback {
         if haptics > 0.01, useSystem {
             hapticCount += 1
             lastTap = now
-            AudioServicesPlaySystemSound(strong ? 1520 : 1519)
+            // Core Haptics d'abord : la force du curseur et un tic net, proche du clavier d'Apple. Sinon le son système
+            // (une seule force, plus sourd : Brett trouvait la vibration « bizarre » et le curseur sans effet).
+            if !playCore(intensity: Float(min(1, max(0.12, haptics))), strong: strong) {
+                AudioServicesPlaySystemSound(haptics < 0.5 && !strong ? 1519 : 1520)
+                systemSoundUsed += 1
+            }
             return
         }
         if haptics > 0.01 {
