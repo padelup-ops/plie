@@ -801,6 +801,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         var swipe = false
         /// Écrire en glissant : le doigt trace le mot.
         var glide = false
+        /// iOS a fait « sauter » ce doigt (mauvaise place) : il ne glissera pas.
+        var teleported = false
         var points: [CGPoint] = []
         /// L'instant de chaque point du tracé (secondes), pour le modèle de glisser.
         var times: [TimeInterval] = []
@@ -4657,8 +4659,19 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         order.removeAll()
         builtFor = .zero
         setNeedsLayout()
-        // iOS se trompe de place pour la fenêtre du clavier (masquer puis réafficher le clavier réglait tout) : on lui
-        // fait refaire la fenêtre en demandant un point de hauteur de plus, puis la hauteur normale.
+        resyncWindow()
+        return true
+    }
+
+    private var teleports = 0
+    private var lastResync: TimeInterval = 0
+
+    /// iOS se trompe de place pour la fenêtre du clavier (masquer puis réafficher le clavier réglait tout) : on lui
+    /// fait refaire la fenêtre en demandant un point de hauteur de plus, puis la hauteur normale. Au plus toutes les 2 s.
+    private func resyncWindow() {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastResync > 2 else { return }
+        lastResync = now
         heightNudge = 1
         onPreferredHeightChange?()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
@@ -4666,7 +4679,6 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             self.heightNudge = 0
             self.onPreferredHeightChange?()
         }
-        return true
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -4834,6 +4846,19 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 if let j = cellIndex(at: p), case .char = cells[j].view.spec.kind { setPressed(j, true); pageSlide = (t, j) }
                 continue
             }
+            // Un doigt ne « saute » pas de plus de 140 pt en moins de 50 ms : c'est iOS qui envoie une mauvaise place (le
+            // trait de glissé apparaissait sur de simples appuis, et un mot glissé s'écrivait). On ignore ce point, ce
+            // doigt ne glissera pas, et iOS refait la fenêtre du clavier.
+            if let lp = tr.points.last, let lt = tr.times.last, t.timestamp - lt < 0.05, hypot(p.x - lp.x, p.y - lp.y) > 140 {
+                if !tr.teleported {
+                    tr.teleported = true
+                    teleports += 1
+                    lastHits.append("saut \(Int(lp.x)),\(Int(lp.y))→\(Int(p.x)),\(Int(p.y)) : ignoré (\(teleports))")
+                    if lastHits.count > 8 { lastHits.removeFirst() }
+                    resyncWindow()
+                }
+                continue
+            }
             if tr.points.count < (tr.glide ? 600 : 80) {
                 tr.points.append(p)
                 tr.times.append(t.timestamp)
@@ -4842,7 +4867,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 drawGlide(tr.points)
                 continue
             }
-            if canGlide(tr, k, to: p) {
+            if !tr.teleported, canGlide(tr, k, to: p) {
                 startGlide(tr)
                 continue
             }
