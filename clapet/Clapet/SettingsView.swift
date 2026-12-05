@@ -23,6 +23,7 @@ struct SettingsView: View {
     @State private var showAuto = false
     @State private var showCheckup = false
     @State private var showNews = false
+    @State private var showDeskbread = false
     @State private var showAdjust = false
     @AppStorage(DFLook.key) private var lookRaw = ""
     @State private var liveOn = LiveCounter.isOn
@@ -401,6 +402,14 @@ struct SettingsView: View {
                             }
                         } icon: { SIcon("gamecontroller.fill", .purple) }
                     }
+                    Button { showDeskbread = true } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: "Deskbread")
+                                Text("The foot that keeps your Duo from rocking. Pre-orders open").font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { SIcon("iphone.gen3", .orange) }
+                    }
                 } header: {
                     Text("Also for your Duo")
                 }
@@ -417,6 +426,7 @@ struct SettingsView: View {
                 AutoCountView().environment(model)
             }
             .sheet(isPresented: $showNews) { WhatsNewView() }
+            .sheet(isPresented: $showDeskbread) { DeskbreadVideoView() }
             .sheet(isPresented: $showAdjust) { AdjustCountView().environment(model).presentationDetents([.medium, .large]) }
             .sheet(isPresented: $showCheckup) { HingeCheckupView().environment(model).environment(store) }
             .sheet(item: Binding(get: { leaderboard.map(LeaderboardID.init) }, set: { leaderboard = $0?.id })) { item in

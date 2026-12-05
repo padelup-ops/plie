@@ -1,3 +1,4 @@
+import AVKit
 import SwiftUI
 
 // MARK: - La place des annonces sur l'accueil
@@ -12,19 +13,41 @@ enum RetroFoldPromoRule {
     static func hide() { UserDefaults.standard.set(true, forKey: key) }
 }
 
+/// Deskbread : notre petit pied, collé ou aimanté, qui empêche le Duo posé à plat de basculer sur ses caméras.
+/// Précommandes ouvertes sur deskbread.com (rien à payer). La vidéo est servie par le site de Foldly (pas dans l'app).
+enum DeskbreadRule {
+    static let key = "deskbreadPromoHidden"
+    static let siteURL = URL(string: "https://deskbread.com/")!
+    static var videoURL: URL {
+        let lang = Locale.current.language.languageCode?.identifier ?? "en"
+        let v = ["fr", "ja", "zh"].contains(lang) ? lang : "en"
+        return URL(string: "https://foldly.netlify.app/deskbread/video/deskbread-promo-\(v).mp4")!
+    }
+    static var shouldShow: Bool { !UserDefaults.standard.bool(forKey: key) }
+    static func hide() { UserDefaults.standard.set(true, forKey: key) }
+}
+
 enum PromoSlot {
-    case foldboard, retrofold
+    case deskbread, foldboard, retrofold
 
     static var current: PromoSlot? {
-        // RetroFold d'abord (la nouveauté), puis Foldboard pour ceux qui ne l'ont pas encore fermée.
+        // Deskbread d'abord (les précommandes), puis RetroFold, puis Foldboard pour ceux qui ne l'ont pas encore fermée.
+        if DeskbreadRule.shouldShow { return .deskbread }
         if RetroFoldPromoRule.shouldShow { return .retrofold }
         if FoldboardPromoRule.shouldShow { return .foldboard }
         return nil
     }
     static var shouldShow: Bool { current != nil }
-    static var url: URL { current == .retrofold ? RetroFoldPromoRule.appURL : FoldboardPromoRule.url }
+    static var url: URL {
+        switch current {
+        case .deskbread?: return DeskbreadRule.siteURL
+        case .retrofold?: return RetroFoldPromoRule.appURL
+        default: return FoldboardPromoRule.url
+        }
+    }
     static func hide() {
         switch current {
+        case .deskbread?: DeskbreadRule.hide()
         case .foldboard?: FoldboardPromoRule.hide()
         case .retrofold?: RetroFoldPromoRule.hide()
         case nil: break
@@ -33,6 +56,7 @@ enum PromoSlot {
     /// Le titre court (thème Minimal).
     static var title: Text {
         switch current {
+        case .deskbread?: return Text("Deskbread: your Duo, finally steady")
         case .retrofold?: return Text("New: RetroFold")
         default: return FoldboardPromoRule.pack ? Text("Duo Pack: Foldboard Pro for €1.99") : Text("New: Foldboard")
         }
@@ -44,9 +68,12 @@ struct PromoSlotCard: View {
     var onHide: () -> Void
 
     var body: some View {
-        if PromoSlot.current == .retrofold {
+        switch PromoSlot.current {
+        case .deskbread?:
+            DeskbreadPromo(onOpen: onOpen, onHide: onHide)
+        case .retrofold?:
             RetroFoldPromo(onOpen: onOpen, onHide: onHide)
-        } else {
+        default:
             FoldboardPromo(onOpen: onOpen, onHide: onHide)
         }
     }
@@ -92,5 +119,103 @@ struct RetroFoldPromo: View {
             .tint(.dfAccent)
             .foregroundStyle(Color.dfOnAccent)
         }
+    }
+}
+
+struct DeskbreadPromo: View {
+    var onOpen: () -> Void
+    var onHide: () -> Void
+    @State private var showVideo = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "iphone.gen3")
+                    .font(.title2)
+                    .foregroundStyle(Color.dfAccent)
+                    .frame(width: 34)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Deskbread: your Duo, finally steady")
+                        .font(.headline)
+                    Text("Lay your Duo flat and it rocks on its camera bump. Deskbread is a small foot, stick-on or magnetic, that keeps it still. Pre-orders are open, nothing to pay today.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Button(action: onHide) {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(Color.dfFill))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Not now"))
+            }
+            HStack(spacing: 10) {
+                Button { showVideo = true } label: {
+                    Label { Text("Watch the video") } icon: { Image(systemName: "play.fill") }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.bordered)
+                .tint(.dfAccent)
+                Button(action: onOpen) {
+                    Label { Text("Pre-order") } icon: { Image(systemName: "arrow.up.right") }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.dfAccent)
+                .foregroundStyle(Color.dfOnAccent)
+            }
+        }
+        .sheet(isPresented: $showVideo) { DeskbreadVideoView() }
+    }
+}
+
+/// La vidéo de Deskbread (25 s, carrée), dans la langue de l'utilisateur, avec le lien des précommandes.
+struct DeskbreadVideoView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var player = AVPlayer(url: DeskbreadRule.videoURL)
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 18) {
+                VideoPlayer(player: player)
+                    .aspectRatio(1, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                Text("Lay your Duo flat and it rocks on its camera bump. Deskbread is a small foot, stick-on or magnetic, that keeps it still. Pre-orders are open, nothing to pay today.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button { openURL(DeskbreadRule.siteURL) } label: {
+                    Label { Text("Pre-order on deskbread.com") } icon: { Image(systemName: "arrow.up.right") }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.dfAccent)
+                .foregroundStyle(Color.dfOnAccent)
+                Spacer(minLength: 0)
+            }
+            .padding()
+            .frame(maxWidth: 560)
+            .navigationTitle(Text(verbatim: "Deskbread"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { dismiss() } label: { Text("Done") }
+                }
+            }
+            .onAppear { player.play() }
+            .onDisappear { player.pause() }
+        }
+        .tint(.dfAccent)
     }
 }
