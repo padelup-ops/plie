@@ -393,6 +393,14 @@ struct SettingsView: View {
                             }
                         } icon: { SIcon("keyboard.fill", .blue) }
                     }
+                    Link(destination: RetroFoldPromoRule.appURL) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: "RetroFold")
+                                Text("Unfold it and play retro games").font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { SIcon("gamecontroller.fill", .purple) }
+                    }
                 } header: {
                     Text("Also for your Duo")
                 }

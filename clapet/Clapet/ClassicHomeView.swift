@@ -88,10 +88,10 @@ struct ClassicHomeView: View {
                 VStack(spacing: 14) {
                     if model.stats.autoLast == nil && !Demo.seeded { autoBanner }
                     today
-                    if !foldboardPromoHidden && FoldboardPromoRule.shouldShow {
+                    if !foldboardPromoHidden && PromoSlot.shouldShow {
                         ClassicCard {
-                            FoldboardPromo { openURL(FoldboardPromoRule.url) } onHide: {
-                                FoldboardPromoRule.hide()
+                            PromoSlotCard { openURL(PromoSlot.url) } onHide: {
+                                PromoSlot.hide()
                                 withAnimation { foldboardPromoHidden = true }
                             }
                         }

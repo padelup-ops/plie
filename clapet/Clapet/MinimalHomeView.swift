@@ -338,8 +338,8 @@ struct MinimalHomeView: View {
             } else if !nudgeHidden && PlusNudgeRule.shouldShowCard(s, hasPlus: store.hasPlus) {
                 notice(Text("Unlock your trends")) { plusReason = .menu }
             }
-            if !foldboardPromoHidden && FoldboardPromoRule.shouldShow {
-                notice(FoldboardPromoRule.pack ? Text("Duo Pack: Foldboard Pro for €1.99") : Text("New: Foldboard")) { FoldboardPromoRule.hide(); foldboardPromoHidden = true; openURL(FoldboardPromoRule.url) }
+            if !foldboardPromoHidden && PromoSlot.shouldShow {
+                notice(PromoSlot.title) { let u = PromoSlot.url; PromoSlot.hide(); foldboardPromoHidden = true; openURL(u) }
             }
             if !restPromoHidden && RestPromoRule.shouldShow {
                 notice(Text("New: time at rest")) { RestPromoRule.hide(); restPromoHidden = true; showSettings = true }

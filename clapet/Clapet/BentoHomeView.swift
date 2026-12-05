@@ -565,7 +565,7 @@ struct BentoHomeView: View {
 
     @ViewBuilder private func grid(wide: Bool, width: CGFloat) -> some View {
         let showAuto = model.stats.autoLast == nil && !Demo.seeded
-        let showPromo = !foldboardPromoHidden && FoldboardPromoRule.shouldShow
+        let showPromo = !foldboardPromoHidden && PromoSlot.shouldShow
         VStack(spacing: 12) {
             if editing { editHint }
             if !thanksHidden && !editing && Thanks5000.shouldShow { one(thanksCard, 0) }
@@ -616,8 +616,8 @@ struct BentoHomeView: View {
 
     private var promo: some View {
         white {
-            FoldboardPromo { openURL(FoldboardPromoRule.url) } onHide: {
-                FoldboardPromoRule.hide()
+            PromoSlotCard { openURL(PromoSlot.url) } onHide: {
+                PromoSlot.hide()
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { foldboardPromoHidden = true }
             }
         }
