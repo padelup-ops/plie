@@ -942,8 +942,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var rowCount: Int { eff.numberRow ? 5 : 4 }
     /// Le haut de la barre : 0, ou plus bas si l'app hôte a donné plus de hauteur que demandé (le vide va au-dessus).
     private var barTop: CGFloat { max(0, (bounds.height - (fixedH + CGFloat(rowCount) * keyH + bottomExtra)).rounded(.down)) }
+    /// Un point de plus le temps que iOS refasse la fenêtre du clavier (appuis fantômes).
+    private var heightNudge: CGFloat = 0
     var preferredHeight: CGFloat {
-        fixedH + CGFloat(rowCount) * baseKeyH + (baseKeyH * CGFloat(spaceScale - 1)).rounded()
+        fixedH + CGFloat(rowCount) * baseKeyH + (baseKeyH * CGFloat(spaceScale - 1)).rounded() + heightNudge
     }
     /// La rangée de la barre d'espace peut être plus haute (ou plus basse) que les autres (réglage).
     private var bottomExtra: CGFloat { (keyH * CGFloat(spaceScale - 1)).rounded() }
@@ -4634,10 +4636,17 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private func ghostTouch(_ t: UITouch) -> Bool {
         let q = t.preciseLocation(in: nil)
         recentStarts.append(q)
-        if recentStarts.count > 3 { recentStarts.removeFirst() }
-        guard recentStarts.count == 3 else { return false }
-        let xs = recentStarts.map(\.x), ys = recentStarts.map(\.y)
-        guard (xs.max()! - xs.min()!) < 0.05, (ys.max()! - ys.min()!) > 30 else { return false }
+        if recentStarts.count > 4 { recentStarts.removeFirst() }
+        guard recentStarts.count >= 3 else { return false }
+        // Deux formes vues chez Brett : trois appuis au même x exact sur des rangées différentes (portrait), et quatre
+        // appuis de suite au même x exact sur la même rangée (paysage : il tapait effacer, iOS envoyait « k » à x 678).
+        // Un doigt ne retombe jamais au centième de point près.
+        let last3 = recentStarts.suffix(3)
+        let x3 = last3.map(\.x), y3 = last3.map(\.y)
+        let acrossRows = (x3.max()! - x3.min()!) < 0.05 && (y3.max()! - y3.min()!) > 30
+        let xs = recentStarts.map(\.x)
+        let stuck = recentStarts.count == 4 && (xs.max()! - xs.min()!) < 0.05
+        guard acrossRows || stuck else { return false }
         ghostResets += 1
         recentStarts = []
         lastHits.append("fantôme x \(Int(q.x)) : clavier remis à zéro (\(ghostResets))")
@@ -4648,6 +4657,15 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         order.removeAll()
         builtFor = .zero
         setNeedsLayout()
+        // iOS se trompe de place pour la fenêtre du clavier (masquer puis réafficher le clavier réglait tout) : on lui
+        // fait refaire la fenêtre en demandant un point de hauteur de plus, puis la hauteur normale.
+        heightNudge = 1
+        onPreferredHeightChange?()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            self.heightNudge = 0
+            self.onPreferredHeightChange?()
+        }
         return true
     }
 
