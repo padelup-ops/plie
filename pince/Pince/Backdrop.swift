@@ -212,11 +212,13 @@ enum Backdrop {
     }
 
     /// Des reflets en biais, pour que les vitres se voient.
-    static func glare() -> UIImage {
+    /// Les reflets d'une vitre : un voile et des traits de lumière en biais. `veil` et `gain` les dosent.
+    static func glare(veil: CGFloat = 0.07, gain: CGFloat = 1) -> UIImage {
         canvas(512, 512, opaque: false) { c, size in
-            c.setFillColor(UIColor(white: 1, alpha: 0.07).cgColor)
+            c.setFillColor(UIColor(white: 1, alpha: veil).cgColor)
             c.fill(CGRect(origin: .zero, size: size))
-            for (x, w, alpha) in [(CGFloat(60), CGFloat(70), CGFloat(0.2)), (170, 24, 0.14), (360, 46, 0.12)] {
+            for (x, w, base) in [(CGFloat(60), CGFloat(70), CGFloat(0.2)), (170, 24, 0.14), (360, 46, 0.12)] {
+                let alpha = base * gain
                 let p = CGMutablePath()
                 p.move(to: CGPoint(x: x + 220, y: -10))
                 p.addLine(to: CGPoint(x: x + 220 + w, y: -10))

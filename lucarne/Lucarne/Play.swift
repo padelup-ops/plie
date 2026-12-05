@@ -45,9 +45,11 @@ final class Play {
     var onEvents: (([Match.Event], Match) -> Void)?
 
     /// `pace` : la vitesse du ballon réglée par le joueur. `calm` : le tutoriel, où l'équipe d'en face ne bouge pas.
-    init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false) {
+    /// `rank` : en match, la force de l'équipe d'en face.
+    init(bot: Bot? = nil, loops: Bool = false, pace: Double = 1, calm: Bool = false, sport: Sport = .foot, rank: Int = 0) {
         self.bot = bot
         self.loops = loops
+        match = Match(sport: sport, rank: rank)
         match.pace = pace
         match.calm = calm
     }
@@ -92,6 +94,21 @@ final class Play {
         } else if pending.count < 4 {
             pending.append(action)
         }
+        lock.unlock()
+    }
+
+    /// Pour le tournage : la partie commence à un niveau donné, la jauge de feu déjà en partie remplie.
+    func stage(level: Int, gauge: Double) {
+        lock.lock()
+        // (En match, le niveau désigne l'équipe d'en face.)
+        if match.versus {
+            let pace = match.pace
+            match = Match(sport: match.sport, rank: max(0, level - 1))
+            match.pace = pace
+        } else {
+            match.goals = max(0, level - 1)
+        }
+        match.gauge = max(0, min(1, gauge))
         lock.unlock()
     }
 
@@ -190,7 +207,7 @@ final class Play {
             if restartIn > 2.5 {
                 restartIn = 0
                 let pace = match.pace
-                match = Match()
+                match = Match(sport: match.sport, rank: match.rank)
                 match.pace = pace
             }
         }
@@ -213,8 +230,8 @@ final class Play {
                 // Un but : il prend la place de ce qui s'enregistrait, et garde les trois secondes qui l'ont amené.
                 if let last = open, !last.goal { keep(last) }
                 taken += 1
-                // Le niveau a déjà monté d'un cran au moment où le but est compté : c'est celui d'avant qu'on retient.
-                open = Clip(frames: tape, goal: true, trick: .goal, level: max(1, match.level - 1), worth: 2000 + gain, left: 110, order: taken)
+                // Le but est déjà compté : le niveau où il a été marqué, c'est le nombre de buts qu'on a maintenant.
+                open = Clip(frames: tape, goal: true, trick: .goal, level: match.versus ? match.level : max(1, match.goals), worth: 2000 + gain, left: 110, order: taken)
             } else if var scored = open, scored.goal, match.net {
                 // Les gestes du but lui donnent son nom : la lucarne, la volée, le boulet de canon…
                 scored.worth += gain

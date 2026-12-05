@@ -1,9 +1,10 @@
 // RomLibrary.swift
 // RetroCartridge
 //
-// The player's own Game Boy games, imported from Files. RetroFold ships no
-// games: each file is copied into the app's private storage, with the
-// cartridge's battery save and a snapshot to pick up where the player left off.
+// The player's own games (Game Boy to PlayStation), imported from Files.
+// RetroFold ships no games: each file is copied into the app's private
+// storage, with the cartridge's battery save and a snapshot to pick up where
+// the player left off.
 
 import Foundation
 import UniformTypeIdentifiers
@@ -21,13 +22,20 @@ struct RomEntry: Codable, Identifiable, Equatable {
         switch (id as NSString).pathExtension {
         case "gba": return .gba
         case "nds": return .nds
+        case "nes": return .nes
+        case "sfc": return .snes
+        case "sms", "sg": return .sms
+        case "gg": return .gg
+        case "md": return .md
+        case "pce": return .pce
+        case "chd", "pbp", "bin", "iso", "img": return .psx
         default: return .gb
         }
     }
 }
 
 enum PakSystem: String {
-    case gb, gba, nds
+    case gb, gba, nds, nes, snes, sms, gg, md, pce, psx
 
     /// The short name shown in the library.
     var badge: String {
@@ -35,6 +43,103 @@ enum PakSystem: String {
         case .gb: return "GB"
         case .gba: return "GBA"
         case .nds: return "DS"
+        case .nes: return "NES"
+        case .snes: return "SNES"
+        case .sms: return "SMS"
+        case .gg: return "GG"
+        case .md: return "MD"
+        case .pce: return "PCE"
+        case .psx: return "PS1"
+        }
+    }
+
+    /// The libretro core's framework inside the app (Game Boy runs on SameBoy, linked in).
+    var coreName: String? {
+        switch self {
+        case .gb: return nil
+        case .gba: return "MGBACore"
+        case .nds: return "MelonDSCore"
+        case .nes: return "FCEUmmCore"
+        case .snes: return "BsnesCore"
+        case .sms, .gg: return "GearsystemCore"
+        case .md: return "ClownMDCore"
+        case .pce: return "PCEFastCore"
+        case .psx: return "PCSXCore"
+        }
+    }
+
+    /// Consoles whose games use more than A, B, START and SELECT: on the open Duo they get the full pad.
+    var needsFullPad: Bool { self == .snes || self == .md || self == .psx }
+
+    /// The picture's usual size before the first frame (the core gives the real one).
+    var startSize: CGSize {
+        switch self {
+        case .gb: return CGSize(width: 160, height: 144)
+        case .gba: return CGSize(width: 240, height: 160)
+        case .nds: return CGSize(width: 256, height: 384)
+        case .gg: return CGSize(width: 160, height: 144)
+        case .nes, .snes, .sms, .md, .pce: return CGSize(width: 256, height: 224)
+        case .psx: return CGSize(width: 320, height: 240)
+        }
+    }
+
+    /// The label printed on each button, in the console's own names (nil: the console doesn't have it).
+    func label(_ b: PakButton) -> String? {
+        switch (self, b) {
+        case (_, .up), (_, .down), (_, .left), (_, .right): return ""
+        case (.psx, .a): return "○"
+        case (.psx, .b): return "✕"
+        case (.psx, .x): return "△"
+        case (.psx, .y): return "□"
+        case (.psx, .l): return "L1"
+        case (.psx, .r): return "R1"
+        case (.psx, .l2): return "L2"
+        case (.psx, .r2): return "R2"
+        case (.psx, .select): return "SELECT"
+        case (.psx, .start), (.md, .start): return "START"
+        case (.md, .y): return "A"
+        case (.md, .b): return "B"
+        case (.md, .a): return "C"
+        case (.md, .l): return "X"
+        case (.md, .x): return "Y"
+        case (.md, .r): return "Z"
+        case (.md, .select): return "MODE"
+        case (.pce, .a): return "I"
+        case (.pce, .b): return "II"
+        case (.pce, .select): return "SELECT"
+        case (.pce, .start): return "RUN"
+        case (.sms, .b), (.gg, .b): return "1"
+        case (.sms, .a), (.gg, .a): return "2"
+        case (.sms, .start): return "PAUSE"
+        case (.gg, .start): return "START"
+        case (.nes, .a): return "A"
+        case (.nes, .b): return "B"
+        case (.nes, .select): return "SELECT"
+        case (.nes, .start): return "START"
+        case (.snes, .l2), (.snes, .r2), (.nds, .l2), (.nds, .r2), (.gba, .l2), (.gba, .r2): return nil
+        case (.snes, _), (.nds, _): return b.defaultLabel
+        case (.gba, .x), (.gba, .y): return nil
+        case (.gba, _), (.gb, .a), (.gb, .b), (.gb, .start), (.gb, .select): return b.defaultLabel
+        default: return nil
+        }
+    }
+}
+
+extension PakButton {
+    /// The SNES / DS name of the button.
+    var defaultLabel: String {
+        switch self {
+        case .up, .down, .left, .right: return ""
+        case .a: return "A"
+        case .b: return "B"
+        case .x: return "X"
+        case .y: return "Y"
+        case .l: return "L"
+        case .r: return "R"
+        case .l2: return "L2"
+        case .r2: return "R2"
+        case .start: return "START"
+        case .select: return "SELECT"
         }
     }
 }
@@ -49,7 +154,8 @@ enum RomLibrary {
     /// The import itself checks each file.
     static var contentTypes: [UTType] { [.item, .folder] }
 
-    static let romExtensions: Set<String> = ["gb", "gbc", "cgb", "sgb", "dmg", "gba", "agb", "nds"]
+    static let romExtensions: Set<String> = ["gb", "gbc", "cgb", "sgb", "dmg", "gba", "agb", "nds", "nes", "sfc", "smc", "swc", "fig",
+                                             "sms", "gg", "sg", "md", "gen", "bin", "pce", "chd", "pbp", "iso", "img"]
 
     /// What an import did, for the Game Pak screen.
     struct Outcome {
@@ -57,7 +163,7 @@ enum RomLibrary {
         var skipped = 0
         var message: String? {
             if added.isEmpty {
-                return String(localized: "NO GAME FOUND (.GB / .GBC / .GBA / .NDS / .ZIP)")
+                return String(localized: "NO GAME FOUND IN THESE FILES")
             }
             if added.count == 1 && skipped == 0 { return nil }
             return String(localized: "\(added.count) GAMES ADDED")
@@ -133,11 +239,12 @@ enum RomLibrary {
 
     enum ImportError: LocalizedError {
         case notAGame
-        var errorDescription: String? { String(localized: "This file isn't a Game Boy, Game Boy Advance or DS game.") }
+        var errorDescription: String? { String(localized: "This file isn't a game RetroFold can play.") }
     }
 
-    /// Adds a game to the library. Checks the cartridge header (the Nintendo logo's first bytes and a sane
-    /// size), so random files are refused.
+    /// Adds a game to the library. Checks the cartridge or disc header (a console's own signature and a sane
+    /// size), so random files are refused. Consoles without a signature (SNES, PC Engine, SG-1000) go by the
+    /// file's extension.
     @discardableResult
     static func add(_ data: Data, name: String) throws -> RomEntry {
         let base = (name as NSString).deletingPathExtension
@@ -156,6 +263,9 @@ enum RomLibrary {
         } else if data.count >= 0x200, data.count <= 32 << 20, has(advLogo, at: 0x04) {
             ext = "gba"
             title = asciiTitle(data, 0xA0..<0xAC)
+        } else if let other = otherConsole(data, name: name) {
+            ext = other.ext
+            title = other.title
         } else {
             throw ImportError.notAGame
         }
@@ -172,6 +282,65 @@ enum RomLibrary {
         list.append(entry)
         save(list)
         return entry
+    }
+
+    /// NES, Super Nintendo, Sega, PC Engine and PlayStation files: the extension to store the game under, and
+    /// its title when the header has one.
+    static func otherConsole(_ data: Data, name: String) -> (ext: String, title: String?)? {
+        let given = (name as NSString).pathExtension.lowercased()
+        let n = data.count
+        func bytes(_ o: Int, _ s: String) -> Bool {
+            let b = Array(s.utf8)
+            return n >= o + b.count && data[o..<(o + b.count)].elementsEqual(b)
+        }
+        func find(_ s: String, in r: Range<Int>) -> Bool {
+            let b = Array(s.utf8)
+            guard n >= r.lowerBound + b.count else { return false }
+            return data[r.clamped(to: 0..<n)].withUnsafeBytes { raw in
+                let p = raw.bindMemory(to: UInt8.self)
+                guard p.count >= b.count else { return false }
+                for i in 0...(p.count - b.count) where p[i] == b[0] && Array(p[i..<(i + b.count)]) == b { return true }
+                return false
+            }
+        }
+        // NES: the iNES header.
+        if n >= 16 + 8192, n <= 8 << 20, bytes(0, "NES\u{1A}") { return ("nes", nil) }
+        // PlayStation: a compressed disc (CHD), a PSP-style package (PBP), or a raw disc whose first data
+        // sectors name the console.
+        if n >= 1 << 20, bytes(0, "MComprHD") { return ("chd", nil) }
+        if n >= 1 << 20, bytes(0, "\u{0}PBP") { return ("pbp", nil) }
+        if n >= 1 << 20, n <= 1 << 30, find("PLAYSTATION", in: 0x8000..<0x9400) {
+            return (["bin", "iso", "img"].contains(given) ? given : "bin", nil)
+        }
+        // Mega Drive: "SEGA" at the start of the header.
+        if n >= 0x200, n <= 10 << 20, bytes(0x100, "SEGA") || bytes(0x101, "SEGA") {
+            let t = asciiTitle(data, 0x150..<0x180)?.split(separator: " ").joined(separator: " ")
+            return ("md", t)
+        }
+        // Master System and Game Gear: "TMR SEGA"; the region code tells the two apart.
+        for o in [0x7FF0, 0x3FF0, 0x1FF0] where n <= 4 << 20 && bytes(o, "TMR SEGA") {
+            let region = n > o + 15 ? data[o + 15] >> 4 : 0
+            if given == "gg" || (given != "sms" && (5...7).contains(region)) { return ("gg", nil) }
+            return ("sms", nil)
+        }
+        switch given {
+        case "sms", "gg": return n >= 8192 && n <= 4 << 20 ? (given, nil) : nil
+        case "sg": return n >= 8192 && n <= 1 << 20 ? ("sg", nil) : nil
+        case "pce": return n >= 8192 && n <= 3 << 20 ? ("pce", nil) : nil
+        case "sfc", "smc", "swc", "fig":
+            // Homebrew can be as small as 32 KB (one LoROM bank); commercial games start at 256 KB.
+            guard n >= 32 << 10, n <= (12 << 20) + 512 else { return nil }
+            // The internal header (LoROM or HiROM), after a copier's 512 bytes if there are any.
+            let skip = n % 1024 == 512 ? 512 : 0
+            for base in [0x7FC0, 0xFFC0] where n >= skip + base + 0x20 {
+                let o = skip + base
+                let sum = Int(data[o + 0x1E]) | Int(data[o + 0x1F]) << 8
+                let comp = Int(data[o + 0x1C]) | Int(data[o + 0x1D]) << 8
+                if sum ^ comp == 0xFFFF { return ("sfc", asciiTitle(data, o..<(o + 21))) }
+            }
+            return ("sfc", nil)
+        default: return nil
+        }
     }
 
     static func markPlayed(_ e: RomEntry) {

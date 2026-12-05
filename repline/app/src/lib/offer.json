@@ -1,0 +1,7 @@
+{
+  "name": "Holiday offer",
+  "price": "14.99",
+  "regular": "29.99",
+  "percent": 50,
+  "until": "2027-01-01"
+}

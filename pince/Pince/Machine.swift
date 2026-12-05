@@ -212,8 +212,12 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var canopyNode: SCNNode?
     private var signNode: SCNNode?
     private var bulbNodes: [SCNNode] = []
+    private var baubleNodes: [SCNNode] = []
+    private var wallMaterials: [SCNMaterial] = []
     private var classicOnly: [SCNNode] = []
     private var festiveOnly: [SCNNode] = []
+    /// iPhone Duo posé comme un ordinateur portable : le bas de la vue est couché sur la table.
+    private var flat = false
     private var leanNow = SIMD2<Float>(0, 0.22)
     /// D'où l'on regarde l'écran : le décalage de l'œil divisé par sa distance. Les commandes dessinées par-dessus la
     /// machine (le manche, le bouton) s'en servent pour avoir le même relief qu'elle.
@@ -225,6 +229,10 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     private var stick = SIMD2<Float>(0, 0)
     private var wantDrop = false
     private var eyeTarget = SIMD3<Float>(0, 0, 0)
+    /// La vitesse de la tête et l'heure de la dernière mesure : entre deux mesures (trente ou soixante par seconde,
+    /// quand l'écran en affiche jusqu'à cent vingt), la vue continue sur sa lancée au lieu d'avancer par à-coups.
+    private var eyeSpeed = SIMD3<Float>(0, 0, 0)
+    private var eyeTime: TimeInterval = 0
     private var gain: Float = 1
     private var easy = false
     private var filmStart: TimeInterval?
@@ -320,7 +328,17 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
     /// La position des yeux en mètres par rapport au centre de l'écran. `nil` : bien en face.
     /// Un z nul ou négatif veut dire « distance inconnue ».
     func setEye(_ e: SIMD3<Float>?) {
-        lock.lock(); eyeTarget = e ?? SIMD3<Float>(0, 0, 0); lock.unlock()
+        let now = CACurrentMediaTime()
+        lock.lock()
+        let gap = Float(now - eyeTime)
+        if let e, e.z > 0, eyeTarget.z > 0, gap > 0.004, gap < 0.12 {
+            eyeSpeed += ((e - eyeTarget) / gap - eyeSpeed) * 0.5
+        } else {
+            eyeSpeed = SIMD3<Float>(0, 0, 0)
+        }
+        eyeTarget = e ?? SIMD3<Float>(0, 0, 0)
+        eyeTime = now
+        lock.unlock()
     }
 
     func setGain(_ g: Float) {
@@ -358,12 +376,18 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
 
     /// La vue change de taille : on recalcule la fenêtre par laquelle on regarde la machine.
     /// `panel` : la hauteur, en points, de la face avant de la machine en bas de la vue (le pupitre).
-    func resize(_ size: CGSize, panel: CGFloat, pointsPerMeter: Float, restDistance: Float) {
+    func resize(_ size: CGSize, panel: CGFloat, pointsPerMeter: Float, restDistance: Float, deck: Bool = false) {
         let w = Float(size.width), h = Float(size.height)
         guard w > 20, h > 20 else { return }
+        lock.lock(); flat = deck; lock.unlock()
         let below = max(0, min(Float(panel), h * 0.6))
-        // Au-dessus du pupitre, il faut voir au moins toute la largeur et toute la hauteur de la machine.
-        let unitsPerPoint = max((Box.halfW + 0.1) / (w / 2), (Box.top + 0.19) / (h - below))
+        // Écran debout : au-dessus du pupitre, on voit toute la largeur et toute la hauteur de la machine.
+        // Écran couché : la machine prend toute la largeur, on est dedans. Il suffit de voir jusqu'à la pince au
+        // repos ; le toit et l'enseigne sortent par le haut.
+        // iPhone Duo à moitié plié : la moitié relevée est la machine, elle aussi d'un bord à l'autre.
+        let wide = w > h || deck
+        let needed: Float = wide ? Box.restY + 0.3 : Box.top + 0.19
+        let unitsPerPoint = max((Box.halfW + (wide ? 0.04 : 0.1)) / (w / 2), needed / (h - below))
         let halfH = unitsPerPoint * h / 2
         lock.lock()
         if let zoom = posterZoom {
@@ -453,6 +477,14 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         let w = window
         var target = eyeTarget
         let k = gain
+        if target.z > 0 {
+            // La tête a continué de bouger depuis la dernière mesure : on la suit, de quelques millimètres au plus.
+            var lead = eyeSpeed * Float(min(0.045, max(0, CACurrentMediaTime() - eyeTime)))
+            lead.z = 0
+            let far = simd_length(lead)
+            if far > 0.008 { lead *= 0.008 / far }
+            target += lead
+        }
         lock.unlock()
         if let start = filmStart {
             // Le film : le point de vue tourne autour de la machine, comme quelqu'un qui bouge la tête devant l'écran.
@@ -465,7 +497,7 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
             target = SIMD3<Float>(0.17 * sin(2 * turn * t), 0.035 + 0.07 * sin(turn * t + 1), 0.36)
         }
         // Sans mesure (personne devant l'écran), la vue revient en face tout doucement, sans à-coup.
-        let pace: Float = target.z <= 0 ? 1.6 : 32
+        let pace: Float = target.z <= 0 ? 1.6 : 26
         if target.z <= 0 { target.z = w.restDistance }
         eye += (target - eye) * (dt > 0 ? 1 - exp(-dt * pace) : 1)
 
@@ -473,10 +505,22 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         let reach = ez * 1.1
         let ex = max(-reach, min(reach, eye.x * k * w.unitsPerMeter))
         // Bien en face, on regarde quand même un peu d'en haut, comme devant une vraie machine : on voit le sol.
-        let ey = max(-reach, min(reach, eye.y * k * w.unitsPerMeter + ez * 0.22))
-        cameraNode.simdPosition = SIMD3<Float>(ex, w.centerY + ey, ez)
         lock.lock()
-        leanNow = SIMD2<Float>(ex / ez, ey / ez)
+        let folded = flat
+        lock.unlock()
+        // À moitié plié, la pliure passe au milieu de la vue : le joueur fait face au milieu de la moitié relevée.
+        let ey = max(-reach, min(reach, eye.y * k * w.unitsPerMeter + ez * 0.22)) + (folded ? w.halfH * 0.5 : 0)
+        cameraNode.simdPosition = SIMD3<Float>(ex, w.centerY + ey, ez)
+        var slant = SIMD2<Float>(ex / ez, ey / ez)
+        if folded {
+            // Les commandes sont sur la moitié posée à plat : on les regarde d'en haut et de derrière. Ce qui dépasse du
+            // pupitre se décale donc vers la pliure, d'autant plus que le regard est rasant.
+            let back = max(0.1, ez - w.halfH * 0.5)
+            let up = max(0.5 * back, ey + 0.75 * back)
+            slant = SIMD2<Float>(max(-1.4, min(1.4, ex / up)), max(-1.7, min(-0.35, -back / up)))
+        }
+        lock.lock()
+        leanNow = slant
         lock.unlock()
 
         if plain {
@@ -1151,7 +1195,22 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
                 _ = box(0.09, Box.top + 0.2, 0.09, SIMD3<Float>(x, Box.top / 2 + 0.05, z), cream, chamfer: 0.025)
             }
             panel(depth, Box.top, SIMD3<Float>(x, Box.top / 2, midZ), yaw: .pi / 2, glass(), order: 20)
+            // Derrière la vitre du côté, une paroi pleine, à pois : la machine est une boîte fermée, et ses pois qui
+            // fuient vers le fond font sentir sa profondeur.
+            let paper = textured(Backdrop.dots(0xEADFFB, 0xD8C8F6), repeatX: 5, repeatY: 4)
+            wallMaterials.append(paper)
+            panel(depth, Box.top, SIMD3<Float>(x * 1.004, Box.top / 2, midZ), yaw: x < 0 ? .pi / 2 : -.pi / 2, paper)
         }
+        // La vitre de devant : ses reflets glissent sur tout le reste quand on bouge la tête. Et un linteau en haut,
+        // pour finir l'encadrement.
+        let pane = SCNMaterial()
+        pane.lightingModel = .constant
+        pane.diffuse.contents = Backdrop.glare(veil: 0.015, gain: 0.55)
+        pane.isDoubleSided = true
+        pane.writesToDepthBuffer = false
+        pane.blendMode = .alpha
+        panel(2 * Box.halfW, Box.top, SIMD3<Float>(0, Box.top / 2, Box.front + 0.004), yaw: 0, pane, order: 30)
+        _ = box(2 * Box.halfW, 0.09, 0.09, SIMD3<Float>(0, Box.top - 0.045, Box.front - 0.045), cream, chamfer: 0.025)
         canopyNode = box(2 * Box.halfW + 0.1, 0.16, depth + 0.1, SIMD3<Float>(0, Box.top + 0.08, midZ), coral)
         let sign = box(2.1, 0.64, 0.34, SIMD3<Float>(0, Box.top + 0.5, Box.front - 0.2), coral, chamfer: 0.08)
         signNode = sign
@@ -1205,6 +1264,90 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         scene.rootNode.addChildNode(cable)
         scene.rootNode.addChildNode(claw.node)
         scene.rootNode.addChildNode(clawShadow)
+
+        // Le plafond, à pois : couché, on est dans la machine et on le voit au-dessus de soi.
+        let ceiling = SCNPlane(width: CGFloat(2 * Box.halfW), height: CGFloat(depth))
+        ceiling.firstMaterial = textured(Backdrop.dots(0xFFE4EC, 0xFFCFDD), repeatX: 6, repeatY: 4)
+        let lid = SCNNode(geometry: ceiling)
+        lid.eulerAngles.x = .pi / 2
+        lid.simdPosition = SIMD3<Float>(0, Box.top - 0.004, midZ)
+        lid.castsShadow = false
+        scene.rootNode.addChildNode(lid)
+
+        // Des confettis posés sur le sol : ils font lire sa profondeur. Aucun au-dessus de la trappe.
+        let litter = SCNNode()
+        let shades: [UInt32] = [0xFFFFFF, Tint.butter, Tint.mint, Tint.sky, 0xFFC4DA]
+        for i in 0..<54 {
+            let u = Float((i * 37) % 54) / 53, v = Float((i * 23) % 54) / 53
+            let x = (Box.halfW - 0.1) * (2 * u - 1), z = Box.back + 0.08 + (depth - 0.16) * v
+            if x > Box.holeMinX - 0.06, x < Box.holeMaxX + 0.06, z > Box.holeMinZ - 0.06, z < Box.holeMaxZ + 0.06 { continue }
+            let g = SCNCylinder(radius: CGFloat(0.022 + 0.012 * Float(i % 3)), height: 0.002)
+            g.radialSegmentCount = 10
+            g.firstMaterial = Paint.flat(shades[i % shades.count])
+            let n = SCNNode(geometry: g)
+            n.simdPosition = SIMD3<Float>(x, 0.002, z)
+            litter.addChildNode(n)
+        }
+        let carpet = litter.flattenedClone()
+        carpet.castsShadow = false
+        carpet.opacity = 0.75
+        scene.rootNode.addChildNode(carpet)
+
+        // Des boules pendues au plafond, tout près de la vitre et tout au fond, hors du chemin de la pince : en bougeant
+        // la tête, celles de devant filent devant celles du fond.
+        let hung: [(Float, Float, Float)] = [(-0.42, -0.27, 0.34), (0.08, -0.25, 0.22), (0.56, -0.28, 0.4), (1.0, -0.26, 0.27),
+                                             (-0.95, -1.72, 0.3), (-0.3, -1.74, 0.42), (0.38, -1.72, 0.26), (0.92, -1.74, 0.38),
+                                             (-1.1, -1.0, 0.33), (1.1, -1.1, 0.3)]
+        for (i, (x, z, drop)) in hung.enumerated() {
+            let pivot = SCNNode()
+            pivot.simdPosition = SIMD3<Float>(x, Box.top - 0.01, z)
+            let thread = SCNCylinder(radius: 0.005, height: CGFloat(drop))
+            thread.firstMaterial = Paint.flat(0xFFFFFF)
+            let line = SCNNode(geometry: thread)
+            line.simdPosition = SIMD3<Float>(0, -drop / 2, 0)
+            pivot.addChildNode(line)
+            let ball = SCNSphere(radius: i % 3 == 0 ? 0.07 : 0.055)
+            ball.segmentCount = 16
+            ball.firstMaterial = Paint.gloss(bulbsOf(.classic)[i % 5])
+            let bauble = SCNNode(geometry: ball)
+            bauble.simdPosition = SIMD3<Float>(0, -drop - 0.05, 0)
+            pivot.addChildNode(bauble)
+            pivot.castsShadow = false
+            // Un balancement lent, chacune à son rythme
+            let swing = 0.07 + 0.02 * Double(i % 3), beat = 1.7 + 0.23 * Double(i % 4)
+            pivot.eulerAngles.z = Float(-swing)
+            let there = SCNAction.rotateBy(x: 0, y: 0, z: CGFloat(2 * swing), duration: beat)
+            there.timingMode = .easeInEaseOut
+            pivot.runAction(.repeatForever(.sequence([there, there.reversed()])))
+            scene.rootNode.addChildNode(pivot)
+            baubleNodes.append(bauble)
+        }
+
+        // Une poussière d'étoiles qui flotte dans toute la machine, et jusque devant la vitre : elle sort de l'écran.
+        let dust = SCNParticleSystem()
+        dust.particleImage = Backdrop.glitter()
+        dust.birthRate = 5
+        dust.particleLifeSpan = 9
+        dust.particleLifeSpanVariation = 3
+        dust.particleSize = 0.035
+        dust.particleSizeVariation = 0.02
+        dust.particleVelocity = 0.035
+        dust.particleVelocityVariation = 0.03
+        dust.emittingDirection = SCNVector3(0, 1, 0)
+        dust.spreadingAngle = 70
+        dust.emitterShape = SCNBox(width: CGFloat(2 * Box.halfW - 0.2), height: 1.0, length: CGFloat(depth + 0.2), chamferRadius: 0)
+        dust.isLightingEnabled = false
+        dust.blendMode = .alpha
+        dust.particleColor = UIColor(white: 1, alpha: 0.85)
+        let fade = CAKeyframeAnimation()
+        fade.values = [0, 1, 1, 0]
+        fade.keyTimes = [0, 0.2, 0.75, 1]
+        dust.propertyControllers = [.opacity: SCNParticlePropertyController(animation: fade)]
+        let haze = SCNNode()
+        haze.simdPosition = SIMD3<Float>(0, 0.75, midZ + 0.12)
+        haze.addParticleSystem(dust)
+        scene.rootNode.addChildNode(haze)
+        classicOnly.append(haze)
 
         // Une guirlande au fond et une devant, tout en haut : deux plans de plus pour le relief
         let bulbs: [UInt32] = [Tint.butter, Tint.mint, Tint.coral, Tint.sky, Tint.lilac]
@@ -1277,8 +1420,16 @@ final class Machine: NSObject, SCNSceneRendererDelegate {
         title.lightingModel = .constant
         title.diffuse.contents = festive ? Backdrop.marquee("PEEKACLAW", colors: [0xE8505B, 0xC9303F]) : Backdrop.marquee("PEEKACLAW")
         signNode?.geometry?.materials = [title, shell, shell, shell, shell, shell]
-        let bulbs: [UInt32] = festive ? [0xE8505B, 0x4FBF8B, 0xFFC93C, 0xFFFFFF] : [Tint.butter, Tint.mint, Tint.coral, Tint.sky, Tint.lilac]
+        let walls = festive ? Backdrop.dots(0x3B4A93, 0x5262B4) : Backdrop.dots(0xEADFFB, 0xD8C8F6)
+        for m in wallMaterials { m.diffuse.contents = walls }
+        let bulbs = bulbsOf(theme)
         for (i, n) in bulbNodes.enumerated() { n.geometry?.firstMaterial = Paint.flat(bulbs[i % bulbs.count]) }
+        for (i, n) in baubleNodes.enumerated() { n.geometry?.firstMaterial = Paint.gloss(bulbs[i % bulbs.count]) }
+    }
+
+    /// Les couleurs des guirlandes et des boules, selon le décor.
+    private func bulbsOf(_ theme: Theme) -> [UInt32] {
+        theme == .christmas ? [0xE8505B, 0x4FBF8B, 0xFFC93C, 0xFFFFFF, 0xE8505B] : [Tint.butter, Tint.mint, Tint.coral, Tint.sky, Tint.lilac]
     }
 
     /// Une machine voisine, pour le décor : on la devine à travers les vitres.

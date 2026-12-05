@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       routes:
-        description: "Écrans à capturer (écran, écran:stade ou écran:stade:secondes de jeu du robot)"
+        description: "Écrans à capturer (écran:stade:secondes de jeu du robot:niveau de départ:vue:sport ; tout est facultatif après l'écran, vue « top » = de dessus)"
         required: false
         default: "menu:0 tuto:0 ready:0 play:0:6 play:0:19 aim:0 play:2:30 over:0:40"
       lang:
@@ -25,6 +25,14 @@ on:
         description: "Appareils, séparés par un espace (iphone, ipad, duo)"
         required: false
         default: "iphone"
+      sport:
+        description: "Sport à capturer (foot, basket)"
+        required: false
+        default: "foot"
+      extra:
+        description: "Réglages en plus pour l'app (ex. -shotOutfit crown -shotGoal neon -shotOverhead YES)"
+        required: false
+        default: ""
       store:
         description: "1 = les six vues de la fiche App Store, en français et en anglais, sur iPhone et iPad"
         required: false
@@ -45,6 +53,8 @@ jobs:
       SHOT_LANGS: ${{ inputs.store == '1' && 'fr en' || inputs.lang || 'fr' }}
       DEVICES: ${{ inputs.store == '1' && (inputs.devices != 'iphone' && inputs.devices || 'iphone ipad') || inputs.devices || 'iphone' }}
       STORE: ${{ inputs.store || '0' }}
+      SPORT: ${{ inputs.sport || 'foot' }}
+      EXTRA: ${{ inputs.extra || '' }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -109,14 +119,15 @@ jobs:
               N=0
               for R in $LIST; do
                 N=$((N+1))
-                # écran:stade:secondes de jeu du robot
-                IFS=: read -r SCREEN FIELD PLAYED <<< "$R"
-                FIELD=${FIELD:-0}; PLAYED=${PLAYED:-8}
+                # écran:stade:secondes de jeu du robot:niveau de départ:vue (« top » = de dessus):sport
+                IFS=: read -r SCREEN FIELD PLAYED LEVEL VIEW GAME <<< "$R"
+                FIELD=${FIELD:-0}; PLAYED=${PLAYED:-8}; LEVEL=${LEVEL:-1}; GAME=${GAME:-$SPORT}
+                TOP=""; if [ "$VIEW" = "top" ]; then TOP="-shotOverhead YES"; fi
                 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" > /dev/null 2>&1 || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "$LANGS" -shot "$SCREEN" -shotStadium "$FIELD" -shotSeconds "$PLAYED" -shotSport "$GAME" -shotLevel "$LEVEL" $EXTRA $TOP > /dev/null 2>&1 || true
                 # Une partie entière jouée par le robot prend un moment avant d'afficher le résultat.
                 case "$SCREEN" in over) sleep 18;; *) sleep 9;; esac
-                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD-$PLAYED.png"
+                OUT="shots/$KIND-$L-$(printf %02d $N)-$SCREEN-$FIELD-$PLAYED-n$LEVEL${VIEW:+-$VIEW}-$GAME.png"
                 # Le Duo a deux écrans : la capture ordinaire échoue, on prend l'écran intérieur.
                 if [ "$KIND" = "duo" ]; then
                   LIMIT 60 xcrun simctl io "$UDID" screenshot --display=1 --mask=black "$OUT" 2>>shots/erreurs-captures.txt || true

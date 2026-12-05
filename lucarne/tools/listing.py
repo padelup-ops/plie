@@ -93,17 +93,17 @@ Your best scores stay on your device. Ads are provided by Google AdMob, followin
 }
 
 # La version en préparation et ce qu'elle apporte (« Nouveautés » de la fiche), au plus 4 000 signes.
-VERSION = "1.1"
-FR["whatsNew"] = """• Frappe de partout : un grand coup de pouce très vif vers le but, et le ballon part.
-• Tirs à effet : un geste courbe, ou un balayage de côté pendant le vol, fait tourner la frappe.
-• Jauge de feu : elle monte au fil de la partie et rend tes frappes plus fortes. Pleine, c'est la frappe de feu, qui renverse tout sur son passage.
-• Le saut répond toujours, même en pleine action, et d'un doigt pendant que l'autre fait rouler le ballon.
-• L'équipe d'en face court plus vite et presse plus tôt : à toi de tenir."""
-EN["whatsNew"] = """• Shoot from anywhere: one long, very sharp flick towards goal and the ball is off.
-• Curled shots: a curved flick, or a sideways sweep during the flight, bends the shot.
-• Fire gauge: it rises as the run goes on and makes your shots stronger. When full, it's the fire shot, knocking over everything in its way.
-• The jump always answers, even in the thick of it, and with one finger while the other keeps the ball rolling.
-• The other team runs faster and presses sooner: hold on."""
+VERSION = "1.2"
+FR["whatsNew"] = """• Des niveaux à défi : le mur, le vent de travers, la pluie, le colosse, le brouillard, la gravité lunaire, les bourrasques… puis deux à la fois.
+• Le vestiaire : chaque partie rapporte des pièces, à dépenser en ballons, en buts et en tenues pour ton ballon.
+• Une vue de dessus, à activer dans les réglages.
+• Les joueurs d'en face ont chacun leur caractère : l'équipe ne bouge plus comme un seul homme.
+• Petites corrections."""
+EN["whatsNew"] = """• Challenge levels: the wall, crosswind, rain, the giant, fog, moon gravity, gusts… then two at once.
+• The locker room: every run earns coins to spend on balls, goals and outfits for your ball.
+• A top-down view, to switch on in the settings.
+• The other team's players each have their own character: they no longer move as one.
+• Small fixes."""
 
 # code App Store Connect : textes
 LOCALES = {

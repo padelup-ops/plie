@@ -510,6 +510,27 @@ final class Game {
         guideReached(5)
     }
 
+    // MARK: iPhone Duo à moitié plié
+
+    /// L'angle de la pliure, en degrés, quand l'appareil sait le dire.
+    @ObservationIgnored var hingeAngle: Double? {
+        didSet { updateFold() }
+    }
+    /// La vue est en mode « portable » : la machine sur la moitié relevée, le pupitre sur la moitié posée à plat.
+    @ObservationIgnored var deckPose = false {
+        didSet { if oldValue != deckPose { updateFold() } }
+    }
+
+    /// Dit au suivi de la tête de combien la moitié relevée est redressée : la caméra, elle, est sur la moitié à plat.
+    private func updateFold() {
+        guard deckPose else {
+            if tracker.fold != nil { tracker.fold = nil }
+            return
+        }
+        let angle = min(150, max(60, hingeAngle ?? 95))
+        tracker.fold = Float((180 - angle) * .pi / 180)
+    }
+
     // MARK: La première partie, guidée par les doudous
 
     /// L'étape du guide : 1 bouger la tête, 2 mettre la pièce, 3 déplacer la pince, 4 appuyer sur le bouton,

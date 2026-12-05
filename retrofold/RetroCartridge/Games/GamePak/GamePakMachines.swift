@@ -1,17 +1,21 @@
 // GamePakMachines.swift
 // RetroCartridge
 //
-// The consoles behind the Game Pak: Game Boy / Color (SameBoy, linked in),
-// Game Boy Advance (mGBA) and Nintendo DS (melonDS DS), the last two loaded
-// from frameworks inside the app through a small libretro host (GBCore).
+// The consoles behind the Game Pak: Game Boy / Color (SameBoy, linked in), and
+// the others through libretro cores loaded from frameworks inside the app by a
+// small libretro host (GBCore): Game Boy Advance (mGBA), Nintendo DS (melonDS DS),
+// NES (FCEUmm), Super Nintendo (bsnes), Master System / Game Gear (Gearsystem),
+// Mega Drive (clownmdemu), PC Engine (Beetle PCE Fast) and PlayStation (PCSX
+// ReARMed). None of them needs a JIT.
 
 import CoreGraphics
 import Foundation
 import GBCore
 
-/// A button of any of the consoles. GBA adds L and R; DS adds X, Y and the touch screen.
+/// A button of any of the consoles, by its SNES position. GBA adds L and R; SNES and DS add X and Y; the
+/// PlayStation adds L2 and R2. PakSystem.label gives each console's own names.
 enum PakButton: CaseIterable {
-    case up, down, left, right, a, b, x, y, l, r, start, select
+    case up, down, left, right, a, b, x, y, l, r, l2, r2, start, select
 }
 
 protocol GamePakMachine: AnyObject {
@@ -19,6 +23,9 @@ protocol GamePakMachine: AnyObject {
     var sampleRate: Double { get }
     /// The picture's size in pixels (for the layout and touch).
     var pixelSize: CGSize { get }
+    /// The shape the picture is shown at (width / height): the core's own when it gives one (NES and SNES
+    /// pixels aren't square), else the pixels'.
+    var displayAspect: CGFloat { get }
     var hasTouch: Bool { get }
     func runFrame()
     func makeImage() -> CGImage?
@@ -48,6 +55,7 @@ final class SameBoyMachine: GamePakMachine {
     let sampleRate: Double = 48_000
     let frameTime: TimeInterval = 70224.0 / 4194304.0
     let pixelSize = CGSize(width: 160, height: 144)
+    let displayAspect: CGFloat = 160 / 144
     let hasTouch = false
 
     init?(rom: URL) {
@@ -123,7 +131,7 @@ final class SameBoyMachine: GamePakMachine {
     }
 }
 
-// MARK: - Game Boy Advance and DS (libretro cores in frameworks)
+// MARK: - The other consoles (libretro cores in frameworks)
 
 final class RetroCoreMachine: GamePakMachine {
     let frameTime: TimeInterval
@@ -137,12 +145,20 @@ final class RetroCoreMachine: GamePakMachine {
     private let token: Int
     private var open: Bool { openFlag && Self.currentToken == token }
     private(set) var pixelSize: CGSize
+    /// The core's shape, kept for consoles whose pixels aren't square; GBA and DS keep their pixels' shape.
+    private let usesCoreAspect: Bool
+    var displayAspect: CGFloat {
+        let own = pixelSize.height > 0 ? pixelSize.width / pixelSize.height : 4 / 3
+        guard usesCoreAspect, open else { return own }
+        let core = lr_aspect()
+        return core > 0.2 && core < 5 ? CGFloat(core) : own
+    }
 
     /// Why the last start failed, for the library screen.
     nonisolated(unsafe) static var lastError: String?
 
     init?(system: PakSystem, rom: URL, saveDir: URL) {
-        let name = system == .nds ? "MelonDSCore" : "MGBACore"
+        guard let name = system.coreName else { return nil }
         guard let fw = Bundle.main.privateFrameworksURL?.appendingPathComponent("\(name).framework/\(name)"),
               FileManager.default.fileExists(atPath: fw.path) else {
             Self.lastError = "\(name) missing"
@@ -165,9 +181,10 @@ final class RetroCoreMachine: GamePakMachine {
         Self.currentToken = token
         openFlag = true
         hasTouch = system == .nds
+        usesCoreAspect = system != .nds && system != .gba
         frameTime = 1 / lr_fps()
         sampleRate = lr_sample_rate()
-        pixelSize = system == .nds ? CGSize(width: 256, height: 384) : CGSize(width: 240, height: 160)
+        pixelSize = system.startSize
     }
 
     deinit { close() }
@@ -195,6 +212,8 @@ final class RetroCoreMachine: GamePakMachine {
         case .y: id = Int(LR_Y)
         case .l: id = Int(LR_L)
         case .r: id = Int(LR_R)
+        case .l2: id = Int(LR_L2)
+        case .r2: id = Int(LR_R2)
         case .start: id = Int(LR_START)
         case .select: id = Int(LR_SELECT)
         }

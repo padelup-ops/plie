@@ -6,6 +6,11 @@
 // the top screen is on the left half and the touch screen on the right half,
 // each with its buttons under it. Held upright, the screens stack. With a game
 // controller, the on-screen buttons go away.
+//
+// The same pad serves the consoles with more buttons than the Game Boy (Super
+// Nintendo, Mega Drive, PlayStation): one screen in the middle, the D-Pad and
+// shoulder buttons on one side, the face buttons on the other, each printed
+// with the console's own names.
 
 import SwiftUI
 import UIKit
@@ -24,7 +29,9 @@ struct GamePakDSScreen: View {
             let wide = geo.size.width > geo.size.height
             ZStack {
                 Color.black
-                if wide {
+                if !game.isDS {
+                    single(size: geo.size, wide: wide)
+                } else if wide {
                     HStack(spacing: 0) {
                         half(top: true, size: CGSize(width: geo.size.width / 2, height: geo.size.height))
                         half(top: false, size: CGSize(width: geo.size.width / 2, height: geo.size.height))
@@ -51,6 +58,54 @@ struct GamePakDSScreen: View {
         .ignoresSafeArea()
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+    }
+
+    /// One screen (every console but the DS): in the middle when held sideways, the buttons on both sides;
+    /// on top when held upright, the buttons under it.
+    @ViewBuilder
+    private func single(size: CGSize, wide: Bool) -> some View {
+        if wide {
+            let unit = min(size.width / 17, size.height / 6.8)
+            HStack(spacing: unit * 0.4) {
+                if showsButtons { leftButtons(unit: unit).frame(width: unit * 4.4) }
+                gameScreen
+                if showsButtons { rightButtons(unit: unit).frame(width: unit * 4.4) }
+            }
+            .padding(.horizontal, unit * 0.4)
+        } else {
+            let unit = size.width / 9
+            VStack(spacing: 0) {
+                gameScreen
+                    .frame(maxHeight: showsButtons ? size.height * 0.55 : .infinity)
+                if showsButtons {
+                    Spacer(minLength: unit * 0.3)
+                    HStack(alignment: .bottom) {
+                        leftButtons(unit: unit)
+                        Spacer()
+                        rightButtons(unit: unit)
+                    }
+                    .padding(16)
+                    Spacer(minLength: unit * 0.3)
+                }
+            }
+        }
+    }
+
+    /// The running game, at its console's shape, without smoothing.
+    private var gameScreen: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { [date = timeline.date] context, size in
+                _ = date
+                game.render(context: &context, size: size)
+            }
+        }
+        .accessibilityLabel("Game Pak screen")
+    }
+
+    /// The name of a button on the running console (nil: that console doesn't have it).
+    private func name(_ b: PakButton) -> String? {
+        guard let system = game.currentSystem else { return b.defaultLabel }
+        return system.label(b)
     }
 
     /// One half of the open Duo: a DS screen near the fold's top, its buttons below.
@@ -136,11 +191,14 @@ struct GamePakDSScreen: View {
 
     // MARK: - Buttons
 
-    /// Under the top screen: L, the D-Pad, SELECT and pause.
+    /// Under the top screen: L (and L2), the D-Pad, SELECT and pause.
     private func leftButtons(unit: CGFloat) -> some View {
         VStack(spacing: unit * 0.35) {
             HStack {
-                pill("L", .l, unit: unit)
+                if game.currentSystem != .md {
+                    pill(name(.l), .l, unit: unit)
+                    pill(name(.l2), .l2, unit: unit)
+                }
                 Spacer()
                 Button {
                     game.pause()
@@ -154,26 +212,38 @@ struct GamePakDSScreen: View {
                 .accessibilityLabel("Pause")
             }
             dpad(unit: unit)
-            pill("SELECT", .select, unit: unit)
+            pill(name(.select), .select, unit: unit)
         }
         .frame(maxWidth: unit * 4.2)
     }
 
-    /// Under the touch screen: R, X / Y / A / B and START.
+    /// Under the touch screen: R (and R2), the face buttons and START.
     private func rightButtons(unit: CGFloat) -> some View {
         VStack(spacing: unit * 0.35) {
             HStack {
                 Spacer()
-                pill("R", .r, unit: unit)
+                if game.currentSystem != .md {
+                    pill(name(.r2), .r2, unit: unit)
+                    pill(name(.r), .r, unit: unit)
+                }
             }
-            ZStack {
-                round("X", .x, unit: unit).offset(y: -unit * 0.95)
-                round("Y", .y, unit: unit).offset(x: -unit * 0.95)
-                round("A", .a, unit: unit).offset(x: unit * 0.95)
-                round("B", .b, unit: unit).offset(y: unit * 0.95)
+            if game.currentSystem == .md {
+                // The Mega Drive's six buttons: X Y Z over A B C.
+                VStack(spacing: unit * 0.25) {
+                    HStack(spacing: unit * 0.2) { round(name(.l), .l, unit: unit); round(name(.x), .x, unit: unit); round(name(.r), .r, unit: unit) }
+                    HStack(spacing: unit * 0.2) { round(name(.y), .y, unit: unit); round(name(.b), .b, unit: unit); round(name(.a), .a, unit: unit) }
+                }
+                .frame(width: unit * 3.4, height: unit * 3)
+            } else {
+                ZStack {
+                    round(name(.x), .x, unit: unit).offset(y: -unit * 0.95)
+                    round(name(.y), .y, unit: unit).offset(x: -unit * 0.95)
+                    round(name(.a), .a, unit: unit).offset(x: unit * 0.95)
+                    round(name(.b), .b, unit: unit).offset(y: unit * 0.95)
+                }
+                .frame(width: unit * 3, height: unit * 3)
             }
-            .frame(width: unit * 3, height: unit * 3)
-            pill("START", .start, unit: unit)
+            pill(name(.start), .start, unit: unit)
         }
         .frame(maxWidth: unit * 4.2)
     }
@@ -197,21 +267,37 @@ struct GamePakDSScreen: View {
         }
     }
 
-    private func round(_ title: String, _ b: PakButton, unit: CGFloat) -> some View {
-        PakHoldButton(game: game, button: b) { down in
-            Circle()
-                .fill(Color(hex: "#F15BB5").opacity(down ? 0.9 : 0.55))
-                .frame(width: unit * 0.95, height: unit * 0.95)
-                .overlay(Text(title).font(.pixel(unit * 0.36, bold: true)).foregroundStyle(.white))
+    /// A face button; nothing when the console doesn't have it (an empty place keeps the others where they are).
+    @ViewBuilder
+    private func round(_ title: String?, _ b: PakButton, unit: CGFloat) -> some View {
+        if let title {
+            PakHoldButton(game: game, button: b) { down in
+                Circle()
+                    .fill(Color(hex: "#F15BB5").opacity(down ? 0.9 : 0.55))
+                    .frame(width: unit * 0.95, height: unit * 0.95)
+                    .overlay(Text(title).font(Self.symbols.contains(title) ? .system(size: unit * 0.42, weight: .heavy) : .pixel(unit * 0.36, bold: true))
+                        .foregroundStyle(.white))
+            }
+            .accessibilityLabel(title)
+        } else {
+            Color.clear.frame(width: unit * 0.95, height: unit * 0.95)
         }
     }
 
-    private func pill(_ title: String, _ b: PakButton, unit: CGFloat) -> some View {
-        PakHoldButton(game: game, button: b) { down in
-            Capsule()
-                .fill(Color.white.opacity(down ? 0.35 : 0.14))
-                .frame(width: unit * 1.6, height: unit * 0.55)
-                .overlay(Text(title).font(.pixel(unit * 0.22, bold: true)).foregroundStyle(.white.opacity(0.8)))
+    /// The PlayStation's face buttons are shapes, drawn with the system font (the pixel font has none).
+    private static let symbols: Set<String> = ["○", "✕", "△", "□"]
+
+    /// A shoulder, START or SELECT button; nothing when the console doesn't have it.
+    @ViewBuilder
+    private func pill(_ title: String?, _ b: PakButton, unit: CGFloat) -> some View {
+        if let title {
+            PakHoldButton(game: game, button: b) { down in
+                Capsule()
+                    .fill(Color.white.opacity(down ? 0.35 : 0.14))
+                    .frame(width: unit * 1.6, height: unit * 0.55)
+                    .overlay(Text(title).font(.pixel(unit * 0.22, bold: true)).foregroundStyle(.white.opacity(0.8)))
+            }
+            .accessibilityLabel(title)
         }
     }
 }

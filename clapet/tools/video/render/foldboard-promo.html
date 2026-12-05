@@ -1,0 +1,382 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Foldboard : la vidéo de présentation (36 s, 1200×1200), sur le modèle de la vidéo presse de Foldly (même musique,
+     mêmes coupes). Le clavier à une main change de côté quand on tape le bord du Duo, ou la place vide à côté. -->
+<style>
+:root{--ink:#101418;--mute:#5b636d;--soft:#8a929c;--teal:#10b3a3;--blue:#2f6bff;--violet:#7a4dff;--orange:#ff7a1a;--navy:#1a2466}
+html,body{margin:0;background:#f4f5f7;overflow:hidden}
+#stage{position:relative;width:1200px;height:1200px;overflow:hidden;font-family:"Inter Display","Inter",sans-serif;color:var(--ink)}
+#bg{position:absolute;inset:0;background:
+  radial-gradient(620px 520px at 8% 96%,rgba(255,168,92,.30),rgba(255,168,92,0) 70%),
+  radial-gradient(700px 600px at 96% 4%,rgba(120,140,255,.18),rgba(120,140,255,0) 70%),#f4f5f7}
+canvas{position:absolute;inset:0}
+.t{position:absolute;left:0;right:0;text-align:center;opacity:0;will-change:opacity,transform}
+#eyebrow{top:46px;font-size:22px;font-weight:600;color:var(--soft);letter-spacing:.04em}
+#title{top:80px;font-size:64px;font-weight:900;letter-spacing:-.01em;line-height:1.12}
+#title em{font-style:normal;color:var(--teal)}
+#title em.b{background:linear-gradient(90deg,var(--blue),var(--violet));-webkit-background-clip:text;color:transparent}
+#title em.o{color:var(--orange)}
+#logo{top:92px;display:flex;justify-content:center;align-items:center;gap:20px}
+#logo img{width:86px;height:86px;border-radius:21px;box-shadow:0 12px 30px rgba(16,20,24,.18)}
+#logo b{font-size:76px;font-weight:800;letter-spacing:-.02em}
+#logosub{top:192px;font-size:30px;font-weight:600;color:var(--mute)}
+#cap{top:auto;bottom:84px}
+#cap span{display:inline-block;background:rgba(255,255,255,.94);border-radius:16px;padding:10px 22px;box-shadow:0 10px 30px rgba(16,20,24,.10);font-size:29px;font-weight:600;color:var(--mute)}
+#cap em{font-style:normal;color:var(--teal)}
+#foot{left:36px;right:auto;bottom:28px;top:auto;display:flex;align-items:center;gap:10px;font:600 17px "Inter",sans-serif;color:var(--soft);opacity:1}
+#foot img{width:26px;height:26px;border-radius:7px}
+.card{position:absolute;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.93);border-radius:34px;box-shadow:0 30px 80px rgba(16,20,24,.16);opacity:0}
+.pill{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:999px;padding:12px 26px;font-size:24px;font-weight:700}
+#chips{top:300px;display:flex;justify-content:center;gap:16px;flex-wrap:wrap;padding:0 110px}
+.chip{background:#fff;border-radius:999px;padding:14px 26px;font-size:28px;font-weight:700;box-shadow:0 10px 28px rgba(16,20,24,.10);display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(16px)}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+#names div{position:absolute;transform:translateX(-50%);background:#fff;border-radius:999px;padding:9px 20px;font-size:23px;font-weight:700;box-shadow:0 8px 24px rgba(16,20,24,.10);opacity:0;white-space:nowrap}
+#knock{position:absolute;left:0;top:0;width:0;height:0;opacity:0}
+#knock i{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;border:5px solid var(--orange);box-sizing:border-box}
+#knock b{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:var(--orange);box-shadow:0 0 30px rgba(255,122,26,.8)}
+#dict{top:290px;width:820px;padding:40px 44px 44px;text-align:left}
+#glow{display:flex;align-items:center;gap:20px;border-radius:999px;padding:18px 26px;background:linear-gradient(90deg,#14183a,#241a4d);box-shadow:0 0 0 3px rgba(122,77,255,.55),0 0 40px rgba(122,77,255,.45),0 0 80px rgba(47,107,255,.25)}
+#glow svg{flex:none}
+#wave{flex:1;height:56px;display:flex;align-items:center;gap:6px}
+#wave span{flex:1;border-radius:6px;background:linear-gradient(180deg,#8fb2ff,#b48cff)}
+#glow .lang{flex:none;font:800 22px "Inter",sans-serif;color:#cfd6ff;letter-spacing:.04em}
+#said{margin-top:30px;font-size:34px;font-weight:600;color:var(--mute);min-height:44px}
+#said .c{display:inline-block;width:3px;height:34px;margin-left:3px;background:var(--blue);vertical-align:-5px}
+#arrow{margin:14px 0 10px;font-size:30px;color:var(--soft);opacity:0}
+#out{display:flex;align-items:center;gap:16px;font-size:42px;font-weight:800;opacity:0}
+#out i{font-style:normal;flex:none;font:800 20px "Inter",sans-serif;color:#fff;background:linear-gradient(90deg,var(--blue),var(--violet));border-radius:10px;padding:6px 10px}
+#trial{top:300px;width:760px;padding:46px 0 44px;text-align:center}
+#tnum{font:900 150px/1 "Inter Display",sans-serif;letter-spacing:-.03em;background:linear-gradient(90deg,var(--teal),var(--blue));-webkit-background-clip:text;color:transparent}
+#tsub{font-size:34px;font-weight:700;color:var(--mute);margin-top:10px}
+#trial .pill{margin-top:30px;font-size:24px}
+#tfree{margin-top:20px;font-size:24px;font-weight:600;color:var(--soft)}
+#store{top:300px;width:760px;padding:22px 30px}
+.step{display:flex;align-items:center;gap:20px;padding:20px 10px;font-size:32px;font-weight:700;border-bottom:2px solid #eef0f3;opacity:0}
+.step:last-child{border-bottom:0}
+.step .k{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font:800 24px "Inter",sans-serif}
+.step .r{margin-left:auto;color:var(--blue);font-weight:800}
+.step .ok{margin-left:auto;width:42px;height:42px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;opacity:0}
+#end{top:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding-top:60px;gap:6px}
+#end img{width:120px;height:120px;border-radius:28px;box-shadow:0 18px 40px rgba(16,20,24,.2)}
+#end b{font-size:84px;font-weight:800;letter-spacing:-.02em;margin-top:8px}
+#end p{margin:0;font-size:30px;font-weight:600;color:var(--mute)}
+#end .pill{margin-top:16px}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body>
+<div id="stage"><div id="bg"></div>
+<div class="t" id="eyebrow"></div>
+<div class="t" id="logo"><img src="shots-fb/icon.png"><b>Foldboard</b></div>
+<div class="t" id="logosub"></div>
+<div class="t" id="title"></div>
+<div class="t" id="chips"></div>
+<div id="names"></div>
+<div id="knock"><i></i><i></i><i></i><b></b></div>
+<div class="card" id="dict">
+  <div id="glow">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#e8ebff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <div id="wave"></div><span class="lang">FR → EN</span>
+  </div>
+  <div id="said"></div>
+  <div id="arrow">↓</div>
+  <div id="out"></div>
+</div>
+<div class="card" id="trial"><div id="tnum"></div><div id="tsub"></div><div class="pill" id="tpill"></div><div id="tfree"></div></div>
+<div class="card" id="store">
+  <div class="step"><span class="k">1</span><span id="st1"></span></div>
+  <div class="step"><span class="k">2</span><span id="st2"></span><span class="r">Foldboard</span></div>
+  <div class="step"><span class="k">3</span><span id="st3"></span><span class="ok">✓</span></div>
+</div>
+<div class="t" id="end"><img src="shots-fb/icon.png"><b>Foldboard</b><p id="endsub"></p><div class="pill" id="endpill"></div></div>
+<div class="t" id="cap"></div>
+<div class="t" id="foot"><img src="shots-fb/icon.png">foldly.netlify.app/foldboard</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from './lib/loaders/FBXLoader.js';
+import { RoomEnvironment } from './lib/RoomEnvironment.js';
+const LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'fr';
+const W = 1200, H = 1200;
+const $ = id => document.getElementById(id);
+
+const TXT = {
+  fr: {
+    e1: 'Nouveautés', sub: 'pour iPhone Duo', c1: '<em>Foldboard</em>, le clavier fait pour l’iPhone Duo.',
+    t2: 'Tape le côté. <em class="o">Il change de main.</em>', c2a: 'Tape le bord gauche ou droit de ton iPhone…', c2b: '…le clavier à une main <em>saute de ce côté.</em>',
+    t3: 'Ou touche <em class="o">la place vide.</em>', c3a: 'Le clavier vient <em>de ce côté.</em>', c3b: 'Main gauche, main droite : <em>toujours sous ton pouce.</em>',
+    t4: 'Tu choisis <em class="b">ton côté.</em>', c4a: 'Une main, deux mains, toute la largeur :', c4b: '<em>il reste là, sur chaque écran.</em>',
+    names: ['Une main, à gauche', 'Toute la largeur', 'Deux mains', 'Une main, à droite'],
+    t5: 'Dicte. <em class="b">Il traduit.</em>', c5: 'Parle français, <em>écris anglais.</em>',
+    e6: 'Aussi dans cette mise à jour', t6: 'Plus malin. <em>Plus à toi.</em>', c6: 'Une correction plus fine, <em>une barre à ton goût.</em>',
+    chips: [['#10b3a3', '100 000 mots en français'], ['#2f6bff', '80 000 en anglais'], ['#ff4d8d', 'Boutons à gauche, à droite ou des deux côtés'], ['#ff4d4d', 'Le micro où tu veux'], ['#7a4dff', 'Coller sans la demande']],
+    t7: 'Essai gratuit. <em>Sans abonnement.</em>', n7: '3 jours', s7: 'toutes les options, gratuites', p7: 'Puis Foldboard Pro en achat unique', f7: 'La frappe à une main reste gratuite.', c7: 'Tout est gratuit 3 jours, <em>puis un seul achat.</em>',
+    e8: 'Disponible', t8: 'Sur l’<em class="b">App Store</em>.', st: ['Ouvre l’App Store', 'Cherche', 'Touche Obtenir'], c8a: 'Foldboard est sur l’<em>App Store.</em>', c8b: 'Cherche <em>Foldboard</em> et essaie-le.',
+    endpill: 'Disponible sur l’App Store', c9: 'Foldboard. <em>Disponible sur l’App Store.</em>',
+  },
+  en: {
+    e1: 'What’s new', sub: 'for iPhone Duo', c1: '<em>Foldboard</em>, the keyboard made for iPhone Duo.',
+    t2: 'Knock the side. <em class="o">It switches hands.</em>', c2a: 'Tap the left or right edge of your iPhone…', c2b: '…and the one-hand keyboard <em>jumps to that side.</em>',
+    t3: 'Or tap <em class="o">the empty space.</em>', c3a: 'The keyboard comes <em>to that side.</em>', c3b: 'Left hand, right hand: <em>always under your thumb.</em>',
+    t4: 'You choose <em class="b">the side.</em>', c4a: 'One hand, two hands, full width:', c4b: '<em>it stays there on every screen.</em>',
+    names: ['One hand, left', 'Full width', 'Two hands', 'One hand, right'],
+    t5: 'Speak. <em class="b">It translates.</em>', c5: 'Speak French, <em>get English.</em>',
+    e6: 'Also in this update', t6: 'Smarter. <em>More yours.</em>', c6: 'Smarter autocorrect, <em>a bar that’s all yours.</em>',
+    chips: [['#10b3a3', '100,000 French words'], ['#2f6bff', '80,000 English words'], ['#ff4d8d', 'Bar buttons left, right or both'], ['#ff4d4d', 'The mic where you want it'], ['#7a4dff', 'Paste without the prompt']],
+    t7: 'Free to try. <em>No subscription.</em>', n7: '3 days', s7: 'every feature, free', p7: 'Then Foldboard Pro, a one-time purchase', f7: 'One-hand typing stays free.', c7: 'Everything free for 3 days, <em>then one purchase.</em>',
+    e8: 'Out now', t8: 'Now on the <em class="b">App Store</em>.', st: ['Open the App Store', 'Search', 'Tap Get'], c8a: 'Foldboard is on the <em>App Store.</em>', c8b: 'Search <em>Foldboard</em> and try it.',
+    endpill: 'Out now on the App Store', c9: 'Foldboard. <em>Now on the App Store.</em>',
+  },
+}[LANG];
+const SAID = 'Je serai là dans dix minutes', OUT = 'I’ll be there in ten minutes';
+
+$('logosub').textContent = TXT.sub; $('endsub').textContent = TXT.sub; $('endpill').textContent = TXT.endpill;
+$('chips').innerHTML = TXT.chips.map(([c, s]) => `<div class="chip"><i style="background:${c}"></i>${s}</div>`).join('');
+$('names').innerHTML = TXT.names.map(n => `<div>${n}</div>`).join('');
+$('wave').innerHTML = Array.from({ length: 26 }, () => '<span></span>').join('');
+$('tnum').textContent = TXT.n7; $('tsub').textContent = TXT.s7; $('tpill').textContent = TXT.p7; $('tfree').textContent = TXT.f7;
+$('st1').textContent = TXT.st[0]; $('st2').textContent = TXT.st[1]; $('st3').textContent = TXT.st[2];
+$('out').innerHTML = `<i>EN</i><span>${OUT}</span>`;
+
+// ------------------------------------------------------------------ la scène 3D
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+r.setSize(W, H); r.setPixelRatio(1);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+$('stage').insertBefore(r.domElement, $('eyebrow'));
+const canvas = r.domElement;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(10, 20, 25); scene.add(key);
+const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 1000);
+cam.position.set(0, 0, 100); cam.lookAt(0, 0, 0);
+const img = (u) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+const SH = {};
+for (const k of ['right', 'leftsame', 'open-big', 'open-split', 'bar-open']) SH[k] = await img(`shots-fb/${LANG}-${k}.png`);
+const GEOM = await (await fetch(`shots-fb/${LANG}-geom.json`)).json();
+const texOf = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// L'écran extérieur, redessiné à chaque image : le clavier et ses boutons échangent leurs places.
+// On prépare le fond du clavier sans les touches, et les touches seules (fond transparent) des deux captures.
+const OW = SH.right.width, OH = SH.right.height;
+const oc = canvasOf(OW, OH), og = oc.getContext('2d');
+const outerT = texOf(oc);
+const { y0, xr0, xl1 } = GEOM, BH = OH - y0;
+function layers(im) {
+  const c = canvasOf(OW, BH), g = c.getContext('2d');
+  g.drawImage(im, 0, y0, OW, BH, 0, 0, OW, BH);
+  const keys = g.getImageData(0, 0, OW, BH), clean = g.getImageData(0, 0, OW, BH);
+  const [br, bgG, bb] = [0x20, 0x20, 0x20];
+  for (let i = 0; i < keys.data.length; i += 4) {
+    const m = Math.max(keys.data[i], keys.data[i + 1], keys.data[i + 2]);
+    keys.data[i + 3] = Math.max(0, Math.min(255, (m - 33) / 18 * 255));
+    if (m > 34) { clean.data[i] = br; clean.data[i + 1] = bgG; clean.data[i + 2] = bb; }
+  }
+  const k = canvasOf(OW, BH); k.getContext('2d').putImageData(keys, 0, 0);
+  const b = canvasOf(OW, BH); b.getContext('2d').putImageData(clean, 0, 0);
+  return { keys: k, clean: b };
+}
+const LR = layers(SH.right), LL = layers(SH.leftsame);
+function drawOuter(p, tap) {
+  if (Math.abs(p) <= 0.001) og.drawImage(SH.right, 0, 0);
+  else if (Math.abs(p - 1) <= 0.001) og.drawImage(SH.leftsame, 0, 0);
+  else {
+    const bw = OW - xr0, clamp = v => Math.max(0, Math.min(1, v));
+    og.drawImage(SH.right, 0, 0);
+    og.drawImage(LR.clean, 0, y0);
+    og.globalAlpha = clamp(1 - p); og.drawImage(LR.keys, 0, 0, xr0, BH, p * (OW - xr0), y0, xr0, BH);
+    og.globalAlpha = clamp(p); og.drawImage(LL.keys, xl1, 0, OW - xl1, BH, p * xl1, y0, OW - xl1, BH);
+    og.globalAlpha = 1;
+    og.drawImage(LR.keys, xr0, 0, bw, BH, xr0 * (1 - p), y0, bw, BH);
+  }
+  if (tap && tap.a > 0.01) {                      // le doigt qui touche la place vide (la flèche)
+    const R = OW * 0.06;
+    og.save();
+    og.globalAlpha = tap.a * 0.85;
+    og.fillStyle = 'rgba(255,255,255,.8)';
+    og.beginPath(); og.arc(tap.x, tap.y, R * (1 - 0.18 * tap.press), 0, Math.PI * 2); og.fill();
+    og.globalAlpha = tap.ring * 0.95; og.strokeStyle = '#ff7a1a'; og.lineWidth = OW * 0.009;
+    og.beginPath(); og.arc(tap.x, tap.y, R * (1 + 1.6 * (1 - tap.ring)), 0, Math.PI * 2); og.stroke();
+    og.restore();
+  }
+  outerT.needsUpdate = true;
+}
+// L'écran intérieur tenu en portrait : le Duo ouvert tourné d'un quart de tour, l'image tournée dans l'autre sens.
+const IW = SH['open-big'].height, IH = SH['open-big'].width;
+const ic = canvasOf(IW, IH), ig = ic.getContext('2d');
+const innerT = texOf(ic);
+function drawInner(k) {                        // 0 : toute la largeur, 1 : coupé en deux
+  ig.save(); ig.translate(IW, 0); ig.rotate(Math.PI / 2);
+  ig.globalAlpha = 1; ig.drawImage(SH['open-big'], 0, 0, IH, IW);
+  if (k > 0.001) { ig.globalAlpha = k; ig.drawImage(SH['open-split'], 0, 0, IH, IW); }
+  ig.restore(); innerT.needsUpdate = true;
+}
+const still = (i) => { const c = canvasOf(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); return texOf(c); };
+const T = { left: still(SH.leftsame), right: still(SH.right), bar: still(SH['bar-open']) };
+
+async function load(name) {
+  const o = await new FBXLoader().loadAsync('models/' + name);
+  const box = new THREE.Box3().setFromObject(o); o.position.sub(box.getCenter(new THREE.Vector3()));
+  o.traverse(m => { if (m.isMesh && m.name.includes('glass')) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.12; } });
+  const g = new THREE.Group(); g.add(o); g.userData.obj = o; scene.add(g); g.visible = false; return g;
+}
+function screen(g, kind, texture) {
+  g.userData.obj.traverse(m => {
+    if (!m.isMesh) return;
+    const isCover = /screen_(xm|sm)/.test(m.name), isInner = /screen_lg/.test(m.name);
+    if ((kind === 'cover' && isCover) || (kind === 'inner' && isInner)) {
+      if (!m.userData.mat) { m.userData.mat = new THREE.MeshBasicMaterial({ toneMapped: false }); m.material = m.userData.mat; }
+      m.userData.mat.map = texture; m.userData.mat.needsUpdate = true;
+    }
+  });
+}
+const duo = await load('iphone_duo_static_folded.fbx'); screen(duo, 'cover', outerT);
+const duoL = await load('iphone_duo_static_folded.fbx'); screen(duoL, 'cover', T.left);
+const duoR = await load('iphone_duo_static_folded.fbx'); screen(duoR, 'cover', T.right);
+const duoBg = await load('iphone_duo_static_folded.fbx'); screen(duoBg, 'cover', T.bar);
+const open = await load('iphone_duo_static_opened.fbx'); screen(open, 'inner', innerT);
+// poseF : le Duo fermé, écran extérieur face à nous (spin : rotation verticale, tilt : vers l'avant/arrière).
+const poseF = (g, x, y, z, spin, tilt, s) => { g.visible = true; g.position.set(x, y, z); g.rotation.set(tilt, Math.PI / 2 + spin, 0); g.scale.setScalar(s); };
+// poseOpen : le Duo ouvert, tenu en portrait (charnière à l'horizontale).
+const poseOpen = (g, x, y, z, spin, tilt, s) => { g.visible = true; g.position.set(x, y, z); g.rotation.set(tilt, spin, Math.PI / 2, 'YXZ'); g.scale.setScalar(s); };
+
+// ------------------------------------------------------------------ le temps
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const span = (t, a, b) => ease((t - a) / (b - a));
+const win = (t, a, b, f = 0.4) => span(t, a, a + f) * (1 - span(t, b - f, b));
+// Le saut du clavier : un ressort (un léger dépassement, puis il se pose).
+const jump = (t, a, d = 0.5) => { const x = (t - a) / d; if (x <= 0) return 0; if (x >= 1) return 1; return 1 - Math.exp(-6 * x) * Math.cos(7.5 * x); };
+function show(id, o, dy = 26) { const e = $(id); e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * dy}px)`; }
+function card(id, o) { const e = $(id); e.style.opacity = o; e.style.transform = `translateX(-50%) translateY(${(1 - o) * 30}px) scale(${0.96 + 0.04 * o})`; }
+function html(id, h) { const e = $(id); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; } }
+const cap = (h, o) => { html('cap', `<span>${h}</span>`); show('cap', o, 14); };
+const lerp = (a, b, k) => a + (b - a) * k;
+// Le point du bord du Duo fermé (gauche ou droite), à mi-hauteur du clavier, sur l'image.
+const toScreen = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; };
+function edgePoint(g, side) {
+  g.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(g);
+  const y = lerp(b.max.y, b.min.y, 0.74), z = b.max.z * 0.4 + b.min.z * 0.6;
+  return toScreen(new THREE.Vector3(side < 0 ? b.min.x : b.max.x, y, z));
+}
+// Les cercles du coup sur le bord : ils partent du bord, vers l'extérieur.
+function knock(t, tk, g, side) {
+  const e = $('knock'), k = (t - tk);
+  if (k < -0.05 || k > 0.7) return false;
+  const [x, y] = edgePoint(g, side);
+  e.style.opacity = 1; e.style.left = (x + side * 14) + 'px'; e.style.top = y + 'px';
+  [...e.querySelectorAll('i')].forEach((c, i) => {
+    const q = Math.max(0, Math.min(1, (k - i * 0.08) / 0.5));
+    c.style.opacity = q > 0 && q < 1 ? (1 - q) : 0; c.style.transform = `scale(${0.4 + 2.2 * q})`;
+  });
+  const dot = e.querySelector('b'), dq = Math.max(0, Math.min(1, k / 0.35));
+  dot.style.opacity = k < 0 ? 0 : 1 - dq; dot.style.transform = `scale(${1 + 0.6 * dq})`;
+  return true;
+}
+// La petite secousse du téléphone tapé : il part du côté opposé au coup, puis revient.
+const shake = (t, tk) => { const k = t - tk; return k < 0 || k > 0.5 ? 0 : Math.exp(-k / 0.09) * Math.sin(2 * Math.PI * 9 * k); };
+
+// Les coupures suivent la musique de Foldly : 3,8 · 8,0 · 12,5 · 17,6 · 20,3 · 24,4 · 28,0 · 32,8 · 36,1 s.
+const K1 = 4.75, K2 = 6.55, P1 = 9.0, P2 = 10.95;     // les deux coups, les deux touches sur la place vide
+window.frame = (t) => {
+  for (const g of [duo, duoL, duoR, duoBg, open]) g.visible = false;
+  canvas.style.filter = 'none';
+  for (const id of ['eyebrow', 'logo', 'logosub', 'title', 'cap', 'chips', 'end']) show(id, 0);
+  for (const id of ['dict', 'trial', 'store']) card(id, 0);
+  $('knock').style.opacity = 0;
+  [...document.querySelectorAll('#names div')].forEach(e => e.style.opacity = 0);
+
+  if (t < 12.5) {
+    // Le même Duo fermé du début à la fin de la partie « change de main » : il monte, se tourne vers nous, puis s'approche.
+    let p = 0, tap = null;
+    if (t >= K1) p = jump(t, K1 + 0.1);
+    if (t >= K2) p = 1 - jump(t, K2 + 0.1);
+    if (t >= 8.0) p = 0;
+    if (t >= P1) p = jump(t, P1 + 0.12);
+    if (t >= P2) p = 1 - jump(t, P2 + 0.12);
+    const yTap = OH * 0.88;
+    const tapAt = (tp, x) => { const k = t - tp; if (k < -0.35 || k > 0.75) return null;
+      return { x, y: yTap, a: span(t, tp - 0.3, tp - 0.08) * (1 - span(t, tp + 0.3, tp + 0.55)), press: span(t, tp - 0.08, tp) * (1 - span(t, tp + 0.1, tp + 0.25)), ring: k < 0 ? 0 : 1 - Math.min(1, k / 0.6) }; };
+    if (t >= 8.0) tap = tapAt(P1, xr0 * 0.51) || tapAt(P2, xl1 + (OW - xl1) * 0.49);
+    drawOuter(p, tap);
+    // la pose : montée (0–1,2), face à nous (3,8–8,0), plus près (8,0–12,5)
+    const k1 = span(t, 0, 3.8), up = 1 - span(t, 0, 1.0);
+    const a = { x: 0, y: -1.6 + 0.6 * k1 - 22 * up, spin: -0.36 + 0.26 * k1, tilt: 0.12, s: 2.05 };
+    const b = { x: 0, y: -0.9, spin: -0.07, tilt: 0.04, s: 2.45 };
+    const c = { x: 0, y: -1.3, spin: 0.03, tilt: 0.0, s: 2.62 };
+    const kb = span(t, 3.6, 4.3), kc = span(t, 7.8, 8.6);
+    let x = lerp(lerp(a.x, b.x, kb), c.x, kc), y = lerp(lerp(a.y, b.y, kb), c.y, kc);
+    let spin = lerp(lerp(a.spin, b.spin, kb), c.spin, kc), tilt = lerp(lerp(a.tilt, b.tilt, kb), c.tilt, kc), s = lerp(lerp(a.s, b.s, kb), c.s, kc);
+    if (t >= 3.8 && t < 8.0) {
+      spin += 0.025 * Math.sin((t - 3.8) * 0.9);
+      const sh = shake(t, K1) * 0.32 - shake(t, K2) * 0.32;
+      x += sh; spin += sh * 0.05;
+    } else if (t >= 8.0) spin += 0.02 * Math.sin((t - 8) * 0.8);
+    poseF(duo, x, y, 0, spin, tilt, s);
+    if (t < 3.8) {
+      html('eyebrow', TXT.e1); show('eyebrow', win(t, 0.2, 3.7)); show('logo', win(t, 0.3, 3.7)); show('logosub', win(t, 1.4, 3.7));
+      cap(TXT.c1, win(t, 0.5, 3.7));
+    } else if (t < 8.0) {
+      html('title', TXT.t2); show('title', win(t, 3.9, 7.95));
+      if (t < 6.1) cap(TXT.c2a, win(t, 4.0, 6.1)); else cap(TXT.c2b, win(t, 6.1, 7.9));
+      if (!knock(t, K1, duo, -1)) knock(t, K2, duo, 1);
+    } else {
+      html('title', TXT.t3); show('title', win(t, 8.05, 12.45));
+      if (t < 10.3) cap(TXT.c3a, win(t, 8.3, 10.3)); else cap(TXT.c3b, win(t, 10.3, 12.4));
+    }
+  } else if (t < 17.6) {                                  // Tu choisis ton côté
+    html('title', TXT.t4); show('title', win(t, 12.55, 17.55));
+    if (t < 15.1) cap(TXT.c4a, win(t, 12.8, 15.1)); else cap(TXT.c4b, win(t, 15.1, 17.5));
+    const k = span(t, 12.5, 17.6), out = 1 - span(t, 17.2, 17.6);
+    const inL = span(t, 12.55, 13.25), inC = span(t, 12.7, 13.4), inR = span(t, 12.85, 13.55);
+    const split = span(t, 14.9, 15.35);
+    drawInner(split);
+    poseF(duoL, -15.6, -0.9 - 18 * (1 - inL) + 2 * (1 - out), -6, 0.38 - 0.06 * k, 0.06, 1.43);
+    poseOpen(open, 0, 0.2 - 18 * (1 - inC) + 2 * (1 - out), 0, -0.08 + 0.16 * k, 0.06, 1.32);
+    poseF(duoR, 15.6, -0.9 - 18 * (1 - inR) + 2 * (1 - out), -6, -0.38 + 0.06 * k, 0.06, 1.43);
+    const names = [...document.querySelectorAll('#names div')];
+    const place = (e, a, x, y) => { e.style.opacity = a; e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = `translateX(-50%) translateY(${(1 - a) * 16}px)`; };
+    const under = (g) => { g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); const [x, y] = toScreen(new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, b.max.z)); return [x, y + 22]; };
+    const [xl, yl] = under(duoL), [xc, yc] = under(open), [xr, yr] = under(duoR);
+    place(names[0], span(t, 13.2, 13.6) * out, xl, yl);
+    place(names[1], span(t, 13.35, 13.75) * (1 - span(t, 14.8, 15.0)) * out, xc, yc);
+    place(names[2], span(t, 15.0, 15.25) * out, xc, yc);
+    place(names[3], span(t, 13.5, 13.9) * out, xr, yr);
+  } else if (t < 20.3) {                                  // Dicte, il traduit
+    html('title', TXT.t5); show('title', win(t, 17.65, 20.25)); card('dict', win(t, 17.7, 20.25));
+    cap(TXT.c5, win(t, 17.9, 20.2));
+    const n = Math.round(SAID.length * span(t, 17.95, 18.95));
+    html('said', `« ${SAID.slice(0, n)}${t < 19.0 ? '<span class="c"></span>' : ''} »`);
+    show('arrow', span(t, 18.95, 19.15), 8); show('out', span(t, 19.0, 19.4), 14);
+    [...document.querySelectorAll('#wave span')].forEach((e, i) => {
+      const live = t < 19.0 ? 1 : 0.25;
+      const v = 0.18 + 0.82 * live * Math.abs(Math.sin(t * 7.3 + i * 0.9) * Math.sin(t * 3.1 + i * 0.37));
+      e.style.height = (8 + 48 * v) + 'px';
+    });
+    poseF(duoBg, 0, -1, -10, 0.3, 0.25, 2.0); canvas.style.filter = 'blur(16px)';
+  } else if (t < 24.4) {                                  // Aussi nouveau
+    html('eyebrow', TXT.e6); show('eyebrow', win(t, 20.35, 24.35));
+    html('title', TXT.t6); show('title', win(t, 20.4, 24.35));
+    show('chips', 1, 0);
+    [...document.querySelectorAll('.chip')].forEach((c, i) => { const o = win(t, 20.7 + i * 0.3, 24.3); c.style.opacity = o; c.style.transform = `translateY(${(1 - o) * 16}px)`; });
+    cap(TXT.c6, win(t, 20.8, 24.3));
+    poseF(duoBg, 0, -1, -10, -0.3, 0.25, 2.0); canvas.style.filter = 'blur(16px)';
+  } else if (t < 28.0) {                                  // Essai gratuit
+    html('title', TXT.t7); show('title', win(t, 24.45, 27.95)); card('trial', win(t, 24.6, 27.95));
+    cap(TXT.c7, win(t, 25.0, 27.9));
+    poseF(duoBg, 0, -1, -10, 0.25, 0.2, 2.0); canvas.style.filter = 'blur(16px)';
+  } else if (t < 32.8) {                                  // App Store
+    html('eyebrow', TXT.e8); show('eyebrow', win(t, 28.05, 32.75));
+    html('title', TXT.t8); show('title', win(t, 28.1, 32.75)); card('store', win(t, 28.2, 32.75));
+    [...document.querySelectorAll('.step')].forEach((e, i) => { e.style.opacity = span(t, 28.5 + i * 0.5, 28.9 + i * 0.5); });
+    document.querySelector('.ok').style.opacity = span(t, 30.2, 30.5);
+    if (t < 30.4) cap(TXT.c8a, win(t, 28.4, 30.4)); else cap(TXT.c8b, win(t, 30.4, 32.7));
+    poseF(duoBg, 0, -1, -10, -0.25, 0.22, 2.0); canvas.style.filter = 'blur(16px)';
+  } else {                                                // Fin
+    show('end', span(t, 32.85, 33.4));
+    cap(TXT.c9, span(t, 33.2, 33.7));
+    drawOuter(0, null);
+    const k = span(t, 32.8, 36.1);
+    poseF(duo, 0, -6.8 - 16 * (1 - span(t, 32.8, 33.7)) + 0.5 * k, 0, 0.35 - 0.3 * k, -0.08, 1.45);
+  }
+  r.render(scene, cam);
+};
+window.__ready = true;
+</script></body></html>
