@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8">
 <!-- Deskbread : vidéo promo (24,8 s, 1200×1200) : le problème, sa cause, le patin, le résultat, les couleurs, la précommande.
-     Paramètres d'adresse : lang (fr | en | ja | zh), name (nom du produit), url (adresse affichée à la fin). Rendu et son : promo.js, sound.py.
+     Paramètres d'adresse : lang (fr | en | ja | zh), name (nom du produit), url (adresse affichée à la fin), format=v (vertical 3:4, 1200×1600). Rendu et son : promo.js, sound.py.
      Le japonais demande la police Noto Sans JP et le chinois Noto Sans SC (npm i @fontsource/noto-sans-jp @fontsource/noto-sans-sc dans ce dossier), utilisées seulement pour le rendu. -->
 <link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css" onerror="this.remove()">
 <link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/800.css" onerror="this.remove()">
@@ -37,6 +37,10 @@ html,body{margin:0;background:#F3EFE6;overflow:hidden}
 .zh #sub{font-weight:700;font-size:40px}
 .zh #clack{font-family:"Bricolage Grotesque","Noto Sans SC",sans-serif;letter-spacing:0}
 .zh #end .pill,.zh #end .url{font-weight:700}
+/* Vertical 3:4 : même largeur, 400 px de plus en hauteur ; la scène 3D garde sa taille et reste centrée. */
+.v#stage{height:1600px}
+.v #title{top:176px}
+.v #end{top:420px}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 </head><body>
@@ -51,6 +55,7 @@ html,body{margin:0;background:#F3EFE6;overflow:hidden}
 <script type="module">
 import { createScene, COLORS } from './scene3d.js';
 const q = new URLSearchParams(location.search);
+const V = q.get('format') === 'v', H = V ? 1600 : 1200, DY = (H - 1200) / 2;
 const LANG = q.get('lang') || 'fr', NAME = q.get('name') || 'Deskbread', URL_ = q.get('url') || 'deskbread.com';
 const TXT = {
   fr: { s1: 'Votre iPhone Duo<br>bascule<i>&nbsp;?</i>', clack: 'clac !', s2: 'La faute<br>au bloc photo<i>.</i>', s2b: 'Il dépasse. Posé à plat, un coin reste en l’air.', s3: `Voici ${NAME}<i>.</i>`, s3b: 'Un petit patin en caoutchouc, à coller sous les caméras.', s4: 'Vous tapez.<br>Il ne bouge plus<i>.</i>', s5: 'Quelle couleur<br>pour le vôtre<i>&nbsp;?</i>', pill: 'Précommandes ouvertes', url: `Réservez le vôtre : <b>${URL_}</b>` },
@@ -60,6 +65,7 @@ const TXT = {
 }[LANG];
 const $ = (id) => document.getElementById(id);
 if (LANG === 'ja' || LANG === 'zh') $('stage').classList.add(LANG);
+if (V) $('stage').classList.add('v');
 document.querySelectorAll('.name').forEach(n => { n.textContent = NAME; });
 $('end').querySelector('.pill').textContent = TXT.pill; $('end').querySelector('.url').innerHTML = TXT.url; $('clack').textContent = TXT.clack;
 
@@ -104,7 +110,7 @@ window.FILM = {
 };
 let S;
 window.ready = (async () => {
-  S = await createScene({ width: 1200, height: 1200 }); $('gl').appendChild(S.canvas);
+  S = await createScene({ width: 1200, height: H }); $('gl').appendChild(S.canvas);
   await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('600 38px "Instrument Sans"'), document.fonts.load('700 38px "Instrument Sans"')]);
   if (LANG === 'ja' || LANG === 'zh') { const CJK = LANG === 'ja' ? 'Noto Sans JP' : 'Noto Sans SC'; const all = Object.values(TXT).join('').replace(/<[^>]+>/g, ''); await Promise.all([document.fonts.load(`800 90px "${CJK}"`, all), document.fonts.load(`700 40px "${CJK}"`, all)]); }
   window.frame(0);
@@ -150,7 +156,8 @@ window.frame = (t) => {
       loose: NAMES.map((c, j) => { const a = seg(u, start + j * 0.13, start + j * 0.13 + 0.42); const hop = i === 5 ? Math.max(0, Math.sin((u - 0.5 - j * 0.12) * 5.2)) ** 6 * 0.0035 * (1 - seg(u, 2.2, 2.6)) : 0;
         return { color: c, x: -0.0345 + j * 0.0138, z: 0, spin: 180 + (1 - out(a)) * 140, scale: pop(a), y: hop }; }) };
   }
-  $('clack').style.opacity = clack; $('clack').style.left = '960px'; $('clack').style.top = '585px'; $('clack').style.transform = `rotate(-8deg) scale(${0.8 + 0.2 * clack})`;
+  $('clack').style.opacity = clack; $('clack').style.left = '960px'; $('clack').style.top = (585 + DY) + 'px'; $('clack').style.transform = `rotate(-8deg) scale(${0.8 + 0.2 * clack})`;
+  if (V) o.fov = 2 * Math.atan(Math.tan((o.fov || 28) * Math.PI / 360) * H / 1200) * 180 / Math.PI; // même largeur de champ : les objets gardent leur taille
   S.shot(o);
 };
 </script></body></html>
