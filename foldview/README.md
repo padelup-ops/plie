@@ -234,3 +234,18 @@ La simulation utilise le modèle 3D de l'iPhone Duo et ses textures s'ils sont d
 pas dans le dépôt : c'est une licence achetée). Sans eux, elle dessine un Duo aux bonnes proportions. La moitié du
 bloc photo est relevée et sert de fenêtre, l'autre est posée à plat (`raise=screen` pour l'inverse).
 `node capture.mjs inspect models/fichier.fbx` liste ce que contient un modèle.
+
+## Le site
+
+`site/` est le site de l'app : accueil, assistance et confidentialité, en français et en anglais. Des pages fixes,
+sans police, script ni traceur venus d'ailleurs. Il est publié sur Netlify (projet `foldview-clock`).
+
+    python3 tools/site.py                      # réécrit les pages (textes et gabarit sont dans ce fichier)
+    cd tools/sim && node capture.mjs site      # refait les images du modèle 3D (site/assets/seq, pose-open.webp)
+
+Le site ne distribue pas le modèle 3D : il rejoue trois suites d'images rendues ici (`tools/sim/site.js`).
+- `hero-*` : l'appareil se déplie pendant que la page défile ;
+- `look-*` : 3 rangées de 25 points de vue, le pointeur du visiteur joue la tête ;
+- `turn-*` : un tour complet en 60 images, le visiteur fait pivoter l'appareil du doigt.
+
+L'adresse publique est dans `BASE` (`tools/site.py`) : à remplacer par le nom de domaine quand il sera acheté.
