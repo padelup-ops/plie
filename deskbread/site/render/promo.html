@@ -1,9 +1,11 @@
 <!doctype html><html><head><meta charset="utf-8">
 <!-- Deskbread : vidéo promo (24,8 s, 1200×1200) : le problème, sa cause, le patin, le résultat, les couleurs, la précommande.
-     Paramètres d'adresse : lang (fr | en | ja), name (nom du produit), url (adresse affichée à la fin). Rendu et son : promo.js, sound.py.
-     Le japonais demande la police Noto Sans JP (npm i @fontsource/noto-sans-jp dans ce dossier), utilisée seulement pour le rendu. -->
+     Paramètres d'adresse : lang (fr | en | ja | zh), name (nom du produit), url (adresse affichée à la fin). Rendu et son : promo.js, sound.py.
+     Le japonais demande la police Noto Sans JP et le chinois Noto Sans SC (npm i @fontsource/noto-sans-jp @fontsource/noto-sans-sc dans ce dossier), utilisées seulement pour le rendu. -->
 <link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/700.css" onerror="this.remove()">
 <link rel="stylesheet" href="node_modules/@fontsource/noto-sans-jp/800.css" onerror="this.remove()">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-sc/700.css" onerror="this.remove()">
+<link rel="stylesheet" href="node_modules/@fontsource/noto-sans-sc/800.css" onerror="this.remove()">
 <style>
 @font-face{font-family:"Bricolage Grotesque";font-weight:200 800;src:url("fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2")}
 @font-face{font-family:"Instrument Sans";font-weight:400 700;src:url("fonts/instrument-sans-latin-wght-normal.woff2") format("woff2")}
@@ -30,6 +32,11 @@ html,body{margin:0;background:#F3EFE6;overflow:hidden}
 .ja #sub{font-weight:700;font-size:40px}
 .ja #clack{font-family:"Bricolage Grotesque","Noto Sans JP",sans-serif;letter-spacing:0}
 .ja #end .pill,.ja #end .url{font-weight:700}
+.zh{font-family:"Instrument Sans","Noto Sans SC",sans-serif}
+.zh #title{font:800 90px/1.14 "Bricolage Grotesque","Noto Sans SC",sans-serif;letter-spacing:0;top:96px}
+.zh #sub{font-weight:700;font-size:40px}
+.zh #clack{font-family:"Bricolage Grotesque","Noto Sans SC",sans-serif;letter-spacing:0}
+.zh #end .pill,.zh #end .url{font-weight:700}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
 </head><body>
@@ -49,9 +56,10 @@ const TXT = {
   fr: { s1: 'Votre iPhone Duo<br>bascule<i>&nbsp;?</i>', clack: 'clac !', s2: 'La faute<br>au bloc photo<i>.</i>', s2b: 'Il dépasse. Posé à plat, un coin reste en l’air.', s3: `Voici ${NAME}<i>.</i>`, s3b: 'Un petit patin en caoutchouc, à coller sous les caméras.', s4: 'Vous tapez.<br>Il ne bouge plus<i>.</i>', s5: 'Quelle couleur<br>pour le vôtre<i>&nbsp;?</i>', pill: 'Précommandes ouvertes', url: `Réservez le vôtre : <b>${URL_}</b>` },
   en: { s1: 'Does your iPhone Duo<br>wobble<i>?</i>', clack: 'clack!', s2: 'Blame the<br>camera bump<i>.</i>', s2b: 'It sticks out. Lying flat, one corner hangs in the air.', s3: `Meet ${NAME}<i>.</i>`, s3b: 'A small rubber foot that sticks on below the cameras.', s4: 'You tap.<br>It stays put<i>.</i>', s5: 'Which color<br>for yours<i>?</i>', pill: 'Pre-orders open', url: `Reserve yours: <b>${URL_}</b>` },
   ja: { s1: 'iPhone Duo、<br>ガタつきませんか<i>？</i>', clack: 'カタッ', s2: '原因は<br>カメラの出っ張り<i>。</i>', s2b: '平らに置くと、片方の角が浮いてしまいます。', s3: `これが ${NAME}<i>。</i>`, s3b: 'カメラの下に貼る、小さなゴム足です。', s4: 'タップしても<br>もう動かない<i>。</i>', s5: 'どの色に<br>しますか<i>？</i>', pill: '予約受付中', url: `ご予約はこちら：<b>${URL_}</b>` },
+  zh: { s1: '你的 iPhone Duo<br>会晃吗<i>？</i>', clack: '咔哒', s2: '都怪<br>摄像头凸起<i>。</i>', s2b: '平放时，有一个角是悬空的。', s3: `这是 ${NAME}<i>。</i>`, s3b: '一枚小脚垫，贴在摄像头下方。', s4: '怎么点<br>都稳稳不动<i>。</i>', s5: '选一个<br>喜欢的颜色<i>。</i>', pill: '预订已开放', url: `立即预订：<b>${URL_}</b>` },
 }[LANG];
 const $ = (id) => document.getElementById(id);
-if (LANG === 'ja') $('stage').classList.add('ja');
+if (LANG === 'ja' || LANG === 'zh') $('stage').classList.add(LANG);
 document.querySelectorAll('.name').forEach(n => { n.textContent = NAME; });
 $('end').querySelector('.pill').textContent = TXT.pill; $('end').querySelector('.url').innerHTML = TXT.url; $('clack').textContent = TXT.clack;
 
@@ -98,7 +106,7 @@ let S;
 window.ready = (async () => {
   S = await createScene({ width: 1200, height: 1200 }); $('gl').appendChild(S.canvas);
   await Promise.all([document.fonts.load('800 100px "Bricolage Grotesque"'), document.fonts.load('600 38px "Instrument Sans"'), document.fonts.load('700 38px "Instrument Sans"')]);
-  if (LANG === 'ja') { const all = Object.values(TXT).join('').replace(/<[^>]+>/g, ''); await Promise.all([document.fonts.load('800 90px "Noto Sans JP"', all), document.fonts.load('700 40px "Noto Sans JP"', all)]); }
+  if (LANG === 'ja' || LANG === 'zh') { const CJK = LANG === 'ja' ? 'Noto Sans JP' : 'Noto Sans SC'; const all = Object.values(TXT).join('').replace(/<[^>]+>/g, ''); await Promise.all([document.fonts.load(`800 90px "${CJK}"`, all), document.fonts.load(`700 40px "${CJK}"`, all)]); }
   window.frame(0);
 })();
 

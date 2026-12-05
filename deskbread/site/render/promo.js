@@ -1,10 +1,10 @@
-// Deskbread : rendu de la vidéo promo.  node promo.js fr|en|ja [nom] [adresse]  ->  out/promo-<lang>.mp4 (1200×1200, 30 i/s).
+// Deskbread : rendu de la vidéo promo.  node promo.js fr|en|ja|zh [nom] [adresse]  ->  out/promo-<lang>.mp4 (1200×1200, 30 i/s).
 // Même préparation que render.js (modèle duo.glb, lib/, serveur local sur le port 8766), plus le dossier fonts/ du site,
-// la musique (music6.wav, branche ci-foldboard-video-src) et, pour le japonais, npm i @fontsource/noto-sans-jp.
-// Le son est fabriqué par sound.py à partir des repères de promo.html ; la voix (voice.py) accompagne la version anglaise (voice/) et la version japonaise (voice-ja/).
+// la musique (music6.wav, branche ci-foldboard-video-src) et, pour le japonais et le chinois, npm i @fontsource/noto-sans-jp @fontsource/noto-sans-sc.
+// Le son est fabriqué par sound.py à partir des repères de promo.html ; la voix (voice.py) accompagne les versions anglaise (voice/), japonaise (voice-ja/) et chinoise (voice-zh/).
 const { chromium } = require('playwright'); const fs = require('fs'); const { execFileSync } = require('child_process');
 const lang = process.argv[2] || 'fr', name = process.argv[3] || 'Deskbread', url = process.argv[4] || 'deskbread.com', FPS = 30;
-const VOICE = { en: 'voice', ja: 'voice-ja' };
+const VOICE = { en: 'voice', ja: 'voice-ja', zh: 'voice-zh' };
 (async () => {
   const dir = `frames-${lang}`; fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir); fs.mkdirSync('out', { recursive: true });
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
