@@ -318,6 +318,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.32": {
+        "en-US": "• Christmas is here: a string of lights and a little snow on the home screen until January 6 (you can turn them off in Settings › Appearance).\n• Meet Deskbread, the little foot that stops your Duo from rocking on its camera bump. Pre-orders are open.\n• RetroFold, our 90s pocket console for the Duo, is now in Settings › Also for your Duo.",
+        "fr-FR": "• C'est Noël : une guirlande lumineuse et un peu de neige sur l'accueil jusqu'au 6 janvier (désactivables dans Réglages › Apparence).\n• Découvre Deskbread, le petit pied qui empêche ton Duo de basculer sur ses caméras. Les précommandes sont ouvertes.\n• RetroFold, notre console de poche des années 90 pour le Duo, est dans Réglages › Aussi pour ton Duo.",
+        "de-DE": "• Weihnachten ist da: eine Lichterkette und etwas Schnee auf dem Startbildschirm bis zum 6. Januar (in Einstellungen › Darstellung abschaltbar).\n• Neu: Deskbread, der kleine Fuß, der dein Duo nicht mehr auf seinen Kameras kippeln lässt. Vorbestellung offen.\n• RetroFold, unsere 90er-Taschenkonsole für das Duo, findest du unter Einstellungen › Auch für dein Duo.",
+        "es-ES": "• Llega la Navidad: una guirnalda de luces y un poco de nieve en la pantalla de inicio hasta el 6 de enero (se pueden quitar en Ajustes › Apariencia).\n• Descubre Deskbread, el pequeño pie que evita que tu Duo se balancee sobre sus cámaras. Reservas abiertas.\n• RetroFold, nuestra consola de bolsillo de los 90 para el Duo, está en Ajustes › También para tu Duo.",
+        "it": "• È Natale: una ghirlanda di luci e un po' di neve nella schermata principale fino al 6 gennaio (disattivabili in Impostazioni › Aspetto).\n• Scopri Deskbread, il piedino che impedisce al tuo Duo di dondolare sulle fotocamere. Preordini aperti.\n• RetroFold, la nostra console tascabile anni '90 per il Duo, è in Impostazioni › Anche per il tuo Duo.",
+        "pt-BR": "• Chegou o Natal: um pisca-pisca e um pouco de neve na tela inicial até 6 de janeiro (dá para desligar em Ajustes › Aparência).\n• Conheça o Deskbread, o pezinho que impede seu Duo de balançar sobre as câmeras. Pré-venda aberta.\n• O RetroFold, nosso console de bolso dos anos 90 para o Duo, está em Ajustes › Também para o seu Duo.",
+        "nl-NL": "• Het is kerst: een lichtsnoer en wat sneeuw op het beginscherm tot 6 januari (uit te zetten in Instellingen › Weergave).\n• Maak kennis met Deskbread, het voetje dat je Duo niet meer op zijn camera's laat wiebelen. Voorbestellen kan.\n• RetroFold, onze zakconsole uit de jaren 90 voor de Duo, staat in Instellingen › Ook voor je Duo.",
+        "ja": "• クリスマスがやってきました：1月6日までホーム画面にイルミネーションと雪（設定 › 外観でオフにできます）。\n• Deskbreadが登場：Duoがカメラの出っ張りでぐらつかなくなる小さな脚。予約受付中です。\n• Duo用の90年代風ポケットゲーム機RetroFoldは、設定 › Duoのためにからどうぞ。",
+        "ko": "• 크리스마스예요: 1월 6일까지 홈 화면에 전구 장식과 눈이 내려요(설정 › 모양에서 끌 수 있어요).\n• Deskbread를 만나 보세요: Duo가 카메라 돌출부 때문에 흔들리지 않게 해 주는 작은 받침이에요. 사전 예약 중.\n• Duo를 위한 90년대 포켓 게임기 RetroFold는 설정 › Duo를 위해서에서 볼 수 있어요.",
+        "zh-Hans": "• 圣诞节到了：1 月 6 日前，主屏幕上有彩灯和雪花（可在设置 › 外观中关闭）。\n• 认识 Deskbread：让 Duo 不再因摄像头凸起而摇晃的小脚垫。预购已开放。\n• 我们为 Duo 打造的 90 年代掌机 RetroFold，在设置 › 也适用于你的 Duo 中。",
+        "zh-Hant": "• 聖誕節到了：1 月 6 日前，主畫面上有彩燈和雪花（可在設定 › 外觀中關閉）。\n• 認識 Deskbread：讓 Duo 不再因相機凸起而搖晃的小腳墊。預購已開放。\n• 我們為 Duo 打造的 90 年代掌機 RetroFold，在設定 › 也適用於你的 Duo 中。",
+        "ru": "• Новый год близко: гирлянда и немного снега на главном экране до 6 января (можно выключить в Настройки › Оформление).\n• Знакомьтесь, Deskbread: маленькая ножка, с которой Duo не качается на блоке камер. Предзаказ открыт.\n• RetroFold, наша карманная консоль в стиле 90-х для Duo, — в Настройки › Также для вашего Duo.",
+    },
     "1.0.31": {
         "en-US": "• New: the hinge check-up. Once a month, 30 seconds to see if your hinge still closes, opens flat and holds its position like on day one. Foldly compares each check-up with your first one. Included with Foldly+, with 2 free check-ups to try it.\n• Settings › Hinge check-up.\n• Thank you for 5,000 downloads! The press articles are in What's new.",
         "fr-FR": "• Nouveau : le bilan de la charnière. Une fois par mois, 30 secondes pour voir si ta charnière se ferme, s'ouvre à plat et tient sa position comme au premier jour. Foldly compare chaque bilan avec le premier. Inclus dans Foldly+, avec 2 bilans gratuits pour l'essayer.\n• Réglages › Bilan de la charnière.\n• Merci pour les 5 000 téléchargements ! Les articles de presse sont dans Quoi de neuf.",
@@ -716,7 +730,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -766,7 +780,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})
