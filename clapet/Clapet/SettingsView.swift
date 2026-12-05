@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State private var showCheckup = false
     @State private var showNews = false
     @State private var showDeskbread = false
+    @AppStorage(Christmas.key) private var christmasOn = true
     @State private var showAdjust = false
     @AppStorage(DFLook.key) private var lookRaw = ""
     @State private var liveOn = LiveCounter.isOn
@@ -167,6 +168,11 @@ struct SettingsView: View {
                     }
                     Toggle(isOn: Binding(get: { model.stats.widgetTotalFirst }, set: { model.setWidgetTotalFirst($0) })) {
                         Label { Text("All-time total first in the medium widget") } icon: { SIcon("sum", .gray) }
+                    }
+                    if Christmas.season {
+                        Toggle(isOn: $christmasOn) {
+                            Label { Text("Christmas decorations") } icon: { SIcon("sparkles", .red) }
+                        }
                     }
                 } header: {
                     Text("Appearance")

@@ -128,6 +128,75 @@ struct DeskbreadPromo: View {
     @State private var showVideo = false
 
     var body: some View {
+        if Christmas.season { festive } else { plain }
+    }
+
+    /// Décembre : une carte de Noël, rouge, avec de la neige et un ruban, « le cadeau parfait ».
+    private var festive: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                Text("🎄 The perfect gift for a Duo owner")
+                    .font(.caption.weight(.heavy))
+                    .textCase(.uppercase)
+                    .foregroundStyle(Color(red: 1, green: 0.86, blue: 0.45))
+                Spacer(minLength: 8)
+                Button(action: onHide) {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(.white.opacity(0.15)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Not now"))
+            }
+            Text("Deskbread: your Duo, finally steady")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(.white)
+            Text("Lay your Duo flat and it rocks on its camera bump. Deskbread is a small foot, stick-on or magnetic, that keeps it still. Pre-orders are open, nothing to pay today.")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.88))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Button { showVideo = true } label: {
+                    Label { Text("Watch the video") } icon: { Image(systemName: "play.fill") }
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().strokeBorder(.white.opacity(0.7), lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                Button(action: onOpen) {
+                    Label { Text("Pre-order") } icon: { Image(systemName: "gift.fill") }
+                        .font(.headline)
+                        .foregroundStyle(Color(red: 0.62, green: 0.05, blue: 0.13))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(.white))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .background {
+            ZStack {
+                LinearGradient(colors: [Color(red: 0.78, green: 0.08, blue: 0.17), Color(red: 0.45, green: 0.03, blue: 0.1)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                // Le ruban doré, en diagonale.
+                Rectangle()
+                    .fill(Color(red: 1, green: 0.8, blue: 0.3).opacity(0.85))
+                    .frame(width: 14)
+                    .rotationEffect(.degrees(28))
+                    .offset(x: 120)
+                Snowfall().opacity(0.9).environment(\.colorScheme, .dark)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .sheet(isPresented: $showVideo) { DeskbreadVideoView() }
+    }
+
+    private var plain: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "iphone.gen3")
