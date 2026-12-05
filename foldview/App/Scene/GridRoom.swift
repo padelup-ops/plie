@@ -6,7 +6,7 @@ import simd
 /// Le prototype : une pièce nue quadrillée, au centimètre près, avec quelques objets à des profondeurs différentes.
 /// Elle ne sert qu'à juger l'effet : les lignes du quadrillage doivent rester immobiles dans l'espace quand la tête
 /// bouge, le sol doit rester dans le plan du bureau, et la tige doit sortir de l'écran.
-final class GridRoom: RoomContent {
+final class GridRoom: Decor {
     let node = SCNNode()
 
     /// La texture couvre un bloc de 5 cm : 5 × 5 carreaux de 1 cm.
@@ -30,13 +30,6 @@ final class GridRoom: RoomContent {
         gridMaterial.isDoubleSided = true
         node.addChildNode(walls)
         node.addChildNode(props)
-
-        let ambient = SCNLight()
-        ambient.type = .ambient
-        ambient.intensity = 450
-        let ambientNode = SCNNode()
-        ambientNode.light = ambient
-        node.addChildNode(ambientNode)
     }
 
     // MARK: Le quadrillage
@@ -88,7 +81,8 @@ final class GridRoom: RoomContent {
 
     // MARK: La pièce
 
-    func layout(_ layout: RoomLayout) {
+    func layout(_ anchors: RoomAnchors) {
+        let layout = anchors.layout
         let b = layout.box
         walls.childNodes.forEach { $0.removeFromParentNode() }
         props.childNodes.forEach { $0.removeFromParentNode() }
@@ -97,17 +91,22 @@ final class GridRoom: RoomContent {
         // Plus c'est loin, plus c'est sombre : la profondeur se lit d'un coup d'œil, même tête immobile.
         let near: Float = 1, far: Float = 0.22
         let x0 = b.minX, x1 = b.maxX, y0 = b.floorY, y1 = b.ceilingY, z0 = b.frontZ, z1 = b.backZ
+        // Les murs partent des bords de la vitre, jamais devant elle : quand l'écran penche en arrière, le plafond
+        // commence au bord haut de l'écran (zt) et le devant des murs de côté suit l'écran. Sinon, vu d'en haut,
+        // un bout de plafond flotterait devant la vitre et cacherait la pièce.
+        let zt = layout.ceilingFrontZ
+        func shade(_ z: Float) -> Float { near + (far - near) * min(1, (z0 - z) / max(0.001, z0 - z1)) }
         // Le sol : les lignes partent du bord bas de l'écran (z = 0) et du milieu (x = 0).
         walls.addChildNode(panel([Vec3(x0, y0, z0), Vec3(x1, y0, z0), Vec3(x1, y0, z1), Vec3(x0, y0, z1)],
                                  uv: [Vec2(x0, z0), Vec2(x1, z0), Vec2(x1, z1), Vec2(x0, z1)], shade: [near, near, far, far]))
         // Le plafond
-        walls.addChildNode(panel([Vec3(x0, y1, z0), Vec3(x1, y1, z0), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
-                                 uv: [Vec2(x0, z0), Vec2(x1, z0), Vec2(x1, z1), Vec2(x0, z1)], shade: [near, near, far, far]))
+        walls.addChildNode(panel([Vec3(x0, y1, zt), Vec3(x1, y1, zt), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
+                                 uv: [Vec2(x0, zt), Vec2(x1, zt), Vec2(x1, z1), Vec2(x0, z1)], shade: [shade(zt), shade(zt), far, far]))
         // Le mur gauche et le mur droit
-        walls.addChildNode(panel([Vec3(x0, y0, z0), Vec3(x0, y0, z1), Vec3(x0, y1, z1), Vec3(x0, y1, z0)],
-                                 uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, y1), Vec2(z0, y1)], shade: [near, far, far, near]))
-        walls.addChildNode(panel([Vec3(x1, y0, z0), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x1, y1, z0)],
-                                 uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, y1), Vec2(z0, y1)], shade: [near, far, far, near]))
+        walls.addChildNode(panel([Vec3(x0, y0, z0), Vec3(x0, y0, z1), Vec3(x0, y1, z1), Vec3(x0, y1, zt)],
+                                 uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, y1), Vec2(zt, y1)], shade: [near, far, far, shade(zt)]))
+        walls.addChildNode(panel([Vec3(x1, y0, z0), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x1, y1, zt)],
+                                 uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, y1), Vec2(zt, y1)], shade: [near, far, far, shade(zt)]))
         // Le mur du fond
         walls.addChildNode(panel([Vec3(x0, y0, z1), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
                                  uv: [Vec2(x0, y0), Vec2(x1, y0), Vec2(x1, y1), Vec2(x0, y1)], shade: [far, far, far, far]))
@@ -118,7 +117,7 @@ final class GridRoom: RoomContent {
         // Une lampe au plafond, vers l'avant
         let lamp = SCNLight()
         lamp.type = .omni
-        lamp.intensity = 900
+        lamp.intensity = 500
         lamp.attenuationStartDistance = CGFloat(depth * 0.5)
         lamp.attenuationEndDistance = CGFloat(depth * 3 + 0.5)
         let lampNode = SCNNode()
@@ -181,9 +180,11 @@ final class GridRoom: RoomContent {
         return n
     }
 
-    func update(time: TimeInterval, dt: Float, eye: Vec3) {
+    func apply(_ light: RoomLight) {}
+
+    func update(_ frame: RoomFrame) {
         // La boule monte et descend doucement : un objet qui bouge aide l'œil à lire la profondeur.
-        let bob = Float(sin(time * 1.3)) * 0.004
+        let bob = Float(sin(frame.time * 1.3)) * 0.004
         ball.simdPosition = ballHome + Vec3(0, bob, 0)
     }
 }

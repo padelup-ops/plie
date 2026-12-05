@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>FoldView Clock : ce que contient un modèle 3D</title>
+<script type="importmap">{"imports": {"three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<pre id="out"></pre>
+<script type="module">
+// Liste les maillages d'un fichier FBX : nom, parent, matière, boîte englobante, os, animations.
+//   inspect.html?file=models/iphone_duo_static_opened.fbx
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+const file = new URLSearchParams(location.search).get('file');
+const object = await new FBXLoader().loadAsync(file);
+object.updateMatrixWorld(true);
+const round = v => v.toArray().map(x => Math.round(x * 100) / 100);
+const report = { file, scale: round(object.scale), rotation: round(object.rotation), meshes: [], bones: [], others: [], clips: [] };
+object.traverse(o => {
+  if (o.isMesh) {
+    const box = new THREE.Box3().setFromObject(o);
+    const materials = (Array.isArray(o.material) ? o.material : [o.material]).map(m => `${m.name}|${m.type}|${m.map ? 'map' : ''}`);
+    report.meshes.push({ name: o.name, parent: o.parent?.name, skinned: !!o.isSkinnedMesh, vertices: o.geometry.attributes.position.count,
+      min: round(box.min), max: round(box.max), materials });
+  } else if (o.isBone) {
+    report.bones.push({ name: o.name, parent: o.parent?.name, at: round(o.getWorldPosition(new THREE.Vector3())) });
+  } else if (o !== object) {
+    report.others.push({ name: o.name, type: o.type, parent: o.parent?.name });
+  }
+});
+for (const clip of object.animations ?? []) {
+  report.clips.push({ name: clip.name, duration: clip.duration, tracks: clip.tracks.map(t => `${t.name} (${t.times.length})`) });
+}
+document.getElementById('out').textContent = JSON.stringify(report, null, 1);
+window.report = report;
+window.ready = true;
+</script>
+</body>
+</html>

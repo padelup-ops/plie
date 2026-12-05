@@ -8,10 +8,22 @@ import simd
 /// L'état de l'app : les réglages, les capteurs, et le lien entre eux et la fenêtre 3D.
 @Observable
 final class AppModel {
-    @ObservationIgnored let rig = WindowRig()
+    @ObservationIgnored let rig: WindowRig
     @ObservationIgnored let tracker = HeadTracker()
     @ObservationIgnored let tilt = TiltSensor()
     @ObservationIgnored private let store = UserDefaults.standard
+
+    // MARK: Les modules
+
+    /// La pièce : c'est par elle que les modules posent leurs objets et règlent la lumière.
+    @ObservationIgnored let stage: RoomStage
+    /// Les achats.
+    @ObservationIgnored let shop: Shop
+    /// L'horloge.
+    @ObservationIgnored let clock: ClockDesk
+    /// Le déplacement des objets au doigt.
+    @ObservationIgnored let arranger: Arranger
+    var light: LightDirector { stage.light }
 
     // MARK: Les réglages (gardés d'un lancement à l'autre)
 
@@ -33,10 +45,13 @@ final class AppModel {
     /// Ne pas essayer le capteur de profondeur : caméra ordinaire tout de suite.
     var plainCamera: Bool { didSet { store.set(plainCamera, forKey: "plainCamera"); restartTracking() } }
     var onboardingDone: Bool { didSet { store.set(onboardingDone, forKey: "onboardingDone"); applyTracking() } }
+    /// Le décor (un identifiant de `Catalog.decors`).
+    private(set) var decorID: String
 
     // MARK: L'état du moment
 
-    var showSettings = false
+    /// La page du panneau de réglages ouverte (`nil` : panneau fermé).
+    var panel: PanelPage?
     var source: HeadTracker.Source = .none
     var cameraDenied = false
     var faceVisible = false
@@ -59,9 +74,18 @@ final class AppModel {
     @ObservationIgnored private var forcedElevation: Float?
 
     init() {
+        let rig = WindowRig()
+        self.rig = rig
+        let stage = RoomStage(rig: rig)
+        let shop = Shop()
+        self.stage = stage
+        self.shop = shop
+        clock = ClockDesk(stage: stage, shop: shop)
+        arranger = Arranger(stage: stage)
+        decorID = store.string(forKey: "decor") ?? Catalog.baseDecors[0].id
         trackingEnabled = store.object(forKey: "trackingEnabled") as? Bool ?? true
         keepAwake = store.object(forKey: "keepAwake") as? Bool ?? true
-        depth = store.object(forKey: "depth") as? Double ?? 1.2
+        depth = store.object(forKey: "depth") as? Double ?? 0.8
         strength = store.object(forKey: "strength") as? Double ?? 1
         distanceScale = store.object(forKey: "distanceScale") as? Double ?? 1
         centerX = store.double(forKey: "centerX")
@@ -72,12 +96,14 @@ final class AppModel {
         if let span = store.object(forKey: "referenceSpan") as? Double { tracker.estimator.referenceSpan = Float(span) }
         tiltAvailable = tilt.isAvailable
 
-        rig.show(GridRoom())
         tracker.onSample = { [weak self] sample in
             guard let self else { return }
             self.rig.feed(sample)
             let seen = sample != nil
-            if seen != self.faceVisible { self.faceVisible = seen }
+            if seen != self.faceVisible {
+                self.faceVisible = seen
+                self.stage.setFaceVisible(seen)
+            }
             let distance = sample.map { Int(($0.eye.z * Float(self.distanceScale) * 100).rounded()) }
             if distance != self.eyeDistance { self.eyeDistance = distance }
         }
@@ -90,7 +116,24 @@ final class AppModel {
             self?.updateRig()
         }
         readLaunchArguments()
+        applyDecor()
         updateRig()
+    }
+
+    // MARK: Le décor
+
+    /// Change de décor, si l'utilisateur y a droit (sinon, la page d'achat s'ouvre).
+    func chooseDecor(_ entry: DecorEntry) {
+        guard shop.require(entry.access) else { return }
+        decorID = entry.id
+        store.set(decorID, forKey: "decor")
+        applyDecor()
+    }
+
+    private func applyDecor() {
+        let entry = Catalog.decor(decorID)
+        stage.light.mood = entry.mood
+        stage.setDecor(entry.make)
     }
 
     // MARK: La vie de l'app
@@ -113,7 +156,10 @@ final class AppModel {
         } else {
             tracker.stop()
             rig.feed(nil)
-            if faceVisible { faceVisible = false }
+            if faceVisible {
+                faceVisible = false
+                stage.setFaceVisible(false)
+            }
             if eyeDistance != nil { eyeDistance = nil }
         }
     }
@@ -242,12 +288,14 @@ final class AppModel {
     // MARK: Les captures
 
     /// Arguments de lancement pour les captures et les démonstrations (compilation DEBUG seulement) :
-    /// `-eye "x,y,z"` impose la position des yeux dans la pièce, en centimètres ; `-elevation 70` impose l'angle de l'écran ;
-    /// `-hinge 110` simule la charnière ; `-skipIntro YES` passe l'accueil.
+    /// `-eye "x,y,z"` impose la position des yeux dans la pièce, en centimètres (« n22 » pour −22) ; `-elevation 70` impose l'angle de l'écran ;
+    /// `-hinge 110` simule la charnière ; `-skipIntro YES` passe l'accueil ; `-decor zen` et `-clock flip` choisissent le
+    /// décor et l'horloge ; `-time 10:09` fige l'heure ; `-panel clock` ouvre une page du panneau ; `-pro YES` débloque tout.
     private func readLaunchArguments() {
         #if DEBUG
         if let text = store.string(forKey: "eye") {
-            let parts = text.split(separator: ",").compactMap { Float($0.trimmingCharacters(in: .whitespaces)) }
+            // « n22 » vaut −22 : un argument de lancement ne peut pas commencer par un signe moins.
+            let parts = text.split(separator: ",").compactMap { Float($0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "n", with: "-")) }
             if parts.count == 3 { rig.force(eye: Vec3(parts[0], parts[1], parts[2]) / 100) }
         }
         if let degrees = store.object(forKey: "elevation") as? Double ?? store.string(forKey: "elevation").flatMap(Double.init) {
@@ -255,6 +303,18 @@ final class AppModel {
         }
         if let hinge = store.string(forKey: "hinge").flatMap(Double.init) { debugHinge = hinge }
         if store.bool(forKey: "skipIntro") { onboardingDone = true }
+        if let decor = store.string(forKey: "decor"), Catalog.decors.contains(where: { $0.id == decor }) { decorID = decor }
+        if let style = store.string(forKey: "clock") { clock.force(style) }
+        if let time = store.string(forKey: "time") {
+            let parts = time.split(separator: ":").compactMap { Int($0) }
+            if parts.count >= 2 {
+                // Un samedi 5 décembre, pour que la date aussi soit toujours la même.
+                var day = DateComponents(year: 2026, month: 12, day: 5, hour: parts[0], minute: parts[1])
+                day.second = parts.count > 2 ? parts[2] : 30
+                ClockSource.frozen = Calendar.current.date(from: day)
+            }
+        }
+        if let page = store.string(forKey: "panel").flatMap(PanelPage.init(rawValue:)) { panel = page }
         #endif
     }
 

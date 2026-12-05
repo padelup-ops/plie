@@ -10,6 +10,7 @@ on:
       - "foldview/App/**"
       - "foldview/Core/**"
       - "foldview/project.yml"
+      - "foldview/tools/shots.txt"
       - ".github/workflows/foldview-build.yml"
   workflow_dispatch:
     inputs:
@@ -91,7 +92,7 @@ jobs:
             local UDID="$1" SHOT="$2"; shift 2
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1 || true
-            sleep 8
+            sleep 7
             for D in primary primary-1; do
               xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/$SHOT-$D.png" > /dev/null 2>>out/captures-erreurs.txt || true
             done
@@ -108,21 +109,28 @@ jobs:
             xcrun simctl bootstatus "$UDID" -b || true
             xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
             xcrun simctl install "$UDID" "$APP" || return 0
-            local STAND=""
+            # La caméra est autorisée d'avance : sinon l'alerte du système cache la pièce.
+            xcrun simctl privacy "$UDID" grant camera "$BID" || true
             if [ "$NAME" = duo ]; then
               # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
               [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
               DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> out/simulateur.txt || true
               sleep 3
-              # Le simulateur n'a pas de charnière à moitié pliée : on la simule (110°, la moitié haute à 70° du bureau).
-              STAND="-hinge 110"
             fi
-            shoot "$UDID" "$NAME-0-accueil" -lang fr
-            shoot "$UDID" "$NAME-1-face" -lang fr -skipIntro YES -elevation 70 $STAND
-            shoot "$UDID" "$NAME-2-gauche" -lang fr -skipIntro YES -elevation 70 $STAND -eye "-22,28,48"
-            shoot "$UDID" "$NAME-3-droite" -lang fr -skipIntro YES -elevation 70 $STAND -eye "22,28,48"
-            shoot "$UDID" "$NAME-4-haut" -lang fr -skipIntro YES -elevation 70 $STAND -eye "0,48,36"
-            shoot "$UDID" "$NAME-5-plat" -lang en -skipIntro YES -elevation 0 -eye "6,45,14"
+            # La liste des captures : foldview/tools/shots.txt (appareil | nom | arguments de lancement).
+            while IFS='|' read -r WHO SHOT ARGS; do
+              WHO=$(echo "$WHO" | xargs); SHOT=$(echo "$SHOT" | xargs)
+              case "$WHO" in ''|'#'*) continue ;; esac
+              [ "$WHO" = all ] || [ "$WHO" = "$NAME" ] || continue
+              if [ "$SHOT" = "@orient" ]; then
+                # L'écran intérieur de l'iPhone Duo n'obéit pas à l'app : c'est le simulateur qu'on tourne.
+                xcrun devicectl device orientation set --device "$UDID" $ARGS < /dev/null 2>&1 | tail -2 >> out/simulateur.txt || true
+                sleep 4
+                continue
+              fi
+              # shellcheck disable=SC2086
+              shoot "$UDID" "$NAME-$SHOT" $ARGS < /dev/null
+            done < foldview/tools/shots.txt
             xcrun simctl shutdown "$UDID" || true
           }
           for DEVICE in $DEVICES; do

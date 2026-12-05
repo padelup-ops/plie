@@ -1,0 +1,5 @@
+node_modules/
+package-lock.json
+# Le modèle 3D acheté (licence) et les images produites ne vont pas dans le dépôt.
+models/
+out/

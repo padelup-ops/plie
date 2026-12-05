@@ -1,0 +1,14 @@
+# Les captures prises par .github/workflows/foldview-build.yml sur les simulateurs.
+# appareil (all, duo, iphone) | nom | arguments de lancement (voir AppModel.readLaunchArguments ; « n22 » vaut −22)
+# « duo | @orient | portrait » tourne le simulateur de l'iPhone Duo avant les captures suivantes.
+all | 0-accueil | -lang fr
+all | 1-zen-face | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09
+all | 2-zen-gauche | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09 -eye n22,28,48
+all | 3-zen-droite | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09 -eye 22,28,48
+all | 4-zen-haut | -lang fr -skipIntro YES -elevation 70 -decor zen -time 10:09 -eye 0,48,36
+all | 5-panneau-decor | -lang fr -skipIntro YES -elevation 70 -decor zen -panel decor
+all | 6-panneau-boutique | -lang en -skipIntro YES -elevation 70 -decor zen -panel shop
+all | 7-grille | -lang fr -skipIntro YES -elevation 70 -decor grid
+duo | @orient | portrait
+duo | 8-pose-zen | -lang fr -skipIntro YES -hinge 110 -decor zen -time 10:09
+duo | 9-pose-panneau | -lang fr -skipIntro YES -hinge 110 -decor zen -panel clock

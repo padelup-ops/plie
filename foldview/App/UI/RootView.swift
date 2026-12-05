@@ -4,6 +4,12 @@ struct RootView: View {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var phase
 
+    /// Sur un écran d'un seul tenant, le panneau est une feuille ; sur l'iPhone Duo à moitié plié, il est sur le pupitre.
+    private var sheetShown: Binding<Bool> {
+        Binding(get: { model.panel != nil && model.posture != .stand && !model.arranger.active },
+                set: { if !$0, !model.arranger.active { model.panel = nil } })
+    }
+
     var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width > geo.size.height
@@ -20,7 +26,13 @@ struct RootView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                if posture != .stand, model.onboardingDone {
+                if model.arranger.active {
+                    ArrangeBar(arranger: model.arranger)
+                        .padding(.top, max(14, geo.safeAreaInsets.top + 6))
+                        .padding(.horizontal, 14)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                } else if posture != .stand, model.onboardingDone {
                     FloatingControls(model: model)
                         .padding(.horizontal, 18)
                         .padding(.bottom, max(18, geo.safeAreaInsets.bottom + 8))
@@ -33,6 +45,7 @@ struct RootView: View {
             }
             .animation(.easeInOut(duration: 0.3), value: posture)
             .animation(.easeOut(duration: 0.25), value: model.onboardingDone)
+            .animation(.easeOut(duration: 0.2), value: model.arranger.active)
             .onChange(of: posture, initial: true) { _, new in model.posture = new }
         }
         .ignoresSafeArea()
@@ -44,32 +57,89 @@ struct RootView: View {
             if let simulated = model.debugHinge { model.hingeAngle = simulated }
         }
         .onChange(of: phase, initial: true) { _, new in model.setActive(new == .active) }
-        .sheet(isPresented: $model.showSettings) {
-            SettingsView(model: model)
-                .presentationDetents([.medium, .large])
+        .sheet(isPresented: sheetShown) {
+            ControlPanel(model: model)
+                .presentationDetents([.height(330), .medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .presentationBackground(.ultraThinMaterial)
         }
+
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .preferredColorScheme(.dark)
     }
 }
 
-/// Suivi coupé : on glisse le doigt sur la pièce pour jeter un œil sur les côtés.
+/// Les gestes sur la pièce. Suivi coupé, on glisse le doigt pour jeter un œil sur les côtés. Quand on déplace un objet
+/// (`Arranger`), on glisse pour le déplacer, on pince pour sa taille, on tourne deux doigts pour le faire pivoter.
 struct PeekSurface: View {
     let model: AppModel
 
     var body: some View {
-        Color.clear
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 4)
-                    .onChanged { value in
-                        if !model.faceVisible { model.peek(value.translation) }
-                    }
-                    .onEnded { _ in model.peek(nil) }
-            )
-            .accessibilityHidden(true)
+        GeometryReader { geo in
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 4)
+                        .onChanged { value in
+                            if model.arranger.active {
+                                model.arranger.drag(from: value.startLocation, to: value.location, in: geo.size)
+                            } else if !model.faceVisible {
+                                model.peek(value.translation)
+                            }
+                        }
+                        .onEnded { _ in
+                            model.arranger.dragEnded()
+                            model.peek(nil)
+                        }
+                )
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .onChanged { value in
+                            if model.arranger.active { model.arranger.pinch(value.magnification) }
+                        }
+                        .onEnded { _ in model.arranger.pinchEnded() }
+                )
+                .simultaneousGesture(
+                    RotateGesture()
+                        .onChanged { value in
+                            if model.arranger.active { model.arranger.twist(value.rotation.radians) }
+                        }
+                        .onEnded { _ in model.arranger.twistEnded() }
+                )
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Le bandeau affiché pendant qu'on déplace un objet.
+struct ArrangeBar: View {
+    let arranger: Arranger
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(arranger.title).font(.system(.subheadline, design: .rounded, weight: .bold))
+                Text(T("Glisse, pince, tourne", "Drag, pinch, twist"))
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(Ink.dim)
+            }
+            Spacer(minLength: 0)
+            if arranger.onWall {
+                Button(T("Autre mur", "Other wall")) { arranger.nextWall() }
+            }
+            Button(T("Remettre", "Reset")) { arranger.reset() }
+            Button(T("OK", "Done")) { arranger.done() }
+                .buttonStyle(.borderedProminent)
+                .tint(Ink.glow)
+                .foregroundStyle(Ink.night)
+        }
+        .buttonStyle(.bordered)
+        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+        .foregroundStyle(Ink.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
@@ -85,8 +155,8 @@ struct FloatingControls: View {
                         active: model.trackingEnabled) {
                 model.trackingEnabled.toggle()
             }
-            RoundButton(symbol: "slider.horizontal.3", label: T("Réglages", "Settings")) {
-                model.showSettings = true
+            RoundButton(symbol: "square.grid.2x2.fill", label: T("La pièce", "The room")) {
+                model.panel = .decor
             }
         }
     }
@@ -101,7 +171,7 @@ struct DeckView: View {
         ZStack {
             Canvas { context, size in
                 let cm = model.pointsPerMeter / 100
-                guard cm > 4 else { return }
+                guard cm > 4, model.decorID == Catalog.grid.id else { return }
                 var thin = Path(), bold = Path()
                 // Les lignes qui s'éloignent de la pliure, comptées depuis le milieu
                 var i = 0
@@ -136,13 +206,22 @@ struct DeckView: View {
                     RoundButton(symbol: "scope", label: T("Recentrer", "Recenter")) {
                         _ = model.recenter()
                     }
-                    RoundButton(symbol: "slider.horizontal.3", label: T("Réglages", "Settings")) {
-                        model.showSettings = true
+                    RoundButton(symbol: "square.grid.2x2.fill", label: T("La pièce", "The room")) {
+                        model.panel = .decor
                     }
                 }
             }
             .padding(.top, 40)
             .frame(maxHeight: .infinity, alignment: .center)
+            .opacity(model.panel == nil ? 1 : 0)
+
+            if model.panel != nil {
+                // Le panneau de réglages tient sur la moitié posée : la fenêtre reste entièrement visible.
+                ControlPanel(model: model)
+                    .background(Ink.panel)
+                    .transition(.opacity)
+            }
         }
+        .animation(.easeOut(duration: 0.2), value: model.panel)
     }
 }

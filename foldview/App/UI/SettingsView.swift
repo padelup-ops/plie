@@ -1,15 +1,14 @@
 import HeadTracking
 import SwiftUI
 
-/// Les réglages du prototype : le suivi, la calibration (inclinaison, distance, centre) et la profondeur de la pièce.
-/// La feuille n'occupe que le bas de l'écran : on voit l'effet de chaque réglage sur la pièce, en direct.
-struct SettingsView: View {
+/// La page « Réglages » : le suivi, la calibration (inclinaison, distance, centre) et la profondeur de la pièce.
+/// Le panneau n'occupe que le bas de l'écran : on voit l'effet de chaque réglage sur la pièce, en direct.
+struct SettingsPage: View {
     @Bindable var model: AppModel
-    @Environment(\.dismiss) private var dismiss
     @State private var note: String?
 
     var body: some View {
-        NavigationStack {
+        Group {
             Form {
                 Section {
                     Toggle(T("Suivi de la tête", "Head tracking"), isOn: $model.trackingEnabled)
@@ -88,18 +87,15 @@ struct SettingsView: View {
                 Section {
                     Toggle(T("Écran toujours allumé", "Keep the screen on"), isOn: $model.keepAwake)
                     Button(T("Revoir l'accueil", "Show the introduction again")) {
+                        model.panel = nil
                         model.onboardingDone = false
-                        dismiss()
+                    }
+                    Button(T("Pièce quadrillée (pour régler l'effet)", "Grid room (to tune the effect)")) {
+                        model.chooseDecor(Catalog.grid)
                     }
                 }
             }
-            .navigationTitle(T("Réglages", "Settings"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(T("OK", "Done")) { dismiss() }
-                }
-            }
+            .scrollContentBackground(.hidden)
         }
     }
 

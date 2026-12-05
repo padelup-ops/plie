@@ -10,6 +10,10 @@ struct RoomLayout: Equatable {
     var box: RoomBox
     /// L'angle entre l'écran et le bureau, en radians.
     var elevation: Float
+
+    /// Là où commence le plafond : à l'aplomb du bord haut de l'écran. Un décor ne doit rien construire de fixe devant
+    /// la vitre (entre elle et le spectateur) : vu d'en haut, cela cacherait la pièce.
+    var ceilingFrontZ: Float { min(window.topLeft.z, window.topRight.z) }
 }
 
 /// Ce qu'on voit par la fenêtre. Tout se passe sur le fil du rendu.
@@ -32,7 +36,7 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         var mount = CameraMount.window(offset: .zero)
         var adjustment = EyeAdjustment()
         /// La profondeur de la pièce, en multiple du grand côté de la fenêtre.
-        var depthFactor: Float = 1.2
+        var depthFactor: Float = 0.8
     }
 
     let scene = SCNScene()
@@ -59,6 +63,10 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
                                          box: RoomBox(minX: 0, maxX: 0, floorY: 0, ceilingY: 0, backZ: 0, frontZ: 0), elevation: .pi / 2)
     private var current = Inputs()
     private var eye = Vec3(0, 0.1, 0.55)
+    /// La forme de la pièce telle que le contenu l'a reçue (voir `settled`).
+    private var contentLayout: RoomLayout?
+    private var sharedEye = Vec3(0, 0.1, 0.55)
+    private var sharedWindow = ScreenQuad(width: 0.07, height: 0.15)
     private var lastTime: TimeInterval = 0
 
     override init() {
@@ -169,7 +177,12 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
             let depth = max(current.size.x, current.size.y) * current.depthFactor
             layout = RoomLayout(window: window, box: RoomBox(window: window, elevation: current.pose.elevation, depth: depth),
                                 elevation: current.pose.elevation)
-            content?.layout(layout)
+            // Le capteur d'inclinaison tremble toujours un peu : le décor n'est reconstruit que si la pièce a bougé
+            // d'au moins un demi-millimètre. La projection, elle, suit l'écran exactement.
+            if newContent != nil || !WindowRig.settled(contentLayout, layout) {
+                contentLayout = layout
+                content?.layout(layout)
+            }
         }
 
         let window = layout.window
@@ -204,5 +217,25 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
             cameraNode.camera?.projectionTransform = SCNMatrix4(view.projection)
         }
         content?.update(time: now, dt: dt, eye: eye)
+        lock.lock()
+        sharedEye = eye
+        sharedWindow = window
+        lock.unlock()
+    }
+
+    /// Les deux formes sont-elles assez proches pour ne pas reconstruire le décor ?
+    static func settled(_ old: RoomLayout?, _ new: RoomLayout) -> Bool {
+        guard let old else { return false }
+        let a = old.box, b = new.box, limit: Float = 0.0005
+        let moved = max(abs(a.minX - b.minX), abs(a.maxX - b.maxX), abs(a.floorY - b.floorY), abs(a.ceilingY - b.ceilingY),
+                        abs(a.backZ - b.backZ), abs(a.frontZ - b.frontZ), abs(old.ceilingFrontZ - new.ceilingFrontZ))
+        return moved < limit
+    }
+
+    /// Où sont les yeux et la vitre en ce moment, dans la pièce. Lisible depuis le fil principal.
+    func viewpoint() -> (eye: Vec3, window: ScreenQuad) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (sharedEye, sharedWindow)
     }
 }
