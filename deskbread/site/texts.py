@@ -27,6 +27,9 @@ MONEY = {
 # Supplément de la version aimantée, par précommande, dans la devise de la page.
 EXTRA = 3
 EXTRA_LABEL = {EUR: "+3 €", USD: "+$3", USD_INTL: "+US$3"}
+# Édition Noël : à coller uniquement, prix des fêtes. (pack de 2, pack de 4) en texte, puis en montants.
+NOEL = "noel"
+NOEL_PRICE = {EUR: ("9,90 €", "14,90 €", 9.90, 14.90), USD: ("$9.99", "$14.99", 9.99, 14.99), USD_INTL: ("US$9.99", "US$14.99", 9.99, 14.99)}
 
 # Couleurs du patin : valeur envoyée, teinte, nom par langue.
 COLORS = [
@@ -36,6 +39,7 @@ COLORS = [
     ("citron", "#DDF247", {"fr": "Citron", "en": "Citron", "ja": "シトロン", "zh": "柠檬黄", "ko": "시트론", "de": "Zitrone", "es": "Limón", "it": "Limone"}),
     ("coral", "#FF6F59", {"fr": "Corail", "en": "Coral", "ja": "コーラル", "zh": "珊瑚橙", "ko": "코랄", "de": "Koralle", "es": "Coral", "it": "Corallo"}),
     ("forest", "#1F6B4E", {"fr": "Sapin", "en": "Forest", "ja": "フォレスト", "zh": "森林绿", "ko": "포레스트", "de": "Tanne", "es": "Abeto", "it": "Abete"}),
+    ("noel", "#C8102E", {"fr": "Noël", "en": "Christmas", "ja": "クリスマス", "zh": "圣诞", "ko": "크리스마스", "de": "Weihnachten", "es": "Navidad", "it": "Natale"}),
 ]
 
 T = {
@@ -680,3 +684,33 @@ SHARE = {
 }
 for _lang, (_p, _share, _copy, _copied, _text, _apps) in SHARE.items():
     T[_lang].update(share_p=_p, share=_share, share_copy=_copy, share_copied=_copied, share_text=_text, share_apps=_apps)
+
+
+# ---------------------------------------------------------------------------------------------
+# Édition Noël : textes du formulaire quand elle est choisie (sous-titres des packs, note), et ajout à la FAQ des prix.
+# ---------------------------------------------------------------------------------------------
+NOEL_T = {
+    "fr": ("édition Noël", "édition Noël", "Édition Noël : à coller uniquement, à prix de fêtes. Elle part avec la première production : livraison avant le 25 décembre non garantie.",
+           "Édition Noël : {p2} les 2, {p4} les 4, à coller uniquement."),
+    "en": ("Christmas edition", "Christmas edition", "Christmas edition: stick-on only, at a holiday price. It ships with the first production run, so delivery before December 25 isn’t guaranteed.",
+           "Christmas edition: {p2} for 2, {p4} for 4, stick-on only."),
+    "es": ("edición Navidad", "edición Navidad", "Edición Navidad: solo adhesiva, a precio de fiestas. Se envía con la primera producción: la entrega antes del 25 de diciembre no está garantizada.",
+           "Edición Navidad: {p2} los 2, {p4} los 4, solo adhesiva."),
+    "it": ("edizione Natale", "edizione Natale", "Edizione Natale: solo adesiva, a prezzo per le feste. Parte con la prima produzione: la consegna prima del 25 dicembre non è garantita.",
+           "Edizione Natale: {p2} per 2, {p4} per 4, solo adesiva."),
+    "de": ("Weihnachtsedition", "Weihnachtsedition", "Weihnachtsedition: nur zum Kleben, zum Festtagspreis. Sie wird mit der ersten Produktion verschickt: Lieferung vor dem 25. Dezember ist nicht garantiert.",
+           "Weihnachtsedition: {p2} für 2, {p4} für 4, nur zum Kleben."),
+    "ja": ("クリスマス限定", "クリスマス限定", "クリスマス限定：貼るタイプのみ、ホリデー価格です。最初の生産分と一緒に発送するため、12月25日までのお届けは保証できません。",
+           "クリスマス限定は2個{p2}、4個{p4}（貼るタイプのみ）。"),
+    "zh": ("圣诞限定", "圣诞限定", "圣诞款：仅有粘贴款，节日特价。随首批生产一起发货，不保证 12 月 25 日前送达。",
+           "圣诞款：2 枚 {p2}，4 枚 {p4}，仅有粘贴款。"),
+    "ko": ("크리스마스 에디션", "크리스마스 에디션", "크리스마스 에디션: 부착형만 있으며 연말 특가입니다. 첫 생산분과 함께 발송되므로 12월 25일 전 도착은 보장되지 않습니다.",
+           "크리스마스 에디션은 2개 {p2}, 4개 {p4}이며 부착형만 있습니다."),
+}
+for _lang, (_s2, _s4, _note, _faq) in NOEL_T.items():
+    _t = T[_lang]; _p2, _p4 = NOEL_PRICE[_t["price"]][:2]
+    _t.update(noel_sub2=_s2, noel_sub4=_s4, noel_note=_note)
+    _i = next(i for i, (q, a) in enumerate(_t["faq"]) if _t["price"][0] in a)
+    _q, _a = _t["faq"][_i]
+    _t["faq"][_i] = (_q, _a + (" " if _lang not in ("ja", "zh") else "") + _faq.format(p2=_p2, p4=_p4))
+

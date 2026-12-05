@@ -61,7 +61,7 @@
     </fieldset>
     <fieldset class="tints">
       <legend class="hp">받침 색상</legend>
-      <label title="블랙"><input type="radio" name="tint" value="black" data-label="블랙"><span style="--c:#23252B"></span><b class="hp">블랙</b></label><label title="초크"><input type="radio" name="tint" value="chalk" data-label="초크"><span style="--c:#F4F1EA"></span><b class="hp">초크</b></label><label title="코발트"><input type="radio" name="tint" value="cobalt" data-label="코발트"><span style="--c:#2438E8"></span><b class="hp">코발트</b></label><label title="시트론"><input type="radio" name="tint" value="citron" data-label="시트론" checked><span style="--c:#DDF247"></span><b class="hp">시트론</b></label><label title="코랄"><input type="radio" name="tint" value="coral" data-label="코랄"><span style="--c:#FF6F59"></span><b class="hp">코랄</b></label><label title="포레스트"><input type="radio" name="tint" value="forest" data-label="포레스트"><span style="--c:#1F6B4E"></span><b class="hp">포레스트</b></label>
+      <label title="블랙"><input type="radio" name="tint" value="black" data-label="블랙"><span style="--c:#23252B"></span><b class="hp">블랙</b></label><label title="초크"><input type="radio" name="tint" value="chalk" data-label="초크"><span style="--c:#F4F1EA"></span><b class="hp">초크</b></label><label title="코발트"><input type="radio" name="tint" value="cobalt" data-label="코발트"><span style="--c:#2438E8"></span><b class="hp">코발트</b></label><label title="시트론"><input type="radio" name="tint" value="citron" data-label="시트론" checked><span style="--c:#DDF247"></span><b class="hp">시트론</b></label><label title="코랄"><input type="radio" name="tint" value="coral" data-label="코랄"><span style="--c:#FF6F59"></span><b class="hp">코랄</b></label><label title="포레스트"><input type="radio" name="tint" value="forest" data-label="포레스트"><span style="--c:#1F6B4E"></span><b class="hp">포레스트</b></label><label title="크리스마스"><input type="radio" name="tint" value="noel" data-label="크리스마스"><span style="--c:#C8102E" class="noel"></span><b class="hp">크리스마스</b></label>
     </fieldset>
   </div>
   <p class="note">3D 렌더링입니다. Deskbread는 아직 개발 중이며 실제 제품은 다를 수 있습니다.</p>
@@ -80,14 +80,15 @@
     <input type="hidden" name="color" value="citron">
     <fieldset class="opts">
       <legend>수량<i class="incl">배송비 포함 · 프랑스, 미국</i></legend>
-      <label><input type="radio" name="pack" value="2" data-amount="12.99" checked><span><b>2개</b><em>US$12.99</em><small>한 가지 색상</small></span></label>
-      <label><input type="radio" name="pack" value="4" data-amount="19.99"><span><b>4개</b><em>US$19.99</em><small>원하는 두 가지 색상</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="12.99" data-amount-std="12.99" data-amount-noel="9.99" checked><span><b>2개</b><em data-std="US$12.99" data-noel="US$9.99">US$12.99</em><small data-std="한 가지 색상" data-noel="크리스마스 에디션">한 가지 색상</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="19.99" data-amount-std="19.99" data-amount-noel="14.99"><span><b>4개</b><em data-std="US$19.99" data-noel="US$14.99">US$19.99</em><small data-std="원하는 두 가지 색상" data-noel="크리스마스 에디션">원하는 두 가지 색상</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>고정 방식</legend>
       <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>부착형</b><small>제자리에 고정</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00"><span><b>자석형</b><em>+US$3</em><small>쉽게 떼고 붙이기</small></span></label>
+      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00" data-noel-off><span><b>자석형</b><em>+US$3</em><small>쉽게 떼고 붙이기</small></span></label>
     </fieldset>
+    <p class="fine noel-note" data-noel-note hidden>크리스마스 에디션: 부착형만 있으며 연말 특가입니다. 첫 생산분과 함께 발송되므로 12월 25일 전 도착은 보장되지 않습니다.</p>
     <div class="row">
       <label class="hp" for="email">이메일</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
@@ -119,7 +120,7 @@
   <section class="sec faq" id="questions" aria-labelledby="faq-h">
     <div class="wrap faq-grid">
       <h2 id="faq-h">자주 묻는 질문</h2>
-      <div><details><summary>Deskbread는 무엇인가요?</summary><p>iPhone Duo 뒷면에 붙이는, 작은 얼굴이 그려진 고무 받침입니다. 평평하게 놓았을 때 카메라 범프 때문에 흔들리는 것을 막아 줍니다.</p></details><details><summary>부착형과 자석형은 어떻게 다른가요?</summary><p>둘 다 Duo를 똑같이 잡아 줍니다. 부착형은 접착식으로 고정되어 그대로 붙어 있습니다. 자석형은 얇은 판을 뒷면에 붙이고 받침을 자석으로 고정하는 방식으로, 한 번에 떼었다 붙일 수 있어 주머니에 넣기 전 등에 편리합니다. 자석형은 US$3가 추가됩니다. 예약할 때 선택하세요.</p></details><details><summary>예약은 어떻게 진행되나요?</summary><p>결제 없이 예약합니다. 예약은 수요를 파악하기 위한 것으로, 충분히 모이면 생산을 시작하고 주문 확인과 결제 안내를 이메일로 보내 드립니다. 언제든지 취소할 수 있습니다.</p></details><details><summary>가격은 얼마인가요?</summary><p>2개에 US$12.99, 4개에 US$19.99입니다. 자석형은 US$3 추가입니다. 프랑스와 미국은 배송비가 포함되어 있습니다.</p></details><details><summary>언제 받을 수 있나요?</summary><p>아직 날짜를 발표하지 않았습니다. 생산 시작 시점에 따라 정해지며, 결제 전에 알려 드립니다.</p></details><details><summary>어디로 배송하나요?</summary><p>우선 프랑스와 미국입니다(배송비 포함). 그 밖의 국가에서도 예약할 수 있으며, 결제 전에 배송비를 알려 드립니다.</p></details><details><summary>제 이메일은 어디에 쓰이나요?</summary><p>예약에 관해 연락드리는 데에만 사용합니다. 판매하거나 공유하지 않으며, 언제든지 hfreecsapple@gmail.com 로 삭제를 요청할 수 있습니다.</p></details></div>
+      <div><details><summary>Deskbread는 무엇인가요?</summary><p>iPhone Duo 뒷면에 붙이는, 작은 얼굴이 그려진 고무 받침입니다. 평평하게 놓았을 때 카메라 범프 때문에 흔들리는 것을 막아 줍니다.</p></details><details><summary>부착형과 자석형은 어떻게 다른가요?</summary><p>둘 다 Duo를 똑같이 잡아 줍니다. 부착형은 접착식으로 고정되어 그대로 붙어 있습니다. 자석형은 얇은 판을 뒷면에 붙이고 받침을 자석으로 고정하는 방식으로, 한 번에 떼었다 붙일 수 있어 주머니에 넣기 전 등에 편리합니다. 자석형은 US$3가 추가됩니다. 예약할 때 선택하세요.</p></details><details><summary>예약은 어떻게 진행되나요?</summary><p>결제 없이 예약합니다. 예약은 수요를 파악하기 위한 것으로, 충분히 모이면 생산을 시작하고 주문 확인과 결제 안내를 이메일로 보내 드립니다. 언제든지 취소할 수 있습니다.</p></details><details><summary>가격은 얼마인가요?</summary><p>2개에 US$12.99, 4개에 US$19.99입니다. 자석형은 US$3 추가입니다. 프랑스와 미국은 배송비가 포함되어 있습니다. 크리스마스 에디션은 2개 US$9.99, 4개 US$14.99이며 부착형만 있습니다.</p></details><details><summary>언제 받을 수 있나요?</summary><p>아직 날짜를 발표하지 않았습니다. 생산 시작 시점에 따라 정해지며, 결제 전에 알려 드립니다.</p></details><details><summary>어디로 배송하나요?</summary><p>우선 프랑스와 미국입니다(배송비 포함). 그 밖의 국가에서도 예약할 수 있으며, 결제 전에 배송비를 알려 드립니다.</p></details><details><summary>제 이메일은 어디에 쓰이나요?</summary><p>예약에 관해 연락드리는 데에만 사용합니다. 판매하거나 공유하지 않으며, 언제든지 hfreecsapple@gmail.com 로 삭제를 요청할 수 있습니다.</p></details></div>
     </div>
   </section>
 </main>

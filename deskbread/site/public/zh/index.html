@@ -61,7 +61,7 @@
     </fieldset>
     <fieldset class="tints">
       <legend class="hp">脚垫颜色</legend>
-      <label title="黑色"><input type="radio" name="tint" value="black" data-label="黑色"><span style="--c:#23252B"></span><b class="hp">黑色</b></label><label title="粉笔白"><input type="radio" name="tint" value="chalk" data-label="粉笔白"><span style="--c:#F4F1EA"></span><b class="hp">粉笔白</b></label><label title="钴蓝"><input type="radio" name="tint" value="cobalt" data-label="钴蓝"><span style="--c:#2438E8"></span><b class="hp">钴蓝</b></label><label title="柠檬黄"><input type="radio" name="tint" value="citron" data-label="柠檬黄" checked><span style="--c:#DDF247"></span><b class="hp">柠檬黄</b></label><label title="珊瑚橙"><input type="radio" name="tint" value="coral" data-label="珊瑚橙"><span style="--c:#FF6F59"></span><b class="hp">珊瑚橙</b></label><label title="森林绿"><input type="radio" name="tint" value="forest" data-label="森林绿"><span style="--c:#1F6B4E"></span><b class="hp">森林绿</b></label>
+      <label title="黑色"><input type="radio" name="tint" value="black" data-label="黑色"><span style="--c:#23252B"></span><b class="hp">黑色</b></label><label title="粉笔白"><input type="radio" name="tint" value="chalk" data-label="粉笔白"><span style="--c:#F4F1EA"></span><b class="hp">粉笔白</b></label><label title="钴蓝"><input type="radio" name="tint" value="cobalt" data-label="钴蓝"><span style="--c:#2438E8"></span><b class="hp">钴蓝</b></label><label title="柠檬黄"><input type="radio" name="tint" value="citron" data-label="柠檬黄" checked><span style="--c:#DDF247"></span><b class="hp">柠檬黄</b></label><label title="珊瑚橙"><input type="radio" name="tint" value="coral" data-label="珊瑚橙"><span style="--c:#FF6F59"></span><b class="hp">珊瑚橙</b></label><label title="森林绿"><input type="radio" name="tint" value="forest" data-label="森林绿"><span style="--c:#1F6B4E"></span><b class="hp">森林绿</b></label><label title="圣诞"><input type="radio" name="tint" value="noel" data-label="圣诞"><span style="--c:#C8102E" class="noel"></span><b class="hp">圣诞</b></label>
     </fieldset>
   </div>
   <p class="note">3D 渲染图。Deskbread 仍在开发中，最终产品可能有所不同。</p>
@@ -80,14 +80,15 @@
     <input type="hidden" name="color" value="citron">
     <fieldset class="opts">
       <legend>数量<i class="incl">包邮 · 法国、美国</i></legend>
-      <label><input type="radio" name="pack" value="2" data-amount="12.99" checked><span><b>2 枚</b><em>US$12.99</em><small>一种颜色</small></span></label>
-      <label><input type="radio" name="pack" value="4" data-amount="19.99"><span><b>4 枚</b><em>US$19.99</em><small>任选两种颜色</small></span></label>
+      <label><input type="radio" name="pack" value="2" data-amount="12.99" data-amount-std="12.99" data-amount-noel="9.99" checked><span><b>2 枚</b><em data-std="US$12.99" data-noel="US$9.99">US$12.99</em><small data-std="一种颜色" data-noel="圣诞限定">一种颜色</small></span></label>
+      <label><input type="radio" name="pack" value="4" data-amount="19.99" data-amount-std="19.99" data-amount-noel="14.99"><span><b>4 枚</b><em data-std="US$19.99" data-noel="US$14.99">US$19.99</em><small data-std="任选两种颜色" data-noel="圣诞限定">任选两种颜色</small></span></label>
     </fieldset>
     <fieldset class="opts">
       <legend>固定方式</legend>
       <label><input type="radio" name="fix" value="adhesive" data-amount="0.00" required><span><b>粘贴款</b><small>牢固不移位</small></span></label>
-      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00"><span><b>磁吸款</b><em>+US$3</em><small>随取随放</small></span></label>
+      <label><input type="radio" name="fix" value="magnetic" data-amount="3.00" data-noel-off><span><b>磁吸款</b><em>+US$3</em><small>随取随放</small></span></label>
     </fieldset>
+    <p class="fine noel-note" data-noel-note hidden>圣诞款：仅有粘贴款，节日特价。随首批生产一起发货，不保证 12 月 25 日前送达。</p>
     <div class="row">
       <label class="hp" for="email">电子邮箱</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
@@ -119,7 +120,7 @@
   <section class="sec faq" id="questions" aria-labelledby="faq-h">
     <div class="wrap faq-grid">
       <h2 id="faq-h">常见问题</h2>
-      <div><details><summary>Deskbread 是什么？</summary><p>一枚带小表情的橡胶小脚垫，装在 iPhone Duo 的背面。手机平放时，它能防止机身因摄像头凸起而晃动。</p></details><details><summary>粘贴款和磁吸款有什么区别？</summary><p>两种的稳定效果相同。粘贴款用背胶固定，装上后保持不动。磁吸款是在背面贴一枚薄片，脚垫通过磁力吸附在上面，可以一下取下、一下装回，比如把手机放进口袋之前。磁吸款需加 US$3。预订时选择即可。</p></details><details><summary>预订是怎么进行的？</summary><p>预订时无需付款。预订用来了解需求：需求足够时，我们开始生产，并发邮件请你确认订单和付款。你可以随时取消。</p></details><details><summary>价格是多少？</summary><p>2 枚 US$12.99，4 枚 US$19.99。磁吸款加 US$3。寄往法国和美国包邮。</p></details><details><summary>什么时候能收到？</summary><p>目前还没有公布日期，这取决于何时开始生产。付款之前我们会告诉你。</p></details><details><summary>寄往哪些地方？</summary><p>首先是法国和美国（包邮）。其他国家和地区也可以预订：付款前我们会确认运费。</p></details><details><summary>我的邮箱会被用来做什么？</summary><p>仅用于就你的预订与你联系。我们不会出售或分享它，你可以随时发邮件至 hfreecsapple@gmail.com 要求删除。</p></details></div>
+      <div><details><summary>Deskbread 是什么？</summary><p>一枚带小表情的橡胶小脚垫，装在 iPhone Duo 的背面。手机平放时，它能防止机身因摄像头凸起而晃动。</p></details><details><summary>粘贴款和磁吸款有什么区别？</summary><p>两种的稳定效果相同。粘贴款用背胶固定，装上后保持不动。磁吸款是在背面贴一枚薄片，脚垫通过磁力吸附在上面，可以一下取下、一下装回，比如把手机放进口袋之前。磁吸款需加 US$3。预订时选择即可。</p></details><details><summary>预订是怎么进行的？</summary><p>预订时无需付款。预订用来了解需求：需求足够时，我们开始生产，并发邮件请你确认订单和付款。你可以随时取消。</p></details><details><summary>价格是多少？</summary><p>2 枚 US$12.99，4 枚 US$19.99。磁吸款加 US$3。寄往法国和美国包邮。圣诞款：2 枚 US$9.99，4 枚 US$14.99，仅有粘贴款。</p></details><details><summary>什么时候能收到？</summary><p>目前还没有公布日期，这取决于何时开始生产。付款之前我们会告诉你。</p></details><details><summary>寄往哪些地方？</summary><p>首先是法国和美国（包邮）。其他国家和地区也可以预订：付款前我们会确认运费。</p></details><details><summary>我的邮箱会被用来做什么？</summary><p>仅用于就你的预订与你联系。我们不会出售或分享它，你可以随时发邮件至 hfreecsapple@gmail.com 要求删除。</p></details></div>
     </div>
   </section>
 </main>

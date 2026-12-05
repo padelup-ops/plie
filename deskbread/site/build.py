@@ -13,7 +13,7 @@ import zipfile
 from urllib.parse import quote
 from pathlib import Path
 
-from texts import COLORS, COUNTRIES, EMAIL, EXTRA, EXTRA_LABEL, LANGS, MONEY, NAME, T
+from texts import COLORS, COUNTRIES, EMAIL, EXTRA, EXTRA_LABEL, LANGS, MONEY, NAME, NOEL, NOEL_PRICE, T
 
 SITE = "https://deskbread.com"
 OLD_SITE = "https://deskbread.netlify.app"  # ancienne adresse, redirigée vers la nouvelle
@@ -119,7 +119,7 @@ def footer(lang, t):
 
 def demo(lang, t):
     swatches = "".join(
-        f'<label title="{e(names[lang])}"><input type="radio" name="tint" value="{v}" data-label="{e(names[lang])}"{" checked" if v == TINT else ""}><span style="--c:{c}"></span><b class="hp">{e(names[lang])}</b></label>'
+        f'<label title="{e(names[lang])}"><input type="radio" name="tint" value="{v}" data-label="{e(names[lang])}"{" checked" if v == TINT else ""}><span style="--c:{c}"{' class="noel"' if v == NOEL else ''}></span><b class="hp">{e(names[lang])}</b></label>'
         for v, c, names in COLORS
     )
     return f"""<div class="tester" id="test" data-demo data-on="0" data-rocks="{e(t["rocks"])}" data-steady="{e(t["steady"])}">
@@ -161,12 +161,19 @@ def share(t):
     </div>"""
 
 
-def option(name, value, title, sub, price="", amount=None, checked=False, required=False):
-    tag = f"<em>{price}</em>" if price else ""
+def option(name, value, title, sub, price="", amount=None, checked=False, required=False, noel=None):
+    # noel : (prix affiché, montant, sous-titre) de l'édition Noël ; "off" : option indisponible pour l'édition Noël.
+    alt = lambda std, new: f' data-std="{e(std)}" data-noel="{e(new)}"' if isinstance(noel, tuple) else ""
+    tag = f"<em{alt(price, noel[0]) if isinstance(noel, tuple) else ''}>{price}</em>" if price else ""
     data = f' data-amount="{amount:.2f}"' if amount is not None else ""
+    if isinstance(noel, tuple):
+        data += f' data-amount-std="{amount:.2f}" data-amount-noel="{noel[1]:.2f}"'
+    elif noel == "off":
+        data += " data-noel-off"
+    small = f"<small{alt(sub, noel[2]) if isinstance(noel, tuple) else ''}>{sub}</small>"
     return (
         f'<label><input type="radio" name="{name}" value="{value}"{data}{" checked" if checked else ""}{" required" if required else ""}>'
-        f"<span><b>{title}</b>{tag}<small>{sub}</small></span></label>"
+        f"<span><b>{title}</b>{tag}{small}</span></label>"
     )
 
 
@@ -174,6 +181,7 @@ def form(lang, t):
     tint_name = next(names[lang] for v, _, names in COLORS if v == TINT)
     p2, p4 = t["price"]
     currency, pre, post, dec, a2, a4 = MONEY[t["price"]]
+    n2, n4, na2, na4 = NOEL_PRICE[t["price"]]
     return f"""<div class="form" data-form data-error="{e(t["error"])}" data-currency="{currency}" data-pre="{pre}" data-post="{post}" data-dec="{dec}">
   <form name="preorder" method="POST" action="{url(lang, "thanks")}" data-netlify="true" netlify-honeypot="bot-field">
     <p class="hp"><label>{t["hp"]} <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
@@ -181,14 +189,15 @@ def form(lang, t):
     <input type="hidden" name="color" value="{TINT}">
     <fieldset class="opts">
       <legend>{t["pack_legend"]}<i class="incl">{t["ship_tag"]}</i></legend>
-      {option("pack", "2", *t["pack2"], price=p2, amount=a2, checked=True)}
-      {option("pack", "4", *t["pack4"], price=p4, amount=a4)}
+      {option("pack", "2", *t["pack2"], price=p2, amount=a2, checked=True, noel=(n2, na2, t["noel_sub2"]))}
+      {option("pack", "4", *t["pack4"], price=p4, amount=a4, noel=(n4, na4, t["noel_sub4"]))}
     </fieldset>
     <fieldset class="opts">
       <legend>{t["fix_legend"]}</legend>
       {option("fix", "adhesive", *t["fix_glue"], amount=0, required=True)}
-      {option("fix", "magnetic", *t["fix_mag"], price=EXTRA_LABEL[t["price"]], amount=EXTRA)}
+      {option("fix", "magnetic", *t["fix_mag"], price=EXTRA_LABEL[t["price"]], amount=EXTRA, noel="off")}
     </fieldset>
+    <p class="fine noel-note" data-noel-note hidden>{t["noel_note"]}</p>
     <div class="row">
       <label class="hp" for="email">{t["f_email"]}</label>
       <input id="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="{t["f_email_ph"]}">

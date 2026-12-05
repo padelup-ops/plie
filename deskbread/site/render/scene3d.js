@@ -1,11 +1,15 @@
 // Scène 3D partagée par les rendus du site et par la vidéo promo.
-// L'iPhone Duo (modèle 3D acheté, duo.glb) posé sur un bureau, et les patins (six couleurs, un petit visage).
+// L'iPhone Duo (modèle 3D acheté, duo.glb) posé sur un bureau, et les patins (six couleurs, un petit visage, et l'édition Noël).
 import * as THREE from 'three';
 import { GLTFLoader } from './lib/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 
 export const COLORS = { black: '#23252B', chalk: '#F4F1EA', cobalt: '#2438E8', citron: '#DDF247', coral: '#FF6F59', forest: '#1F6B4E' };
+// Éditions : hors de la gamme des six couleurs (la vidéo promo n'aligne que COLORS).
+export const EDITIONS = { noel: '#C8102E' };   // Pantone 186 C
+const BODY = { ...COLORS, ...EDITIONS };
 const LIGHT_INK = { black: 1, cobalt: 1, forest: 1 };
+export const NOEL = { snow: '#F4F1EA', ink: '#16181D', holly: '#1F6B4E', cheek: '#FF8FA8' };
 
 // Points d'appui, dans le repère du téléphone debout (écran vers +Z, dos vers −Z), mesurés sur le modèle.
 const BACK = -0.0032, DEEP = -0.0089;           // dos du boîtier, sommet du bloc photo
@@ -34,14 +38,66 @@ const ARC = 24, SEG = ARC + 2;
 const vOf = (deg) => (2 + (deg / 90) * ARC) / SEG;
 function faceTexture(name) {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const c = cv.getContext('2d');
-  c.fillStyle = COLORS[name]; c.fillRect(0, 0, 1024, 512);
+  c.fillStyle = BODY[name]; c.fillRect(0, 0, 1024, 512);
+  if (name === 'noel') snowCap(c);
   const ink = LIGHT_INK[name] ? '#F4F1EA' : '#16181D';
-  const y = (1 - vOf(47)) * 512, cx = 512, glint = LIGHT_INK[name] ? COLORS[name] : '#FFFFFF';
+  const y = (1 - vOf(47)) * 512, cx = 512, glint = LIGHT_INK[name] ? BODY[name] : name === 'noel' ? NOEL.snow : '#FFFFFF';
   const dot = (x, yy, rx, ry, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, yy, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
   c.globalAlpha = name === 'coral' ? 0.6 : 0.85; for (const d of [-1, 1]) dot(cx + d * 138, y, 36, 30, name === 'coral' ? '#FFD3C8' : '#FF8FA8'); c.globalAlpha = 1;
   for (const d of [-1, 1]) { dot(cx + d * 70, y, 28, 38, ink); dot(cx + d * 70 + 9, y - 12, 8, 10, glint); dot(cx + d * 70 + 9, y + 12, 8, 10, glint); }
   dot(cx, y, 11, 15, ink);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+// Édition Noël : un chapeau de neige vu de dessus, avec des coulures sur les côtés et le dos (jamais au-dessus des yeux),
+// et un brin de houx : deux feuilles vertes et trois baies (ni neige ni vert à leur place : le rouge du corps apparaît).
+// Le dessin est fait à plat, vu de dessus, en millimètres (+y vers le visage), puis reporté sur le dôme.
+// Mêmes formules que deskbread/supplier/build_noel.py, qui en tire l'illustration pour le fabricant.
+export const NOEL_TOP = {
+  cap: (deg) => {                                  // rayon du bord de la neige (mm, vu de dessus) ; deg = angle depuis le visage
+    const a = Math.abs(((deg + 540) % 360) - 180), sm = (x) => x * x * (3 - 2 * x);
+    let r = 2.5 + 0.5 * sm(Math.min(1, Math.max(0, (a - 62) / 25))) + 0.05 * Math.sin(deg * Math.PI / 20);
+    for (const [c, w, len] of [[100, 13, 0.45], [140, 15, 0.6], [180, 13, 0.5], [-100, 13, 0.45], [-140, 15, 0.6]]) {
+      const d = (((deg - c + 540) % 360) - 180) / w; if (Math.abs(d) < 1) r += len * Math.cos(d * Math.PI / 2) ** 2;
+    }
+    return r;
+  },
+  holly: { x: 0, y: 1.45, len: 1.45, half: 0.42, tilt: 15 },
+  berries: [[-0.3, 0.1], [0.3, 0.1], [0, -0.26]], berryR: 0.27, ring: 0.12,
+  leafHalf: (t) => Math.pow(Math.sin(Math.PI * t), 0.85) * (0.78 + 0.22 * Math.abs(Math.cos(Math.PI * 3 * t))),
+};
+function noelTop() {
+  const N = 1200, k = N / 12, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d');
+  const P = (x, y) => [N / 2 + x * k, N / 2 - y * k], T = NOEL_TOP, H = T.holly;
+  const poly = (pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...P(...q))); c.closePath(); c.fill(); };
+  const circ = (x, y, r, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(...P(x, y), r * k, 0, Math.PI * 2); c.fill(); };
+  const cap = []; for (let d = 0; d < 360; d += 0.5) { const r = T.cap(d), a = d * Math.PI / 180; cap.push([r * Math.sin(a), r * Math.cos(a)]); }
+  poly(cap, NOEL.snow);
+  for (const side of [-1, 1]) {
+    const a = (side < 0 ? 180 + H.tilt : -H.tilt) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), pts = [];
+    for (let i = 0; i <= 60; i++) { const t = i / 60, w = H.half * T.leafHalf(t); pts.push([H.x + ux * H.len * t - uy * w, H.y + uy * H.len * t + ux * w]); }
+    for (let i = 60; i >= 0; i--) { const t = i / 60, w = H.half * T.leafHalf(t); pts.push([H.x + ux * H.len * t + uy * w, H.y + uy * H.len * t - ux * w]); }
+    poly(pts, NOEL.holly);
+  }
+  for (const [x, y] of T.berries) circ(H.x + x, H.y + y, T.berryR + T.ring, NOEL.snow);
+  for (const [x, y] of T.berries) circ(H.x + x, H.y + y, T.berryR, BODY.noel);
+  return { cv, N, k };
+}
+// Report sur le dôme : chaque point de la texture correspond à un point du dôme, donc à un point de la vue de dessus.
+function snowCap(c) {
+  const { cv, N, k } = noelTop(), top = cv.getContext('2d').getImageData(0, 0, N, N).data;
+  const H = Math.ceil((1 - vOf(40)) * 512), img = c.getImageData(0, 0, 1024, H), out = img.data, S = 3;
+  for (let y = 0; y < H; y++) for (let x = 0; x < 1024; x++) {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
+      const deg = ((1 - (y + (sy + 0.5) / S) / 512) * SEG - 2) / ARC * 90; if (deg < 0) continue;
+      const rho = 5 * Math.pow(Math.cos(Math.min(90, deg) * Math.PI / 180), 0.8), phi = ((x + (sx + 0.5) / S) / 1024) * Math.PI * 2 - Math.PI;
+      const i = Math.round(N / 2 + rho * Math.sin(phi) * k), j = Math.round(N / 2 - rho * Math.cos(phi) * k), o = (j * N + i) * 4;
+      const a = top[o + 3] / 255; r += top[o] * a; g += top[o + 1] * a; b += top[o + 2] * a; n += a;
+    }
+    const q = (y * 1024 + x) * 4, a = n / (S * S); if (!a) continue;
+    out[q] = out[q] * (1 - a) + r / S / S; out[q + 1] = out[q + 1] * (1 - a) + g / S / S; out[q + 2] = out[q + 2] * (1 - a) + b / S / S;
+  }
+  c.putImageData(img, 0, 0);
 }
 function footGeometry() {
   const R = 0.005, HT = BACK - DEEP, pts = [new THREE.Vector2(0, 0), new THREE.Vector2(R, 0), new THREE.Vector2(R, HT * 0.16)];
@@ -86,10 +142,10 @@ export async function createScene({ width, height, dpr = 1 }) {
   const mixer = new THREE.AnimationMixer(g.scene); mixer.clipAction(g.animations.find(c => c.name === 'ArmatureAction_screen')).play(); mixer.setTime(0);
 
   const geo = footGeometry();
-  const mats = Object.fromEntries(Object.keys(COLORS).map(n => { const t = faceTexture(n); return [n, new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.6, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.2 })]; }));
+  const mats = Object.fromEntries(Object.keys(BODY).map(n => { const t = faceTexture(n); return [n, new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.6, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.2 })]; }));
   const makeFoot = () => { const m = new THREE.Mesh(geo, mats.citron); m.castShadow = true; return m; };
   const foot = makeFoot(); phone.add(foot);               // le patin collé au dos du téléphone
-  const loose = Object.keys(COLORS).map(() => { const m = makeFoot(); scene.add(m); return m; }); // les patins posés sur le bureau
+  const loose = Object.keys(BODY).map(() => { const m = makeFoot(); scene.add(m); return m; }); // les patins posés sur le bureau
 
   // L'anneau qui marque l'endroit où le doigt appuie.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.0086, 0.0112, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, toneMapped: false }));

@@ -226,7 +226,21 @@
     };
     const showTotal = () => { form.querySelector('[data-total]').textContent = box.dataset.pre + total().toFixed(2).replace('.', box.dataset.dec) + box.dataset.post; };
     form.querySelectorAll('input[name="pack"], input[name="fix"]').forEach((r) => r.addEventListener('change', showTotal));
-    showTotal();
+
+    // Édition Noël : prix des fêtes sur les packs, et seulement la version à coller.
+    const edition = (noel) => {
+      form.querySelectorAll('input[data-amount-noel]').forEach((r) => { r.dataset.amount = noel ? r.dataset.amountNoel : r.dataset.amountStd; });
+      form.querySelectorAll('[data-noel]').forEach((el) => { el.textContent = noel ? el.dataset.noel : el.dataset.std; });
+      form.querySelectorAll('input[data-noel-off]').forEach((r) => {
+        r.disabled = noel; r.closest('label').classList.toggle('off', noel);
+        if (noel && r.checked) { r.checked = false; const glue = form.querySelector('input[name="fix"]:not([data-noel-off])'); if (glue) glue.checked = true; }
+      });
+      const note = form.querySelector('[data-noel-note]'); if (note) note.hidden = !noel;
+      showTotal();
+    };
+    document.querySelectorAll('input[name="tint"]').forEach((r) => r.addEventListener('change', () => edition(r.value === 'noel')));
+    const color = form.querySelector('input[name="color"]');
+    edition(!!color && color.value === 'noel');
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
