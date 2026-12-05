@@ -21,6 +21,20 @@ final class AppModel {
     @ObservationIgnored let shop: Shop
     /// L'horloge.
     @ObservationIgnored let clock: ClockDesk
+    /// L'aquarium.
+    @ObservationIgnored let aquarium: AquariumDesk
+    /// Le minuteur et l'alarme.
+    @ObservationIgnored let timer: TimerDesk
+    /// Les photos accrochées aux murs.
+    @ObservationIgnored let photos: PhotoDesk
+    /// Le mode concentration.
+    @ObservationIgnored let focus: FocusDesk
+    /// Le petit personnage.
+    @ObservationIgnored let companion: CompanionDesk
+    /// La pièce vivante : météo, lumière du jour, rendez-vous, musique.
+    @ObservationIgnored let living: LivingDesk
+    /// Le mode nuit.
+    @ObservationIgnored let night: NightDesk
     /// Le déplacement des objets au doigt.
     @ObservationIgnored let arranger: Arranger
     var light: LightDirector { stage.light }
@@ -81,6 +95,13 @@ final class AppModel {
         self.stage = stage
         self.shop = shop
         clock = ClockDesk(stage: stage, shop: shop)
+        aquarium = AquariumDesk(stage: stage, shop: shop)
+        timer = TimerDesk(stage: stage, shop: shop)
+        photos = PhotoDesk(stage: stage, shop: shop)
+        focus = FocusDesk(stage: stage, shop: shop)
+        companion = CompanionDesk(stage: stage, shop: shop)
+        living = LivingDesk(stage: stage, shop: shop)
+        night = NightDesk(stage: stage, shop: shop)
         arranger = Arranger(stage: stage)
         decorID = store.string(forKey: "decor") ?? Catalog.baseDecors[0].id
         trackingEnabled = store.object(forKey: "trackingEnabled") as? Bool ?? true
@@ -115,9 +136,56 @@ final class AppModel {
             self?.gravity = g
             self?.updateRig()
         }
+        connectModules()
         readLaunchArguments()
         applyDecor()
         updateRig()
+    }
+
+    // MARK: Les modules entre eux
+
+    /// Ce qui a sonné en dernier : pour savoir, à l'arrêt, si c'était l'alarme du matin.
+    @ObservationIgnored private var lastRing: Ringing?
+    @ObservationIgnored private var heartbeat: Timer?
+
+    /// Relie les modules : chacun ignore les autres, c'est ici qu'ils se parlent.
+    private func connectModules() {
+        // Concentration : la lumière baisse et se réchauffe pendant les pauses, le personnage travaille puis s'étire.
+        focus.onPhaseChange = { [weak self] phase in
+            guard let self else { return }
+            self.stage.light.focusBreak = phase == .rest
+            switch phase {
+            case .work: self.companion.activity = .working
+            case .rest: self.companion.activity = .resting
+            case .idle: self.companion.activity = .free
+            }
+        }
+        // Nuit : l'aquarium se calme, le personnage dort, et le réveil en douceur connaît l'heure de l'alarme.
+        night.nextAlarm = { [weak self] in self?.timer.nextAlarmDate }
+        night.onChange = { [weak self] on in
+            self?.aquarium.calm = on
+            self?.companion.night = on
+        }
+        timer.onRing = { [weak self] ringing in self?.lastRing = ringing }
+        timer.onStop = { [weak self] in
+            guard let self else { return }
+            if self.lastRing == .alarm { self.night.alarmStopped() }
+            self.lastRing = nil
+        }
+        // Un battement par seconde pour tout ce qui suit l'heure.
+        let beat = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(beat, forMode: .common)
+        heartbeat = beat
+    }
+
+    private func tick() {
+        guard active else { return }
+        let now = Date()
+        timer.tick(now)
+        photos.tick(now)
+        focus.tick(now)
+        living.tick(now)
+        night.tick(now)
     }
 
     // MARK: Le décor
@@ -141,6 +209,9 @@ final class AppModel {
     func setActive(_ on: Bool) {
         active = on
         if on { tilt.start() } else { tilt.stop() }
+        living.setActive(on)
+        night.setActive(on)
+        if on { tick() }
         applyTracking()
         applyAwake()
     }
@@ -290,7 +361,8 @@ final class AppModel {
     /// Arguments de lancement pour les captures et les démonstrations (compilation DEBUG seulement) :
     /// `-eye "x,y,z"` impose la position des yeux dans la pièce, en centimètres (« n22 » pour −22) ; `-elevation 70` impose l'angle de l'écran ;
     /// `-hinge 110` simule la charnière ; `-skipIntro YES` passe l'accueil ; `-decor zen` et `-clock flip` choisissent le
-    /// décor et l'horloge ; `-time 10:09` fige l'heure ; `-panel clock` ouvre une page du panneau ; `-pro YES` débloque tout.
+    /// décor et l'horloge ; `-time 10:09` fige l'heure ; `-panel clock` ouvre une page du panneau ; `-pro YES` débloque tout ;
+    /// `-sweep YES` promène le point de vue pour filmer l'effet.
     private func readLaunchArguments() {
         #if DEBUG
         if let text = store.string(forKey: "eye") {
@@ -315,8 +387,21 @@ final class AppModel {
             }
         }
         if let page = store.string(forKey: "panel").flatMap(PanelPage.init(rawValue:)) { panel = page }
+        if store.bool(forKey: "sweep") { startSweep() }
         #endif
     }
+
+    #if DEBUG
+    /// `-sweep YES` : le point de vue se promène tout seul de gauche à droite, pour filmer l'effet sans visage.
+    private func startSweep() {
+        let start = CACurrentMediaTime()
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [rig] _ in
+            let a = Float(CACurrentMediaTime() - start) * 2 * .pi / 8
+            rig.setPeek(Vec2(0.17 * sin(a), 0.035 * sin(a * 0.5 + 1)))
+        }
+        RunLoop.main.add(timer, forMode: .common)
+    }
+    #endif
 
     /// Une charnière simulée, pour le simulateur.
     @ObservationIgnored var debugHinge: Double?

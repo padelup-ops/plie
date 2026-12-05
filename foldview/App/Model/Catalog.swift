@@ -59,7 +59,7 @@ enum Catalog {
     static let grid = DecorEntry(id: "grid", name: T("Quadrillage", "Grid"), symbol: "grid", access: .free,
                                  mood: RoomLight(brightness: 1, warmth: 0.3, azimuth: 0, height: 1.2), make: { GridRoom() })
 
-    static let packs: [Pack] = []
+    static let packs: [Pack] = [.christmas, .halloween, .valentine]
 
     static var decors: [DecorEntry] { baseDecors + packs.flatMap(\.decors) + [grid] }
 

@@ -8,16 +8,27 @@ sur tout iPhone sous iOS 17 ou plus.
 Swift, SwiftUI et SceneKit. SceneKit plutôt que RealityKit : sur iOS 17, RealityKit ne laisse pas imposer une matrice
 de projection, or tout l'effet repose sur une pyramide de vue asymétrique.
 
-## Où en est le projet
+## Ce que fait l'app
 
-| Étape | État |
-| --- | --- |
-| Cœur technique : projection hors axe, pose de l'écran, suivi de la tête, calibration | fait, testé |
-| Prototype : pièce quadrillée, accueil en 3 étapes, réglages | fait, compilé pour simulateur et appareil |
-| Simulation sur un iPhone Duo en 3D | faite (voir plus bas) |
-| Horloges et décors | à faire |
-| Photos dans la pièce, mode concentration | à faire |
-| Pièce vivante (météo, calendrier, musique), personnage, mode nuit, packs, achats | à faire |
+- **La fenêtre** : projection hors axe recalculée à chaque image d'après la position des yeux (ARKit, sinon Vision),
+  sol aligné sur le vrai bureau (CoreMotion), taille physique réelle de l'écran, calibration.
+- **Décors** : bureau zen, chambre de nuit, néon rétro, serre au clair de lune ; lumière réglable (intensité,
+  direction, chaleur).
+- **Horloges 3D** : à volets, à aiguilles, néon, chiffres en volume ; date, 12/24 h, secondes ; on les déplace, les
+  agrandit et les tourne au doigt.
+- **Aquarium** (cinq poissons), **minuteur et alarme** (compte à rebours 3D, effets de fin, sonneries,
+  notifications locales).
+- **Photos** encadrées sur les murs (cinq styles de cadre, diaporama), **mode concentration** (Pomodoro dans la
+  pièce, statistiques Swift Charts, série de jours).
+- **Pièce vivante** : météo à la fenêtre (WeatherKit), lumière qui suit l'heure, prochain rendez-vous sur un post-it
+  (EventKit), morceau en cours en affiche et enceinte qui vibre.
+- **Compagnon** : un petit personnage qui regarde, salue, s'endort, travaille pendant les séances.
+- **Mode nuit** : lumière rouge, luminosité au minimum, sons pour dormir, réveil progressif.
+- **Achats** (StoreKit 2, achats uniques, pas d'abonnement) : « Pro » et trois packs saisonniers (Noël, Halloween,
+  Saint-Valentin).
+
+Tout est en français et en anglais. Rien ne quitte l'appareil : ni les images de la caméra, ni les photos, ni le
+calendrier.
 
 L'effet n'a pas encore été jugé sur un vrai appareil : la compilation, les tests et la simulation passent, mais le
 suivi de la tête ne peut se vérifier qu'en main.
@@ -54,23 +65,31 @@ Ils tournent sur le Mac lui-même, sans simulateur : le cœur ne dépend ni de l
 
 ### Capacités à activer
 
-Aujourd'hui, une seule autorisation :
-
 | Capacité | Pourquoi | Où |
 | --- | --- | --- |
-| Caméra | suivi de la tête | `NSCameraUsageDescription` (déjà dans `project.yml`, en français et en anglais) |
-
-Les étapes suivantes en demanderont d'autres, à ajouter au moment où le code arrive :
-
-| Capacité | Pourquoi | Où |
-| --- | --- | --- |
-| WeatherKit | la météo à la fenêtre | capacité **WeatherKit** sur l'identifiant de l'app (developer.apple.com) et dans Signing & Capabilities |
+| Caméra | suivi de la tête, présence d'un visage pour le compagnon | `NSCameraUsageDescription` |
+| WeatherKit | la météo à la fenêtre | capacité **WeatherKit** sur l'identifiant de l'app (Capabilities **et** App Services, sur developer.apple.com) ; `App/FoldView.entitlements` |
+| Position | la météo du lieu, lever et coucher du soleil | `NSLocationWhenInUseUsageDescription` (précision réduite) |
 | Photos | les photos accrochées au mur | aucune : `PhotosPicker` ne demande pas d'autorisation, l'utilisateur choisit lui-même ses photos |
 | Calendrier | le prochain rendez-vous | `NSCalendarsFullAccessUsageDescription` (lecture seule) |
-| Position | lever et coucher du soleil, météo | `NSLocationWhenInUseUsageDescription` |
-| Musique | le morceau en cours | `NSAppleMusicUsageDescription` (MusicKit) |
-| Notifications | minuteur et alarme quand l'app est fermée | demande à l'exécution, pas de clé |
-| Achats intégrés | Pro et packs saisonniers | capacité **In-App Purchase** (incluse par défaut), produits dans App Store Connect |
+| Musique | le morceau en cours | `NSAppleMusicUsageDescription` |
+| Notifications | minuteur, alarme et fin de séance quand l'app est fermée | demandée à l'exécution, pas de clé |
+| Achats intégrés | Pro et packs saisonniers | capacité **In-App Purchase** (incluse d'office) ; produits `com.padelup.foldview.pro` et `com.padelup.foldview.pack.<christmas, halloween, valentine>` |
+
+Les textes de ces autorisations sont dans `project.yml` (anglais) et `App/Resources/fr.lproj/InfoPlist.strings`
+(français). Chaque autorisation n'est demandée qu'au moment où l'utilisateur allume la fonction qui en a besoin.
+
+### TestFlight
+
+`.github/workflows/foldview-testflight.yml` compile, signe et envoie un build sur TestFlight. Il part quand on change
+`foldview/tools/testflight.txt` (une ligne par envoi). Il lui faut les secrets du dépôt (`ASC_KEY_ID`,
+`ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`, `APPLE_TEAM_ID`, `BUNDLE_ID`) et **la fiche de l'app sur App Store Connect**
+(identifiant `com.padelup.foldview`), qui se crée à la main : l'API d'Apple ne le permet pas.
+
+- `tools/setup.py` (workflow « FoldView - préparation ») : enregistre l'identifiant, active WeatherKit, crée le
+  groupe de testeurs internes, dit si la fiche existe.
+- `tools/iap.py` (workflow « FoldView - achats ») : crée les quatre achats, leurs textes et leurs prix. Ne soumet
+  rien à Apple.
 
 ## Comment c'est rangé
 
@@ -82,18 +101,40 @@ foldview/
     Sources/HeadTracking/  le suivi de la tête : ARKit, Vision, filtre, étalonnage
     Tests/
   App/
-    Model/               l'état de l'app : réglages, capteurs, lien avec la fenêtre
-    Posture/             l'inclinaison (CoreMotion)
-    Scene/               la vue SceneKit, la caméra pilotée à chaque image, la pièce du prototype
-    UI/                  accueil, réglages, pupitre de l'iPhone Duo
-    Support/             charnière de l'iPhone Duo, textes français et anglais, modèle de l'appareil
+    Model/               l'état de l'app, le catalogue (décors, horloges, effets, packs), le déplacement au doigt
+    Scene/               la vue SceneKit, la caméra pilotée à chaque image, la pièce composée, la boîte à outils
+    Decor/  Packs/       les décors de base et les packs saisonniers
+    Clock/  Timer/  Aquarium/  Photos/  Focus/  Weather/  Living/  Character/  Night/   un module par dossier
+    Sound/               les sons (sonneries, ambiances)
+    Store/               les achats (StoreKit 2) et la page d'achat
+    UI/                  accueil, panneau de réglages, pupitre de l'iPhone Duo
+    Posture/  Support/   inclinaison, charnière, textes français et anglais, modèle de l'appareil
   tools/
     sim/                 la simulation three.js et les captures
+    shots.txt            la liste des captures faites sur les simulateurs à chaque envoi
+    sounds.py            fabrique les sons (tout est calculé)
+    setup.py  iap.py     App Store Connect
     icon.py              l'icône
 ```
 
-Les modules Clock, Photos, Focus, Weather, Character et Store viendront chacun dans leur dossier sous `App/`, avec
-la même règle : un décor ou un objet reçoit la forme de la pièce (`RoomLayout`) et ne sait rien de la projection.
+### Comment la pièce est composée
+
+- `RoomScene` (fil du rendu) tient le décor, les objets et la lumière. `RoomStage` est sa poignée côté interface :
+  on y pose un objet (`stage.set(objet, key:)`), on le déplace (`stage.place`), on règle la lumière (`stage.light`).
+- Un **décor** (`Decor`) reconstruit ses murs et ses meubles d'après la boîte de la pièce (`RoomAnchors`), qui change
+  avec l'écran et l'inclinaison, et dit où il préfère voir l'horloge, l'aquarium, les cadres (`spots`).
+- Un **objet** (`RoomFeature`, `Placeable`) se construit dans son propre repère, où 1 vaut le petit côté de la pièce ;
+  c'est `RoomAnchors.transform` qui le pose et le met à l'échelle. Il ne sait rien de la projection.
+- Chaque module a un **pupitre** (`ClockDesk`, `TimerDesk`, `FocusDesk`…) : son état côté interface, gardé d'un
+  lancement à l'autre, et sa page dans le panneau. `AppModel` les crée et les relie entre eux.
+- La lumière (`LightDirector`) se décide à plusieurs : le décor, les réglages de l'utilisateur, l'heure du jour, la
+  pause du mode concentration, le mode nuit, le réveil progressif.
+
+### Ajouter un pack saisonnier
+
+Un fichier dans `App/Packs/` : la classe du décor, puis `extension Pack { static let … }` avec son identifiant, ses
+décors et ses effets ; l'ajouter à `Catalog.packs`. Son produit App Store s'appelle
+`com.padelup.foldview.pack.<id>`. Les listes, la boutique et les droits suivent sans rien toucher d'autre.
 
 ## Le cœur technique
 
@@ -189,8 +230,7 @@ Pour ouvrir la page et bouger la tête à la souris : servir le dossier (`npx ht
 
 ### Le modèle 3D acheté
 
-La simulation utilise le modèle 3D de l'iPhone Duo s'il est présent dans
-`tools/sim/models/iphone_duo_static_opened.fbx` (le fichier n'est pas dans le dépôt : c'est une licence achetée).
-Sans lui, elle dessine un Duo aux bonnes proportions. Le chargement du modèle reprend le pliage des vidéos de Foldly
-(maillages `right…`, `middle…`, `screen_lg`, `screen_sm`, `glass`), mais **n'a pas encore été essayé avec le vrai
-fichier**.
+La simulation utilise le modèle 3D de l'iPhone Duo et ses textures s'ils sont dans `tools/sim/models/` (ils ne sont
+pas dans le dépôt : c'est une licence achetée). Sans eux, elle dessine un Duo aux bonnes proportions. La moitié du
+bloc photo est relevée et sert de fenêtre, l'autre est posée à plat (`raise=screen` pour l'inverse).
+`node capture.mjs inspect models/fichier.fbx` liste ce que contient un modèle.

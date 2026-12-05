@@ -91,11 +91,11 @@ struct ControlPanel: View {
                 switch page {
                 case .decor: DecorPage(model: model)
                 case .clock: ClockPage(model: model)
-                case .timer: ComingSoonPage(page: .timer)
-                case .photos: ComingSoonPage(page: .photos)
-                case .focus: ComingSoonPage(page: .focus)
-                case .living: ComingSoonPage(page: .living)
-                case .night: ComingSoonPage(page: .night)
+                case .timer: TimerPage(desk: model.timer, shop: model.shop, arranger: model.arranger)
+                case .photos: PhotosPage(desk: model.photos, shop: model.shop, arranger: model.arranger)
+                case .focus: FocusPage(desk: model.focus, shop: model.shop, arranger: model.arranger)
+                case .living: LivingPage(desk: model.living, shop: model.shop, arranger: model.arranger)
+                case .night: NightPage(desk: model.night, shop: model.shop)
                 case .shop: ShopPage(shop: model.shop)
                 case .settings: SettingsPage(model: model)
                 }
@@ -107,16 +107,6 @@ struct ControlPanel: View {
         .sheet(isPresented: Binding(get: { model.shop.showPaywall }, set: { model.shop.showPaywall = $0 })) {
             PaywallView(shop: model.shop)
         }
-    }
-}
-
-/// Une page dont le module n'est pas encore arrivé.
-struct ComingSoonPage: View {
-    let page: PanelPage
-
-    var body: some View {
-        ContentUnavailableView(page.title, systemImage: page.symbol,
-                               description: Text(T("Cette partie arrive bientôt.", "This part is coming soon.")))
     }
 }
 
@@ -212,6 +202,12 @@ struct DecorPage: View {
                         model.chooseDecor(entry)
                     }
                 }
+            }
+            Section {
+                AquariumRow(desk: model.aquarium, arranger: model.arranger)
+                CompanionRow(desk: model.companion, arranger: model.arranger)
+            } header: {
+                Text(T("Dans la pièce", "In the room"))
             }
             Section {
                 LabeledSlider(title: T("Intensité", "Brightness"), value: $light.intensity, range: 0.3...1.6,

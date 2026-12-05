@@ -3,6 +3,10 @@ import SwiftUI
 struct RootView: View {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var phase
+    /// Les commandes posées sur la pièce s'effacent après quelques secondes sans toucher l'écran : il ne reste que la
+    /// pièce et l'horloge (mode « toujours allumé »). Un appui les fait revenir.
+    @State private var controlsShown = true
+    @State private var lastTouch = Date()
 
     /// Sur un écran d'un seul tenant, le panneau est une feuille ; sur l'iPhone Duo à moitié plié, il est sur le pupitre.
     private var sheetShown: Binding<Bool> {
@@ -18,10 +22,10 @@ struct RootView: View {
                 VStack(spacing: 0) {
                     // La fenêtre : tout l'écran, ou la moitié relevée de l'iPhone Duo.
                     Stage(model: model)
-                        .overlay { PeekSurface(model: model) }
+                        .overlay { PeekSurface(model: model) { lastTouch = Date() } }
                     if posture == .stand {
                         // La moitié posée sur le bureau : le sol de la pièce s'y prolonge, à l'échelle.
-                        DeckView(model: model)
+                        DeckView(model: model, awake: controlsShown) { lastTouch = Date() }
                             .frame(height: geo.size.height / 2)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
@@ -32,11 +36,20 @@ struct RootView: View {
                         .padding(.horizontal, 14)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .transition(.move(edge: .top).combined(with: .opacity))
-                } else if posture != .stand, model.onboardingDone {
+                } else if posture != .stand, model.onboardingDone, controlsShown {
                     FloatingControls(model: model)
                         .padding(.horizontal, 18)
                         .padding(.bottom, max(18, geo.safeAreaInsets.bottom + 8))
                         .frame(maxHeight: .infinity, alignment: .bottom)
+                        .transition(.opacity)
+                }
+                if let ringing = model.timer.ringing, model.onboardingDone {
+                    // Ça sonne : de quoi arrêter sans ouvrir le panneau.
+                    RingBanner(timer: model.timer, ringing: ringing)
+                        .padding(.top, max(14, geo.safeAreaInsets.top + 6))
+                        .padding(.horizontal, 14)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 if !model.onboardingDone {
                     OnboardingView(model: model, posture: posture)
@@ -46,6 +59,8 @@ struct RootView: View {
             .animation(.easeInOut(duration: 0.3), value: posture)
             .animation(.easeOut(duration: 0.25), value: model.onboardingDone)
             .animation(.easeOut(duration: 0.2), value: model.arranger.active)
+            .animation(.easeInOut(duration: 0.6), value: controlsShown)
+            .animation(.easeOut(duration: 0.25), value: model.timer.ringing)
             .onChange(of: posture, initial: true) { _, new in model.posture = new }
         }
         .ignoresSafeArea()
@@ -57,6 +72,11 @@ struct RootView: View {
             if let simulated = model.debugHinge { model.hingeAngle = simulated }
         }
         .onChange(of: phase, initial: true) { _, new in model.setActive(new == .active) }
+        .task(id: lastTouch) {
+            controlsShown = true
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { controlsShown = false }
+        }
         .sheet(isPresented: sheetShown) {
             ControlPanel(model: model)
                 .presentationDetents([.height(330), .medium, .large])
@@ -74,14 +94,18 @@ struct RootView: View {
 /// (`Arranger`), on glisse pour le déplacer, on pince pour sa taille, on tourne deux doigts pour le faire pivoter.
 struct PeekSurface: View {
     let model: AppModel
+    /// On a touché la pièce : les commandes reviennent.
+    var onTouch: () -> Void = {}
 
     var body: some View {
         GeometryReader { geo in
             Color.clear
                 .contentShape(Rectangle())
+                .onTapGesture { onTouch() }
                 .gesture(
                     DragGesture(minimumDistance: 4)
                         .onChanged { value in
+                            if abs(value.translation.width) + abs(value.translation.height) < 12 { onTouch() }
                             if model.arranger.active {
                                 model.arranger.drag(from: value.startLocation, to: value.location, in: geo.size)
                             } else if !model.faceVisible {
@@ -143,6 +167,37 @@ struct ArrangeBar: View {
     }
 }
 
+/// Le bandeau affiché quand le minuteur ou l'alarme sonne.
+struct RingBanner: View {
+    let timer: TimerDesk
+    let ringing: Ringing
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: ringing == .alarm ? "alarm.fill" : "timer")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Ink.glow)
+            Text(ringing == .alarm ? T("C'est l'heure", "Time to wake up") : T("Minuteur terminé", "Timer done"))
+                .font(.system(.subheadline, design: .rounded, weight: .bold))
+            Spacer(minLength: 0)
+            if ringing == .alarm {
+                Button(T("9 min", "9 min")) { timer.snooze() }
+                    .accessibilityLabel(T("Répéter dans 9 minutes", "Snooze for 9 minutes"))
+            }
+            Button(T("Arrêter", "Stop")) { timer.stopRinging() }
+                .buttonStyle(.borderedProminent)
+                .tint(Ink.glow)
+                .foregroundStyle(Ink.night)
+        }
+        .buttonStyle(.bordered)
+        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+        .foregroundStyle(Ink.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
 /// Les commandes posées sur la pièce, quand l'écran est d'un seul tenant.
 struct FloatingControls: View {
     @Bindable var model: AppModel
@@ -166,6 +221,9 @@ struct FloatingControls: View {
 /// donc tel quel, à l'échelle 1, sans perspective à calculer. Ce qui est dans le plan de l'écran ne bouge pas avec la tête.
 struct DeckView: View {
     @Bindable var model: AppModel
+    /// Faux après quelques secondes sans toucher : les commandes s'estompent pour ne pas marquer l'écran.
+    var awake = true
+    var onTouch: () -> Void = {}
 
     var body: some View {
         ZStack {
@@ -213,7 +271,7 @@ struct DeckView: View {
             }
             .padding(.top, 40)
             .frame(maxHeight: .infinity, alignment: .center)
-            .opacity(model.panel == nil ? 1 : 0)
+            .opacity(model.panel == nil ? (awake ? 1 : 0.18) : 0)
 
             if model.panel != nil {
                 // Le panneau de réglages tient sur la moitié posée : la fenêtre reste entièrement visible.
@@ -223,5 +281,7 @@ struct DeckView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: model.panel)
+        .animation(.easeInOut(duration: 0.6), value: awake)
+        .simultaneousGesture(TapGesture().onEnded { onTouch() })
     }
 }

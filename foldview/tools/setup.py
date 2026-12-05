@@ -43,16 +43,12 @@ else:
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", app_id, "" if "data" in r else r)
     bundle = r.get("data", {}).get("id")
 
-# Les capacités de l'identifiant : la météo (WeatherKit). Les achats intégrés sont là d'office.
+# Les capacités de l'identifiant. WeatherKit ne se règle pas par cette API (elle ne connaît pas ce type) : on dit
+# seulement ce qui est là. Elle s'active sur developer.apple.com (Identifiers > l'app > Capabilities et App Services),
+# ou d'elle-même à la signature automatique quand l'app la demande.
 if bundle:
-    have = {c["attributes"]["capabilityType"] for c in call("GET", f"/v1/bundleIds/{bundle}/bundleIdCapabilities").get("data", [])}
-    for capability in ["WEATHERKIT"]:
-        if capability in have:
-            print("ok     capacité déjà là :", capability)
-            continue
-        r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": capability},
-                                                               "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle}}}}})
-        print("ok     capacité activée :" if "data" in r else "ÉCHEC  capacité :", capability, "" if "data" in r else r)
+    have = sorted(c["attributes"]["capabilityType"] for c in call("GET", f"/v1/bundleIds/{bundle}/bundleIdCapabilities").get("data", []))
+    print("CAPACITÉS", ", ".join(have) or "aucune")
 
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == app_id]
