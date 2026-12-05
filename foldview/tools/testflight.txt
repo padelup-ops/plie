@@ -1,0 +1,2 @@
+# Une ligne par envoi sur TestFlight : la date, et ce que la version apporte. Changer ce fichier lance l'envoi.
+2026-12-05  Première version de test : les 4 décors, les 4 horloges, aquarium, minuteur et alarme, photos, concentration, pièce vivante, compagnon, mode nuit, packs de saison.
