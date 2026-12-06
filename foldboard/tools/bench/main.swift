@@ -672,6 +672,15 @@ let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
 let numberTintOK = KeyboardCanvas.verifyNumberRowTint()
 let properOK = KeyboardCanvas.verifyProperNouns()
 let cleanOK = KeyboardCanvas.verifySuggestable()
+let ctxOK: Bool = {
+    let a = KBSettings.contextChecked("closed-landscape", keyboardWidth: 801, screen: CGSize(width: 678, height: 466), closed: nil)
+    let b = KBSettings.contextChecked("closed-landscape", keyboardWidth: 678, screen: CGSize(width: 678, height: 466), closed: nil)
+    let s = KBSuggest(); s.language = "en_US"; s.setCapitals(["AFK", "JFK"])
+    let afk = s.correction(for: "Afk", before: "Afk") == "AFK" && s.correction(for: "jfk", before: "to jfk") == "JFK"
+    let ok = a == "open-landscape" && b == "closed-landscape" && afk
+    print("RESULT écran annoncé : 801 pt sur l'écran extérieur → \(a), 678 pt → \(b), sigles \(afk) \(ok ? "yes" : "no")")
+    return ok
+}()
 let emojiOK: Bool = {
     let all = KBEmoji.categories.flatMap { $0.list }
     let thumbs = EmojiData.tones["👍"]
@@ -685,7 +694,7 @@ let emojiOK: Bool = {
     return ok
 }()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK || !ctxOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }

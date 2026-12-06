@@ -1008,9 +1008,12 @@ final class KBSuggest {
         // Tes remplacements de texte (Réglages > Clavier) : toujours appliqués, même courts (« ty » → « Thank you »).
         if let r = replacements[low] { return r }
         // « Mes mots » : jamais corrigés ; seulement écrits comme tu les as enregistrés (la majuscule d'un nom).
-        if let m = mine[low] { return word == low && m != low ? m : nil }
-        // « Noms à mettre en majuscule » : la majuscule, rien d'autre (« brody » → « Brody »).
-        if let c = capitals[low] { return word == low && c != low ? c : nil }
+        // En début de phrase, iOS a déjà mis la première lettre en capitale (« Afk ») : un sigle de tes listes (AFK, JFK)
+        // s'écrit quand même en entier (Brett).
+        let startCap = low.prefix(1).uppercased() + low.dropFirst()
+        if let m = mine[low] { return (word == low || (word == startCap && m == m.uppercased())) && m != word ? m : nil }
+        // « Noms à mettre en majuscule » : la majuscule, rien d'autre (« brody » → « Brody », « Afk » → « AFK »).
+        if let c = capitals[low] { return (word == low || word == startCap) && c != word ? c : nil }
         // Les mots à trait d'union tapés d'un bloc : « estce » → « est-ce », « peutetre » → « peut-être ».
         if language.hasPrefix("fr"), let h = Self.frHyphen[low.replacingOccurrences(of: "'", with: "’")] {
             return matchCase(h, like: word)

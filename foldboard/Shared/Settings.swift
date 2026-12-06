@@ -529,6 +529,9 @@ struct KBSettings: Codable, Equatable {
     /// Seulement pour un écran annoncé aux proportions de l'écran extérieur du Duo (un iPhone classique est plus allongé).
     static func contextChecked(_ context: String, keyboardWidth w: Double, screen: CGSize, closed: Bool?) -> String {
         let sw = Double(screen.width), sh = Double(screen.height)
+        // L'écran extérieur annoncé en paysage (678 × 466) alors que le clavier fait 801 pt : il est sur l'écran intérieur
+        // en paysage. Le clavier s'ouvrait coupé en deux, sans le raccourci des dispositions (Brett, dans la recherche).
+        if closed != true, w > 50, sw > sh, sh >= 420, sh <= 520, w > sw + 20 { return w >= 760 ? "open-landscape" : "open-portrait" }
         guard w > 50, sw > 0, sh > sw, sw / sh > 0.6, sw >= 420, sw <= 520, w > sw + 20 else { return context }
         // Aussi large que le grand côté de l'écran extérieur, et la charnière ne dit pas « ouvert » : écran
         // extérieur tenu en paysage.
