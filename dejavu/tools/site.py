@@ -2,7 +2,8 @@
 
     python3 dejavu/tools/site.py
 
-Le style (assets/rm.css), les animations (assets/rm.js) et les images sont à côté, écrits à la main.
+Le style (assets/rm.css) et les démonstrations (assets/rm.js) sont à côté, écrits à la main ; les images et les
+vidéos de assets/3d sortent de dejavu/tools/site3d/render.js.
 L'adresse d'assistance est celle des autres apps du site : elle est lue dans leurs pages, pas recopiée ici.
 """
 import html
@@ -35,29 +36,26 @@ TEXT = {
                "Un miroir te montre le présent, et une vidéo se relit plus tard. Rewind Mirror fait autre chose : l'écran a toujours quelques secondes de retard. Tu fais, tu regardes, tu recommences."),
         "ruler_cap": ("Différé, en secondes", "12 à 60 : Pro"),
         "camera": "Activer ma caméra",
-        "camera_note": "Simulation web. Sans caméra, c'est un personnage dessiné qui fait le geste.",
-        "s1_copy": [("Essaie ici, tout de suite.", "Choisis un retard sur la règle, lève les bras, puis regarde : l'écran du Duo te suit avec du retard, la vignette te montre le direct."),
+        "camera_note": "Simulation web. Sans caméra, une danseuse filmée fait le geste.",
+        "s1_copy": [("Essaie ici, tout de suite.", "Choisis un retard sur la règle : l'écran du Duo rejoue le geste avec ce retard, la vignette montre le direct."),
                     ("", "Avec ta caméra, c'est toi. L'image reste dans cet onglet : elle n'est ni enregistrée ni envoyée, et elle s'efface en quelques secondes.")],
         "s2": ("02 / La molette temporelle", "Plie le téléphone, le temps recule.",
                "Sur iPhone Duo, la charnière devient une commande. Plus tu plies, plus l'image remonte loin, jusqu'à 10 secondes. Tu déplies : tu reviens au miroir."),
         "fold_cap": ("À plat · 180° · −3 s", "Plié · 122° · −13 s"),
         "hero_alt": "iPhone Duo ouvert : le direct à gauche de la pliure, le même geste trois secondes plus tôt à droite.",
         "outer_alt": "iPhone Duo ouvert, vu de dos : les caméras, et l'écran extérieur qui montre le reflet différé.",
-        "diagram": "Qui voit quoi : les caméras arrière filment, l'écran extérieur renvoie le reflet, tu gardes le direct à l'intérieur.",
         "fold_label": "Plier le téléphone",
         "s2_copy": [("Un geste, pas un menu.", "Tu viens de rater un appui ou de réussir une figure ? Pas besoin de chercher un bouton : tu plies, tu revois l'instant, tu déplies."),
                     ("", "Un cran sous les doigts toutes les demi-secondes parcourues. La molette est offerte, et elle se coupe dans les réglages.")],
-        "shot_wheel": "L'app sur iPhone Duo ouvert : la molette a ramené l'image 4,4 secondes en arrière. Rendu réel, avec le personnage de démonstration.",
         "s3": ("03 / Duo ouvert", "Tu filmes, l'autre se voit.",
                "Duo ouvert, les caméras arrière filment la personne en face. L'écran extérieur lui montre son reflet différé ; toi, tu gardes le direct et les commandes à l'intérieur."),
         "s3_copy": [("Une console de coach.", "Le direct d'un côté de la pliure, le différé de l'autre. La personne filmée n'a rien à tenir, rien à toucher : elle bouge, puis elle se regarde."),
                     ("", "Professeur de danse, entraîneur, kiné, parent au bord du terrain : tu corriges pendant que ça se passe, pas après.")],
-        "shot_console": "La console sur l'écran intérieur : le direct à gauche, trois secondes plus tôt à droite.",
         "s4": ("04 / Trois postures", "Fermé, à moitié plié, ouvert.", "L'app change de visage avec le téléphone. Sur un iPhone classique, c'est la première."),
         "postures": [("Fermé, ou iPhone", "Le miroir plein écran", "Cale le téléphone, recule d'un pas, fais ton geste. Les commandes restent sous le pouce."),
                      ("À moitié plié", "Il tient debout tout seul", "Posé comme un petit ordinateur : ton reflet sur la moitié relevée, les commandes sur la moitié à plat. Pas besoin de trépied."),
                      ("Ouvert", "La console et l'écran extérieur", "Les caméras arrière filment, l'écran extérieur montre le reflet à la personne filmée.")],
-        "shots_app": ("Écran extérieur du Duo, ou iPhone : le miroir différé plein écran.", "Écran intérieur : le direct, le différé, la règle et les six touches."),
+        "shots_app": ("Duo fermé, ou iPhone : le miroir différé plein écran, la règle et les touches sous le pouce.", "Duo ouvert : le direct à gauche de la pliure, trois secondes plus tôt à droite, la règle et les six touches."),
         "s5": ("05 / Pour quoi faire", "Tout ce qui se corrige en se voyant.", "Quelques secondes de retard suffisent pour finir son geste, lever les yeux et se voir le faire."),
         "uses": [("Danse", "Un pas, un tour, une arrivée : tu vérifies la ligne sans casser l'élan."),
                  ("Sport", "Swing, service, squat, lancer franc : la répétition suivante est déjà meilleure."),
@@ -74,13 +72,12 @@ TEXT = {
         "contact": "Une question, une idée, envie de tester ?",
         "write": "Écrire à l'assistance",
         "privacy": "Confidentialité", "support": "Assistance",
-        "legal": "iPhone, App Store et TestFlight sont des marques d'Apple Inc. Le téléphone animé est un modèle 3D, et ses écrans y sont redessinés d'après l'app. Les captures de l'app sont des rendus réels, avec le personnage de démonstration.",
-        "words": {"comma": True, "lang": "fr", "filmed": "LA PERSONNE FILMÉE", "you": "TOI",
-                  "outerScreen": "ÉCRAN EXTÉRIEUR", "live": "DIRECT", "warmup": "TON REFLET ARRIVE DANS",
+        "legal": "iPhone, App Store et TestFlight sont des marques d'Apple Inc. Le téléphone est un modèle 3D, et ses écrans y sont redessinés d'après l'app. La danseuse vient d'une vidéo de la banque d'images Mixkit.",
+        "words": {"comma": True, "lang": "fr", "live": "DIRECT", "warmup": "TON REFLET ARRIVE DANS",
                   "start": "Activer ma caméra", "stop": "Couper la caméra",
                   "cameraOn": "C'est toi, avec du retard. Rien ne quitte cet onglet.",
-                  "cameraOff": "Caméra coupée. Le personnage dessiné a repris.",
-                  "noCamera": "Pas de caméra disponible ici : le personnage dessiné fait le geste à ta place."},
+                  "cameraOff": "Caméra coupée. La danseuse a repris.",
+                  "noCamera": "Pas de caméra disponible ici : la danseuse fait le geste à ta place."},
         "p_title": "Confidentialité",
         "p_intro": "Rewind Mirror a été conçu pour ne rien savoir de toi. Voici, précisément, ce qui se passe.",
         "p_sections": [
@@ -110,29 +107,26 @@ TEXT = {
                "A mirror shows you the present, and a video is watched later. Rewind Mirror does something else: the screen always runs a few seconds late. You do, you look, you go again."),
         "ruler_cap": ("Delay, in seconds", "12 to 60: Pro"),
         "camera": "Turn on my camera",
-        "camera_note": "Web simulation. Without a camera, a drawn figure does the move.",
-        "s1_copy": [("Try it here, right now.", "Pick a delay on the ruler, raise your arms, then look: the Duo's screen follows you late, the small picture shows you live."),
+        "camera_note": "Web simulation. Without a camera, a filmed dancer does the move.",
+        "s1_copy": [("Try it here, right now.", "Pick a delay on the ruler: the Duo's screen replays the move that much later, the small picture shows it live."),
                     ("", "With your camera, it is you. The picture stays in this tab: it is neither recorded nor uploaded, and it is gone within seconds.")],
         "s2": ("02 / The time wheel", "Fold the phone, time rewinds.",
                "On iPhone Duo, the hinge becomes a control. The more you fold, the further back the picture goes, up to 10 seconds. Unfold and you are back at the mirror."),
         "fold_cap": ("Flat · 180° · −3 s", "Folded · 122° · −13 s"),
         "hero_alt": "An open iPhone Duo: live on the left of the fold, the same move three seconds earlier on the right.",
         "outer_alt": "An open iPhone Duo seen from the back: the cameras, and the outer screen showing the delayed replay.",
-        "diagram": "Who sees what: the rear cameras film, the outer screen plays the replay back, you keep the live view inside.",
         "fold_label": "Fold the phone",
         "s2_copy": [("A gesture, not a menu.", "Just missed a landing, or nailed a trick? No button to hunt for: fold, see the moment again, unfold."),
                     ("", "One click under your fingers for every half second travelled. The time wheel is free, and you can switch it off in settings.")],
-        "shot_wheel": "The app on an open iPhone Duo: the time wheel has taken the picture 4.4 seconds back. Real render, with the demo figure.",
         "s3": ("03 / Duo open", "You film, they watch themselves.",
                "With the Duo open, the rear cameras film the person in front of you. The outer screen shows them their delayed replay; you keep the live view and the controls inside."),
         "s3_copy": [("A coach's console.", "Live on one side of the fold, delayed on the other. The person filmed has nothing to hold and nothing to tap: they move, then they look."),
                     ("", "Dance teacher, coach, physio, parent on the sideline: you correct while it happens, not afterwards.")],
-        "shot_console": "The console on the inner screen: live on the left, three seconds earlier on the right.",
         "s4": ("04 / Three postures", "Closed, half folded, open.", "The app changes with the phone. On a regular iPhone, it is the first one."),
         "postures": [("Closed, or iPhone", "The mirror, full screen", "Prop the phone up, step back, do your move. The controls stay under your thumb."),
                      ("Half folded", "It stands on its own", "Set down like a tiny laptop: your replay on the upright half, the controls on the flat half. No tripod needed."),
                      ("Open", "The console and the outer screen", "The rear cameras film, the outer screen shows the replay to the person filmed.")],
-        "shots_app": ("The Duo's outer screen, or an iPhone: the delayed mirror, full screen.", "Inner screen: live, delayed, the ruler and the six keys."),
+        "shots_app": ("Duo closed, or an iPhone: the delayed mirror full screen, the ruler and the keys under your thumb.", "Duo open: live on the left of the fold, three seconds earlier on the right, the ruler and the six keys."),
         "s5": ("05 / What it is for", "Anything you fix by watching.", "A few seconds of delay is enough to finish your move, look up and watch yourself do it."),
         "uses": [("Dance", "A step, a turn, a landing: check the line without losing the flow."),
                  ("Sport", "Swing, serve, squat, free throw: the next rep is already better."),
@@ -149,13 +143,12 @@ TEXT = {
         "contact": "A question, an idea, want to test it?",
         "write": "Write to support",
         "privacy": "Privacy", "support": "Support",
-        "legal": "iPhone, App Store and TestFlight are trademarks of Apple Inc. The animated phone is a 3D model, with its screens redrawn from the app. App captures are real renders, with the demo figure.",
-        "words": {"comma": False, "lang": "en", "filmed": "THE PERSON FILMED", "you": "YOU",
-                  "outerScreen": "OUTER SCREEN", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN",
+        "legal": "iPhone, App Store and TestFlight are trademarks of Apple Inc. The phone is a 3D model, with its screens redrawn from the app. The dancer comes from a Mixkit stock video.",
+        "words": {"comma": False, "lang": "en", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN",
                   "start": "Turn on my camera", "stop": "Turn the camera off",
                   "cameraOn": "That is you, running late. Nothing leaves this tab.",
-                  "cameraOff": "Camera off. The drawn figure is back.",
-                  "noCamera": "No camera available here: the drawn figure does the move for you."},
+                  "cameraOff": "Camera off. The dancer is back.",
+                  "noCamera": "No camera available here: the dancer does the move for you."},
         "p_title": "Privacy",
         "p_intro": "Rewind Mirror was built to know nothing about you. Here is exactly what happens.",
         "p_sections": [
@@ -283,6 +276,7 @@ def index(t):
         <div class="duo">
           <canvas data-scene="mirror" aria-hidden="true"></canvas>
           <img src="../assets/3d/closed.webp" width="760" height="1040" alt="">
+          <video class="clip" id="demo-clip" muted loop playsinline preload="auto" poster="../assets/3d/demo.webp" src="../assets/3d/demo.mp4" aria-hidden="true" tabindex="-1"></video>
         </div>
         <p class="hud"><i></i><span class="digits" id="mirror-delay">&minus;3 s</span></p>
       </div>
@@ -315,10 +309,6 @@ def index(t):
       <p class="fold-cap"><span>{esc(t['fold_cap'][0])}</span><span>{esc(t['fold_cap'][1])}</span></p>
     </div>
   </div>
-  <figure class="shot big" data-reveal style="margin-top:44px">
-    <img src="../assets/img/wheel.webp" width="1400" height="985" loading="lazy" alt="{esc(t['shot_wheel'])}">
-    <figcaption>{esc(t['shot_wheel'])}</figcaption>
-  </figure>
 </div></section>
 
 <section class="section" id="duo"><div class="wrap">
@@ -333,22 +323,18 @@ def index(t):
       {copy(t['s3_copy'])}
     </div>
   </div>
-  <figure class="shot big" data-reveal style="margin-top:44px">
-    <div class="stage strip"><canvas data-scene="outer" aria-hidden="true"></canvas></div>
-    <figcaption>{esc(t['diagram'])}</figcaption>
-  </figure>
 </div></section>
 
 <section class="section" id="postures"><div class="wrap">
   {section_head(t['s4'])}
   <div class="cols three">{postures}</div>
   <div class="pair" style="margin-top:44px">
-    <figure class="shot phone" data-reveal>
-      <img src="../assets/img/cover.webp" width="700" height="1018" loading="lazy" alt="{esc(t['shots_app'][0])}">
+    <figure class="shot" data-reveal>
+      <img src="../assets/3d/posture-closed-{t['lang']}.webp" width="700" height="900" loading="lazy" alt="{esc(t['shots_app'][0])}">
       <figcaption>{esc(t['shots_app'][0])}</figcaption>
     </figure>
     <figure class="shot" data-reveal>
-      <img src="../assets/img/console.webp" width="1400" height="985" loading="lazy" alt="{esc(t['shots_app'][1])}">
+      <img src="../assets/3d/posture-open-{t['lang']}.webp" width="1400" height="900" loading="lazy" alt="{esc(t['shots_app'][1])}">
       <figcaption>{esc(t['shots_app'][1])}</figcaption>
     </figure>
   </div>

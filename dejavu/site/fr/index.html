@@ -53,6 +53,7 @@
         <div class="duo">
           <canvas data-scene="mirror" aria-hidden="true"></canvas>
           <img src="../assets/3d/closed.webp" width="760" height="1040" alt="">
+          <video class="clip" id="demo-clip" muted loop playsinline preload="auto" poster="../assets/3d/demo.webp" src="../assets/3d/demo.mp4" aria-hidden="true" tabindex="-1"></video>
         </div>
         <p class="hud"><i></i><span class="digits" id="mirror-delay">&minus;3 s</span></p>
       </div>
@@ -63,13 +64,13 @@
         </div>
         <div class="row">
           <button class="key ghost" type="button" id="camera-button">Activer ma caméra</button>
-          <p class="fine" id="camera-note" aria-live="polite">Simulation web. Sans caméra, c&#x27;est un personnage dessiné qui fait le geste.</p>
+          <p class="fine" id="camera-note" aria-live="polite">Simulation web. Sans caméra, une danseuse filmée fait le geste.</p>
         </div>
       </div>
     </div>
     <div class="copy" data-reveal>
       <h3>Essaie ici, tout de suite.</h3>
-      <p>Choisis un retard sur la règle, lève les bras, puis regarde : l&#x27;écran du Duo te suit avec du retard, la vignette te montre le direct.</p>
+      <p>Choisis un retard sur la règle : l&#x27;écran du Duo rejoue le geste avec ce retard, la vignette montre le direct.</p>
       <p>Avec ta caméra, c&#x27;est toi. L&#x27;image reste dans cet onglet : elle n&#x27;est ni enregistrée ni envoyée, et elle s&#x27;efface en quelques secondes.</p>
     </div>
   </div>
@@ -92,10 +93,6 @@
       <p class="fold-cap"><span>À plat · 180° · −3 s</span><span>Plié · 122° · −13 s</span></p>
     </div>
   </div>
-  <figure class="shot big" data-reveal style="margin-top:44px">
-    <img src="../assets/img/wheel.webp" width="1400" height="985" loading="lazy" alt="L&#x27;app sur iPhone Duo ouvert : la molette a ramené l&#x27;image 4,4 secondes en arrière. Rendu réel, avec le personnage de démonstration.">
-    <figcaption>L&#x27;app sur iPhone Duo ouvert : la molette a ramené l&#x27;image 4,4 secondes en arrière. Rendu réel, avec le personnage de démonstration.</figcaption>
-  </figure>
 </div></section>
 
 <section class="section" id="duo"><div class="wrap">
@@ -115,10 +112,6 @@
       <p>Professeur de danse, entraîneur, kiné, parent au bord du terrain : tu corriges pendant que ça se passe, pas après.</p>
     </div>
   </div>
-  <figure class="shot big" data-reveal style="margin-top:44px">
-    <div class="stage strip"><canvas data-scene="outer" aria-hidden="true"></canvas></div>
-    <figcaption>Qui voit quoi : les caméras arrière filment, l&#x27;écran extérieur renvoie le reflet, tu gardes le direct à l&#x27;intérieur.</figcaption>
-  </figure>
 </div></section>
 
 <section class="section" id="postures"><div class="wrap">
@@ -128,13 +121,13 @@
   </div>
   <div class="cols three"><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><rect x="100" y="14" width="20" height="64" rx="5" fill="none" stroke="#efebe2" stroke-width="2.5"/><line x1="110" y1="14" x2="110" y2="78" stroke="#ff5b26" stroke-width="1.5"/></svg><p class="label">Fermé, ou iPhone</p><h3>Le miroir plein écran</h3><p>Cale le téléphone, recule d&#x27;un pas, fais ton geste. Les commandes restent sous le pouce.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><path d="M80 78 H140 L162 18" fill="none" stroke="#efebe2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="78" r="5" fill="#ff5b26"/></svg><p class="label">À moitié plié</p><h3>Il tient debout tout seul</h3><p>Posé comme un petit ordinateur : ton reflet sur la moitié relevée, les commandes sur la moitié à plat. Pas besoin de trépied.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><line x1="110" y1="12" x2="110" y2="76" stroke="#efebe2" stroke-width="5" stroke-linecap="round"/><rect x="104" y="22" width="3" height="44" fill="#ff5b26"/><path d="M60 44 H96 M124 44 H160" stroke="#948f85" stroke-width="1.5" stroke-dasharray="5 6"/></svg><p class="label">Ouvert</p><h3>La console et l&#x27;écran extérieur</h3><p>Les caméras arrière filment, l&#x27;écran extérieur montre le reflet à la personne filmée.</p></div></div>
   <div class="pair" style="margin-top:44px">
-    <figure class="shot phone" data-reveal>
-      <img src="../assets/img/cover.webp" width="700" height="1018" loading="lazy" alt="Écran extérieur du Duo, ou iPhone : le miroir différé plein écran.">
-      <figcaption>Écran extérieur du Duo, ou iPhone : le miroir différé plein écran.</figcaption>
+    <figure class="shot" data-reveal>
+      <img src="../assets/3d/posture-closed-fr.webp" width="700" height="900" loading="lazy" alt="Duo fermé, ou iPhone : le miroir différé plein écran, la règle et les touches sous le pouce.">
+      <figcaption>Duo fermé, ou iPhone : le miroir différé plein écran, la règle et les touches sous le pouce.</figcaption>
     </figure>
     <figure class="shot" data-reveal>
-      <img src="../assets/img/console.webp" width="1400" height="985" loading="lazy" alt="Écran intérieur : le direct, le différé, la règle et les six touches.">
-      <figcaption>Écran intérieur : le direct, le différé, la règle et les six touches.</figcaption>
+      <img src="../assets/3d/posture-open-fr.webp" width="1400" height="900" loading="lazy" alt="Duo ouvert : le direct à gauche de la pliure, trois secondes plus tôt à droite, la règle et les six touches.">
+      <figcaption>Duo ouvert : le direct à gauche de la pliure, trois secondes plus tôt à droite, la règle et les six touches.</figcaption>
     </figure>
   </div>
 </div></section>
@@ -181,9 +174,9 @@
 <footer><div class="wrap">
   <a class="brand" href="./"><img src="../icon.png" alt="" width="28" height="28">REWIND MIRROR</a>
   <nav aria-label="Assistance"><a href="privacy.html">Confidentialité</a><a href="mailto:hfreecsapple@gmail.com?subject=Rewind%20Mirror">Assistance</a><a href="../en/" lang="en">English</a></nav>
-  <p class="legal">iPhone, App Store et TestFlight sont des marques d&#x27;Apple Inc. Le téléphone animé est un modèle 3D, et ses écrans y sont redessinés d&#x27;après l&#x27;app. Les captures de l&#x27;app sont des rendus réels, avec le personnage de démonstration.</p>
+  <p class="legal">iPhone, App Store et TestFlight sont des marques d&#x27;Apple Inc. Le téléphone est un modèle 3D, et ses écrans y sont redessinés d&#x27;après l&#x27;app. La danseuse vient d&#x27;une vidéo de la banque d&#x27;images Mixkit.</p>
 </div></footer>
-<script type="application/json" id="rm-words">{"comma": true, "lang": "fr", "filmed": "LA PERSONNE FILMÉE", "you": "TOI", "outerScreen": "ÉCRAN EXTÉRIEUR", "live": "DIRECT", "warmup": "TON REFLET ARRIVE DANS", "start": "Activer ma caméra", "stop": "Couper la caméra", "cameraOn": "C'est toi, avec du retard. Rien ne quitte cet onglet.", "cameraOff": "Caméra coupée. Le personnage dessiné a repris.", "noCamera": "Pas de caméra disponible ici : le personnage dessiné fait le geste à ta place."}</script>
+<script type="application/json" id="rm-words">{"comma": true, "lang": "fr", "live": "DIRECT", "warmup": "TON REFLET ARRIVE DANS", "start": "Activer ma caméra", "stop": "Couper la caméra", "cameraOn": "C'est toi, avec du retard. Rien ne quitte cet onglet.", "cameraOff": "Caméra coupée. La danseuse a repris.", "noCamera": "Pas de caméra disponible ici : la danseuse fait le geste à ta place."}</script>
 <script src="../assets/rm.js" defer></script>
 </body>
 </html>

@@ -53,6 +53,7 @@
         <div class="duo">
           <canvas data-scene="mirror" aria-hidden="true"></canvas>
           <img src="../assets/3d/closed.webp" width="760" height="1040" alt="">
+          <video class="clip" id="demo-clip" muted loop playsinline preload="auto" poster="../assets/3d/demo.webp" src="../assets/3d/demo.mp4" aria-hidden="true" tabindex="-1"></video>
         </div>
         <p class="hud"><i></i><span class="digits" id="mirror-delay">&minus;3 s</span></p>
       </div>
@@ -63,13 +64,13 @@
         </div>
         <div class="row">
           <button class="key ghost" type="button" id="camera-button">Turn on my camera</button>
-          <p class="fine" id="camera-note" aria-live="polite">Web simulation. Without a camera, a drawn figure does the move.</p>
+          <p class="fine" id="camera-note" aria-live="polite">Web simulation. Without a camera, a filmed dancer does the move.</p>
         </div>
       </div>
     </div>
     <div class="copy" data-reveal>
       <h3>Try it here, right now.</h3>
-      <p>Pick a delay on the ruler, raise your arms, then look: the Duo&#x27;s screen follows you late, the small picture shows you live.</p>
+      <p>Pick a delay on the ruler: the Duo&#x27;s screen replays the move that much later, the small picture shows it live.</p>
       <p>With your camera, it is you. The picture stays in this tab: it is neither recorded nor uploaded, and it is gone within seconds.</p>
     </div>
   </div>
@@ -92,10 +93,6 @@
       <p class="fold-cap"><span>Flat · 180° · −3 s</span><span>Folded · 122° · −13 s</span></p>
     </div>
   </div>
-  <figure class="shot big" data-reveal style="margin-top:44px">
-    <img src="../assets/img/wheel.webp" width="1400" height="985" loading="lazy" alt="The app on an open iPhone Duo: the time wheel has taken the picture 4.4 seconds back. Real render, with the demo figure.">
-    <figcaption>The app on an open iPhone Duo: the time wheel has taken the picture 4.4 seconds back. Real render, with the demo figure.</figcaption>
-  </figure>
 </div></section>
 
 <section class="section" id="duo"><div class="wrap">
@@ -115,10 +112,6 @@
       <p>Dance teacher, coach, physio, parent on the sideline: you correct while it happens, not afterwards.</p>
     </div>
   </div>
-  <figure class="shot big" data-reveal style="margin-top:44px">
-    <div class="stage strip"><canvas data-scene="outer" aria-hidden="true"></canvas></div>
-    <figcaption>Who sees what: the rear cameras film, the outer screen plays the replay back, you keep the live view inside.</figcaption>
-  </figure>
 </div></section>
 
 <section class="section" id="postures"><div class="wrap">
@@ -128,13 +121,13 @@
   </div>
   <div class="cols three"><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><rect x="100" y="14" width="20" height="64" rx="5" fill="none" stroke="#efebe2" stroke-width="2.5"/><line x1="110" y1="14" x2="110" y2="78" stroke="#ff5b26" stroke-width="1.5"/></svg><p class="label">Closed, or iPhone</p><h3>The mirror, full screen</h3><p>Prop the phone up, step back, do your move. The controls stay under your thumb.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><path d="M80 78 H140 L162 18" fill="none" stroke="#efebe2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="78" r="5" fill="#ff5b26"/></svg><p class="label">Half folded</p><h3>It stands on its own</h3><p>Set down like a tiny laptop: your replay on the upright half, the controls on the flat half. No tripod needed.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><line x1="110" y1="12" x2="110" y2="76" stroke="#efebe2" stroke-width="5" stroke-linecap="round"/><rect x="104" y="22" width="3" height="44" fill="#ff5b26"/><path d="M60 44 H96 M124 44 H160" stroke="#948f85" stroke-width="1.5" stroke-dasharray="5 6"/></svg><p class="label">Open</p><h3>The console and the outer screen</h3><p>The rear cameras film, the outer screen shows the replay to the person filmed.</p></div></div>
   <div class="pair" style="margin-top:44px">
-    <figure class="shot phone" data-reveal>
-      <img src="../assets/img/cover.webp" width="700" height="1018" loading="lazy" alt="The Duo&#x27;s outer screen, or an iPhone: the delayed mirror, full screen.">
-      <figcaption>The Duo&#x27;s outer screen, or an iPhone: the delayed mirror, full screen.</figcaption>
+    <figure class="shot" data-reveal>
+      <img src="../assets/3d/posture-closed-en.webp" width="700" height="900" loading="lazy" alt="Duo closed, or an iPhone: the delayed mirror full screen, the ruler and the keys under your thumb.">
+      <figcaption>Duo closed, or an iPhone: the delayed mirror full screen, the ruler and the keys under your thumb.</figcaption>
     </figure>
     <figure class="shot" data-reveal>
-      <img src="../assets/img/console.webp" width="1400" height="985" loading="lazy" alt="Inner screen: live, delayed, the ruler and the six keys.">
-      <figcaption>Inner screen: live, delayed, the ruler and the six keys.</figcaption>
+      <img src="../assets/3d/posture-open-en.webp" width="1400" height="900" loading="lazy" alt="Duo open: live on the left of the fold, three seconds earlier on the right, the ruler and the six keys.">
+      <figcaption>Duo open: live on the left of the fold, three seconds earlier on the right, the ruler and the six keys.</figcaption>
     </figure>
   </div>
 </div></section>
@@ -181,9 +174,9 @@
 <footer><div class="wrap">
   <a class="brand" href="./"><img src="../icon.png" alt="" width="28" height="28">REWIND MIRROR</a>
   <nav aria-label="Support"><a href="privacy.html">Privacy</a><a href="mailto:hfreecsapple@gmail.com?subject=Rewind%20Mirror">Support</a><a href="../fr/" lang="fr">Français</a></nav>
-  <p class="legal">iPhone, App Store and TestFlight are trademarks of Apple Inc. The animated phone is a 3D model, with its screens redrawn from the app. App captures are real renders, with the demo figure.</p>
+  <p class="legal">iPhone, App Store and TestFlight are trademarks of Apple Inc. The phone is a 3D model, with its screens redrawn from the app. The dancer comes from a Mixkit stock video.</p>
 </div></footer>
-<script type="application/json" id="rm-words">{"comma": false, "lang": "en", "filmed": "THE PERSON FILMED", "you": "YOU", "outerScreen": "OUTER SCREEN", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN", "start": "Turn on my camera", "stop": "Turn the camera off", "cameraOn": "That is you, running late. Nothing leaves this tab.", "cameraOff": "Camera off. The drawn figure is back.", "noCamera": "No camera available here: the drawn figure does the move for you."}</script>
+<script type="application/json" id="rm-words">{"comma": false, "lang": "en", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN", "start": "Turn on my camera", "stop": "Turn the camera off", "cameraOn": "That is you, running late. Nothing leaves this tab.", "cameraOff": "Camera off. The dancer is back.", "noCamera": "No camera available here: the dancer does the move for you."}</script>
 <script src="../assets/rm.js" defer></script>
 </body>
 </html>

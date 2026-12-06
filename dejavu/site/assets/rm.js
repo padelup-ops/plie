@@ -1,9 +1,9 @@
-// Rewind Mirror : les planches animées et les deux démonstrations de la page.
+// Rewind Mirror : les deux démonstrations de la page, le miroir différé et la molette.
 // Tout se passe dans cet onglet : l'image de la caméra, si on l'active, n'est ni enregistrée ni envoyée.
 (function () {
   "use strict";
 
-  var INK = "#0a0a0a", LINE = "#383531", SIGNAL = "#ff5b26", TEXT = "#efebe2", DIM = "#948f85";
+  var SIGNAL = "#ff5b26", TEXT = "#efebe2", DIM = "#948f85";
   var LABEL = '700 11px "Avenir Next Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif';
   var MONO = 'ui-monospace,"SF Mono",Menlo,Consolas,monospace';
   var words = {};
@@ -15,18 +15,6 @@
   function alpha(hex, a) {
     var n = parseInt(hex.slice(1), 16);
     return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
-  }
-  function line(c, x1, y1, x2, y2, color, width, dash, phase) {
-    c.save();
-    c.beginPath();
-    c.moveTo(x1, y1);
-    c.lineTo(x2, y2);
-    c.strokeStyle = color;
-    c.lineWidth = width || 1.5;
-    c.lineCap = "round";
-    if (dash) { c.setLineDash(dash); c.lineDashOffset = phase || 0; }
-    c.stroke();
-    c.restore();
   }
   function label(c, text, x, y, color, align, size) {
     c.save();
@@ -58,123 +46,44 @@
   }
   function ease(v) { var x = Math.min(1, Math.max(0, v)); return x * x * (3 - 2 * x); }
   function cycle(t, period) { var r = t % period; return r < 0 ? r + period : r; }
-  // Le geste : lever les bras en sautant, 1,6 s, puis attendre.
-  function lift(t, period) { var m = cycle(t, period || 5); return m < 1.6 ? Math.sin(Math.PI * m / 1.6) : 0; }
-
-  function figure(c, x, feet, height, up, color, width) {
-    var ground = feet - up * height * 0.07;
-    var hip = ground - height * 0.42, neck = ground - height * 0.76, radius = height * 0.09;
-    var w = width || 2;
-    line(c, x, hip, x - height * 0.11, ground, color, w);
-    line(c, x, hip, x + height * 0.11, ground, color, w);
-    line(c, x, hip, x, neck, color, w);
-    var shoulder = neck + height * 0.03, angle = (-72 + 128 * up) * Math.PI / 180, reach = height * 0.3;
-    [-1, 1].forEach(function (side) {
-      line(c, x, shoulder, x + side * Math.cos(angle) * reach, shoulder - Math.sin(angle) * reach, color, w);
-    });
-    c.save();
-    c.beginPath();
-    c.arc(x, neck - radius - height * 0.015, radius, 0, Math.PI * 2);
-    c.strokeStyle = color;
-    c.lineWidth = w;
-    c.stroke();
-    c.restore();
-  }
-  function pulse(c, x, y, t) {
-    [0, 0.5].forEach(function (offset) {
-      var beat = cycle(t * 0.9 + offset, 1);
-      c.beginPath();
-      c.arc(x, y, 6 + 24 * beat, 0, Math.PI * 2);
-      c.strokeStyle = alpha(SIGNAL, 0.9 * (1 - beat));
-      c.lineWidth = 2;
-      c.stroke();
-    });
-    c.beginPath();
-    c.arc(x, y, 5, 0, Math.PI * 2);
-    c.fillStyle = SIGNAL;
-    c.fill();
-  }
-  function backdrop(c, w, h, t) {
-    c.fillStyle = "#0d0d0c";
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = alpha(TEXT, 0.1);
-    for (var y = 13; y < h; y += 26) for (var x = 13; x < w; x += 26) c.fillRect(x, y, 1, 1);
-    var arm = 14;
-    c.strokeStyle = alpha(DIM, 0.8);
-    c.lineWidth = 1;
-    [[8.5, 8.5, 1, 1], [w - 8.5, 8.5, -1, 1], [8.5, h - 8.5, 1, -1], [w - 8.5, h - 8.5, -1, -1]].forEach(function (k) {
-      c.beginPath();
-      c.moveTo(k[0], k[1] + k[3] * arm);
-      c.lineTo(k[0], k[1]);
-      c.lineTo(k[0] + k[2] * arm, k[1]);
-      c.stroke();
-    });
-    var sweep = h * cycle(t * 0.16, 1);
-    line(c, 0, sweep, w, sweep, alpha(SIGNAL, 0.13), 1);
-    digits(c, "T+" + ("0" + cycle(t, 60).toFixed(1)).slice(-4), 20, 22, 10, alpha(DIM, 0.8), "left");
-  }
+  function ready(image) { return image && image.complete && image.naturalWidth > 0; }
   function offsetText(seconds) {
     var text = Math.max(0, seconds).toFixed(1);
     return "−" + (words.comma ? text.replace(".", ",") : text) + " s";
   }
 
-  // ---------- Les planches ----------
-
-  var scenes = {
-    // Duo ouvert : les caméras arrière filment, l'écran extérieur renvoie le reflet.
-    outer: function (c, w, h, t) {
-      backdrop(c, w, h, t);
-      var delay = 2, ground = h * 0.8, tall = Math.min(h * 0.4, w * 0.3);
-      var subjectX = w * 0.2, phoneX = w * 0.58, coachX = w * 0.86, chest = ground - tall * 0.58;
-      var slabTop = chest - tall * 0.3, slabH = tall * 0.6;
-      line(c, w * 0.06, ground, w * 0.94, ground, LINE, 1);
-      figure(c, subjectX, ground, tall, lift(t), TEXT);
-      figure(c, coachX, ground, tall * 0.94, 0.12, DIM);
-      c.fillStyle = TEXT;
-      roundRect(c, phoneX - 4, slabTop, 8, slabH, 3);
-      c.fill();
-      c.fillStyle = SIGNAL;
-      c.fillRect(phoneX - 7, slabTop + 12, 3, slabH - 20);
-      // Sur un écran étroit, l'étiquette part du bord gauche : centrée, elle serait coupée.
-      if (w < 440) label(c, words.filmed, w * 0.06, ground + 20, TEXT, "left"); else label(c, words.filmed, subjectX, ground + 20, TEXT);
-      label(c, words.you, coachX, ground + 20, DIM);
-      var flow = t * 26, near = subjectX + tall * 0.4;
-      line(c, near, slabTop + 6, phoneX - 12, slabTop + 6, alpha(TEXT, 0.7), 1.5, [5, 6], flow);
-      line(c, near, chest + 6, phoneX - 12, chest + 6, SIGNAL, 1.5, [5, 6], -flow);
-      line(c, phoneX + 12, chest, coachX - tall * 0.3, chest, DIM, 1.5, [5, 6], flow);
-      var gh = Math.min(h * 0.34, tall * 0.9), gw = gh * 0.68;
-      var gx = phoneX - gw / 2, gy = Math.max(30, slabTop - gh - 22);
-      c.strokeStyle = SIGNAL;
-      c.lineWidth = 1.5;
-      roundRect(c, gx, gy, gw, gh, 8);
-      c.stroke();
-      figure(c, phoneX, gy + gh - 10, gh * 0.7, lift(t - delay), SIGNAL, 2);
-      line(c, phoneX - 5, slabTop + 12, gx + 4, gy + gh, alpha(SIGNAL, 0.6), 1, [2, 4]);
-      label(c, words.outerScreen + "  −2 s", phoneX, gy - 13, SIGNAL);
-    }
-  };
+  var scenes = {};
 
   // ---------- Démonstration 1 : le miroir différé ----------
+  // La source est la caméra si on l'a activée, sinon une vraie vidéo de danse qui tourne en boucle. Dans les deux cas le
+  // miroir fait comme l'app : il garde les dernières secondes en mémoire et montre l'image d'il y a « delay » secondes.
 
+  var clip = document.getElementById("demo-clip");
   var mirror = {
-    delay: 3, stream: null, video: null, frames: [], lastGrab: 0, since: 0,
-    draw: function (c, w, h, t, now) {
-      if (this.stream && this.video && this.video.readyState >= 2) return this.drawCamera(c, w, h, now);
-      // Sans caméra : le personnage dessiné, en direct dans la vignette, en différé en grand.
-      c.fillStyle = "#101010";
+    delay: 3, stream: null, video: null, frames: [], lastGrab: 0, asked: false, poster: null,
+    source: function () {
+      if (this.stream && this.video && this.video.readyState >= 2) return this.video;
+      if (this.stream || still || !clip) return null;
+      // La vidéo n'est lancée qu'au moment où la démonstration arrive à l'écran.
+      if (!this.asked) {
+        this.asked = true;
+        var started = clip.play();
+        if (started && started.catch) started.catch(function () {});
+      }
+      return clip.readyState >= 2 && !clip.paused ? clip : null;
+    },
+    draw: function (c, w, h, now) {
+      var source = this.source();
+      c.fillStyle = "#000";
       c.fillRect(0, 0, w, h);
-      c.fillStyle = alpha(TEXT, 0.1);
-      for (var y = 13; y < h; y += 26) for (var x = 13; x < w; x += 26) c.fillRect(x, y, 1, 1);
-      var ground = h * 0.66, tall = Math.min(h * 0.42, w * 0.7);
-      line(c, w * 0.08, ground, w * 0.92, ground, LINE, 1);
-      figure(c, w * 0.5, ground, tall, lift(t - this.delay, 4.2), SIGNAL, 3);
-      this.inset(c, w, h, function (x, y, iw, ih) {
-        figure(c, x + iw / 2, y + ih - 8, ih * 0.58, lift(t, 4.2), TEXT, 1.6);
-      });
+      if (source) return this.play(c, w, h, now, source);
+      // Pas de vidéo qui tourne (mouvement réduit demandé, lecture refusée, caméra qui démarre) : une image fixe.
+      if (!this.poster) { this.poster = new Image(); this.poster.src = "../assets/3d/demo.webp"; }
+      if (ready(this.poster)) this.cover(c, this.poster, this.poster.naturalWidth, this.poster.naturalHeight, 0, 0, w, h);
     },
     inset: function (c, w, h, paint) {
       // En bas à gauche : c'est le côté de la charnière, les coins de l'écran y sont droits.
-      var iw = Math.max(64, w * 0.3), ih = iw * 1.2, x = 12, y = h - ih - 12;
+      var iw = Math.max(64, w * 0.3), ih = iw * 1.3, x = 12, y = h - ih - 12;
       c.save();
       roundRect(c, x, y, iw, ih, 5);
       c.fillStyle = "#000";
@@ -186,6 +95,8 @@
       c.lineWidth = 1;
       roundRect(c, x, y, iw, ih, 5);
       c.stroke();
+      c.fillStyle = "rgba(0,0,0,.55)";
+      c.fillRect(x + 1, y + 1, iw - 2, 22);
       c.fillStyle = SIGNAL;
       c.beginPath();
       c.arc(x + 11, y + 12, 3, 0, Math.PI * 2);
@@ -198,19 +109,19 @@
       c.beginPath();
       c.rect(x, y, w, h);
       c.clip();
-      // Retourné comme un miroir.
+      // Retourné comme un miroir. En hauteur, on garde le haut de l'image : c'est là qu'est le visage.
       c.translate(x + w, y);
       c.scale(-1, 1);
-      c.drawImage(image, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      c.drawImage(image, (w - dw) / 2, (h - dh) * 0.25, dw, dh);
       c.restore();
     },
-    drawCamera: function (c, w, h, now) {
-      var video = this.video, vw = video.videoWidth, vh = video.videoHeight, self = this;
+    play: function (c, w, h, now, video) {
+      var vw = video.videoWidth, vh = video.videoHeight, self = this;
       if (!vw) return;
       // Douze images par seconde suffisent à l'écran, et la mémoire reste petite.
       if (now - this.lastGrab >= 1 / 12) {
         this.lastGrab = now;
-        var small = document.createElement("canvas"), sw = 400, sh = Math.round(400 * vh / vw);
+        var small = document.createElement("canvas"), sw = Math.min(400, vw), sh = Math.round(sw * vh / vw);
         small.width = sw;
         small.height = sh;
         small.getContext("2d").drawImage(video, 0, 0, sw, sh);
@@ -219,8 +130,6 @@
       }
       var target = now - this.delay, shown = null;
       for (var i = this.frames.length - 1; i >= 0; i--) if (this.frames[i].t <= target) { shown = this.frames[i]; break; }
-      c.fillStyle = "#000";
-      c.fillRect(0, 0, w, h);
       if (shown) {
         this.cover(c, shown.image, shown.image.width, shown.image.height, 0, 0, w, h);
       } else {
@@ -229,7 +138,7 @@
         c.fillStyle = "rgba(0,0,0,.45)";
         c.fillRect(0, 0, w, h);
         var oldest = this.frames.length ? this.frames[0].t : now;
-        label(c, words.warmup, w / 2, h / 2 - Math.min(h * 0.16, 60), TEXT, "center", 13);
+        label(c, words.warmup, w / 2, h / 2 - Math.min(h * 0.16, 60), TEXT, "center", w < 240 ? 10 : 13);
         digits(c, String(Math.max(1, Math.ceil(oldest - target))), w / 2, h / 2 + 8, Math.min(h * 0.26, 96), SIGNAL);
       }
       this.inset(c, w, h, function (x, y, iw, ih) { self.cover(c, video, vw, vh, x, y, iw, ih); });
@@ -264,7 +173,7 @@
       if (note) note.textContent = words.cameraOff;
     }
   };
-  scenes.mirror = function (c, w, h, t, now) { mirror.draw(c, w, h, t, now); };
+  scenes.mirror = function (c, w, h, t, now) { mirror.draw(c, w, h, now); };
 
   // ---------- Démonstration 2 : la molette temporelle ----------
 
@@ -278,7 +187,6 @@
       wheel.frames.push(image);
     }
   }
-  function ready(image) { return image && image.complete && image.naturalWidth > 0; }
   scenes.fold = function (c, w, h, t) {
     if (!wheel.frames.length) loadWheel();
     // Tant que personne ne touche le curseur, le téléphone se plie tout seul pour montrer le geste.
