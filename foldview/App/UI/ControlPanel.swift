@@ -48,26 +48,30 @@ struct ControlPanel: View {
             HStack(spacing: 0) {
                 ScrollViewReader { proxy in
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 22) {
                             ForEach(PanelPage.allCases) { item in
                                 Button {
                                     model.panel = item
                                 } label: {
-                                    Label(item.title, systemImage: item.symbol)
-                                        .labelStyle(.titleAndIcon)
-                                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
-                                        .foregroundStyle(item == page ? Ink.night : Ink.text)
-                                        .background(item == page ? AnyShapeStyle(Ink.glow) : AnyShapeStyle(Color.white.opacity(0.08)), in: Capsule())
+                                    // Un mot, souligné d'un trait quand c'est la page ouverte : pas de pastille, pas de pictogramme.
+                                    Text(item.title)
+                                        .font(.system(size: 16, weight: item == page ? .semibold : .regular))
+                                        .foregroundStyle(item == page ? Ink.text : Ink.dim)
+                                        .padding(.vertical, 9)
+                                        .overlay(alignment: .bottom) {
+                                            Rectangle()
+                                                .fill(item == page ? Ink.signal : Color.clear)
+                                                .frame(height: 2)
+                                        }
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
                                 .id(item)
                                 .accessibilityAddTraits(item == page ? .isSelected : [])
                             }
                         }
-                        .padding(.leading, 14)
-                        .padding(.trailing, 6)
+                        .padding(.leading, 20)
+                        .padding(.trailing, 10)
                     }
                     .onChange(of: page, initial: true) { _, new in
                         withAnimation { proxy.scrollTo(new, anchor: .center) }
@@ -77,17 +81,17 @@ struct ControlPanel: View {
                     model.panel = nil
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Ink.text)
-                        .frame(width: 32, height: 32)
-                        .background(Color.white.opacity(0.12), in: Circle())
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(Ink.dim)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, 12)
+                .padding(.trailing, 8)
                 .accessibilityLabel(T("Fermer", "Close"))
             }
-            .padding(.top, 14)
-            .padding(.bottom, 8)
+            .padding(.top, 12)
+            .overlay(alignment: .bottom) { Rectangle().fill(Ink.rule).frame(height: 1) }
 
             Group {
                 switch page {
@@ -106,7 +110,7 @@ struct ControlPanel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .preferredColorScheme(.dark)
-        .tint(Ink.glow)
+        .tint(Ink.signal)
         .sheet(isPresented: Binding(get: { model.shop.showPaywall }, set: { model.shop.showPaywall = $0 })) {
             PaywallView(shop: model.shop)
         }
@@ -115,39 +119,39 @@ struct ControlPanel: View {
 
 // MARK: - Des briques communes aux pages
 
-/// Une vignette à choisir dans une grille : un décor, une horloge, un style de cadre.
+/// Une ligne à choisir dans une liste : un décor, une horloge, un style de cadre. Un point orange marque le choix ;
+/// ce qui demande un achat le dit en toutes lettres.
 struct ChoiceTile: View {
     let title: String
-    let symbol: String
+    /// Gardé pour les appels existants ; la ligne ne montre plus de pictogramme.
+    var symbol: String = ""
     let selected: Bool
-    /// Affiche un cadenas : il faut un achat.
+    /// Il faut un achat.
     var locked = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .font(.system(size: 24, weight: .medium))
-                    .frame(height: 30)
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(selected ? Ink.signal : Color.clear)
+                    .overlay { Circle().strokeBorder(selected ? Color.clear : Ink.dim.opacity(0.6), lineWidth: 1) }
+                    .frame(width: 9, height: 9)
                 Text(title)
-                    .font(.system(.footnote, design: .rounded, weight: .semibold))
+                    .font(.system(size: 16, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Ink.text : Ink.text.opacity(0.82))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(selected ? Ink.night : Ink.text)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(selected ? AnyShapeStyle(Ink.glow) : AnyShapeStyle(Color.white.opacity(0.08)),
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(alignment: .topTrailing) {
+                    .minimumScaleFactor(0.75)
+                Spacer(minLength: 4)
                 if locked {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Ink.warn)
-                        .padding(7)
+                    Text("Pro")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Ink.dim)
                 }
             }
+            .padding(.vertical, 13)
+            .overlay(alignment: .bottom) { Rectangle().fill(Ink.rule).frame(height: 1) }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(locked ? T("\(title), à débloquer", "\(title), locked") : title)
@@ -155,16 +159,16 @@ struct ChoiceTile: View {
     }
 }
 
-/// Une grille de vignettes, dans une section de formulaire.
+/// Une liste de choix sur deux colonnes, dans une section de formulaire.
 struct ChoiceGrid<Item: Identifiable, Tile: View>: View {
     let items: [Item]
     @ViewBuilder let tile: (Item) -> Tile
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 24)], spacing: 0) {
             ForEach(items) { item in tile(item) }
         }
-        .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
+        .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 8, trailing: 6))
         .listRowBackground(Color.clear)
     }
 }

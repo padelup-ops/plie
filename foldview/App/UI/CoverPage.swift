@@ -4,7 +4,7 @@ import SwiftUI
 /// donne l'heure et on montre le geste à faire. Du noir, du blanc, un seul trait de couleur, rien qui clignote.
 struct CoverPage: View {
     /// L'orange de la trotteuse, le même que sur le site.
-    static let signal = Color(red: 0.94, green: 0.35, blue: 0.10)
+    static let signal = Ink.signal
 
     var body: some View {
         ZStack {

@@ -86,7 +86,7 @@ struct NightPage: View {
                     .frame(width: 44)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(T("Mode nuit", "Night mode"))
-                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .font(.system(.title3, weight: .bold))
                         .foregroundStyle(Ink.text)
                     Text(status)
                         .font(.footnote)
@@ -196,13 +196,13 @@ struct NightPage: View {
                     desk.sleepTimerMinutes = minutes
                 } label: {
                     Text(minutes == 0 ? "∞" : "\(minutes)")
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(selected ? Ink.night : Ink.text)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(selected ? AnyShapeStyle(NightPage.ember) : AnyShapeStyle(Color.white.opacity(0.08)), in: Capsule())
-                        .contentShape(Capsule())
+                        .background(selected ? AnyShapeStyle(NightPage.ember) : AnyShapeStyle(Color.white.opacity(0.08)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(minutes == 0 ? T("Sans arrêt", "No sleep timer") : T("\(minutes) minutes", "\(minutes) minutes"))

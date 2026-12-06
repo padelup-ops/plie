@@ -34,14 +34,14 @@ struct TimerPage: View {
         let title: String = alarm ? T("C'est l'heure !", "It's time!") : T("Le minuteur est terminé", "The timer is done")
         return VStack(alignment: .leading, spacing: 10) {
             Label(title, systemImage: alarm ? "alarm.fill" : "bell.fill")
-                .font(.system(.headline, design: .rounded))
+                .font(.headline)
                 .foregroundStyle(Ink.warn)
             HStack(spacing: 10) {
                 Button {
                     desk.stopRinging()
                 } label: {
                     Text(T("Arrêter", "Stop"))
-                        .font(.system(.headline, design: .rounded))
+                        .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
                 }
@@ -98,7 +98,7 @@ struct TimerPage: View {
         return TimelineView(.periodic(from: anchor, by: 1)) { context in
             let left: TimeInterval = desk.remaining(at: context.date)
             Text(TimerPage.clock(left))
-                .font(.system(size: 46, weight: .bold, design: .rounded))
+                .font(.system(size: 46, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(desk.isPaused ? Ink.dim : Ink.text)
                 .frame(maxWidth: .infinity)
@@ -117,11 +117,11 @@ struct TimerPage: View {
                         desk.duration = TimeInterval(length * 60)
                     } label: {
                         Text(verbatim: "\(length) min")
-                            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .foregroundStyle(chosen ? Ink.night : Ink.text)
-                            .background(chosen ? AnyShapeStyle(Ink.glow) : AnyShapeStyle(Color.white.opacity(0.08)), in: Capsule())
+                            .background(chosen ? AnyShapeStyle(Ink.glow) : AnyShapeStyle(Color.white.opacity(0.08)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -158,7 +158,7 @@ struct TimerPage: View {
                 }
             } label: {
                 Label(title, systemImage: symbol)
-                    .font(.system(.headline, design: .rounded))
+                    .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 5)
             }

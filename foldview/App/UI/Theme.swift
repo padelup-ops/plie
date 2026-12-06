@@ -1,18 +1,27 @@
 import SwiftUI
 
-/// Les couleurs de l'interface : sombre, pour que l'écran s'efface autour de la fenêtre.
+/// Les couleurs de l'interface : un noir chaud, un blanc de papier, et un seul trait de couleur, l'orange de la
+/// trotteuse. Pas de dégradé, pas de verre dépoli : l'écran s'efface autour de la fenêtre.
 enum Ink {
-    static let night = Color(red: 0.03, green: 0.06, blue: 0.10)
-    static let panel = Color(red: 0.07, green: 0.11, blue: 0.16)
-    static let line = Color(red: 0.25, green: 0.75, blue: 0.95)
-    static let glow = Color(red: 0.45, green: 0.95, blue: 1)
-    static let good = Color(red: 0.4, green: 0.9, blue: 0.6)
-    static let warn = Color(red: 1, green: 0.7, blue: 0.3)
-    static let text = Color.white
-    static let dim = Color.white.opacity(0.62)
+    static let night = Color(red: 0.043, green: 0.040, blue: 0.036)
+    static let panel = Color(red: 0.075, green: 0.070, blue: 0.063)
+    /// Le blanc de papier : le texte, et le fond de ce qui est choisi.
+    static let paper = Color(red: 0.93, green: 0.905, blue: 0.86)
+    /// L'orange de la trotteuse, le même que sur le site.
+    static let signal = Color(red: 0.94, green: 0.35, blue: 0.10)
+    static let line = paper
+    static let glow = paper
+    static let good = Color(red: 0.56, green: 0.78, blue: 0.57)
+    static let warn = signal
+    static let text = paper
+    static let dim = paper.opacity(0.58)
+    /// Un filet entre deux lignes.
+    static let rule = paper.opacity(0.14)
+    /// Le fond des commandes posées sur la pièce.
+    static let scrim = Color.black.opacity(0.55)
 }
 
-/// Un bouton rond, lisible sur la pièce comme sur le pupitre.
+/// Un bouton carré aux coins à peine arrondis, lisible sur la pièce comme sur le pupitre.
 struct RoundButton: View {
     let symbol: String
     let label: String
@@ -22,10 +31,10 @@ struct RoundButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 19, weight: .semibold))
+                .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(active ? Ink.night : Ink.text)
-                .frame(width: 48, height: 48)
-                .background(active ? AnyShapeStyle(Ink.glow) : AnyShapeStyle(.ultraThinMaterial), in: Circle())
+                .frame(width: 46, height: 46)
+                .background(active ? Ink.paper : Ink.scrim, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         }
         .accessibilityLabel(label)
     }
@@ -36,23 +45,20 @@ struct StatusPill: View {
     let model: AppModel
 
     var body: some View {
-        HStack(spacing: 10) {
-            Label(trackingText, systemImage: trackingSymbol)
-            Divider().frame(height: 14).overlay(Ink.dim)
-            Label("\(model.elevation)°", systemImage: "angle")
+        HStack(spacing: 9) {
+            Circle()
+                .fill(model.faceVisible && model.trackingEnabled ? Ink.signal : Ink.dim)
+                .frame(width: 6, height: 6)
+            Text(trackingText)
+            Text("\(model.elevation)°").foregroundStyle(Ink.dim)
         }
-        .font(.system(size: 13, weight: .semibold, design: .rounded))
+        .font(.system(size: 13, weight: .medium))
         .monospacedDigit()
         .foregroundStyle(Ink.text)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(.ultraThinMaterial, in: Capsule())
+        .padding(.horizontal, 13)
+        .frame(height: 46)
+        .background(Ink.scrim, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .accessibilityElement(children: .combine)
-    }
-
-    private var trackingSymbol: String {
-        if !model.trackingEnabled || model.cameraDenied { return "eye.slash" }
-        return model.faceVisible ? "eye.fill" : "eye"
     }
 
     private var trackingText: String {

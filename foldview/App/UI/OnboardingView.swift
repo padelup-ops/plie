@@ -45,7 +45,7 @@ struct OnboardingView: View {
             PostureDiagram(angle: Double(model.elevation), showsViewer: false)
                 .frame(height: 150)
             Text(T("Pose le téléphone", "Set the phone down"))
-                .font(.system(.title2, design: .rounded, weight: .bold))
+                .font(.system(.title2, weight: .bold))
             Text(posture == .stand
                  ? T("Plié à moitié, la moitié basse à plat sur le bureau. Incline la moitié haute entre 60 et 75° : la pièce apparaît dans le pli, sur les deux moitiés.",
                      "Half folded, bottom half flat on the desk. Tilt the top half between 60 and 75°: the room appears in the fold, across both halves.")
@@ -57,7 +57,7 @@ struct OnboardingView: View {
                 let good = OnboardingView.goodAngle.contains(model.elevation)
                 Label(T("Angle actuel : \(model.elevation)°", "Current angle: \(model.elevation)°"),
                       systemImage: good ? "checkmark.circle.fill" : "arrow.up.and.down.circle")
-                    .font(.system(.headline, design: .rounded))
+                    .font(.headline)
                     .monospacedDigit()
                     .foregroundStyle(good ? Ink.good : Ink.warn)
             }
@@ -72,7 +72,7 @@ struct OnboardingView: View {
             PostureDiagram(angle: Double(model.elevation), showsViewer: true)
                 .frame(height: 150)
             Text(T("Installe-toi en face", "Sit in front of it"))
-                .font(.system(.title2, design: .rounded, weight: .bold))
+                .font(.system(.title2, weight: .bold))
             Text(T("Le visage à 50 à 70 cm de l'écran, à peu près la longueur d'un bras. L'écran devient une fenêtre : la pièce derrière garde sa place quand tu bouges.",
                    "Your face 50 to 70 cm from the screen, about an arm's length. The screen becomes a window: the room behind it stays put when you move."))
                 .multilineTextAlignment(.center)
@@ -91,7 +91,7 @@ struct OnboardingView: View {
                 .foregroundStyle(Ink.glow)
                 .frame(height: 90)
             Text(T("Active le suivi de la tête", "Turn on head tracking"))
-                .font(.system(.title2, design: .rounded, weight: .bold))
+                .font(.system(.title2, weight: .bold))
             Text(T("La caméra avant repère où sont tes yeux pour redessiner la perspective à chaque image. Tout se passe sur l'appareil : aucune image n'est enregistrée ni envoyée. Tu peux couper le suivi à tout moment.",
                    "The front camera finds where your eyes are and redraws the perspective on every frame. Everything stays on the device: no image is recorded or sent. You can turn tracking off at any time."))
                 .multilineTextAlignment(.center)
@@ -110,7 +110,7 @@ struct OnboardingView: View {
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(.headline, design: .rounded))
+                .font(.headline)
                 .foregroundStyle(Ink.night)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Ink.glow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -120,7 +120,7 @@ struct OnboardingView: View {
 
     private func secondary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+            .font(.system(.subheadline, weight: .semibold))
             .foregroundStyle(Ink.dim)
             .frame(minHeight: 44)
     }
@@ -156,7 +156,7 @@ struct PostureDiagram: View {
             arc.addArc(center: foot, radius: length * 0.36, startAngle: .degrees(180), endAngle: .degrees(180 + max(15, min(100, angle))), clockwise: false)
             context.stroke(arc, with: .color(Ink.warn), lineWidth: 2)
             let good = OnboardingView.goodAngle.contains(Int(angle.rounded()))
-            context.draw(Text("\(Int(angle.rounded()))°").font(.system(size: 15, weight: .bold, design: .rounded))
+            context.draw(Text("\(Int(angle.rounded()))°").font(.system(size: 15, weight: .bold))
                             .foregroundColor(good ? Ink.good : Ink.warn),
                          at: CGPoint(x: foot.x - length * 0.56, y: desk - length * 0.2))
             if showsViewer {
@@ -167,7 +167,7 @@ struct PostureDiagram: View {
                 var sight = Path()
                 sight.move(to: CGPoint(x: head.x - 20, y: head.y + 4)); sight.addLine(to: CGPoint(x: middle.x + 10, y: middle.y - 4))
                 context.stroke(sight, with: .color(Ink.dim), style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
-                context.draw(Text("50–70 cm").font(.system(size: 14, weight: .bold, design: .rounded)).foregroundColor(Ink.text),
+                context.draw(Text("50–70 cm").font(.system(size: 14, weight: .bold)).foregroundColor(Ink.text),
                              at: CGPoint(x: (head.x + middle.x) / 2, y: (head.y + middle.y) / 2 - 16))
             }
         }

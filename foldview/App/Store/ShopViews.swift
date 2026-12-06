@@ -9,9 +9,6 @@ struct ShopPage: View {
         Form {
             Section {
                 HStack(spacing: 12) {
-                    Image(systemName: shop.isPro ? "checkmark.seal.fill" : "sparkles")
-                        .font(.title2)
-                        .foregroundStyle(shop.isPro ? Ink.good : Ink.glow)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("FoldView Pro").font(.headline)
                         Text(shop.isPro ? T("Débloqué. Merci !", "Unlocked. Thank you!")
@@ -38,15 +35,13 @@ struct ShopPage: View {
                     ForEach(Catalog.packs) { pack in
                         let owned = shop.allows(pack.access)
                         HStack(spacing: 12) {
-                            Image(systemName: pack.symbol).font(.title3).frame(width: 30)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(pack.name).font(.headline)
                                 Text(pack.blurb).font(.footnote).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 0)
                             if owned {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.good)
-                                    .accessibilityLabel(T("Acheté", "Purchased"))
+                                Text(T("Acheté", "Purchased")).font(.footnote).foregroundStyle(Ink.dim)
                             } else {
                                 Button(shop.price(pack.productID)) {
                                     shop.paywallPack = pack.id
@@ -93,7 +88,7 @@ struct PaywallView: View {
                                           "Video: the room changes perspective as the head moves."))
                 VStack(spacing: 6) {
                     Text(pack?.name ?? "FoldView Pro")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .font(.system(.largeTitle, weight: .bold))
                     Text(pack?.blurb ?? T("Une vraie petite pièce derrière ton écran, entièrement à toi.",
                                           "A real little room behind your screen, all yours."))
                         .multilineTextAlignment(.center)
@@ -120,7 +115,7 @@ struct PaywallView: View {
                         HStack {
                             if shop.busy { ProgressView().tint(Ink.night) }
                             Text(T("Débloquer pour \(shop.price(productID))", "Unlock for \(shop.price(productID))"))
-                                .font(.system(.headline, design: .rounded))
+                                .font(.headline)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
@@ -139,10 +134,10 @@ struct PaywallView: View {
                 Button(T("Restaurer les achats", "Restore purchases")) {
                     Task { await shop.restore() }
                 }
-                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .font(.system(.subheadline, weight: .semibold))
                 .disabled(shop.busy)
                 Button(T("Plus tard", "Not now")) { dismiss() }
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(.subheadline)
                     .foregroundStyle(Ink.dim)
             }
             .padding(22)

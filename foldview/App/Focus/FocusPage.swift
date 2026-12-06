@@ -188,7 +188,7 @@ private struct FocusStatus: View {
                 }
             }
         }
-        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+        .font(.system(.subheadline, weight: .semibold))
         .padding(.vertical, 4)
     }
 }
@@ -207,10 +207,10 @@ private struct FocusReadout: View {
         let color: Color = phaseColor
         VStack(spacing: 6) {
             Label(title, systemImage: symbol)
-                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .font(.system(.subheadline, weight: .semibold))
                 .foregroundStyle(color)
             Text(FocusPage.clock(seconds))
-                .font(.system(size: 52, weight: .semibold, design: .rounded))
+                .font(.system(size: 52, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(Ink.text)
                 .opacity(desk.isPaused ? 0.6 : 1)
@@ -219,7 +219,7 @@ private struct FocusReadout: View {
                 .tint(color)
                 .accessibilityHidden(true)
             Text(T("Séance \(desk.round) sur \(desk.rounds)", "Session \(desk.round) of \(desk.rounds)"))
-                .font(.system(.footnote, design: .rounded))
+                .font(.footnote)
                 .foregroundStyle(Ink.dim)
         }
         .frame(maxWidth: .infinity)
@@ -319,12 +319,12 @@ private struct FocusTile: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(value)
-                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .font(.system(.title3, weight: .semibold))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(caption)
-                    .font(.system(.caption, design: .rounded))
+                    .font(.caption)
                     .foregroundStyle(Ink.dim)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -427,7 +427,7 @@ private struct FocusLongRun: View {
             if !unlocked {
                 VStack(spacing: 8) {
                     Text(T("Les semaines et les séries de jours", "Weeks and day streaks"))
-                        .font(.system(.footnote, design: .rounded, weight: .semibold))
+                        .font(.system(.footnote, weight: .semibold))
                         .foregroundStyle(Ink.text)
                     Button(action: unlock) {
                         Label(T("Débloquer", "Unlock"), systemImage: "lock.fill")

@@ -86,7 +86,8 @@ struct RootView: View {
             ControlPanel(model: model)
                 .presentationDetents([.height(330), .medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                .presentationBackground(.ultraThinMaterial)
+                .presentationBackground(Ink.panel)
+                .presentationCornerRadius(16)
         }
 
         .statusBarHidden()
@@ -183,9 +184,9 @@ struct ArrangeBar: View {
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(arranger.title).font(.system(.subheadline, design: .rounded, weight: .bold))
+                Text(arranger.title).font(.system(.subheadline, weight: .bold))
                 Text(T("Glisse, pince, tourne", "Drag, pinch, twist"))
-                    .font(.system(.caption, design: .rounded))
+                    .font(.caption)
                     .foregroundStyle(Ink.dim)
             }
             Spacer(minLength: 0)
@@ -199,11 +200,11 @@ struct ArrangeBar: View {
                 .foregroundStyle(Ink.night)
         }
         .buttonStyle(.bordered)
-        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+        .font(.system(.subheadline, weight: .semibold))
         .foregroundStyle(Ink.text)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Ink.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -218,7 +219,7 @@ struct RingBanner: View {
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(Ink.glow)
             Text(ringing == .alarm ? T("C'est l'heure", "Time to wake up") : T("Minuteur terminé", "Timer done"))
-                .font(.system(.subheadline, design: .rounded, weight: .bold))
+                .font(.system(.subheadline, weight: .bold))
             Spacer(minLength: 0)
             if ringing == .alarm {
                 Button(T("9 min", "9 min")) { timer.snooze() }
@@ -230,11 +231,11 @@ struct RingBanner: View {
                 .foregroundStyle(Ink.night)
         }
         .buttonStyle(.bordered)
-        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+        .font(.system(.subheadline, weight: .semibold))
         .foregroundStyle(Ink.text)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Ink.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
