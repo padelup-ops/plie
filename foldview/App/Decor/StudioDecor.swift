@@ -98,7 +98,7 @@ final class StudioDecor: Decor {
         // le cartel d'une vitrine.
         let tall: Bool = !anchors.folded && anchors.height > anchors.width * 1.4
         return [
-            .clock: tall ? .floor(0.5, 0.12, scale: 0.46) : .floor(0.2, 0.88, scale: 0.62),
+            .clock: tall ? .floor(0.5, 0.21, scale: 0.44) : .floor(0.2, 0.88, scale: 0.62),
             .aquarium: .floor(0.82, 0.9, scale: 0.8),
             .character: .floor(0.84, 0.6, scale: 0.85),
         ]
