@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rewind Mirror: the delayed mirror for iPhone Duo</title>
+<meta name="description" content="Rewind Mirror shows you what you were doing a few seconds ago. Do your move, look at the screen: it plays it back. On iPhone Duo, fold the phone to rewind time.">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:title" content="Rewind Mirror: the delayed mirror for iPhone Duo">
+<meta property="og:description" content="Rewind Mirror shows you what you were doing a few seconds ago. Do your move, look at the screen: it plays it back. On iPhone Duo, fold the phone to rewind time.">
+<meta property="og:image" content="https://foldly.netlify.app/rewindmirror/assets/img/og.png">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://foldly.netlify.app/rewindmirror/en/">
+<link rel="alternate" hreflang="fr" href="https://foldly.netlify.app/rewindmirror/fr/">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../assets/rm.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./"><img src="../icon.png" alt="" width="28" height="28">REWIND MIRROR</a>
+  <nav aria-label="Menu"><a class="hide-s" href="#try">Try it</a><a class="hide-s" href="#wheel">Time wheel</a><a class="hide-s" href="#duo">Duo open</a><a class="hide-s" href="#download">Availability</a><a class="lang" href="../fr/" lang="fr" hreflang="fr">Français</a></nav>
+</div></header>
+<main id="main">
+
+<section class="cover" aria-labelledby="hero-title"><div class="wrap">
+  <div>
+    <p class="label tally"><i></i>For iPhone Duo and iPhone</p>
+    <h1 id="hero-title">The mirror that runs <em>a few seconds</em> late.</h1>
+    <p class="lede">Do your move, then look at the screen: <b>it plays it back right after</b>. Nothing to record, nothing to rewatch. And on iPhone Duo, you fold the phone to rewind time.</p>
+    <div class="actions">
+      <a class="key" href="#download">Coming soon to the App Store</a>
+      <a class="text-cta" href="#try">Try it in your browser &darr;</a>
+    </div>
+    <p class="fine">Dance, sport, music, public speaking: anything you fix by watching yourself do it.</p>
+  </div>
+  <div class="stage tall"><canvas data-scene="echo" aria-hidden="true"></canvas></div>
+</div></section>
+
+<section class="section" id="try"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">01 / The delayed mirror</p><h2>Do your move. Watch it right after.</h2></div>
+    <p>A mirror shows you the present, and a video is watched later. Rewind Mirror does something else: the screen always runs a few seconds late. You do, you look, you go again.</p>
+  </div>
+  <div class="split">
+    <div data-reveal>
+      <div class="stage wide mirror">
+        <canvas data-scene="mirror" aria-hidden="true"></canvas>
+        <p class="hud"><i></i><span class="digits" id="mirror-delay">&minus;3 s</span></p>
+      </div>
+      <div class="deck">
+        <div class="ruler">
+          <p class="cap"><span>Delay, in seconds</span><span class="signal">12 to 60: Pro</span></p>
+          <div class="scale" style="--n:4"><button type="button" data-delay="2" aria-pressed="false">2</button><button type="button" data-delay="3" aria-pressed="true">3</button><button type="button" data-delay="5" aria-pressed="false">5</button><button type="button" data-delay="8" aria-pressed="false">8</button></div>
+        </div>
+        <div class="row">
+          <button class="key ghost" type="button" id="camera-button">Turn on my camera</button>
+          <p class="fine" id="camera-note" aria-live="polite">Web simulation. Without a camera, a drawn figure does the move.</p>
+        </div>
+      </div>
+    </div>
+    <div class="copy" data-reveal>
+      <h3>Try it here, right now.</h3>
+      <p>Pick a delay on the ruler, raise your arms, then look: the big picture follows you late, the small one shows you live.</p>
+      <p>With your camera, it is you. The picture stays in this tab: it is neither recorded nor uploaded, and it is gone within seconds.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="section" id="wheel"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">02 / The time wheel</p><h2>Fold the phone, time rewinds.</h2></div>
+    <p>On iPhone Duo, the hinge becomes a control. The more you fold, the further back the picture goes, up to 10 seconds. Unfold and you are back at the mirror.</p>
+  </div>
+  <div class="split flip">
+    <div class="copy" data-reveal>
+      <h3>A gesture, not a menu.</h3>
+      <p>Just missed a landing, or nailed a trick? No button to hunt for: fold, see the moment again, unfold.</p>
+      <p>One click under your fingers for every half second travelled. The time wheel is free, and you can switch it off in settings.</p>
+    </div>
+    <div data-reveal>
+      <div class="stage tall"><canvas data-scene="fold" aria-hidden="true"></canvas></div>
+      <input class="fold-range" id="fold" type="range" min="0" max="100" value="0" aria-label="Fold the phone">
+      <p class="fold-cap"><span>Flat &middot; 180&deg;</span><span>Folded &middot; &minus;10 s</span></p>
+    </div>
+  </div>
+  <figure class="shot big" data-reveal style="margin-top:44px">
+    <img src="../assets/img/wheel.webp" width="1400" height="985" loading="lazy" alt="The app on an open iPhone Duo: the time wheel has taken the picture 4.4 seconds back. Real render, with the demo figure.">
+    <figcaption>The app on an open iPhone Duo: the time wheel has taken the picture 4.4 seconds back. Real render, with the demo figure.</figcaption>
+  </figure>
+</div></section>
+
+<section class="section" id="duo"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">03 / Duo open</p><h2>You film, they watch themselves.</h2></div>
+    <p>With the Duo open, the rear cameras film the person in front of you. The outer screen shows them their delayed replay; you keep the live view and the controls inside.</p>
+  </div>
+  <div class="split">
+    <div class="stage wide" data-reveal><canvas data-scene="outer" aria-hidden="true"></canvas></div>
+    <div class="copy" data-reveal>
+      <h3>A coach&#x27;s console.</h3>
+      <p>Live on one side of the fold, delayed on the other. The person filmed has nothing to hold and nothing to tap: they move, then they look.</p>
+      <p>Dance teacher, coach, physio, parent on the sideline: you correct while it happens, not afterwards.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="section" id="postures"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">04 / Three postures</p><h2>Closed, half folded, open.</h2></div>
+    <p>The app changes with the phone. On a regular iPhone, it is the first one.</p>
+  </div>
+  <div class="cols three"><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><rect x="100" y="14" width="20" height="64" rx="5" fill="none" stroke="#efebe2" stroke-width="2.5"/><line x1="110" y1="14" x2="110" y2="78" stroke="#ff5b26" stroke-width="1.5"/></svg><p class="label">Closed, or iPhone</p><h3>The mirror, full screen</h3><p>Prop the phone up, step back, do your move. The controls stay under your thumb.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><path d="M80 78 H140 L162 18" fill="none" stroke="#efebe2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="78" r="5" fill="#ff5b26"/></svg><p class="label">Half folded</p><h3>It stands on its own</h3><p>Set down like a tiny laptop: your replay on the upright half, the controls on the flat half. No tripod needed.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><line x1="110" y1="12" x2="110" y2="76" stroke="#efebe2" stroke-width="5" stroke-linecap="round"/><rect x="104" y="22" width="3" height="44" fill="#ff5b26"/><path d="M60 44 H96 M124 44 H160" stroke="#948f85" stroke-width="1.5" stroke-dasharray="5 6"/></svg><p class="label">Open</p><h3>The console and the outer screen</h3><p>The rear cameras film, the outer screen shows the replay to the person filmed.</p></div></div>
+  <div class="pair" style="margin-top:44px">
+    <figure class="shot phone" data-reveal>
+      <img src="../assets/img/cover.webp" width="700" height="1018" loading="lazy" alt="The Duo&#x27;s outer screen, or an iPhone: the delayed mirror, full screen.">
+      <figcaption>The Duo&#x27;s outer screen, or an iPhone: the delayed mirror, full screen.</figcaption>
+    </figure>
+    <figure class="shot" data-reveal>
+      <img src="../assets/img/console.webp" width="1400" height="985" loading="lazy" alt="Inner screen: live, delayed, the ruler and the six keys.">
+      <figcaption>Inner screen: live, delayed, the ruler and the six keys.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="section" id="uses"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">05 / What it is for</p><h2>Anything you fix by watching.</h2></div>
+    <p>A few seconds of delay is enough to finish your move, look up and watch yourself do it.</p>
+  </div>
+  <div data-reveal><ul class="rows"><li><span class="n">01</span><div><b>Dance</b><span>A step, a turn, a landing: check the line without losing the flow.</span></div></li><li><span class="n">02</span><div><b>Sport</b><span>Swing, serve, squat, free throw: the next rep is already better.</span></div></li><li><span class="n">03</span><div><b>Music</b><span>Bow hold, hand position, posture at the piano.</span></div></li><li><span class="n">04</span><div><b>Public speaking</b><span>Your gestures, your gaze, the way you stand, seen from outside.</span></div></li><li><span class="n">05</span><div><b>Rehab</b><span>The prescribed movement, checked at once, alone or with your physio.</span></div></li></ul></div>
+</div></section>
+
+<section class="section" id="pro"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">06 / Free, then Pro</p><h2>One purchase. No subscription.</h2></div>
+    <p>The essentials are free. Rewind Mirror Pro adds the tools for long moves and frame by frame work.</p>
+  </div>
+  <div class="cols">
+    <div class="tier" data-reveal><p class="label">Free</p><h3>Rewind Mirror</h3><ul class="rows"><li><span class="n">01</span><div><b>Delays from 2 to 8 seconds</b><span>For short moves.</span></div></li><li><span class="n">02</span><div><b>Time wheel</b><span>Fold to go back up to 10 seconds.</span></div></li><li><span class="n">03</span><div><b>Outer screen</b><span>The replay, facing the person filmed.</span></div></li><li><span class="n">04</span><div><b>Mirror and grid</b><span>Flip the picture, line yourself up.</span></div></li></ul></div>
+    <div class="tier pro" data-reveal><p class="label">One-time purchase</p><h3>Rewind Mirror Pro</h3><ul class="rows"><li><span class="n">01</span><div><b>Long delays, from 12 to 60 seconds</b><span>A routine, a choreography, a full run.</span></div></li><li><span class="n">02</span><div><b>Slow-motion loop</b><span>The last seconds, endlessly, at ×0.5 or ×0.25.</span></div></li><li><span class="n">03</span><div><b>Pause and frame by frame</b><span>By finger or by hinge.</span></div></li><li><span class="n">04</span><div><b>Keep a clip</b><span>The last seconds, saved to Photos.</span></div></li><li><span class="n">05</span><div><b>Ultra wide lens</b><span>Your whole body, even in a small room.</span></div></li></ul></div>
+  </div>
+</div></section>
+
+<section class="section quiet"><div class="wrap" data-reveal>
+  <h2>Nothing is uploaded.</h2>
+  <p>Frames live for a few seconds in the phone&#x27;s memory, then erase themselves. No account, no ads, no tracking. A clip is only kept when you tap Keep. <a href="privacy.html">Privacy</a></p>
+</div></section>
+
+<section class="availability" id="download"><div class="wrap">
+  <div data-reveal>
+    <img class="icon" src="../icon.png" width="96" height="96" alt="">
+    <p class="label index" style="margin-top:22px">Availability</p>
+    <h2>Coming soon to the App Store.</h2>
+    <p class="lede">Rewind Mirror is in testing on TestFlight. It runs on iPhone (iOS 17 or later) and makes the most of the hinge and outer screen of iPhone Duo.</p>
+    <p class="label status"><i></i>TestFlight</p>
+  </div>
+  <div data-reveal>
+    <h3>A question, an idea, want to test it?</h3>
+    <div class="actions"><a class="key ghost" href="mailto:hfreecsapple@gmail.com?subject=Rewind%20Mirror">Write to support</a></div>
+  </div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <a class="brand" href="./"><img src="../icon.png" alt="" width="28" height="28">REWIND MIRROR</a>
+  <nav aria-label="Support"><a href="privacy.html">Privacy</a><a href="mailto:hfreecsapple@gmail.com?subject=Rewind%20Mirror">Support</a><a href="../fr/" lang="fr">Français</a></nav>
+  <p class="legal">iPhone, App Store and TestFlight are trademarks of Apple Inc. App pictures are real renders, with the demo figure.</p>
+</div></footer>
+<script type="application/json" id="rm-words">{"comma": false, "youNow": "YOU, NOW", "screenLater": "THE SCREEN, 2 S LATER", "filmed": "THE PERSON FILMED", "you": "YOU", "outerScreen": "OUTER SCREEN", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN", "now": "NOW", "start": "Turn on my camera", "stop": "Turn the camera off", "cameraOn": "That is you, running late. Nothing leaves this tab.", "cameraOff": "Camera off. The drawn figure is back.", "noCamera": "No camera available here: the drawn figure does the move for you."}</script>
+<script src="../assets/rm.js" defer></script>
+</body>
+</html>

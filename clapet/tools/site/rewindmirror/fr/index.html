@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rewind Mirror : le miroir différé pour iPhone Duo</title>
+<meta name="description" content="Rewind Mirror te montre ce que tu faisais il y a quelques secondes. Fais ton geste, regarde l&#x27;écran : il te le rejoue. Sur iPhone Duo, plie le téléphone pour remonter le temps.">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:title" content="Rewind Mirror : le miroir différé pour iPhone Duo">
+<meta property="og:description" content="Rewind Mirror te montre ce que tu faisais il y a quelques secondes. Fais ton geste, regarde l&#x27;écran : il te le rejoue. Sur iPhone Duo, plie le téléphone pour remonter le temps.">
+<meta property="og:image" content="https://foldly.netlify.app/rewindmirror/assets/img/og.png">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://foldly.netlify.app/rewindmirror/fr/">
+<link rel="alternate" hreflang="en" href="https://foldly.netlify.app/rewindmirror/en/">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../assets/rm.css">
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./"><img src="../icon.png" alt="" width="28" height="28">REWIND MIRROR</a>
+  <nav aria-label="Menu"><a class="hide-s" href="#try">Essayer</a><a class="hide-s" href="#wheel">Molette</a><a class="hide-s" href="#duo">Duo ouvert</a><a class="hide-s" href="#download">Disponibilité</a><a class="lang" href="../en/" lang="en" hreflang="en">English</a></nav>
+</div></header>
+<main id="main">
+
+<section class="cover" aria-labelledby="hero-title"><div class="wrap">
+  <div>
+    <p class="label tally"><i></i>Pour iPhone Duo et iPhone</p>
+    <h1 id="hero-title">Le miroir qui a <em>quelques secondes</em> de retard.</h1>
+    <p class="lede">Fais ton geste, puis regarde l'écran : <b>il te le rejoue juste après</b>. Rien à enregistrer, rien à relire. Et sur iPhone Duo, tu plies le téléphone pour remonter le temps.</p>
+    <div class="actions">
+      <a class="key" href="#download">Bientôt sur l&#x27;App Store</a>
+      <a class="text-cta" href="#try">Essayer dans le navigateur &darr;</a>
+    </div>
+    <p class="fine">Danse, sport, musique, prise de parole : tout ce qui se corrige en se voyant faire.</p>
+  </div>
+  <div class="stage tall"><canvas data-scene="echo" aria-hidden="true"></canvas></div>
+</div></section>
+
+<section class="section" id="try"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">01 / Le miroir différé</p><h2>Fais ton geste. Regarde-le juste après.</h2></div>
+    <p>Un miroir te montre le présent, et une vidéo se relit plus tard. Rewind Mirror fait autre chose : l&#x27;écran a toujours quelques secondes de retard. Tu fais, tu regardes, tu recommences.</p>
+  </div>
+  <div class="split">
+    <div data-reveal>
+      <div class="stage wide mirror">
+        <canvas data-scene="mirror" aria-hidden="true"></canvas>
+        <p class="hud"><i></i><span class="digits" id="mirror-delay">&minus;3 s</span></p>
+      </div>
+      <div class="deck">
+        <div class="ruler">
+          <p class="cap"><span>Différé, en secondes</span><span class="signal">12 à 60 : Pro</span></p>
+          <div class="scale" style="--n:4"><button type="button" data-delay="2" aria-pressed="false">2</button><button type="button" data-delay="3" aria-pressed="true">3</button><button type="button" data-delay="5" aria-pressed="false">5</button><button type="button" data-delay="8" aria-pressed="false">8</button></div>
+        </div>
+        <div class="row">
+          <button class="key ghost" type="button" id="camera-button">Activer ma caméra</button>
+          <p class="fine" id="camera-note" aria-live="polite">Simulation web. Sans caméra, c&#x27;est un personnage dessiné qui fait le geste.</p>
+        </div>
+      </div>
+    </div>
+    <div class="copy" data-reveal>
+      <h3>Essaie ici, tout de suite.</h3>
+      <p>Choisis un retard sur la règle, lève les bras, puis regarde : la grande image te suit avec du retard, la vignette te montre le direct.</p>
+      <p>Avec ta caméra, c&#x27;est toi. L&#x27;image reste dans cet onglet : elle n&#x27;est ni enregistrée ni envoyée, et elle s&#x27;efface en quelques secondes.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="section" id="wheel"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">02 / La molette temporelle</p><h2>Plie le téléphone, le temps recule.</h2></div>
+    <p>Sur iPhone Duo, la charnière devient une commande. Plus tu plies, plus l&#x27;image remonte loin, jusqu&#x27;à 10 secondes. Tu déplies : tu reviens au miroir.</p>
+  </div>
+  <div class="split flip">
+    <div class="copy" data-reveal>
+      <h3>Un geste, pas un menu.</h3>
+      <p>Tu viens de rater un appui ou de réussir une figure ? Pas besoin de chercher un bouton : tu plies, tu revois l&#x27;instant, tu déplies.</p>
+      <p>Un cran sous les doigts toutes les demi-secondes parcourues. La molette est offerte, et elle se coupe dans les réglages.</p>
+    </div>
+    <div data-reveal>
+      <div class="stage tall"><canvas data-scene="fold" aria-hidden="true"></canvas></div>
+      <input class="fold-range" id="fold" type="range" min="0" max="100" value="0" aria-label="Plier le téléphone">
+      <p class="fold-cap"><span>À plat &middot; 180&deg;</span><span>Plié &middot; &minus;10 s</span></p>
+    </div>
+  </div>
+  <figure class="shot big" data-reveal style="margin-top:44px">
+    <img src="../assets/img/wheel.webp" width="1400" height="985" loading="lazy" alt="L&#x27;app sur iPhone Duo ouvert : la molette a ramené l&#x27;image 4,4 secondes en arrière. Rendu réel, avec le personnage de démonstration.">
+    <figcaption>L&#x27;app sur iPhone Duo ouvert : la molette a ramené l&#x27;image 4,4 secondes en arrière. Rendu réel, avec le personnage de démonstration.</figcaption>
+  </figure>
+</div></section>
+
+<section class="section" id="duo"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">03 / Duo ouvert</p><h2>Tu filmes, l&#x27;autre se voit.</h2></div>
+    <p>Duo ouvert, les caméras arrière filment la personne en face. L&#x27;écran extérieur lui montre son reflet différé ; toi, tu gardes le direct et les commandes à l&#x27;intérieur.</p>
+  </div>
+  <div class="split">
+    <div class="stage wide" data-reveal><canvas data-scene="outer" aria-hidden="true"></canvas></div>
+    <div class="copy" data-reveal>
+      <h3>Une console de coach.</h3>
+      <p>Le direct d&#x27;un côté de la pliure, le différé de l&#x27;autre. La personne filmée n&#x27;a rien à tenir, rien à toucher : elle bouge, puis elle se regarde.</p>
+      <p>Professeur de danse, entraîneur, kiné, parent au bord du terrain : tu corriges pendant que ça se passe, pas après.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="section" id="postures"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">04 / Trois postures</p><h2>Fermé, à moitié plié, ouvert.</h2></div>
+    <p>L&#x27;app change de visage avec le téléphone. Sur un iPhone classique, c&#x27;est la première.</p>
+  </div>
+  <div class="cols three"><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><rect x="100" y="14" width="20" height="64" rx="5" fill="none" stroke="#efebe2" stroke-width="2.5"/><line x1="110" y1="14" x2="110" y2="78" stroke="#ff5b26" stroke-width="1.5"/></svg><p class="label">Fermé, ou iPhone</p><h3>Le miroir plein écran</h3><p>Cale le téléphone, recule d&#x27;un pas, fais ton geste. Les commandes restent sous le pouce.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><path d="M80 78 H140 L162 18" fill="none" stroke="#efebe2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="78" r="5" fill="#ff5b26"/></svg><p class="label">À moitié plié</p><h3>Il tient debout tout seul</h3><p>Posé comme un petit ordinateur : ton reflet sur la moitié relevée, les commandes sur la moitié à plat. Pas besoin de trépied.</p></div><div class="card" data-reveal><svg viewBox="0 0 220 92" aria-hidden="true"><line x1="20" y1="80" x2="200" y2="80" stroke="#383531"/><line x1="110" y1="12" x2="110" y2="76" stroke="#efebe2" stroke-width="5" stroke-linecap="round"/><rect x="104" y="22" width="3" height="44" fill="#ff5b26"/><path d="M60 44 H96 M124 44 H160" stroke="#948f85" stroke-width="1.5" stroke-dasharray="5 6"/></svg><p class="label">Ouvert</p><h3>La console et l&#x27;écran extérieur</h3><p>Les caméras arrière filment, l&#x27;écran extérieur montre le reflet à la personne filmée.</p></div></div>
+  <div class="pair" style="margin-top:44px">
+    <figure class="shot phone" data-reveal>
+      <img src="../assets/img/cover.webp" width="700" height="1018" loading="lazy" alt="Écran extérieur du Duo, ou iPhone : le miroir différé plein écran.">
+      <figcaption>Écran extérieur du Duo, ou iPhone : le miroir différé plein écran.</figcaption>
+    </figure>
+    <figure class="shot" data-reveal>
+      <img src="../assets/img/console.webp" width="1400" height="985" loading="lazy" alt="Écran intérieur : le direct, le différé, la règle et les six touches.">
+      <figcaption>Écran intérieur : le direct, le différé, la règle et les six touches.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="section" id="uses"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">05 / Pour quoi faire</p><h2>Tout ce qui se corrige en se voyant.</h2></div>
+    <p>Quelques secondes de retard suffisent pour finir son geste, lever les yeux et se voir le faire.</p>
+  </div>
+  <div data-reveal><ul class="rows"><li><span class="n">01</span><div><b>Danse</b><span>Un pas, un tour, une arrivée : tu vérifies la ligne sans casser l&#x27;élan.</span></div></li><li><span class="n">02</span><div><b>Sport</b><span>Swing, service, squat, lancer franc : la répétition suivante est déjà meilleure.</span></div></li><li><span class="n">03</span><div><b>Musique</b><span>La tenue de l&#x27;archet, la position des mains, la posture au piano.</span></div></li><li><span class="n">04</span><div><b>Prise de parole</b><span>Tes gestes, ton regard, ta façon de tenir debout, vus de l&#x27;extérieur.</span></div></li><li><span class="n">05</span><div><b>Rééducation</b><span>Le mouvement prescrit, contrôlé tout de suite, seul ou avec son kiné.</span></div></li></ul></div>
+</div></section>
+
+<section class="section" id="pro"><div class="wrap">
+  <div class="head" data-reveal>
+    <div><p class="label index">06 / Gratuit, puis Pro</p><h2>Un seul achat. Pas d&#x27;abonnement.</h2></div>
+    <p>L&#x27;essentiel est offert. Rewind Mirror Pro ajoute les outils pour les gestes longs et le travail image par image.</p>
+  </div>
+  <div class="cols">
+    <div class="tier" data-reveal><p class="label">Offert</p><h3>Rewind Mirror</h3><ul class="rows"><li><span class="n">01</span><div><b>Différés de 2 à 8 secondes</b><span>Pour les gestes courts.</span></div></li><li><span class="n">02</span><div><b>Molette temporelle</b><span>Plier pour remonter jusqu&#x27;à 10 secondes.</span></div></li><li><span class="n">03</span><div><b>Écran extérieur</b><span>Le reflet face à la personne filmée.</span></div></li><li><span class="n">04</span><div><b>Miroir et grille</b><span>Retourner l&#x27;image, se placer dans le cadre.</span></div></li></ul></div>
+    <div class="tier pro" data-reveal><p class="label">Achat unique</p><h3>Rewind Mirror Pro</h3><ul class="rows"><li><span class="n">01</span><div><b>Longs différés, de 12 à 60 secondes</b><span>Un enchaînement, une chorégraphie, un parcours.</span></div></li><li><span class="n">02</span><div><b>Boucle au ralenti</b><span>Les dernières secondes, sans fin, à vitesse ×0,5 ou ×0,25.</span></div></li><li><span class="n">03</span><div><b>Pause et image par image</b><span>Au doigt ou à la charnière.</span></div></li><li><span class="n">04</span><div><b>Garder un clip</b><span>Les dernières secondes, dans Photos.</span></div></li><li><span class="n">05</span><div><b>Ultra grand-angle</b><span>Tout le corps, même dans une petite pièce.</span></div></li></ul></div>
+  </div>
+</div></section>
+
+<section class="section quiet"><div class="wrap" data-reveal>
+  <h2>Rien n&#x27;est envoyé.</h2>
+  <p>Les images vivent quelques secondes dans la mémoire du téléphone, puis s&#x27;effacent toutes seules. Pas de compte, pas de publicité, pas de suivi. Un clip n&#x27;est gardé que si tu touches « Garder ». <a href="privacy.html">Confidentialité</a></p>
+</div></section>
+
+<section class="availability" id="download"><div class="wrap">
+  <div data-reveal>
+    <img class="icon" src="../icon.png" width="96" height="96" alt="">
+    <p class="label index" style="margin-top:22px">Disponibilité</p>
+    <h2>Bientôt sur l&#x27;App Store.</h2>
+    <p class="lede">Rewind Mirror est en test sur TestFlight. Il fonctionne sur iPhone (iOS 17 ou plus récent) et tire parti de la charnière et de l&#x27;écran extérieur de l&#x27;iPhone Duo.</p>
+    <p class="label status"><i></i>TestFlight</p>
+  </div>
+  <div data-reveal>
+    <h3>Une question, une idée, envie de tester ?</h3>
+    <div class="actions"><a class="key ghost" href="mailto:hfreecsapple@gmail.com?subject=Rewind%20Mirror">Écrire à l&#x27;assistance</a></div>
+  </div>
+</div></section>
+
+</main>
+<footer><div class="wrap">
+  <a class="brand" href="./"><img src="../icon.png" alt="" width="28" height="28">REWIND MIRROR</a>
+  <nav aria-label="Assistance"><a href="privacy.html">Confidentialité</a><a href="mailto:hfreecsapple@gmail.com?subject=Rewind%20Mirror">Assistance</a><a href="../en/" lang="en">English</a></nav>
+  <p class="legal">iPhone, App Store et TestFlight sont des marques d&#x27;Apple Inc. Les images de l&#x27;app sont des rendus réels, avec le personnage de démonstration.</p>
+</div></footer>
+<script type="application/json" id="rm-words">{"comma": true, "youNow": "TOI, MAINTENANT", "screenLater": "L'ÉCRAN, 2 S APRÈS", "filmed": "LA PERSONNE FILMÉE", "you": "TOI", "outerScreen": "ÉCRAN EXTÉRIEUR", "live": "DIRECT", "warmup": "TON REFLET ARRIVE DANS", "now": "MAINTENANT", "start": "Activer ma caméra", "stop": "Couper la caméra", "cameraOn": "C'est toi, avec du retard. Rien ne quitte cet onglet.", "cameraOff": "Caméra coupée. Le personnage dessiné a repris.", "noCamera": "Pas de caméra disponible ici : le personnage dessiné fait le geste à ta place."}</script>
+<script src="../assets/rm.js" defer></script>
+</body>
+</html>
