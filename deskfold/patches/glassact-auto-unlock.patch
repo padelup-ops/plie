@@ -1,0 +1,753 @@
+diff --git a/Apps/Host/HostController.swift b/Apps/Host/HostController.swift
+index c8e8592..95de5a3 100644
+--- a/Apps/Host/HostController.swift
++++ b/Apps/Host/HostController.swift
+@@ -1367,6 +1367,128 @@ final class HostController: NSObject, SCContentSharingPickerObserver,
+         return "key \(code) flags \(String(raw.rawValue, radix: 16))"
+     }
+ 
++    /// Duo Desktop build (auto-unlock). Main thread. The phone sent the Mac password (UNLOCK_TYPE). Locked → it waits
++    /// (`UnlockTypingGate`) until the lock screen can take it: the display awake
++    /// (an asleep one is woken), the lock screen's password field there, settled; then, still locked, it is typed once
++    /// with Unicode key events (no newline or tab meaning) and Return. Before, it was typed the moment the request came,
++    /// which on a Mac that had just locked was before the password field existed. The bytes are never logged or stored
++    /// beyond the wait; the copy is zeroed after typing or giving up. Answers UNLOCK_STATE (unchanged bytes): typed
++    /// only after typing; not locked; failed when it could not type or the lock screen never got ready in 10 s.
++    private func typeUnlockPassword(_ password: [UInt8]) {
++        var bytes = password
++        defer { for i in bytes.indices { bytes[i] = 0 } }
++        if pendingUnlockBytes != nil {
++            onStatus("unlock request: one is already waiting for the lock screen; ignored")
++        } else if !TypingWatch.screenLocked() {
++            onStatus("unlock request: screen not locked, nothing typed")
++            replyUnlock(UnlockState.notLocked)
++        } else if !ensureAccessibility() {
++            onStatus("unlock request: no Accessibility, nothing typed")
++            replyUnlock(UnlockState.failed)
++        } else {
++            pendingUnlockBytes = bytes
++            let now = ProcessInfo.processInfo.systemUptime
++            unlockGate = UnlockTypingGate(now: now)
++            unlockGateStart = now
++            let t = DispatchSource.makeTimerSource(queue: .main)
++            t.schedule(deadline: .now(), repeating: UnlockTypingGate.interval)
++            t.setEventHandler { [weak self] in self?.unlockGateTick() }
++            unlockGateTimer = t
++            onStatus("unlock request: waiting for the lock screen to be ready")
++            t.resume()
++        }
++    }
++
++    /// Duo Desktop build (auto-unlock): the request waiting for the lock screen (one at a time).
++    private var pendingUnlockBytes: [UInt8]?
++    private var unlockGate: UnlockTypingGate?
++    private var unlockGateTimer: DispatchSourceTimer?
++    private var unlockGateStart: TimeInterval = 0
++    private var unlockFieldSignal: String?
++
++    private func replyUnlock(_ reply: UInt8) {
++        encodeQueue.async { self.engine?.sendUnlockState(reply) }
++    }
++
++    /// Main thread, every 0.1 s while a request waits.
++    private func unlockGateTick() {
++        guard var gate = unlockGate else { return }
++        let signal = TypingWatch.lockScreenFieldSignal()
++        if let signal { unlockFieldSignal = signal }
++        let screen = UnlockLockScreen(locked: TypingWatch.screenLocked(),
++                                      displayAwake: CGDisplayIsAsleep(CGMainDisplayID()) == 0,
++                                      fieldReady: signal != nil)
++        let step = gate.step(now: ProcessInfo.processInfo.systemUptime, screen)
++        unlockGate = gate
++        let waited = String(format: "%.1f", ProcessInfo.processInfo.systemUptime - unlockGateStart)
++        switch step {
++        case .wait, .finished:
++            return
++        case .wakeDisplay:
++            var activity: IOPMAssertionID = 0
++            IOPMAssertionDeclareUserActivity("Duo Desktop unlock" as CFString, kIOPMUserActiveLocal, &activity)
++            onStatus("unlock request: display asleep, waking it")
++        case let .type(fieldSeen):
++            let how = fieldSeen ? "password field, \(unlockFieldSignal ?? "?")" : "display awake and locked, no field signal"
++            onStatus("unlock request: lock screen ready after \(waited) s (\(how))")
++            let count = postUnlockPassword(pendingUnlockBytes ?? [])
++            cancelPendingUnlock()
++            if count > 0 {
++                onStatus("unlock request: typed \(count) characters and Return")
++                replyUnlock(UnlockState.typed)
++                typingWatch.checkLockSoon()
++            } else {
++                onStatus("unlock request: not readable text, nothing typed")
++                replyUnlock(UnlockState.failed)
++            }
++        case .notLocked:
++            cancelPendingUnlock()
++            onStatus("unlock request: screen unlocked while waiting, nothing typed")
++            replyUnlock(UnlockState.notLocked)
++        case .notReady:
++            let lastSignal = unlockFieldSignal ?? "none"
++            cancelPendingUnlock()
++            onStatus("unlock request: lock screen not ready after \(waited) s (display awake: \(screen.displayAwake), "
++                     + "field signal: \(lastSignal)), nothing typed")
++            replyUnlock(UnlockState.failed)
++        }
++    }
++
++    /// Types the password and Return; returns the number of characters typed (0: not text, nothing typed).
++    private func postUnlockPassword(_ password: [UInt8]) -> Int {
++        var bytes = password
++        defer { for i in bytes.indices { bytes[i] = 0 } }
++        guard var units = String(bytes: bytes, encoding: .utf8).map({ Array($0.utf16) }), !units.isEmpty else { return 0 }
++        defer { for j in units.indices { units[j] = 0 } }
++        var i = 0
++        while i < units.count {
++            var end = min(i + 20, units.count)
++            if end < units.count, UTF16.isTrailSurrogate(units[end]) { end -= 1 }
++            let chunk = Array(units[i..<end])
++            for down in [true, false] {
++                guard let ev = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { continue }
++                ev.flags = []
++                ev.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: chunk)
++                ev.post(tap: .cghidEventTap)
++            }
++            i = end
++        }
++        for down in [true, false] {
++            CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: down)?.post(tap: .cghidEventTap)
++        }
++        return units.count
++    }
++
++    /// Main thread: drop a waiting request (typed, given up, or the viewer left); the copy is zeroed.
++    private func cancelPendingUnlock() {
++        unlockGateTimer?.cancel()
++        unlockGateTimer = nil
++        unlockGate = nil
++        unlockFieldSignal = nil
++        if var b = pendingUnlockBytes { for i in b.indices { b[i] = 0 }; pendingUnlockBytes = b }
++        pendingUnlockBytes = nil
++    }
++
+     /// Accessibility (TCC) is required for CGEventPost. Checked SILENTLY
+     /// (AXIsProcessTrusted, never the prompting variant) so no system dialog
+     /// pops on the first stray event — instead, once per session, log it and
+@@ -3087,6 +3209,10 @@ final class HostController: NSObject, SCContentSharingPickerObserver,
+         engine.onDisplaySnapshotRequest = { [weak self] maxSide in // Duo Desktop build (overview snapshots)
+             DispatchQueue.main.async { self?.sendDisplaySnapshots(maxSide: Int(maxSide)) }
+         }
++        engine.unlockAvailable = true // Duo Desktop build (auto-unlock)
++        engine.onUnlockType = { [weak self] password in
++            DispatchQueue.main.async { self?.typeUnlockPassword(password) }
++        }
+         engine.onWindowControl = { [weak self] action, width, height in
+             guard let self else { return }
+             if action != WindowAction.endSession,
+@@ -3368,6 +3494,7 @@ final class HostController: NSObject, SCContentSharingPickerObserver,
+             let agentLeft = agentAccess.sessionIsAgent
+             agentAccess.endSession()
+             if isListening { phase = .listening }
++            cancelPendingUnlock() // Duo Desktop build (auto-unlock): the viewer left; type nothing for it
+             holdDisplayAwake(false)
+             endSession()
+             server?.resetSession()
+diff --git a/Apps/Host/TypingWatch.swift b/Apps/Host/TypingWatch.swift
+index 5ab5461..322d4a4 100644
+--- a/Apps/Host/TypingWatch.swift
++++ b/Apps/Host/TypingWatch.swift
+@@ -14,6 +14,7 @@
+ // locked for typing purposes.
+ import AppKit
+ import ApplicationServices
++import Carbon.HIToolbox
+ import Foundation
+ import GlassActCore
+ import GlassActWire
+@@ -66,6 +67,28 @@ final class TypingWatch: @unchecked Sendable {
+         poke()
+     }
+ 
++    /// Duo Desktop build (auto-unlock): the password was just typed; check the lock at 1 s and 3 s so the
++    /// viewer hears "unlocked" quickly (the 2 s check covers it too).
++    func checkLockSoon() {
++        for delay in [1.0, 3.0] { queue.asyncAfter(deadline: .now() + delay) { self.checkLock() } }
++    }
++
++    /// Duo Desktop build (auto-unlock): is the lock screen's password field
++    /// there to take typing? No new permission: secure keyboard entry being on (the lock screen turns it on while its
++    /// password field has the keyboard; another app can leave it on too, so it only counts while locked), or a
++    /// loginwindow window at shielding level or above on screen (owner and level only; no title is read). nil: neither.
++    static func lockScreenFieldSignal() -> String? {
++        if IsSecureEventInputEnabled() { return "secure entry" }
++        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]
++        else { return nil }
++        let shield = Int(CGShieldingWindowLevel())
++        let lockWindow = windows.contains {
++            ($0[kCGWindowOwnerName as String] as? String) == "loginwindow"
++                && (($0[kCGWindowLayer as String] as? Int) ?? Int.min) >= shield
++        }
++        return lockWindow ? "lock window" : nil
++    }
++
+     /// The viewer clicked (button up) or typed (key up): look again shortly
+     /// after, when the app has moved its focus.
+     func poke() {
+diff --git a/Sources/GlassActCore/HostEngine.swift b/Sources/GlassActCore/HostEngine.swift
+index f25b770..35809d2 100644
+--- a/Sources/GlassActCore/HostEngine.swift
++++ b/Sources/GlassActCore/HostEngine.swift
+@@ -639,6 +639,11 @@ public final class HostEngine: @unchecked Sendable {
+     public var onDisplaySelect: ((_ displayID: UInt32, _ placePointer: Bool, _ x: Int32, _ y: Int32) -> Void)?
+     /// Duo Desktop build (overview snapshots): DISPLAY_SNAPSHOT_REQUEST.
+     public var onDisplaySnapshotRequest: ((_ maxSide: UInt16) -> Void)?
++    /// Duo Desktop build (auto-unlock): this host can type the password on its lock
++    /// screen; when true, UNLOCK_STATE available is sent after each handshake.
++    public var unlockAvailable = false
++    /// Duo Desktop build (auto-unlock): UNLOCK_TYPE — the password bytes. Never log them.
++    public var onUnlockType: (([UInt8]) -> Void)?
+     /// Single-window mode: the viewer issued a window-chrome action (see
+     /// WindowAction). The app drives the host window via Accessibility
+     /// (fullscreen / resize) or ends the single-window session.
+@@ -742,6 +747,12 @@ public final class HostEngine: @unchecked Sendable {
+         sendControl(.displaySnapshot(snapshot))
+     }
+ 
++    /// Duo Desktop build (auto-unlock): UNLOCK_STATE.
++    public func sendUnlockState(_ state: UInt8) {
++        guard self.state == .running else { return }
++        sendControl(.unlockState(state: state))
++    }
++
+     /// Duo Screens build (multi-screen): answer one DISPLAY_SELECT (DISPLAY_SELECTED).
+     public func sendDisplaySelected(_ result: WireDisplaySelection) {
+         guard state == .running else { return }
+@@ -982,6 +993,7 @@ public final class HostEngine: @unchecked Sendable {
+                     hostDisplayNegotiated = caps & WireCaps.hostDisplaySize != 0
+                     if hostDisplayNegotiated, let d = hostDisplaySize { sendControl(.hostDisplay(width: d.width, height: d.height)) }
+                     if let screenLock { sendControl(.screenLock(state: screenLock)) }
++                    if unlockAvailable { sendControl(.unlockState(state: UnlockState.available)) } // Duo Desktop build (auto-unlock)
+                 }
+             case let .ack(frameSeq, dgramCnt, bitmap):
+                 lastControlNowUS = nowUS
+@@ -1035,6 +1047,8 @@ public final class HostEngine: @unchecked Sendable {
+                 onDisplaySelect?(displayID, place, x, y)
+             case let .displaySnapshotRequest(maxSide):
+                 onDisplaySnapshotRequest?(maxSide)
++            case let .unlockType(password): // Duo Desktop build (auto-unlock)
++                onUnlockType?(password)
+             case let .windowControl(action, width, height):
+                 onWindowControl?(action, width, height)
+             case let .viewerLog(name, offset, total, data):
+@@ -1063,7 +1077,7 @@ public final class HostEngine: @unchecked Sendable {
+             case let .syncRequest(region, generation):
+                 noteSyncRequest(region: region, generation: generation)
+             case .hello, .scroll, .cursorPos, .cursorImage, .windowList, .uiTree, .agentScope, .hostNotice, .hostDisplay, .displayList, .displaySelected,
+-                 .screenLock, .textFocus, .displaySnapshot:
++                 .screenLock, .textFocus, .displaySnapshot, .unlockState:
+                 break // host-originated / not addressed to the host
+             }
+         }
+@@ -1105,7 +1119,7 @@ public final class HostEngine: @unchecked Sendable {
+             return k != 3 && k != 6 // mouse-up, key-up
+         case let .windowControl(action, _, _):
+             return action != WindowAction.endSession
+-        case .clipboard, .textInput, .windowSelect, .uiTreeRequest, .agentState, .resize, .displaySelect, .displaySnapshotRequest:
++        case .clipboard, .textInput, .windowSelect, .uiTreeRequest, .agentState, .resize, .displaySelect, .displaySnapshotRequest, .unlockType:
+             return true
+         default:
+             return false
+diff --git a/Sources/GlassActCore/UnlockTypingGate.swift b/Sources/GlassActCore/UnlockTypingGate.swift
+new file mode 100644
+index 0000000..8b2dbc6
+--- /dev/null
++++ b/Sources/GlassActCore/UnlockTypingGate.swift
+@@ -0,0 +1,84 @@
++// Duo Desktop build (auto-unlock): WHEN the Host types the Mac password.
++//
++// The Host used to type the moment the phone's request arrived. When the Mac locks during a session, the phone hears
++// "locked" and asks at once (26 ms later on a test Mac), before the lock screen's password field exists, so
++// the keystrokes went nowhere. The gate waits until the lock screen can take the password: the Mac is still locked,
++// its display is awake (asleep → the Host wakes it), and the lock screen's password field has the keyboard (secure
++// keyboard entry is on, or the lock screen's window is on screen), held for a short settle time. If the field signal
++// never shows, a display that has stayed awake and locked for `fallbackSettle` counts as ready (the lock screen's
++// own animation takes well under a second). Pure and step-driven so it can be tested without a Mac's lock screen.
++// It never sees the password.
++
++/// What the Host can see of the lock screen right now (no new permission needed for any of it).
++public struct UnlockLockScreen: Equatable, Sendable {
++    /// The session reports the screen locked.
++    public var locked: Bool
++    /// The main display is awake.
++    public var displayAwake: Bool
++    /// The lock screen's password field has the keyboard (secure keyboard entry on) or its window is on screen.
++    public var fieldReady: Bool
++
++    public init(locked: Bool, displayAwake: Bool, fieldReady: Bool) {
++        self.locked = locked
++        self.displayAwake = displayAwake
++        self.fieldReady = fieldReady
++    }
++}
++
++public struct UnlockTypingGate: Sendable {
++    public enum Step: Equatable, Sendable {
++        /// Not ready yet: look again shortly.
++        case wait
++        /// The display is asleep: wake it (and look again).
++        case wakeDisplay
++        /// Ready: type the password and Return now. Given once.
++        case type(fieldSeen: Bool)
++        /// The screen is no longer locked: type nothing.
++        case notLocked
++        /// The lock screen never became ready in time: type nothing.
++        case notReady
++        /// The gate already gave its answer.
++        case finished
++    }
++
++    /// How often the Host looks.
++    public static let interval: Double = 0.1
++    /// The ready state must hold this long before typing.
++    public static let settle: Double = 0.4
++    /// Awake and locked this long with no field signal also counts as ready.
++    public static let fallbackSettle: Double = 2.5
++    /// Give up (type nothing) after this long.
++    public static let deadline: Double = 10
++    /// While the display stays asleep, wake it again this often.
++    public static let wakeEvery: Double = 2
++
++    private let start: Double
++    private var awakeSince: Double?
++    private var fieldSince: Double?
++    private var lastWake: Double?
++    public private(set) var finished = false
++
++    public init(now: Double) { start = now }
++
++    public mutating func step(now: Double, _ s: UnlockLockScreen) -> Step {
++        guard !finished else { return .finished }
++        guard s.locked else { finished = true; return .notLocked }
++        guard s.displayAwake else {
++            awakeSince = nil; fieldSince = nil
++            if now - start >= Self.deadline { finished = true; return .notReady }
++            if let w = lastWake, now - w < Self.wakeEvery { return .wait }
++            lastWake = now
++            return .wakeDisplay
++        }
++        if awakeSince == nil { awakeSince = now }
++        if s.fieldReady {
++            if fieldSince == nil { fieldSince = now }
++        } else {
++            fieldSince = nil
++        }
++        if let f = fieldSince, now - f >= Self.settle { finished = true; return .type(fieldSeen: true) }
++        if let a = awakeSince, now - a >= Self.fallbackSettle { finished = true; return .type(fieldSeen: false) }
++        if now - start >= Self.deadline { finished = true; return .notReady }
++        return .wait
++    }
++}
+diff --git a/Sources/GlassActCore/ViewerEngine.swift b/Sources/GlassActCore/ViewerEngine.swift
+index 808acdd..e75565c 100644
+--- a/Sources/GlassActCore/ViewerEngine.swift
++++ b/Sources/GlassActCore/ViewerEngine.swift
+@@ -286,6 +286,13 @@ public final class ViewerEngine: @unchecked Sendable {
+         guard state == .running else { return }
+         sendControl(.displaySnapshotRequest(maxSide: maxSide))
+     }
++    /// Duo Desktop build (auto-unlock): UNLOCK_STATE (`UnlockState`).
++    public var onUnlockState: ((UInt8) -> Void)?
++    /// Duo Desktop build (auto-unlock): UNLOCK_TYPE — the host types it only if still locked.
++    public func sendUnlockType(_ bytes: [UInt8]) {
++        guard state == .running else { return }
++        sendControl(.unlockType(password: bytes))
++    }
+     /// Connect milestones (see SessionMilestones). Engine-queue.
+     public private(set) var milestones = SessionMilestones()
+     /// `nowUS` of the datagram being applied (tile milestones).
+@@ -517,9 +524,11 @@ public final class ViewerEngine: @unchecked Sendable {
+                 onTextFocus?(focus)
+             case let .displaySnapshot(snapshot):
+                 onDisplaySnapshot?(snapshot)
++            case let .unlockState(state):
++                onUnlockState?(state)
+             case .helloOK, .ack, .pong, .scrollAck, .pauseHint, .keyframeAck, .deltaNack,
+                  .resize, .input, .quality, .windowSelect, .viewerLog, .textInput, .agentState, .uiTreeRequest,
+-                 .viewerInfo, .syncRequest, .received, .viewerBye, .displaySelect, .displaySnapshotRequest:
++                 .viewerInfo, .syncRequest, .received, .viewerBye, .displaySelect, .displaySnapshotRequest, .unlockType:
+                 break // viewer-originated / not addressed to the viewer
+             }
+         }
+diff --git a/Sources/GlassActSession/ViewerController.swift b/Sources/GlassActSession/ViewerController.swift
+index 867ac8d..aa20b28 100644
+--- a/Sources/GlassActSession/ViewerController.swift
++++ b/Sources/GlassActSession/ViewerController.swift
+@@ -269,6 +269,8 @@ public final class ViewerController: @unchecked Sendable {
+     public var onDisplaySelected: ((WireDisplaySelection) -> Void)?
+     /// Duo Desktop build (overview snapshots): one screen's still, main queue.
+     public var onDisplaySnapshot: ((WireDisplaySnapshot) -> Void)?
++    /// Duo Desktop build (auto-unlock): UNLOCK_STATE (`UnlockState`), main queue. An older host never sends it.
++    public var onUnlockState: ((UInt8) -> Void)?
+     /// Main thread: the host ended the session on purpose (shared window
+     /// closed) — show why, don't redial.
+     public var onHostEndedSession: ((String) -> Void)?
+@@ -388,6 +390,9 @@ public final class ViewerController: @unchecked Sendable {
+     /// Duo Desktop build (overview snapshots): ask for a still of every screen (long
+     /// side at most `maxSide` px). An older host ignores it.
+     public func requestDisplaySnapshots(maxSide: UInt16 = 480) { session.requestDisplaySnapshots(maxSide: maxSide) }
++    /// Duo Desktop build (auto-unlock): send the Mac password; the host types it with Return only if the
++    /// screen is still locked, and answers UNLOCK_STATE.
++    public func sendUnlockPassword(_ bytes: [UInt8]) { session.sendUnlockType(bytes) }
+     /// Duo Screens build (multi-screen): a screen choice is waiting for its answer.
+     public func displaySelectPending() -> Bool { session.displaySelectPending() }
+     /// Duo Screens build (multi-screen): 0 = ask for the list; else share that screen,
+@@ -482,6 +487,7 @@ public final class ViewerController: @unchecked Sendable {
+         session.onDisplayList = { [weak self] displays in self?.onDisplayList?(displays) }
+         session.onDisplaySelected = { [weak self] result in self?.onDisplaySelected?(result) }
+         session.onDisplaySnapshot = { [weak self] snapshot in self?.onDisplaySnapshot?(snapshot) }
++        session.onUnlockState = { [weak self] state in self?.onUnlockState?(state) }
+         session.onWindowList = { [weak self] windows in
+             self?.agentDriver?.noteWindowList(windows)
+             self?.onWindowList?(windows)
+diff --git a/Sources/GlassActSession/ViewerSession.swift b/Sources/GlassActSession/ViewerSession.swift
+index 5fe6828..3cdd773 100644
+--- a/Sources/GlassActSession/ViewerSession.swift
++++ b/Sources/GlassActSession/ViewerSession.swift
+@@ -80,6 +80,8 @@ public final class ViewerSession: @unchecked Sendable {
+     public var onDisplaySelected: ((WireDisplaySelection) -> Void)?
+     /// Duo Desktop build (overview snapshots), main queue.
+     public var onDisplaySnapshot: ((WireDisplaySnapshot) -> Void)?
++    /// Duo Desktop build (auto-unlock), main queue.
++    public var onUnlockState: ((UInt8) -> Void)?
+     /// `queue`: the choice sent and not yet answered, and the one waiting behind
+     /// it (a newer one replaces an older waiting one). Selections are serialized.
+     private var displaySelectInFlight: (id: UInt32, point: (x: Int32, y: Int32)?)?
+@@ -181,6 +183,9 @@ public final class ViewerSession: @unchecked Sendable {
+         engine.onDisplaySnapshot = { [weak self] snapshot in
+             DispatchQueue.main.async { self?.onDisplaySnapshot?(snapshot) }
+         }
++        engine.onUnlockState = { [weak self] state in
++            DispatchQueue.main.async { self?.onUnlockState?(state) }
++        }
+         engine.onDisplayList = { [weak self] displays in
+             DispatchQueue.main.async { self?.onDisplayList?(displays) }
+         }
+@@ -345,6 +350,11 @@ public final class ViewerSession: @unchecked Sendable {
+         queue.async { [weak self] in self?.engine.sendWindowSelect(windowID: 0) }
+     }
+ 
++    /// Duo Desktop build (auto-unlock): send the Mac password (typed only if still locked).
++    public func sendUnlockType(_ bytes: [UInt8]) {
++        queue.async { [weak self] in self?.engine.sendUnlockType(bytes) }
++    }
++
+     /// Duo Desktop build (overview snapshots): ask for a still of every screen.
+     public func requestDisplaySnapshots(maxSide: UInt16) {
+         queue.async { [weak self] in self?.engine.sendDisplaySnapshotRequest(maxSide: maxSide) }
+diff --git a/Sources/GlassActWire/Control.swift b/Sources/GlassActWire/Control.swift
+index 26a0195..06e7462 100644
+--- a/Sources/GlassActWire/Control.swift
++++ b/Sources/GlassActWire/Control.swift
+@@ -220,6 +220,21 @@ public enum ScreenLock {
+     public static let locked: UInt8 = 1
+ }
+ 
++/// Duo Desktop build (auto-unlock) — UNLOCK_STATE (type 0x68) states, host → viewer.
++/// `available` is sent once after the handshake by a host that can type the
++/// Mac password on its lock screen; an older host never sends it.
++public enum UnlockState {
++    public static let available: UInt8 = 0
++    /// The host re-checked, the screen was still locked, it typed the password and Return.
++    public static let typed: UInt8 = 1
++    /// The screen was not locked at that moment: nothing was typed.
++    public static let notLocked: UInt8 = 2
++    /// The host could not type (no Accessibility, or busy).
++    public static let failed: UInt8 = 3
++    /// Longest password accepted on the wire, in UTF-8 bytes.
++    public static let maxPasswordBytes = 256
++}
++
+ /// §3.5 — control-stream messages (reliable, ordered). TLV framing:
+ /// `{type u8, len varint, body}`.
+ /// HOST_NOTICE codes (§3.5).
+@@ -414,6 +429,12 @@ public enum ControlMessage: Equatable, Sendable {
+     /// Duo Desktop build (overview snapshots) — host → viewer: one screen's still
+     /// (`WireDisplaySnapshot`). Type 0x66.
+     case displaySnapshot(WireDisplaySnapshot)
++    /// Duo Desktop build (auto-unlock) — viewer → host: the Mac password (UTF-8,
++    /// 1...256 bytes), typed by the host with Return ONLY if the screen is still
++    /// locked when it arrives. Never logged or stored. Type 0x67.
++    case unlockType(password: [UInt8])
++    /// Duo Desktop build (auto-unlock) — host → viewer (`UnlockState`). Type 0x68.
++    case unlockState(state: UInt8)
+     /// Single-window mode — viewer → host: a window-chrome action on the
+     /// shared window:
+     ///   1 fullscreen  — toggle the host window full-screen (via Accessibility);
+@@ -548,6 +569,8 @@ public enum ControlMessage: Equatable, Sendable {
+         case .textFocus: 0x64
+         case .displaySnapshotRequest: 0x65
+         case .displaySnapshot: 0x66
++        case .unlockType: 0x67
++        case .unlockState: 0x68
+         }
+     }
+ 
+@@ -768,6 +791,11 @@ public enum ControlMessage: Equatable, Sendable {
+             body.writeU16(f.caretW); body.writeU16(f.caretH)
+         case let .displaySnapshotRequest(maxSide):
+             body.writeU16(maxSide)
++        case let .unlockType(password):
++            body.writeVarint(UInt32(password.count))
++            body.writeBytes(password)
++        case let .unlockState(state):
++            body.writeU8(state)
+         case let .displaySnapshot(s):
+             body.writeU32(s.displayID)
+             body.writeU8(s.format)
+@@ -1030,6 +1058,13 @@ public enum ControlMessage: Equatable, Sendable {
+             else { return nil }
+             return unsafe .displaySnapshot(WireDisplaySnapshot(displayID: id, format: fmt, width: w, height: h,
+                                                                bytes: [UInt8](bytes)))
++        case 0x67:
++            guard let len = r.readVarint(), len > 0, Int(len) <= UnlockState.maxPasswordBytes, Int(len) <= r.remaining,
++                  let bytes = unsafe r.readBytes(Int(len)) else { return nil }
++            return unsafe .unlockType(password: [UInt8](bytes))
++        case 0x68:
++            guard let state = r.readU8() else { return nil }
++            return .unlockState(state: state)
+         default:
+             return nil
+         }
+@@ -1038,7 +1073,7 @@ public enum ControlMessage: Equatable, Sendable {
+     /// Known TLV types. Everything beyond is skipped by the deframer
+     /// using its declared length.
+     public static func isKnownType(_ t: UInt8) -> Bool {
+-        (0x01...0x1E).contains(t) || (0x60...0x66).contains(t) // Duo Screens build (multi-screen; 0x63-0x64 lock + text focus)
++        (0x01...0x1E).contains(t) || (0x60...0x68).contains(t) // Duo Screens build (multi-screen; 0x63-0x64 lock + text focus; 0x67-0x68 unlock)
+     }
+ }
+ 
+diff --git a/Sources/glassact-testhost/main.swift b/Sources/glassact-testhost/main.swift
+index 9295331..5d77476 100644
+--- a/Sources/glassact-testhost/main.swift
++++ b/Sources/glassact-testhost/main.swift
+@@ -38,6 +38,14 @@ struct Options {
+     /// Duo Screens build (multi-screen): `--displays` fakes four screens of different shapes, laid out as
+     /// on a desk with a gap, offered by DISPLAY_LIST and switched by DISPLAY_SELECT.
+     var displays = false
++    /// `--lock-ready-after S`: the fake lock screen's password field appears S seconds
++    /// after start; the host waits for it (`UnlockTypingGate`) before "typing".
++    var lockReadyAfter: Double = 0
++    /// Duo Desktop build (auto-unlock): `--locked` starts with the screen locked and offers unlock; an
++    /// UNLOCK_TYPE is answered "typed" and the screen unlocks 0.5 s later. `--locked-stays`: the same, but the
++    /// screen stays locked (a wrong password). Only the length is ever logged.
++    var locked = false
++    var lockedStays = false
+ 
+     static func parse(_ args: [String]) -> Options {
+         var o = Options()
+@@ -54,7 +62,10 @@ struct Options {
+             case "--still": o.motion = false
+             case "--sign-in-password": o.signInPassword = next()
+             case "--ask-after": o.askAfter = next().flatMap(Double.init)
++            case "--lock-ready-after": o.lockReadyAfter = next().flatMap(Double.init) ?? 0
+             case "--displays": o.displays = true
++            case "--locked": o.locked = true
++            case "--locked-stays": o.locked = true; o.lockedStays = true
+             case "--picture-steps":
+                 o.pictureSteps = (next() ?? "").split(separator: ",").compactMap { step in
+                     let ts = step.split(separator: ":")
+@@ -395,6 +406,8 @@ final class Scene {
+ final class TestHost: @unchecked Sendable {
+     let queue = DispatchQueue(label: "glassact.testhost", qos: .userInteractive)
+     let options: Options
++    /// Duo Desktop build (auto-unlock): the fake lock screen (`--locked`); stays unlocked once unlocked.
++    lazy var screenLocked = options.locked
+     let scene: Scene
+     var engine: HostEngine?
+     var transport: QUICTransport?
+@@ -577,6 +590,52 @@ final class TestHost: @unchecked Sendable {
+             self.scene.apply(kind: kind, x: sx, y: sy, a: a, b: b, picture: (x, y, pic.w, pic.h))
+         }
+         engine.onTextInput = { [weak self] text in self?.scene.text(text) }
++        if options.locked { // Duo Desktop build (auto-unlock)
++            engine.unlockAvailable = true
++            engine.setScreenLock(screenLocked ? ScreenLock.locked : ScreenLock.unlocked)
++            let started = ProcessInfo.processInfo.systemUptime
++            engine.onUnlockType = { [weak self, weak engine] password in
++                guard let self, let engine else { return }
++                // Wait for the fake lock screen's field, as the Host does.
++                var gate = UnlockTypingGate(now: ProcessInfo.processInfo.systemUptime)
++                let asked = ProcessInfo.processInfo.systemUptime
++                func tick() {
++                    let now = ProcessInfo.processInfo.systemUptime
++                    let step = gate.step(now: now, UnlockLockScreen(locked: self.screenLocked, displayAwake: true,
++                                                                    fieldReady: now - started >= self.options.lockReadyAfter))
++                    switch step {
++                    case .type, .notLocked, .notReady:
++                        Scene.log("unlock: lock screen step \(step) after \(String(format: "%.1f", now - asked)) s")
++                        if case .type = step { answer() } else if step == .notLocked {
++                            engine.sendUnlockState(UnlockState.notLocked)
++                        } else { engine.sendUnlockState(UnlockState.failed) }
++                    default:
++                        self.queue.asyncAfter(deadline: .now() + UnlockTypingGate.interval) { tick() }
++                    }
++                }
++                tick()
++                func answer() {
++                guard self.screenLocked else {
++                    Scene.log("unlock: not locked, nothing typed")
++                    engine.sendUnlockState(UnlockState.notLocked)
++                    return
++                }
++                if self.options.lockedStays {
++                    Scene.log("unlock: would type \(String(decoding: password, as: UTF8.self).count) characters and Return; screen stays locked")
++                    engine.sendUnlockState(UnlockState.typed)
++                    return
++                }
++                Scene.log("unlock: would type \(String(decoding: password, as: UTF8.self).count) characters and Return (screen locked)")
++                engine.sendUnlockState(UnlockState.typed)
++                self.queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in
++                    guard let self else { return }
++                    self.screenLocked = false
++                    self.engine?.setScreenLock(ScreenLock.unlocked)
++                    Scene.log("screen unlocked")
++                }
++                }
++            }
++        }
+         engine.onClipboard = { [weak self] format, data in
+             guard format == 1, let text = String(bytes: data, encoding: .utf8) else { return }
+             self?.scene.clipboard(text)
+diff --git a/Tests/CoreTests/UnlockTypingGateTests.swift b/Tests/CoreTests/UnlockTypingGateTests.swift
+new file mode 100644
+index 0000000..378b0a5
+--- /dev/null
++++ b/Tests/CoreTests/UnlockTypingGateTests.swift
+@@ -0,0 +1,78 @@
++// Duo Desktop build (auto-unlock): the Host types only when the lock screen
++// can take the password, and exactly once.
++import XCTest
++@testable import GlassActCore
++
++final class UnlockTypingGateTests: XCTestCase {
++    private func run(_ screen: (TimeInterval) -> UnlockLockScreen, until: TimeInterval = 15)
++        -> (types: [(TimeInterval, Bool)], wakes: [TimeInterval], end: UnlockTypingGate.Step?) {
++        var gate = UnlockTypingGate(now: 0)
++        var types: [(TimeInterval, Bool)] = [], wakes: [TimeInterval] = [], end: UnlockTypingGate.Step?
++        var t: TimeInterval = 0
++        while t <= until {
++            switch gate.step(now: t, screen(t)) {
++            case let .type(seen): types.append((t, seen))
++            case .wakeDisplay: wakes.append(t)
++            case .notLocked: end = .notLocked
++            case .notReady: end = .notReady
++            case .wait, .finished: break
++            }
++            t += UnlockTypingGate.interval
++            t = (t * 10).rounded() / 10
++        }
++        return (types, wakes, end)
++    }
++
++    /// Claim: a lock during a session (password field appears 0.8 s after the lock): nothing is typed before the field
++    /// is there and settled, then it is typed exactly once.
++    func testTypesOnceOnlyAfterFieldReadyAndSettled() {
++        let r = run { t in UnlockLockScreen(locked: true, displayAwake: true, fieldReady: t >= 0.8) }
++        XCTAssertEqual(r.types.count, 1)
++        XCTAssertEqual(r.types.first!.0, 0.8 + UnlockTypingGate.settle, accuracy: 0.11)
++        XCTAssertTrue(r.types.first!.1, "typed on the field signal")
++        XCTAssertTrue(r.wakes.isEmpty)
++    }
++
++    /// Claim: the field flickering (shown, gone, back) restarts the settle time.
++    func testFieldMustHoldForSettle() {
++        let r = run { t in UnlockLockScreen(locked: true, displayAwake: true, fieldReady: t >= 0.2 && !(0.4...0.5).contains(t)) }
++        XCTAssertEqual(r.types.count, 1)
++        XCTAssertGreaterThanOrEqual(r.types.first!.0, 0.6 + UnlockTypingGate.settle - 0.01)
++    }
++
++    /// Claim: a Mac whose display is asleep is woken first and typed into only once it is awake and ready.
++    func testAsleepDisplayIsWokenFirst() {
++        let r = run { t in UnlockLockScreen(locked: true, displayAwake: t >= 1.0, fieldReady: t >= 1.3) }
++        XCTAssertEqual(r.wakes.first, 0)
++        XCTAssertEqual(r.types.count, 1)
++        XCTAssertGreaterThanOrEqual(r.types.first!.0, 1.3 + UnlockTypingGate.settle - 0.01)
++    }
++
++    /// Claim: with no field signal at all, an awake, locked display counts as ready only after the longer settle.
++    func testFallbackAfterAwakeAndLocked() {
++        let r = run { _ in UnlockLockScreen(locked: true, displayAwake: true, fieldReady: false) }
++        XCTAssertEqual(r.types.count, 1)
++        XCTAssertEqual(r.types.first!.0, UnlockTypingGate.fallbackSettle, accuracy: 0.11)
++        XCTAssertFalse(r.types.first!.1)
++    }
++
++    /// Claim: a display that never wakes is never typed into; the gate gives up at its deadline.
++    func testNeverAwakeGivesUp() {
++        var gate = UnlockTypingGate(now: 0)
++        var steps: [UnlockTypingGate.Step] = []
++        var t: TimeInterval = 0
++        while t <= 12 { steps.append(gate.step(now: t, UnlockLockScreen(locked: true, displayAwake: false, fieldReady: false))); t += 0.1 }
++        XCTAssertFalse(steps.contains { if case .type = $0 { true } else { false } })
++        XCTAssertTrue(steps.contains(.notReady))
++        XCTAssertGreaterThan(steps.filter { $0 == .wakeDisplay }.count, 1, "woken again while it stays asleep")
++        XCTAssertEqual(steps.last, .finished)
++    }
++
++    /// Claim: unlocked meanwhile (by hand) → nothing typed.
++    func testUnlockedMeanwhileTypesNothing() {
++        var gate = UnlockTypingGate(now: 0)
++        XCTAssertEqual(gate.step(now: 0, UnlockLockScreen(locked: true, displayAwake: true, fieldReady: false)), .wait)
++        XCTAssertEqual(gate.step(now: 0.1, UnlockLockScreen(locked: false, displayAwake: true, fieldReady: true)), .notLocked)
++        XCTAssertEqual(gate.step(now: 0.6, UnlockLockScreen(locked: true, displayAwake: true, fieldReady: true)), .finished)
++    }
++}
+diff --git a/Tests/WireTests/UnlockMessageTests.swift b/Tests/WireTests/UnlockMessageTests.swift
+new file mode 100644
+index 0000000..3483ecb
+--- /dev/null
++++ b/Tests/WireTests/UnlockMessageTests.swift
+@@ -0,0 +1,44 @@
++// Duo Desktop build (auto-unlock): UNLOCK_TYPE (0x67) and UNLOCK_STATE (0x68) on the wire. A made-up word only.
++import XCTest
++@testable import GlassActWire
++
++final class UnlockMessageTests: XCTestCase {
++    let word = Array("pumpernickel-42".utf8)
++
++    func testBothRoundTrip() {
++        let type = ControlMessage.unlockType(password: word)
++        let states = [UnlockState.available, UnlockState.typed, UnlockState.notLocked, UnlockState.failed]
++            .map { ControlMessage.unlockState(state: $0) }
++        XCTAssertEqual(type.tlvType, 0x67); XCTAssertEqual(states[0].tlvType, 0x68)
++        var d = ControlDeframer()
++        d.append(type.encoded()); states.forEach { d.append($0.encoded()) }
++        XCTAssertEqual(d.next(), .message(type))
++        for s in states { XCTAssertEqual(d.next(), .message(s)) }
++        XCTAssertTrue(ControlMessage.isKnownType(0x67)); XCTAssertTrue(ControlMessage.isKnownType(0x68))
++    }
++
++    /// Empty or longer than 256 bytes: refused by the decoder.
++    func testLengthLimits() {
++        func parse(_ bytes: [UInt8]) -> ControlMessage? {
++            var body = ByteWriter(reserving: bytes.count + 3)
++            body.writeVarint(UInt32(bytes.count)); body.writeBytes(bytes)
++            return body.bytes.withUnsafeBytes { ControlMessage.parseBody(type: 0x67, $0) }
++        }
++        XCTAssertNil(parse([]))
++        XCTAssertNil(parse([UInt8](repeating: 0x61, count: UnlockState.maxPasswordBytes + 1)))
++        let max = [UInt8](repeating: 0x61, count: UnlockState.maxPasswordBytes)
++        XCTAssertEqual(parse(max), .unlockType(password: max))
++    }
++
++    /// An older peer doesn't know the types: it skips them by length and the next message still arrives.
++    func testOlderPeerSkipsThem() {
++        var t = ControlMessage.unlockType(password: word).encoded(); t[0] = 0x7E
++        var s = ControlMessage.unlockState(state: UnlockState.available).encoded(); s[0] = 0x7E
++        let after = ControlMessage.hostNotice(code: HostNotice.none)
++        var d = ControlDeframer()
++        d.append(t); d.append(s); d.append(after.encoded())
++        XCTAssertEqual(d.next(), .skippedUnknown(type: 0x7E))
++        XCTAssertEqual(d.next(), .skippedUnknown(type: 0x7E))
++        XCTAssertEqual(d.next(), .message(after))
++    }
++}
