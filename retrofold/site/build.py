@@ -45,6 +45,25 @@ def main():
     with open(os.path.join(HERE, "dist", "index.html"), "w", encoding="utf-8") as f:
         f.write(out)
     print(f"dist/index.html : {len(out) // 1024} Ko, contenu payant chiffré ({len(premium) // 1024} Ko en clair)")
+    # Le même site en page complète pour l'hébergement public (Netlify) : SITE_URL donne l'adresse absolue de l'aperçu.
+    site = os.environ.get("SITE_URL", "https://switch-iphone-guide.netlify.app").rstrip("/")
+    head = f"""<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Switch games on your iPhone: the step-by-step guide. No jailbreak, no computer. iPhone, iPad and Apple TV.">
+<meta property="og:type" content="website"><meta property="og:url" content="{site}/">
+<meta property="og:title" content="Switch games on your iPhone — the step-by-step guide">
+<meta property="og:description" content="No jailbreak. No computer. iPhone, iPad and Apple TV, every step explained.">
+<meta property="og:image" content="{site}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{site}/og.jpg">
+<meta name="theme-color" content="#020604">
+</head><body>
+"""
+    pub = os.path.join(HERE, "dist", "public")
+    os.makedirs(pub, exist_ok=True)
+    with open(os.path.join(pub, "index.html"), "w", encoding="utf-8") as f:
+        f.write(head + out + "\n</body></html>\n")
+    print("dist/public/index.html : la page complète pour Netlify")
 
 
 if __name__ == "__main__":

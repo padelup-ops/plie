@@ -788,8 +788,8 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     var use = window.claude && window.claude.use;
     var db = use ? await window.claude.use("db") : null;
     if (!db) {
-      empty.textContent = T("Les fichiers ne sont pas disponibles dans cette vue.");
-      $("links-empty").textContent = T("Les liens ne sont pas disponibles dans cette vue.");
+      // Hors claude.ai (le site public sur Netlify) : pas d'espace de dépôt, la section disparaît.
+      var sec = $("fichiers"); if (sec) sec.remove();
       return;
     }
     var assets = await window.claude.use("assets");

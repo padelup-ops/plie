@@ -23,10 +23,13 @@ on:
       switch_source:
         description: "switch et switch-installer : autre dépôt et version, « adresse version » (vide : la copie fixée dans build_switch.sh)"
         required: false
+      proxy:
+        description: "site-netlify seulement : le chemin de proxy de déploiement donné par Netlify (temporaire, masqué dans les journaux)"
+        required: false
 
 jobs:
   cores:
-    if: ${{ !startsWith(inputs.only, 'switch') }}
+    if: ${{ !startsWith(inputs.only, 'switch') && !startsWith(inputs.only, 'voix') && inputs.only != 'site-netlify' }}
     runs-on: xcode-27
     timeout-minutes: 90
     permissions:
@@ -146,6 +149,27 @@ jobs:
           git init -q -b ci-retrofold-voix-ia
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Voix off neuronale" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-retrofold-voix-ia
+
+  # Le site public du guide (retrofold/site/public, construit par build.py) envoyé sur Netlify, projet switch-iphone-guide.
+  site-netlify:
+    if: inputs.only == 'site-netlify'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Masquer le chemin de proxy
+        run: echo "::add-mask::$(jq -r .inputs.proxy "$GITHUB_EVENT_PATH")"
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Déployer
+        env:
+          PROXY: ${{ inputs.proxy }}
+        run: |
+          cd retrofold/site/public
+          npx -y @netlify/mcp@latest --site-id fc3dcec4-78c1-4845-9366-d888c8c5cccb --proxy-path "$PROXY"
 
   # Lecture seule : les iPhone déjà enregistrés sur le compte développeur (pour signer l'app Switch pour l'un d'eux).
   switch-appareils:
