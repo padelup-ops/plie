@@ -49,8 +49,6 @@ final class AppModel {
     var keepAwake: Bool { didSet { store.set(keepAwake, forKey: "keepAwake"); applyAwake() } }
     /// Les poussières qui flottent dans la pièce : elles donnent le relief quand la tête bouge.
     var motes: Bool { didSet { store.set(motes, forKey: "motes"); stage.setMotes(motes) } }
-    /// Les ombres de contact : un peu d'ombre là où un objet touche le sol et dans les angles, pour que rien ne flotte.
-    var relief: Bool { didSet { store.set(relief, forKey: "relief"); stage.setRelief(relief) } }
     /// … mais seulement quand l'appareil est en charge (table de nuit), pour ne pas vider la batterie.
     var awakeOnlyCharging: Bool { didSet { store.set(awakeOnlyCharging, forKey: "awakeOnlyCharging"); applyAwake() } }
     /// L'œil suivi : le milieu des deux, ou un seul (l'illusion est plus forte un œil fermé).
@@ -163,7 +161,6 @@ final class AppModel {
         trackingEnabled = store.object(forKey: "trackingEnabled") as? Bool ?? true
         keepAwake = store.object(forKey: "keepAwake") as? Bool ?? true
         motes = store.object(forKey: "motes") as? Bool ?? true
-        relief = store.object(forKey: "relief") as? Bool ?? true
         awakeOnlyCharging = store.object(forKey: "awakeOnlyCharging") as? Bool ?? true
         trackedEye = store.string(forKey: "trackedEye").flatMap(TrackedEye.init(rawValue:)) ?? .both
         smoothing = store.object(forKey: "smoothing") as? Double ?? 0.5
@@ -214,7 +211,6 @@ final class AppModel {
         if let saved = store.array(forKey: "rest") as? [Double], saved.count == 2 { rest = Vec2(Float(saved[0]), Float(saved[1])) }
         connectModules()
         if !motes { stage.setMotes(false) }
-        stage.setRelief(relief)
         readLaunchArguments()
         applyDecor()
         updateRig()

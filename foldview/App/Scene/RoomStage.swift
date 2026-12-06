@@ -88,11 +88,6 @@ final class RoomStage {
         rig.perform { [room] in room.showsMotes = shown }
     }
 
-    /// Montre ou cache les ombres de contact (voir `WindowRig.setRelief`).
-    func setRelief(_ shown: Bool) {
-        rig.setRelief(shown)
-    }
-
     /// La forme de la pièce et les places du décor (`nil` tant que rien n'a été affiché).
     var anchors: RoomAnchors? { room.currentAnchors }
 
