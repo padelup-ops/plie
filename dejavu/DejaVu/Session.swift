@@ -289,9 +289,10 @@ final class Session {
     private func applyWheel(bend: Double) {
         guard replay.clipSeconds > 0 else { return }
         let back = min(1, bend / wheelTravel) * Replay.history
-        replay.setScrub(wheelStartScrub - back / replay.clipSeconds)
+        let target = min(1, max(0, wheelStartScrub - back / replay.clipSeconds))
+        replay.glideScrub(to: target)
         // Un cran sous le doigt toutes les demi-secondes parcourues.
-        let step = Int((replay.frozenOffset * 2).rounded())
+        let step = Int(((1 - target) * replay.clipSeconds * 2).rounded())
         if step != wheelStep {
             if wheelStep != Int.max { Haptic.tick() }
             wheelStep = step

@@ -43,6 +43,8 @@ final class Replay {
     @ObservationIgnored private var clip: [StoredFrame] = []
     @ObservationIgnored private var clipStart: CFTimeInterval = 0
     @ObservationIgnored private var clipClock: CFTimeInterval = 0
+    /// La molette : la position visée, que l'image rejoint en douceur (la charnière n'annonce son angle que par à-coups).
+    @ObservationIgnored private var scrubTarget: Double?
 
     private struct Sink {
         weak var layer: CALayer?
@@ -140,6 +142,7 @@ final class Replay {
             guard snapshot(back: Replay.history) else { return false }
             scrub = min(1, max(0, (shown - clipStart) / clipSeconds))
         }
+        scrubTarget = nil
         mode = .frozen
         return true
     }
@@ -151,12 +154,19 @@ final class Replay {
 
     func setScrub(_ value: Double) {
         let clamped = min(1, max(0, value))
+        scrubTarget = nil
         if clamped != scrub { scrub = clamped }
+    }
+
+    /// Comme `setScrub`, mais l'image glisse jusqu'à la position au lieu d'y sauter.
+    func glideScrub(to value: Double) {
+        scrubTarget = min(1, max(0, value))
     }
 
     func resume() {
         guard mode != .delayed else { return }
         mode = .delayed
+        scrubTarget = nil
         clip = []
         clipSeconds = 0
         shownTime = -1
@@ -192,6 +202,16 @@ final class Replay {
             if clipClock >= clipSeconds { clipClock = 0 }
             wanted = FrameStore.last(in: clip, atOrBefore: clipStart + clipClock) ?? clip.first
         case .frozen:
+            if let target = scrubTarget {
+                let next = scrub + (target - scrub) * min(1, (link.targetTimestamp - link.timestamp) * 14)
+                // À moins d'une image de la cible, on y est.
+                if abs(target - next) * clipSeconds < 0.02 {
+                    scrub = target
+                    scrubTarget = nil
+                } else {
+                    scrub = next
+                }
+            }
             wanted = FrameStore.last(in: clip, atOrBefore: clipStart + scrub * clipSeconds) ?? clip.first
         }
         guard let frame = wanted, frame.time != shownTime, !isDecoding else { return }
