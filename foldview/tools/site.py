@@ -192,6 +192,22 @@ DIAGRAMS = [
 ]
 
 
+def version():
+    """Une empreinte des images et du code du site : collée aux adresses, elle force les navigateurs à recharger
+    ce qui a changé (les suites d'images gardent leur nom d'un rendu à l'autre)."""
+    import hashlib
+    mark = hashlib.sha1()
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "assets")
+    for folder, _, names in sorted(os.walk(root)):
+        for name in sorted(names):
+            with open(os.path.join(folder, name), "rb") as f:
+                mark.update(name.encode() + f.read())
+    return mark.hexdigest()[:8]
+
+
+V = version()
+
+
 def head(t, page_title, depth, path):
     up = "../" * depth
     return f"""<!doctype html>
@@ -211,7 +227,7 @@ def head(t, page_title, depth, path):
 <link rel="icon" href="{up}assets/icon.png">
 <link rel="apple-touch-icon" href="{up}assets/icon.png">
 <link rel="preload" href="{up}assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{up}assets/site.css">
+<link rel="stylesheet" href="{up}assets/site.css?v={V}">
 </head>
 <body>
 """
@@ -247,7 +263,7 @@ def home(t):
         items += f'<div class="item"><h3>{title}</h3><span class="tier{"" if tier == "free" else " pro"}">{t[tier]}</span><p>{text}</p></div>\n'
     steps = "".join(f'<div class="step">{DIAGRAMS[i]}<h3>{i + 1}. {title}</h3><p>{text}</p></div>\n' for i, (title, text) in enumerate(t["steps"]))
     pose_images = ["pose-laptop.webp", "pose-open.webp", "pose-any.webp"]
-    poses = "".join(f'<div class="pose"><div class="plate"><img src="{up}assets/{pose_images[i]}" alt="" loading="lazy" width="1200" height="750"></div><h3>{title}</h3><p>{text}</p></div>\n'
+    poses = "".join(f'<div class="pose"><div class="plate"><img src="{up}assets/{pose_images[i]}?v={V}" alt="" loading="lazy" width="1200" height="750"></div><h3>{title}</h3><p>{text}</p></div>\n'
                     for i, (title, text) in enumerate(t["poses"]))
     facts = "".join(f"<div><b>{a}</b><span>{b}</span></div>" for a, b in t["facts"])
     plans = ""
@@ -267,7 +283,7 @@ def home(t):
     <ul class="facts">{hero_facts}</ul>
   </div>
   <figure>
-    <div class="plate"><video src="{up}assets/film.mp4" poster="{up}assets/film.jpg" autoplay muted loop playsinline preload="auto" aria-label="{t['video_alt']}"></video></div>
+    <div class="plate"><video src="{up}assets/film.mp4?v={V}" poster="{up}assets/film.jpg?v={V}" autoplay muted loop playsinline preload="auto" aria-label="{t['video_alt']}"></video></div>
     <figcaption><b>{fig} 1</b><span>{t['fig1']}</span></figcaption>
   </figure>
 </div>
@@ -319,7 +335,7 @@ def home(t):
 
 <section><div class="wrap final"><h2>{t['final_h']}</h2><span class="soon">{t['soon']}</span></div></section>
 </main>
-""" + foot(t, 1) + f'<script src="{up}assets/site.js" data-assets="{up}assets/" defer></script>\n</body>\n</html>\n'
+""" + foot(t, 1) + f'<script src="{up}assets/site.js?v={V}" data-assets="{up}assets/" data-version="{V}" defer></script>\n</body>\n</html>\n'
 
 
 def support(t):

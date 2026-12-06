@@ -3,6 +3,8 @@
 (() => {
   'use strict';
   const ASSETS = document.currentScript.dataset.assets || 'assets/';
+  // L'empreinte du rendu : les images gardent leur nom, l'adresse change quand elles changent.
+  const V = document.currentScript.dataset.version ? '?v=' + document.currentScript.dataset.version : '';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pad = n => String(n).padStart(3, '0');
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -91,7 +93,7 @@
     const NX = Number(look.dataset.columns), NY = Number(look.dataset.rows);
     // Les rangées (hauteur de la tête) à la file, chacune de NX images (de gauche à droite).
     const urls = [];
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) urls.push(`${ASSETS}seq/look-${j}-${pad(i)}.webp`);
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) urls.push(`${ASSETS}seq/look-${j}-${pad(i)}.webp${V}`);
     const sequence = new Sequence(look.querySelector('canvas'), urls);
     const read = document.querySelector('[data-read="look"]');
     let tx = 0, ty = 0, x = 0, y = 0, used = false;
@@ -120,7 +122,7 @@
   const turn = document.querySelector('.lab.turn');
   if (turn) {
     const N = Number(turn.dataset.frames);
-    const sequence = new Sequence(turn.querySelector('canvas'), Array.from({ length: N }, (_, i) => `${ASSETS}seq/turn-${pad(i)}.webp`));
+    const sequence = new Sequence(turn.querySelector('canvas'), Array.from({ length: N }, (_, i) => `${ASSETS}seq/turn-${pad(i)}.webp${V}`));
     const read = document.querySelector('[data-read="turn"]');
     let angle = 0.08, speed = 0, held = false, lastX = 0, used = false;
     turn.addEventListener('pointerdown', event => {
