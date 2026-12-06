@@ -93,6 +93,14 @@ final class Shop {
         var byID: [String: Product] = [:]
         for product in found { byID[product.id] = product }
         products = byID
+        if byID.isEmpty, !forced, Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" {
+            // Version TestFlight, et l'App Store ne connaît encore aucun de nos achats (ils ne sont pas créés sur
+            // App Store Connect) : rien ne peut s'acheter, donc les testeurs voient tout. Dès que les achats existent,
+            // cette porte se referme d'elle-même.
+            forced = true
+            isPro = true
+            ownedPacks = Set(Catalog.packs.map(\.id))
+        }
     }
 
     @MainActor

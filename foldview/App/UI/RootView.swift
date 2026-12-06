@@ -217,6 +217,55 @@ struct FloatingControls: View {
     }
 }
 
+/// Le sol du décor, prolongé sur la moitié posée : la même image, à la même échelle, calée sur la pliure. Cette moitié
+/// est dans le plan du sol : il n'y a aucune perspective à calculer, et ce qui s'y dessine ne bouge pas avec la tête.
+struct DeckFloor: View {
+    let model: AppModel
+
+    /// Répète l'image tous les `side` points. Dans la pièce, elle se répète depuis x = 0 (le milieu de l'écran) et
+    /// z = 0 (la pliure, ici le bord haut).
+    static func tile(_ image: UIImage, in context: GraphicsContext, size: CGSize, side: CGFloat) {
+        guard side > 8 else { return }
+        let tile = context.resolve(Image(uiImage: image))
+        var x: CGFloat = size.width / 2 - (size.width / 2 / side).rounded(.up) * side
+        while x < size.width {
+            var y: CGFloat = 0
+            while y < size.height {
+                context.draw(tile, in: CGRect(x: x, y: y, width: side + 0.5, height: side + 0.5))
+                y += side
+            }
+            x += side
+        }
+    }
+
+    var body: some View {
+        // Le décor se construit sur le fil du rendu, un instant après le choix : on relit son sol de temps en temps.
+        TimelineView(.periodic(from: .now, by: 0.7)) { _ in
+            Canvas { context, size in
+                let floor = FloorSample.shared.current
+                let all = Path(CGRect(origin: .zero, size: size))
+                context.fill(all, with: .color(Color(uiColor: floor.color)))
+                let side: CGFloat = CGFloat(floor.tile) * model.pointsPerMeter
+                if let image = floor.image { DeckFloor.tile(image, in: context, size: size, side: side) }
+                // La lumière de la pièce teinte le sol ; la moitié relevée lui fait de l'ombre près de la pliure.
+                let light = model.stage.light.mood
+                let level: Float = min(1, max(0.08, light.brightness * 0.85))
+                let rgb: SIMD3<Float> = light.rgb * level
+                context.blendMode = .multiply
+                context.fill(all, with: .color(Color(red: Double(min(1, rgb.x)), green: Double(min(1, rgb.y)), blue: Double(min(1, rgb.z)))))
+                context.blendMode = .normal
+                context.fill(all, with: .linearGradient(Gradient(colors: [.black.opacity(0.4), .black.opacity(0)]),
+                                                        startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height * 0.2)))
+                if let glow = floor.glow {
+                    context.blendMode = .plusLighter
+                    DeckFloor.tile(glow, in: context, size: size, side: side)
+                    context.blendMode = .normal
+                }
+            }
+        }
+    }
+}
+
 /// La moitié de l'iPhone Duo posée sur le bureau. Elle est dans le plan du sol de la pièce : le quadrillage s'y prolonge
 /// donc tel quel, à l'échelle 1, sans perspective à calculer. Ce qui est dans le plan de l'écran ne bouge pas avec la tête.
 struct DeckView: View {
@@ -253,6 +302,11 @@ struct DeckView: View {
             }
             .background(Ink.night)
             .accessibilityHidden(true)
+
+            if model.decorID != Catalog.grid.id {
+                DeckFloor(model: model)
+                    .accessibilityHidden(true)
+            }
 
             VStack(spacing: 14) {
                 StatusPill(model: model)

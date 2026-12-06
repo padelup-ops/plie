@@ -80,6 +80,34 @@ enum Paint {
     }
 }
 
+/// Le sol du décor en cours : son image, ses joints lumineux s'il en a, et tous les combien de mètres l'image se
+/// répète. Écrit par le décor (fil du rendu), lu par l'interface (fil principal).
+final class FloorSample: @unchecked Sendable {
+    static let shared = FloorSample()
+
+    struct Floor {
+        var image: UIImage?
+        var glow: UIImage?
+        var color = UIColor(white: 0.1, alpha: 1)
+        var tile: Float = 0.05
+    }
+
+    private let lock = NSLock()
+    private var floor = Floor()
+
+    func set(image: UIImage?, glow: UIImage?, color: UIColor, tile: Float) {
+        lock.lock()
+        floor = Floor(image: image, glow: glow, color: color, tile: tile)
+        lock.unlock()
+    }
+
+    var current: Floor {
+        lock.lock()
+        defer { lock.unlock() }
+        return floor
+    }
+}
+
 /// Les formes.
 enum Build {
     /// Un pan plat à quatre coins (dans l'ordre, en tournant). `uv` : les coordonnées de texture de chaque coin ;
@@ -152,6 +180,9 @@ enum Build {
         // Le plafond et le haut des murs de côté partent du bord haut de l'écran, jamais de devant la vitre.
         let zt = anchors.layout.ceilingFrontZ
         let node = SCNNode()
+        // Le sol est noté au passage : la moitié posée de l'iPhone Duo le prolonge, à la même échelle (`DeckFloor`).
+        FloorSample.shared.set(image: floor.diffuse.contents as? UIImage, glow: floor.emission.contents as? UIImage,
+                               color: (floor.diffuse.contents as? UIColor) ?? UIColor(white: 0.1, alpha: 1), tile: tile)
         func uv(_ a: Float, _ c: Float) -> Vec2 { Vec2(a / tile, -c / tile) }
         node.addChildNode(panel([Vec3(x0, y0, z0 + m), Vec3(x1, y0, z0 + m), Vec3(x1, y0, z1), Vec3(x0, y0, z1)],
                                 uv: [uv(x0, -z0), uv(x1, -z0), uv(x1, -z1), uv(x0, -z1)], material: floor))
