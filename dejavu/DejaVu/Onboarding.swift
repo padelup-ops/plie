@@ -128,7 +128,7 @@ struct IntroView: View {
     // MARK: La planche animée
 
     private func stage(_ scene: IntroScene) -> some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             let time = timeline.date.timeIntervalSince(began)
             Canvas { context, canvas in
                 IntroArt.draw(scene, in: &context, size: canvas, time: time)
@@ -540,6 +540,17 @@ extension View {
 
 /// Un voile sombre sur l'interface, une fenêtre sur la commande du moment, un point qui bat là où poser le doigt,
 /// et une carte qui dit à quoi elle sert. Toucher n'importe où passe à la suite.
+/// Le voile sombre du guide, percé d'une fenêtre sur la commande montrée.
+private struct CoachVeil: Shape {
+    let hole: CGRect
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        path.addRoundedRect(in: hole, cornerSize: CGSize(width: 8, height: 8))
+        return path
+    }
+}
+
 struct CoachOverlay: View {
     let session: Session
     let step: Int
@@ -553,13 +564,16 @@ struct CoachOverlay: View {
         let spot = steps[min(max(0, step), steps.count - 1)]
         let hole = window(for: spot)
         let cardWidth = min(360, size.width - 32)
+        // Ce qui bouge (le liseré, le point de contact) tient dans un petit cadre autour de la fenêtre.
+        let lively = hole.insetBy(dx: -36, dy: -36)
         ZStack {
-            TimelineView(.animation) { timeline in
+            // Le voile ne bouge pas : il n'est dessiné qu'une fois par étape, pas à chaque image.
+            CoachVeil(hole: hole)
+                .fill(Color.black.opacity(0.74), style: FillStyle(eoFill: true))
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
                 let time = timeline.date.timeIntervalSince(began)
-                Canvas { context, canvas in
-                    var veil = Path(CGRect(origin: .zero, size: canvas))
-                    veil.addRoundedRect(in: hole, cornerSize: CGSize(width: 8, height: 8))
-                    context.fill(veil, with: .color(Color.black.opacity(0.74)), style: FillStyle(eoFill: true))
+                Canvas { context, _ in
+                    context.translateBy(x: -lively.minX, y: -lively.minY)
                     context.stroke(Path(roundedRect: hole, cornerRadius: 8), with: .color(Tint.signal),
                                    style: StrokeStyle(lineWidth: 1.5, dash: [7, 6], dashPhase: -CGFloat(time) * 16))
                     if let point = touchPoint(for: spot, in: hole, time: time) {
@@ -567,6 +581,9 @@ struct CoachOverlay: View {
                     }
                 }
             }
+            .frame(width: lively.width, height: lively.height)
+            .position(x: lively.midX, y: lively.midY)
+            .allowsHitTesting(false)
             card(spot: spot, count: steps.count)
                 .frame(width: cardWidth)
                 .offset(x: cardShift(hole: hole, cardWidth: cardWidth))
