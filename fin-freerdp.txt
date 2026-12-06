@@ -1,0 +1,4 @@
+warning: refs/tags/openssl-3.6.5 f93be98fe7c796e92fc999dd1a21a5212d4e4f8e is not a commit!
+warning: refs/tags/3.33.1 a3012061a198d5eb6eb2a0aed822cacf6f859e57 is not a commit!
+built /Users/runner/work/plie/plie/deskfold/vendor/freerdp-build/FreeRDP.xcframework (3.33.1, openssl-3.6.5)
+ 17M	/Users/runner/work/plie/plie/deskfold/vendor/freerdp-build/iphoneos/all/libfreerdp-all.a

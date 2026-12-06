@@ -1,0 +1,80 @@
+add_library(winpr) []
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Performing Test HAVE_LIB_rt
+-- Performing Test HAVE_LIB_rt - Failed
+-- Performing Test HAVE_LIB_m
+-- Performing Test HAVE_LIB_m - Success
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+-- Could NOT find Cairo (missing: CAIRO_LIBRARIES CAIRO_INCLUDE_DIR) 
+-- Could NOT find PkgConfig (missing: PKG_CONFIG_EXECUTABLE) 
+Using OPUS: OFF
+CMake Warning at libfreerdp/CMakeLists.txt:212 (message):
+  -DWITH_SWSCALE=OFF and -DWITH_CAIRO=OFF, compiling without image scaling
+  support!
+
+
+-- Looking for pow in m
+-- Looking for pow in m - found
+-- Looking for VMADDR_FLAG_TO_HOST
+-- Looking for VMADDR_FLAG_TO_HOST - not found
+CMake Warning at libfreerdp/CMakeLists.txt:222 (message):
+  Compiling without WITH_DSP_FFMPEG, WITH_FAAC and WITH_FDK_AAC.  AAC encoder
+  support disabled
+
+
+INTRINSIC_TYPE=sse3: not supported on target platform, ignoring
+INTRINSIC_TYPE=neon: not supported on target platform, ignoring
+INTRINSIC_TYPE=sse3: not supported on target platform, ignoring
+INTRINSIC_TYPE=ssse3: not supported on target platform, ignoring
+INTRINSIC_TYPE=sse4.1: not supported on target platform, ignoring
+INTRINSIC_TYPE=sse4.2: not supported on target platform, ignoring
+INTRINSIC_TYPE=avx2: not supported on target platform, ignoring
+INTRINSIC_TYPE=neon: not supported on target platform, ignoring
+add_library(freerdp) []
+-- Adding STATIC channel client server "drdynvc": Dynamic Virtual Channel Extension
+-- Adding DYNAMIC channel client "video": Video optimized remoting Virtual Channel Extension
+-- Adding DYNAMIC channel server "telemetry": Telemetry Virtual Channel Extension
+-- Adding DEVICE channel client "smartcard": Smart Card Virtual Channel Extension
+Serial redirection not supported on apple
+-- Adding DEVICE channel "serial": Serial Port Virtual Channel Extension
+-- Adding STATIC channel client server "remdesk": Remote Assistance Virtual Channel Extension
+-- Adding STATIC channel client server "rdpsnd": Audio Output Virtual Channel Extension
+-- Adding DYNAMIC channel client server "rdpgfx": Graphics Pipeline Extension
+-- Adding DYNAMIC channel server "rdpemsc": Mouse Cursor Virtual Channel Extension
+-- Adding DYNAMIC channel client server "rdpei": Input Virtual Channel Extension
+-- Adding DYNAMIC channel server "rdpecam": Video Capture Virtual Channel Extension
+-- Adding STATIC channel client server "rdpdr": Device Redirection Virtual Channel Extension
+-- Looking for getmntent_r
+-- Looking for getmntent_r - not found
+-- Adding STATIC channel client server "rail": Remote Programs Virtual Channel Extension
+-- Adding DEVICE channel "printer": Print Virtual Channel Extension
+Serial redirection not supported on apple
+-- Adding DEVICE channel "parallel": Parallel Port Virtual Channel Extension
+-- Adding DYNAMIC channel client server "location": Location Virtual Channel Extension
+-- Adding DYNAMIC channel client "geometry": Geometry tracking Virtual Channel Extension
+-- Adding STATIC channel client server "encomsp": Multiparty Virtual Channel Extension
+-- Adding DYNAMIC channel client server "echo": Echo Virtual Channel Extension
+-- Adding DEVICE channel client "drive": Drive Redirection Virtual Channel Extension
+-- Adding DYNAMIC channel client server "disp": Display Update Virtual Channel Extension
+-- Adding STATIC channel client server "cliprdr": Clipboard Virtual Channel Extension
+-- Adding DYNAMIC channel client server "audin": Audio Input Redirection Virtual Channel Extension
+-- Adding DYNAMIC channel client server "ainput": Advanced Input Virtual Channel Extension
+add_library(freerdp-client) []
+-- Intrinsic path configuration:
+-- FREERDP_INSTALL_PREFIX=/Users/runner/work/plie/plie/deskfold/vendor/freerdp-build/iphonesimulator/freerdp
+-- FREERDP_LIBRARY_PATH=lib
+-- FREERDP_PLUGIN_PATH=lib/freerdp3
+-- FREERDP_ADDIN_PATH=lib/freerdp3
+-- FREERDP_EXTENSION_PATH=/Users/runner/work/plie/plie/deskfold/vendor/freerdp-build/iphonesimulator/freerdp/lib/freerdp3/extensions
+-- FREERDP_PROXY_PLUGINDIR=lib/freerdp3/proxy/
+-- Configuring done (7.9s)
+-- Generating done (0.3s)
+CMake Warning (unused-cli):
+  Manually-specified variables were not used by the project:
+
+    IOS_TARGET_SDK
+
+
+-- Build files have been written to: /Users/runner/work/plie/plie/deskfold/vendor/freerdp-build/iphonesimulator/freerdp-build
