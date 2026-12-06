@@ -14,7 +14,8 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 APP = "com.padelup.dejavu"
 # 30 caractères au plus.
-SUBTITLES = {"fr": "Le miroir qui remonte le temps", "en": "Delayed mirror & time wheel"}
+# Le nom de la fiche dit déjà « Time Wheel » : le sous-titre apporte le reste (miroir différé, replay immédiat).
+SUBTITLES = {"fr": "Le miroir qui remonte le temps", "en": "Delayed mirror, instant replay"}
 for text in SUBTITLES.values():
     assert len(text) <= 30, (text, len(text))
 
