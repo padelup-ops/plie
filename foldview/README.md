@@ -197,8 +197,14 @@ profondeur de la pièce, force de l'effet. La feuille n'occupe que le bas de l'�
 
 ## L'iPhone Duo
 
-- **Plié à moitié, posé comme un ordinateur portable** : la moitié haute est la fenêtre, la moitié basse sert de
-  support. Elle est dans le plan du sol de la pièce : le quadrillage s'y prolonge à l'échelle 1.
+- **Plié à moitié, posé comme un ordinateur portable** : les deux moitiés forment une scène, chacune avec sa propre
+  projection hors axe pour le même œil. La moitié couchée **est** le sol (y = 0) ; le mur du fond se tient juste
+  derrière la moitié relevée (0,78 × la profondeur d'une moitié × le réglage de profondeur) ; la scène déborde de
+  l'écran sur les côtés et au-dessus (`RoomBox(window:deck:behind:apron:rise:)`). L'horloge et les modèles 3D se
+  dressent sur la pliure, dans le coin des deux écrans : c'est là que l'effet est le plus fort, parce que l'objet
+  est devant les deux vitres et non derrière. Des poussières flottent à des profondeurs différentes (`Motes`).
+  Ce principe vient de l'étude de [tinyfolk](https://github.com/heyobi/tinyfolk) (licence MIT) : une pièce creusée
+  derrière l'écran se lit comme un puits, une scène posée sur l'écran se lit comme un objet.
 - **Fermé ou grand ouvert, sur un support** : tout l'écran est la fenêtre, en portrait comme en paysage.
 - **Plié à moitié, debout comme un livre** : traité pour l'instant comme un écran plat. Les deux moitiés forment un
   angle : il faudra une projection par moitié.
