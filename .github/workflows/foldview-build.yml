@@ -177,7 +177,25 @@ jobs:
           done
           # Si l'app a planté pendant une capture, son rapport (le début suffit : la raison et le fil fautif).
           for f in ~/Library/Logs/DiagnosticReports/FoldView*.ips; do
-            [ -f "$f" ] && head -c 30000 "$f" > "out/plantage-$(basename "${f%.ips}").txt" || true
+            [ -f "$f" ] || continue
+            python3 - "$f" > "out/plantage-$(basename "${f%.ips}").txt" 2>&1 <<'PY' || true
+          import json, sys
+          text = open(sys.argv[1], errors="replace").read()
+          head, _, body = text.partition("\n")
+          print(head[:400])
+          report = json.loads(body)
+          print("exception :", report.get("exception"))
+          print("fin :", report.get("termination"))
+          print("message :", json.dumps(report.get("asi"), ensure_ascii=False))
+          images = report.get("usedImages", [])
+          for thread in report.get("threads", []):
+              if not thread.get("triggered"):
+                  continue
+              print("fil fautif :", thread.get("name"), thread.get("queue"))
+              for frame in thread.get("frames", [])[:45]:
+                  image = images[frame.get("imageIndex", 0)].get("name", "?") if images else "?"
+                  print("  ", image, frame.get("symbol"), frame.get("sourceFile", ""), frame.get("sourceLine", ""))
+          PY
           done
           # Des copies légères, pour relire vite
           mkdir -p out/petit

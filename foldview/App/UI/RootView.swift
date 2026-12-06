@@ -11,7 +11,8 @@ struct RootView: View {
     /// Sur un écran d'un seul tenant, le panneau est une feuille ; sur l'iPhone Duo à moitié plié, il est sur le pupitre.
     private var sheetShown: Binding<Bool> {
         Binding(get: { model.panel != nil && model.posture != .stand && model.posture != .cover && !model.arranger.active },
-                set: { if !$0, !model.arranger.active { model.panel = nil } })
+                // En deux moitiés, le panneau est sur le pupitre : la feuille qui se ferme ne doit pas l'emporter.
+                set: { if !$0, !model.arranger.active, model.posture != .stand { model.panel = nil } })
     }
 
     var body: some View {

@@ -235,7 +235,10 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
             }
             if changed || first || newContent != nil {
                 let window = current.pose.quad(width: current.size.x, height: current.size.y)
-                let depth = max(current.size.x, current.size.y) * current.depthFactor
+                // En deux moitiés, la profondeur se règle sur la hauteur d'une moitié : le mur du fond reste bien visible
+                // derrière la moitié relevée, quelle que soit la largeur de l'écran.
+                let span = current.deck > 0 ? min(max(current.size.x, current.size.y), current.deck * 1.4) : max(current.size.x, current.size.y)
+                let depth = span * current.depthFactor
                 if current.deck > 0.01 {
                     // Les deux moitiés du Duo : la pièce est derrière l'une et sous l'autre.
                     let sink = current.deck * 0.4 * current.depthFactor
