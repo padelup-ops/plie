@@ -128,6 +128,8 @@ final class AppModel {
     @ObservationIgnored private var settledRotation: InterfaceRotation?
     /// iPhone Duo à moitié plié : la caméra est sur la moitié couchée sur le bureau, pas sur celle qu'on regarde.
     private(set) var cameraOnDeck = false
+    /// On filme une démonstration (`-sweep YES`) : les commandes posées sur la pièce restent cachées.
+    private(set) var filming = false
     @ObservationIgnored private var gravity: Vec3?
     @ObservationIgnored private var active = false
     /// La dernière fois que quelqu'un s'est manifesté : un visage, un doigt, l'appareil qu'on bouge.
@@ -528,7 +530,10 @@ final class AppModel {
             }
         }
         if let page = store.string(forKey: "panel").flatMap(PanelPage.init(rawValue:)) { panel = page }
-        if store.bool(forKey: "sweep") { startSweep() }
+        if store.bool(forKey: "sweep") {
+            startSweep()
+            filming = true
+        }
         // Les modules, pour les captures : chacun se montre dans un état imposé, sans achat ni autorisation.
         if store.bool(forKey: "aquarium") { aquarium.force(true) }
         if let state = store.string(forKey: "companion") { companion.force(true, state: state == "idle" ? nil : state) }

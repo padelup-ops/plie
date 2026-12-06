@@ -25,7 +25,7 @@ struct RootView: View {
                         .overlay { PeekSurface(model: model) { touch() } }
                     if posture == .stand {
                         // La moitié posée sur le bureau : l'autre pan de la vitre. La pièce s'y prolonge, vue du même œil.
-                        DeckView(model: model, awake: controlsShown) { touch() }
+                        DeckView(model: model, awake: controlsShown && !model.filming) { touch() }
                             .frame(height: geo.size.height / 2)
                     }
                 }
@@ -36,7 +36,7 @@ struct RootView: View {
                         .padding(.horizontal, 14)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .transition(.move(edge: .top).combined(with: .opacity))
-                } else if posture == .single || posture == .book, model.onboardingDone, controlsShown {
+                } else if posture == .single || posture == .book, model.onboardingDone, controlsShown, !model.filming {
                     FloatingControls(model: model)
                         .padding(.horizontal, 18)
                         .padding(.bottom, max(18, geo.safeAreaInsets.bottom + 8))
