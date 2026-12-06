@@ -83,6 +83,36 @@ if internal:
                  "attributes": {"email": email, "firstName": ua.get("firstName") or "", "lastName": ua.get("lastName") or ""},
                  "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
         print("ok     membre du compte ajouté comme testeur interne" if "data" in r else "       testeur interne : " + r.get("detail", "")[:300])
+    # Des testeurs demandés par leur prénom. Un membre du compte qui ne voit que certaines apps ne peut pas tester
+    # celle-ci tant qu'elle n'est pas dans sa liste : on l'y ajoute, puis on le met dans le groupe.
+    WANTED = ["matthew", "brett"]
+    first = lambda u: (u["attributes"].get("firstName") or "").strip().lower()
+    users = call("GET", "/v1/users?limit=200").get("data", [])
+    invited = call("GET", "/v1/userInvitations?limit=200").get("data", [])
+    have = {(t["attributes"].get("email") or "").lower() for t in call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", [])}
+    for name in WANTED:
+        found = [u for u in users if first(u) == name]
+        if not found:
+            waiting = any(first(u) == name for u in invited)
+            print(f"TESTEUR {name.capitalize()} :", "invité sur le compte, mais il n'a pas encore accepté l'e-mail d'Apple" if waiting
+                  else "pas trouvé parmi les membres du compte App Store Connect")
+            continue
+        for u in found:
+            ua = u["attributes"]
+            email = ua.get("username") or ua.get("email") or ""
+            who = f"TESTEUR {ua.get('firstName')} {(ua.get('lastName') or ' ')[:1]}. ({','.join(ua.get('roles') or [])}) :"
+            if email.lower() in have:
+                print(who, "déjà dans le groupe interne")
+                continue
+            if not ua.get("allAppsVisible"):
+                visible = {x["id"] for x in call("GET", f"/v1/users/{u['id']}/visibleApps?limit=200").get("data", [])}
+                if cid not in visible:
+                    r = call("POST", f"/v1/users/{u['id']}/relationships/visibleApps", {"data": [{"type": "apps", "id": cid}]})
+                    print(who, "accès à l'app ajouté" if "error" not in r else "ÉCHEC accès à l'app " + str(r.get("detail", ""))[:200].replace(email, "…"))
+            r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
+                     "attributes": {"email": email, "firstName": ua.get("firstName") or "", "lastName": ua.get("lastName") or ""},
+                     "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
+            print(who, "ajouté au groupe interne" if "data" in r else "ÉCHEC " + str(r.get("detail", ""))[:300].replace(email, "…"))
     count = len(call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", []))
     print("TESTEURS internes :", count)
 
