@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulle · l'assistant qui répond à vos clients sur votre site</title>
+<meta name="description" content="Une bulle de discussion sur votre site, qui répond à vos clients 24 h/24 avec vos propres informations : horaires, tarifs, accès, réservation.">
+<style>
+  :root { --c: #1f6f5c; --ink: #1c1c1c; --muted: #5b6166; --bg: #f6f7f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); line-height: 1.55; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; margin: 0 0 16px; }
+  h2 { font-size: 22px; margin: 48px 0 12px; }
+  p.lead { font-size: 19px; color: var(--muted); margin: 0 0 28px; }
+  .logo { font-weight: 800; font-size: 22px; color: var(--c); margin-bottom: 40px; }
+  .cta { display: inline-block; background: var(--c); color: #fff; padding: 12px 22px; border-radius: 24px; text-decoration: none; font-weight: 600; }
+  ol { padding-left: 20px; } ol li { margin-bottom: 8px; }
+  .price { background: var(--bg); border-radius: 16px; padding: 24px; }
+  .price strong { font-size: 28px; }
+  form { display: grid; gap: 10px; max-width: 480px; }
+  input, textarea { font: inherit; padding: 10px 12px; border: 1px solid #d5d8db; border-radius: 10px; }
+  button { font: inherit; background: var(--c); color: #fff; border: 0; border-radius: 24px; padding: 12px 22px; font-weight: 600; cursor: pointer; justify-self: start; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 64px; border-top: 1px solid #e4e6e8; padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">Bulle</div>
+  <h1>Vos clients posent leurs questions. Bulle y répond, même à 23 h.</h1>
+  <p class="lead">Une bulle de discussion sur votre site, qui répond avec vos propres informations : horaires, tarifs, accès, menu, chambres, comment réserver. Quand elle ne sait pas, elle le dit et renvoie vers vous.</p>
+  <a class="cta" href="#contact">Recevoir ma démo gratuite</a>
+
+  <h2>Comment ça marche</h2>
+  <ol>
+    <li>On lit votre site et on prépare votre assistant avec vos informations.</li>
+    <li>Vous recevez par email un lien pour le tester, sans rien installer.</li>
+    <li>S'il vous plaît, vous collez une ligne de code sur votre site (ou on vous dit exactement où la mettre). C'est tout.</li>
+  </ol>
+
+  <h2>Ce qu'il fait, et ce qu'il ne fait pas</h2>
+  <p>Il répond dans la langue du visiteur, à toute heure, aux questions qu'on vous pose dix fois par jour. Il n'invente rien : il ne répond qu'avec ce qui est sur votre site ou ce que vous nous donnez. Il ne prend ni réservation ni paiement : il envoie vers votre outil habituel.</p>
+
+  <h2>Prix</h2>
+  <div class="price">
+    <strong>29 € par mois</strong><br>
+    Premier mois offert, sans engagement. Mise à jour de vos informations incluse.
+  </div>
+
+  <h2 id="contact">Recevoir ma démo gratuite</h2>
+  <form name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/merci.html">
+    <input type="hidden" name="form-name" value="contact">
+    <p hidden><label>Ne pas remplir : <input name="bot-field"></label></p>
+    <input name="site" placeholder="L'adresse de votre site" required>
+    <input name="email" type="email" placeholder="Votre email" required>
+    <textarea name="message" rows="3" placeholder="Un mot (facultatif)"></textarea>
+    <button type="submit">Envoyer</button>
+  </form>
+
+  <footer>
+    Bulle est édité par Hamza, entrepreneur individuel, Avenue Motte, 59100 Roubaix, France.<br>
+    Hébergement : Netlify, Inc., San Francisco, États-Unis. Les questions posées à l'assistant sont traitées pour y répondre et ne sont pas revendues.
+  </footer>
+</main>
+</body>
+</html>
