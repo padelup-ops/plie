@@ -107,8 +107,10 @@ final class GridRoom: Decor {
         // elles doivent passer d'une moitié à l'autre sans se casser.
         for x in [x0, x1] {
             if layout.folded {
-                walls.addChildNode(panel([Vec3(x, y0, z0), Vec3(x, y0, z1), Vec3(x, 0, z1), Vec3(x, 0, z0)],
-                                         uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, 0), Vec2(z0, 0)], shade: [near, far, far, near]))
+                if y0 < -0.0005 {
+                    walls.addChildNode(panel([Vec3(x, y0, z0), Vec3(x, y0, z1), Vec3(x, 0, z1), Vec3(x, 0, z0)],
+                                             uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, 0), Vec2(z0, 0)], shade: [near, far, far, near]))
+                }
                 walls.addChildNode(panel([Vec3(x, 0, 0), Vec3(x, 0, z1), Vec3(x, y1, z1), Vec3(x, y1, zt)],
                                          uv: [Vec2(0, 0), Vec2(z1, 0), Vec2(z1, y1), Vec2(zt, y1)], shade: [shade(0), far, far, shade(zt)]))
             } else {

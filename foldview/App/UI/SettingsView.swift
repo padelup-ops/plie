@@ -58,6 +58,7 @@ struct SettingsPage: View {
 
                 Section {
                     slider(T("Profondeur de la pièce", "Room depth"), value: $model.depth, range: 0.5...3, text: "× " + model.depth.formatted(.number.precision(.fractionLength(1))))
+                    Toggle(T("Poussières dans la lumière", "Dust in the light"), isOn: $model.motes)
                     slider(T("Cadre noir", "Black frame"), value: $model.frameWidth, range: 0...10, text: model.frameWidth.formatted(.number.precision(.fractionLength(1))) + " mm")
                     LabeledContent(T("Taille de la fenêtre", "Window size"),
                                    value: "\(Int(model.windowMillimeters.width)) × \(Int(model.windowMillimeters.height)) mm")

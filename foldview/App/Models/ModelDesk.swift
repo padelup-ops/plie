@@ -264,10 +264,16 @@ final class ModelDesk {
             return (dx * dx + dz * dz).squareRoot() / unit
         }
 
-        // Une grille de places possibles, à l'écart des murs et de la vitre
+        // Une grille de places possibles, à l'écart des murs et de la vitre. Sur l'iPhone Duo plié, on préfère la
+        // pliure : c'est là qu'un objet sort de l'écran, le pied sur une moitié et le haut devant l'autre. Dans la
+        // scène vide, on préfère le présentoir.
+        let folded: Bool = anchors?.folded ?? false
+        var heart: Float? = folded ? 0.46 : nil
+        if let anchors, anchors.showcase > 1 { heart = StudioDecor.seat(anchors) }
         let columns: [Float] = [0.5, 0.3, 0.7, 0.22, 0.78]
-        let rows: [Float] = [0.22, 0.38, 0.7, 0.84]
-        var best: Placement = Placement.floor(0.5, 0.22)
+        var rows: [Float] = [0.22, 0.38, 0.7, 0.84]
+        if let heart { rows = [heart, heart - 0.1, heart + 0.14, heart - 0.2] }
+        var best: Placement = Placement.floor(0.5, rows[0])
         var bestScore: Float = -1
         for v in rows {
             for u in columns {
@@ -275,7 +281,8 @@ final class ModelDesk {
                 // Au-delà d'une demi-unité de dégagement, toutes les places se valent.
                 var clear: Float = 0.5
                 for other in taken { clear = min(clear, apart(seat, other)) }
-                let score: Float = clear - 0.08 * v
+                var score: Float = clear - 0.08 * v
+                if let heart { score = clear - 0.3 * abs(v - heart) - 0.05 * abs(u - 0.5) }
                 if score > bestScore {
                     bestScore = score
                     best = seat

@@ -39,19 +39,23 @@ public struct RoomBox: Equatable, Sendable {
         backZ = (zs.min() ?? 0) - depth * (1 - sink)
     }
 
-    /// La pièce de l'iPhone Duo à moitié plié, posé comme un ordinateur portable : la vitre a deux pans, la moitié
+    /// La scène de l'iPhone Duo à moitié plié, posé comme un ordinateur portable. La vitre a deux pans : la moitié
     /// relevée (`window`, dont le bord bas est la pliure, sur le bureau) et la moitié couchée, qui avance de `deck`
-    /// mètres vers le spectateur. La pièce est derrière les deux à la fois : son sol est creusé de `sink` sous le
-    /// bureau et court du bord avant de la moitié couchée jusqu'au mur du fond, `depth` derrière le haut de l'écran.
-    public init(window: ScreenQuad, deck: Float, depth: Float, sink: Float) {
+    /// mètres vers le spectateur.
+    ///
+    /// Le sol de la scène est la moitié couchée elle-même (y = 0) : ce qui est posé dessus se dresse au-dessus de
+    /// l'écran, dans le coin des deux moitiés, comme un objet réel. Le mur du fond est `behind` mètres derrière la
+    /// pliure (et toujours derrière le haut de l'écran). La scène déborde de l'écran : `apron` de chaque côté et
+    /// `rise` au-dessus, pour qu'on ne voie ni ses murs de côté ni son plafond en regardant de face.
+    public init(window: ScreenQuad, deck: Float, behind: Float, apron: Float, rise: Float) {
         let corners = window.corners
         let xs = corners.map(\.x), ys = corners.map(\.y), zs = corners.map(\.z)
-        minX = xs.min() ?? 0
-        maxX = xs.max() ?? 0
-        floorY = (ys.min() ?? 0) - sink
-        ceilingY = ys.max() ?? 0
+        minX = (xs.min() ?? 0) - apron
+        maxX = (xs.max() ?? 0) + apron
+        floorY = ys.min() ?? 0
+        ceilingY = (ys.max() ?? 0) + rise
         frontZ = (zs.max() ?? 0) + deck
-        backZ = (zs.min() ?? 0) - depth
+        backZ = min((zs.min() ?? 0) - 0.008, -behind)
     }
 
     public var width: Float { maxX - minX }

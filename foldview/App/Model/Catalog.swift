@@ -49,12 +49,14 @@ struct Pack: Identifiable {
 
 /// Tout ce que l'app propose.
 enum Catalog {
-    /// Les décors de base. Les deux premiers sont offerts.
+    /// Les décors de base. Les trois premiers sont offerts.
     static let baseDecors: [DecorEntry] = [
         DecorEntry(id: "zen", name: T("Bureau zen", "Zen desk"), symbol: "leaf", access: .free,
                    mood: RoomLight(brightness: 1, warmth: 0.7, azimuth: -0.7, height: 0.9), make: { ZenDecor() }),
         DecorEntry(id: "night", name: T("Chambre de nuit", "Night bedroom"), symbol: "moon.stars", access: .free,
                    mood: RoomLight(brightness: 0.5, warmth: 0.22, azimuth: 0.55, height: 0.8), make: { NightDecor() }),
+        DecorEntry(id: "studio", name: T("Scène vide", "Empty stage"), symbol: "cube", access: .free,
+                   mood: RoomLight(brightness: 0.75, warmth: 0.5, azimuth: -0.55, height: 1.1), make: { StudioDecor() }),
         DecorEntry(id: "neon", name: T("Néon rétro", "Retro neon"), symbol: "bolt", access: .pro,
                    mood: RoomLight(brightness: 0.5, warmth: 0.12, azimuth: -0.35, height: 1.05), make: { NeonDecor() }),
         DecorEntry(id: "greenhouse", name: T("Serre au clair de lune", "Moonlit greenhouse"), symbol: "tree", access: .pro,

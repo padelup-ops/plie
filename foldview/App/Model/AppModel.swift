@@ -47,6 +47,8 @@ final class AppModel {
     var trackingEnabled: Bool { didSet { store.set(trackingEnabled, forKey: "trackingEnabled"); applyTracking(); updateRig() } }
     /// Écran toujours allumé : pour servir de réveil de bureau.
     var keepAwake: Bool { didSet { store.set(keepAwake, forKey: "keepAwake"); applyAwake() } }
+    /// Les poussières qui flottent dans la pièce : elles donnent le relief quand la tête bouge.
+    var motes: Bool { didSet { store.set(motes, forKey: "motes"); stage.setMotes(motes) } }
     /// … mais seulement quand l'appareil est en charge (table de nuit), pour ne pas vider la batterie.
     var awakeOnlyCharging: Bool { didSet { store.set(awakeOnlyCharging, forKey: "awakeOnlyCharging"); applyAwake() } }
     /// L'œil suivi : le milieu des deux, ou un seul (l'illusion est plus forte un œil fermé).
@@ -158,6 +160,7 @@ final class AppModel {
         decorID = store.string(forKey: "decor") ?? Catalog.baseDecors[0].id
         trackingEnabled = store.object(forKey: "trackingEnabled") as? Bool ?? true
         keepAwake = store.object(forKey: "keepAwake") as? Bool ?? true
+        motes = store.object(forKey: "motes") as? Bool ?? true
         awakeOnlyCharging = store.object(forKey: "awakeOnlyCharging") as? Bool ?? true
         trackedEye = store.string(forKey: "trackedEye").flatMap(TrackedEye.init(rawValue:)) ?? .both
         smoothing = store.object(forKey: "smoothing") as? Double ?? 0.5
@@ -207,6 +210,7 @@ final class AppModel {
         }
         if let saved = store.array(forKey: "rest") as? [Double], saved.count == 2 { rest = Vec2(Float(saved[0]), Float(saved[1])) }
         connectModules()
+        if !motes { stage.setMotes(false) }
         readLaunchArguments()
         applyDecor()
         updateRig()

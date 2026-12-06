@@ -29,7 +29,7 @@ struct RootView: View {
                             .frame(height: geo.size.height / 2)
                     }
                 }
-                .overlay { WindowDressing(frame: CGFloat(model.frameWidth / 1000) * model.pointsPerMeter, shadow: posture == .stand ? 0.07 : 0.24) }
+                .overlay { WindowDressing(frame: CGFloat(model.frameWidth / 1000) * model.pointsPerMeter, shadow: posture == .stand ? 0 : 0.24) }
                 if model.arranger.active {
                     ArrangeBar(arranger: model.arranger)
                         .padding(.top, max(14, geo.safeAreaInsets.top + 6))
@@ -106,8 +106,8 @@ extension RootView {
 struct WindowDressing: View {
     /// La largeur du cadre, en points.
     let frame: CGFloat
-    /// L'ombre des bords. Sur l'iPhone Duo plié elle est presque nulle : ce qui se dresse dans le pli sort de l'écran,
-    /// une embrasure sombre le renverrait derrière la vitre.
+    /// L'ombre des bords. Sur l'iPhone Duo plié il n'y en a pas : le sol de la scène est l'écran lui-même et ce qui se
+    /// dresse dans le pli en sort, une embrasure sombre renverrait tout derrière la vitre.
     var shadow: Double = 0.24
 
     var body: some View {
@@ -262,8 +262,8 @@ struct FloatingControls: View {
     }
 }
 
-/// La moitié de l'iPhone Duo posée sur le bureau : le deuxième pan de la vitre. On y voit le sol de la pièce, creusé
-/// sous le bureau, et le pied de ce qui se dresse dans le pli. Les commandes s'y posent quand on touche l'écran, puis
+/// La moitié de l'iPhone Duo posée sur le bureau : le deuxième pan de la vitre. Elle est le sol de la scène : on y voit
+/// le pied de ce qui se dresse dans le pli, et son ombre. Les commandes s'y posent quand on touche l'écran, puis
 /// s'effacent tout à fait.
 struct DeckView: View {
     @Bindable var model: AppModel

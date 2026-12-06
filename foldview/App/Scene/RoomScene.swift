@@ -86,10 +86,13 @@ protocol Decor: RoomFeature {
     /// Les places que ce décor réserve aux objets (là où ses meubles laissent de la place). Ce qu'il ne précise pas
     /// prend la place habituelle (`RoomAnchors.usualSpot`).
     func spots(_ anchors: RoomAnchors) -> [Slot: Placement]
+    /// De combien ce décor grossit les modèles 3D importés. 1 partout, sauf dans la pièce vide, faite pour les montrer.
+    var showcase: Float { get }
 }
 
 extension Decor {
     func spots(_ anchors: RoomAnchors) -> [Slot: Placement] { [:] }
+    var showcase: Float { 1 }
 }
 
 /// La pièce : un décor, des objets, une lumière. C'est elle que la fenêtre montre.
@@ -109,6 +112,11 @@ final class RoomScene: RoomContent {
     private var applied: RoomLight?
     private var layoutNow: RoomLayout?
     var faceVisible = false
+    /// Les poussières qui flottent dans la pièce (voir `Motes`).
+    private let motes = Motes()
+    var showsMotes = true {
+        didSet { motes.node.isHidden = !showsMotes }
+    }
 
     private let lock = NSLock()
     private var shared: RoomAnchors?
@@ -142,6 +150,7 @@ final class RoomScene: RoomContent {
         glow.light = lamp
         glow.isHidden = true
         node.addChildNode(glow)
+        node.addChildNode(motes.node)
     }
 
     /// Pose la lampe de l'horloge juste devant son cadran. À refaire dès que l'horloge change ou bouge.
@@ -209,12 +218,16 @@ final class RoomScene: RoomContent {
     func layout(_ layout: RoomLayout) {
         layoutNow = layout
         var new = RoomAnchors(layout: layout)
-        if let decor { new.spots = decor.spots(new) }
+        if let decor {
+            new.spots = decor.spots(new)
+            new.showcase = decor.showcase
+        }
         anchors = new
         lock.lock()
         shared = new
         lock.unlock()
         decor?.layout(new)
+        motes.layout(new)
         for feature in features.values { feature.layout(new) }
         placeGlow()
         applied = nil
@@ -228,6 +241,7 @@ final class RoomScene: RoomContent {
         }
         let frame = RoomFrame(time: time, dt: dt, eye: eye, faceVisible: faceVisible, light: shown)
         decor?.update(frame)
+        if showsMotes { motes.update(frame) }
         for feature in features.values { feature.update(frame) }
     }
 
@@ -245,6 +259,7 @@ final class RoomScene: RoomContent {
         let center = anchors?.box.center ?? Vec3(0, 0, 0)
         key.simdPosition = center + direction * 0.6
         key.simdLook(at: center)
+        motes.apply(light)
         decor?.apply(light)
     }
 }

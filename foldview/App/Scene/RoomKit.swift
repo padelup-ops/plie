@@ -147,8 +147,8 @@ enum Build {
     /// sur les murs. Les murs débordent d'un millimètre autour de la vitre : on ne voit jamais le vide derrière eux.
     ///
     /// Les cinq premiers pans sont toujours, dans l'ordre : le sol, le mur du fond, le mur gauche, le mur droit, le
-    /// plafond, chacun avec sa copie de la matière. Sur l'iPhone Duo à moitié plié, la vitre a deux pans : les murs de
-    /// côté sont alors en deux morceaux (sous le bureau, puis derrière la moitié relevée), qui partagent leur matière.
+    /// plafond, chacun avec sa copie de la matière. Sur l'iPhone Duo à moitié plié, le sol est la moitié couchée et
+    /// les murs de côté ne commencent qu'à la pliure, derrière la moitié relevée.
     static func shell(_ anchors: RoomAnchors, floor: SCNMaterial, back: SCNMaterial, sides: SCNMaterial,
                       ceiling: SCNMaterial? = nil, tile: Float = 0.05) -> SCNNode {
         let b = anchors.box, m: Float = 0.001
@@ -182,22 +182,15 @@ enum Build {
                 [uv(x0, zt), uv(x1, zt), uv(x1, z1), uv(x0, z1)], ceiling ?? sides, shared: false)
             return node
         }
-        // Plié : sous le bureau, les murs de côté courent du bord avant de la moitié couchée jusqu'au fond…
-        let desk: Float = 0, zf = z0 + m
-        add([Vec3(x0, y0, zf), Vec3(x0, y0, z1), Vec3(x0, desk, z1), Vec3(x0, desk, zf)],
-            [uv(zf, y0), uv(z1, y0), uv(z1, desk), uv(zf, desk)], left)
-        add([Vec3(x1, y0, zf), Vec3(x1, y0, z1), Vec3(x1, desk, z1), Vec3(x1, desk, zf)],
-            [uv(-zf, y0), uv(-z1, y0), uv(-z1, desk), uv(-zf, desk)], right)
-        add([Vec3(x0, y1, zt), Vec3(x1, y1, zt), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
-            [uv(x0, zt), uv(x1, zt), uv(x1, z1), uv(x0, z1)], ceiling ?? sides, shared: false)
-        // … et au-dessus, ils sont derrière la moitié relevée, de la pliure au bord haut de l'écran.
+        // Plié : le sol est la moitié couchée, il n'y a rien dessous. Les murs de côté sont derrière la moitié relevée,
+        // de la pliure au fond, hors de l'écran quand on regarde de face.
+        let desk: Float = max(y0, 0)
         add([Vec3(x0, desk, 0), Vec3(x0, desk, z1), Vec3(x0, y1, z1), Vec3(x0, y1, zt)],
             [uv(0, desk), uv(z1, desk), uv(z1, y1), uv(zt, y1)], left)
         add([Vec3(x1, desk, 0), Vec3(x1, desk, z1), Vec3(x1, y1, z1), Vec3(x1, y1, zt)],
             [uv(0, desk), uv(-z1, desk), uv(-z1, y1), uv(-zt, y1)], right)
-        // Le petit mur sous le bord avant, qu'on ne voit qu'en se penchant très loin.
-        add([Vec3(x0, y0, zf), Vec3(x1, y0, zf), Vec3(x1, desk, zf), Vec3(x0, desk, zf)],
-            [uv(x0, y0), uv(x1, y0), uv(x1, desk), uv(x0, desk)], left)
+        add([Vec3(x0, y1, zt), Vec3(x1, y1, zt), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
+            [uv(x0, zt), uv(x1, zt), uv(x1, z1), uv(x0, z1)], ceiling ?? sides, shared: false)
         return node
     }
 
@@ -273,10 +266,12 @@ struct RoomAnchors: Equatable {
     let layout: RoomLayout
     /// Les places prévues par le décor du moment.
     var spots: [Slot: Placement] = [:]
+    /// De combien le décor grossit les modèles 3D importés (1 : la taille ordinaire ; la pièce vide les montre en grand).
+    var showcase: Float = 1
 
     var box: RoomBox { layout.box }
     /// La taille de référence des objets : le petit côté de la pièce.
-    var unit: Float { min(box.width, box.height) }
+    var unit: Float { layout.unit ?? min(box.width, box.height) }
     var width: Float { box.width }
     var height: Float { box.height }
     var depth: Float { box.depth }
@@ -359,11 +354,16 @@ struct RoomAnchors: Equatable {
     /// La place que le décor prévoit pour cet objet.
     func spot(_ slot: Slot) -> Placement {
         var place = spots[slot] ?? RoomAnchors.usualSpot(slot, visible: backWallVisible)
-        if folded, slot == .clock, place.surface == .floor {
-            // iPhone Duo plié : l'horloge se dresse dans le pli, grande, le pied sous la moitié posée et le cadran
+        guard folded else { return place }
+        if slot == .clock, place.surface == .floor, place.v > 0.3, place.v < 0.75 {
+            // iPhone Duo plié : l'horloge se dresse sur la pliure, grande, le pied sur la moitié couchée et le cadran
             // devant la moitié relevée. C'est elle qui donne le relief : elle sort de l'écran comme un objet posé là.
-            place.v = 0.52
-            place.scale *= 1.5
+            place.v = 0.46
+            place.scale *= 1.7
+        }
+        // Les murs de côté sont hors de l'écran : ce qui s'y accroche passe sur le mur du fond, près du bord.
+        if place.surface == .leftWall || place.surface == .rightWall {
+            place = .wall(.backWall, place.surface == .leftWall ? 0.1 : 0.9, place.v, scale: place.scale * 0.85)
         }
         return place
     }

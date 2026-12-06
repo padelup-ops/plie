@@ -83,6 +83,11 @@ final class RoomStage {
         rig.perform { [room] in room.faceVisible = visible }
     }
 
+    /// Montre ou cache les poussières qui flottent dans la pièce.
+    func setMotes(_ shown: Bool) {
+        rig.perform { [room] in room.showsMotes = shown }
+    }
+
     /// La forme de la pièce et les places du décor (`nil` tant que rien n'a été affiché).
     var anchors: RoomAnchors? { room.currentAnchors }
 

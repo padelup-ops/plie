@@ -13,6 +13,10 @@ struct RoomLayout: Equatable {
     /// iPhone Duo à moitié plié : la moitié couchée sur le bureau, deuxième pan de la vitre. `nil` : un seul écran.
     var deck: ScreenQuad?
 
+    /// La taille de référence des objets, quand ce n'est pas le petit côté de la pièce : sur l'iPhone Duo plié, la
+    /// scène déborde de l'écran, et c'est le petit côté d'une moitié d'écran qui compte.
+    var unit: Float?
+
     /// La pièce est-elle vue par les deux moitiés de l'iPhone Duo ?
     var folded: Bool { deck != nil }
 
@@ -235,18 +239,21 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
             }
             if changed || first || newContent != nil {
                 let window = current.pose.quad(width: current.size.x, height: current.size.y)
-                // En deux moitiés, la profondeur se règle sur la hauteur d'une moitié : le mur du fond reste bien visible
-                // derrière la moitié relevée, quelle que soit la largeur de l'écran.
-                let span = current.deck > 0 ? min(max(current.size.x, current.size.y), current.deck * 1.4) : max(current.size.x, current.size.y)
-                let depth = span * current.depthFactor
                 if current.deck > 0.01 {
-                    // Les deux moitiés du Duo : la pièce est derrière l'une et sous l'autre.
-                    // Le sol est à peine plus bas que le bureau : ce qui y est posé dépasse de la moitié à plat et se
-                    // dresse devant la moitié relevée, comme un objet réel dans le pli.
-                    let sink = current.deck * 0.26 * current.depthFactor
-                    layout = RoomLayout(window: window, box: RoomBox(window: window, deck: current.deck, depth: depth, sink: sink),
-                                        elevation: current.pose.elevation, deck: window.deck(depth: current.deck))
+                    // Les deux moitiés du Duo forment une scène. Le sol est la moitié couchée elle-même : ce qui y
+                    // est posé se dresse au-dessus de l'écran, dans le coin des deux moitiés, comme un objet réel.
+                    // Le mur du fond se tient juste derrière la moitié relevée (une pièce profonde se lit comme un
+                    // puits : on ne voit que du sol). La scène déborde de l'écran : en regardant de face on ne voit
+                    // ni ses murs de côté ni son plafond, et il reste de la pièce à découvrir en se penchant.
+                    let behind = current.deck * 0.78 * current.depthFactor
+                    let box = RoomBox(window: window, deck: current.deck, behind: behind, apron: current.size.x * 0.2,
+                                      rise: current.size.y * 0.6)
+                    layout = RoomLayout(window: window, box: box, elevation: current.pose.elevation,
+                                        deck: window.deck(depth: current.deck), unit: min(current.size.x, current.size.y))
                 } else {
+                    // Une pièce à peine plus profonde que le petit côté de l'écran : ce qu'elle contient reste près de
+                    // la vitre, grand et lisible, et c'est près de la vitre que l'effet est le plus net.
+                    let depth = min(max(current.size.x, current.size.y), min(current.size.x, current.size.y) * 1.3) * current.depthFactor
                     layout = RoomLayout(window: window, box: RoomBox(window: window, elevation: current.pose.elevation, depth: depth),
                                         elevation: current.pose.elevation)
                 }
@@ -315,7 +322,7 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         if abs(glass - fogStart) > 0.004 {
             fogStart = glass
             scene.fogStartDistance = CGFloat(glass)
-            scene.fogEndDistance = CGFloat(glass + max(0.05, layout.box.depth) * (layout.folded ? 3.2 : 5))
+            scene.fogEndDistance = CGFloat(glass + max(0.05, layout.box.depth) * (layout.folded ? 4 : 5))
         }
         content?.update(time: now, dt: dt, eye: eye)
         lock.lock()
@@ -330,7 +337,7 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         let a = old.box, b = new.box, limit: Float = 0.0005
         let moved = max(abs(a.minX - b.minX), abs(a.maxX - b.maxX), abs(a.floorY - b.floorY), abs(a.ceilingY - b.ceilingY),
                         abs(a.backZ - b.backZ), abs(a.frontZ - b.frontZ), abs(old.ceilingFrontZ - new.ceilingFrontZ))
-        return moved < limit && old.folded == new.folded
+        return moved < limit && old.folded == new.folded && abs((old.unit ?? 0) - (new.unit ?? 0)) < limit
     }
 
     /// Où sont les yeux et la vitre en ce moment, dans la pièce. Lisible depuis le fil principal.

@@ -160,15 +160,21 @@ final class OffAxisTests: XCTestCase {
         }
     }
 
-    /// La pièce du Duo plié est derrière les deux moitiés : creusée sous le bureau, du bord avant au mur du fond.
-    func testTheFoldedRoomRunsUnderTheDeckAndBehindTheRaisedHalf() {
+    /// La scène du Duo plié : son sol est la moitié couchée, son mur du fond est juste derrière la moitié relevée,
+    /// et elle déborde de l'écran sur les côtés et au-dessus.
+    func testTheFoldedStageSitsOnTheDeckAndBehindTheRaisedHalf() {
         let raised = ScreenPose(elevation: 70 * .pi / 180).quad(width: 0.12, height: 0.085)
-        let box = RoomBox(window: raised, deck: 0.085, depth: 0.1, sink: 0.03)
-        XCTAssertEqual(box.floorY, -0.03, accuracy: 1e-6)
+        let box = RoomBox(window: raised, deck: 0.085, behind: 0.05, apron: 0.02, rise: 0.04)
+        XCTAssertEqual(box.floorY, 0, accuracy: 1e-6)
         XCTAssertEqual(box.frontZ, 0.085, accuracy: 1e-6)
-        XCTAssertEqual(box.ceilingY, raised.topLeft.y, accuracy: 1e-6)
-        XCTAssertEqual(box.backZ, raised.topLeft.z - 0.1, accuracy: 1e-6)
+        XCTAssertEqual(box.ceilingY, raised.topLeft.y + 0.04, accuracy: 1e-6)
+        XCTAssertEqual(box.backZ, -0.05, accuracy: 1e-6)
+        XCTAssertEqual(box.width, 0.16, accuracy: 1e-6)
         for corner in raised.corners + raised.deck(depth: 0.085).corners { XCTAssertTrue(box.contains(corner)) }
+        // Écran presque à plat en arrière : le mur du fond recule pour rester derrière le haut de l'écran.
+        let low = ScreenPose(elevation: 35 * .pi / 180).quad(width: 0.12, height: 0.085)
+        let deep = RoomBox(window: low, deck: 0.085, behind: 0.05, apron: 0.02, rise: 0.04)
+        XCTAssertLessThan(deep.backZ, low.topLeft.z)
     }
 
     func testEyeTooCloseOrBehindTheScreenIsRefused() {

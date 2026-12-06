@@ -64,7 +64,10 @@ final class ImportedModel: Placeable {
     // MARK: RoomFeature
 
     func layout(_ anchors: RoomAnchors) {
-        settle(anchors)
+        // La pièce vide montre les objets en grand : même place, taille multipliée par le décor.
+        var place: Placement = placement ?? anchors.spot(slot)
+        place.scale *= anchors.showcase
+        node.simdTransform = anchors.transform(place)
     }
 
     func update(_ frame: RoomFrame) {
