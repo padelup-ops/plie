@@ -53,6 +53,17 @@ code, .path { font-family: var(--f-body); color: var(--bright); overflow-wrap: a
 .stat { color: var(--dim); font-size: 0.9rem; margin-top: 6px; }
 .stat b { color: var(--white); font-weight: 500; }
 
+/* Les deux parcours : un sélecteur, et ce qui ne concerne pas le parcours choisi s'efface */
+html[data-track="iphone"] [data-track="appletv"], html[data-track="appletv"] [data-track="iphone"] { display:none !important; }
+.tracks { max-width:var(--measure); width:100%; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+.track { font:inherit; text-align:left; cursor:pointer; background:var(--panel); color:var(--fg); border:1px solid var(--line); padding:18px; display:flex; flex-direction:column; gap:6px; }
+.track b { font-family:var(--f-display); font-weight:400; font-size:2rem; line-height:1; color:var(--white); }
+.track span { color:var(--dim); font-size:.88rem; }
+.track[aria-selected="true"] { border-color:var(--bright); box-shadow:0 0 30px rgba(0,255,102,.15); }
+.track[aria-selected="true"] b { color:var(--bright); }
+.track[aria-selected="true"] b::before { content:"> "; }
+@media (max-width: 640px) { .tracks { grid-template-columns:minmax(0, 1fr); } }
+
 /* Blocs */
 .block { max-width: var(--measure); width: 100%; display: flex; flex-direction: column; gap: 24px; }
 .block-head { display: flex; flex-direction: column; gap: 10px; }
@@ -214,13 +225,13 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     <canvas id="rain" aria-hidden="true"></canvas>
     <div class="console">
       <p class="who">&gt; connexion établie</p>
-      <h1>L'émulateur Switch sur <span class="cursor">iPhone et iPad.</span></h1>
-      <p class="sub">Sans ordinateur. Sans jailbreak. Le pas-à-pas complet pour installer l'émulateur, activer le JIT et importer tes propres jeux, depuis l'appareil lui-même.</p>
+      <h1>Tes jeux Switch sur <span class="cursor">iPhone, iPad et Apple TV.</span></h1>
+      <p class="sub">Deux parcours, un seul guide : l'émulateur sur ton iPhone ou ton iPad, sans ordinateur ; ou tes jeux transformés en vraies apps sur l'Apple TV, avec un Mac.</p>
       <div class="cta">
         <a class="btn btn-signal" href="#debloquer">Débloquer le guide · 9,90 €</a>
-        <a class="btn" href="#etapes">Voir les 8 étapes</a>
+        <a class="btn" href="#parcours">Choisir mon parcours</a>
       </div>
-      <p class="stat"><b>8</b> étapes / <b>~20</b> min / <b>0</b> ordinateur</p>
+      <p class="stat"><b>2</b> parcours / <b>1</b> prix / <b>0</b> abonnement</p>
     </div>
   </section>
 
@@ -244,7 +255,18 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     </div>
   </section>
 
-  <section class="block" id="besoin">
+  <section class="block" id="parcours">
+    <div class="block-head">
+      <p class="eyebrow">Ton parcours</p>
+      <h2>Sur quel écran veux-tu jouer ?</h2>
+    </div>
+    <div class="tracks" role="tablist" aria-label="Parcours">
+      <button type="button" class="track" role="tab" data-go="iphone" aria-selected="true"><b>iPhone · iPad</b><span>L'émulateur MeloNX · sans ordinateur · ~20 min</span></button>
+      <button type="button" class="track" role="tab" data-go="appletv" aria-selected="false"><b>Apple TV</b><span>TVPort, pas un émulateur · avec un Mac · 1 h</span></button>
+    </div>
+  </section>
+
+  <section class="block" id="besoin" data-track="iphone">
     <div class="block-head">
       <p class="eyebrow">Avant de commencer</p>
       <h2>Ce qu'il te faut</h2>
@@ -257,7 +279,20 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     </ul>
   </section>
 
-  <section class="block" id="etapes" data-locked-only>
+  <section class="block" id="besoin-tv" data-track="appletv">
+    <div class="block-head">
+      <p class="eyebrow">Avant de commencer · Apple TV</p>
+      <h2>Ce qu'il te faut</h2>
+    </div>
+    <ul class="list">
+      <li><i>[+]</i><div><b>Un Mac Apple silicon</b><span>macOS 26.6 ou plus récent, avec Xcode 27.1.</span></div></li>
+      <li><i>[+]</i><div><b>Une Apple TV 4K</b><span>tvOS 26 ou plus récent.</span></div></li>
+      <li><i>[+]</i><div><b>Un identifiant Apple</b><span>Un compte gratuit suffit ; le jeu est alors à réinstaller tous les 7 jours.</span></div></li>
+      <li><i>[+]</i><div><b>Ton jeu et tes clés</b><span>Tirés de ta propre console. Le guide n'en fournit pas.</span></div></li>
+    </ul>
+  </section>
+
+  <section class="block" id="etapes" data-locked-only data-track="iphone">
     <div class="block-head">
       <p class="eyebrow">Le parcours</p>
       <h2>8 étapes, du premier lien au premier jeu</h2>
@@ -275,16 +310,29 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     </ol>
   </section>
 
+  <section class="block" id="etapes-tv" data-locked-only data-track="appletv">
+    <div class="block-head">
+      <p class="eyebrow">Le parcours · Apple TV</p>
+      <h2>4 étapes, du Mac à l'Apple TV</h2>
+      <p class="lede">TVPort ne fait pas tourner un émulateur : il traduit ton jeu, une fois, en vraie app pour l'Apple TV.</p>
+    </div>
+    <ol class="list">
+      <li><i>01</i><div><b>Prépare le Mac</b><span>Xcode 27.1 et ton identifiant Apple.</span></div><em class="locked">verrouillé</em></li>
+      <li><i>02</i><div><b>Appaire l'Apple TV avec le Mac</b><span>Un code à saisir dans Xcode.</span></div><em class="locked">verrouillé</em></li>
+      <li><i>03</i><div><b>Installe TVPort</b><span>Il installe lui-même ce qui manque.</span></div><em class="locked">verrouillé</em></li>
+      <li><i>04</i><div><b>Transforme ton jeu et installe-le</b><span>30 à 60 minutes la première fois.</span></div><em class="locked">verrouillé</em></li>
+    </ol>
+  </section>
+
   <section class="block" id="debloquer" data-locked-only>
     <div class="unlock">
       <p class="eyebrow">Accès complet</p>
       <div class="price"><b>9,90 €</b><span>une seule fois, sans abonnement</span></div>
       <ul class="incl">
-        <li><span><strong>Les 8 étapes détaillées</strong>, avec le chemin exact de chaque réglage.</span></li>
+        <li><span><strong>Les deux parcours détaillés</strong>, iPhone et Apple TV, avec le chemin exact de chaque réglage.</span></li>
         <li><span><strong>Le dépannage</strong> des erreurs rencontrées pendant nos essais, message par message.</span></li>
         <li><span><strong>L'assistant</strong> : tu décris ton écran, il te dit quoi faire.</span></li>
         <li><span><strong>Bonus FullDex</strong> : les jeux Pokémon DS et GBA en grand écran.</span></li>
-        <li><span><strong>Bonus TVPort</strong> : tes jeux Switch sur l'Apple TV, avec un Mac.</span></li>
         <li><span><strong>Les mises à jour du guide</strong>, sans repayer.</span></li>
       </ul>
       <div>
@@ -335,7 +383,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     </form>
   </section>
 
-  <section class="block" id="savoir">
+  <section class="block" id="savoir" data-track="iphone">
     <div class="block-head">
       <p class="eyebrow">Sans détour</p>
       <h2>À savoir avant de te lancer</h2>
@@ -348,8 +396,22 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     </ul>
   </section>
 
+  <section class="block" id="savoir-tv" data-track="appletv">
+    <div class="block-head">
+      <p class="eyebrow">Sans détour · Apple TV</p>
+      <h2>À savoir avant de te lancer</h2>
+    </div>
+    <ul class="table">
+      <li><b>Pas un émulateur</b><span>TVPort traduit le code de ton jeu en vraie app pour l'Apple TV ; ses graphismes sont refaits en Metal.</span></li>
+      <li><b>Ce qui est vérifié</b><span>Par l'auteur de TVPort, sur une Apple TV 4K de 3ᵉ génération : Super Mario Odyssey, Animal Crossing: New Horizons et Zelda: Tears of the Kingdom. Nous ne l'avons pas encore refait nous-mêmes.</span></li>
+      <li><b>Il faut un Mac</b><span>Pour préparer le jeu, une fois par jeu, puis pour le réinstaller tous les 7 jours avec un identifiant Apple gratuit.</span></li>
+      <li><b>Ce qui n'est pas fourni</b><span>Aucune clé, aucun firmware, aucun jeu. Tu utilises les fichiers de ta propre console.</span></li>
+    </ul>
+  </section>
+
   <footer>
     <p>L'émulateur est MeloNX, fondé sur Ryujinx&nbsp;; le JIT est activé par StikDebug. Ce sont des logiciels libres (licence AGPL v3) écrits par leurs auteurs respectifs, que ce guide ne fait qu'expliquer.</p>
+    <p>TVPort, fondé sur nxnative, est un logiciel libre (licence MIT) de ses auteurs respectifs.</p>
     <p>Ce site n'est affilié ni à Nintendo ni à Apple. Nintendo Switch est une marque de Nintendo&nbsp;; iPhone, iPad et App Store sont des marques d'Apple.</p>
   </footer>
 </div>
@@ -573,7 +635,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     box.hidden = false;
     document.querySelectorAll("[data-locked-only]").forEach(function (el) { el.hidden = true; });
     document.querySelectorAll("[data-unlocked-only]").forEach(function (el) { el.hidden = false; });
-    document.querySelectorAll('a[href="#debloquer"], a[href="#etapes"]').forEach(function (a) { a.setAttribute("href", "#guide"); });
+    document.querySelectorAll('a[href="#debloquer"]').forEach(function (a) { a.setAttribute("href", document.documentElement.dataset.track === "appletv" ? "#guide-tv" : "#guide"); });
     var cta = document.querySelector(".hero .btn-signal");
     if (cta) cta.textContent = T("Reprendre le guide");
     initSteps();
@@ -603,6 +665,20 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     else { $("pay-note").hidden = false; }
   });
   applyLang();
+  // Le parcours : iPhone (par défaut) ou Apple TV ; l'adresse #iphone ou #appletv le choisit, et il est gardé.
+  var KEY_TRACK = "retrofold-guide-parcours";
+  function setTrack(tr, scroll) {
+    if (tr !== "appletv") tr = "iphone";
+    document.documentElement.dataset.track = tr;
+    store(KEY_TRACK, tr);
+    document.querySelectorAll(".track").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.go === tr)); });
+    if (unlockedWith) { var c = document.querySelector(".hero .btn-signal"); if (c) c.setAttribute("href", tr === "appletv" ? "#guide-tv" : "#guide"); }
+    if (scroll) $("parcours").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function trackFromHash() { var h = location.hash.slice(1); return h === "appletv" || h === "iphone" ? h : null; }
+  document.querySelectorAll(".track").forEach(function (b) { b.addEventListener("click", function () { setTrack(b.dataset.go); try { history.replaceState(null, "", "#" + b.dataset.go); } catch (e) {} }); });
+  window.addEventListener("hashchange", function () { var h = trackFromHash(); if (h) setTrack(h, true); });
+  setTrack(trackFromHash() || store(KEY_TRACK) || "iphone");
   var saved = store(KEY_CODE);
   if (saved) tryCode(saved, true);
 
@@ -781,33 +857,41 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   function initSteps() {
     var done = {};
     try { done = JSON.parse(store(KEY_DONE) || "{}") || {}; } catch (e) { done = {}; }
-    var steps = Array.prototype.slice.call(document.querySelectorAll(".step"));
+    var tracks = ["iphone", "appletv"].map(function (tr) {
+      return { steps: Array.prototype.slice.call(document.querySelectorAll('section[data-track="' + tr + '"] .step')),
+               bar: document.querySelector('section[data-track="' + tr + '"] .progress') };
+    });
     function refresh() {
-      var n = 0;
-      steps.forEach(function (s) {
-        var on = !!done[s.dataset.step];
-        s.classList.toggle("is-done", on);
-        s.querySelector("input").checked = on;
-        if (on) n++;
+      tracks.forEach(function (t) {
+        var n = 0;
+        t.steps.forEach(function (st) {
+          var on = !!done[st.dataset.step];
+          st.classList.toggle("is-done", on);
+          st.querySelector("input").checked = on;
+          if (on) n++;
+        });
+        if (!t.bar || !t.steps.length) return;
+        t.bar.querySelector(".pc").textContent = n;
+        t.bar.querySelector(".pt").textContent = t.steps.length;
+        t.bar.querySelector(".progress-fill").style.width = (n / t.steps.length * 100) + "%";
       });
-      $("progress-count").textContent = n;
-      if ($("progress-total")) $("progress-total").textContent = steps.length;
-      $("progress-fill").style.width = (n / steps.length * 100) + "%";
     }
-    function openNext() {
-      var next = steps.find(function (s) { return !done[s.dataset.step]; });
-      steps.forEach(function (s) { s.querySelector("details").open = s === next; });
+    function openNext(t) {
+      var next = t.steps.find(function (st) { return !done[st.dataset.step]; });
+      t.steps.forEach(function (st) { st.querySelector("details").open = st === next; });
     }
-    steps.forEach(function (s) {
-      s.querySelector("input").addEventListener("change", function (ev) {
-        done[s.dataset.step] = ev.target.checked;
-        store(KEY_DONE, JSON.stringify(done));
-        refresh();
-        if (ev.target.checked) openNext();
+    tracks.forEach(function (t) {
+      t.steps.forEach(function (st) {
+        st.querySelector("input").addEventListener("change", function (ev) {
+          done[st.dataset.step] = ev.target.checked;
+          store(KEY_DONE, JSON.stringify(done));
+          refresh();
+          if (ev.target.checked) openNext(t);
+        });
       });
+      openNext(t);
     });
     refresh();
-    openNext();
   }
 
   // L'assistant : chaque question part avec le texte du guide ; rien n'est gardé entre deux visites.
@@ -820,13 +904,14 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     ready.then(function (fn) { if (fn) ask = fn; else off(); }, off);
 
     function brief() {
-      var guide = ($("guide").innerText + "\n\n" + $("depannage").innerText).replace(/\n{3,}/g, "\n\n");
-      if (lang === "en") return "You are the assistant of an installation guide for a Switch emulator (MeloNX) on iPhone and iPad running iOS 27 or iPadOS 27, " +
+      var tv = document.documentElement.dataset.track === "appletv";
+      var guide = (tv ? $("guide-tv").innerText : $("guide").innerText + "\n\n" + $("depannage").innerText).replace(/\n{3,}/g, "\n\n");
+      if (lang === "en") return "You are the assistant of an installation guide for playing Switch games on iPhone and iPad (the MeloNX emulator, iOS 27) and on Apple TV (TVPort, which turns a game into a native app on a Mac), " +
         "with StikDebug and LocalDevVPN for JIT. Answer in English, in a few sentences or a short list of actions. " +
         "Rely on the guide below first; if the answer is not in it, say so and suggest the most likely check. " +
         "Never provide keys, firmware or games, and never point to a place to download them: the person uses files from their own console. " +
         "Politely decline questions unrelated to the installation.\n\n=== GUIDE ===\n" + guide + "\n=== END OF GUIDE ===\n\nQuestion: ";
-      return "Tu es l'assistant d'un guide d'installation, en français, pour un émulateur Switch (MeloNX) sur iPhone et iPad sous iOS 27 ou iPadOS 27, " +
+      return "Tu es l'assistant d'un guide d'installation, en français, pour jouer à ses jeux Switch sur iPhone et iPad (l'émulateur MeloNX, iOS 27) et sur Apple TV (TVPort, qui transforme un jeu en app native depuis un Mac), " +
         "avec StikDebug et LocalDevVPN pour le JIT. Réponds en français, en tutoyant, en quelques phrases ou une courte liste d'actions. " +
         "Appuie-toi d'abord sur le guide ci-dessous ; si la réponse n'y est pas, dis-le et propose la vérification la plus probable. " +
         "Ne fournis jamais de clés, de firmware ni de jeux, et n'indique aucun endroit où en télécharger : la personne utilise les fichiers de sa propre console. " +

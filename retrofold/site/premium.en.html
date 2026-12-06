@@ -1,12 +1,12 @@
-<section class="block" id="guide">
+<section class="block" id="guide" data-track="iphone">
   <div class="block-head">
     <p class="eyebrow">Guide unlocked</p>
     <h2>The 8 steps, in order</h2>
     <p class="lede">Everything happens on the device, iPhone or iPad. Tick each step once it's done: the page remembers it on this device.</p>
   </div>
   <div class="progress" aria-live="polite">
-    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    <p class="progress-label"><span id="progress-count">0</span> / <span id="progress-total">10</span> steps done</p>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">9</span> steps done</p>
   </div>
 
   <ol class="steps">
@@ -142,7 +142,7 @@
   </ol>
 </section>
 
-<section class="block" id="fulldex">
+<section class="block" id="fulldex" data-track="iphone">
   <div class="block-head">
     <p class="eyebrow">Bonus</p>
     <h2>FullDex: Pokémon DS and GBA games on one wide screen</h2>
@@ -168,41 +168,77 @@
   </ol>
 </section>
 
-<section class="block" id="tvport">
+<section class="block" id="guide-tv" data-track="appletv">
   <div class="block-head">
-    <p class="eyebrow">Bonus</p>
-    <h2>TVPort: your Switch games on Apple TV</h2>
-    <p class="lede">TVPort (MIT licence) is not an emulator: it turns a Switch game you own into a real Apple TV 4K app. The game's own code runs directly on Apple's chip, and its graphics are rebuilt on Metal. Unlike the rest of this guide, it needs <strong>a Mac</strong>.</p>
+    <p class="eyebrow">Guide unlocked · Apple TV</p>
+    <h2>The 4 steps, from Mac to Apple TV</h2>
+    <p class="lede">TVPort (MIT licence) is not an emulator: it turns a Switch game you own into a real Apple TV 4K app. The game's own code runs directly on Apple's chip, and its graphics are rebuilt on Metal. Everything is prepared on a Mac.</p>
   </div>
-  <ul class="list">
-    <li><i>[+]</i><div><b>An Apple silicon Mac</b><span>macOS 26.6 or later, with Xcode 27.1 from Apple's download page (not the newer App Store version).</span></div></li>
-    <li><i>[+]</i><div><b>An Apple TV 4K</b><span>tvOS 26 or later. Tested on a 3rd-generation Apple TV 4K.</span></div></li>
-    <li><i>[+]</i><div><b>Your game and your keys</b><span>Your game's <code>.nsp</code> or <code>.xci</code> files (with its update) and your <code>prod.keys</code>, dumped from your console.</span></div></li>
-  </ul>
+  <div class="progress" aria-live="polite">
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">4</span> steps done</p>
+  </div>
   <ol class="steps">
-    <li class="step" data-step="10">
+    <li class="step" data-step="tv1">
       <details>
-        <summary><span class="num">10</span><span class="step-title">Install a Switch game on the Apple TV</span><span class="dur">30 to 60 min the first time</span></summary>
+        <summary><span class="num">01</span><span class="step-title">Get the Mac ready</span><span class="dur">20 min</span></summary>
         <div class="step-body">
           <ol>
-            <li>On the Mac, open Xcode, go to <span class="path">Settings › Accounts</span> and sign in with your Apple ID. A free account works.</li>
-            <li>On the Apple TV, open <span class="path">Settings › Remotes and Devices › Remote App and Devices</span>. In Xcode, open <span class="path">Window › Devices and Simulators</span>, pick the Apple TV and enter the code it shows. Then turn on developer mode on the Apple TV.</li>
+            <li>You need an Apple silicon Mac running macOS 26.6 or later.</li>
+            <li>Install <strong>Xcode 27.1</strong> from Apple's developer download page, not the newer App Store version: its shaders are made for 27.1.</li>
+            <li>Open Xcode, go to <span class="path">Settings › Accounts</span> and sign in with your Apple ID. A free account works.</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv1"> Step done</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv2">
+      <details>
+        <summary><span class="num">02</span><span class="step-title">Pair the Apple TV with the Mac</span><span class="dur">5 min</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>You need an Apple TV 4K running tvOS 26 or later, on the same network as the Mac.</li>
+            <li>On the Apple TV, open <span class="path">Settings › Remotes and Devices › Remote App and Devices</span>.</li>
+            <li>In Xcode, open <span class="path">Window › Devices and Simulators</span>, pick the Apple TV and enter the code it shows.</li>
+            <li>Then turn on developer mode on the Apple TV.</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv2"> Step done</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv3">
+      <details>
+        <summary><span class="num">03</span><span class="step-title">Install TVPort</span><span class="dur">10 min</span></summary>
+        <div class="step-body">
+          <ol>
             <li>Download <code>TVPort-&lt;version&gt;.zip</code> from the TVPort project's releases on GitHub, unzip it and open TVPort.app.</li>
             <li>The first time, macOS refuses it: open <span class="path">System Settings › Privacy &amp; Security</span> and click <strong>Open Anyway</strong>.</li>
             <li>On first launch, TVPort sets itself up and lists in <strong>Setup</strong> anything the Mac still needs (Homebrew packages, .NET SDK 10). Follow it.</li>
-            <li>Add the folder holding your game, pick your Apple TV and click <strong>Build &amp; Install</strong>. The first time takes 30 to 60 minutes; after that, a few minutes.</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv3"> Step done</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv4">
+      <details>
+        <summary><span class="num">04</span><span class="step-title">Turn your game into an app and install it</span><span class="dur">30 to 60 min the first time</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>Put your game's <code>.nsp</code> or <code>.xci</code> files (with its update) and your <code>prod.keys</code>, dumped from your console, in one folder.</li>
+            <li>In TVPort, add that folder, pick your Apple TV and click <strong>Build &amp; Install</strong>.</li>
+            <li>The first time takes 30 to 60 minutes; after that, a few minutes. The game shows up on the Apple TV's Home Screen.</li>
           </ol>
           <p class="note">With a free Apple ID, the game stops opening after 7 days: run <strong>Build &amp; Install</strong> again to renew it. Your saves stay.</p>
-          <p class="note">Tested on Apple TV: Super Mario Odyssey 1.3.0, Animal Crossing: New Horizons 1.0.0, Zelda: Tears of the Kingdom 1.4.2 (30 frames per second). Only 64-bit games work.</p>
+          <p class="note">Tested on Apple TV by TVPort's author: Super Mario Odyssey 1.3.0, Animal Crossing: New Horizons 1.0.0, Zelda: Tears of the Kingdom 1.4.2 (30 frames per second). Only 64-bit games work.</p>
           <p class="note">To leave a game, use the remote's TV button: Back stays in the game.</p>
-          <label class="done"><input type="checkbox" id="done-10"> Step done</label>
+          <label class="done"><input type="checkbox" id="done-tv4"> Step done</label>
         </div>
       </details>
     </li>
   </ol>
 </section>
 
-<section class="block" id="depannage">
+<section class="block" id="depannage" data-track="iphone">
   <div class="block-head">
     <p class="eyebrow">Troubleshooting</p>
     <h2>The errors we actually ran into</h2>

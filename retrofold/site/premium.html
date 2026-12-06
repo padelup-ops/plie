@@ -1,12 +1,12 @@
-<section class="block" id="guide">
+<section class="block" id="guide" data-track="iphone">
   <div class="block-head">
     <p class="eyebrow">Guide débloqué</p>
     <h2>Les 8 étapes, dans l'ordre</h2>
     <p class="lede">Tout se fait sur l'appareil, iPhone ou iPad. Coche chaque étape quand elle est faite : la page s'en souvient sur cet appareil.</p>
   </div>
   <div class="progress" aria-live="polite">
-    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    <p class="progress-label"><span id="progress-count">0</span> / <span id="progress-total">10</span> étapes faites</p>
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">9</span> étapes faites</p>
   </div>
 
   <ol class="steps">
@@ -142,7 +142,7 @@
   </ol>
 </section>
 
-<section class="block" id="fulldex">
+<section class="block" id="fulldex" data-track="iphone">
   <div class="block-head">
     <p class="eyebrow">Bonus</p>
     <h2>FullDex : les jeux Pokémon DS et GBA en grand écran</h2>
@@ -168,41 +168,77 @@
   </ol>
 </section>
 
-<section class="block" id="tvport">
+<section class="block" id="guide-tv" data-track="appletv">
   <div class="block-head">
-    <p class="eyebrow">Bonus</p>
-    <h2>TVPort : tes jeux Switch sur l'Apple TV</h2>
-    <p class="lede">TVPort (licence MIT) n'est pas un émulateur : il transforme un jeu Switch que tu possèdes en vraie app pour l'Apple TV 4K. Le code du jeu tourne directement sur la puce d'Apple, et ses graphismes sont refaits en Metal. Contrairement au reste du guide, il faut <strong>un Mac</strong>.</p>
+    <p class="eyebrow">Guide débloqué · Apple TV</p>
+    <h2>Les 4 étapes, du Mac à l'Apple TV</h2>
+    <p class="lede">TVPort (licence MIT) n'est pas un émulateur : il transforme un jeu Switch que tu possèdes en vraie app pour l'Apple TV 4K. Le code du jeu tourne directement sur la puce d'Apple, ses graphismes sont refaits en Metal. Tout se prépare sur un Mac.</p>
   </div>
-  <ul class="list">
-    <li><i>[+]</i><div><b>Un Mac Apple silicon</b><span>macOS 26.6 ou plus récent, avec Xcode 27.1 pris sur la page de téléchargement d'Apple (pas la version plus récente de l'App Store).</span></div></li>
-    <li><i>[+]</i><div><b>Une Apple TV 4K</b><span>tvOS 26 ou plus récent. Testé sur une Apple TV 4K de 3ᵉ génération.</span></div></li>
-    <li><i>[+]</i><div><b>Ton jeu et tes clés</b><span>Les fichiers <code>.nsp</code> ou <code>.xci</code> de ton jeu (avec sa mise à jour), et ton <code>prod.keys</code>, tirés de ta console.</span></div></li>
-  </ul>
+  <div class="progress" aria-live="polite">
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">4</span> étapes faites</p>
+  </div>
   <ol class="steps">
-    <li class="step" data-step="10">
+    <li class="step" data-step="tv1">
       <details>
-        <summary><span class="num">10</span><span class="step-title">Installe un jeu Switch sur l'Apple TV</span><span class="dur">30 à 60 min la première fois</span></summary>
+        <summary><span class="num">01</span><span class="step-title">Prépare le Mac</span><span class="dur">20 min</span></summary>
         <div class="step-body">
           <ol>
-            <li>Sur le Mac, ouvre Xcode, va dans <span class="path">Settings › Accounts</span> et connecte ton identifiant Apple. Un compte gratuit suffit.</li>
-            <li>Sur l'Apple TV, ouvre <span class="path">Réglages › Télécommandes et appareils › App Remote et appareils</span>. Dans Xcode, ouvre <span class="path">Window › Devices and Simulators</span>, choisis l'Apple TV et saisis le code qu'elle affiche. Active ensuite le mode développeur sur l'Apple TV.</li>
+            <li>Il faut un Mac Apple silicon sous macOS 26.6 ou plus récent.</li>
+            <li>Installe <strong>Xcode 27.1</strong> depuis la page de téléchargement d'Apple pour les développeurs, pas la version plus récente de l'App Store : ses shaders sont faits pour 27.1.</li>
+            <li>Ouvre Xcode, va dans <span class="path">Settings › Accounts</span> et connecte ton identifiant Apple. Un compte gratuit suffit.</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv1"> Étape faite</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv2">
+      <details>
+        <summary><span class="num">02</span><span class="step-title">Appaire l'Apple TV avec le Mac</span><span class="dur">5 min</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>Il faut une Apple TV 4K sous tvOS 26 ou plus récent, sur le même réseau que le Mac.</li>
+            <li>Sur l'Apple TV, ouvre <span class="path">Réglages › Télécommandes et appareils › App Remote et appareils</span>.</li>
+            <li>Dans Xcode, ouvre <span class="path">Window › Devices and Simulators</span>, choisis l'Apple TV et saisis le code qu'elle affiche.</li>
+            <li>Active ensuite le mode développeur sur l'Apple TV.</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv2"> Étape faite</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv3">
+      <details>
+        <summary><span class="num">03</span><span class="step-title">Installe TVPort</span><span class="dur">10 min</span></summary>
+        <div class="step-body">
+          <ol>
             <li>Télécharge <code>TVPort-&lt;version&gt;.zip</code> dans les versions publiées du projet TVPort sur GitHub, décompresse-le et ouvre TVPort.app.</li>
-            <li>La première fois, macOS le refuse : ouvre <span class="path">Réglages Système › Confidentialité et sécurité</span> et touche <strong>Ouvrir quand même</strong>.</li>
+            <li>La première fois, macOS le refuse : ouvre <span class="path">Réglages Système › Confidentialité et sécurité</span> et clique sur <strong>Ouvrir quand même</strong>.</li>
             <li>Au premier lancement, TVPort s'installe tout seul et liste dans <strong>Setup</strong> ce qui manque encore au Mac (paquets Homebrew, .NET SDK 10). Suis ses indications.</li>
-            <li>Ajoute le dossier qui contient ton jeu, choisis ton Apple TV et clique sur <strong>Build &amp; Install</strong>. La première fois, compte 30 à 60 minutes ; ensuite quelques minutes.</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv3"> Étape faite</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv4">
+      <details>
+        <summary><span class="num">04</span><span class="step-title">Transforme ton jeu et installe-le</span><span class="dur">30 à 60 min la première fois</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>Mets dans un dossier les fichiers <code>.nsp</code> ou <code>.xci</code> de ton jeu (avec sa mise à jour) et ton <code>prod.keys</code>, tirés de ta console.</li>
+            <li>Dans TVPort, ajoute ce dossier, choisis ton Apple TV et clique sur <strong>Build &amp; Install</strong>.</li>
+            <li>La première fois, compte 30 à 60 minutes ; ensuite quelques minutes. Le jeu apparaît sur l'écran d'accueil de l'Apple TV.</li>
           </ol>
           <p class="note">Avec un identifiant Apple gratuit, le jeu ne s'ouvre plus au bout de 7 jours : refais <strong>Build &amp; Install</strong> pour le renouveler. Tes sauvegardes restent.</p>
-          <p class="note">Testés sur Apple TV : Super Mario Odyssey 1.3.0, Animal Crossing: New Horizons 1.0.0, Zelda: Tears of the Kingdom 1.4.2 (30 images par seconde). Seuls les jeux en 64 bits fonctionnent.</p>
+          <p class="note">Testés sur Apple TV par l'auteur de TVPort : Super Mario Odyssey 1.3.0, Animal Crossing: New Horizons 1.0.0, Zelda: Tears of the Kingdom 1.4.2 (30 images par seconde). Seuls les jeux en 64 bits fonctionnent.</p>
           <p class="note">Pour quitter un jeu, utilise le bouton TV de la télécommande : le bouton Retour reste dans le jeu.</p>
-          <label class="done"><input type="checkbox" id="done-10"> Étape faite</label>
+          <label class="done"><input type="checkbox" id="done-tv4"> Étape faite</label>
         </div>
       </details>
     </li>
   </ol>
 </section>
 
-<section class="block" id="depannage">
+<section class="block" id="depannage" data-track="iphone">
   <div class="block-head">
     <p class="eyebrow">Dépannage</p>
     <h2>Les erreurs qu'on a vraiment rencontrées</h2>
