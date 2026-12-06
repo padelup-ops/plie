@@ -93,9 +93,12 @@ final class StudioDecor: Decor {
     // MARK: Où poser les objets
 
     func spots(_ anchors: RoomAnchors) -> [Slot: Placement] {
-        // Le présentoir reste libre : l'horloge se range au fond, les compagnons sur les côtés.
+        // Le présentoir reste libre : l'horloge se range au fond, les compagnons sur les côtés. Sur un écran étroit et
+        // haut (un iPhone tenu droit), le modèle cacherait le fond : l'horloge passe devant, au pied de l'écran, comme
+        // le cartel d'une vitrine.
+        let tall: Bool = !anchors.folded && anchors.height > anchors.width * 1.4
         return [
-            .clock: .floor(0.2, 0.88, scale: 0.62),
+            .clock: tall ? .floor(0.5, 0.12, scale: 0.46) : .floor(0.2, 0.88, scale: 0.62),
             .aquarium: .floor(0.82, 0.9, scale: 0.8),
             .character: .floor(0.84, 0.6, scale: 0.85),
         ]
