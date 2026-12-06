@@ -230,7 +230,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
       <h1>Tes jeux Switch sur <span class="cursor">iPhone, iPad et Apple TV.</span></h1>
       <p class="sub">Deux parcours, un seul guide : l'émulateur sur ton iPhone ou ton iPad, sans ordinateur ; ou tes jeux transformés en vraies apps sur l'Apple TV, avec un Mac.</p>
       <div class="cta">
-        <a class="btn btn-signal" href="#debloquer">Débloquer le guide · 9,90 €</a>
+        <a class="btn btn-signal" href="#debloquer">Débloquer le guide · 9,99 $</a>
         <a class="btn" href="#parcours">Choisir mon parcours</a>
       </div>
       <p class="stat"><b>2</b> parcours / <b>1</b> prix / <b>0</b> abonnement</p>
@@ -329,20 +329,20 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   <section class="block" id="debloquer" data-locked-only>
     <div class="unlock">
       <p class="eyebrow">Accès complet</p>
-      <div class="price"><b>9,90 €</b><span>une seule fois, sans abonnement</span></div>
+      <div class="price"><b>9,99 $</b><span>une seule fois, sans abonnement</span></div>
       <ul class="incl">
         <li><span><strong>Les deux parcours détaillés</strong>, iPhone et Apple TV, avec le chemin exact de chaque réglage.</span></li>
         <li><span><strong>Le dépannage</strong> des erreurs rencontrées pendant nos essais, message par message.</span></li>
-        <li><span><strong>L'assistant</strong> : tu décris ton écran, il te dit quoi faire.</span></li>
+        <li id="incl-chat"><span><strong>L'assistant</strong> : tu décris ton écran, il te dit quoi faire.</span></li>
         <li><span><strong>Bonus FullDex</strong> : les jeux Pokémon DS et GBA en grand écran.</span></li>
         <li><span><strong>Les mises à jour du guide</strong>, sans repayer.</span></li>
       </ul>
       <div>
-        <a class="btn btn-signal" id="pay" href="https://www.paypal.me/basileclaude285/9.90EUR" data-href-fr="https://www.paypal.me/basileclaude285/9.90EUR" data-href-en="https://www.paypal.me/basileclaude285/9.99USD" target="_blank" rel="noopener noreferrer">Débloquer pour 9,90 €</a>
+        <a class="btn btn-signal" id="pay" href="https://freecsapple.gumroad.com/l/switch-iphone-guide" target="_blank" rel="noopener noreferrer">Débloquer pour 9,99 $</a>
         <ol class="pay-steps">
-          <li>Le bouton ouvre PayPal : envoie <strong>9,90 €</strong>.</li>
-          <li>Dans le message du paiement, écris <strong>ton adresse e-mail</strong>.</li>
-          <li>Tu reçois ton code d'accès par e-mail une fois le paiement vérifié, puis tu le saisis ci-dessous.</li>
+          <li>Le bouton ouvre la page de paiement : <strong>Apple Pay, Google Pay, carte ou PayPal</strong>.</li>
+          <li>Ton code d'accès s'affiche <strong>tout de suite</strong> après le paiement, et arrive aussi par e-mail.</li>
+          <li>Saisis-le ci-dessous : le guide se débloque.</li>
         </ol>
       </div>
       <form class="code-form" id="code-form">
@@ -425,8 +425,9 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
 <script>
 (function () {
   "use strict";
-  // Le paiement : le lien PayPal.me du bouton (#pay), montant rempli selon la langue (euros ou dollars) ; le code
-  // d'accès est envoyé à la main, par e-mail.
+  // Le paiement : le bouton (#pay) ouvre la page Gumroad du guide (Apple Pay, Google Pay, carte, PayPal) ; Gumroad
+  // affiche le code d'accès juste après le paiement et l'envoie par e-mail.
+  if (!(window.claude && window.claude.use)) { var inclChat = document.getElementById("incl-chat"); if (inclChat) inclChat.remove(); }
   // Le contenu payant, chiffré avec le code d'accès (voir build.py).
   var COFFRE = /*__COFFRE__*/null;   // { fr: …, en: … }
   var KEY_CODE = "retrofold-guide-code", KEY_DONE = "retrofold-guide-fait";
@@ -511,7 +512,6 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   var unlockedWith = null;
   function applyLang() {
     document.documentElement.lang = lang;
-    var pay = $("pay"); if (pay) pay.setAttribute("href", pay.dataset[lang === "en" ? "hrefEn" : "hrefFr"]);
     translate(document.querySelector(".wrap"));
     document.querySelectorAll(".langs button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
   }
@@ -556,8 +556,8 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
       html += '<div class="f-scene" style="--at:28.75s;--dur:3.75s"><div class="f-h1 f-pop" style="--d:.3s">' + T("Tes clés.") + '</div><div class="f-h1 f-pop" style="--d:.8s">' + T("Ton firmware.") + "</div>" +
         '<div class="f-h1 f-pop" style="--d:1.3s"><em>' + T("Tes jeux.") + '</em></div><p class="f-sub f-pop" style="--d:2s">' + T("Rien n'est fourni : tu utilises les fichiers de ta propre console.") + "</p></div>" +
         '<div class="f-scene f-last" style="--at:32.5s;--dur:7s"><div class="f-veil f-pop" style="--d:.2s"><p class="f-eyebrow f-pop" style="--d:.4s">&gt; ' + T("accès complet") + "</p>" +
-        '<div class="f-h2 f-pop" style="--d:.6s">' + T("Le guide,") + " <em>" + T("pas à pas.") + '</em></div><p class="f-sub f-pop" style="--d:.9s">' + T("8 étapes · dépannage · assistant") + "<br>" + T("iPhone et iPad") + "</p>" +
-        '<p class="f-price f-zoom" style="--d:1.4s">' + T("9,90 €") + '</p><p class="f-small f-pop" style="--d:2s">' + T("Émulation expérimentale : tous les jeux ne tournent pas. MeloNX et StikDebug sont des logiciels libres (AGPL v3). Site non affilié à Nintendo ni à Apple.") + "</p></div></div>" +
+        '<div class="f-h2 f-pop" style="--d:.6s">' + T("Le guide,") + " <em>" + T("pas à pas.") + '</em></div><p class="f-sub f-pop" style="--d:.9s">' + T(window.claude && window.claude.use ? "8 étapes · dépannage · assistant" : "8 étapes · dépannage") + "<br>" + T("iPhone et iPad") + "</p>" +
+        '<p class="f-price f-zoom" style="--d:1.4s">' + T("9,99 $") + '</p><p class="f-small f-pop" style="--d:2s">' + T("Émulation expérimentale : tous les jeux ne tournent pas. MeloNX et StikDebug sont des logiciels libres (AGPL v3). Site non affilié à Nintendo ni à Apple.") + "</p></div></div>" +
         '<div class="f-dots">' + steps.map(function (_, i) { return '<i style="--on:' + (AT + i * STEP + 0.15) + 's"></i>'; }).join("") + "</div>";
       stage.innerHTML = html;
       cx = stage.querySelector("canvas").getContext("2d");
@@ -902,7 +902,11 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   function initChat() {
     var log = $("chat-log"), form = $("chat-form"), input = $("chat-input"), send = $("chat-send");
     var turns = [], busy = false, ask = null;
-    function off() { form.hidden = true; $("chat-chips").hidden = true; $("chat-off").hidden = false; }
+    function off() {
+      // Hors claude.ai (le site public), l'assistant n'existe pas : sa section disparaît, comme sa mention dans l'offre.
+      if (!(window.claude && window.claude.use)) { var a = $("assistant"); if (a) a.remove(); return; }
+      form.hidden = true; $("chat-chips").hidden = true; $("chat-off").hidden = false;
+    }
     function bubble(kind, text) { var d = document.createElement("div"); d.className = "msg " + kind; d.textContent = text; log.appendChild(d); return d; }
     var ready = (window.claude && window.claude.use) ? window.claude.use("sample") : Promise.resolve(null);
     ready.then(function (fn) { if (fn) ask = fn; else off(); }, off);
