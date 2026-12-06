@@ -19,6 +19,10 @@ all | 16-zen-plein | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor ze
 duo | 16b-note | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -event 14:30|Dentiste
 duo | 16c-musique | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -track Nocturne|Chopin
 duo | 16d-ciel | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -aquarium YES -companion wave -sky partlyCloudy
+all | 16e-plein-encore | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -aquarium YES -companion wave -sky partlyCloudy -event 14:30|Dentiste -track Nocturne|Chopin
+duo | 16f-note-musique | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -event 14:30|Dentiste -track Nocturne|Chopin
+duo | 16g-ciel-note | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -sky partlyCloudy -event 14:30|Dentiste
+duo | 16h-ciel-musique | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -sky partlyCloudy -track Nocturne|Chopin
 all | 17-minuteur | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock analog -countdown 90 -companion work -focus work
 all | 18-pluie | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock flip -sky rain -aquarium YES -companion sleep
 all | 19-mode-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock flip -night YES
