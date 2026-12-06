@@ -1,0 +1,32 @@
+{
+ "voix": {
+  "fr": "Thomas",
+  "en": "Samantha"
+ },
+ "fr": {
+  "switch": 2.32,
+  "jit": 3.342,
+  "lent": 2.992,
+  "debug": 4.096,
+  "code": 3.563,
+  "vpn": 2.529,
+  "melonx": 3.249,
+  "tv": 3.145,
+  "principe": 4.362,
+  "puce": 4.664,
+  "fin": 3.4
+ },
+ "en": {
+  "switch": 2.106,
+  "jit": 2.881,
+  "lent": 2.987,
+  "debug": 3.38,
+  "code": 3.086,
+  "vpn": 2.644,
+  "melonx": 3.165,
+  "tv": 3.096,
+  "principe": 4.572,
+  "puce": 3.69,
+  "fin": 2.586
+ }
+}

@@ -1,0 +1,55 @@
+Albert              en_US    # Hello! My name is Albert.
+Amélie              fr_CA    # Bonjour! Je m’appelle Amélie.
+Bad News            en_US    # Hello! My name is Bad News.
+Bahh                en_US    # Hello! My name is Bahh.
+Bells               en_US    # Hello! My name is Bells.
+Boing               en_US    # Hello! My name is Boing.
+Bubbles             en_US    # Hello! My name is Bubbles.
+Cellos              en_US    # Hello! My name is Cellos.
+Daniel              en_GB    # Hello! My name is Daniel.
+Wobble              en_US    # Hello! My name is Wobble.
+Eddy (English (UK)) en_GB    # Hello! My name is Eddy.
+Eddy (English (US)) en_US    # Hello! My name is Eddy.
+Eddy (French (Canada)) fr_CA    # Bonjour! Je m’appelle Eddy.
+Eddy (French (France)) fr_FR    # Bonjour, je m’appelle Eddy.
+Flo (English (UK))  en_GB    # Hello! My name is Flo.
+Flo (English (US))  en_US    # Hello! My name is Flo.
+Flo (French (Canada)) fr_CA    # Bonjour! Je m’appelle Flo.
+Flo (French (France)) fr_FR    # Bonjour, je m’appelle Flo.
+Fred                en_US    # Hello! My name is Fred.
+Good News           en_US    # Hello! My name is Good News.
+Grandma (English (UK)) en_GB    # Hello! My name is Grandma.
+Grandma (English (US)) en_US    # Hello! My name is Grandma.
+Grandma (French (Canada)) fr_CA    # Bonjour! Je m’appelle Grandma.
+Grandma (French (France)) fr_FR    # Bonjour, je m’appelle Grandma.
+Grandpa (English (UK)) en_GB    # Hello! My name is Grandpa.
+Grandpa (English (US)) en_US    # Hello! My name is Grandpa.
+Grandpa (French (Canada)) fr_CA    # Bonjour! Je m’appelle Grandpa.
+Grandpa (French (France)) fr_FR    # Bonjour, je m’appelle Grandpa.
+Jester              en_US    # Hello! My name is Jester.
+Jacques             fr_FR    # Bonjour, je m’appelle Jacques.
+Junior              en_US    # Hello! My name is Junior.
+Kathy               en_US    # Hello! My name is Kathy.
+Organ               en_US    # Hello! My name is Organ.
+Superstar           en_US    # Hello! My name is Superstar.
+Ralph               en_US    # Hello! My name is Ralph.
+Reed (English (UK)) en_GB    # Hello! My name is Reed.
+Reed (English (US)) en_US    # Hello! My name is Reed.
+Reed (French (Canada)) fr_CA    # Bonjour! Je m’appelle Reed.
+Rocko (English (UK)) en_GB    # Hello! My name is Rocko.
+Rocko (English (US)) en_US    # Hello! My name is Rocko.
+Rocko (French (Canada)) fr_CA    # Bonjour! Je m’appelle Rocko.
+Rocko (French (France)) fr_FR    # Bonjour, je m’appelle Rocko.
+Samantha            en_US    # Hello! My name is Samantha.
+Sandy (English (UK)) en_GB    # Hello! My name is Sandy.
+Sandy (English (US)) en_US    # Hello! My name is Sandy.
+Sandy (French (Canada)) fr_CA    # Bonjour! Je m’appelle Sandy.
+Sandy (French (France)) fr_FR    # Bonjour, je m’appelle Sandy.
+Shelley (English (UK)) en_GB    # Hello! My name is Shelley.
+Shelley (English (US)) en_US    # Hello! My name is Shelley.
+Shelley (French (Canada)) fr_CA    # Bonjour! Je m’appelle Shelley.
+Shelley (French (France)) fr_FR    # Bonjour, je m’appelle Shelley.
+Thomas              fr_FR    # Bonjour, je m’appelle Thomas.
+Trinoids            en_US    # Hello! My name is Trinoids.
+Whisper             en_US    # Hello! My name is Whisper.
+Zarvox              en_US    # Hello! My name is Zarvox.
