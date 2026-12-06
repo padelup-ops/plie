@@ -1,0 +1,18 @@
+{
+ "voix": {
+  "en": "af_heart"
+ },
+ "en": {
+  "switch": 2.525,
+  "jit": 3.525,
+  "lent": 3.225,
+  "debug": 3.65,
+  "code": 3.525,
+  "vpn": 3.1,
+  "melonx": 4.075,
+  "tv": 3.825,
+  "principe": 4.85,
+  "puce": 4.3,
+  "fin": 3.25
+ }
+}

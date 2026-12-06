@@ -1,0 +1,18 @@
+{
+ "voix": {
+  "en": "am_michael"
+ },
+ "en": {
+  "switch": 2.8,
+  "jit": 4.125,
+  "lent": 3.65,
+  "debug": 4.275,
+  "code": 4.0,
+  "vpn": 3.5,
+  "melonx": 4.775,
+  "tv": 4.15,
+  "principe": 5.375,
+  "puce": 5.2,
+  "fin": 3.625
+ }
+}

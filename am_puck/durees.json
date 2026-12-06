@@ -1,0 +1,18 @@
+{
+ "voix": {
+  "en": "am_puck"
+ },
+ "en": {
+  "switch": 2.225,
+  "jit": 3.425,
+  "lent": 3.175,
+  "debug": 3.45,
+  "code": 3.15,
+  "vpn": 2.95,
+  "melonx": 3.925,
+  "tv": 3.65,
+  "principe": 4.675,
+  "puce": 4.25,
+  "fin": 3.05
+ }
+}
