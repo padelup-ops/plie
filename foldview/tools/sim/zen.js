@@ -77,6 +77,10 @@ export function buildZenRoom(group, renderer, quad, box, live = false) {
   const { minX: x0, maxX: x1, floorY: y0, ceilingY: y1, frontZ: z0, backZ: z1 } = box;
   const zt = Math.min(quad.topLeft.z, quad.topRight.z);
   const W = x1 - x0, D = z0 - z1, H = y1 - y0, cx = (x0 + x1) / 2;
+  // Plié, la scène déborde de l'écran : ce qui se règle sur « la pièce » se règle alors sur l'écran.
+  const top = Math.max(quad.topLeft.y, quad.topRight.y);
+  const screenW = box.folded ? quad.width : W, seen = box.folded ? top - y0 : H;
+  const U = box.folded ? Math.min(quad.width, quad.height) : Math.min(W, H);
   const paint = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
   const add = (mesh, cast = true) => { mesh.castShadow = cast; mesh.receiveShadow = true; group.add(mesh); return mesh; };
 
@@ -102,12 +106,9 @@ export function buildZenRoom(group, renderer, quad, box, live = false) {
   const plaster = paint(0xdccbb0, { side: THREE.DoubleSide });
   panel([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], plaster);
   if (box.folded) {
-    // iPhone Duo plié : la vitre a deux pans. Les murs de côté sont sous le bureau, puis derrière la moitié relevée.
-    for (const x of [x0, x1]) {
-      panel([[x, y0, z0], [x, y0, z1], [x, 0, z1], [x, 0, z0]], plaster);
-      panel([[x, 0, 0], [x, 0, z1], [x, y1, z1], [x, y1, zt]], plaster);
-    }
-    panel([[x0, y0, z0], [x1, y0, z0], [x1, 0, z0], [x0, 0, z0]], plaster);
+    // iPhone Duo plié : le sol est la moitié couchée. Les murs de côté ne commencent qu'à la pliure, derrière la
+    // moitié relevée, hors de l'écran quand on regarde de face.
+    for (const x of [x0, x1]) panel([[x, 0, 0], [x, 0, z1], [x, y1, z1], [x, y1, zt]], plaster);
   } else {
     panel([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, zt]], plaster);
     panel([[x1, y0, z1], [x1, y0, z0], [x1, y1, zt], [x1, y1, z1]], plaster);
@@ -117,12 +118,13 @@ export function buildZenRoom(group, renderer, quad, box, live = false) {
   const box3 = (w, h, d, material, x, y, z) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)); m.position.set(x, y, z); return m; };
   const t = 0.0022;
   box3(W, 0.004, t, dark, cx, y0 + 0.002, z1 + t / 2);
-  box3(t, 0.004, D, dark, x0 + t / 2, y0 + 0.002, (z0 + z1) / 2);
-  box3(t, 0.004, D, dark, x1 - t / 2, y0 + 0.002, (z0 + z1) / 2);
-  box3(W * 0.9, 0.0028, 0.0016, dark, cx, y0 + H * 0.9, z1 + 0.0008);
+  const sideFront = box.folded ? 0 : z0;
+  box3(t, 0.004, sideFront - z1, dark, x0 + t / 2, y0 + 0.002, (sideFront + z1) / 2);
+  box3(t, 0.004, sideFront - z1, dark, x1 - t / 2, y0 + 0.002, (sideFront + z1) / 2);
+  box3(W * 0.9, 0.0028, 0.0016, dark, cx, y0 + seen * 0.9, z1 + 0.0008);
 
-  // Le tatami
-  const mat = { w: W * 0.56, d: D * 0.36, z: z0 - D * 0.42 };
+  // Le tatami : plié, il est à cheval sur la pliure, sous l'horloge.
+  const mat = box.folded ? { w: screenW * 0.66, d: z0 * 0.62, z: z0 * 0.2 } : { w: W * 0.56, d: D * 0.36, z: z0 - D * 0.42 };
   box3(mat.w, 0.0016, mat.d, paint(0xa9a45c), cx, y0 + 0.0008, mat.z);
   for (const side of [-1, 1]) box3(0.0034, 0.0019, mat.d, paint(0x2f3b24), cx + side * (mat.w / 2 - 0.0017), y0 + 0.00095, mat.z);
 
@@ -159,7 +161,7 @@ export function buildZenRoom(group, renderer, quad, box, live = false) {
   }
 
   // L'horloge, posée sur le tatami
-  const clock = new THREE.Group(), r = Math.min(W, H) * 0.19;
+  const clock = new THREE.Group(), r = box.folded ? U * 0.29 : U * 0.19;
   const body = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.008, 64), paint(0x24242a)));
   body.rotation.x = Math.PI / 2;
   const face = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 64), new THREE.MeshLambertMaterial({ map: clockFace(!live) }));
@@ -190,7 +192,7 @@ export function buildZenRoom(group, renderer, quad, box, live = false) {
     group.userData.setTime(10, 9, 36);
   }
   clock.rotation.x = -0.12;
-  clock.position.set(cx, y0 + r + 0.0034, mat.z - 0.004);
+  clock.position.set(cx, y0 + r + 0.0034, box.folded ? z0 * 0.08 : mat.z - 0.004);
   group.add(clock);
 
   // La lumière : le jour qui entre par la vitre, de la gauche

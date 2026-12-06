@@ -46,13 +46,17 @@ export function deckQuad(quad, depth) {
   };
 }
 
-/** La pièce vue par les deux moitiés : creusée de `sink` sous le bureau, du bord avant au fond (RoomBox.init(window:deck:depth:sink:)). */
-export function foldBox(quad, deck, depth, sink) {
+/**
+ * La scène de l'iPhone Duo plié (RoomBox.init(window:deck:behind:apron:rise:)) : son sol est la moitié couchée
+ * (y = 0), son mur du fond est `behind` derrière la pliure, et elle déborde de l'écran de `apron` sur les côtés et
+ * de `rise` au-dessus.
+ */
+export function foldBox(quad, deck, behind, apron, rise) {
   const corners = [quad.bottomLeft, quad.bottomRight, quad.topLeft, quad.topRight];
   const xs = corners.map(c => c.x), ys = corners.map(c => c.y), zs = corners.map(c => c.z);
   const box = {
-    minX: Math.min(...xs), maxX: Math.max(...xs), floorY: Math.min(...ys) - sink, ceilingY: Math.max(...ys),
-    frontZ: Math.max(...zs) + deck, backZ: Math.min(...zs) - depth, folded: true,
+    minX: Math.min(...xs) - apron, maxX: Math.max(...xs) + apron, floorY: Math.min(...ys), ceilingY: Math.max(...ys) + rise,
+    frontZ: Math.max(...zs) + deck, backZ: Math.min(Math.min(...zs) - 0.008, -behind), folded: true,
   };
   box.width = box.maxX - box.minX; box.height = box.ceilingY - box.floorY; box.depth = box.frontZ - box.backZ;
   return box;
