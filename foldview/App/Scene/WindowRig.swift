@@ -168,15 +168,16 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
     }
 
     // Les ombres de contact (occlusion ambiante) : la pièce ne fait que quelques centimètres, les distances sont donc
-    // en millimètres, bien en dessous des valeurs habituelles du moteur.
+    // en millimètres, bien en dessous des valeurs habituelles du moteur. Réglées sur les captures : plus fort ou plus
+    // large, un halo sale entoure les objets vus de haut (les galets, l'horloge sur l'iPhone Duo posé).
     /// La force de l'assombrissement.
-    private static let reliefIntensity: CGFloat = 0.9
+    private static let reliefIntensity: CGFloat = 0.5
     /// Jusqu'où on cherche ce qui fait de l'ombre autour d'un point, en mètres.
-    private static let reliefRadius: CGFloat = 0.012
+    private static let reliefRadius: CGFloat = 0.004
     /// Le décalage qui évite qu'une surface plate s'assombrisse elle-même.
-    private static let reliefBias: CGFloat = 0.0015
+    private static let reliefBias: CGFloat = 0.00065
     /// Au-delà de cet écart de profondeur, deux points ne se font plus d'ombre.
-    private static let reliefDepthThreshold: CGFloat = 0.02
+    private static let reliefDepthThreshold: CGFloat = 0.005
     /// En dessous de cet écart d'orientation, deux surfaces comptent pour une seule.
     private static let reliefNormalThreshold: CGFloat = 0.3
 
@@ -198,22 +199,6 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
             }
         }
     }
-
-    #if DEBUG
-    /// `-reliefTune 0.6,6,8` : force, rayon et écart de profondeur (en millimètres) imposés, pour comparer des réglages
-    /// sur les captures.
-    func tuneRelief(intensity: CGFloat, radius: CGFloat, depth: CGFloat) {
-        perform { [cameraNode, deckCameraNode] in
-            for node in [cameraNode, deckCameraNode] {
-                guard let camera = node.camera else { continue }
-                camera.screenSpaceAmbientOcclusionIntensity = intensity
-                camera.screenSpaceAmbientOcclusionRadius = radius
-                camera.screenSpaceAmbientOcclusionBias = min(WindowRig.reliefBias, radius / 6)
-                camera.screenSpaceAmbientOcclusionDepthThreshold = depth
-            }
-        }
-    }
-    #endif
 
     /// Une modification de la scène, exécutée sur le fil du rendu avant la prochaine image.
     func perform(_ command: @escaping () -> Void) {

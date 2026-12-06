@@ -127,15 +127,12 @@ final class RoomScene: RoomContent {
         return shared
     }
 
-    #if DEBUG
-    func tuneShadow(_ radius: CGFloat) { key.light?.shadowRadius = radius }
-    #endif
-
     init() {
         let sun = SCNLight()
         sun.type = .directional
         sun.castsShadow = true
-        sun.shadowRadius = 3
+        // Un bord net mais pas coupé au couteau : à 3 l'ombre de l'horloge faisait un polygone, à 12 elle s'effaçait.
+        sun.shadowRadius = 6
         sun.shadowSampleCount = 16
         sun.shadowColor = UIColor(white: 0, alpha: 0.45)
         sun.shadowMapSize = CGSize(width: 2048, height: 2048)

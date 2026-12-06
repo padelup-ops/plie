@@ -27,16 +27,6 @@ all | 24-panneau-photos | -lang fr -skipIntro YES -elevation 70 -time 10:09 -dec
 all | 25-objet-3d | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -models YES
 all | 26-panneau-objets | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -models YES -panel models
 all | 28-scene-vide | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor studio -clock flip -models YES
-all | t0-zen | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -reliefTune 0,6,8,3
-all | t1-zen | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -reliefTune 0.5,4,5,6
-all | t2-zen | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -reliefTune 0.6,6,8,8
-all | t3-zen | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -reliefTune 0.9,6,6,10
-all | t4-zen | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -reliefTune 0.4,8,12,6
-all | t5-zen | -lang fr -skipIntro YES -elevation 70 -decor zen -clock flip -time 10:09 -reliefTune 0.35,3,4,12
-iphone | t0-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock analog -reliefTune 0,6,8,3
-iphone | t1-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock analog -reliefTune 0.5,4,5,6
-iphone | t2-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock analog -reliefTune 0.6,6,8,8
-iphone | t3-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor night -clock analog -reliefTune 0.9,6,6,10
 duo | @orient | portrait
 # iPhone Duo à moitié plié : la pièce est vue par les deux moitiés de l'écran (« pose »), puis fermé (« ferme »).
 duo | 8-pose-zen | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09
@@ -52,12 +42,6 @@ duo | 8j-pose-haut | -lang fr -skipIntro YES -stand YES -hinge 110 -time 10:09 -
 duo | 8k-pose-halloween | -lang fr -skipIntro YES -stand YES -hinge 110 -time 03:20 -decor halloween -clock blocks -eye 0,31,26
 duo | 9-pose-panneau | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -panel clock
 duo | 9b-pose-reglages | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -panel settings
-duo | t0-pose | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09 -reliefTune 0,6,8,3
-duo | t1-pose | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09 -reliefTune 0.5,4,5,6
-duo | t2-pose | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09 -reliefTune 0.6,6,8,8
-duo | t3-pose | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09 -reliefTune 0.9,6,6,10
-duo | t4-pose | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09 -reliefTune 0.4,8,12,6
-duo | t5-pose | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09 -reliefTune 0.35,3,4,12
 duo | 27-ferme | -lang fr -skipIntro YES -hinge 0 -time 10:09
 # Le film de la page d'achat (9 s, le point de vue se promène tout seul) : repris dans App/Resources/paywall.mp4.
 iphone | @film:paywall | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -aquarium YES -companion wave -sweep YES
