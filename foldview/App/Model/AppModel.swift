@@ -44,7 +44,7 @@ final class AppModel {
     // MARK: Les réglages (gardés d'un lancement à l'autre)
 
     /// Le suivi de la tête. Coupé, la caméra n'est pas utilisée du tout.
-    var trackingEnabled: Bool { didSet { store.set(trackingEnabled, forKey: "trackingEnabled"); applyTracking() } }
+    var trackingEnabled: Bool { didSet { store.set(trackingEnabled, forKey: "trackingEnabled"); applyTracking(); updateRig() } }
     /// Écran toujours allumé : pour servir de réveil de bureau.
     var keepAwake: Bool { didSet { store.set(keepAwake, forKey: "keepAwake"); applyAwake() } }
     /// La profondeur de la pièce, en multiple du grand côté de la fenêtre.
@@ -56,8 +56,6 @@ final class AppModel {
     /// Décalage du centre, en centimètres.
     var centerX: Double { didSet { store.set(centerX, forKey: "centerX"); updateRig() } }
     var centerY: Double { didSet { store.set(centerY, forKey: "centerY"); updateRig() } }
-    /// iPhone Duo à moitié plié : la caméra est sur la moitié posée à plat (sinon, sur la moitié relevée).
-    var cameraOnDeck: Bool { didSet { store.set(cameraOnDeck, forKey: "cameraOnDeck"); updateRig() } }
     /// Ne pas essayer le capteur de profondeur : caméra ordinaire tout de suite.
     var plainCamera: Bool { didSet { store.set(plainCamera, forKey: "plainCamera"); restartTracking() } }
     var onboardingDone: Bool { didSet { store.set(onboardingDone, forKey: "onboardingDone"); applyTracking() } }
@@ -84,6 +82,10 @@ final class AppModel {
 
     @ObservationIgnored private var stageSize = CGSize(width: 390, height: 844)
     @ObservationIgnored private var rotation = InterfaceRotation.portrait
+    /// Le sens de l'écran d'après la gravité, quand celui qu'annonce l'interface ne vaut rien (iPhone Duo).
+    @ObservationIgnored private var settledRotation: InterfaceRotation?
+    /// iPhone Duo à moitié plié : la caméra est sur la moitié couchée sur le bureau, pas sur celle qu'on regarde.
+    private(set) var cameraOnDeck = false
     @ObservationIgnored private var gravity: Vec3?
     @ObservationIgnored private var active = false
     /// Pour les captures : l'angle est imposé.
@@ -114,7 +116,6 @@ final class AppModel {
         distanceScale = store.object(forKey: "distanceScale") as? Double ?? 1
         centerX = store.double(forKey: "centerX")
         centerY = store.double(forKey: "centerY")
-        cameraOnDeck = store.object(forKey: "cameraOnDeck") as? Bool ?? true
         plainCamera = store.bool(forKey: "plainCamera")
         onboardingDone = store.bool(forKey: "onboardingDone")
         if let span = store.object(forKey: "referenceSpan") as? Double { tracker.estimator.referenceSpan = Float(span) }
@@ -168,6 +169,7 @@ final class AppModel {
         night.onChange = { [weak self] on in
             self?.aquarium.calm = on
             self?.companion.night = on
+            self?.updateRig()
         }
         timer.onRing = { [weak self] ringing in self?.lastRing = ringing }
         timer.onStop = { [weak self] in
@@ -268,20 +270,32 @@ final class AppModel {
         let mm = CGSize(width: CGFloat(width * 1000).rounded(), height: CGFloat(height * 1000).rounded())
         if mm != windowMillimeters { windowMillimeters = mm }
 
-        let measured = gravity.map { ScreenPose(gravity: rotation.toInterface($0)) }
+        // Sur l'iPhone Duo, l'orientation annoncée par l'interface ne dit pas comment le capteur est posé : c'est la
+        // gravité qui donne le sens (le bas de l'image est toujours vers le bas).
+        var turn = rotation
+        if hingeAngle != nil {
+            if let gravity { settledRotation = InterfaceRotation.settling(gravity, keeping: settledRotation) }
+            turn = settledRotation ?? rotation
+        }
+        let measured = gravity.map { ScreenPose(gravity: turn.toInterface($0)) }
         var onDeck = false
         if let forcedElevation {
             inputs.pose = ScreenPose(elevation: forcedElevation)
         } else if posture == .stand, let hinge = hingeAngle {
             // La moitié basse est couchée sur le bureau : c'est la charnière qui donne l'angle de la moitié relevée.
             let fromHinge = Float((180 - min(150, max(40, hinge))) * .pi / 180)
-            if let measured, abs(measured.elevation - fromHinge) < 25 * .pi / 180, measured.elevation > 30 * .pi / 180 {
-                // Le capteur d'inclinaison est sur la moitié relevée : il donne en plus l'inclinaison sur le côté.
-                inputs.pose = measured
-            } else {
-                inputs.pose = ScreenPose(elevation: fromHinge)
+            var roll: Float = 0
+            if let measured {
+                if abs(measured.elevation - fromHinge) < 25 * .pi / 180, measured.elevation > 30 * .pi / 180 {
+                    // Le capteur d'inclinaison (et la caméra, à côté de lui) est sur la moitié relevée. Il dit en plus
+                    // si le bureau penche un peu sur le côté.
+                    if abs(measured.roll) < 10 * .pi / 180 { roll = measured.roll }
+                } else if measured.elevation < 20 * .pi / 180 {
+                    // Il est à plat : c'est l'autre moitié qu'on regarde, la caméra voit le plafond.
+                    onDeck = true
+                }
             }
-            onDeck = cameraOnDeck
+            inputs.pose = ScreenPose(elevation: fromHinge, roll: roll)
         } else if let measured {
             inputs.pose = measured
         }
@@ -289,22 +303,48 @@ final class AppModel {
         if degrees != elevation { elevation = degrees }
 
         if onDeck {
-            inputs.mount = .deck(lateral: 0, fromHinge: height * 0.85)
+            inputs.mount = .deck(lateral: 0, fromHinge: height * 0.5)
         } else {
             let edge: CameraMount.Edge
-            switch rotation {
+            switch turn {
             case .portrait: edge = .top
             case .landscapeRight: edge = .left
             case .landscapeLeft: edge = .right
             case .upsideDown: edge = .bottom
             }
-            inputs.mount = .onEdge(posture == .stand ? .top : edge, width: width, height: height)
+            inputs.mount = .onEdge(edge, width: width, height: height)
         }
+        if cameraOnDeck != onDeck { cameraOnDeck = onDeck }
+        // Suivi allumé mais personne en vue : la vue se promène doucement, la profondeur se voit quand même.
+        inputs.sway = trackingEnabled && swayAllowed && !night.active
         if tracker.seenFromBelow != onDeck { tracker.seenFromBelow = onDeck }
         inputs.adjustment = EyeAdjustment(distanceScale: Float(distanceScale),
                                           center: Vec2(Float(centerX) / 100, Float(centerY) / 100), strength: Float(strength))
         inputs.depthFactor = Float(depth)
         rig.set(inputs)
+    }
+
+    // MARK: Le diagnostic
+
+    /// Ce que les capteurs disent en ce moment, pour la page de réglages : de quoi comprendre, sur une capture, pourquoi
+    /// l'effet serait faux sur un appareil qu'on n'a pas sous la main.
+    var diagnosticLines: [String] {
+        func f(_ v: Float) -> String { String(format: "%+.2f", v) }
+        var lines: [String] = []
+        lines.append("interface \(rotation) / capteur " + (settledRotation.map { "\($0)" } ?? "-"))
+        if let g = gravity {
+            lines.append("gravité \(f(g.x)) \(f(g.y)) \(f(g.z))")
+        } else {
+            lines.append("gravité -")
+        }
+        let hinge: String = hingeAngle.map { "\(Int($0.rounded()))°" } ?? "-"
+        lines.append("charnière \(hinge) / pose \(posture) / écran \(elevation)°")
+        lines.append("fenêtre \(Int(windowMillimeters.width)) x \(Int(windowMillimeters.height)) mm / caméra " + (cameraOnDeck ? "à plat" : "sur la vitre"))
+        lines.append("suivi " + tracker.diagnostics)
+        let view = rig.viewpoint()
+        let eye: Vec3 = (view.eye - view.window.center) * 100
+        lines.append("oeil \(f(simd_dot(eye, view.window.right))) \(f(simd_dot(eye, view.window.up))) \(f(simd_dot(eye, view.window.normal))) cm")
+        return lines
     }
 
     // MARK: La calibration
@@ -334,7 +374,7 @@ final class AppModel {
     }
 
     private var currentMount: CameraMount {
-        posture == .stand && cameraOnDeck ? .deck(lateral: 0, fromHinge: 0) : .window(offset: .zero)
+        cameraOnDeck ? .deck(lateral: 0, fromHinge: 0) : .window(offset: .zero)
     }
 
     func resetCenter() {
@@ -417,6 +457,15 @@ final class AppModel {
         RunLoop.main.add(timer, forMode: .common)
     }
     #endif
+
+    /// La vue se promène quand le suivi ne voit personne. Pas pendant les captures, qui doivent rester les mêmes.
+    @ObservationIgnored private var swayAllowed: Bool = {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "sway")
+        #else
+        return true
+        #endif
+    }()
 
     /// Une charnière simulée, pour le simulateur.
     @ObservationIgnored var debugHinge: Double?

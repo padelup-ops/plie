@@ -92,6 +92,27 @@ public enum InterfaceRotation: Int, Sendable {
         case .upsideDown: return Vec3(-v.x, -v.y, v.z)
         }
     }
+
+    /// Le quart de tour pour lequel la gravité (mesurée dans le repère de l'appareil) tire vers le bas de l'interface.
+    ///
+    /// Sert quand l'orientation annoncée par l'interface ne dit pas comment le capteur est posé : c'est le cas de
+    /// l'écran intérieur de l'iPhone Duo. Un appareil posé sur un bureau a toujours le bas de son image vers le bas.
+    /// `current` est gardé tant qu'un autre quart de tour n'est pas nettement meilleur, pour ne pas basculer quand
+    /// l'écran penche en diagonale. `nil` : l'écran est trop à plat pour le dire.
+    public static func settling(_ gravity: Vec3, keeping current: InterfaceRotation? = nil) -> InterfaceRotation? {
+        let length = simd_length(gravity)
+        guard length > 1e-5 else { return current }
+        let g = gravity / length
+        // En dessous d'une quinzaine de degrés d'inclinaison, la gravité dans le plan de l'écran ne dit plus rien.
+        guard (g.x * g.x + g.y * g.y).squareRoot() > 0.26 else { return current }
+        let all: [InterfaceRotation] = [.portrait, .landscapeRight, .upsideDown, .landscapeLeft]
+        var best = all[0]
+        for candidate in all where candidate.toInterface(g).y < best.toInterface(g).y { best = candidate }
+        guard let current, current != best else { return best }
+        // Il faut dépasser la diagonale d'une vingtaine de degrés pour changer.
+        let now = current.toInterface(g).y, other = best.toInterface(g).y
+        return other < now - 0.26 * (g.x * g.x + g.y * g.y).squareRoot() * 2 ? best : current
+    }
 }
 
 /// Le zéro de l'inclinaison. On pose l'appareil à plat sur le bureau, écran vers le haut, et on appuie sur « Calibrer » :

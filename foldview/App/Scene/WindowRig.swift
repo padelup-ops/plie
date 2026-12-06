@@ -37,6 +37,8 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         var adjustment = EyeAdjustment()
         /// La profondeur de la pièce, en multiple du grand côté de la fenêtre.
         var depthFactor: Float = 0.8
+        /// Sans visage en vue, la vue se promène doucement au lieu de rester figée.
+        var sway = false
     }
 
     let scene = SCNScene()
@@ -205,6 +207,10 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         } else if let lostAt, now - lostAt < 6 {
             // Le visage vient de sortir du champ : la vue reste où elle était, comme si la tête s'était arrêtée là.
             target = eye
+        } else if current.sway {
+            // Personne devant : la vue va et vient lentement, comme une tête qui se balance.
+            let t = Float(now.truncatingRemainder(dividingBy: 3600))
+            target = rest + window.right * (0.075 * sin(t * 2 * .pi / 13)) + Vec3(0, 0.022 * sin(t * 2 * .pi / 8.5 + 1), 0)
         }
         target += window.right * peek.x + Vec3(0, peek.y, 0)
         eye = first ? target : eye + (target - eye) * (1 - exp(-dt * pace))

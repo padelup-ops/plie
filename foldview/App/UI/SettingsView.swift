@@ -65,8 +65,11 @@ struct SettingsPage: View {
                         if !model.recenter() { note = T("Je ne vois pas ton visage.", "I can't see your face.") }
                     }
                     Button(T("Remettre le centre à zéro", "Reset the centre")) { model.resetCenter() }
-                    if model.posture == .stand {
-                        Toggle(T("Caméra sur la moitié posée à plat", "Camera on the half lying flat"), isOn: $model.cameraOnDeck)
+                    if model.posture == .stand, model.cameraOnDeck {
+                        Text(T("La caméra est sur la moitié posée à plat, elle te voit mal. Tourne l'iPhone d'un demi-tour pour qu'elle soit sur la moitié relevée.",
+                               "The camera is on the half lying flat and can hardly see you. Turn the iPhone half a turn so it sits on the raised half."))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                 } header: {
                     Text(T("Distance et centre", "Distance and centre"))
@@ -93,6 +96,25 @@ struct SettingsPage: View {
                     Button(T("Pièce quadrillée (pour régler l'effet)", "Grid room (to tune the effect)")) {
                         model.chooseDecor(Catalog.grid)
                     }
+                }
+
+                Section {
+                    // Ce que les capteurs disent, relu deux fois par seconde.
+                    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                        VStack(alignment: .leading, spacing: 3) {
+                            ForEach(model.diagnosticLines, id: \.self) { line in
+                                Text(line)
+                            }
+                        }
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } header: {
+                    Text(T("Diagnostic", "Diagnostics"))
+                } footer: {
+                    Text(T("Si l'effet te semble faux, envoie une capture de ces lignes.",
+                           "If the effect looks wrong, send a screenshot of these lines."))
                 }
             }
             .scrollContentBackground(.hidden)

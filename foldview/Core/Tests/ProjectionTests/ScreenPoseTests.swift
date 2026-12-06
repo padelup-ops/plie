@@ -79,6 +79,27 @@ final class ScreenPoseTests: XCTestCase {
         assertEqual(InterfaceRotation.portrait.toInterface(Vec3(1, 2, 3)), Vec3(1, 2, 3))
     }
 
+    func testSettlingFindsTheQuarterTurnFromGravity() {
+        // Écran relevé à 72°, le haut de l'appareil (là où est la caméra) à gauche : la gravité tire le long de −x.
+        let e: Float = 72 * .pi / 180
+        let sideways = Vec3(-sin(e), 0, -cos(e))
+        XCTAssertEqual(InterfaceRotation.settling(sideways), .landscapeRight)
+        let pose = ScreenPose(gravity: InterfaceRotation.landscapeRight.toInterface(sideways))
+        XCTAssertEqual(pose.elevation, e, accuracy: 1e-4)
+        XCTAssertEqual(pose.roll, 0, accuracy: 1e-4)
+        // Les trois autres sens.
+        XCTAssertEqual(InterfaceRotation.settling(Vec3(0, -sin(e), -cos(e))), .portrait)
+        XCTAssertEqual(InterfaceRotation.settling(Vec3(sin(e), 0, -cos(e))), .landscapeLeft)
+        XCTAssertEqual(InterfaceRotation.settling(Vec3(0, sin(e), -cos(e))), .upsideDown)
+        // À plat, on ne sait pas : on garde ce qu'on avait.
+        XCTAssertNil(InterfaceRotation.settling(Vec3(0.05, 0.02, -1)))
+        XCTAssertEqual(InterfaceRotation.settling(Vec3(0.05, 0.02, -1), keeping: .landscapeLeft), .landscapeLeft)
+        // Penché presque en diagonale : pas de bascule tant que ce n'est pas net.
+        let diagonal = Vec3(-0.62, -0.58, -0.3)
+        XCTAssertEqual(InterfaceRotation.settling(diagonal, keeping: .portrait), .portrait)
+        XCTAssertEqual(InterfaceRotation.settling(Vec3(-0.85, -0.2, -0.3), keeping: .portrait), .landscapeRight)
+    }
+
     func testTiltCalibration() throws {
         // Le capteur a un petit biais : à plat, il ne lit pas exactement (0, 0, -1).
         let biased = simd_normalize(Vec3(0.03, -0.02, -1))

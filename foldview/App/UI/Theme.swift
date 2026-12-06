@@ -59,6 +59,7 @@ struct StatusPill: View {
         if model.cameraDenied { return T("Caméra refusée", "Camera denied") }
         if !model.trackingEnabled { return T("Suivi coupé", "Tracking off") }
         if let d = model.eyeDistance, model.faceVisible { return "\(d) cm" }
+        if model.cameraOnDeck { return T("Caméra en bas : tourne-moi", "Camera is down: turn me") }
         return T("Je te cherche…", "Looking for you…")
     }
 }

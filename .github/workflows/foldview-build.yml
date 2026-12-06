@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 90
     permissions:
       contents: write
     env:
@@ -93,9 +93,21 @@ jobs:
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1 || true
             sleep 7
-            for D in primary primary-1; do
-              xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/$SHOT-$D.png" > /dev/null 2>>out/captures-erreurs.txt || true
-            done
+            echo "== $SHOT" >> out/captures-erreurs.txt
+            # L'écran extérieur du Duo est noir : seul l'écran intérieur (primary-1) nous intéresse.
+            local D=primary; [ "$DUO" = 1 ] && D=primary-1
+            # Une capture qui ne vient pas en 25 secondes ne viendra pas : le simulateur est bloqué, on le relance.
+            if ! perl -e 'alarm 25; exec @ARGV' xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/$SHOT-$D.png" > /dev/null 2>>out/captures-erreurs.txt; then
+              echo "bloqué sur $SHOT : simulateur relancé" >> out/simulateur.txt
+              xcrun simctl spawn "$UDID" log show --last 40s --predicate 'process == "FoldView"' --style compact 2>/dev/null | tail -40 > "out/$SHOT-journal.txt" || true
+              xcrun simctl shutdown "$UDID" || true
+              xcrun simctl boot "$UDID" || true
+              xcrun simctl bootstatus "$UDID" -b || true
+              if [ "$DUO" = 1 ]; then
+                DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open > /dev/null 2>&1 || true
+                sleep 3
+              fi
+            fi
           }
           capture() {  # nom, ligne de appareils.txt
             local NAME="$1" LINE="$2"
@@ -103,6 +115,7 @@ jobs:
             local DT RT UDID
             DT=$(echo "$LINE" | awk -F' [|] ' '{print $2}')
             RT=$(echo "$LINE" | awk -F' [|] ' '{print $3}')
+            DUO=0; [ "$NAME" = duo ] && DUO=1
             UDID=$(xcrun simctl create "FoldView $NAME" "$DT" "$RT") || return 0
             echo "$NAME : $LINE" >> out/simulateur.txt
             xcrun simctl boot "$UDID" || return 0

@@ -1,6 +1,7 @@
 #if os(iOS)
 import ARKit
 import AVFoundation
+import ImageIO
 import Projection
 import UIKit
 import Vision
@@ -57,6 +58,7 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
 
     private let capture = AVCaptureSession()
     private let captureQueue = DispatchQueue(label: "foldview.head.camera")
+    private let sessionQueue = DispatchQueue(label: "foldview.head.session")
     private let output = AVCaptureVideoDataOutput()
     private let faceRequest = VNDetectFaceLandmarksRequest()
     private var configured = false
@@ -64,6 +66,39 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
     private var focal: Float = 0.87
     /// Les derniers yeux vus par la caméra ordinaire (pixels) et la focale : pour « Je suis à 55 cm ».
     private var lastEyes: (left: Vec2, right: Vec2, focalPixels: Float)?
+
+    // La file de la caméra (les images) et celle de la session (les branchements)
+    /// Les caméras qui regardent du côté de l'écran. Un appareil pliable en a plusieurs : on ne sait pas d'avance
+    /// laquelle est devant l'utilisateur, on les essaie donc tour à tour tant qu'aucun visage n'est vu.
+    private var cameras: [AVCaptureDevice] = []
+    private var cameraIndex = 0
+    private var input: AVCaptureDeviceInput?
+    /// Dans quel sens on présente l'image à Vision. Un visage couché ou à l'envers lui échappe : sans visage, on
+    /// essaie les trois autres sens.
+    private static let scans: [CGImagePropertyOrientation] = [.up, .right, .down, .left]
+    private var scan = 0
+    /// Un visage a déjà été vu dans ce sens : on y reste plus longtemps avant d'en essayer un autre.
+    private var scanWorked = false
+    /// Les images de suite sans visage, dans ce sens et avec cette caméra.
+    private var missesInScan = 0
+    private var missesOnCamera = 0
+    /// Le nombre de caméras essayées de suite sans succès.
+    private var fruitless = 0
+    private var switching = false
+    /// Ce que le suivi est en train de faire, pour la page de diagnostic. Écrit sur la file de la caméra.
+    private let noteLock = NSLock()
+    private var note = ""
+
+    /// Une ligne qui dit d'où vient la mesure (caméra, sens de l'image, visage). Pour le diagnostic.
+    public var diagnostics: String {
+        noteLock.lock()
+        defer { noteLock.unlock() }
+        switch source {
+        case .none: return "aucune source"
+        case .depth: return "ARKit, quart \(upright.quarter)"
+        case .camera: return note + ", quart \(upright.quarter)"
+        }
+    }
 
     public override init() {
         super.init()
@@ -95,7 +130,7 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
         watchdog?.invalidate()
         watchdog = nil
         if source == .depth { session.pause() }
-        captureQueue.async { [capture] in if capture.isRunning { capture.stopRunning() } }
+        sessionQueue.async { [capture] in if capture.isRunning { capture.stopRunning() } }
         set(.none)
         faceVisible = false
         onSample?(nil)
@@ -210,7 +245,7 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
         watchdog = nil
         filter = .camera
         set(.camera)
-        captureQueue.async { [weak self] in
+        sessionQueue.async { [weak self] in
             guard let self else { return }
             if !self.configured { self.configured = self.configureCapture() }
             guard self.configured else {
@@ -221,27 +256,80 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
         }
     }
 
-    /// Sur la file de la caméra.
+    /// Sur la file de la session.
     private func configureCapture() -> Bool {
-        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
-              let input = try? AVCaptureDeviceInput(device: camera) else { return false }
+        // La caméra que le système propose d'abord, puis les autres caméras du côté de l'écran.
+        var found: [AVCaptureDevice] = []
+        if let first = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) { found.append(first) }
+        let others = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .builtInUltraWideCamera],
+                                                      mediaType: .video, position: .front).devices
+        for device in others where !found.contains(where: { $0.uniqueID == device.uniqueID }) { found.append(device) }
+        guard !found.isEmpty else { return false }
+        cameras = found
         capture.beginConfiguration()
         defer { capture.commitConfiguration() }
         if capture.canSetSessionPreset(.vga640x480) { capture.sessionPreset = .vga640x480 }
-        guard capture.canAddInput(input) else { return false }
-        capture.addInput(input)
         output.alwaysDiscardsLateVideoFrames = true
         output.setSampleBufferDelegate(self, queue: captureQueue)
         guard capture.canAddOutput(output) else { return false }
         capture.addOutput(output)
+        for index in cameras.indices {
+            if let field = attach(index) {
+                cameraIndex = index
+                focal = field
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Branche une des caméras à la place de celle en cours et rend sa focale (en fraction du grand côté de l'image),
+    /// ou `nil` si elle ne se branche pas. Sur la file de la session, pendant une configuration.
+    private func attach(_ index: Int) -> Float? {
+        let camera = cameras[index]
+        guard let new = try? AVCaptureDeviceInput(device: camera) else { return nil }
+        let old = input
+        if let old { capture.removeInput(old) }
+        guard capture.canAddInput(new) else {
+            if let old, capture.canAddInput(old) { capture.addInput(old) }
+            return nil
+        }
+        capture.addInput(new)
+        input = new
         // L'image est prise telle que le capteur la voit : ni tournée, ni retournée. C'est le visage qui dira où est le haut.
         if let connection = output.connection(with: .video), connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
             connection.isVideoMirrored = false
         }
         let field = camera.activeFormat.videoFieldOfView
-        if field > 20, field < 150 { focal = 0.5 / tan(field * .pi / 360) }
-        return true
+        return field > 20 && field < 150 ? 0.5 / tan(field * .pi / 360) : 0.87
+    }
+
+    /// Aucun visage depuis un moment avec cette caméra : on passe à la suivante, s'il y en a une. D'abord toutes les
+    /// cinq secondes ; une fois le tour fait sans succès (personne devant l'appareil), toutes les trente secondes.
+    /// Sur la file de la caméra.
+    private func tryNextCamera() {
+        guard cameras.count > 1, !switching else { return }
+        let patience = fruitless < cameras.count ? 150 : 900
+        guard missesOnCamera >= patience else { return }
+        switching = true
+        fruitless += 1
+        let next = (cameraIndex + 1) % cameras.count
+        sessionQueue.async { [weak self] in
+            guard let self else { return }
+            self.capture.beginConfiguration()
+            let field = self.attach(next)
+            self.capture.commitConfiguration()
+            self.captureQueue.async {
+                if let field {
+                    self.cameraIndex = next
+                    self.focal = field
+                }
+                self.missesOnCamera = 0
+                self.missesInScan = 0
+                self.switching = false
+            }
+        }
     }
 
     private static func middle(_ points: [CGPoint]) -> Vec2? {
@@ -254,8 +342,13 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
     public func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         // L'image n'existe que le temps de cette fonction : on y cherche un visage, puis elle est rendue au système.
-        try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:]).perform([faceRequest])
-        let size = CGSize(width: CVPixelBufferGetWidth(pixels), height: CVPixelBufferGetHeight(pixels))
+        let orientation = HeadTracker.scans[scan]
+        try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: orientation, options: [:]).perform([faceRequest])
+        // Les points sont rendus dans l'image telle qu'on l'a présentée : couchée, ses deux côtés s'échangent. Ce n'est
+        // qu'un quart de tour de plus, que le visage lui-même remet d'aplomb ensuite (`FaceUpright`).
+        let lying = orientation == .left || orientation == .right
+        let wide = CVPixelBufferGetWidth(pixels), tall = CVPixelBufferGetHeight(pixels)
+        let size = lying ? CGSize(width: tall, height: wide) : CGSize(width: wide, height: tall)
         let focalPixels = focal * Float(max(size.width, size.height))
         var found: (left: Vec2, right: Vec2, up: Vec2)?
         // Le plus grand visage de l'image : celui de la personne assise devant. On y repère les deux yeux et la bouche.
@@ -266,6 +359,27 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
            let mouth = HeadTracker.middle(marks.outerLips?.pointsInImage(imageSize: size) ?? []) {
             found = (left, right, (left + right) / 2 - mouth)
         }
+        if found != nil {
+            missesInScan = 0
+            missesOnCamera = 0
+            fruitless = 0
+            scanWorked = true
+        } else {
+            missesInScan += 1
+            missesOnCamera += 1
+            // Quelques images sans visage : on présente l'image dans le sens suivant. On attend plus longtemps si ce
+            // sens-ci a déjà marché : un visage qui se détourne un instant ne doit pas tout faire recommencer.
+            if missesInScan >= (scanWorked ? 24 : 4) {
+                missesInScan = 0
+                scanWorked = false
+                scan = (scan + 1) % HeadTracker.scans.count
+            }
+            tryNextCamera()
+        }
+        let seenNote = "caméra \(cameraIndex + 1)/\(cameras.count), sens \(scan), " + (found != nil ? "visage" : "rien")
+        noteLock.lock()
+        note = seenNote
+        noteLock.unlock()
         let imageSize = Vec2(Float(size.width), Float(size.height))
         let result = found
         DispatchQueue.main.async { [weak self] in
