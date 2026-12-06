@@ -58,6 +58,10 @@ final class Session {
     @ObservationIgnored private var wheelTravel = 60.0
     @ObservationIgnored private var wheelStartScrub = 0.0
     @ObservationIgnored private var wheelStep = 0
+    @ObservationIgnored private var wheelMaxBend = 0.0
+    /// La dernière mesure de la charnière : restée là plus d'une demi-seconde, c'est son angle de repos.
+    @ObservationIgnored private var hingeSeenAngle: Double?
+    @ObservationIgnored private var hingeSeenAt: CFTimeInterval = 0
     @ObservationIgnored private var wheelStopTask: Task<Void, Never>?
     /// Pause au bouton : l'angle et la position au moment où l'image s'est arrêtée.
     @ObservationIgnored private var jogAngle: Double?
@@ -231,14 +235,21 @@ final class Session {
             wheelRest = angle
             return
         }
+        let now = CACurrentMediaTime()
+        // La charnière dérive un peu toute seule : l'angle de repos est celui où elle s'est posée, pas le plus grand jamais vu.
+        if !wheelActive, let seen = hingeSeenAngle, now - hingeSeenAt > 0.5 { wheelRest = seen }
+        hingeSeenAngle = angle
+        hingeSeenAt = now
         if wheelActive {
             // Un bouton a repris la main (reprendre, ralenti, autre différé).
             guard replay.mode == .frozen else {
                 releaseWheel(at: angle, resume: false)
                 return
             }
-            // Refermé, ou revenu à peu près à l'angle de départ (personne ne retombe au degré près) : le miroir reprend.
-            if angle < 30 || angle >= wheelBase - 1.5 {
+            // Refermé, ou revenu à peu près à l'angle de départ : le miroir reprend. Personne ne retombe au degré près,
+            // et la marge grandit avec le chemin parcouru.
+            let tolerance = min(6, max(2.5, wheelMaxBend * 0.15))
+            if angle < 30 || angle >= wheelBase - tolerance {
                 releaseWheel(at: angle, resume: true)
                 Haptic.tap()
                 return
@@ -249,6 +260,7 @@ final class Session {
                 releaseWheel(at: angle, resume: true)
                 return
             }
+            wheelMaxBend = max(wheelMaxBend, bend)
             applyWheel(bend: bend)
             // En butée sans bouger : même conclusion, un peu plus tard.
             wheelStopTask?.cancel()
@@ -279,6 +291,7 @@ final class Session {
         wheelTravel = min(60, max(20, wheelBase - 40))
         wheelStartScrub = replay.scrub
         wheelStep = Int.max
+        wheelMaxBend = max(0, wheelBase - angle)
         if !wheelDiscovered {
             wheelDiscovered = true
             UserDefaults.standard.set(true, forKey: "dv.wheelUsed")

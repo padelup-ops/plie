@@ -83,7 +83,7 @@ jobs:
             case "$P" in close) A=0 ;; open) A=180 ;; half) A=90 ;; set_*) A=${P#set_} ;; *) A=180 ;; esac
             HINGE set "$A" 2>&1 | tail -3 | sed "s/^/$P : /" >> shots/simulateur.txt || true
             sleep 3
-            if [ -n "$O" ]; then
+            if [ -n "$O" ] && [ "$O" != "resize" ]; then
               LIMIT 60 xcrun devicectl device orientation set --device "$UDID" "$O" 2>&1 | tail -2 | sed "s/^/$P : /" >> shots/simulateur.txt || true
               sleep 4
             fi
@@ -94,7 +94,7 @@ jobs:
               NAME="$P-$(printf %02d $N)-$R"
               # « bend » : la vraie charnière. Le miroir tourne, on plie le simulateur, puis on le remet comme il était.
               if [ "$R" = "bend" ]; then
-                if [ "$A" -lt 70 ]; then continue; fi
+                if [ "$A" -lt 70 ] || [ "$O" = "resize" ]; then continue; fi
                 LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -demo YES -unlockAll NO -dv.delay 3 -shot mirror > /dev/null 2>&1 || true
                 sleep 16
@@ -118,9 +118,15 @@ jobs:
                 if [ "$L" = "en" ] && [ "$R" != "paywall" ]; then continue; fi
                 LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -demo YES -unlockAll $([ "$R" = paywall ] && echo NO || echo YES) -dv.delay 3 -shot "$R" > /dev/null 2>&1 || true
-                if [ -n "$O" ]; then
+                # @resize : l'écran intérieur tenu debout (669 x 951 points), la pliure en travers, comme un petit ordinateur.
+                if [ "$O" = "resize" ]; then
                   sleep 3
-                  LIMIT 60 xcrun devicectl device orientation set --device "$UDID" "$O" > /dev/null 2>&1 || true
+                  HINGE resize start 669x951 2>&1 | tail -2 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+                  sleep 14
+                  HINGE get 2>&1 | tail -1 | sed "s/^/$P debout : /" >> shots/simulateur.txt || true
+                  LIMIT 40 xcrun simctl io "$UDID" screenshot --display=resizable "shots/$NAME-$L-debout.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                  HINGE resize stop 2>&1 | tail -1 >> shots/simulateur.txt || true
+                  continue
                 fi
                 sleep 15
                 SHOOT "$NAME-$L"
