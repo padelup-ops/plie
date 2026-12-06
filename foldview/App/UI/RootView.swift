@@ -16,7 +16,7 @@ struct RootView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let posture = Posture.from(hinge: model.hingeAngle, size: geo.size, duo: model.isDuo)
+            let posture = Posture.from(hinge: model.hingeAngle, size: geo.size, duo: model.isDuo, mode: model.foldMode)
             ZStack {
                 VStack(spacing: 0) {
                     // La fenêtre : tout l'écran, ou la moitié relevée de l'iPhone Duo.

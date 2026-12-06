@@ -147,6 +147,22 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         lock.unlock()
     }
 
+    /// Le halo des tubes lumineux (décor néon) : ce qui dépasse le blanc bave un peu autour, comme dans un vrai
+    /// objectif. Coupé ailleurs : les autres pièces gardent leurs couleurs exactes et le rendu reste léger.
+    func setBloom(_ on: Bool) {
+        perform { [cameraNode, deckCameraNode] in
+            for node in [cameraNode, deckCameraNode] {
+                guard let camera = node.camera, camera.wantsHDR != on else { continue }
+                camera.wantsHDR = on
+                camera.wantsExposureAdaptation = false
+                camera.exposureOffset = 0
+                camera.bloomThreshold = 0.8
+                camera.bloomIntensity = on ? 0.9 : 0
+                camera.bloomBlurRadius = 12
+            }
+        }
+    }
+
     /// Une modification de la scène, exécutée sur le fil du rendu avant la prochaine image.
     func perform(_ command: @escaping () -> Void) {
         lock.lock()

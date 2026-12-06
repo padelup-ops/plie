@@ -68,11 +68,21 @@ struct SettingsPage: View {
                            "The frame hides what the edge of the screen cuts when an object comes out of the glass."))
                 }
 
-                if model.posture == .stand {
-                    Section {
-                        LabeledContent(T("Angle mesuré", "Measured angle"), value: model.hingeAngle.map { "\(Int($0.rounded()))°" } ?? "–")
-                        slider(T("Correction", "Correction"), value: $model.foldTrim, range: -20...20,
-                               text: model.foldTrim.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false))) + "°")
+                Section {
+                    Picker(T("Deux moitiés", "Two halves"), selection: $model.foldMode) {
+                        Text(T("Automatique", "Automatic")).tag(FoldMode.auto)
+                        Text(T("Toujours", "Always")).tag(FoldMode.on)
+                        Text(T("Jamais", "Never")).tag(FoldMode.off)
+                    }
+                    if model.posture == .stand {
+                        if let angle = model.hingeAngle {
+                            LabeledContent(T("Angle mesuré", "Measured angle"), value: "\(Int(angle.rounded()))°")
+                            slider(T("Correction", "Correction"), value: $model.foldTrim, range: -20...20,
+                                   text: model.foldTrim.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false))) + "°")
+                        } else {
+                            slider(T("Angle de la pliure", "Fold angle"), value: $model.manualHinge, range: 60...140,
+                                   text: "\(Int(model.manualHinge.rounded()))°")
+                        }
                         Button(T("Afficher le quadrillage", "Show the grid")) { model.chooseDecor(Catalog.grid) }
                         if model.cameraOnDeck {
                             Text(T("La caméra est sur la moitié posée à plat, elle te voit mal. Tourne l'iPhone d'un demi-tour pour qu'elle soit sur la moitié relevée.",
@@ -80,12 +90,12 @@ struct SettingsPage: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
-                    } header: {
-                        Text(T("Pliure", "Fold"))
-                    } footer: {
-                        Text(T("La pièce passe d'une moitié de l'écran à l'autre. Si ses lignes se cassent à la pliure, affiche le quadrillage et corrige l'angle jusqu'à ce qu'elles soient droites.",
-                               "The room runs from one half of the screen to the other. If its lines break at the fold, show the grid and correct the angle until they are straight."))
                     }
+                } header: {
+                    Text(T("Pliure (iPhone Duo)", "Fold (iPhone Duo)"))
+                } footer: {
+                    Text(T("Posé à moitié plié, l'iPhone Duo montre la pièce sur ses deux moitiés : le sol sous celle qui est à plat, le fond derrière celle qui est relevée. Si les lignes se cassent à la pliure, affiche le quadrillage et corrige l'angle jusqu'à ce qu'elles soient droites. « Toujours » impose les deux moitiés si l'iPhone ne donne pas l'angle de sa charnière.",
+                           "Half folded on a desk, iPhone Duo shows the room on both halves: the floor under the flat one, the back wall behind the raised one. If lines break at the fold, show the grid and correct the angle until they are straight. Always forces the two halves if the iPhone does not report its hinge angle."))
                 }
 
                 Section {

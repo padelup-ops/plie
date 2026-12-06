@@ -30,6 +30,12 @@ extension View {
     func onHinge(_ action: @escaping (Double?) -> Void) -> some View { modifier(HingeReader(action: action)) }
 }
 
+/// Le réglage de la pliure : l'app décide d'après la charnière, ou l'utilisateur impose les deux moitiés (si
+/// l'iPhone ne donne pas son angle) ou une seule vitre.
+enum FoldMode: String, CaseIterable {
+    case auto, on, off
+}
+
 /// Comment l'appareil est posé.
 enum Posture: Equatable {
     /// Un écran d'un seul tenant : iPhone ordinaire, ou iPhone Duo fermé ou grand ouvert, sur un support.
@@ -51,8 +57,15 @@ enum Posture: Equatable {
     /// Pour les captures : le simulateur présente l'écran intérieur en large ; on y impose quand même les deux moitiés.
     static var forcedStand = false
 
-    static func from(hinge: Double?, size: CGSize, duo: Bool) -> Posture {
+    static func from(hinge: Double?, size: CGSize, duo: Bool, mode: FoldMode = .auto) -> Posture {
         if forcedStand, let hinge, halfFolded.contains(hinge) { return .stand }
+        if mode == .on {
+            // Réglage « toujours deux moitiés » : seul l'écran extérieur y échappe.
+            if let hinge { return hinge < closed ? .cover : .stand }
+            let narrow = min(size.width, size.height) / max(1, max(size.width, size.height)) < 0.6
+            return duo && narrow ? .cover : .stand
+        }
+        if mode == .off, let hinge, hinge >= closed { return .single }
         guard let hinge else {
             // Fermé, la charnière peut ne plus rien dire : l'écran extérieur se reconnaît à sa forme, bien plus
             // allongée que celle de l'écran intérieur.

@@ -57,6 +57,10 @@ final class AppModel {
     var frameWidth: Double { didSet { store.set(frameWidth, forKey: "frameWidth") } }
     /// iPhone Duo : correction de l'angle de la pliure, en degrés, si les lignes se cassent d'une moitié à l'autre.
     var foldTrim: Double { didSet { store.set(foldTrim, forKey: "foldTrim"); updateRig() } }
+    /// La pliure : automatique (d'après la charnière), toujours en deux moitiés, ou jamais.
+    var foldMode: FoldMode { didSet { store.set(foldMode.rawValue, forKey: "foldMode"); updateRig() } }
+    /// L'angle de la pliure réglé à la main, en degrés, quand l'iPhone ne donne pas celui de sa charnière.
+    var manualHinge: Double { didSet { store.set(manualHinge, forKey: "manualHinge"); updateRig() } }
     /// La place des yeux au repos, réglée par « Calibrer » : hauteur le long de l'écran et distance, en mètres.
     private(set) var rest: Vec2? {
         didSet {
@@ -157,6 +161,8 @@ final class AppModel {
         smoothing = store.object(forKey: "smoothing") as? Double ?? 0.5
         frameWidth = store.double(forKey: "frameWidth")
         foldTrim = store.double(forKey: "foldTrim")
+        foldMode = store.string(forKey: "foldMode").flatMap(FoldMode.init(rawValue:)) ?? .auto
+        manualHinge = store.object(forKey: "manualHinge") as? Double ?? 90
         isDuo = store.bool(forKey: "duo")
         depth = store.object(forKey: "depth") as? Double ?? 0.8
         strength = store.object(forKey: "strength") as? Double ?? 1
@@ -268,6 +274,7 @@ final class AppModel {
         let entry = Catalog.decor(decorID)
         stage.light.mood = entry.mood
         stage.setDecor(entry.make)
+        rig.setBloom(entry.id == "neon")
     }
 
     // MARK: La vie de l'app
@@ -370,10 +377,12 @@ final class AppModel {
         var onDeck = false
         if let forcedElevation {
             inputs.pose = ScreenPose(elevation: forcedElevation)
-        } else if posture == .stand, let hinge = hingeAngle {
+        } else if posture == .stand {
+            // Sans charnière lisible : l'angle réglé à la main (90° au départ).
+            let hinge = hingeAngle.map { $0 + foldTrim } ?? manualHinge
             // La moitié basse est couchée sur le bureau : c'est la charnière qui donne l'angle de la moitié relevée.
             // `foldTrim` corrige la mesure si les lignes se cassent à la pliure.
-            let fromHinge = Float((180 - min(150, max(40, hinge + foldTrim))) * .pi / 180)
+            let fromHinge = Float((180 - min(150, max(40, hinge))) * .pi / 180)
             // Le capteur d'inclinaison est-il à plat ? Alors c'est l'autre moitié qu'on regarde, et la caméra voit
             // le plafond.
             if let measured, abs(measured.elevation - fromHinge) >= 25 * .pi / 180, measured.elevation < 20 * .pi / 180 {
@@ -426,7 +435,7 @@ final class AppModel {
         let hinge: String = hingeAngle.map { "\(Int($0.rounded()))°" } ?? "-"
         lines.append("charnière \(hinge) / pose \(posture) / écran \(elevation)°")
         lines.append("fenêtre \(Int(windowMillimeters.width)) x \(Int(windowMillimeters.height)) mm / caméra " + (cameraOnDeck ? "à plat" : "sur la vitre"))
-        lines.append((posture == .stand ? "deux moitiés" : "une vitre") + " / \(frameRate) images/s")
+        lines.append((posture == .stand ? "deux moitiés" : "une vitre") + " / pliure \(foldMode.rawValue) / \(frameRate) images/s")
         lines.append("suivi " + tracker.diagnostics)
         let view = rig.viewpoint()
         let eye: Vec3 = (view.eye - view.window.center) * 100
