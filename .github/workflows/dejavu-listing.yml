@@ -1,0 +1,38 @@
+# REWIND MIRROR : le sous-titre de la fiche App Store (dejavu/tools/listing.py).
+# Modifier le script le relance ; le rapport part sur la branche ci-dejavu-listing.
+name: Rewind Mirror - fiche
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "dejavu/tools/listing.py"
+      - ".github/workflows/dejavu-listing.yml"
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Sous-titre
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          set -o pipefail
+          python3 dejavu/tools/listing.py 2>&1 | tee fiche.txt
+      - name: Publier le rapport
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp fiche.txt "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/fiche.txt"
+          cd "$RUNNER_TEMP/r"
+          git init -q -b ci-dejavu-listing
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Rapport fiche Rewind Mirror"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-dejavu-listing
