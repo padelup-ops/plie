@@ -246,7 +246,7 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
                     // puits : on ne voit que du sol). La scène déborde de l'écran : en regardant de face on ne voit
                     // ni ses murs de côté ni son plafond, et il reste de la pièce à découvrir en se penchant.
                     let behind = current.deck * 0.78 * current.depthFactor
-                    let box = RoomBox(window: window, deck: current.deck, behind: behind, apron: current.size.x * 0.2,
+                    let box = RoomBox(window: window, deck: current.deck, behind: behind, apron: current.size.x * 0.12,
                                       rise: current.size.y * 0.6)
                     layout = RoomLayout(window: window, box: box, elevation: current.pose.elevation,
                                         deck: window.deck(depth: current.deck), unit: min(current.size.x, current.size.y))

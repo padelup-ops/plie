@@ -103,7 +103,7 @@ function pose(elevationDegrees) {
   duo.setElevation?.(elevation);
   quad = windowQuad(duo.width, duo.height, elevation);
   lower = deckQuad(quad, duo.height);
-  box = foldBox(quad, duo.height, duo.height * 0.78 * 0.8, duo.width * 0.2, duo.height * 0.6);
+  box = foldBox(quad, duo.height, duo.height * 0.78 * 0.8, duo.width * 0.12, duo.height * 0.6);
   roomGroup.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose?.(); });
   buildZenRoom(roomGroup, renderer, quad, box, DARK);
   pane.matrix.makeBasis(quad.right, quad.up, quad.normal).setPosition(quad.center);
