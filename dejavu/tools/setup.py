@@ -34,20 +34,20 @@ existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bun
 if APP in existing:
     print("ok     identifiant déjà là :", APP)
 else:
-    r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": APP, "name": "Deja Vu", "platform": "IOS"}}})
+    r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": APP, "name": "Rewind Mirror", "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", APP, "" if "data" in r else r)
 
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == APP]
 if not mine:
-    print("FICHE  à créer sur App Store Connect (nom Déjà Vu, identifiant " + APP + ")")
+    print("FICHE  à créer sur App Store Connect (nom Rewind Mirror, identifiant " + APP + ")")
     sys.exit(0)
 cid = mine[0]["id"]
 print("FICHE  ok", cid)
 
 groups = call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", [])
 if not any(g["attributes"].get("isInternalGroup") for g in groups):
-    r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups", "attributes": {"name": "Déjà Vu interne", "isInternalGroup": True,
+    r = call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups", "attributes": {"name": "Rewind Mirror interne", "isInternalGroup": True,
                                                                                         "hasAccessToAllBuilds": True},
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])

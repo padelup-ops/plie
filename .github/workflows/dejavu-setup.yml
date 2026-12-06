@@ -1,5 +1,5 @@
 # DÉJÀ VU : identifiant, groupe de test interne et testeurs internes (propriétaire) sur App Store Connect.
-name: Déjà Vu - préparation
+name: Rewind Mirror - préparation
 on:
   workflow_dispatch:
 jobs:

@@ -431,8 +431,8 @@ private struct CameraDeniedView: View {
                     .font(.system(.title2, design: .rounded, weight: .bold))
                     .foregroundStyle(Tint.text)
                     .multilineTextAlignment(.center)
-                Text(T("Déjà Vu te filme pour te montrer ce que tu viens de faire. Autorise la caméra dans Réglages : rien n'est enregistré ni envoyé.",
-                       "Déjà Vu films you to show what you just did. Allow the camera in Settings: nothing is recorded or uploaded."))
+                Text(T("Rewind Mirror te filme pour te montrer ce que tu viens de faire. Autorise la caméra dans Réglages : rien n'est enregistré ni envoyé.",
+                       "Rewind Mirror films you to show what you just did. Allow the camera in Settings: nothing is recorded or uploaded."))
                     .font(.system(.body, design: .rounded))
                     .foregroundStyle(Tint.dim)
                     .multilineTextAlignment(.center)

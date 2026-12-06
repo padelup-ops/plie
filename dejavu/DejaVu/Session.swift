@@ -12,7 +12,7 @@ final class Session {
         case asking, running, denied
     }
 
-    /// Les différés offerts, puis ceux de Déjà Vu Pro.
+    /// Les différés offerts, puis ceux de Rewind Mirror Pro.
     static let freeDelays: [Double] = [2, 3, 5, 8]
     static let proDelays: [Double] = [12, 20, 30, 60]
     static let rates: [Double] = [1, 0.5, 0.25]
@@ -168,7 +168,7 @@ final class Session {
         }
     }
 
-    /// Passe à l'objectif suivant : avant, arrière, puis ultra grand-angle avec Déjà Vu Pro.
+    /// Passe à l'objectif suivant : avant, arrière, puis ultra grand-angle avec Rewind Mirror Pro.
     func cycleLens() {
         let order: [CameraEngine.Lens] = shop.isPro ? [.front, .back, .ultraWide] : [.front, .back]
         let index = order.firstIndex(of: lens) ?? 0
@@ -421,7 +421,7 @@ final class Session {
         }
     }
 
-    /// Lance l'action avec Déjà Vu Pro, sinon propose l'achat.
+    /// Lance l'action avec Rewind Mirror Pro, sinon propose l'achat.
     func requirePro(_ action: () -> Void) {
         Haptic.tap()
         if shop.isPro {

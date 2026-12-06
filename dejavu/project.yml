@@ -24,7 +24,7 @@ targets:
     info:
       path: DejaVu/Info.plist
       properties:
-        CFBundleDisplayName: Déjà Vu
+        CFBundleDisplayName: Rewind Mirror
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en
@@ -36,7 +36,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: The camera films you so the screen can show what you did a few seconds ago. Frames stay in memory and are never uploaded.
-        NSPhotoLibraryAddUsageDescription: Déjà Vu saves the clips you choose to keep to your photo library.
+        NSPhotoLibraryAddUsageDescription: Rewind Mirror saves the clips you choose to keep to your photo library.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.dejavu

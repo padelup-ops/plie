@@ -1,6 +1,6 @@
 # DÉJÀ VU : lance l'app en mode démo sur le simulateur iPhone Duo et capture les écrans (branche ci-dejavu-shots).
 # Le simulateur n'a pas de caméra : des images dessinées remplissent le différé (dejavu/DejaVu/DemoKit.swift).
-name: Déjà Vu - captures
+name: Rewind Mirror - captures
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
           d = [x for x in json.load(sys.stdin)['devicetypes'] if 'Duo' in x['name']]
           print(d[0]['identifier'] if d else '')")
           echo "runtime=$RUNTIME device=$DT" | tee shots/simulateur.txt
-          UDID=$(xcrun simctl create "Deja Vu Duo" "$DT" "$RUNTIME")
+          UDID=$(xcrun simctl create "Rewind Mirror Duo" "$DT" "$RUNTIME")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
@@ -144,5 +144,5 @@ jobs:
           git init -q -b ci-dejavu-shots
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "Captures Déjà Vu"
+          git add -A && git commit -qm "Captures Rewind Mirror"
           git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-dejavu-shots

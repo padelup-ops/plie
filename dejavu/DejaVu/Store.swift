@@ -4,7 +4,7 @@ import Foundation
 
 // MARK: - Boutique (StoreKit 2)
 
-/// Un seul achat non-consommable : Déjà Vu Pro.
+/// Un seul achat non-consommable : Rewind Mirror Pro.
 @Observable @MainActor
 final class Store {
     static let productID = "com.padelup.dejavu.pro"
@@ -52,7 +52,7 @@ final class Store {
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
                     await refreshEntitlements()
-                    message = T("Merci ! Déjà Vu Pro est débloqué.", "Thanks! Déjà Vu Pro is unlocked.")
+                    message = T("Merci ! Rewind Mirror Pro est débloqué.", "Thanks! Rewind Mirror Pro is unlocked.")
                 } else {
                     message = T("L'achat n'a pas pu être vérifié.", "Purchase could not be verified.")
                 }

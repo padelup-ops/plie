@@ -1,4 +1,4 @@
-"""Crée l'achat intégré « Déjà Vu Pro » (non consommable).
+"""Crée l'achat intégré « Rewind Mirror Pro » (non consommable).
 
 Nom et description en anglais et en français, 6,99 € (base France), tous les pays, capture si elle existe.
 Peut être relancé sans risque : ce qui existe déjà est conservé et complété. Ne soumet rien à Apple.
@@ -21,8 +21,8 @@ LATER_EUR = ""
 LATER_DATE = ""
 SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review", "pro_review.png")
 LOCALES = {
-    "en-US": ("Déjà Vu Pro", "Long delays, slow motion, freeze, save clips"),
-    "fr-FR": ("Déjà Vu Pro", "Longs différés, ralenti, pause, clips enregistrés"),
+    "en-US": ("Rewind Mirror Pro", "Long delays, slow motion, freeze, save clips"),
+    "fr-FR": ("Rewind Mirror Pro", "Longs différés, ralenti, pause, clips enregistrés"),
 }
 REVIEW_NOTE = ("One-time purchase. The delayed mirror is free with delays of 2 to 8 seconds. Tapping a locked delay (12 s and more), "
                "the slow-motion loop, pause or save button opens this purchase. It unlocks all of them for good. "
@@ -88,7 +88,7 @@ if existing:
     print("ok     achat déjà créé, état", iap["attributes"].get("state"))
 else:
     r = step("création de l'achat " + PRODUCT_ID, call("POST", "/v2/inAppPurchases", {"data": {"type": "inAppPurchases",
-        "attributes": {"name": "Deja Vu Pro", "productId": PRODUCT_ID, "inAppPurchaseType": "NON_CONSUMABLE",
+        "attributes": {"name": "Rewind Mirror Pro", "productId": PRODUCT_ID, "inAppPurchaseType": "NON_CONSUMABLE",
                        "reviewNote": REVIEW_NOTE, "familySharable": False},
         "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
     if "error" in r:

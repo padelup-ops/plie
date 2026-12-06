@@ -7,7 +7,7 @@ import UIKit
 // Le simulateur n'a pas de caméra. Lancée avec `-demo YES`, l'app remplit le différé avec des images dessinées :
 // un personnage qui fait des flexions et un chrono, pour vérifier à l'œil que l'écran montre bien le passé.
 //   -shot mirror|loop|frozen|wheel|grid|paywall|settings   l'écran à montrer, une fois le différé lancé
-//   -unlockAll YES                                    Déjà Vu Pro débloqué
+//   -unlockAll YES                                    Rewind Mirror Pro débloqué
 // Rien de tout cela n'est compilé dans la version de l'App Store.
 
 final class DemoFeed {

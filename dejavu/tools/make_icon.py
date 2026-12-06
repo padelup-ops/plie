@@ -1,4 +1,4 @@
-"""Dessine l'icône de Déjà Vu : une silhouette qui laisse derrière elle ses reflets d'il y a quelques secondes.
+"""Dessine l'icône de Rewind Mirror : une silhouette qui laisse derrière elle ses reflets d'il y a quelques secondes.
 
     python3 dejavu/tools/make_icon.py   ->  dejavu/DejaVu/Assets.xcassets/AppIcon.appiconset/icon.png
 """

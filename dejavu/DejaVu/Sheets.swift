@@ -32,7 +32,7 @@ struct PaywallView: View {
                 VStack(spacing: 24) {
                     // Titre.
                     VStack(spacing: 8) {
-                        Text("Déjà Vu Pro")
+                        Text("Rewind Mirror Pro")
                             .font(.system(.largeTitle, design: .rounded, weight: .heavy))
                             .foregroundStyle(Tint.text)
                         Text(T("Un achat unique, pour toujours.", "One-time purchase, yours forever."))
@@ -208,7 +208,7 @@ struct SettingsView: View {
                     .foregroundStyle(Tint.text)
 
                     if session.shop.isPro {
-                        Label(T("Déjà Vu Pro est débloqué", "Déjà Vu Pro is unlocked"), systemImage: "checkmark.seal.fill")
+                        Label(T("Rewind Mirror Pro est débloqué", "Rewind Mirror Pro is unlocked"), systemImage: "checkmark.seal.fill")
                             .foregroundStyle(Tint.lime)
                     }
                 } header: {

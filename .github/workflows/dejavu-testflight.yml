@@ -1,7 +1,7 @@
 # DÉJÀ VU : compile l'app sur un Mac de GitHub et l'envoie sur TestFlight (quand la fiche existe).
 # Projet Xcode généré par XcodeGen depuis dejavu/project.yml.
 
-name: Déjà Vu - TestFlight
+name: Rewind Mirror - TestFlight
 
 on:
   push:
@@ -84,7 +84,7 @@ jobs:
             echo "record=true" >> "$GITHUB_OUTPUT"
           else
             echo "record=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::La fiche Déjà Vu n'existe pas encore sur App Store Connect : le build est signé mais pas envoyé."
+            echo "::warning::La fiche Rewind Mirror n'existe pas encore sur App Store Connect : le build est signé mais pas envoyé."
           fi
 
       # Archive sans signature : aucun certificat de développement n'est créé à chaque build.
@@ -154,7 +154,7 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export.log
           grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log
-          echo "::notice::Déjà Vu build $BUILD_NUMBER envoyé. Il apparaît dans TestFlight après 15 à 30 minutes de traitement."
+          echo "::notice::Rewind Mirror build $BUILD_NUMBER envoyé. Il apparaît dans TestFlight après 15 à 30 minutes de traitement."
 
       - name: Afficher les erreurs de signature ou d'envoi
         if: failure()
@@ -178,7 +178,7 @@ jobs:
           done
           echo "build $BUILD_NUMBER - commit ${{ github.sha }} - $(date -u)" > build.txt
           git add -A
-          git commit -qm "Journaux Déjà Vu build $BUILD_NUMBER"
+          git commit -qm "Journaux Rewind Mirror build $BUILD_NUMBER"
           git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-dejavu-logs || echo "::warning::Impossible de publier les journaux"
 
       - name: Effacer la clé
