@@ -6,6 +6,7 @@
 //   node capture.mjs inspect fichier.fbx  ce que contient un modèle 3D (maillages, os, animations)
 //   node capture.mjs film [secondes]     le mouvement de tête de démonstration, out/film.mp4 (30 images par seconde)
 //   node capture.mjs site [essai|film|images]   ce que montre le site (film du début, regard, tour complet)
+//   node capture.mjs header [essai]      l'appareil détouré, en boucle, pour l'en-tête de la fiche App Store (out/header)
 //   node capture.mjs promo [essai|film] [largeur]  la vidéo de présentation, gros plans sur fond noir (out/promo)
 //
 // Le modèle 3D acheté est utilisé s'il est dans models/iphone_duo_static_opened.fbx ; sinon, le Duo dessiné.
@@ -144,6 +145,23 @@ if (command === 'stills') {
     await standing.close();
   }
   console.log('images du site dans', trial ? dir : assets);
+} else if (command === 'header') {
+  // node capture.mjs header [essai] : l'appareil détouré pour l'en-tête de la fiche App Store (tools/creative/header.py).
+  // Deux vues, de trois quarts gauche et droite ; la tête décrit une boucle de 12 s (360 images chacune, fond transparent).
+  const trial = process.argv[3] === 'essai', dir = join(out, 'header');
+  mkdirSync(dir, { recursive: true });
+  const bytes = url => Buffer.from(url.split(',')[1], 'base64');
+  const page = await open('studio=dark&shot=look', 1700, 1500, 1, 'site.html');
+  const N = 360, pad = n => String(n).padStart(3, '0');
+  for (const [name, az0, phase] of [['gauche', 27, 0], ['droite', -27, 2.1]]) {
+    for (let i = 0; i < N; i += trial ? 90 : 1) {
+      const a = 2 * Math.PI * i / N + phase;
+      const spec = { shot: 'turn', az: az0 + 13 * Math.sin(a), el: 27 + 5 * Math.sin(2 * a), type: 'image/png' };
+      writeFileSync(join(dir, `${name}-${pad(i)}.png`), bytes(await page.evaluate(s => window.render(s), spec)));
+      if (i % 60 === 0) console.log(name, i, '/', N);
+    }
+  }
+  await page.close();
 } else if (command === 'promo') {
   // node capture.mjs promo [essai|film] [largeur] : la vidéo de présentation (gros plans sur fond noir), sans le
   // carton de fin ni le son, ajoutés ensuite (tools/promo.py). « essai » : le début, le milieu et la fin de chaque plan.
