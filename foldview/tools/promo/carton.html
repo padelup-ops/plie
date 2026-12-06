@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>FoldView Clock : carton de fin</title>
+<style>
+  /* Le carton de fin des vidéos : l'icône, le nom, une phrase. Dessiné pour 3840 × 2160, tout est en vw. */
+  @font-face { font-family: "Bricolage Grotesque"; src: url("/site/assets/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  main { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2.1vw; color: #f4f2ec;
+         font-family: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif; }
+  img { width: 9.4vw; height: 9.4vw; border-radius: 23%; }
+  h1 { margin: 0; font-size: 4.3vw; font-weight: 600; letter-spacing: -.035em; line-height: 1; }
+  p { margin: 0; font: 400 1.38vw/1.3 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #9d9a92; letter-spacing: .005em; }
+  body.tall img { width: 26vw; height: 26vw; }
+  body.tall h1 { font-size: 11.5vw; }
+  body.tall p { font-size: 4.1vw; max-width: 80vw; text-align: center; }
+  body.tall main { gap: 6vw; }
+</style>
+</head>
+<body>
+<main><img id="icon" src="/App/Resources/Assets.xcassets/AppIcon.appiconset/icon.png" alt=""><h1>FoldView Clock</h1><p id="line"></p></main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const lines = { fr: 'Ton écran devient une fenêtre.', en: 'Your screen becomes a window.' };
+  document.getElementById('line').textContent = params.get('line') ?? lines[params.get('lang') ?? 'fr'];
+  if (params.get('tall')) document.body.classList.add('tall');
+  const ease = x => { const t = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - t, 3); };
+  /** L'état du carton `t` secondes après son début : l'icône arrive, puis le nom, puis la phrase. */
+  window.at = t => {
+    const parts = [[document.getElementById('icon'), 0], [document.querySelector('h1'), 0.18], [document.getElementById('line'), 0.5]];
+    for (const [node, delay] of parts) {
+      const k = ease((t - delay) / 0.55);
+      node.style.opacity = k;
+      node.style.transform = `translateY(${(1 - k) * 1.1}vw) scale(${0.96 + 0.04 * k})`;
+    }
+  };
+  Promise.all([document.fonts.ready, document.getElementById('icon').decode().catch(() => {})]).then(() => { window.at(9); window.ready = true; });
+</script>
+</body>
+</html>

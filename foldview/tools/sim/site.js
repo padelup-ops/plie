@@ -5,6 +5,7 @@
 //   look   l'appareil posé, vu par des yeux qu'on déplace (la souris du visiteur)          window.render({ shot: 'look', x, y })
 //   turn   l'appareil posé, la caméra tourne autour (le visiteur le fait pivoter)          window.render({ shot: 'turn', az, el })
 //   stand  l'appareil grand ouvert, debout comme sur un support : tout l'écran est la vitre window.render({ shot: 'stand', az, el })
+//   promo  la vidéo de présentation : gros plans sur fond noir (ouvrir la page avec studio=dark)  window.render({ shot: 'promo', t })
 // t est en secondes (0 à FILM) ; x et y de −1 à 1 ; az et el sont en degrés. Voir capture.mjs (commande « site »).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -13,7 +14,8 @@ import { createDuo } from './duo.js';
 import { buildZenRoom, zenDeckCanvas } from './zen.js';
 
 const params = new URLSearchParams(location.search);
-const PLATE = 0xdedcd5;   // la couleur de la planche du site (pour le film, qui n'a pas de transparence)
+const DARK = params.get('studio') === 'dark';   // le studio de la vidéo de présentation : fond noir, liserés froids
+const PLATE = DARK ? 0x000000 : 0xdedcd5;   // la couleur de la planche du site (pour le film, qui n'a pas de transparence)
 const canvas = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
 renderer.setPixelRatio(Number(params.get('scale') ?? 1));
@@ -28,8 +30,8 @@ renderer.autoClear = false;
 
 const world = new THREE.Scene();
 world.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-world.environmentIntensity = 0.9;
-const key = new THREE.DirectionalLight(0xffffff, 1.6);
+world.environmentIntensity = DARK ? 0.22 : 0.9;
+const key = new THREE.DirectionalLight(0xffffff, DARK ? 0.5 : 1.6);
 key.position.set(-0.35, 0.9, 0.5);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
@@ -38,6 +40,14 @@ key.shadow.bias = -0.0004;
 key.shadow.radius = 14;
 key.shadow.blurSamples = 16;
 world.add(key);
+if (DARK) {
+  // Deux lumières froides, de derrière : elles dessinent les tranches de l'appareil sur le noir.
+  for (const [x, y, z, power] of [[-0.6, 0.5, -0.7, 5], [0.7, 0.25, -0.5, 3.5], [0.1, 0.9, 0.2, 0.6]]) {
+    const rim = new THREE.DirectionalLight(0x6fa8ff, power);
+    rim.position.set(x, y, z);
+    world.add(rim);
+  }
+}
 
 const duo = await createDuo(110, 'camera');
 world.add(duo.group);
@@ -48,7 +58,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMate
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -duo.thickness - 0.0006;
 floor.receiveShadow = true;
-world.add(floor);
+if (!DARK) world.add(floor);
 
 // MARK: Les deux moitiés de l'écran
 
@@ -93,7 +103,7 @@ function pose(elevationDegrees) {
   quad = windowQuad(duo.width, duo.height, elevation);
   box = roomBox(quad, Math.max(duo.width, duo.height) * 0.8);
   roomGroup.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose?.(); });
-  buildZenRoom(roomGroup, renderer, quad, box);
+  buildZenRoom(roomGroup, renderer, quad, box, DARK);
   pane.matrix.makeBasis(quad.right, quad.up, quad.normal).setPosition(quad.center);
   paneSheen.matrix.copy(pane.matrix);
 }
@@ -124,7 +134,7 @@ function stand(elevationDegrees) {
   quad = windowQuad(duo.width, duo.height * 2, elevation);
   box = roomBox(quad, duo.height * 1.1);
   roomGroup.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose?.(); });
-  buildZenRoom(roomGroup, renderer, quad, box);
+  buildZenRoom(roomGroup, renderer, quad, box, DARK);
   pane.matrix.makeBasis(quad.right, quad.up, quad.normal).setPosition(quad.center).scale(new THREE.Vector3(1, 2, 1));
   paneSheen.matrix.copy(pane.matrix);
   deck.visible = deckSheen.visible = false;
@@ -145,6 +155,18 @@ const mix = (a, b, t) => a + (b - a) * t;
 const LOOK = new THREE.Vector3(0, 0.026, 0.012);
 const FILM = 11;   // secondes
 
+// La vidéo de présentation : des gros plans qui glissent, coupés net. Par plan : la durée, d'où la caméra regarde
+// (azimut, hauteur, distance, du début à la fin), ce qu'elle vise, son inclinaison sur le côté et sa focale.
+const PROMO = [
+  { time: 2.5, az: [-34, -16], el: [16, 20], dist: [0.165, 0.15], aim: [[-0.008, 0.034, -0.006], [0.004, 0.036, -0.008]], roll: [-14, -10], fov: 30 },
+  { time: 2.1, az: [38, 52], el: [34, 28], dist: [0.15, 0.14], aim: [[0, 0.006, 0.03], [-0.006, 0.008, 0.022]], roll: [9, 12], fov: 32 },
+  { time: 2.3, az: [14, -4], el: [24, 28], dist: [0.2, 0.185], aim: [[0.03, 0.02, -0.07], [0.026, 0.02, -0.07]], roll: [-5, -8], fov: 26 },
+  { time: 2.3, az: [84, 50], el: [10, 14], dist: [0.3, 0.27], aim: [[0, 0.03, 0], [0, 0.03, 0]], roll: [0, 0], fov: 24 },
+  { time: 2.5, az: [-28, -14], el: [30, 24], dist: [0.36, 0.31], aim: [[0, 0.028, 0.012], [0, 0.028, 0.012]], roll: [6, 0], fov: 26, open: [14, 70], lit: [0.12, 1] },
+  { time: 1.3, az: [-14, 16], el: [24, 20], dist: [0.31, 1.1], aim: [[0, 0.028, 0.012], [0, 0.03, 0.01]], roll: [0, 0], fov: 26, away: true },
+];
+const PROMO_TIME = PROMO.reduce((sum, cut) => sum + cut.time, 0);
+
 /** Un point sur la sphère autour de l'appareil : azimut (0 = face), hauteur au-dessus de l'horizon, distance. */
 function orbit(azimuthDegrees, heightDegrees, distance) {
   const a = azimuthDegrees * Math.PI / 180, h = heightDegrees * Math.PI / 180;
@@ -152,8 +174,25 @@ function orbit(azimuthDegrees, heightDegrees, distance) {
 }
 
 function draw(spec) {
-  let eye, lit = 1, elevation = 70, aim = LOOK;
-  if (spec.shot === 'stand') {
+  let eye, lit = 1, elevation = 70, aim = LOOK, roll = 0, fade = 1, clock = null;
+  if (spec.shot === 'promo') {
+    let start = 0, cut = PROMO[0];
+    for (const c of PROMO) { cut = c; if (spec.t < start + c.time) break; start += c.time; }
+    const u = Math.max(0, Math.min(1, (spec.t - start) / cut.time));
+    // Les plans glissent à vitesse constante ; le dernier s'éloigne en accélérant et s'éteint.
+    const k = cut.away ? u * u : u;
+    elevation = cut.open ? mix(cut.open[0], cut.open[1], smooth(0.05, 0.85, u)) : 70;
+    pose(elevation);
+    if (cut.lit) lit = mix(cut.lit[0], cut.lit[1], smooth(0.1, 0.7, u));
+    aim = new THREE.Vector3(...cut.aim[0]).lerp(new THREE.Vector3(...cut.aim[1]), k);
+    eye = orbit(mix(cut.az[0], cut.az[1], k), mix(cut.el[0], cut.el[1], k), mix(cut.dist[0], cut.dist[1], k)).sub(LOOK).add(aim);
+    roll = mix(cut.roll[0], cut.roll[1], k) * Math.PI / 180;
+    fade = smooth(0, 0.5, spec.t) * (cut.away ? 1 - smooth(0.5, 1, u) : 1);
+    if (camera.fov !== cut.fov) { camera.fov = cut.fov; camera.updateProjectionMatrix(); }
+    // L'horloge tourne : la trotteuse saute d'une seconde à l'autre, avec un petit élan.
+    const whole = Math.floor(spec.t), part = spec.t - whole;
+    clock = 30 + whole + smooth(0, 0.16, part);
+  } else if (spec.shot === 'stand') {
     stand(spec.elevation ?? 72);
     aim = quad.center.clone().add(new THREE.Vector3(0, -0.012, 0));
     eye = orbit(spec.az ?? 24, spec.el ?? 12, spec.distance ?? 1.0).sub(LOOK).add(aim);
@@ -181,8 +220,10 @@ function draw(spec) {
   }
 
   // Ce que l'écran affiche : la pièce, pour ces yeux-là. Vu de derrière, la vitre n'est pas visible : on garde l'image.
-  pane.material.color.setScalar(lit);
-  deck.material.color.setScalar(lit);
+  pane.material.color.setScalar(lit * fade);
+  deck.material.color.setScalar(lit * fade);
+  renderer.toneMappingExposure = 1.05 * fade;
+  if (clock !== null) roomGroup.userData.setTime?.(10, 9, clock);
   if (applyOffAxis(lens, eye, quad)) {
     renderer.setRenderTarget(target);
     renderer.clear();
@@ -191,6 +232,7 @@ function draw(spec) {
   }
   camera.position.copy(eye);
   camera.lookAt(aim);
+  if (roll) camera.rotateZ(roll);
   renderer.setClearColor(PLATE, spec.opaque ? 1 : 0);
   renderer.clear();
   renderer.render(world, camera);
@@ -198,6 +240,7 @@ function draw(spec) {
 
 window.render = spec => { draw(spec); return canvas.toDataURL(spec.type ?? 'image/webp', spec.quality ?? 0.82); };
 window.FILM = FILM;
+window.PROMO = PROMO_TIME;
 draw({ shot: params.get('shot') ?? 'look', t: Number(params.get('t') ?? 5), x: Number(params.get('x') ?? 0), y: Number(params.get('y') ?? 0),
   az: Number(params.get('az') ?? 30), el: Number(params.get('el') ?? 24) });
 window.ready = true;

@@ -13,6 +13,9 @@ public struct OneEuroFilter: Sendable {
     public var derivativeCutoff: Float
 
     public private(set) var value: Float?
+    /// La dernière mesure brute : la vitesse se lit entre deux mesures, pas entre une mesure et la valeur lissée
+    /// (qui est en retard, ce qui gonflerait la vitesse).
+    private var raw: Float = 0
     public private(set) var speed: Float = 0
 
     public init(minCutoff: Float, beta: Float, derivativeCutoff: Float = 1) {
@@ -23,6 +26,7 @@ public struct OneEuroFilter: Sendable {
 
     public mutating func reset() {
         value = nil
+        raw = 0
         speed = 0
     }
 
@@ -33,9 +37,11 @@ public struct OneEuroFilter: Sendable {
     public mutating func step(_ x: Float, dt: Float) -> Float {
         guard let last = value, dt > 0 else {
             value = x
+            raw = x
             return x
         }
-        speed += ((x - last) / dt - speed) * OneEuroFilter.blend(cutoff: derivativeCutoff, dt: dt)
+        speed += ((x - raw) / dt - speed) * OneEuroFilter.blend(cutoff: derivativeCutoff, dt: dt)
+        raw = x
         let out = last + (x - last) * OneEuroFilter.blend(cutoff: minCutoff + beta * abs(speed), dt: dt)
         value = out
         return out

@@ -6,6 +6,7 @@
 //   node capture.mjs inspect fichier.fbx  ce que contient un modèle 3D (maillages, os, animations)
 //   node capture.mjs film [secondes]     le mouvement de tête de démonstration, out/film.mp4 (30 images par seconde)
 //   node capture.mjs site [essai|film|images]   ce que montre le site (film du début, regard, tour complet)
+//   node capture.mjs promo [essai|film] [largeur]  la vidéo de présentation, gros plans sur fond noir (out/promo)
 //
 // Le modèle 3D acheté est utilisé s'il est dans models/iphone_duo_static_opened.fbx ; sinon, le Duo dessiné.
 import { execFileSync, spawn } from 'node:child_process';
@@ -143,6 +144,35 @@ if (command === 'stills') {
     await standing.close();
   }
   console.log('images du site dans', trial ? dir : assets);
+} else if (command === 'promo') {
+  // node capture.mjs promo [essai|film] [largeur] : la vidéo de présentation (gros plans sur fond noir), sans le
+  // carton de fin ni le son, ajoutés ensuite (tools/promo.py). « essai » : le début, le milieu et la fin de chaque plan.
+  const what = process.argv[3] ?? 'essai', width = Number(process.argv[4] ?? (what === 'essai' ? 1920 : 3840));
+  const height = Math.round(width * 9 / 16), fps = 30, dir = join(out, 'promo');
+  mkdirSync(dir, { recursive: true });
+  const bytes = url => Buffer.from(url.split(',')[1], 'base64');
+  const page = await open('studio=dark&shot=promo&t=1', width, height, 1, 'site.html');
+  const seconds = await page.evaluate('window.PROMO');
+  if (what === 'essai') {
+    const times = (process.argv[5] ?? '').split(',').filter(Boolean).map(Number);
+    const list = times.length ? times : [0.6, 2.4, 2.6, 4.5, 4.7, 6.8, 7.0, 9.1, 9.4, 10.4, 11.6, 11.9, 12.5];
+    for (const t of list) {
+      writeFileSync(join(dir, `essai-${t.toFixed(1)}.jpg`), bytes(await page.evaluate(s => window.render(s), { shot: 'promo', t, opaque: true, type: 'image/jpeg', quality: 0.92 })));
+    }
+  } else {
+    const ffmpeg = spawn('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
+      '-c:v', 'libx264', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-crf', '14', '-an', join(dir, 'plans.mp4')], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const total = Math.round(seconds * fps), began = Date.now();
+    for (let i = 0; i < total; i++) {
+      const frame = bytes(await page.evaluate(s => window.render(s), { shot: 'promo', t: i / fps, opaque: true, type: 'image/jpeg', quality: 0.97 }));
+      if (!ffmpeg.stdin.write(frame)) await new Promise(resolve => ffmpeg.stdin.once('drain', resolve));
+      if (i % 15 === 0) console.log('promo', i, '/', total, Math.round((Date.now() - began) / 1000), 's');
+    }
+    ffmpeg.stdin.end();
+    await new Promise(resolve => ffmpeg.on('close', resolve));
+  }
+  await page.close();
+  console.log('vidéo de présentation dans', dir, ':', seconds, 's');
 } else if (command === 'film') {
   const seconds = Number(process.argv[3] ?? 8), fps = 30;
   for (const mode of ['window', 'flat']) {

@@ -32,7 +32,7 @@ export function drawPlanks(c, xMin, zMin, width, depth, ppm) {
   }
 }
 
-function clockFace() {
+function clockFace(hands = true) {
   const S = 512, canvas = document.createElement('canvas');
   canvas.width = canvas.height = S;
   const c = canvas.getContext('2d');
@@ -54,20 +54,25 @@ function clockFace() {
     c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round';
     c.beginPath(); c.moveTo(-Math.sin(a) * tail, Math.cos(a) * tail); c.lineTo(Math.sin(a) * length, -Math.cos(a) * length); c.stroke();
   };
-  // 10 h 09 min 36 s
-  hand((10 + 9.6 / 60) / 12, 128, 20, '#17171a');
-  hand(9.6 / 60, 192, 13, '#17171a');
-  hand(36 / 60, 204, 5, '#f05a1a', 46);
-  c.fillStyle = '#f05a1a';
-  c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill();
+  if (hands) {
+    // 10 h 09 min 36 s
+    hand((10 + 9.6 / 60) / 12, 128, 20, '#17171a');
+    hand(9.6 / 60, 192, 13, '#17171a');
+    hand(36 / 60, 204, 5, '#f05a1a', 46);
+    c.fillStyle = '#f05a1a';
+    c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill();
+  }
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 }
 
-/** Construit le bureau zen dans `group` pour cette vitre et cette boîte. */
-export function buildZenRoom(group, renderer, quad, box) {
+/**
+ * Construit le bureau zen dans `group` pour cette vitre et cette boîte. `live` : les aiguilles sont de vraies pièces,
+ * qu'on met à l'heure avec `group.userData.setTime(heures, minutes, secondes)` (pour les films où l'horloge tourne).
+ */
+export function buildZenRoom(group, renderer, quad, box, live = false) {
   group.clear();
   const { minX: x0, maxX: x1, floorY: y0, ceilingY: y1, frontZ: z0, backZ: z1 } = box;
   const zt = Math.min(quad.topLeft.z, quad.topRight.z);
@@ -148,11 +153,33 @@ export function buildZenRoom(group, renderer, quad, box) {
   const clock = new THREE.Group(), r = Math.min(W, H) * 0.19;
   const body = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.008, 64), paint(0x24242a)));
   body.rotation.x = Math.PI / 2;
-  const face = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 64), new THREE.MeshLambertMaterial({ map: clockFace() }));
+  const face = new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 64), new THREE.MeshLambertMaterial({ map: clockFace(!live) }));
   face.position.z = 0.0041; face.receiveShadow = true;
   const foot = add(new THREE.Mesh(new THREE.BoxGeometry(r * 1.1, 0.0026, 0.012), paint(0x24242a)));
   foot.position.set(0, -r - 0.0005, -0.001);
   clock.add(body, face, foot);
+  if (live) {
+    // Les aiguilles, à l'échelle du cadran dessiné (256 points pour son rayon).
+    const px = r * 0.92 / 256;
+    const needle = (length, width, color, tail, z) => {
+      const g = new THREE.BoxGeometry(width * px, (length + tail) * px, 0.0002);
+      g.translate(0, (length - tail) / 2 * px, 0);
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color }));
+      m.position.z = z; m.castShadow = true;
+      clock.add(m);
+      return m;
+    };
+    const hour = needle(128, 20, 0x17171a, 0, 0.0045), minute = needle(192, 13, 0x17171a, 0, 0.0048), second = needle(204, 5, 0xf05a1a, 46, 0.0051);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(13 * px, 13 * px, 0.0006, 24), new THREE.MeshLambertMaterial({ color: 0xf05a1a }));
+    hub.rotation.x = Math.PI / 2; hub.position.z = 0.0052;
+    clock.add(hub);
+    group.userData.setTime = (h, m, s) => {
+      hour.rotation.z = -((h % 12) + m / 60) / 12 * 2 * Math.PI;
+      minute.rotation.z = -(m + s / 60) / 60 * 2 * Math.PI;
+      second.rotation.z = -s / 60 * 2 * Math.PI;
+    };
+    group.userData.setTime(10, 9, 36);
+  }
   clock.rotation.x = -0.12;
   clock.position.set(cx, y0 + r + 0.0034, mat.z - 0.004);
   group.add(clock);
