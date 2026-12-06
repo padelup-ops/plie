@@ -1,0 +1,14 @@
+duo-hinge: usage: duo-hinge open | close | half | set <degrees> | get | status | resize start [WxH] | set <WxH> | get | stop
+88:    start)
+100:    set)
+112:    get)
+117:    stop)
+130:    *) die "usage: duo-hinge resize start [WxH] | set <WxH> | get | stop" ;;
+142:  open) set_angle 180 ;;
+143:  close) set_angle 0 ;;
+144:  half) set_angle 90 ;;
+145:  set)
+149:  get) xcrun simctl spawn "$DEVICE" "$(helper_path)" get ;;
+150:  status)
+154:  resize) resize "${2:-}" "${3:-}" ;;
+155:  *) die "usage: duo-hinge open | close | half | set <degrees> | get | status | resize start [WxH] | set <WxH> | get | stop" ;;

@@ -1,0 +1,12 @@
+runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 device=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+open : /Users/runner/work/_temp/7c639c77-a66a-4bed-963d-ba59d0a9db01.sh: line 3:  5782 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+open : /Users/runner/work/_temp/hinge/scripts/duo-hinge: line 42: echo: write error: Broken pipe
+open :     • name: LCD-1
+open :     • nativeSize: (2007.0, 2853.0)
+open :     • active: false
+open : Main display orientation: portrait, non-flat orientation: portrait, orientation not locked
+close : 0.0
+close :     • name: LCD-1
+close :     • nativeSize: (2007.0, 2853.0)
+close :     • active: false
+close : Main display orientation: portrait, non-flat orientation: portrait, orientation not locked
