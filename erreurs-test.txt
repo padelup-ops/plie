@@ -1,0 +1,11 @@
+741-2026-12-06 04:02:12.604 xcodebuild[6910:24433] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+742-2026-12-06 04:02:12.605 xcodebuild[6910:24433] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+743:IOSurfaceClientSetSurfaceNotify failed e00002c7
+744:2026-12-06 04:05:45.797178+0000 Foldpaper[8535:30556] fopen failed for data file: errno = 2 (No such file or directory)
+745:2026-12-06 04:05:49.444223+0000 Foldpaper[8535:30556] fopen failed for data file: errno = 2 (No such file or directory)
+746-2026-12-06 04:05:49.470468+0000 Foldpaper[8535:30556] [error] building pipeline plane_color-ca16feba4 took 3.673446 seconds
+747-2026-12-06 04:05:50.010281+0000 Foldpaper[8535:30556] [XPCErrors] non-launching port is incompatible with service identifier "com.apple.PointerUI.pointeruid.default-service"
+748-2026-12-06 04:05:50.753669+0000 Foldpaper[8535:33405] [framework] CoreUI: CUIThemeStore: No theme registered with id=0
+749-2026-12-06 04:05:50.764984+0000 Foldpaper[8535:33405] [framework] CoreUI: CUIThemeStore: No theme registered with id=0
+750-Test Suite 'All tests' started at 2026-12-06 04:06:01.260.
+751-Test Suite 'All tests' passed at 2026-12-06 04:06:01.263.
