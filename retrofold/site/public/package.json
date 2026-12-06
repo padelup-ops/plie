@@ -1,0 +1,9 @@
+{
+  "name": "switch-iphone-guide",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@netlify/functions": "^6.1.2"
+  }
+}

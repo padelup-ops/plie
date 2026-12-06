@@ -6,7 +6,7 @@ code d'accès remis après paiement. La page publiée ne contient que le contenu
 
 Le code n'est écrit nulle part dans le dépôt. Pour le changer (code qui a fuité), reconstruire avec un autre code.
 """
-import base64, json, os, sys
+import base64, hashlib, html as html_lib, json, os, re, sys
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
@@ -18,6 +18,22 @@ ITERATIONS = 250_000
 def normalise(code):
     """Le code tel que la page le reforme à la saisie : majuscules, sans espace ni tiret."""
     return "".join(c for c in code.upper() if c.isalnum())
+
+
+def sections(html, ids):
+    """Le texte lisible des sections demandées de premium*.html (une ligne par paragraphe, élément de liste ou titre)."""
+    out = []
+    for sid in ids:
+        m = re.search(r'<section[^>]*\bid="' + re.escape(sid) + r'"[^>]*>(.*?)</section>', html, re.S)
+        if not m:
+            sys.exit(f"premium : section {sid} introuvable")
+        t = re.sub(r"<(script|style)\b.*?</\1>", " ", m.group(1), flags=re.S)
+        t = re.sub(r"<br\s*/?>|</(p|li|h[1-6]|div|tr|summary|figcaption)>", "\n", t)
+        t = re.sub(r"<[^>]+>", " ", t)
+        t = html_lib.unescape(t).replace("\u00a0", " ").replace("\u202f", " ")
+        lines = [re.sub(r"[ \t]+", " ", l).strip() for l in t.split("\n")]
+        out.append("\n".join(l for l in lines if l))
+    return "\n\n".join(out)
 
 
 def coffre(html, code):
@@ -59,11 +75,20 @@ def main():
 <meta name="theme-color" content="#020604">
 </head><body>
 """
-    pub = os.path.join(HERE, "dist", "public")
+    pub = os.path.join(HERE, "public", "web")
     os.makedirs(pub, exist_ok=True)
     with open(os.path.join(pub, "index.html"), "w", encoding="utf-8") as f:
         f.write(head + out + "\n</body></html>\n")
-    print("dist/public/index.html : la page complète pour Netlify")
+    print("public/web/index.html : la page complète pour Netlify")
+    # Pour l'assistant du site public (public/netlify/functions/assistant.mts) : le texte du guide par langue et par
+    # parcours, et l'empreinte du code d'accès (jamais le code). Ce fichier n'est pas servi : il part avec la fonction.
+    texte = {lang: {"iphone": sections(src, ["guide", "fulldex", "depannage"]), "appletv": sections(src, ["guide-tv"])}
+             for lang, src in (("fr", premium), ("en", read("premium.en.html")))}
+    texte["hash"] = hashlib.sha256(normalise(code).encode()).hexdigest()
+    fn = os.path.join(HERE, "public", "netlify", "functions", "guide.json")
+    with open(fn, "w", encoding="utf-8") as f:
+        json.dump(texte, f, ensure_ascii=False, indent=1)
+    print(f"public/netlify/functions/guide.json : {os.path.getsize(fn) // 1024} Ko de guide pour l'assistant")
 
 
 if __name__ == "__main__":

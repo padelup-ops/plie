@@ -427,7 +427,6 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   "use strict";
   // Le paiement : le bouton (#pay) ouvre la page Gumroad du guide (Apple Pay, Google Pay, carte, PayPal) ; Gumroad
   // affiche le code d'accès juste après le paiement et l'envoie par e-mail.
-  if (!(window.claude && window.claude.use)) { var inclChat = document.getElementById("incl-chat"); if (inclChat) inclChat.remove(); }
   // Le contenu payant, chiffré avec le code d'accès (voir build.py).
   var COFFRE = /*__COFFRE__*/null;   // { fr: …, en: … }
   var KEY_CODE = "retrofold-guide-code", KEY_DONE = "retrofold-guide-fait";
@@ -556,7 +555,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
       html += '<div class="f-scene" style="--at:28.75s;--dur:3.75s"><div class="f-h1 f-pop" style="--d:.3s">' + T("Tes clés.") + '</div><div class="f-h1 f-pop" style="--d:.8s">' + T("Ton firmware.") + "</div>" +
         '<div class="f-h1 f-pop" style="--d:1.3s"><em>' + T("Tes jeux.") + '</em></div><p class="f-sub f-pop" style="--d:2s">' + T("Rien n'est fourni : tu utilises les fichiers de ta propre console.") + "</p></div>" +
         '<div class="f-scene f-last" style="--at:32.5s;--dur:7s"><div class="f-veil f-pop" style="--d:.2s"><p class="f-eyebrow f-pop" style="--d:.4s">&gt; ' + T("accès complet") + "</p>" +
-        '<div class="f-h2 f-pop" style="--d:.6s">' + T("Le guide,") + " <em>" + T("pas à pas.") + '</em></div><p class="f-sub f-pop" style="--d:.9s">' + T(window.claude && window.claude.use ? "8 étapes · dépannage · assistant" : "8 étapes · dépannage") + "<br>" + T("iPhone et iPad") + "</p>" +
+        '<div class="f-h2 f-pop" style="--d:.6s">' + T("Le guide,") + " <em>" + T("pas à pas.") + '</em></div><p class="f-sub f-pop" style="--d:.9s">' + T("8 étapes · dépannage · assistant") + "<br>" + T("iPhone et iPad") + "</p>" +
         '<p class="f-price f-zoom" style="--d:1.4s">' + T("9,99 $") + '</p><p class="f-small f-pop" style="--d:2s">' + T("Émulation expérimentale : tous les jeux ne tournent pas. MeloNX et StikDebug sont des logiciels libres (AGPL v3). Site non affilié à Nintendo ni à Apple.") + "</p></div></div>" +
         '<div class="f-dots">' + steps.map(function (_, i) { return '<i style="--on:' + (AT + i * STEP + 0.15) + 's"></i>'; }).join("") + "</div>";
       stage.innerHTML = html;
@@ -902,13 +901,21 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   function initChat() {
     var log = $("chat-log"), form = $("chat-form"), input = $("chat-input"), send = $("chat-send");
     var turns = [], busy = false, ask = null;
-    function off() {
-      // Hors claude.ai (le site public), l'assistant n'existe pas : sa section disparaît, comme sa mention dans l'offre.
-      if (!(window.claude && window.claude.use)) { var a = $("assistant"); if (a) a.remove(); return; }
-      form.hidden = true; $("chat-chips").hidden = true; $("chat-off").hidden = false;
-    }
+    function off() { form.hidden = true; $("chat-chips").hidden = true; $("chat-off").hidden = false; }
     function bubble(kind, text) { var d = document.createElement("div"); d.className = "msg " + kind; d.textContent = text; log.appendChild(d); return d; }
-    var ready = (window.claude && window.claude.use) ? window.claude.use("sample") : Promise.resolve(null);
+    // Sur claude.ai : le modèle de la page. Sur le site public (Netlify) : la fonction /api/assistant, qui vérifie le code
+    // d'accès et garde le texte du guide côté serveur (la question part seule, sans le guide).
+    var hosted = !!(window.claude && window.claude.use);
+    function viaSite(messages) {
+      return fetch("/api/assistant", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: unlockedWith, lang: lang, track: document.documentElement.dataset.track === "appletv" ? "appletv" : "iphone", messages: messages })
+      }).then(function (r) {
+        if (r.ok) return r.json().then(function (j) { return { text: String(j.text || "") }; });
+        throw { code: r.status === 429 ? "rate_limited" : (r.status === 503 || r.status === 403 || r.status === 404) ? "not_granted" : "failed" };
+      });
+    }
+    var ready = hosted ? window.claude.use("sample") : Promise.resolve(viaSite);
     ready.then(function (fn) { if (fn) ask = fn; else off(); }, off);
 
     function brief() {
@@ -934,7 +941,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
       turns.push({ role: "user", content: text });
       var recent = turns.slice(-9);
       while (recent.length && recent[0].role !== "user") recent.shift();
-      var messages = recent.map(function (t, i) { return { role: t.role, content: i === 0 ? brief() + t.content : t.content }; });
+      var messages = recent.map(function (t, i) { return { role: t.role, content: i === 0 && hosted ? brief() + t.content : t.content }; });
       var out = bubble("bot", "…");
       try {
         var res = await ask(messages, { cache: false, modelTier: "quick", onText: function (p) { out.textContent = p.text; } });

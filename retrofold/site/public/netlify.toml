@@ -1,5 +1,9 @@
+# Le site public du guide : la page (web/) et l'assistant (netlify/functions/assistant.mts, servi sur /api/assistant).
 [build]
-  publish = "."
+  publish = "web"
+
+[functions]
+  directory = "netlify/functions"
 
 [[headers]]
   for = "/*"
