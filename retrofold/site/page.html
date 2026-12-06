@@ -142,6 +142,8 @@ html[data-track="iphone"] [data-track="appletv"], html[data-track="appletv"] [da
 .incl li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); }
 .incl li::before { content: "[+]"; color: var(--bright); }
 .pay-note { margin-top: 12px; font-size: 0.92rem; color: var(--amber); }
+.pay-steps { margin: 16px 0 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
+.pay-steps li::marker { color: var(--bright); }
 .code-form { display: flex; flex-direction: column; gap: 10px; border-top: 1px dashed var(--line); padding-top: 20px; }
 .code-form label { color: var(--white); }
 .code-row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -336,8 +338,12 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
         <li><span><strong>Les mises à jour du guide</strong>, sans repayer.</span></li>
       </ul>
       <div>
-        <button type="button" class="btn btn-signal" id="pay">Débloquer pour 9,90 €</button>
-        <p class="pay-note" id="pay-note" hidden>Le paiement n'est pas encore ouvert. Si tu as déjà un code d'accès, saisis-le ci-dessous.</p>
+        <a class="btn btn-signal" id="pay" href="https://www.paypal.com/qrcodes/p2pqrc/ZVHCJ9JFULQCJ" target="_blank" rel="noopener noreferrer">Débloquer pour 9,90 €</a>
+        <ol class="pay-steps">
+          <li>Le bouton ouvre PayPal : envoie <strong>9,90 €</strong>.</li>
+          <li>Dans le message du paiement, écris <strong>ton adresse e-mail</strong>.</li>
+          <li>Tu reçois ton code d'accès par e-mail une fois le paiement vérifié, puis tu le saisis ci-dessous.</li>
+        </ol>
       </div>
       <form class="code-form" id="code-form">
         <label for="code">&gt; Tu as déjà un code d'accès ?</label>
@@ -419,8 +425,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
 <script>
 (function () {
   "use strict";
-  // Lien de paiement (un lien Stripe, par exemple). Vide : le bouton dit que le paiement n'est pas encore ouvert.
-  var PAY_URL = "";
+  // Le paiement : le lien PayPal du bouton (#pay) ; le code d'accès est envoyé à la main, par e-mail.
   // Le contenu payant, chiffré avec le code d'accès (voir build.py).
   var COFFRE = /*__COFFRE__*/null;   // { fr: …, en: … }
   var KEY_CODE = "retrofold-guide-code", KEY_DONE = "retrofold-guide-fait";
@@ -660,10 +665,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   }
 
   $("code-form").addEventListener("submit", function (ev) { ev.preventDefault(); tryCode($("code").value, false); });
-  $("pay").addEventListener("click", function () {
-    if (PAY_URL) { var a = document.createElement("a"); a.href = PAY_URL; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
-    else { $("pay-note").hidden = false; }
-  });
+
   applyLang();
   // Le parcours : iPhone (par défaut) ou Apple TV ; l'adresse #iphone ou #appletv le choisit, et il est gardé.
   var KEY_TRACK = "retrofold-guide-parcours";
