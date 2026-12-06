@@ -1,5 +1,5 @@
 # Captures de Déjà Vu sur le simulateur iPhone Duo. Modifier ce fichier relance le workflow « Déjà Vu - captures ».
 # poses : close, open, half, set_110, avec au besoin @orientation (half@portrait) ou @resize (écran intérieur tenu debout).
 # routes : mirror loop frozen wheel grid paywall settings, et bend (on plie vraiment la charnière du simulateur).
-poses=set_110 open half@resize
-routes=mirror wheel bend
+poses=close set_110 open
+routes=mirror wheel bend settings paywall
