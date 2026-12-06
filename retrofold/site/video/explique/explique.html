@@ -47,6 +47,13 @@ svg#leads { position:absolute; inset:0; width:100%; height:100%; pointer-events:
 .sq #end .price { font-size:170px; }
 #end p { font-family:"DejaVu Sans Mono", monospace; font-size:32px; color:var(--dim); }
 #end small { font-family:"DejaVu Sans Mono", monospace; font-size:22px; color:var(--dim); max-width:860px; line-height:1.45; }
+#pipe { position:absolute; left:60px; right:60px; top:1430px; display:flex; align-items:center; justify-content:center; gap:14px; opacity:0; }
+.sq #pipe { top:840px; transform:scale(.82); }
+#pipe .box { font-family:"DejaVu Sans Mono", monospace; font-size:24px; line-height:1.35; text-align:center; border:2px solid rgba(242,245,248,.6); background:rgba(11,15,23,.86); padding:14px 16px; width:270px; opacity:0; }
+#pipe .box b { display:block; color:var(--ink); letter-spacing:.06em; font-size:26px; }
+#pipe .box span { color:var(--dim); }
+#pipe .box.ok { border-color:var(--green); } #pipe .box.ok b { color:var(--green); }
+#pipe .arr { color:var(--green); font-size:44px; opacity:0; }
 #wave { position:absolute; left:70px; bottom:110px; display:flex; gap:8px; align-items:center; height:80px; }
 .sq #wave { bottom:60px; }
 #wave i { width:10px; background:var(--green); border-radius:5px; opacity:.85; }
@@ -65,10 +72,12 @@ svg#leads { position:absolute; inset:0; width:100%; height:100%; pointer-events:
 <div id="cap"></div>
 <div id="wave"></div>
 <div id="src"></div>
+<div id="pipe"></div>
 <div id="end"></div>
 <script type="module">
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const E = window.EXP || { lang: "fr", square: false, total: 30, segs: [] };
 const SQ = !!E.square, W = 1080, H = SQ ? 1080 : 1920;
@@ -78,16 +87,22 @@ const TX = FR ? {
   ios: ["SYSTÈME", "iOS 27"], dev: ["MODE DÉVELOPPEUR", "à activer"], jit: ["JIT", "refusé aux apps"], chip: ["PUCE", "code du jeu traduit à la volée"],
   interp: "interpréteur", jitl: "JIT", slow: "lent", fast: "rapide", stik: ["STIKDEBUG", "débogueur, sur l'iPhone"], melon: ["MELONX", "émulateur Switch"],
   pair: ["RÉGLAGES", "Mode développeur › Pair with…"], vpn: ["LOCALDEVVPN", "l'iPhone → lui-même"], on: ["JIT", "actif"], games: ["TES JEUX", "tirés de ta console"],
-  steps: ["1 lien", "1 code", "JIT", "tes jeux"], endH: "Le tuto complet", price: "9,90 €", endP: "iPhone et iPad · iOS 27",
-  endS: "Expérimental : tous les jeux ne tournent pas. Aucun jeu, clé ni firmware fourni. MeloNX et StikDebug sont des logiciels libres. Non affilié à Nintendo ni à Apple.",
-  src: "MeloNX · StikDebug · LocalDevVPN", screenA: "Bibliothèque", screenB: "JIT actif",
+  steps: ["1 lien", "1 code", "JIT", "tes jeux"], endH: "Le tuto complet", price: "9,90 €", endP: "iPhone, iPad · Apple TV avec un Mac",
+  endS: "Expérimental : tous les jeux ne tournent pas. Aucun jeu, clé ni firmware fourni. MeloNX, StikDebug et TVPort sont des logiciels libres. Non affilié à Nintendo ni à Apple.",
+  src: "MeloNX · StikDebug · LocalDevVPN · TVPort", screenA: "Bibliothèque", screenB: "JIT actif",
+  console: ["CONSOLE", "tes jeux, ta console"], tvp: ["TVPORT", "pas un émulateur"], tvbox: ["APPLE TV 4K", "tvOS 26 ou plus"],
+  pipe: [["JEU SWITCH", "ton .nsp / .xci"], ["MAC · TVPORT", "traduction, une fois"], ["APP APPLE TV", "code natif + Metal"]],
+  native: ["PUCE", "le code du jeu, exécuté tel quel"], mac: ["MAC", "nécessaire pour préparer"],
 } : {
   ios: ["SYSTEM", "iOS 27"], dev: ["DEVELOPER MODE", "to turn on"], jit: ["JIT", "denied to apps"], chip: ["CHIP", "game code translated on the fly"],
   interp: "interpreter", jitl: "JIT", slow: "slow", fast: "fast", stik: ["STIKDEBUG", "a debugger, on the iPhone"], melon: ["MELONX", "Switch emulator"],
   pair: ["SETTINGS", "Developer Mode › Pair with…"], vpn: ["LOCALDEVVPN", "iPhone → itself"], on: ["JIT", "on"], games: ["YOUR GAMES", "from your console"],
-  steps: ["1 link", "1 code", "JIT", "your games"], endH: "The full guide", price: "€9.90", endP: "iPhone and iPad · iOS 27",
-  endS: "Experimental: not every game runs. No games, keys or firmware provided. MeloNX and StikDebug are free software. Not affiliated with Nintendo or Apple.",
-  src: "MeloNX · StikDebug · LocalDevVPN", screenA: "Library", screenB: "JIT on",
+  steps: ["1 link", "1 code", "JIT", "your games"], endH: "The full guide", price: "€9.90", endP: "iPhone, iPad · Apple TV with a Mac",
+  endS: "Experimental: not every game runs. No games, keys or firmware provided. MeloNX, StikDebug and TVPort are free software. Not affiliated with Nintendo or Apple.",
+  src: "MeloNX · StikDebug · LocalDevVPN · TVPort", screenA: "Library", screenB: "JIT on",
+  console: ["CONSOLE", "your games, your console"], tvp: ["TVPORT", "not an emulator"], tvbox: ["APPLE TV 4K", "tvOS 26 or later"],
+  pipe: [["SWITCH GAME", "your .nsp / .xci"], ["MAC · TVPORT", "translated once"], ["APPLE TV APP", "native code + Metal"]],
+  native: ["CHIP", "the game's code, run as is"], mac: ["MAC", "needed to prepare it"],
 };
 const seg = id => E.segs.find(s => s.id === id) || { start: 0, dur: 0 };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -132,6 +147,49 @@ const loopGeo = new THREE.TubeGeometry(loopCurve, 200, .035, 10, false);
 const loopMat = new THREE.MeshBasicMaterial({ color: 0x56f27a, transparent: true, opacity: 0 });
 const loop = new THREE.Mesh(loopGeo, loopMat); phone.add(loop);
 const pulse = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe9ffef, transparent: true, opacity: 0 })); phone.add(pulse);
+// la console hybride (stylisée : écran et deux manettes détachables, aux couleurs du guide)
+const consoleG = new THREE.Group(); scene.add(consoleG);
+const gameC = document.createElement("canvas"); gameC.width = 1024; gameC.height = 576;
+const gctx = gameC.getContext("2d"); const gameTex = new THREE.CanvasTexture(gameC); gameTex.colorSpace = THREE.SRGBColorSpace;
+function drawGame(t) { // un petit jeu de plateforme, dessiné ici
+  const c = gctx, w = 1024, h = 576; const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#1d3f7a"); g.addColorStop(1, "#4d9bd1"); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = "#ffd25a"; c.beginPath(); c.arc(820, 110, 56, 0, 7); c.fill();
+  const off = (t * 120) % 340;
+  c.fillStyle = "#2a6b45"; for (let i = -1; i < 5; i++) { c.beginPath(); c.ellipse(i * 340 - off + 170, 470, 230, 120, 0, Math.PI, 0); c.fill(); }
+  c.fillStyle = "#3a2a1f"; c.fillRect(0, 470, w, 106); c.fillStyle = "#5bbf5b"; c.fillRect(0, 462, w, 16);
+  c.fillStyle = "#e9e2c9"; for (let i = 0; i < 4; i++) { const x = (i * 300 - off * 1.4 + 2000) % 1300 - 100; c.fillRect(x, 330, 90, 26); }
+  const jy = 410 - Math.abs(Math.sin(t * 3.2)) * 120; c.fillStyle = "#ff6b6b"; c.fillRect(300, jy, 48, 52); c.fillStyle = "#fff"; c.fillRect(326, jy + 12, 10, 10);
+  gameTex.needsUpdate = true;
+}
+const consoleBody = new THREE.Group(); consoleG.add(consoleBody);
+consoleBody.add(new THREE.Mesh(new RoundedBoxGeometry(2.3, 1.08, .13, 6, .06), new THREE.MeshStandardMaterial({ color: 0x1b2028, metalness: .6, roughness: .35 })));
+const cscreen = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 1.17 * .86), new THREE.MeshBasicMaterial({ map: gameTex })); cscreen.position.z = .068; consoleBody.add(cscreen);
+function joy(color, side) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new RoundedBoxGeometry(.46, 1.08, .17, 6, .14), new THREE.MeshStandardMaterial({ color, metalness: .1, roughness: .45 })));
+  const dark = new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: .6 });
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, .08, 24), dark); stick.rotation.x = Math.PI / 2; stick.position.set(0, side < 0 ? .22 : -.12, .11); g.add(stick);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(.1, 24, 12, 0, 6.3, 0, 1.2), dark); cap.rotation.x = Math.PI / 2; cap.position.set(0, stick.position.y, .15); g.add(cap);
+  const by = side < 0 ? -.2 : .22;
+  [[0, .085], [.085, 0], [0, -.085], [-.085, 0]].forEach(([x, y]) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(.038, .038, .04, 20), dark); b.rotation.x = Math.PI / 2; b.position.set(x, by + y, .1); g.add(b); });
+  g.position.x = side * 1.38; return g;
+}
+const joyL = joy(0x2fd6b5, -1), joyR = joy(0x8f7cff, 1); consoleG.add(joyL); consoleG.add(joyR);
+// un modèle fourni (console.glb à côté de la page) remplace la console dessinée ici
+if (E.consoleModel) new GLTFLoader().load(E.consoleModel, gltf => {
+  const m = gltf.scene; const box = new THREE.Box3().setFromObject(m); const size = box.getSize(new THREE.Vector3()); const k = 3.2 / Math.max(size.x, size.y, size.z);
+  m.scale.setScalar(k); m.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(k)); consoleG.clear(); consoleG.add(m); window.modelReady = true;
+}, undefined, () => { window.modelReady = true; }); else window.modelReady = true;
+// le téléviseur et le boîtier Apple TV
+const tvG = new THREE.Group(); scene.add(tvG);
+tvG.add(new THREE.Mesh(new RoundedBoxGeometry(4.4, 2.55, .09, 4, .04), new THREE.MeshStandardMaterial({ color: 0x0e1116, metalness: .7, roughness: .3 })));
+const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.24, 2.39), new THREE.MeshBasicMaterial({ map: gameTex })); tvScreen.position.z = .047; tvG.add(tvScreen);
+const stand = new THREE.Mesh(new THREE.BoxGeometry(1.4, .08, .5), new THREE.MeshStandardMaterial({ color: 0x1b2028, metalness: .8, roughness: .3 })); stand.position.set(0, -1.6, 0); tvG.add(stand);
+const neck = new THREE.Mesh(new THREE.BoxGeometry(.18, .35, .1), stand.material); neck.position.set(0, -1.42, -.05); tvG.add(neck);
+const atv = new THREE.Mesh(new RoundedBoxGeometry(.9, .3, .9, 6, .12), new THREE.MeshStandardMaterial({ color: 0x0b0d10, metalness: .5, roughness: .18 }));
+atv.position.set(1.7, -1.5, .7); tvG.add(atv);
+const atvLed = new THREE.Mesh(new THREE.BoxGeometry(.05, .02, .01), new THREE.MeshBasicMaterial({ color: 0xffffff })); atvLed.position.set(1.7, -1.5, 1.16); tvG.add(atvLed);
+
 // des particules dans le fond
 const starsGeo = new THREE.BufferGeometry(); const sp = [];
 for (let i = 0; i < 500; i++) { const r = (n) => Math.sin(i * 12.9898 + n * 78.233) * 43758.5453 % 1; sp.push(r(1) * 14, r(2) * 18, -4 - Math.abs(r(3)) * 8); }
@@ -178,16 +236,23 @@ function layoutCalls(t) {
 }
 const P = (x, y, z, obj = phone) => () => obj.localToWorld(new THREE.Vector3(x, y, z));
 const s1 = seg("switch"), s2 = seg("jit"), s3 = seg("lent"), s4 = seg("debug"), s5 = seg("code"), s6 = seg("vpn"), s7 = seg("melonx"), s8 = seg("fin");
-callout("ios", TX.ios, "", P(.6, 1.2, .1), "right", s1.start + .6, s2.start + .2);
-callout("dev", TX.dev, "warn", P(-.6, -.9, .1), "left", s1.start + 1.2, s2.start + .2);
+const sTv = seg("tv"), sPr = seg("principe"), sPu = seg("puce");
+const etAt = (s1.words.find(w => /^(Et|And)$/.test(w.w)) || { t: s1.start + 1.2 }).t;
+callout("console", TX.console, "", P(-.9, .3, .1, consoleG), "left", s1.start + .3, etAt + .2, -150);
+callout("tvp", TX.tvp, "ok", P(-1.4, .9, .05, tvG), "right", sTv.start + .6, sPr.start + .2, -170);
+callout("tvbox", TX.tvbox, "", P(1.7, -1.35, .7, tvG), "left", sTv.start + 1.0, sPr.start + .2, 120);
+callout("native", TX.native, "ok", P(.3, .35, .08, chip), "right", sPu.start + .4, s8.start + .3);
+callout("mac", TX.mac, "warn", P(-.45, -.4, .08, chip), "left", sPu.start + 1.4, s8.start + .3, 140);
+callout("ios", TX.ios, "", P(.6, 1.2, .1), "right", etAt + .4, s2.start + .2);
+callout("dev", TX.dev, "warn", P(-.6, -.9, .1), "left", etAt + .8, s2.start + .2);
 callout("jit", TX.jit, "warn", P(.3, .35, .08, chip), "right", s2.start + .5, s3.start + s3.dur);
 callout("chip", TX.chip, "", P(-.45, -.4, .08, chip), "left", s2.start + 1.0, s3.start + s3.dur);
 callout("stik", TX.stik, "ok", P(-.1, 1.0, .1), "left", s4.start + .5, s5.start + .2);
 callout("melon", TX.melon, "", P(-.45, 1.0, .1), "right", s4.start + 1.0, s5.start + .2);
 callout("pair", TX.pair, "ok", P(.2, .3, .1), "right", s5.start + .4, s6.start + .1, 80);
 callout("vpn", TX.vpn, "ok", () => phone.localToWorld(loopCurve.getPoint(.5).clone()), "right", s6.start + .8, s7.start + .1);
-callout("on", TX.on, "ok", P(-.3, .9, .1), "left", s7.start + .4, s8.start + .3, 90);
-callout("games", TX.games, "", P(.3, -.4, .1), "right", s7.start + 1.0, s8.start + .3);
+callout("on", TX.on, "ok", P(-.3, .9, .1), "left", s7.start + .4, sTv.start + .3, 90);
+callout("games", TX.games, "", P(.3, -.4, .1), "right", s7.start + 1.0, sTv.start + .3);
 
 // ---- légende mot par mot
 const cap = document.getElementById("cap");
@@ -212,6 +277,9 @@ const end = document.getElementById("end");
 end.innerHTML = `<h2></h2><div class="price"></div><p></p><small></small>`;
 end.querySelector("h2").textContent = TX.endH; end.querySelector(".price").textContent = TX.price; end.querySelector("p").textContent = TX.endP; end.querySelector("small").textContent = TX.endS;
 document.getElementById("src").textContent = TX.src;
+const pipe = document.getElementById("pipe");
+pipe.innerHTML = TX.pipe.map((b, i) => `<div class="box${i === 2 ? " ok" : ""}"><b></b><span></span></div>` + (i < 2 ? '<div class="arr">→</div>' : "")).join("");
+[...pipe.querySelectorAll(".box")].forEach((el, i) => { el.querySelector("b").textContent = TX.pipe[i][0]; el.querySelector("span").textContent = TX.pipe[i][1]; });
 const wave = document.getElementById("wave"); wave.innerHTML = "<i></i>".repeat(9);
 
 function flat(t) {
@@ -220,10 +288,12 @@ function flat(t) {
   bars[0].style.width = (ease((t - s3.start - .5) / 1.2) * 16) + "%"; bars[1].style.width = (ease((t - s3.start - .9) / 1.2) * 96) + "%";
   const dg = clamp(ramp(t, s5.start) * (1 - ramp(t, s6.start, .3))); digits.style.opacity = dg;
   [...digits.children].forEach((b, i) => b.style.opacity = clamp((t - s5.start - .4 - i * .18) / .12));
-  const tlA = clamp(ramp(t, s7.start + .2) * (1 - ramp(t, s8.start, .3))); tl.style.opacity = tlA;
+  const tlA = clamp(ramp(t, s7.start + .2) * (1 - ramp(t, sTv.start, .3))); tl.style.opacity = tlA;
   const prog = clamp((t - s7.start - .3) / Math.max(.8, s7.dur - .5));
   tl.querySelector(".fill").style.width = (prog * 100) + "%";
   [...tl.querySelectorAll(".pt")].forEach((p, i) => p.classList.toggle("on", prog >= i / 3 - .01));
+  const pp = clamp(ramp(t, sPr.start + .2) * (1 - ramp(t, sPu.start + .2, .3))); pipe.style.opacity = pp;
+  const kids = [...pipe.children]; kids.forEach((el, i) => el.style.opacity = clamp((t - sPr.start - .4 - i * .45) / .25));
   end.style.opacity = ramp(t, s8.start + s8.dur * .45, .5);
   const speaking = E.segs.some(s => t >= s.start && t < s.start + s.dur);
   [...wave.children].forEach((b, i) => { const h = speaking ? 14 + Math.abs(Math.sin(t * 13 + i * 1.7) * Math.cos(t * 5.3 + i)) * 60 : 8; b.style.height = h + "px"; });
@@ -232,15 +302,19 @@ function flat(t) {
 // ---- caméra et objets : une position par plan, une transition douce de l'une à l'autre
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const HIDE = { pos: V(2.5, 0, -30), rot: V(0, 0, 0) };
+const OFF = { pos: V(0, -9, 0), rot: V(0, 0, 0) };
 const STATES = {
-  switch: { phone: { pos: V(0, -.25, 0), rot: V(.08, -.35, -.04) }, chip: HIDE, cam: 7.2, loop: 0 },
+  switch: { phone: { pos: V(.5, -.95, -.6), rot: V(.08, -.35, -.04) }, chip: HIDE, cam: 7.6, loop: 0, cons: { pos: V(-.45, 1.0, -2.2), rot: V(.1, .35, .05) } },
   jit:    { phone: { pos: V(-1.7, -.3, -1.2), rot: V(.05, .55, 0) }, chip: { pos: V(.55, .15, 1.3), rot: V(-.2, -.3, .05) }, cam: 7.0, loop: 0 },
   lent:   { phone: { pos: V(-1.8, -.3, -1.4), rot: V(.05, .6, 0) }, chip: { pos: V(.5, .35, 1.4), rot: V(-.15, -.15, .02) }, cam: 7.0, loop: 0 },
   debug:  { phone: { pos: V(0, -.25, 0), rot: V(.04, -.18, -.02) }, chip: HIDE, cam: 7.6, loop: 0 },
   code:   { phone: { pos: V(0, .05, 0), rot: V(.04, -.12, 0) }, chip: HIDE, cam: 9.4, loop: 0 },
   vpn:    { phone: { pos: V(-.9, -.25, 0), rot: V(.04, -.15, 0) }, chip: HIDE, cam: 8.8, loop: 1 },
   melonx: { phone: { pos: V(0, .1, 0), rot: V(.05, -.25, -.02) }, chip: HIDE, cam: 7.9, loop: 0 },
-  fin:    { phone: { pos: V(0, .1, 0), rot: V(.05, -.25, -.02) }, chip: HIDE, cam: 7.9, loop: 0 },
+  tv:       { phone: OFF, chip: HIDE, cam: 12.2, loop: 0, tv: { pos: V(0, .15, 0), rot: V(.05, -.28, 0) } },
+  principe: { phone: OFF, chip: HIDE, cam: 12.6, loop: 0, tv: { pos: V(0, .55, -.6), rot: V(.03, -.12, 0) } },
+  puce:     { phone: OFF, chip: { pos: V(.6, -1.0, 2.6), rot: V(-.25, -.35, .05) }, cam: 11.0, loop: 0, tv: { pos: V(-.6, .65, -1.4), rot: V(.03, .2, 0) } },
+  fin:      { phone: OFF, chip: HIDE, cam: 11.0, loop: 0, tv: { pos: V(-.6, .65, -1.4), rot: V(.03, .2, 0) } },
 };
 const lerpV = (a, b, k) => a.clone().lerp(b, k);
 function pose(t) {
@@ -254,7 +328,20 @@ function pose(t) {
   chip.position.copy(lerpV(prev.chip.pos, cur.chip.pos, k)); chip.position.y += dy;
   chip.rotation.setFromVector3(lerpV(prev.chip.rot, cur.chip.rot, k)); chip.rotation.y += Math.sin(t * .5) * .05;
   // à l'entrée : le téléphone arrive en tournant
-  const arrive = ease((t - s1.start + .4) / 1.6); phone.rotation.y += (1 - arrive) * 1.5; phone.position.y -= (1 - arrive) * 1.3;
+  const arrive = ease((t - etAt + .2) / 1.3); phone.rotation.y += (1 - arrive) * 1.5; phone.position.y -= (1 - arrive) * 6;
+  const TVOFF = { pos: V(0, 0, -30), rot: V(0, 0, 0) }, CONS_OFF = { pos: V(-6, 2, -4), rot: V(0, .8, 0) };
+  const ctv = cur.tv || TVOFF, ptv = prev.tv || TVOFF;
+  tvG.position.copy(lerpV(ptv.pos, ctv.pos, k)); tvG.position.y += dy; tvG.rotation.setFromVector3(lerpV(ptv.rot, ctv.rot, k)); tvG.rotation.y += Math.sin(t * .35) * .03;
+  // la console : seule et centrée au début, puis elle s'écarte quand l'iPhone arrive (« Et un iPhone »)
+  const split = ease((t - etAt + .1) / .8);
+  const cc = cur.cons || CONS_OFF, pc = prev.cons || CONS_OFF;
+  const consPos = lerpV(pc.pos, cc.pos, k), consRot = lerpV(pc.rot, cc.rot, k);
+  if (E.segs[i] && E.segs[i].id === "switch") { consPos.lerpVectors(V(0, .25, .8), cc.pos, split); consRot.lerpVectors(V(.05, -.25 + Math.sin(t * .6) * .15, 0), cc.rot, split); }
+  consoleG.position.copy(consPos); consoleG.position.y += dy; consoleG.rotation.setFromVector3(consRot);
+  const pop = ease((t - s1.start + .2) / 1.0); consoleG.scale.setScalar(.6 + .4 * pop);
+  joyL.position.x = -1.38 - Math.max(0, Math.sin(Math.PI * clamp((t - s1.start - .2) / 1.4))) * .35; joyR.position.x = -joyL.position.x;
+  for (const o of [tvG, chip, consoleG, phone]) o.visible = o.position.z > -15 && o.position.y > -7 && o.position.x > -5.5;
+  drawGame(t);
   const z = (prev.cam + (cur.cam - prev.cam) * k) * sq;
   cam.position.set(0, .15, z); cam.lookAt(0, SQ ? -.15 : 0, 0);
   const lp = prev.loop + (cur.loop - prev.loop) * k; loopMat.opacity = lp; pulse.material.opacity = lp;
@@ -265,6 +352,6 @@ function pose(t) {
 window.seek = function (t) {
   pose(t); renderer.render(scene, cam); layoutCalls(t); caption(t); flat(t);
 };
-document.fonts.ready.then(() => { window.seek(0); window.ready = true; });
+document.fonts.ready.then(async () => { while (!window.modelReady) await new Promise(r => setTimeout(r, 50)); window.seek(0); window.ready = true; });
 </script>
 </body></html>

@@ -71,7 +71,8 @@ def main():
     os.makedirs(work, exist_ok=True)
     segs, total = timeline(voix, lang)
     params = os.path.join(work, "params.json")
-    json.dump({"lang": lang, "square": fmt == "carre", "total": total, "segs": segs}, open(params, "w"), ensure_ascii=False)
+    model = "console.glb" if os.path.exists(os.path.join(HERE, "console.glb")) else None
+    json.dump({"lang": lang, "square": fmt == "carre", "total": total, "segs": segs, "consoleModel": model}, open(params, "w"), ensure_ascii=False)
     node = ["node", os.path.join(HERE, "render.js")]
     if len(sys.argv) > 5:
         subprocess.run(node + [os.path.join(work, "essais"), params] + sys.argv[5:], check=True)
