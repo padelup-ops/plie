@@ -1,0 +1,278 @@
+<section class="block" id="guide" data-track="iphone">
+  <div class="block-head">
+    <p class="eyebrow">指南已解锁</p>
+    <h2>8 个步骤，按顺序来</h2>
+    <p class="lede">全部操作都在设备（iPhone 或 iPad）上完成。每完成一步就勾选一下：这个页面会在这台设备上记住你的进度。</p>
+  </div>
+  <div class="progress" aria-live="polite">
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">9</span> 个步骤已完成</p>
+  </div>
+
+  <ol class="steps">
+    <li class="step" data-step="1">
+      <details>
+        <summary><span class="num">01</span><span class="step-title">获取设备的标识符</span><span class="dur">2 分钟</span></summary>
+        <div class="step-body">
+          <p>这个 App 不在 App Store 上架：它是专门为某一台设备（iPhone 或 iPad）签名的。所以你需要这台设备的标识符，也就是 UDID，一串 25 个字符的编码，看起来像 <code>00008160-000A1B2C3D4E5F6A</code>。</p>
+          <ol>
+            <li>在 Safari 中打开一个可以读取 UDID 的服务。它会提示你安装一个小型描述文件。</li>
+            <li>在 <span class="path">设置 › 通用 › VPN与设备管理</span> 中批准该描述文件。随后页面会显示你的 UDID。</li>
+            <li>复制这个标识符，然后在同一位置删除该描述文件。</li>
+            <li>发送标识符，让对方为你签名安装包。你会收到两个安装链接。</li>
+          </ol>
+          <p class="note">标识符会经过你使用的那个服务。请选择你信任的服务。</p>
+          <label class="done"><input type="checkbox" id="done-1"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="2">
+      <details>
+        <summary><span class="num">02</span><span class="step-title">安装这两个 App</span><span class="dur">3 分钟</span></summary>
+        <div class="step-body">
+          <p>你收到了两个链接：一个用于 <strong>StikDebug</strong>，它让模拟器获得实时翻译游戏代码的权限（即 JIT）；另一个用于<strong>模拟器</strong>本身，也就是 MeloNX。</p>
+          <ol>
+            <li>完整复制第一个链接，粘贴到 Safari 的地址栏中。</li>
+            <li>轻点<strong>打开</strong>，然后轻点<strong>安装</strong>。图标会出现在主屏幕上。</li>
+            <li>对第二个链接重复同样的操作。</li>
+          </ol>
+          <p class="note">链接大约十分钟后失效。如果 iOS 提示“无法安装”，请重新索取链接。</p>
+          <label class="done"><input type="checkbox" id="done-2"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="3">
+      <details>
+        <summary><span class="num">03</span><span class="step-title">打开开发者模式</span><span class="dur">2 分钟 + 重启</span></summary>
+        <div class="step-body">
+          <p>只要这个模式没打开，iOS 就会拒绝打开以这种方式签名的 App。</p>
+          <ol>
+            <li>打开 <span class="path">设置 › 隐私与安全性 › 开发者模式</span>。安装好 App 之后，这一行才会出现。</li>
+            <li>打开开关，然后轻点<strong>重新启动</strong>。</li>
+            <li>设备重新启动后，轻点<strong>打开</strong>进行确认，并输入你的锁屏密码。</li>
+          </ol>
+          <div class="mock mock-toggle" aria-hidden="true"><span>开发者模式</span><i></i></div>
+          <label class="done"><input type="checkbox" id="done-3"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="4">
+      <details>
+        <summary><span class="num">04</span><span class="step-title">安装 LocalDevVPN</span><span class="dur">1 分钟</span></summary>
+        <div class="step-body">
+          <p>这是 App Store 上的一个免费 App。它不会把你的网络流量发送到任何地方：它只是让设备连接到自己，这样 StikDebug 才能和设备通信。</p>
+          <ol>
+            <li>从 App Store 安装 <strong>LocalDevVPN</strong>。</li>
+            <li>打开它，轻点 <strong>Connect</strong>（连接），并允许添加 VPN 配置。</li>
+          </ol>
+          <p class="note">每次玩游戏前都要重新连接它。</p>
+          <label class="done"><input type="checkbox" id="done-4"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="5">
+      <details>
+        <summary><span class="num">05</span><span class="step-title">将 StikDebug 与你的设备配对</span><span class="dur">3 分钟</span></summary>
+        <div class="step-body">
+          <p>在 iOS 27 和 iPadOS 27 或更高版本上，配对完全在设备上完成。在此之前的版本则需要一台电脑。</p>
+          <ol>
+            <li>打开 StikDebug。此时出现“Pairing file unavailable”（配对文件不可用）提示是正常的：轻点 <strong>Cancel</strong>（取消）。</li>
+            <li>轻点齿轮图标，然后选择 <span class="path">Pair a Device › Pair iPhone or iPad</span>。屏幕上会显示一个六位数代码。</li>
+            <li>不要关闭 StikDebug，打开 <span class="path">设置 › 隐私与安全性 › 开发者模式</span>，然后轻点 <strong>Pair with …</strong> 这一行。</li>
+            <li>输入代码。回到 StikDebug，你会看到“Pairing Complete”（配对完成）。</li>
+          </ol>
+          <div class="mock mock-code" aria-hidden="true"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></div>
+          <p class="note">没有看到“Pair with …”这一行？切换到“设置”时，StikDebug 必须保持打开并停留在配对界面。</p>
+          <label class="done"><input type="checkbox" id="done-5"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="6">
+      <details>
+        <summary><span class="num">06</span><span class="step-title">开启 JIT 并打开模拟器</span><span class="dur">1 分钟，每次启动</span></summary>
+        <div class="step-body">
+          <p>这是每次想玩游戏时都要重复的操作。</p>
+          <ol>
+            <li>确认 LocalDevVPN 已连接。</li>
+            <li>在 StikDebug 中，轻点“Enable JIT”列表里的 <strong>MeloNX</strong>。模拟器会在 JIT 开启的状态下打开。</li>
+          </ol>
+          <div class="mock mock-row" aria-hidden="true"><span>MeloNX</span><em>JIT 已开启</em></div>
+          <p class="note">请始终从 StikDebug 打开模拟器，而不是从主屏幕打开。如果画面卡住，请在 StikDebug 的设置中打开“Always Run Scripts”和“Silent Audio”。</p>
+          <label class="done"><input type="checkbox" id="done-6"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="7">
+      <details>
+        <summary><span class="num">07</span><span class="step-title">导入你的密钥和固件</span><span class="dur">5 分钟</span></summary>
+        <div class="step-body">
+          <p>模拟器需要两个从<strong>你自己的主机</strong>中导出的文件。本指南不提供其中任何一个。</p>
+          <ol>
+            <li>首次启动时会出现“Setup”界面。轻点 <strong>Import Keys</strong>，然后在“文件”App 中选择你的 <code>prod.keys</code> 文件。</li>
+            <li>轻点 <strong>Add Firmware</strong>，然后选择你的固件 <code>.zip</code> 压缩包。</li>
+            <li>固件安装期间，请让 App 保持打开约一分钟。</li>
+          </ol>
+          <p class="note">固件版本不能比密钥新，否则导入会失败。最简单的办法：在同一天、从同一台主机导出这两个文件。</p>
+          <label class="done"><input type="checkbox" id="done-7"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="8">
+      <details>
+        <summary><span class="num">08</span><span class="step-title">添加你的游戏</span><span class="dur">2 分钟</span></summary>
+        <div class="step-body">
+          <p>模拟器读取的是你自己游戏的副本，格式为 <code>.nsp</code> 和 <code>.xci</code>。</p>
+          <ol>
+            <li>在游戏库中轻点 <strong>+</strong>（“Add Game”），然后选择你的文件。</li>
+            <li>或者把文件放进 <span class="path">文件 › 我的 iPhone（或我的 iPad）› MeloNX › roms</span>。</li>
+            <li>轻点一款游戏即可启动。</li>
+          </ol>
+          <p class="note">游戏第一次启动会比之后慢一些。并非所有游戏都能运行：这取决于游戏本身和你设备的内存。</p>
+          <label class="done"><input type="checkbox" id="done-8"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="fulldex" data-track="iphone">
+  <div class="block-head">
+    <p class="eyebrow">附赠内容</p>
+    <h2>FullDex：宝可梦 DS 和 GBA 游戏，一块宽屏畅玩</h2>
+    <p class="lede">FullDex 是一款专为宝可梦 DS 和 GBA 游戏打造的免费启动器（GPL v3 许可证）：用一整幅宽屏画面取代 DS 的双屏，60 帧每秒，带有快捷菜单（Fly、Party、PC、Map…），并支持许多 ROM 改版。它既不需要 JIT，也不需要 StikDebug。</p>
+  </div>
+  <ol class="steps">
+    <li class="step" data-step="9">
+      <details>
+        <summary><span class="num">09</span><span class="step-title">安装并打开 FullDex</span><span class="dur">3 分钟</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>在 Safari 中打开 <strong>FullDex</strong> 的安装链接，然后轻点<strong>安装</strong>，和第 2 步一样。</li>
+            <li>开发者模式已经打开（第 3 步）：FullDex 可以直接打开，无需 StikDebug。</li>
+            <li>把你的游戏放进 <span class="path">文件 › 我的 iPhone › Pokémon Fulldex › roms</span>：<code>.nds</code> 和 <code>.gba</code> 文件都放在这同一个文件夹里。</li>
+            <li>在 FullDex 中轻点两下游戏即可开玩。设备会切换为横屏。</li>
+          </ol>
+          <p class="note">没有 JIT 时，DS 以解释器方式运行：建议使用 iPhone 13 或更新机型。如果运行变慢，请在设置中把 <strong>3D RESOLUTION</strong> 调低到 540P。</p>
+          <p class="note">支持的游戏：黑2 / 白2、黑 / 白、心金 / 魂银、白金、钻石 / 珍珠、绿宝石、红宝石 / 蓝宝石、火红 / 叶绿。你使用的是自己的游戏副本；FullDex 不提供任何游戏。</p>
+          <label class="done"><input type="checkbox" id="done-9"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="guide-tv" data-track="appletv">
+  <div class="block-head">
+    <p class="eyebrow">指南已解锁 · Apple TV</p>
+    <h2>4 个步骤，从 Mac 到 Apple TV</h2>
+    <p class="lede">TVPort（MIT 许可证）不是模拟器：它会把你拥有的 Switch 游戏变成一个真正的 Apple TV 4K App。游戏自身的代码直接在 Apple 芯片上运行，画面则基于 Metal 重新构建。所有准备工作都在 Mac 上完成。</p>
+  </div>
+  <div class="progress" aria-live="polite">
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">4</span> 个步骤已完成</p>
+  </div>
+  <ol class="steps">
+    <li class="step" data-step="tv1">
+      <details>
+        <summary><span class="num">01</span><span class="step-title">准备好 Mac</span><span class="dur">20 分钟</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>你需要一台搭载 Apple 芯片、运行 macOS 26.6 或更高版本的 Mac。</li>
+            <li>从 Apple 开发者下载页面安装 <strong>Xcode 27.1</strong>，不要安装 App Store 上更新的版本：TVPort 的着色器是为 27.1 制作的。</li>
+            <li>打开 Xcode，前往 <span class="path">Settings › Accounts</span>，登录你的 Apple 账户。免费账户即可。</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv1"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv2">
+      <details>
+        <summary><span class="num">02</span><span class="step-title">将 Apple TV 与 Mac 配对</span><span class="dur">5 分钟</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>你需要一台运行 tvOS 26 或更高版本的 Apple TV 4K，并且与 Mac 连接在同一个网络中。</li>
+            <li>在 Apple TV 上打开 <span class="path">设置 › 遥控器与设备 › 遥控器 App 与设备</span>。</li>
+            <li>在 Xcode 中打开 <span class="path">Window › Devices and Simulators</span>，选择这台 Apple TV，然后输入它显示的代码。</li>
+            <li>然后在 Apple TV 上打开开发者模式。</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv2"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv3">
+      <details>
+        <summary><span class="num">03</span><span class="step-title">安装 TVPort</span><span class="dur">10 分钟</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>从 GitHub 上 TVPort 项目的发布页面（Releases）下载 <code>TVPort-&lt;version&gt;.zip</code>，解压后打开 TVPort.app。</li>
+            <li>第一次打开时 macOS 会阻止它：打开 <span class="path">系统设置 › 隐私与安全性</span>，然后点按<strong>仍要打开</strong>。</li>
+            <li>首次启动时，TVPort 会自行完成设置，并在 <strong>Setup</strong> 中列出 Mac 还缺少的组件（Homebrew 软件包、.NET SDK 10）。按照它的提示操作即可。</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv3"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv4">
+      <details>
+        <summary><span class="num">04</span><span class="step-title">转换你的游戏并安装</span><span class="dur">首次 30 到 60 分钟</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>把从你的主机中导出的游戏 <code>.nsp</code> 或 <code>.xci</code> 文件（连同其更新文件）以及你的 <code>prod.keys</code> 放进同一个文件夹。</li>
+            <li>在 TVPort 中添加这个文件夹，选择你的 Apple TV，然后点按 <strong>Build &amp; Install</strong>。</li>
+            <li>第一次需要 30 到 60 分钟；之后只需几分钟。游戏会出现在 Apple TV 的主屏幕上。</li>
+          </ol>
+          <p class="note">使用免费 Apple 账户时，游戏在 7 天后将无法打开：再次运行 <strong>Build &amp; Install</strong> 即可续期。你的存档会保留。</p>
+          <p class="note">TVPort 作者在 Apple TV 上的测试结果：《超级马力欧 奥德赛》1.3.0、《集合啦！动物森友会》1.0.0、《塞尔达传说 王国之泪》1.4.2（30 帧每秒）。仅支持 64 位游戏。</p>
+          <p class="note">要退出游戏，请按遥控器上的 TV 按钮：按返回按钮会停留在游戏中。</p>
+          <label class="done"><input type="checkbox" id="done-tv4"> 此步骤已完成</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="depannage" data-track="iphone">
+  <div class="block-head">
+    <p class="eyebrow">故障排除</p>
+    <h2>我们实际遇到过的错误</h2>
+  </div>
+  <div class="faq">
+    <details><summary>“Pairing file unavailable”</summary><p>并没有出什么故障：StikDebug 只是在提示你还没有完成配对。请回到第 5 步。</p></details>
+    <details><summary>“Failed to connect debug proxy: ServiceNotFound”</summary><p>StikDebug 已经连上设备，但在设备上找不到调试服务。请确认 LocalDevVPN 已连接，并且设备可以访问互联网。在 StikDebug 中轻点齿轮图标，然后轻点“Redownload DDI”，等待出现“DDI files refreshed successfully”。彻底退出 StikDebug，重新打开后再试一次。如果错误再次出现，请重启设备。如果是刚刚发布的新版 iOS，有时需要等待 StikDebug 更新。</p></details>
+    <details><summary>进入游戏库后屏幕变黑</summary><p>模拟器正在等待 StikDebug 的响应。请在 StikDebug 的设置中打开“Always Run Scripts”和“Silent Audio”，然后重新开启 JIT。如果你用的是折叠屏 iPhone，请确认安装的是最新版本的 App：旧版本在手机展开后会让大屏幕保持黑屏。</p></details>
+    <details><summary>App 一打开就闪退</summary><p>请确认开发者模式仍处于打开状态（第 3 步）。如果已经打开，请用新的链接重新安装最新版本。</p></details>
+    <details><summary>固件无法导入</summary><p>先导入密钥，再导入固件。文件名必须准确地以 <code>.zip</code> 结尾。如果提示信息提到缺少某个密钥，说明你的固件比密钥新：请在同一天重新导出这两个文件。</p></details>
+    <details><summary>打开链接时提示“无法安装”</summary><p>链接已过期（大约十分钟），或者当前设备不是 App 签名时对应的那台设备。请重新索取链接，并检查你在第 1 步中发送的标识符。</p></details>
+    <details><summary>几个月后 App 打不开了</summary><p>签名的有效期为一年。到期后，你需要重新安装一个新签名的版本。只要你不删除 App，你的密钥、固件和存档都会保留在 App 中。</p></details>
+  </div>
+</section>
+
+<section class="block" id="assistant">
+  <div class="block-head">
+    <p class="eyebrow">助手</p>
+    <h2>卡在某一步了？问问看。</h2>
+    <p class="lede">助手熟悉本指南及其中的常见错误。请描述你在屏幕上看到的内容；如果是错误信息，请一字不差地写出来。</p>
+  </div>
+  <div class="chat" id="chat">
+    <div class="chat-log" id="chat-log" aria-live="polite"></div>
+    <div class="chips" id="chat-chips">
+      <button type="button" class="chip">StikDebug 显示“ServiceNotFound”</button>
+      <button type="button" class="chip">我没有看到“Pair with …”这一行</button>
+      <button type="button" class="chip">我的固件被拒绝了</button>
+    </div>
+    <form class="chat-form" id="chat-form">
+      <label class="sr" for="chat-input">你的问题</label>
+      <textarea id="chat-input" rows="2" placeholder="在这里输入你的问题" maxlength="800"></textarea>
+      <button type="submit" class="btn btn-signal" id="chat-send">发送</button>
+    </form>
+    <p class="chat-off" id="chat-off" hidden>助手暂时无法使用。上方的指南和故障排除本身已经很完整；如需个人帮助，请回复你的 Gumroad 购买确认邮件。</p>
+    <p class="chat-off">还是没解决？回复你的 Gumroad 收据邮件，你会得到专人回复。</p>
+  </div>
+</section>
