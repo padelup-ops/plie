@@ -118,6 +118,33 @@ jobs:
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Voix off" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-retrofold-voix
 
+  # La même voix off en anglais, par des voix neuronales Kokoro (plus naturelles) ; rangée dans ci-retrofold-voix-ia.
+  voix-ia:
+    if: inputs.only == 'voix-ia'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer Kokoro
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
+          pip install --quiet kokoro soundfile numpy
+      - name: Lire le texte
+        run: python3 retrofold/site/video/explique/voix_ia.py "$RUNNER_TEMP/voix-ia"
+      - name: Publier
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/voix-ia"
+          git init -q -b ci-retrofold-voix-ia
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Voix off neuronale" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-retrofold-voix-ia
+
   # Lecture seule : les iPhone déjà enregistrés sur le compte développeur (pour signer l'app Switch pour l'un d'eux).
   switch-appareils:
     if: inputs.only == 'switch-appareils'
