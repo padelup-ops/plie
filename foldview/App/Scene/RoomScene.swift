@@ -131,11 +131,12 @@ final class RoomScene: RoomContent {
         let sun = SCNLight()
         sun.type = .directional
         sun.castsShadow = true
-        // Un bord net mais pas coupé au couteau : à 3 l'ombre de l'horloge faisait un polygone, à 12 elle s'effaçait.
-        sun.shadowRadius = 6
-        sun.shadowSampleCount = 16
+        // Un bord net mais pas coupé au couteau. La netteté vient du cadrage de l'ombre sur la pièce (voir `apply`),
+        // pas d'une carte plus grande ni de plus d'échantillons : essayés, ils doublaient le temps de rendu.
+        sun.shadowRadius = 4
+        sun.shadowSampleCount = 8
         sun.shadowColor = UIColor(white: 0, alpha: 0.45)
-        sun.shadowMapSize = CGSize(width: 2048, height: 2048)
+        sun.shadowMapSize = CGSize(width: 1024, height: 1024)
         sun.zNear = 0.01
         sun.zFar = 2
         sun.orthographicScale = 0.3
