@@ -53,6 +53,7 @@ html, body { width:1080px; height:1080px; overflow:hidden; background:radial-gra
 .box { display:flex; align-items:center; gap:30px; opacity:0; }
 .box .atv { width:150px; height:46px; border-radius:12px; background:linear-gradient(#262B33, #12151A); box-shadow:0 10px 30px rgba(0,0,0,.6); display:grid; place-items:center; font-family:"DejaVu Sans Mono", monospace; font-size:18px; color:#9AA3B0; letter-spacing:.1em; }
 .box span { font-size:34px; font-weight:800; }
+.credit { font-family:"DejaVu Sans Mono", monospace; font-size:20px; color:var(--dim); }
 
 /* la liste des étapes cochées */
 .list { width:820px; border-radius:36px; border:4px solid rgba(244,247,250,.18); background:rgba(255,255,255,.04); padding:34px 46px; display:flex; flex-direction:column; gap:20px; }
@@ -76,7 +77,7 @@ html, body { width:1080px; height:1080px; overflow:hidden; background:radial-gra
   <div class="scene" id="s-hook">
     <div class="phone" id="phone"><canvas id="g1" width="784" height="364"></canvas><div class="island"></div>
       <div class="pad d"><i></i><i></i></div><div class="pad b"><i></i><i></i><i></i><i></i></div></div>
-    <div class="tag" id="tag1" style="left:130px;top:40px;opacity:0">SWITCH GAME</div>
+    <div class="tag" id="tag1" style="display:none"></div><p class="credit" style="position:absolute;bottom:10px">Game shown: SuperTux (free &amp; open source)</p>
     <div class="tag" id="tag2" style="right:130px;bottom:40px;opacity:0">ON iPHONE</div>
   </div>
   <div class="scene" id="s-non"><div class="nos">
@@ -94,6 +95,7 @@ html, body { width:1080px; height:1080px; overflow:hidden; background:radial-gra
   <div class="scene" id="s-tv"><div class="tvwrap">
     <div class="tv" id="tv"><canvas id="g2" width="832" height="456"></canvas></div>
     <div class="box" id="atv"><div class="atv">tv</div><span>Apple TV</span></div>
+    <p class="credit">Game shown: SuperTux (free &amp; open source)</p>
   </div></div>
   <div class="scene" id="s-guide"><div class="list" id="list"></div><div class="stamp" id="stamp">STEP BY STEP</div></div>
   <div class="scene end" id="s-prix">
@@ -101,7 +103,7 @@ html, body { width:1080px; height:1080px; overflow:hidden; background:radial-gra
     <p class="price" id="e2">$9.99</p>
     <p class="on3" id="e3">iPhone · iPad · Apple TV</p>
     <p class="cta" id="e4">Link below ↓</p>
-    <small id="e5">Experimental. Use your own games and console. No games, keys or firmware provided. Not affiliated with Nintendo or Apple.</small>
+    <small id="e5">Experimental. Use your own games and console. No games, keys or firmware provided. Not affiliated with Nintendo or Apple. Game shown: SuperTux, free software (GPL v3), supertux.org.</small>
   </div>
 </div>
 <div id="flash"></div>
@@ -116,7 +118,15 @@ const seg = id => E.segs.find(s => s.id === id) || { start: 0, dur: 1, words: []
 const wordAt = (id, re, dflt = 0) => { const s = seg(id); const w = s.words.find(w => re.test(w.w)); return w ? w.t : s.start + dflt; };
 const pop = (el, t0, t, from = 1.4) => { const k = clamp((t - t0) / 0.22); el.style.opacity = t >= t0 ? 1 : 0; el.style.transform = `scale(${from + (1 - from) * back(k)})`; };
 
-// la partie affichée dans le téléphone et la télé : un petit jeu de plateforme inventé, qui défile
+// la partie affichée dans le téléphone et la télé : une capture de SuperTux (jeu libre, GPL v3, img/CREDITS.txt) qui défile
+const shots = { g1: "img/supertux-neige.jpg", g2: "img/supertux-foret.jpg" }, imgs = {};
+const loaded = Promise.all(Object.entries(shots).map(([k, src]) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => { imgs[k] = i; ok(); }; i.onerror = ko; i.src = src; })));
+function shot(cv, t) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, im = imgs[cv.id];
+  const z = Math.max(W / im.width, H / im.height) * 1.18, w = im.width * z, h = im.height * z;
+  const k = (Math.sin(t * 0.35) + 1) / 2;
+  g.drawImage(im, -(w - W) * k, -(h - H) * 0.45, w, h);
+}
 function game(cv, t) {
   const g = cv.getContext("2d"), W = cv.width, H = cv.height, u = H / 364;
   const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#5EC8FF"); sky.addColorStop(1, "#BDEBFF");
@@ -173,7 +183,7 @@ function seek(t) {
   $("stage").style.top = cur.id === "prix" ? "60px" : "270px";
 
   if (cur.id === "hook") {
-    game($("g1"), t);
+    shot($("g1"), t);
     const wob = Math.sin(t * 1.4) * 2.5;
     $("phone").style.transform = `rotate(${wob - 6 * (1 - ease(t / 0.6))}deg) scale(${0.86 + 0.14 * ease(t / 0.5)})`;
     const a = wordAt("hook", /^Switch/, 0.4), b = wordAt("hook", /^iPhone/, 1.6);
@@ -200,7 +210,7 @@ function seek(t) {
     const digits = $("c2").querySelectorAll("i"); digits.forEach((d, i) => { d.style.opacity = t >= ats[1] + 0.08 * i ? 1 : 0.15; });
   }
   if (cur.id === "tv") {
-    game($("g2"), t);
+    shot($("g2"), t);
     const s = seg("tv").start, k = (t - s) / 0.5;
     $("tv").style.transform = `scale(${0.7 + 0.3 * back(k)})`;
     pop($("atv"), wordAt("tv", /^Apple/, 0.5), t, 1.5);
@@ -220,6 +230,6 @@ function seek(t) {
   }
 }
 window.seek = seek;
-document.fonts.ready.then(() => { seek(0); window.ready = true; });
+Promise.all([document.fonts.ready, loaded]).then(() => { seek(0); window.ready = true; });
 </script>
 </body></html>
