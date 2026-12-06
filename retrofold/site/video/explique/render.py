@@ -7,11 +7,15 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS, SR = 30, 44100
-LEAD, GAP, TAIL = 0.8, 0.5, 4.2
+# VIDEO=choc : la page choc.html et le texte choc.json (sinon explique.html et script.json)
+VIDEO = os.environ.get("VIDEO", "explique")
+SCRIPT = "script.json" if VIDEO == "explique" else VIDEO + ".json"
+RYTHME = json.load(open(os.path.join(HERE, SCRIPT), encoding="utf-8")).get("rythme", {})
+LEAD, GAP, TAIL = RYTHME.get("lead", 0.8), RYTHME.get("gap", 0.5), RYTHME.get("tail", 4.2)
 
 
 def timeline(voix, lang):
-    script = json.load(open(os.path.join(HERE, "script.json"), encoding="utf-8"))[lang]
+    script = json.load(open(os.path.join(HERE, SCRIPT), encoding="utf-8"))[lang]
     durees = json.load(open(os.path.join(voix, "durees.json")))[lang]
     t, segs = LEAD, []
     for s in script:
@@ -27,6 +31,32 @@ def timeline(voix, lang):
     return segs, round(t - GAP + TAIL, 2)
 
 
+def beat(put, tt, segs, total):
+    """Un rythme sec à 120 BPM (grosse caisse, charleston, basse) et un impact à chaque plan, discret sous la voix."""
+    rng = np.random.default_rng(9)
+    spb = 0.5
+    kick_x = tt(0.35)
+    kick = np.sin(2 * np.pi * (45 + 90 * np.exp(-kick_x * 30)) * kick_x) * np.exp(-kick_x * 9)
+    hat_x = tt(0.06)
+    hat = np.diff(rng.standard_normal(len(hat_x) + 1)) * np.exp(-hat_x * 70)
+    bass_notes = [33, 33, 36, 31]
+    end = total - 2.0
+    for k, at in enumerate(np.arange(0, end, spb)):
+        put(kick, at, 0.34)
+        put(hat, at + spb / 2, 0.05)
+        if k % 2 == 0:
+            f = 440 * 2 ** ((bass_notes[(k // 8) % 4] - 69) / 12)
+            x = tt(spb * 0.9)
+            put(np.tanh(2.5 * np.sin(2 * np.pi * f * x)) * np.exp(-x * 3), at, 0.09)
+    for s in segs:
+        x = tt(1.2)
+        boom = np.sin(2 * np.pi * (40 + 120 * np.exp(-x * 12)) * x) * np.exp(-x * 3.5)
+        noise = rng.standard_normal(len(x)) * np.exp(-x * 14)
+        put(boom * 0.5 + noise * 0.18, s["start"] - 0.06, 0.45)
+    x = tt(2.4)
+    put(np.sin(2 * np.pi * 220 * x) * np.exp(-x * 1.5) + 0.5 * np.sin(2 * np.pi * 330 * x) * np.exp(-x * 1.5), segs[-1]["start"], 0.12)
+
+
 def soundtrack(voix, lang, segs, total, path):
     n = int(total * SR)
     mix = np.zeros(n)
@@ -39,8 +69,10 @@ def soundtrack(voix, lang, segs, total, path):
         j = min(n, i + len(sig))
         mix[i:j] += sig[: j - i] * gain
 
+    if RYTHME.get("musique") == "beat":
+        beat(put, tt, segs, total)
     # fond : une nappe grave qui pulse lentement, deux accords
-    for k, at in enumerate(np.arange(0, total, 4.0)):
+    for k, at in enumerate(np.arange(0, total, 4.0) if RYTHME.get("musique") != "beat" else []):
         notes = (45, 52, 57) if k % 2 == 0 else (43, 50, 55)
         x = tt(4.3)
         pad = sum(np.sin(2 * np.pi * 440 * 2 ** ((m - 69) / 12) * x) for m in notes)
@@ -67,12 +99,12 @@ def soundtrack(voix, lang, segs, total, path):
 def main():
     voix, out, lang = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]
     fmt = sys.argv[4] if len(sys.argv) > 4 else "vertical"
-    work = os.path.join(os.path.dirname(out), f"explique-travail-{lang}-{fmt}")
+    work = os.path.join(os.path.dirname(out), f"{VIDEO}-travail-{lang}-{fmt}")
     os.makedirs(work, exist_ok=True)
     segs, total = timeline(voix, lang)
     params = os.path.join(work, "params.json")
     model = "console.glb" if os.path.exists(os.path.join(HERE, "console.glb")) else None
-    json.dump({"lang": lang, "square": fmt == "carre", "total": total, "segs": segs, "consoleModel": model}, open(params, "w"), ensure_ascii=False)
+    json.dump({"lang": lang, "square": fmt == "carre", "total": total, "segs": segs, "consoleModel": model, "page": VIDEO + ".html"}, open(params, "w"), ensure_ascii=False)
     node = ["node", os.path.join(HERE, "render.js")]
     if len(sys.argv) > 5:
         subprocess.run(node + [os.path.join(work, "essais"), params] + sys.argv[5:], check=True)

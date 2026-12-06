@@ -135,7 +135,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng >/dev/null
           pip install --quiet kokoro soundfile numpy
       - name: Lire le texte
-        run: python3 retrofold/site/video/explique/voix_ia.py "$RUNNER_TEMP/voix-ia"
+        run: |
+          python3 retrofold/site/video/explique/voix_ia.py "$RUNNER_TEMP/voix-ia"
+          SCRIPT=choc.json python3 retrofold/site/video/explique/voix_ia.py "$RUNNER_TEMP/voix-ia/choc"
       - name: Publier
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -19,7 +19,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
   const page = await browser.newPage({ viewport: { width: 1080, height: params.square ? 1080 : 1920 } });
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(p => { window.EXP = p; }, params);
-  await page.goto(`http://127.0.0.1:${server.address().port}/explique.html`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/${params.page || 'explique.html'}`);
   await page.waitForFunction('window.ready === true', null, { timeout: 60000 }).catch(() => { console.error('page pas prête', errors.join(' | ')); process.exit(1); });
   for (let i = 0; i < times.length; i++) {
     await page.evaluate(t => window.seek(t), times[i]);
