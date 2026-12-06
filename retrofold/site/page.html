@@ -106,7 +106,10 @@ code, .path { font-family: var(--f-body); color: var(--bright); overflow-wrap: a
 .files-empty { color: var(--dim); }
 .file-row a { color: var(--white); font-weight: 600; overflow-wrap: anywhere; }
 .file-row small { display: block; color: var(--dim); font-size: 0.85rem; }
-.file-row button { justify-self: start; grid-column: 2; margin-top: 6px; font: 400 0.8rem var(--f-body); background: transparent; border: 0; padding: 0; color: var(--amber); cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; }
+.file-row .row-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+.file-row .row-actions button { color: var(--bright); }
+.file-row .row-actions button.rm { color: var(--amber); }
+.file-row button { justify-self: start; font: 400 0.8rem var(--f-body); background: transparent; border: 0; padding: 0; color: var(--amber); cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; }
 .drop { border: 1px dashed var(--bright); padding: 18px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .drop label { color: var(--white); font-size: 0.92rem; }
 .drop input[type="text"] { width: 100%; font: 400 1rem var(--f-body); padding: 0.7em 0.9em; border: 1px solid var(--line); background: var(--bg); color: var(--white); }
@@ -305,10 +308,13 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     <div class="block-head">
       <p class="eyebrow">Fichiers</p>
       <h2>Les fichiers du guide</h2>
-      <p class="lede">Les documents déposés pour toi : touche un nom pour l'ouvrir.</p>
+      <p class="lede">Les documents et les liens déposés pour toi : touche un nom pour l'ouvrir, ou « télécharger » pour l'enregistrer.</p>
     </div>
     <ul class="list" id="files-list"></ul>
     <p class="files-empty" id="files-empty">Chargement des fichiers…</p>
+    <p class="eyebrow">Liens</p>
+    <ul class="list" id="links-list"></ul>
+    <p class="files-empty" id="links-empty">Chargement des liens…</p>
     <form class="drop" id="files-form" hidden>
       <p class="eyebrow">Dépôt · visible de toi seul</p>
       <label for="files-name">Nom affiché aux utilisateurs</label>
@@ -317,6 +323,15 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
       <input type="file" id="files-input" accept="image/*,video/*,application/pdf,text/plain,text/markdown,text/csv,application/json,.md,.txt,.csv,.json,.pdf">
       <button type="submit" class="btn btn-signal" id="files-send">Déposer</button>
       <p class="code-msg" id="files-msg" role="status"></p>
+    </form>
+    <form class="drop" id="links-form" hidden>
+      <p class="eyebrow">Lien · visible de toi seul</p>
+      <label for="links-name">Nom affiché aux utilisateurs</label>
+      <input type="text" id="links-name" maxlength="80" autocomplete="off">
+      <label for="links-url">Adresse (https://…) : Mega, Google Drive, Dropbox, YouTube…</label>
+      <input type="text" id="links-url" maxlength="600" autocomplete="off" inputmode="url" placeholder="https://">
+      <button type="submit" class="btn btn-signal" id="links-send">Ajouter le lien</button>
+      <p class="code-msg" id="links-msg" role="status"></p>
     </form>
   </section>
 
@@ -593,7 +608,9 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
 
   // Les fichiers du guide : la liste vit dans la base de la page, les fichiers dans son espace de stockage.
   // Seul le propriétaire (ou un éditeur) voit le cadre de dépôt.
-  var BLOCKED = /(\.keys$|\.nca$|\.nsp$|\.xci$|\.nsz$|\.xcz$|firmware|prod[ ._-]?keys|title[ ._-]?keys)/i;
+  var BLOCKED = /(\.keys$|\.nca$|\.nsp$|\.xci$|\.nsz$|\.xcz$|\.nds$|\.gba$|\.gbc?$|\.3ds$|\.cia$|\.sfc$|\.smc$|\.nes$|\.chd$|\.iso$|firmware|prod[ ._-]?keys|title[ ._-]?keys)/i;
+  // Les liens : même refus, sur le nom et l'adresse.
+  var BLOCKED_LINK = /(prod[ ._-]?keys|title[ ._-]?keys|\.keys\b|firmware|\.(nsp|xci|nsz|xcz|nca|nds|gba|3ds|cia|sfc|smc|nes|chd|iso)\b|\broms?\b|\bisos?\b)/i;
   async function isConsoleFile(file, name) {
     if (BLOCKED.test(file.name) || BLOCKED.test(name)) return true;
     if (file.size < 4e6 && !/^(image|video)\//.test(file.type) && file.type !== "application/pdf") {
@@ -603,6 +620,86 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     return false;
   }
   function weight(n) { n = Number(n) || 0; return lang === "en" ? (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB") : (n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1024)) + " Ko"); }
+  // Télécharger un fichier déposé : l'appareil propose de l'enregistrer (le nom garde l'extension d'origine).
+  var EXT = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp",
+    "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "text/plain": "txt", "text/markdown": "md",
+    "text/csv": "csv", "application/json": "json" };
+  async function download(d, button) {
+    var old = button.textContent;
+    try {
+      var saver = await window.claude.use("downloads");
+      var res = await fetch("/_blob/" + d.id);
+      if (!res.ok) throw new Error("fetch");
+      var blob = await res.blob();
+      var name = String(d.fichier || d.nom || "fichier").replace(/[\/\\:*?"<>|]+/g, "-").trim() || "fichier";
+      if (!/\.[a-z0-9]{2,4}$/i.test(name) && EXT[blob.type]) name += "." + EXT[blob.type];
+      if (!saver) { window.open("/_blob/" + d.id, "_blank", "noopener"); return; }
+      button.textContent = T("> enregistrement…");
+      await saver.save({ filename: name, data: blob });
+      button.textContent = T("[ enregistré ]");
+    } catch (e) {
+      if (e && e.code === "declined") { button.textContent = old; return; }
+      button.textContent = T("[ ouvre-le, puis enregistre-le ]");
+    }
+    setTimeout(function () { button.textContent = old; }, 4000);
+  }
+
+  // Les liens du guide (Mega, Drive…) : une collection à part ; seul le propriétaire en ajoute.
+  function initLinks(db, owner) {
+    var list = $("links-list"), empty = $("links-empty"), form = $("links-form"), msg = $("links-msg");
+    var col = db.collection("liens");
+    col.onSnapshot(function (snap) {
+      list.textContent = "";
+      var docs = snap.docs.slice().sort(function (a, b) { return (Number(b.data().ajoute) || 0) - (Number(a.data().ajoute) || 0); });
+      docs.forEach(function (doc) {
+        var d = doc.data() || {};
+        var url = String(d.url || "");
+        if (!/^https:\/\/[^\s]+$/i.test(url)) return;
+        var li = document.createElement("li"); li.className = "file-row";
+        var mark = document.createElement("i"); mark.textContent = "[l]";
+        var box = document.createElement("div");
+        var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = String(d.nom || url);
+        var small = document.createElement("small");
+        try { small.textContent = new URL(url).hostname; } catch (e) { small.textContent = ""; }
+        box.appendChild(a); box.appendChild(small); li.appendChild(mark); li.appendChild(box);
+        if (owner) {
+          var actions = document.createElement("div"); actions.className = "row-actions";
+          var rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = T("[ retirer ]");
+          rm.addEventListener("click", async function () {
+            if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = T("[ confirmer le retrait ]"); return; }
+            rm.disabled = true;
+            try { await col.doc(doc.id).delete(); }
+            catch (e) { rm.disabled = false; rm.dataset.sure = ""; rm.textContent = T("[ retrait impossible, réessayer ]"); }
+          });
+          actions.appendChild(rm); li.appendChild(actions);
+        }
+        list.appendChild(li);
+      });
+      empty.hidden = list.children.length > 0;
+      empty.textContent = T("Aucun lien pour l'instant.");
+    }, function () { empty.hidden = false; empty.textContent = T("Les liens ne sont pas disponibles dans cette vue."); });
+
+    if (!owner) return;
+    form.hidden = false;
+    form.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var url = $("links-url").value.trim(), name = $("links-name").value.trim();
+      msg.className = "code-msg";
+      if (!/^https:\/\/[^\s]+\.[^\s]+$/i.test(url)) { msg.textContent = T("Colle une adresse complète qui commence par https://"); return; }
+      if (!name) { try { name = new URL(url).hostname; } catch (e) { name = url; } }
+      if (BLOCKED_LINK.test(url) || BLOCKED_LINK.test(name)) { msg.textContent = T("Refusé : pas de liens vers des clés, des firmwares ou des jeux de console. Chaque utilisateur utilise les siens, tirés de sa propre console."); return; }
+      $("links-send").disabled = true;
+      try {
+        await col.add({ nom: name.slice(0, 80), url: url.slice(0, 600), ajoute: Date.now() });
+        msg.className = "code-msg ok"; msg.textContent = T("Lien ajouté.");
+        form.reset();
+      } catch (e) {
+        msg.textContent = T("Le lien n'a pas pu être ajouté. Réessaie dans un instant.");
+      }
+      $("links-send").disabled = false;
+    });
+  }
+
   var filesStarted = false;
   async function initFiles() {
     if (filesStarted) return;
@@ -610,8 +707,13 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     var list = $("files-list"), empty = $("files-empty"), form = $("files-form"), msg = $("files-msg");
     var use = window.claude && window.claude.use;
     var db = use ? await window.claude.use("db") : null;
-    if (!db) { empty.textContent = T("Les fichiers ne sont pas disponibles dans cette vue."); return; }
+    if (!db) {
+      empty.textContent = T("Les fichiers ne sont pas disponibles dans cette vue.");
+      $("links-empty").textContent = T("Les liens ne sont pas disponibles dans cette vue.");
+      return;
+    }
     var assets = await window.claude.use("assets");
+    initLinks(db, !!assets);
     var col = db.collection("fichiers");
     var slow = setTimeout(function () { empty.textContent = T("Les fichiers tardent à répondre. Recharge la page dans un instant."); }, 10000);
 
@@ -627,15 +729,20 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
         var a = document.createElement("a"); a.href = "/_blob/" + d.id; a.target = "_blank"; a.rel = "noopener"; a.textContent = String(d.nom || T("Fichier"));
         var small = document.createElement("small"); small.textContent = weight(d.taille);
         box.appendChild(a); box.appendChild(small); li.appendChild(mark); li.appendChild(box);
+        var actions = document.createElement("div"); actions.className = "row-actions";
+        var dl = document.createElement("button"); dl.type = "button"; dl.textContent = T("[ télécharger ]");
+        dl.addEventListener("click", function () { download(d, dl); });
+        actions.appendChild(dl);
+        li.appendChild(actions);
         if (assets) {
-          var rm = document.createElement("button"); rm.type = "button"; rm.textContent = T("[ retirer ]");
+          var rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = T("[ retirer ]");
           rm.addEventListener("click", async function () {
             if (rm.dataset.sure !== "1") { rm.dataset.sure = "1"; rm.textContent = T("[ confirmer le retrait ]"); return; }
             rm.disabled = true;
             try { await assets.delete(String(d.id)); await col.doc(doc.id).delete(); }
             catch (e) { rm.disabled = false; rm.dataset.sure = ""; rm.textContent = T("[ retrait impossible, réessayer ]"); }
           });
-          li.appendChild(rm);
+          actions.appendChild(rm);
         }
         list.appendChild(li);
       });
@@ -658,7 +765,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
       $("files-send").disabled = true; msg.className = "code-msg ok"; msg.textContent = T("> envoi…");
       try {
         var up = await assets.upload(file, file.type ? undefined : { type: "text/plain" });
-        await col.add({ nom: name.slice(0, 80), id: up.id, taille: up.sizeBytes, ajoute: Date.now() });
+        await col.add({ nom: name.slice(0, 80), id: up.id, taille: up.sizeBytes, fichier: file.name.slice(0, 120), ajoute: Date.now() });
         msg.textContent = T("Déposé.");
         form.reset();
       } catch (e) {
