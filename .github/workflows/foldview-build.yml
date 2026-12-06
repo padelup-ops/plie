@@ -98,6 +98,9 @@ jobs:
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
             xcrun simctl launch "$UDID" "$BID" "$@" > /dev/null 2>&1 || true
             sleep 7
+            # La pièce la plus chargée (aquarium, personnage, fenêtre…) met parfois plus longtemps à se monter sur la
+            # machine de la CI : photographiée trop tôt, elle est encore noire.
+            case "$*" in *aquarium*) sleep 6 ;; esac
             echo "== $SHOT" >> out/captures-erreurs.txt
             # L'écran extérieur du Duo est noir : seul l'écran intérieur (primary-1) nous intéresse.
             local D=primary; [ "$DUO" = 1 ] && D=primary-1
