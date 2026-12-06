@@ -132,7 +132,7 @@ final class RoomScene: RoomContent {
         sun.type = .directional
         sun.castsShadow = true
         // Un bord net mais pas coupé au couteau. La netteté vient du cadrage de l'ombre sur la pièce (voir `apply`),
-        // pas d'une carte plus grande ni de plus d'échantillons : essayés, ils doublaient le temps de rendu.
+        // pas d'une carte plus grande ni de plus d'échantillons, qui coûteraient à chaque image.
         sun.shadowRadius = 4
         sun.shadowSampleCount = 8
         sun.shadowColor = UIColor(white: 0, alpha: 0.45)
