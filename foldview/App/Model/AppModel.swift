@@ -491,7 +491,7 @@ final class AppModel {
 
     /// Arguments de lancement pour les captures et les démonstrations (compilation DEBUG seulement) :
     /// `-eye "x,y,z"` impose la position des yeux dans la pièce, en centimètres (« n22 » pour −22) ; `-elevation 70` impose l'angle de l'écran ;
-    /// `-hinge 110` simule la charnière ; `-skipIntro YES` passe l'accueil ; `-decor zen` et `-clock flip` choisissent le
+    /// `-hinge 110` simule la charnière (`-stand YES` : en deux moitiés, même sur un écran large) ; `-skipIntro YES` passe l'accueil ; `-decor zen` et `-clock flip` choisissent le
     /// décor et l'horloge ; `-time 10:09` fige l'heure ; `-panel clock` ouvre une page du panneau ; `-pro YES` débloque tout ;
     /// `-sweep YES` promène le point de vue pour filmer l'effet.
     private func readLaunchArguments() {
@@ -505,6 +505,7 @@ final class AppModel {
             forcedElevation = Float(degrees * .pi / 180)
         }
         if let hinge = store.string(forKey: "hinge").flatMap(Double.init) { debugHinge = hinge }
+        if store.bool(forKey: "stand") { Posture.forcedStand = true }
         if store.bool(forKey: "skipIntro") { onboardingDone = true }
         if let decor = store.string(forKey: "decor"), Catalog.decors.contains(where: { $0.id == decor }) { decorID = decor }
         if let style = store.string(forKey: "clock") { clock.force(style) }

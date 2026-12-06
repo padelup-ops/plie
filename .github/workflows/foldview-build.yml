@@ -175,6 +175,10 @@ jobs:
               iphone) capture iphone "$(pick '^iPhone 17 Pro Max [|]')" ;;
             esac
           done
+          # Si l'app a planté pendant une capture, son rapport (le début suffit : la raison et le fil fautif).
+          for f in ~/Library/Logs/DiagnosticReports/FoldView*.ips; do
+            [ -f "$f" ] && head -c 30000 "$f" > "out/plantage-$(basename "${f%.ips}").txt" || true
+          done
           # Des copies légères, pour relire vite
           mkdir -p out/petit
           for f in out/*.png; do [ -f "$f" ] && sips -Z 900 -s format jpeg -s formatOptions 80 "$f" --out "out/petit/$(basename "${f%.png}").jpg" > /dev/null 2>&1 || true; done

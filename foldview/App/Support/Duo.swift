@@ -48,7 +48,11 @@ enum Posture: Equatable {
     static let closed: Double = 30
 
     /// `size` : la taille de la fenêtre de l'app. `duo` : l'appareil a une charnière (on l'a déjà vue).
+    /// Pour les captures : le simulateur présente l'écran intérieur en large ; on y impose quand même les deux moitiés.
+    static var forcedStand = false
+
     static func from(hinge: Double?, size: CGSize, duo: Bool) -> Posture {
+        if forcedStand, let hinge, halfFolded.contains(hinge) { return .stand }
         guard let hinge else {
             // Fermé, la charnière peut ne plus rien dire : l'écran extérieur se reconnaît à sa forme, bien plus
             // allongée que celle de l'écran intérieur.
