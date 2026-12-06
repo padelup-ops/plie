@@ -1,0 +1,6 @@
+{
+ "name": "retrofold-video-explique",
+ "private": true,
+ "description": "Vidéo explicative du guide : rendue image par image avec Playwright et Three.js (npm install, puis python3 render.py).",
+ "dependencies": { "three": "0.187.0" }
+}

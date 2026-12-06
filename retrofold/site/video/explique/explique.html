@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<style>
+/* Vidéo explicative du guide, façon « documentaire tech » : une scène 3D sombre (Three.js), des étiquettes techniques
+   reliées à l'objet, la légende mot par mot en haut (mots clés encadrés en vert), une frise d'étapes. 1080×1920 ou
+   1080×1080. Tout est placé à l'instant voulu par window.seek(t) ; le minutage vient de render.py (window.EXP). */
+:root { --bg0:#0B0F17; --bg1:#18202D; --ink:#F2F5F8; --dim:#8A96A8; --green:#56F27A; --amber:#FFB454; --line:rgba(242,245,248,.55); }
+* { box-sizing:border-box; margin:0; }
+html, body { width:1080px; height:1920px; overflow:hidden; background:radial-gradient(1200px 1400px at 50% 52%, var(--bg1), var(--bg0) 70%); font-family:"Inter", sans-serif; color:var(--ink); }
+html.sq, html.sq body { height:1080px; }
+canvas#gl { position:absolute; inset:0; width:100%; height:100%; }
+#cap { position:absolute; left:70px; right:70px; top:250px; font-size:66px; font-weight:700; line-height:1.25; letter-spacing:-.01em; text-align:left; min-height:170px; }
+.sq #cap { top:70px; font-size:56px; left:60px; right:60px; }
+#cap span { display:inline-block; margin-right:.26em; opacity:0; transform:translateY(10px); transition:none; color:rgba(242,245,248,.55); }
+#cap span.on { opacity:1; transform:none; color:var(--ink); }
+#cap span.hl { position:relative; color:var(--ink); padding:0 .12em; }
+#cap span.hl::before { content:""; position:absolute; inset:-4px -6px; border:3px solid var(--green); background:rgba(86,242,122,.12); }
+#cap span.hl i { position:absolute; width:12px; height:12px; background:var(--green); }
+#cap span.hl i:nth-child(1) { left:-12px; top:-10px; } #cap span.hl i:nth-child(2) { right:-12px; top:-10px; }
+#cap span.hl i:nth-child(3) { left:-12px; bottom:-10px; } #cap span.hl i:nth-child(4) { right:-12px; bottom:-10px; }
+.call { position:absolute; font-family:"DejaVu Sans Mono", monospace; font-size:26px; line-height:1.3; background:rgba(11,15,23,.86); border:2px solid rgba(242,245,248,.6); padding:10px 16px; white-space:nowrap; opacity:0; }
+.call b { display:block; font-weight:700; color:var(--ink); letter-spacing:.06em; }
+.call span { color:var(--dim); }
+.call.warn { border-color:var(--amber); } .call.warn b { color:var(--amber); }
+.call.ok { border-color:var(--green); } .call.ok b { color:var(--green); }
+svg#leads { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+#digits { position:absolute; left:0; right:0; top:1560px; display:flex; justify-content:center; gap:18px; opacity:0; }
+.sq #digits { top:880px; } .sq #digits b { width:80px; height:106px; font-size:60px; }
+#digits b { width:110px; height:146px; border:3px solid var(--green); background:rgba(11,15,23,.8); display:grid; place-items:center; font-family:"DejaVu Sans Mono", monospace; font-size:84px; color:var(--green); opacity:0; }
+#speed { position:absolute; left:120px; right:120px; top:1460px; display:flex; flex-direction:column; gap:26px; opacity:0; font-family:"DejaVu Sans Mono", monospace; font-size:30px; }
+.sq #speed { top:880px; font-size:26px; }
+#speed .row { display:grid; grid-template-columns:280px 1fr 140px; align-items:center; gap:20px; }
+#speed .bar { height:26px; border:2px solid rgba(242,245,248,.4); }
+#speed .bar i { display:block; height:100%; width:0; }
+#tl { position:absolute; left:110px; right:110px; top:1580px; opacity:0; }
+.sq #tl { top:920px; }
+#tl .rail { position:absolute; left:0; right:0; top:14px; height:3px; background:rgba(242,245,248,.25); }
+#tl .fill { position:absolute; left:0; top:14px; height:3px; width:0; background:var(--green); box-shadow:0 0 18px var(--green); }
+#tl .pts { position:relative; display:flex; justify-content:space-between; }
+#tl .pt { display:flex; flex-direction:column; align-items:center; gap:14px; font-family:"DejaVu Sans Mono", monospace; font-size:24px; color:var(--dim); width:200px; text-align:center; }
+#tl .pt i { width:30px; height:30px; border-radius:50%; border:3px solid rgba(242,245,248,.4); background:var(--bg0); }
+#tl .pt.on { color:var(--ink); } #tl .pt.on i { border-color:var(--green); background:var(--green); box-shadow:0 0 20px var(--green); }
+#end { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; text-align:center; opacity:0; background:radial-gradient(900px 900px at 50% 50%, rgba(24,32,45,.96), rgba(11,15,23,.98)); }
+#end h2 { font-size:96px; font-weight:800; letter-spacing:-.02em; }
+.sq #end h2 { font-size:76px; }
+#end .price { font-size:220px; font-weight:900; color:var(--green); line-height:1; text-shadow:0 0 60px rgba(86,242,122,.5); }
+.sq #end .price { font-size:170px; }
+#end p { font-family:"DejaVu Sans Mono", monospace; font-size:32px; color:var(--dim); }
+#end small { font-family:"DejaVu Sans Mono", monospace; font-size:22px; color:var(--dim); max-width:860px; line-height:1.45; }
+#wave { position:absolute; left:70px; bottom:110px; display:flex; gap:8px; align-items:center; height:80px; }
+.sq #wave { bottom:60px; }
+#wave i { width:10px; background:var(--green); border-radius:5px; opacity:.85; }
+#src { position:absolute; right:70px; bottom:120px; font-family:"DejaVu Sans Mono", monospace; font-size:22px; color:var(--dim); text-align:right; }
+.sq #src { bottom:70px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<svg id="leads"></svg>
+<div id="calls"></div>
+<div id="digits"></div>
+<div id="speed"></div>
+<div id="tl"><div class="rail"></div><div class="fill"></div><div class="pts"></div></div>
+<div id="cap"></div>
+<div id="wave"></div>
+<div id="src"></div>
+<div id="end"></div>
+<script type="module">
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+const E = window.EXP || { lang: "fr", square: false, total: 30, segs: [] };
+const SQ = !!E.square, W = 1080, H = SQ ? 1080 : 1920;
+if (SQ) document.documentElement.classList.add("sq");
+const FR = E.lang !== "en";
+const TX = FR ? {
+  ios: ["SYSTÈME", "iOS 27"], dev: ["MODE DÉVELOPPEUR", "à activer"], jit: ["JIT", "refusé aux apps"], chip: ["PUCE", "code du jeu traduit à la volée"],
+  interp: "interpréteur", jitl: "JIT", slow: "lent", fast: "rapide", stik: ["STIKDEBUG", "débogueur, sur l'iPhone"], melon: ["MELONX", "émulateur Switch"],
+  pair: ["RÉGLAGES", "Mode développeur › Pair with…"], vpn: ["LOCALDEVVPN", "l'iPhone → lui-même"], on: ["JIT", "actif"], games: ["TES JEUX", "tirés de ta console"],
+  steps: ["1 lien", "1 code", "JIT", "tes jeux"], endH: "Le tuto complet", price: "9,90 €", endP: "iPhone et iPad · iOS 27",
+  endS: "Expérimental : tous les jeux ne tournent pas. Aucun jeu, clé ni firmware fourni. MeloNX et StikDebug sont des logiciels libres. Non affilié à Nintendo ni à Apple.",
+  src: "MeloNX · StikDebug · LocalDevVPN", screenA: "Bibliothèque", screenB: "JIT actif",
+} : {
+  ios: ["SYSTEM", "iOS 27"], dev: ["DEVELOPER MODE", "to turn on"], jit: ["JIT", "denied to apps"], chip: ["CHIP", "game code translated on the fly"],
+  interp: "interpreter", jitl: "JIT", slow: "slow", fast: "fast", stik: ["STIKDEBUG", "a debugger, on the iPhone"], melon: ["MELONX", "Switch emulator"],
+  pair: ["SETTINGS", "Developer Mode › Pair with…"], vpn: ["LOCALDEVVPN", "iPhone → itself"], on: ["JIT", "on"], games: ["YOUR GAMES", "from your console"],
+  steps: ["1 link", "1 code", "JIT", "your games"], endH: "The full guide", price: "€9.90", endP: "iPhone and iPad · iOS 27",
+  endS: "Experimental: not every game runs. No games, keys or firmware provided. MeloNX and StikDebug are free software. Not affiliated with Nintendo or Apple.",
+  src: "MeloNX · StikDebug · LocalDevVPN", screenA: "Library", screenB: "JIT on",
+};
+const seg = id => E.segs.find(s => s.id === id) || { start: 0, dur: 0 };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const ramp = (t, a, d = .45) => ease((t - a) / d);
+
+// ---- scène 3D
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(SQ ? 34 : 40, W / H, .1, 100);
+scene.add(new THREE.HemisphereLight(0x9fb6ff, 0x0b0f17, .6));
+const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 4, 5); scene.add(key);
+const rim = new THREE.DirectionalLight(0x56f27a, 1.6); rim.position.set(-4, 1, -3); scene.add(rim);
+const fill = new THREE.PointLight(0x6f8cff, 6, 12); fill.position.set(-3, -2, 3); scene.add(fill);
+
+// le téléphone
+const phone = new THREE.Group(); scene.add(phone);
+const body = new THREE.Mesh(new RoundedBoxGeometry(1.5, 3.1, .17, 8, .2), new THREE.MeshStandardMaterial({ color: 0x1c222c, metalness: .85, roughness: .32 }));
+phone.add(body);
+const scr = document.createElement("canvas"); scr.width = 540; scr.height = 1120;
+const sctx = scr.getContext("2d"); const stex = new THREE.CanvasTexture(scr); stex.colorSpace = THREE.SRGBColorSpace;
+const screen = new THREE.Mesh(new RoundedBoxGeometry(1.38, 2.98, .01, 4, .14), new THREE.MeshBasicMaterial({ map: stex }));
+screen.position.z = .09; phone.add(screen);
+// la puce (derrière, sortie au plan JIT)
+const chip = new THREE.Group(); scene.add(chip);
+const chipTexC = document.createElement("canvas"); chipTexC.width = chipTexC.height = 512;
+{ const c = chipTexC.getContext("2d"); c.fillStyle = "#11161f"; c.fillRect(0, 0, 512, 512); c.strokeStyle = "rgba(86,242,122,.55)"; c.lineWidth = 2;
+  for (let i = 0; i < 26; i++) { const y = 20 + i * 18; c.beginPath(); c.moveTo(20, y); for (let x = 20; x < 492; x += 40) c.lineTo(x + 20, y + ((x / 40 + i) % 3 - 1) * 6); c.stroke(); }
+  c.fillStyle = "rgba(86,242,122,.9)"; c.font = "bold 46px DejaVu Sans Mono"; c.fillText("A-SERIES", 140, 270); }
+const chipTex = new THREE.CanvasTexture(chipTexC); chipTex.colorSpace = THREE.SRGBColorSpace;
+chip.add(new THREE.Mesh(new RoundedBoxGeometry(1.2, 1.2, .14, 4, .05), new THREE.MeshStandardMaterial({ color: 0x2a313c, metalness: .9, roughness: .25 })));
+const die = new THREE.Mesh(new THREE.PlaneGeometry(.92, .92), new THREE.MeshBasicMaterial({ map: chipTex })); die.position.z = .075; chip.add(die);
+for (let i = 0; i < 4; i++) for (let k = -5; k <= 5; k++) {
+  const pin = new THREE.Mesh(new THREE.BoxGeometry(.04, .14, .03), new THREE.MeshStandardMaterial({ color: 0xc9a75a, metalness: 1, roughness: .3 }));
+  const a = i * Math.PI / 2; pin.position.set(Math.cos(a) * .67 + -Math.sin(a) * k * .1, Math.sin(a) * .67 + Math.cos(a) * k * .1, 0); pin.rotation.z = a + Math.PI / 2; chip.add(pin);
+}
+// la boucle du VPN : de l'iPhone à lui-même
+const loopCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(.6, 1.2, .15), new THREE.Vector3(1.7, 1.7, .5), new THREE.Vector3(2.3, 0, .7), new THREE.Vector3(1.7, -1.7, .5), new THREE.Vector3(.6, -1.2, .15)]);
+const loopGeo = new THREE.TubeGeometry(loopCurve, 200, .035, 10, false);
+const loopMat = new THREE.MeshBasicMaterial({ color: 0x56f27a, transparent: true, opacity: 0 });
+const loop = new THREE.Mesh(loopGeo, loopMat); phone.add(loop);
+const pulse = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe9ffef, transparent: true, opacity: 0 })); phone.add(pulse);
+// des particules dans le fond
+const starsGeo = new THREE.BufferGeometry(); const sp = [];
+for (let i = 0; i < 500; i++) { const r = (n) => Math.sin(i * 12.9898 + n * 78.233) * 43758.5453 % 1; sp.push(r(1) * 14, r(2) * 18, -4 - Math.abs(r(3)) * 8); }
+starsGeo.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: 0x56f27a, size: .025, transparent: true, opacity: .45 })));
+
+function drawScreen(mode, t) {
+  const c = sctx; c.fillStyle = "#07090d"; c.fillRect(0, 0, 540, 1120);
+  c.font = "600 30px Inter"; c.fillStyle = "#8a96a8"; c.fillText("9:41", 40, 60);
+  if (mode === "home") {
+    const apps = [["MeloNX", "#56f27a"], ["StikDebug", "#6f8cff"], ["LocalDevVPN", "#ffb454"]];
+    apps.forEach(([n, col], i) => { const x = 50 + i * 160, y = 160; c.fillStyle = col; c.globalAlpha = .9; c.beginPath(); c.roundRect(x, y, 120, 120, 28); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = "#07090d"; c.font = "800 60px Inter"; c.fillText(n[0], x + 40, y + 82); c.fillStyle = "#c8d0dc"; c.font = "500 22px Inter"; c.fillText(n, x + 60 - c.measureText(n).width / 2, y + 156); });
+  } else {
+    c.fillStyle = "#f2f5f8"; c.font = "800 50px Inter"; c.fillText(TX.screenA, 40, 150);
+    const on = mode === "jit";
+    c.strokeStyle = on ? "#56f27a" : "#ffb454"; c.lineWidth = 3; c.strokeRect(40, 190, 220, 60);
+    c.fillStyle = on ? "#56f27a" : "#ffb454"; c.font = "700 28px DejaVu Sans Mono"; c.fillText(on ? "> " + TX.screenB : "> JIT ?", 56, 230);
+    for (let i = 0; i < 6; i++) { const x = 40 + (i % 2) * 240, y = 290 + Math.floor(i / 2) * 260; c.fillStyle = `hsl(${140 + i * 40},45%,${on ? 32 : 18}%)`; c.beginPath(); c.roundRect(x, y, 220, 230, 18); c.fill(); }
+  }
+  stex.needsUpdate = true;
+}
+
+// ---- étiquettes reliées à des points du téléphone ou de la puce
+const callDefs = [];
+function callout(id, text, cls, anchor, side, from, to, dy = -120) { callDefs.push({ id, text, cls, anchor, side, from, to, dy }); }
+function layoutCalls(t) {
+  const calls = document.getElementById("calls"), leads = document.getElementById("leads");
+  calls.textContent = ""; leads.innerHTML = "";
+  for (const c of callDefs) {
+    const a = clamp(ramp(t, c.from, .35) * (1 - ramp(t, c.to - .3, .3)));
+    if (a <= 0) continue;
+    const p = c.anchor().clone().project(cam); const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H;
+    const el = document.createElement("div"); el.className = "call " + (c.cls || ""); el.style.opacity = a;
+    el.innerHTML = `<b></b><span></span>`; el.querySelector("b").textContent = c.text[0]; el.querySelector("span").textContent = c.text[1];
+    calls.appendChild(el);
+    const bw = el.offsetWidth, bh = el.offsetHeight;
+    const bx = c.side === "left" ? x - 170 - bw : x + 170, by = y + c.dy - bh / 2;
+    el.style.left = clamp(bx, 30, W - 30 - bw) + "px"; el.style.top = clamp(by, 30, H - 30 - bh) + "px";
+    const ex = c.side === "left" ? parseFloat(el.style.left) + bw : parseFloat(el.style.left), ey = parseFloat(el.style.top) + bh;
+    const col = c.cls === "warn" ? "#FFB454" : c.cls === "ok" ? "#56F27A" : "rgba(242,245,248,.7)";
+    leads.innerHTML += `<polyline points="${x},${y} ${ex},${ey}" stroke="${col}" stroke-width="2" fill="none" opacity="${a}"/><circle cx="${x}" cy="${y}" r="7" fill="${col}" opacity="${a}"/>`;
+  }
+}
+const P = (x, y, z, obj = phone) => () => obj.localToWorld(new THREE.Vector3(x, y, z));
+const s1 = seg("switch"), s2 = seg("jit"), s3 = seg("lent"), s4 = seg("debug"), s5 = seg("code"), s6 = seg("vpn"), s7 = seg("melonx"), s8 = seg("fin");
+callout("ios", TX.ios, "", P(.6, 1.2, .1), "right", s1.start + .6, s2.start + .2);
+callout("dev", TX.dev, "warn", P(-.6, -.9, .1), "left", s1.start + 1.2, s2.start + .2);
+callout("jit", TX.jit, "warn", P(.3, .35, .08, chip), "right", s2.start + .5, s3.start + s3.dur);
+callout("chip", TX.chip, "", P(-.45, -.4, .08, chip), "left", s2.start + 1.0, s3.start + s3.dur);
+callout("stik", TX.stik, "ok", P(-.1, 1.0, .1), "left", s4.start + .5, s5.start + .2);
+callout("melon", TX.melon, "", P(-.45, 1.0, .1), "right", s4.start + 1.0, s5.start + .2);
+callout("pair", TX.pair, "ok", P(.2, .3, .1), "right", s5.start + .4, s6.start + .1, 80);
+callout("vpn", TX.vpn, "ok", () => phone.localToWorld(loopCurve.getPoint(.5).clone()), "right", s6.start + .8, s7.start + .1);
+callout("on", TX.on, "ok", P(-.3, .9, .1), "left", s7.start + .4, s8.start + .3, 90);
+callout("games", TX.games, "", P(.3, -.4, .1), "right", s7.start + 1.0, s8.start + .3);
+
+// ---- légende mot par mot
+const cap = document.getElementById("cap");
+function caption(t) {
+  const cur = E.segs.filter(s => t >= s.start - .05 && t < s.start + s.dur + .35).pop();
+  if (!cur || cur.id === "fin" && t > cur.start + cur.dur + .2) { cap.innerHTML = ""; cap.dataset.id = ""; return; }
+  if (cap.dataset.id !== cur.id) {
+    cap.dataset.id = cur.id; cap.innerHTML = "";
+    cur.words.forEach(w => { const s = document.createElement("span"); s.textContent = w.w; if (w.strong) { s.classList.add("hl"); s.innerHTML += "<i></i><i></i><i></i><i></i>"; } cap.appendChild(s); });
+  }
+  [...cap.children].forEach((s, i) => { const on = t >= cur.words[i].t; s.classList.toggle("on", on); if (!on) s.style.opacity = 0; else s.style.opacity = ""; s.style.transform = on ? "none" : "translateY(10px)";
+    if (s.classList.contains("hl")) s.style.visibility = on ? "visible" : "hidden"; });
+}
+
+// ---- éléments à plat : vitesse, code, frise, fin, onde
+const speed = document.getElementById("speed");
+speed.innerHTML = `<div class="row"><span>${TX.interp}</span><div class="bar"><i style="background:#FFB454"></i></div><span style="color:#FFB454">${TX.slow}</span></div>
+<div class="row"><span>${TX.jitl}</span><div class="bar"><i style="background:#56F27A"></i></div><span style="color:#56F27A">${TX.fast}</span></div>`;
+const digits = document.getElementById("digits"); digits.innerHTML = "482913".split("").map(d => `<b>${d}</b>`).join("");
+const tl = document.getElementById("tl"); tl.querySelector(".pts").innerHTML = TX.steps.map(s => `<div class="pt"><i></i><span>${s}</span></div>`).join("");
+const end = document.getElementById("end");
+end.innerHTML = `<h2></h2><div class="price"></div><p></p><small></small>`;
+end.querySelector("h2").textContent = TX.endH; end.querySelector(".price").textContent = TX.price; end.querySelector("p").textContent = TX.endP; end.querySelector("small").textContent = TX.endS;
+document.getElementById("src").textContent = TX.src;
+const wave = document.getElementById("wave"); wave.innerHTML = "<i></i>".repeat(9);
+
+function flat(t) {
+  const sp = clamp(ramp(t, s3.start + .3) * (1 - ramp(t, s4.start, .3)));
+  speed.style.opacity = sp; const bars = speed.querySelectorAll(".bar i");
+  bars[0].style.width = (ease((t - s3.start - .5) / 1.2) * 16) + "%"; bars[1].style.width = (ease((t - s3.start - .9) / 1.2) * 96) + "%";
+  const dg = clamp(ramp(t, s5.start) * (1 - ramp(t, s6.start, .3))); digits.style.opacity = dg;
+  [...digits.children].forEach((b, i) => b.style.opacity = clamp((t - s5.start - .4 - i * .18) / .12));
+  const tlA = clamp(ramp(t, s7.start + .2) * (1 - ramp(t, s8.start, .3))); tl.style.opacity = tlA;
+  const prog = clamp((t - s7.start - .3) / Math.max(.8, s7.dur - .5));
+  tl.querySelector(".fill").style.width = (prog * 100) + "%";
+  [...tl.querySelectorAll(".pt")].forEach((p, i) => p.classList.toggle("on", prog >= i / 3 - .01));
+  end.style.opacity = ramp(t, s8.start + s8.dur * .45, .5);
+  const speaking = E.segs.some(s => t >= s.start && t < s.start + s.dur);
+  [...wave.children].forEach((b, i) => { const h = speaking ? 14 + Math.abs(Math.sin(t * 13 + i * 1.7) * Math.cos(t * 5.3 + i)) * 60 : 8; b.style.height = h + "px"; });
+}
+
+// ---- caméra et objets : une position par plan, une transition douce de l'une à l'autre
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const HIDE = { pos: V(2.5, 0, -30), rot: V(0, 0, 0) };
+const STATES = {
+  switch: { phone: { pos: V(0, -.25, 0), rot: V(.08, -.35, -.04) }, chip: HIDE, cam: 7.2, loop: 0 },
+  jit:    { phone: { pos: V(-1.7, -.3, -1.2), rot: V(.05, .55, 0) }, chip: { pos: V(.55, .15, 1.3), rot: V(-.2, -.3, .05) }, cam: 7.0, loop: 0 },
+  lent:   { phone: { pos: V(-1.8, -.3, -1.4), rot: V(.05, .6, 0) }, chip: { pos: V(.5, .35, 1.4), rot: V(-.15, -.15, .02) }, cam: 7.0, loop: 0 },
+  debug:  { phone: { pos: V(0, -.25, 0), rot: V(.04, -.18, -.02) }, chip: HIDE, cam: 7.6, loop: 0 },
+  code:   { phone: { pos: V(0, .05, 0), rot: V(.04, -.12, 0) }, chip: HIDE, cam: 9.4, loop: 0 },
+  vpn:    { phone: { pos: V(-.9, -.25, 0), rot: V(.04, -.15, 0) }, chip: HIDE, cam: 8.8, loop: 1 },
+  melonx: { phone: { pos: V(0, .1, 0), rot: V(.05, -.25, -.02) }, chip: HIDE, cam: 7.9, loop: 0 },
+  fin:    { phone: { pos: V(0, .1, 0), rot: V(.05, -.25, -.02) }, chip: HIDE, cam: 7.9, loop: 0 },
+};
+const lerpV = (a, b, k) => a.clone().lerp(b, k);
+function pose(t) {
+  let i = 0; E.segs.forEach((s, k) => { if (t >= s.start - .3) i = k; });
+  const cur = STATES[E.segs[i] ? E.segs[i].id : "switch"], prev = STATES[i > 0 ? E.segs[i - 1].id : "switch"];
+  const k = i > 0 ? ease((t - (E.segs[i].start - .3)) / .9) : 1;
+  const sq = SQ ? 1.32 : 1, dy = SQ ? -.25 : 0;
+  phone.position.copy(lerpV(prev.phone.pos, cur.phone.pos, k)); phone.position.y += dy;
+  phone.rotation.setFromVector3(lerpV(prev.phone.rot, cur.phone.rot, k));
+  phone.rotation.y += Math.sin(t * .4) * .06;
+  chip.position.copy(lerpV(prev.chip.pos, cur.chip.pos, k)); chip.position.y += dy;
+  chip.rotation.setFromVector3(lerpV(prev.chip.rot, cur.chip.rot, k)); chip.rotation.y += Math.sin(t * .5) * .05;
+  // à l'entrée : le téléphone arrive en tournant
+  const arrive = ease((t - s1.start + .4) / 1.6); phone.rotation.y += (1 - arrive) * 1.5; phone.position.y -= (1 - arrive) * 1.3;
+  const z = (prev.cam + (cur.cam - prev.cam) * k) * sq;
+  cam.position.set(0, .15, z); cam.lookAt(0, SQ ? -.15 : 0, 0);
+  const lp = prev.loop + (cur.loop - prev.loop) * k; loopMat.opacity = lp; pulse.material.opacity = lp;
+  pulse.position.copy(loopCurve.getPoint(((t - s6.start) * .6 % 1 + 1) % 1));
+  drawScreen(t >= s7.start + .3 ? "jit" : t >= s4.start - .3 ? "lib" : "home", t);
+}
+
+window.seek = function (t) {
+  pose(t); renderer.render(scene, cam); layoutCalls(t); caption(t); flat(t);
+};
+document.fonts.ready.then(() => { window.seek(0); window.ready = true; });
+</script>
+</body></html>
