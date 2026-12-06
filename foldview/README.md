@@ -1,6 +1,9 @@
-# FoldView Clock
+# FoldHolo
 
-L'écran devient une fenêtre sur une petite pièce 3D avec une horloge. La caméra avant suit la position des yeux et la
+(Anciennement « FoldView Clock » ; sur l'App Store : « FoldHolo: 3D View ». Le dossier, la cible Xcode et l'identifiant
+`com.padelup.foldview` gardent l'ancien nom.)
+
+L'écran devient une vitrine : on y importe ses modèles 3D, vus en relief dans une petite pièce, à côté d'une horloge. La caméra avant suit la position des yeux et la
 perspective est recalculée à chaque image : en allant à droite, on découvre le fond du mur gauche ; ce qui est devant
 la vitre semble sortir du cadre. Pensée d'abord pour l'**iPhone Duo** posé à moitié plié sur un bureau, l'app marche
 sur tout iPhone sous iOS 17 ou plus.

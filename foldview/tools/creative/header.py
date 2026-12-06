@@ -1,4 +1,4 @@
-"""Les « creative assets » iOS 27 de FoldView Clock, sur le modèle de ceux de Foldly : la vidéo d'en-tête de la
+"""Les « creative assets » iOS 27 de FoldHolo, sur le modèle de ceux de Foldly : la vidéo d'en-tête de la
 fiche App Store (21:9, 3840 × 1646) et celle des résultats de recherche (3:2, 2400 × 1600). Boucle muette de 12 s,
 sans saut, en français et en anglais d'un seul passage.
 

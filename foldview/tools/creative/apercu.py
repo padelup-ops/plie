@@ -1,4 +1,4 @@
-"""L'aperçu vidéo de la fiche App Store de FoldView Clock : 886 × 1920, 30 images par seconde, H.264 et son AAC,
+"""L'aperçu vidéo de la fiche App Store de FoldHolo : 886 × 1920, 30 images par seconde, H.264 et son AAC,
 24 secondes, en français et en anglais.
 
     python3 apercu.py <dossier des films>
@@ -24,7 +24,7 @@ PLANS = [
     ("focus", {"fr": "Minuteur\net concentration.", "en": "Timer\nand focus."}),
     ("nuit", {"fr": "La nuit,\nelle veille.", "en": "At night,\nit keeps watch."}),
     ("noel", {"fr": "Des décors\npour chaque saison.", "en": "Rooms for\nevery season."}),
-    ("neon", {"fr": "FoldView Clock", "en": "FoldView Clock"}),
+    ("neon", {"fr": "FoldHolo", "en": "FoldHolo"}),
 ]
 
 

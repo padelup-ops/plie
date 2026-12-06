@@ -10,7 +10,7 @@ struct CoverPage: View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 0) {
-                Text("FoldView Clock")
+                Text("FoldHolo")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.55))
                 Spacer(minLength: 12)

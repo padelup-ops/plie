@@ -10,7 +10,7 @@ struct ShopPage: View {
             Section {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("FoldView Pro").font(.headline)
+                        Text("FoldHolo Pro").font(.headline)
                         Text(shop.isPro ? T("Débloqué. Merci !", "Unlocked. Thank you!")
                                         : T("Tous les décors et horloges, photos illimitées, personnage, météo, nuit…",
                                             "All rooms and clocks, unlimited photos, character, weather, night…"))
@@ -88,7 +88,7 @@ struct PaywallView: View {
                     .accessibilityLabel(T("Vidéo : la pièce change de perspective quand on bouge la tête.",
                                           "Video: the room changes perspective as the head moves."))
                 VStack(spacing: 6) {
-                    Text(pack?.name ?? "FoldView Pro")
+                    Text(pack?.name ?? "FoldHolo Pro")
                         .font(.system(.largeTitle, weight: .bold))
                     Text(pack?.blurb ?? T("Une vraie petite pièce derrière ton écran, entièrement à toi.",
                                           "A real little room behind your screen, all yours."))

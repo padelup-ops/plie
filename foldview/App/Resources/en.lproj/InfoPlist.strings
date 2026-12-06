@@ -1,4 +1,4 @@
-"CFBundleDisplayName" = "FoldView Clock";
+"CFBundleDisplayName" = "FoldHolo";
 "NSCameraUsageDescription" = "The front camera finds where your eyes are so the room can be drawn in 3D from your point of view. Images are analysed on the device only. Nothing is recorded or sent.";
 "NSLocationWhenInUseUsageDescription" = "Your approximate location is used to show the local weather at the room's window and to follow sunrise and sunset. It is not stored.";
 "NSCalendarsFullAccessUsageDescription" = "Your calendar is read on the device to show your next event on a sticky note in the room. Nothing is sent or changed.";
