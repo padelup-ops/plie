@@ -890,6 +890,7 @@ final class KBSuggest {
             return w
         }
         if start { out = out.map { $0.prefix(1).uppercased() + $0.dropFirst() } }
+        out = out.map { capitals[$0.lowercased()] ?? $0 }
         return out.filter { !KBWordStore.shared.isHidden($0) }
     }
 
@@ -1686,7 +1687,11 @@ final class KBSuggest {
             completions = (checker.completions(forPartialWordRange: range, in: word, language: language) ?? [])
                 .filter { $0.lowercased() != word.lowercased() && !$0.contains(" ") }
         }
-        completions = completions.map { names[$0.lowercased()] == $0 || mine[$0.lowercased()] == $0 ? $0 : matchCase($0, like: word) }
+        // Un nom de « Noms à mettre en majuscule » appris en minuscules (« brett ») est proposé avec sa majuscule (Brett).
+        completions = completions.map { c in
+            if let cap = capitals[c.lowercased()] { return cap }
+            return names[c.lowercased()] == c || mine[c.lowercased()] == c ? c : matchCase(c, like: word)
+        }
         for c in completions where out.count < 3 && !out.contains(c) { out.append(c) }
         let guessLang = englishHere ? (second ?? language) : language
         if out.count < 3, fix == nil, isMisspelled(word, in: guessLang) {
