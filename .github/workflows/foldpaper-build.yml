@@ -1,0 +1,96 @@
+# FOLDPAPER : compile l'app sur un Mac de GitHub (Xcode 27.1) et lance ses tests dans le simulateur.
+#
+# Rien n'est signé ni envoyé : aucun secret, aucun appel à App Store Connect.
+# L'envoi sur TestFlight viendra quand le nom et la fiche de l'app seront décidés.
+# Les journaux vont dans la branche ci-foldpaper-logs.
+
+name: Foldpaper - compilation
+
+on:
+  push:
+    branches:
+      - main
+      - "claude/**"
+    paths:
+      - "foldpaper/**"
+      - ".github/workflows/foldpaper-build.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: foldpaper-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    permissions:
+      contents: write
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | head -1); fi
+          if [ -z "$XCODE" ]; then XCODE=/Applications/Xcode.app; echo "::warning::Xcode 27.1 introuvable"; fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Installer XcodeGen et générer le projet
+        run: |
+          if ! command -v xcodegen >/dev/null; then
+            brew install xcodegen >/dev/null 2>&1 || true
+          fi
+          if ! command -v xcodegen >/dev/null; then
+            curl -sSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xg"
+            echo "$RUNNER_TEMP/xg/xcodegen/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
+          fi
+          xcodegen --version
+          cd foldpaper && xcodegen generate
+
+      - name: Vérifier que l'app compile pour l'iPhone
+        run: |
+          set -o pipefail
+          cd foldpaper
+          xcodebuild build \
+            -project Foldpaper.xcodeproj -scheme Foldpaper -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" ../build.log
+
+      - name: Lancer les tests dans le simulateur
+        run: |
+          set -o pipefail
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; duo=[x for x in c if 'Duo' in x['name']]; print((duo or c)[0]['udid'])")
+          echo "simulateur : $DEV"
+          cd foldpaper
+          xcodebuild test \
+            -project Foldpaper.xcodeproj -scheme Foldpaper \
+            -destination "platform=iOS Simulator,id=$DEV" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../test.log | grep -E "error:|✘|failed|TEST (SUCCEEDED|FAILED)|Test run with" || true
+          grep -q "TEST SUCCEEDED" ../test.log
+
+      - name: Publier les journaux dans la branche ci-foldpaper-logs
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-foldpaper-logs
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for f in build.log test.log; do
+            if [ -f "$GITHUB_WORKSPACE/$f" ]; then
+              grep -n -B2 -A6 -E "error:|✘|failed" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true
+              tail -n 200 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt"
+            fi
+          done
+          echo "run ${{ github.run_number }} - commit ${{ github.sha }} - $(date -u)" > build.txt
+          git add -A
+          git commit -qm "Journaux Foldpaper run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldpaper-logs || echo "::warning::Impossible de publier les journaux"
