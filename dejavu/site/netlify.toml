@@ -1,0 +1,3 @@
+# Rewind Mirror : site statique, publié tel quel sur rewindmirror.netlify.app.
+[build]
+  publish = "."

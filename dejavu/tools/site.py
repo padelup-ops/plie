@@ -1,4 +1,4 @@
-"""Rewind Mirror : fabrique les pages du site (français et anglais) dans clapet/tools/site/rewindmirror.
+"""Rewind Mirror : fabrique les pages du site (français et anglais) dans dejavu/site (le site rewindmirror.netlify.app).
 
     python3 dejavu/tools/site.py
 
@@ -12,8 +12,8 @@ import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = ROOT / "clapet" / "tools" / "site"
-OUT = SITE / "rewindmirror"
-BASE = "https://foldly.netlify.app/rewindmirror"
+OUT = ROOT / "dejavu" / "site"
+BASE = "https://rewindmirror.netlify.app"
 
 found = re.search(r'mailto:([^"?]+)', (SITE / "retrofold" / "fr" / "index.html").read_text(encoding="utf-8"))
 MAIL = found.group(1) if found else ""

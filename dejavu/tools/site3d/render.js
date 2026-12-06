@@ -3,7 +3,7 @@
 //   git show origin/ci-foldboard-video-src:duo.glb > /chemin/duo.glb     (le modèle n'est pas dans cette branche : trop lourd)
 //   node dejavu/tools/site3d/render.js /chemin/duo.glb [dossier de travail]
 //
-// Sorties dans clapet/tools/site/rewindmirror/assets/3d : la couverture (hero-fr/en.mp4), le Duo vu de dos avec son écran
+// Sorties dans dejavu/site/assets/3d : la couverture (hero-fr/en.mp4), le Duo vu de dos avec son écran
 // extérieur (outer.mp4), le Duo qu'on plie image par image (fold-fr/en-00.webp …) et le Duo fermé, écran découpé, pour y
 // poser le miroir de la page (closed.webp, closed.json). Le modèle lui-même n'est jamais copié sur le site.
 const { chromium } = require('playwright');
@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path');
 const HERE = __dirname, REPO = path.resolve(HERE, '../../..');
 const MODEL = path.resolve(process.argv[2] || 'duo.glb');
 const WORK = path.resolve(process.argv[3] || path.join(require('os').tmpdir(), 'rewindmirror-3d'));
-const OUT = path.join(REPO, 'clapet/tools/site/rewindmirror/assets/3d');
+const OUT = path.join(REPO, 'dejavu/site/assets/3d');
 const LIB = path.join(REPO, 'clapet/tools/video/render/lib');
 const ONLY = (process.env.ONLY || 'hero,outer,fold,closed').split(',');
 const BG = '#0d0d0c', FPS = 24, LOOP = 6;
