@@ -1,0 +1,3 @@
+supertux-neige.jpg, supertux-foret.jpg : captures d'écran de SuperTux 0.7 (https://www.supertux.org), jeu libre
+sous licence GNU GPL v3, prises sur le dépôt SuperTux/supertux.github.io (images/0_7_0/07-1.png et 07-6.png),
+converties en JPEG. Crédit affiché dans la vidéo.

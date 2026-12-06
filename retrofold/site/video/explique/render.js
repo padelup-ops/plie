@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const http = require('http'), path = require('path'), fs = require('fs');
 const FPS = 30;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png' };
 (async () => {
   const [folder, paramsFile, ...args] = process.argv.slice(2);
   const params = JSON.parse(fs.readFileSync(paramsFile, 'utf8'));

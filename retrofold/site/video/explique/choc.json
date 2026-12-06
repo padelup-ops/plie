@@ -1,12 +1,64 @@
 {
  "_": "Vidéo courte et percutante pour X (carré 1080×1080), grand public : texte = légende à l'écran, dit = ce que lit la voix.",
- "rythme": { "lead": 0.35, "gap": 0.18, "tail": 3.4, "vitesse": 1.08, "musique": "beat" },
+ "rythme": {
+  "lead": 0.35,
+  "gap": 0.18,
+  "tail": 3.4,
+  "vitesse": 1.08,
+  "musique": "beat"
+ },
  "en": [
-  { "id": "hook", "texte": "This is a Switch game… running on an iPhone.", "fort": ["Switch", "iPhone."] },
-  { "id": "non", "texte": "No jailbreak. No computer.", "fort": ["jailbreak.", "computer."] },
-  { "id": "etapes", "texte": "Tap a link. Type a code. Play your own games.", "fort": ["link.", "code.", "Play"] },
-  { "id": "tv", "texte": "Got an Apple TV? Your games go on the big screen too.", "fort": ["Apple", "TV?", "big", "screen"] },
-  { "id": "guide", "texte": "Every step is explained, even if you're not a tech person.", "fort": ["Every", "step"] },
-  { "id": "prix", "texte": "The full guide: $9.99. Link below.", "dit": "The full guide: nine ninety-nine. Link below.", "fort": ["$9.99.", "below."] }
+  {
+   "id": "hook",
+   "texte": "Switch games… on your iPhone.",
+   "fort": [
+    "Switch",
+    "iPhone."
+   ]
+  },
+  {
+   "id": "non",
+   "texte": "No jailbreak. No computer.",
+   "fort": [
+    "jailbreak.",
+    "computer."
+   ]
+  },
+  {
+   "id": "etapes",
+   "texte": "Tap a link. Type a code. Play your own games.",
+   "fort": [
+    "link.",
+    "code.",
+    "Play"
+   ]
+  },
+  {
+   "id": "tv",
+   "texte": "Got an Apple TV? Your games go on the big screen too.",
+   "fort": [
+    "Apple",
+    "TV?",
+    "big",
+    "screen"
+   ]
+  },
+  {
+   "id": "guide",
+   "texte": "Every step is explained, even if you're not a tech person.",
+   "fort": [
+    "Every",
+    "step"
+   ]
+  },
+  {
+   "id": "prix",
+   "texte": "The full guide: $9.99. Link below.",
+   "dit": "The full guide: nine ninety-nine. Link below.",
+   "fort": [
+    "$9.99.",
+    "below."
+   ]
+  }
  ]
 }
