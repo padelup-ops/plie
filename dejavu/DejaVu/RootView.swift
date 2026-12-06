@@ -178,9 +178,22 @@ struct MirrorPane: View {
 private struct LivePane: View {
     let session: Session
 
+    @ViewBuilder
+    private var live: some View {
+        #if DEBUG
+        if DemoFeed.isOn {
+            DemoLiveView()
+        } else {
+            LivePreview(session: session.camera.session, token: session.cameraToken)
+        }
+        #else
+        LivePreview(session: session.camera.session, token: session.cameraToken)
+        #endif
+    }
+
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            LivePreview(session: session.camera.session, token: session.cameraToken)
+            live
             PaneTag(text: T("DIRECT", "LIVE"), highlighted: false)
         }
         .clipped()

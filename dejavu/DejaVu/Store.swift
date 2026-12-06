@@ -91,6 +91,12 @@ final class Store {
                 owned = true
             }
         }
+        #if DEBUG
+        if DemoFeed.unlockAll {
+            isPro = true
+            return
+        }
+        #endif
         // Builds de test (TestFlight / Xcode) : tout est offert sauf si simulateFree est actif.
         let isTestBuild = Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
         let simulateFree = UserDefaults.standard.bool(forKey: "tester.simulateFree")

@@ -1,0 +1,102 @@
+# DÉJÀ VU : lance l'app en mode démo sur le simulateur iPhone Duo et capture les écrans (branche ci-dejavu-shots).
+# Le simulateur n'a pas de caméra : des images dessinées remplissent le différé (dejavu/DejaVu/DemoKit.swift).
+name: Déjà Vu - captures
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "dejavu/tools/shots.txt"
+      - ".github/workflows/dejavu-shots.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: dejavu-shots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+      - name: Générer, compiler, installer sur le simulateur Duo
+        run: |
+          mkdir -p shots
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          (cd dejavu && xcodegen generate)
+          find_runtime() {
+            xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes']
+                if r.get('platform') == 'iOS' and r.get('isAvailable')
+                and any('Duo' in d.get('name', '') for d in r.get('supportedDeviceTypes', []))]
+          print(rs[-1]['identifier'] if rs else '')"
+          }
+          RUNTIME=$(find_runtime)
+          if [ -z "$RUNTIME" ]; then xcodebuild -downloadPlatform iOS 2>&1 | tail -3; RUNTIME=$(find_runtime); fi
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "
+          import json, sys
+          d = [x for x in json.load(sys.stdin)['devicetypes'] if 'Duo' in x['name']]
+          print(d[0]['identifier'] if d else '')")
+          echo "runtime=$RUNTIME device=$DT" | tee shots/simulateur.txt
+          UDID=$(xcrun simctl create "Deja Vu Duo" "$DT" "$RUNTIME")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          set -o pipefail
+          xcodebuild build -project dejavu/DejaVu.xcodeproj -scheme DejaVu -configuration Debug -sdk iphonesimulator \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee shots/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -E "error:" shots/build.log | head -60 > shots/erreurs.txt || true
+          grep -q "BUILD SUCCEEDED" shots/build.log
+          tail -n 60 shots/build.log > shots/fin-build.txt; rm -f shots/build.log
+          APP=$(find build -name "DejaVu.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          # Plier ou déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
+          git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+          "$RUNNER_TEMP/hinge/scripts/duo-hinge" --help > shots/duo-hinge-aide.txt 2>&1 || true
+      - name: Capturer
+        timeout-minutes: 25
+        run: |
+          BID=com.padelup.dejavu
+          POSES=$(grep '^poses=' dejavu/tools/shots.txt | cut -d= -f2)
+          ROUTES=$(grep '^routes=' dejavu/tools/shots.txt | cut -d= -f2)
+          for P in $POSES; do
+            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" $(echo "$P" | tr '_' ' ') 2>&1 | tail -3 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+            sleep 3
+            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" status 2>&1 | tail -4 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+            N=0
+            for R in $ROUTES; do
+              N=$((N+1))
+              for L in fr en; do
+                # Une seule langue pour les écrans sans texte long.
+                if [ "$L" = "en" ] && [ "$R" != "paywall" ] && [ "$R" != "mirror" ]; then continue; fi
+                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -demo YES -unlockAll $([ "$R" = paywall ] && echo NO || echo YES) -dv.delay 3 -shot "$R" > /dev/null 2>&1 || true
+                sleep 10
+                for D in primary primary-1; do
+                  xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$P-$(printf %02d $N)-$R-$L-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                done
+              done
+            done
+          done
+          xcrun simctl spawn "$UDID" log show --last 6m --predicate 'process == "DejaVu" AND (messageType == error OR messageType == fault)' --style compact 2>/dev/null | tail -40 > shots/journal-app.txt || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i dejavu > shots/plantages.txt || true
+          ls -la shots
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p shots && cd shots
+          git init -q -b ci-dejavu-shots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Captures Déjà Vu"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-dejavu-shots

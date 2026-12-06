@@ -18,6 +18,7 @@ final class Session {
     static let rates: [Double] = [1, 0.5, 0.25]
 
     @ObservationIgnored let camera: CameraEngine
+    @ObservationIgnored private let store: FrameStore
     let replay: Replay
     let shop = Store()
 
@@ -49,6 +50,7 @@ final class Session {
 
     init() {
         let store = FrameStore()
+        self.store = store
         camera = CameraEngine(store: store)
         replay = Replay(store: store)
         let defaults = UserDefaults.standard
@@ -65,6 +67,12 @@ final class Session {
     func start() {
         guard cameraState != .running else { return }
         UIApplication.shared.isIdleTimerDisabled = true
+        #if DEBUG
+        if DemoFeed.isOn {
+            startDemo()
+            return
+        }
+        #endif
         camera.start(lens: lens) { [weak self] ok in
             guard let self else { return }
             self.cameraState = ok ? .running : .denied
@@ -75,6 +83,34 @@ final class Session {
             if self.camera.lens != self.lens { self.select(self.lens) }
         }
     }
+
+    #if DEBUG
+    /// Simulateur : des images dessinées à la place de la caméra, puis l'écran demandé par `-shot`.
+    private func startDemo() {
+        cameraState = .running
+        cameraToken += 1
+        DemoFeed.shared.start(store: store)
+        replay.start()
+        let route = DemoFeed.route
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64((replay.delay + 3) * 1_000_000_000))
+            switch route {
+            case "loop":
+                replay.startLoop()
+            case "frozen":
+                if replay.freeze() { replay.setScrub(0.4) }
+            case "grid":
+                showGrid = true
+            case "paywall":
+                showPaywall = true
+            case "settings":
+                showSettings = true
+            default:
+                break
+            }
+        }
+    }
+    #endif
 
     /// L'app passe au premier plan ou le quitte.
     func setActive(_ active: Bool) {
@@ -108,6 +144,9 @@ final class Session {
         lens = next
         mirrored = next == .front
         guard cameraState == .running else { return }
+        #if DEBUG
+        if DemoFeed.isOn { return }
+        #endif
         camera.switchTo(next) { [weak self] _ in
             guard let self else { return }
             // Les images de l'ancien objectif n'ont plus leur place dans le différé.

@@ -191,7 +191,7 @@ final class Replay {
         shownTime = frame.time
         isDecoding = true
         let data = frame.jpeg
-        decodeQueue.async {
+        decodeQueue.async { [weak self] in
             let image = decodeJPEG(data)
             Task { @MainActor [weak self] in
                 self?.present(image)

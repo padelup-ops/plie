@@ -1,0 +1,3 @@
+# Captures de Déjà Vu sur le simulateur iPhone Duo. Modifier ce fichier relance le workflow « Déjà Vu - captures ».
+poses=close open
+routes=mirror loop frozen paywall settings
