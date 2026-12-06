@@ -169,7 +169,8 @@ jobs:
           PROXY: ${{ inputs.proxy }}
         run: |
           cd retrofold/site/public
-          npx -y @netlify/mcp@latest --site-id fc3dcec4-78c1-4845-9366-d888c8c5cccb --proxy-path "$PROXY"
+          case "$PROXY" in https://*) P="$PROXY";; *) P="https://netlify-mcp.netlify.app/proxy/$PROXY";; esac
+          npx -y @netlify/mcp@latest --site-id fc3dcec4-78c1-4845-9366-d888c8c5cccb --proxy-path "$P"
 
   # Lecture seule : les iPhone déjà enregistrés sur le compte développeur (pour signer l'app Switch pour l'un d'eux).
   switch-appareils:
