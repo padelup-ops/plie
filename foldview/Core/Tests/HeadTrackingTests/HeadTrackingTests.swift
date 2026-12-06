@@ -193,3 +193,24 @@ final class CameraMountTests: XCTestCase {
         assertEqual(strong.amplified(Vec3(0.2, 0.3, 0.7), around: Vec3(0, 0.1, 0.5), screenNormal: Vec3(0, 0, 1)), Vec3(0.4, 0.5, 0.7))
     }
 }
+
+final class TrackedEyeTests: XCTestCase {
+    /// Dans le repère du spectateur, x va vers sa droite : son œil droit est celui dont le x est le plus grand,
+    /// quel que soit l'ordre dans lequel la caméra donne les deux yeux.
+    func testPicksTheRightPointOfView() {
+        let a = Vec3(-0.03, 0.02, 0.5), b = Vec3(0.033, 0.02, 0.52)
+        XCTAssertEqual(TrackedEye.both.pick(a, b).x, 0.0015, accuracy: 1e-6)
+        XCTAssertEqual(TrackedEye.left.pick(a, b), a)
+        XCTAssertEqual(TrackedEye.left.pick(b, a), a)
+        XCTAssertEqual(TrackedEye.right.pick(a, b), b)
+        XCTAssertEqual(TrackedEye.right.pick(b, a), b)
+    }
+
+    func testSmoothingOnlyChangesTheFilterAtRest() {
+        let base = EyeFilter.camera
+        XCTAssertEqual(base.tuned(smoothing: 0.5).minCutoff, base.minCutoff, accuracy: 1e-6)
+        XCTAssertEqual(base.tuned(smoothing: 1).minCutoff, base.minCutoff / 2, accuracy: 1e-6)
+        XCTAssertEqual(base.tuned(smoothing: 0).minCutoff, base.minCutoff * 2, accuracy: 1e-6)
+        XCTAssertEqual(base.tuned(smoothing: 1).beta, base.beta)
+    }
+}

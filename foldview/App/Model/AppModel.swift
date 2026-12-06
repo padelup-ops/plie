@@ -47,6 +47,23 @@ final class AppModel {
     var trackingEnabled: Bool { didSet { store.set(trackingEnabled, forKey: "trackingEnabled"); applyTracking(); updateRig() } }
     /// Écran toujours allumé : pour servir de réveil de bureau.
     var keepAwake: Bool { didSet { store.set(keepAwake, forKey: "keepAwake"); applyAwake() } }
+    /// … mais seulement quand l'appareil est en charge (table de nuit), pour ne pas vider la batterie.
+    var awakeOnlyCharging: Bool { didSet { store.set(awakeOnlyCharging, forKey: "awakeOnlyCharging"); applyAwake() } }
+    /// L'œil suivi : le milieu des deux, ou un seul (l'illusion est plus forte un œil fermé).
+    var trackedEye: TrackedEye { didSet { store.set(trackedEye.rawValue, forKey: "trackedEye"); tracker.trackedEye = trackedEye } }
+    /// Le lissage du suivi, de 0 (vif) à 1 (très calme).
+    var smoothing: Double { didSet { store.set(smoothing, forKey: "smoothing"); tracker.smoothing = Float(smoothing) } }
+    /// La largeur du cadre noir autour de la fenêtre, en millimètres : il cache ce que le bord de l'écran coupe.
+    var frameWidth: Double { didSet { store.set(frameWidth, forKey: "frameWidth") } }
+    /// iPhone Duo : correction de l'angle de la pliure, en degrés, si les lignes se cassent d'une moitié à l'autre.
+    var foldTrim: Double { didSet { store.set(foldTrim, forKey: "foldTrim"); updateRig() } }
+    /// La place des yeux au repos, réglée par « Calibrer » : hauteur le long de l'écran et distance, en mètres.
+    private(set) var rest: Vec2? {
+        didSet {
+            if let rest { store.set([Double(rest.x), Double(rest.y)], forKey: "rest") } else { store.removeObject(forKey: "rest") }
+            updateRig()
+        }
+    }
     /// La profondeur de la pièce, en multiple du grand côté de la fenêtre.
     var depth: Double { didSet { store.set(depth, forKey: "depth"); updateRig() } }
     /// La force de l'effet (1 : perspective exacte).
@@ -65,7 +82,12 @@ final class AppModel {
     // MARK: L'état du moment
 
     /// La page du panneau de réglages ouverte (`nil` : panneau fermé).
-    var panel: PanelPage?
+    var panel: PanelPage? { didSet { touched() } }
+    /// Le nombre d'images par seconde demandé aux vues 3D : 120 quand quelqu'un regarde, 1 quand il n'y a personne,
+    /// 0 quand la pièce n'est pas à l'écran.
+    private(set) var frameRate = 120
+    /// L'appareil a une charnière (iPhone Duo) : on l'a vue au moins une fois.
+    private(set) var isDuo: Bool
     var source: HeadTracker.Source = .none
     var cameraDenied = false
     var faceVisible = false
@@ -74,8 +96,24 @@ final class AppModel {
     /// L'angle entre l'écran et le bureau, en degrés.
     var elevation = 70
     var tiltAvailable = false
-    var posture: Posture = .single { didSet { if oldValue != posture { updateRig() } } }
-    var hingeAngle: Double? { didSet { if oldValue != hingeAngle { updateRig() } } }
+    var posture: Posture = .single {
+        didSet {
+            guard oldValue != posture else { return }
+            updateRig()
+            applyTracking()
+            touched()
+        }
+    }
+    var hingeAngle: Double? {
+        didSet {
+            guard oldValue != hingeAngle else { return }
+            if hingeAngle != nil, !isDuo {
+                isDuo = true
+                store.set(true, forKey: "duo")
+            }
+            updateRig()
+        }
+    }
     /// La taille de la fenêtre, en millimètres.
     var windowMillimeters = CGSize(width: 70, height: 150)
     var pointsPerMeter: CGFloat = 6000
@@ -88,6 +126,9 @@ final class AppModel {
     private(set) var cameraOnDeck = false
     @ObservationIgnored private var gravity: Vec3?
     @ObservationIgnored private var active = false
+    /// La dernière fois que quelqu'un s'est manifesté : un visage, un doigt, l'appareil qu'on bouge.
+    @ObservationIgnored private var lastActivity = Date()
+    @ObservationIgnored private var charging = true
     /// Pour les captures : l'angle est imposé.
     @ObservationIgnored private var forcedElevation: Float?
 
@@ -111,6 +152,12 @@ final class AppModel {
         decorID = store.string(forKey: "decor") ?? Catalog.baseDecors[0].id
         trackingEnabled = store.object(forKey: "trackingEnabled") as? Bool ?? true
         keepAwake = store.object(forKey: "keepAwake") as? Bool ?? true
+        awakeOnlyCharging = store.object(forKey: "awakeOnlyCharging") as? Bool ?? true
+        trackedEye = store.string(forKey: "trackedEye").flatMap(TrackedEye.init(rawValue:)) ?? .both
+        smoothing = store.object(forKey: "smoothing") as? Double ?? 0.5
+        frameWidth = store.double(forKey: "frameWidth")
+        foldTrim = store.double(forKey: "foldTrim")
+        isDuo = store.bool(forKey: "duo")
         depth = store.object(forKey: "depth") as? Double ?? 0.8
         strength = store.object(forKey: "strength") as? Double ?? 1
         distanceScale = store.object(forKey: "distanceScale") as? Double ?? 1
@@ -120,14 +167,22 @@ final class AppModel {
         onboardingDone = store.bool(forKey: "onboardingDone")
         if let span = store.object(forKey: "referenceSpan") as? Double { tracker.estimator.referenceSpan = Float(span) }
         tiltAvailable = tilt.isAvailable
+        tracker.trackedEye = trackedEye
+        tracker.smoothing = Float(smoothing)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        NotificationCenter.default.addObserver(forName: UIDevice.batteryStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.applyAwake()
+        }
 
         tracker.onSample = { [weak self] sample in
             guard let self else { return }
             self.rig.feed(sample)
             let seen = sample != nil
+            if seen { self.lastActivity = Date() }
             if seen != self.faceVisible {
                 self.faceVisible = seen
                 self.stage.setFaceVisible(seen)
+                self.refreshPace()
             }
             let distance = sample.map { Int(($0.eye.z * Float(self.distanceScale) * 100).rounded()) }
             if distance != self.eyeDistance { self.eyeDistance = distance }
@@ -139,7 +194,10 @@ final class AppModel {
         tilt.onGravity = { [weak self] g in
             self?.gravity = g
             self?.updateRig()
+            // On a bougé l'appareil : quelqu'un est là.
+            self?.touched()
         }
+        if let saved = store.array(forKey: "rest") as? [Double], saved.count == 2 { rest = Vec2(Float(saved[0]), Float(saved[1])) }
         connectModules()
         readLaunchArguments()
         applyDecor()
@@ -193,6 +251,7 @@ final class AppModel {
         focus.tick(now)
         living.tick(now)
         night.tick(now)
+        refreshPace()
     }
 
     // MARK: Le décor
@@ -219,17 +278,47 @@ final class AppModel {
         living.setActive(on)
         night.setActive(on)
         if on { tick() }
+        lastActivity = Date()
         applyTracking()
         applyAwake()
+        refreshPace()
     }
 
     private func applyAwake() {
-        UIApplication.shared.isIdleTimerDisabled = active && keepAwake
+        // Dans le simulateur, l'état de la batterie est inconnu : on fait comme si l'appareil était branché.
+        let state = UIDevice.current.batteryState
+        charging = state != .unplugged
+        UIApplication.shared.isIdleTimerDisabled = active && keepAwake && (charging || !awakeOnlyCharging)
+    }
+
+    // MARK: Le rythme
+
+    /// Quelqu'un vient de toucher l'écran ou de bouger l'appareil.
+    func touched() {
+        lastActivity = Date()
+        refreshPace()
+    }
+
+    /// Le suivi est allumé mais personne n'est en vue depuis un moment : inutile de redessiner 120 fois par seconde.
+    private var nobodyThere: Bool {
+        guard trackingEnabled, tracker.isRunning, !faceVisible, onboardingDone, panel == nil, !arranger.active,
+              timer.ringing == nil else { return false }
+        return Date().timeIntervalSince(lastActivity) > 20
+    }
+
+    /// Règle le rythme du dessin et celui du suivi : plein régime quand quelqu'un regarde ; une image par seconde et
+    /// un coup d'œil de la caméra de temps en temps quand il n'y a personne ; rien du tout quand la pièce n'est pas
+    /// à l'écran (iPhone Duo fermé, app en arrière-plan).
+    private func refreshPace() {
+        let resting = nobodyThere
+        let rate = (!active || posture == .cover) ? 0 : (resting ? 1 : 120)
+        if rate != frameRate { frameRate = rate }
+        if tracker.idle != resting { tracker.idle = resting }
     }
 
     private func applyTracking() {
         tracker.prefersCamera = plainCamera
-        if active, trackingEnabled, onboardingDone, !cameraDenied {
+        if active, trackingEnabled, onboardingDone, !cameraDenied, posture != .cover {
             tracker.start()
         } else {
             tracker.stop()
@@ -283,19 +372,17 @@ final class AppModel {
             inputs.pose = ScreenPose(elevation: forcedElevation)
         } else if posture == .stand, let hinge = hingeAngle {
             // La moitié basse est couchée sur le bureau : c'est la charnière qui donne l'angle de la moitié relevée.
-            let fromHinge = Float((180 - min(150, max(40, hinge))) * .pi / 180)
-            var roll: Float = 0
-            if let measured {
-                if abs(measured.elevation - fromHinge) < 25 * .pi / 180, measured.elevation > 30 * .pi / 180 {
-                    // Le capteur d'inclinaison (et la caméra, à côté de lui) est sur la moitié relevée. Il dit en plus
-                    // si le bureau penche un peu sur le côté.
-                    if abs(measured.roll) < 10 * .pi / 180 { roll = measured.roll }
-                } else if measured.elevation < 20 * .pi / 180 {
-                    // Il est à plat : c'est l'autre moitié qu'on regarde, la caméra voit le plafond.
-                    onDeck = true
-                }
+            // `foldTrim` corrige la mesure si les lignes se cassent à la pliure.
+            let fromHinge = Float((180 - min(150, max(40, hinge + foldTrim))) * .pi / 180)
+            // Le capteur d'inclinaison est-il à plat ? Alors c'est l'autre moitié qu'on regarde, et la caméra voit
+            // le plafond.
+            if let measured, abs(measured.elevation - fromHinge) >= 25 * .pi / 180, measured.elevation < 20 * .pi / 180 {
+                onDeck = true
             }
-            inputs.pose = ScreenPose(elevation: fromHinge, roll: roll)
+            // Le bureau est le sol de la pièce, la pliure son horizon : les deux moitiés sont décrites dans le même
+            // repère, sans dévers, et la pièce passe de l'une à l'autre sans se casser.
+            inputs.pose = ScreenPose(elevation: fromHinge)
+            inputs.deck = height
         } else if let measured {
             inputs.pose = measured
         }
@@ -315,8 +402,7 @@ final class AppModel {
             inputs.mount = .onEdge(edge, width: width, height: height)
         }
         if cameraOnDeck != onDeck { cameraOnDeck = onDeck }
-        // Suivi allumé mais personne en vue : la vue se promène doucement, la profondeur se voit quand même.
-        inputs.sway = trackingEnabled && swayAllowed && !night.active
+        inputs.rest = rest
         if tracker.seenFromBelow != onDeck { tracker.seenFromBelow = onDeck }
         inputs.adjustment = EyeAdjustment(distanceScale: Float(distanceScale),
                                           center: Vec2(Float(centerX) / 100, Float(centerY) / 100), strength: Float(strength))
@@ -340,6 +426,7 @@ final class AppModel {
         let hinge: String = hingeAngle.map { "\(Int($0.rounded()))°" } ?? "-"
         lines.append("charnière \(hinge) / pose \(posture) / écran \(elevation)°")
         lines.append("fenêtre \(Int(windowMillimeters.width)) x \(Int(windowMillimeters.height)) mm / caméra " + (cameraOnDeck ? "à plat" : "sur la vitre"))
+        lines.append((posture == .stand ? "deux moitiés" : "une vitre") + " / \(frameRate) images/s")
         lines.append("suivi " + tracker.diagnostics)
         let view = rig.viewpoint()
         let eye: Vec3 = (view.eye - view.window.center) * 100
@@ -360,26 +447,25 @@ final class AppModel {
 
     var tiltCalibrated: Bool { tilt.calibration != nil }
 
-    /// La position actuelle de la tête devient « bien en face ».
-    func recenter() -> Bool {
+    /// Calibrer d'un geste : l'utilisateur regarde l'écran bien en face, à sa distance habituelle. Sa position devient
+    /// le zéro : centrée de gauche à droite, et c'est là que la vue revient quand le visage n'est plus suivi.
+    func calibrate() -> Bool {
         guard let (eye, window) = rig.measuredEye() else { return false }
-        let delta = WindowRig.restEye(for: window) - eye
-        centerX = Double(max(-20, min(20, simd_dot(delta, window.right) * 100)))
-        if case .deck = currentMount {
-            centerY = Double(max(-20, min(20, -delta.z * 100)))
-        } else {
-            centerY = Double(max(-20, min(20, simd_dot(delta, window.up) * 100)))
-        }
+        let offset = eye - window.center
+        let distance = simd_dot(offset, window.normal)
+        guard distance > 0.2 else { return false }
+        centerX = Double(max(-20, min(20, -simd_dot(offset, window.right) * 100)))
+        centerY = 0
+        rest = Vec2(max(-0.3, min(0.4, simd_dot(offset, window.up))), min(0.9, distance))
         return true
     }
 
-    private var currentMount: CameraMount {
-        cameraOnDeck ? .deck(lateral: 0, fromHinge: 0) : .window(offset: .zero)
-    }
+    var calibrated: Bool { rest != nil || centerX != 0 || centerY != 0 }
 
     func resetCenter() {
         centerX = 0
         centerY = 0
+        rest = nil
     }
 
     /// « Je suis à 55 cm » : étalonne la distance de la caméra ordinaire.
@@ -457,15 +543,6 @@ final class AppModel {
         RunLoop.main.add(timer, forMode: .common)
     }
     #endif
-
-    /// La vue se promène quand le suivi ne voit personne. Pas pendant les captures, qui doivent rester les mêmes.
-    @ObservationIgnored private var swayAllowed: Bool = {
-        #if DEBUG
-        return UserDefaults.standard.bool(forKey: "sway")
-        #else
-        return true
-        #endif
-    }()
 
     /// Une charnière simulée, pour le simulateur.
     @ObservationIgnored var debugHinge: Double?

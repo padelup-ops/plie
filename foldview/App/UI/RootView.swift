@@ -10,33 +10,32 @@ struct RootView: View {
 
     /// Sur un écran d'un seul tenant, le panneau est une feuille ; sur l'iPhone Duo à moitié plié, il est sur le pupitre.
     private var sheetShown: Binding<Bool> {
-        Binding(get: { model.panel != nil && model.posture != .stand && !model.arranger.active },
+        Binding(get: { model.panel != nil && model.posture != .stand && model.posture != .cover && !model.arranger.active },
                 set: { if !$0, !model.arranger.active { model.panel = nil } })
     }
 
     var body: some View {
         GeometryReader { geo in
-            let wide = geo.size.width > geo.size.height
-            let posture = Posture.from(hinge: model.hingeAngle, wide: wide)
+            let posture = Posture.from(hinge: model.hingeAngle, size: geo.size, duo: model.isDuo)
             ZStack {
                 VStack(spacing: 0) {
                     // La fenêtre : tout l'écran, ou la moitié relevée de l'iPhone Duo.
-                    Stage(model: model)
-                        .overlay { PeekSurface(model: model) { lastTouch = Date() } }
+                    Stage(model: model, pace: model.frameRate)
+                        .overlay { PeekSurface(model: model) { touch() } }
                     if posture == .stand {
-                        // La moitié posée sur le bureau : le sol de la pièce s'y prolonge, à l'échelle.
-                        DeckView(model: model, awake: controlsShown) { lastTouch = Date() }
+                        // La moitié posée sur le bureau : l'autre pan de la vitre. La pièce s'y prolonge, vue du même œil.
+                        DeckView(model: model, awake: controlsShown) { touch() }
                             .frame(height: geo.size.height / 2)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
+                .overlay { WindowDressing(frame: CGFloat(model.frameWidth / 1000) * model.pointsPerMeter) }
                 if model.arranger.active {
                     ArrangeBar(arranger: model.arranger)
                         .padding(.top, max(14, geo.safeAreaInsets.top + 6))
                         .padding(.horizontal, 14)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .transition(.move(edge: .top).combined(with: .opacity))
-                } else if posture != .stand, model.onboardingDone, controlsShown {
+                } else if posture == .single || posture == .book, model.onboardingDone, controlsShown {
                     FloatingControls(model: model)
                         .padding(.horizontal, 18)
                         .padding(.bottom, max(18, geo.safeAreaInsets.bottom + 8))
@@ -53,6 +52,11 @@ struct RootView: View {
                 }
                 if !model.onboardingDone {
                     OnboardingView(model: model, posture: posture)
+                        .transition(.opacity)
+                }
+                if posture == .cover {
+                    // iPhone Duo fermé : l'effet se joue sur l'écran intérieur.
+                    CoverPage()
                         .transition(.opacity)
                 }
             }
@@ -72,6 +76,7 @@ struct RootView: View {
             if let simulated = model.debugHinge { model.hingeAngle = simulated }
         }
         .onChange(of: phase, initial: true) { _, new in model.setActive(new == .active) }
+        .onChange(of: lastTouch) { _, _ in model.touched() }
         .task(id: lastTouch) {
             controlsShown = true
             try? await Task.sleep(for: .seconds(8))
@@ -90,10 +95,45 @@ struct RootView: View {
     }
 }
 
+extension RootView {
+    private func touch() { lastTouch = Date() }
+}
+
+/// Ce qui habille la vitre : les bords un peu assombris, comme l'embrasure d'une fenêtre, et un cadre noir réglable
+/// qui cache ce que le bord de l'écran coupe. Sur l'iPhone Duo plié, il fait le tour des deux moitiés d'un seul trait.
+struct WindowDressing: View {
+    /// La largeur du cadre, en points.
+    let frame: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let reach = min(geo.size.width, geo.size.height) * 0.14
+            let shade = [Color.black.opacity(0.24), Color.black.opacity(0)]
+            ZStack {
+                LinearGradient(colors: shade, startPoint: .top, endPoint: .bottom)
+                    .frame(height: reach).frame(maxHeight: .infinity, alignment: .top)
+                LinearGradient(colors: shade, startPoint: .bottom, endPoint: .top)
+                    .frame(height: reach).frame(maxHeight: .infinity, alignment: .bottom)
+                LinearGradient(colors: shade, startPoint: .leading, endPoint: .trailing)
+                    .frame(width: reach).frame(maxWidth: .infinity, alignment: .leading)
+                LinearGradient(colors: shade, startPoint: .trailing, endPoint: .leading)
+                    .frame(width: reach).frame(maxWidth: .infinity, alignment: .trailing)
+                if frame > 0.5 {
+                    Rectangle().strokeBorder(Color.black, lineWidth: frame)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Les gestes sur la pièce. Suivi coupé, on glisse le doigt pour jeter un œil sur les côtés. Quand on déplace un objet
 /// (`Arranger`), on glisse pour le déplacer, on pince pour sa taille, on tourne deux doigts pour le faire pivoter.
 struct PeekSurface: View {
     let model: AppModel
+    /// Peut-on y déplacer les objets ? (Pas sur la moitié couchée de l'iPhone Duo.)
+    var arranges = true
     /// On a touché la pièce : les commandes reviennent.
     var onTouch: () -> Void = {}
 
@@ -107,7 +147,7 @@ struct PeekSurface: View {
                         .onChanged { value in
                             if abs(value.translation.width) + abs(value.translation.height) < 12 { onTouch() }
                             if model.arranger.active {
-                                model.arranger.drag(from: value.startLocation, to: value.location, in: geo.size)
+                                if arranges { model.arranger.drag(from: value.startLocation, to: value.location, in: geo.size) }
                             } else if !model.faceVisible {
                                 model.peek(value.translation)
                             }
@@ -217,118 +257,43 @@ struct FloatingControls: View {
     }
 }
 
-/// Le sol du décor, prolongé sur la moitié posée : la même image, à la même échelle, calée sur la pliure. Cette moitié
-/// est dans le plan du sol : il n'y a aucune perspective à calculer, et ce qui s'y dessine ne bouge pas avec la tête.
-struct DeckFloor: View {
-    let model: AppModel
-
-    /// Répète l'image tous les `side` points. Dans la pièce, elle se répète depuis x = 0 (le milieu de l'écran) et
-    /// z = 0 (la pliure, ici le bord haut).
-    static func tile(_ image: UIImage, in context: GraphicsContext, size: CGSize, side: CGFloat) {
-        guard side > 8 else { return }
-        let tile = context.resolve(Image(uiImage: image))
-        var x: CGFloat = size.width / 2 - (size.width / 2 / side).rounded(.up) * side
-        while x < size.width {
-            var y: CGFloat = 0
-            while y < size.height {
-                context.draw(tile, in: CGRect(x: x, y: y, width: side + 0.5, height: side + 0.5))
-                y += side
-            }
-            x += side
-        }
-    }
-
-    var body: some View {
-        // Le décor se construit sur le fil du rendu, un instant après le choix : on relit son sol de temps en temps.
-        TimelineView(.periodic(from: .now, by: 0.7)) { _ in
-            Canvas { context, size in
-                let floor = FloorSample.shared.current
-                let all = Path(CGRect(origin: .zero, size: size))
-                context.fill(all, with: .color(Color(uiColor: floor.color)))
-                let side: CGFloat = CGFloat(floor.tile) * model.pointsPerMeter
-                if let image = floor.image { DeckFloor.tile(image, in: context, size: size, side: side) }
-                // La lumière de la pièce teinte le sol ; la moitié relevée lui fait de l'ombre près de la pliure.
-                let light = model.stage.light.mood
-                let level: Float = min(1, max(0.08, light.brightness * 0.85))
-                let rgb: SIMD3<Float> = light.rgb * level
-                context.blendMode = .multiply
-                context.fill(all, with: .color(Color(red: Double(min(1, rgb.x)), green: Double(min(1, rgb.y)), blue: Double(min(1, rgb.z)))))
-                context.blendMode = .normal
-                context.fill(all, with: .linearGradient(Gradient(colors: [.black.opacity(0.4), .black.opacity(0)]),
-                                                        startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height * 0.2)))
-                if let glow = floor.glow {
-                    context.blendMode = .plusLighter
-                    DeckFloor.tile(glow, in: context, size: size, side: side)
-                    context.blendMode = .normal
-                }
-            }
-        }
-    }
-}
-
-/// La moitié de l'iPhone Duo posée sur le bureau. Elle est dans le plan du sol de la pièce : le quadrillage s'y prolonge
-/// donc tel quel, à l'échelle 1, sans perspective à calculer. Ce qui est dans le plan de l'écran ne bouge pas avec la tête.
+/// La moitié de l'iPhone Duo posée sur le bureau : le deuxième pan de la vitre. On y voit le sol de la pièce, creusé
+/// sous le bureau, et le pied de ce qui se dresse dans le pli. Les commandes s'y posent quand on touche l'écran, puis
+/// s'effacent tout à fait.
 struct DeckView: View {
     @Bindable var model: AppModel
-    /// Faux après quelques secondes sans toucher : les commandes s'estompent pour ne pas marquer l'écran.
+    /// Faux après quelques secondes sans toucher : les commandes disparaissent.
     var awake = true
     var onTouch: () -> Void = {}
 
     var body: some View {
         ZStack {
-            Canvas { context, size in
-                let cm = model.pointsPerMeter / 100
-                guard cm > 4, model.decorID == Catalog.grid.id else { return }
-                var thin = Path(), bold = Path()
-                // Les lignes qui s'éloignent de la pliure, comptées depuis le milieu
-                var i = 0
-                while CGFloat(i) * cm <= size.width / 2 {
-                    for x in Set([size.width / 2 + CGFloat(i) * cm, size.width / 2 - CGFloat(i) * cm]) {
-                        if i % 5 == 0 { bold.move(to: CGPoint(x: x, y: 0)); bold.addLine(to: CGPoint(x: x, y: size.height)) }
-                        else { thin.move(to: CGPoint(x: x, y: 0)); thin.addLine(to: CGPoint(x: x, y: size.height)) }
-                    }
-                    i += 1
-                }
-                // Les lignes parallèles à la pliure, comptées depuis elle
-                var j = 0
-                while CGFloat(j) * cm <= size.height {
-                    let y = CGFloat(j) * cm
-                    if j % 5 == 0 { bold.move(to: CGPoint(x: 0, y: y)); bold.addLine(to: CGPoint(x: size.width, y: y)) }
-                    else { thin.move(to: CGPoint(x: 0, y: y)); thin.addLine(to: CGPoint(x: size.width, y: y)) }
-                    j += 1
-                }
-                context.stroke(thin, with: .color(Ink.line.opacity(0.55)), lineWidth: max(1, cm * 0.03))
-                context.stroke(bold, with: .color(Ink.glow), lineWidth: max(1.5, cm * 0.10))
-            }
-            .background(Ink.night)
-            .accessibilityHidden(true)
+            Stage(model: model, deck: true, pace: model.frameRate)
+                .overlay { PeekSurface(model: model, arranges: false, onTouch: onTouch) }
+                .accessibilityHidden(true)
 
-            if model.decorID != Catalog.grid.id {
-                DeckFloor(model: model)
-                    .accessibilityHidden(true)
-            }
-
-            VStack(spacing: 14) {
+            HStack(spacing: 12) {
                 StatusPill(model: model)
-                HStack(spacing: 14) {
-                    RoundButton(symbol: model.trackingEnabled ? "eye.fill" : "eye.slash", label: T("Suivi de la tête", "Head tracking"),
-                                active: model.trackingEnabled) {
-                        model.trackingEnabled.toggle()
-                    }
-                    RoundButton(symbol: "scope", label: T("Recentrer", "Recenter")) {
-                        _ = model.recenter()
-                    }
-                    RoundButton(symbol: "square.grid.2x2.fill", label: T("La pièce", "The room")) {
-                        model.panel = .decor
-                    }
+                Spacer(minLength: 0)
+                RoundButton(symbol: model.trackingEnabled ? "eye.fill" : "eye.slash", label: T("Suivi de la tête", "Head tracking"),
+                            active: model.trackingEnabled) {
+                    model.trackingEnabled.toggle()
+                }
+                RoundButton(symbol: "scope", label: T("Calibrer", "Calibrate")) {
+                    _ = model.calibrate()
+                }
+                RoundButton(symbol: "square.grid.2x2.fill", label: T("La pièce", "The room")) {
+                    model.panel = .decor
                 }
             }
-            .padding(.top, 40)
-            .frame(maxHeight: .infinity, alignment: .center)
-            .opacity(model.panel == nil ? (awake ? 1 : 0.18) : 0)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 22)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .opacity(model.panel == nil && awake ? 1 : 0)
+            .allowsHitTesting(model.panel == nil && awake)
 
             if model.panel != nil {
-                // Le panneau de réglages tient sur la moitié posée : la fenêtre reste entièrement visible.
+                // Le panneau de réglages tient sur la moitié posée : la moitié relevée reste entièrement visible.
                 ControlPanel(model: model)
                     .background(Ink.panel)
                     .transition(.opacity)

@@ -2,6 +2,21 @@ import Foundation
 import Projection
 import simd
 
+/// Quel œil on suit. La projection n'a qu'un point de vue : entre les deux yeux par défaut ; avec un seul œil ouvert,
+/// suivre celui-là rend l'illusion exacte.
+public enum TrackedEye: String, Sendable, CaseIterable {
+    case both, left, right
+
+    /// Le point de vue, d'après les deux yeux donnés dans le repère du spectateur (x vers sa droite).
+    public func pick(_ a: Vec3, _ b: Vec3) -> Vec3 {
+        switch self {
+        case .both: return (a + b) / 2
+        case .left: return a.x <= b.x ? a : b
+        case .right: return a.x <= b.x ? b : a
+        }
+    }
+}
+
 /// Sans capteur de profondeur, la caméra ne donne qu'une image : la direction du visage se lit à sa place dans l'image,
 /// sa distance à sa taille. On raisonne par rapport à une distance de référence de 55 cm : à cette distance, l'écart
 /// entre les deux yeux a une certaine taille dans l'image ; s'il paraît deux fois plus petit, le visage est à 1,10 m.

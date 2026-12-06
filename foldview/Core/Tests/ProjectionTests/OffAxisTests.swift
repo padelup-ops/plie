@@ -131,6 +131,46 @@ final class OffAxisTests: XCTestCase {
         }
     }
 
+    /// iPhone Duo à moitié plié : la moitié relevée et la moitié couchée sont deux vitres qui se touchent à la pliure.
+    /// Vu du même œil, un point de la pliure tombe au bord bas de l'une et au bord haut de l'autre, au même endroit
+    /// en largeur : l'image passe d'une moitié à l'autre sans se casser.
+    func testTheTwoHalvesOfAFoldedScreenMeetAtTheHinge() throws {
+        let raised = ScreenPose(elevation: 70 * .pi / 180).quad(width: 0.12, height: 0.085)
+        let deck = raised.deck(depth: 0.085)
+        XCTAssertEqual(simd_distance(deck.normal, Vec3(0, 1, 0)), 0, accuracy: 1e-5)
+        XCTAssertEqual(simd_distance(deck.topLeft, raised.bottomLeft), 0, accuracy: 1e-6)
+        XCTAssertEqual(simd_distance(deck.topRight, raised.bottomRight), 0, accuracy: 1e-6)
+        var dice = Dice()
+        for _ in 0..<20 {
+            let eye = Vec3(dice.next(-0.2...0.2), dice.next(0.15...0.4), dice.next(0.25...0.6))
+            let above = try XCTUnwrap(OffAxis.view(eye: eye, screen: raised, near: 0.02, far: 10))
+            let below = try XCTUnwrap(OffAxis.view(eye: eye, screen: deck, near: 0.02, far: 10))
+            let hinge = Vec3(dice.next(-0.06...0.06), 0, 0)
+            let a = try XCTUnwrap(above.normalized(hinge)), b = try XCTUnwrap(below.normalized(hinge))
+            XCTAssertEqual(a.y, -1, accuracy: 1e-3)
+            XCTAssertEqual(b.y, 1, accuracy: 1e-3)
+            XCTAssertEqual(a.x, b.x, accuracy: 1e-3)
+            // Un objet debout dans le coin, devant les deux moitiés : son pied se voit par la moitié couchée, là où
+            // le rayon de l'œil touche le bureau.
+            let foot = Vec3(hinge.x, 0.01, 0.03)
+            let onDesk = try XCTUnwrap(OffAxis.screenUV(eye: eye, toward: foot, screen: deck))
+            let drawn = try XCTUnwrap(below.normalized(foot))
+            XCTAssertEqual(drawn.x, onDesk.x * 2 - 1, accuracy: 1e-3)
+            XCTAssertEqual(drawn.y, onDesk.y * 2 - 1, accuracy: 1e-3)
+        }
+    }
+
+    /// La pièce du Duo plié est derrière les deux moitiés : creusée sous le bureau, du bord avant au mur du fond.
+    func testTheFoldedRoomRunsUnderTheDeckAndBehindTheRaisedHalf() {
+        let raised = ScreenPose(elevation: 70 * .pi / 180).quad(width: 0.12, height: 0.085)
+        let box = RoomBox(window: raised, deck: 0.085, depth: 0.1, sink: 0.03)
+        XCTAssertEqual(box.floorY, -0.03, accuracy: 1e-6)
+        XCTAssertEqual(box.frontZ, 0.085, accuracy: 1e-6)
+        XCTAssertEqual(box.ceilingY, raised.topLeft.y, accuracy: 1e-6)
+        XCTAssertEqual(box.backZ, raised.topLeft.z - 0.1, accuracy: 1e-6)
+        for corner in raised.corners + raised.deck(depth: 0.085).corners { XCTAssertTrue(box.contains(corner)) }
+    }
+
     func testEyeTooCloseOrBehindTheScreenIsRefused() {
         XCTAssertNil(OffAxis.view(eye: Vec3(0, 0.05, 0.001), screen: screen, near: 0.02, far: 10))
         XCTAssertNil(OffAxis.view(eye: Vec3(0, 0.05, -0.3), screen: screen, near: 0.02, far: 10))

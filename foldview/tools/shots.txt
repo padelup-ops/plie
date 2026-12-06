@@ -27,8 +27,17 @@ all | 24-panneau-photos | -lang fr -skipIntro YES -elevation 70 -time 10:09 -dec
 all | 25-objet-3d | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -models YES
 all | 26-panneau-objets | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -models YES -panel models
 duo | @orient | portrait
+# iPhone Duo à moitié plié : la pièce est vue par les deux moitiés de l'écran (« pose »), puis fermé (« ferme »).
 duo | 8-pose-zen | -lang fr -skipIntro YES -hinge 110 -decor zen -clock flip -time 10:09
+duo | 8b-pose-zen-gauche | -lang fr -skipIntro YES -hinge 110 -decor zen -clock flip -time 10:09 -eye n20,30,45
+duo | 8c-pose-zen-droite | -lang fr -skipIntro YES -hinge 110 -decor zen -clock flip -time 10:09 -eye 20,30,45
+duo | 8d-pose-grille | -lang fr -skipIntro YES -hinge 110 -decor grid
+duo | 8e-pose-nuit | -lang fr -skipIntro YES -hinge 100 -time 22:41 -decor night -clock analog
+duo | 8f-pose-plein | -lang fr -skipIntro YES -hinge 110 -time 10:09 -decor zen -clock analog -aquarium YES -companion wave
+duo | 8g-pose-neon | -lang fr -skipIntro YES -hinge 110 -time 23:07 -decor neon -clock neon
 duo | 9-pose-panneau | -lang fr -skipIntro YES -hinge 110 -decor zen -panel clock
+duo | 9b-pose-reglages | -lang fr -skipIntro YES -hinge 110 -decor zen -panel settings
+duo | 27-ferme | -lang fr -skipIntro YES -hinge 0 -time 10:09
 # Le film de la page d'achat (9 s, le point de vue se promène tout seul) : repris dans App/Resources/paywall.mp4.
 iphone | @film:paywall | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -aquarium YES -companion wave -sweep YES
 # Les prises de vue de l'aperçu de la fiche App Store (9 secondes chacune, le point de vue se promène).

@@ -18,6 +18,10 @@ on:
         description: "Simulateurs : duo, iphone"
         required: false
         default: "duo iphone"
+      only:
+        description: "Ne prendre que les captures dont le nom contient ce motif (expression régulière)"
+        required: false
+        default: ""
 
 concurrency:
   group: foldview-build-${{ github.ref }}
@@ -31,6 +35,7 @@ jobs:
       contents: write
     env:
       DEVICES: ${{ inputs.devices || 'duo iphone' }}
+      ONLY: ${{ inputs.only || '' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -141,6 +146,8 @@ jobs:
                 sleep 4
                 continue
               fi
+              # Un passage rapide : seulement les captures demandées.
+              if [ -n "$ONLY" ] && ! echo "$SHOT" | grep -Eq "$ONLY"; then continue; fi
               if [ "${SHOT#@film:}" != "$SHOT" ]; then
                 # Un film de 9 secondes de l'écran (« @film:nom ») : pour la vidéo de la page d'achat.
                 FILM="out/$NAME-${SHOT#@film:}"

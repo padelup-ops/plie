@@ -10,6 +10,11 @@ struct RoomLayout: Equatable {
     var box: RoomBox
     /// L'angle entre l'écran et le bureau, en radians.
     var elevation: Float
+    /// iPhone Duo à moitié plié : la moitié couchée sur le bureau, deuxième pan de la vitre. `nil` : un seul écran.
+    var deck: ScreenQuad?
+
+    /// La pièce est-elle vue par les deux moitiés de l'iPhone Duo ?
+    var folded: Bool { deck != nil }
 
     /// Là où commence le plafond : à l'aplomb du bord haut de l'écran. Un décor ne doit rien construire de fixe devant
     /// la vitre (entre elle et le spectateur) : vu d'en haut, cela cacherait la pièce.
@@ -37,15 +42,24 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         var adjustment = EyeAdjustment()
         /// La profondeur de la pièce, en multiple du grand côté de la fenêtre.
         var depthFactor: Float = 0.8
-        /// Sans visage en vue, la vue se promène doucement au lieu de rester figée.
-        var sway = false
+        /// iPhone Duo à moitié plié : la longueur de la moitié couchée sur le bureau, en mètres. 0 : un seul écran.
+        var deck: Float = 0
+        /// La place des yeux au repos, réglée par « Calibrer » : au-dessus du centre de l'écran le long de la vitre,
+        /// et la distance à l'écran, en mètres. `nil` : la place habituelle (`restEye`).
+        var rest: Vec2?
     }
 
     let scene = SCNScene()
     let cameraNode = SCNNode()
+    /// La caméra de la moitié couchée de l'iPhone Duo : le même œil, une autre vitre.
+    let deckCameraNode = SCNNode()
+    /// La vue qui montre la moitié couchée. Elle appelle `renderer(_:updateAtTime:)` elle aussi.
+    weak var deckView: AnyObject?
 
     /// La distance des yeux au repos (personne devant l'écran), le long de la normale de l'écran.
-    static let restDistance: Float = 0.55
+    static let restDistance: Float = 0.50
+    /// La mesure de la caméra a toujours un peu de retard : on avance la tête d'autant, d'après sa vitesse.
+    static let latency: TimeInterval = 0.035
     /// On ne laisse jamais l'œil plus près que ça du plan de l'écran.
     static let closest: Float = 0.15
 
@@ -70,15 +84,26 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
     private var sharedEye = Vec3(0, 0.1, 0.55)
     private var sharedWindow = ScreenQuad(width: 0.07, height: 0.15)
     private var lastTime: TimeInterval = 0
+    private var lastEyeTime: TimeInterval = 0
+    /// Vers où la vitre regardait il y a un instant : sans visage, c'est l'inclinaison de l'appareil qui déplace la vue.
+    private var restNormal: Vec3?
+    private var fogStart: Float = 0
+    /// Deux vues dessinent la même pièce : une seule à la fois dans `renderer(_:updateAtTime:)`.
+    private let frameLock = NSLock()
 
     override init() {
         super.init()
-        let camera = SCNCamera()
-        camera.zNear = 0.02
-        camera.zFar = 12
-        cameraNode.camera = camera
-        scene.rootNode.addChildNode(cameraNode)
+        for node in [cameraNode, deckCameraNode] {
+            let camera = SCNCamera()
+            camera.zNear = 0.02
+            camera.zFar = 12
+            node.camera = camera
+            scene.rootNode.addChildNode(node)
+        }
         scene.background.contents = UIColor.black
+        // Un voile sombre sur le fond de la pièce : ce qui est loin est un peu éteint, la profondeur se lit mieux.
+        scene.fogColor = UIColor(white: 0.015, alpha: 1)
+        scene.fogDensityExponent = 1
     }
 
     // MARK: Depuis le fil principal
@@ -135,6 +160,12 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         window.center + window.normal * restDistance + Vec3(0, 0.10, 0)
     }
 
+    /// La même, une fois calibrée (`Inputs.rest`).
+    static func restEye(for window: ScreenQuad, rest: Vec2?) -> Vec3 {
+        guard let rest else { return restEye(for: window) }
+        return window.center + window.up * rest.x + window.normal * rest.y
+    }
+
     /// Où la dernière mesure place les yeux dans la pièce, sans le réglage du centre. Sert au bouton « Recentrer ».
     func measuredEye() -> (eye: Vec3, window: ScreenQuad)? {
         lock.lock()
@@ -149,46 +180,78 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
     // MARK: Sur le fil du rendu
 
     func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        frameLock.lock()
+        defer { frameLock.unlock() }
+        // La vue de la moitié couchée ne fait que remettre l'œil à jour : c'est la vue principale qui tient la pièce.
+        let primary = (renderer as AnyObject) !== deckView
         let now = CACurrentMediaTime()
-        let dt = lastTime == 0 ? 0 : Float(min(max(now - lastTime, 0), 0.05))
-        let first = lastTime == 0
-        lastTime = now
 
         lock.lock()
-        let changed = dirty
-        dirty = false
-        if changed { current = inputs }
+        let changed = primary && dirty
+        if changed {
+            dirty = false
+            current = inputs
+        }
         let sample = self.sample
         let lostAt = self.lostAt
         let forced = self.forced
         let peek = self.peek
-        let pending = commands
-        commands.removeAll()
-        let newContent = pendingContent
-        pendingContent = nil
+        var pending: [() -> Void] = []
+        var newContent: RoomContent?
+        if primary {
+            pending = commands
+            commands.removeAll()
+            newContent = pendingContent
+            pendingContent = nil
+        }
         lock.unlock()
 
-        for command in pending { command() }
-        if let newContent {
-            content?.node.removeFromParentNode()
-            content = newContent
-            scene.rootNode.addChildNode(newContent.node)
-        }
-        if changed || first || newContent != nil {
-            let window = current.pose.quad(width: current.size.x, height: current.size.y)
-            let depth = max(current.size.x, current.size.y) * current.depthFactor
-            layout = RoomLayout(window: window, box: RoomBox(window: window, elevation: current.pose.elevation, depth: depth),
-                                elevation: current.pose.elevation)
-            // Le capteur d'inclinaison tremble toujours un peu : le décor n'est reconstruit que si la pièce a bougé
-            // d'au moins un demi-millimètre. La projection, elle, suit l'écran exactement.
-            if newContent != nil || !WindowRig.settled(contentLayout, layout) {
-                contentLayout = layout
-                content?.layout(layout)
+        var dt: Float = 0
+        if primary {
+            dt = lastTime == 0 ? 0 : Float(min(max(now - lastTime, 0), 0.05))
+            let first = lastTime == 0
+            lastTime = now
+            for command in pending { command() }
+            if let newContent {
+                content?.node.removeFromParentNode()
+                content = newContent
+                scene.rootNode.addChildNode(newContent.node)
+            }
+            if changed || first || newContent != nil {
+                let window = current.pose.quad(width: current.size.x, height: current.size.y)
+                let depth = max(current.size.x, current.size.y) * current.depthFactor
+                if current.deck > 0.01 {
+                    // Les deux moitiés du Duo : la pièce est derrière l'une et sous l'autre.
+                    let sink = current.deck * 0.4 * current.depthFactor
+                    layout = RoomLayout(window: window, box: RoomBox(window: window, deck: current.deck, depth: depth, sink: sink),
+                                        elevation: current.pose.elevation, deck: window.deck(depth: current.deck))
+                } else {
+                    layout = RoomLayout(window: window, box: RoomBox(window: window, elevation: current.pose.elevation, depth: depth),
+                                        elevation: current.pose.elevation)
+                }
+                // Le capteur d'inclinaison tremble toujours un peu : le décor n'est reconstruit que si la pièce a bougé
+                // d'au moins un demi-millimètre. La projection, elle, suit l'écran exactement.
+                if newContent != nil || !WindowRig.settled(contentLayout, layout) {
+                    contentLayout = layout
+                    content?.layout(layout)
+                }
             }
         }
 
         let window = layout.window
-        let rest = WindowRig.restEye(for: window)
+        let step = lastEyeTime == 0 ? 0 : Float(min(max(now - lastEyeTime, 0), 0.05))
+        let firstEye = lastEyeTime == 0
+        lastEyeTime = now
+        // Sans visage, le repos suit la vitre avec un temps de retard : incliner l'appareil déplace la vue, comme si
+        // la tête était restée où elle était, puis tout revient en face.
+        var facing = window.normal
+        if sample == nil, forced == nil, let last = restNormal {
+            let eased = last + (window.normal - last) * (1 - exp(-step * 1.2))
+            if simd_length(eased) > 1e-4 { facing = simd_normalize(eased) }
+        }
+        restNormal = facing
+        var rest = WindowRig.restEye(for: window, rest: current.rest)
+        rest += (facing - window.normal) * simd_dot(rest - window.center, window.normal)
         var target = rest
         // Sans mesure, la vue revient en face tout doucement ; avec, elle colle à la tête.
         var pace: Float = 1.6
@@ -196,31 +259,42 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
             target = forced
             pace = 30
         } else if let sample {
-            // La tête a continué de bouger depuis la dernière mesure : on la suit, d'un centimètre au plus.
-            var lead = sample.velocity * Float(min(0.05, max(0, now - sample.time)))
+            // La tête a continué de bouger depuis la mesure, qui avait déjà du retard : on la devance de 30 à 50 ms.
+            let ahead = min(0.05, max(0.03, now - sample.time + WindowRig.latency))
+            var lead = sample.velocity * Float(ahead)
             let far = simd_length(lead)
-            if far > 0.01 { lead *= 0.01 / far }
+            if far > 0.02 { lead *= 0.02 / far }
             let measured = current.adjustment.applied(to: sample.eye + lead)
             let seen = current.mount.roomEye(measured: measured, pose: current.pose, quad: window)
             target = current.adjustment.amplified(seen, around: rest, screenNormal: window.normal)
-            pace = 26
-        } else if let lostAt, now - lostAt < 6 {
-            // Le visage vient de sortir du champ : la vue reste où elle était, comme si la tête s'était arrêtée là.
+            pace = 30
+        } else if let lostAt, now - lostAt < 1.5 {
+            // Le visage vient de sortir du champ : la vue reste un instant où elle était, puis revient en face.
             target = eye
-        } else if current.sway {
-            // Personne devant : la vue va et vient lentement, comme une tête qui se balance.
-            let t = Float(now.truncatingRemainder(dividingBy: 3600))
-            target = rest + window.right * (0.075 * sin(t * 2 * .pi / 13)) + Vec3(0, 0.022 * sin(t * 2 * .pi / 8.5 + 1), 0)
         }
         target += window.right * peek.x + Vec3(0, peek.y, 0)
-        eye = first ? target : eye + (target - eye) * (1 - exp(-dt * pace))
+        eye = firstEye ? target : eye + (target - eye) * (1 - exp(-step * pace))
         // Jamais dans la vitre ni derrière.
         let distance = simd_dot(eye - window.center, window.normal)
         if distance < WindowRig.closest { eye += window.normal * (WindowRig.closest - distance) }
+        // Ni au ras de la moitié couchée.
+        if layout.folded, eye.y < 0.08 { eye.y = 0.08 }
 
         if let view = OffAxis.view(eye: eye, screen: window, near: 0.02, far: 12) {
             cameraNode.simdTransform = view.cameraTransform
             cameraNode.camera?.projectionTransform = SCNMatrix4(view.projection)
+        }
+        if let deck = layout.deck, let view = OffAxis.view(eye: eye, screen: deck, near: 0.02, far: 12) {
+            deckCameraNode.simdTransform = view.cameraTransform
+            deckCameraNode.camera?.projectionTransform = SCNMatrix4(view.projection)
+        }
+        guard primary else { return }
+        // Le voile commence à la vitre et n'éteint le mur du fond que d'un cinquième.
+        let glass = simd_length(eye - window.center)
+        if abs(glass - fogStart) > 0.004 {
+            fogStart = glass
+            scene.fogStartDistance = CGFloat(glass)
+            scene.fogEndDistance = CGFloat(glass + max(0.05, layout.box.depth) * (layout.folded ? 3.2 : 5))
         }
         content?.update(time: now, dt: dt, eye: eye)
         lock.lock()
@@ -235,7 +309,7 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         let a = old.box, b = new.box, limit: Float = 0.0005
         let moved = max(abs(a.minX - b.minX), abs(a.maxX - b.maxX), abs(a.floorY - b.floorY), abs(a.ceilingY - b.ceilingY),
                         abs(a.backZ - b.backZ), abs(a.frontZ - b.frontZ), abs(old.ceilingFrontZ - new.ceilingFrontZ))
-        return moved < limit
+        return moved < limit && old.folded == new.folded
     }
 
     /// Où sont les yeux et la vitre en ce moment, dans la pièce. Lisible depuis le fil principal.

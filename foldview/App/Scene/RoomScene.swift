@@ -102,6 +102,8 @@ final class RoomScene: RoomContent {
     private var anchors: RoomAnchors?
     private let key = SCNNode()
     private let ambient = SCNNode()
+    /// L'horloge sert de lampe : une lumière douce part d'elle et éclaire le sol et ce qui l'entoure.
+    private let glow = SCNNode()
     private var target = RoomLight()
     private var shown = RoomLight()
     private var applied: RoomLight?
@@ -135,6 +137,24 @@ final class RoomScene: RoomContent {
         fill.type = .ambient
         ambient.light = fill
         node.addChildNode(ambient)
+        let lamp = SCNLight()
+        lamp.type = .omni
+        glow.light = lamp
+        glow.isHidden = true
+        node.addChildNode(glow)
+    }
+
+    /// Pose la lampe de l'horloge juste devant son cadran. À refaire dès que l'horloge change ou bouge.
+    private func placeGlow() {
+        guard let clock = features[ClockDesk.key], let anchors else {
+            glow.isHidden = true
+            return
+        }
+        let at = clock.node.simdTransform * SIMD4<Float>(0, 0.24, 0.3, 1)
+        glow.simdPosition = Vec3(at.x, at.y, at.z)
+        glow.light?.attenuationStartDistance = CGFloat(anchors.unit * 0.25)
+        glow.light?.attenuationEndDistance = CGFloat(anchors.unit * 2.2)
+        glow.isHidden = false
     }
 
     // MARK: Composer la pièce
@@ -152,9 +172,13 @@ final class RoomScene: RoomContent {
     func setFeature(_ feature: RoomFeature?, key name: String) {
         features[name]?.node.removeFromParentNode()
         features[name] = feature
-        guard let feature else { return }
+        guard let feature else {
+            if name == ClockDesk.key { placeGlow() }
+            return
+        }
         node.addChildNode(feature.node)
         if let anchors { feature.layout(anchors) }
+        if name == ClockDesk.key { placeGlow() }
     }
 
     func feature(_ name: String) -> RoomFeature? { features[name] }
@@ -164,6 +188,7 @@ final class RoomScene: RoomContent {
         guard let feature = features[name] as? Placeable else { return }
         feature.placement = placement
         if let anchors { feature.layout(anchors) }
+        if name == ClockDesk.key { placeGlow() }
     }
 
     func setLight(_ new: RoomLight, instantly: Bool = false) {
@@ -176,6 +201,7 @@ final class RoomScene: RoomContent {
         guard let anchors else { return }
         decor?.layout(anchors)
         for feature in features.values { feature.layout(anchors) }
+        placeGlow()
     }
 
     // MARK: RoomContent
@@ -190,6 +216,7 @@ final class RoomScene: RoomContent {
         lock.unlock()
         decor?.layout(new)
         for feature in features.values { feature.layout(new) }
+        placeGlow()
         applied = nil
     }
 
@@ -209,6 +236,10 @@ final class RoomScene: RoomContent {
         key.light?.intensity = CGFloat(800 * light.brightness)
         ambient.light?.color = light.color
         ambient.light?.intensity = CGFloat(320 * light.brightness)
+        // La lampe de l'horloge : un peu plus blanche que la pièce, et elle compte davantage quand la pièce est sombre.
+        let c = light.rgb * 0.7 + SIMD3<Float>(repeating: 0.3)
+        glow.light?.color = UIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1)
+        glow.light?.intensity = CGFloat(260 + 160 * min(1, light.brightness))
         // La lumière vient de devant (du côté du spectateur), de côté et d'en haut.
         let direction = Vec3(sin(light.azimuth) * cos(light.height), sin(light.height), cos(light.azimuth) * cos(light.height))
         let center = anchors?.box.center ?? Vec3(0, 0, 0)

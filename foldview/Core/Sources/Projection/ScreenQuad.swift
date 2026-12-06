@@ -46,6 +46,13 @@ public struct ScreenQuad: Equatable, Sendable {
         return Vec2(simd_dot(d, right) / width, simd_dot(d, up) / height)
     }
 
+    /// La moitié couchée de l'iPhone Duo à moitié plié : elle part du bord bas de cet écran (la pliure), à plat sur le
+    /// bureau, et avance de `depth` mètres vers le spectateur. Son « haut » est la pliure, sa normale est la verticale.
+    public func deck(depth: Float) -> ScreenQuad {
+        let toward = Vec3(0, 0, depth)
+        return ScreenQuad(bottomLeft: bottomLeft + toward, bottomRight: bottomRight + toward, topLeft: bottomLeft)
+    }
+
     /// Le même écran, déplacé.
     public func translated(by offset: Vec3) -> ScreenQuad {
         ScreenQuad(bottomLeft: bottomLeft + offset, bottomRight: bottomRight + offset, topLeft: topLeft + offset)

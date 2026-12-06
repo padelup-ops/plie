@@ -43,6 +43,23 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
     }
     /// L'étalon de distance de la caméra ordinaire.
     public var estimator = EyeEstimator()
+    /// L'œil suivi (voir `TrackedEye`).
+    public var trackedEye = TrackedEye.both
+    /// Le lissage, de 0 (vif) à 1 (très calme).
+    public var smoothing: Float = 0.5 {
+        didSet { if smoothing != oldValue { filter = base.tuned(smoothing: smoothing) } }
+    }
+    /// En veille : personne n'est en vue depuis un moment. Le capteur de profondeur est éteint et la caméra ordinaire
+    /// ne regarde plus qu'une image de temps en temps, juste assez pour voir revenir quelqu'un.
+    public var idle = false {
+        didSet {
+            guard idle != oldValue else { return }
+            noteLock.lock()
+            dozing = idle
+            noteLock.unlock()
+            if isRunning { applyIdle() }
+        }
+    }
 
     public private(set) var source: Source = .none
     public private(set) var isRunning = false
@@ -51,6 +68,12 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
     private let session = ARSession()
     private var watchdog: Timer?
     private var filter = EyeFilter.depthSensor
+    /// Le filtre de la source en cours, avant le réglage de l'utilisateur.
+    private var base = EyeFilter.depthSensor
+    /// La veille a éteint le capteur de profondeur : on y reviendra.
+    private var depthAsleep = false
+    private var dozing = false
+    private var skipped = 0
     private var upright = FaceUpright()
     private var lastFeed: TimeInterval = 0
     private var lastSeen: TimeInterval = 0
@@ -131,6 +154,7 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
         watchdog = nil
         if source == .depth { session.pause() }
         sessionQueue.async { [capture] in if capture.isRunning { capture.stopRunning() } }
+        depthAsleep = false
         set(.none)
         faceVisible = false
         onSample?(nil)
@@ -146,7 +170,32 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
     }
 
     private func begin() {
-        if ARFaceTrackingConfiguration.isSupported, !prefersCamera { startDepth() } else { startCamera() }
+        if ARFaceTrackingConfiguration.isSupported, !prefersCamera, !idle { startDepth() } else { startCamera() }
+    }
+
+    /// Entre en veille ou en sort (voir `idle`).
+    private func applyIdle() {
+        if idle {
+            guard source == .depth else { return }
+            session.pause()
+            depthAsleep = true
+            forget()
+            startCamera()
+        } else if depthAsleep {
+            depthAsleep = false
+            guard source == .camera, ARFaceTrackingConfiguration.isSupported, !prefersCamera else { return }
+            sessionQueue.async { [capture] in if capture.isRunning { capture.stopRunning() } }
+            forget()
+            startDepth()
+        }
+    }
+
+    /// On change de source : la dernière mesure ne vaut plus rien.
+    private func forget() {
+        filter.reset()
+        guard faceVisible else { return }
+        faceVisible = false
+        onSample?(nil)
     }
 
     private func fail(_ failure: Failure) {
@@ -189,7 +238,8 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
         let config = ARFaceTrackingConfiguration()
         config.isLightEstimationEnabled = false
         session.delegate = self
-        filter = .depthSensor
+        base = .depthSensor
+        filter = base.tuned(smoothing: smoothing)
         session.run(config, options: [.resetTracking, .removeExistingAnchors])
         set(.depth)
         // Si ARKit n'a toujours vu personne au bout de quelques secondes, on passe à la caméra ordinaire.
@@ -204,16 +254,15 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
     public func session(_ session: ARSession, didUpdate frame: ARFrame) {
         // Les images de la caméra ne sont ni lues ni gardées : seule la position du visage nous intéresse.
         let anchor = frame.anchors.lazy.compactMap { $0 as? ARFaceAnchor }.first { $0.isTracked }
-        var found: (at: Vec2, up: Vec2, distance: Float)?
+        var found: (a: Vec3, b: Vec3, up: Vec2)?
         if let face = anchor {
             // Le visage dans le repère de la caméra elle-même.
             let local = simd_inverse(frame.camera.transform) * face.transform
-            // Le milieu des deux yeux, et la direction « menton vers front ».
-            let mid = (face.leftEyeTransform.columns.3 + face.rightEyeTransform.columns.3) * 0.5
-            let eyes = local * SIMD4<Float>(mid.x, mid.y, mid.z, 1)
-            let distance = abs(eyes.z)
+            // Les deux yeux, et la direction « menton vers front ».
+            let a = local * face.leftEyeTransform.columns.3, b = local * face.rightEyeTransform.columns.3
+            let distance = (abs(a.z) + abs(b.z)) / 2
             if distance > 0.1, distance < 1.6 {
-                found = (Vec2(eyes.x, eyes.y), Vec2(local.columns.1.x, local.columns.1.y), distance)
+                found = (Vec3(a.x, a.y, abs(a.z)), Vec3(b.x, b.y, abs(b.z)), Vec2(local.columns.1.x, local.columns.1.y))
             }
         }
         let result = found
@@ -223,8 +272,9 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
                 self.feed(nil)
                 return
             }
-            let seen = self.upright.upright(result.at, faceUp: result.up)
-            self.feed(Vec3(seen.x, seen.y, result.distance))
+            let a = self.upright.upright(Vec2(result.a.x, result.a.y), faceUp: result.up)
+            let b = self.upright.upright(Vec2(result.b.x, result.b.y), faceUp: result.up)
+            self.feed(self.trackedEye.pick(Vec3(a.x, a.y, result.a.z), Vec3(b.x, b.y, result.b.z)))
         }
         // ARKit appelle déjà sur le fil principal : pas de détour, chaque milliseconde de retard se voit.
         if Thread.isMainThread { deliver() } else { DispatchQueue.main.async(execute: deliver) }
@@ -243,7 +293,8 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
     private func startCamera() {
         watchdog?.invalidate()
         watchdog = nil
-        filter = .camera
+        base = .camera
+        filter = base.tuned(smoothing: smoothing)
         set(.camera)
         sessionQueue.async { [weak self] in
             guard let self else { return }
@@ -341,6 +392,15 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
 
     public func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        // En veille, une image sur dix suffit pour voir revenir quelqu'un : les autres ne sont pas regardées.
+        noteLock.lock()
+        let asleep = dozing
+        noteLock.unlock()
+        if asleep {
+            skipped += 1
+            if skipped < 10 { return }
+        }
+        skipped = 0
         // L'image n'existe que le temps de cette fonction : on y cherche un visage, puis elle est rendue au système.
         let orientation = HeadTracker.scans[scan]
         try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: orientation, options: [:]).perform([faceRequest])
@@ -391,8 +451,11 @@ public final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataO
                 return
             }
             self.lastEyes = (found.left, found.right, focalPixels)
-            let seen = self.upright.upright(Vec2(at.x, at.y), faceUp: found.up)
-            self.feed(Vec3(seen.x, seen.y, at.z))
+            // Chaque œil à sa place : à la même distance, de part et d'autre du milieu.
+            let half = (found.right - found.left) / 2 / focalPixels * at.z
+            let a = self.upright.upright(Vec2(at.x, at.y) - half, faceUp: found.up)
+            let b = self.upright.upright(Vec2(at.x, at.y) + half, faceUp: found.up)
+            self.feed(self.trackedEye.pick(Vec3(a.x, a.y, at.z), Vec3(b.x, b.y, at.z)))
         }
     }
 }

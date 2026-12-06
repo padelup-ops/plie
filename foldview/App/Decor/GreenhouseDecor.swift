@@ -110,19 +110,18 @@ final class GreenhouseDecor: Decor {
             frame.addChildNode(Build.box(Vec3(b.width, bar * 0.8, bar * 0.8), at: Vec3(b.center.x, y0 + y, z1 - outset), material: metal))
         }
         // Sur les côtés, rien ne passe devant l'écran, qui penche en arrière : près de lui, tout s'arrête plus bas.
-        let lean: Float = max(0, z0 - anchors.layout.ceilingFrontZ)
         let panesSide: Int = max(2, Int((b.depth / (u * 0.36)).rounded()))
         for x in [x0 - outset, x1 + outset] {
-            let sillLength: Float = b.depth - lean * sill / b.height
+            let sillLength: Float = anchors.wallFrontZ(at: y0 + sill) - z1
             frame.addChildNode(Build.box(Vec3(bar, sill, sillLength), at: Vec3(x, y0 + sill / 2, z1 + sillLength / 2), material: stone))
             for i in 1..<panesSide {
                 let z: Float = z1 + b.depth * Float(i) / Float(panesSide)
-                let reach: Float = lean > 0.0001 ? min(b.height, b.height * (z0 - z) / lean) : b.height
+                let reach: Float = anchors.wallReach(at: z)
                 guard reach > sill else { continue }
                 frame.addChildNode(Build.box(Vec3(bar, reach, bar), at: Vec3(x, y0 + reach / 2, z), material: metal))
             }
             for y in rails {
-                let length: Float = b.depth - lean * y / b.height
+                let length: Float = anchors.wallFrontZ(at: y0 + y) - z1
                 frame.addChildNode(Build.box(Vec3(bar * 0.8, bar * 0.8, length), at: Vec3(x, y0 + y, z1 + length / 2), material: metal))
             }
         }

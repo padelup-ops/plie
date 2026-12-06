@@ -102,11 +102,20 @@ final class GridRoom: Decor {
         // Le plafond
         walls.addChildNode(panel([Vec3(x0, y1, zt), Vec3(x1, y1, zt), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
                                  uv: [Vec2(x0, zt), Vec2(x1, zt), Vec2(x1, z1), Vec2(x0, z1)], shade: [shade(zt), shade(zt), far, far]))
-        // Le mur gauche et le mur droit
-        walls.addChildNode(panel([Vec3(x0, y0, z0), Vec3(x0, y0, z1), Vec3(x0, y1, z1), Vec3(x0, y1, zt)],
-                                 uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, y1), Vec2(zt, y1)], shade: [near, far, far, shade(zt)]))
-        walls.addChildNode(panel([Vec3(x1, y0, z0), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x1, y1, zt)],
-                                 uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, y1), Vec2(zt, y1)], shade: [near, far, far, shade(zt)]))
+        // Le mur gauche et le mur droit. Sur l'iPhone Duo plié, la vitre a deux pans : chaque mur est en deux morceaux,
+        // sous le bureau puis derrière la moitié relevée. C'est sur leurs lignes qu'on règle l'angle de la pliure :
+        // elles doivent passer d'une moitié à l'autre sans se casser.
+        for x in [x0, x1] {
+            if layout.folded {
+                walls.addChildNode(panel([Vec3(x, y0, z0), Vec3(x, y0, z1), Vec3(x, 0, z1), Vec3(x, 0, z0)],
+                                         uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, 0), Vec2(z0, 0)], shade: [near, far, far, near]))
+                walls.addChildNode(panel([Vec3(x, 0, 0), Vec3(x, 0, z1), Vec3(x, y1, z1), Vec3(x, y1, zt)],
+                                         uv: [Vec2(0, 0), Vec2(z1, 0), Vec2(z1, y1), Vec2(zt, y1)], shade: [shade(0), far, far, shade(zt)]))
+            } else {
+                walls.addChildNode(panel([Vec3(x, y0, z0), Vec3(x, y0, z1), Vec3(x, y1, z1), Vec3(x, y1, zt)],
+                                         uv: [Vec2(z0, y0), Vec2(z1, y0), Vec2(z1, y1), Vec2(zt, y1)], shade: [near, far, far, shade(zt)]))
+            }
+        }
         // Le mur du fond
         walls.addChildNode(panel([Vec3(x0, y0, z1), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
                                  uv: [Vec2(x0, y0), Vec2(x1, y0), Vec2(x1, y1), Vec2(x0, y1)], shade: [far, far, far, far]))

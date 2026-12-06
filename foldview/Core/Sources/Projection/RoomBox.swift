@@ -39,6 +39,21 @@ public struct RoomBox: Equatable, Sendable {
         backZ = (zs.min() ?? 0) - depth * (1 - sink)
     }
 
+    /// La pièce de l'iPhone Duo à moitié plié, posé comme un ordinateur portable : la vitre a deux pans, la moitié
+    /// relevée (`window`, dont le bord bas est la pliure, sur le bureau) et la moitié couchée, qui avance de `deck`
+    /// mètres vers le spectateur. La pièce est derrière les deux à la fois : son sol est creusé de `sink` sous le
+    /// bureau et court du bord avant de la moitié couchée jusqu'au mur du fond, `depth` derrière le haut de l'écran.
+    public init(window: ScreenQuad, deck: Float, depth: Float, sink: Float) {
+        let corners = window.corners
+        let xs = corners.map(\.x), ys = corners.map(\.y), zs = corners.map(\.z)
+        minX = xs.min() ?? 0
+        maxX = xs.max() ?? 0
+        floorY = (ys.min() ?? 0) - sink
+        ceilingY = ys.max() ?? 0
+        frontZ = (zs.max() ?? 0) + deck
+        backZ = (zs.min() ?? 0) - depth
+    }
+
     public var width: Float { maxX - minX }
     public var height: Float { ceilingY - floorY }
     public var depth: Float { frontZ - backZ }

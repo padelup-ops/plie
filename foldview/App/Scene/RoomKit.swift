@@ -80,39 +80,11 @@ enum Paint {
     }
 }
 
-/// Le sol du décor en cours : son image, ses joints lumineux s'il en a, et tous les combien de mètres l'image se
-/// répète. Écrit par le décor (fil du rendu), lu par l'interface (fil principal).
-final class FloorSample: @unchecked Sendable {
-    static let shared = FloorSample()
-
-    struct Floor {
-        var image: UIImage?
-        var glow: UIImage?
-        var color = UIColor(white: 0.1, alpha: 1)
-        var tile: Float = 0.05
-    }
-
-    private let lock = NSLock()
-    private var floor = Floor()
-
-    func set(image: UIImage?, glow: UIImage?, color: UIColor, tile: Float) {
-        lock.lock()
-        floor = Floor(image: image, glow: glow, color: color, tile: tile)
-        lock.unlock()
-    }
-
-    var current: Floor {
-        lock.lock()
-        defer { lock.unlock() }
-        return floor
-    }
-}
-
 /// Les formes.
 enum Build {
     /// Un pan plat à quatre coins (dans l'ordre, en tournant). `uv` : les coordonnées de texture de chaque coin ;
-    /// sans elles, l'image est étirée sur le pan. Visible des deux côtés.
-    static func panel(_ corners: [Vec3], uv: [Vec2]? = nil, material: SCNMaterial) -> SCNNode {
+    /// sans elles, l'image est étirée sur le pan. Visible des deux côtés. La matière est copiée, sauf si `shared`.
+    static func panel(_ corners: [Vec3], uv: [Vec2]? = nil, material: SCNMaterial, shared: Bool = false) -> SCNNode {
         let normal = simd_normalize(simd_cross(corners[1] - corners[0], corners[3] - corners[0]))
         let positions = corners.map { SCNVector3($0.x, $0.y, $0.z) }
         let normals = [SCNVector3](repeating: SCNVector3(normal.x, normal.y, normal.z), count: 4)
@@ -121,7 +93,7 @@ enum Build {
         let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: positions), SCNGeometrySource(normals: normals),
                                              SCNGeometrySource(textureCoordinates: coordinates)],
                                    elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
-        let copy = material.copy() as? SCNMaterial ?? material
+        let copy = shared ? material : (material.copy() as? SCNMaterial ?? material)
         copy.isDoubleSided = true
         geometry.materials = [copy]
         return SCNNode(geometry: geometry)
@@ -173,6 +145,10 @@ enum Build {
     /// Les murs, le sol et le plafond d'une pièce ordinaire, d'un seul geste. Les images se répètent tous les `tile`
     /// mètres (une image de plancher de 512 px avec `tile` = 0,04 : quatre centimètres de vrai plancher), à l'endroit
     /// sur les murs. Les murs débordent d'un millimètre autour de la vitre : on ne voit jamais le vide derrière eux.
+    ///
+    /// Les cinq premiers pans sont toujours, dans l'ordre : le sol, le mur du fond, le mur gauche, le mur droit, le
+    /// plafond, chacun avec sa copie de la matière. Sur l'iPhone Duo à moitié plié, la vitre a deux pans : les murs de
+    /// côté sont alors en deux morceaux (sous le bureau, puis derrière la moitié relevée), qui partagent leur matière.
     static func shell(_ anchors: RoomAnchors, floor: SCNMaterial, back: SCNMaterial, sides: SCNMaterial,
                       ceiling: SCNMaterial? = nil, tile: Float = 0.05) -> SCNNode {
         let b = anchors.box, m: Float = 0.001
@@ -180,20 +156,48 @@ enum Build {
         // Le plafond et le haut des murs de côté partent du bord haut de l'écran, jamais de devant la vitre.
         let zt = anchors.layout.ceilingFrontZ
         let node = SCNNode()
-        // Le sol est noté au passage : la moitié posée de l'iPhone Duo le prolonge, à la même échelle (`DeckFloor`).
-        FloorSample.shared.set(image: floor.diffuse.contents as? UIImage, glow: floor.emission.contents as? UIImage,
-                               color: (floor.diffuse.contents as? UIColor) ?? UIColor(white: 0.1, alpha: 1), tile: tile)
+        func own(_ material: SCNMaterial) -> SCNMaterial { material.copy() as? SCNMaterial ?? material }
+        // Le sol brille un peu : le reflet des lampes y glisse quand la tête bouge.
+        let ground = own(floor)
+        if ground.lightingModel == .lambert {
+            ground.lightingModel = .blinn
+            ground.specular.contents = UIColor(white: 0.16, alpha: 1)
+            ground.shininess = 28
+        }
+        let left = own(sides), right = own(sides)
         func uv(_ a: Float, _ c: Float) -> Vec2 { Vec2(a / tile, -c / tile) }
-        node.addChildNode(panel([Vec3(x0, y0, z0 + m), Vec3(x1, y0, z0 + m), Vec3(x1, y0, z1), Vec3(x0, y0, z1)],
-                                uv: [uv(x0, -z0), uv(x1, -z0), uv(x1, -z1), uv(x0, -z1)], material: floor))
-        node.addChildNode(panel([Vec3(x0, y0, z1), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
-                                uv: [uv(x0, y0), uv(x1, y0), uv(x1, y1), uv(x0, y1)], material: back))
-        node.addChildNode(panel([Vec3(x0, y0, z0), Vec3(x0, y0, z1), Vec3(x0, y1, z1), Vec3(x0, y1, zt)],
-                                uv: [uv(z0, y0), uv(z1, y0), uv(z1, y1), uv(zt, y1)], material: sides))
-        node.addChildNode(panel([Vec3(x1, y0, z0), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x1, y1, zt)],
-                                uv: [uv(-z0, y0), uv(-z1, y0), uv(-z1, y1), uv(-zt, y1)], material: sides))
-        node.addChildNode(panel([Vec3(x0, y1, zt), Vec3(x1, y1, zt), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
-                                uv: [uv(x0, zt), uv(x1, zt), uv(x1, z1), uv(x0, z1)], material: ceiling ?? sides))
+        func add(_ corners: [Vec3], _ coordinates: [Vec2], _ material: SCNMaterial, shared: Bool = true) {
+            node.addChildNode(panel(corners, uv: coordinates, material: material, shared: shared))
+        }
+        add([Vec3(x0, y0, z0 + m), Vec3(x1, y0, z0 + m), Vec3(x1, y0, z1), Vec3(x0, y0, z1)],
+            [uv(x0, -z0), uv(x1, -z0), uv(x1, -z1), uv(x0, -z1)], ground)
+        add([Vec3(x0, y0, z1), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
+            [uv(x0, y0), uv(x1, y0), uv(x1, y1), uv(x0, y1)], back, shared: false)
+        guard anchors.layout.folded else {
+            add([Vec3(x0, y0, z0), Vec3(x0, y0, z1), Vec3(x0, y1, z1), Vec3(x0, y1, zt)],
+                [uv(z0, y0), uv(z1, y0), uv(z1, y1), uv(zt, y1)], left)
+            add([Vec3(x1, y0, z0), Vec3(x1, y0, z1), Vec3(x1, y1, z1), Vec3(x1, y1, zt)],
+                [uv(-z0, y0), uv(-z1, y0), uv(-z1, y1), uv(-zt, y1)], right)
+            add([Vec3(x0, y1, zt), Vec3(x1, y1, zt), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
+                [uv(x0, zt), uv(x1, zt), uv(x1, z1), uv(x0, z1)], ceiling ?? sides, shared: false)
+            return node
+        }
+        // Plié : sous le bureau, les murs de côté courent du bord avant de la moitié couchée jusqu'au fond…
+        let desk: Float = 0, zf = z0 + m
+        add([Vec3(x0, y0, zf), Vec3(x0, y0, z1), Vec3(x0, desk, z1), Vec3(x0, desk, zf)],
+            [uv(zf, y0), uv(z1, y0), uv(z1, desk), uv(zf, desk)], left)
+        add([Vec3(x1, y0, zf), Vec3(x1, y0, z1), Vec3(x1, desk, z1), Vec3(x1, desk, zf)],
+            [uv(-zf, y0), uv(-z1, y0), uv(-z1, desk), uv(-zf, desk)], right)
+        add([Vec3(x0, y1, zt), Vec3(x1, y1, zt), Vec3(x1, y1, z1), Vec3(x0, y1, z1)],
+            [uv(x0, zt), uv(x1, zt), uv(x1, z1), uv(x0, z1)], ceiling ?? sides, shared: false)
+        // … et au-dessus, ils sont derrière la moitié relevée, de la pliure au bord haut de l'écran.
+        add([Vec3(x0, desk, 0), Vec3(x0, desk, z1), Vec3(x0, y1, z1), Vec3(x0, y1, zt)],
+            [uv(0, desk), uv(z1, desk), uv(z1, y1), uv(zt, y1)], left)
+        add([Vec3(x1, desk, 0), Vec3(x1, desk, z1), Vec3(x1, y1, z1), Vec3(x1, y1, zt)],
+            [uv(0, desk), uv(-z1, desk), uv(-z1, y1), uv(-zt, y1)], right)
+        // Le petit mur sous le bord avant, qu'on ne voit qu'en se penchant très loin.
+        add([Vec3(x0, y0, zf), Vec3(x1, y0, zf), Vec3(x1, desk, zf), Vec3(x0, desk, zf)],
+            [uv(x0, y0), uv(x1, y0), uv(x1, desk), uv(x0, desk)], left)
         return node
     }
 
@@ -277,6 +281,34 @@ struct RoomAnchors: Equatable {
     var height: Float { box.height }
     var depth: Float { box.depth }
     var floorY: Float { box.floorY }
+    /// iPhone Duo à moitié plié : la pièce est vue par les deux moitiés (voir `RoomLayout.deck`).
+    var folded: Bool { layout.folded }
+
+    /// Jusqu'où un mur de côté avance vers le spectateur, à la hauteur `y` (dans la pièce), sans passer devant la
+    /// vitre : elle penche en arrière, et sur l'iPhone Duo plié elle a deux pans. Ce qui longe un mur s'arrête là.
+    func wallFrontZ(at y: Float) -> Float {
+        let top = min(box.frontZ, layout.ceilingFrontZ)
+        if folded {
+            guard y > 0, box.ceilingY > 0.0001 else { return box.frontZ }
+            return layout.ceilingFrontZ * min(1, y / box.ceilingY)
+        }
+        guard box.height > 0.0001 else { return box.frontZ }
+        let t = max(0, min(1, (y - box.floorY) / box.height))
+        return box.frontZ + (top - box.frontZ) * t
+    }
+
+    /// Jusqu'à quelle hauteur au-dessus du sol monte un mur de côté, à la profondeur `z`, pour la même raison.
+    func wallReach(at z: Float) -> Float {
+        let top = min(box.frontZ, layout.ceilingFrontZ)
+        if folded {
+            guard z < 0 else { return -box.floorY }
+            guard top < -0.0001 else { return box.height }
+            return -box.floorY + box.ceilingY * min(1, z / top)
+        }
+        let lean = box.frontZ - top
+        guard lean > 0.0001 else { return box.height }
+        return max(0, min(box.height, box.height * (box.frontZ - z) / lean))
+    }
 
     /// Un point du sol. `across` : de 0 (mur gauche) à 1 (mur droit). `back` : de 0 (au pied de l'écran) à 1 (mur du fond).
     func floor(_ across: Float, _ back: Float) -> Vec3 {

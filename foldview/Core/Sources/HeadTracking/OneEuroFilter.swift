@@ -58,8 +58,18 @@ public struct EyeFilter: Sendable {
     private var x: OneEuroFilter
     private var y: OneEuroFilter
     private var z: OneEuroFilter
+    public let minCutoff: Float
+    public let beta: Float
+
+    /// Le même filtre, plus calme ou plus vif. `smoothing` : de 0 (deux fois plus vif) à 1 (deux fois plus calme) ;
+    /// 0,5 le laisse tel quel. On ne touche qu'au repos : en mouvement, le filtre suit toujours la tête sans retard.
+    public func tuned(smoothing: Float) -> EyeFilter {
+        EyeFilter(minCutoff: minCutoff * pow(4, 0.5 - max(0, min(1, smoothing))), beta: beta)
+    }
 
     public init(minCutoff: Float, beta: Float) {
+        self.minCutoff = minCutoff
+        self.beta = beta
         x = OneEuroFilter(minCutoff: minCutoff, beta: beta)
         y = OneEuroFilter(minCutoff: minCutoff, beta: beta)
         z = OneEuroFilter(minCutoff: minCutoff * 0.3, beta: beta * 0.15)

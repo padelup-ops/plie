@@ -39,12 +39,24 @@ enum Posture: Equatable {
     case stand
     /// iPhone Duo à moitié plié, debout comme un livre ouvert : la pliure est verticale.
     case book
+    /// iPhone Duo fermé : on est sur le petit écran extérieur. L'effet se joue à l'intérieur ; ici, on invite à ouvrir.
+    case cover
 
     /// Entre ces deux angles de charnière, on considère l'appareil « à moitié plié ».
     static let halfFolded: ClosedRange<Double> = 40...150
+    /// En dessous, il est fermé.
+    static let closed: Double = 30
 
-    static func from(hinge: Double?, wide: Bool) -> Posture {
-        guard let hinge, halfFolded.contains(hinge) else { return .single }
-        return wide ? .book : .stand
+    /// `size` : la taille de la fenêtre de l'app. `duo` : l'appareil a une charnière (on l'a déjà vue).
+    static func from(hinge: Double?, size: CGSize, duo: Bool) -> Posture {
+        guard let hinge else {
+            // Fermé, la charnière peut ne plus rien dire : l'écran extérieur se reconnaît à sa forme, bien plus
+            // allongée que celle de l'écran intérieur.
+            let narrow = min(size.width, size.height) / max(1, max(size.width, size.height)) < 0.6
+            return duo && narrow ? .cover : .single
+        }
+        if hinge < closed { return .cover }
+        guard halfFolded.contains(hinge) else { return .single }
+        return size.width > size.height ? .book : .stand
     }
 }

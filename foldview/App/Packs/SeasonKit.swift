@@ -97,11 +97,7 @@ enum Season {
     /// La vitre penche en arrière : à la hauteur `y`, elle est en retrait du pied de l'écran. Ce qui longe un mur de
     /// côté doit s'arrêter là, sinon il dépasse devant la vitre.
     static func paneZ(_ anchors: RoomAnchors, at y: Float) -> Float {
-        let b = anchors.box
-        guard b.height > 0.0001 else { return b.frontZ }
-        let t: Float = max(0, min(1, (y - b.floorY) / b.height))
-        let top: Float = min(b.frontZ, anchors.layout.ceilingFrontZ)
-        return b.frontZ + (top - b.frontZ) * t
+        anchors.wallFrontZ(at: y)
     }
 
     /// Une plinthe au pied des trois murs.

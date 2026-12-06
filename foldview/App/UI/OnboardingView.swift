@@ -47,8 +47,8 @@ struct OnboardingView: View {
             Text(T("Pose le téléphone", "Set the phone down"))
                 .font(.system(.title2, design: .rounded, weight: .bold))
             Text(posture == .stand
-                 ? T("Plié à moitié, la moitié basse à plat sur le bureau. Incline la moitié haute entre 60 et 75°.",
-                     "Half folded, bottom half flat on the desk. Tilt the top half between 60 and 75°.")
+                 ? T("Plié à moitié, la moitié basse à plat sur le bureau. Incline la moitié haute entre 60 et 75° : la pièce apparaît dans le pli, sur les deux moitiés.",
+                     "Half folded, bottom half flat on the desk. Tilt the top half between 60 and 75°: the room appears in the fold, across both halves.")
                  : T("Sur un support, ou plié à moitié si c'est un iPhone Duo. L'écran doit pencher en arrière, entre 60 et 75° par rapport au bureau.",
                      "On a stand, or half folded if it's an iPhone Duo. The screen should lean back, between 60 and 75° from the desk."))
                 .multilineTextAlignment(.center)
