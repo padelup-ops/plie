@@ -1,3 +1,4 @@
 # Une ligne par envoi sur TestFlight : la date, et ce que la version apporte. Changer ce fichier lance l'envoi.
 2026-12-05  Première version de test : les 4 décors, les 4 horloges, aquarium, minuteur et alarme, photos, concentration, pièce vivante, compagnon, mode nuit, packs de saison.
 2026-12-06  Correctif iPhone Duo : la pièce n'est plus de travers (le sens de l'écran vient de la gravité), la caméra de la moitié relevée est reconnue, le visage est cherché dans tous les sens et avec toutes les caméras avant. Vue qui se balance quand personne n'est vu. Objets 3D importés. Page Diagnostic dans les réglages.
+2026-12-06  Sur le Duo, le sol du décor se prolonge sur la moitié posée à plat. Suivi de la tête plus stable (vitesse mieux estimée). Tout est débloqué pour les testeurs tant que les achats ne sont pas créés.
