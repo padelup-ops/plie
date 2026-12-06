@@ -6,13 +6,13 @@
   </div>
   <div class="progress" aria-live="polite">
     <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    <p class="progress-label"><span id="progress-count">0</span> / <span id="progress-total">9</span> étapes faites</p>
+    <p class="progress-label"><span id="progress-count">0</span> / <span id="progress-total">10</span> étapes faites</p>
   </div>
 
   <ol class="steps">
     <li class="step" data-step="1">
       <details>
-        <summary><span class="num">1</span><span class="step-title">Récupère l'identifiant de ton appareil</span><span class="dur">2 min</span></summary>
+        <summary><span class="num">01</span><span class="step-title">Récupère l'identifiant de ton appareil</span><span class="dur">2 min</span></summary>
         <div class="step-body">
           <p>L'app n'est pas sur l'App Store : elle est signée pour un appareil précis, iPhone ou iPad. Il faut donc son identifiant, l'UDID, une suite de 25 caractères qui ressemble à <code>00008160-000A1B2C3D4E5F6A</code>.</p>
           <ol>
@@ -29,7 +29,7 @@
 
     <li class="step" data-step="2">
       <details>
-        <summary><span class="num">2</span><span class="step-title">Installe les deux apps</span><span class="dur">3 min</span></summary>
+        <summary><span class="num">02</span><span class="step-title">Installe les deux apps</span><span class="dur">3 min</span></summary>
         <div class="step-body">
           <p>Tu as reçu deux liens : un pour <strong>StikDebug</strong>, qui donne à l'émulateur le droit de traduire le code des jeux à la volée (le JIT), et un pour <strong>l'émulateur</strong>, MeloNX.</p>
           <ol>
@@ -45,7 +45,7 @@
 
     <li class="step" data-step="3">
       <details>
-        <summary><span class="num">3</span><span class="step-title">Active le Mode développeur</span><span class="dur">2 min + redémarrage</span></summary>
+        <summary><span class="num">03</span><span class="step-title">Active le Mode développeur</span><span class="dur">2 min + redémarrage</span></summary>
         <div class="step-body">
           <p>iOS refuse d'ouvrir une app signée de cette façon tant que ce mode est éteint.</p>
           <ol>
@@ -61,7 +61,7 @@
 
     <li class="step" data-step="4">
       <details>
-        <summary><span class="num">4</span><span class="step-title">Installe LocalDevVPN</span><span class="dur">1 min</span></summary>
+        <summary><span class="num">04</span><span class="step-title">Installe LocalDevVPN</span><span class="dur">1 min</span></summary>
         <div class="step-body">
           <p>C'est une app gratuite de l'App Store. Elle ne fait pas sortir ton trafic : elle relie l'appareil à lui-même, pour que StikDebug puisse lui parler.</p>
           <ol>
@@ -76,7 +76,7 @@
 
     <li class="step" data-step="5">
       <details>
-        <summary><span class="num">5</span><span class="step-title">Appaire StikDebug avec ton appareil</span><span class="dur">3 min</span></summary>
+        <summary><span class="num">05</span><span class="step-title">Appaire StikDebug avec ton appareil</span><span class="dur">3 min</span></summary>
         <div class="step-body">
           <p>Sur iOS 27 et iPadOS 27 ou plus récents, l'appairage se fait entièrement sur l'appareil. Avant, il fallait un ordinateur.</p>
           <ol>
@@ -94,7 +94,7 @@
 
     <li class="step" data-step="6">
       <details>
-        <summary><span class="num">6</span><span class="step-title">Active le JIT et ouvre l'émulateur</span><span class="dur">1 min, à chaque lancement</span></summary>
+        <summary><span class="num">06</span><span class="step-title">Active le JIT et ouvre l'émulateur</span><span class="dur">1 min, à chaque lancement</span></summary>
         <div class="step-body">
           <p>C'est le geste à refaire chaque fois que tu veux jouer.</p>
           <ol>
@@ -110,7 +110,7 @@
 
     <li class="step" data-step="7">
       <details>
-        <summary><span class="num">7</span><span class="step-title">Importe tes clés et ton firmware</span><span class="dur">5 min</span></summary>
+        <summary><span class="num">07</span><span class="step-title">Importe tes clés et ton firmware</span><span class="dur">5 min</span></summary>
         <div class="step-body">
           <p>L'émulateur a besoin de deux fichiers extraits de <strong>ta propre console</strong>. Ce guide n'en fournit aucun.</p>
           <ol>
@@ -126,7 +126,7 @@
 
     <li class="step" data-step="8">
       <details>
-        <summary><span class="num">8</span><span class="step-title">Ajoute tes jeux</span><span class="dur">2 min</span></summary>
+        <summary><span class="num">08</span><span class="step-title">Ajoute tes jeux</span><span class="dur">2 min</span></summary>
         <div class="step-body">
           <p>L'émulateur lit les copies de tes propres jeux, aux formats <code>.nsp</code> et <code>.xci</code>.</p>
           <ol>
@@ -151,7 +151,7 @@
   <ol class="steps">
     <li class="step" data-step="9">
       <details>
-        <summary><span class="num">9</span><span class="step-title">Installe et lance FullDex</span><span class="dur">3 min</span></summary>
+        <summary><span class="num">09</span><span class="step-title">Installe et lance FullDex</span><span class="dur">3 min</span></summary>
         <div class="step-body">
           <ol>
             <li>Ouvre dans Safari le lien d'installation de <strong>FullDex</strong>, puis touche <strong>Installer</strong>, comme à l'étape 2.</li>
@@ -162,6 +162,40 @@
           <p class="note">Sans JIT, la DS tourne en interpréteur : un iPhone 13 ou plus récent est conseillé. Si ça ralentit, baisse <strong>3D RESOLUTION</strong> à 540P dans les réglages.</p>
           <p class="note">Jeux reconnus : Noir 2 / Blanc 2, Noir / Blanc, HeartGold / SoulSilver, Platine, Diamant / Perle, Émeraude, Rubis / Saphir, Rouge Feu / Vert Feuille. Tu utilises tes propres copies ; FullDex n'en fournit aucune.</p>
           <label class="done"><input type="checkbox" id="done-9"> Étape faite</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="tvport">
+  <div class="block-head">
+    <p class="eyebrow">Bonus</p>
+    <h2>TVPort : tes jeux Switch sur l'Apple TV</h2>
+    <p class="lede">TVPort (licence MIT) n'est pas un émulateur : il transforme un jeu Switch que tu possèdes en vraie app pour l'Apple TV 4K. Le code du jeu tourne directement sur la puce d'Apple, et ses graphismes sont refaits en Metal. Contrairement au reste du guide, il faut <strong>un Mac</strong>.</p>
+  </div>
+  <ul class="list">
+    <li><i>[+]</i><div><b>Un Mac Apple silicon</b><span>macOS 26.6 ou plus récent, avec Xcode 27.1 pris sur la page de téléchargement d'Apple (pas la version plus récente de l'App Store).</span></div></li>
+    <li><i>[+]</i><div><b>Une Apple TV 4K</b><span>tvOS 26 ou plus récent. Testé sur une Apple TV 4K de 3ᵉ génération.</span></div></li>
+    <li><i>[+]</i><div><b>Ton jeu et tes clés</b><span>Les fichiers <code>.nsp</code> ou <code>.xci</code> de ton jeu (avec sa mise à jour), et ton <code>prod.keys</code>, tirés de ta console.</span></div></li>
+  </ul>
+  <ol class="steps">
+    <li class="step" data-step="10">
+      <details>
+        <summary><span class="num">10</span><span class="step-title">Installe un jeu Switch sur l'Apple TV</span><span class="dur">30 à 60 min la première fois</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>Sur le Mac, ouvre Xcode, va dans <span class="path">Settings › Accounts</span> et connecte ton identifiant Apple. Un compte gratuit suffit.</li>
+            <li>Sur l'Apple TV, ouvre <span class="path">Réglages › Télécommandes et appareils › App Remote et appareils</span>. Dans Xcode, ouvre <span class="path">Window › Devices and Simulators</span>, choisis l'Apple TV et saisis le code qu'elle affiche. Active ensuite le mode développeur sur l'Apple TV.</li>
+            <li>Télécharge <code>TVPort-&lt;version&gt;.zip</code> dans les versions publiées du projet TVPort sur GitHub, décompresse-le et ouvre TVPort.app.</li>
+            <li>La première fois, macOS le refuse : ouvre <span class="path">Réglages Système › Confidentialité et sécurité</span> et touche <strong>Ouvrir quand même</strong>.</li>
+            <li>Au premier lancement, TVPort s'installe tout seul et liste dans <strong>Setup</strong> ce qui manque encore au Mac (paquets Homebrew, .NET SDK 10). Suis ses indications.</li>
+            <li>Ajoute le dossier qui contient ton jeu, choisis ton Apple TV et clique sur <strong>Build &amp; Install</strong>. La première fois, compte 30 à 60 minutes ; ensuite quelques minutes.</li>
+          </ol>
+          <p class="note">Avec un identifiant Apple gratuit, le jeu ne s'ouvre plus au bout de 7 jours : refais <strong>Build &amp; Install</strong> pour le renouveler. Tes sauvegardes restent.</p>
+          <p class="note">Testés sur Apple TV : Super Mario Odyssey 1.3.0, Animal Crossing: New Horizons 1.0.0, Zelda: Tears of the Kingdom 1.4.2 (30 images par seconde). Seuls les jeux en 64 bits fonctionnent.</p>
+          <p class="note">Pour quitter un jeu, utilise le bouton TV de la télécommande : le bouton Retour reste dans le jeu.</p>
+          <label class="done"><input type="checkbox" id="done-10"> Étape faite</label>
         </div>
       </details>
     </li>

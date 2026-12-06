@@ -146,7 +146,6 @@ code, .path { font-family: var(--f-body); color: var(--bright); overflow-wrap: a
 .step summary { list-style: none; display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 0 6px; padding: 16px 0; cursor: pointer; }
 .step summary::-webkit-details-marker { display: none; }
 .num { color: var(--bright); grid-row: span 2; font-variant-numeric: tabular-nums; }
-.num::before { content: "0"; }
 .step-title { color: var(--white); font-weight: 600; }
 .step details[open] .step-title { color: var(--bright); }
 .step.is-done .step-title::after { content: "  [OK]"; color: var(--bright); font-weight: 400; white-space: nowrap; }
@@ -282,6 +281,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
         <li><span><strong>Le dépannage</strong> des erreurs rencontrées pendant nos essais, message par message.</span></li>
         <li><span><strong>L'assistant</strong> : tu décris ton écran, il te dit quoi faire.</span></li>
         <li><span><strong>Bonus FullDex</strong> : les jeux Pokémon DS et GBA en grand écran.</span></li>
+        <li><span><strong>Bonus TVPort</strong> : tes jeux Switch sur l'Apple TV, avec un Mac.</span></li>
         <li><span><strong>Les mises à jour du guide</strong>, sans repayer.</span></li>
       </ul>
       <div>
