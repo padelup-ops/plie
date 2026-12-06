@@ -1,8 +1,10 @@
 import Foundation
 import Observation
+import Projection
 import SceneKit
 import SwiftUI
 import UIKit
+import simd
 
 /// Les objets 3D de la pièce, vus depuis l'interface : les modèles que l'utilisateur a importés, posés sur le sol.
 ///
@@ -177,6 +179,154 @@ final class ModelDesk {
         }
     }
 
+    // MARK: À la main (scène vide)
+
+    /// L'objet que le doigt tient (il tourne ou se déplace).
+    @ObservationIgnored private var held: Item?
+    @ObservationIgnored private var carryStart: Placement?
+    @ObservationIgnored private var carryGrab: Vec2?
+    /// L'objet pincé, et sa taille au début du geste.
+    @ObservationIgnored private var pinched: Item?
+    @ObservationIgnored private var pinchStart: Float?
+    /// L'objet tourné à deux doigts, et son orientation au début du geste.
+    @ObservationIgnored private var twisted: Item?
+    @ObservationIgnored private var twistStart: Float?
+
+    /// Les objets se manipulent-ils directement au doigt ? Dans la scène vide seulement, quand un objet y est posé.
+    var handles: Bool {
+        guard let anchors = stage.anchors, anchors.showcase > 1 else { return false }
+        return items.contains { $0.visible && objects[$0.id] != nil }
+    }
+
+    /// Quel modèle est sous le doigt : celui dont le centre est le plus près du rayon qui part de l'œil, dans la
+    /// limite de sa taille (une sphère autour de lui, un peu élargie pour le doigt).
+    func pick(at point: CGPoint, in size: CGSize, deck: Bool) -> Item? {
+        guard handles, size.width > 0, size.height > 0,
+              let anchors = stage.anchors,
+              let ray = stage.ray(under: Float(point.x / size.width), Float(1 - point.y / size.height), deck: deck) else { return nil }
+        var best: Item?
+        var bestMiss: Float = Float.greatestFiniteMagnitude
+        for item in items where item.visible {
+            guard let model = objects[item.id],
+                  var place = stage.placement(of: key(item)) else { continue }
+            place.scale *= anchors.showcase
+            let m: simd_float4x4 = anchors.transform(place)
+            let size1: Float = simd_length(Vec3(m.columns.0.x, m.columns.0.y, m.columns.0.z))
+            let centre = Vec3(m.columns.3.x, m.columns.3.y + model.height / 2 * size1, m.columns.3.z)
+            let radius = max(model.height, model.girth) / 2 * size1 * 1.15 + 0.004
+            let toCentre: Vec3 = centre - ray.origin
+            let along: Float = simd_dot(toCentre, ray.direction)
+            guard along > 0 else { continue }
+            let miss: Float = simd_length(toCentre - ray.direction * along)
+            if miss < radius, miss < bestMiss {
+                bestMiss = miss
+                best = item
+            }
+        }
+        return best
+    }
+
+    /// Prend un objet en main pour le faire tourner.
+    @discardableResult
+    func grab(at point: CGPoint, in size: CGSize, deck: Bool) -> Bool {
+        held = pick(at: point, in: size, deck: deck)
+        carryStart = nil
+        carryGrab = nil
+        if let item = held, let model = objects[item.id] {
+            stage.change(model) { $0.fling = 0 }
+        }
+        return held != nil
+    }
+
+    /// Fait tourner l'objet tenu par un doigt.
+    func spin(by delta: CGSize) {
+        guard let item = held, let model = objects[item.id] else { return }
+        let yaw: Float = Float(delta.width) * 0.012
+        let tilt: Float = Float(delta.height) * 0.008
+        stage.change(model) { $0.turnByHand(yaw: yaw, tilt: tilt) }
+    }
+
+    /// Lance l'objet tenu (il continue de tourner sur son élan).
+    func fling(_ velocity: CGSize) {
+        guard let item = held, let model = objects[item.id] else { return }
+        let speed: Float = max(-14, min(14, Float(velocity.width) * 0.012))
+        if abs(speed) > 1 {
+            stage.change(model) { $0.fling = speed }
+        }
+    }
+
+    /// Déplace l'objet tenu sur le sol : le point du sol saisi au départ reste sous le doigt.
+    func carry(from: CGPoint, to: CGPoint, in size: CGSize, deck: Bool) {
+        guard let item = held, size.width > 0, size.height > 0, let anchors = stage.anchors,
+              let place = stage.placement(of: key(item)), place.surface == .floor else { return }
+        func spot(_ p: CGPoint) -> Vec2? {
+            guard let hit = stage.point(under: Float(p.x / size.width), Float(1 - p.y / size.height), on: .floor, deck: deck) else { return nil }
+            return anchors.coordinates(of: hit, on: .floor)
+        }
+        if carryStart == nil { carryStart = place }
+        if carryGrab == nil { carryGrab = spot(from) }
+        guard let start = carryStart, let grab = carryGrab, let now = spot(to) else { return }
+        var moved: Placement = place
+        moved.u = max(0.03, min(0.97, start.u + now.x - grab.x))
+        moved.v = max(0.03, min(0.97, start.v + now.y - grab.y))
+        stage.place(key(item), at: moved)
+    }
+
+    /// Le doigt est levé : l'objet n'est plus tenu.
+    func handEnded() {
+        held = nil
+        carryStart = nil
+        carryGrab = nil
+    }
+
+    /// Pince pour changer la taille.
+    func pinch(_ factor: CGFloat, at point: CGPoint, in size: CGSize, deck: Bool) {
+        if pinchStart == nil {
+            pinched = pick(at: point, in: size, deck: deck) ?? items.first(where: { $0.visible && objects[$0.id] != nil })
+            if let item = pinched, let place = stage.placement(of: key(item)) {
+                pinchStart = place.scale
+            }
+        }
+        guard let item = pinched, var place = stage.placement(of: key(item)), let start = pinchStart else { return }
+        place.scale = max(0.35, min(3, start * Float(factor)))
+        stage.place(key(item), at: place)
+    }
+
+    func pinchEnded() {
+        pinched = nil
+        pinchStart = nil
+    }
+
+    /// Tourne à deux doigts.
+    func twist(_ radians: Double, at point: CGPoint, in size: CGSize, deck: Bool) {
+        if twistStart == nil {
+            twisted = pick(at: point, in: size, deck: deck) ?? items.first(where: { $0.visible && objects[$0.id] != nil })
+            if let item = twisted, let place = stage.placement(of: key(item)) {
+                twistStart = place.turn
+            }
+        }
+        guard let item = twisted, var place = stage.placement(of: key(item)), let start = twistStart else { return }
+        place.turn = start - Float(radians)
+        stage.place(key(item), at: place)
+    }
+
+    func twistEnded() {
+        twisted = nil
+        twistStart = nil
+    }
+
+    /// Deux touches rapides : l'objet se remet droit, à sa taille et orientation normales.
+    func resetHand(at point: CGPoint, in size: CGSize, deck: Bool) {
+        guard let item = pick(at: point, in: size, deck: deck),
+              let model = objects[item.id] else { return }
+        stage.change(model) { $0.resetHand() }
+        if var place = stage.placement(of: key(item)) {
+            place.scale = 1
+            place.turn = 0
+            stage.place(key(item), at: place)
+        }
+    }
+
     #if DEBUG
     /// Pour les captures : pose un objet d'exemple fait en code (une petite fusée), sans fichier, sans rien vérifier.
     /// Il apparaît dans la liste mais n'est pas gardé d'un lancement à l'autre.
@@ -191,6 +341,15 @@ final class ModelDesk {
         let place: Placement = startingPlace()
         items.append(item)
         pose(item, model, at: place)
+        // `-modelPose 40,30` : l'objet d'exemple tourné de 40° et basculé de 30°, pour vérifier la manipulation sur les captures.
+        if let text = store.string(forKey: "modelPose") {
+            let parts: [Float] = text.split(separator: ",").compactMap { Float($0) }
+            if parts.count == 2 {
+                let yaw: Float = parts[0] * Float.pi / 180
+                let tilt: Float = parts[1] * Float.pi / 180
+                stage.change(model) { $0.turnByHand(yaw: yaw, tilt: tilt) }
+            }
+        }
     }
     #endif
 

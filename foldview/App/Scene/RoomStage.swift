@@ -111,6 +111,22 @@ final class RoomStage {
         guard t > 0 else { return nil }
         return eye + direction * t
     }
+
+    /// Le rayon qui part de l'œil et passe par ce point de l'écran (`u`, `v` : de 0 à 1 sur la fenêtre, depuis son coin
+    /// bas gauche). Sert à savoir quel objet est sous le doigt.
+    func ray(under u: Float, _ v: Float, deck: Bool = false) -> (origin: Vec3, direction: Vec3)? {
+        guard let anchors else { return nil }
+        let (eye, raised) = rig.viewpoint()
+        var window = raised
+        if deck {
+            guard let lower = anchors.layout.deck else { return nil }
+            window = lower
+        }
+        let direction: Vec3 = window.point(u: u, v: v) - eye
+        let length: Float = simd_length(direction)
+        guard length > 1e-6 else { return nil }
+        return (eye, direction / length)
+    }
 }
 
 /// La lumière de la pièce, décidée à plusieurs : le décor donne l'ambiance, l'utilisateur la règle, puis l'heure du

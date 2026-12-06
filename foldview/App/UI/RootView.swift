@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct RootView: View {
     @State private var model = AppModel()
@@ -135,6 +136,9 @@ struct WindowDressing: View {
 
 /// Les gestes sur la pièce. Suivi coupé, on glisse le doigt pour jeter un œil sur les côtés. Quand on déplace un objet
 /// (`Arranger`), on glisse pour le déplacer, on pince pour sa taille, on tourne deux doigts pour le faire pivoter.
+/// Dans la scène vide, les modèles 3D se manipulent directement, comme un hologramme : on glisse pour les faire
+/// tourner (lancés, ils continuent sur leur élan), on appuie un instant puis on glisse pour les déplacer, on pince
+/// pour leur taille, on tourne deux doigts pour les faire pivoter, on touche deux fois pour les remettre droits.
 struct PeekSurface: View {
     let model: AppModel
     /// Peut-on y déplacer les objets ?
@@ -144,39 +148,136 @@ struct PeekSurface: View {
     /// On a touché la pièce : les commandes reviennent.
     var onTouch: () -> Void = {}
 
+    /// Ce que fait le doigt posé sur un modèle 3D de la scène vide.
+    private enum Hand { case none, spin, carry }
+    @State private var hand: Hand = .none
+    /// Un doigt est posé. Revient à `false` tout seul, même si le système interrompt le geste.
+    @GestureState private var touching = false
+    /// L'appui en cours a déjà été vu.
+    @State private var armed = false
+    /// Le numéro de l'appui : l'attente d'un appui long ne vaut que pour le sien.
+    @State private var press = 0
+    /// Deux doigts sont passés par là pendant cet appui : il ne fait plus tourner l'objet.
+    @State private var gripping = false
+    @State private var lastTranslation: CGSize = .zero
+    @State private var lastTap: Date = .distantPast
+
     var body: some View {
         GeometryReader { geo in
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture { onTouch() }
+                .onTapGesture { location in
+                    onTouch()
+                    // Deux touches rapprochées sur un modèle : il se remet droit.
+                    let now = Date()
+                    if now.timeIntervalSince(lastTap) < 0.35 {
+                        lastTap = .distantPast
+                        if !model.arranger.active { model.models.resetHand(at: location, in: geo.size, deck: deck) }
+                    } else {
+                        lastTap = now
+                    }
+                }
                 .gesture(
                     DragGesture(minimumDistance: 4)
                         .onChanged { value in
                             if abs(value.translation.width) + abs(value.translation.height) < 12 { onTouch() }
                             if model.arranger.active {
                                 if arranges { model.arranger.drag(from: value.startLocation, to: value.location, in: geo.size, deck: deck) }
-                            } else if !model.faceVisible {
-                                model.peek(value.translation)
+                                return
+                            }
+                            if hand == .none, !gripping, model.models.grab(at: value.startLocation, in: geo.size, deck: deck) {
+                                hand = .spin
+                                lastTranslation = value.translation
+                            }
+                            switch hand {
+                            case .spin:
+                                if !gripping {
+                                    model.models.spin(by: CGSize(width: value.translation.width - lastTranslation.width,
+                                                                 height: value.translation.height - lastTranslation.height))
+                                }
+                                lastTranslation = value.translation
+                            case .carry:
+                                model.models.carry(from: value.startLocation, to: value.location, in: geo.size, deck: deck)
+                            case .none:
+                                if !model.faceVisible { model.peek(value.translation) }
                             }
                         }
-                        .onEnded { _ in
+                        .onEnded { value in
                             model.arranger.dragEnded()
+                            if hand == .spin, !gripping { model.models.fling(value.velocity) }
+                            if hand != .none {
+                                hand = .none
+                                model.models.handEnded()
+                            }
                             model.peek(nil)
                         }
                 )
+                // Ce geste ne déplace rien : il dit seulement quand un doigt se pose, pour reconnaître l'appui long.
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .updating($touching) { _, state, _ in state = true }
+                        .onChanged { value in
+                            guard !armed else { return }
+                            armed = true
+                            // Un geste précédent a pu être interrompu sans prévenir : on repart de zéro.
+                            if hand != .none {
+                                hand = .none
+                                model.models.handEnded()
+                            }
+                            gripping = false
+                            press += 1
+                            let mine: Int = press
+                            let start: CGPoint = value.startLocation
+                            let size: CGSize = geo.size
+                            guard !model.arranger.active, model.models.pick(at: start, in: size, deck: deck) != nil else { return }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                // Toujours le même appui, et le doigt n'a pas bougé : l'objet est pris en main.
+                                guard press == mine, hand == .none, !gripping, !model.arranger.active,
+                                      model.models.grab(at: start, in: size, deck: deck) else { return }
+                                hand = .carry
+                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            }
+                        }
+                )
+                .onChange(of: touching) { _, down in
+                    guard !down else { return }
+                    // Le doigt est levé (ou le geste interrompu) : l'attente d'un appui long tombe.
+                    armed = false
+                    press += 1
+                    if hand == .carry {
+                        hand = .none
+                        model.models.handEnded()
+                    }
+                }
                 .simultaneousGesture(
                     MagnifyGesture()
                         .onChanged { value in
-                            if model.arranger.active { model.arranger.pinch(value.magnification) }
+                            if model.arranger.active {
+                                model.arranger.pinch(value.magnification)
+                            } else if model.models.handles {
+                                gripping = true
+                                model.models.pinch(value.magnification, at: value.startLocation, in: geo.size, deck: deck)
+                            }
                         }
-                        .onEnded { _ in model.arranger.pinchEnded() }
+                        .onEnded { _ in
+                            model.arranger.pinchEnded()
+                            model.models.pinchEnded()
+                        }
                 )
                 .simultaneousGesture(
                     RotateGesture()
                         .onChanged { value in
-                            if model.arranger.active { model.arranger.twist(value.rotation.radians) }
+                            if model.arranger.active {
+                                model.arranger.twist(value.rotation.radians)
+                            } else if model.models.handles {
+                                gripping = true
+                                model.models.twist(value.rotation.radians, at: value.startLocation, in: geo.size, deck: deck)
+                            }
                         }
-                        .onEnded { _ in model.arranger.twistEnded() }
+                        .onEnded { _ in
+                            model.arranger.twistEnded()
+                            model.models.twistEnded()
+                        }
                 )
         }
         .accessibilityHidden(true)
