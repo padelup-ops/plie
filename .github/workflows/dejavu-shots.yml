@@ -60,33 +60,35 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           # Plier ou déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
           git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
-          "$RUNNER_TEMP/hinge/scripts/duo-hinge" --help > shots/duo-hinge-aide.txt 2>&1 || true
+          DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" --help > shots/duo-hinge-aide.txt 2>&1 || true
+          grep -n -E "^ *[a-z|*-]+\\)|usage|Usage" "$RUNNER_TEMP/hinge/scripts/duo-hinge" | head -60 >> shots/duo-hinge-aide.txt || true
       - name: Capturer
         timeout-minutes: 25
         run: |
           BID=com.padelup.dejavu
+          # Un simulateur qui ne répond plus ne doit pas bloquer tout le reste : chaque commande a son délai.
+          LIMIT() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           POSES=$(grep '^poses=' dejavu/tools/shots.txt | cut -d= -f2)
           ROUTES=$(grep '^routes=' dejavu/tools/shots.txt | cut -d= -f2)
           for P in $POSES; do
-            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" $(echo "$P" | tr '_' ' ') 2>&1 | tail -3 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+            DUO_HINGE_DEVICE=$UDID LIMIT 60 "$RUNNER_TEMP/hinge/scripts/duo-hinge" $(echo "$P" | tr '_' ' ') 2>&1 | tail -3 | sed "s/^/$P : /" >> shots/simulateur.txt || true
             sleep 3
-            DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" status 2>&1 | tail -4 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+            DUO_HINGE_DEVICE=$UDID LIMIT 30 "$RUNNER_TEMP/hinge/scripts/duo-hinge" status 2>&1 | tail -4 | sed "s/^/$P : /" >> shots/simulateur.txt || true
             N=0
             for R in $ROUTES; do
               N=$((N+1))
               for L in fr en; do
                 # Une seule langue pour les écrans sans texte long.
                 if [ "$L" = "en" ] && [ "$R" != "paywall" ] && [ "$R" != "mirror" ]; then continue; fi
-                xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-                xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -demo YES -unlockAll $([ "$R" = paywall ] && echo NO || echo YES) -dv.delay 3 -shot "$R" > /dev/null 2>&1 || true
-                sleep 10
+                LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -demo YES -unlockAll $([ "$R" = paywall ] && echo NO || echo YES) -dv.delay 3 -shot "$R" > /dev/null 2>&1 || true
+                sleep 15
                 for D in primary primary-1; do
-                  xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$P-$(printf %02d $N)-$R-$L-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                  LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$P-$(printf %02d $N)-$R-$L-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
                 done
               done
             done
           done
-          xcrun simctl spawn "$UDID" log show --last 6m --predicate 'process == "DejaVu" AND (messageType == error OR messageType == fault)' --style compact 2>/dev/null | tail -40 > shots/journal-app.txt || true
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i dejavu > shots/plantages.txt || true
           ls -la shots
       - name: Publier

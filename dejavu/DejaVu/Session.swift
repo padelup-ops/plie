@@ -89,11 +89,13 @@ final class Session {
     private func startDemo() {
         cameraState = .running
         cameraToken += 1
+        // Pas d'effet miroir : le chrono dessiné doit rester lisible.
+        mirrored = false
         DemoFeed.shared.start(store: store)
         replay.start()
         let route = DemoFeed.route
         Task {
-            try? await Task.sleep(nanoseconds: UInt64((replay.delay + 3) * 1_000_000_000))
+            try? await Task.sleep(nanoseconds: UInt64((replay.delay + 2) * 1_000_000_000))
             switch route {
             case "loop":
                 replay.startLoop()
@@ -145,7 +147,10 @@ final class Session {
         mirrored = next == .front
         guard cameraState == .running else { return }
         #if DEBUG
-        if DemoFeed.isOn { return }
+        if DemoFeed.isOn {
+            mirrored = false
+            return
+        }
         #endif
         camera.switchTo(next) { [weak self] _ in
             guard let self else { return }

@@ -97,10 +97,10 @@ final class DemoFeed {
             // Le chrono, pour lire le différé sur une capture.
             let text = String(format: "%04.1f s", elapsed.truncatingRemainder(dividingBy: 100))
             let attributes: [NSAttributedString.Key: Any] = [
-                .font: UIFont.monospacedDigitSystemFont(ofSize: 92, weight: .heavy),
+                .font: UIFont.monospacedDigitSystemFont(ofSize: 56, weight: .heavy),
                 .foregroundColor: UIColor.white
             ]
-            (text as NSString).draw(at: CGPoint(x: 150, y: 1060), withAttributes: attributes)
+            (text as NSString).draw(at: CGPoint(x: 20, y: 560), withAttributes: attributes)
         }
     }
 }

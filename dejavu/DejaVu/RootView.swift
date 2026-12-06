@@ -46,7 +46,7 @@ struct RootView: View {
     private func layout(size: CGSize, insets: EdgeInsets) -> some View {
         switch session.posture {
         case .single:
-            singleLayout(insets: insets)
+            singleLayout(size: size, insets: insets)
         case .tabletop:
             tabletopLayout(size: size, insets: insets)
         case .open:
@@ -55,14 +55,15 @@ struct RootView: View {
     }
 
     /// Un seul écran (iPhone, ou Duo fermé) : le miroir différé plein écran, les commandes par-dessus.
-    private func singleLayout(insets: EdgeInsets) -> some View {
-        ZStack {
+    private func singleLayout(size: CGSize, insets: EdgeInsets) -> some View {
+        let corner = cornerClearance(size: size, insets: insets)
+        return ZStack {
             MirrorPane(session: session, large: true)
             VStack(spacing: 0) {
                 TopBar(session: session)
                     .padding(.top, max(insets.top, 12) + 4)
-                    .padding(.leading, max(insets.leading, 16))
-                    .padding(.trailing, max(insets.trailing, 16))
+                    .padding(.leading, max(insets.leading, 16, corner.leading))
+                    .padding(.trailing, max(insets.trailing, 16, corner.trailing))
                 Spacer(minLength: 0)
                 ControlDeck(session: session, compact: true)
                     .padding(.top, 36)
@@ -74,6 +75,15 @@ struct RootView: View {
                     )
             }
         }
+    }
+
+    /// L'écran extérieur du Duo a son objectif dans un coin, et la zone sûre ne le couvre pas quand la barre d'état
+    /// est masquée : on écarte la barre du haut de ce coin. Un iPhone à encoche garde ses marges habituelles.
+    private func cornerClearance(size: CGSize, insets: EdgeInsets) -> (leading: CGFloat, trailing: CGFloat) {
+        let portrait = size.height >= size.width
+        guard session.hasHinge || (portrait && insets.top < 30) else { return (0, 0) }
+        // Debout, l'objectif est en haut à droite ; couché, il peut se retrouver en haut à gauche.
+        return portrait ? (0, 84) : (84, 84)
     }
 
     /// Duo à moitié plié, posé comme un petit ordinateur : la pliure passe au milieu de la hauteur.
