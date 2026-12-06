@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Démo · l'assistant de Terra Rossa</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1c1c1c; background: #f6f7f8; line-height: 1.55; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 140px; }
+  .tag { display: inline-block; background: #e3efeb; color: #1f6f5c; border-radius: 12px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
+  h1 { font-size: clamp(26px, 4.5vw, 38px); line-height: 1.2; margin: 14px 0 12px; }
+  p { color: #3b4044; }
+  .card { background: #fff; border-radius: 16px; padding: 22px; margin: 24px 0; border: 1px solid #e4e6e8; }
+  .q { display: block; width: 100%; text-align: left; background: #f6f7f8; border: 1px solid #e4e6e8; border-radius: 12px; padding: 10px 14px; margin: 8px 0; font: inherit; cursor: pointer; }
+  .q:hover { border-color: #1f6f5c; }
+  small { color: #6b7176; }
+  a { color: #1f6f5c; }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Démo préparée pour Terra Rossa</span>
+  <h1>Voici l'assistant de Terra Rossa, déjà prêt.</h1>
+  <p>Nous avons lu votre site <a href="https://terrarossa-restaurant.ch" rel="nofollow">terrarossa-restaurant.ch</a> et préparé un assistant qui répond à vos clients avec vos informations, à toute heure et dans leur langue. Essayez-le dans la bulle en bas à droite : posez la question que vos clients vous posent le plus souvent.</p>
+  <div class="card">
+    <strong>Quelques questions pour commencer</strong>
+    <button class="q">Quels sont les plats typiques des Pouilles proposés ?</button>
+    <button class="q">Y a-t-il des options sans gluten et quel est le supplément ?</button>
+    <button class="q">Comment réserver une table ?</button>
+  </div>
+  <div class="card">
+    <strong>Pour l'avoir sur votre site</strong>
+    <p>Une seule ligne à coller sur votre site, et la bulle apparaît sur toutes vos pages. 29 € par mois, premier mois offert, sans engagement. Si une réponse ne vous convient pas, dites-le-nous : on corrige ses informations.</p>
+    <p>Intéressé ? Répondez simplement à l'email qui vous a amené ici.</p>
+  </div>
+  <small>Démo réalisée à partir des pages publiques de votre site. L'assistant n'invente rien : quand il ne sait pas, il renvoie vers vous. <a href="/">À propos de Bulle</a></small>
+</main>
+<script>
+  document.querySelectorAll(".q").forEach(function (b) {
+    b.onclick = function () {
+      var host = document.querySelector("body > div:last-of-type");
+      var root = host && host.shadowRoot;
+      if (!root) return;
+      root.querySelector(".panel").classList.add("open");
+      var input = root.querySelector("input");
+      input.value = b.textContent;
+      root.querySelector("form").requestSubmit();
+    };
+  });
+</script>
+<script src="/widget.js" data-site="terra-rossa-geneve" data-name="Terra Rossa" data-open="true" defer></script>
+</body>
+</html>

@@ -79,7 +79,7 @@ def nemotron(prompt: str) -> str:
     r = httpx.post(
         "https://integrate.api.nvidia.com/v1/chat/completions",
         headers={"Authorization": f"Bearer {key}"},
-        json={"model": MODEL, "temperature": 0.2, "max_tokens": 2500,
+        json={"model": MODEL, "temperature": 0.2, "max_tokens": 8000,
               "messages": [{"role": "user", "content": prompt}]},
         timeout=180,
     )
@@ -98,18 +98,25 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, avec ces clés
 - "kind" : le type d'établissement en 1 à 3 mots (ex. "restaurant", "hôtel", "camping", "garage")
 - "contact" : téléphone et/ou email et/ou adresse tels qu'écrits sur le site, en une ligne
 - "booking" : comment réserver ou prendre rendez-vous (outil, lien, téléphone), ou ""
-- "facts" : une fiche complète en texte simple (pas de markdown) avec tout ce qui est utile à un client : présentation, adresse et accès, horaires, prix et tarifs, offres, menu ou chambres ou prestations, équipements, conditions, langues parlées, etc. Recopie fidèlement les chiffres. N'invente rien : si une information n'est pas dans le texte, ne la mets pas.
+- "facts" : une fiche complète en texte simple (pas de markdown) avec tout ce qui est utile à un client : présentation, adresse et accès, horaires, prix et tarifs, offres, menu ou chambres ou prestations, équipements, conditions, langues parlées, etc., en 3000 caractères maximum. Recopie fidèlement les chiffres. N'invente rien : si une information n'est pas dans le texte, ne la mets pas.
 - "questions" : 3 questions courtes qu'un client poserait et auxquelles la fiche permet de répondre
 
 Titre de la page : {title}
 
 Texte du site :
 {text}"""
-    raw = nemotron(prompt)
-    m = re.search(r"\{.*\}", raw, re.S)
-    if not m:
-        raise SystemExit(f"Nemotron n'a pas renvoyé de JSON : {raw[:300]}")
-    data = json.loads(m.group(0))
+    data = None
+    for _ in range(2):
+        raw = nemotron(prompt)
+        m = re.search(r"\{.*\}", raw, re.S)
+        try:
+            data = json.loads(m.group(0)) if m else None
+        except json.JSONDecodeError:
+            data = None
+        if data:
+            break
+    if not data:
+        raise SystemExit(f"Nemotron n'a pas renvoyé de JSON : {raw[:120]}")
     for k in ("name", "city", "kind", "contact", "booking", "facts"):
         data[k] = str(data.get(k) or "").strip()
     data["questions"] = [str(q).strip() for q in (data.get("questions") or [])][:3]
