@@ -176,11 +176,19 @@ struct MirrorPane: View {
             if session.replay.mode == .delayed && session.replay.warmup > 0 {
                 WarmupOverlay(seconds: session.replay.warmup, numberSize: large ? 120 : 72)
             }
-            if !large {
+            if session.wheelShowing {
+                WheelDial(seconds: session.replay.frozenOffset,
+                          progress: 1 - session.replay.scrub,
+                          size: large ? 124 : 104)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .padding(.top, large ? 76 : 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            } else if !large {
                 PaneTag(text: "−\(Int(session.replay.delay)) s", highlighted: true)
             }
         }
         .clipped()
+        .animation(.easeOut(duration: 0.18), value: session.wheelShowing)
     }
 }
 
@@ -276,7 +284,11 @@ private struct TopBar: View {
         case .loop:
             badge(text: T("RALENTI", "SLOW-MO") + " ×" + rateText(session.replay.rate), symbol: "repeat", color: Tint.lime)
         case .frozen:
-            badge(text: "PAUSE", symbol: "pause.fill", color: Tint.red)
+            if session.wheelShowing {
+                badge(text: T("MOLETTE", "TIME WHEEL"), symbol: "dial.high.fill", color: Tint.lime)
+            } else {
+                badge(text: "PAUSE", symbol: "pause.fill", color: Tint.red)
+            }
         }
     }
 
@@ -299,6 +311,56 @@ private struct TopBar: View {
 func rateText(_ rate: Double) -> String {
     let text = rate == 1 ? "1" : (rate == 0.5 ? "0.5" : "0.25")
     return Lang.french ? text.replacingOccurrences(of: ".", with: ",") : text
+}
+
+/// « −7,4 s » : à combien de secondes du présent se trouve l'image arrêtée.
+func offsetText(_ seconds: Double) -> String {
+    let text = String(format: "%.1f", max(0, seconds))
+    return "−" + (Lang.french ? text.replacingOccurrences(of: ".", with: ",") : text) + " s"
+}
+
+// MARK: - La molette temporelle
+
+/// Le cadran qui apparaît quand on plie le téléphone : un arc qui se remplit à mesure qu'on remonte le temps,
+/// et l'instant montré, en gros. `progress` va de 0 (le présent) à 1 (le plus ancien).
+struct WheelDial: View {
+    let seconds: Double
+    let progress: Double
+    let size: CGFloat
+
+    var body: some View {
+        let clamped = min(1, max(0, progress))
+        ZStack {
+            Circle()
+                .trim(from: 0, to: 0.75)
+                .stroke(Tint.text.opacity(0.22), style: StrokeStyle(lineWidth: size * 0.07, lineCap: .round))
+                .rotationEffect(.degrees(135))
+            // Le passé se déroule dans le sens inverse des aiguilles : l'arc se remplit depuis la droite.
+            Circle()
+                .trim(from: 0.75 * (1 - clamped), to: 0.75)
+                .stroke(Tint.lime, style: StrokeStyle(lineWidth: size * 0.07, lineCap: .round))
+                .rotationEffect(.degrees(135))
+            VStack(spacing: 0) {
+                Image(systemName: "backward.fill")
+                    .font(.system(size: size * 0.11, weight: .bold))
+                    .foregroundStyle(Tint.lime)
+                Text(offsetText(seconds))
+                    .font(.system(size: size * 0.2, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Tint.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            .padding(.horizontal, size * 0.16)
+        }
+        .frame(width: size, height: size)
+        .padding(size * 0.1)
+        .background(Circle().fill(Tint.ink.opacity(0.72)))
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(T("Molette temporelle", "Time wheel"))
+        .accessibilityValue(offsetText(seconds))
+    }
 }
 
 // MARK: - Compte à rebours avant la première image différée

@@ -19,9 +19,7 @@ struct PaywallView: View {
         Feature(id: "tortoise.fill", title: T("Boucle au ralenti", "Slow-motion loop"),
                 detail: T("Les dernières secondes rejouées sans fin, à vitesse ×0,5 ou ×0,25.", "The last seconds replayed endlessly at ×0.5 or ×0.25.")),
         Feature(id: "pause.circle.fill", title: T("Pause et image par image", "Pause and frame by frame"),
-                detail: T("Arrête l'image et promène-toi dans le geste.", "Stop the picture and move through the motion.")),
-        Feature(id: "dial.high.fill", title: T("La charnière comme molette", "The hinge as a jog wheel"),
-                detail: T("Sur iPhone Duo, plie le téléphone pour avancer ou reculer dans le temps.", "On iPhone Duo, bend the phone to move back and forth in time.")),
+                detail: T("Arrête l'image d'un bouton et promène-toi dans le geste, au doigt ou à la charnière.", "Stop the picture with one tap and move through the motion, by finger or by hinge.")),
         Feature(id: "square.and.arrow.down.fill", title: T("Garder un clip", "Keep a clip"),
                 detail: T("Les dernières secondes enregistrées dans Photos, d'un seul geste.", "The last seconds saved to Photos in one tap.")),
         Feature(id: "camera.macro", title: T("Ultra grand-angle", "Ultra wide lens"),
@@ -150,6 +148,17 @@ struct SettingsView: View {
                                 Text(T("Écran extérieur", "Outer screen"))
                                     .font(.system(.body, design: .rounded, weight: .semibold))
                                 Text(T("Duo ouvert : l'écran extérieur montre son reflet à la personne filmée par les caméras arrière.", "Duo open: the outer screen shows the replay to the person filmed by the rear cameras."))
+                                    .font(.system(.footnote, design: .rounded, weight: .medium))
+                                    .foregroundStyle(Tint.dim)
+                            }
+                        }
+                        .tint(Tint.lime)
+
+                        Toggle(isOn: Binding(get: { session.wheelOn }, set: { session.setWheel($0) })) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(T("Molette temporelle", "Time wheel"))
+                                    .font(.system(.body, design: .rounded, weight: .semibold))
+                                Text(T("Plie doucement le téléphone : l'image remonte le temps, jusqu'à 10 secondes avant ton reflet. Déplie-le : tu reviens au miroir.", "Gently fold the phone: the picture goes back in time, up to 10 seconds before your replay. Unfold it: back to the mirror."))
                                     .font(.system(.footnote, design: .rounded, weight: .medium))
                                     .foregroundStyle(Tint.dim)
                             }

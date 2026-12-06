@@ -20,7 +20,7 @@ struct OuterView: View {
                 .foregroundStyle(Tint.ink)
                 .padding(.horizontal, 18)
                 .frame(height: 50)
-                .background(Capsule().fill(session.replay.mode == .frozen ? Tint.red : Tint.lime))
+                .background(Capsule().fill(session.replay.mode == .frozen && !session.wheelShowing ? Tint.red : Tint.lime))
                 .padding(18)
         }
         .ignoresSafeArea()
@@ -33,7 +33,7 @@ struct OuterView: View {
         case .loop:
             return T("RALENTI", "SLOW-MO") + " ×" + rateText(session.replay.rate)
         case .frozen:
-            return "PAUSE"
+            return session.wheelShowing ? offsetText(session.replay.frozenOffset) : "PAUSE"
         }
     }
 }

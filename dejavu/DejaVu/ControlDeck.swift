@@ -12,16 +12,41 @@ struct ControlDeck: View {
 
     var body: some View {
         VStack(spacing: compact ? 12 : 18) {
-            if session.replay.mode == .frozen {
+            if session.wheelShowing {
+                hint(T("Plie : tu remontes le temps. Déplie : tu reviens au miroir.", "Fold: back in time. Unfold: back to the mirror."),
+                     symbol: "dial.high.fill")
+            } else if session.replay.mode == .frozen {
                 scrubber
             } else if session.replay.mode == .loop {
                 ratePicker
+            } else if session.showWheelHint {
+                hint(T("Plie doucement le téléphone pour remonter le temps", "Gently fold the phone to go back in time"),
+                     symbol: "dial.high.fill")
             }
             delayChips
             buttons
         }
         .frame(maxWidth: 640)
         .animation(.easeOut(duration: 0.2), value: session.replay.mode)
+        .animation(.easeOut(duration: 0.2), value: session.wheelShowing)
+    }
+
+    // MARK: La molette : le geste, en une ligne
+
+    private func hint(_ text: String, symbol: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .foregroundStyle(Tint.lime)
+            Text(text)
+                .foregroundStyle(Tint.text)
+                .multilineTextAlignment(.leading)
+        }
+        .font(.system(compact ? .footnote : .subheadline, design: .rounded, weight: .semibold))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .background(Capsule().fill(Tint.ink.opacity(0.72)).overlay(Capsule().strokeBorder(Tint.line, lineWidth: 1)))
+        .padding(.horizontal, 16)
+        .transition(.opacity)
     }
 
     // MARK: Différé

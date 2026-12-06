@@ -70,22 +70,52 @@ jobs:
           LIMIT() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           POSES=$(grep '^poses=' dejavu/tools/shots.txt | cut -d= -f2)
           ROUTES=$(grep '^routes=' dejavu/tools/shots.txt | cut -d= -f2)
-          for P in $POSES; do
-            DUO_HINGE_DEVICE=$UDID LIMIT 60 "$RUNNER_TEMP/hinge/scripts/duo-hinge" $(echo "$P" | tr '_' ' ') 2>&1 | tail -3 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+          HINGE() { DUO_HINGE_DEVICE=$UDID LIMIT 60 "$RUNNER_TEMP/hinge/scripts/duo-hinge" "$@"; }
+          SHOOT() {
+            for D in primary primary-1; do
+              LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$1-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+            done
+          }
+          # Une posture : close, open, half ou set_110, suivie au besoin de @orientation (half@portrait).
+          for PO in $POSES; do
+            P=${PO%@*}
+            O=$([ "$PO" != "$P" ] && echo "${PO#*@}" || true)
+            case "$P" in close) A=0 ;; open) A=180 ;; half) A=90 ;; set_*) A=${P#set_} ;; *) A=180 ;; esac
+            HINGE set "$A" 2>&1 | tail -3 | sed "s/^/$P : /" >> shots/simulateur.txt || true
             sleep 3
-            DUO_HINGE_DEVICE=$UDID LIMIT 30 "$RUNNER_TEMP/hinge/scripts/duo-hinge" status 2>&1 | tail -4 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+            if [ -n "$O" ]; then
+              LIMIT 60 xcrun devicectl device orientation set --device "$UDID" "$O" 2>&1 | tail -2 | sed "s/^/$P : /" >> shots/simulateur.txt || true
+              sleep 4
+            fi
+            HINGE status 2>&1 | tail -4 | sed "s/^/$P : /" >> shots/simulateur.txt || true
             N=0
             for R in $ROUTES; do
               N=$((N+1))
+              NAME="$P-$(printf %02d $N)-$R"
+              # « bend » : la vraie charnière. Le miroir tourne, on plie le simulateur, puis on le remet comme il était.
+              if [ "$R" = "bend" ]; then
+                if [ "$A" -lt 70 ]; then continue; fi
+                LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -demo YES -unlockAll NO -dv.delay 3 -shot mirror > /dev/null 2>&1 || true
+                sleep 18
+                HINGE set $((A-20)) > /dev/null 2>&1 || true
+                sleep 2
+                SHOOT "$NAME-1-plie20-fr"
+                HINGE set $((A-45)) > /dev/null 2>&1 || true
+                sleep 2
+                SHOOT "$NAME-2-plie45-fr"
+                HINGE set "$A" > /dev/null 2>&1 || true
+                sleep 3
+                SHOOT "$NAME-3-deplie-fr"
+                continue
+              fi
               for L in fr en; do
-                # Une seule langue pour les écrans sans texte long.
-                if [ "$L" = "en" ] && [ "$R" != "paywall" ] && [ "$R" != "mirror" ]; then continue; fi
+                # L'anglais seulement pour l'écran d'achat, là où le texte est long.
+                if [ "$L" = "en" ] && [ "$R" != "paywall" ]; then continue; fi
                 LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -demo YES -unlockAll $([ "$R" = paywall ] && echo NO || echo YES) -dv.delay 3 -shot "$R" > /dev/null 2>&1 || true
                 sleep 15
-                for D in primary primary-1; do
-                  LIMIT 40 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$P-$(printf %02d $N)-$R-$L-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
-                done
+                SHOOT "$NAME-$L"
               done
             done
           done

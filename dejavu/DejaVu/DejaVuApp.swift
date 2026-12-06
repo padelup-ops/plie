@@ -63,6 +63,13 @@ enum Haptic {
         g.impactOccurred(intensity: 0.7)
     }
 
+    /// Un cran de molette.
+    static func tick() {
+        let g = UISelectionFeedbackGenerator()
+        g.prepare()
+        g.selectionChanged()
+    }
+
     static func success() {
         let g = UINotificationFeedbackGenerator()
         g.prepare()

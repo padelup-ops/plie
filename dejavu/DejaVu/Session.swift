@@ -42,11 +42,34 @@ final class Session {
     private(set) var toast: String?
     private(set) var isSaving = false
 
+    /// La molette temporelle (iPhone Duo) : plier le téléphone remonte le temps, le déplier ramène au miroir.
+    private(set) var wheelOn = true
+    /// La molette tient l'image en ce moment.
+    private(set) var wheelActive = false
+    /// La personne a déjà remonté le temps avec la charnière : plus besoin de lui souffler le geste.
+    private(set) var wheelDiscovered = UserDefaults.standard.bool(forKey: "dv.wheelUsed")
+
     @ObservationIgnored private var hingeAngle: Double?
-    /// La molette : l'angle et la position au moment où l'image s'est arrêtée.
+    @ObservationIgnored private var lastSize: CGSize = .zero
+    /// L'angle de repos : la charnière la plus ouverte vue depuis que la molette est au repos.
+    @ObservationIgnored private var wheelRest: Double?
+    /// L'angle où le recul vaut zéro, la course qui parcourt tout l'historique, et la position de départ dans le clip.
+    @ObservationIgnored private var wheelBase = 0.0
+    @ObservationIgnored private var wheelTravel = 60.0
+    @ObservationIgnored private var wheelStartScrub = 0.0
+    @ObservationIgnored private var wheelStep = 0
+    @ObservationIgnored private var wheelStopTask: Task<Void, Never>?
+    /// Pause au bouton : l'angle et la position au moment où l'image s'est arrêtée.
     @ObservationIgnored private var jogAngle: Double?
     @ObservationIgnored private var jogScrub = 0.0
     @ObservationIgnored private var jogEngaged = false
+
+    /// La molette est à l'écran : l'image est arrêtée par la charnière.
+    var wheelShowing: Bool { wheelActive && replay.mode == .frozen }
+    /// Souffler le geste : un Duo entrouvert ou ouvert, le miroir qui tourne, et personne n'a encore essayé.
+    var showWheelHint: Bool {
+        hasHinge && wheelOn && !wheelDiscovered && posture != .single && replay.mode == .delayed && replay.warmup == 0
+    }
 
     init() {
         let store = FrameStore()
@@ -60,6 +83,7 @@ final class Session {
         }
         if defaults.object(forKey: "dv.fill") != nil { fill = defaults.bool(forKey: "dv.fill") }
         if defaults.object(forKey: "dv.grid") != nil { showGrid = defaults.bool(forKey: "dv.grid") }
+        if defaults.object(forKey: "dv.wheel") != nil { wheelOn = defaults.bool(forKey: "dv.wheel") }
     }
 
     // MARK: Caméra
@@ -101,6 +125,12 @@ final class Session {
                 replay.startLoop()
             case "frozen":
                 if replay.freeze() { replay.setScrub(0.4) }
+            case "wheel":
+                // La molette telle qu'elle s'affiche, sans charnière à plier.
+                if replay.freeze() {
+                    wheelActive = true
+                    replay.setScrub(replay.scrub - 1.4 / max(replay.clipSeconds, 0.1))
+                }
             case "grid":
                 showGrid = true
             case "paywall":
@@ -164,12 +194,16 @@ final class Session {
 
     func hingeChanged(_ angle: Double?, size: CGSize) {
         hingeAngle = angle
+        lastSize = size
         if hasHinge != (angle != nil) { hasHinge = angle != nil }
+        // La molette d'abord : si elle prend l'image, la mise en page ne bouge pas sous les doigts.
+        turnWheel(angle)
         updatePosture(size: size)
         jog(angle)
     }
 
     func sizeChanged(_ size: CGSize) {
+        lastSize = size
         updatePosture(size: size)
     }
 
@@ -186,9 +220,101 @@ final class Session {
         if lens != wanted { select(wanted) }
     }
 
-    /// Image arrêtée : plier ou déplier le téléphone fait reculer ou avancer dans le temps (un quart de tour = tout le clip).
+    // MARK: La molette temporelle
+
+    /// Le miroir tourne et quelqu'un plie le téléphone : l'image s'arrête et remonte le temps, d'autant plus loin
+    /// qu'on plie. En dépliant, on revient vers le présent ; revenu à l'angle de départ, le miroir reprend tout seul.
+    private func turnWheel(_ angle: Double?) {
+        guard wheelOn, cameraState == .running, let angle else {
+            if wheelShowing { replay.resume() }
+            wheelActive = false
+            wheelRest = angle
+            return
+        }
+        if wheelActive {
+            // Un bouton a repris la main (reprendre, ralenti, autre différé).
+            guard replay.mode == .frozen else {
+                releaseWheel(at: angle, resume: false)
+                return
+            }
+            // Refermé, ou revenu à l'angle de départ : le miroir reprend.
+            if angle < 30 || angle >= wheelBase + 2 {
+                releaseWheel(at: angle, resume: true)
+                Haptic.tap()
+                return
+            }
+            let bend = max(0, wheelBase - angle)
+            // Bien au-delà de la course : ce n'est plus la molette, c'est quelqu'un qui change la posture du téléphone.
+            if bend > wheelTravel + 20 {
+                releaseWheel(at: angle, resume: true)
+                return
+            }
+            applyWheel(bend: bend)
+            // En butée sans bouger : même conclusion, un peu plus tard.
+            wheelStopTask?.cancel()
+            wheelStopTask = nil
+            if bend >= wheelTravel {
+                wheelStopTask = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    guard !Task.isCancelled, let self, self.wheelShowing, let now = self.hingeAngle else { return }
+                    self.releaseWheel(at: now, resume: true)
+                    self.updatePosture(size: self.lastSize)
+                }
+            }
+            return
+        }
+        // Au repos : l'angle de repos suit le téléphone quand on l'ouvre ; il faut le plier franchement pour prendre l'image.
+        guard replay.mode == .delayed, replay.warmup == 0, angle >= 40, let rest = wheelRest, angle <= rest else {
+            wheelRest = angle
+            return
+        }
+        guard angle < rest - 6 else { return }
+        guard replay.freeze() else {
+            wheelRest = angle
+            return
+        }
+        wheelActive = true
+        wheelBase = rest - 4
+        // Toute l'histoire tient avant que le téléphone ne soit refermé.
+        wheelTravel = min(60, max(20, wheelBase - 40))
+        wheelStartScrub = replay.scrub
+        wheelStep = Int.max
+        if !wheelDiscovered {
+            wheelDiscovered = true
+            UserDefaults.standard.set(true, forKey: "dv.wheelUsed")
+        }
+        applyWheel(bend: max(0, wheelBase - angle))
+    }
+
+    private func applyWheel(bend: Double) {
+        guard replay.clipSeconds > 0 else { return }
+        let back = min(1, bend / wheelTravel) * Replay.history
+        replay.setScrub(wheelStartScrub - back / replay.clipSeconds)
+        // Un cran sous le doigt toutes les demi-secondes parcourues.
+        let step = Int((replay.frozenOffset * 2).rounded())
+        if step != wheelStep {
+            if wheelStep != Int.max { Haptic.tick() }
+            wheelStep = step
+        }
+    }
+
+    private func releaseWheel(at angle: Double?, resume: Bool) {
+        wheelStopTask?.cancel()
+        wheelStopTask = nil
+        if resume && wheelShowing { replay.resume() }
+        wheelActive = false
+        wheelRest = angle
+    }
+
+    func setWheel(_ on: Bool) {
+        wheelOn = on
+        UserDefaults.standard.set(on, forKey: "dv.wheel")
+        if !on { releaseWheel(at: hingeAngle, resume: true) }
+    }
+
+    /// Pause au bouton : plier ou déplier le téléphone fait reculer ou avancer dans le temps (un quart de tour = tout le clip).
     private func jog(_ angle: Double?) {
-        guard replay.mode == .frozen, let angle else { return }
+        guard replay.mode == .frozen, !wheelActive, let angle else { return }
         guard let base = jogAngle else {
             anchorJog()
             return
@@ -213,6 +339,7 @@ final class Session {
             showPaywall = true
             return
         }
+        releaseWheel(at: hingeAngle, resume: false)
         replay.setDelay(seconds)
         replay.resume()
         UserDefaults.standard.set(seconds, forKey: "dv.delay")
@@ -224,6 +351,7 @@ final class Session {
             Haptic.tap()
         } else {
             requirePro {
+                releaseWheel(at: hingeAngle, resume: false)
                 if !replay.startLoop() { showToast(T("Encore un instant : rien à rejouer pour le moment.", "One moment: nothing to replay yet.")) }
             }
         }
@@ -237,6 +365,7 @@ final class Session {
 
     func toggleFreeze() {
         if replay.mode == .frozen {
+            releaseWheel(at: hingeAngle, resume: false)
             replay.resume()
             Haptic.tap()
         } else {

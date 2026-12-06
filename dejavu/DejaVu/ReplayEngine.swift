@@ -17,8 +17,10 @@ final class Replay {
         case frozen
     }
 
-    /// Ce qu'on garde en plus du différé, pour rattraper le temps de réaction avant un ralenti ou une pause.
+    /// Ce que la boucle au ralenti reprend en plus du différé, pour rattraper le temps de réaction.
     static let margin: Double = 2
+    /// Ce qu'on garde en mémoire avant l'image affichée : le passé où la pause et la molette peuvent remonter.
+    static let history: Double = 10
 
     private(set) var mode: Mode = .delayed
     /// Le différé, en secondes.
@@ -48,7 +50,7 @@ final class Replay {
 
     init(store: FrameStore) {
         self.store = store
-        store.horizon = delay + Replay.margin + 1
+        store.horizon = delay + Replay.history + 1
     }
 
     // MARK: Marche, arrêt
@@ -73,7 +75,7 @@ final class Replay {
     }
 
     func handleMemoryWarning() {
-        store.trim(keeping: min(delay + 1, 10))
+        store.trim(keeping: delay + 1)
     }
 
     // MARK: Les vues abonnées
@@ -94,7 +96,7 @@ final class Replay {
         let value = min(60, max(1, seconds))
         guard value != delay else { return }
         delay = value
-        store.horizon = value + Replay.margin + 1
+        store.horizon = value + Replay.history + 1
     }
 
     func setRate(_ value: Double) {
@@ -104,9 +106,9 @@ final class Replay {
     // MARK: Ralenti, pause, retour au différé
 
     /// Les dernières secondes filmées, copiées à part : elles survivent au ménage du `FrameStore`.
-    private func snapshot() -> Bool {
+    private func snapshot(back: Double) -> Bool {
         let now = CACurrentMediaTime()
-        let frames = store.frames(from: now - delay - Replay.margin, to: now)
+        let frames = store.frames(from: now - delay - back, to: now)
         guard frames.count >= 2, let first = frames.first, let last = frames.last, last.time > first.time else { return false }
         clip = frames
         clipStart = first.time
@@ -117,7 +119,7 @@ final class Replay {
     /// Passe les dernières secondes en boucle. Faux s'il n'y a encore rien à montrer.
     @discardableResult
     func startLoop() -> Bool {
-        if mode == .delayed, !snapshot() { return false }
+        if mode == .delayed, !snapshot(back: Replay.margin) { return false }
         guard clipSeconds > 0 else { return false }
         clipClock = mode == .frozen ? scrub * clipSeconds : 0
         mode = .loop
@@ -135,11 +137,16 @@ final class Replay {
             scrub = min(1, max(0, clipClock / clipSeconds))
         case .delayed:
             let shown = CACurrentMediaTime() - delay
-            guard snapshot() else { return false }
+            guard snapshot(back: Replay.history) else { return false }
             scrub = min(1, max(0, (shown - clipStart) / clipSeconds))
         }
         mode = .frozen
         return true
+    }
+
+    /// Image arrêtée : à combien de secondes du présent elle se trouve (le clip finit à l'instant de l'arrêt).
+    var frozenOffset: Double {
+        (1 - scrub) * clipSeconds
     }
 
     func setScrub(_ value: Double) {
