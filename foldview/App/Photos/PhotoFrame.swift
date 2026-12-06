@@ -373,7 +373,7 @@ final class PhotoFrame: Placeable {
         hanger.addChildNode(shade)
 
         // Le cadre lui-même, en un seul objet
-        holder.addChildNode(solid.flattenedClone())
+        holder.addChildNode(solid.flat())
 
         // La photo
         photoAt = Vec3(0, photoY, photoZ)

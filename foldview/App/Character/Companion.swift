@@ -297,7 +297,7 @@ final class Companion: Placeable {
         raw.addChildNode(Build.cylinder(radius: 0.024, height: 0.005, at: Vec3(0, 0.0025, 0), material: wood))
         raw.addChildNode(Build.cylinder(radius: 0.006, height: 0.043, at: Vec3(0, 0.0215, 0), material: wood))
         raw.addChildNode(Build.cylinder(radius: 0.03, height: 0.012, at: Vec3(0, 0.049, 0), material: Paint.matte(UIColor(hex: 0xC8553D))))
-        let flat = raw.flattenedClone()
+        let flat = raw.flat()
         flat.isHidden = true
         return flat
     }
@@ -336,7 +336,7 @@ final class Companion: Placeable {
         let pencil = Build.cylinder(radius: 0.0018, height: 0.036, at: Vec3(-0.05, 0.0952, 0.002), material: Paint.matte(UIColor(hex: 0xE8B63A)))
         pencil.simdOrientation = turnY(0.5) * turnX(.pi / 2)
         raw.addChildNode(pencil)
-        let flat = raw.flattenedClone()
+        let flat = raw.flat()
         flat.simdPosition = Vec3(0, 0, Sizes.deskZ)
         flat.isHidden = true
         return flat

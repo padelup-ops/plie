@@ -39,6 +39,7 @@ final class GridRoom: Decor {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
+        format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
             let c = context.cgContext
             c.setFillColor(UIColor(red: 0.03, green: 0.06, blue: 0.10, alpha: 1).cgColor)
@@ -138,7 +139,7 @@ final class GridRoom: Decor {
 
         // Deux colonnes posées sur le sol, l'une près, l'autre loin
         props.addChildNode(column(width: s * 0.13, height: b.height * 0.42, color: UIColor(red: 1, green: 0.55, blue: 0.2, alpha: 1),
-                                  at: Vec3(x0 + b.width * 0.24, y0, z0 - depth * 0.30)))
+                                  at: Vec3(x0 + b.width * 0.14, y0, z0 - depth * 0.30)))
         props.addChildNode(column(width: s * 0.13, height: b.height * 0.62, color: UIColor(red: 0.95, green: 0.3, blue: 0.6, alpha: 1),
                                   at: Vec3(x0 + b.width * 0.78, y0, z0 - depth * 0.68)))
 
@@ -152,7 +153,9 @@ final class GridRoom: Decor {
         // Une boule qui flotte au milieu de la pièce
         ball.geometry = SCNSphere(radius: CGFloat(s * 0.085))
         ball.geometry?.firstMaterial = GridRoom.paint(UIColor(red: 0.4, green: 0.9, blue: 0.6, alpha: 1))
-        ballHome = Vec3(x0 + b.width * 0.42, y0 + b.height * 0.5, z0 - depth * 0.48)
+        // Dans le pli, l'horloge tient le milieu de la scène : la boule et la tige se rangent sur les côtés.
+        ballHome = layout.folded ? Vec3(x0 + b.width * 0.15, y0 + b.height * 0.42, z0 - depth * 0.62)
+                                 : Vec3(x0 + b.width * 0.42, y0 + b.height * 0.5, z0 - depth * 0.48)
         ball.simdPosition = ballHome
         props.addChildNode(ball)
 
@@ -164,13 +167,14 @@ final class GridRoom: Decor {
         rod.firstMaterial = GridRoom.paint(.white)
         let rodNode = SCNNode(geometry: rod)
         let rodY = layout.window.center.y
-        rodNode.simdPosition = Vec3(x0 + b.width * 0.62, rodY, (tipZ + tailZ) / 2)
+        let rodX: Float = x0 + b.width * (layout.folded ? 0.9 : 0.62)
+        rodNode.simdPosition = Vec3(rodX, rodY, (tipZ + tailZ) / 2)
         rodNode.simdEulerAngles = Vec3(.pi / 2, 0, 0)
         props.addChildNode(rodNode)
         let tip = SCNSphere(radius: CGFloat(s * 0.04))
         tip.firstMaterial = GridRoom.paint(UIColor(red: 1, green: 0.25, blue: 0.25, alpha: 1))
         let tipNode = SCNNode(geometry: tip)
-        tipNode.simdPosition = Vec3(x0 + b.width * 0.62, rodY, tipZ)
+        tipNode.simdPosition = Vec3(rodX, rodY, tipZ)
         props.addChildNode(tipNode)
     }
 

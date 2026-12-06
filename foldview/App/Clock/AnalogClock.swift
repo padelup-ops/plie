@@ -152,7 +152,7 @@ final class AnalogClock: ClockFace {
             dateFace = label.face
             node.addChildNode(easel)
         }
-        let foot = stand.flattenedClone()
+        let foot = stand.flat()
         foot.castsShadow = true
         node.addChildNode(foot)
 
@@ -186,7 +186,7 @@ final class AnalogClock: ClockFace {
         let hub = Build.cylinder(radius: 0.012, height: 0.02, at: Vec3(0, 0, dialZ + 0.01), material: brass)
         hub.simdEulerAngles = Vec3(Float.pi / 2, 0, 0)
         shell.addChildNode(hub)
-        let solid = shell.flattenedClone()
+        let solid = shell.flat()
         solid.castsShadow = true
         head.addChildNode(solid)
 

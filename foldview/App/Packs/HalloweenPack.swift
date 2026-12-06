@@ -78,7 +78,7 @@ final class HalloweenDecor: Decor {
         flames.forEach { node.addChildNode($0) }
 
         addCauldron(at: frontLeft + Vec3(0.14, 0, -0.17) * u, u: u, to: props)
-        node.addChildNode(props.flattenedClone())
+        node.addChildNode(props.flat())
 
         // La toile d'araignée, dans l'angle du fond à gauche : elle descend de plus haut que ce qu'on voit du mur.
         let top: Float = min(b.ceilingY, b.floorY + b.height * anchors.backWallVisible * 1.03)
@@ -103,15 +103,16 @@ final class HalloweenDecor: Decor {
     private func addPumpkin(radius r: Float, at foot: Vec3, turn: Float, skin: SCNMaterial, lampReach: Float?, to props: SCNNode) {
         let pose: simd_quatf = simd_quatf(angle: turn, axis: Vec3(0, 1, 0)) * simd_quatf(angle: -0.32, axis: Vec3(1, 0, 0))
         let center: Vec3 = foot + Vec3(0, r * 0.76, 0)
-        let body = SCNNode()
-        body.simdPosition = center
-        body.simdOrientation = pose
-        let shell = Season.ball(r, at: Vec3(0, 0, 0), material: skin, segments: 24)
+        // Le corps et la queue sont posés directement parmi les objets fixes, chacun à sa place dans la pièce : une
+        // pièce rangée dans un nœud intermédiaire perdait sa position quand le tout est aplati.
+        let shell = Season.ball(r, at: center, material: skin, segments: 24)
+        shell.simdOrientation = pose
         shell.simdScale = Vec3(1, 0.78, 1)
-        body.addChildNode(shell)
-        body.addChildNode(Season.cone(top: r * 0.07, bottom: r * 0.13, height: r * 0.3, at: Vec3(0, r * 0.88, 0),
-                                      material: Paint.matte(UIColor(hex: 0x4E5A2A)), segments: 8))
-        props.addChildNode(body)
+        props.addChildNode(shell)
+        let stalk = Season.cone(top: r * 0.07, bottom: r * 0.13, height: r * 0.3, at: center + pose.act(Vec3(0, r * 0.88, 0)),
+                                material: Paint.matte(UIColor(hex: 0x4E5A2A)), segments: 8)
+        stalk.simdOrientation = pose
+        props.addChildNode(stalk)
         // Un point de la peau, un peu au-dessus : `a` autour de la citrouille (0 = en face), `e` vers le haut.
         func onSkin(_ a: Float, _ e: Float) -> Vec3 {
             Vec3(sin(a) * cos(e), sin(e) * 0.78, cos(a) * cos(e)) * (r * 1.035)
@@ -216,7 +217,7 @@ final class HalloweenDecor: Decor {
         mouth.simdScale = Vec3(1.3, 0.8, 0.5)
         figure.addChildNode(mouth)
         // Il regarde le milieu de la pièce, la tête un peu en arrière.
-        let spirit = figure.flattenedClone()
+        let spirit = figure.flat()
         ghostHome = home
         ghostPose = simd_quatf(angle: -0.45, axis: Vec3(0, 1, 0)) * simd_quatf(angle: -0.25, axis: Vec3(1, 0, 0))
         spirit.simdPosition = home
@@ -237,7 +238,7 @@ final class HalloweenDecor: Decor {
             let reach: Vec3 = Vec3(cos(angle), sin(angle), 0) * (u * 0.032)
             figure.addChildNode(Season.rod(from: -reach, to: reach, radius: u * 0.002, material: ink))
         }
-        let hanging = figure.flattenedClone()
+        let hanging = figure.flat()
         hanging.castsShadow = false
         hanging.simdPosition = home
         spiderHome = home

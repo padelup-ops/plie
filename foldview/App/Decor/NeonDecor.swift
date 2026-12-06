@@ -95,7 +95,8 @@ final class NeonDecor: Decor {
         // hauteur, assez bas et assez étroit pour laisser les cadres et la fenêtre de part et d'autre (ou au-dessus).
         let s: Float = min(b.width * 0.2, min(u * 0.24, b.height * visible * 0.7))
         let cx: Float = b.center.x
-        let baseY: Float = y0 + u * 0.05
+        // Dans le pli, l'horloge se dresse devant le bas du mur : la frise monte au-dessus d'elle.
+        let baseY: Float = y0 + u * (anchors.folded ? 0.4 : 0.05)
         let wallZ: Float = z1 + r * 1.6
         func frieze(_ x: Float, _ y: Float) -> Vec3 { Vec3(cx + x * s, baseY + y * s, wallZ) }
         // Le soleil rayé : un demi-cercle rose, quatre barres d'or
@@ -180,7 +181,7 @@ final class NeonDecor: Decor {
 
         // Chaque couleur devient un seul nœud. Les néons ne font pas d'ombre.
         for (i, group) in groups.enumerated() {
-            let flat = group.flattenedClone()
+            let flat = group.flat()
             flat.geometry?.materials = [neon[i]]
             flat.castsShadow = false
             node.addChildNode(flat)

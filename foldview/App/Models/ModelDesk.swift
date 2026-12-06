@@ -180,7 +180,12 @@ final class ModelDesk {
     #if DEBUG
     /// Pour les captures : pose un objet d'exemple fait en code (une petite fusée), sans fichier, sans rien vérifier.
     /// Il apparaît dans la liste mais n'est pas gardé d'un lancement à l'autre.
-    func forceSample() {
+    func forceSample(tries: Int = 25) {
+        // La place se choisit d'après la pièce : on attend qu'elle soit mesurée (le présentoir de la scène vide, la pliure).
+        if stage.anchors == nil, tries > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.forceSample(tries: tries - 1) }
+            return
+        }
         guard !items.contains(where: { $0.file.isEmpty }), let model = ImportedModel.sample(spins: true) else { return }
         let item = Item(id: "sample", file: "", name: T("Fusée", "Rocket"), visible: true, spins: true, heavy: false)
         let place: Placement = startingPlace()

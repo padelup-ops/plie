@@ -75,6 +75,9 @@ enum Paint {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = opaque
+        // Toujours 8 bits par couleur : laissé libre, le système choisit parfois un format étendu que le moteur 3D
+        // refuse au moment d'en faire une texture, et qui pèse quatre fois plus lourd pour rien.
+        format.preferredRange = .standard
         let size = CGSize(width: width, height: height)
         return UIGraphicsImageRenderer(size: size, format: format).image { body($0.cgContext, size) }
     }
@@ -359,7 +362,7 @@ struct RoomAnchors: Equatable {
             // iPhone Duo plié : l'horloge se dresse sur la pliure, grande, le pied sur la moitié couchée et le cadran
             // devant la moitié relevée. C'est elle qui donne le relief : elle sort de l'écran comme un objet posé là.
             place.v = 0.46
-            place.scale *= 1.7
+            place.scale *= 1.5
         }
         // Les murs de côté sont hors de l'écran : ce qui s'y accroche passe sur le mur du fond, près du bord.
         if place.surface == .leftWall || place.surface == .rightWall {
@@ -432,5 +435,37 @@ struct RoomAnchors: Equatable {
         case .backWall: return Vec2(across, up)
         case .leftWall, .rightWall: return Vec2(back, up)
         }
+    }
+}
+
+extension SCNNode {
+    /// Réunit toutes les pièces du nœud en une seule géométrie par matière, comme `flattenedClone`, mais en comptant
+    /// la place de chaque pièce depuis la racine. `flattenedClone` seul oublie la position des nœuds intermédiaires :
+    /// un paquet cadeau ou une citrouille montés dans leur propre repère retombaient au centre de la pièce.
+    func flat() -> SCNNode {
+        let holder = SCNNode()
+        if let own = geometry {
+            holder.addChildNode(SCNNode(geometry: own))
+        }
+        func gather(_ parent: SCNNode, _ base: simd_float4x4) {
+            for child in parent.childNodes {
+                let place: simd_float4x4 = base * child.simdTransform
+                if let shape = child.geometry {
+                    let piece = SCNNode(geometry: shape)
+                    piece.simdTransform = place
+                    holder.addChildNode(piece)
+                }
+                gather(child, place)
+            }
+        }
+        gather(self, matrix_identity_float4x4)
+        let result = holder.flattenedClone()
+        result.name = name
+        result.simdTransform = simdTransform
+        result.castsShadow = castsShadow
+        result.renderingOrder = renderingOrder
+        result.categoryBitMask = categoryBitMask
+        result.opacity = opacity
+        return result
     }
 }

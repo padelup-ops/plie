@@ -157,7 +157,7 @@ final class NightDecor: Decor {
             pile.simdEulerAngles = Vec3(0, 0.25 * step - 0.2, 0)
             furniture.addChildNode(pile)
         }
-        node.addChildNode(furniture.flattenedClone())
+        node.addChildNode(furniture.flat())
 
         // Le tapis rond, sous l'horloge
         let rugRadius: Float = min(b.width * 0.34, min(b.depth * 0.25, u * 0.46))
@@ -187,11 +187,11 @@ final class NightDecor: Decor {
                 strings[i % 2].addChildNode(NightDecor.ball(u * 0.013, at: p - Vec3(0, u * 0.012, 0), material: glows[i % 2]))
             }
         }
-        let wires = wire.flattenedClone()
+        let wires = wire.flat()
         wires.castsShadow = false
         node.addChildNode(wires)
         for k in 0..<2 {
-            let flat = strings[k].flattenedClone()
+            let flat = strings[k].flat()
             flat.geometry?.materials = [glows[k]]
             flat.castsShadow = false
             node.addChildNode(flat)

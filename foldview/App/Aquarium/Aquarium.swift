@@ -101,7 +101,7 @@ final class Aquarium: Placeable {
         for side in [-1, 1] as [Float] {
             shell.addChildNode(Build.box(Vec3(bar, rimHeight, oz * 2 - bar - lid), at: Vec3(side * (ox - bar / 2), rimY, (lid - bar) / 2), material: dark))
         }
-        node.addChildNode(shell.flattenedClone())
+        node.addChildNode(shell.flat())
         // La rampe : un trait de lumière sous le bord de la bande du fond.
         let ramp = Build.box(Vec3(w * 0.8, 0.004, 0.006), at: Vec3(0, Aquarium.glassTop - 0.008, -oz + lid - 0.004), material: Paint.glow(UIColor(hex: 0xD6F6FF)))
         ramp.castsShadow = false
@@ -118,7 +118,7 @@ final class Aquarium: Placeable {
             panes.addChildNode(Build.box(Vec3(t, height, d - 2 * t), at: Vec3(side * (w / 2 - t / 2), y, 0), material: glass))
         }
         panes.addChildNode(Build.box(Vec3(w - 2 * t, t, d - 2 * t), at: Vec3(0, Aquarium.baseTop + t / 2, 0), material: glass))
-        let sheet = panes.flattenedClone()
+        let sheet = panes.flat()
         sheet.renderingOrder = 20
         sheet.castsShadow = false
         node.addChildNode(sheet)
@@ -131,7 +131,7 @@ final class Aquarium: Placeable {
                 posts.addChildNode(Build.box(Vec3(0.008, height, 0.008), at: Vec3(sx * (w / 2 - 0.004), y, sz * (d / 2 - 0.004)), material: edge))
             }
         }
-        let corners = posts.flattenedClone()
+        let corners = posts.flat()
         corners.renderingOrder = 21
         corners.castsShadow = false
         node.addChildNode(corners)
@@ -172,7 +172,7 @@ final class Aquarium: Placeable {
         bed.addChildNode(Aquarium.bead(0.016, at: Vec3(Aquarium.rockX + 0.04, top + 0.007, Aquarium.rockZ - 0.012), material: stone, segments: 16))
         bed.addChildNode(Build.cylinder(radius: 0.012, height: 0.01, at: Vec3(Aquarium.springX, top + 0.004, Aquarium.springZ),
                                         material: Paint.matte(UIColor(hex: 0x2B3138))))
-        node.addChildNode(bed.flattenedClone())
+        node.addChildNode(bed.flat())
     }
 
     /// Les plantes, les poissons, les bulles.
@@ -404,7 +404,7 @@ final class Aquarium: Placeable {
             fixed.addChildNode(bead(r * 0.08, at: Vec3(r * 0.64, r * look.tall * 0.2, z + side * r * 0.075), material: pupil, segments: 8))
         }
         let root = SCNNode()
-        root.addChildNode(fixed.flattenedClone())
+        root.addChildNode(fixed.flat())
         let tail = SCNNode()
         tail.simdPosition = Vec3(-r * 0.9, 0, 0)
         let lobes: [Float] = look.forked ? [-0.5, 0.5] : [0]

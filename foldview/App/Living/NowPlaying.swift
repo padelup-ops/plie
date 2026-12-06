@@ -52,7 +52,7 @@ final class NowPlayingPoster: Placeable {
                 pins.addChildNode(pinNode)
             }
         }
-        node.addChildNode(pins.flattenedClone())
+        node.addChildNode(pins.flat())
     }
 
     func layout(_ anchors: RoomAnchors) {

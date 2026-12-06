@@ -125,7 +125,7 @@ final class GreenhouseDecor: Decor {
                 frame.addChildNode(Build.box(Vec3(bar * 0.8, bar * 0.8, length), at: Vec3(x, y0 + y, z1 + length / 2), material: metal))
             }
         }
-        node.addChildNode(frame.flattenedClone())
+        node.addChildNode(frame.flat())
 
         // Les plantes et l'arrosoir. Ce qui ne bouge pas est fondu en un seul nœud à la fin.
         let props = SCNNode()
@@ -187,7 +187,7 @@ final class GreenhouseDecor: Decor {
         handle.simdPosition = canAt + Vec3(u * 0.035, u * 0.05, u * 0.035)
         handle.simdOrientation = simd_quatf(angle: -Float.pi / 4, axis: Vec3(0, 1, 0)) * simd_quatf(angle: Float.pi / 2, axis: Vec3(1, 0, 0))
         props.addChildNode(handle)
-        node.addChildNode(props.flattenedClone())
+        node.addChildNode(props.flat())
 
         // Les lucioles : une seule boule, partagée. Où chacune se tient : en travers, hauteur (en unités), en profondeur.
         let spark = SCNSphere(radius: CGFloat(u * 0.007))

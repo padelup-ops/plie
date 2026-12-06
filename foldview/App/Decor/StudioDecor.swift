@@ -68,7 +68,7 @@ final class StudioDecor: Decor {
             tick.castsShadow = false
             marks.addChildNode(tick)
         }
-        stand.addChildNode(marks.flattenedClone())
+        stand.addChildNode(marks.flat())
         node.addChildNode(stand)
 
         // La lampe : elle tombe d'en haut, un peu de devant, et dessine un rond de lumière sur le présentoir.

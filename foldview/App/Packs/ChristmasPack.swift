@@ -72,7 +72,7 @@ final class ChristmasDecor: Decor {
             mound.simdScale = Vec3(1.7, 0.42, 0.6)
             props.addChildNode(mound)
         }
-        node.addChildNode(props.flattenedClone())
+        node.addChildNode(props.flat())
 
         // La guirlande de fanions, sur le mur du fond, juste sous la limite de ce qu'on voit
         let top: Float = b.floorY + b.height * anchors.backWallVisible * 0.96
@@ -162,7 +162,7 @@ final class ChristmasDecor: Decor {
                 let y: Float = 0.09 + Float(k) / 29 * 0.38
                 group.addChildNode(Season.ball(u * 0.009, at: surface(Float(k) * 0.82, y, 0.004), material: bulb, segments: 8))
             }
-            let string = group.flattenedClone()
+            let string = group.flat()
             string.castsShadow = false
             node.addChildNode(string)
             strings.append(string)

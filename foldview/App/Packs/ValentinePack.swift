@@ -71,7 +71,7 @@ final class ValentineDecor: Decor {
         props.addChildNode(Build.box(Vec3(repeating: u * 0.04), at: anchor + Vec3(0, u * 0.02, 0),
                                      material: Paint.gloss(UIColor(hex: 0xE58CA4), shine: 0.5), chamfer: u * 0.006))
         addBalloons(at: anchor, u: u)
-        node.addChildNode(props.flattenedClone())
+        node.addChildNode(props.flat())
 
         addPetals(anchors, rugCenter: rugCenter, rugRadius: rugRadius, rugHeight: rugHeight)
 
@@ -183,7 +183,7 @@ final class ValentineDecor: Decor {
             content.addChildNode(heart)
             let pivot = SCNNode()
             pivot.simdPosition = anchor
-            pivot.addChildNode(content.flattenedClone())
+            pivot.addChildNode(content.flat())
             node.addChildNode(pivot)
             balloons.append(pivot)
         }

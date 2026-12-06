@@ -236,7 +236,7 @@ final class WeatherWindow: Placeable {
         holder.addChildNode(Build.box(Vec3(w + 0.024, 0.014, 0.042), at: Vec3(0, h / 2 + 0.007, 0.021), material: wood, chamfer: 0.003))
         holder.addChildNode(Build.box(Vec3(w + 0.05, sillHeight, sillDepth), at: Vec3(0, sillTop - sillHeight / 2, sillDepth / 2),
                                       material: wood, chamfer: 0.004))
-        return holder.flattenedClone()
+        return holder.flat()
     }
 
     // MARK: Se placer

@@ -182,7 +182,7 @@ final class FlipClock: ClockFace {
             }
         }
 
-        let solid = shell.flattenedClone()
+        let solid = shell.flat()
         solid.castsShadow = true
         body.addChildNode(solid)
 
