@@ -26,7 +26,7 @@ struct ControlDeck: View {
             delayChips
             buttons
         }
-        .frame(maxWidth: 640)
+        .frame(maxWidth: 720)
         .animation(.easeOut(duration: 0.2), value: session.replay.mode)
         .animation(.easeOut(duration: 0.2), value: session.wheelShowing)
     }
@@ -110,7 +110,7 @@ struct ControlDeck: View {
             }
             DeckButton(symbol: mode == .frozen ? "play.fill" : "pause.fill",
                        caption: mode == .frozen ? T("Reprendre", "Resume") : T("Pause", "Pause"),
-                       size: buttonSize, showCaption: !compact, active: mode == .frozen, locked: !pro) {
+                       size: buttonSize, showCaption: !compact, active: mode == .frozen, locked: !pro && mode != .frozen) {
                 session.toggleFreeze()
             }
             DeckButton(symbol: "square.and.arrow.down", caption: T("Garder", "Keep"),

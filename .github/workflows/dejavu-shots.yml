@@ -97,16 +97,20 @@ jobs:
                 if [ "$A" -lt 70 ]; then continue; fi
                 LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -demo YES -unlockAll NO -dv.delay 3 -shot mirror > /dev/null 2>&1 || true
-                sleep 18
+                sleep 16
+                HINGE get 2>&1 | tail -1 | sed "s/^/$P avant de plier : /" >> shots/simulateur.txt || true
                 HINGE set $((A-20)) > /dev/null 2>&1 || true
                 sleep 2
                 SHOOT "$NAME-1-plie20-fr"
                 HINGE set $((A-45)) > /dev/null 2>&1 || true
                 sleep 2
                 SHOOT "$NAME-2-plie45-fr"
-                HINGE set "$A" > /dev/null 2>&1 || true
+                # On ne revient jamais pile au même angle : trois degrés de moins, le miroir doit reprendre quand même.
+                HINGE set $((A-3)) > /dev/null 2>&1 || true
                 sleep 3
+                HINGE get 2>&1 | tail -1 | sed "s/^/$P une fois déplié : /" >> shots/simulateur.txt || true
                 SHOOT "$NAME-3-deplie-fr"
+                HINGE set "$A" > /dev/null 2>&1 || true
                 continue
               fi
               for L in fr en; do
@@ -114,6 +118,10 @@ jobs:
                 if [ "$L" = "en" ] && [ "$R" != "paywall" ]; then continue; fi
                 LIMIT 30 xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                 LIMIT 60 xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -demo YES -unlockAll $([ "$R" = paywall ] && echo NO || echo YES) -dv.delay 3 -shot "$R" > /dev/null 2>&1 || true
+                if [ -n "$O" ]; then
+                  sleep 3
+                  LIMIT 60 xcrun devicectl device orientation set --device "$UDID" "$O" > /dev/null 2>&1 || true
+                fi
                 sleep 15
                 SHOOT "$NAME-$L"
               done

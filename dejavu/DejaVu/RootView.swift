@@ -179,9 +179,12 @@ struct MirrorPane: View {
             if session.wheelShowing {
                 WheelDial(seconds: session.replay.frozenOffset,
                           progress: 1 - session.replay.scrub,
-                          size: large ? 124 : 104)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .padding(.top, large ? 76 : 12)
+                          size: large ? 112 : 96)
+                    // Dans un coin, pour ne pas cacher la personne qu'on regarde : sous la barre du haut en plein écran,
+                    // à la place de l'étiquette du différé dans un panneau.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: large ? .topLeading : .topTrailing)
+                    .padding(.top, large ? 76 : 10)
+                    .padding(.horizontal, large ? 14 : 10)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             } else if !large {
                 PaneTag(text: "−\(Int(session.replay.delay)) s", highlighted: true)

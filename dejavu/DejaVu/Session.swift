@@ -237,8 +237,8 @@ final class Session {
                 releaseWheel(at: angle, resume: false)
                 return
             }
-            // Refermé, ou revenu à l'angle de départ : le miroir reprend.
-            if angle < 30 || angle >= wheelBase + 2 {
+            // Refermé, ou revenu à peu près à l'angle de départ (personne ne retombe au degré près) : le miroir reprend.
+            if angle < 30 || angle >= wheelBase - 1.5 {
                 releaseWheel(at: angle, resume: true)
                 Haptic.tap()
                 return
@@ -268,7 +268,7 @@ final class Session {
             wheelRest = angle
             return
         }
-        guard angle < rest - 6 else { return }
+        guard angle < rest - 8 else { return }
         guard replay.freeze() else {
             wheelRest = angle
             return
