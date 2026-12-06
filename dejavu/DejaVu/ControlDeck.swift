@@ -2,228 +2,249 @@ import SwiftUI
 
 // MARK: - Les commandes
 
-/// Le choix du différé, puis les boutons : caméra, miroir, ralenti, pause, garder, grille.
-/// `compact` : posé par-dessus l'image sur un petit écran (boutons plus petits, sans légende).
+/// Une règle graduée pour choisir le différé, puis une rangée de touches : caméra, miroir, ralenti, pause, garder, grille.
+/// `compact` : posé par-dessus l'image sur un petit écran (touches plus basses).
 struct ControlDeck: View {
     let session: Session
     let compact: Bool
 
-    private var buttonSize: CGFloat { compact ? 50 : 64 }
+    private var keyHeight: CGFloat { compact ? 44 : 54 }
 
     var body: some View {
-        VStack(spacing: compact ? 12 : 18) {
-            if session.wheelShowing {
-                hint(T("Plie : tu remontes le temps. Déplie : tu reviens au miroir.", "Fold: back in time. Unfold: back to the mirror."),
-                     symbol: "dial.high.fill")
-            } else if session.replay.mode == .frozen {
-                scrubber
-            } else if session.replay.mode == .loop {
-                ratePicker
-            } else if session.showWheelHint {
-                hint(T("Plie doucement le téléphone pour remonter le temps", "Gently fold the phone to go back in time"),
-                     symbol: "dial.high.fill")
-            }
-            delayChips
-            buttons
+        VStack(spacing: compact ? 10 : 16) {
+            context
+            DelayRuler(session: session, compact: compact)
+            keys
         }
+        .padding(.horizontal, 14)
         .frame(maxWidth: 720)
         .animation(.easeOut(duration: 0.2), value: session.replay.mode)
         .animation(.easeOut(duration: 0.2), value: session.wheelShowing)
     }
 
-    // MARK: La molette : le geste, en une ligne
+    // MARK: La ligne du moment : la molette, le curseur de la pause, la vitesse du ralenti
 
-    private func hint(_ text: String, symbol: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .foregroundStyle(Tint.lime)
+    @ViewBuilder
+    private var context: some View {
+        if session.wheelShowing {
+            hint(T("Plie : tu remontes le temps. Déplie : tu reviens au miroir.", "Fold: back in time. Unfold: back to the mirror."))
+        } else if session.replay.mode == .frozen {
+            scrubber
+        } else if session.replay.mode == .loop {
+            ratePicker
+        } else if session.showWheelHint {
+            hint(T("Plie doucement le téléphone pour remonter le temps.", "Gently fold the phone to go back in time."))
+        }
+    }
+
+    private func hint(_ text: String) -> some View {
+        HStack(spacing: 9) {
+            Rectangle()
+                .fill(Tint.signal)
+                .frame(width: 3, height: 15)
             Text(text)
+                .font(.system(size: compact ? 12.5 : 14, weight: .medium))
                 .foregroundStyle(Tint.text)
                 .multilineTextAlignment(.leading)
         }
-        .font(.system(compact ? .footnote : .subheadline, design: .rounded, weight: .semibold))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(Capsule().fill(Tint.ink.opacity(0.72)).overlay(Capsule().strokeBorder(Tint.line, lineWidth: 1)))
-        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .shadow(color: Color.black.opacity(0.6), radius: 3, y: 1)
         .transition(.opacity)
     }
 
-    // MARK: Différé
+    // MARK: Touches
 
-    private var delayChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Session.freeDelays + Session.proDelays, id: \.self) { seconds in
-                    delayChip(seconds)
-                }
-            }
-            .padding(.horizontal, 16)
-        }
-    }
-
-    private func delayChip(_ seconds: Double) -> some View {
-        let selected = session.replay.delay == seconds
-        let locked = Session.proDelays.contains(seconds) && !session.shop.isPro
-        return Button {
-            session.chooseDelay(seconds)
-        } label: {
-            HStack(spacing: 5) {
-                Text("\(Int(seconds)) s")
-                    .monospacedDigit()
-                if locked {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 10, weight: .bold))
-                }
-            }
-            .font(.system(compact ? .subheadline : .body, design: .rounded, weight: .bold))
-            .foregroundStyle(selected ? Tint.ink : (locked ? Tint.dim : Tint.text))
-            .padding(.horizontal, compact ? 14 : 18)
-            .frame(height: compact ? 38 : 46)
-            .background(
-                Capsule()
-                    .fill(selected ? Tint.lime : Tint.panel.opacity(0.9))
-                    .overlay(Capsule().strokeBorder(selected ? Tint.lime : Tint.line, lineWidth: 1))
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(T("Différé de \(Int(seconds)) secondes", "\(Int(seconds)) second delay"))
-    }
-
-    // MARK: Boutons
-
-    private var buttons: some View {
+    private var keys: some View {
         let pro = session.shop.isPro
         let mode = session.replay.mode
-        return HStack(alignment: .top, spacing: 0) {
-            DeckButton(symbol: "arrow.triangle.2.circlepath.camera", caption: T("Caméra", "Camera"),
-                       size: buttonSize, showCaption: !compact) {
+        return HStack(spacing: 6) {
+            DeckKey(label: T("CAMÉRA", "CAMERA"), height: keyHeight) {
                 session.cycleLens()
             }
-            DeckButton(symbol: "arrow.left.and.right.righttriangle.left.righttriangle.right", caption: T("Miroir", "Mirror"),
-                       size: buttonSize, showCaption: !compact, active: session.mirrored) {
+            DeckKey(label: T("MIROIR", "MIRROR"), active: session.mirrored, height: keyHeight) {
                 session.toggleMirror()
             }
-            DeckButton(symbol: "repeat", caption: T("Ralenti", "Slow-mo"),
-                       size: buttonSize, showCaption: !compact, active: mode == .loop, locked: !pro) {
+            DeckKey(label: T("RALENTI", "SLOW-MO"), active: mode == .loop, locked: !pro, height: keyHeight) {
                 session.toggleLoop()
             }
-            DeckButton(symbol: mode == .frozen ? "play.fill" : "pause.fill",
-                       caption: mode == .frozen ? T("Reprendre", "Resume") : T("Pause", "Pause"),
-                       size: buttonSize, showCaption: !compact, active: mode == .frozen, locked: !pro && mode != .frozen) {
+            DeckKey(label: mode == .frozen ? T("REPRENDRE", "RESUME") : "PAUSE",
+                    active: mode == .frozen, locked: !pro && mode != .frozen, height: keyHeight) {
                 session.toggleFreeze()
             }
-            DeckButton(symbol: "square.and.arrow.down", caption: T("Garder", "Keep"),
-                       size: buttonSize, showCaption: !compact, locked: !pro, busy: session.isSaving) {
+            DeckKey(label: T("GARDER", "KEEP"), locked: !pro, busy: session.isSaving, height: keyHeight) {
                 session.saveClip()
             }
-            DeckButton(symbol: "grid", caption: T("Grille", "Grid"),
-                       size: buttonSize, showCaption: !compact, active: session.showGrid) {
+            DeckKey(label: T("GRILLE", "GRID"), active: session.showGrid, height: keyHeight) {
                 Haptic.tap()
                 session.setGrid(!session.showGrid)
             }
         }
-        .padding(.horizontal, 8)
     }
 
     // MARK: Ralenti : la vitesse
 
     private var ratePicker: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(Session.rates, id: \.self) { rate in
-                let selected = session.replay.rate == rate
-                Button {
+                DeckKey(label: "×" + rateText(rate), active: session.replay.rate == rate, height: compact ? 36 : 42) {
                     session.chooseRate(rate)
-                } label: {
-                    Text("×" + rateText(rate))
-                        .font(.system(.subheadline, design: .rounded, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(selected ? Tint.ink : Tint.text)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: compact ? 38 : 46)
-                        .background(
-                            Capsule()
-                                .fill(selected ? Tint.lime : Tint.panel.opacity(0.9))
-                                .overlay(Capsule().strokeBorder(selected ? Tint.lime : Tint.line, lineWidth: 1))
-                        )
                 }
-                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16)
         .transition(.opacity)
     }
 
     // MARK: Pause : se promener dans le temps
 
     private var scrubber: some View {
-        VStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Slider(value: Binding(get: { session.replay.scrub }, set: { session.scrubTo($0) }), in: 0...1)
-                .tint(Tint.lime)
+                .tint(Tint.signal)
             if session.hasHinge {
-                Text(T("Plie doucement le téléphone pour avancer ou reculer", "Bend the phone gently to move through time"))
-                    .font(.system(.caption, design: .rounded, weight: .medium))
+                Text(T("Plie doucement le téléphone pour avancer ou reculer.", "Bend the phone gently to move through time."))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Tint.dim)
-                    .multilineTextAlignment(.center)
             }
         }
-        .padding(.horizontal, 20)
         .transition(.opacity)
     }
 }
 
-// MARK: - Un bouton rond
+// MARK: - La règle du différé
 
-private struct DeckButton: View {
-    let symbol: String
-    let caption: String
-    let size: CGFloat
-    let showCaption: Bool
+/// Les différés posés sur une règle, comme les crans d'un appareil : on touche un cran, le repère s'y pose.
+/// Les crans de Rewind Mirror Pro sont là aussi, en plus pâle, tant que l'achat n'est pas fait.
+private struct DelayRuler: View {
+    let session: Session
+    let compact: Bool
+
+    private let values = Session.freeDelays + Session.proDelays
+
+    var body: some View {
+        let selected = session.replay.delay
+        let pro = session.shop.isPro
+        let free = Session.freeDelays.count
+        VStack(spacing: 5) {
+            HStack {
+                Text(T("DIFFÉRÉ, EN SECONDES", "DELAY, IN SECONDS"))
+                    .foregroundStyle(Tint.dim)
+                Spacer(minLength: 8)
+                if !pro {
+                    Text(T("12 À 60 : PRO", "12 TO 60: PRO"))
+                        .foregroundStyle(Tint.signal)
+                }
+            }
+            .font(Face.label(10.5, weight: .bold))
+            .tracking(1.4)
+            ZStack {
+                Canvas { context, size in
+                    let cell = size.width / CGFloat(values.count)
+                    let base: CGFloat = 12
+                    // La règle elle-même : pleine sur les crans offerts, pâle sur ceux de Pro.
+                    let split = pro ? size.width : cell * CGFloat(free)
+                    var open = Path()
+                    open.move(to: CGPoint(x: 0, y: base))
+                    open.addLine(to: CGPoint(x: split, y: base))
+                    context.stroke(open, with: .color(Tint.text.opacity(0.7)), lineWidth: 1)
+                    if !pro {
+                        var closed = Path()
+                        closed.move(to: CGPoint(x: split, y: base))
+                        closed.addLine(to: CGPoint(x: size.width, y: base))
+                        context.stroke(closed, with: .color(Tint.text.opacity(0.25)), lineWidth: 1)
+                    }
+                    for (index, seconds) in values.enumerated() {
+                        let x = cell * (CGFloat(index) + 0.5)
+                        let locked = !pro && index >= free
+                        let chosen = seconds == selected
+                        let ink = chosen ? Tint.signal : Tint.text.opacity(locked ? 0.3 : 0.75)
+                        // Quatre petites graduations de part et d'autre du cran.
+                        for minor: CGFloat in [-0.3, -0.15, 0.15, 0.3] {
+                            var small = Path()
+                            small.move(to: CGPoint(x: x + cell * minor, y: base))
+                            small.addLine(to: CGPoint(x: x + cell * minor, y: base + 5))
+                            context.stroke(small, with: .color(Tint.text.opacity(locked ? 0.18 : 0.4)), lineWidth: 1)
+                        }
+                        var tick = Path()
+                        tick.move(to: CGPoint(x: x, y: base))
+                        tick.addLine(to: CGPoint(x: x, y: base + 12))
+                        context.stroke(tick, with: .color(ink), lineWidth: chosen ? 2 : 1)
+                        if chosen {
+                            var head = Path()
+                            head.move(to: CGPoint(x: x - 6, y: 0))
+                            head.addLine(to: CGPoint(x: x + 6, y: 0))
+                            head.addLine(to: CGPoint(x: x, y: base - 2))
+                            head.closeSubpath()
+                            context.fill(head, with: .color(Tint.signal))
+                        }
+                        let label = Text("\(Int(seconds))")
+                            .font(Face.digits(compact ? 13 : 15, weight: chosen ? .bold : .medium))
+                            .foregroundStyle(ink)
+                        context.draw(label, at: CGPoint(x: x, y: base + 12 + (size.height - base - 12) / 2), anchor: .center)
+                    }
+                }
+                HStack(spacing: 0) {
+                    ForEach(values, id: \.self) { seconds in
+                        Button {
+                            session.chooseDelay(seconds)
+                        } label: {
+                            Color.clear
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(T("Différé de \(Int(seconds)) secondes", "\(Int(seconds)) second delay"))
+                    }
+                }
+            }
+            .frame(height: compact ? 44 : 50)
+        }
+    }
+}
+
+// MARK: - Une touche
+
+/// Une touche d'appareil : un rectangle, un mot. Allumée quand la fonction tourne, un petit cadenas quand elle est dans Pro.
+private struct DeckKey: View {
+    let label: String
     var active = false
     var locked = false
     var busy = false
+    let height: CGFloat
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                ZStack {
-                    Circle()
-                        .fill(active ? Tint.lime : Tint.panel.opacity(0.9))
-                        .overlay(Circle().strokeBorder(active ? Tint.lime : Tint.line, lineWidth: 1))
-                    if busy {
-                        ProgressView()
-                            .tint(Tint.text)
-                    } else {
-                        Image(systemName: symbol)
-                            .font(.system(size: size * 0.36, weight: .semibold))
-                            .foregroundStyle(active ? Tint.ink : Tint.text)
-                    }
-                }
-                .frame(width: size, height: size)
-                .overlay(alignment: .topTrailing) {
-                    if locked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: size * 0.2, weight: .bold))
-                            .foregroundStyle(Tint.ink)
-                            .frame(width: size * 0.38, height: size * 0.38)
-                            .background(Circle().fill(Tint.lime))
-                            .offset(x: size * 0.08, y: -size * 0.08)
-                    }
-                }
-                if showCaption {
-                    Text(caption)
-                        .font(.system(.caption, design: .rounded, weight: .semibold))
-                        .foregroundStyle(Tint.dim)
+            ZStack {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(active ? Tint.text : Tint.panel.opacity(0.88))
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .strokeBorder(active ? Tint.text : Tint.line, lineWidth: 1)
+                if busy {
+                    ProgressView()
+                        .tint(Tint.text)
+                } else {
+                    Text(label)
+                        .font(Face.label(12, weight: .bold))
+                        .tracking(0.8)
+                        .foregroundStyle(active ? Tint.ink : Tint.text)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.6)
+                        .padding(.horizontal, 3)
                 }
             }
             .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay(alignment: .topTrailing) {
+                if locked {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Tint.signal)
+                        .padding(5)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(busy)
-        .accessibilityLabel(caption)
+        .accessibilityLabel(label)
     }
 }

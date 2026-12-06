@@ -29,95 +29,115 @@ struct PaywallView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    // Titre.
-                    VStack(spacing: 8) {
-                        Text("Rewind Mirror Pro")
-                            .font(.system(.largeTitle, design: .rounded, weight: .heavy))
-                            .foregroundStyle(Tint.text)
-                        Text(T("Un achat unique, pour toujours.", "One-time purchase, yours forever."))
-                            .font(.system(.body, design: .rounded, weight: .medium))
-                            .foregroundStyle(Tint.dim)
-                    }
-                    .padding(.top, 20)
+                VStack(alignment: .leading, spacing: 0) {
+                    // Le titre, comme sur une étiquette : la marque en petit, « Pro » en grand.
+                    Text("REWIND MIRROR")
+                        .font(Face.label(13, weight: .bold))
+                        .tracking(2)
+                        .foregroundStyle(Tint.signal)
+                    Text("Pro")
+                        .font(Face.title(60))
+                        .foregroundStyle(Tint.text)
+                    Text(T("Un seul achat. Pas d'abonnement.", "One purchase. No subscription."))
+                        .font(.system(.body))
+                        .foregroundStyle(Tint.dim)
+                        .padding(.top, 2)
 
-                    // Liste des fonctionnalités.
-                    VStack(spacing: 14) {
-                        ForEach(features) { feature in
-                            HStack(spacing: 16) {
-                                Image(systemName: feature.id)
-                                    .font(.system(.title2, weight: .semibold))
-                                    .foregroundStyle(Tint.lime)
-                                    .frame(width: 36)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(feature.title)
-                                        .font(.system(.headline, design: .rounded, weight: .bold))
+                    // Ce que l'achat ouvre : une liste numérotée, sans fioritures.
+                    VStack(spacing: 0) {
+                        ForEach(features.indices, id: \.self) { index in
+                            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                                Text(String(format: "%02d", index + 1))
+                                    .font(Face.digits(13, weight: .semibold))
+                                    .foregroundStyle(Tint.signal)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(features[index].title)
+                                        .font(.system(.headline))
                                         .foregroundStyle(Tint.text)
-                                    Text(feature.detail)
-                                        .font(.system(.subheadline, design: .rounded, weight: .medium))
+                                    Text(features[index].detail)
+                                        .font(.system(.subheadline))
                                         .foregroundStyle(Tint.dim)
                                 }
-                                Spacer()
+                                Spacer(minLength: 0)
                             }
-                            .padding(18)
-                            .background(
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(Tint.panel)
-                                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Tint.line, lineWidth: 1))
-                            )
+                            .padding(.vertical, 14)
+                            .overlay(alignment: .top) {
+                                Rectangle()
+                                    .fill(Tint.line)
+                                    .frame(height: 1)
+                            }
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(Tint.line)
+                            .frame(height: 1)
+                    }
+                    .padding(.top, 26)
 
-                    // Bouton achat.
+                    // Le bouton d'achat : le mot à gauche, le prix à droite.
                     Button {
                         Task { await session.shop.buy() }
                     } label: {
                         HStack(spacing: 10) {
                             if session.shop.isPurchasing {
-                                ProgressView().tint(Tint.ink)
+                                ProgressView()
+                                    .tint(Tint.ink)
+                                    .frame(maxWidth: .infinity)
+                            } else if session.shop.isPro {
+                                Text(T("Déjà débloqué", "Already unlocked"))
+                                    .font(.system(.headline))
+                                Spacer(minLength: 0)
                             } else {
-                                Text(session.shop.isPro ? T("Déjà débloqué", "Already unlocked") : T("Débloquer pour \(session.shop.priceText)", "Unlock for \(session.shop.priceText)"))
-                                    .font(.system(.title3, design: .rounded, weight: .heavy))
+                                Text(T("Débloquer", "Unlock"))
+                                    .font(.system(.headline))
+                                Spacer(minLength: 8)
+                                Text(session.shop.priceText)
+                                    .font(Face.digits(17, weight: .semibold))
                             }
                         }
                         .foregroundStyle(Tint.ink)
+                        .padding(.horizontal, 18)
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
-                        .background(Capsule().fill(Tint.lime))
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Tint.signal))
                     }
                     .buttonStyle(.plain)
                     .disabled(session.shop.isPurchasing || session.shop.isPro)
-                    .padding(.horizontal, 20)
+                    .padding(.top, 26)
 
                     // Restaurer.
                     Button {
                         Task { await session.shop.restore() }
                     } label: {
                         Text(T("Restaurer les achats", "Restore purchases"))
-                            .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                            .foregroundStyle(Tint.dim)
+                            .font(.system(.subheadline, weight: .medium))
+                            .underline()
+                            .foregroundStyle(Tint.text)
+                            .frame(height: 44)
                     }
                     .buttonStyle(.plain)
+                    .padding(.top, 6)
 
                     // Message d'état.
                     if let msg = session.shop.message {
                         Text(msg)
-                            .font(.system(.footnote, design: .rounded, weight: .medium))
-                            .foregroundStyle(Tint.lime)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 20)
+                            .font(.system(.footnote, weight: .medium))
+                            .foregroundStyle(Tint.signal)
+                            .padding(.top, 4)
                             .transition(.opacity)
                     }
 
-                    // Footer.
                     Text(T("Sans abonnement, sans publicité, sans suivi. Tout se passe sur ton téléphone.", "No subscription, no ads, no tracking. Everything happens on your phone."))
-                        .font(.system(.footnote, design: .rounded, weight: .medium))
-                        .foregroundStyle(Tint.dim.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 30)
+                        .font(.system(.footnote))
+                        .foregroundStyle(Tint.dim)
+                        .padding(.top, 14)
                 }
+                .padding(.horizontal, 24)
+                .padding(.top, 4)
+                .padding(.bottom, 30)
+                .frame(maxWidth: 560, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
             // Écran extérieur du Duo : l'objectif dans le coin décale toute la feuille ; on reprend la largeur entière.
             .ignoresSafeArea(.container, edges: session.hasHinge && session.posture == .single ? .horizontal : [])
@@ -125,7 +145,7 @@ struct PaywallView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(T("Fermer", "Close")) { dismiss() }
-                        .foregroundStyle(Tint.lime)
+                        .foregroundStyle(Tint.signal)
                 }
             }
         }
@@ -148,24 +168,24 @@ struct SettingsView: View {
                         Toggle(isOn: $session.outerEnabled) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(T("Écran extérieur", "Outer screen"))
-                                    .font(.system(.body, design: .rounded, weight: .semibold))
+                                    .font(.system(.body, weight: .semibold))
                                 Text(T("Duo ouvert : l'écran extérieur montre son reflet à la personne filmée par les caméras arrière.", "Duo open: the outer screen shows the replay to the person filmed by the rear cameras."))
-                                    .font(.system(.footnote, design: .rounded, weight: .medium))
+                                    .font(.system(.footnote, weight: .medium))
                                     .foregroundStyle(Tint.dim)
                             }
                         }
-                        .tint(Tint.lime)
+                        .tint(Tint.signal)
 
                         Toggle(isOn: Binding(get: { session.wheelOn }, set: { session.setWheel($0) })) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(T("Molette temporelle", "Time wheel"))
-                                    .font(.system(.body, design: .rounded, weight: .semibold))
+                                    .font(.system(.body, weight: .semibold))
                                 Text(T("Plie doucement le téléphone : l'image remonte le temps, jusqu'à 10 secondes avant ton reflet. Déplie-le : tu reviens au miroir.", "Gently fold the phone: the picture goes back in time, up to 10 seconds before your replay. Unfold it: back to the mirror."))
-                                    .font(.system(.footnote, design: .rounded, weight: .medium))
+                                    .font(.system(.footnote, weight: .medium))
                                     .foregroundStyle(Tint.dim)
                             }
                         }
-                        .tint(Tint.lime)
+                        .tint(Tint.signal)
                     } header: {
                         Text("IPHONE DUO")
                     }
@@ -177,13 +197,13 @@ struct SettingsView: View {
                         get: { session.fill },
                         set: { session.setFill($0) }
                     ))
-                    .tint(Tint.lime)
+                    .tint(Tint.signal)
 
                     Toggle(T("Grille", "Grid"), isOn: Binding(
                         get: { session.showGrid },
                         set: { session.setGrid($0) }
                     ))
-                    .tint(Tint.lime)
+                    .tint(Tint.signal)
                 } header: {
                     Text(T("AFFICHAGE", "DISPLAY"))
                 }
@@ -211,7 +231,7 @@ struct SettingsView: View {
 
                     if session.shop.isPro {
                         Label(T("Rewind Mirror Pro est débloqué", "Rewind Mirror Pro is unlocked"), systemImage: "checkmark.seal.fill")
-                            .foregroundStyle(Tint.lime)
+                            .foregroundStyle(Tint.signal)
                     }
                 } header: {
                     Text(T("ACHATS", "PURCHASES"))
@@ -220,7 +240,7 @@ struct SettingsView: View {
                 // Confidentialité.
                 Section {
                     Text(T("Rien n'est envoyé : les images restent dans la mémoire du téléphone et s'effacent toutes seules.", "Nothing is uploaded: frames stay in the phone's memory and erase themselves."))
-                        .font(.system(.footnote, design: .rounded, weight: .medium))
+                        .font(.system(.footnote, weight: .medium))
                         .foregroundStyle(Tint.dim)
                 } header: {
                     Text(T("CONFIDENTIALITÉ", "PRIVACY"))
@@ -233,7 +253,7 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(T("Fermer", "Close")) { dismiss() }
-                        .foregroundStyle(Tint.lime)
+                        .foregroundStyle(Tint.signal)
                 }
             }
             .navigationTitle(T("Réglages", "Settings"))
@@ -246,14 +266,14 @@ struct SettingsView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.system(.title3, weight: .semibold))
-                .foregroundStyle(Tint.lime)
+                .foregroundStyle(Tint.signal)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(.subheadline, design: .rounded, weight: .bold))
+                    .font(.system(.subheadline, weight: .bold))
                     .foregroundStyle(Tint.text)
                 Text(desc)
-                    .font(.system(.footnote, design: .rounded, weight: .medium))
+                    .font(.system(.footnote, weight: .medium))
                     .foregroundStyle(Tint.dim)
             }
         }

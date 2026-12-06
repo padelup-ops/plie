@@ -2,4 +2,4 @@
 # poses : close, open, half, set_110, avec au besoin @orientation (half@portrait) ou @resize (écran intérieur tenu debout).
 # routes : mirror loop frozen wheel grid paywall settings, et bend (on plie vraiment la charnière du simulateur).
 poses=close open
-routes=mirror wheel bend settings paywall
+routes=mirror wheel loop frozen bend settings paywall

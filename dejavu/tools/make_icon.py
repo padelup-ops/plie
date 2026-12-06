@@ -4,11 +4,11 @@
 """
 import os
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 SIZE, K = 1024, 4
 S = SIZE * K
-INK, LIME = (11, 13, 16), (198, 255, 61)
+INK, BONE, SIGNAL = (10, 10, 10), (239, 235, 226), (255, 91, 38)
 
 
 def figure(draw, cx, color):
@@ -19,15 +19,10 @@ def figure(draw, cx, color):
 
 
 img = Image.new("RGB", (S, S), INK)
-# Un halo doux derrière la silhouette du présent.
-glow = Image.new("RGB", (S, S), INK)
-ImageDraw.Draw(glow).ellipse([430 * K, 180 * K, 1010 * K, 860 * K], fill=(38, 52, 20))
-img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(90 * K)), 0.9)
-
-# Les reflets du passé, de plus en plus effacés vers la gauche, puis le présent en plein.
-for cx, alpha in ((250, 0.14), (400, 0.30), (550, 0.55), (715, 1.0)):
+# Les reflets du passé, orange et de plus en plus effacés vers la gauche, puis le présent en blanc cassé.
+for cx, color, alpha in ((250, SIGNAL, 0.22), (400, SIGNAL, 0.45), (550, SIGNAL, 0.8), (715, BONE, 1.0)):
     layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    figure(ImageDraw.Draw(layer), cx * K, LIME + (int(255 * alpha),))
+    figure(ImageDraw.Draw(layer), cx * K, color + (int(255 * alpha),))
     img.paste(layer, (0, 0), layer)
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "DejaVu", "Assets.xcassets", "AppIcon.appiconset", "icon.png")

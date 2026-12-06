@@ -14,14 +14,20 @@ struct OuterView: View {
             if session.replay.mode == .delayed && session.replay.warmup > 0 {
                 WarmupOverlay(seconds: session.replay.warmup, numberSize: 150)
             }
-            Text(label)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Tint.ink)
-                .padding(.horizontal, 18)
-                .frame(height: 50)
-                .background(Capsule().fill(session.replay.mode == .frozen && !session.wheelShowing ? Tint.red : Tint.lime))
-                .padding(18)
+            // Lisible de loin : des chiffres de compteur sur un cartouche sombre, le voyant devant.
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(Tint.signal)
+                    .frame(width: 12, height: 12)
+                Text(label)
+                    .font(Face.digits(30, weight: .semibold))
+                    .foregroundStyle(Tint.text)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.black.opacity(0.66)))
+            .padding(18)
         }
         .ignoresSafeArea()
     }

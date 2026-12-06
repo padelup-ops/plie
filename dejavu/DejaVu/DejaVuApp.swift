@@ -43,15 +43,30 @@ extension Color {
     }
 }
 
-/// Palette de l'application.
+/// Palette : du noir, un blanc cassé, et une seule couleur vive, l'orange d'un voyant d'enregistrement.
 enum Tint {
-    static let ink    = Color(hex: 0x0B0D10) // fond
-    static let panel  = Color(hex: 0x171A1F) // panneaux
-    static let line   = Color(hex: 0x2A2F37) // traits
-    static let lime   = Color(hex: 0xC6FF3D) // accent
-    static let text   = Color(hex: 0xF4F6F8) // texte principal
-    static let dim    = Color(hex: 0x9AA3AF) // texte secondaire
-    static let red    = Color(hex: 0xFF4D5E) // alerte
+    static let ink    = Color(hex: 0x0A0A0A) // fond
+    static let panel  = Color(hex: 0x181715) // touches et panneaux
+    static let line   = Color(hex: 0x383531) // traits fins
+    static let signal = Color(hex: 0xFF5B26) // le voyant : ce qui est choisi, ce qui tourne
+    static let text   = Color(hex: 0xEFEBE2) // texte principal
+    static let dim    = Color(hex: 0x948F85) // texte secondaire
+}
+
+/// Les écritures, comme sur un appareil : des étiquettes étroites en capitales, des chiffres de compteur,
+/// et un titre à empattements pour l'écran d'achat.
+enum Face {
+    static func label(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
+        .system(size: size, weight: weight).width(.condensed)
+    }
+
+    static func digits(_ size: CGFloat, weight: Font.Weight = .medium) -> Font {
+        .system(size: size, weight: weight, design: .monospaced)
+    }
+
+    static func title(_ size: CGFloat) -> Font {
+        .system(size: size, weight: .bold, design: .serif)
+    }
 }
 
 // MARK: - Retours haptiques
