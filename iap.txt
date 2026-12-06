@@ -1,0 +1,15 @@
+APP_ID 6843683716
+ok     achat déjà créé, état MISSING_METADATA
+ok     textes en-US
+ok     textes fr-FR
+ok     prix 6.99 € (base France)
+       prix réglé : [(None, None)]
+ok     disponibilité (175 pays)
+ok     réservation de la capture
+ok     capture envoyée
+
+achat com.padelup.dejavu.pro | Rewind Mirror Pro | type NON_CONSUMABLE | état READY_TO_SUBMIT
+   fr-FR | Rewind Mirror Pro | Longs différés, ralenti, pause, clips enregistrés
+   en-US | Rewind Mirror Pro | Long delays, slow motion, freeze, save clips
+
+ACHAT PRÊT
