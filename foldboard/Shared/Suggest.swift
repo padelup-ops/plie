@@ -571,6 +571,41 @@ final class KBSuggest {
     }
 
     /// Les mots courants qui commencent comme `word` (sans tenir compte des accents), du plus fréquent au moins fréquent.
+    // MARK: Ce qui peut être proposé dans la barre
+    //
+    // Les listes de mots viennent de sous-titres de films : on y trouve des noms (anderson, rwanda), des sigles (kgb,
+    // cnn), des mots d'autres langues (hsiao, bhai), des erreurs de lecture (lnspector, hlgh-pltched) et des mots à
+    // tirets. Ils restent connus (jamais « corrigés »), mais ne sont plus proposés. Le juge : le correcteur d'iOS, qui
+    // refuse en minuscules ce qui n'est pas un mot courant (Brett a dressé une liste de plus de 400 mots).
+    private var suggestableCache: [String: Bool] = [:]
+    static let adultWords: Set<String> = ["porn", "porno", "pornography", "pornographic", "tit", "tits", "titty", "titties",
+        "boob", "boobs", "booby", "boobies", "xxx", "dildo", "cum", "slut", "whore", "penis", "vagina", "nude", "nudes", "horny"]
+    static let shortWords: Set<String> = ["a", "i", "ah", "am", "an", "as", "at", "aw", "be", "by", "do", "eh", "go", "ha", "he",
+        "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "ok", "on", "or", "ox", "so", "to", "uh", "um", "up", "us", "we",
+        "ya", "yo", "yes", "à", "au", "ça", "ce", "de", "du", "en", "et", "il", "je", "la", "le", "ma", "mi", "mo", "ne", "ni", "on",
+        "ou", "où", "sa", "se", "si", "ta", "te", "tu", "un", "va", "vu", "y"]
+
+    func suggestable(_ word: String) -> Bool {
+        let low = word.lowercased()
+        if mine[low] != nil || capitals[low] != nil || names[low] != nil || KBWordStore.shared.count(low) >= 3 { return true }
+        if let c = suggestableCache[low] { return c }
+        var ok = true
+        if low.contains(where: { !$0.isLetter && $0 != "’" && $0 != "'" }) {
+            ok = false                      // tirets, points, chiffres
+        } else if Self.adultWords.contains(low) {
+            ok = false
+        } else if low.count <= 2 {
+            ok = Self.shortWords.contains(low)
+        } else if !low.contains(where: { "aeiouyàâäéèêëîïôöùûüœæ".contains($0) }) {
+            ok = ["hmm", "shh", "psst", "pfft", "brr", "grr", "hm", "mm", "nth", "tsk", "zzz"].contains(low)   // sigles
+        } else if isMisspelled(low) {
+            ok = false                      // noms propres, autres langues, erreurs de lecture
+        }
+        if suggestableCache.count > 4000 { suggestableCache.removeAll() }
+        suggestableCache[low] = ok
+        return ok
+    }
+
     private func listCompletions(_ word: String, limit: Int) -> [String] {
         let key = word.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
         guard key.count >= 1 else { return [] }
@@ -840,7 +875,8 @@ final class KBSuggest {
             if !start, let prev { out = Array(KBWordStore.shared.next(after: prev, limit: 3).filter { KBWordStore.shared.pair(prev, $0) >= 2 }.prefix(2)) }
             // Le modèle de langue a appris sur des phrases d'exemple pleines de « Tom » et « Mary » : jamais proposés,
             // sauf si c'est un de tes contacts ou de tes mots.
-            for w in lm.next(before: before, limit: 8) where out.count < 3 && !out.contains(w)
+            // Et rien que la barre ne puisse proposer : après un prénom, plus de nom de famille au hasard (Brett).
+            for w in lm.next(before: before, limit: 12) where out.count < 3 && !out.contains(w) && suggestable(w)
                 && (!Self.sampleNames.contains(w.lowercased()) || names[w.lowercased()] != nil || mine[w.lowercased()] != nil) { out.append(w) }
         }
         if out.isEmpty, !start, let prev {
@@ -1644,6 +1680,7 @@ final class KBSuggest {
                 && w.count > word.count && !pool.contains(w) { pool.append(w) }
             pool = pool.map { ($0, lm.score($0, before: before) ?? -20) }.sorted { $0.1 > $1.1 }.map { $0.0 }
         }
+        pool = pool.filter { suggestable($0) }
         for c in pool.prefix(3) where !completions.contains(where: { $0.lowercased() == c.lowercased() }) { completions.append(c) }
         if completions.isEmpty {
             completions = (checker.completions(forPartialWordRange: range, in: word, language: language) ?? [])

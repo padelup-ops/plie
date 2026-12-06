@@ -671,6 +671,7 @@ print("RESULT dictee sens_traduction \(dictOK ? "yes" : "no") (sur \(dirCases.co
 let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
 let numberTintOK = KeyboardCanvas.verifyNumberRowTint()
 let properOK = KeyboardCanvas.verifyProperNouns()
+let cleanOK = KeyboardCanvas.verifySuggestable()
 let emojiOK: Bool = {
     let all = KBEmoji.categories.flatMap { $0.list }
     let thumbs = EmojiData.tones["👍"]
@@ -684,7 +685,7 @@ let emojiOK: Bool = {
     return ok
 }()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }

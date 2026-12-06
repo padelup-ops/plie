@@ -6277,6 +6277,25 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     /// Duo ouvert à moitié plié : deux moitiés, le raccourci sur « coupé » ; « Toute la largeur » choisi l'emporte ;
     /// l'option coupée, rien ne change. Et le raccourci suit l'écran quand le contexte change.
+    /// La barre ne propose plus les noms, sigles, mots d'autres langues et erreurs des sous-titres (liste de Brett), mais
+    /// toujours les mots courants.
+    static func verifySuggestable() -> Bool {
+        let s = KBSuggest()
+        s.language = "en_US"
+        let bad = ["pornography", "porn", "qaeda", "wtc-swe", "wgbh", "ziri", "ehm", "rwanda", "hmm-mm", "http", "hsiao",
+                   "hlgh-pltched", "tzu", "tlhe", "yvette", "uwu", "ueno", "iqbal", "ibrahim", "xviii", "ppm", "ptsd", "pwned", "ahmed",
+                   "ssh", "sgt", "fyodor", "kgb", "kwon", "lnspector", "lmpossible", "zbz", "cctv", "cnn", "bjorn", "ncis", "mstoll",
+                   "xjdqu", "titties", "boobs", "ko", "su", "jo", "ki", "anderson", "kavanaugh", "bezos", "hsu", "ijust", "srjanapala",
+                   "fnms-scratch", "lce-cream", "ln-law", "xiao-mei", "kkae-cheol", "rok-hwan", "ylang-ylang's", "tv-show"]
+        let good = ["people", "because", "really", "eon", "rye", "zucchini", "ozone", "haste", "market", "haven", "iris",
+                    "about", "thanks", "tomorrow", "beautiful", "hmm", "ok", "it", "don’t"]
+        let passed = bad.filter { s.suggestable($0) }
+        let refused = good.filter { !s.suggestable($0) }
+        let ok = passed.count * 10 <= bad.count && refused.isEmpty
+        print("RESULT suggestions propres : \(bad.count - passed.count)/\(bad.count) refusés, encore proposés \(passed), mots courants refusés \(refused) \(ok ? "yes" : "no")")
+        return ok
+    }
+
     /// Les noms propres tapés en minuscules prennent leur majuscule (Brett), les mots courants non (will, mark, love).
     static func verifyProperNouns() -> Bool {
         let s = KBSuggest()
