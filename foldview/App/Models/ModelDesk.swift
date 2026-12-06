@@ -286,7 +286,8 @@ final class ModelDesk {
                 // Au-delà d'une demi-unité de dégagement, toutes les places se valent.
                 var clear: Float = 0.5
                 for other in taken { clear = min(clear, apart(seat, other)) }
-                var score: Float = clear - 0.08 * v
+                // Derrière l'horloge, un objet ne se voit pas : on préfère nettement le devant de la pièce.
+                var score: Float = clear - 0.08 * v - (v > 0.6 ? 0.25 : 0)
                 if let heart { score = clear - 0.3 * abs(v - heart) - 0.05 * abs(u - 0.5) }
                 if score > bestScore {
                     bestScore = score

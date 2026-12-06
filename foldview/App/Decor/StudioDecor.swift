@@ -95,9 +95,9 @@ final class StudioDecor: Decor {
     func spots(_ anchors: RoomAnchors) -> [Slot: Placement] {
         // Le présentoir reste libre : l'horloge se range au fond, les compagnons sur les côtés.
         return [
-            .clock: .floor(0.5, 0.9, scale: 0.62),
-            .aquarium: .floor(0.2, 0.74, scale: 0.8),
-            .character: .floor(0.82, 0.72, scale: 0.85),
+            .clock: .floor(0.2, 0.88, scale: 0.62),
+            .aquarium: .floor(0.82, 0.9, scale: 0.8),
+            .character: .floor(0.84, 0.6, scale: 0.85),
         ]
     }
 
