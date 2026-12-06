@@ -35,7 +35,7 @@ struct ControlDeck: View {
         } else if session.replay.mode == .loop {
             ratePicker
         } else if session.showWheelHint {
-            hint(T("Plie le téléphone pour remonter le temps.", "Fold the phone to go back in time."))
+            hint(T("Geste raté ? Plie le téléphone pour le revoir.", "Missed a move? Fold the phone to see it again."))
         }
     }
 

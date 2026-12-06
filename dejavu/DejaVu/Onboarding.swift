@@ -23,7 +23,7 @@ enum IntroScene: Hashable {
         switch self {
         case .echo: return T("Ton reflet a quelques secondes de retard.", "Your reflection runs a few seconds late.")
         case .ruler: return T("Tu choisis de combien.", "You choose by how much.")
-        case .fold: return T("Plie le téléphone, le temps recule.", "Fold the phone, time rewinds.")
+        case .fold: return T("Raté ? Plie, tu le revois.", "Missed it? Fold to see it again.")
         case .outer: return T("Tu filmes, l'autre se voit.", "You film, they watch themselves.")
         }
     }
@@ -37,8 +37,8 @@ enum IntroScene: Hashable {
             return T("Touche un cran de la règle : 2 secondes pour un geste court, jusqu'à 60 pour un enchaînement.",
                      "Tap a notch on the ruler: 2 seconds for a short move, up to 60 for a full routine.")
         case .fold:
-            return T("Plus tu plies, plus tu remontes loin, jusqu'à 10 secondes. Déplie : tu reviens au miroir.",
-                     "The more you fold, the further back you go, up to 10 seconds. Unfold: back to the mirror.")
+            return T("Ton geste est déjà passé à l'écran ? Plie le téléphone : l'image remonte, jusqu'à 10 secondes, et s'arrête dessus. Déplie : le miroir repart.",
+                     "Your move already went by on screen? Fold the phone: the picture goes back, up to 10 seconds, and holds on it. Unfold: the mirror runs again.")
         case .outer:
             return T("Les caméras arrière filment. L'écran extérieur montre son reflet à la personne filmée ; toi, tu gardes le direct et les commandes.",
                      "The rear cameras film. The outer screen shows the replay to the person filmed; you keep the live view and the controls.")
@@ -416,27 +416,34 @@ private enum IntroArt {
     // MARK: Planche 3 : plier, c'est remonter le temps
 
     static func fold(_ context: inout GraphicsContext, size: CGSize, time: Double) {
-        let moment = cycle(time, 5.2)
+        // Une petite histoire en boucle : le geste file dans le passé, on plie pour le retrouver, on déplie.
+        let moment = cycle(time, 7)
+        let missed = 6.0
+        let gone = ease(moment / 1.4)
         let bend: Double
-        if moment < 0.8 {
+        if moment < 1.8 {
             bend = 0
-        } else if moment < 2.3 {
-            bend = ease((moment - 0.8) / 1.5)
-        } else if moment < 3.1 {
+        } else if moment < 3.3 {
+            bend = ease((moment - 1.8) / 1.5)
+        } else if moment < 4.9 {
             bend = 1
-        } else if moment < 4.4 {
-            bend = 1 - ease((moment - 3.1) / 1.3)
+        } else if moment < 6.2 {
+            bend = 1 - ease((moment - 4.9) / 1.3)
         } else {
             bend = 0
         }
+        let found = bend > 0.97
+        let presence = moment > 6.2 ? max(0, 1 - (moment - 6.2) / 0.6) : 1
 
-        // La piste du temps : le présent à droite, la tête de lecture qui recule.
+        // La piste du temps : le présent à droite, la tête de lecture qui recule jusqu'au geste.
         let left = size.width * 0.12
         let right = size.width * 0.88
-        let track = size.height * 0.3
-        let head = right - (right - left) * CGFloat(bend) * 0.82
-        digits(&context, offsetText(bend * 8.2), at: CGPoint(x: size.width / 2, y: size.height * 0.14),
-               size: min(size.height * 0.13, 44), color: bend > 0.02 ? Tint.signal : Tint.text)
+        let track = size.height * 0.34
+        let reach = (right - left) * CGFloat(missed / 10)
+        let head = right - reach * CGFloat(bend)
+        let spot = CGPoint(x: right - reach * CGFloat(gone), y: track)
+        digits(&context, offsetText(bend * missed), at: CGPoint(x: size.width / 2, y: size.height * 0.12),
+               size: min(size.height * 0.12, 40), color: bend > 0.02 ? Tint.signal : Tint.text)
         for step in 0...10 {
             let x = left + (right - left) * CGFloat(step) / 10
             line(&context, from: CGPoint(x: x, y: track - (step % 5 == 0 ? 8 : 4)), to: CGPoint(x: x, y: track), color: Tint.text.opacity(0.45), width: 1)
@@ -447,10 +454,22 @@ private enum IntroArt {
         label(&context, "−10 s", at: CGPoint(x: left, y: track + 20), color: Tint.dim)
         label(&context, T("MAINTENANT", "NOW"), at: CGPoint(x: right, y: track + 20), color: Tint.dim, anchor: .trailing)
 
+        // Le geste qu'on veut revoir : un repère qui s'éloigne du présent, et que la tête de lecture vient rechercher.
+        let mark = Path(ellipseIn: CGRect(x: spot.x - 6, y: spot.y - 6, width: 12, height: 12))
+        if found {
+            pulse(&context, at: spot, time: time)
+        } else {
+            context.fill(mark, with: .color(Tint.ink))
+            context.stroke(mark, with: .color(Tint.text.opacity(presence)), lineWidth: 2)
+        }
+        let caption = found ? T("TU LE REVOIS", "THERE IT IS") : gone < 0.98 ? T("TON GESTE", "YOUR MOVE") : T("DÉJÀ PASSÉ", "ALREADY GONE")
+        label(&context, caption, at: CGPoint(x: min(spot.x, right - 34), y: track - 24),
+              color: (found ? Tint.signal : Tint.text).opacity(presence))
+
         // Le téléphone vu par la tranche : deux moitiés autour de la charnière.
         let hinge = CGPoint(x: size.width / 2, y: size.height * 0.82)
         let half = min(size.width * 0.3, size.height * 0.36)
-        let tilt = bend * 29 * Double.pi / 180
+        let tilt = bend * 17.5 * Double.pi / 180
         let reachX = CGFloat(cos(tilt)) * half
         let reachY = CGFloat(sin(tilt)) * half
         line(&context, from: CGPoint(x: hinge.x - half, y: hinge.y), to: CGPoint(x: hinge.x + half, y: hinge.y), color: Tint.line, width: 1.5, dash: [4, 5])
@@ -458,7 +477,7 @@ private enum IntroArt {
         line(&context, from: hinge, to: CGPoint(x: hinge.x + reachX, y: hinge.y - reachY), color: Tint.text, width: 6)
         let knuckle = CGRect(x: hinge.x - 5, y: hinge.y - 5, width: 10, height: 10)
         context.fill(Path(ellipseIn: knuckle), with: .color(Tint.signal))
-        digits(&context, "\(Int((180 - bend * 58).rounded()))°", at: CGPoint(x: hinge.x, y: hinge.y + 20), size: 13, color: Tint.dim)
+        digits(&context, "\(Int((180 - bend * 35).rounded()))°", at: CGPoint(x: hinge.x, y: hinge.y + 20), size: 13, color: Tint.dim)
 
         // Les deux mains poussent les bords vers le haut.
         if bend > 0.02 && bend < 0.98 {

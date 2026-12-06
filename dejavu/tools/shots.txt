@@ -3,4 +3,4 @@
 # routes : mirror loop frozen wheel grid paywall settings, bend (on plie vraiment, et vite, la charnière du simulateur),
 # intro1 à intro4 (les planches de la présentation) et guide1 à guide4 (le guide posé sur l'interface).
 poses=open close
-routes=guide1 guide2 guide3 guide4
+routes=intro3 guide1 guide2 guide3 guide4
