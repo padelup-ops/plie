@@ -72,61 +72,70 @@ final class ReplayLayerView: UIView {
 
 // MARK: - Le direct
 
-/// L'aperçu de la caméra, sans différé, pour la personne qui tient le téléphone (console du coach).
-/// `token` change quand la caméra vient d'être réglée, pour recaler la rotation de l'image.
-struct LivePreview: UIViewRepresentable {
-    let session: AVCaptureSession
-    let token: Int
+/// Ce que la caméra voit à l'instant, sans différé, pour la personne qui tient le téléphone (console du coach).
+/// Les images viennent tout droit de `CameraEngine`, déjà remises droites.
+struct LiveView: UIViewRepresentable {
+    let camera: CameraEngine
+    let mirrored: Bool
 
-    func makeUIView(context: Context) -> PreviewLayerView {
-        let view = PreviewLayerView()
-        view.backgroundColor = .black
-        view.isUserInteractionEnabled = false
-        view.previewLayer.session = session
-        view.previewLayer.videoGravity = .resizeAspectFill
+    final class Coordinator {
+        let camera: CameraEngine
+        init(camera: CameraEngine) { self.camera = camera }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(camera: camera) }
+
+    func makeUIView(context: Context) -> LiveLayerView {
+        let view = LiveLayerView()
+        view.apply(mirrored: mirrored)
+        camera.addLive(view.videoLayer)
         return view
     }
 
-    func updateUIView(_ view: PreviewLayerView, context: Context) {
-        view.attachRotationIfNeeded()
+    func updateUIView(_ view: LiveLayerView, context: Context) {
+        view.apply(mirrored: mirrored)
+    }
+
+    static func dismantleUIView(_ view: LiveLayerView, coordinator: Coordinator) {
+        coordinator.camera.removeLive(view.videoLayer)
     }
 }
 
-final class PreviewLayerView: UIView {
-    override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+final class LiveLayerView: UIView {
+    let videoLayer = AVSampleBufferDisplayLayer()
 
-    var previewLayer: AVCaptureVideoPreviewLayer {
-        // La classe de la couche est fixée juste au-dessus.
-        // swiftlint:disable:next force_cast
-        layer as! AVCaptureVideoPreviewLayer
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setUp()
     }
 
-    private var coordinator: AVCaptureDevice.RotationCoordinator?
-    private var observation: NSKeyValueObservation?
-    private weak var observedDevice: AVCaptureDevice?
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setUp()
+    }
+
+    private func setUp() {
+        backgroundColor = .black
+        clipsToBounds = true
+        isUserInteractionEnabled = false
+        videoLayer.videoGravity = .resizeAspectFill
+        videoLayer.backgroundColor = UIColor.black.cgColor
+        layer.addSublayer(videoLayer)
+    }
+
+    func apply(mirrored: Bool) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        videoLayer.setAffineTransform(mirrored ? CGAffineTransform(scaleX: -1, y: 1) : .identity)
+        CATransaction.commit()
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        attachRotationIfNeeded()
-    }
-
-    /// Suit la rotation de l'objectif en service ; à rappeler quand l'objectif change.
-    func attachRotationIfNeeded() {
-        guard let device = previewLayer.session?.inputs
-                .compactMap({ $0 as? AVCaptureDeviceInput })
-                .first(where: { $0.device.hasMediaType(.video) })?
-                .device,
-              device !== observedDevice else { return }
-        observedDevice = device
-        let newCoordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
-        coordinator = newCoordinator
-        observation = newCoordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) { [weak self] coordinator, _ in
-            let angle = coordinator.videoRotationAngleForHorizonLevelPreview
-            DispatchQueue.main.async {
-                guard let connection = self?.previewLayer.connection,
-                      connection.isVideoRotationAngleSupported(angle) else { return }
-                connection.videoRotationAngle = angle
-            }
-        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        videoLayer.bounds = CGRect(origin: .zero, size: bounds.size)
+        videoLayer.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        CATransaction.commit()
     }
 }

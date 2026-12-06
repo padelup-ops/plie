@@ -86,13 +86,21 @@ enum Posture: Equatable {
     case open     // Duo grand ouvert (écrans dos à dos)
 
     /// Déduit la posture depuis l'angle de la charnière et la taille de la fenêtre.
-    /// - nil angle ou angle < 40° → .single
-    /// - angle 40°..<150° et height > width → .tabletop
+    /// - pas de charnière, ou téléphone refermé (moins de 40° environ) → .single
+    /// - entrouvert (moins de 150° environ) et tenu debout → .tabletop
     /// - sinon → .open
-    static func from(angle: Double?, size: CGSize) -> Posture {
+    /// Chaque seuil a une marge selon la posture en cours : un téléphone tenu juste à la limite ne passe pas
+    /// sans arrêt d'une mise en page (et d'une caméra) à l'autre.
+    static func from(angle: Double?, size: CGSize, current: Posture = .single) -> Posture {
         guard let angle else { return .single }
-        if angle < 40 { return .single }
-        if angle < 150 && size.height > size.width { return .tabletop }
-        return .open
+        if angle < (current == .single ? 45 : 35) { return .single }
+        guard size.height > size.width else { return .open }
+        let flat: Double
+        switch current {
+        case .open: flat = 142
+        case .tabletop: flat = 158
+        case .single: flat = 150
+        }
+        return angle < flat ? .tabletop : .open
     }
 }

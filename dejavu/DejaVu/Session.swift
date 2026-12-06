@@ -51,18 +51,22 @@ final class Session {
 
     @ObservationIgnored private var hingeAngle: Double?
     @ObservationIgnored private var lastSize: CGSize = .zero
-    /// L'angle de repos : la charnière la plus ouverte vue depuis que la molette est au repos.
-    @ObservationIgnored private var wheelRest: Double?
+    /// Les dernières mesures de la charnière (une seconde et demie) : la molette ne prend l'image que sur un pli franc,
+    /// pas quand le téléphone se détend lentement dans les mains.
+    @ObservationIgnored private var hingeTrail: [(time: CFTimeInterval, angle: Double)] = []
     /// L'angle où le recul vaut zéro, la course qui parcourt tout l'historique, et la position de départ dans le clip.
     @ObservationIgnored private var wheelBase = 0.0
     @ObservationIgnored private var wheelTravel = 60.0
     @ObservationIgnored private var wheelStartScrub = 0.0
     @ObservationIgnored private var wheelStep = 0
     @ObservationIgnored private var wheelMaxBend = 0.0
-    /// La dernière mesure de la charnière : restée là plus d'une demi-seconde, c'est son angle de repos.
-    @ObservationIgnored private var hingeSeenAngle: Double?
-    @ObservationIgnored private var hingeSeenAt: CFTimeInterval = 0
     @ObservationIgnored private var wheelStopTask: Task<Void, Never>?
+    /// La molette tenue sans bouger : au bout de quelques secondes, le miroir reprend tout seul.
+    @ObservationIgnored private var wheelHeldAngle = 0.0
+    @ObservationIgnored private var wheelIdleTask: Task<Void, Never>?
+    /// Le changement d'objectif attend que la posture soit posée.
+    @ObservationIgnored private var lensTask: Task<Void, Never>?
+    @ObservationIgnored private var wasAway = false
     /// Pause au bouton : l'angle et la position au moment où l'image s'est arrêtée.
     @ObservationIgnored private var jogAngle: Double?
     @ObservationIgnored private var jogScrub = 0.0
@@ -148,23 +152,32 @@ final class Session {
     }
     #endif
 
-    /// L'app passe au premier plan ou le quitte.
-    func setActive(_ active: Bool) {
-        camera.isPaused = !active
-        UIApplication.shared.isIdleTimerDisabled = active
-        if active {
+    /// L'app passe au premier plan, est recouverte un instant, ou part à l'arrière-plan.
+    func phaseChanged(_ phase: ScenePhase) {
+        switch phase {
+        case .active:
+            camera.isPaused = false
+            UIApplication.shared.isIdleTimerDisabled = true
             switch cameraState {
             case .running:
-                // Ce qui a été filmé avant la pause n'a plus de sens : le différé repart de zéro.
-                replay.reset()
+                // Ce qui a été filmé avant le départ n'a plus de sens : le différé repart de zéro.
+                // Un simple voile (centre de contrôle, bannière, téléphone qu'on déplie) ne remet rien à zéro.
+                if wasAway { replay.reset() }
+                camera.ensureRunning()
                 replay.start()
             case .denied:
                 start()
             case .asking:
                 break
             }
-        } else {
+            wasAway = false
+        case .background:
+            wasAway = true
+            camera.isPaused = true
+            UIApplication.shared.isIdleTimerDisabled = false
             replay.stop()
+        default:
+            break
         }
     }
 
@@ -177,9 +190,12 @@ final class Session {
     }
 
     private func select(_ next: CameraEngine.Lens) {
+        lensTask?.cancel()
+        lensTask = nil
+        let changed = next != lens || camera.lens != next
         lens = next
         mirrored = next == .front
-        guard cameraState == .running else { return }
+        guard cameraState == .running, changed else { return }
         #if DEBUG
         if DemoFeed.isOn {
             mirrored = false
@@ -212,15 +228,26 @@ final class Session {
     }
 
     private func updatePosture(size: CGSize) {
-        let next = Posture.from(angle: hingeAngle, size: size)
+        let next = Posture.from(angle: hingeAngle, size: size, current: posture)
         guard next != posture else { return }
         // Image arrêtée : la charnière sert de molette, on ne change pas de mise en page sous les doigts.
         if replay.mode == .frozen && next != .single { return }
         posture = next
-        // Ouvert : les caméras arrière et l'écran extérieur regardent la personne filmée.
-        // Fermé ou à moitié plié : on se regarde soi-même, avec la caméra avant.
-        let wanted: CameraEngine.Lens = next == .open ? .back : .front
-        if next == .open && lens == .ultraWide { return }
+        // Changer d'objectif coûte cher et remet le différé à zéro : on attend que le téléphone soit posé dans sa posture.
+        lensTask?.cancel()
+        lensTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled, let self else { return }
+            self.lensTask = nil
+            self.matchLensToPosture()
+        }
+    }
+
+    /// Ouvert : les caméras arrière et l'écran extérieur regardent la personne filmée.
+    /// Fermé ou à moitié plié : on se regarde soi-même, avec la caméra avant.
+    private func matchLensToPosture() {
+        let wanted: CameraEngine.Lens = posture == .open ? .back : .front
+        if posture == .open && lens == .ultraWide { return }
         if lens != wanted { select(wanted) }
     }
 
@@ -230,16 +257,10 @@ final class Session {
     /// qu'on plie. En dépliant, on revient vers le présent ; revenu à l'angle de départ, le miroir reprend tout seul.
     private func turnWheel(_ angle: Double?) {
         guard wheelOn, cameraState == .running, let angle else {
-            if wheelShowing { replay.resume() }
-            wheelActive = false
-            wheelRest = angle
+            releaseWheel(at: angle, resume: true)
             return
         }
         let now = CACurrentMediaTime()
-        // La charnière dérive un peu toute seule : l'angle de repos est celui où elle s'est posée, pas le plus grand jamais vu.
-        if !wheelActive, let seen = hingeSeenAngle, now - hingeSeenAt > 0.5 { wheelRest = seen }
-        hingeSeenAngle = angle
-        hingeSeenAt = now
         if wheelActive {
             // Un bouton a repris la main (reprendre, ralenti, autre différé).
             guard replay.mode == .frozen else {
@@ -262,29 +283,29 @@ final class Session {
             }
             wheelMaxBend = max(wheelMaxBend, bend)
             applyWheel(bend: bend)
-            // En butée sans bouger : même conclusion, un peu plus tard.
-            wheelStopTask?.cancel()
-            wheelStopTask = nil
-            if bend >= wheelTravel {
+            // En butée sans en sortir : même conclusion, un peu plus tard.
+            if bend < wheelTravel {
+                wheelStopTask?.cancel()
+                wheelStopTask = nil
+            } else if wheelStopTask == nil {
                 wheelStopTask = Task { [weak self] in
                     try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    guard !Task.isCancelled, let self, self.wheelShowing, let now = self.hingeAngle else { return }
-                    self.releaseWheel(at: now, resume: true)
+                    guard !Task.isCancelled, let self, self.wheelShowing else { return }
+                    self.releaseWheel(at: self.hingeAngle, resume: true)
                     self.updatePosture(size: self.lastSize)
                 }
             }
+            if abs(angle - wheelHeldAngle) > 1.5 { holdWheel(at: angle) }
             return
         }
-        // Au repos : l'angle de repos suit le téléphone quand on l'ouvre ; il faut le plier franchement pour prendre l'image.
-        guard replay.mode == .delayed, replay.warmup == 0, angle >= 40, let rest = wheelRest, angle <= rest else {
-            wheelRest = angle
-            return
-        }
-        guard angle < rest - 8 else { return }
-        guard replay.freeze() else {
-            wheelRest = angle
-            return
-        }
+        // Au repos. La référence est l'angle le plus ouvert de la dernière seconde et demie : un pli franc prend l'image,
+        // un téléphone qui se referme lentement dans les mains ne prend rien.
+        let cut = now - 1.5
+        while hingeTrail.count > 1, hingeTrail[1].time <= cut { hingeTrail.removeFirst() }
+        let rest = hingeTrail.map(\.angle).max()
+        hingeTrail.append((time: now, angle: angle))
+        guard replay.mode == .delayed, replay.warmup == 0, angle >= 40, let rest, rest - angle >= 9 else { return }
+        guard replay.freeze() else { return }
         wheelActive = true
         wheelBase = rest - 4
         // Toute l'histoire tient avant que le téléphone ne soit refermé.
@@ -296,7 +317,20 @@ final class Session {
             wheelDiscovered = true
             UserDefaults.standard.set(true, forKey: "dv.wheelUsed")
         }
+        holdWheel(at: angle)
         applyWheel(bend: max(0, wheelBase - angle))
+    }
+
+    /// La molette vient de bouger : si elle reste là huit secondes, le miroir reprend (l'image ne reste jamais coincée).
+    private func holdWheel(at angle: Double) {
+        wheelHeldAngle = angle
+        wheelIdleTask?.cancel()
+        wheelIdleTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard !Task.isCancelled, let self, self.wheelShowing else { return }
+            self.releaseWheel(at: self.hingeAngle, resume: true)
+            Haptic.tap()
+        }
     }
 
     private func applyWheel(bend: Double) {
@@ -315,9 +349,12 @@ final class Session {
     private func releaseWheel(at angle: Double?, resume: Bool) {
         wheelStopTask?.cancel()
         wheelStopTask = nil
+        wheelIdleTask?.cancel()
+        wheelIdleTask = nil
         if resume && wheelShowing { replay.resume() }
         wheelActive = false
-        wheelRest = angle
+        // On repart de l'angle où l'on est : il faudra un nouveau pli franc pour reprendre l'image.
+        hingeTrail = angle.map { [(time: CACurrentMediaTime(), angle: $0)] } ?? []
     }
 
     func setWheel(_ on: Bool) {

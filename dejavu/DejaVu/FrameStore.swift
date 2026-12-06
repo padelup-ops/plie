@@ -39,6 +39,9 @@ final class FrameStore {
 
     func append(_ frame: StoredFrame) {
         lock.lock()
+        // Un trou dans la capture (app mise de côté, caméra interrompue) : ce qui précède ne se raccorde plus au présent,
+        // le différé repart de zéro au lieu de rester figé sur la dernière image d'avant.
+        if let last = frames.last, frame.time - last.time > 1 { frames.removeAll(keepingCapacity: true) }
         frames.append(frame)
         dropOld()
         lock.unlock()

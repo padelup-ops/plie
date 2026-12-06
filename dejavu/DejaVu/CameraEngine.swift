@@ -22,7 +22,13 @@ final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
 
     private let queue = DispatchQueue(label: "app.dejavu.camera")
     private let output = AVCaptureVideoDataOutput()
-    private let ciContext = CIContext(options: nil)
+    private let ciContext = CIContext(options: [.cacheIntermediates: false])
+    /// Les panneaux « direct » : ils reçoivent chaque image telle qu'elle sort de la caméra, sans passer par le différé.
+    private let liveLock = NSLock()
+    private var liveLayers: [AVSampleBufferDisplayLayer] = []
+    private var liveNeedsFlush = false
+    private var liveSize: CGSize = .zero
+    private var observers: [NSObjectProtocol] = []
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private var configured: Lens?
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
@@ -31,6 +37,18 @@ final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
     init(store: FrameStore) {
         self.store = store
         super.init()
+        // La caméra peut s'arrêter toute seule (erreur du système, autre app qui la prend) : on la relance.
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil) { [weak self] _ in
+            self?.ensureRunning()
+        })
+        observers.append(center.addObserver(forName: AVCaptureSession.interruptionEndedNotification, object: session, queue: nil) { [weak self] _ in
+            self?.ensureRunning()
+        })
+    }
+
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
     // MARK: Démarrer, changer d'objectif, arrêter
@@ -67,6 +85,56 @@ final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
         }
     }
 
+    /// Relance la caméra si elle a été réglée puis s'est arrêtée (retour dans l'app, erreur passagère).
+    func ensureRunning() {
+        queue.async {
+            if self.configured != nil && !self.session.isRunning { self.session.startRunning() }
+        }
+    }
+
+    // MARK: Le direct
+
+    /// Abonne un panneau « direct » (fil principal).
+    func addLive(_ layer: AVSampleBufferDisplayLayer) {
+        liveLock.lock()
+        liveLayers.removeAll { $0 === layer }
+        liveLayers.append(layer)
+        liveLock.unlock()
+    }
+
+    func removeLive(_ layer: AVSampleBufferDisplayLayer) {
+        liveLock.lock()
+        liveLayers.removeAll { $0 === layer }
+        liveLock.unlock()
+    }
+
+    /// Sur le fil de la caméra : l'image part telle quelle vers les panneaux « direct », à afficher tout de suite.
+    private func showLive(_ sampleBuffer: CMSampleBuffer, size: CGSize) {
+        liveLock.lock()
+        let layers = liveLayers
+        var flush = liveNeedsFlush
+        liveNeedsFlush = false
+        liveLock.unlock()
+        guard !layers.isEmpty else { return }
+        // L'image change de forme quand on tourne le téléphone ou qu'on change d'objectif : on repart d'une couche vide.
+        if size != liveSize {
+            liveSize = size
+            flush = true
+        }
+        if let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: true),
+           CFArrayGetCount(attachments) > 0 {
+            let first = unsafeBitCast(CFArrayGetValueAtIndex(attachments, 0), to: CFMutableDictionary.self)
+            CFDictionarySetValue(first,
+                                 Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
+                                 Unmanaged.passUnretained(kCFBooleanTrue).toOpaque())
+        }
+        for layer in layers {
+            let renderer = layer.sampleBufferRenderer
+            if flush || renderer.status == .failed || renderer.requiresFlushToResumeDecoding { renderer.flush() }
+            renderer.enqueue(sampleBuffer)
+        }
+    }
+
     // MARK: Réglage
 
     private func device(for lens: Lens) -> AVCaptureDevice? {
@@ -88,29 +156,17 @@ final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
               let input = try? AVCaptureDeviceInput(device: camera) else { return false }
 
         session.beginConfiguration()
-        defer { session.commitConfiguration() }
-        for old in session.inputs { session.removeInput(old) }
-        if session.canSetSessionPreset(.hd1280x720) {
-            session.sessionPreset = .hd1280x720
-        } else {
-            session.sessionPreset = .high
-        }
-        guard session.canAddInput(input) else {
+        let ok = wire(input)
+        session.commitConfiguration()
+        guard ok else {
             configured = nil
             return false
         }
-        session.addInput(input)
-        if !session.outputs.contains(output) {
-            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
-            output.alwaysDiscardsLateVideoFrames = true
-            output.setSampleBufferDelegate(self, queue: queue)
-            guard session.canAddOutput(output) else {
-                configured = nil
-                return false
-            }
-            session.addOutput(output)
-        }
         configured = lens
+        holdFrameRate(camera)
+        liveLock.lock()
+        liveNeedsFlush = true
+        liveLock.unlock()
 
         // L'image est remise droite dès la capture, quel que soit le sens où l'on tient (ou pose) le téléphone.
         // Elle n'est jamais retournée en miroir ici : le miroir se fait à l'affichage, pas dans les clips gardés.
@@ -122,6 +178,37 @@ final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
         }
         applyRotation(coordinator.videoRotationAngleForHorizonLevelCapture)
         return true
+    }
+
+    /// Entre `beginConfiguration` et `commitConfiguration` : branche l'objectif et la sortie des images.
+    private func wire(_ input: AVCaptureDeviceInput) -> Bool {
+        for old in session.inputs { session.removeInput(old) }
+        if session.canSetSessionPreset(.hd1280x720) {
+            session.sessionPreset = .hd1280x720
+        } else {
+            session.sessionPreset = .high
+        }
+        guard session.canAddInput(input) else { return false }
+        session.addInput(input)
+        if !session.outputs.contains(output) {
+            // Le format natif de la caméra : pas de conversion à chaque image.
+            output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
+            output.alwaysDiscardsLateVideoFrames = true
+            output.setSampleBufferDelegate(self, queue: queue)
+            guard session.canAddOutput(output) else { return false }
+            session.addOutput(output)
+        }
+        return true
+    }
+
+    /// 30 images par seconde, 24 au pire : dans une pièce sombre, l'iPhone ralentit sinon beaucoup la caméra
+    /// pour éclaircir l'image, et le reflet saccade.
+    private func holdFrameRate(_ camera: AVCaptureDevice) {
+        let supported = camera.activeFormat.videoSupportedFrameRateRanges.contains { $0.minFrameRate <= 24 && $0.maxFrameRate >= 30 }
+        guard supported, (try? camera.lockForConfiguration()) != nil else { return }
+        camera.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 30)
+        camera.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 24)
+        camera.unlockForConfiguration()
     }
 
     /// Sur le fil de la caméra.
@@ -138,10 +225,14 @@ final class CameraEngine: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard !isPaused, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        // L'instant de l'image est pris à l'arrivée, avant la compression dont la durée varie.
+        let time = CACurrentMediaTime()
+        // Le direct d'abord : il ne doit jamais attendre la compression.
+        showLive(sampleBuffer, size: CGSize(width: CVPixelBufferGetWidth(pixelBuffer), height: CVPixelBufferGetHeight(pixelBuffer)))
         let image = CIImage(cvPixelBuffer: pixelBuffer)
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         let options: [CIImageRepresentationOption: Any] = [quality: 0.6]
         guard let data = ciContext.jpegRepresentation(of: image, colorSpace: colorSpace, options: options) else { return }
-        store.append(StoredFrame(time: CACurrentMediaTime(), jpeg: data))
+        store.append(StoredFrame(time: time, jpeg: data))
     }
 }

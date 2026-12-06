@@ -33,7 +33,7 @@ struct ControlDeck: View {
         } else if session.replay.mode == .loop {
             ratePicker
         } else if session.showWheelHint {
-            hint(T("Plie doucement le téléphone pour remonter le temps.", "Gently fold the phone to go back in time."))
+            hint(T("Plie le téléphone pour remonter le temps.", "Fold the phone to go back in time."))
         }
     }
 

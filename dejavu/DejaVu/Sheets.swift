@@ -180,7 +180,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(T("Molette temporelle", "Time wheel"))
                                     .font(.system(.body, weight: .semibold))
-                                Text(T("Plie doucement le téléphone : l'image remonte le temps, jusqu'à 10 secondes avant ton reflet. Déplie-le : tu reviens au miroir.", "Gently fold the phone: the picture goes back in time, up to 10 seconds before your replay. Unfold it: back to the mirror."))
+                                Text(T("Plie le téléphone : l'image remonte le temps, jusqu'à 10 secondes avant ton reflet. Déplie-le : tu reviens au miroir.", "Fold the phone: the picture goes back in time, up to 10 seconds before your replay. Unfold it: back to the mirror."))
                                     .font(.system(.footnote, weight: .medium))
                                     .foregroundStyle(Tint.dim)
                             }

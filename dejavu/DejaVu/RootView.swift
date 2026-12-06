@@ -31,7 +31,7 @@ struct RootView: View {
             await session.shop.load()
         }
         .onChange(of: scenePhase) { _, phase in
-            session.setActive(phase == .active)
+            session.phaseChanged(phase)
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             session.replay.handleMemoryWarning()
@@ -209,10 +209,10 @@ private struct LivePane: View {
         if DemoFeed.isOn {
             DemoLiveView()
         } else {
-            LivePreview(session: session.camera.session, token: session.cameraToken)
+            LiveView(camera: session.camera, mirrored: session.mirrored)
         }
         #else
-        LivePreview(session: session.camera.session, token: session.cameraToken)
+        LiveView(camera: session.camera, mirrored: session.mirrored)
         #endif
     }
 
