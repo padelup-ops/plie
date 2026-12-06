@@ -208,8 +208,8 @@ else:
 APP_NOTES = {
     "com.padelup.foldboard": {
         "1.0.34": {
-            "en-US": "• iOS system vibration (Vibrations) is now a short, crisp tick close to Apple's keyboard, and the strength slider works with it.",
-            "fr-FR": "• La vibration système d'iOS (Vibrations) est maintenant un tic court et net, proche du clavier d'Apple, et le curseur de force fonctionne avec elle.",
+            "en-US": "• No more random swipes while tapping: when iOS makes a tap jump to another spot, Foldboard ignores it and fixes the keyboard by itself.\n• iOS system vibration (Vibrations) is now a short, crisp tick close to Apple's keyboard, and the strength slider works with it.",
+            "fr-FR": "• Plus de glissés au hasard en tapant : quand iOS fait sauter un appui ailleurs, Foldboard l'ignore et remet le clavier d'aplomb tout seul.\n• La vibration système d'iOS (Vibrations) est maintenant un tic court et net, proche du clavier d'Apple, et le curseur de force fonctionne avec elle.",
         },
         "1.0.33": {
             "en-US": "• Keys that stop responding where you tap: when iOS sends taps to the wrong place (delete typing k, a swipe line out of nowhere), Foldboard now spots it, ignores those taps and fixes the keyboard by itself.\n• New option: Use iOS system vibration (Vibrations), if your keyboard sometimes stops vibrating.\n• Symbols like ( ) are now properly centered on their keys.",
