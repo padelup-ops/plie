@@ -241,7 +241,9 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
                 let depth = span * current.depthFactor
                 if current.deck > 0.01 {
                     // Les deux moitiés du Duo : la pièce est derrière l'une et sous l'autre.
-                    let sink = current.deck * 0.4 * current.depthFactor
+                    // Le sol est à peine plus bas que le bureau : ce qui y est posé dépasse de la moitié à plat et se
+                    // dresse devant la moitié relevée, comme un objet réel dans le pli.
+                    let sink = current.deck * 0.26 * current.depthFactor
                     layout = RoomLayout(window: window, box: RoomBox(window: window, deck: current.deck, depth: depth, sink: sink),
                                         elevation: current.pose.elevation, deck: window.deck(depth: current.deck))
                 } else {

@@ -29,7 +29,7 @@ struct RootView: View {
                             .frame(height: geo.size.height / 2)
                     }
                 }
-                .overlay { WindowDressing(frame: CGFloat(model.frameWidth / 1000) * model.pointsPerMeter) }
+                .overlay { WindowDressing(frame: CGFloat(model.frameWidth / 1000) * model.pointsPerMeter, shadow: posture == .stand ? 0.07 : 0.24) }
                 if model.arranger.active {
                     ArrangeBar(arranger: model.arranger)
                         .padding(.top, max(14, geo.safeAreaInsets.top + 6))
@@ -106,11 +106,14 @@ extension RootView {
 struct WindowDressing: View {
     /// La largeur du cadre, en points.
     let frame: CGFloat
+    /// L'ombre des bords. Sur l'iPhone Duo plié elle est presque nulle : ce qui se dresse dans le pli sort de l'écran,
+    /// une embrasure sombre le renverrait derrière la vitre.
+    var shadow: Double = 0.24
 
     var body: some View {
         GeometryReader { geo in
             let reach = min(geo.size.width, geo.size.height) * 0.14
-            let shade = [Color.black.opacity(0.24), Color.black.opacity(0)]
+            let shade = [Color.black.opacity(shadow), Color.black.opacity(0)]
             ZStack {
                 LinearGradient(colors: shade, startPoint: .top, endPoint: .bottom)
                     .frame(height: reach).frame(maxHeight: .infinity, alignment: .top)

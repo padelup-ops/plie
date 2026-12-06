@@ -310,9 +310,23 @@ struct RoomAnchors: Equatable {
         return max(0, min(box.height, box.height * (box.frontZ - z) / lean))
     }
 
+    /// La profondeur d'un point du sol ou d'un mur de côté. `back` : de 0 (au pied de l'écran) à 1 (mur du fond).
+    /// Sur l'iPhone Duo plié, 0,5 tombe sur la pliure : la première moitié du chemin est sous la moitié posée à plat,
+    /// la seconde derrière la moitié relevée. Ce qu'un décor pose « au milieu » se dresse donc dans le pli.
+    func z(back: Float) -> Float {
+        guard folded else { return box.frontZ - box.depth * back }
+        return back <= 0.5 ? box.frontZ * (1 - back * 2) : box.backZ * (back * 2 - 1)
+    }
+
+    /// L'inverse de `z(back:)`.
+    func back(z: Float) -> Float {
+        guard folded else { return (box.frontZ - z) / max(0.0001, box.depth) }
+        return z >= 0 ? 0.5 * (1 - z / max(0.0001, box.frontZ)) : 0.5 * (1 + z / min(-0.0001, box.backZ))
+    }
+
     /// Un point du sol. `across` : de 0 (mur gauche) à 1 (mur droit). `back` : de 0 (au pied de l'écran) à 1 (mur du fond).
     func floor(_ across: Float, _ back: Float) -> Vec3 {
-        Vec3(box.minX + box.width * across, box.floorY, box.frontZ - box.depth * back)
+        Vec3(box.minX + box.width * across, box.floorY, z(back: back))
     }
 
     /// Un point du mur du fond. `up` : de 0 (le sol) à 1 (le plafond).
@@ -322,11 +336,11 @@ struct RoomAnchors: Equatable {
 
     /// Un point du mur gauche ou du mur droit.
     func leftWall(_ back: Float, _ up: Float) -> Vec3 {
-        Vec3(box.minX, box.floorY + box.height * up, box.frontZ - box.depth * back)
+        Vec3(box.minX, box.floorY + box.height * up, z(back: back))
     }
 
     func rightWall(_ back: Float, _ up: Float) -> Vec3 {
-        Vec3(box.maxX, box.floorY + box.height * up, box.frontZ - box.depth * back)
+        Vec3(box.maxX, box.floorY + box.height * up, z(back: back))
     }
 
     /// La part du mur du fond (de 0 à 1 en partant du sol) qu'on voit depuis la position de repos des yeux.
@@ -344,7 +358,14 @@ struct RoomAnchors: Equatable {
 
     /// La place que le décor prévoit pour cet objet.
     func spot(_ slot: Slot) -> Placement {
-        spots[slot] ?? RoomAnchors.usualSpot(slot, visible: backWallVisible)
+        var place = spots[slot] ?? RoomAnchors.usualSpot(slot, visible: backWallVisible)
+        if folded, slot == .clock, place.surface == .floor {
+            // iPhone Duo plié : l'horloge se dresse dans le pli, grande, le pied sous la moitié posée et le cadran
+            // devant la moitié relevée. C'est elle qui donne le relief : elle sort de l'écran comme un objet posé là.
+            place.v = 0.52
+            place.scale *= 1.5
+        }
+        return place
     }
 
     /// Les places d'une pièce ordinaire. `visible` : la part du mur du fond qu'on voit (voir `backWallVisible`).
@@ -405,7 +426,7 @@ struct RoomAnchors: Equatable {
     func coordinates(of point: Vec3, on surface: Placement.Surface) -> Vec2 {
         let across = (point.x - box.minX) / max(0.0001, box.width)
         let up = (point.y - box.floorY) / max(0.0001, box.height)
-        let back = (box.frontZ - point.z) / max(0.0001, box.depth)
+        let back = back(z: point.z)
         switch surface {
         case .floor: return Vec2(across, back)
         case .backWall: return Vec2(across, up)
