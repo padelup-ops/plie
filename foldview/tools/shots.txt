@@ -31,3 +31,10 @@ duo | 8-pose-zen | -lang fr -skipIntro YES -hinge 110 -decor zen -clock flip -ti
 duo | 9-pose-panneau | -lang fr -skipIntro YES -hinge 110 -decor zen -panel clock
 # Le film de la page d'achat (9 s, le point de vue se promène tout seul) : repris dans App/Resources/paywall.mp4.
 iphone | @film:paywall | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -aquarium YES -companion wave -sweep YES
+# Les prises de vue de l'aperçu de la fiche App Store (9 secondes chacune, le point de vue se promène).
+iphone | @film:apercu-nuit | -lang fr -skipIntro YES -elevation 70 -time 22:41 -decor night -clock analog -sky rain -sweep YES
+iphone | @film:apercu-vivant | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock analog -aquarium YES -companion wave -sky partlyCloudy -event 14:30|Dentiste -track Nocturne|Chopin -sweep YES
+iphone | @film:apercu-focus | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -countdown 90 -companion work -focus work -sweep YES
+iphone | @film:apercu-serre | -lang fr -skipIntro YES -elevation 70 -time 21:15 -decor greenhouse -clock blocks -sweep YES
+iphone | @film:apercu-noel | -lang fr -skipIntro YES -elevation 70 -time 18:30 -decor christmas -clock flip -timer.effect snow -effect YES -sweep YES
+iphone | @film:apercu-neon | -lang fr -skipIntro YES -elevation 70 -time 23:07 -decor neon -clock neon -sweep YES
