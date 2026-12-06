@@ -35,6 +35,29 @@ export function roomBox(quad, depth) {
   return box;
 }
 
+/** La moitié couchée de l'iPhone Duo plié : l'autre pan de la vitre, à plat devant la pliure (ScreenQuad.deck). */
+export function deckQuad(quad, depth) {
+  const toward = V(0, 0, depth);
+  return {
+    width: quad.width, height: depth,
+    bottomLeft: quad.bottomLeft.clone().add(toward), bottomRight: quad.bottomRight.clone().add(toward),
+    topLeft: quad.bottomLeft.clone(), topRight: quad.bottomRight.clone(),
+    right: V(1, 0, 0), up: V(0, 0, -1), normal: V(0, 1, 0), center: V(0, 0, depth / 2),
+  };
+}
+
+/** La pièce vue par les deux moitiés : creusée de `sink` sous le bureau, du bord avant au fond (RoomBox.init(window:deck:depth:sink:)). */
+export function foldBox(quad, deck, depth, sink) {
+  const corners = [quad.bottomLeft, quad.bottomRight, quad.topLeft, quad.topRight];
+  const xs = corners.map(c => c.x), ys = corners.map(c => c.y), zs = corners.map(c => c.z);
+  const box = {
+    minX: Math.min(...xs), maxX: Math.max(...xs), floorY: Math.min(...ys) - sink, ceilingY: Math.max(...ys),
+    frontZ: Math.max(...zs) + deck, backZ: Math.min(...zs) - depth, folded: true,
+  };
+  box.width = box.maxX - box.minX; box.height = box.ceilingY - box.floorY; box.depth = box.frontZ - box.backZ;
+  return box;
+}
+
 /** Où sont les yeux quand personne n'est suivi (WindowRig.restEye). */
 export function restEye(quad) {
   return quad.center.clone().addScaledVector(quad.normal, 0.55).add(V(0, 0.10, 0));

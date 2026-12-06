@@ -9,9 +9,9 @@
 // t est en secondes (0 à FILM) ; x et y de −1 à 1 ; az et el sont en degrés. Voir capture.mjs (commande « site »).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { applyOffAxis, restEye, roomBox, windowQuad } from './core.js';
+import { applyOffAxis, deckQuad, foldBox, restEye, roomBox, windowQuad } from './core.js';
 import { createDuo } from './duo.js';
-import { buildZenRoom, zenDeckCanvas } from './zen.js';
+import { buildZenRoom } from './zen.js';
 
 const params = new URLSearchParams(location.search);
 const DARK = params.get('studio') === 'dark';   // le studio de la vidéo de présentation : fond noir, liserés froids
@@ -73,10 +73,11 @@ const lens = new THREE.PerspectiveCamera();
 const pane = new THREE.Mesh(new THREE.PlaneGeometry(duo.width, duo.height), new THREE.MeshBasicMaterial({ map: target.texture, toneMapped: false, fog: false }));
 pane.matrixAutoUpdate = false;
 world.add(pane);
-const deckTexture = new THREE.CanvasTexture(zenDeckCanvas(duo.width, duo.height));
-deckTexture.colorSpace = THREE.SRGBColorSpace;
-deckTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-const deck = new THREE.Mesh(new THREE.PlaneGeometry(duo.width, duo.height), new THREE.MeshBasicMaterial({ map: deckTexture, toneMapped: false, fog: false }));
+// La moitié couchée est l'autre pan de la vitre : la même pièce, vue du même œil, avec sa propre projection.
+const deckTarget = new THREE.WebGLRenderTarget(Math.round(duo.width * 26000), Math.round(duo.height * 26000), { samples: 4 });
+deckTarget.texture.colorSpace = THREE.SRGBColorSpace;
+const deckLens = new THREE.PerspectiveCamera();
+const deck = new THREE.Mesh(new THREE.PlaneGeometry(duo.width, duo.height), new THREE.MeshBasicMaterial({ map: deckTarget.texture, toneMapped: false, fog: false }));
 deck.rotation.x = -Math.PI / 2;
 deck.position.set(0, 0.00005, duo.height / 2);
 world.add(deck);
@@ -92,7 +93,7 @@ world.add(paneSheen, deckSheen);
 
 // MARK: La pose
 
-let quad = null, box = null, builtFor = null;
+let quad = null, box = null, builtFor = null, lower = null;
 /** Règle l'angle de la moitié relevée (degrés au-dessus du bureau) et reconstruit la pièce pour cette vitre. */
 function pose(elevationDegrees) {
   const rounded = Math.round(elevationDegrees * 20) / 20;
@@ -101,7 +102,8 @@ function pose(elevationDegrees) {
   const elevation = rounded * Math.PI / 180;
   duo.setElevation?.(elevation);
   quad = windowQuad(duo.width, duo.height, elevation);
-  box = roomBox(quad, Math.max(duo.width, duo.height) * 0.8);
+  lower = deckQuad(quad, duo.height);
+  box = foldBox(quad, duo.height, Math.max(duo.width, duo.height) * 0.8, duo.height * 0.32);
   roomGroup.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose?.(); });
   buildZenRoom(roomGroup, renderer, quad, box, DARK);
   pane.matrix.makeBasis(quad.right, quad.up, quad.normal).setPosition(quad.center);
@@ -132,6 +134,7 @@ function stand(elevationDegrees) {
     }
   });
   quad = windowQuad(duo.width, duo.height * 2, elevation);
+  lower = null;
   box = roomBox(quad, duo.height * 1.1);
   roomGroup.traverse(m => { m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose?.(); });
   buildZenRoom(roomGroup, renderer, quad, box, DARK);
@@ -158,12 +161,12 @@ const FILM = 11;   // secondes
 // La vidéo de présentation : des gros plans qui glissent, coupés net. Par plan : la durée, d'où la caméra regarde
 // (azimut, hauteur, distance, du début à la fin), ce qu'elle vise, son inclinaison sur le côté et sa focale.
 const PROMO = [
-  { time: 2.5, az: [-34, -16], el: [16, 20], dist: [0.165, 0.15], aim: [[-0.008, 0.034, -0.006], [0.004, 0.036, -0.008]], roll: [-14, -10], fov: 30 },
-  { time: 2.1, az: [38, 52], el: [34, 28], dist: [0.15, 0.14], aim: [[0, 0.006, 0.03], [-0.006, 0.008, 0.022]], roll: [9, 12], fov: 32 },
-  { time: 2.3, az: [14, -4], el: [24, 28], dist: [0.2, 0.185], aim: [[0.03, 0.02, -0.07], [0.026, 0.02, -0.07]], roll: [-5, -8], fov: 26 },
-  { time: 2.3, az: [84, 50], el: [10, 14], dist: [0.3, 0.27], aim: [[0, 0.03, 0], [0, 0.03, 0]], roll: [0, 0], fov: 24 },
-  { time: 2.5, az: [-28, -14], el: [30, 24], dist: [0.36, 0.31], aim: [[0, 0.028, 0.012], [0, 0.028, 0.012]], roll: [6, 0], fov: 26, open: [14, 70], lit: [0.12, 1] },
-  { time: 1.3, az: [-14, 16], el: [24, 20], dist: [0.31, 1.1], aim: [[0, 0.028, 0.012], [0, 0.03, 0.01]], roll: [0, 0], fov: 26, away: true },
+  { time: 2.5, az: [-34, -16], el: [22, 26], dist: [0.19, 0.17], aim: [[-0.008, 0.0, -0.004], [0.004, 0.002, -0.006]], roll: [-14, -10], fov: 30 },
+  { time: 2.1, az: [38, 52], el: [40, 34], dist: [0.17, 0.155], aim: [[0, -0.02, 0.035], [-0.006, -0.018, 0.026]], roll: [9, 12], fov: 32 },
+  { time: 2.3, az: [14, -4], el: [26, 30], dist: [0.22, 0.2], aim: [[0.03, -0.012, -0.07], [0.026, -0.012, -0.07]], roll: [-5, -8], fov: 26 },
+  { time: 2.3, az: [84, 50], el: [12, 18], dist: [0.3, 0.27], aim: [[0, 0.02, 0], [0, 0.015, 0]], roll: [0, 0], fov: 24 },
+  { time: 2.5, az: [-28, -14], el: [34, 30], dist: [0.36, 0.31], aim: [[0, 0.02, 0.012], [0, 0.02, 0.012]], roll: [6, 0], fov: 26, open: [14, 70], lit: [0.12, 1] },
+  { time: 1.3, az: [-14, 16], el: [30, 26], dist: [0.31, 1.1], aim: [[0, 0.02, 0.012], [0, 0.025, 0.01]], roll: [0, 0], fov: 26, away: true },
 ];
 const PROMO_TIME = PROMO.reduce((sum, cut) => sum + cut.time, 0);
 
@@ -228,6 +231,12 @@ function draw(spec) {
     renderer.setRenderTarget(target);
     renderer.clear();
     renderer.render(room, lens);
+    renderer.setRenderTarget(null);
+  }
+  if (lower && applyOffAxis(deckLens, eye, lower)) {
+    renderer.setRenderTarget(deckTarget);
+    renderer.clear();
+    renderer.render(room, deckLens);
     renderer.setRenderTarget(null);
   }
   camera.position.copy(eye);

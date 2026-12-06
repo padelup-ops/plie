@@ -101,8 +101,17 @@ export function buildZenRoom(group, renderer, quad, box, live = false) {
   // Les murs de plâtre, la plinthe et la cimaise
   const plaster = paint(0xdccbb0, { side: THREE.DoubleSide });
   panel([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], plaster);
-  panel([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, zt]], plaster);
-  panel([[x1, y0, z1], [x1, y0, z0], [x1, y1, zt], [x1, y1, z1]], plaster);
+  if (box.folded) {
+    // iPhone Duo plié : la vitre a deux pans. Les murs de côté sont sous le bureau, puis derrière la moitié relevée.
+    for (const x of [x0, x1]) {
+      panel([[x, y0, z0], [x, y0, z1], [x, 0, z1], [x, 0, z0]], plaster);
+      panel([[x, 0, 0], [x, 0, z1], [x, y1, z1], [x, y1, zt]], plaster);
+    }
+    panel([[x0, y0, z0], [x1, y0, z0], [x1, 0, z0], [x0, 0, z0]], plaster);
+  } else {
+    panel([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, zt]], plaster);
+    panel([[x1, y0, z1], [x1, y0, z0], [x1, y1, zt], [x1, y1, z1]], plaster);
+  }
   panel([[x0, y1, z1], [x1, y1, z1], [x1, y1, zt], [x0, y1, zt]], paint(0xe6d8c0, { side: THREE.DoubleSide }));
   const dark = paint(0x6b4226);
   const box3 = (w, h, d, material, x, y, z) => { const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)); m.position.set(x, y, z); return m; };
@@ -196,32 +205,4 @@ export function buildZenRoom(group, renderer, quad, box, live = false) {
   sun.shadow.radius = 5;
   group.add(sun, sun.target);
   return group;
-}
-
-/** La moitié posée à plat : le parquet s'y prolonge, avec les commandes de l'app (DeckView). */
-export function zenDeckCanvas(width, height, ppm = 12000) {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(width * ppm);
-  canvas.height = Math.round(height * ppm);
-  const c = canvas.getContext('2d'), cm = ppm / 100;
-  drawPlanks(c, -width / 2, 0, width, height, ppm);
-  // Le jour baisse vers le spectateur.
-  const shade = c.createLinearGradient(0, 0, 0, canvas.height);
-  shade.addColorStop(0, 'rgba(60,30,10,0.04)');
-  shade.addColorStop(1, 'rgba(60,30,10,0.26)');
-  c.fillStyle = shade;
-  c.fillRect(0, 0, canvas.width, canvas.height);
-  const pill = (x, y, w, h, color) => { c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill(); };
-  const y = canvas.height - 1.35 * cm;
-  pill(0.5 * cm, y, 2.9 * cm, 0.85 * cm, 'rgba(30,22,16,0.55)');
-  c.fillStyle = 'rgba(255,255,255,0.92)';
-  c.font = `600 ${0.3 * cm}px -apple-system, Helvetica, Arial, sans-serif`;
-  c.textBaseline = 'middle';
-  c.fillText('10:09', 0.95 * cm, y + 0.44 * cm);
-  c.fillStyle = 'rgba(255,255,255,0.6)';
-  c.font = `500 ${0.24 * cm}px -apple-system, Helvetica, Arial, sans-serif`;
-  c.fillText('70°', 2.35 * cm, y + 0.44 * cm);
-  pill(canvas.width - 2.5 * cm, y, 0.85 * cm, 0.85 * cm, '#f05a1a');
-  pill(canvas.width - 1.4 * cm, y, 0.85 * cm, 0.85 * cm, 'rgba(30,22,16,0.55)');
-  return canvas;
 }
