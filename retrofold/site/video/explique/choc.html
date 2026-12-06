@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+/* Vidéo courte grand public pour X, 1080×1080 : légende mot par mot qui claque (mots clés surlignés en vert),
+   un plan par phrase avec coupe franche (flash + zoom), aucun jargon à l'image. Tout est placé à l'instant voulu
+   par window.seek(t) ; le minutage vient de render.py (window.EXP, VIDEO=choc). */
+:root { --bg0:#070A10; --bg1:#141C28; --ink:#F4F7FA; --dim:#8E9AAC; --green:#56F27A; --red:#FF4D4D; --amber:#FFB454; }
+* { box-sizing:border-box; margin:0; }
+html, body { width:1080px; height:1080px; overflow:hidden; background:radial-gradient(900px 900px at 50% 58%, var(--bg1), var(--bg0) 72%); font-family:"Inter", sans-serif; color:var(--ink); }
+#cap { position:absolute; left:50px; right:50px; top:44px; height:230px; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:4px 20px;
+  font-size:70px; font-weight:900; line-height:1.12; letter-spacing:-.02em; text-align:center; z-index:5; }
+#cap span { display:inline-block; opacity:0; }
+#cap span.hl { background:var(--green); color:#07120B; padding:0 .16em; border-radius:10px; }
+#stage { position:absolute; left:0; right:0; top:270px; bottom:40px; transform-origin:50% 50%; }
+.scene { position:absolute; inset:0; display:none; align-items:center; justify-content:center; }
+#flash { position:absolute; inset:0; background:#fff; opacity:0; z-index:9; pointer-events:none; }
+#bar { position:absolute; left:0; bottom:0; height:10px; width:0; background:var(--green); box-shadow:0 0 20px var(--green); z-index:6; }
+
+/* le téléphone couché, une partie en cours, les touches à l'écran */
+.phone { position:relative; width:820px; height:400px; border-radius:64px; background:#0A0C10; padding:18px; box-shadow:0 0 0 4px #2A3342, 0 50px 120px rgba(0,0,0,.7), 0 0 120px rgba(86,242,122,.12); }
+.phone canvas { width:100%; height:100%; border-radius:48px; display:block; }
+.phone .island { position:absolute; left:34px; top:50%; width:22px; height:96px; margin-top:-48px; background:#000; border-radius:12px; }
+.pad { position:absolute; opacity:.75; }
+.pad.d { left:60px; bottom:44px; width:120px; height:120px; }
+.pad.d i { position:absolute; background:rgba(255,255,255,.55); border-radius:8px; }
+.pad.d i:nth-child(1) { left:40px; top:0; width:40px; height:120px; } .pad.d i:nth-child(2) { left:0; top:40px; width:120px; height:40px; }
+.pad.b { right:56px; bottom:40px; width:132px; height:132px; }
+.pad.b i { position:absolute; width:46px; height:46px; border-radius:50%; background:rgba(255,255,255,.55); }
+.pad.b i:nth-child(1) { left:43px; top:0; } .pad.b i:nth-child(2) { right:0; top:43px; } .pad.b i:nth-child(3) { left:43px; bottom:0; } .pad.b i:nth-child(4) { left:0; top:43px; }
+.tag { position:absolute; font-family:"DejaVu Sans Mono", monospace; font-weight:700; font-size:30px; letter-spacing:.06em; padding:10px 18px; border:3px solid var(--green); color:var(--green); background:rgba(7,10,16,.85); }
+
+/* les « non » */
+.nos { display:flex; gap:90px; }
+.no { position:relative; width:330px; display:flex; flex-direction:column; align-items:center; gap:26px; opacity:0; }
+.no .ic { width:300px; height:300px; border-radius:50%; border:6px solid rgba(244,247,250,.25); display:grid; place-items:center; background:rgba(255,255,255,.03); }
+.no svg { width:170px; height:170px; }
+.no b { font-size:44px; font-weight:900; letter-spacing:.04em; }
+.no .x { position:absolute; left:50%; top:150px; width:360px; height:26px; margin-left:-180px; margin-top:-13px; background:var(--red); border-radius:13px; transform:rotate(-38deg) scaleX(0); box-shadow:0 0 30px rgba(255,77,77,.6); }
+
+/* les trois étapes */
+.cards { display:flex; gap:36px; }
+.card { width:316px; height:400px; border-radius:36px; border:4px solid rgba(244,247,250,.18); background:rgba(255,255,255,.04); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:34px; opacity:0; }
+.card .n { font-family:"DejaVu Sans Mono", monospace; font-size:30px; color:var(--dim); }
+.card b { font-size:46px; font-weight:900; white-space:nowrap; }
+.card svg { width:150px; height:150px; }
+.card.go { border-color:var(--green); background:rgba(86,242,122,.1); box-shadow:0 0 60px rgba(86,242,122,.25); }
+.code { display:flex; gap:6px; } .code i { width:40px; height:56px; border:3px solid var(--green); border-radius:8px; display:grid; place-items:center; font-style:normal; font-family:"DejaVu Sans Mono", monospace; font-size:34px; font-weight:700; color:var(--green); }
+
+/* la télé */
+.tvwrap { display:flex; flex-direction:column; align-items:center; gap:26px; }
+.tv { width:860px; height:484px; border-radius:18px; background:#050608; padding:14px; box-shadow:0 0 0 4px #2A3342, 0 40px 100px rgba(0,0,0,.7), 0 0 140px rgba(86,242,122,.14); }
+.tv canvas { width:100%; height:100%; display:block; border-radius:6px; }
+.box { display:flex; align-items:center; gap:30px; opacity:0; }
+.box .atv { width:150px; height:46px; border-radius:12px; background:linear-gradient(#262B33, #12151A); box-shadow:0 10px 30px rgba(0,0,0,.6); display:grid; place-items:center; font-family:"DejaVu Sans Mono", monospace; font-size:18px; color:#9AA3B0; letter-spacing:.1em; }
+.box span { font-size:34px; font-weight:800; }
+
+/* la liste des étapes cochées */
+.list { width:820px; border-radius:36px; border:4px solid rgba(244,247,250,.18); background:rgba(255,255,255,.04); padding:34px 46px; display:flex; flex-direction:column; gap:20px; }
+.row { display:flex; align-items:center; gap:26px; font-size:44px; font-weight:800; opacity:.28; }
+.row .ck { width:58px; height:58px; border-radius:50%; border:4px solid rgba(244,247,250,.35); display:grid; place-items:center; flex:none; }
+.row .ck svg { width:34px; height:34px; opacity:0; }
+.row.on { opacity:1; } .row.on .ck { border-color:var(--green); background:var(--green); } .row.on .ck svg { opacity:1; }
+.stamp { position:absolute; right:70px; bottom:40px; font-size:46px; font-weight:900; color:var(--green); border:6px solid var(--green); padding:10px 22px; border-radius:14px; transform:rotate(-8deg); opacity:0; background:rgba(7,10,16,.85); }
+
+/* le prix */
+.end { flex-direction:column; gap:22px; text-align:center; }
+.end h2 { font-size:72px; font-weight:900; letter-spacing:.02em; opacity:0; }
+.end .price { font-size:300px; font-weight:900; color:var(--green); line-height:.95; text-shadow:0 0 80px rgba(86,242,122,.5); opacity:0; letter-spacing:-.03em; }
+.end .on3 { font-family:"DejaVu Sans Mono", monospace; font-size:32px; color:var(--ink); opacity:0; }
+.end .cta { margin-top:10px; font-size:48px; font-weight:900; background:var(--green); color:#07120B; padding:18px 44px; border-radius:60px; opacity:0; }
+.end small { position:absolute; bottom:20px; left:80px; right:80px; font-family:"DejaVu Sans Mono", monospace; font-size:20px; color:var(--dim); line-height:1.4; opacity:0; }
+</style></head>
+<body>
+<div id="cap"></div>
+<div id="stage">
+  <div class="scene" id="s-hook">
+    <div class="phone" id="phone"><canvas id="g1" width="784" height="364"></canvas><div class="island"></div>
+      <div class="pad d"><i></i><i></i></div><div class="pad b"><i></i><i></i><i></i><i></i></div></div>
+    <div class="tag" id="tag1" style="left:130px;top:40px;opacity:0">SWITCH GAME</div>
+    <div class="tag" id="tag2" style="right:130px;bottom:40px;opacity:0">ON iPHONE</div>
+  </div>
+  <div class="scene" id="s-non"><div class="nos">
+    <div class="no" id="no1"><div class="ic"><svg viewBox="0 0 100 100" fill="none" stroke="#F4F7FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="22" y="44" width="56" height="44" rx="8"/><path d="M34 44V30a16 16 0 0 1 30-8"/><circle cx="50" cy="64" r="5" fill="#F4F7FA"/></svg></div><b>JAILBREAK</b><i class="x"></i></div>
+    <div class="no" id="no2"><div class="ic"><svg viewBox="0 0 100 100" fill="none" stroke="#F4F7FA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="20" y="24" width="60" height="40" rx="5"/><path d="M10 76h80"/></svg></div><b>COMPUTER</b><i class="x"></i></div>
+  </div></div>
+  <div class="scene" id="s-etapes"><div class="cards">
+    <div class="card" id="c1"><span class="n">01</span><svg viewBox="0 0 100 100" fill="none" stroke="#56F27A" stroke-width="8" stroke-linecap="round">
+      <path d="M44 56a14 14 0 0 0 20 0l14-14a14 14 0 0 0-20-20l-6 6"/><path d="M56 44a14 14 0 0 0-20 0L22 58a14 14 0 0 0 20 20l6-6"/></svg><b>Tap a link</b></div>
+    <div class="card" id="c2"><span class="n">02</span><div class="code" style="height:150px;align-items:center"><i>4</i><i>8</i><i>2</i><i>9</i><i>1</i><i>3</i></div><b>Type a code</b></div>
+    <div class="card" id="c3"><span class="n">03</span><svg viewBox="0 0 100 100"><path d="M32 20L82 50L32 80Z" fill="#56F27A"/></svg><b>Play</b></div>
+  </div></div>
+  <div class="scene" id="s-tv"><div class="tvwrap">
+    <div class="tv" id="tv"><canvas id="g2" width="832" height="456"></canvas></div>
+    <div class="box" id="atv"><div class="atv">tv</div><span>Apple TV</span></div>
+  </div></div>
+  <div class="scene" id="s-guide"><div class="list" id="list"></div><div class="stamp" id="stamp">STEP BY STEP</div></div>
+  <div class="scene end" id="s-prix">
+    <h2 id="e1">THE FULL GUIDE</h2>
+    <p class="price" id="e2">$9.99</p>
+    <p class="on3" id="e3">iPhone · iPad · Apple TV</p>
+    <p class="cta" id="e4">Link below ↓</p>
+    <small id="e5">Experimental. Use your own games and console. No games, keys or firmware provided. Not affiliated with Nintendo or Apple.</small>
+  </div>
+</div>
+<div id="flash"></div>
+<div id="bar"></div>
+<script>
+const E = window.EXP || { total: 24, segs: [] };
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const back = x => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const seg = id => E.segs.find(s => s.id === id) || { start: 0, dur: 1, words: [] };
+const wordAt = (id, re, dflt = 0) => { const s = seg(id); const w = s.words.find(w => re.test(w.w)); return w ? w.t : s.start + dflt; };
+const pop = (el, t0, t, from = 1.4) => { const k = clamp((t - t0) / 0.22); el.style.opacity = t >= t0 ? 1 : 0; el.style.transform = `scale(${from + (1 - from) * back(k)})`; };
+
+// la partie affichée dans le téléphone et la télé : un petit jeu de plateforme inventé, qui défile
+function game(cv, t) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, u = H / 364;
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#5EC8FF"); sky.addColorStop(1, "#BDEBFF");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(255,255,255,.9)";
+  for (let i = 0; i < 5; i++) { const x = ((i * 260 - t * 30 * u) % (W + 300) + W + 300) % (W + 300) - 150, y = (40 + (i % 3) * 34) * u;
+    g.beginPath(); g.ellipse(x, y, 60 * u, 20 * u, 0, 0, 7); g.ellipse(x + 40 * u, y - 10 * u, 40 * u, 22 * u, 0, 0, 7); g.fill(); }
+  g.fillStyle = "#4DBA6B";
+  for (let i = -1; i < 6; i++) { const x = ((i * 300 - t * 60 * u) % 1800 + 1800) % 1800 - 300; g.beginPath(); g.ellipse(x, H - 70 * u, 190 * u, 120 * u, 0, Math.PI, 0); g.fill(); }
+  const gy = H - 62 * u, tile = 52 * u, off = (t * 190 * u) % tile;
+  for (let x = -off; x < W; x += tile) { g.fillStyle = "#C9783F"; g.fillRect(x, gy, tile, H - gy); g.fillStyle = "#58C455"; g.fillRect(x, gy, tile, 14 * u);
+    g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(x + tile - 3 * u, gy + 14 * u, 3 * u, H - gy); }
+  for (let i = 0; i < 8; i++) { const x = ((i * 170 + 400 - t * 190 * u) % 1400 + 1400) % 1400 - 100, y = gy - (90 + 40 * Math.sin(i * 1.7)) * u, sq = Math.abs(Math.cos(t * 5 + i));
+    g.fillStyle = "#FFD23F"; g.beginPath(); g.ellipse(x, y, 13 * u * sq + 2, 13 * u, 0, 0, 7); g.fill(); }
+  for (let i = 0; i < 3; i++) { const x = ((i * 520 + 640 - t * 190 * u) % 1560 + 1560) % 1560 - 100;
+    g.fillStyle = "#E8833A"; g.fillRect(x, gy - 150 * u, 120 * u, 26 * u); g.fillStyle = "rgba(0,0,0,.15)"; g.fillRect(x, gy - 128 * u, 120 * u, 4 * u); }
+  const ph = (t * 1.25) % 1, jump = Math.sin(Math.PI * clamp(ph / 0.6)) * 110 * u, x = W * 0.3, y = gy - 46 * u - jump;
+  g.fillStyle = "#FF5A5F"; g.beginPath(); g.roundRect(x - 24 * u, y, 48 * u, 46 * u, 12 * u); g.fill();
+  g.fillStyle = "#fff"; g.fillRect(x + 2 * u, y + 12 * u, 12 * u, 13 * u); g.fillRect(x + 16 * u, y + 12 * u, 6 * u, 13 * u);
+  g.fillStyle = "#16202C"; g.fillRect(x + 7 * u, y + 15 * u, 6 * u, 8 * u);
+  g.font = `800 ${26 * u}px Inter`; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 5 * u;
+  const sc = "× " + String(12 + Math.floor(t * 3)).padStart(3, "0"); g.strokeText(sc, W - 150 * u, 44 * u); g.fillText(sc, W - 150 * u, 44 * u);
+  g.fillStyle = "#FFD23F"; g.beginPath(); g.arc(W - 170 * u, 35 * u, 11 * u, 0, 7); g.fill();
+}
+
+const steps = ["Get the apps", "Pair your iPhone", "Turn on the speed boost", "Add your own games", "Play"];
+$("list").innerHTML = steps.map(s => `<div class="row"><span class="ck"><svg viewBox="0 0 24 24" fill="none" stroke="#07120B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></span>${s}</div>`).join("");
+
+let curCap = null;
+function caption(t) {
+  const cur = [...E.segs].reverse().find(s => t >= s.start - 0.06);
+  const cap = $("cap");
+  if (!cur) { cap.innerHTML = ""; curCap = null; return; }
+  if (curCap !== cur.id) {
+    curCap = cur.id; cap.innerHTML = "";
+    cur.words.forEach(w => { const s = document.createElement("span"); s.textContent = w.w; if (w.strong) s.classList.add("hl"); cap.appendChild(s); });
+  }
+  [...cap.children].forEach((s, i) => { const w = cur.words[i]; const k = clamp((t - w.t + 0.04) / 0.16);
+    s.style.opacity = t >= w.t - 0.04 ? 1 : 0; s.style.transform = `scale(${1.35 - 0.35 * ease(k)}) translateY(${(1 - ease(k)) * 14}px)`; });
+}
+
+function seek(t) {
+  const segs = E.segs, ids = ["hook", "non", "etapes", "tv", "guide", "prix"];
+  let idx = 0; segs.forEach((s, i) => { if (t >= s.start - 0.06) idx = i; });
+  const cur = segs[idx] || { id: "hook", start: 0 };
+  ids.forEach(id => { $("s-" + id).style.display = id === cur.id ? "flex" : "none"; });
+  // coupe franche : un éclair blanc et un zoom sec à chaque plan (sauf le premier)
+  const since = t - (cur.start - 0.06);
+  $("flash").style.opacity = idx > 0 ? clamp(0.55 - since * 5) : 0;
+  $("stage").style.transform = `scale(${1 + 0.1 * (1 - ease(since / 0.3))})`;
+  $("bar").style.width = (100 * clamp(t / E.total)) + "%";
+  caption(t);
+  $("cap").style.display = cur.id === "prix" ? "none" : "flex";
+  $("stage").style.top = cur.id === "prix" ? "60px" : "270px";
+
+  if (cur.id === "hook") {
+    game($("g1"), t);
+    const wob = Math.sin(t * 1.4) * 2.5;
+    $("phone").style.transform = `rotate(${wob - 6 * (1 - ease(t / 0.6))}deg) scale(${0.86 + 0.14 * ease(t / 0.5)})`;
+    const a = wordAt("hook", /^Switch/, 0.4), b = wordAt("hook", /^iPhone/, 1.6);
+    pop($("tag1"), a, t, 1.6); pop($("tag2"), b, t, 1.6);
+    $("tag1").style.transform += " rotate(-4deg)"; $("tag2").style.transform += " rotate(3deg)";
+  }
+  if (cur.id === "non") {
+    [["no1", /^jailbreak/], ["no2", /^computer/]].forEach(([id, re], i) => {
+      const at = wordAt("non", re, 0.5 + i), el = $(id);
+      const s = seg("non").start + i * 0.12;
+      el.style.opacity = t >= s ? 1 : 0; el.style.transform = `translateY(${(1 - back((t - s) / 0.3)) * 60}px)`;
+      const x = el.querySelector(".x"), k = ease((t - at) / 0.16);
+      x.style.transform = `rotate(-38deg) scaleX(${t >= at ? k : 0})`;
+      const shake = t >= at && t < at + 0.25 ? Math.sin((t - at) * 90) * 10 * (1 - (t - at) / 0.25) : 0;
+      el.querySelector(".ic").style.transform = `translateX(${shake}px)`;
+      el.querySelector(".ic").style.borderColor = t >= at ? "rgba(255,77,77,.7)" : "";
+    });
+  }
+  if (cur.id === "etapes") {
+    const ats = [wordAt("etapes", /^Tap/, 0.1), wordAt("etapes", /^Type/, 1), wordAt("etapes", /^Play/, 2)];
+    ["c1", "c2", "c3"].forEach((id, i) => { const el = $(id), k = (t - ats[i]) / 0.26;
+      el.style.opacity = t >= ats[i] ? 1 : 0; el.style.transform = `translateY(${(1 - back(k)) * 140}px) rotate(${(1 - ease(k)) * (i - 1) * 8}deg)`;
+      el.classList.toggle("go", i === 2 && t >= ats[2]); });
+    const digits = $("c2").querySelectorAll("i"); digits.forEach((d, i) => { d.style.opacity = t >= ats[1] + 0.08 * i ? 1 : 0.15; });
+  }
+  if (cur.id === "tv") {
+    game($("g2"), t);
+    const s = seg("tv").start, k = (t - s) / 0.5;
+    $("tv").style.transform = `scale(${0.7 + 0.3 * back(k)})`;
+    pop($("atv"), wordAt("tv", /^Apple/, 0.5), t, 1.5);
+  }
+  if (cur.id === "guide") {
+    const s = seg("guide"); const rows = $("list").children;
+    [...rows].forEach((r, i) => r.classList.toggle("on", t >= s.start + 0.15 + i * (s.dur * 0.8) / rows.length));
+    pop($("stamp"), s.start + s.dur * 0.85, t, 2);
+    $("stamp").style.transform += " rotate(-8deg)";
+  }
+  if (cur.id === "prix") {
+    const s = seg("prix").start;
+    pop($("e1"), s, t, 1.2); pop($("e2"), wordAt("prix", /^\$/, 0.6), t, 1.8); pop($("e3"), wordAt("prix", /^\$/, 0.6) + 0.35, t, 1.1);
+    const c = wordAt("prix", /^Link/, 1.4); pop($("e4"), c, t, 1.5);
+    if (t > c + 0.4) $("e4").style.transform = `scale(${1 + 0.04 * Math.sin((t - c) * 7)})`;
+    $("e5").style.opacity = t >= c + 0.6 ? 1 : 0;
+  }
+}
+window.seek = seek;
+document.fonts.ready.then(() => { seek(0); window.ready = true; });
+</script>
+</body></html>
