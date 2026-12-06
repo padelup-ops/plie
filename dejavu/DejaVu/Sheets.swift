@@ -216,6 +216,13 @@ struct SettingsView: View {
                         postureRow(icon: "rectangle.on.rectangle", title: T("Duo ouvert", "Duo open"), desc: T("Les caméras arrière filment, l'écran extérieur montre son reflet à la personne filmée ; toi, tu gardes le direct et les commandes à l'intérieur.", "The rear cameras film, the outer screen shows the replay to the person filmed; you keep the live view and the controls inside."))
                     }
                     .padding(.vertical, 8)
+
+                    Button {
+                        session.replayIntro()
+                    } label: {
+                        Label(T("Revoir la présentation", "Replay the introduction"), systemImage: "play.rectangle")
+                    }
+                    .foregroundStyle(Tint.text)
                 } header: {
                     Text(T("TROIS FAÇONS DE S'EN SERVIR", "THREE WAYS TO USE IT"))
                 }

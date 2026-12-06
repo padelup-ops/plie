@@ -39,6 +39,15 @@ final class Session {
 
     var showPaywall = false
     var showSettings = false
+
+    /// La présentation : les planches animées, puis le guide posé sur l'interface, puis plus rien.
+    enum Intro: Equatable {
+        case scenes, guide(Int), done
+    }
+    /// Ce que le guide montre, dans l'ordre.
+    static let guideSteps: [CoachSpot] = [.mirror, .ruler, .keys, .settings]
+    private(set) var intro: Intro = .done
+    private(set) var introPage = 0
     private(set) var toast: String?
     private(set) var isSaving = false
 
@@ -92,6 +101,65 @@ final class Session {
         if defaults.object(forKey: "dv.fill") != nil { fill = defaults.bool(forKey: "dv.fill") }
         if defaults.object(forKey: "dv.grid") != nil { showGrid = defaults.bool(forKey: "dv.grid") }
         if defaults.object(forKey: "dv.wheel") != nil { wheelOn = defaults.bool(forKey: "dv.wheel") }
+        intro = defaults.bool(forKey: "dv.onboarded") ? .done : .scenes
+        #if DEBUG
+        // Simulateur : `-shot intro3` montre la troisième planche, `-shot guide2` la deuxième étape du guide.
+        if DemoFeed.isOn {
+            let route = DemoFeed.route
+            if route.hasPrefix("intro"), let number = Int(route.dropFirst(5)) {
+                intro = .scenes
+                introPage = max(0, number - 1)
+            } else if route.hasPrefix("guide"), let number = Int(route.dropFirst(5)) {
+                intro = .guide(min(Session.guideSteps.count, max(1, number)) - 1)
+            } else {
+                intro = .done
+            }
+        }
+        #endif
+    }
+
+    // MARK: Présentation
+
+    /// Planche suivante ; après la dernière, la caméra démarre et le guide prend le relais.
+    func introNext(count: Int) {
+        Haptic.tap()
+        if introPage + 1 < count {
+            introPage += 1
+        } else {
+            introPage = 0
+            intro = .guide(0)
+            start()
+        }
+    }
+
+    /// « Passer » : droit au miroir, sans le guide.
+    func skipIntro() {
+        Haptic.tap()
+        endIntro()
+        start()
+    }
+
+    func advanceGuide() {
+        guard case .guide(let step) = intro else { return }
+        Haptic.tap()
+        if step + 1 < Session.guideSteps.count {
+            intro = .guide(step + 1)
+        } else {
+            endIntro()
+        }
+    }
+
+    func endIntro() {
+        intro = .done
+        introPage = 0
+        UserDefaults.standard.set(true, forKey: "dv.onboarded")
+    }
+
+    /// Depuis les réglages : tout revoir depuis le début.
+    func replayIntro() {
+        showSettings = false
+        introPage = 0
+        intro = .scenes
     }
 
     // MARK: Caméra

@@ -1,5 +1,6 @@
 # Captures de Rewind Mirror sur le simulateur iPhone Duo. Modifier ce fichier relance le workflow « Rewind Mirror - captures ».
 # poses : close, open, half, set_110, avec au besoin @orientation (half@portrait) ou @resize (écran intérieur tenu debout).
-# routes : mirror loop frozen wheel grid paywall settings, et bend (on plie vraiment, et vite, la charnière du simulateur).
+# routes : mirror loop frozen wheel grid paywall settings, bend (on plie vraiment, et vite, la charnière du simulateur),
+# intro1 à intro4 (les planches de la présentation) et guide1 à guide4 (le guide posé sur l'interface).
 poses=close open
-routes=mirror wheel loop frozen bend settings paywall
+routes=intro1 intro2 intro3 intro4 guide1 guide2 guide3 guide4 mirror bend

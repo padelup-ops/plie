@@ -14,7 +14,9 @@ struct ControlDeck: View {
         VStack(spacing: compact ? 10 : 16) {
             context
             DelayRuler(session: session, compact: compact)
+                .coachSpot(.ruler)
             keys
+                .coachSpot(.keys)
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: 720)

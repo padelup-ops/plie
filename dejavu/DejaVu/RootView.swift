@@ -16,7 +16,22 @@ struct RootView: View {
                     CameraDeniedView()
                 }
                 toast(bottom: geo.safeAreaInsets.bottom)
+                if session.intro == .scenes {
+                    IntroView(session: session, size: geo.size, insets: geo.safeAreaInsets)
+                        .transition(.opacity)
+                        .zIndex(5)
+                }
             }
+            // Le guide : une fenêtre sur chaque commande, une fois la caméra lancée.
+            .overlayPreferenceValue(CoachSpotKey.self) { anchors in
+                if case .guide(let step) = session.intro, session.cameraState == .running {
+                    GeometryReader { proxy in
+                        CoachOverlay(session: session, step: step, spots: anchors.mapValues { proxy[$0] }, size: proxy.size)
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.3), value: session.intro)
             .onHinge { angle in session.hingeChanged(angle, size: geo.size) }
             .onChange(of: geo.size) { _, size in session.sizeChanged(size) }
         }
@@ -27,7 +42,8 @@ struct RootView: View {
         .sheet(isPresented: $session.showPaywall) { PaywallView(session: session) }
         .sheet(isPresented: $session.showSettings) { SettingsView(session: session) }
         .task {
-            session.start()
+            // Première ouverture : la présentation d'abord, la caméra (et sa demande d'autorisation) ensuite.
+            if session.intro != .scenes { session.start() }
             await session.shop.load()
         }
         .onChange(of: scenePhase) { _, phase in
@@ -59,6 +75,7 @@ struct RootView: View {
         let corner = cornerClearance(size: size, insets: insets)
         return ZStack {
             MirrorPane(session: session, large: true)
+                    .coachSpot(.mirror)
             TopShade()
             VStack(spacing: 0) {
                 TopBar(session: session)
@@ -93,6 +110,7 @@ struct RootView: View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 MirrorPane(session: session, large: true)
+                    .coachSpot(.mirror)
                 TopShade()
                 TopBar(session: session)
                     .padding(.top, max(insets.top, 12) + 4)
@@ -123,11 +141,13 @@ struct RootView: View {
                     HStack(spacing: 4) {
                         LivePane(session: session)
                         MirrorPane(session: session, large: false)
+                            .coachSpot(.mirror)
                     }
                 } else {
                     VStack(spacing: 4) {
                         LivePane(session: session)
                         MirrorPane(session: session, large: false)
+                            .coachSpot(.mirror)
                     }
                 }
             }
@@ -316,6 +336,7 @@ private struct TopBar: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(T("Réglages", "Settings"))
+            .coachSpot(.settings)
         }
         .shadow(color: Color.black.opacity(0.55), radius: 3, y: 1)
     }
