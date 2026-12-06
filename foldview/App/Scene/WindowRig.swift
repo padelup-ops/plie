@@ -199,6 +199,22 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         }
     }
 
+    #if DEBUG
+    /// `-reliefTune 0.6,6,8` : force, rayon et écart de profondeur (en millimètres) imposés, pour comparer des réglages
+    /// sur les captures.
+    func tuneRelief(intensity: CGFloat, radius: CGFloat, depth: CGFloat) {
+        perform { [cameraNode, deckCameraNode] in
+            for node in [cameraNode, deckCameraNode] {
+                guard let camera = node.camera else { continue }
+                camera.screenSpaceAmbientOcclusionIntensity = intensity
+                camera.screenSpaceAmbientOcclusionRadius = radius
+                camera.screenSpaceAmbientOcclusionBias = min(WindowRig.reliefBias, radius / 6)
+                camera.screenSpaceAmbientOcclusionDepthThreshold = depth
+            }
+        }
+    }
+    #endif
+
     /// Une modification de la scène, exécutée sur le fil du rendu avant la prochaine image.
     func perform(_ command: @escaping () -> Void) {
         lock.lock()

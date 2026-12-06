@@ -93,6 +93,13 @@ final class RoomStage {
         rig.setRelief(shown)
     }
 
+    #if DEBUG
+    /// Le flou du bord des ombres du soleil, imposé pour comparer des réglages sur les captures.
+    func tuneShadow(_ radius: CGFloat) {
+        rig.perform { [room] in room.tuneShadow(radius) }
+    }
+    #endif
+
     /// La forme de la pièce et les places du décor (`nil` tant que rien n'a été affiché).
     var anchors: RoomAnchors? { room.currentAnchors }
 

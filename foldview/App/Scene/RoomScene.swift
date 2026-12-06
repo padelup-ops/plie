@@ -127,6 +127,10 @@ final class RoomScene: RoomContent {
         return shared
     }
 
+    #if DEBUG
+    func tuneShadow(_ radius: CGFloat) { key.light?.shadowRadius = radius }
+    #endif
+
     init() {
         let sun = SCNLight()
         sun.type = .directional

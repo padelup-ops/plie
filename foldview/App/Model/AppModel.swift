@@ -551,6 +551,11 @@ final class AppModel {
         if store.bool(forKey: "effect") { timer.previewEffect() }
         if store.bool(forKey: "stats") { focus.stats.fillSample() }
         if let phase = store.string(forKey: "focus").flatMap(FocusDesk.Phase.init(rawValue:)) { focus.force(phase, remaining: 754, round: 2) }
+        if let text = store.string(forKey: "reliefTune") {
+            let p = text.split(separator: ",").compactMap { Double($0) }
+            if p.count >= 3 { rig.tuneRelief(intensity: p[0], radius: p[1] / 1000, depth: p[2] / 1000) }
+            if p.count >= 4 { stage.tuneShadow(p[3]) }
+        }
         living.readLaunchArguments()
         #endif
     }
