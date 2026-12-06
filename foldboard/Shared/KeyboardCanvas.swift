@@ -5527,10 +5527,24 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         case .ret where emojiQuery != nil:
             if let e = KBEmoji.search(emojiQuery ?? "").first { pickSearchedEmoji(e) } else { endEmojiSearch() }
         case .ret:
+            // La correction remplace le mot (effacements puis lettres) : beaucoup d'apps (Messages, X…) traitent ces
+            // changements après coup, et le retour à la ligne envoyé dans la foulée était perdu : il fallait appuyer
+            // deux fois sur Entrée (Joshua). Après une correction, le retour part un instant plus tard.
+            // (Le texte lu par le clavier ne suit pas tout de suite : on se fie à la correction elle-même.)
+            lastCorrection = nil
             autocorrect(sep: "\n")
-            input?.kbInsert("\n")
-            refreshSuggestionsSoon()
-            refreshShiftSoon()
+            let corrected = lastCorrection != nil
+            if corrected {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in
+                    self?.input?.kbInsert("\n")
+                    self?.refreshSuggestionsSoon()
+                    self?.refreshShiftSoon()
+                }
+            } else {
+                input?.kbInsert("\n")
+                refreshSuggestionsSoon()
+                refreshShiftSoon()
+            }
         case .shift:
             let now = Date()
             if now.timeIntervalSince(lastShiftTap) < 0.32 {
