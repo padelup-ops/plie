@@ -1,0 +1,278 @@
+<section class="block" id="guide" data-track="iphone">
+  <div class="block-head">
+    <p class="eyebrow">ガイドのロック解除済み</p>
+    <h2>8つのステップを順番に</h2>
+    <p class="lede">すべてデバイス（iPhoneまたはiPad）上で行います。各ステップが終わったらチェックを入れてください。このデバイス上でページが進み具合を記憶します。</p>
+  </div>
+  <div class="progress" aria-live="polite">
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">9</span> ステップ完了</p>
+  </div>
+
+  <ol class="steps">
+    <li class="step" data-step="1">
+      <details>
+        <summary><span class="num">01</span><span class="step-title">デバイスの識別子を確認する</span><span class="dur">2分</span></summary>
+        <div class="step-body">
+          <p>このアプリはApp Storeにはなく、特定の1台（iPhoneまたはiPad）専用に署名されます。そのため、そのデバイスの識別子であるUDIDが必要です。UDIDは <code>00008160-000A1B2C3D4E5F6A</code> のような25文字の文字列です。</p>
+          <ol>
+            <li>Safariで、UDIDを読み取るサービスを開きます。小さな構成プロファイルのインストールを求められます。</li>
+            <li><span class="path">設定 › 一般 › VPNとデバイス管理</span> でプロファイルを承認します。するとページにUDIDが表示されます。</li>
+            <li>識別子をコピーしたら、同じ場所でプロファイルを削除します。</li>
+            <li>識別子を送って、お使いのデバイス用にビルドを署名してもらいます。インストール用のリンクが2つ届きます。</li>
+          </ol>
+          <p class="note">識別子は利用するサービスを経由します。信頼できるサービスを選んでください。</p>
+          <label class="done"><input type="checkbox" id="done-1"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="2">
+      <details>
+        <summary><span class="num">02</span><span class="step-title">2つのアプリをインストールする</span><span class="dur">3分</span></summary>
+        <div class="step-body">
+          <p>リンクが2つ届いています。1つは <strong>StikDebug</strong> 用で、エミュレーターにゲームのコードをその場で変換する権限（JIT）を与えるアプリです。もう1つは <strong>エミュレーター</strong> のMeloNX用です。</p>
+          <ol>
+            <li>1つ目のリンクを最後まで全部コピーし、Safariのアドレスバーに貼り付けます。</li>
+            <li><strong>開く</strong>、続けて<strong>インストール</strong>をタップします。ホーム画面にアイコンが表示されます。</li>
+            <li>2つ目のリンクでも同じ操作をします。</li>
+          </ol>
+          <p class="note">リンクの有効期限は約10分です。iOSに「インストールできません」と表示されたら、新しいリンクを依頼してください。</p>
+          <label class="done"><input type="checkbox" id="done-2"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="3">
+      <details>
+        <summary><span class="num">03</span><span class="step-title">デベロッパモードをオンにする</span><span class="dur">2分＋再起動</span></summary>
+        <div class="step-body">
+          <p>このモードがオフのままだと、iOSはこの方法で署名されたアプリを開きません。</p>
+          <ol>
+            <li><span class="path">設定 › プライバシーとセキュリティ › デベロッパモード</span> を開きます。この項目は、アプリをインストールした後に表示されます。</li>
+            <li>スイッチをオンにして、<strong>再起動</strong>をタップします。</li>
+            <li>デバイスが再起動したら、<strong>オンにする</strong>をタップして確定し、パスコードを入力します。</li>
+          </ol>
+          <div class="mock mock-toggle" aria-hidden="true"><span>デベロッパモード</span><i></i></div>
+          <label class="done"><input type="checkbox" id="done-3"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="4">
+      <details>
+        <summary><span class="num">04</span><span class="step-title">LocalDevVPNをインストールする</span><span class="dur">1分</span></summary>
+        <div class="step-body">
+          <p>App Storeにある無料アプリです。通信をどこかに送るわけではなく、デバイスを自分自身に接続して、StikDebugがデバイスとやり取りできるようにします。</p>
+          <ol>
+            <li>App Storeから <strong>LocalDevVPN</strong> をインストールします。</li>
+            <li>アプリを開いて <strong>Connect</strong>（接続）をタップし、VPN構成の追加を許可します。</li>
+          </ol>
+          <p class="note">遊ぶ前には毎回、接続し直してください。</p>
+          <label class="done"><input type="checkbox" id="done-4"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="5">
+      <details>
+        <summary><span class="num">05</span><span class="step-title">StikDebugをデバイスとペアリングする</span><span class="dur">3分</span></summary>
+        <div class="step-body">
+          <p>iOS 27 / iPadOS 27以降では、ペアリングはすべてデバイス上で完結します。それより前のバージョンでは、パソコンが必要でした。</p>
+          <ol>
+            <li>StikDebugを開きます。この時点で「Pairing file unavailable」（ペアリングファイルがありません）という警告が出るのは正常です。<strong>Cancel</strong> をタップします。</li>
+            <li>歯車アイコンをタップし、<span class="path">Pair a Device › Pair iPhone or iPad</span> を選びます。6桁のコードが表示されます。</li>
+            <li>StikDebugを閉じずに <span class="path">設定 › プライバシーとセキュリティ › デベロッパモード</span> を開き、<strong>「…とペアリング」</strong>（英語表示では “Pair with …”）の項目をタップします。</li>
+            <li>コードを入力します。StikDebugに戻ると「Pairing Complete」（ペアリング完了）と表示されます。</li>
+          </ol>
+          <div class="mock mock-code" aria-hidden="true"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></div>
+          <p class="note">「…とペアリング」の項目が見当たらない場合は、StikDebugをペアリング画面のまま開いておいてから「設定」に切り替えてください。</p>
+          <label class="done"><input type="checkbox" id="done-5"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="6">
+      <details>
+        <summary><span class="num">06</span><span class="step-title">JITを有効にしてエミュレーターを開く</span><span class="dur">起動のたびに1分</span></summary>
+        <div class="step-body">
+          <p>遊ぶたびに毎回行う操作です。</p>
+          <ol>
+            <li>LocalDevVPNが接続されていることを確認します。</li>
+            <li>StikDebugの「Enable JIT」の一覧で <strong>MeloNX</strong> をタップします。JITが有効な状態でエミュレーターが開きます。</li>
+          </ol>
+          <div class="mock mock-row" aria-hidden="true"><span>MeloNX</span><em>JIT有効</em></div>
+          <p class="note">エミュレーターは、ホーム画面からではなく必ずStikDebugから開いてください。フリーズする場合は、StikDebugの設定で「Always Run Scripts」と「Silent Audio」をオンにします。</p>
+          <label class="done"><input type="checkbox" id="done-6"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="7">
+      <details>
+        <summary><span class="num">07</span><span class="step-title">キーとファームウェアを読み込む</span><span class="dur">5分</span></summary>
+        <div class="step-body">
+          <p>エミュレーターには、<strong>ご自身のゲーム機</strong>から吸い出した2つのファイルが必要です。本ガイドはどちらも提供しません。</p>
+          <ol>
+            <li>初回起動時に「Setup」画面が表示されます。<strong>Import Keys</strong> をタップし、「ファイル」Appで <code>prod.keys</code> ファイルを選びます。</li>
+            <li><strong>Add Firmware</strong> をタップし、ファームウェアの <code>.zip</code> アーカイブを選びます。</li>
+            <li>ファームウェアのインストール中は、1分ほどアプリを開いたままにしておきます。</li>
+          </ol>
+          <p class="note">ファームウェアがキーより新しいと、読み込みに失敗します。いちばん簡単なのは、同じゲーム機から同じ日に両方を吸い出すことです。</p>
+          <label class="done"><input type="checkbox" id="done-7"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+
+    <li class="step" data-step="8">
+      <details>
+        <summary><span class="num">08</span><span class="step-title">ゲームを追加する</span><span class="dur">2分</span></summary>
+        <div class="step-body">
+          <p>エミュレーターは、ご自身のゲームのコピー（<code>.nsp</code> 形式と <code>.xci</code> 形式）を読み込みます。</p>
+          <ol>
+            <li>ライブラリで <strong>+</strong>（「Add Game」）をタップし、ファイルを選びます。</li>
+            <li>または、<span class="path">ファイル › このiPhone内（またはこのiPad内） › MeloNX › roms</span> にファイルを入れます。</li>
+            <li>ゲームをタップすると起動します。</li>
+          </ol>
+          <p class="note">各ゲームの初回起動は、2回目以降より時間がかかります。すべてのタイトルが動くわけではなく、ゲームとデバイスのメモリによって異なります。</p>
+          <label class="done"><input type="checkbox" id="done-8"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="fulldex" data-track="iphone">
+  <div class="block-head">
+    <p class="eyebrow">ボーナス</p>
+    <h2>FullDex：ポケモンのDS・GBAソフトを、ひとつのワイド画面で</h2>
+    <p class="lede">FullDexは、ポケモンのDS・GBAソフト向けに作られた無料のランチャー（GPL v3ライセンス）です。DSの2画面ではなく1つのワイド画面で表示し、60フレーム／秒で動作します。クイックメニュー（Fly、Party、PC、Map など）を備え、多くの改造ROMにも対応しています。JITもStikDebugも必要ありません。</p>
+  </div>
+  <ol class="steps">
+    <li class="step" data-step="9">
+      <details>
+        <summary><span class="num">09</span><span class="step-title">FullDexをインストールして開く</span><span class="dur">3分</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>ステップ2と同じように、<strong>FullDex</strong> のインストール用リンクをSafariで開き、<strong>インストール</strong>をタップします。</li>
+            <li>デベロッパモードはすでにオンになっているので（ステップ3）、FullDexはStikDebugなしでそのまま開けます。</li>
+            <li><span class="path">ファイル › このiPhone内 › Pokémon Fulldex › roms</span> にゲームを入れます。<code>.nds</code> ファイルも <code>.gba</code> ファイルも、同じフォルダに入れます。</li>
+            <li>FullDexでゲームを2回タップすると始まります。画面は横向きになります。</li>
+          </ol>
+          <p class="note">JITなしでは、DSはインタプリタ方式で動きます。iPhone 13以降をおすすめします。動作が重い場合は、設定で <strong>3D RESOLUTION</strong>（3D解像度）を540Pに下げてください。</p>
+          <p class="note">対応ソフト：ブラック2 / ホワイト2、ブラック / ホワイト、ハートゴールド / ソウルシルバー、プラチナ、ダイヤモンド / パール、エメラルド、ルビー / サファイア、ファイアレッド / リーフグリーン。ご自身のコピーを使います。FullDexはゲームを一切提供しません。</p>
+          <label class="done"><input type="checkbox" id="done-9"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="guide-tv" data-track="appletv">
+  <div class="block-head">
+    <p class="eyebrow">ガイドのロック解除済み · Apple TV</p>
+    <h2>MacからApple TVまで、4つのステップ</h2>
+    <p class="lede">TVPort（MITライセンス）はエミュレーターではありません。お持ちのSwitchゲームを、Apple TV 4K用の本物のアプリに変換します。ゲーム本来のコードがAppleのチップ上で直接動き、グラフィックはMetalで作り直されます。準備はすべてMacで行います。</p>
+  </div>
+  <div class="progress" aria-live="polite">
+    <div class="progress-track"><div class="progress-fill"></div></div>
+    <p class="progress-label"><span class="pc">0</span> / <span class="pt">4</span> ステップ完了</p>
+  </div>
+  <ol class="steps">
+    <li class="step" data-step="tv1">
+      <details>
+        <summary><span class="num">01</span><span class="step-title">Macを準備する</span><span class="dur">20分</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>macOS 26.6以降を搭載したAppleシリコンのMacが必要です。</li>
+            <li><strong>Xcode 27.1</strong> を、App Storeの新しいバージョンではなく、Appleのデベロッパ向けダウンロードページからインストールします。シェーダが27.1向けに作られているためです。</li>
+            <li>Xcodeを開き、<span class="path">Settings › Accounts</span> でApple IDにサインインします。無料アカウントで構いません。</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv1"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv2">
+      <details>
+        <summary><span class="num">02</span><span class="step-title">Apple TVをMacとペアリングする</span><span class="dur">5分</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>tvOS 26以降のApple TV 4Kが必要です。Macと同じネットワークに接続しておきます。</li>
+            <li>Apple TVで <span class="path">設定 › リモコンとデバイス › リモートAppとデバイス</span> を開きます。</li>
+            <li>Xcodeで <span class="path">Window › Devices and Simulators</span> を開き、Apple TVを選んで、画面に表示されたコードを入力します。</li>
+            <li>続いて、Apple TVでデベロッパモードをオンにします。</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv2"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv3">
+      <details>
+        <summary><span class="num">03</span><span class="step-title">TVPortをインストールする</span><span class="dur">10分</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>GitHubのTVPortプロジェクトのリリースから <code>TVPort-&lt;version&gt;.zip</code> をダウンロードして解凍し、TVPort.appを開きます。</li>
+            <li>初回はmacOSに拒否されます。<span class="path">システム設定 › プライバシーとセキュリティ</span> を開き、<strong>このまま開く</strong>をクリックします。</li>
+            <li>初回起動時、TVPortは自動でセットアップを行い、Macにまだ足りないもの（Homebrewパッケージ、.NET SDK 10）を <strong>Setup</strong> に一覧表示します。その指示に従ってください。</li>
+          </ol>
+          <label class="done"><input type="checkbox" id="done-tv3"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+    <li class="step" data-step="tv4">
+      <details>
+        <summary><span class="num">04</span><span class="step-title">ゲームをアプリに変換してインストールする</span><span class="dur">初回は30〜60分</span></summary>
+        <div class="step-body">
+          <ol>
+            <li>ご自身のゲーム機から吸い出したゲームの <code>.nsp</code> または <code>.xci</code> ファイル（アップデートを含む）と <code>prod.keys</code> を、1つのフォルダにまとめます。</li>
+            <li>TVPortでそのフォルダを追加し、Apple TVを選んで <strong>Build &amp; Install</strong> をクリックします。</li>
+            <li>初回は30〜60分、2回目以降は数分で終わります。ゲームがApple TVのホーム画面に表示されます。</li>
+          </ol>
+          <p class="note">無料のApple IDの場合、7日経つとゲームが開かなくなります。もう一度 <strong>Build &amp; Install</strong> を実行すると更新されます。セーブデータは残ります。</p>
+          <p class="note">TVPortの作者がApple TVで動作を確認したゲーム：『スーパーマリオ オデッセイ』1.3.0、『あつまれ どうぶつの森』1.0.0、『ゼルダの伝説 ティアーズ オブ ザ キングダム』1.4.2（30フレーム／秒）。動くのは64ビットのゲームのみです。</p>
+          <p class="note">ゲームを終了するには、リモコンのTVボタンを使ってください。「戻る」ボタンではゲーム内にとどまります。</p>
+          <label class="done"><input type="checkbox" id="done-tv4"> このステップは完了</label>
+        </div>
+      </details>
+    </li>
+  </ol>
+</section>
+
+<section class="block" id="depannage" data-track="iphone">
+  <div class="block-head">
+    <p class="eyebrow">トラブルシューティング</p>
+    <h2>実際に遭遇したエラー</h2>
+  </div>
+  <div class="faq">
+    <details><summary>「Pairing file unavailable」</summary><p>何も壊れていません。StikDebugが、まだペアリングが済んでいないことを知らせているだけです。ステップ5に戻ってください。</p></details>
+    <details><summary>「Failed to connect debug proxy: ServiceNotFound」</summary><p>StikDebugはデバイスに接続できていますが、デバッグ用のサービスが見つかっていません。LocalDevVPNが接続されていること、インターネットにつながっていることを確認してください。StikDebugで歯車アイコンをタップし、「Redownload DDI」をタップして、「DDI files refreshed successfully」と表示されるまで待ちます。StikDebugを完全に終了してから開き直し、もう一度試してください。それでもエラーが出る場合は、デバイスを再起動します。iOSの新しいバージョンが出た直後は、StikDebugのアップデートを待つ必要がある場合もあります。</p></details>
+    <details><summary>ライブラリの後で画面が真っ暗になる</summary><p>エミュレーターがStikDebugからの応答を待っている状態です。StikDebugの設定で「Always Run Scripts」と「Silent Audio」をオンにしてから、もう一度JITを有効にしてください。折りたたみ式iPhoneの場合は、アプリが最新のビルドであることを確認してください。古いビルドでは、本体を開くと大画面が真っ暗なままになることがありました。</p></details>
+    <details><summary>アプリを開くとすぐに閉じてしまう</summary><p>デベロッパモードがオンのままになっているか確認してください（ステップ3）。オンになっている場合は、新しいリンクで最新のビルドをインストールし直してください。</p></details>
+    <details><summary>ファームウェアを読み込めない</summary><p>先にキーを、次にファームウェアを読み込みます。ファイル名は必ず <code>.zip</code> で終わっている必要があります。キーが足りないというメッセージが出る場合は、ファームウェアがキーより新しくなっています。同じ日に両方を吸い出し直してください。</p></details>
+    <details><summary>リンクを開くと「インストールできません」と表示される</summary><p>リンクの有効期限（約10分）が切れているか、アプリの署名対象とは別のデバイスで開いています。新しいリンクを依頼し、ステップ1で送った識別子を確認してください。</p></details>
+    <details><summary>数か月後にアプリが開かなくなった</summary><p>署名の有効期間は1年です。期限が過ぎたら、新しく署名されたビルドをインストールし直す必要があります。アプリを削除しない限り、キー、ファームウェア、セーブデータはアプリ内に残ります。</p></details>
+  </div>
+</section>
+
+<section class="block" id="assistant">
+  <div class="block-head">
+    <p class="eyebrow">アシスタント</p>
+    <h2>つまずいたら、質問してください。</h2>
+    <p class="lede">アシスタントは本ガイドとよくあるエラーを把握しています。画面に表示されている内容を伝えてください。エラーメッセージの場合は、一字一句そのまま入力してください。</p>
+  </div>
+  <div class="chat" id="chat">
+    <div class="chat-log" id="chat-log" aria-live="polite"></div>
+    <div class="chips" id="chat-chips">
+      <button type="button" class="chip">StikDebugに「ServiceNotFound」と表示される</button>
+      <button type="button" class="chip">「…とペアリング」の項目がない</button>
+      <button type="button" class="chip">ファームウェアが読み込めない</button>
+    </div>
+    <form class="chat-form" id="chat-form">
+      <label class="sr" for="chat-input">質問</label>
+      <textarea id="chat-input" rows="2" placeholder="ここに質問を入力してください" maxlength="800"></textarea>
+      <button type="submit" class="btn btn-signal" id="chat-send">送信</button>
+    </form>
+    <p class="chat-off" id="chat-off" hidden>現在、アシスタントはご利用いただけません。上のガイドとトラブルシューティングだけで完結する内容になっています。個別のサポートが必要な場合は、Gumroadの購入確認メールに返信してください。</p>
+    <p class="chat-off">それでも解決しない場合は、Gumroadの領収書メールに返信してください。個別にお答えします。</p>
+  </div>
+</section>
