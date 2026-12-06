@@ -22,7 +22,7 @@ struct PaywallView: View {
                 detail: T("Arrête l'image d'un bouton et promène-toi dans le geste, au doigt ou à la charnière.", "Stop the picture with one tap and move through the motion, by finger or by hinge.")),
         Feature(id: "square.and.arrow.down.fill", title: T("Garder un clip", "Keep a clip"),
                 detail: T("Les dernières secondes enregistrées dans Photos, d'un seul geste.", "The last seconds saved to Photos in one tap.")),
-        Feature(id: "camera.macro", title: T("Ultra grand-angle", "Ultra wide lens"),
+        Feature(id: "arrow.up.left.and.arrow.down.right", title: T("Ultra grand-angle", "Ultra wide lens"),
                 detail: T("Tout le corps dans le cadre, même dans une petite pièce.", "Your whole body in frame, even in a small room."))
     ]
 
@@ -119,6 +119,8 @@ struct PaywallView: View {
                         .padding(.bottom, 30)
                 }
             }
+            // Écran extérieur du Duo : l'objectif dans le coin décale toute la feuille ; on reprend la largeur entière.
+            .ignoresSafeArea(.container, edges: session.hasHinge && session.posture == .single ? .horizontal : [])
             .background(Tint.ink.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -225,6 +227,8 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            // Écran extérieur du Duo : l'objectif dans le coin décale toute la feuille ; on reprend la largeur entière.
+            .ignoresSafeArea(.container, edges: session.hasHinge && session.posture == .single ? .horizontal : [])
             .background(Tint.ink.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
