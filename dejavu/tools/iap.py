@@ -16,7 +16,7 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.dejavu"
 PRODUCT_ID = "com.padelup.dejavu.pro"
-PRICE_EUR = os.environ.get("PLUS_PRICE", "6.99")
+PRICE_EUR = os.environ.get("PLUS_PRICE") or "6.99"
 LATER_EUR = ""
 LATER_DATE = ""
 SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "review", "pro_review.png")

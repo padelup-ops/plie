@@ -6,6 +6,13 @@ on:
       price:
         description: "Prix (€)"
         default: "6.99"
+  # Modifier le script (ou ajouter la capture pour Apple) relance la création de l'achat.
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "dejavu/tools/iap.py"
+      - "dejavu/tools/review/**"
+      - ".github/workflows/dejavu-iap.yml"
 jobs:
   iap:
     runs-on: ubuntu-latest
