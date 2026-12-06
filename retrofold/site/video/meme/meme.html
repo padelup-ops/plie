@@ -39,6 +39,12 @@ html, body { width:1080px; height:1920px; overflow:hidden; background:#fff; font
 .digits { display:flex; gap:16px; }
 .digits b { width:120px; height:160px; border:4px solid var(--bright); display:grid; place-items:center; font-family:"DejaVu Sans Mono", monospace; font-size:90px; color:var(--bright); }
 .price { font-family:"Inter Display","Inter",sans-serif; font-weight:900; font-size:230px; color:var(--bright); text-shadow:0 0 60px rgba(0,255,102,.7); line-height:1; }
+/* Version carrée (X) : bandeau plus bas, l'image réduite et centrée dessous. */
+html.sq, html.sq body { height:1080px; }
+.sq .cap { height:300px; font-size:56px; gap:16px; padding:0 50px; }
+.sq .cap small { font-size:52px; }
+.sq .screen { top:300px; }
+.sq #stage { width:1080px; height:1490px; top:-355px !important; transform:scale(.64); transform-origin:center center; }
 .count { position:absolute; top:40px; right:50px; font-family:"DejaVu Sans Mono", monospace; font-size:40px; color:var(--dim); }
 </style></head>
 <body>
@@ -46,6 +52,7 @@ html, body { width:1080px; height:1920px; overflow:hidden; background:#fff; font
 <div class="screen"><canvas id="rain"></canvas><div id="stage" style="position:absolute;inset:0"></div></div>
 <script>
 const P = window.MEME || { lang: "fr" };
+if (P.square) document.documentElement.classList.add("sq");
 const L = P.lang === "en" ? {
   c1: "Nobody:", c1b: "Me playing Switch games on my iPhone", c2: "POV: they told you you need a Mac", c3: "No computer.", c3b: "Just the phone.",
   steps: ["1 link", "1 six-digit code", "JIT on", "Your keys. Your games."], c4: "Every step, explained", jit: "> JIT on", mac: "Mac", nope: "NOT NEEDED.",

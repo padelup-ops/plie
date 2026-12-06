@@ -1,4 +1,5 @@
-"""Vidéo mème du guide : python3 render.py SORTIE.mp4 LANGUE [instants…]
+"""Vidéo mème du guide : python3 render.py SORTIE.mp4 LANGUE [vertical|carre] [instants…]
+Carré : pour le fil de X, qui coupe souvent les vidéos verticales.
 Images par render.js (Playwright), son écrit ici (rythme à 128 battements par minute et « boum » sur chaque chute)."""
 import os, subprocess, sys, wave
 import numpy as np
@@ -53,11 +54,12 @@ def soundtrack(path):
 
 def main():
     out, lang = os.path.abspath(sys.argv[1]), sys.argv[2]
-    work = os.path.join(os.path.dirname(out), f"meme-travail-{lang}")
-    if len(sys.argv) > 3:
-        subprocess.run(["node", os.path.join(HERE, "render.js"), os.path.join(work, "essais"), lang] + sys.argv[3:], check=True)
+    fmt = sys.argv[3] if len(sys.argv) > 3 else "vertical"
+    work = os.path.join(os.path.dirname(out), f"meme-travail-{lang}-{fmt}")
+    if len(sys.argv) > 4:
+        subprocess.run(["node", os.path.join(HERE, "render.js"), os.path.join(work, "essais"), lang, fmt] + sys.argv[4:], check=True)
         return
-    subprocess.run(["node", os.path.join(HERE, "render.js"), os.path.join(work, "images"), lang, "tout"], check=True)
+    subprocess.run(["node", os.path.join(HERE, "render.js"), os.path.join(work, "images"), lang, fmt, "tout"], check=True)
     soundtrack(os.path.join(work, "son.wav"))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(work, "images", "f%05d.jpg"),
                     "-i", os.path.join(work, "son.wav"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "24", "-preset", "slow",
