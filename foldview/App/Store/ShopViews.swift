@@ -24,6 +24,7 @@ struct ShopPage: View {
                             shop.showPaywall = true
                         }
                         .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.roundedRectangle(radius: 7))
                         .foregroundStyle(Ink.night)
                     }
                 }
@@ -121,6 +122,7 @@ struct PaywallView: View {
                         .padding(.vertical, 6)
                     }
                     .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.roundedRectangle(radius: 7))
                     .tint(Ink.glow)
                     .foregroundStyle(Ink.night)
                     .disabled(shop.busy)

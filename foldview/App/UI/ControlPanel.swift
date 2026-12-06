@@ -138,10 +138,10 @@ struct ChoiceTile: View {
                     .overlay { Circle().strokeBorder(selected ? Color.clear : Ink.dim.opacity(0.6), lineWidth: 1) }
                     .frame(width: 9, height: 9)
                 Text(title)
-                    .font(.system(size: 16, weight: selected ? .semibold : .regular))
+                    .font(.system(size: 15, weight: selected ? .semibold : .regular))
                     .foregroundStyle(selected ? Ink.text : Ink.text.opacity(0.82))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.9)
                 Spacer(minLength: 4)
                 if locked {
                     Text("Pro")
@@ -165,7 +165,7 @@ struct ChoiceGrid<Item: Identifiable, Tile: View>: View {
     @ViewBuilder let tile: (Item) -> Tile
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 24)], spacing: 0) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 172), spacing: 24)], spacing: 0) {
             ForEach(items) { item in tile(item) }
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 8, trailing: 6))

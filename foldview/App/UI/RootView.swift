@@ -137,8 +137,10 @@ struct WindowDressing: View {
 /// (`Arranger`), on glisse pour le déplacer, on pince pour sa taille, on tourne deux doigts pour le faire pivoter.
 struct PeekSurface: View {
     let model: AppModel
-    /// Peut-on y déplacer les objets ? (Pas sur la moitié couchée de l'iPhone Duo.)
+    /// Peut-on y déplacer les objets ?
     var arranges = true
+    /// Cette surface couvre la moitié couchée de l'iPhone Duo plié : le sol de la scène.
+    var deck = false
     /// On a touché la pièce : les commandes reviennent.
     var onTouch: () -> Void = {}
 
@@ -152,7 +154,7 @@ struct PeekSurface: View {
                         .onChanged { value in
                             if abs(value.translation.width) + abs(value.translation.height) < 12 { onTouch() }
                             if model.arranger.active {
-                                if arranges { model.arranger.drag(from: value.startLocation, to: value.location, in: geo.size) }
+                                if arranges { model.arranger.drag(from: value.startLocation, to: value.location, in: geo.size, deck: deck) }
                             } else if !model.faceVisible {
                                 model.peek(value.translation)
                             }
@@ -274,7 +276,7 @@ struct DeckView: View {
     var body: some View {
         ZStack {
             Stage(model: model, deck: true, pace: model.frameRate)
-                .overlay { PeekSurface(model: model, arranges: false, onTouch: onTouch) }
+                .overlay { PeekSurface(model: model, deck: true, onTouch: onTouch) }
                 .accessibilityHidden(true)
 
             HStack(spacing: 12) {

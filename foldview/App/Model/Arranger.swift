@@ -47,14 +47,16 @@ final class Arranger {
         grab = nil
     }
 
-    /// Le doigt glisse de `from` à `to`, dans une vue de taille `size` qui couvre la fenêtre.
-    func drag(from: CGPoint, to: CGPoint, in size: CGSize) {
+    /// Le doigt glisse de `from` à `to`, dans une vue de taille `size` qui couvre la fenêtre. `deck` : la vue couvre
+    /// la moitié couchée de l'iPhone Duo plié ; on n'y déplace que ce qui est posé sur le sol.
+    func drag(from: CGPoint, to: CGPoint, in size: CGSize, deck: Bool = false) {
         guard let key, size.width > 0, size.height > 0 else { return }
         if start == nil { start = stage.placement(of: key) }
         guard let start else { return }
+        if deck, start.surface != .floor { return }
         func spot(_ p: CGPoint) -> Vec2? {
             guard let anchors = stage.anchors,
-                  let hit = stage.point(under: Float(p.x / size.width), Float(1 - p.y / size.height), on: start.surface) else { return nil }
+                  let hit = stage.point(under: Float(p.x / size.width), Float(1 - p.y / size.height), on: start.surface, deck: deck) else { return nil }
             return anchors.coordinates(of: hit, on: start.surface)
         }
         if grab == nil { grab = spot(from) }

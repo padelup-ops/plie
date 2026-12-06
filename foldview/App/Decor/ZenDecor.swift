@@ -46,9 +46,10 @@ final class ZenDecor: Decor {
         let railY = b.floorY + b.height * anchors.backWallVisible * 0.93
         node.addChildNode(Build.box(Vec3(b.width, u * 0.02, thick), at: Vec3(b.center.x, railY, b.backZ + thick / 2), material: wood))
 
-        // Le tapis de paille, sous l'horloge
-        let matSize = Vec3(min(b.width * 0.62, u * 0.9), u * 0.012, min(b.depth * 0.5, u * 0.55))
-        let mat = Build.box(matSize, at: anchors.floor(0.5, 0.52) + Vec3(0, matSize.y / 2, 0),
+        // Le tapis de paille, sous l'horloge. Sur l'iPhone Duo plié, il est surtout sur la moitié couchée : l'horloge
+        // est posée à son bord arrière, sur la pliure.
+        let matSize = Vec3(min(b.width * 0.62, u * 0.9), u * 0.012, min(b.depth * 0.5, u * (anchors.folded ? 0.62 : 0.55)))
+        let mat = Build.box(matSize, at: anchors.floor(0.5, anchors.folded ? 0.4 : 0.52) + Vec3(0, matSize.y / 2, 0),
                             material: Paint.image(ZenDecor.straw, tile: false), chamfer: u * 0.004)
         node.addChildNode(mat)
         let border = Paint.matte(UIColor(hex: 0x2F3B2C))

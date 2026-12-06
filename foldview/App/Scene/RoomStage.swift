@@ -92,10 +92,16 @@ final class RoomStage {
     var anchors: RoomAnchors? { room.currentAnchors }
 
     /// Le point d'une surface de la pièce qu'on voit sous ce point de l'écran. `u`, `v` : de 0 à 1 sur la fenêtre,
-    /// depuis son coin bas gauche. Sert à faire glisser un objet au doigt.
-    func point(under u: Float, _ v: Float, on surface: Placement.Surface) -> Vec3? {
+    /// depuis son coin bas gauche. Sert à faire glisser un objet au doigt. `deck` : le doigt est sur la moitié couchée
+    /// de l'iPhone Duo plié, l'autre pan de la vitre.
+    func point(under u: Float, _ v: Float, on surface: Placement.Surface, deck: Bool = false) -> Vec3? {
         guard let anchors else { return nil }
-        let (eye, window) = rig.viewpoint()
+        let (eye, raised) = rig.viewpoint()
+        var window = raised
+        if deck {
+            guard let lower = anchors.layout.deck else { return nil }
+            window = lower
+        }
         let through = window.point(u: u, v: v)
         let (origin, normal) = anchors.plane(surface)
         let direction = through - eye
