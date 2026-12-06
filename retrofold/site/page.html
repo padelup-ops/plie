@@ -37,7 +37,7 @@ code, .path { font-family: var(--f-body); color: var(--bright); overflow-wrap: a
 /* En-tête */
 .top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--dim); font-size: 0.85rem; }
 .top b { color: var(--bright); font-weight: 500; }
-.langs { display: flex; gap: 6px; }
+.langs { display: flex; flex-wrap: wrap; gap: 6px; }
 .langs button { font: 500 0.82rem var(--f-body); background: transparent; border: 1px solid var(--line); color: var(--dim); padding: 0.3em 0.7em; cursor: pointer; }
 .langs button[aria-pressed="true"] { background: var(--bright); border-color: var(--bright); color: var(--bg); }
 
@@ -220,7 +220,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
 <div class="wrap">
   <header class="top">
     <span><b>retrofold</b>@switch:~$ guide --installer</span>
-    <span class="langs" role="group" aria-label="Langue"><button type="button" data-lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span>
+    <span class="langs" role="group" aria-label="Langue"><button type="button" data-lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="ja" aria-pressed="false" lang="ja">日本語</button><button type="button" data-lang="zh" aria-pressed="false" lang="zh-Hans">中文</button><button type="button" data-lang="ko" aria-pressed="false" lang="ko">한국어</button></span>
   </header>
 
   <section class="hero">
@@ -428,7 +428,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   // Le paiement : le bouton (#pay) ouvre la page Gumroad du guide (Apple Pay, Google Pay, carte, PayPal) ; Gumroad
   // affiche le code d'accès juste après le paiement et l'envoie par e-mail.
   // Le contenu payant, chiffré avec le code d'accès (voir build.py).
-  var COFFRE = /*__COFFRE__*/null;   // { fr: …, en: … }
+  var COFFRE = /*__COFFRE__*/null;   // { fr: …, en: …, ja: …, zh: …, ko: … }
   var KEY_CODE = "retrofold-guide-code", KEY_DONE = "retrofold-guide-fait";
 
   function store(key, value) {
@@ -480,37 +480,44 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     })(0);
   })();
 
-  // Langues : le français est écrit dans la page ; l'anglais vient d'un dictionnaire (en.json, glissé ici par build.py).
-  // Au premier passage, la langue suit celle de l'appareil (français, sinon anglais) ; le choix fait à la main est gardé.
-  var EN = /*__EN__*/{};
+  // Langues : le français est écrit dans la page ; les autres viennent de dictionnaires (en.json, ja.json, zh.json,
+  // ko.json, glissés ici par build.py), dont les clés sont les phrases françaises.
+  // Au premier passage, la langue suit celle de l'appareil (anglais par défaut) ; le choix fait à la main est gardé.
+  var DICT = /*__DICT__*/{};
+  var LANGS = ["fr", "en", "ja", "zh", "ko"], HTML_LANG = { zh: "zh-Hans" };
+  function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key); }
+  // D'une phrase affichée (dans n'importe quelle langue) à sa clé française.
   var FR = {};
-  Object.keys(EN).forEach(function (k) { if (!(EN[k] in FR)) FR[EN[k]] = k; });
+  Object.keys(DICT).forEach(function (l) { Object.keys(DICT[l]).forEach(function (k) { FR[k] = k; var v = DICT[l][k]; if (!own(FR, v)) FR[v] = k; }); });
   var KEY_LANG = "retrofold-guide-langue";
   var lang = (function () {
     var saved = store(KEY_LANG);
-    if (saved === "fr" || saved === "en") return saved;
-    var first = (navigator.languages && navigator.languages[0]) || navigator.language || "fr";
-    return /^fr\b/i.test(first) ? "fr" : "en";
+    if (LANGS.indexOf(saved) >= 0) return saved;
+    var first = (navigator.languages && navigator.languages[0]) || navigator.language || "en";
+    var m = /^(fr|ja|zh|ko)\b/i.exec(first);
+    return m ? m[1].toLowerCase() : "en";
   })();
-  function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key); }
-  function T(s) { return lang === "en" && own(EN, s) ? EN[s] : s; }
+  function T(s) {
+    if (lang === "fr") return s;
+    var d = DICT[lang] || {};
+    return own(d, s) ? d[s] : own(DICT.en || {}, s) ? DICT.en[s] : s;
+  }
   function translate(root) {
-    var map = lang === "en" ? EN : FR;
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), node;
     while ((node = walker.nextNode())) {
       var parent = node.parentElement;
       if (!parent || parent.closest("script, style, #premium, #film-stage, #chat-log, #files-list")) continue;
       var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(node.nodeValue);
-      if (m[2] && own(map, m[2])) node.nodeValue = m[1] + map[m[2]] + m[3];
+      if (m[2] && own(FR, m[2])) node.nodeValue = m[1] + T(FR[m[2]]) + m[3];
     }
     root.querySelectorAll("[placeholder], [aria-label]").forEach(function (el) {
       if (el.closest("#premium")) return;
-      ["placeholder", "aria-label"].forEach(function (attr) { var v = el.getAttribute(attr); if (v && own(map, v)) el.setAttribute(attr, map[v]); });
+      ["placeholder", "aria-label"].forEach(function (attr) { var v = el.getAttribute(attr); if (v && own(FR, v)) el.setAttribute(attr, T(FR[v])); });
     });
   }
   var unlockedWith = null;
   function applyLang() {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = HTML_LANG[lang] || lang;
     translate(document.querySelector(".wrap"));
     document.querySelectorAll(".langs button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
   }
@@ -626,7 +633,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   })();
 
   async function open(code) {
-    var vault = COFFRE[lang] || COFFRE.fr;
+    var vault = COFFRE[lang] || COFFRE.en || COFFRE.fr;
     var material = await crypto.subtle.importKey("raw", new TextEncoder().encode(normalise(code)), "PBKDF2", false, ["deriveKey"]);
     var key = await crypto.subtle.deriveKey(
       { name: "PBKDF2", salt: bytes(vault.salt), iterations: vault.iterations, hash: "SHA-256" },
@@ -698,7 +705,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     }
     return false;
   }
-  function weight(n) { n = Number(n) || 0; return lang === "en" ? (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB") : (n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1024)) + " Ko"); }
+  function weight(n) { n = Number(n) || 0; return lang !== "fr" ? (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB") : (n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " Mo" : Math.max(1, Math.round(n / 1024)) + " Ko"); }
   // Télécharger un fichier déposé : l'appareil propose de l'enregistrer (le nom garde l'extension d'origine).
   var EXT = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp",
     "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "text/plain": "txt", "text/markdown": "md",
@@ -921,8 +928,9 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
     function brief() {
       var tv = document.documentElement.dataset.track === "appletv";
       var guide = (tv ? $("guide-tv").innerText : $("guide").innerText + "\n\n" + $("depannage").innerText).replace(/\n{3,}/g, "\n\n");
-      if (lang === "en") return "You are the assistant of an installation guide for playing Switch games on iPhone and iPad (the MeloNX emulator, iOS 27) and on Apple TV (TVPort, which turns a game into a native app on a Mac), " +
-        "with StikDebug and LocalDevVPN for JIT. Answer in English, in a few sentences or a short list of actions. " +
+      var NAMES = { en: "English", ja: "Japanese", zh: "Simplified Chinese", ko: "Korean" };
+      if (lang !== "fr") return "You are the assistant of an installation guide for playing Switch games on iPhone and iPad (the MeloNX emulator, iOS 27) and on Apple TV (TVPort, which turns a game into a native app on a Mac), " +
+        "with StikDebug and LocalDevVPN for JIT. Answer in " + NAMES[lang] + ", in a few sentences or a short list of actions. " +
         "Rely on the guide below first; if the answer is not in it, say so and suggest the most likely check. " +
         "Never provide keys, firmware or games, and never point to a place to download them: the person uses files from their own console. " +
         "Politely decline questions unrelated to the installation.\n\n=== GUIDE ===\n" + guide + "\n=== END OF GUIDE ===\n\nQuestion: ";

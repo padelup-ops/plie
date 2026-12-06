@@ -1,5 +1,5 @@
-"""Assemble le site du guide : la partie libre (page.html, en français, et son dictionnaire anglais en.json) et le
-contenu payant (premium.html en français, premium.en.html en anglais), chiffré avec le
+"""Assemble le site du guide : la partie libre (page.html, en français, et ses dictionnaires en.json, ja.json, zh.json,
+ko.json) et le contenu payant (premium.html en français, premium.<langue>.html traduit), chiffré avec le
 code d'accès remis après paiement. La page publiée ne contient que le contenu chiffré : sans le code, il est illisible.
 
     GUIDE_CODE=XXXX-XXXX python3 build.py            -> dist/index.html
@@ -13,6 +13,19 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ITERATIONS = 250_000
+# Les langues traduites : un dictionnaire <langue>.json pour la partie libre, un premium.<langue>.html pour le guide.
+LANGS = ("en", "ja", "zh", "ko")
+
+# Le pixel X (mesure des conversions de la pub), dans le <head> de la page publique seulement.
+X_PIXEL = """<!-- X conversion tracking base code -->
+<script>
+!function(e,t,n,s,u,a){e.twq||(s=e.twq=function(){s.exe?s.exe.apply(s,arguments):s.queue.push(arguments);
+},s.version='1.1',s.queue=[],u=t.createElement(n),u.async=!0,u.src='https://static.ads-twitter.com/uwt.js',
+a=t.getElementsByTagName(n)[0],a.parentNode.insertBefore(u,a))}(window,document,'script');
+twq('config','rigcx');
+</script>
+<!-- End X conversion tracking base code -->
+"""
 
 
 def normalise(code):
@@ -51,16 +64,21 @@ def main():
     page = open(os.path.join(HERE, "page.html"), encoding="utf-8").read()
     read = lambda name: open(os.path.join(HERE, name), encoding="utf-8").read()
     premium = read("premium.html")
-    marker, words = "/*__COFFRE__*/null", "/*__EN__*/{}"
+    marker, words = "/*__COFFRE__*/null", "/*__DICT__*/{}"
     if page.count(marker) != 1 or page.count(words) != 1:
         sys.exit("page.html : repère du coffre ou du dictionnaire introuvable")
-    # Un coffre par langue, ouvert par le même code ; le dictionnaire anglais de la partie libre vient de en.json.
-    vaults = {"fr": coffre(premium, code), "en": coffre(read("premium.en.html"), code)}
-    out = page.replace(marker, json.dumps(vaults)).replace(words, json.dumps(json.loads(read("en.json")), ensure_ascii=False).replace("<", "\\u003c"))
+    # Un coffre par langue, ouvert par le même code ; les dictionnaires de la partie libre viennent de <langue>.json.
+    guides = {"fr": premium, **{l: read(f"premium.{l}.html") for l in LANGS}}
+    vaults = {l: coffre(src, code) for l, src in guides.items()}
+    dicts = {l: json.loads(read(f"{l}.json")) for l in LANGS}
+    for l, d in dicts.items():
+        if set(d) != set(dicts["en"]):
+            sys.exit(f"{l}.json : les clés ne sont pas celles de en.json")
+    out = page.replace(marker, json.dumps(vaults)).replace(words, json.dumps(dicts, ensure_ascii=False).replace("<", "\\u003c"))
     os.makedirs(os.path.join(HERE, "dist"), exist_ok=True)
     with open(os.path.join(HERE, "dist", "index.html"), "w", encoding="utf-8") as f:
         f.write(out)
-    print(f"dist/index.html : {len(out) // 1024} Ko, contenu payant chiffré ({len(premium) // 1024} Ko en clair)")
+    print(f"dist/index.html : {len(out) // 1024} Ko, contenu payant chiffré en {len(vaults)} langues ({len(premium) // 1024} Ko en clair en français)")
     # Le même site en page complète pour l'hébergement public (Netlify) : SITE_URL donne l'adresse absolue de l'aperçu.
     site = os.environ.get("SITE_URL", "https://switch-iphone-guide.netlify.app").rstrip("/")
     head = f"""<!doctype html>
@@ -73,7 +91,7 @@ def main():
 <meta property="og:image" content="{site}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{site}/og.jpg">
 <meta name="theme-color" content="#020604">
-</head><body>
+""" + X_PIXEL + """</head><body>
 """
     pub = os.path.join(HERE, "public", "web")
     os.makedirs(pub, exist_ok=True)
@@ -83,7 +101,7 @@ def main():
     # Pour l'assistant du site public (public/netlify/functions/assistant.mts) : le texte du guide par langue et par
     # parcours, et l'empreinte du code d'accès (jamais le code). Ce fichier n'est pas servi : il part avec la fonction.
     texte = {lang: {"iphone": sections(src, ["guide", "fulldex", "depannage"]), "appletv": sections(src, ["guide-tv"])}
-             for lang, src in (("fr", premium), ("en", read("premium.en.html")))}
+             for lang, src in guides.items()}
     texte["hash"] = hashlib.sha256(normalise(code).encode()).hexdigest()
     fn = os.path.join(HERE, "public", "netlify", "functions", "guide.json")
     with open(fn, "w", encoding="utf-8") as f:
