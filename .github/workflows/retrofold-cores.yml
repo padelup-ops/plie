@@ -98,6 +98,26 @@ jobs:
             retrofold/Switch/LICENSE-MeloNX.txt
           if-no-files-found: error
 
+  # La voix off de la vidéo explicative du site, lue par les voix d'Apple d'un Mac ; rangée dans ci-retrofold-voix.
+  voix:
+    if: inputs.only == 'voix'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Lire le texte
+        run: bash retrofold/site/video/explique/voix.sh "$RUNNER_TEMP/voix"
+      - name: Publier
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/voix"
+          git init -q -b ci-retrofold-voix
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Voix off" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-retrofold-voix
+
   # Lecture seule : les iPhone déjà enregistrés sur le compte développeur (pour signer l'app Switch pour l'un d'eux).
   switch-appareils:
     if: inputs.only == 'switch-appareils'

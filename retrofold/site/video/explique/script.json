@@ -1,0 +1,23 @@
+{
+ "_": "Texte de la vidéo explicative, une phrase par plan. « fort » : les mots encadrés en vert dans la légende.",
+ "fr": [
+  {"id": "switch", "texte": "Tu as une Switch. Et un iPhone.", "fort": ["iPhone"]},
+  {"id": "jit", "texte": "Le problème : iOS interdit le JIT aux applications.", "fort": ["JIT"]},
+  {"id": "lent", "texte": "Sans lui, un émulateur Switch est beaucoup trop lent.", "fort": ["trop", "lent."]},
+  {"id": "debug", "texte": "La parade : un débogueur, installé sur le téléphone lui-même.", "fort": ["débogueur,"]},
+  {"id": "code", "texte": "Un code à six chiffres, et l'iPhone se fait confiance.", "fort": ["six", "chiffres,"]},
+  {"id": "vpn", "texte": "Un VPN local le relie… à lui-même.", "fort": ["lui-même."]},
+  {"id": "melonx", "texte": "Le JIT s'active, et l'émulateur lance tes propres jeux.", "fort": ["tes", "propres", "jeux."]},
+  {"id": "fin", "texte": "Tout est expliqué, étape par étape. Lien en bio.", "fort": ["étape", "par", "étape."]}
+ ],
+ "en": [
+  {"id": "switch", "texte": "You have a Switch. And an iPhone.", "fort": ["iPhone."]},
+  {"id": "jit", "texte": "The problem: iOS doesn't let apps use JIT.", "fort": ["JIT."]},
+  {"id": "lent", "texte": "Without it, a Switch emulator is far too slow.", "fort": ["too", "slow."]},
+  {"id": "debug", "texte": "The workaround: a debugger, running on the phone itself.", "fort": ["debugger,"]},
+  {"id": "code", "texte": "A six-digit code, and the iPhone trusts itself.", "fort": ["six-digit", "code,"]},
+  {"id": "vpn", "texte": "A local VPN connects it… to itself.", "fort": ["itself."]},
+  {"id": "melonx", "texte": "JIT turns on, and the emulator runs your own games.", "fort": ["your", "own", "games."]},
+  {"id": "fin", "texte": "Every step is explained. Link in bio.", "fort": ["Every", "step"]}
+ ]
+}
