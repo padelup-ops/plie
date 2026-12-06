@@ -5844,6 +5844,12 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             lastCorrection = (token, r, sep)
             return
         }
+        if !eff.autocorrect, !word.isEmpty, let c = suggest.caseFix(for: word), c != word {
+            wordTouches.removeAll()
+            replaceTail(word, with: c)
+            lastCorrection = (word, c, sep)
+            return
+        }
         if !eff.autocorrect, !word.isEmpty, let r0 = suggest.replacement(for: word), r0 != word {
             let r = Self.keepCapital(r0, like: word)
             wordTouches.removeAll()
@@ -5897,7 +5903,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// Le mot tapé commence par une majuscule : la correction aussi.
     static func keepCapital(_ fix: String, like word: String) -> String {
         // Une marque s'écrit toujours comme elle (« iPhone » reste « iPhone » en début de phrase).
-        if KBSuggest.brands[fix.lowercased()] == fix { return fix }
+        if KBSuggest.brands[fix.lowercased()] == fix || KBSuggest.exactSpellings.contains(fix) { return fix }
         // Tapé TOUT EN CAPITALES (« IM ») : la correction aussi (« I’M »), comme le clavier d'Apple.
         if word.count > 1, word == word.uppercased(), word != word.lowercased() { return fix.uppercased() }
         guard let f = word.first, f.isUppercase, let g = fix.first, g.isLowercase else { return fix }

@@ -691,3 +691,4 @@
 "Names to capitalize" = "大文字にする名前";
 "Names, separated by commas" = "名前（カンマ区切り）";
 "Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "小文字で入力した名前を、Foldboardが大文字で始めます（brody → Brody）。「自分の単語」と違い、候補バーには表示されません。";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Words with a capital inside, like iPhone or eBay, are kept exactly as written, even at the start of a sentence. Unlike My words, they never show up in the suggestion bar." = "小文字で入力した名前を、Foldboardが大文字で始めます（brody → Brody）。iPhoneやeBayのように途中に大文字がある単語は、文頭でもそのままの表記になります。「自分の単語」と違い、候補バーには表示されません。";

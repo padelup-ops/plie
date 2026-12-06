@@ -287,14 +287,27 @@ final class KBSuggest {
     private func isKnown(_ low: String) -> Bool { known.contains(low) || mine[low] != nil || capitals[low] != nil }
     /// « Noms à mettre en majuscule » : écrits avec leur majuscule une fois tapés, jamais proposés en complétion.
     private var capitals: [String: String] = [:]
+    /// Les orthographes exactes de tes listes (iPhone, eBay, AFK) : gardées telles quelles, même en début de phrase.
+    static var exactSpellings: Set<String> = []
     func setCapitals(_ list: [String]) {
         var m: [String: String] = [:]
         for w in list {
             let n = w.trimmingCharacters(in: .whitespaces)
-            guard n.count >= 2, let f = n.first, f.isUppercase else { continue }
+            guard n.count >= 2, n.contains(where: { $0.isUppercase }) else { continue }
             m[n.lowercased()] = n
         }
         capitals = m
+        Self.exactSpellings = Set(m.values)
+    }
+
+    /// Une correction de majuscules seulement (marque ou mot de tes listes) : appliquée même sans correction automatique,
+    /// comme tes remplacements de texte (Brett : « Iphone » restait ainsi).
+    func caseFix(for word: String) -> String? {
+        let low = word.lowercased()
+        let startCap = low.prefix(1).uppercased() + low.dropFirst()
+        if let c = capitals[low], word == low || word == startCap, c != word { return c }
+        if let b = Self.brand(word) { return b }
+        return nil
     }
     private var replacements: [String: String] = [:]
     /// Les noms de tes contacts (tels qu'écrits dans Contacts), par forme en minuscules.

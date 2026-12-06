@@ -675,10 +675,12 @@ let cleanOK = KeyboardCanvas.verifySuggestable()
 let ctxOK: Bool = {
     let a = KBSettings.contextChecked("closed-landscape", keyboardWidth: 801, screen: CGSize(width: 678, height: 466), closed: nil)
     let b = KBSettings.contextChecked("closed-landscape", keyboardWidth: 678, screen: CGSize(width: 678, height: 466), closed: nil)
-    let s = KBSuggest(); s.language = "en_US"; s.setCapitals(["AFK", "JFK"])
+    let s = KBSuggest(); s.language = "en_US"; s.setCapitals(["AFK", "JFK", "eBay"])
+    let exact = s.caseFix(for: "Iphone") == "iPhone" && s.caseFix(for: "Ebay") == "eBay"
+        && KeyboardCanvas.keepCapital("eBay", like: "Ebay") == "eBay" && KeyboardCanvas.keepCapital("iPad", like: "Ipad") == "iPad"
     let afk = s.correction(for: "Afk", before: "Afk") == "AFK" && s.correction(for: "jfk", before: "to jfk") == "JFK"
-    let ok = a == "open-landscape" && b == "closed-landscape" && afk
-    print("RESULT écran annoncé : 801 pt sur l'écran extérieur → \(a), 678 pt → \(b), sigles \(afk) \(ok ? "yes" : "no")")
+    let ok = a == "open-landscape" && b == "closed-landscape" && afk && exact
+    print("RESULT écran annoncé : 801 pt sur l'écran extérieur → \(a), 678 pt → \(b), sigles \(afk) orthographes exactes \(exact) \(ok ? "yes" : "no")")
     return ok
 }()
 let emojiOK: Bool = {
