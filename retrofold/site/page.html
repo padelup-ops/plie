@@ -338,7 +338,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
         <li><span><strong>Les mises à jour du guide</strong>, sans repayer.</span></li>
       </ul>
       <div>
-        <a class="btn btn-signal" id="pay" href="https://www.paypal.com/qrcodes/p2pqrc/ZVHCJ9JFULQCJ" target="_blank" rel="noopener noreferrer">Débloquer pour 9,90 €</a>
+        <a class="btn btn-signal" id="pay" href="https://www.paypal.me/basileclaude285/9.90EUR" data-href-fr="https://www.paypal.me/basileclaude285/9.90EUR" data-href-en="https://www.paypal.me/basileclaude285/9.99USD" target="_blank" rel="noopener noreferrer">Débloquer pour 9,90 €</a>
         <ol class="pay-steps">
           <li>Le bouton ouvre PayPal : envoie <strong>9,90 €</strong>.</li>
           <li>Dans le message du paiement, écris <strong>ton adresse e-mail</strong>.</li>
@@ -425,7 +425,8 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
 <script>
 (function () {
   "use strict";
-  // Le paiement : le lien PayPal du bouton (#pay) ; le code d'accès est envoyé à la main, par e-mail.
+  // Le paiement : le lien PayPal.me du bouton (#pay), montant rempli selon la langue (euros ou dollars) ; le code
+  // d'accès est envoyé à la main, par e-mail.
   // Le contenu payant, chiffré avec le code d'accès (voir build.py).
   var COFFRE = /*__COFFRE__*/null;   // { fr: …, en: … }
   var KEY_CODE = "retrofold-guide-code", KEY_DONE = "retrofold-guide-fait";
@@ -510,6 +511,7 @@ footer { max-width: var(--measure); color: var(--dim); font-size: 0.82rem; displ
   var unlockedWith = null;
   function applyLang() {
     document.documentElement.lang = lang;
+    var pay = $("pay"); if (pay) pay.setAttribute("href", pay.dataset[lang === "en" ? "hrefEn" : "hrefFr"]);
     translate(document.querySelector(".wrap"));
     document.querySelectorAll(".langs button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
   }
