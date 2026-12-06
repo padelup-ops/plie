@@ -688,3 +688,6 @@
 "Use iOS system vibration" = "iOS-systeemtrilling gebruiken";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Trillingen en geluiden hebben volledige toegang nodig in de toetsenbordinstellingen. Stopt je toetsenbord soms met trillen, zet dan de iOS-systeemtrilling aan: altijd even sterk, maar iOS speelt hem betrouwbaarder af.";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "Trillingen en geluiden hebben volledige toegang nodig in de toetsenbordinstellingen. Stopt je toetsenbord soms met trillen, zet dan de iOS-systeemtrilling aan: een strak tikje dat iOS betrouwbaarder afspeelt.";
+"Names to capitalize" = "Namen met hoofdletter";
+"Names, separated by commas" = "Namen, gescheiden door komma's";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "Foldboard schrijft deze namen met een hoofdletter als je ze in kleine letters typt (brody → Brody). Anders dan Mijn woorden verschijnen ze nooit in de suggestiebalk.";

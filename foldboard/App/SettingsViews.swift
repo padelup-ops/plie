@@ -817,6 +817,13 @@ struct TypingView: View {
                         Label("Removed suggestions", systemImage: "eye.slash")
                     }
                 }
+                NavigationLink { CapitalNamesView().fullScreenDuo() } label: {
+                    LabeledContent {
+                        Text(m.settings.capitalNames.count, format: .number)
+                    } label: {
+                        Label("Names to capitalize", systemImage: "textformat.size.larger")
+                    }
+                }
                 NavigationLink { MyWordsView().fullScreenDuo() } label: {
                     LabeledContent {
                         Text(m.settings.myWords.count, format: .number)

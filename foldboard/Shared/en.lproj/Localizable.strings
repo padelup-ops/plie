@@ -682,3 +682,6 @@
 "Use iOS system vibration" = "Use iOS system vibration";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably.";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS.";
+"Names to capitalize" = "Names to capitalize";
+"Names, separated by commas" = "Names, separated by commas";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar.";

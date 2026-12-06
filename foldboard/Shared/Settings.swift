@@ -236,6 +236,9 @@ struct KBSettings: Codable, Equatable {
     var compactBar = true
     /// « Mes mots » : jamais corrigés (ajoutés dans l'app, ou quand tu annules une correction). Le plus récent en premier.
     var myWords: [String] = []
+    /// Les noms à écrire avec leur majuscule, sans jamais les proposer dans la barre (Joshua : ses noms dans « Mes mots »
+    /// sortaient dès la première lettre).
+    var capitalNames: [String] = []
     /// Se servir de « Mes mots » (éteint : le clavier corrige comme si la liste était vide).
     var myWordsOn = true
     /// Ajouter un mot à « Mes mots » quand on annule sa correction — la deuxième fois seulement (une annulation par
@@ -406,6 +409,7 @@ struct KBSettings: Codable, Equatable {
         translateKey = (try? c.decodeIfPresent(Bool.self, forKey: .translateKey)) ?? d.translateKey
         compactBar = (try? c.decodeIfPresent(Bool.self, forKey: .compactBar)) ?? d.compactBar
         myWords = (try? c.decodeIfPresent([String].self, forKey: .myWords)) ?? d.myWords
+        capitalNames = (try? c.decodeIfPresent([String].self, forKey: .capitalNames)) ?? d.capitalNames
         myWordsOn = (try? c.decodeIfPresent(Bool.self, forKey: .myWordsOn)) ?? d.myWordsOn
         learnOnUndo = (try? c.decodeIfPresent(Bool.self, forKey: .learnOnUndo)) ?? d.learnOnUndo
         undoneOnce = (try? c.decodeIfPresent([String].self, forKey: .undoneOnce)) ?? d.undoneOnce

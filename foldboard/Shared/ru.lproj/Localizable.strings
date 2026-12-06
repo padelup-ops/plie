@@ -688,3 +688,6 @@
 "Use iOS system vibration" = "Системная вибрация iOS";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Для вибрации и звуков нужен полный доступ в настройках клавиатуры. Если клавиатура иногда перестаёт вибрировать, включите системную вибрацию iOS: сила всегда одинаковая, но iOS воспроизводит её надёжнее.";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "Для вибрации и звуков нужен полный доступ в настройках клавиатуры. Если клавиатура иногда перестаёт вибрировать, включите системную вибрацию iOS: чёткий отклик, который iOS воспроизводит надёжнее.";
+"Names to capitalize" = "Имена с заглавной буквы";
+"Names, separated by commas" = "Имена через запятую";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "Foldboard пишет эти имена с заглавной буквы, когда вы набираете их строчными (brody → Brody). В отличие от «Моих слов», они никогда не появляются в подсказках.";

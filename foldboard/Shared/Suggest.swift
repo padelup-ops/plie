@@ -284,7 +284,18 @@ final class KBSuggest {
         for w in list where w.count >= 2 { m[w.lowercased()] = m[w.lowercased()] ?? w }
         mine = m
     }
-    private func isKnown(_ low: String) -> Bool { known.contains(low) || mine[low] != nil }
+    private func isKnown(_ low: String) -> Bool { known.contains(low) || mine[low] != nil || capitals[low] != nil }
+    /// « Noms à mettre en majuscule » : écrits avec leur majuscule une fois tapés, jamais proposés en complétion.
+    private var capitals: [String: String] = [:]
+    func setCapitals(_ list: [String]) {
+        var m: [String: String] = [:]
+        for w in list {
+            let n = w.trimmingCharacters(in: .whitespaces)
+            guard n.count >= 2, let f = n.first, f.isUppercase else { continue }
+            m[n.lowercased()] = n
+        }
+        capitals = m
+    }
     private var replacements: [String: String] = [:]
     /// Les noms de tes contacts (tels qu'écrits dans Contacts), par forme en minuscules.
     private var names: [String: String] = [:]
@@ -961,6 +972,8 @@ final class KBSuggest {
         if let r = replacements[low] { return r }
         // « Mes mots » : jamais corrigés ; seulement écrits comme tu les as enregistrés (la majuscule d'un nom).
         if let m = mine[low] { return word == low && m != low ? m : nil }
+        // « Noms à mettre en majuscule » : la majuscule, rien d'autre (« brody » → « Brody »).
+        if let c = capitals[low] { return word == low && c != low ? c : nil }
         // Les mots à trait d'union tapés d'un bloc : « estce » → « est-ce », « peutetre » → « peut-être ».
         if language.hasPrefix("fr"), let h = Self.frHyphen[low.replacingOccurrences(of: "'", with: "’")] {
             return matchCase(h, like: word)
@@ -1613,9 +1626,12 @@ final class KBSuggest {
         if word.count >= 2 {
             let key = word.lowercased()
             for n in (useNames ? names : [:]).filter({ $0.key.hasPrefix(key) && $0.key != key }).map(\.value).sorted().prefix(1) { completions.insert(n, at: 0) }
-            // Et tes mots à toi (« Mes mots »), avant tout le reste.
-            for m in mine.filter({ $0.key.hasPrefix(key) && $0.key != key }).map(\.value).sorted().prefix(1)
-                where !completions.contains(m) { completions.insert(m, at: 0) }
+            // Et tes mots à toi (« Mes mots ») : à partir de trois lettres, après la meilleure complétion (dès deux lettres
+            // et en premier, un nom enregistré sortait sans cesse, Joshua).
+            if word.count >= 3 {
+                for m in mine.filter({ $0.key.hasPrefix(key) && $0.key != key }).map(\.value).sorted().prefix(1)
+                    where !completions.contains(m) { completions.insert(m, at: min(1, completions.count)) }
+            }
         }
         var pool = englishHere ? [] : listCompletions(word, limit: lm == nil ? 3 : Int(Self.t("compPool", 14)))
         if englishHere, let l2 = second {

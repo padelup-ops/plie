@@ -688,3 +688,6 @@
 "Use iOS system vibration" = "iOSのシステム振動を使う";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "振動と音には、キーボード設定でのフルアクセスが必要です。キーボードがときどき振動しなくなる場合は、iOSのシステム振動をオンにしてください。強さは一定ですが、iOSがより確実に再生します。";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "振動と音には、キーボード設定でのフルアクセスが必要です。キーボードがときどき振動しなくなる場合は、iOSのシステム振動をオンにしてください。iOSがより確実に再生する、くっきりとした振動です。";
+"Names to capitalize" = "大文字にする名前";
+"Names, separated by commas" = "名前（カンマ区切り）";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "小文字で入力した名前を、Foldboardが大文字で始めます（brody → Brody）。「自分の単語」と違い、候補バーには表示されません。";

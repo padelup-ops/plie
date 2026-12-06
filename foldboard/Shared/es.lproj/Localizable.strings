@@ -689,3 +689,6 @@
 "Use iOS system vibration" = "Usar la vibración del sistema de iOS";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "Las vibraciones y los sonidos necesitan acceso total en los ajustes del teclado. Si tu teclado a veces deja de vibrar, activa la vibración del sistema de iOS: siempre la misma intensidad, pero iOS la reproduce de forma más fiable.";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "Las vibraciones y los sonidos necesitan acceso total en los ajustes del teclado. Si tu teclado a veces deja de vibrar, activa la vibración del sistema de iOS: un toque nítido que iOS reproduce de forma más fiable.";
+"Names to capitalize" = "Nombres con mayúscula";
+"Names, separated by commas" = "Nombres, separados por comas";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "Foldboard escribe estos nombres con mayúscula cuando los tecleas en minúsculas (brody → Brody). A diferencia de Mis palabras, nunca aparecen en la barra de sugerencias.";

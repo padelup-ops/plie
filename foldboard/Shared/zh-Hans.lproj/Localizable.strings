@@ -688,3 +688,6 @@
 "Use iOS system vibration" = "使用 iOS 系统振动";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "振动和声音需要在键盘设置中开启完全访问。如果键盘有时不振动，请开启 iOS 系统振动：强度固定，但 iOS 播放得更可靠。";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "振动和声音需要在键盘设置中开启完全访问。如果键盘有时不振动，请开启 iOS 系统振动：清脆的触感，iOS 播放得更可靠。";
+"Names to capitalize" = "需要大写的名字";
+"Names, separated by commas" = "名字，用逗号分隔";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "当你用小写输入这些名字时，Foldboard 会自动首字母大写（brody → Brody）。与“我的词语”不同，它们不会出现在建议栏中。";

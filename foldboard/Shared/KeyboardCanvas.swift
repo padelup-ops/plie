@@ -1205,6 +1205,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         suggest.setMyWords(settings.activeMyWords)
         let mine = settings.activeMyWords
         suggestQueue.async { [bgSuggest] in bgSuggest.setMyWords(mine) }
+        suggest.setCapitals(settings.capitalNames)
+        let caps = settings.capitalNames
+        suggestQueue.async { [bgSuggest] in bgSuggest.setCapitals(caps) }
         let layout = eff.layout
         suggestQueue.async { [bgSuggest] in bgSuggest.setLayout(layout) }
         KBThumb.shared.importSeed(settings.thumbSeed, stamps: settings.thumbSeedStamp)
@@ -6280,8 +6283,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         s.language = "en_US"
         let paris = s.properNoun("paris"), london = s.properNoun("london")
         let will = s.properNoun("will"), love = s.properNoun("love"), people = s.properNoun("people")
-        let ok = paris == "Paris" && london == "London" && will == nil && love == nil && people == nil
-        print("RESULT noms propres : paris→\(paris ?? "—") london→\(london ?? "—") brett→\(s.properNoun("brett") ?? "—") will→\(will ?? "—") love→\(love ?? "—") \(ok ? "yes" : "no")")
+        s.setCapitals(["Brody", "Mom"])
+        let brody = s.correction(for: "brody", before: "hi brody") == "Brody" && s.correction(for: "mom", before: "call mom") == "Mom"
+        let quiet = !s.suggestions(for: "bro", before: "hi bro").items.contains("Brody")
+        let ok = paris == "Paris" && london == "London" && will == nil && love == nil && people == nil && brody && quiet
+        print("RESULT noms propres : paris→\(paris ?? "—") london→\(london ?? "—") brett→\(s.properNoun("brett") ?? "—") will→\(will ?? "—") love→\(love ?? "—") liste \(brody) jamais proposé \(quiet) \(ok ? "yes" : "no")")
         return ok
     }
 

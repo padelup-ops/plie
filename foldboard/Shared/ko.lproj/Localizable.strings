@@ -688,3 +688,6 @@
 "Use iOS system vibration" = "iOS 시스템 진동 사용";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: always the same strength, but iOS plays it more reliably." = "진동과 소리는 키보드 설정에서 전체 접근 허용이 필요해요. 키보드가 가끔 진동하지 않으면 iOS 시스템 진동을 켜세요. 세기는 항상 같지만 iOS가 더 안정적으로 재생해요.";
 "Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS." = "진동과 소리는 키보드 설정에서 전체 접근 허용이 필요해요. 키보드가 가끔 진동하지 않으면 iOS 시스템 진동을 켜세요. iOS가 더 안정적으로 재생하는 또렷한 진동이에요.";
+"Names to capitalize" = "대문자로 쓸 이름";
+"Names, separated by commas" = "이름(쉼표로 구분)";
+"Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "소문자로 입력한 이름을 Foldboard가 대문자로 시작해요(brody → Brody). 내 단어와 달리 추천 막대에는 나타나지 않아요.";
