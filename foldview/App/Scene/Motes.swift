@@ -75,10 +75,11 @@ final class Motes {
     }
 
     func update(_ frame: RoomFrame) {
-        let t = Float(frame.time.truncatingRemainder(dividingBy: 3600))
         for mote in motes {
-            let a = t * mote.pace + mote.phase
-            let drift = Vec3(sin(a), sin(a * 0.71 + 1.3) * 0.7, cos(a * 0.83 + 0.4))
+            // L'angle se calcule en double précision : plus de saut des grains toutes les heures, et le mouvement
+            // reste fluide même après des jours sans redémarrer l'appareil.
+            let a: Double = frame.time * Double(mote.pace) + Double(mote.phase)
+            let drift = Vec3(Float(sin(a)), Float(sin(a * 0.71 + 1.3)) * 0.7, Float(cos(a * 0.83 + 0.4)))
             mote.node.simdPosition = mote.home + drift * sway
         }
     }
