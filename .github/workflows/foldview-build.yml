@@ -137,7 +137,9 @@ jobs:
             fi
             # La liste des captures : foldview/tools/shots.txt (appareil | nom | arguments de lancement).
             while IFS='|' read -r WHO SHOT ARGS; do
-              WHO=$(echo "$WHO" | xargs); SHOT=$(echo "$SHOT" | xargs)
+              # (Pas de xargs pour ôter les espaces : une apostrophe dans un commentaire l'arrête net.)
+              WHO=$(printf '%s' "$WHO" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+              SHOT=$(printf '%s' "$SHOT" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
               case "$WHO" in ''|'#'*) continue ;; esac
               [ "$WHO" = all ] || [ "$WHO" = "$NAME" ] || continue
               if [ "$SHOT" = "@orient" ]; then
