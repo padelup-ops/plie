@@ -121,30 +121,6 @@
   // ---------- Les planches ----------
 
   var scenes = {
-    // Le geste, puis son reflet deux secondes après.
-    echo: function (c, w, h, t) {
-      backdrop(c, w, h, t);
-      var delay = 2, ground = h * 0.76, tall = Math.min(h * 0.46, w * 0.36);
-      var liveX = w * 0.25, screenX = w * 0.72, sw = tall * 0.92, sh = tall * 1.42;
-      var top = ground + tall * 0.1 - sh;
-      line(c, w * 0.06, ground, w * 0.94, ground, LINE, 1);
-      figure(c, liveX, ground, tall, lift(t), TEXT);
-      label(c, words.youNow, liveX, ground + 20, TEXT);
-      c.strokeStyle = alpha(TEXT, 0.85);
-      c.lineWidth = 1.5;
-      roundRect(c, screenX - sw / 2, top, sw, sh, 10);
-      c.stroke();
-      figure(c, screenX, ground, tall * 0.86, lift(t - delay), SIGNAL, 2.4);
-      label(c, words.screenLater, screenX, ground + tall * 0.1 + 20, SIGNAL);
-      var fromX = liveX + tall * 0.42, toX = screenX - sw / 2 - 10, y = ground - tall * 0.5;
-      if (toX - fromX > 24) {
-        line(c, fromX, y, toX, y, DIM, 1.5, [5, 6], t * 26);
-        line(c, toX, y, toX - 7, y - 5, DIM);
-        line(c, toX, y, toX - 7, y + 5, DIM);
-        digits(c, "−2 s", (fromX + toX) / 2, y - 16, 15, TEXT);
-      }
-    },
-
     // Duo ouvert : les caméras arrière filment, l'écran extérieur renvoie le reflet.
     outer: function (c, w, h, t) {
       backdrop(c, w, h, t);
@@ -159,7 +135,8 @@
       c.fill();
       c.fillStyle = SIGNAL;
       c.fillRect(phoneX - 7, slabTop + 12, 3, slabH - 20);
-      label(c, words.filmed, subjectX, ground + 20, TEXT);
+      // Sur un écran étroit, l'étiquette part du bord gauche : centrée, elle serait coupée.
+      if (w < 440) label(c, words.filmed, w * 0.06, ground + 20, TEXT, "left"); else label(c, words.filmed, subjectX, ground + 20, TEXT);
       label(c, words.you, coachX, ground + 20, DIM);
       var flow = t * 26, near = subjectX + tall * 0.4;
       line(c, near, slabTop + 6, phoneX - 12, slabTop + 6, alpha(TEXT, 0.7), 1.5, [5, 6], flow);
@@ -184,16 +161,20 @@
     draw: function (c, w, h, t, now) {
       if (this.stream && this.video && this.video.readyState >= 2) return this.drawCamera(c, w, h, now);
       // Sans caméra : le personnage dessiné, en direct dans la vignette, en différé en grand.
-      backdrop(c, w, h, t);
-      var ground = h * 0.84, tall = Math.min(h * 0.6, w * 0.5);
-      line(c, w * 0.06, ground, w * 0.94, ground, LINE, 1);
-      figure(c, w * 0.56, ground, tall, lift(t - this.delay, 4.2), SIGNAL, 3);
+      c.fillStyle = "#101010";
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = alpha(TEXT, 0.1);
+      for (var y = 13; y < h; y += 26) for (var x = 13; x < w; x += 26) c.fillRect(x, y, 1, 1);
+      var ground = h * 0.66, tall = Math.min(h * 0.42, w * 0.7);
+      line(c, w * 0.08, ground, w * 0.92, ground, LINE, 1);
+      figure(c, w * 0.5, ground, tall, lift(t - this.delay, 4.2), SIGNAL, 3);
       this.inset(c, w, h, function (x, y, iw, ih) {
-        figure(c, x + iw / 2, y + ih - 10, ih * 0.72, lift(t, 4.2), TEXT, 1.6);
+        figure(c, x + iw / 2, y + ih - 8, ih * 0.58, lift(t, 4.2), TEXT, 1.6);
       });
     },
     inset: function (c, w, h, paint) {
-      var iw = Math.max(88, w * 0.2), ih = iw * 1.2, x = w - iw - 14, y = h - ih - 14;
+      // En bas à gauche : c'est le côté de la charnière, les coins de l'écran y sont droits.
+      var iw = Math.max(64, w * 0.3), ih = iw * 1.2, x = 12, y = h - ih - 12;
       c.save();
       roundRect(c, x, y, iw, ih, 5);
       c.fillStyle = "#000";
@@ -287,52 +268,42 @@
 
   // ---------- Démonstration 2 : la molette temporelle ----------
 
-  var wheel = { bend: 0, auto: true, clock: 0, last: 0, held: 0 };
-  scenes.fold = function (c, w, h, t, now) {
-    backdrop(c, w, h, t);
-    // Tant que personne ne touche le curseur, la planche se plie toute seule pour montrer le geste.
+  // Le Duo qu'on plie : 41 images rendues avec le modèle 3D, de 180° à 122°. Sur son écran, l'image recule de 10 secondes.
+  var wheel = { bend: 0, auto: true, frames: [] };
+  function loadWheel() {
+    for (var i = 0; i <= 40; i++) {
+      var image = new Image();
+      image.decoding = "async";
+      image.src = "../assets/3d/fold-" + (words.lang || "en") + "-" + (i < 10 ? "0" : "") + i + ".webp";
+      wheel.frames.push(image);
+    }
+  }
+  function ready(image) { return image && image.complete && image.naturalWidth > 0; }
+  scenes.fold = function (c, w, h, t) {
+    if (!wheel.frames.length) loadWheel();
+    // Tant que personne ne touche le curseur, le téléphone se plie tout seul pour montrer le geste.
     if (wheel.auto && !still) {
-      var m = cycle(t, 5.2);
-      wheel.bend = m < 0.8 ? 0 : m < 2.3 ? ease((m - 0.8) / 1.5) : m < 3.1 ? 1 : m < 4.4 ? 1 - ease((m - 3.1) / 1.3) : 0;
+      var m = cycle(t, 6.4);
+      wheel.bend = m < 1 ? 0 : m < 2.8 ? ease((m - 1) / 1.8) : m < 4 ? 1 : m < 5.6 ? 1 - ease((m - 4) / 1.6) : 0;
       if (wheel.input) wheel.input.value = Math.round(wheel.bend * 100);
     }
-    var bend = wheel.bend, dt = wheel.last ? Math.min(0.1, now - wheel.last) : 0;
-    wheel.last = now;
-    // Le miroir avance tant que le téléphone est à plat ; plié, l'image s'arrête et recule.
-    if (bend < 0.02) { wheel.clock += dt; wheel.held = wheel.clock; }
-    var back = bend * 10, shownAt = (bend < 0.02 ? wheel.clock : wheel.held) - back;
-
-    var left = w * 0.1, right = w * 0.9, track = h * 0.2, head = right - (right - left) * bend;
-    digits(c, offsetText(back), w / 2, h * 0.095, Math.min(h * 0.1, 40), bend > 0.02 ? SIGNAL : TEXT);
-    for (var step = 0; step <= 10; step++) {
-      var x = left + (right - left) * step / 10;
-      line(c, x, track - (step % 5 === 0 ? 8 : 4), x, track, alpha(TEXT, 0.45), 1);
+    var bend = wheel.bend, wanted = Math.round(bend * 40), shown = null;
+    // L'image voulue, sinon la plus proche déjà chargée.
+    for (var d = 0; d <= 40 && !shown; d++) {
+      if (ready(wheel.frames[wanted - d])) shown = wheel.frames[wanted - d];
+      else if (ready(wheel.frames[wanted + d])) shown = wheel.frames[wanted + d];
     }
-    line(c, left, track, right, track, alpha(TEXT, 0.45), 1);
-    line(c, head, track, right, track, SIGNAL, 3);
-    line(c, head, track - 12, head, track + 12, SIGNAL, 2);
-    label(c, "−10 s", left, track + 20, DIM, "left");
-    label(c, words.now, right, track + 20, DIM, "right");
-
-    // L'écran : le personnage à l'instant montré.
-    var sh = h * 0.36, sw = sh * 0.74, sx = w / 2 - sw / 2, sy = h * 0.3;
-    c.strokeStyle = alpha(TEXT, 0.85);
-    c.lineWidth = 1.5;
-    roundRect(c, sx, sy, sw, sh, 9);
-    c.stroke();
-    figure(c, w / 2, sy + sh - 12, sh * 0.72, lift(shownAt, 4.2), SIGNAL, 2.4);
-
-    // Le téléphone vu par la tranche.
-    var hx = w / 2, hy = h * 0.9, half = Math.min(w * 0.3, h * 0.3), tilt = bend * 29 * Math.PI / 180;
-    var rx = Math.cos(tilt) * half, ry = Math.sin(tilt) * half;
-    line(c, hx - half, hy, hx + half, hy, LINE, 1.5, [4, 5]);
-    line(c, hx, hy, hx - rx, hy - ry, TEXT, 6);
-    line(c, hx, hy, hx + rx, hy - ry, TEXT, 6);
-    c.fillStyle = SIGNAL;
-    c.beginPath();
-    c.arc(hx, hy, 5, 0, Math.PI * 2);
-    c.fill();
-    digits(c, Math.round(180 - bend * 58) + "°", hx, hy + 20, 13, DIM);
+    c.fillStyle = "#0d0d0c";
+    c.fillRect(0, 0, w, h);
+    if (shown) {
+      var scale = Math.min(w / shown.naturalWidth, h / shown.naturalHeight);
+      var dw = shown.naturalWidth * scale, dh = shown.naturalHeight * scale;
+      c.drawImage(shown, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }
+    // Les deux mesures du geste : l'angle de la charnière, et l'instant montré à l'écran.
+    var size = Math.max(18, Math.min(h * 0.085, 34));
+    digits(c, offsetText(3 + bend * 10), 18, 18 + size / 2, size, bend > 0.02 ? SIGNAL : TEXT, "left");
+    digits(c, Math.round(180 - bend * 58) + "°", w - 18, 18 + size / 2, size * 0.62, DIM, "right");
   };
 
   // ---------- Boucle d'affichage ----------
@@ -390,6 +361,11 @@
       if (document.hidden && mirror.stream) mirror.stop(cameraButton, note);
     });
   }
+  // Mouvement réduit demandé : les rendus animés restent sur leur première image.
+  if (still) [].forEach.call(document.querySelectorAll("video[autoplay]"), function (video) {
+    video.removeAttribute("autoplay");
+    video.pause();
+  });
   var range = document.getElementById("fold");
   if (range) {
     wheel.input = range;

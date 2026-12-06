@@ -35,7 +35,11 @@
     </div>
     <p class="fine">Dance, sport, music, public speaking: anything you fix by watching yourself do it.</p>
   </div>
-  <div class="stage tall"><canvas data-scene="echo" aria-hidden="true"></canvas></div>
+  <div class="stage render">
+    <video autoplay muted loop playsinline preload="metadata" width="1000" height="800" poster="../assets/3d/hero-en.webp" aria-label="An open iPhone Duo: live on the left of the fold, the same move three seconds earlier on the right.">
+      <source src="../assets/3d/hero-en.mp4" type="video/mp4">
+    </video>
+  </div>
 </div></section>
 
 <section class="section" id="try"><div class="wrap">
@@ -45,8 +49,11 @@
   </div>
   <div class="split">
     <div data-reveal>
-      <div class="stage wide mirror">
-        <canvas data-scene="mirror" aria-hidden="true"></canvas>
+      <div class="stage device mirror">
+        <div class="duo">
+          <canvas data-scene="mirror" aria-hidden="true"></canvas>
+          <img src="../assets/3d/closed.webp" width="760" height="1040" alt="">
+        </div>
         <p class="hud"><i></i><span class="digits" id="mirror-delay">&minus;3 s</span></p>
       </div>
       <div class="deck">
@@ -62,7 +69,7 @@
     </div>
     <div class="copy" data-reveal>
       <h3>Try it here, right now.</h3>
-      <p>Pick a delay on the ruler, raise your arms, then look: the big picture follows you late, the small one shows you live.</p>
+      <p>Pick a delay on the ruler, raise your arms, then look: the Duo&#x27;s screen follows you late, the small picture shows you live.</p>
       <p>With your camera, it is you. The picture stays in this tab: it is neither recorded nor uploaded, and it is gone within seconds.</p>
     </div>
   </div>
@@ -80,9 +87,9 @@
       <p>One click under your fingers for every half second travelled. The time wheel is free, and you can switch it off in settings.</p>
     </div>
     <div data-reveal>
-      <div class="stage tall"><canvas data-scene="fold" aria-hidden="true"></canvas></div>
+      <div class="stage render wheel"><canvas data-scene="fold" aria-hidden="true"></canvas></div>
       <input class="fold-range" id="fold" type="range" min="0" max="100" value="0" aria-label="Fold the phone">
-      <p class="fold-cap"><span>Flat &middot; 180&deg;</span><span>Folded &middot; &minus;10 s</span></p>
+      <p class="fold-cap"><span>Flat · 180° · −3 s</span><span>Folded · 122° · −13 s</span></p>
     </div>
   </div>
   <figure class="shot big" data-reveal style="margin-top:44px">
@@ -97,13 +104,21 @@
     <p>With the Duo open, the rear cameras film the person in front of you. The outer screen shows them their delayed replay; you keep the live view and the controls inside.</p>
   </div>
   <div class="split">
-    <div class="stage wide" data-reveal><canvas data-scene="outer" aria-hidden="true"></canvas></div>
+    <div class="stage render wheel" data-reveal>
+      <video autoplay muted loop playsinline preload="metadata" width="880" height="660" poster="../assets/3d/outer.webp" aria-label="An open iPhone Duo seen from the back: the cameras, and the outer screen showing the delayed replay.">
+        <source src="../assets/3d/outer.mp4" type="video/mp4">
+      </video>
+    </div>
     <div class="copy" data-reveal>
       <h3>A coach&#x27;s console.</h3>
       <p>Live on one side of the fold, delayed on the other. The person filmed has nothing to hold and nothing to tap: they move, then they look.</p>
       <p>Dance teacher, coach, physio, parent on the sideline: you correct while it happens, not afterwards.</p>
     </div>
   </div>
+  <figure class="shot big" data-reveal style="margin-top:44px">
+    <div class="stage strip"><canvas data-scene="outer" aria-hidden="true"></canvas></div>
+    <figcaption>Who sees what: the rear cameras film, the outer screen plays the replay back, you keep the live view inside.</figcaption>
+  </figure>
 </div></section>
 
 <section class="section" id="postures"><div class="wrap">
@@ -166,9 +181,9 @@
 <footer><div class="wrap">
   <a class="brand" href="./"><img src="../icon.png" alt="" width="28" height="28">REWIND MIRROR</a>
   <nav aria-label="Support"><a href="privacy.html">Privacy</a><a href="mailto:hfreecsapple@gmail.com?subject=Rewind%20Mirror">Support</a><a href="../fr/" lang="fr">Français</a></nav>
-  <p class="legal">iPhone, App Store and TestFlight are trademarks of Apple Inc. App pictures are real renders, with the demo figure.</p>
+  <p class="legal">iPhone, App Store and TestFlight are trademarks of Apple Inc. The animated phone is a 3D model, with its screens redrawn from the app. App captures are real renders, with the demo figure.</p>
 </div></footer>
-<script type="application/json" id="rm-words">{"comma": false, "youNow": "YOU, NOW", "screenLater": "THE SCREEN, 2 S LATER", "filmed": "THE PERSON FILMED", "you": "YOU", "outerScreen": "OUTER SCREEN", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN", "now": "NOW", "start": "Turn on my camera", "stop": "Turn the camera off", "cameraOn": "That is you, running late. Nothing leaves this tab.", "cameraOff": "Camera off. The drawn figure is back.", "noCamera": "No camera available here: the drawn figure does the move for you."}</script>
+<script type="application/json" id="rm-words">{"comma": false, "lang": "en", "filmed": "THE PERSON FILMED", "you": "YOU", "outerScreen": "OUTER SCREEN", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN", "start": "Turn on my camera", "stop": "Turn the camera off", "cameraOn": "That is you, running late. Nothing leaves this tab.", "cameraOff": "Camera off. The drawn figure is back.", "noCamera": "No camera available here: the drawn figure does the move for you."}</script>
 <script src="../assets/rm.js" defer></script>
 </body>
 </html>

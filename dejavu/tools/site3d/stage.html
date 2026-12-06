@@ -1,0 +1,217 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Rewind Mirror : les rendus 3D du site. Les écrans de l'app, dessinés ici comme dans l'app (mêmes couleurs, même mise en
+     page, même personnage de démonstration que DemoKit.swift), sont posés sur le modèle 3D articulé de l'iPhone Duo.
+     Rien ne tourne sur une horloge : render.js appelle window.draw({...}) pour chaque image. -->
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/addons/"}}</script>
+</head><body><canvas id="gl"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/lib/loaders/GLTFLoader.js';
+import { RoomEnvironment } from '/lib/addons/RoomEnvironment.js';
+
+const INK = '#0a0a0a', PANEL = '#181715', LINE = '#383531', SIGNAL = '#ff5b26', TEXT = '#efebe2', DIM = '#948f85';
+const LABEL = '"DejaVu Sans Condensed","Arial Narrow",sans-serif', MONO = '"DejaVu Sans Mono",monospace';
+const WORDS = {
+  fr: { delay: 'DIFFÉRÉ', wheel: 'MOLETTE', live: 'DIRECT', back: 'RETOUR EN ARRIÈRE', ruler: 'DIFFÉRÉ, EN SECONDES', outer: '+ ÉCRAN EXTÉRIEUR',
+        hint: 'Plie : tu remontes le temps. Déplie : tu reviens au miroir.', keys: ['CAMÉRA', 'MIROIR', 'RALENTI', 'PAUSE', 'GARDER', 'GRILLE'], resume: 'REPRENDRE', comma: true },
+  en: { delay: 'DELAY', wheel: 'REWIND', live: 'LIVE', back: 'REWIND', ruler: 'DELAY, IN SECONDS', outer: '+ OUTER SCREEN',
+        hint: 'Fold: back in time. Unfold: back to the mirror.', keys: ['CAMERA', 'MIRROR', 'SLOW-MO', 'PAUSE', 'KEEP', 'GRID'], resume: 'RESUME', comma: false },
+};
+const offsetText = (s, w) => '−' + (w.comma ? Math.max(0, s).toFixed(1).replace('.', ',') : Math.max(0, s).toFixed(1)) + ' s';
+
+// ---------- Ce que filme la caméra en mode démonstration (DemoKit.swift, trait pour trait) ----------
+const feed = document.createElement('canvas'); feed.width = 720; feed.height = 1280;
+function drawFeed(elapsed) {
+  const c = feed.getContext('2d');
+  c.fillStyle = 'rgb(41,48,61)'; c.fillRect(0, 0, 720, 1280);
+  c.fillStyle = 'rgb(26,31,38)'; c.fillRect(0, 980, 720, 300);
+  // Le personnage de démonstration de l'app, un peu plus petit et sur un cycle de 2 s : avec 3 s de retard, le reflet
+  // est à contretemps du direct, et la tête reste dans le cadre quand il est debout.
+  c.save(); c.translate(360, 980); c.scale(0.74, 0.74); c.translate(-360, -980);
+  const squat = (1 - Math.cos(elapsed * Math.PI)) / 2, hip = 620 + 190 * squat;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = 'rgb(51,56,77)'; c.lineWidth = 46;
+  for (const side of [-1, 1]) { c.beginPath(); c.moveTo(360 + side * 40, hip); c.lineTo(360 + side * (70 + 90 * squat), (hip + 980) / 2); c.lineTo(360 + side * 75, 980); c.stroke(); }
+  c.fillStyle = 'rgb(77,158,255)'; c.beginPath(); c.roundRect(280, hip - 300, 160, 320, 60); c.fill();
+  c.strokeStyle = 'rgb(255,199,140)'; c.lineWidth = 34;
+  for (const side of [-1, 1]) { c.beginPath(); c.moveTo(360 + side * 80, hip - 250); c.lineTo(360 + side * (150 + 60 * squat), hip - 250 + 180 * (1 - squat)); c.stroke(); }
+  c.fillStyle = 'rgb(255,199,140)'; c.beginPath(); c.arc(360, hip - 385, 65, 0, Math.PI * 2); c.fill();
+  c.restore();
+  c.fillStyle = '#fff'; c.font = '800 56px ' + MONO; c.textBaseline = 'top';
+  const shown = ((elapsed % 100) + 100) % 100;
+  c.fillText((shown < 10 ? '0' : '') + shown.toFixed(1) + ' s', 20, 560);
+}
+/** Pose l'image de la caméra dans un cadre, en le remplissant (comme « Remplir l'écran »). */
+function paintFeed(c, elapsed, x, y, w, h) {
+  drawFeed(elapsed);
+  const scale = Math.max(w / 720, h / 1280), sw = w / scale, sh = h / scale;
+  c.drawImage(feed, (720 - sw) / 2, (1280 - sh) / 2, sw, sh, x, y, w, h);
+}
+function label(c, text, x, y, size, color, align = 'left', spacing = 1.4) {
+  c.font = `700 ${size}px ${LABEL}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle';
+  c.letterSpacing = spacing + 'px'; c.fillText(text, x, y); c.letterSpacing = '0px';
+}
+function digits(c, text, x, y, size, color, align = 'left', weight = 600) {
+  c.font = `${weight} ${size}px ${MONO}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(text, x, y);
+}
+function box(c, x, y, w, h, r, fill, stroke) {
+  c.beginPath(); c.roundRect(x, y, w, h, r);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); }
+}
+function dot(c, x, y, r) { c.fillStyle = SIGNAL; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+function readout(c, right, top, seconds, w) {
+  // Le cartouche de la molette : l'instant montré et la règle où la tête de lecture recule.
+  c.font = `700 11px ${LABEL}`;
+  const bw = Math.max(142, c.measureText(w.back).width + w.back.length * 1.5 + 24), bh = 78, x = right - bw;
+  box(c, x, top, bw, bh, 6, 'rgba(0,0,0,.66)');
+  label(c, w.back, x + 12, top + 16, 11, SIGNAL, 'left', 1.5);
+  digits(c, offsetText(seconds, w), x + 12, top + 40, 24, TEXT);
+  const tx = x + 12, tw = bw - 24, ty = top + 62, head = tx + tw * (1 - Math.min(1, seconds / 13));
+  c.strokeStyle = 'rgba(239,235,226,.4)'; c.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) { const px = tx + 0.5 + (tw - 1) * i / 10; c.beginPath(); c.moveTo(px, i % 5 === 0 ? ty - 6 : ty - 1); c.lineTo(px, ty + 6); c.stroke(); }
+  c.strokeStyle = SIGNAL; c.lineWidth = 3; c.beginPath(); c.moveTo(head, ty); c.lineTo(tx + tw, ty); c.stroke();
+  c.lineWidth = 2; c.beginPath(); c.moveTo(head, ty - 6); c.lineTo(head, ty + 6); c.stroke();
+}
+function tag(c, right, top, text, live) {
+  c.font = live ? `700 12px ${LABEL}` : `600 12px ${MONO}`;
+  const tw = c.measureText(text).width + (live ? 12 * 1.2 : 0), bw = tw + 16 + (live ? 12 : 0);
+  box(c, right - bw, top, bw, 24, 3, 'rgba(0,0,0,.62)');
+  if (live) { dot(c, right - bw + 11, top + 12, 3); label(c, text, right - bw + 20, top + 12.5, 12, TEXT, 'left', 1.2); }
+  else digits(c, text, right - 8, top + 12.5, 12, TEXT, 'right');
+}
+function ruler(c, x0, x1, base, delay, pro) {
+  const values = [2, 3, 5, 8, 12, 20, 30, 60], cell = (x1 - x0) / values.length;
+  c.strokeStyle = 'rgba(239,235,226,.7)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, base); c.lineTo(x1, base); c.stroke();
+  values.forEach((v, i) => {
+    const x = x0 + cell * (i + 0.5), chosen = v === delay;
+    c.strokeStyle = 'rgba(239,235,226,.4)';
+    for (const m of [-0.3, -0.15, 0.15, 0.3]) { c.beginPath(); c.moveTo(x + cell * m, base); c.lineTo(x + cell * m, base + 5); c.stroke(); }
+    c.strokeStyle = chosen ? SIGNAL : 'rgba(239,235,226,.75)'; c.lineWidth = chosen ? 2 : 1; c.beginPath(); c.moveTo(x, base); c.lineTo(x, base + 12); c.stroke(); c.lineWidth = 1;
+    if (chosen) { c.fillStyle = SIGNAL; c.beginPath(); c.moveTo(x - 6, base - 12); c.lineTo(x + 6, base - 12); c.lineTo(x, base - 2); c.fill(); }
+    digits(c, String(v), x, base + 31, 15, chosen ? SIGNAL : 'rgba(239,235,226,.75)', 'center', chosen ? 700 : 500);
+  });
+}
+function keys(c, x0, x1, top, h, names, active) {
+  const gap = 6, w = (x1 - x0 - gap * 5) / 6;
+  names.forEach((name, i) => {
+    const x = x0 + i * (w + gap), on = i === active;
+    box(c, x, top, w, h, 5, on ? TEXT : 'rgba(24,23,21,.88)', on ? TEXT : LINE);
+    label(c, name, x + w / 2, top + h / 2 + 0.5, 12, on ? INK : TEXT, 'center', 0.8);
+  });
+}
+function topBar(c, y, width, state, time, w, withOuter) {
+  dot(c, 19.5, y, 3.5);
+  label(c, state, 33, y + 0.5, 13, TEXT, 'left', 1.5);
+  c.font = `700 13px ${LABEL}`; const sw = c.measureText(state).width + state.length * 1.5;
+  digits(c, time, 33 + sw + 10, y + 0.5, 14, TEXT);
+  if (withOuter) { c.font = `600 14px ${MONO}`; const tw = c.measureText(time).width; label(c, w.outer, 33 + sw + 10 + tw + 12, y + 0.5, 12, DIM, 'left', 1.2); }
+  // Le bouton des réglages : trois glissières.
+  c.strokeStyle = TEXT; c.lineWidth = 1.6; c.lineCap = 'round';
+  [[-6, 3], [0, -3], [6, 2]].forEach(([dy, knob]) => {
+    c.beginPath(); c.moveTo(width - 46, y + dy); c.lineTo(width - 28, y + dy); c.stroke();
+    c.fillStyle = INK; c.beginPath(); c.arc(width - 37 + knob, y + dy, 2.6, 0, Math.PI * 2); c.fill(); c.stroke();
+  });
+}
+
+// ---------- Les deux écrans ----------
+const SCALE = 1.5;
+const inner = document.createElement('canvas'); inner.width = 951 * SCALE; inner.height = 669 * SCALE;
+const outer = document.createElement('canvas'); outer.width = 466 * SCALE; outer.height = 678 * SCALE;
+
+/** L'écran intérieur, Duo ouvert : la console. `back` > 0 : la molette tient l'image. */
+function drawInner(s) {
+  const c = inner.getContext('2d'), w = WORDS[s.lang || 'fr'], wheel = s.back > 0.05;
+  c.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  c.fillStyle = INK; c.fillRect(0, 0, 951, 669);
+  topBar(c, 46, 951, wheel ? w.wheel : w.delay, wheel ? offsetText(s.delay + s.back, w) : '−' + s.delay + ' s', w, s.outerOn);
+  const top = 80, bottom = 476, half = 473.5;
+  c.save(); c.beginPath(); c.rect(0, top, half, bottom - top); c.clip(); paintFeed(c, s.time, 0, top, half, bottom - top); c.restore();
+  tag(c, half - 10, top + 10, w.live, true);
+  const shown = (wheel ? s.frozen : s.time) - s.delay - s.back;
+  c.save(); c.beginPath(); c.rect(half + 4, top, half, bottom - top); c.clip(); paintFeed(c, shown, half + 4, top, half, bottom - top); c.restore();
+  if (wheel) readout(c, 951 - 10, top + 10, s.delay + s.back, w); else tag(c, 951 - 10, top + 10, '−' + s.delay + ' s', false);
+  const x0 = 129.5, x1 = 821.5;
+  if (wheel) { c.fillStyle = SIGNAL; c.fillRect(x0, 494, 3, 15); c.font = '500 14px "DejaVu Sans",sans-serif'; c.fillStyle = TEXT; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(w.hint, x0 + 12, 502); }
+  label(c, w.ruler, x0, 531, 10.5, DIM, 'left', 1.4);
+  ruler(c, x0, x1, 555, s.delay);
+  const names = w.keys.slice(); if (wheel) names[3] = w.resume;
+  keys(c, x0, x1, 606, 54, names, wheel ? 3 : -1);
+}
+/** L'écran extérieur : le reflet différé en plein écran, et son retard lisible de loin. */
+function drawOuter(s) {
+  const c = outer.getContext('2d'), w = WORDS[s.lang || 'fr'], wheel = s.back > 0.05;
+  c.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  c.fillStyle = '#000'; c.fillRect(0, 0, 466, 678);
+  paintFeed(c, (wheel ? s.frozen : s.time) - s.delay - s.back, 0, 0, 466, 678);
+  const text = wheel ? offsetText(s.delay + s.back, w) : '−' + s.delay + ' s';
+  c.font = `600 30px ${MONO}`; const bw = c.measureText(text).width + 12 + 12 + 32;
+  box(c, 18, 18, bw, 52, 6, 'rgba(0,0,0,.66)');
+  dot(c, 18 + 22, 44, 6); digits(c, text, 18 + 40, 45, 30, TEXT);
+}
+
+// ---------- La scène ----------
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(0.4, 0.8, 0.6); scene.add(key);
+const camera = new THREE.PerspectiveCamera(22, 1, 0.01, 10);
+const texture = (source) => { const t = new THREE.CanvasTexture(source); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; };
+const innerTex = texture(inner), outerTex = texture(outer);
+let root, duo, mixer, screens = {};
+
+window.ready = (async () => {
+  const g = await new Promise((res, rej) => new GLTFLoader().load('/model/duo.glb', res, undefined, rej));
+  ['Armature', 'Armature_off'].forEach(n => { const o = g.scene.getObjectByName(n); o.parent.remove(o); });
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    const m = o.material;
+    if (m.name === 'duo') { m.map = null; m.emissiveMap = null; m.emissive = new THREE.Color(0, 0, 0); m.color = new THREE.Color(0xdfe2e9); m.metalness = 0.55; m.roughness = 0.32; }
+    if (m.name === 'screen_lg_screen') { m.emissiveMap = innerTex; screens.inner = o; }
+    if (m.name === 'screen_screen ') { m.emissiveMap = outerTex; screens.outer = o; }
+    if (/screen/.test(m.name) && m.emissiveMap) { m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 0.98; m.toneMapped = false; }
+    m.needsUpdate = true;
+  });
+  root = g.scene; duo = new THREE.Group(); duo.add(root); scene.add(duo);
+  mixer = new THREE.AnimationMixer(root); mixer.clipAction(g.animations.find(c => c.name === 'ArmatureAction_screen')).play();
+  return true;
+})();
+
+/** Une image. fold : temps de l'animation du modèle (0 à plat, 2,25 fermé). spin, tilt, roll : orientation du Duo.
+    dist : recul de la caméra. screen : ce que montrent les écrans. Renvoie l'image en PNG (et où tombe l'écran extérieur). */
+const HOLE = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, blending: THREE.NoBlending });
+window.draw = (o) => {
+  const W = o.width, H = o.height;
+  if (canvas.width !== W || canvas.height !== H) { renderer.setPixelRatio(1); renderer.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; camera.aspect = W / H; }
+  camera.fov = o.fov || 22; camera.updateProjectionMatrix();
+  camera.position.set(0, 0, o.dist || 0.6); camera.lookAt(0, 0, 0);
+  const s = Object.assign({ lang: 'fr', delay: 3, back: 0, time: 30, frozen: 30, outerOn: true }, o.screen || {});
+  drawInner(s); drawOuter(s); innerTex.needsUpdate = true; outerTex.needsUpdate = true;
+  mixer.setTime(o.fold || 0);
+  root.position.set(0, 0, 0); duo.rotation.set(0, 0, 0); duo.position.set(0, 0, 0); duo.updateMatrixWorld(true);
+  root.traverse(n => { if (n.isSkinnedMesh) n.computeBoundingBox(); });
+  const centre = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3()); root.position.set(-centre.x, -centre.y, -centre.z);
+  duo.rotation.set(o.tilt || 0, o.spin || 0, o.roll || 0, 'YXZ'); duo.position.set(o.x || 0, o.y || 0, 0);
+  if (o.background) { scene.background = new THREE.Color(o.background); } else { scene.background = null; }
+  // « cut » : l'écran nommé est percé dans l'image (transparent), pour que la page y glisse sa propre démonstration.
+  const pierced = o.cut && screens[o.cut], kept = pierced && pierced.material;
+  if (pierced) pierced.material = HOLE;
+  renderer.render(scene, camera);
+  if (pierced) pierced.material = kept;
+  // Où tombe l'écran extérieur dans l'image (pour y poser une vraie vidéo par-dessus).
+  let rect = null;
+  if (o.rectOf && screens[o.rectOf]) {
+    duo.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(screens[o.rectOf]);
+    const xs = [], ys = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { const p = new THREE.Vector3(x, y, z).project(camera); xs.push((p.x + 1) / 2 * W); ys.push((1 - p.y) / 2 * H); }
+    rect = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  }
+  return { png: canvas.toDataURL('image/png'), rect };
+};
+window.screens = () => ({ inner: inner.toDataURL('image/png'), outer: outer.toDataURL('image/png') });
+</script></body></html>

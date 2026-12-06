@@ -93,8 +93,19 @@ h1 em { font-style: normal; color: var(--signal); }
 .stage canvas { width: 100%; height: 100%; }
 .stage.tall { aspect-ratio: 5 / 4; }
 .stage.wide { aspect-ratio: 16 / 9; }
-.stage.square { aspect-ratio: 1 / 1; }
-@media (max-width: 720px) { .stage.wide { aspect-ratio: 4 / 3; } }
+.stage.strip { aspect-ratio: 21 / 9; }
+@media (max-width: 720px) { .stage.wide, .stage.strip { aspect-ratio: 4 / 3; } }
+
+/* Les rendus du modèle 3D de l'iPhone Duo */
+.stage.render { aspect-ratio: 5 / 4; }
+.stage.render.wheel { aspect-ratio: 4 / 3; }
+.stage video { width: 100%; height: 100%; object-fit: cover; }
+.stage.device { aspect-ratio: 5 / 4; display: grid; place-items: center; }
+.duo { position: relative; height: 94%; aspect-ratio: 760 / 1040; }
+/* Le miroir de la page est glissé derrière le Duo fermé, à l'endroit de son écran extérieur (découpé dans l'image). */
+.stage .duo canvas { position: absolute; left: 12.4%; top: 10.1%; width: 75.9%; height: 80.1%; border-radius: 1% 13% 15% 1% / 1% 9.5% 11% 1%; }
+.duo img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (max-width: 720px) { .stage.device { aspect-ratio: 1 / 1; } }
 
 /* Sections */
 .section { padding: 96px 0; border-bottom: 1px solid var(--line); }

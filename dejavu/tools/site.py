@@ -36,11 +36,14 @@ TEXT = {
         "ruler_cap": ("Différé, en secondes", "12 à 60 : Pro"),
         "camera": "Activer ma caméra",
         "camera_note": "Simulation web. Sans caméra, c'est un personnage dessiné qui fait le geste.",
-        "s1_copy": [("Essaie ici, tout de suite.", "Choisis un retard sur la règle, lève les bras, puis regarde : la grande image te suit avec du retard, la vignette te montre le direct."),
+        "s1_copy": [("Essaie ici, tout de suite.", "Choisis un retard sur la règle, lève les bras, puis regarde : l'écran du Duo te suit avec du retard, la vignette te montre le direct."),
                     ("", "Avec ta caméra, c'est toi. L'image reste dans cet onglet : elle n'est ni enregistrée ni envoyée, et elle s'efface en quelques secondes.")],
         "s2": ("02 / La molette temporelle", "Plie le téléphone, le temps recule.",
                "Sur iPhone Duo, la charnière devient une commande. Plus tu plies, plus l'image remonte loin, jusqu'à 10 secondes. Tu déplies : tu reviens au miroir."),
-        "fold_cap": ("À plat", "Plié"),
+        "fold_cap": ("À plat · 180° · −3 s", "Plié · 122° · −13 s"),
+        "hero_alt": "iPhone Duo ouvert : le direct à gauche de la pliure, le même geste trois secondes plus tôt à droite.",
+        "outer_alt": "iPhone Duo ouvert, vu de dos : les caméras, et l'écran extérieur qui montre le reflet différé.",
+        "diagram": "Qui voit quoi : les caméras arrière filment, l'écran extérieur renvoie le reflet, tu gardes le direct à l'intérieur.",
         "fold_label": "Plier le téléphone",
         "s2_copy": [("Un geste, pas un menu.", "Tu viens de rater un appui ou de réussir une figure ? Pas besoin de chercher un bouton : tu plies, tu revois l'instant, tu déplies."),
                     ("", "Un cran sous les doigts toutes les demi-secondes parcourues. La molette est offerte, et elle se coupe dans les réglages.")],
@@ -71,9 +74,9 @@ TEXT = {
         "contact": "Une question, une idée, envie de tester ?",
         "write": "Écrire à l'assistance",
         "privacy": "Confidentialité", "support": "Assistance",
-        "legal": "iPhone, App Store et TestFlight sont des marques d'Apple Inc. Les images de l'app sont des rendus réels, avec le personnage de démonstration.",
-        "words": {"comma": True, "youNow": "TOI, MAINTENANT", "screenLater": "L'ÉCRAN, 2 S APRÈS", "filmed": "LA PERSONNE FILMÉE", "you": "TOI",
-                  "outerScreen": "ÉCRAN EXTÉRIEUR", "live": "DIRECT", "warmup": "TON REFLET ARRIVE DANS", "now": "MAINTENANT",
+        "legal": "iPhone, App Store et TestFlight sont des marques d'Apple Inc. Le téléphone animé est un modèle 3D, et ses écrans y sont redessinés d'après l'app. Les captures de l'app sont des rendus réels, avec le personnage de démonstration.",
+        "words": {"comma": True, "lang": "fr", "filmed": "LA PERSONNE FILMÉE", "you": "TOI",
+                  "outerScreen": "ÉCRAN EXTÉRIEUR", "live": "DIRECT", "warmup": "TON REFLET ARRIVE DANS",
                   "start": "Activer ma caméra", "stop": "Couper la caméra",
                   "cameraOn": "C'est toi, avec du retard. Rien ne quitte cet onglet.",
                   "cameraOff": "Caméra coupée. Le personnage dessiné a repris.",
@@ -108,11 +111,14 @@ TEXT = {
         "ruler_cap": ("Delay, in seconds", "12 to 60: Pro"),
         "camera": "Turn on my camera",
         "camera_note": "Web simulation. Without a camera, a drawn figure does the move.",
-        "s1_copy": [("Try it here, right now.", "Pick a delay on the ruler, raise your arms, then look: the big picture follows you late, the small one shows you live."),
+        "s1_copy": [("Try it here, right now.", "Pick a delay on the ruler, raise your arms, then look: the Duo's screen follows you late, the small picture shows you live."),
                     ("", "With your camera, it is you. The picture stays in this tab: it is neither recorded nor uploaded, and it is gone within seconds.")],
         "s2": ("02 / The time wheel", "Fold the phone, time rewinds.",
                "On iPhone Duo, the hinge becomes a control. The more you fold, the further back the picture goes, up to 10 seconds. Unfold and you are back at the mirror."),
-        "fold_cap": ("Flat", "Folded"),
+        "fold_cap": ("Flat · 180° · −3 s", "Folded · 122° · −13 s"),
+        "hero_alt": "An open iPhone Duo: live on the left of the fold, the same move three seconds earlier on the right.",
+        "outer_alt": "An open iPhone Duo seen from the back: the cameras, and the outer screen showing the delayed replay.",
+        "diagram": "Who sees what: the rear cameras film, the outer screen plays the replay back, you keep the live view inside.",
         "fold_label": "Fold the phone",
         "s2_copy": [("A gesture, not a menu.", "Just missed a landing, or nailed a trick? No button to hunt for: fold, see the moment again, unfold."),
                     ("", "One click under your fingers for every half second travelled. The time wheel is free, and you can switch it off in settings.")],
@@ -143,9 +149,9 @@ TEXT = {
         "contact": "A question, an idea, want to test it?",
         "write": "Write to support",
         "privacy": "Privacy", "support": "Support",
-        "legal": "iPhone, App Store and TestFlight are trademarks of Apple Inc. App pictures are real renders, with the demo figure.",
-        "words": {"comma": False, "youNow": "YOU, NOW", "screenLater": "THE SCREEN, 2 S LATER", "filmed": "THE PERSON FILMED", "you": "YOU",
-                  "outerScreen": "OUTER SCREEN", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN", "now": "NOW",
+        "legal": "iPhone, App Store and TestFlight are trademarks of Apple Inc. The animated phone is a 3D model, with its screens redrawn from the app. App captures are real renders, with the demo figure.",
+        "words": {"comma": False, "lang": "en", "filmed": "THE PERSON FILMED", "you": "YOU",
+                  "outerScreen": "OUTER SCREEN", "live": "LIVE", "warmup": "YOUR REPLAY STARTS IN",
                   "start": "Turn on my camera", "stop": "Turn the camera off",
                   "cameraOn": "That is you, running late. Nothing leaves this tab.",
                   "cameraOff": "Camera off. The drawn figure is back.",
@@ -262,15 +268,22 @@ def index(t):
     </div>
     <p class="fine">{esc(t['cover_fine'])}</p>
   </div>
-  <div class="stage tall"><canvas data-scene="echo" aria-hidden="true"></canvas></div>
+  <div class="stage render">
+    <video autoplay muted loop playsinline preload="metadata" width="1000" height="800" poster="../assets/3d/hero-{t['lang']}.webp" aria-label="{esc(t['hero_alt'])}">
+      <source src="../assets/3d/hero-{t['lang']}.mp4" type="video/mp4">
+    </video>
+  </div>
 </div></section>
 
 <section class="section" id="try"><div class="wrap">
   {section_head(t['s1'])}
   <div class="split">
     <div data-reveal>
-      <div class="stage wide mirror">
-        <canvas data-scene="mirror" aria-hidden="true"></canvas>
+      <div class="stage device mirror">
+        <div class="duo">
+          <canvas data-scene="mirror" aria-hidden="true"></canvas>
+          <img src="../assets/3d/closed.webp" width="760" height="1040" alt="">
+        </div>
         <p class="hud"><i></i><span class="digits" id="mirror-delay">&minus;3 s</span></p>
       </div>
       <div class="deck">
@@ -297,9 +310,9 @@ def index(t):
       {copy(t['s2_copy'])}
     </div>
     <div data-reveal>
-      <div class="stage tall"><canvas data-scene="fold" aria-hidden="true"></canvas></div>
+      <div class="stage render wheel"><canvas data-scene="fold" aria-hidden="true"></canvas></div>
       <input class="fold-range" id="fold" type="range" min="0" max="100" value="0" aria-label="{esc(t['fold_label'])}">
-      <p class="fold-cap"><span>{esc(t['fold_cap'][0])} &middot; 180&deg;</span><span>{esc(t['fold_cap'][1])} &middot; &minus;10 s</span></p>
+      <p class="fold-cap"><span>{esc(t['fold_cap'][0])}</span><span>{esc(t['fold_cap'][1])}</span></p>
     </div>
   </div>
   <figure class="shot big" data-reveal style="margin-top:44px">
@@ -311,11 +324,19 @@ def index(t):
 <section class="section" id="duo"><div class="wrap">
   {section_head(t['s3'])}
   <div class="split">
-    <div class="stage wide" data-reveal><canvas data-scene="outer" aria-hidden="true"></canvas></div>
+    <div class="stage render wheel" data-reveal>
+      <video autoplay muted loop playsinline preload="metadata" width="880" height="660" poster="../assets/3d/outer.webp" aria-label="{esc(t['outer_alt'])}">
+        <source src="../assets/3d/outer.mp4" type="video/mp4">
+      </video>
+    </div>
     <div class="copy" data-reveal>
       {copy(t['s3_copy'])}
     </div>
   </div>
+  <figure class="shot big" data-reveal style="margin-top:44px">
+    <div class="stage strip"><canvas data-scene="outer" aria-hidden="true"></canvas></div>
+    <figcaption>{esc(t['diagram'])}</figcaption>
+  </figure>
 </div></section>
 
 <section class="section" id="postures"><div class="wrap">
