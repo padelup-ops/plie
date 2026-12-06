@@ -167,6 +167,38 @@ final class WindowRig: NSObject, SCNSceneRendererDelegate {
         }
     }
 
+    // Les ombres de contact (occlusion ambiante) : la pièce ne fait que quelques centimètres, les distances sont donc
+    // en millimètres, bien en dessous des valeurs habituelles du moteur.
+    /// La force de l'assombrissement.
+    private static let reliefIntensity: CGFloat = 0.9
+    /// Jusqu'où on cherche ce qui fait de l'ombre autour d'un point, en mètres.
+    private static let reliefRadius: CGFloat = 0.012
+    /// Le décalage qui évite qu'une surface plate s'assombrisse elle-même.
+    private static let reliefBias: CGFloat = 0.0015
+    /// Au-delà de cet écart de profondeur, deux points ne se font plus d'ombre.
+    private static let reliefDepthThreshold: CGFloat = 0.02
+    /// En dessous de cet écart d'orientation, deux surfaces comptent pour une seule.
+    private static let reliefNormalThreshold: CGFloat = 0.3
+
+    /// Les ombres de contact : là où un objet touche le sol et dans les angles des murs, la lumière manque un peu.
+    /// C'est ce qui pose les objets au lieu de les laisser flotter. Sur les deux caméras.
+    func setRelief(_ on: Bool) {
+        perform { [cameraNode, deckCameraNode] in
+            for node in [cameraNode, deckCameraNode] {
+                guard let camera = node.camera else { continue }
+                if on {
+                    camera.screenSpaceAmbientOcclusionIntensity = WindowRig.reliefIntensity
+                    camera.screenSpaceAmbientOcclusionRadius = WindowRig.reliefRadius
+                    camera.screenSpaceAmbientOcclusionBias = WindowRig.reliefBias
+                    camera.screenSpaceAmbientOcclusionDepthThreshold = WindowRig.reliefDepthThreshold
+                    camera.screenSpaceAmbientOcclusionNormalThreshold = WindowRig.reliefNormalThreshold
+                } else {
+                    camera.screenSpaceAmbientOcclusionIntensity = 0
+                }
+            }
+        }
+    }
+
     /// Une modification de la scène, exécutée sur le fil du rendu avant la prochaine image.
     func perform(_ command: @escaping () -> Void) {
         lock.lock()

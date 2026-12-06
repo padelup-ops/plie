@@ -131,10 +131,10 @@ final class RoomScene: RoomContent {
         let sun = SCNLight()
         sun.type = .directional
         sun.castsShadow = true
-        sun.shadowRadius = 5
-        sun.shadowSampleCount = 8
+        sun.shadowRadius = 3
+        sun.shadowSampleCount = 16
         sun.shadowColor = UIColor(white: 0, alpha: 0.45)
-        sun.shadowMapSize = CGSize(width: 1024, height: 1024)
+        sun.shadowMapSize = CGSize(width: 2048, height: 2048)
         sun.zNear = 0.01
         sun.zFar = 2
         sun.orthographicScale = 0.3
@@ -257,7 +257,12 @@ final class RoomScene: RoomContent {
         // La lumière vient de devant (du côté du spectateur), de côté et d'en haut.
         let direction = Vec3(sin(light.azimuth) * cos(light.height), sin(light.height), cos(light.azimuth) * cos(light.height))
         let center = anchors?.box.center ?? Vec3(0, 0, 0)
-        key.simdPosition = center + direction * 0.6
+        // Le volume des ombres épouse la pièce : elle ne fait que quelques centimètres, un volume fixe de 60 cm
+        // gaspillait presque toute la précision des ombres.
+        let reach = max(anchors?.box.width ?? 0.3, max(anchors?.box.height ?? 0.3, anchors?.box.depth ?? 0.3))
+        key.light?.orthographicScale = CGFloat(max(0.05, reach * 0.9))
+        key.simdPosition = center + direction * max(0.3, reach * 2)
+        key.light?.zFar = CGFloat(max(1, reach * 4.5))
         key.simdLook(at: center)
         motes.apply(light)
         decor?.apply(light)
