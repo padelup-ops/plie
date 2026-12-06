@@ -238,14 +238,19 @@ bloc photo est relevée et sert de fenêtre, l'autre est posée à plat (`raise=
 ## Le site
 
 `site/` est le site de l'app : accueil, assistance et confidentialité, en français et en anglais. Des pages fixes,
-sans police, script ni traceur venus d'ailleurs. Il est publié sur Netlify (projet `foldview-clock`).
+sans script ni traceur venus d'ailleurs. Il est publié sur Netlify (projet `foldview-clock`).
 
     python3 tools/site.py                      # réécrit les pages (textes et gabarit sont dans ce fichier)
-    cd tools/sim && node capture.mjs site      # refait les images du modèle 3D (site/assets/seq, pose-open.webp)
+    cd tools/sim && node capture.mjs site      # refait le film et les images du modèle 3D (site/assets)
 
-Le site ne distribue pas le modèle 3D : il rejoue trois suites d'images rendues ici (`tools/sim/site.js`).
-- `hero-*` : l'appareil se déplie pendant que la page défile ;
-- `look-*` : 3 rangées de 25 points de vue, le pointeur du visiteur joue la tête ;
-- `turn-*` : un tour complet en 60 images, le visiteur fait pivoter l'appareil du doigt.
+Le site ne distribue pas le modèle 3D : il rejoue ce qui a été rendu ici (`tools/sim/site.js`), avec le bureau zen
+refait pour la simulation (`tools/sim/zen.js`) dans l'écran.
+- `film.mp4` : l'appareil se déplie, le point de vue va et vient, il se replie (une boucle de 11 s à 60 images/s) ;
+- `seq/look-*` : 5 rangées de 31 points de vue, le pointeur du visiteur joue la tête ;
+- `seq/turn-*` : un tour complet en 90 images, le visiteur fait pivoter l'appareil du doigt.
+
+Les images des deux démonstrations sont détourées (fond transparent) et dessinées une seule fois par changement,
+dans un canvas à leur taille : c'est ce qui les garde fluides. La police des titres est Bricolage Grotesque
+(licence OFL), servie depuis `site/assets/`.
 
 L'adresse publique est dans `BASE` (`tools/site.py`) : à remplacer par le nom de domaine quand il sera acheté.

@@ -68,6 +68,24 @@ if not any(g["attributes"].get("isInternalGroup") for g in groups):
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
 
+# Les membres du compte App Store Connect testent en interne : on les met dans le groupe interne (comme pour les
+# autres apps du dépôt).
+internal = [g for g in call("GET", f"/v1/apps/{cid}/betaGroups?limit=50").get("data", []) if g["attributes"].get("isInternalGroup")]
+if internal:
+    gid = internal[0]["id"]
+    have = {t["attributes"].get("email") for t in call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", [])}
+    for u in call("GET", "/v1/users?limit=50").get("data", []):
+        ua = u["attributes"]
+        email = ua.get("username") or ua.get("email")
+        if not email or email in have:
+            continue
+        r = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
+                 "attributes": {"email": email, "firstName": ua.get("firstName") or "", "lastName": ua.get("lastName") or ""},
+                 "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
+        print("ok     membre du compte ajouté comme testeur interne" if "data" in r else "       testeur interne : " + r.get("detail", "")[:300])
+    count = len(call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200").get("data", []))
+    print("TESTEURS internes :", count)
+
 # Les derniers builds reçus, pour savoir où en est le traitement
 builds = call("GET", f"/v1/builds?filter[app]={cid}&sort=-uploadedDate&limit=5").get("data", [])
 for b in builds:

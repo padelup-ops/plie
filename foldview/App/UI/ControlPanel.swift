@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Les pages du panneau de réglages.
 enum PanelPage: String, CaseIterable, Identifiable {
-    case decor, clock, timer, photos, focus, living, night, shop, settings
+    case decor, clock, timer, photos, models, focus, living, night, shop, settings
 
     var id: String { rawValue }
 
@@ -12,6 +12,7 @@ enum PanelPage: String, CaseIterable, Identifiable {
         case .clock: return T("Horloge", "Clock")
         case .timer: return T("Minuteur", "Timer")
         case .photos: return T("Photos", "Photos")
+        case .models: return T("Objets 3D", "3D objects")
         case .focus: return T("Concentration", "Focus")
         case .living: return T("Pièce vivante", "Living room")
         case .night: return T("Nuit", "Night")
@@ -26,6 +27,7 @@ enum PanelPage: String, CaseIterable, Identifiable {
         case .clock: return "clock"
         case .timer: return "timer"
         case .photos: return "photo.on.rectangle.angled"
+        case .models: return "cube"
         case .focus: return "brain.head.profile"
         case .living: return "cloud.sun"
         case .night: return "moon.stars"
@@ -93,6 +95,7 @@ struct ControlPanel: View {
                 case .clock: ClockPage(model: model)
                 case .timer: TimerPage(desk: model.timer, shop: model.shop, arranger: model.arranger)
                 case .photos: PhotosPage(desk: model.photos, shop: model.shop, arranger: model.arranger)
+                case .models: ModelsPage(desk: model.models, shop: model.shop, arranger: model.arranger)
                 case .focus: FocusPage(desk: model.focus, shop: model.shop, arranger: model.arranger)
                 case .living: LivingPage(desk: model.living, shop: model.shop, arranger: model.arranger)
                 case .night: NightPage(desk: model.night, shop: model.shop)

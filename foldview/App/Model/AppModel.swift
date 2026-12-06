@@ -27,6 +27,8 @@ final class AppModel {
     @ObservationIgnored let timer: TimerDesk
     /// Les photos accrochées aux murs.
     @ObservationIgnored let photos: PhotoDesk
+    /// Les objets 3D importés par l'utilisateur.
+    @ObservationIgnored let models: ModelDesk
     /// Le mode concentration.
     @ObservationIgnored let focus: FocusDesk
     /// Le petit personnage.
@@ -98,6 +100,7 @@ final class AppModel {
         aquarium = AquariumDesk(stage: stage, shop: shop)
         timer = TimerDesk(stage: stage, shop: shop)
         photos = PhotoDesk(stage: stage, shop: shop)
+        models = ModelDesk(stage: stage, shop: shop)
         focus = FocusDesk(stage: stage, shop: shop)
         companion = CompanionDesk(stage: stage, shop: shop)
         living = LivingDesk(stage: stage, shop: shop)
@@ -394,6 +397,7 @@ final class AppModel {
         if store.bool(forKey: "aquarium") { aquarium.force(true) }
         if let state = store.string(forKey: "companion") { companion.force(true, state: state == "idle" ? nil : state) }
         if store.bool(forKey: "night") { night.force(true) }
+        if store.bool(forKey: "models") { models.forceSample() }
         if let seconds = store.string(forKey: "countdown").flatMap(Double.init) { timer.force(remaining: seconds, of: max(seconds, 300)) }
         if store.bool(forKey: "effect") { timer.previewEffect() }
         if store.bool(forKey: "stats") { focus.stats.fillSample() }

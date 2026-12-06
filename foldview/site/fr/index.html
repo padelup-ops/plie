@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FoldView Clock — ton écran devient une fenêtre</title>
 <meta name="description" content="FoldView Clock transforme l'iPhone en une petite pièce en relief avec une horloge : la caméra suit tes yeux, la perspective suit ta tête. Pensée pour l'iPhone Duo.">
-<meta name="theme-color" content="#05070c">
+<meta name="theme-color" content="#e9e7e1">
 <meta property="og:title" content="FoldView Clock — ton écran devient une fenêtre">
 <meta property="og:description" content="FoldView Clock transforme l'iPhone en une petite pièce en relief avec une horloge : la caméra suit tes yeux, la perspective suit ta tête. Pensée pour l'iPhone Duo.">
 <meta property="og:image" content="https://foldview-clock.netlify.app/assets/share.jpg">
@@ -14,102 +14,96 @@
 <link rel="alternate" hreflang="en" href="../en/">
 <link rel="icon" href="../assets/icon.png">
 <link rel="apple-touch-icon" href="../assets/icon.png">
+<link rel="preload" href="../assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./"><img src="../assets/icon.png" alt="" width="30" height="30">FoldView Clock</a>
+  <a class="brand" href="./"><img src="../assets/icon.png" alt="" width="28" height="28">FoldView Clock</a>
   <nav aria-label="Rubriques"><a href="#essaie">L'effet</a><a href="#comment">Comment</a><a href="#dedans">Fonctions</a><a href="#duo">iPhone Duo</a><a href="#prix">Prix</a></nav>
   <a class="lang" href="../en/" hreflang="en">EN</a>
-  <span class="cta" aria-disabled="true">Bientôt sur l'App Store</span>
+  <span class="soon">Bientôt sur l'App Store</span>
 </header>
 
 <main>
-<section class="hero" data-frames="84" aria-label="FoldView Clock">
-  <div class="stage">
-    <canvas aria-hidden="true"></canvas>
-    <noscript><img src="../assets/seq/hero-066.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></noscript>
-    <div class="hud" aria-hidden="true"><span class="c"></span>
-      <div class="left">Pièce 11 × 8 × 9 cm<br>Échelle 1:1</div>
-      <div class="read">Écran <b data-read="a">09°</b><br>Yeux x <b data-read="x"> 00 cm</b></div>
-    </div>
-    <div class="beat one"><h1>Ton écran devient <span class="grad">une fenêtre.</span></h1><p class="lede">FoldView Clock transforme l'iPhone en une petite pièce en relief, avec une horloge dedans. Bouge la tête : la perspective te suit.</p></div>
-    <div class="beat two"><span class="tag">01<i>/</i>Déplie</span><h2>Déplie. Pose. Regarde.</h2><p class="lede">Posé à moitié plié sur le bureau, l'iPhone Duo devient une vitrine. Le sol de la pièce prolonge ton bureau, à l'échelle : un carreau, un vrai centimètre.</p></div>
-    <div class="beat three"><span class="tag">02<i>/</i>Suivi de la tête</span><h2>Penche-toi. La pièce ne bouge pas.</h2><p class="lede">La caméra avant repère tes yeux et la perspective est recalculée à chaque image. Ce qui est derrière la vitre reste derrière. Ce qui en sort, sort.</p></div>
-    <div class="scrollhint" aria-hidden="true">Défile</div>
+<div class="wrap hero">
+  <div class="text">
+    <h1>Ton écran devient une fenêtre.</h1>
+    <p class="lede">FoldView Clock transforme l'iPhone en une petite pièce en relief, avec une horloge dedans. Bouge la tête : la perspective te suit.</p>
+    <span class="soon">Bientôt sur l'App Store</span>
+    <ul class="facts"><li>iPhone, iOS 17 ou plus récent</li><li>Pensée pour l'iPhone Duo</li><li>Achat unique, sans abonnement</li></ul>
   </div>
-</section>
+  <figure>
+    <div class="plate"><video src="../assets/film.mp4" poster="../assets/film.jpg" autoplay muted loop playsinline preload="auto" aria-label="Un iPhone Duo se déplie sur un bureau ; la pièce affichée change de perspective quand le point de vue bouge."></video></div>
+    <figcaption><b>Fig. 1</b><span>L'iPhone Duo posé sur un bureau, écran relevé à 70°. Derrière la vitre : le bureau zen et son horloge.</span></figcaption>
+  </figure>
+</div>
 
-<section class="block" id="essaie"><div class="wrap">
-  <div class="head cols rise"><span class="tag">03<i>/</i>Essaie</span><h2>Ta souris, c'est ta tête.</h2><div class="side"><p class="lede">Déplace le pointeur, ou ton doigt : tu vois ce que verrait quelqu'un assis devant l'iPhone en bougeant la tête. Pas d'effet vidéo, pas de trucage : la même géométrie que dans l'app.</p><p class="lede">En allant à droite, tu découvres le fond du mur de gauche. La tige blanche traverse la vitre : son bout rouge flotte devant l'écran.</p></div></div>
-  <div class="lab look rise" data-columns="25" data-rows="3">
-    <canvas aria-hidden="true"></canvas>
-    <div class="hud" aria-hidden="true"><span class="c"></span><div class="read">Tête x <b data-read="x">+00 cm</b><br>Tête y <b data-read="y">+00 cm</b></div></div>
-    <div class="cross" aria-hidden="true"></div>
-    <div class="hint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10 7-4.5 1L13 16l-2 1-2.5-5L5 15z"/></svg>Bouge le pointeur</div>
-  </div>
+<section id="essaie"><div class="wrap">
+  <div class="head"><h2>Ta souris, c'est ta tête.</h2><p class="lede">Déplace le pointeur, ou ton doigt : tu vois ce que verrait quelqu'un assis devant l'iPhone en bougeant la tête. Pas d'effet vidéo, pas de trucage : la même géométrie que dans l'app.</p><p class="mute">En allant à droite, tu découvres le mur de gauche et le flanc de l'horloge. Le parquet de la pièce continue sur la moitié posée, lame pour lame.</p></div>
+  <figure>
+    <div class="plate lab look" data-columns="31" data-rows="5"><canvas aria-hidden="true"></canvas><span class="hint">Bouge le pointeur</span></div>
+    <figcaption><b>Fig. 2</b><span>Déplace le pointeur, ou ton doigt, sur l'image.</span><output data-read="look"></output></figcaption>
+  </figure>
 </div></section>
 
-<section class="block" id="tourne"><div class="wrap split flip">
-  <div class="text rise"><span class="tag">04<i>/</i>Tourne</span><h2>Fais-le tourner.</h2><p class="lede">Glisse pour faire pivoter l'iPhone. Vu de côté, on comprend le tour : la pièce n'existe que pour tes yeux. L'écran, lui, reste parfaitement plat.</p><p class="lede">C'est pour ça que l'effet demande de savoir où tu es : chaque image est peinte pour un seul point de vue, le tien.</p></div>
-  <div class="lab turn rise" data-frames="60" tabindex="0" role="img" aria-label="Fais-le tourner.">
-    <canvas aria-hidden="true"></canvas>
-    <div class="hud" aria-hidden="true"><span class="c"></span><div class="read">Azimut <b data-read="az">000°</b></div></div>
-    <div class="hint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3"/></svg>Glisse pour tourner</div>
-  </div>
+<section id="tourne"><div class="wrap duo">
+  <div class="text"><h2>Fais-le tourner.</h2><p class="lede">Glisse pour faire pivoter l'iPhone. Vu de côté, on comprend le tour : la pièce n'existe que pour tes yeux. L'écran, lui, reste parfaitement plat.</p><p class="mute">C'est pour ça que l'effet demande de savoir où tu es : chaque image est peinte pour un seul point de vue, le tien.</p></div>
+  <figure>
+    <div class="plate lab turn" data-frames="90" tabindex="0" role="img" aria-label="Fais-le tourner."><canvas aria-hidden="true"></canvas><span class="hint">Glisse pour tourner</span></div>
+    <figcaption><b>Fig. 3</b><span>Glisse pour le faire pivoter.</span><output data-read="turn"></output></figcaption>
+  </figure>
 </div></section>
 
-<div class="wrap"><div class="rule"></div></div>
-
-<section class="block" id="comment"><div class="wrap">
-  <div class="head rise"><span class="tag">05<i>/</i>Comment</span><h2>Trois mesures, à chaque image.</h2><p class="lede">Tout se calcule sur l'iPhone, entre deux rafraîchissements de l'écran : jusqu'à 120 fois par seconde.</p></div>
+<section id="comment"><div class="wrap">
+  <div class="head"><h2>Trois mesures, à chaque image.</h2><p class="lede">Tout se calcule sur l'iPhone, entre deux rafraîchissements de l'écran : jusqu'à 120 fois par seconde.</p></div>
   <div class="steps">
-<div class="step rise"><svg viewBox="0 0 300 150" aria-hidden="true"><rect class="stroke" x="22" y="30" width="16" height="90" rx="4"/><circle class="fillc" cx="30" cy="42" r="2.5"/><path class="stroke dim dash" d="M32 42L232 60M32 42L232 92"/><ellipse class="stroke" cx="246" cy="76" rx="26" ry="34"/><circle class="fillc" cx="236" cy="68" r="3"/><circle class="fillc" cx="256" cy="68" r="3"/><path class="stroke pink" d="M236 68h20"/><path class="stroke dim" d="M60 132h160M60 128v8M220 128v8"/><text x="140" y="124" text-anchor="middle" fill="#8c9aab" font-family="ui-monospace,Menlo,monospace" font-size="10" letter-spacing="1.5">55 CM</text></svg><span class="n">01</span><h3>Tes yeux</h3><p>La caméra avant mesure la position de tes yeux, en vrais centimètres. Avec le capteur de profondeur quand il existe, à l'écart de tes pupilles sinon. Un filtre calme le tremblement sans ajouter de retard.</p></div>
-<div class="step rise"><svg viewBox="0 0 300 150" aria-hidden="true"><path class="stroke dim" d="M20 118h260"/><path class="stroke" d="M150 118h96"/><path class="stroke" d="M150 118L118 30"/><path class="stroke pink" d="M184 118a34 34 0 0 0-46-32"/><text x="196" y="96" fill="#ff4fb8" font-family="ui-monospace,Menlo,monospace" font-size="11" letter-spacing="1">70°</text><path class="stroke dim dash" d="M150 118H60M118 30H60M60 30v88"/><path class="stroke dim" d="M96 62v30M96 92l-4-7M96 92l4-7"/><text x="76" y="140" fill="#8c9aab" font-family="ui-monospace,Menlo,monospace" font-size="10" letter-spacing="1.5">g</text></svg><span class="n">02</span><h3>Ton bureau</h3><p>Le capteur de mouvement donne l'inclinaison de l'écran ; sur l'iPhone Duo, la charnière donne l'angle exact. Le sol de la pièce reste dans le plan de ton bureau, quelle que soit la pose.</p></div>
-<div class="step rise"><svg viewBox="0 0 300 150" aria-hidden="true"><path class="stroke" d="M150 28v94"/><circle class="fillc" cx="262" cy="100" r="3.5"/><path class="stroke dim" d="M262 100L150 28 34 -46M262 100L150 122 34 144"/><path class="stroke pink dash" d="M262 100L60 62"/><rect class="stroke dim" x="40" y="14" width="110" height="122"/><circle class="stroke" cx="86" cy="67" r="9"/><circle class="fillc" cx="150" cy="79" r="2.5"/></svg><span class="n">03</span><h3>La perspective</h3><p>La pyramide de vue part de tes yeux et passe par les quatre coins réels de l'écran, mesuré au millimètre. Elle devient oblique dès que tu bouges : c'est toute l'illusion.</p></div>
+<div class="step"><svg viewBox="0 0 300 150" aria-hidden="true"><rect class="stroke" x="22" y="30" width="16" height="90" rx="4"/><circle class="dot" cx="30" cy="42" r="2.5"/><path class="stroke dim dash" d="M32 42L232 60M32 42L232 92"/><ellipse class="stroke" cx="246" cy="76" rx="26" ry="34"/><circle class="dot" cx="236" cy="68" r="3"/><circle class="dot" cx="256" cy="68" r="3"/><path class="stroke hot" d="M236 68h20"/><path class="stroke dim" d="M60 132h160M60 128v8M220 128v8"/><text x="140" y="124" text-anchor="middle">55 CM</text></svg><h3>1. Tes yeux</h3><p>La caméra avant mesure la position de tes yeux, en vrais centimètres. Avec le capteur de profondeur quand il existe, à l'écart de tes pupilles sinon. Un filtre calme le tremblement sans ajouter de retard.</p></div>
+<div class="step"><svg viewBox="0 0 300 150" aria-hidden="true"><path class="stroke dim" d="M20 118h260"/><path class="stroke" d="M150 118h96"/><path class="stroke" d="M150 118L118 30"/><path class="stroke hot" d="M184 118a34 34 0 0 0-46-32"/><text x="196" y="96">70°</text><path class="stroke dim dash" d="M150 118H60M118 30H60M60 30v88"/><path class="stroke dim" d="M96 62v30M96 92l-4-7M96 92l4-7"/><text x="76" y="140">g</text></svg><h3>2. Ton bureau</h3><p>Le capteur de mouvement donne l'inclinaison de l'écran ; sur l'iPhone Duo, la charnière donne l'angle exact. Le sol de la pièce reste dans le plan de ton bureau, quelle que soit la pose.</p></div>
+<div class="step"><svg viewBox="0 0 300 150" aria-hidden="true"><path class="stroke" d="M150 28v94"/><circle class="dot" cx="262" cy="100" r="3.5"/><path class="stroke dim" d="M262 100L150 28 34 -46M262 100L150 122 34 144"/><path class="stroke hot dash" d="M262 100L60 62"/><rect class="stroke dim" x="40" y="14" width="110" height="122"/><circle class="stroke" cx="86" cy="67" r="9"/><circle class="dot" cx="150" cy="79" r="2.5"/></svg><h3>3. La perspective</h3><p>La pyramide de vue part de tes yeux et passe par les quatre coins réels de l'écran, mesuré au millimètre. Elle devient oblique dès que tu bouges : c'est toute l'illusion.</p></div>
   </div>
 </div></section>
 
-<section class="block" id="dedans"><div class="wrap">
-  <div class="head rise"><span class="tag">06<i>/</i>Dedans</span><h2>Une pièce qui vit.</h2><p class="lede">Une horloge d'abord. Puis tout ce qu'on aime avoir sur un bureau, en relief.</p></div>
-  <div class="bento">
-<article class="tile wide rise"><span class="pro free">GRATUIT</span><svg viewBox="0 0 54 54" aria-hidden="true"><path class="stroke" d="M8 14l19-8 19 8v26l-19 8-19-8z"/><path class="stroke dim" d="M8 14l19 8 19-8M27 22v26"/></svg><span class="k">Décors</span><h3>Quatre pièces, ta lumière</h3><p>Bureau zen, chambre de nuit, néon rétro, serre au clair de lune. Tu règles la lumière : sa direction, son intensité, sa chaleur.</p></article>
-<article class="tile wide pink rise"><span class="pro free">GRATUIT</span><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="stroke" cx="27" cy="27" r="19"/><path class="stroke" d="M27 14v13l9 6"/><circle class="fillc" cx="27" cy="27" r="1.6"/></svg><span class="k">Horloges</span><h3>Quatre horloges en volume</h3><p>À volets, à aiguilles, néon, chiffres en relief. Tu les déplaces, les agrandis et les tournes du bout des doigts.</p></article>
-<article class="tile  rise"><span class="pro">PRO</span><svg viewBox="0 0 54 54" aria-hidden="true"><path class="stroke" d="M6 27c8-11 24-11 32 0-8 11-24 11-32 0z"/><path class="stroke" d="M38 27l10-8v16z"/><circle class="fillc" cx="16" cy="25" r="1.6"/><path class="stroke dim" d="M24 21c3 4 3 8 0 12"/></svg><span class="k">Aquarium</span><h3>Cinq poissons, un bac en verre</h3><p>Ils nagent derrière la vitre, et les reflets du verre suivent ton regard.</p></article>
-<article class="tile  rise"><span class="pro">PRO</span><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="stroke" cx="27" cy="30" r="17"/><path class="stroke" d="M22 6h10M27 6v7M27 30l7-8"/><path class="stroke dim" d="M41 15l3-3"/></svg><span class="k">Minuteur et alarme</span><h3>Le temps, posé au sol</h3><p>Compte à rebours en relief, pétales ou étoiles à la fin, sonneries douces, notifications.</p></article>
-<article class="tile pink rise"><span class="pro free">GRATUIT</span><svg viewBox="0 0 54 54" aria-hidden="true"><rect class="stroke" x="8" y="10" width="38" height="34" rx="3"/><rect class="stroke dim" x="13" y="15" width="28" height="24"/><path class="stroke" d="M13 34l8-8 7 6 5-4 8 7"/></svg><span class="k">Photos</span><h3>Tes photos, vraiment accrochées</h3><p>Encadrées au mur avec une vraie épaisseur. Cinq styles de cadre, diaporama. Elles restent sur l'appareil.</p></article>
-<article class="tile  rise"><span class="pro free">GRATUIT</span><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="stroke dim" cx="27" cy="27" r="20"/><path class="stroke" d="M27 7a20 20 0 0 1 17.3 30"/><circle class="stroke" cx="27" cy="27" r="9"/><circle class="fillc" cx="27" cy="27" r="2"/></svg><span class="k">Concentration</span><h3>Un Pomodoro dans la pièce</h3><p>25 minutes, 5 de pause. La lumière baisse et se réchauffe pendant les pauses. Statistiques, série de jours.</p></article>
-<article class="tile wide rise"><span class="pro">PRO</span><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="stroke" cx="19" cy="20" r="8"/><path class="stroke dim" d="M19 6v3M19 31v3M5 20h3M30 20h3M9 10l2 2M27 28l2 2M29 10l-2 2M11 28l-2 2"/><path class="stroke" d="M22 44h20a7 7 0 0 0 0-14 10 10 0 0 0-19-1 8 8 0 0 0-1 15z"/></svg><span class="k">Pièce vivante</span><h3>Dehors, c'est dedans</h3><p>La météo du jour à la fenêtre, la lumière qui suit le soleil, ton prochain rendez-vous sur un post-it, la musique en affiche et une enceinte qui vibre.</p></article>
-<article class="tile pink rise"><span class="pro">PRO</span><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="stroke" cx="27" cy="22" r="14"/><circle class="fillc" cx="21" cy="21" r="2.2"/><circle class="fillc" cx="33" cy="21" r="2.2"/><path class="stroke" d="M22 28c3 3 7 3 10 0M14 12l-4-6M40 12l4-6"/><path class="stroke dim" d="M17 36c2 8 18 8 20 0v12H17z"/></svg><span class="k">Compagnon</span><h3>Pliou te voit</h3><p>Il te regarde, te salue quand tu arrives, travaille avec toi, et s'endort quand tu t'éloignes.</p></article>
-<article class="tile  rise"><span class="pro">PRO</span><svg viewBox="0 0 54 54" aria-hidden="true"><path class="stroke" d="M38 34A17 17 0 0 1 20 10a18 18 0 1 0 18 24z"/><path class="stroke dim" d="M38 10v6M35 13h6M45 21v4M43 23h4"/></svg><span class="k">Nuit</span><h3>Un réveil de chevet</h3><p>Lumière rouge, écran au minimum, pluie ou vagues pour dormir, et le jour qui monte dix minutes avant l'alarme.</p></article>
-<article class="tile  rise"><span class="pro">PACK</span><svg viewBox="0 0 54 54" aria-hidden="true"><rect class="stroke" x="9" y="22" width="36" height="24" rx="2"/><path class="stroke" d="M6 14h42v8H6zM27 14v32"/><path class="stroke dim" d="M27 14c-8-10-16-2-8 0M27 14c8-10 16-2 8 0"/></svg><span class="k">Saisons</span><h3>Noël, Halloween, Saint-Valentin</h3><p>Un décor de fête et son effet de fin de minuteur, par saison.</p></article>
+<section id="dedans"><div class="wrap">
+  <div class="head"><h2>Une pièce qui vit.</h2><p class="lede">Une horloge d'abord. Puis tout ce qu'on aime avoir sur un bureau, en relief.</p></div>
+  <div class="list">
+<div class="item"><h3>Quatre pièces, ta lumière</h3><span class="tier">Gratuit</span><p>Bureau zen, chambre de nuit, néon rétro, serre au clair de lune. Tu règles la lumière : sa direction, son intensité, sa chaleur.</p></div>
+<div class="item"><h3>Quatre horloges en volume</h3><span class="tier">Gratuit</span><p>À volets, à aiguilles, néon, chiffres en relief. Tu les déplaces, les agrandis et les tournes du bout des doigts.</p></div>
+<div class="item"><h3>Cinq poissons, un bac en verre</h3><span class="tier pro">Pro</span><p>Ils nagent derrière la vitre, et les reflets du verre suivent ton regard.</p></div>
+<div class="item"><h3>Le temps, posé au sol</h3><span class="tier pro">Pro</span><p>Compte à rebours en relief, pétales ou étoiles à la fin, sonneries douces, notifications.</p></div>
+<div class="item"><h3>Tes photos, vraiment accrochées</h3><span class="tier">Gratuit</span><p>Encadrées au mur avec une vraie épaisseur. Cinq styles de cadre, diaporama. Elles restent sur l'appareil.</p></div>
+<div class="item"><h3>Un Pomodoro dans la pièce</h3><span class="tier">Gratuit</span><p>25 minutes, 5 de pause. La lumière baisse et se réchauffe pendant les pauses. Statistiques, série de jours.</p></div>
+<div class="item"><h3>Dehors, c'est dedans</h3><span class="tier pro">Pro</span><p>La météo du jour à la fenêtre, la lumière qui suit le soleil, ton prochain rendez-vous sur un post-it, la musique en affiche et une enceinte qui vibre.</p></div>
+<div class="item"><h3>Pliou te voit</h3><span class="tier pro">Pro</span><p>Il te regarde, te salue quand tu arrives, travaille avec toi, et s'endort quand tu t'éloignes.</p></div>
+<div class="item"><h3>Un réveil de chevet</h3><span class="tier pro">Pro</span><p>Lumière rouge, écran au minimum, pluie ou vagues pour dormir, et le jour qui monte dix minutes avant l'alarme.</p></div>
+<div class="item"><h3>Noël, Halloween, Saint-Valentin</h3><span class="tier pro">Pack</span><p>Un décor de fête et son effet de fin de minuteur, par saison.</p></div>
   </div>
 </div></section>
 
-<section class="block" id="duo"><div class="wrap">
-  <div class="head rise"><span class="tag">07<i>/</i>iPhone Duo</span><h2>Pensée pour l'écran qui se plie.</h2><p class="lede">Un iPhone à moitié plié tient debout tout seul : c'est le meilleur réveil de bureau jamais fabriqué. FoldView Clock est dessinée pour cette pose, et marche sur tous les autres.</p></div>
+<section id="duo"><div class="wrap">
+  <div class="head"><h2>Pensée pour l'écran qui se plie.</h2><p class="lede">Un iPhone à moitié plié tient debout tout seul : c'est le meilleur réveil de bureau jamais fabriqué. FoldView Clock est dessinée pour cette pose, et marche sur tous les autres.</p></div>
   <div class="poses">
-<article class="pose rise"><img src="../assets/pose-laptop.webp" alt="" loading="lazy" width="1280" height="800"><div><h3>En portable</h3><p>La moitié relevée est la fenêtre. La moitié posée prolonge le sol et porte les réglages : la pièce reste toujours entière.</p></div></article>
-<article class="pose rise"><img src="../assets/pose-open.webp" alt="" loading="lazy" width="1280" height="800"><div><h3>Ouvert ou fermé</h3><p>Sur un support, tout l'écran devient la fenêtre, en portrait comme en paysage. La pièce s'adapte à sa taille réelle.</p></div></article>
-<article class="pose rise"><img src="../assets/pose-any.webp" alt="" loading="lazy" width="1280" height="800"><div><h3>Tout iPhone</h3><p>iOS 17 ou plus récent. 120 images par seconde sur les écrans ProMotion. Sans capteur de profondeur, la caméra ordinaire suffit.</p></div></article>
+<div class="pose"><div class="plate"><img src="../assets/pose-laptop.webp" alt="" loading="lazy" width="1200" height="750"></div><h3>En portable</h3><p>La moitié relevée est la fenêtre. La moitié posée prolonge le sol et porte les réglages : la pièce reste toujours entière.</p></div>
+<div class="pose"><div class="plate"><img src="../assets/pose-open.webp" alt="" loading="lazy" width="1200" height="750"></div><h3>Ouvert ou fermé</h3><p>Sur un support, tout l'écran devient la fenêtre, en portrait comme en paysage. La pièce s'adapte à sa taille réelle.</p></div>
+<div class="pose"><div class="plate"><img src="../assets/pose-any.webp" alt="" loading="lazy" width="1200" height="750"></div><h3>Tout iPhone</h3><p>iOS 17 ou plus récent. 120 images par seconde sur les écrans ProMotion. Sans capteur de profondeur, la caméra ordinaire suffit.</p></div>
   </div>
 </div></section>
 
-<section class="block"><div class="wrap">
-  <div class="vault rise"><span class="tag">08<i>/</i>Confidentialité</span><h2>Ta caméra regarde. Rien ne sort.</h2><p class="lede">Les images de la caméra sont analysées sur l'appareil, à la volée. Aucune n'est enregistrée, aucune n'est envoyée.</p>
-    <div class="facts"><div><b>Sur l'appareil</b><span>Le suivi de la tête, tes photos et ton calendrier ne quittent jamais l'iPhone.</span></div><div><b>Un bouton</b><span>Le suivi se coupe d'un geste. La caméra s'éteint avec lui ; tu regardes alors autour en glissant le doigt.</span></div><div><b>Ni compte, ni pub</b><span>Pas d'inscription, pas de traceur, pas de publicité. Dans l'app comme sur ce site.</span></div></div></div>
+<section><div class="wrap">
+  <div class="head"><h2>Ta caméra regarde. Rien ne sort.</h2><p class="lede">Les images de la caméra sont analysées sur l'appareil, à la volée. Aucune n'est enregistrée, aucune n'est envoyée.</p></div>
+  <div class="facts3"><div><b>Sur l'appareil</b><span>Le suivi de la tête, tes photos et ton calendrier ne quittent jamais l'iPhone.</span></div><div><b>Un bouton</b><span>Le suivi se coupe d'un geste. La caméra s'éteint avec lui ; tu regardes alors autour en glissant le doigt.</span></div><div><b>Ni compte, ni pub</b><span>Pas d'inscription, pas de traceur, pas de publicité. Dans l'app comme sur ce site.</span></div></div>
 </div></section>
 
-<section class="block" id="prix"><div class="wrap">
-  <div class="head center rise"><span class="tag">09<i>/</i>Prix</span><h2>Une fois. Pas d'abonnement.</h2></div>
+<section id="prix"><div class="wrap">
+  <div class="head"><h2>Une fois. Pas d'abonnement.</h2></div>
   <div class="plans">
-<article class="plan rise"><span class="tag">Gratuit</span><div class="price">0 €</div><ul><li>2 décors</li><li>2 horloges</li><li>Concentration 25 / 5</li><li>3 photos au mur</li></ul></article>
-<article class="plan best rise"><span class="tag">Pro</span><div class="price">4,99 €<small>une fois</small></div><ul><li>Tous les décors et toutes les horloges</li><li>Aquarium, minuteur, alarme</li><li>Pièce vivante, compagnon, mode nuit</li><li>Photos sans limite, diaporama, statistiques</li></ul></article>
-<article class="plan rise"><span class="tag">Packs de saison</span><div class="price">1,99 €<small>chacun</small></div><ul><li>Noël</li><li>Halloween</li><li>Saint-Valentin</li><li>Un décor et un effet par pack</li></ul></article>
+<div class="plan"><span class="name">Gratuit</span><div class="price">0 €</div><ul><li>2 décors</li><li>2 horloges</li><li>Concentration 25 / 5</li><li>3 photos au mur</li></ul></div>
+<div class="plan"><span class="name">Pro</span><div class="price">4,99 €<small>une fois</small></div><ul><li>Tous les décors et toutes les horloges</li><li>Aquarium, minuteur, alarme</li><li>Pièce vivante, compagnon, mode nuit</li><li>Photos sans limite, diaporama, statistiques</li></ul></div>
+<div class="plan"><span class="name">Packs de saison</span><div class="price">1,99 €<small>chacun</small></div><ul><li>Noël</li><li>Halloween</li><li>Saint-Valentin</li><li>Un décor et un effet par pack</li></ul></div>
   </div>
 </div></section>
 
-<section class="final wrap rise"><h2>Pose ton iPhone. <span class="grad">Regarde dedans.</span></h2><span class="cta" aria-disabled="true">Bientôt sur l'App Store</span></section>
+<section><div class="wrap final"><h2>Pose ton iPhone. Regarde dedans.</h2><span class="soon">Bientôt sur l'App Store</span></div></section>
 </main>
 <footer><div class="wrap">
   <span class="sp">© 2026 FoldView Clock</span>

@@ -16,21 +16,7 @@ MAIL = "hfreecsapple@gmail.com"
 # L'adresse publique du site (à remplacer par le nom de domaine quand il sera acheté).
 BASE = "https://foldview-clock.netlify.app"
 UPDATED = {"fr": "5 décembre 2026", "en": "December 5, 2026"}
-HERO_FRAMES, LOOK_COLUMNS, LOOK_ROWS, TURN_FRAMES = 84, 25, 3, 60
-
-# Les pictogrammes des fonctions : des traits fins, dessinés ici.
-ICONS = {
-    "room": '<path class="stroke" d="M8 14l19-8 19 8v26l-19 8-19-8z"/><path class="stroke dim" d="M8 14l19 8 19-8M27 22v26"/>',
-    "clock": '<circle class="stroke" cx="27" cy="27" r="19"/><path class="stroke" d="M27 14v13l9 6"/><circle class="fillc" cx="27" cy="27" r="1.6"/>',
-    "fish": '<path class="stroke" d="M6 27c8-11 24-11 32 0-8 11-24 11-32 0z"/><path class="stroke" d="M38 27l10-8v16z"/><circle class="fillc" cx="16" cy="25" r="1.6"/><path class="stroke dim" d="M24 21c3 4 3 8 0 12"/>',
-    "timer": '<circle class="stroke" cx="27" cy="30" r="17"/><path class="stroke" d="M22 6h10M27 6v7M27 30l7-8"/><path class="stroke dim" d="M41 15l3-3"/>',
-    "photo": '<rect class="stroke" x="8" y="10" width="38" height="34" rx="3"/><rect class="stroke dim" x="13" y="15" width="28" height="24"/><path class="stroke" d="M13 34l8-8 7 6 5-4 8 7"/>',
-    "focus": '<circle class="stroke dim" cx="27" cy="27" r="20"/><path class="stroke" d="M27 7a20 20 0 0 1 17.3 30"/><circle class="stroke" cx="27" cy="27" r="9"/><circle class="fillc" cx="27" cy="27" r="2"/>',
-    "sky": '<circle class="stroke" cx="19" cy="20" r="8"/><path class="stroke dim" d="M19 6v3M19 31v3M5 20h3M30 20h3M9 10l2 2M27 28l2 2M29 10l-2 2M11 28l-2 2"/><path class="stroke" d="M22 44h20a7 7 0 0 0 0-14 10 10 0 0 0-19-1 8 8 0 0 0-1 15z"/>',
-    "friend": '<circle class="stroke" cx="27" cy="22" r="14"/><circle class="fillc" cx="21" cy="21" r="2.2"/><circle class="fillc" cx="33" cy="21" r="2.2"/><path class="stroke" d="M22 28c3 3 7 3 10 0M14 12l-4-6M40 12l4-6"/><path class="stroke dim" d="M17 36c2 8 18 8 20 0v12H17z"/>',
-    "moon": '<path class="stroke" d="M38 34A17 17 0 0 1 20 10a18 18 0 1 0 18 24z"/><path class="stroke dim" d="M38 10v6M35 13h6M45 21v4M43 23h4"/>',
-    "gift": '<rect class="stroke" x="9" y="22" width="36" height="24" rx="2"/><path class="stroke" d="M6 14h42v8H6zM27 14v32"/><path class="stroke dim" d="M27 14c-8-10-16-2-8 0M27 14c8-10 16-2 8 0"/>',
-}
+LOOK_COLUMNS, LOOK_ROWS, TURN_FRAMES = 31, 5, 90
 
 T = {
     "fr": {
@@ -38,7 +24,7 @@ T = {
         "description": "FoldView Clock transforme l'iPhone en une petite pièce en relief avec une horloge : la caméra suit tes yeux, la perspective suit ta tête. Pensée pour l'iPhone Duo.",
         "nav": [("#essaie", "L'effet"), ("#comment", "Comment"), ("#dedans", "Fonctions"), ("#duo", "iPhone Duo"), ("#prix", "Prix")],
         "soon": "Bientôt sur l'App Store",
-        "h1": 'Ton écran devient <span class="grad">une fenêtre.</span>',
+        "h1": 'Ton écran devient une fenêtre.',
         "lede": "FoldView Clock transforme l'iPhone en une petite pièce en relief, avec une horloge dedans. Bouge la tête : la perspective te suit.",
         "scroll": "Défile",
         "b2_tag": "Déplie", "b2_h": "Déplie. Pose. Regarde.",
@@ -48,7 +34,7 @@ T = {
         "hud_angle": "Écran", "hud_eyes": "Yeux", "hud_room": "Pièce 11 × 8 × 9 cm", "hud_scale": "Échelle 1:1",
         "look_tag": "Essaie", "look_h": "Ta souris, c'est ta tête.",
         "look_p": "Déplace le pointeur, ou ton doigt : tu vois ce que verrait quelqu'un assis devant l'iPhone en bougeant la tête. Pas d'effet vidéo, pas de trucage : la même géométrie que dans l'app.",
-        "look_p2": "En allant à droite, tu découvres le fond du mur de gauche. La tige blanche traverse la vitre : son bout rouge flotte devant l'écran.",
+        "look_p2": "En allant à droite, tu découvres le mur de gauche et le flanc de l'horloge. Le parquet de la pièce continue sur la moitié posée, lame pour lame.",
         "look_hint": "Bouge le pointeur", "hud_x": "Tête x", "hud_y": "Tête y",
         "turn_tag": "Tourne", "turn_h": "Fais-le tourner.",
         "turn_p": "Glisse pour faire pivoter l'iPhone. Vu de côté, on comprend le tour : la pièce n'existe que pour tes yeux. L'écran, lui, reste parfaitement plat.",
@@ -96,7 +82,7 @@ T = {
             ("Pro", "4,99 €", "une fois", ["Tous les décors et toutes les horloges", "Aquarium, minuteur, alarme", "Pièce vivante, compagnon, mode nuit", "Photos sans limite, diaporama, statistiques"]),
             ("Packs de saison", "1,99 €", "chacun", ["Noël", "Halloween", "Saint-Valentin", "Un décor et un effet par pack"]),
         ],
-        "final_h": 'Pose ton iPhone. <span class="grad">Regarde dedans.</span>',
+        "final_h": 'Pose ton iPhone. Regarde dedans.',
         "foot_support": "Assistance", "foot_privacy": "Confidentialité", "foot_note": "FoldView Clock n'est pas affiliée à Apple. iPhone est une marque d'Apple Inc.",
         "support_title": "Assistance", "privacy_title": "Confidentialité", "home": "Accueil",
     },
@@ -105,7 +91,7 @@ T = {
         "description": "FoldView Clock turns your iPhone into a tiny room with real depth and a clock inside: the camera follows your eyes, the perspective follows your head. Designed for iPhone Duo.",
         "nav": [("#essaie", "The effect"), ("#comment", "How"), ("#dedans", "Features"), ("#duo", "iPhone Duo"), ("#prix", "Pricing")],
         "soon": "Coming soon to the App Store",
-        "h1": 'Your screen becomes <span class="grad">a window.</span>',
+        "h1": 'Your screen becomes a window.',
         "lede": "FoldView Clock turns your iPhone into a tiny room with real depth, and a clock inside. Move your head: the perspective follows you.",
         "scroll": "Scroll",
         "b2_tag": "Unfold", "b2_h": "Unfold. Set down. Look.",
@@ -163,29 +149,46 @@ T = {
             ("Pro", "€4.99", "once", ["Every room and every clock", "Aquarium, timer, alarm", "Living room, companion, night mode", "Unlimited photos, slideshow, stats"]),
             ("Season packs", "€1.99", "each", ["Christmas", "Halloween", "Valentine", "One room and one effect per pack"]),
         ],
-        "final_h": 'Set your iPhone down. <span class="grad">Look inside.</span>',
+        "final_h": 'Set your iPhone down. Look inside.',
         "foot_support": "Support", "foot_privacy": "Privacy", "foot_note": "FoldView Clock is not affiliated with Apple. iPhone is a trademark of Apple Inc.",
         "support_title": "Support", "privacy_title": "Privacy", "home": "Home",
     },
 }
 
+T["fr"].update({
+    "facts_hero": ["iPhone, iOS 17 ou plus récent", "Pensée pour l'iPhone Duo", "Achat unique, sans abonnement"],
+    "fig": "Fig.",
+    "fig1": "L'iPhone Duo posé sur un bureau, écran relevé à 70°. Derrière la vitre : le bureau zen et son horloge.",
+    "fig2": "Déplace le pointeur, ou ton doigt, sur l'image.",
+    "fig3": "Glisse pour le faire pivoter.",
+    "video_alt": "Un iPhone Duo se déplie sur un bureau ; la pièce affichée change de perspective quand le point de vue bouge.",
+})
+T["en"].update({
+    "facts_hero": ["iPhone, iOS 17 or later", "Designed for iPhone Duo", "One-time purchase, no subscription"],
+    "fig": "Fig.",
+    "fig1": "iPhone Duo on a desk, screen raised to 70°. Behind the glass: the zen desk and its clock.",
+    "fig2": "Move the pointer, or your finger, over the picture.",
+    "fig3": "Drag to spin it.",
+    "video_alt": "An iPhone Duo unfolds on a desk; the room it shows changes perspective as the viewpoint moves.",
+})
+
 # Les schémas des trois mesures.
 DIAGRAMS = [
     # Les yeux : la caméra, le visage, la distance
-    '<svg viewBox="0 0 300 150" aria-hidden="true"><rect class="stroke" x="22" y="30" width="16" height="90" rx="4"/><circle class="fillc" cx="30" cy="42" r="2.5"/>'
+    '<svg viewBox="0 0 300 150" aria-hidden="true"><rect class="stroke" x="22" y="30" width="16" height="90" rx="4"/><circle class="dot" cx="30" cy="42" r="2.5"/>'
     '<path class="stroke dim dash" d="M32 42L232 60M32 42L232 92"/><ellipse class="stroke" cx="246" cy="76" rx="26" ry="34"/>'
-    '<circle class="fillc" cx="236" cy="68" r="3"/><circle class="fillc" cx="256" cy="68" r="3"/><path class="stroke pink" d="M236 68h20"/>'
-    '<path class="stroke dim" d="M60 132h160M60 128v8M220 128v8"/><text x="140" y="124" text-anchor="middle" fill="#8c9aab" font-family="ui-monospace,Menlo,monospace" font-size="10" letter-spacing="1.5">55 CM</text></svg>',
+    '<circle class="dot" cx="236" cy="68" r="3"/><circle class="dot" cx="256" cy="68" r="3"/><path class="stroke hot" d="M236 68h20"/>'
+    '<path class="stroke dim" d="M60 132h160M60 128v8M220 128v8"/><text x="140" y="124" text-anchor="middle">55 CM</text></svg>',
     # Le bureau : l'écran incliné, le sol dans le plan du bureau
     '<svg viewBox="0 0 300 150" aria-hidden="true"><path class="stroke dim" d="M20 118h260"/><path class="stroke" d="M150 118h96"/><path class="stroke" d="M150 118L118 30"/>'
-    '<path class="stroke pink" d="M184 118a34 34 0 0 0-46-32"/><text x="196" y="96" fill="#ff4fb8" font-family="ui-monospace,Menlo,monospace" font-size="11" letter-spacing="1">70°</text>'
+    '<path class="stroke hot" d="M184 118a34 34 0 0 0-46-32"/><text x="196" y="96">70°</text>'
     '<path class="stroke dim dash" d="M150 118H60M118 30H60M60 30v88"/><path class="stroke dim" d="M96 62v30M96 92l-4-7M96 92l4-7"/>'
-    '<text x="76" y="140" fill="#8c9aab" font-family="ui-monospace,Menlo,monospace" font-size="10" letter-spacing="1.5">g</text></svg>',
+    '<text x="76" y="140">g</text></svg>',
     # La perspective : la pyramide oblique qui part des yeux et passe par les coins de l'écran
-    '<svg viewBox="0 0 300 150" aria-hidden="true"><path class="stroke" d="M150 28v94"/><circle class="fillc" cx="262" cy="100" r="3.5"/>'
-    '<path class="stroke dim" d="M262 100L150 28 34 -46M262 100L150 122 34 144"/><path class="stroke pink dash" d="M262 100L60 62"/>'
+    '<svg viewBox="0 0 300 150" aria-hidden="true"><path class="stroke" d="M150 28v94"/><circle class="dot" cx="262" cy="100" r="3.5"/>'
+    '<path class="stroke dim" d="M262 100L150 28 34 -46M262 100L150 122 34 144"/><path class="stroke hot dash" d="M262 100L60 62"/>'
     '<rect class="stroke dim" x="40" y="14" width="110" height="122"/><circle class="stroke" cx="86" cy="67" r="9"/>'
-    '<circle class="fillc" cx="150" cy="79" r="2.5"/></svg>',
+    '<circle class="dot" cx="150" cy="79" r="2.5"/></svg>',
 ]
 
 
@@ -198,7 +201,7 @@ def head(t, page_title, depth, path):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{page_title}</title>
 <meta name="description" content="{t['description']}">
-<meta name="theme-color" content="#05070c">
+<meta name="theme-color" content="#e9e7e1">
 <meta property="og:title" content="{page_title}">
 <meta property="og:description" content="{t['description']}">
 <meta property="og:image" content="{BASE}/assets/share.jpg">
@@ -207,6 +210,7 @@ def head(t, page_title, depth, path):
 <link rel="alternate" hreflang="{t['other']}" href="{up}{t['other']}/{path}">
 <link rel="icon" href="{up}assets/icon.png">
 <link rel="apple-touch-icon" href="{up}assets/icon.png">
+<link rel="preload" href="{up}assets/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{up}assets/site.css">
 </head>
 <body>
@@ -218,10 +222,10 @@ def top(t, depth, path, anchors=True):
     home = "" if anchors else "./"
     links = "".join(f'<a href="{home}{href}">{label}</a>' for href, label in t["nav"])
     return f"""<header class="top">
-  <a class="brand" href="./"><img src="{up}assets/icon.png" alt="" width="30" height="30">FoldView Clock</a>
+  <a class="brand" href="./"><img src="{up}assets/icon.png" alt="" width="28" height="28">FoldView Clock</a>
   <nav aria-label="{'Sections' if t['lang'] == 'en' else 'Rubriques'}">{links}</nav>
   <a class="lang" href="{up}{t['other']}/{path}" hreflang="{t['other']}">{t['other_label']}</a>
-  <span class="cta" aria-disabled="true">{t['soon']}</span>
+  <span class="soon">{t['soon']}</span>
 </header>
 """
 
@@ -238,92 +242,82 @@ def foot(t, depth):
 
 def home(t):
     up = "../"
-    tiles = ""
-    for icon, kind, tier, tag, title, text in t["tiles"]:
-        badge = f'<span class="pro{" free" if tier == "free" else ""}">{t[tier].upper()}</span>'
-        tiles += (f'<article class="tile {kind} rise">{badge}<svg viewBox="0 0 54 54" aria-hidden="true">{ICONS[icon]}</svg>'
-                  f'<span class="k">{tag}</span><h3>{title}</h3><p>{text}</p></article>\n')
-    steps = "".join(f'<div class="step rise">{DIAGRAMS[i]}<span class="n">0{i + 1}</span><h3>{title}</h3><p>{text}</p></div>\n'
-                    for i, (title, text) in enumerate(t["steps"]))
+    items = ""
+    for _icon, _kind, tier, _tag, title, text in t["tiles"]:
+        items += f'<div class="item"><h3>{title}</h3><span class="tier{"" if tier == "free" else " pro"}">{t[tier]}</span><p>{text}</p></div>\n'
+    steps = "".join(f'<div class="step">{DIAGRAMS[i]}<h3>{i + 1}. {title}</h3><p>{text}</p></div>\n' for i, (title, text) in enumerate(t["steps"]))
     pose_images = ["pose-laptop.webp", "pose-open.webp", "pose-any.webp"]
-    poses = "".join(f'<article class="pose rise"><img src="{up}assets/{pose_images[i]}" alt="" loading="lazy" width="1280" height="800"><div><h3>{title}</h3><p>{text}</p></div></article>\n'
+    poses = "".join(f'<div class="pose"><div class="plate"><img src="{up}assets/{pose_images[i]}" alt="" loading="lazy" width="1200" height="750"></div><h3>{title}</h3><p>{text}</p></div>\n'
                     for i, (title, text) in enumerate(t["poses"]))
     facts = "".join(f"<div><b>{a}</b><span>{b}</span></div>" for a, b in t["facts"])
     plans = ""
-    for i, (name, price, unit, items) in enumerate(t["plans"]):
-        lis = "".join(f"<li>{x}</li>" for x in items)
+    for name, price, unit, lines in t["plans"]:
+        lis = "".join(f"<li>{x}</li>" for x in lines)
         small = f"<small>{unit}</small>" if unit else ""
-        plans += f'<article class="plan{" best" if i == 1 else ""} rise"><span class="tag">{name}</span><div class="price">{price}{small}</div><ul>{lis}</ul></article>\n'
-    pointer = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l10 7-4.5 1L13 16l-2 1-2.5-5L5 15z"/></svg>'
-    drag = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3"/></svg>'
+        plans += f'<div class="plan"><span class="name">{name}</span><div class="price">{price}{small}</div><ul>{lis}</ul></div>\n'
+    hero_facts = "".join(f"<li>{x}</li>" for x in t["facts_hero"])
+    fig = t["fig"]
     return head(t, t["title"], 1, "") + top(t, 1, "") + f"""
 <main>
-<section class="hero" data-frames="{HERO_FRAMES}" aria-label="FoldView Clock">
-  <div class="stage">
-    <canvas aria-hidden="true"></canvas>
-    <noscript><img src="{up}assets/seq/hero-066.webp" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></noscript>
-    <div class="hud" aria-hidden="true"><span class="c"></span>
-      <div class="left">{t['hud_room']}<br>{t['hud_scale']}</div>
-      <div class="read">{t['hud_angle']} <b data-read="a">09°</b><br>{t['hud_eyes']} x <b data-read="x"> 00 cm</b></div>
-    </div>
-    <div class="beat one"><h1>{t['h1']}</h1><p class="lede">{t['lede']}</p></div>
-    <div class="beat two"><span class="tag">01<i>/</i>{t['b2_tag']}</span><h2>{t['b2_h']}</h2><p class="lede">{t['b2_p']}</p></div>
-    <div class="beat three"><span class="tag">02<i>/</i>{t['b3_tag']}</span><h2>{t['b3_h']}</h2><p class="lede">{t['b3_p']}</p></div>
-    <div class="scrollhint" aria-hidden="true">{t['scroll']}</div>
+<div class="wrap hero">
+  <div class="text">
+    <h1>{t['h1']}</h1>
+    <p class="lede">{t['lede']}</p>
+    <span class="soon">{t['soon']}</span>
+    <ul class="facts">{hero_facts}</ul>
   </div>
-</section>
+  <figure>
+    <div class="plate"><video src="{up}assets/film.mp4" poster="{up}assets/film.jpg" autoplay muted loop playsinline preload="auto" aria-label="{t['video_alt']}"></video></div>
+    <figcaption><b>{fig} 1</b><span>{t['fig1']}</span></figcaption>
+  </figure>
+</div>
 
-<section class="block" id="essaie"><div class="wrap">
-  <div class="head cols rise"><span class="tag">03<i>/</i>{t['look_tag']}</span><h2>{t['look_h']}</h2><div class="side"><p class="lede">{t['look_p']}</p><p class="lede">{t['look_p2']}</p></div></div>
-  <div class="lab look rise" data-columns="{LOOK_COLUMNS}" data-rows="{LOOK_ROWS}">
-    <canvas aria-hidden="true"></canvas>
-    <div class="hud" aria-hidden="true"><span class="c"></span><div class="read">{t['hud_x']} <b data-read="x">+00 cm</b><br>{t['hud_y']} <b data-read="y">+00 cm</b></div></div>
-    <div class="cross" aria-hidden="true"></div>
-    <div class="hint">{pointer}{t['look_hint']}</div>
-  </div>
+<section id="essaie"><div class="wrap">
+  <div class="head"><h2>{t['look_h']}</h2><p class="lede">{t['look_p']}</p><p class="mute">{t['look_p2']}</p></div>
+  <figure>
+    <div class="plate lab look" data-columns="{LOOK_COLUMNS}" data-rows="{LOOK_ROWS}"><canvas aria-hidden="true"></canvas><span class="hint">{t['look_hint']}</span></div>
+    <figcaption><b>{fig} 2</b><span>{t['fig2']}</span><output data-read="look"></output></figcaption>
+  </figure>
 </div></section>
 
-<section class="block" id="tourne"><div class="wrap split flip">
-  <div class="text rise"><span class="tag">04<i>/</i>{t['turn_tag']}</span><h2>{t['turn_h']}</h2><p class="lede">{t['turn_p']}</p><p class="lede">{t['turn_p2']}</p></div>
-  <div class="lab turn rise" data-frames="{TURN_FRAMES}" tabindex="0" role="img" aria-label="{t['turn_h']}">
-    <canvas aria-hidden="true"></canvas>
-    <div class="hud" aria-hidden="true"><span class="c"></span><div class="read">{t['hud_az']} <b data-read="az">000°</b></div></div>
-    <div class="hint">{drag}{t['turn_hint']}</div>
-  </div>
+<section id="tourne"><div class="wrap duo">
+  <div class="text"><h2>{t['turn_h']}</h2><p class="lede">{t['turn_p']}</p><p class="mute">{t['turn_p2']}</p></div>
+  <figure>
+    <div class="plate lab turn" data-frames="{TURN_FRAMES}" tabindex="0" role="img" aria-label="{t['turn_h']}"><canvas aria-hidden="true"></canvas><span class="hint">{t['turn_hint']}</span></div>
+    <figcaption><b>{fig} 3</b><span>{t['fig3']}</span><output data-read="turn"></output></figcaption>
+  </figure>
 </div></section>
 
-<div class="wrap"><div class="rule"></div></div>
-
-<section class="block" id="comment"><div class="wrap">
-  <div class="head rise"><span class="tag">05<i>/</i>{t['how_tag']}</span><h2>{t['how_h']}</h2><p class="lede">{t['how_p']}</p></div>
+<section id="comment"><div class="wrap">
+  <div class="head"><h2>{t['how_h']}</h2><p class="lede">{t['how_p']}</p></div>
   <div class="steps">
 {steps}  </div>
 </div></section>
 
-<section class="block" id="dedans"><div class="wrap">
-  <div class="head rise"><span class="tag">06<i>/</i>{t['in_tag']}</span><h2>{t['in_h']}</h2><p class="lede">{t['in_p']}</p></div>
-  <div class="bento">
-{tiles}  </div>
+<section id="dedans"><div class="wrap">
+  <div class="head"><h2>{t['in_h']}</h2><p class="lede">{t['in_p']}</p></div>
+  <div class="list">
+{items}  </div>
 </div></section>
 
-<section class="block" id="duo"><div class="wrap">
-  <div class="head rise"><span class="tag">07<i>/</i>{t['duo_tag']}</span><h2>{t['duo_h']}</h2><p class="lede">{t['duo_p']}</p></div>
+<section id="duo"><div class="wrap">
+  <div class="head"><h2>{t['duo_h']}</h2><p class="lede">{t['duo_p']}</p></div>
   <div class="poses">
 {poses}  </div>
 </div></section>
 
-<section class="block"><div class="wrap">
-  <div class="vault rise"><span class="tag">08<i>/</i>{t['priv_tag']}</span><h2>{t['priv_h']}</h2><p class="lede">{t['priv_p']}</p>
-    <div class="facts">{facts}</div></div>
+<section><div class="wrap">
+  <div class="head"><h2>{t['priv_h']}</h2><p class="lede">{t['priv_p']}</p></div>
+  <div class="facts3">{facts}</div>
 </div></section>
 
-<section class="block" id="prix"><div class="wrap">
-  <div class="head center rise"><span class="tag">09<i>/</i>{t['price_tag']}</span><h2>{t['price_h']}</h2></div>
+<section id="prix"><div class="wrap">
+  <div class="head"><h2>{t['price_h']}</h2></div>
   <div class="plans">
 {plans}  </div>
 </div></section>
 
-<section class="final wrap rise"><h2>{t['final_h']}</h2><span class="cta" aria-disabled="true">{t['soon']}</span></section>
+<section><div class="wrap final"><h2>{t['final_h']}</h2><span class="soon">{t['soon']}</span></div></section>
 </main>
 """ + foot(t, 1) + f'<script src="{up}assets/site.js" data-assets="{up}assets/" defer></script>\n</body>\n</html>\n'
 
@@ -352,13 +346,12 @@ def support(t):
              if fr else "A question, a bug, an idea for a room? Write to us, we answer in French or English.")
     return head(t, f"{t['support_title']} — FoldView Clock", 1, "support.html") + top(t, 1, "support.html", anchors=False) + f"""
 <main class="doc">
-<span class="tag">{t['support_title']}</span>
 <h1>{t['support_title']}</h1>
 <p>{intro}</p>
 <p><a href="mailto:{MAIL}?subject=FoldView%20Clock">{MAIL}</a></p>
 <h2>{'Questions fréquentes' if fr else 'Frequent questions'}</h2>
 {items}</main>
-""" + foot(t, 1) + f'<script src="../assets/site.js" data-assets="../assets/" defer></script>\n</body>\n</html>\n'
+""" + foot(t, 1) + "</body>\n</html>\n"
 
 
 def privacy(t):
@@ -401,10 +394,9 @@ def privacy(t):
 <p><a href="mailto:{MAIL}">{MAIL}</a></p>"""
     return head(t, f"{t['privacy_title']} — FoldView Clock", 1, "privacy.html") + top(t, 1, "privacy.html", anchors=False) + f"""
 <main class="doc">
-<span class="tag">{t['privacy_title']}</span>
 <h1>{t['privacy_title']}</h1>{body}
 </main>
-""" + foot(t, 1) + f'<script src="../assets/site.js" data-assets="../assets/" defer></script>\n</body>\n</html>\n'
+""" + foot(t, 1) + "</body>\n</html>\n"
 
 
 ROOT = """<!doctype html>
@@ -414,12 +406,12 @@ ROOT = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FoldView Clock</title>
 <meta name="description" content="FoldView Clock turns your iPhone into a tiny room with real depth and a clock inside.">
-<meta name="theme-color" content="#05070c">
+<meta name="theme-color" content="#e9e7e1">
 <link rel="icon" href="assets/icon.png">
 <link rel="alternate" hreflang="fr" href="fr/">
 <link rel="alternate" hreflang="en" href="en/">
 <script>location.replace((navigator.language || 'en').toLowerCase().startsWith('fr') ? 'fr/' : 'en/');</script>
-<style>body{margin:0;background:#05070c;color:#eaf2f9;font:17px/1.6 -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}a{color:#73f2ff;margin:0 12px}</style>
+<style>body{margin:0;background:#e9e7e1;color:#16150f;font:17px/1.6 -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}a{color:inherit;margin:0 12px}</style>
 </head>
 <body><p><a href="fr/">Français</a><a href="en/">English</a></p></body>
 </html>
@@ -441,4 +433,9 @@ if __name__ == "__main__":
         write(f"{lang}/support.html", support(T[lang]))
         write(f"{lang}/privacy.html", privacy(T[lang]))
     if os.path.exists(ICON):
-        shutil.copy(ICON, os.path.join(SITE, "assets", "icon.png"))
+        # L'icône du site : une copie réduite de celle de l'app.
+        try:
+            from PIL import Image
+            Image.open(ICON).convert("RGB").resize((256, 256), Image.LANCZOS).save(os.path.join(SITE, "assets", "icon.png"), optimize=True)
+        except ImportError:
+            shutil.copy(ICON, os.path.join(SITE, "assets", "icon.png"))

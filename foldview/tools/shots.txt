@@ -24,6 +24,8 @@ all | 21-panneau-minuteur | -lang fr -skipIntro YES -elevation 70 -time 10:09 -d
 all | 22-panneau-vivant | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel living
 all | 23-panneau-nuit | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel night
 all | 24-panneau-photos | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel photos
+all | 25-objet-3d | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -models YES
+all | 26-panneau-objets | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -models YES -panel models
 duo | @orient | portrait
 duo | 8-pose-zen | -lang fr -skipIntro YES -hinge 110 -decor zen -clock flip -time 10:09
 duo | 9-pose-panneau | -lang fr -skipIntro YES -hinge 110 -decor zen -panel clock
