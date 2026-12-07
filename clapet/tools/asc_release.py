@@ -43,6 +43,13 @@ REVIEW_NOTES = (
     "and in Settings. Foldly+ also adds \"Why you open it\": right after the Duo is unfolded, a card asks why in one tap (it can be dismissed and goes away by itself), and the answers are summed up at the top of History. People who bought the paid version 1.0 keep everything without paying again. No account, no ads, no data collection. "
     "Numbers stay on the device (shared with the widgets through the keychain).")
 
+# Dès la 1.0.34 : Foldly+ existe aussi pour 1 an (abonnement).
+if os.environ.get("NEW_VERSION", "") not in ("", "1.0.33"):
+    REVIEW_NOTES += ("\n\nNew in 1.0.34: Foldly+ is also offered as a 1-year auto-renewable subscription "
+                     "(com.padelup.clapet.plus.year, subscription group Foldly+). It unlocks exactly the same features as the "
+                     "one-time purchase. The purchase screen (Plus button at the top of the main screen) shows both options, "
+                     "the price and length of the subscription, the renewal terms, and links to the Terms of Use (Apple's standard EULA) "
+                     "and the Privacy Policy. Restore Purchases is on the same screen.")
 if os.environ.get("LISTING_JSON"):
     REVIEW_NOTES = json.load(open(os.environ["LISTING_JSON"], encoding="utf-8"))["reviewNotes"]
 
@@ -326,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.34": {
+        "en-US": "• Foldly+ now comes in two options: for life, or a 1-year plan. Both unlock exactly the same features.\n• Already have Foldly+? Nothing changes: you keep everything, for good.\n• The widget preview on the Foldly+ screen is readable again in light appearance.",
+        "fr-FR": "• Foldly+ existe maintenant en deux offres : à vie, ou pour 1 an. Les deux débloquent exactement les mêmes fonctions.\n• Tu as déjà Foldly+ ? Rien ne change : tu gardes tout, pour de bon.\n• L'aperçu du widget sur l'écran Foldly+ est de nouveau lisible en apparence claire.",
+        "de-DE": "• Foldly+ gibt es jetzt in zwei Varianten: für immer oder als 1-Jahres-Abo. Beide schalten genau dieselben Funktionen frei.\n• Du hast Foldly+ schon? Nichts ändert sich: Du behältst alles, für immer.\n• Die Widget-Vorschau im Foldly+-Bildschirm ist im hellen Erscheinungsbild wieder lesbar.",
+        "es-ES": "• Foldly+ ahora tiene dos opciones: para siempre o un plan de 1 año. Las dos desbloquean exactamente las mismas funciones.\n• ¿Ya tienes Foldly+? No cambia nada: lo conservas todo, para siempre.\n• La vista previa del widget en la pantalla de Foldly+ vuelve a leerse bien con el aspecto claro.",
+        "it": "• Foldly+ ora ha due opzioni: per sempre, oppure un piano di 1 anno. Entrambe sbloccano esattamente le stesse funzioni.\n• Hai già Foldly+? Non cambia nulla: tieni tutto, per sempre.\n• L'anteprima del widget nella schermata Foldly+ è di nuovo leggibile con l'aspetto chiaro.",
+        "pt-BR": "• O Foldly+ agora tem duas opções: para sempre ou um plano de 1 ano. As duas liberam exatamente os mesmos recursos.\n• Já tem o Foldly+? Nada muda: você mantém tudo, para sempre.\n• A prévia do widget na tela do Foldly+ voltou a ficar legível na aparência clara.",
+        "nl-NL": "• Foldly+ is er nu in twee opties: voor altijd, of een jaarabonnement. Beide ontgrendelen precies dezelfde functies.\n• Heb je Foldly+ al? Er verandert niets: je houdt alles, voor altijd.\n• De widgetvoorvertoning op het Foldly+-scherm is weer leesbaar in de lichte weergave.",
+        "ja": "• Foldly+ に 2 つのプランができました：買い切り、または 1 年プラン。どちらも使える機能はまったく同じです。\n• すでに Foldly+ をお持ちの方は何も変わりません。これからもずっとすべて使えます。\n• Foldly+ 画面のウィジェットのプレビューが、ライト表示でも読みやすくなりました。",
+        "ko": "• Foldly+에 두 가지 옵션이 생겼어요: 평생 또는 1년 플랜. 둘 다 똑같은 기능을 열어 줘요.\n• 이미 Foldly+가 있나요? 달라지는 것은 없어요. 모든 기능을 계속 쓸 수 있어요.\n• Foldly+ 화면의 위젯 미리보기가 라이트 모드에서도 다시 잘 보여요.",
+        "zh-Hans": "• Foldly+ 现在有两种方案：终身，或 1 年方案。两者解锁的功能完全相同。\n• 已经拥有 Foldly+？什么都不会变：你将永久保留全部功能。\n• Foldly+ 页面上的小组件预览在浅色外观下重新清晰可读。",
+        "zh-Hant": "• Foldly+ 現在有兩種方案：終身，或 1 年方案。兩者解鎖的功能完全相同。\n• 已經擁有 Foldly+？什麼都不會變：你將永久保留全部功能。\n• Foldly+ 頁面上的小工具預覽在淺色外觀下重新清晰可讀。",
+        "ru": "• У Foldly+ теперь два варианта: навсегда или план на 1 год. Оба открывают одни и те же функции.\n• У вас уже есть Foldly+? Ничего не меняется: всё остаётся вашим навсегда.\n• Предпросмотр виджета на экране Foldly+ снова хорошо читается в светлом оформлении.",
+    },
     "1.0.33": {
         "en-US": "• New: test your automatic counting. On the Automatic counting screen, tap Test now, close your phone and open it again: Foldly tells you which Shortcuts automation answered, and what to check if one didn't.\n• Simpler setup, in 3 steps: one automation is enough to count every fold. The second one (time open and closed) is optional.\n• If automatic counting stops answering, Foldly now tells you on the home screen instead of missing folds silently.",
         "fr-FR": "• Nouveau : teste ton comptage automatique. Sur l'écran Comptage automatique, touche Tester maintenant, ferme ton téléphone et rouvre-le : Foldly te dit quelle automatisation Raccourcis a répondu, et quoi vérifier si l'une manque.\n• Installation plus simple, en 3 étapes : une seule automatisation suffit pour compter chaque pli. La seconde (temps ouvert et fermé) est facultative.\n• Si le comptage automatique ne répond plus, Foldly te le dit sur l'accueil au lieu de rater des plis en silence.",
@@ -752,7 +773,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -802,7 +823,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})
