@@ -10,6 +10,8 @@ struct AutoCountView: View {
     var body: some View {
         NavigationStack {
             List {
+                // Captures (-demoAuto …) : sans l'introduction, pour voir le test sans faire défiler.
+                if Demo.auto == nil {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Image(systemName: "bolt.badge.automatic.fill")
@@ -22,6 +24,7 @@ struct AutoCountView: View {
                             .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 6)
+                }
                 }
 
                 Section {
