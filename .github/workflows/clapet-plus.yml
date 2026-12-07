@@ -15,6 +15,9 @@ on:
       only_price:
         description: "1 = changer seulement le prix (rien d'autre sur l'achat)"
         default: "0"
+      year_price:
+        description: "Foldly+ 1 an (abonnement) : son prix par an en € ; vide = ne pas y toucher. Rien d'autre n'est fait."
+        default: ""
 jobs:
   plus:
     runs-on: ubuntu-latest
@@ -29,6 +32,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Foldly+
+        if: inputs.year_price == ''
         run: |
           python3 -m pip install --quiet pyjwt cryptography
           python3 clapet/tools/asc_plus.py 2>&1 | tee plus.txt
+      - name: Foldly+ 1 an (abonnement)
+        if: inputs.year_price != ''
+        env:
+          YEAR_PRICE: ${{ inputs.year_price }}
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 clapet/tools/asc_plus_year.py 2>&1 | tee plus.txt
