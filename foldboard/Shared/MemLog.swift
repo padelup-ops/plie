@@ -12,14 +12,19 @@ enum KBMemLog {
     private static var lastWrite = 0.0
 
     /// Le clavier apparaît : une nouvelle ligne.
+    /// Un seul formateur de date (en créer un à chaque apparition du clavier coûte cher).
+    private static let stamp: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "dd/MM HH:mm"
+        return f
+    }()
+
     static func begin(mb: Double, context: String, mode: String) {
         start = mb
         peak = mb
         lowRoom = 0
         marks = ""
-        let f = DateFormatter()
-        f.dateFormat = "dd/MM HH:mm"
-        current = "\(f.string(from: Date())) \(context) \(mode)"
+        current = "\(stamp.string(from: Date())) \(context) \(mode)"
         write(emoji: false, force: true)
     }
 

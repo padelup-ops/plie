@@ -10,12 +10,17 @@ enum KBEmoji {
     private static let toneKey = "foldboard.emoji.tones"
     static func hasTones(_ e: String) -> Bool { EmojiData.tones[e] != nil }
     /// La version affichée et tapée : le ton choisi pour cet emoji, sinon le jaune par défaut.
+    /// Les tons choisis, lus une fois : la grille demandait aux réglages pour chacun des 1 900 emojis à chaque mise
+    /// en page (relu et copié à chaque fois : la grille mettait du temps à s'ouvrir).
+    private static var tones: [String: String]?
     static func shown(_ base: String) -> String {
-        (UserDefaults.standard.dictionary(forKey: toneKey) as? [String: String])?[base] ?? base
+        if tones == nil { tones = (UserDefaults.standard.dictionary(forKey: toneKey) as? [String: String]) ?? [:] }
+        return tones?[base] ?? base
     }
     static func remember(_ variant: String, for base: String) {
         var d = (UserDefaults.standard.dictionary(forKey: toneKey) as? [String: String]) ?? [:]
         d[base] = variant == base ? nil : variant
+        tones = d
         UserDefaults.standard.set(d, forKey: toneKey)
     }
 
@@ -339,6 +344,9 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
     }
 
     func releaseMemory() {
+        // Effacer tenu au moment où le clavier part : la répétition s'arrête.
+        deleteTimer?.invalidate()
+        deleteTimer = nil
         for l in shown.values { l.removeFromSuperview() }
         for l in pool { l.removeFromSuperview() }
         shown = [:]
