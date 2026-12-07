@@ -21,7 +21,7 @@ final class DictationService {
     private func merge(_ raw: String) -> String { merger.merge(raw) }
     var endsAt: Date?
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     /// Le son muet qui garde l'app prête en arrière-plan (sortie seulement : le micro reste fermé).
     private let keepAlive = AVAudioEngine()
     private let silence = AVAudioPlayerNode()
@@ -155,8 +155,11 @@ final class DictationService {
 
     private func startEngine() throws {
         let s = AVAudioSession.sharedInstance()
-        // La musique continue pendant que la dictée est prête.
-        try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
+        // La musique continue pendant que la dictée est prête. Le Bluetooth (A2DP) doit être permis : sans lui, tant
+        // que la session est active, iOS gardait tout le son sur le haut-parleur et les AirPods n'apparaissaient plus
+        // dans les sorties (rapport de Brett, AirPods Pro 2 et 3, réglé en retirant le micro à Foldboard). A2DP seul :
+        // la musique reste en bonne qualité, la voix est prise par le micro de l'iPhone.
+        try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
         try s.setActive(true)
         try startKeepAlive()
         if micAlwaysOn { try startMic() }
@@ -190,10 +193,15 @@ final class DictationService {
     /// Le micro, seulement pendant la dictée.
     private func startMic() throws {
         guard !engineRunning else { return }
+        // Un moteur neuf à chaque ouverture du micro : l'ancien gardait le format d'avant un changement de sortie
+        // (écouteurs Bluetooth, appel, CarPlay) et iOS fermait l'app en installant l'écoute avec ce format périmé
+        // (plantage du 6 décembre, DictationService.startMic).
+        engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
+        let hw = input.inputFormat(forBus: 0)
         // En arrière-plan, iOS peut ne donner aucun micro (format vide) : on ne l'installe pas.
-        guard format.sampleRate > 0, format.channelCount > 0 else { throw MicUnavailable() }
+        guard format.sampleRate > 0, format.channelCount > 0, hw.sampleRate > 0, hw.channelCount > 0 else { throw MicUnavailable() }
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             guard let self else { return }
@@ -250,7 +258,8 @@ final class DictationService {
     private func listen() {
         KBDictation.observe(KBDictation.ping) { [weak self] in
             guard let self, self.status == .ready || self.status == .listening else { return }
-            self.touch()
+            // Répondre sans prolonger : chaque apparition du clavier relançait les 12 heures, et l'app restait
+            // éveillée en arrière-plan (son muet) jour et nuit — la batterie de Joshua (15 h en arrière-plan).
             KBDictation.post(KBDictation.pong)
         }
         KBDictation.observe(KBDictation.start) { [weak self] in self?.beginRecognition() }
@@ -467,7 +476,14 @@ final class DictationService {
         endsAt = Date().addingTimeInterval(KBDictation.sessionMinutes * 60)
         idleTimer?.invalidate()
         idleTimer = Timer.scheduledTimer(withTimeInterval: KBDictation.sessionMinutes * 60, repeats: false) { [weak self] _ in
-            guard let self, self.status != .listening else { return }
+            guard let self else { return }
+            // Une dictée restée « en cours » (clavier fermé au milieu, résultat final jamais arrivé) gardait le micro
+            // ouvert sans fin : le point orange restait et la batterie fondait jusqu'à ce qu'on retire le micro dans
+            // les Réglages. Au bout de la session, on rend ce qui a été entendu et on ferme tout, quoi qu'il arrive.
+            if self.status == .listening {
+                self.save(self.heard, final: true, seq: self.seq)
+                self.finishRecognition()
+            }
             self.stopSession()
         }
     }

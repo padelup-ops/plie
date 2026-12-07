@@ -25,9 +25,11 @@ enum KBDictation {
     /// L'app n'a pas pu ouvrir le micro en arrière-plan : le clavier la ramène au premier plan une fois.
     static let needApp = "com.padelup.foldboard.dict.needapp"
     static let url = URL(string: "foldboard://dictate")!
-    /// Combien de temps l'app reste prête sans dictée (micro fermé : pas de point orange). Longtemps, pour que le
-    /// clavier n'ait pas à rouvrir l'app : elle ne s'arrête qu'après 12 heures sans dictée, ou si iOS la ferme.
-    static let sessionMinutes: Double = 12 * 60
+    /// Combien de temps l'app reste prête sans dictée (micro fermé : pas de point orange). Pendant ce temps, elle
+    /// reste éveillée en arrière-plan avec un son muet, ce qui use la batterie : 12 heures, c'était l'app éveillée
+    /// toute la journée (Joshua, 15 h en arrière-plan). 20 minutes après la dernière dictée, puis elle s'endort ;
+    /// la dictée suivante passe par celle du clavier, ou rouvre l'app une fois.
+    static let sessionMinutes: Double = 20
 
     /// Ce que l'app a entendu : le texte (partiel ou final) et un numéro de dictée.
     struct State: Codable, Equatable {

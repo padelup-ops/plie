@@ -89,10 +89,10 @@ struct ClassicHomeView: View {
                     if model.stats.autoLast == nil && !Demo.seeded { autoBanner }
                     if model.autoSilent { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
                     today
-                    if !foldboardPromoHidden && FoldboardPromoRule.shouldShow {
+                    if !foldboardPromoHidden && PromoSlot.shouldShow {
                         ClassicCard {
-                            FoldboardPromo { openURL(FoldboardPromoRule.url) } onHide: {
-                                FoldboardPromoRule.hide()
+                            PromoSlotCard { openURL(PromoSlot.url) } onHide: {
+                                PromoSlot.hide()
                                 withAnimation { foldboardPromoHidden = true }
                             }
                         }

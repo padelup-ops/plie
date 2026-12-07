@@ -23,10 +23,13 @@ protocol KBInput: AnyObject {
     func kbRecheckPro(_ done: @escaping (Bool) -> Void)
     /// Ce que fait « retour » dans ce champ (rechercher, envoyer, aller…).
     var kbReturnType: UIReturnKeyType { get }
+    /// Le contrôleur du clavier d'iOS, pour confier le globe à la méthode d'Apple (nil dans l'app).
+    var kbInputController: UIInputViewController? { get }
 }
 
 extension KBInput {
     var kbReturnType: UIReturnKeyType { .default }
+    var kbInputController: UIInputViewController? { nil }
 }
 
 /// Images système déjà dessinées : un pli ne recharge pas une nouvelle loupe, un nouveau globe, etc.
@@ -113,6 +116,17 @@ final class KeyView: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Les signes ( ) [ ] { } / \ : centrés sur leur dessin, pas sur leur largeur de police (qui laisse « ) » décalé
+    /// d'un côté, Brett). Les lettres et les chiffres ne bougent pas.
+    private func inkShift() -> CGFloat {
+        guard let s = label.text, s.count == 1, let ch = s.first, !ch.isLetter, !ch.isNumber, let font = label.font else { return 0 }
+        let a = NSAttributedString(string: s, attributes: [.font: font])
+        let advance = a.size().width
+        let ink = a.boundingRect(with: CGSize(width: 200, height: 200), options: [.usesLineFragmentOrigin, .usesDeviceMetrics], context: nil)
+        guard ink.width > 0 else { return 0 }
+        return max(-4, min(4, (advance / 2 - ink.midX).rounded()))
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         // Jamais animé : quand iOS redimensionne le clavier dans une animation (pli, rotation, mode portable), la
@@ -127,7 +141,7 @@ final class KeyView: UIView {
             let room = bounds.insetBy(dx: 2, dy: 0)
             let fit = label.sizeThatFits(room.size)
             let lw = min(room.width, ceil(fit.width) + 6), lh = min(room.height, ceil(fit.height) + 4)
-            label.frame = CGRect(x: room.midX - lw / 2, y: room.midY - lh / 2, width: lw, height: lh).integral
+            label.frame = CGRect(x: room.midX - lw / 2 + inkShift(), y: room.midY - lh / 2, width: lw, height: lh).integral
             let s = min(bounds.width, bounds.height) * 0.46
             icon.frame = CGRect(x: (bounds.width - s) / 2, y: (bounds.height - s) / 2, width: s, height: s)
             let r = square ? min(4, bounds.height * 0.08) : min(13, bounds.height * 0.26)
@@ -198,6 +212,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private let hideButton = UIButton(type: .system)
     /// Petit clavier : le globe et les emojis sont ici, pour laisser la place à l'espace.
     private let globeButton = UIButton(type: .system)
+    /// Posé sur la touche globe : le changement de clavier passe par la méthode d'Apple (handleInputModeList), celle
+    /// de leurs exemples, qui gère aussi l'appui long (liste des claviers). Avec advanceToNextInputMode, iOS 27
+    /// plantait l'app ouverte en passant à son clavier (« index 43 beyond bounds », Notes et Messages, 7/12).
+    private let globeOverlay = UIButton(type: .custom)
+    private var globeWired: Bool { globeTarget != nil }
+    /// Le contrôleur relié au globe : iOS change de contrôleur à chaque pli ou rotation (le clavier, lui, reste).
+    private weak var globeTarget: UIInputViewController?
     private let emojiButton = UIButton(type: .system)
     /// Le presse-papier, toujours en vue dans la barre du haut.
     private let clipButton = UIButton(type: .system)
@@ -228,7 +249,18 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var fixing = false
     private let dictLabel = UILabel()
     private enum DictState { case idle, connecting, listening, finishing }
-    private var dictState = DictState.idle { didSet { if micKey, oldValue != dictState { updateLabels() } } }
+    private var dictState = DictState.idle {
+        didSet {
+            if oldValue != dictState { dictStateAt = ProcessInfo.processInfo.systemUptime }
+            if micKey, oldValue != dictState { updateLabels() }
+        }
+    }
+    private var dictStateAt: TimeInterval = 0
+    /// En attente de l'app depuis plus de 3 s, ou en train de finir depuis plus de 10 s : la réponse ne viendra plus.
+    private var dictStuck: Bool {
+        let age = ProcessInfo.processInfo.systemUptime - dictStateAt
+        return (dictState == .connecting && age > 3) || (dictState == .finishing && age > 10)
+    }
     private var dictSeq = 0
     private let adjustButton = UIButton(type: .system)
     /// La cible des appuis longs (⇆ : la prise reconnue ; masquer : fluidité et mémoire).
@@ -319,7 +351,14 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         case .idle:
             startDictation()
         default:
-            break
+            // Un état resté en route (panneau fermé, réponse jamais arrivée) : on repart de zéro au lieu de ne rien
+            // faire (« j'appuie sur le micro et il ne se passe rien »).
+            if voice.isHidden || dictStuck {
+                micMode = false
+                mic?.cancel()
+                dictState = .idle
+                startDictation()
+            }
         }
     }
 
@@ -685,12 +724,24 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         refreshShiftSoon()
     }
 
-    /// Ouvrir l'app Foldboard depuis le clavier. `UIApplication.open` est refusé à une extension, avec ou sans
-    /// accès complet. Le sélecteur `openURL:` le long de la chaîne des répondeurs, lui, est transmis à l'app hôte
-    /// (Messages, Safari, Discord).
+    /// Ouvrir l'app Foldboard depuis le clavier. `UIApplication.open` est refusé à une extension à la compilation,
+    /// mais l'app hôte (Messages, Notes, Claude…) est au bout de la chaîne des répondeurs : on lui demande directement
+    /// `openURL:options:completionHandler:`. Le vieux `openURL:` ne sert plus qu'en secours : depuis iOS 18 UIKit
+    /// l'ignore sans rien dire (« Force returning false »), et le bouton « Activer la dictée » ne faisait plus rien.
     static func deliver(_ url: URL, from start: UIResponder) -> Bool {
-        let legacy = NSSelectorFromString("openURL:")
+        let modern = NSSelectorFromString("openURL:options:completionHandler:")
         var r: UIResponder? = start
+        while let cur = r {
+            if let app = cur as? UIApplication, app.responds(to: modern) {
+                typealias OpenFn = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+                let f = unsafeBitCast(app.method(for: modern), to: OpenFn.self)
+                f(app, modern, url as NSURL, NSDictionary(), nil)
+                return true
+            }
+            r = cur.next
+        }
+        let legacy = NSSelectorFromString("openURL:")
+        r = start
         while let cur = r {
             if cur.responds(to: legacy) {
                 cur.perform(legacy, with: url)
@@ -703,18 +754,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private func openContainingApp(_ url: URL) {
         if Self.deliver(url, from: self) { return }
-        // Secours : l'API moderne, seulement si le sélecteur historique n'est pas là.
-        var r: UIResponder? = self
-        let modern = NSSelectorFromString("openURL:options:completionHandler:")
-        while let cur = r {
-            if let app = cur as? UIApplication, app.responds(to: modern) {
-                typealias OpenFn = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
-                let f = unsafeBitCast(app.method(for: modern), to: OpenFn.self)
-                f(app, modern, url as NSURL, NSDictionary(), nil)
-                return
-            }
-            r = cur.next
-        }
+        // La toile n'est pas (encore) dans une fenêtre : on part du contrôleur du clavier.
+        if let vc = input?.kbInputController { _ = Self.deliver(url, from: vc) }
     }
 
     private func saveTaps() {
@@ -790,6 +831,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         var swipe = false
         /// Écrire en glissant : le doigt trace le mot.
         var glide = false
+        /// iOS a fait « sauter » ce doigt (mauvaise place) : il ne glissera pas.
+        var teleported = false
         var points: [CGPoint] = []
         /// L'instant de chaque point du tracé (secondes), pour le modèle de glisser.
         var times: [TimeInterval] = []
@@ -931,8 +974,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var rowCount: Int { eff.numberRow ? 5 : 4 }
     /// Le haut de la barre : 0, ou plus bas si l'app hôte a donné plus de hauteur que demandé (le vide va au-dessus).
     private var barTop: CGFloat { max(0, (bounds.height - (fixedH + CGFloat(rowCount) * keyH + bottomExtra)).rounded(.down)) }
+    /// Un point de plus le temps que iOS refasse la fenêtre du clavier (appuis fantômes).
+    private var heightNudge: CGFloat = 0
     var preferredHeight: CGFloat {
-        fixedH + CGFloat(rowCount) * baseKeyH + (baseKeyH * CGFloat(spaceScale - 1)).rounded()
+        fixedH + CGFloat(rowCount) * baseKeyH + (baseKeyH * CGFloat(spaceScale - 1)).rounded() + heightNudge
     }
     /// La rangée de la barre d'espace peut être plus haute (ou plus basse) que les autres (réglage).
     private var bottomExtra: CGFloat { (keyH * CGFloat(spaceScale - 1)).rounded() }
@@ -1085,7 +1130,16 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             self.chooseOpenLayout(self.layoutSwitch.selectedSegmentIndex)
         }, for: .valueChanged)
         globeButton.setImage(UIImage(systemName: "globe"), for: .normal)
-        globeButton.addAction(UIAction { [weak self] _ in self?.globeTapped() }, for: .touchUpInside)
+        globeButton.addAction(UIAction { [weak self] _ in
+            guard let self, !self.globeWired else { return }
+            self.globeTapped()
+        }, for: .touchUpInside)
+        globeOverlay.isHidden = true
+        globeOverlay.addAction(UIAction { [weak self] _ in self?.globePrepare() }, for: .touchDown)
+        globeOverlay.addAction(UIAction { [weak self] _ in self?.globePressed(true) }, for: [.touchDown, .touchDragEnter])
+        globeOverlay.addAction(UIAction { [weak self] _ in self?.globePressed(false) },
+                               for: [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit])
+        addSubview(globeOverlay)
         emojiButton.setImage(UIImage(systemName: "face.smiling"), for: .normal)
         emojiButton.addAction(UIAction { [weak self] _ in
             guard let self else { return }
@@ -1158,6 +1212,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         suggest.setLayout(eff.layout)
         KBLayouts.currentLayoutIsFrench = eff.layout == .azerty
         KBClipboard.shared.autoSave = settings.clipAutoSave
+        KBFeedback.shared.useSystem = settings.systemHaptics
         KBClipboard.shared.onDenied = { [weak self] in
             guard let self else { return }
             // Refusé deux fois : on arrête de lire tout seul (la demande ne revient plus à chaque copie).
@@ -1166,11 +1221,32 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             self.flash(L("Saving copies is off: iOS asked each time. Paste still works."), hold: 3.5)
         }
         suggest.useNames = settings.contactNames
+        // « Oublier les mots appris » dans l'app : fait une fois, à l'ouverture suivante du clavier.
+        let doneKey = "foldboard.words.resetDone"
+        if settings.wordsResetAt > UserDefaults.standard.double(forKey: doneKey) {
+            KBWordStore.shared.reset()
+            UserDefaults.standard.set(settings.wordsResetAt, forKey: doneKey)
+        }
+        // Les mots retirés : les réglages font foi (l'app peut en rétablir). Ceux retirés avant que la liste passe dans
+        // les réglages (build 231) y sont recopiés une fois.
+        let movedKey = "foldboard.words.hiddenMoved"
+        if !UserDefaults.standard.bool(forKey: movedKey) {
+            UserDefaults.standard.set(true, forKey: movedKey)
+            let old = KBWordStore.shared.hiddenList.filter { !self.settings.hiddenWords.contains($0) }
+            if !old.isEmpty {
+                self.settings.hiddenWords += old
+                persist()
+            }
+        }
+        KBWordStore.shared.setHidden(self.settings.hiddenWords)
         let names = settings.contactNames
         suggestQueue.async { [bgSuggest] in bgSuggest.useNames = names }
         suggest.setMyWords(settings.activeMyWords)
         let mine = settings.activeMyWords
         suggestQueue.async { [bgSuggest] in bgSuggest.setMyWords(mine) }
+        suggest.setCapitals(settings.capitalNames)
+        let caps = settings.capitalNames
+        suggestQueue.async { [bgSuggest] in bgSuggest.setCapitals(caps) }
         let layout = eff.layout
         suggestQueue.async { [bgSuggest] in bgSuggest.setLayout(layout) }
         KBThumb.shared.importSeed(settings.thumbSeed, stamps: settings.thumbSeedStamp)
@@ -1193,7 +1269,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var needSensors: Bool { (autoOn && gripMoves) || recording != nil }
 
     private func syncSensors() {
-        guard visible else { return }
+        guard visible, !pausedHidden else { return }
         let wantKnock = eff.knockToMove && layoutMode.isOneHand && !demoOneHand && demoContext == nil
         knock.sensitivity = eff.knockSensitivity
         if wantKnock && !knock.running {
@@ -1221,8 +1297,14 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         }
         appearedAt = now
         visible = true
+        wireGlobe()
+        setNeedsLayout()
+        pausedHidden = false
         resetGestures()
-        perfStart()
+        // La mesure de fluidité (une image sur deux à 120 Hz) ne tourne plus en permanence : elle empêchait l'écran
+        // de ralentir son rafraîchissement tant que le clavier était affiché (batterie, Joshua). Elle se lance
+        // quand on ouvre le rapport de fluidité, pour la suite.
+        if perfWanted { perfStart() }
         typedOnSide = 0
         showEmoji = false
         KBFeedback.shared.attach(to: self)
@@ -1266,7 +1348,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         clipTimer?.invalidate()
         guard input?.kbFullAccess == true else { return }
         checkClipboard()
-        clipTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.checkClipboard() }
+        clipTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkClipboard() }
+        clipTimer?.tolerance = 0.5
     }
 
     private func checkClipboard() {
@@ -1562,7 +1645,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         roundForHost()
-        if window != nil { Self.active = self }
+        if window != nil { Self.active = self; KBFeedback.shared.host = self }
         // Autre écran, autre fenêtre : on redessine tout pour celui-ci, même si la largeur est la même.
         builtFor = .zero
         setNeedsLayout()
@@ -1678,6 +1761,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         idleTimer?.invalidate()
         clipTimer?.invalidate()
         clipTimer = nil
+        trackEdgeTimer?.invalidate()
+        trackEdgeTimer = nil
+        KBFeedback.shared.sleep()
         KBStatsRecorder.shared.flush()
         KBGripLog.shared.flush()
         // Le clavier n'est plus à l'écran : on rend la mémoire des emojis (iOS ferme les claviers trop gourmands,
@@ -2362,7 +2448,69 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private func startMemoryWatch() {
         memTimer?.invalidate()
-        memTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkMemory(force: true, log: false) }
+        hiddenChecks = 0
+        memTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            if self.watchHidden() { return }
+            self.checkMemory(force: true, log: false)
+        }
+        memTimer?.tolerance = 0.5
+    }
+
+    private var hiddenChecks = 0
+    /// Chien de garde batterie : iOS ne dit pas toujours au clavier qu'il est parti (écran verrouillé, app mise en
+    /// arrière-plan clavier ouvert). Les capteurs de mouvement et les minuteries tournaient alors des heures en
+    /// arrière-plan (Joshua : 15 h « en arrière-plan »). Deux constats de suite (4 s) d'un clavier sans fenêtre :
+    /// on met en veille capteurs et minuteries, sans rien changer d'autre (la dictée, l'affichage restent tels quels).
+    private func watchHidden() -> Bool {
+        hiddenChecks = window != nil ? 0 : hiddenChecks + 1
+        guard hiddenChecks >= 2 else { return false }
+        sleepSensors(reason: "chien de garde : clavier sans fenêtre")
+        return true
+    }
+
+    /// Capteurs et minuteries en veille (le clavier reste « affiché » pour tout le reste) ; le premier toucher,
+    /// le retour de l'app ou une nouvelle apparition les relancent.
+    private var pausedHidden = false
+
+    /// Veille légère : jamais pendant une dictée (l'ouverture de l'app pour la dictée met l'app hôte en arrière-plan :
+    /// avant, cela coupait la dictée et le bouton micro ne faisait plus rien).
+    private func sleepSensors(reason: String) {
+        guard visible, !pausedHidden, dictState == .idle, !micMode else { return }
+        KBCrashNote.step(reason)
+        pausedHidden = true
+        knock.stop()
+        grip.stop()
+        gripStarted = false
+        memTimer?.invalidate()
+        memTimer = nil
+        clipTimer?.invalidate()
+        clipTimer = nil
+        perfLink?.invalidate()
+        perfLink = nil
+        KBFeedback.shared.sleep()
+        KBStatsRecorder.shared.flush()
+        KBGripLog.shared.flush()
+    }
+
+    private func wakeSensors() {
+        guard pausedHidden else { return }
+        pausedHidden = false
+        guard visible else { return }
+        syncSensors()
+        startClipWatch()
+        startMemoryWatch()
+        if perfWanted { perfStart() }
+    }
+
+    /// L'app hôte passe en arrière-plan (bouton d'accueil, verrouillage) : capteurs et minuteries en veille.
+    func hostWentBackground() {
+        sleepSensors(reason: "app hôte en arrière-plan : capteurs en veille")
+    }
+
+    /// L'app hôte revient : on relance.
+    func hostCameBack() {
+        wakeSensors()
     }
 
     /// Filet de sécurité : si le clavier approche la limite d'iOS, il libère ce qu'il peut avant qu'iOS ne le ferme.
@@ -2491,6 +2639,51 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// Le globe : on passe à un autre clavier. Au retour (dans les deux minutes), Foldboard revient exactement là
     /// où il était, sans relire l'inclinaison (c'est en tendant le pouce vers le globe qu'on penche le téléphone).
     private static let globeKey = "foldboard.globeAt"
+    /// Le globe confié à Apple : relie la touche (et le globe de la barre) à handleInputModeList, une seule fois.
+    private func wireGlobe() {
+        let vc = input?.kbInputController
+        guard vc !== globeTarget else { return }
+        let sel = #selector(UIInputViewController.handleInputModeList(from:with:))
+        globeOverlay.removeTarget(nil, action: sel, for: .allTouchEvents)
+        globeButton.removeTarget(nil, action: sel, for: .allTouchEvents)
+        globeTarget = vc
+        guard let vc else { return }
+        globeOverlay.addTarget(vc, action: sel, for: .allTouchEvents)
+        globeButton.addTarget(vc, action: sel, for: .allTouchEvents)
+        if !globePrepWired {
+            globePrepWired = true
+            globeButton.addAction(UIAction { [weak self] _ in self?.globePrepare() }, for: .touchDown)
+        }
+    }
+    private var globePrepWired = false
+
+    /// La zone d'appui Apple suit la touche globe du clavier (cachée s'il n'y en a pas).
+    private func placeGlobeOverlay() {
+        wireGlobe()
+        guard globeWired, let c = cells.first(where: { if case .globe = $0.view.spec.kind { return true }; return false }),
+              !c.view.isHidden, c.frame.width > 4 else {
+            globeOverlay.isHidden = true
+            return
+        }
+        globeOverlay.frame = c.frame
+        globeOverlay.isHidden = false
+        bringSubviewToFront(globeOverlay)
+    }
+
+    private func globePressed(_ on: Bool) {
+        guard let i = cells.firstIndex(where: { if case .globe = $0.view.spec.kind { return true }; return false }) else { return }
+        setPressed(i, on)
+        if on { KBFeedback.shared.tap(sound: eff.sound, haptics: eff.haptics) }
+    }
+
+    /// Avant que Apple change de clavier : on note l'heure du départ et on rend ce qui pèse.
+    private func globePrepare() {
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.globeKey)
+        KBCrashNote.step("globe (méthode d'Apple) · \(gripContext) · \(Int(bounds.width))×\(Int(bounds.height))")
+        trimMemory(flush: false)
+        NeuralSwipe.release()
+    }
+
     private func globeTapped() {
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.globeKey)
         // Avant de partir, on rend ce qui pèse : pendant le passage, iOS photographie ce clavier et prépare le
@@ -2997,6 +3190,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        defer { placeGlobeOverlay() }
         if let sheet = barSheet, !sheet.isHidden {
             sheet.frame = bounds
             bringSubviewToFront(sheet)
@@ -3554,6 +3748,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 }
                 let special: Bool
                 switch k.kind {
+                // La rangée des chiffres au-dessus des lettres : d'une autre couleur, on ne tape plus un chiffre par mégarde.
+                case .char(let c) where page == .letters && eff.numberRow && eff.numberRowTint && c.count == 1 && c.first?.isNumber == true:
+                    special = true
                 case .char: special = false
                 case .space: special = false
                 default: special = true
@@ -3873,6 +4070,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 b.layer.cornerRadius = 12
                 b.layer.cornerCurve = .continuous
                 b.addAction(UIAction { [weak self] _ in self?.applySuggestion(i) }, for: .touchUpInside)
+                // Appui long : ce mot n'est plus jamais proposé (Brett). Pas le mot en train d'être tapé.
+                if !(i == 0 && item.lowercased() == suggestionsWord.lowercased()) {
+                    let hold = UILongPressGestureRecognizer(target: self, action: #selector(suggestionHeld(_:)))
+                    hold.minimumPressDuration = 0.5
+                    b.tag = i
+                    b.addGestureRecognizer(hold)
+                }
                 if i > 0 {
                     let line = UIView()
                     line.backgroundColor = theme.text.withAlphaComponent(0.18)
@@ -4418,7 +4622,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 v.icon.image = KBSymbol.image("face.smiling")
             case .mic:
                 v.icon.image = KBSymbol.image(dictState == .idle ? "mic" : "mic.fill")
-                if dictState != .idle { v.icon.tintColor = theme.accent }
+                if let c = micColor {
+                    v.backgroundColor = c
+                    v.icon.tintColor = dictState != .idle ? .white : theme.accent
+                } else if dictState != .idle { v.icon.tintColor = theme.accent }
             }
             // Verre : des touches vraiment transparentes, avec un liseré de lumière (comme le verre d'iOS).
             if theme.id == "glass" {
@@ -4478,7 +4685,18 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
            let k = cells.first(where: { if case .char = $0.view.spec.kind { return true }; return false }) {
             let p = CGPoint(x: raw.x - CGFloat(s.dx) * k.frame.width, y: raw.y - CGFloat(s.dy) * k.frame.height)
             // Entre deux lettres seulement : effacer, majuscule, retour et espace gardent leur place exacte.
-            if let i = cells.firstIndex(where: { $0.hit.contains(p) }), isLetter(i), plain.map(isLetter) ?? true { hitPath = "appris"; return i }
+            // Jamais une lettre plus loin du doigt que celle qu'il touche : l'apprentissage ne départage que les appuis
+            // entre deux touches. Avant, il écrivait la voisine même avec le doigt dessus (rapport du 7/12 en paysage :
+            // x 157 sur « z » écrivait « e », dessinée à partir de 165 ; x 717 écrivait « m », effacé aussitôt).
+            func gap(_ j: Int) -> CGFloat {
+                let f = cells[j].frame
+                return hypot(max(f.minX - raw.x, 0, raw.x - f.maxX), max(f.minY - raw.y, 0, raw.y - f.maxY))
+            }
+            // Le doigt posé sur le dessin d'une lettre l'écrit ; dans l'espace entre deux dessins, l'appris départage,
+            // sans jamais aller chercher une lettre à plus d'un tiers de touche du doigt.
+            let drawn = cells.firstIndex(where: { $0.frame.insetBy(dx: 1, dy: 1).contains(raw) })
+            if let i = cells.firstIndex(where: { $0.hit.contains(p) }), isLetter(i), plain.map(isLetter) ?? true,
+               drawn == nil || drawn == i, gap(i) <= k.frame.width / 3 { hitPath = "appris"; return i }
         }
         // La barre d'espace touchée plus haut que son centre : sa zone d'appui monte un peu dans la rangée du dessus.
         if eff.tapLearn, page == .letters, tapMap.spaceRaise > 0 {
@@ -4513,8 +4731,28 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var perfMissed = 0
     /// Les derniers appuis : où (x) et quelle touche (pour comprendre une touche mal reconnue).
     private var lastHits: [String] = []
+    /// Les dernières lettres tapées (avec l'endroit et la touche dessinée), pour reconnaître celles effacées aussitôt.
+    private var recentLetters: [(t: TimeInterval, hit: String)] = []
+
+    /// Une lettre effacée dans les 2 s qui suivent, c'est souvent une lettre que le doigt ne visait pas (« je tape en
+    /// haut et ça écrit n, b, m »). On garde ces appuis (endroit, touche trouvée, dessin, taille et contexte du
+    /// clavier) dans un relevé qui survit à la fermeture du clavier : le rapport les montre même pris plus tard.
+    private func noteMisTap(label: String, hit: String, at time: TimeInterval) {
+        if label == "⌫" {
+            guard let last = recentLetters.last, time - last.t < 2 else { return }
+            recentLetters.removeLast()
+            KBMisTaps.add("\(gripContext) \(Int(bounds.width))×\(Int(bounds.height)) · \(last.hit)")
+        } else if label.count == 1 {
+            recentLetters.append((time, hit))
+            if recentLetters.count > 6 { recentLetters.removeFirst() }
+        } else {
+            recentLetters.removeAll()
+        }
+    }
     private var perfLink: CADisplayLink?
     private var perfLast: CFTimeInterval = 0
+    /// Le rapport de fluidité a été ouvert : la mesure tourne à chaque apparition jusqu'à la fermeture du clavier.
+    private var perfWanted = false
 
     private func perfStart() {
         perfLink?.invalidate()
@@ -4564,6 +4802,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let inWindow = window.map { convert(bounds, to: $0) } ?? .zero
         let inScreen = window?.windowScene.map { convert(bounds, to: $0.screen.coordinateSpace) } ?? .zero
         let rounded = layer.maskedCorners.contains(.layerMinXMaxYCorner)
+        report += KBFeedback.shared.status + " · accès complet \(input?.kbFullAccess == true ? "oui" : "non") · force \(String(format: "%.2f", eff.haptics))\n"
         report += "charnière : \(hingeClosed.map { $0 ? "fermée" : "ouverte" } ?? "inconnue")\(hingeHalf ? ", à moitié pliée" : "") · coupé à moitié plié \(settings.splitWhenHalf ? "oui" : "non") · \(halfSplit ? "coupé" : "pas coupé") · messages \(hingeHeard) (dernier : \(hingeLast))\n"
         report += "largeurs : clavier \(Int(bounds.width)) · hôte \(Int(hostW)) · fenêtre \(Int(winW)) · écran \(Int(screenSize.width))"
             + " · dans la fenêtre x \(Int(inWindow.minX)) y \(Int(inWindow.minY)) · dans l'écran x \(Int(inScreen.minX)) y \(Int(inScreen.minY))"
@@ -4573,6 +4812,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             report += "effacer : case \(Int(d.frame.minX))-\(Int(d.frame.maxX)) · zone \(Int(d.hit.minX))-\(Int(d.hit.maxX)) · dessin \(Int(v.minX))-\(Int(v.maxX)) · y \(Int(d.frame.minY))-\(Int(d.frame.maxY))\n"
         }
         report += KBMemLog.lines.suffix(8).joined(separator: "\n") + "\n" + text
+        let mis = KBMisTaps.lines
+        if !mis.isEmpty { report += "\nlettres effacées aussitôt (\(mis.count) dernières) :\n" + mis.joined(separator: "\n") }
         // Ce que le clavier faisait juste avant son dernier redémarrage (et le plantage, s'il y en a eu un).
         if !KBCrashNote.previous.isEmpty { report += "\navant le dernier redémarrage du clavier :\n" + KBCrashNote.previous }
         if input?.kbFullAccess == true {
@@ -4582,6 +4823,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             flash(String(format: "Mémoire %.0f Mo (max %.0f), marge %.0f Mo", mb, Self.memoryPeak, room), hold: 5)
         }
         perfDelay = []; perfWork = []; perfStalls = 0; perfCancelled = 0; perfMissed = 0
+        if !perfWanted { perfWanted = true; perfStart() }
     }
 
     private var recentStarts: [CGPoint] = []
@@ -4590,10 +4832,17 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private func ghostTouch(_ t: UITouch) -> Bool {
         let q = t.preciseLocation(in: nil)
         recentStarts.append(q)
-        if recentStarts.count > 3 { recentStarts.removeFirst() }
-        guard recentStarts.count == 3 else { return false }
-        let xs = recentStarts.map(\.x), ys = recentStarts.map(\.y)
-        guard (xs.max()! - xs.min()!) < 0.05, (ys.max()! - ys.min()!) > 30 else { return false }
+        if recentStarts.count > 4 { recentStarts.removeFirst() }
+        guard recentStarts.count >= 3 else { return false }
+        // Deux formes vues chez Brett : trois appuis au même x exact sur des rangées différentes (portrait), et quatre
+        // appuis de suite au même x exact sur la même rangée (paysage : il tapait effacer, iOS envoyait « k » à x 678).
+        // Un doigt ne retombe jamais au centième de point près.
+        let last3 = recentStarts.suffix(3)
+        let x3 = last3.map(\.x), y3 = last3.map(\.y)
+        let acrossRows = (x3.max()! - x3.min()!) < 0.05 && (y3.max()! - y3.min()!) > 30
+        let xs = recentStarts.map(\.x)
+        let stuck = recentStarts.count == 4 && (xs.max()! - xs.min()!) < 0.05
+        guard acrossRows || stuck else { return false }
         ghostResets += 1
         recentStarts = []
         lastHits.append("fantôme x \(Int(q.x)) : clavier remis à zéro (\(ghostResets))")
@@ -4604,10 +4853,31 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         order.removeAll()
         builtFor = .zero
         setNeedsLayout()
+        resyncWindow()
         return true
     }
 
+    private var teleports = 0
+    private var lastResync: TimeInterval = 0
+
+    /// iOS se trompe de place pour la fenêtre du clavier (masquer puis réafficher le clavier réglait tout) : on lui
+    /// fait refaire la fenêtre en demandant un point de hauteur de plus, puis la hauteur normale. Au plus toutes les 2 s.
+    private func resyncWindow() {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastResync > 2 else { return }
+        lastResync = now
+        heightNudge = 1
+        onPreferredHeightChange?()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            self.heightNudge = 0
+            self.onPreferredHeightChange?()
+        }
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // Coupé pendant que l'app était en arrière-plan, et iOS n'a pas annoncé le retour : le premier toucher relance.
+        if pausedHidden { wakeSensors() }
         idleTimer?.invalidate()
         sweepLostTouches(event)
         let w0 = ProcessInfo.processInfo.systemUptime
@@ -4650,8 +4920,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             let inWin = t.location(in: nil)
             let drawn = cells[i].view.layer.presentation()?.frame ?? cells[i].view.frame
             let moved = cells[i].view.transform != .identity ? " déformée" : ""
-            lastHits.append("\(Int(p.x)),\(Int(p.y))→\(label)(\(hitPath)) fen \(Int(inWin.x)) dessin \(Int(drawn.minX))-\(Int(drawn.maxX))\(moved)")
+            let hit = "\(Int(p.x)),\(Int(p.y))→\(label)(\(hitPath)) fen \(Int(inWin.x)) dessin \(Int(drawn.minX))-\(Int(drawn.maxX))\(moved)"
+            lastHits.append(hit)
             if lastHits.count > 8 { lastHits.removeFirst() }
+            noteMisTap(label: label, hit: hit, at: t.timestamp)
             let tr = Track(index: i, start: p)
             tr.key = cells[i].view.spec.kind
             tr.t0 = t.timestamp
@@ -4716,13 +4988,17 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         if live.isEmpty { pinchFired = false }
         guard !pinchFired, live.count == 2, !showEmoji, page == .letters, !trackpadOn else { return false }
         let a = live[live.startIndex], b = live[live.index(after: live.startIndex)]
-        guard abs(a.value.t0 - b.value.t0) < 0.6, !a.value.cursorMode, !b.value.cursorMode else { return false }
+        guard abs(a.value.t0 - b.value.t0) < 1.0, !a.value.cursorMode, !b.value.cursorMode else { return false }
         let pa = a.key.location(in: self), pb = b.key.location(in: self)
         let (l, r) = a.value.start.x < b.value.start.x ? ((a, pa), (b, pb)) : ((b, pb), (a, pa))
         let dl = l.1.x - l.0.value.start.x, dr = r.1.x - r.0.value.start.x
-        let apart = dl < -40 && dr > 40, together = dl > 40 && dr < -40
-        let change = abs(abs(pa.x - pb.x) - abs(a.value.start.x - b.value.start.x))
-        guard (apart || together), change > 110 else { return false }
+        // Plus sensible (le geste demandait trop de chemin) : l'écart change d'au moins 55 pt, un doigt peut rester
+        // presque immobile, et aucun ne part dans le mauvais sens.
+        let spread = dr - dl
+        let moved = max(abs(dl), abs(dr)) >= 25
+        let apart = moved && spread > 55 && dl < 8 && dr > -8
+        let together = moved && spread < -55 && dl > -8 && dr < 8
+        guard apart || together else { return false }
         let wantSplit = apart
         guard wantSplit != (layoutMode == .split) else { pinchFired = true; return true }
         pinchFired = true
@@ -4768,6 +5044,19 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 if let j = cellIndex(at: p), case .char = cells[j].view.spec.kind { setPressed(j, true); pageSlide = (t, j) }
                 continue
             }
+            // Un doigt ne « saute » pas de plus de 140 pt en moins de 50 ms : c'est iOS qui envoie une mauvaise place (le
+            // trait de glissé apparaissait sur de simples appuis, et un mot glissé s'écrivait). On ignore ce point, ce
+            // doigt ne glissera pas, et iOS refait la fenêtre du clavier.
+            if let lp = tr.points.last, let lt = tr.times.last, t.timestamp - lt < 0.05, hypot(p.x - lp.x, p.y - lp.y) > 140 {
+                if !tr.teleported {
+                    tr.teleported = true
+                    teleports += 1
+                    lastHits.append("saut \(Int(lp.x)),\(Int(lp.y))→\(Int(p.x)),\(Int(p.y)) : ignoré (\(teleports))")
+                    if lastHits.count > 8 { lastHits.removeFirst() }
+                    resyncWindow()
+                }
+                continue
+            }
             if tr.points.count < (tr.glide ? 600 : 80) {
                 tr.points.append(p)
                 tr.times.append(t.timestamp)
@@ -4776,7 +5065,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 drawGlide(tr.points)
                 continue
             }
-            if canGlide(tr, k, to: p) {
+            if !tr.teleported, canGlide(tr, k, to: p) {
                 startGlide(tr)
                 continue
             }
@@ -5199,6 +5488,21 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// La touche d'un appui est-elle encore à sa place ? (Sinon, l'appui est abandonné sans rien écrire.)
     static func sameKey(down: KeyKind?, now: KeyKind) -> Bool { down == nil || down == now }
 
+    /// La touche de dictée en couleur (réglage) : une teinte de l'accent sur la couleur des touches spéciales, et l'accent
+    /// plein pendant la dictée. Nil : couleur normale.
+    private var micColor: UIColor? {
+        guard eff.micTint else { return nil }
+        if dictState != .idle { return theme.accent }
+        return Self.mix(theme.special, theme.accent, 0.38)
+    }
+
+    static func mix(_ a: UIColor, _ b: UIColor, _ t: CGFloat) -> UIColor {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        guard a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1), b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2) else { return b }
+        return UIColor(red: r1 + (r2 - r1) * t, green: g1 + (g2 - g1) * t, blue: b1 + (b2 - b1) * t, alpha: max(a1, 0.85))
+    }
+
     private func setPressed(_ i: Int, _ on: Bool) {
         guard i < cells.count else { return }
         let v = cells[i].view
@@ -5210,6 +5514,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             switch v.spec.kind {
             case .shift: if shift != .off { c = theme.key }
             case .ret: if !["auto", "cloud", "night"].contains(theme.id) { c = theme.accent }
+            case .mic: if let m = micColor { c = m }
             default: break
             }
             v.backgroundColor = c
@@ -5420,10 +5725,24 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         case .ret where emojiQuery != nil:
             if let e = KBEmoji.search(emojiQuery ?? "").first { pickSearchedEmoji(e) } else { endEmojiSearch() }
         case .ret:
+            // La correction remplace le mot (effacements puis lettres) : beaucoup d'apps (Messages, X…) traitent ces
+            // changements après coup, et le retour à la ligne envoyé dans la foulée était perdu : il fallait appuyer
+            // deux fois sur Entrée (Joshua). Après une correction, le retour part un instant plus tard.
+            // (Le texte lu par le clavier ne suit pas tout de suite : on se fie à la correction elle-même.)
+            lastCorrection = nil
             autocorrect(sep: "\n")
-            input?.kbInsert("\n")
-            refreshSuggestionsSoon()
-            refreshShiftSoon()
+            let corrected = lastCorrection != nil
+            if corrected {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) { [weak self] in
+                    self?.input?.kbInsert("\n")
+                    self?.refreshSuggestionsSoon()
+                    self?.refreshShiftSoon()
+                }
+            } else {
+                input?.kbInsert("\n")
+                refreshSuggestionsSoon()
+                refreshShiftSoon()
+            }
         case .shift:
             let now = Date()
             if now.timeIntervalSince(lastShiftTap) < 0.32 {
@@ -5720,6 +6039,12 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             lastCorrection = (token, r, sep)
             return
         }
+        if !eff.autocorrect, !word.isEmpty, let c = suggest.caseFix(for: word), c != word {
+            wordTouches.removeAll()
+            replaceTail(word, with: c)
+            lastCorrection = (word, c, sep)
+            return
+        }
         if !eff.autocorrect, !word.isEmpty, let r0 = suggest.replacement(for: word), r0 != word {
             let r = Self.keepCapital(r0, like: word)
             wordTouches.removeAll()
@@ -5773,7 +6098,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// Le mot tapé commence par une majuscule : la correction aussi.
     static func keepCapital(_ fix: String, like word: String) -> String {
         // Une marque s'écrit toujours comme elle (« iPhone » reste « iPhone » en début de phrase).
-        if KBSuggest.brands[fix.lowercased()] == fix { return fix }
+        if KBSuggest.brands[fix.lowercased()] == fix || KBSuggest.exactSpellings.contains(fix) { return fix }
         // Tapé TOUT EN CAPITALES (« IM ») : la correction aussi (« I’M »), comme le clavier d'Apple.
         if word.count > 1, word == word.uppercased(), word != word.lowercased() { return fix.uppercased() }
         guard let f = word.first, f.isUppercase, let g = fix.first, g.isLowercase else { return fix }
@@ -5810,6 +6135,20 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             }
         }
         return true
+    }
+
+    @objc private func suggestionHeld(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, let b = g.view, b.tag < suggestionItems.count else { return }
+        let word = suggestionItems[b.tag]
+        KBWordStore.shared.forget(word)
+        if !settings.hiddenWords.contains(word.lowercased()) {
+            settings.hiddenWords.append(word.lowercased())
+            persist()
+        }
+        KBFeedback.shared.tap(sound: .off, haptics: max(0.5, eff.haptics), strong: true)
+        flash(String(format: L("“%@” won't be suggested anymore"), word))
+        suggestionItems = []
+        refreshSuggestions()
     }
 
     private func applySuggestion(_ i: Int) {
@@ -6139,6 +6478,67 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     /// Duo ouvert à moitié plié : deux moitiés, le raccourci sur « coupé » ; « Toute la largeur » choisi l'emporte ;
     /// l'option coupée, rien ne change. Et le raccourci suit l'écran quand le contexte change.
+    /// La barre ne propose plus les noms, sigles, mots d'autres langues et erreurs des sous-titres (liste de Brett), mais
+    /// toujours les mots courants.
+    static func verifySuggestable() -> Bool {
+        let s = KBSuggest()
+        s.language = "en_US"
+        let bad = ["pornography", "porn", "qaeda", "wtc-swe", "wgbh", "ziri", "ehm", "rwanda", "hmm-mm", "http", "hsiao",
+                   "hlgh-pltched", "tzu", "tlhe", "yvette", "uwu", "ueno", "iqbal", "ibrahim", "xviii", "ppm", "ptsd", "pwned", "ahmed",
+                   "ssh", "sgt", "fyodor", "kgb", "kwon", "lnspector", "lmpossible", "zbz", "cctv", "cnn", "bjorn", "ncis", "mstoll",
+                   "xjdqu", "titties", "boobs", "ko", "su", "jo", "ki", "anderson", "kavanaugh", "bezos", "hsu", "ijust", "srjanapala",
+                   "fnms-scratch", "lce-cream", "ln-law", "xiao-mei", "kkae-cheol", "rok-hwan", "ylang-ylang's", "tv-show"]
+        let good = ["people", "because", "really", "eon", "rye", "zucchini", "ozone", "haste", "market", "haven", "iris",
+                    "about", "thanks", "tomorrow", "beautiful", "hmm", "ok", "it", "don’t"]
+        let passed = bad.filter { s.suggestable($0) }
+        let refused = good.filter { !s.suggestable($0) }
+        let ok = passed.count * 10 <= bad.count && refused.isEmpty
+        print("RESULT suggestions propres : \(bad.count - passed.count)/\(bad.count) refusés, encore proposés \(passed), mots courants refusés \(refused) \(ok ? "yes" : "no")")
+        return ok
+    }
+
+    /// Les noms propres tapés en minuscules prennent leur majuscule (Brett), les mots courants non (will, mark, love).
+    static func verifyProperNouns() -> Bool {
+        let s = KBSuggest()
+        s.language = "en_US"
+        let paris = s.properNoun("paris"), london = s.properNoun("london")
+        let will = s.properNoun("will"), love = s.properNoun("love"), people = s.properNoun("people")
+        s.setCapitals(["Brody", "Mom"])
+        let brody = s.correction(for: "brody", before: "hi brody") == "Brody" && s.correction(for: "mom", before: "call mom") == "Mom"
+        let quiet = !s.suggestions(for: "bro", before: "hi bro").items.contains("Brody")
+        let ok = paris == "Paris" && london == "London" && will == nil && love == nil && people == nil && brody && quiet
+        print("RESULT noms propres : paris→\(paris ?? "—") london→\(london ?? "—") brett→\(s.properNoun("brett") ?? "—") will→\(will ?? "—") love→\(love ?? "—") liste \(brody) jamais proposé \(quiet) \(ok ? "yes" : "no")")
+        return ok
+    }
+
+    /// La rangée des chiffres d'une autre couleur (touches spéciales) quand l'option est allumée, et seulement elle.
+    static func verifyNumberRowTint() -> Bool {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 320))
+        let c = install(in: host)
+        func digits(_ tint: Bool) -> (digits: Int, tinted: Int, letters: Int) {
+            var s = KBSettings()
+            s.layout = .qwerty
+            s.mode = .full
+            s.numberRow = true
+            s.numberRowTint = tint
+            c.demoContext = "closed-portrait"
+            c.configure(settings: s, pro: true)
+            c.builtFor = .zero
+            c.layoutIfNeeded()
+            var d = 0, tinted = 0, letters = 0
+            for cell in c.cells {
+                guard case .char(let ch) = cell.view.spec.kind, let f = ch.first else { continue }
+                if f.isNumber { d += 1; if cell.view.special { tinted += 1 } }
+                else if f.isLetter, cell.view.special { letters += 1 }
+            }
+            return (d, tinted, letters)
+        }
+        let on = digits(true), off = digits(false)
+        let ok = on.digits >= 10 && on.tinted == on.digits && on.letters == 0 && off.tinted == 0
+        print("RESULT rangée chiffres : \(on.digits) chiffres, \(on.tinted) colorés, lettres colorées \(on.letters), éteinte \(off.tinted) \(ok ? "yes" : "no")")
+        return ok
+    }
+
     static func verifyHalfSplit() -> Bool {
         let host = UIView(frame: CGRect(x: 0, y: 0, width: 980, height: 420))
         let c = install(in: host)
@@ -6458,5 +6858,22 @@ final class KBPasteTarget: UIView {
             }
             return
         }
+    }
+}
+
+/// Le relevé des lettres effacées aussitôt tapées (les 30 dernières), gardé d'une ouverture du clavier à l'autre.
+enum KBMisTaps {
+    private static let key = "foldboard.mistaps"
+    private static let stamp: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "dd/MM HH:mm:ss"
+        return f
+    }()
+    static var lines: [String] { UserDefaults.standard.stringArray(forKey: key) ?? [] }
+    static func add(_ line: String) {
+        var l = lines
+        l.append("\(stamp.string(from: Date())) \(line)")
+        if l.count > 30 { l.removeFirst(l.count - 30) }
+        UserDefaults.standard.set(l, forKey: key)
     }
 }

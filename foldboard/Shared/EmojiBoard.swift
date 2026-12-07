@@ -3,16 +3,26 @@ import UIKit
 /// Les emojis, comme sur le clavier d'Apple : une touche 😀 ouvre une grille qui défile, rangée par catégories,
 /// avec les récents en premier. « ABC » revient aux lettres.
 enum KBEmoji {
-    static let categories: [(symbol: String, list: [String])] = [
-        ("face.smiling", ["😀","😃","😄","😁","😆","😅","😂","🤣","🥲","☺️","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🥸","🤩","🥳","😏","😒","😞","😔","😟","😕","🙁","☹️","😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🫣","🤭","🫢","🤫","🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","🤐","🥴","🤢","🤮","🤧","😷","🤒","🤕","🤑","🤠","😈","👿","👻","💀","☠️","👽","🤖","💩","😺","😸","😹","😻","😼","😽","🙀","😿","😾"]),
-        ("hand.wave", ["👋","🤚","🖐️","✋","🖖","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙","👈","👉","👆","🖕","👇","☝️","🫵","👍","👎","✊","👊","🤛","🤜","👏","🙌","🫶","👐","🤲","🤝","🙏","✍️","💅","🤳","💪","🦾","🧠","👀","👁️","👅","👄","🫦","👶","🧒","👦","👧","🧑","👱","👨","🧔","👩","🧓","👴","👵","🙋","🙆","🙅","🤷","🤦","💁","🙇","🧏","💃","🕺","🚶","🏃","👫","👭","👬","💏","💑","👪"]),
-        ("heart", ["❤️","🧡","💛","💚","💙","🩵","💜","🤎","🖤","🩶","🤍","💔","❤️‍🔥","❤️‍🩹","❣️","💕","💞","💓","💗","💖","💘","💝","💟","💌","💋","💯","💢","💥","💫","💦","💨","🕳️","💬","🗨️","💭","💤"]),
-        ("pawprint", ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐻‍❄️","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🙈","🙉","🙊","🐔","🐧","🐦","🐤","🦆","🦅","🦉","🦇","🐺","🐗","🐴","🦄","🐝","🐛","🦋","🐌","🐞","🐢","🐍","🦖","🐙","🦑","🦀","🐠","🐟","🐬","🐳","🦈","🐊","🐘","🦒","🐪","🐄","🐎","🐑","🐐","🦌","🐕","🐈","🐓","🦃","🕊️","🐇","🌵","🎄","🌲","🌳","🌴","🌱","🌿","🍀","🍁","🍂","🍃","🌷","🌹","🥀","🌺","🌸","🌼","🌻","🌞","🌝","🌚","🌙","⭐️","🌟","✨","⚡️","🔥","🌈","☀️","⛅️","☁️","🌧️","⛈️","❄️","☃️","💧","🌊"]),
-        ("fork.knife", ["🍏","🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍈","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🍆","🥑","🥦","🥬","🥒","🌶️","🌽","🥕","🧄","🧅","🥔","🥐","🥯","🍞","🥖","🧀","🥚","🍳","🥞","🧇","🥓","🥩","🍗","🍖","🌭","🍔","🍟","🍕","🥪","🌮","🌯","🥗","🍝","🍜","🍲","🍛","🍣","🍱","🥟","🍤","🍙","🍚","🍦","🍰","🎂","🧁","🍫","🍬","🍭","🍩","🍪","🍿","☕️","🍵","🧃","🥤","🧋","🍺","🍻","🥂","🍷","🥃","🍸","🍹","🍾"]),
-        ("soccerball", ["⚽️","🏀","🏈","⚾️","🎾","🏐","🏉","🎱","🏓","🏸","🥊","🥋","⛳️","⛸️","🎿","🏂","🏋️","🤸","🚴","🏊","🧘","🏆","🥇","🥈","🥉","🏅","🎖️","🎫","🎟️","🎪","🎭","🎨","🎬","🎤","🎧","🎼","🎹","🥁","🎷","🎺","🎸","🎻","🎲","🎯","🎳","🎮","🧩","🚗","🚕","🚌","🏎️","🚓","🚑","🚒","🚲","🛵","🏍️","🚂","✈️","🚀","🛸","🚁","⛵️","🚢","🏠","🏡","🏢","🏥","🏫","🏰","🗼","🗽","⛰️","🏔️","🏖️","🏝️","🌍","🗺️"]),
-        ("lightbulb", ["⌚️","📱","💻","⌨️","🖥️","🖨️","🖱️","📷","📸","🎥","📺","📻","⏰","⏳","🔋","🔌","💡","🔦","🕯️","💸","💵","💶","💳","💎","🔧","🔨","🛠️","🔑","🗝️","🚪","🛋️","🛏️","🧸","🎁","🎈","🎉","🎊","✉️","📦","📅","📌","📎","✂️","🖊️","✏️","📝","📚","📖","🔒","🔓","❤️‍🩹","💊","🩺","🧴","🧼","🛒"]),
-        ("number", ["✅","☑️","✔️","❌","❎","➕","➖","➗","✖️","♾️","‼️","⁉️","❓","❔","❕","❗️","〰️","©️","®️","™️","🔴","🟠","🟡","🟢","🔵","🟣","⚫️","⚪️","🟤","🔶","🔷","🔺","🔻","🔸","🔹","▶️","⏸️","⏹️","⏺️","⏭️","⏮️","🔁","🔂","🔄","🆗","🆕","🆒","🆓","🆘","🚫","⛔️","⚠️","🚸","♻️","🔞","📵","🔇","🔔","🔕","🎵","🎶","💲","🏳️","🏴","🏁","🚩","🏳️‍🌈","🇫🇷","🇧🇪","🇨🇭","🇨🇦","🇺🇸","🇬🇧","🇪🇸","🇮🇹","🇩🇪","🇵🇹","🇲🇦","🇩🇿","🇹🇳","🇸🇳","🇨🇮","🇯🇵"]),
-    ]
+    /// Tous les emojis (liste officielle d'Unicode, voir EmojiData.swift). Avant : une sélection d'environ 630.
+    static var categories: [(symbol: String, list: [String])] { EmojiData.groups }
+
+    // MARK: Tons de peau (appui long sur un emoji de personne, comme chez Apple ; retenu pour chaque emoji)
+    private static let toneKey = "foldboard.emoji.tones"
+    static func hasTones(_ e: String) -> Bool { EmojiData.tones[e] != nil }
+    /// La version affichée et tapée : le ton choisi pour cet emoji, sinon le jaune par défaut.
+    /// Les tons choisis, lus une fois : la grille demandait aux réglages pour chacun des 1 900 emojis à chaque mise
+    /// en page (relu et copié à chaque fois : la grille mettait du temps à s'ouvrir).
+    private static var tones: [String: String]?
+    static func shown(_ base: String) -> String {
+        if tones == nil { tones = (UserDefaults.standard.dictionary(forKey: toneKey) as? [String: String]) ?? [:] }
+        return tones?[base] ?? base
+    }
+    static func remember(_ variant: String, for base: String) {
+        var d = (UserDefaults.standard.dictionary(forKey: toneKey) as? [String: String]) ?? [:]
+        d[base] = variant == base ? nil : variant
+        tones = d
+        UserDefaults.standard.set(d, forKey: toneKey)
+    }
 
     private static let recentKey = "foldboard.emoji.recent"
 
@@ -104,7 +114,8 @@ enum KBEmoji {
         let found = names.filter { item in
             alts.allSatisfy { alt in alt.contains { a in item.words.contains { $0.hasPrefix(a) } } }
         }.map { $0.emoji }
-        return found.sorted { (rec.firstIndex(of: $0) ?? 99) < (rec.firstIndex(of: $1) ?? 99) }
+        // Le ton choisi pour chaque emoji vaut aussi dans la recherche.
+        return found.sorted { (rec.firstIndex(of: $0) ?? 99) < (rec.firstIndex(of: $1) ?? 99) }.map { Self.shown($0) }
     }
 
     static func used(_ e: String) {
@@ -163,6 +174,9 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
         addSubview(bar)
         tapProxy.board = self
         scroll.addGestureRecognizer(UITapGestureRecognizer(target: tapProxy, action: #selector(EmojiTapProxy.tapped(_:))))
+        let hold = UILongPressGestureRecognizer(target: tapProxy, action: #selector(EmojiTapProxy.held(_:)))
+        hold.minimumPressDuration = 0.35
+        scroll.addGestureRecognizer(hold)
 
         abc.setTitle("ABC", for: .normal)
         abc.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
@@ -235,12 +249,14 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
         for (_, l) in shown { l.isHidden = true; pool.append(l) }
         shown = [:]
         items = []
+        bases = []
         sections = []
         var lists: [[String]] = []
         var first = KBEmoji.recent
         for f in favorites where !first.contains(f) { first.append(f) }
         lists.append(Array(first.prefix(rows * 6)))
         lists += KBEmoji.categories.map { $0.list }
+        hideTones()
 
         var x: CGFloat = 0
         emojiFont = UIFont.systemFont(ofSize: min(32, cellH * 0.72))
@@ -249,7 +265,8 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
             sections.append((x, list))
             for (i, e) in list.enumerated() {
                 let col = i / rows, row = i % rows
-                items.append((CGRect(x: x + CGFloat(col) * cellW, y: CGFloat(row) * cellH, width: cellW, height: cellH), e))
+                items.append((CGRect(x: x + CGFloat(col) * cellW, y: CGFloat(row) * cellH, width: cellW, height: cellH), KBEmoji.shown(e)))
+                bases.append(e)
             }
             let cols = (list.count + rows - 1) / rows
             x += CGFloat(max(cols, 1)) * cellW + 10
@@ -312,6 +329,7 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        if tonePicker != nil, scrollView.isDragging { hideTones() }
         showVisible()
         highlightTab()
     }
@@ -326,6 +344,9 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
     }
 
     func releaseMemory() {
+        // Effacer tenu au moment où le clavier part : la répétition s'arrête.
+        deleteTimer?.invalidate()
+        deleteTimer = nil
         for l in shown.values { l.removeFromSuperview() }
         for l in pool { l.removeFromSuperview() }
         shown = [:]
@@ -368,7 +389,63 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
         }
     }
 
+    /// L'emoji de base de chaque case (les cases affichent le ton choisi).
+    private var bases: [String] = []
+    private var tonePicker: UIView?
+
+    private func hideTones() {
+        tonePicker?.removeFromSuperview()
+        tonePicker = nil
+    }
+
+    /// Appui long sur un emoji de personne : les six versions (jaune et cinq tons) au-dessus de la case.
+    @objc fileprivate func held(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began else { return }
+        let p = g.location(in: scroll)
+        guard let i = items.firstIndex(where: { $0.frame.contains(p) }), i < bases.count else { return }
+        let base = bases[i]
+        guard let variants = EmojiData.tones[base] else { return }
+        hideTones()
+        let all = [base] + variants
+        let cw: CGFloat = 44, h: CGFloat = 50
+        let w = cw * CGFloat(all.count) + 8
+        let cell = scroll.convert(items[i].frame, to: self)
+        let x = min(max(4, cell.midX - w / 2), bounds.width - w - 4)
+        let y = max(2, cell.minY - h - 4)
+        let box = UIView(frame: CGRect(x: x, y: y, width: w, height: h))
+        box.backgroundColor = keyColor
+        box.layer.cornerRadius = 14
+        box.layer.cornerCurve = .continuous
+        box.layer.shadowColor = UIColor.black.cgColor
+        box.layer.shadowOpacity = 0.25
+        box.layer.shadowRadius = 8
+        box.layer.shadowOffset = CGSize(width: 0, height: 2)
+        let current = KBEmoji.shown(base)
+        for (k, e) in all.enumerated() {
+            let b = UIButton(type: .system)
+            b.setTitle(e, for: .normal)
+            b.titleLabel?.font = UIFont.systemFont(ofSize: 30)
+            b.frame = CGRect(x: 4 + CGFloat(k) * cw, y: 3, width: cw, height: h - 6)
+            if e == current { b.backgroundColor = accent.withAlphaComponent(0.25); b.layer.cornerRadius = 10 }
+            b.addAction(UIAction { [weak self] _ in
+                KBEmoji.remember(e, for: base)
+                KBEmoji.used(e)
+                self?.onEmoji?(e)
+                self?.hideTones()
+                if let self, i < self.items.count {
+                    self.items[i].emoji = e
+                    self.shown[i]?.text = e
+                }
+            }, for: .touchUpInside)
+            box.addSubview(b)
+        }
+        addSubview(box)
+        tonePicker = box
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
     @objc fileprivate func tapped(_ g: UITapGestureRecognizer) {
+        if tonePicker != nil { hideTones(); return }
         let p = g.location(in: scroll)
         guard let i = items.firstIndex(where: { $0.frame.contains(p) }) else { return }
         let e = items[i].emoji
@@ -398,4 +475,5 @@ final class EmojiBoard: UIView, UIScrollViewDelegate {
 private final class EmojiTapProxy: NSObject {
     weak var board: EmojiBoard?
     @objc func tapped(_ g: UITapGestureRecognizer) { board?.tapped(g) }
+    @objc func held(_ g: UILongPressGestureRecognizer) { board?.held(g) }
 }

@@ -197,6 +197,14 @@ struct KBSettings: Codable, Equatable {
     var positionOrder: [String] = []
     /// Une rangée de chiffres au-dessus des lettres (désactivée par défaut : le clavier garde sa hauteur).
     var numberRow = false
+    /// La rangée des chiffres de la couleur des touches spéciales, pour ne plus la confondre avec les lettres (Joshua).
+    var numberRowTint = true
+    /// La touche de dictée en couleur (teinte de l'accent du thème), pour la trouver d'un coup d'œil (Joshua).
+    var micTint = false
+    /// L'app demande d'oublier les mots appris (horodatage) : le clavier le fait à sa prochaine ouverture.
+    var wordsResetAt: Double = 0
+    /// Les mots retirés des suggestions (appui long), visibles et rétablissables dans l'app (Brett).
+    var hiddenWords: [String] = []
     /// La hauteur de la rangée de la barre d'espace, par rapport aux autres (0,8 à 1,5).
     var spaceRowScale: Double = 1
     /// La rangée de la barre d'espace, Duo ouvert (0 : la même que plié). Brett : basse déplié, normale plié.
@@ -228,6 +236,9 @@ struct KBSettings: Codable, Equatable {
     var compactBar = true
     /// « Mes mots » : jamais corrigés (ajoutés dans l'app, ou quand tu annules une correction). Le plus récent en premier.
     var myWords: [String] = []
+    /// Les noms à écrire avec leur majuscule, sans jamais les proposer dans la barre (Joshua : ses noms dans « Mes mots »
+    /// sortaient dès la première lettre).
+    var capitalNames: [String] = []
     /// Se servir de « Mes mots » (éteint : le clavier corrige comme si la liste était vide).
     var myWordsOn = true
     /// Ajouter un mot à « Mes mots » quand on annule sa correction — la deuxième fois seulement (une annulation par
@@ -279,6 +290,9 @@ struct KBSettings: Codable, Equatable {
     var font: KBFont = .system
     /// Force des vibrations, de 0 (coupées) à 1.
     var haptics: Double = 0.5
+    /// Les vibrations par le son système d'iOS (1519/1520) au lieu du générateur : chez certains, iOS ignore le générateur
+    /// dans un clavier alors que tout est en ordre (Brett : 2 621 demandées, à l'écran, accès complet, rien ne vibre).
+    var systemHaptics = false
     var sound: KBSound = .click
     /// Sensibilité du glissement sur la barre d'espace (curseur), de 0 à 1.
     var swipe: Double = 0.5
@@ -374,6 +388,10 @@ struct KBSettings: Codable, Equatable {
         sideEmojis = (try? c.decodeIfPresent(Bool.self, forKey: .sideEmojis)) ?? d.sideEmojis
         positionOrder = (try? c.decodeIfPresent([String].self, forKey: .positionOrder)) ?? d.positionOrder
         numberRow = (try? c.decodeIfPresent(Bool.self, forKey: .numberRow)) ?? d.numberRow
+        numberRowTint = (try? c.decodeIfPresent(Bool.self, forKey: .numberRowTint)) ?? d.numberRowTint
+        micTint = (try? c.decodeIfPresent(Bool.self, forKey: .micTint)) ?? d.micTint
+        wordsResetAt = (try? c.decodeIfPresent(Double.self, forKey: .wordsResetAt)) ?? d.wordsResetAt
+        hiddenWords = (try? c.decodeIfPresent([String].self, forKey: .hiddenWords)) ?? d.hiddenWords
         spaceRowScale = min(1.5, max(0.8, (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScale)) ?? d.spaceRowScale))
         spaceRowScaleOpen = (try? c.decodeIfPresent(Double.self, forKey: .spaceRowScaleOpen)) ?? d.spaceRowScaleOpen
         if spaceRowScaleOpen != 0 { spaceRowScaleOpen = min(1.5, max(0.8, spaceRowScaleOpen)) }
@@ -391,6 +409,7 @@ struct KBSettings: Codable, Equatable {
         translateKey = (try? c.decodeIfPresent(Bool.self, forKey: .translateKey)) ?? d.translateKey
         compactBar = (try? c.decodeIfPresent(Bool.self, forKey: .compactBar)) ?? d.compactBar
         myWords = (try? c.decodeIfPresent([String].self, forKey: .myWords)) ?? d.myWords
+        capitalNames = (try? c.decodeIfPresent([String].self, forKey: .capitalNames)) ?? d.capitalNames
         myWordsOn = (try? c.decodeIfPresent(Bool.self, forKey: .myWordsOn)) ?? d.myWordsOn
         learnOnUndo = (try? c.decodeIfPresent(Bool.self, forKey: .learnOnUndo)) ?? d.learnOnUndo
         undoneOnce = (try? c.decodeIfPresent([String].self, forKey: .undoneOnce)) ?? d.undoneOnce
@@ -399,6 +418,7 @@ struct KBSettings: Codable, Equatable {
         theme = (try? c.decodeIfPresent(String.self, forKey: .theme)) ?? d.theme
         font = (try? c.decodeIfPresent(KBFont.self, forKey: .font)) ?? d.font
         haptics = (try? c.decodeIfPresent(Double.self, forKey: .haptics)) ?? d.haptics
+        systemHaptics = (try? c.decodeIfPresent(Bool.self, forKey: .systemHaptics)) ?? d.systemHaptics
         sound = (try? c.decodeIfPresent(KBSound.self, forKey: .sound)) ?? d.sound
         swipe = (try? c.decodeIfPresent(Double.self, forKey: .swipe)) ?? d.swipe
         sidePanel = (try? c.decodeIfPresent(KBSidePanel.self, forKey: .sidePanel)) ?? d.sidePanel
@@ -509,6 +529,9 @@ struct KBSettings: Codable, Equatable {
     /// Seulement pour un écran annoncé aux proportions de l'écran extérieur du Duo (un iPhone classique est plus allongé).
     static func contextChecked(_ context: String, keyboardWidth w: Double, screen: CGSize, closed: Bool?) -> String {
         let sw = Double(screen.width), sh = Double(screen.height)
+        // L'écran extérieur annoncé en paysage (678 × 466) alors que le clavier fait 801 pt : il est sur l'écran intérieur
+        // en paysage. Le clavier s'ouvrait coupé en deux, sans le raccourci des dispositions (Brett, dans la recherche).
+        if closed != true, w > 50, sw > sh, sh >= 420, sh <= 520, w > sw + 20 { return w >= 760 ? "open-landscape" : "open-portrait" }
         guard w > 50, sw > 0, sh > sw, sw / sh > 0.6, sw >= 420, sw <= 520, w > sw + 20 else { return context }
         // Aussi large que le grand côté de l'écran extérieur, et la charnière ne dit pas « ouvert » : écran
         // extérieur tenu en paysage.

@@ -669,8 +669,34 @@ for (text, spoken, pair, want) in dirCases {
 }
 print("RESULT dictee sens_traduction \(dictOK ? "yes" : "no") (sur \(dirCases.count))")
 let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
+let numberTintOK = KeyboardCanvas.verifyNumberRowTint()
+let properOK = KeyboardCanvas.verifyProperNouns()
+let cleanOK = KeyboardCanvas.verifySuggestable()
+let ctxOK: Bool = {
+    let a = KBSettings.contextChecked("closed-landscape", keyboardWidth: 801, screen: CGSize(width: 678, height: 466), closed: nil)
+    let b = KBSettings.contextChecked("closed-landscape", keyboardWidth: 678, screen: CGSize(width: 678, height: 466), closed: nil)
+    let s = KBSuggest(); s.language = "en_US"; s.setCapitals(["AFK", "JFK", "eBay"])
+    let exact = s.caseFix(for: "Iphone") == "iPhone" && s.caseFix(for: "Ebay") == "eBay"
+        && KeyboardCanvas.keepCapital("eBay", like: "Ebay") == "eBay" && KeyboardCanvas.keepCapital("iPad", like: "Ipad") == "iPad"
+    let afk = s.correction(for: "Afk", before: "Afk") == "AFK" && s.correction(for: "jfk", before: "to jfk") == "JFK"
+    let ok = a == "open-landscape" && b == "closed-landscape" && afk && exact
+    print("RESULT écran annoncé : 801 pt sur l'écran extérieur → \(a), 678 pt → \(b), sigles \(afk) orthographes exactes \(exact) \(ok ? "yes" : "no")")
+    return ok
+}()
+let emojiOK: Bool = {
+    let all = KBEmoji.categories.flatMap { $0.list }
+    let thumbs = EmojiData.tones["👍"]
+    KBEmoji.remember(thumbs?[2] ?? "👍", for: "👍")
+    let kept = KBEmoji.shown("👍") == thumbs?[2]
+    KBEmoji.remember("👍", for: "👍")
+    let back = KBEmoji.shown("👍") == "👍"
+    let ok = all.count >= 1800 && Set(all).count == all.count && thumbs?.count == 5 && kept && back
+        && EmojiData.tones.count > 300 && KBEmoji.categories.count == 9
+    print("RESULT emojis : \(all.count) emojis, \(EmojiData.tones.count) avec tons, ton retenu \(kept), retour \(back) \(ok ? "yes" : "no")")
+    return ok
+}()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK || !ctxOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }

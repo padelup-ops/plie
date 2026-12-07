@@ -369,10 +369,10 @@ struct NightHomeView: View {
             trend
             if s.autoLast == nil && !Demo.seeded { autoBanner }
             if model.autoSilent { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
-            if !foldboardPromoHidden && FoldboardPromoRule.shouldShow {
+            if !foldboardPromoHidden && PromoSlot.shouldShow {
                 Card(filled: true) {
-                    FoldboardPromo { openURL(FoldboardPromoRule.url) } onHide: {
-                        FoldboardPromoRule.hide()
+                    PromoSlotCard { openURL(PromoSlot.url) } onHide: {
+                        PromoSlot.hide()
                         withAnimation { foldboardPromoHidden = true }
                     }
                 }

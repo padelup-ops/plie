@@ -158,6 +158,7 @@ struct ContentView: View {
     @State private var tourPending: TourTarget?
     @State private var tourTarget: TourTarget?
     @AppStorage(DeskRule.key) private var deskOn = true
+    @AppStorage(Christmas.key) private var christmasOn = true
     /// L'animation d'ouverture, au lancement de l'app seulement.
     @State private var opening = OpeningRule.shouldShow(lookChosen: !(UserDefaults.standard.string(forKey: DFLook.key) ?? "").isEmpty)
 
@@ -176,6 +177,10 @@ struct ContentView: View {
                     case .minimal: MinimalHomeView()
                     case .bento, .atelier: BentoHomeView(fold: desk ? (g.size.width > g.size.height ? .book : .laptop) : nil)
                     }
+                }
+                // Noël : guirlande et neige par-dessus l'accueil (jamais sur l'écran extérieur ni en mode bureau).
+                if christmasOn && Christmas.season && !desk && !(outer && !outerDetails) {
+                    ChristmasDecor().ignoresSafeArea()
                 }
                 // Petit écran extérieur : l'essentiel par-dessus (la vue d'accueil reste dessous).
                 if outer && !outerDetails && !desk {

@@ -385,6 +385,10 @@ struct PositionView: View {
                     slider("Key height, split keyboard", value: $m.settings.keyHeightSplit, in: 34...75, format: { "\(Int($0)) pt" })
                 }
                 Toggle("Number row", isOn: $m.settings.numberRow)
+                if m.settings.numberRow {
+                    Toggle("Number row in a different color", isOn: $m.settings.numberRowTint)
+                }
+                Toggle("Dictation key in color", isOn: $m.settings.micTint)
                 Toggle(isOn: $m.settings.roundAllCorners) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Round all four corners")
@@ -636,10 +640,11 @@ struct FeelView: View {
         List {
             Section {
                 slider("Vibration strength", value: $m.settings.haptics, in: 0...1, format: { $0 < 0.01 ? NSLocalizedString("Off", comment: "") : "\(Int($0 * 100)) %" })
+                Toggle("Use iOS system vibration", isOn: $m.settings.systemHaptics)
             } header: {
                 HStack { Text("Vibrations"); ProBadge() }
             } footer: {
-                Text("Vibrations and sounds need Full Access in the keyboard settings.")
+                Text("Vibrations and sounds need Full Access in the keyboard settings. If your keyboard sometimes stops vibrating, turn on iOS system vibration: a crisp tap, played more reliably by iOS.")
             }
 
             Section {
@@ -761,6 +766,7 @@ private var futoCredit: some View {
 
 struct TypingView: View {
     @Environment(SettingsModel.self) private var model
+    @State private var confirmForget = false
     @State private var showDictation = false
     @State private var neuralTitle = ""
     @State private var neuralDetail = ""
@@ -773,6 +779,15 @@ struct TypingView: View {
                 Toggle("Slide to type", isOn: $m.settings.glide)
                 Toggle("Word suggestions", isOn: $m.settings.suggestions)
                 Toggle("Contact names in suggestions", isOn: $m.settings.contactNames)
+                Button("Forget learned words", role: .destructive) { confirmForget = true }
+                    .confirmationDialog("Forget the words Foldboard learned from your typing?", isPresented: $confirmForget, titleVisibility: .visible) {
+                        Button("Forget", role: .destructive) {
+                            m.settings.wordsResetAt = Date().timeIntervalSince1970
+                            m.settings.hiddenWords = []
+                        }
+                    } message: {
+                        Text("Suggestions start fresh. Tip: press and hold a suggestion to remove just that word.")
+                    }
                 Toggle("Capital letter at the start of a sentence", isOn: $m.settings.autoCaps)
                 Toggle("Double space adds a period", isOn: $m.settings.doubleSpacePeriod)
             } footer: {
@@ -795,6 +810,20 @@ struct TypingView: View {
             }
 
             Section {
+                NavigationLink { RemovedWordsView().fullScreenDuo() } label: {
+                    LabeledContent {
+                        Text(m.settings.hiddenWords.count, format: .number)
+                    } label: {
+                        Label("Removed suggestions", systemImage: "eye.slash")
+                    }
+                }
+                NavigationLink { CapitalNamesView().fullScreenDuo() } label: {
+                    LabeledContent {
+                        Text(m.settings.capitalNames.count, format: .number)
+                    } label: {
+                        Label("Names to capitalize", systemImage: "textformat.size.larger")
+                    }
+                }
                 NavigationLink { MyWordsView().fullScreenDuo() } label: {
                     LabeledContent {
                         Text(m.settings.myWords.count, format: .number)

@@ -41,6 +41,9 @@ final class KBWordStore {
     private var words: [String: Int] = [:]
     private var pairs: [String: [String: Int]] = [:]
     private var dirty = 0
+    /// Les mots retirés des suggestions (appui long sur une suggestion) : plus jamais proposés.
+    private let hiddenKey = "foldboard.words.hidden"
+    private var hidden: Set<String> = []
 
     private struct Stored: Codable { var words: [String: Int]; var pairs: [String: [String: Int]] }
 
@@ -48,6 +51,49 @@ final class KBWordStore {
         if let d = UserDefaults.standard.data(forKey: key), let s = try? JSONDecoder().decode(Stored.self, from: d) {
             words = s.words; pairs = s.pairs
         }
+        hidden = Set(UserDefaults.standard.stringArray(forKey: hiddenKey) ?? [])
+    }
+
+    func isHidden(_ word: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return hidden.contains(word.lowercased())
+    }
+
+    /// Retirer un mot des suggestions : oublié, et plus jamais proposé (même par la liste de mots).
+    func forget(_ word: String) {
+        let w = word.lowercased()
+        lock.lock()
+        words[w] = nil
+        for (p, m) in pairs where m[w] != nil { var k = m; k[w] = nil; pairs[p] = k.isEmpty ? nil : k }
+        hidden.insert(w)
+        save()
+        UserDefaults.standard.set(Array(hidden), forKey: hiddenKey)
+        lock.unlock()
+    }
+
+    /// La liste des mots retirés vient des réglages (l'app peut en rétablir).
+    func setHidden(_ list: [String]) {
+        lock.lock()
+        let next = Set(list.map { $0.lowercased() })
+        if next != hidden {
+            hidden = next
+            UserDefaults.standard.set(Array(hidden), forKey: hiddenKey)
+        }
+        lock.unlock()
+    }
+
+    var hiddenList: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return hidden.sorted()
+    }
+
+    /// Tout oublier : les mots appris, les mots qui se suivent, et les mots retirés.
+    func reset() {
+        lock.lock()
+        words = [:]; pairs = [:]; hidden = []
+        save()
+        UserDefaults.standard.removeObject(forKey: hiddenKey)
+        lock.unlock()
     }
 
     private func save() {
@@ -193,7 +239,7 @@ final class KBSuggest {
     /// (« sdi », « rapelle »), légère pour un vrai mot rare (« chiming »).
     private var spellCache: [String: Bool] = [:]
     /// iOS manque de mémoire : on vide ce qui se recalcule.
-    func trimMemory() { spellCache = [:]; englishCache = ("", false); NeuralSwipe.releaseIfTight() }
+    func trimMemory() { spellCache = [:]; englishCache = ("", false); suggestableCache.removeAll(); properCache.removeAll(); NeuralSwipe.releaseIfTight() }
 
     /// Dernier recours avant qu'iOS ferme le clavier : ce correcteur rend ses listes de mots et le modèle de langue
     /// (une dizaine de Mo). Il ne propose plus rien jusqu'au prochain `setLayout`, qui recharge tout.
@@ -238,7 +284,31 @@ final class KBSuggest {
         for w in list where w.count >= 2 { m[w.lowercased()] = m[w.lowercased()] ?? w }
         mine = m
     }
-    private func isKnown(_ low: String) -> Bool { known.contains(low) || mine[low] != nil }
+    private func isKnown(_ low: String) -> Bool { known.contains(low) || mine[low] != nil || capitals[low] != nil }
+    /// « Noms à mettre en majuscule » : écrits avec leur majuscule une fois tapés, jamais proposés en complétion.
+    private var capitals: [String: String] = [:]
+    /// Les orthographes exactes de tes listes (iPhone, eBay, AFK) : gardées telles quelles, même en début de phrase.
+    static var exactSpellings: Set<String> = []
+    func setCapitals(_ list: [String]) {
+        var m: [String: String] = [:]
+        for w in list {
+            let n = w.trimmingCharacters(in: .whitespaces)
+            guard n.count >= 2, n.contains(where: { $0.isUppercase }) else { continue }
+            m[n.lowercased()] = n
+        }
+        capitals = m
+        Self.exactSpellings = Set(m.values)
+    }
+
+    /// Une correction de majuscules seulement (marque ou mot de tes listes) : appliquée même sans correction automatique,
+    /// comme tes remplacements de texte (Brett : « Iphone » restait ainsi).
+    func caseFix(for word: String) -> String? {
+        let low = word.lowercased()
+        let startCap = low.prefix(1).uppercased() + low.dropFirst()
+        if let c = capitals[low], word == low || word == startCap, c != word { return c }
+        if let b = Self.brand(word) { return b }
+        return nil
+    }
     private var replacements: [String: String] = [:]
     /// Les noms de tes contacts (tels qu'écrits dans Contacts), par forme en minuscules.
     private var names: [String: String] = [:]
@@ -250,6 +320,9 @@ final class KBSuggest {
     /// Le décalage de chaque rangée, en touches (la rangée du bas commence après la touche maj) : les touches
     /// voisines sont celles qui se touchent vraiment à l'écran (« n » touche « j » et « k », pas « g »).
     private var rowInsets: [Double] = [0, 0.5, 1.5]
+    /// La place de chaque lettre (rangée, rang), calculée avec la disposition : les fautes de frappe testent les
+    /// touches voisines des centaines de fois par mot.
+    private var charPos: [Character: (row: Int, idx: Int)] = [:]
 
     /// Les mots les plus courants (environ 100 000, du plus fréquent au moins fréquent), pour compléter et classer.
     /// Les 30 000 premiers servent aux corrections ; les suivants (vérifiés par hunspell) ne sont jamais « corrigés ».
@@ -514,6 +587,41 @@ final class KBSuggest {
     }
 
     /// Les mots courants qui commencent comme `word` (sans tenir compte des accents), du plus fréquent au moins fréquent.
+    // MARK: Ce qui peut être proposé dans la barre
+    //
+    // Les listes de mots viennent de sous-titres de films : on y trouve des noms (anderson, rwanda), des sigles (kgb,
+    // cnn), des mots d'autres langues (hsiao, bhai), des erreurs de lecture (lnspector, hlgh-pltched) et des mots à
+    // tirets. Ils restent connus (jamais « corrigés »), mais ne sont plus proposés. Le juge : le correcteur d'iOS, qui
+    // refuse en minuscules ce qui n'est pas un mot courant (Brett a dressé une liste de plus de 400 mots).
+    private var suggestableCache: [String: Bool] = [:]
+    static let adultWords: Set<String> = ["porn", "porno", "pornography", "pornographic", "tit", "tits", "titty", "titties",
+        "boob", "boobs", "booby", "boobies", "xxx", "dildo", "cum", "slut", "whore", "penis", "vagina", "nude", "nudes", "horny"]
+    static let shortWords: Set<String> = ["a", "i", "ah", "am", "an", "as", "at", "aw", "be", "by", "do", "eh", "go", "ha", "he",
+        "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "ok", "on", "or", "ox", "so", "to", "uh", "um", "up", "us", "we",
+        "ya", "yo", "yes", "à", "au", "ça", "ce", "de", "du", "en", "et", "il", "je", "la", "le", "ma", "mi", "mo", "ne", "ni", "on",
+        "ou", "où", "sa", "se", "si", "ta", "te", "tu", "un", "va", "vu", "y"]
+
+    func suggestable(_ word: String) -> Bool {
+        let low = word.lowercased()
+        if mine[low] != nil || capitals[low] != nil || names[low] != nil || KBWordStore.shared.count(low) >= 3 { return true }
+        if let c = suggestableCache[low] { return c }
+        var ok = true
+        if low.contains(where: { !$0.isLetter && $0 != "’" && $0 != "'" }) {
+            ok = false                      // tirets, points, chiffres
+        } else if Self.adultWords.contains(low) {
+            ok = false
+        } else if low.count <= 2 {
+            ok = Self.shortWords.contains(low)
+        } else if !low.contains(where: { "aeiouyàâäéèêëîïôöùûüœæ".contains($0) }) {
+            ok = ["hmm", "shh", "psst", "pfft", "brr", "grr", "hm", "mm", "nth", "tsk", "zzz"].contains(low)   // sigles
+        } else if isMisspelled(low) {
+            ok = false                      // noms propres, autres langues, erreurs de lecture
+        }
+        if suggestableCache.count > 4000 { suggestableCache.removeAll() }
+        suggestableCache[low] = ok
+        return ok
+    }
+
     private func listCompletions(_ word: String, limit: Int) -> [String] {
         let key = word.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
         guard key.count >= 1 else { return [] }
@@ -545,6 +653,10 @@ final class KBSuggest {
         case .qwerty: rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
         }
         rowInsets = layout == .qwerty ? [0, 0.5, 1.5] : [0, 0, 1.5]
+        charPos.removeAll()
+        for (r, row) in rows.enumerated() {
+            for (i, ch) in row.enumerated() where charPos[ch] == nil { charPos[ch] = (r, i) }
+        }
         let available = UITextChecker.availableLanguages
         if available.contains(want) {
             language = want
@@ -598,6 +710,22 @@ final class KBSuggest {
         return cap
     }
 
+    /// Le nom propre d'un mot tapé en minuscules, s'il n'existe qu'avec une majuscule (Brett, Paris, Netflix).
+    /// Les listes de mots viennent de sous-titres, en minuscules : « brett », « paris », « london » y sont. On ne s'y fie
+    /// donc pas : seul le correcteur d'iOS décide (il refuse « paris » et accepte « Paris », mais accepte « will » et
+    /// « mark », qui restent des mots). Résultat gardé en mémoire, le correcteur n'est consulté qu'une fois par mot.
+    private var properCache: [String: String] = [:]
+    func properNoun(_ word: String) -> String? {
+        let low = word.lowercased()
+        guard word == low, low.count >= 3, low.count <= 20, low.allSatisfy({ $0.isLetter }), mine[low] == nil else { return nil }
+        if let c = properCache[low] { return c.isEmpty ? nil : c }
+        let cap = low.prefix(1).uppercased() + low.dropFirst()
+        let found = isMisspelled(low) && !isMisspelled(cap) ? cap : ""
+        if properCache.count > 2000 { properCache.removeAll() }
+        properCache[low] = found
+        return found.isEmpty ? nil : found
+    }
+
     private func isMisspelled(_ word: String, in lang: String? = nil) -> Bool {
         let ns = word as NSString
         let r = checker.rangeOfMisspelledWord(in: word, range: NSRange(location: 0, length: ns.length), startingAt: 0, wrap: false, language: lang ?? language)
@@ -613,6 +741,12 @@ final class KBSuggest {
     /// La phrase en cours est-elle en anglais ? (au moins deux mots avant celui-ci, et l'anglais nettement en tête).
     /// Gardé pour la phrase : la barre redemande à chaque lettre.
     private var englishCache: (String, Bool) = ("", false)
+    /// Le détecteur de langue, créé une fois (le recréer à chaque lettre coûte cher).
+    private lazy var langRecognizer: NLLanguageRecognizer = {
+        let r = NLLanguageRecognizer()
+        r.languageConstraints = [.english, .french]
+        return r
+    }()
     private func sentenceIsEnglish(_ before: String, word: String) -> Bool {
         guard Self.t("bilingual", 1) > 0 else { return false }
         var text = String(before.dropLast(word.count))
@@ -634,10 +768,9 @@ final class KBSuggest {
             if onlyEN >= 2 && onlyFR == 0 {
                 english = true
             } else if onlyEN >= 1 && onlyEN > onlyFR {
-                let r = NLLanguageRecognizer()
-                r.languageConstraints = [.english, .french]
-                r.processString(String(ws.suffix(10).joined(separator: " ")))
-                english = (r.languageHypotheses(withMaximum: 2)[.english] ?? 0) >= 0.6
+                langRecognizer.reset()
+                langRecognizer.processString(String(ws.suffix(10).joined(separator: " ")))
+                english = (langRecognizer.languageHypotheses(withMaximum: 2)[.english] ?? 0) >= 0.6
             }
         }
         englishCache = (text, english)
@@ -767,7 +900,8 @@ final class KBSuggest {
             if !start, let prev { out = Array(KBWordStore.shared.next(after: prev, limit: 3).filter { KBWordStore.shared.pair(prev, $0) >= 2 }.prefix(2)) }
             // Le modèle de langue a appris sur des phrases d'exemple pleines de « Tom » et « Mary » : jamais proposés,
             // sauf si c'est un de tes contacts ou de tes mots.
-            for w in lm.next(before: before, limit: 8) where out.count < 3 && !out.contains(w)
+            // Et rien que la barre ne puisse proposer : après un prénom, plus de nom de famille au hasard (Brett).
+            for w in lm.next(before: before, limit: 12) where out.count < 3 && !out.contains(w) && suggestable(w)
                 && (!Self.sampleNames.contains(w.lowercased()) || names[w.lowercased()] != nil || mine[w.lowercased()] != nil) { out.append(w) }
         }
         if out.isEmpty, !start, let prev {
@@ -781,7 +915,8 @@ final class KBSuggest {
             return w
         }
         if start { out = out.map { $0.prefix(1).uppercased() + $0.dropFirst() } }
-        return out
+        out = out.map { capitals[$0.lowercased()] ?? $0 }
+        return out.filter { !KBWordStore.shared.isHidden($0) }
     }
 
     /// Le dernier mot entier avant le curseur (le texte se termine par une espace), dans la même phrase.
@@ -898,7 +1033,12 @@ final class KBSuggest {
         // Tes remplacements de texte (Réglages > Clavier) : toujours appliqués, même courts (« ty » → « Thank you »).
         if let r = replacements[low] { return r }
         // « Mes mots » : jamais corrigés ; seulement écrits comme tu les as enregistrés (la majuscule d'un nom).
-        if let m = mine[low] { return word == low && m != low ? m : nil }
+        // En début de phrase, iOS a déjà mis la première lettre en capitale (« Afk ») : un sigle de tes listes (AFK, JFK)
+        // s'écrit quand même en entier (Brett).
+        let startCap = low.prefix(1).uppercased() + low.dropFirst()
+        if let m = mine[low] { return (word == low || (word == startCap && m == m.uppercased())) && m != word ? m : nil }
+        // « Noms à mettre en majuscule » : la majuscule, rien d'autre (« brody » → « Brody », « Afk » → « AFK »).
+        if let c = capitals[low] { return (word == low || word == startCap) && c != word ? c : nil }
         // Les mots à trait d'union tapés d'un bloc : « estce » → « est-ce », « peutetre » → « peut-être ».
         if language.hasPrefix("fr"), let h = Self.frHyphen[low.replacingOccurrences(of: "'", with: "’")] {
             return matchCase(h, like: word)
@@ -917,6 +1057,9 @@ final class KBSuggest {
         }
         // Un prénom de tes contacts tapé en minuscules (et qui n'est pas un mot courant) : la majuscule.
         if useNames, word == low, let n = names[low], rank[low] == nil, n.lowercased() == low { return n }
+        // Un nom propre tapé en minuscules (prénom, ville) : le correcteur d'iOS refuse « brett » mais accepte
+        // « Brett ». Seulement pour un mot absent de la liste (« will », « mark » restent des mots).
+        if let n = properNoun(word) { return n }
         // « a » ou « à » d'après le mot d'avant : « je vais a » → « je vais à », « il a » reste « il a ».
         // Avant « tes mots à toi » : « a » est tapé si souvent (« il a ») qu'il y passerait et ne serait plus jamais
         // corrigé (« aller a la piscine » restait).
@@ -1478,9 +1621,10 @@ final class KBSuggest {
     private func neighbors(_ a: Character, _ b: Character) -> Bool {
         let fa = Self.baseChar(a), fb = Self.baseChar(b)
         if fa == fb { return true }   // seul l'accent change
-        guard let pa = position(fa), let pb = position(fb), abs(pa.0 - pb.0) <= 1 else { return false }
-        let xa = (pa.0 < rowInsets.count ? rowInsets[pa.0] : 0) + Double(pa.1)
-        let xb = (pb.0 < rowInsets.count ? rowInsets[pb.0] : 0) + Double(pb.1)
+        guard let pa = charPos[fa] ?? position(fa).map({ (row: $0.0, idx: $0.1) }),
+              let pb = charPos[fb] ?? position(fb).map({ (row: $0.0, idx: $0.1) }), abs(pa.row - pb.row) <= 1 else { return false }
+        let xa = (pa.row < rowInsets.count ? rowInsets[pa.row] : 0) + Double(pa.idx)
+        let xb = (pb.row < rowInsets.count ? rowInsets[pb.row] : 0) + Double(pb.idx)
         return abs(xa - xb) <= 1.01
     }
 
@@ -1548,9 +1692,12 @@ final class KBSuggest {
         if word.count >= 2 {
             let key = word.lowercased()
             for n in (useNames ? names : [:]).filter({ $0.key.hasPrefix(key) && $0.key != key }).map(\.value).sorted().prefix(1) { completions.insert(n, at: 0) }
-            // Et tes mots à toi (« Mes mots »), avant tout le reste.
-            for m in mine.filter({ $0.key.hasPrefix(key) && $0.key != key }).map(\.value).sorted().prefix(1)
-                where !completions.contains(m) { completions.insert(m, at: 0) }
+            // Et tes mots à toi (« Mes mots ») : à partir de trois lettres, après la meilleure complétion (dès deux lettres
+            // et en premier, un nom enregistré sortait sans cesse, Joshua).
+            if word.count >= 3 {
+                for m in mine.filter({ $0.key.hasPrefix(key) && $0.key != key }).map(\.value).sorted().prefix(1)
+                    where !completions.contains(m) { completions.insert(m, at: min(1, completions.count)) }
+            }
         }
         var pool = englishHere ? [] : listCompletions(word, limit: lm == nil ? 3 : Int(Self.t("compPool", 14)))
         if englishHere, let l2 = second {
@@ -1563,18 +1710,29 @@ final class KBSuggest {
                 && w.count > word.count && !pool.contains(w) { pool.append(w) }
             pool = pool.map { ($0, lm.score($0, before: before) ?? -20) }.sorted { $0.1 > $1.1 }.map { $0.0 }
         }
+        pool = pool.filter { suggestable($0) }
         for c in pool.prefix(3) where !completions.contains(where: { $0.lowercased() == c.lowercased() }) { completions.append(c) }
         if completions.isEmpty {
             completions = (checker.completions(forPartialWordRange: range, in: word, language: language) ?? [])
                 .filter { $0.lowercased() != word.lowercased() && !$0.contains(" ") }
         }
-        completions = completions.map { names[$0.lowercased()] == $0 || mine[$0.lowercased()] == $0 ? $0 : matchCase($0, like: word) }
+        // Un nom de « Noms à mettre en majuscule » appris en minuscules (« brett ») est proposé avec sa majuscule (Brett).
+        completions = completions.map { c in
+            if let cap = capitals[c.lowercased()] { return cap }
+            return names[c.lowercased()] == c || mine[c.lowercased()] == c ? c : matchCase(c, like: word)
+        }
         for c in completions where out.count < 3 && !out.contains(c) { out.append(c) }
         let guessLang = englishHere ? (second ?? language) : language
         if out.count < 3, fix == nil, isMisspelled(word, in: guessLang) {
             for g in checker.guesses(forWordRange: range, in: word, language: guessLang) ?? [] where out.count < 3 && !out.contains(g) {
                 out.append(matchCase(g, like: word))
             }
+        }
+        // Les mots retirés par l'utilisateur ne reviennent jamais (le mot tapé, en premier, reste).
+        if out.count > 1 {
+            let bestWord = best.map { out[$0] }
+            out = [out[0]] + out.dropFirst().filter { !KBWordStore.shared.isHidden($0) }
+            best = bestWord.flatMap { out.firstIndex(of: $0) }
         }
         return (out, best)
     }
