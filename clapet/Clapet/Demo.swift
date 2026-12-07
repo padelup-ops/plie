@@ -25,7 +25,9 @@ enum Demo {
     static var seeded: Bool { value("demoSeed") == "1" }
     /// -demoWhy : la question « Pourquoi tu l'ouvres ? » reste à l'écran (captures).
     static var askWhy: Bool { args.contains("-demoWhy") }
-    static var plus: Bool { value("demoPlus") == "1" }
+    static var plus: Bool { value("demoPlus") == "1" && !offers }
+    /// -demoOffers 1 : l'écran Foldly+ avec ses deux offres et des prix d'exemple (captures, sans l'App Store).
+    static var offers: Bool { value("demoOffers") == "1" }
     static var screen: String? { value("screen") }
     /// -demoDesk 1 : mode bureau forcé (vidéo)
     static var desk: Bool { value("demoDesk") == "1" }

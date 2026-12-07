@@ -7,6 +7,9 @@ struct PlusView: View {
     @Environment(\.dismiss) private var dismiss
     /// Pourquoi on l'ouvre (widget verrouillé, historique…), affiché en haut.
     let reason: Text?
+    /// L'offre choisie quand il y en a deux : à vie (par défaut) ou 1 an.
+    @State private var pickYear = false
+    @Environment(\.openURL) private var openURL
 
     init(reason: Text? = nil) {
         self.reason = reason
@@ -26,11 +29,14 @@ struct PlusView: View {
                     VStack(spacing: 6) {
                         Text("Foldly+")
                             .font(.largeTitle.weight(.bold))
-                        Text("Pay once, keep it forever. No subscription.")
+                        (store.hasTwoOffers ? Text("Pay once for life, or by the year.")
+                                            : Text("Pay once, keep it forever. No subscription."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
+                    // Captures (-demoOffers 1) : sans la liste, pour voir les deux offres sans faire défiler.
+                    if !Demo.offers {
                     VStack(alignment: .leading, spacing: 16) {
                         perk("questionmark.bubble.fill", Text("Why you open it"), Text("Answer in one tap when you unfold your Duo, and see the real reasons behind your opens."))
                         perk("trophy.fill", Text("Leaderboards"), Text("Your streak and your last 30 days against other Foldly users and your friends, with Game Center."))
@@ -48,12 +54,14 @@ struct PlusView: View {
                     .padding(18)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.dfCard))
+                    }
 
                     if store.hasPlus {
                         Label { Text("Foldly+ is unlocked. Thank you.") } icon: { Image(systemName: "checkmark.seal.fill") }
                             .font(.headline)
                             .foregroundStyle(Color.dfAccent)
                             .padding(.vertical, 8)
+                        if store.ownedYear && !store.owned { yearPlan }
                     } else {
                         if LaunchPrice.isOn {
                             HStack(spacing: 10) {
@@ -93,12 +101,22 @@ struct PlusView: View {
                             .padding(14)
                             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.dfAccent.opacity(0.12)))
                         }
+                        if store.hasTwoOffers, let price = store.price, let yearPrice = store.yearPrice {
+                            VStack(spacing: 10) {
+                                offer(selected: !pickYear, title: Text("For life"), price: Text(verbatim: price),
+                                      detail: Text("Pay once, yours for good."), badge: Text("Best value")) { pickYear = false }
+                                offer(selected: pickYear, title: Text("1 year"), price: Text("\(yearPrice) per year"),
+                                      detail: Text("Renews every year. Cancel anytime."), badge: nil) { pickYear = true }
+                            }
+                        }
                         Button {
-                            Task { await store.buy() }
+                            Task { await store.buy(year: store.hasTwoOffers && pickYear) }
                         } label: {
                             HStack(spacing: 8) {
                                 if store.isPurchasing { ProgressView().tint(.white) }
-                                if let price = store.price {
+                                if store.hasTwoOffers && pickYear, let yearPrice = store.yearPrice {
+                                    Text("Start for \(yearPrice) per year")
+                                } else if let price = store.price {
                                     Text("Unlock for \(price)")
                                 } else {
                                     Text("Unlock Foldly+")
@@ -123,7 +141,22 @@ struct PlusView: View {
                             .foregroundStyle(Color.dfWarning)
                             .multilineTextAlignment(.center)
                     }
-                    Text("One-time purchase, linked to your Apple Account. Counting, the daily limit, desk mode, the Apple Watch app, the weekly recap and the small widget stay free.")
+                    if store.hasTwoOffers && !store.hasPlus {
+                        VStack(spacing: 8) {
+                            Text("The 1-year plan renews automatically at the same price until you cancel it in your App Store account, at least 24 hours before it ends.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                            HStack(spacing: 18) {
+                                Button { openURL(Self.termsURL) } label: { Text("Terms of Use") }
+                                Button { openURL(Self.privacyURL) } label: { Text("Privacy Policy") }
+                            }
+                            .font(.caption.weight(.medium))
+                        }
+                    }
+                    (store.hasTwoOffers
+                        ? Text("Linked to your Apple Account. Counting, the daily limit, desk mode, the Apple Watch app, the weekly recap and the small widget stay free.")
+                        : Text("One-time purchase, linked to your Apple Account. Counting, the daily limit, desk mode, the Apple Watch app, the weekly recap and the small widget stay free."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -145,6 +178,77 @@ struct PlusView: View {
         .onChange(of: store.hasPlus) { _, has in
             if has {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { dismiss() }
+            }
+        }
+    }
+
+    /// Conditions d'utilisation (celles d'Apple pour les apps) et confidentialité (le site de Foldly).
+    static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+    static var privacyURL: URL {
+        let fr = Locale.current.language.languageCode?.identifier == "fr"
+        return URL(string: "https://foldly.netlify.app/\(fr ? "fr" : "en")/privacy.html")!
+    }
+
+    /// Une des deux offres (à vie, 1 an) : on en choisit une, le bouton d'achat suit.
+    private func offer(selected: Bool, title: Text, price: Text, detail: Text, badge: Text?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(selected ? Color.dfAccent : Color.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        title.font(.headline).foregroundStyle(.primary)
+                        if let badge {
+                            badge
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(Color.dfOnAccent)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(Color.dfAccent))
+                        }
+                    }
+                    detail
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                price
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.trailing)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.dfCard))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(selected ? Color.dfAccent : Color.secondary.opacity(0.25), lineWidth: selected ? 2 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Foldly+ pour 1 an en cours : la date de renouvellement, la gestion chez Apple, et le passage à « à vie ».
+    private var yearPlan: some View {
+        VStack(spacing: 10) {
+            if let ends = store.yearEnds {
+                Text("Your 1-year plan renews on \(ends, format: .dateTime.day().month(.wide).year()).")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            Button { openURL(URL(string: "https://apps.apple.com/account/subscriptions")!) } label: {
+                Text("Manage subscription").font(.subheadline.weight(.medium))
+            }
+            if let price = store.price {
+                Button { Task { await store.buy() } } label: {
+                    Text("Switch to lifetime for \(price)").font(.subheadline.weight(.semibold))
+                }
+                .disabled(store.isPurchasing)
+                Text("After switching, cancel the 1-year plan so it doesn't renew.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
         }
     }

@@ -1,14 +1,22 @@
 import StoreKit
 import Observation
 
-/// Un seul achat : Foldly+, une fois pour toutes (pas d'abonnement).
+/// Foldly+ : à vie (un achat, une fois pour toutes) ou pour 1 an (abonnement qui se renouvelle).
+/// Les deux débloquent exactement la même chose.
 @Observable
 final class ClapetStore {
     static let plusID = "com.padelup.clapet.plus"
+    /// Foldly+ pour 1 an (abonnement). Tant qu'Apple ne le sert pas, l'écran d'achat ne propose que « à vie ».
+    static let yearID = "com.padelup.clapet.plus.year"
 
     var product: Product?
-    /// Foldly+ vraiment acheté.
+    var yearProduct: Product?
+    /// Foldly+ vraiment acheté (à vie).
     private(set) var owned = false
+    /// Foldly+ pour 1 an, en cours.
+    private(set) var ownedYear = false
+    /// Fin de la période en cours de l'abonnement (il se renouvelle ce jour-là, sauf s'il est arrêté).
+    private(set) var yearEnds: Date?
     var isPurchasing = false
     /// Vient d'acheter (ou d'utiliser un code) : on demande une note juste après.
     var justBought = false
@@ -29,7 +37,7 @@ final class ClapetStore {
     /// A acheté la 1.0, quand Foldly était payante : garde tout, sans repayer.
     private(set) var earlyBuyer = UserDefaults.standard.bool(forKey: "earlyBuyer")
 
-    var hasPlus: Bool { DuoFolds.paidApp || owned || earlyBuyer || (isTestBuild && simulatePlus) || Demo.plus }
+    var hasPlus: Bool { DuoFolds.paidApp || owned || ownedYear || earlyBuyer || (isTestBuild && simulatePlus) || Demo.plus }
 
     /// Appelé quand `hasPlus` change (pour prévenir les widgets).
     @ObservationIgnored var onChange: ((Bool) -> Void)?
@@ -41,7 +49,7 @@ final class ClapetStore {
             for await update in Transaction.updates {
                 if case .verified(let transaction) = update {
                     // Code d'offre ou achat terminé hors de l'app : un achat de moins de 10 min.
-                    if transaction.productID == Self.plusID, transaction.revocationDate == nil,
+                    if transaction.productID == Self.plusID || transaction.productID == Self.yearID, transaction.revocationDate == nil,
                        Date().timeIntervalSince(transaction.purchaseDate) < 600 {
                         self?.justBought = true
                     }
@@ -53,9 +61,14 @@ final class ClapetStore {
         // Achat lancé depuis la fiche App Store (achat mis en avant) : on le termine dans l'app.
         intentsTask = Task { @MainActor [weak self] in
             for await intent in PurchaseIntent.intents {
-                guard let self, intent.product.id == Self.plusID else { continue }
-                self.product = intent.product
-                await self.buy()
+                guard let self else { continue }
+                if intent.product.id == Self.plusID {
+                    self.product = intent.product
+                    await self.buy()
+                } else if intent.product.id == Self.yearID {
+                    self.yearProduct = intent.product
+                    await self.buy(year: true)
+                }
             }
         }
     }
@@ -67,12 +80,17 @@ final class ClapetStore {
     }
 
     /// Le prix affiché par l'App Store, dans la monnaie du pays.
-    var price: String? { product?.displayPrice }
+    var price: String? { Demo.offers ? "9,99 €" : product?.displayPrice }
+    var yearPrice: String? { Demo.offers ? "3,99 €" : yearProduct?.displayPrice }
+    /// Les deux offres côte à côte : seulement quand l'App Store sert les deux.
+    var hasTwoOffers: Bool { price != nil && yearPrice != nil }
 
     @MainActor
     func load() async {
-        if product == nil {
-            product = try? await Product.products(for: [Self.plusID]).first
+        if product == nil || yearProduct == nil {
+            let found = (try? await Product.products(for: [Self.plusID, Self.yearID])) ?? []
+            if let p = found.first(where: { $0.id == Self.plusID }) { product = p }
+            if let y = found.first(where: { $0.id == Self.yearID }) { yearProduct = y }
         }
         await refresh()
     }
@@ -80,14 +98,20 @@ final class ClapetStore {
     @MainActor
     func refresh() async {
         var has = false
+        var year = false
+        var ends: Date?
         for await entitlement in Transaction.currentEntitlements {
-            if case .verified(let transaction) = entitlement,
-               transaction.productID == Self.plusID,
-               transaction.revocationDate == nil {
+            guard case .verified(let transaction) = entitlement, transaction.revocationDate == nil else { continue }
+            if transaction.productID == Self.plusID {
                 has = true
+            } else if transaction.productID == Self.yearID {
+                year = true
+                ends = transaction.expirationDate
             }
         }
         owned = has
+        ownedYear = year
+        yearEnds = year ? ends : nil
         await checkEarlyBuyer()
         onChange?(hasPlus)
     }
@@ -103,10 +127,11 @@ final class ClapetStore {
         }
     }
 
+    /// `year` : l'abonnement d'1 an au lieu de l'achat à vie.
     @MainActor
-    func buy() async {
-        if product == nil { await load() }
-        guard let product else {
+    func buy(year: Bool = false) async {
+        if (year ? yearProduct : product) == nil { await load() }
+        guard let product = year ? yearProduct : product else {
             message = String(localized: "The App Store isn't answering right now. Try again in a moment.")
             return
         }
@@ -142,7 +167,7 @@ final class ClapetStore {
             message = String(localized: "Purchases can't be restored right now.")
         }
         await refresh()
-        if !owned && !earlyBuyer && message == nil {
+        if !owned && !ownedYear && !earlyBuyer && message == nil {
             message = String(localized: "No purchase to restore on this Apple Account.")
         }
     }
