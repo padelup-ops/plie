@@ -40,11 +40,16 @@ enum GiftOffer {
     /// -demoGift : la carte s'affiche même avec l'historique de démo (captures).
     static var demo: Bool { ProcessInfo.processInfo.arguments.contains("-demoGift") }
 
-    static var isOn: Bool { Date() < end }
+    /// Depuis la 1.0.33, l'app ne met plus le code en avant (ni carte, ni mention sur l'écran Foldly+, ni rappel) :
+    /// le prix de Foldly+ monte, et la moitié des acheteurs passaient par le code. Le code lui-même reste valable
+    /// sur l'App Store jusqu'au 31 décembre, comme annoncé, pour ceux qui l'ont déjà vu.
+    static let advertised = false
+
+    static var isOn: Bool { advertised && Date() < end }
 
     static func shouldShow(_ stats: ClapetStats, hasPlus: Bool, now: Date = Date()) -> Bool {
         if demo { return !hasPlus }
-        guard !hasPlus, !Demo.seeded, now < end else { return false }
+        guard advertised, !hasPlus, !Demo.seeded, now < end else { return false }
         switch UserDefaults.standard.integer(forKey: stageKey) {
         case 0: return true
         case 1: return now >= lastDay
@@ -61,6 +66,8 @@ enum GiftOffer {
     /// Le rappel du dernier jour (31 décembre, 18 h), une seule fois, sans demander l'autorisation.
     static func scheduleReminder(_ stats: ClapetStats, hasPlus: Bool) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["foldly.gift", "foldly.gift2000", "foldly.blackfriday2026"])
+        // Plus de rappel : celui déjà programmé par une version précédente est retiré.
+        guard advertised else { cancelReminder(); return }
         guard !hasPlus, !Demo.seeded else { return }
         let fire = day(12, 31, hour: 18)
         guard Date() < fire else { return }
