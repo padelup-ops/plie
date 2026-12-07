@@ -214,7 +214,7 @@ final class FocusDesk {
             // pas entendre deux sonneries (si l'app quitte l'écran d'ici là, `leaveFront` la remet).
             if !silenced, end.timeIntervalSince(now) < 2.5, UIApplication.shared.applicationState == .active {
                 silenced = true
-                UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [FocusDesk.notificationID])
+                Notices.forgetPending([FocusDesk.notificationID])
             }
             return
         }
@@ -383,13 +383,12 @@ final class FocusDesk {
     /// Toujours le même identifiant : la nouvelle remplace l'ancienne. En pause ou au repos, elle est retirée.
     private func scheduleNotification() {
         silenced = false
-        let center = UNUserNotificationCenter.current()
         // Celle qui a déjà sonné n'a plus à traîner dans le centre de notifications.
-        center.removeDeliveredNotifications(withIdentifiers: [FocusDesk.notificationID])
+        Notices.forgetDelivered([FocusDesk.notificationID])
         var left: TimeInterval = 0
         if phase != .idle, pausedRemaining == nil, let end = endsAt { left = end.timeIntervalSinceNow }
         guard left > 1 else {
-            center.removePendingNotificationRequests(withIdentifiers: [FocusDesk.notificationID])
+            Notices.forgetPending([FocusDesk.notificationID])
             return
         }
         let content = UNMutableNotificationContent()
@@ -404,7 +403,7 @@ final class FocusDesk {
         }
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: left, repeats: false)
         let request = UNNotificationRequest(identifier: FocusDesk.notificationID, content: content, trigger: trigger)
-        center.add(request, withCompletionHandler: nil)
+        Notices.add(request)
     }
 
     // MARK: Les captures

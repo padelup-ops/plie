@@ -261,7 +261,7 @@ final class TimerDesk {
         endsAt = nil
         saveTimer()
         syncCountdown()
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [TimerDesk.timerNotification])
+        Notices.forgetPending([TimerDesk.timerNotification])
     }
 
     func resume() {
@@ -281,9 +281,8 @@ final class TimerDesk {
         pausedRemaining = nil
         saveTimer()
         hideCountdown()
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [TimerDesk.timerNotification])
-        center.removeDeliveredNotifications(withIdentifiers: [TimerDesk.timerNotification])
+        Notices.forgetPending([TimerDesk.timerNotification])
+        Notices.forgetDelivered([TimerDesk.timerNotification])
     }
 
     /// Pour les captures : pose un compte à rebours figé, sans rien vérifier ni enregistrer.
@@ -374,8 +373,7 @@ final class TimerDesk {
         ringStops = nil
         if !ringSound.isEmpty { SoundBox.shared.stop(ringSound) }
         // La notification qui a sonné en même temps n'a plus rien à dire.
-        UNUserNotificationCenter.current().removeDeliveredNotifications(
-            withIdentifiers: [TimerDesk.timerNotification, TimerDesk.alarmNotification, TimerDesk.snoozeNotification])
+        Notices.forgetDelivered([TimerDesk.timerNotification, TimerDesk.alarmNotification, TimerDesk.snoozeNotification])
         switch kind {
         case .timer:
             // Le compte à rebours reste un instant sur « 00:00 », puis s'en va.
@@ -508,8 +506,7 @@ final class TimerDesk {
     /// L'alarme a changé : on oublie la répétition en cours, on recalcule la prochaine sonnerie et on reprogramme
     /// la notification.
     private func rearm() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(
-            withIdentifiers: [TimerDesk.alarmNotification, TimerDesk.snoozeNotification])
+        Notices.forgetPending([TimerDesk.alarmNotification, TimerDesk.snoozeNotification])
         snoozeUntil = nil
         if alarmEnabled {
             alarmDue = nextMatch(after: Date())
@@ -586,8 +583,7 @@ final class TimerDesk {
 
     /// La notification de fin du minuteur : remplacée à chaque départ, retirée à la pause et à l'annulation.
     private func scheduleTimer() {
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [TimerDesk.timerNotification])
+        Notices.forgetPending([TimerDesk.timerNotification])
         guard let end = endsAt else { return }
         whenAllowed { [weak self] in
             // Entre la question et la réponse, le minuteur a pu être arrêté ou relancé.
@@ -597,7 +593,7 @@ final class TimerDesk {
             let content = self.notice(title: T("Minuteur terminé", "Timer done"), body: T("Le temps est écoulé.", "Time is up."))
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
             let request = UNNotificationRequest(identifier: TimerDesk.timerNotification, content: content, trigger: trigger)
-            center.add(request, withCompletionHandler: nil)
+            Notices.add(request)
         }
     }
 
@@ -615,7 +611,7 @@ final class TimerDesk {
             let content = self.notice(title: T("Alarme", "Alarm"), body: String(format: "%02d:%02d", hour, minute))
             let trigger = UNCalendarNotificationTrigger(dateMatching: at, repeats: repeats)
             let request = UNNotificationRequest(identifier: TimerDesk.alarmNotification, content: content, trigger: trigger)
-            UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+            Notices.add(request)
         }
     }
 
@@ -627,7 +623,7 @@ final class TimerDesk {
             let content = self.notice(title: T("Alarme", "Alarm"), body: T("C'est l'heure, cette fois.", "It's time, for real now."))
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
             let request = UNNotificationRequest(identifier: TimerDesk.snoozeNotification, content: content, trigger: trigger)
-            UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+            Notices.add(request)
         }
     }
 }
