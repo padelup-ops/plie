@@ -4829,7 +4829,23 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var recentStarts: [CGPoint] = []
     private var ghostResets = 0
 
+    /// Le x exact d'un départ faux (un appui qui a « sauté » dès son premier mouvement) : un nouvel appui qui tombe
+    /// au même x au centième près vient d'iOS, pas d'un doigt.
+    private var ghostX: CGFloat?
+    private var ghostXAt: TimeInterval = 0
+
     private func ghostTouch(_ t: UITouch) -> Bool {
+        if let gx = ghostX, t.timestamp - ghostXAt < 5, abs(t.location(in: self).x - gx) < 0.05 {
+            ghostX = nil
+            recentStarts = []
+            ghostResets += 1
+            lastHits.append("fantôme x \(Int(gx)) (déjà sauté) : appui ignoré (\(ghostResets))")
+            if lastHits.count > 8 { lastHits.removeFirst() }
+            builtFor = .zero
+            setNeedsLayout()
+            resyncWindow()
+            return true
+        }
         let q = t.preciseLocation(in: nil)
         recentStarts.append(q)
         if recentStarts.count > 4 { recentStarts.removeFirst() }
@@ -5051,7 +5067,20 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 if !tr.teleported {
                     tr.teleported = true
                     teleports += 1
-                    lastHits.append("saut \(Int(lp.x)),\(Int(lp.y))→\(Int(p.x)),\(Int(p.y)) : ignoré (\(teleports))")
+                    // Le saut dès le premier mouvement d'un simple appui : c'est la place de départ qui était fausse
+                    // (Brett, Duo déplié en paysage, 7/12 : il tapait effacer, iOS posait le doigt à x 465 sur « n » puis
+                    // le faisait sauter à 610). On n'écrit rien plutôt qu'une mauvaise lettre, et les appuis suivants
+                    // au même x exact sont ignorés tout de suite.
+                    let bogus = tr.points.count <= 1 && !tr.glide && !tr.swipe && !tr.cursorMode
+                    if bogus {
+                        tr.done = true
+                        tr.longTimer?.invalidate()
+                        tr.repeatTimer?.invalidate()
+                        setPressed(tr.index, false)
+                        ghostX = tr.start.x
+                        ghostXAt = t.timestamp
+                    }
+                    lastHits.append("saut \(Int(lp.x)),\(Int(lp.y))→\(Int(p.x)),\(Int(p.y)) : \(bogus ? "appui annulé" : "ignoré") (\(teleports))")
                     if lastHits.count > 8 { lastHits.removeFirst() }
                     resyncWindow()
                 }
