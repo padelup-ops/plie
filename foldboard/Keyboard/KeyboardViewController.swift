@@ -321,6 +321,7 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         if let c = canvas { heightConstraint?.constant = c.preferredHeight }
     }
     var kbNeedsGlobe: Bool { needsInputModeSwitchKey }
+    var kbInputController: UIInputViewController? { self }
     var kbFullAccess: Bool { hasFullAccess }
     var kbReturnType: UIReturnKeyType { textDocumentProxy.returnKeyType ?? .default }
     func kbRecheckPro(_ done: @escaping (Bool) -> Void) {

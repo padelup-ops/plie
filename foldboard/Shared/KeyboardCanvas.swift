@@ -23,10 +23,13 @@ protocol KBInput: AnyObject {
     func kbRecheckPro(_ done: @escaping (Bool) -> Void)
     /// Ce que fait « retour » dans ce champ (rechercher, envoyer, aller…).
     var kbReturnType: UIReturnKeyType { get }
+    /// Le contrôleur du clavier d'iOS, pour confier le globe à la méthode d'Apple (nil dans l'app).
+    var kbInputController: UIInputViewController? { get }
 }
 
 extension KBInput {
     var kbReturnType: UIReturnKeyType { .default }
+    var kbInputController: UIInputViewController? { nil }
 }
 
 /// Images système déjà dessinées : un pli ne recharge pas une nouvelle loupe, un nouveau globe, etc.
@@ -209,6 +212,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private let hideButton = UIButton(type: .system)
     /// Petit clavier : le globe et les emojis sont ici, pour laisser la place à l'espace.
     private let globeButton = UIButton(type: .system)
+    /// Posé sur la touche globe : le changement de clavier passe par la méthode d'Apple (handleInputModeList), celle
+    /// de leurs exemples, qui gère aussi l'appui long (liste des claviers). Avec advanceToNextInputMode, iOS 27
+    /// plantait l'app ouverte en passant à son clavier (« index 43 beyond bounds », Notes et Messages, 7/12).
+    private let globeOverlay = UIButton(type: .custom)
+    private var globeWired: Bool { globeTarget != nil }
+    /// Le contrôleur relié au globe : iOS change de contrôleur à chaque pli ou rotation (le clavier, lui, reste).
+    private weak var globeTarget: UIInputViewController?
     private let emojiButton = UIButton(type: .system)
     /// Le presse-papier, toujours en vue dans la barre du haut.
     private let clipButton = UIButton(type: .system)
@@ -1118,7 +1128,16 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             self.chooseOpenLayout(self.layoutSwitch.selectedSegmentIndex)
         }, for: .valueChanged)
         globeButton.setImage(UIImage(systemName: "globe"), for: .normal)
-        globeButton.addAction(UIAction { [weak self] _ in self?.globeTapped() }, for: .touchUpInside)
+        globeButton.addAction(UIAction { [weak self] _ in
+            guard let self, !self.globeWired else { return }
+            self.globeTapped()
+        }, for: .touchUpInside)
+        globeOverlay.isHidden = true
+        globeOverlay.addAction(UIAction { [weak self] _ in self?.globePrepare() }, for: .touchDown)
+        globeOverlay.addAction(UIAction { [weak self] _ in self?.globePressed(true) }, for: [.touchDown, .touchDragEnter])
+        globeOverlay.addAction(UIAction { [weak self] _ in self?.globePressed(false) },
+                               for: [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit])
+        addSubview(globeOverlay)
         emojiButton.setImage(UIImage(systemName: "face.smiling"), for: .normal)
         emojiButton.addAction(UIAction { [weak self] _ in
             guard let self else { return }
@@ -1276,6 +1295,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         }
         appearedAt = now
         visible = true
+        wireGlobe()
+        setNeedsLayout()
         pausedHidden = false
         resetGestures()
         // La mesure de fluidité (une image sur deux à 120 Hz) ne tourne plus en permanence : elle empêchait l'écran
@@ -2616,6 +2637,51 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// Le globe : on passe à un autre clavier. Au retour (dans les deux minutes), Foldboard revient exactement là
     /// où il était, sans relire l'inclinaison (c'est en tendant le pouce vers le globe qu'on penche le téléphone).
     private static let globeKey = "foldboard.globeAt"
+    /// Le globe confié à Apple : relie la touche (et le globe de la barre) à handleInputModeList, une seule fois.
+    private func wireGlobe() {
+        let vc = input?.kbInputController
+        guard vc !== globeTarget else { return }
+        let sel = #selector(UIInputViewController.handleInputModeList(from:with:))
+        globeOverlay.removeTarget(nil, action: sel, for: .allTouchEvents)
+        globeButton.removeTarget(nil, action: sel, for: .allTouchEvents)
+        globeTarget = vc
+        guard let vc else { return }
+        globeOverlay.addTarget(vc, action: sel, for: .allTouchEvents)
+        globeButton.addTarget(vc, action: sel, for: .allTouchEvents)
+        if !globePrepWired {
+            globePrepWired = true
+            globeButton.addAction(UIAction { [weak self] _ in self?.globePrepare() }, for: .touchDown)
+        }
+    }
+    private var globePrepWired = false
+
+    /// La zone d'appui Apple suit la touche globe du clavier (cachée s'il n'y en a pas).
+    private func placeGlobeOverlay() {
+        wireGlobe()
+        guard globeWired, let c = cells.first(where: { if case .globe = $0.view.spec.kind { return true }; return false }),
+              !c.view.isHidden, c.frame.width > 4 else {
+            globeOverlay.isHidden = true
+            return
+        }
+        globeOverlay.frame = c.frame
+        globeOverlay.isHidden = false
+        bringSubviewToFront(globeOverlay)
+    }
+
+    private func globePressed(_ on: Bool) {
+        guard let i = cells.firstIndex(where: { if case .globe = $0.view.spec.kind { return true }; return false }) else { return }
+        setPressed(i, on)
+        if on { KBFeedback.shared.tap(sound: eff.sound, haptics: eff.haptics) }
+    }
+
+    /// Avant que Apple change de clavier : on note l'heure du départ et on rend ce qui pèse.
+    private func globePrepare() {
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.globeKey)
+        KBCrashNote.step("globe (méthode d'Apple) · \(gripContext) · \(Int(bounds.width))×\(Int(bounds.height))")
+        trimMemory(flush: false)
+        NeuralSwipe.release()
+    }
+
     private func globeTapped() {
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.globeKey)
         // Avant de partir, on rend ce qui pèse : pendant le passage, iOS photographie ce clavier et prépare le
@@ -3122,6 +3188,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        defer { placeGlobeOverlay() }
         if let sheet = barSheet, !sheet.isHidden {
             sheet.frame = bounds
             bringSubviewToFront(sheet)
