@@ -1,0 +1,25 @@
+== duo-16-zen-plein
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/duo-16-zen-plein-primary-1.png
+== duo-17-minuteur
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/duo-17-minuteur-primary-1.png
+== duo-33-assistant-heure
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/duo-33-assistant-heure-primary-1.png
+== duo-34-assistant-minuteur
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/duo-34-assistant-minuteur-primary-1.png
+== duo-8f-pose-plein
+== iphone-16-zen-plein
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/iphone-16-zen-plein-primary.png
+== iphone-17-minuteur
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/iphone-17-minuteur-primary.png
+== iphone-33-assistant-heure
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/iphone-33-assistant-heure-primary.png
+== iphone-34-assistant-minuteur
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/out/iphone-34-assistant-minuteur-primary.png

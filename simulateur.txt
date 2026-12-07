@@ -1,0 +1,5 @@
+duo : iPhone Duo | com.apple.CoreSimulator.SimDeviceType.iPhone-Duo | com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4
+180.0
+New Device Orientation: portrait
+bloqué sur duo-8f-pose-plein : simulateur relancé
+iphone : iPhone 17 Pro Max | com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max | com.apple.CoreSimulator.SimRuntime.iOS-27-2

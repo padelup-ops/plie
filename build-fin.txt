@@ -1,0 +1,40 @@
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo -create /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/arm64/Binary/FoldView /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/x86_64/Binary/FoldView -output /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/FoldView
+
+CopySwiftLibs /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app (in target 'FoldView' from project 'FoldView')
+    cd /Users/runner/work/plie/plie/foldview
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/FoldView.debug.dylib --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/Frameworks --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/PlugIns --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/SystemExtensions --scan-folder /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.CI7kD1/Metal.xctoolchain --toolchain /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+ExtractAppIntentsMetadata (in target 'FoldView' from project 'FoldView')
+    cd /Users/runner/work/plie/plie/foldview
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.CI7kD1/Metal.xctoolchain --module-name FoldView --sdk-root /Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk --xcode-version 27A9275 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.padelup.foldview --output /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app --target-triple arm64-apple-ios17.0-simulator --target-triple x86_64-apple-ios17.0-simulator --binary-file /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/FoldView --dependency-file /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/arm64/FoldView_dependency_info.dat --dependency-file /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/x86_64/FoldView_dependency_info.dat --stringsdata-file /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --stringsdata-file /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/x86_64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/arm64/FoldView.SwiftFileList --source-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/x86_64/FoldView.SwiftFileList --metadata-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/FoldView.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/FoldView.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/arm64/FoldView.SwiftConstValuesFileList --swift-const-vals-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/Objects-normal/x86_64/FoldView.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-07 22:37:40.017 appintentsmetadataprocessor[6056:21501] Starting appintentsmetadataprocessor export
+2026-12-07 22:37:40.021 appintentsmetadataprocessor[6056:21501] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+AppIntentsSSUTraining (in target 'FoldView' from project 'FoldView')
+    cd /Users/runner/work/plie/plie/foldview
+    /Applications/Xcode_27.1.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/Info.plist --temp-dir-path /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/ssu --bundle-id com.padelup.foldview --product-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app --extracted-metadata-path /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/Metadata.appintents --metadata-file-list /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/FoldView.build/Debug-iphonesimulator/FoldView.build/FoldView.DependencyMetadataFileList --source-file /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app/Info.plist --archive-ssu-assets
+2026-12-07 22:37:40.092 appintentsnltrainingprocessor[6057:21503] Parsing options for appintentsnltrainingprocessor
+2026-12-07 22:37:40.093 appintentsnltrainingprocessor[6057:21503] Starting AppIntents SSU YAML Generation
+2026-12-07 22:37:40.099 appintentsnltrainingprocessor[6057:21503] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app (in target 'FoldView' from project 'FoldView')
+    cd /Users/runner/work/plie/plie/foldview
+    builtin-RegisterExecutionPolicyException /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app
+
+Validate /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app (in target 'FoldView' from project 'FoldView')
+    cd /Users/runner/work/plie/plie/foldview
+    builtin-validationUtility /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app (in target 'FoldView' from project 'FoldView')
+    cd /Users/runner/work/plie/plie/foldview
+    /usr/bin/touch -c /Users/runner/work/plie/plie/build/Build/Products/Debug-iphonesimulator/FoldView.app
+
+PruneExplicitPrecompiledModules /Users/runner/work/plie/plie/build/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/plie/plie/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+** BUILD SUCCEEDED **
+
