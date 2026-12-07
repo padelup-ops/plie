@@ -352,6 +352,9 @@ def support(t):
         ("La profondeur me paraît fausse", "À « Force de l'effet × 1 », la perspective est exacte : c'est le réglage le plus convaincant. Sans capteur de profondeur, étalonne la distance avec « Je suis à 55 cm de l'écran ».")
         if fr else
         ("The depth feels wrong", "At “Effect strength × 1” the perspective is exact: it is the most convincing setting. Without a depth sensor, calibrate distance with “I'm 55 cm from the screen”."),
+        ("Le personnage ne m'entend pas ou ne discute pas", "Touche-le, ou le bouton du micro, puis parle. Vérifie que le micro et la reconnaissance vocale sont autorisés dans Réglages > FoldHolo. Sans rien de plus, il donne l'heure et la date, et lance le minuteur ou la concentration. Pour tenir une conversation, il lui faut Apple Intelligence, activé dans Réglages, sur un iPhone compatible avec iOS 26 ou plus récent.")
+        if fr else
+        ("The character does not hear me, or does not chat", "Touch it, or the microphone button, then speak. Check that the microphone and speech recognition are allowed in Settings > FoldHolo. With nothing more, it tells the time and the date, and starts the timer or a focus session. To hold a conversation it needs Apple Intelligence, turned on in Settings, on a compatible iPhone with iOS 26 or later."),
         ("Restaurer mes achats", "Boutique > Restaurer les achats. Les achats sont liés à ton compte Apple : pas de compte à créer.")
         if fr else
         ("Restore my purchases", "Shop > Restore purchases. Purchases are tied to your Apple account: there is no account to create."),
