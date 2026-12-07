@@ -83,6 +83,28 @@ if MODE == "probe":
     show("points de prix (extrait)", call("GET", f"/v2/inAppPurchases/{iap_id}/pricePoints?filter[territory]=FRA&limit=3"))
     sys.exit(0)
 
+if MODE == "stop":
+    # Coupe un code réutilisable (CUSTOM) : il n'est plus accepté, l'offre et les autres codes ne bougent pas.
+    if not CUSTOM: sys.exit("ÉCHEC stop : CUSTOM vide")
+    found = 0
+    for o in offers.get("data", []):
+        for c in call("GET", f"/v1/inAppPurchaseOfferCodes/{o['id']}/customCodes?limit=50").get("data", []):
+            a = c["attributes"]
+            if (a.get("customCode") or "").upper() != CUSTOM: continue
+            found += 1
+            print(f"AVANT {a.get('customCode')} · offre {o['attributes'].get('name')!r} · actif {a.get('active')} · expire {a.get('expirationDate')}")
+            if a.get("active"):
+                r = call("PATCH", f"/v1/inAppPurchaseOfferCodeCustomCodes/{c['id']}",
+                         {"data": {"type": "inAppPurchaseOfferCodeCustomCodes", "id": c["id"], "attributes": {"active": False}}})
+                if r.get("error"): print("ÉCHEC", r["error"], r.get("detail", "")[:600])
+            after = call("GET", f"/v1/inAppPurchaseOfferCodeCustomCodes/{c['id']}").get("data", {}).get("attributes", {})
+            print(f"APRÈS {after.get('customCode')} · actif {after.get('active')}")
+    print("CODES TROUVÉS", found)
+    sys.exit(0)
+
+if MODE not in ("fetch", "create"):
+    sys.exit("ÉCHEC mode inconnu : " + MODE)
+
 if MODE == "fetch":
     ex = [o for o in offers.get("data", []) if o["attributes"].get("name") == NAME]
     if not ex: sys.exit("ÉCHEC offre introuvable : " + NAME)
