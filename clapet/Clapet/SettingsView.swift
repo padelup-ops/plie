@@ -167,7 +167,14 @@ struct SettingsView: View {
                         Label { Text("Widget style") } icon: { SIcon("circle.lefthalf.filled", .gray) }
                     }
                     Toggle(isOn: Binding(get: { model.stats.widgetTotalFirst }, set: { model.setWidgetTotalFirst($0) })) {
-                        Label { Text("All-time total first in the medium widget") } icon: { SIcon("sum", .gray) }
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("All-time total first")
+                                Text("On the home screen and in the medium widget")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: { SIcon("sum", .gray) }
                     }
                     if Christmas.season {
                         Toggle(isOn: $christmasOn) {

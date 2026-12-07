@@ -169,14 +169,15 @@ struct MinimalHomeView: View {
 
     private var hero: some View {
         let s = model.stats
+        let totalFirst = s.widgetTotalFirst
         return VStack(spacing: 10) {
-            Text("\(FoldUnit.shown(s.today))")
+            Text("\(FoldUnit.shown(totalFirst ? s.totalCloses : s.today))")
                 .font(.system(size: 128, weight: .ultraLight))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.25), value: s.today)
+                .animation(.easeOut(duration: 0.25), value: s.totalCloses)
                 .overlay(alignment: .topTrailing) {
                     Text("+1")
                         .font(.callout)
@@ -193,10 +194,16 @@ struct MinimalHomeView: View {
                 }
                 .onLongPressGesture { showAdjust = true }
                 .accessibilityHint(Text("Touch and hold to adjust the count"))
-            Text("folds today")
+            (totalFirst ? Text("folds in total") : Text("folds today"))
                 .font(.subheadline)
                 .tracking(0.6)
                 .foregroundStyle(.secondary)
+            if totalFirst {
+                Text("\(FoldUnit.shown(s.today)) today")
+                    .font(.title3.weight(.light))
+                    .monospacedDigit()
+                    .padding(.top, 6)
+            }
             status
                 .font(.subheadline)
                 .foregroundStyle(.primary)

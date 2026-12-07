@@ -1032,3 +1032,7 @@
 "Your automations send “closed” and “opened” at the same time." = "Ваши автоматизации отправляют «закрыт» и «открыт» одновременно.";
 "In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "В Быстрых командах откройте каждую автоматизацию Foldly и нажмите на синие слова: оставьте только **Закрыт** для «Засчитать закрытие» и только **Открыт** для «Засчитать открытие». Также выберите **Запускать сразу**.";
 "Fix automatic counting" = "Исправить автоматический подсчёт";
+"All-time total first" = "Сначала общий итог";
+"On the home screen and in the medium widget" = "На главном экране и в среднем виджете";
+"in total" = "всего";
+"folds in total" = "закрытий всего";

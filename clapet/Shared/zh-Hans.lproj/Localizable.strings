@@ -1049,3 +1049,7 @@
 "Your automations send “closed” and “opened” at the same time." = "你的自动化同时发送了“合上”和“打开”。";
 "In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "在“快捷指令”中打开每个 Foldly 自动化并轻点蓝色文字：“计数一次折叠”只保留**合上**，“计数一次打开”只保留**打开**。同时选择**立即运行**。";
 "Fix automatic counting" = "修复自动计数";
+"All-time total first" = "先显示累计总数";
+"On the home screen and in the medium widget" = "在主屏幕和中号小组件中";
+"in total" = "次（累计）";
+"folds in total" = "累计折叠次数";

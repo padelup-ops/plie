@@ -1049,3 +1049,7 @@
 "Your automations send “closed” and “opened” at the same time." = "Tes automatisations envoient « fermé » et « ouvert » en même temps.";
 "In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "Dans Raccourcis, ouvre chaque automatisation Foldly et touche les mots en bleu : garde seulement **Fermé** pour Compter un pli, et seulement **Ouvert** pour Compter une ouverture. Choisis aussi **Exécuter immédiatement**.";
 "Fix automatic counting" = "Corriger le comptage automatique";
+"All-time total first" = "Total depuis toujours en premier";
+"On the home screen and in the medium widget" = "Sur l'accueil et dans le widget moyen";
+"in total" = "au total";
+"folds in total" = "plis au total";

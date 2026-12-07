@@ -480,14 +480,16 @@ struct NightHomeView: View {
     }
 
     private var bigNumber: some View {
+        let totalFirst = model.stats.widgetTotalFirst
+        return VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Text("\(FoldUnit.shown(model.stats.today))")
+            Text("\(FoldUnit.shown(totalFirst ? model.stats.totalCloses : model.stats.today))")
                 .font(.system(size: 112, weight: .light, design: DFLook.current == .aurora ? .rounded : .default))
                 .monospacedDigit()
                 .foregroundStyle(DFLook.current == .aurora ? AnyShapeStyle(Aurora.glow) : AnyShapeStyle(.primary))
                 .shadow(color: DFLook.current == .aurora ? Aurora.teal.opacity(0.55) : .clear, radius: 18)
                 .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.25), value: model.stats.today)
+                .animation(.easeOut(duration: 0.25), value: model.stats.totalCloses)
                 .overlay(alignment: .topTrailing) {
                     Text("+1")
                         .font(.title3.weight(.semibold))
@@ -496,12 +498,19 @@ struct NightHomeView: View {
                         .opacity(bump ? 1 : 0)
                         .allowsHitTesting(false)
                 }
-            Text("folds")
+            (totalFirst ? Text("in total") : Text("folds"))
                 .font(.system(size: 30))
                 .foregroundStyle(.secondary)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.5)
+            if totalFirst {
+                Text("\(FoldUnit.shown(model.stats.today)) today")
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
         .contentShape(Rectangle())
         .onLongPressGesture { showAdjust = true }
         .accessibilityElement(children: .combine)

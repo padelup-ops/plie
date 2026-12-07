@@ -1049,3 +1049,7 @@
 "Your automations send “closed” and “opened” at the same time." = "オートメーションが「閉じた」と「開いた」を同時に送っています。";
 "In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "ショートカットで Foldly の各オートメーションを開き、青い文字をタップしてください。「1回カウント」は**閉じた**だけ、「開いた回数をカウント」は**開いた**だけを残します。**すぐに実行**も選んでください。";
 "Fix automatic counting" = "自動カウントを直す";
+"All-time total first" = "累計を先に表示";
+"On the home screen and in the medium widget" = "ホーム画面と中サイズのウィジェットで";
+"in total" = "回（累計）";
+"folds in total" = "累計回数";

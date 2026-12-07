@@ -88,6 +88,8 @@ struct ClassicHomeView: View {
                 VStack(spacing: 14) {
                     if model.stats.autoLast == nil && !Demo.seeded { autoBanner }
                     if model.autoSilent || model.autoTogether { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, together: model.autoTogether, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
+                    // « Total depuis toujours en premier » (idée de tio 41) : la carte du total passe devant.
+                    if model.stats.widgetTotalFirst { lifetime }
                     today
                     if !foldboardPromoHidden && PromoSlot.shouldShow {
                         ClassicCard {
@@ -186,7 +188,7 @@ struct ClassicHomeView: View {
                     timeOpen
                     week
                     hours
-                    lifetime
+                    if !model.stats.widgetTotalFirst { lifetime }
                     hingeHealth
                     more
                     footnote

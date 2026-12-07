@@ -271,15 +271,15 @@ do {
     let flagged = pairs.together
     // Bien réglé : des plis et des ouvertures espacés, avec un coup d'œil rapide de temps en temps.
     var normal = AutoHealth()
-    var t: TimeInterval = 0
+    var clock: TimeInterval = 0
     for i in 0..<10 {
-        normal.autoClose(sec(t)); t += i == 3 ? 3 : 600
-        normal.autoOpen(sec(t)); t += 900
+        normal.autoClose(sec(clock)); clock += i == 3 ? 3 : 600
+        normal.autoOpen(sec(clock)); clock += 900
     }
     let normalOK = !normal.together
-    let saved = (try? JSONDecoder().decode(AutoHealth.self, from: JSONEncoder().encode(pairs)))?.together == true
-    check("automatisation : fermé et ouvert ensemble", togetherTest && quickBoth && notYet && flagged && normalOK && saved,
-          "test \(togetherTest), vrai geste rapide \(quickBoth), pas encore \(notYet), repéré \(flagged), bien réglé \(normalOK), sauvegarde \(saved)")
+    let pairsSaved = (try? JSONDecoder().decode(AutoHealth.self, from: JSONEncoder().encode(pairs)))?.together == true
+    check("automatisation : fermé et ouvert ensemble", togetherTest && quickBoth && notYet && flagged && normalOK && pairsSaved,
+          "test \(togetherTest), vrai geste rapide \(quickBoth), pas encore \(notYet), repéré \(flagged), bien réglé \(normalOK), sauvegarde \(pairsSaved)")
 }
 
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
