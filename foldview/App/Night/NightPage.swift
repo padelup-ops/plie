@@ -24,7 +24,7 @@ struct NightPage: View {
                 mainSwitch(pro: pro)
             } footer: {
                 if !pro {
-                    Text(T("Le mode nuit fait partie de FoldView Pro.", "Night mode is part of FoldView Pro."))
+                    Text(T("Le mode nuit fait partie de FoldHolo Pro.", "Night mode is part of FoldHolo Pro."))
                 }
             }
 

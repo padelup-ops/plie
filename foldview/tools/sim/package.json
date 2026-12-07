@@ -2,7 +2,7 @@
   "name": "foldview-sim",
   "private": true,
   "type": "module",
-  "description": "FoldView Clock : simulation de l'effet sur un iPhone Duo en 3D, et captures.",
+  "description": "FoldHolo : simulation de l'effet sur un iPhone Duo en 3D, et captures.",
   "dependencies": {
     "three": "0.160.0"
   }

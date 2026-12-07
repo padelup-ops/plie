@@ -40,6 +40,19 @@ final class ImportedModel: Placeable {
     private let turntable = SCNNode()
     private var angle: Float = 0
 
+    /// La hauteur du modèle dans son propre repère, après mise à l'échelle.
+    let height: Float
+    /// La diagonale de son empreinte au sol, après mise à l'échelle.
+    let girth: Float
+
+    /// L'orientation donnée au doigt dans la scène vide : autour de la verticale, et bascule vers le spectateur (radians).
+    private var handYaw: Float = 0
+    private var handTilt: Float = 0
+    /// L'élan laissé par un geste lancé, en radians par seconde.
+    var fling: Float = 0
+    /// L'orientation a changé : à reposer à la prochaine image.
+    private var dirty = false
+
     /// Pourquoi un fichier n'a rien donné.
     enum Failure: Error {
         /// SceneKit ne sait pas le lire.
@@ -52,12 +65,21 @@ final class ImportedModel: Placeable {
     struct Loaded: @unchecked Sendable {
         fileprivate let node: SCNNode
         let triangles: Int
+        let height: Float
+        let girth: Float
     }
 
     init(_ loaded: Loaded, spins: Bool) {
         self.spins = spins
         triangles = loaded.triangles
-        turntable.addChildNode(loaded.node)
+        height = loaded.height
+        girth = loaded.girth
+        // L'objet tourne autour de son centre, pas de ses pieds : le plateau est à mi-hauteur, l'objet redescendu d'autant.
+        let seat = SCNNode()
+        seat.simdPosition = Vec3(0, -height / 2, 0)
+        seat.addChildNode(loaded.node)
+        turntable.simdPosition = Vec3(0, height / 2, 0)
+        turntable.addChildNode(seat)
         node.addChildNode(turntable)
     }
 
@@ -68,23 +90,59 @@ final class ImportedModel: Placeable {
         var place: Placement = placement ?? anchors.spot(slot)
         place.scale *= anchors.showcase
         node.simdTransform = anchors.transform(place)
+        // Hors de la scène vide, l'objet se remet droit.
+        if anchors.showcase <= 1, handYaw != 0 || handTilt != 0 || fling != 0 { resetHand() }
+    }
+
+    /// Le doigt fait tourner l'objet. La bascule s'arrête avant l'horizontale : au-delà, on ne sait plus où est le haut.
+    func turnByHand(yaw: Float, tilt: Float) {
+        handYaw = (handYaw + yaw).truncatingRemainder(dividingBy: 2 * Float.pi)
+        handTilt = max(-1.35, min(1.35, handTilt + tilt))
+        fling = 0
+        dirty = true
+    }
+
+    /// L'objet se remet droit, de face.
+    func resetHand() {
+        handYaw = 0
+        handTilt = 0
+        fling = 0
+        dirty = true
     }
 
     func update(_ frame: RoomFrame) {
         let turn: Float = 2 * Float.pi
         let dt: Float = min(frame.dt, 0.1)
+        var moved = false
         if spins {
             angle += dt * ImportedModel.spinRate
             if angle >= turn { angle -= turn }
+            moved = true
         } else if angle != 0 {
             // Le présentoir s'arrête : l'objet revient de face par le plus court, là où l'utilisateur l'a orienté.
             let target: Float = angle > Float.pi ? turn : 0
             angle += (target - angle) * min(1, dt * 4)
             if abs(target - angle) < 0.002 { angle = 0 }
-        } else {
-            return
+            moved = true
         }
-        turntable.simdEulerAngles = Vec3(0, angle, 0)
+        // L'élan lancé par le doigt.
+        if fling != 0 {
+            handYaw = (handYaw + fling * dt).truncatingRemainder(dividingBy: 2 * Float.pi)
+            fling *= exp(-1.6 * dt)
+            if abs(fling) < 0.05 { fling = 0 }
+            moved = true
+        }
+        guard moved || dirty else { return }
+        dirty = false
+        pose()
+    }
+
+    /// Oriente l'objet : le présentoir, puis ce que le doigt a ajouté.
+    private func pose() {
+        // Basculé, l'objet passerait à travers le sol : il se soulève juste assez pour que son point le plus bas le frôle.
+        let lift: Float = max(0, height / 2 * (cos(handTilt) - 1) + girth / 2 * abs(sin(handTilt)))
+        turntable.simdPosition = Vec3(0, height / 2 + lift, 0)
+        turntable.simdOrientation = simd_quatf(angle: handTilt, axis: Vec3(1, 0, 0)) * simd_quatf(angle: angle + handYaw, axis: Vec3(0, 1, 0))
     }
 
     // MARK: Lire un fichier
@@ -177,7 +235,10 @@ final class ImportedModel: Placeable {
         let foot = Vec3((low.x + high.x) / 2, low.y, (low.z + high.z) / 2)
         fitted.simdScale = Vec3(repeating: scale)
         fitted.simdPosition = foot * (-scale)
-        return Loaded(node: fitted, triangles: triangles)
+        // Hauteur et diagonale de l'empreinte, après mise à l'échelle.
+        let height: Float = extent.y * scale
+        let girth: Float = (extent.x * extent.x + extent.z * extent.z).squareRoot() * scale
+        return Loaded(node: fitted, triangles: triangles, height: height, girth: girth)
     }
 
     /// Parcourt un nœud et ses descendants, sans entrer dans ce qui est caché.

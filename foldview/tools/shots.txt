@@ -34,6 +34,7 @@ all | 32-assistant-parle | -lang fr -skipIntro YES -elevation 70 -time 10:09 -de
 all | 33-assistant-heure | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -assistant ask:Quelle_heure_est-il
 all | 34-assistant-minuteur | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -pro YES -assistant ask:Mets_un_minuteur_de_vingt-cinq_minutes
 all | 35-panneau-assistant | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor zen -clock flip -panel assistant
+all | 29-objet-penche | -lang fr -skipIntro YES -elevation 70 -time 10:09 -decor studio -clock flip -models YES -modelPose 40,32
 duo | @orient | portrait
 # iPhone Duo à moitié plié : la pièce est vue par les deux moitiés de l'écran (« pose »), puis fermé (« ferme »).
 duo | 8-pose-zen | -lang fr -skipIntro YES -stand YES -hinge 110 -decor zen -clock flip -time 10:09
@@ -44,6 +45,7 @@ duo | 8e-pose-nuit | -lang fr -skipIntro YES -stand YES -hinge 100 -time 22:41 -
 duo | 8f-pose-plein | -lang fr -skipIntro YES -stand YES -hinge 110 -time 10:09 -decor zen -clock analog -aquarium YES -companion wave
 duo | 8g-pose-neon | -lang fr -skipIntro YES -stand YES -hinge 110 -time 23:07 -decor neon -clock neon
 duo | 8h-pose-vide | -lang fr -skipIntro YES -stand YES -hinge 110 -time 10:09 -decor studio -clock flip -models YES
+duo | 8l-pose-penche | -lang fr -skipIntro YES -stand YES -hinge 110 -time 10:09 -decor studio -clock flip -models YES -modelPose 40,32
 duo | 8i-pose-objet | -lang fr -skipIntro YES -stand YES -hinge 110 -time 10:09 -decor zen -clock analog -models YES
 duo | 8j-pose-haut | -lang fr -skipIntro YES -stand YES -hinge 110 -time 10:09 -decor zen -clock flip -eye 0,31,26
 duo | 8k-pose-halloween | -lang fr -skipIntro YES -stand YES -hinge 110 -time 03:20 -decor halloween -clock blocks -eye 0,31,26

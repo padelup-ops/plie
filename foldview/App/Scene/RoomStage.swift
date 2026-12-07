@@ -112,29 +112,34 @@ final class RoomStage {
         return eye + direction * t
     }
 
-    /// Le doigt est-il sur cet objet ? Le rayon qui part de l'œil et passe sous le doigt frôle-t-il son milieu :
-    /// `height` au-dessus de sa place, à moins de `reach` (les deux dans le repère de l'objet) ? `u`, `v`, `deck` :
-    /// comme pour `point(under:)`.
-    func touches(_ key: String, under u: Float, _ v: Float, deck: Bool = false, height: Float, reach: Float) -> Bool {
-        guard let anchors, let place = placement(of: key) else { return false }
+    /// Le rayon qui part de l'œil et passe par ce point de l'écran (`u`, `v` : de 0 à 1 sur la fenêtre, depuis son coin
+    /// bas gauche). Sert à savoir quel objet est sous le doigt.
+    func ray(under u: Float, _ v: Float, deck: Bool = false) -> (origin: Vec3, direction: Vec3)? {
+        guard let anchors else { return nil }
         let (eye, raised) = rig.viewpoint()
         var window = raised
         if deck {
-            guard let lower = anchors.layout.deck else { return false }
+            guard let lower = anchors.layout.deck else { return nil }
             window = lower
         }
+        let direction: Vec3 = window.point(u: u, v: v) - eye
+        let length: Float = simd_length(direction)
+        guard length > 1e-6 else { return nil }
+        return (eye, direction / length)
+    }
+
+    /// Le doigt est-il sur cet objet ? Le rayon qui passe sous le doigt frôle-t-il son milieu : `height` au-dessus de sa
+    /// place, à moins de `reach` (les deux dans le repère de l'objet) ? `u`, `v`, `deck` : comme pour `ray(under:)`.
+    func touches(_ key: String, under u: Float, _ v: Float, deck: Bool = false, height: Float, reach: Float) -> Bool {
+        guard let anchors, let place = placement(of: key), let aim = ray(under: u, v, deck: deck) else { return false }
         let pose: simd_float4x4 = anchors.transform(place)
         let up: SIMD4<Float> = pose.columns.1
         let size: Float = simd_length(Vec3(up.x, up.y, up.z))
         let middle: SIMD4<Float> = pose * SIMD4<Float>(0, height, 0, 1)
-        let toMiddle: Vec3 = Vec3(middle.x, middle.y, middle.z) - eye
-        let through: Vec3 = window.point(u: u, v: v) - eye
-        let reachLength: Float = simd_length(through)
-        guard reachLength > 1e-6 else { return false }
-        let direction: Vec3 = through / reachLength
-        let along: Float = simd_dot(toMiddle, direction)
+        let toMiddle: Vec3 = Vec3(middle.x, middle.y, middle.z) - aim.origin
+        let along: Float = simd_dot(toMiddle, aim.direction)
         guard along > 0 else { return false }
-        let miss: Float = simd_length(toMiddle - direction * along)
+        let miss: Float = simd_length(toMiddle - aim.direction * along)
         return miss <= reach * size
     }
 }

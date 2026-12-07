@@ -81,6 +81,8 @@ struct ModelsPage: View {
                 Text(T("Formats : USDZ (le plus sûr), USD, SCN, OBJ, DAE. 60 Mo au plus par fichier.",
                        "Formats: USDZ (the safest), USD, SCN, OBJ, DAE. Up to 60 MB per file."))
                 Label(T("Tes fichiers restent sur cet appareil.", "Your files stay on this device."), systemImage: "lock.shield")
+                Text(T("Dans la scène vide, tes objets se manipulent au doigt : glisse pour les faire tourner, pince pour les agrandir, appuie un instant puis glisse pour les déplacer, touche deux fois pour les remettre droits.",
+                       "In the empty scene you handle your objects with your fingers: drag to turn them, pinch to resize, press for a moment then drag to move them, double-tap to set them upright again."))
             }
         }
     }

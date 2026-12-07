@@ -1,4 +1,4 @@
-# Site de FoldView Clock : pages fixes écrites par tools/site.py, images rendues par tools/sim/capture.mjs.
+# Site de FoldHolo : pages fixes écrites par tools/site.py, images rendues par tools/sim/capture.mjs.
 [build]
   publish = "."
 

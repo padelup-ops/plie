@@ -136,11 +136,11 @@ final class AssistantDesk {
     private func failed(_ failure: SpeechEar.Failure) {
         switch failure {
         case .microphoneDenied:
-            notice = T("Le micro est refusé. Autorise-le dans Réglages > FoldView Clock.",
-                       "The microphone is denied. Allow it in Settings > FoldView Clock.")
+            notice = T("Le micro est refusé. Autorise-le dans Réglages > FoldHolo.",
+                       "The microphone is denied. Allow it in Settings > FoldHolo.")
         case .speechDenied:
-            notice = T("La reconnaissance vocale est refusée. Autorise-la dans Réglages > FoldView Clock.",
-                       "Speech recognition is denied. Allow it in Settings > FoldView Clock.")
+            notice = T("La reconnaissance vocale est refusée. Autorise-la dans Réglages > FoldHolo.",
+                       "Speech recognition is denied. Allow it in Settings > FoldHolo.")
         case .notOnDevice:
             notice = T("Cet appareil ne sait pas reconnaître le français sans Internet : je n'écoute pas.",
                        "This device cannot recognise English offline, so I am not listening.")

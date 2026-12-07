@@ -1,4 +1,4 @@
-"""FOLDVIEW CLOCK : le site (accueil, assistance, confidentialité), en français et en anglais.
+"""FOLDHOLO (anciennement FoldView Clock) : le site (accueil, assistance, confidentialité), en français et en anglais.
 
     python3 foldview/tools/site.py   ->  foldview/site/{index.html, fr/, en/}
 
@@ -20,12 +20,12 @@ LOOK_COLUMNS, LOOK_ROWS, TURN_FRAMES = 31, 5, 90
 
 T = {
     "fr": {
-        "lang": "fr", "other": "en", "other_label": "EN", "title": "FoldView Clock — ton écran devient une fenêtre",
-        "description": "FoldView Clock transforme l'iPhone en une petite pièce en relief avec une horloge : la caméra suit tes yeux, la perspective suit ta tête. Pensée pour l'iPhone Duo.",
+        "lang": "fr", "other": "en", "other_label": "EN", "title": "FoldHolo — tes modèles 3D en relief dans ton écran",
+        "description": "FoldHolo montre tes modèles 3D en relief dans l'iPhone : importe un fichier, pose-le derrière la vitre, tourne autour en bougeant la tête. Pensée pour l'iPhone Duo.",
         "nav": [("#essaie", "L'effet"), ("#comment", "Comment"), ("#dedans", "Fonctions"), ("#duo", "iPhone Duo"), ("#prix", "Prix")],
         "soon": "Bientôt sur l'App Store",
         "h1": 'Ton écran devient une fenêtre.',
-        "lede": "FoldView Clock transforme l'iPhone en une petite pièce en relief, avec une horloge dedans. Bouge la tête : la perspective te suit.",
+        "lede": "FoldHolo transforme l'iPhone en vitrine : importe tes modèles 3D, pose-les derrière la vitre, et tourne autour en bougeant la tête. La perspective te suit.",
         "scroll": "Défile",
         "b2_tag": "Déplie", "b2_h": "Déplie. Pose. Regarde.",
         "b2_p": "Posé à moitié plié sur le bureau, l'iPhone Duo devient une petite scène. La moitié à plat est le sol, le mur du fond est juste derrière la moitié relevée, et l'horloge se dresse sur la pliure, dans le coin des deux écrans.",
@@ -48,9 +48,10 @@ T = {
             ("La perspective", "La pyramide de vue part de tes yeux et passe par les quatre coins réels de l'écran, mesuré au millimètre. Elle devient oblique dès que tu bouges : c'est toute l'illusion."),
         ],
         "in_tag": "Dedans", "in_h": "Une pièce qui vit.",
-        "in_p": "Une horloge d'abord. Puis tout ce qu'on aime avoir sur un bureau, en relief.",
+        "in_p": "Tes modèles 3D d'abord. Puis une horloge, et tout ce qu'on aime avoir sur un bureau, en relief.",
         "free": "Gratuit", "pro": "Pro", "pack": "Pack",
         "tiles": [
+            ("model", "wide", "free", "Modèles 3D", "Tes objets, derrière la vitre", "Importe un fichier USDZ, USD, SCN, OBJ ou DAE : il se pose sur le présentoir d'une scène vide. Glisse pour le faire tourner, pince pour l'agrandir, appuie un instant puis glisse pour le déplacer. Un modèle gratuit, six avec Pro. Tes fichiers restent sur l'appareil."),
             ("room", "wide", "free", "Décors", "Quatre pièces, ta lumière", "Bureau zen, chambre de nuit, néon rétro, serre au clair de lune. Tu règles la lumière : sa direction, son intensité, sa chaleur."),
             ("clock", "wide pink", "free", "Horloges", "Quatre horloges en volume", "À volets, à aiguilles, néon, chiffres en relief. Tu les déplaces, les agrandis et les tournes du bout des doigts."),
             ("fish", "", "pro", "Aquarium", "Cinq poissons, un bac en verre", "Ils nagent derrière la vitre, et les reflets du verre suivent ton regard."),
@@ -63,7 +64,7 @@ T = {
             ("gift", "", "pack", "Saisons", "Noël, Halloween, Saint-Valentin", "Un décor de fête et son effet de fin de minuteur, par saison."),
         ],
         "duo_tag": "iPhone Duo", "duo_h": "Pensée pour l'écran qui se plie.",
-        "duo_p": "Un iPhone à moitié plié tient debout tout seul : c'est le meilleur réveil de bureau jamais fabriqué. FoldView Clock est dessinée pour cette pose, et marche sur tous les autres.",
+        "duo_p": "Un iPhone à moitié plié tient debout tout seul : c'est une petite scène posée sur le bureau. Ton modèle 3D se dresse sur la pliure, et l'horloge veille à côté. FoldHolo est dessinée pour cette pose, et marche sur tous les autres iPhone.",
         "poses": [
             ("En portable", "La moitié relevée est la fenêtre. La moitié posée prolonge le sol et porte les réglages : la pièce reste toujours entière."),
             ("Ouvert ou fermé", "Sur un support, tout l'écran devient la fenêtre, en portrait comme en paysage. La pièce s'adapte à sa taille réelle."),
@@ -78,21 +79,21 @@ T = {
         ],
         "price_tag": "Prix", "price_h": "Une fois. Pas d'abonnement.",
         "plans": [
-            ("Gratuit", "0 €", "", ["2 décors", "2 horloges", "Concentration 25 / 5", "3 photos au mur"]),
-            ("Pro", "4,99 €", "une fois", ["Tous les décors et toutes les horloges", "Aquarium, minuteur, alarme", "Pièce vivante, compagnon, mode nuit", "Photos sans limite, diaporama, statistiques"]),
+            ("Gratuit", "0 €", "", ["1 modèle 3D, la scène vide", "2 décors", "2 horloges", "Concentration 25 / 5", "3 photos au mur"]),
+            ("Pro", "4,99 €", "une fois", ["Jusqu'à 6 modèles 3D", "Tous les décors et toutes les horloges", "Aquarium, minuteur, alarme", "Pièce vivante, compagnon, mode nuit", "Photos sans limite, diaporama, statistiques"]),
             ("Packs de saison", "1,99 €", "chacun", ["Noël", "Halloween", "Saint-Valentin", "Un décor et un effet par pack"]),
         ],
         "final_h": 'Pose ton iPhone. Regarde dedans.',
-        "foot_support": "Assistance", "foot_privacy": "Confidentialité", "foot_note": "FoldView Clock n'est pas affiliée à Apple. iPhone est une marque d'Apple Inc.",
+        "foot_support": "Assistance", "foot_privacy": "Confidentialité", "foot_note": "FoldHolo n'est pas affiliée à Apple. iPhone est une marque d'Apple Inc.",
         "support_title": "Assistance", "privacy_title": "Confidentialité", "home": "Accueil",
     },
     "en": {
-        "lang": "en", "other": "fr", "other_label": "FR", "title": "FoldView Clock — your screen becomes a window",
-        "description": "FoldView Clock turns your iPhone into a tiny room with real depth and a clock inside: the camera follows your eyes, the perspective follows your head. Designed for iPhone Duo.",
+        "lang": "en", "other": "fr", "other_label": "FR", "title": "FoldHolo — your 3D models, in real depth inside your screen",
+        "description": "FoldHolo shows your 3D models with real depth inside your iPhone: import a file, set it behind the glass, look around it by moving your head. Designed for iPhone Duo.",
         "nav": [("#essaie", "The effect"), ("#comment", "How"), ("#dedans", "Features"), ("#duo", "iPhone Duo"), ("#prix", "Pricing")],
         "soon": "Coming soon to the App Store",
         "h1": 'Your screen becomes a window.',
-        "lede": "FoldView Clock turns your iPhone into a tiny room with real depth, and a clock inside. Move your head: the perspective follows you.",
+        "lede": "FoldHolo turns your iPhone into a display case: import your 3D models, set them behind the glass, and look around them by moving your head. The perspective follows you.",
         "scroll": "Scroll",
         "b2_tag": "Unfold", "b2_h": "Unfold. Set down. Look.",
         "b2_p": "Half folded on your desk, iPhone Duo becomes a tiny stage. The flat half is the floor, the back wall sits just behind the raised half, and the clock stands on the fold, in the corner between the two screens.",
@@ -115,9 +116,10 @@ T = {
             ("The perspective", "The viewing pyramid starts at your eyes and passes through the four real corners of the screen, measured to the millimetre. It turns oblique as soon as you move: that is the whole illusion."),
         ],
         "in_tag": "Inside", "in_h": "A room that lives.",
-        "in_p": "A clock first. Then everything you like to keep on a desk, in depth.",
+        "in_p": "Your 3D models first. Then a clock, and everything you like to keep on a desk, in depth.",
         "free": "Free", "pro": "Pro", "pack": "Pack",
         "tiles": [
+            ("model", "wide", "free", "3D models", "Your objects, behind the glass", "Import a USDZ, USD, SCN, OBJ or DAE file: it stands on the turntable of an empty stage. Drag to spin it, pinch to resize, press for a moment then drag to move it. One model free, six with Pro. Your files stay on the device."),
             ("room", "wide", "free", "Rooms", "Four rooms, your light", "Zen desk, night bedroom, retro neon, moonlit greenhouse. You set the light: its direction, its strength, its warmth."),
             ("clock", "wide pink", "free", "Clocks", "Four clocks with real volume", "Flip, analog, neon, block digits. Move them, resize them and turn them with your fingers."),
             ("fish", "", "pro", "Aquarium", "Five fish, a glass tank", "They swim behind the glass, and the reflections follow your gaze."),
@@ -130,7 +132,7 @@ T = {
             ("gift", "", "pack", "Seasons", "Christmas, Halloween, Valentine", "A festive room and its end-of-timer effect, one per season."),
         ],
         "duo_tag": "iPhone Duo", "duo_h": "Designed for the screen that folds.",
-        "duo_p": "A half-folded iPhone stands on its own: the best desk clock ever built. FoldView Clock is designed for that pose, and works on every other one.",
+        "duo_p": "A half-folded iPhone stands on its own: a tiny stage sitting on your desk. Your 3D model stands on the fold, with the clock keeping watch beside it. FoldHolo is designed for that pose, and works on every other iPhone.",
         "poses": [
             ("Like a laptop", "The raised half is the window. The half on the desk continues the floor and holds the controls: the room is never covered."),
             ("Open or closed", "On a stand, the whole screen becomes the window, portrait or landscape. The room adapts to its real size."),
@@ -145,12 +147,12 @@ T = {
         ],
         "price_tag": "Pricing", "price_h": "Once. No subscription.",
         "plans": [
-            ("Free", "€0", "", ["2 rooms", "2 clocks", "Focus 25 / 5", "3 photos on the wall"]),
-            ("Pro", "€4.99", "once", ["Every room and every clock", "Aquarium, timer, alarm", "Living room, companion, night mode", "Unlimited photos, slideshow, stats"]),
+            ("Free", "€0", "", ["1 3D model, the empty stage", "2 rooms", "2 clocks", "Focus 25 / 5", "3 photos on the wall"]),
+            ("Pro", "€4.99", "once", ["Up to 6 3D models", "Every room and every clock", "Aquarium, timer, alarm", "Living room, companion, night mode", "Unlimited photos, slideshow, stats"]),
             ("Season packs", "€1.99", "each", ["Christmas", "Halloween", "Valentine", "One room and one effect per pack"]),
         ],
         "final_h": 'Set your iPhone down. Look inside.',
-        "foot_support": "Support", "foot_privacy": "Privacy", "foot_note": "FoldView Clock is not affiliated with Apple. iPhone is a trademark of Apple Inc.",
+        "foot_support": "Support", "foot_privacy": "Privacy", "foot_note": "FoldHolo is not affiliated with Apple. iPhone is a trademark of Apple Inc.",
         "support_title": "Support", "privacy_title": "Privacy", "home": "Home",
     },
 }
@@ -238,7 +240,7 @@ def top(t, depth, path, anchors=True):
     home = "" if anchors else "./"
     links = "".join(f'<a href="{home}{href}">{label}</a>' for href, label in t["nav"])
     return f"""<header class="top">
-  <a class="brand" href="./"><img src="{up}assets/icon.png" alt="" width="28" height="28">FoldView Clock</a>
+  <a class="brand" href="./"><img src="{up}assets/icon.png" alt="" width="28" height="28">FoldHolo</a>
   <nav aria-label="{'Sections' if t['lang'] == 'en' else 'Rubriques'}">{links}</nav>
   <a class="lang" href="{up}{t['other']}/{path}" hreflang="{t['other']}">{t['other_label']}</a>
   <span class="soon">{t['soon']}</span>
@@ -248,7 +250,7 @@ def top(t, depth, path, anchors=True):
 
 def foot(t, depth):
     return f"""<footer><div class="wrap">
-  <span class="sp">© 2026 FoldView Clock</span>
+  <span class="sp">© 2026 FoldHolo</span>
   <a href="support.html">{t['foot_support']}</a>
   <a href="privacy.html">{t['foot_privacy']}</a>
   <span style="flex-basis:100%">{t['foot_note']}</span>
@@ -341,9 +343,9 @@ def home(t):
 def support(t):
     fr = t["lang"] == "fr"
     faq = [
-        ("L'effet ne suit pas ma tête", "Vérifie que le suivi est allumé (l'œil, en bas de l'écran) et que la caméra est autorisée dans Réglages > FoldView Clock. Place-toi à 40–70 cm, face à l'écran, visage éclairé. Dans Réglages de l'app, « Recentrer sur ma position » recale le centre.")
+        ("L'effet ne suit pas ma tête", "Vérifie que le suivi est allumé (l'œil, en bas de l'écran) et que la caméra est autorisée dans Réglages > FoldHolo. Place-toi à 40–70 cm, face à l'écran, visage éclairé. Dans Réglages de l'app, « Recentrer sur ma position » recale le centre.")
         if fr else
-        ("The effect does not follow my head", "Check that tracking is on (the eye button at the bottom) and that the camera is allowed in Settings > FoldView Clock. Sit 40–70 cm away, facing the screen, with your face lit. In the app's settings, “Recentre on my position” realigns the centre."),
+        ("The effect does not follow my head", "Check that tracking is on (the eye button at the bottom) and that the camera is allowed in Settings > FoldHolo. Sit 40–70 cm away, facing the screen, with your face lit. In the app's settings, “Recentre on my position” realigns the centre."),
         ("L'horizon semble de travers", "Pose l'iPhone à plat, écran vers le haut, puis Réglages > Calibrer. Le sol de la pièce se recale sur ton bureau.")
         if fr else
         ("The horizon looks tilted", "Lay the iPhone flat, screen up, then Settings > Calibrate. The floor of the room lines up with your desk again."),
@@ -360,11 +362,11 @@ def support(t):
     items = "".join(f"<details><summary>{q}</summary><p>{a}</p></details>\n" for q, a in faq)
     intro = ("Une question, un bug, une idée de décor ? Écris-nous, on répond en français ou en anglais."
              if fr else "A question, a bug, an idea for a room? Write to us, we answer in French or English.")
-    return head(t, f"{t['support_title']} — FoldView Clock", 1, "support.html") + top(t, 1, "support.html", anchors=False) + f"""
+    return head(t, f"{t['support_title']} — FoldHolo", 1, "support.html") + top(t, 1, "support.html", anchors=False) + f"""
 <main class="doc">
 <h1>{t['support_title']}</h1>
 <p>{intro}</p>
-<p><a href="mailto:{MAIL}?subject=FoldView%20Clock">{MAIL}</a></p>
+<p><a href="mailto:{MAIL}?subject=FoldHolo">{MAIL}</a></p>
 <h2>{'Questions fréquentes' if fr else 'Frequent questions'}</h2>
 {items}</main>
 """ + foot(t, 1) + "</body>\n</html>\n"
@@ -375,7 +377,7 @@ def privacy(t):
     if fr:
         body = f"""
 <p>Dernière mise à jour : {UPDATED['fr']}.</p>
-<p>FoldView Clock ne collecte aucune donnée personnelle. L'app n'a ni compte, ni publicité, ni outil de mesure d'audience. Voici, fonction par fonction, ce qui est utilisé et où cela reste.</p>
+<p>FoldHolo ne collecte aucune donnée personnelle. L'app n'a ni compte, ni publicité, ni outil de mesure d'audience. Voici, fonction par fonction, ce qui est utilisé et où cela reste.</p>
 <h2>Caméra</h2>
 <p>La caméra avant sert uniquement à repérer la position de tes yeux pour dessiner la pièce depuis ton point de vue, et à savoir si un visage est présent. Les images sont analysées sur l'appareil, à la volée. Aucune image n'est enregistrée, aucune n'est envoyée. Le suivi se coupe d'un bouton : la caméra est alors éteinte.</p>
 <h2>Photos</h2>
@@ -393,7 +395,7 @@ def privacy(t):
     else:
         body = f"""
 <p>Last updated: {UPDATED['en']}.</p>
-<p>FoldView Clock collects no personal data. The app has no account, no advertising and no analytics. Here is what each feature uses, and where it stays.</p>
+<p>FoldHolo collects no personal data. The app has no account, no advertising and no analytics. Here is what each feature uses, and where it stays.</p>
 <h2>Camera</h2>
 <p>The front camera is only used to find where your eyes are, so the room can be drawn from your point of view, and to know whether a face is present. Images are analysed on the device, on the fly. No image is recorded and none is sent. Tracking turns off with one button: the camera is then off.</p>
 <h2>Photos</h2>
@@ -408,7 +410,7 @@ def privacy(t):
 <p>This site uses no cookie, no tracker, and no font or script from elsewhere.</p>
 <h2>Contact</h2>
 <p><a href="mailto:{MAIL}">{MAIL}</a></p>"""
-    return head(t, f"{t['privacy_title']} — FoldView Clock", 1, "privacy.html") + top(t, 1, "privacy.html", anchors=False) + f"""
+    return head(t, f"{t['privacy_title']} — FoldHolo", 1, "privacy.html") + top(t, 1, "privacy.html", anchors=False) + f"""
 <main class="doc">
 <h1>{t['privacy_title']}</h1>{body}
 </main>
@@ -420,8 +422,8 @@ ROOT = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FoldView Clock</title>
-<meta name="description" content="FoldView Clock turns your iPhone into a tiny room with real depth and a clock inside.">
+<title>FoldHolo</title>
+<meta name="description" content="FoldHolo shows your 3D models with real depth inside your iPhone.">
 <meta name="theme-color" content="#e9e7e1">
 <link rel="icon" href="assets/icon.png">
 <link rel="alternate" hreflang="fr" href="fr/">
