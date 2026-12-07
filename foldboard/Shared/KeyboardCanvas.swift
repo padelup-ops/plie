@@ -724,12 +724,24 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         refreshShiftSoon()
     }
 
-    /// Ouvrir l'app Foldboard depuis le clavier. `UIApplication.open` est refusé à une extension, avec ou sans
-    /// accès complet. Le sélecteur `openURL:` le long de la chaîne des répondeurs, lui, est transmis à l'app hôte
-    /// (Messages, Safari, Discord).
+    /// Ouvrir l'app Foldboard depuis le clavier. `UIApplication.open` est refusé à une extension à la compilation,
+    /// mais l'app hôte (Messages, Notes, Claude…) est au bout de la chaîne des répondeurs : on lui demande directement
+    /// `openURL:options:completionHandler:`. Le vieux `openURL:` ne sert plus qu'en secours : depuis iOS 18 UIKit
+    /// l'ignore sans rien dire (« Force returning false »), et le bouton « Activer la dictée » ne faisait plus rien.
     static func deliver(_ url: URL, from start: UIResponder) -> Bool {
-        let legacy = NSSelectorFromString("openURL:")
+        let modern = NSSelectorFromString("openURL:options:completionHandler:")
         var r: UIResponder? = start
+        while let cur = r {
+            if let app = cur as? UIApplication, app.responds(to: modern) {
+                typealias OpenFn = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+                let f = unsafeBitCast(app.method(for: modern), to: OpenFn.self)
+                f(app, modern, url as NSURL, NSDictionary(), nil)
+                return true
+            }
+            r = cur.next
+        }
+        let legacy = NSSelectorFromString("openURL:")
+        r = start
         while let cur = r {
             if cur.responds(to: legacy) {
                 cur.perform(legacy, with: url)
@@ -742,18 +754,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private func openContainingApp(_ url: URL) {
         if Self.deliver(url, from: self) { return }
-        // Secours : l'API moderne, seulement si le sélecteur historique n'est pas là.
-        var r: UIResponder? = self
-        let modern = NSSelectorFromString("openURL:options:completionHandler:")
-        while let cur = r {
-            if let app = cur as? UIApplication, app.responds(to: modern) {
-                typealias OpenFn = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
-                let f = unsafeBitCast(app.method(for: modern), to: OpenFn.self)
-                f(app, modern, url as NSURL, NSDictionary(), nil)
-                return
-            }
-            r = cur.next
-        }
+        // La toile n'est pas (encore) dans une fenêtre : on part du contrôleur du clavier.
+        if let vc = input?.kbInputController { _ = Self.deliver(url, from: vc) }
     }
 
     private func saveTaps() {
