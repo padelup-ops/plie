@@ -31,6 +31,31 @@ enum Demo {
     static var desk: Bool { value("demoDesk") == "1" }
     static var delay: Double { value("demoDelay").flatMap(Double.init) ?? 2 }
 
+    /// -demoAuto silent|waiting|closed|checking|both|closeOnly|openOnly|none|noGesture :
+    /// l'alerte de l'accueil (silent) ou un état du test en direct de l'écran « Comptage automatique » (captures).
+    static var auto: String? { value("demoAuto") }
+
+    static var autoHealth: AutoHealth {
+        var h = AutoHealth()
+        h.closeLast = Date().addingTimeInterval(-17 * 60)
+        if auto == "silent" { h.closeMisses = AutoHealth.alarm }
+        return h
+    }
+
+    static var autoPhase: AutoTest.Phase? {
+        switch auto {
+        case "waiting": return .waiting(closed: false)
+        case "closed": return .waiting(closed: true)
+        case "checking": return .checking
+        case "both": return .done(.both)
+        case "closeOnly": return .done(.closeOnly)
+        case "openOnly": return .done(.openOnly)
+        case "none": return .done(AutoTest.Result.none)
+        case "noGesture": return .done(.noGesture)
+        default: return nil
+        }
+    }
+
     static var hinge: [(t: Double, a: Double)] {
         (value("demoHinge") ?? "").split(separator: ",").compactMap { pair -> (t: Double, a: Double)? in
             let p = pair.split(separator: ":").compactMap { Double($0) }

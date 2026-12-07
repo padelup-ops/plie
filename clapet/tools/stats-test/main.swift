@@ -158,5 +158,98 @@ do {
           "référence \(ref), pareil \(ok1), usé \(ok2), peu de lectures acceptées \(fast), mesure \(measured), historique \(history), rappel \(due)")
 }
 
+// L'automatisation répond-elle encore ? (AutoHealth) et le test en direct (AutoTest)
+do {
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    func sec(_ s: Double) -> Date { t0.addingTimeInterval(s) }
+
+    // Jamais installée : aucun pli vu par la charnière ne déclenche d'alerte.
+    var never = AutoHealth()
+    for i in 0..<10 { never.hingeClose(sec(Double(i) * 60)); never.hingeOpen(sec(Double(i) * 60 + 30)) }
+    never.settle(sec(3600))
+    let quietNever = !never.silent && never.closeMisses == 0 && never.openMisses == 0
+
+    // Installée et qui répond (après ou juste avant la charnière) : rien.
+    var good = AutoHealth()
+    good.autoClose(sec(0))
+    for i in 1...6 {
+        let t = Double(i) * 100
+        good.hingeClose(sec(t)); good.autoClose(sec(t + 2))
+    }
+    good.autoClose(sec(1000)); good.hingeClose(sec(1001))
+    good.settle(sec(2000))
+    let quietGood = !good.silent && good.closeMisses == 0 && good.pendingClose == nil
+
+    // Elle ne répond plus : 2 plis sans réponse ne suffisent pas, le 3e alerte.
+    var lost = AutoHealth()
+    lost.autoClose(sec(0))
+    lost.hingeClose(sec(100)); lost.hingeClose(sec(200)); lost.settle(sec(300))
+    let two = lost.closeMisses == 2 && !lost.silent
+    lost.hingeClose(sec(400)); lost.settle(sec(500))
+    let three = lost.closeMisses == 3 && lost.silent && lost.closeSilent && !lost.openSilent
+    // « Masquer » : plus d'alerte, jusqu'à ce qu'elle réponde de nouveau.
+    lost.muted = true
+    let muted = !lost.silent
+    lost.autoClose(sec(600))
+    let back = !lost.silent && lost.closeMisses == 0 && !lost.muted
+    // Un pli manqué de temps en temps ne s'accumule pas : une réponse remet à zéro.
+    var flaky = AutoHealth()
+    flaky.autoClose(sec(0))
+    for i in 1...5 {
+        let t = Double(i) * 1000
+        flaky.hingeClose(sec(t)); flaky.hingeClose(sec(t + 100)); flaky.hingeClose(sec(t + 200)); flaky.autoClose(sec(t + 201))
+    }
+    let neverAlarms = !flaky.silent && flaky.closeMisses == 0
+
+    // L'automatisation « ouvert » est facultative : attendue seulement une fois qu'elle a répondu.
+    var opn = AutoHealth()
+    opn.autoClose(sec(0))
+    for i in 1...5 { opn.hingeOpen(sec(Double(i) * 100)) }
+    opn.settle(sec(1000))
+    let optionalOK = !opn.silent && opn.openMisses == 0
+    opn.autoOpen(sec(1100))
+    for i in 0..<3 { opn.hingeOpen(sec(1200 + Double(i) * 100)) }
+    opn.settle(sec(2000))
+    let openLost = opn.silent && opn.openSilent && !opn.closeSilent
+
+    // Sauvegarde : relue telle quelle ; sans sauvegarde, on part du dernier comptage automatique connu.
+    let suite = "foldly.autohealth.test"
+    let d = UserDefaults(suiteName: suite)!
+    d.removePersistentDomain(forName: suite)
+    let seeded = AutoHealth.load(seed: sec(-50), d)
+    let seedOK = seeded.closeLast == sec(-50) && seeded.openLast == nil
+    AutoHealth.record(seed: nil, d) { $0.autoClose(sec(5), screen: 852) }
+    let saved = AutoHealth.load(seed: nil, d)
+    let saveOK = saved.closeLast == sec(5) && saved.closeScreen == 852 && saved.closeMisses == 0
+    d.removePersistentDomain(forName: suite)
+
+    check("automatisation : suivi", quietNever && quietGood && two && three && muted && back && neverAlarms && optionalOK && openLost && seedOK && saveOK,
+          "jamais installée \(quietNever), répond \(quietGood), 2 ratés \(two), 3 ratés \(three), masquée \(muted), revenue \(back), ratés isolés \(neverAlarms), ouvert facultatif \(optionalOK), ouvert perdu \(openLost), départ \(seedOK), sauvegarde \(saveOK)")
+
+    // Le test en direct.
+    var test = AutoTest(started: sec(0))
+    var h = AutoHealth()
+    h.autoClose(sec(-500)); h.autoOpen(sec(-400))   // avant le test : ne compte pas
+    let waiting = test.phase(h, now: sec(5)) == .waiting(closed: false)
+    test.hingeClosed = sec(10)
+    let closed = test.phase(h, now: sec(11)) == .waiting(closed: true)
+    test.hingeOpened = sec(20)
+    let checking = test.phase(h, now: sec(22)) == .checking
+    let noneOK = test.phase(h, now: sec(30)) == .done(AutoTest.Result.none)
+    var hClose = h; hClose.autoClose(sec(12))
+    let closeOnly = test.phase(hClose, now: sec(30)) == .done(.closeOnly) && test.phase(hClose, now: sec(22)) == .checking
+    var hBoth = hClose; hBoth.autoOpen(sec(21))
+    let both = test.phase(hBoth, now: sec(22)) == .done(.both)
+    var hOpen = h; hOpen.autoOpen(sec(21))
+    let openOnly = test.phase(hOpen, now: sec(30)) == .done(.openOnly)
+    // Sans geste : le test s'arrête tout seul.
+    let idle = AutoTest(started: sec(0))
+    let noGesture = idle.phase(h, now: sec(80)) == .waiting(closed: false) && idle.phase(h, now: sec(100)) == .done(.noGesture)
+    // La charnière n'a rien donné, mais l'automatisation « fermé » a répondu : le pli est bien vu.
+    let autoSeen = idle.phase(hClose, now: sec(15)) == .waiting(closed: true) && idle.phase(hClose, now: sec(100)) == .done(.closeOnly)
+    check("automatisation : test en direct", waiting && closed && checking && noneOK && closeOnly && both && openOnly && noGesture && autoSeen,
+          "attente \(waiting), fermé \(closed), vérification \(checking), aucune \(noneOK), fermé seul \(closeOnly), les deux \(both), ouvert seul \(openOnly), sans geste \(noGesture), vu par l'automatisation \(autoSeen)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)

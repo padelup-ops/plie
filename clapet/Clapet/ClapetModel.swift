@@ -45,6 +45,10 @@ final class ClapetModel {
     @ObservationIgnored private var lastHingeOpen = Date.distantPast
     @ObservationIgnored private var lastAutoOpen = Date.distantPast
     private let sameFold: TimeInterval = 3
+    /// L'automatisation Raccourcis suit-elle les plis vus par la charnière ? (voir AutoHealth)
+    private(set) var autoHealth = AutoHealth()
+    /// Le test en direct de l'écran « Comptage automatique », quand il est lancé.
+    private(set) var autoTest: AutoTest?
     @ObservationIgnored private var lastWidgetReload = Date.distantPast
     @ObservationIgnored private var pendingReload = false
 
@@ -53,6 +57,7 @@ final class ClapetModel {
         soundOn = d.object(forKey: "sound") as? Bool ?? false
         hapticsOn = d.object(forKey: "haptics") as? Bool ?? true
         if Demo.seeded { Demo.seed(&stats) }
+        autoHealth = Demo.seeded ? Demo.autoHealth : AutoHealth.load(seed: stats.autoLast)
         ClapetModel.current = self
         // Fondateur : ouvert avant le 1er décembre 2026 (gardé pour toujours).
         if FounderRule.open && !stats.founder && !Demo.seeded { stats.founder = true; ClapetVault.save(stats) }
@@ -77,6 +82,7 @@ final class ClapetModel {
         self.degrees = degrees
         guard let nowClosed = ClapetStats.hingeReading(closed: closed, degrees: degrees, wasClosed: state) else { return }
         isClosed = nowClosed
+        if !nowClosed { autoTestReopened() }
         // Vu ouvert sans ouverture en cours (app lancée Duo ouvert) : on commence à mesurer.
         if !nowClosed && stats.openSince == nil && (state != false || resumed) { stats.startOpen(); BreakReminder.schedule(stats) }
         resumed = false
@@ -113,6 +119,11 @@ final class ClapetModel {
     /// Un pli vu par l'app (charnière, ou toucher sans charnière).
     func clap(source: String = "tap") {
         lastHingeClose = Date()
+        // Un vrai pli vu par la charnière : l'automatisation doit suivre.
+        if source != "tap" {
+            autoTest?.hingeClosed = Date()
+            health { $0.hingeClose() }
+        }
         if soundOn { ClapetSound.shared.play(ClapetSound.closeEffect) }
         if hapticsOn { ClapetHaptics.clap() }
         // Déjà compté par l'automatisation il y a un instant ?
@@ -127,6 +138,8 @@ final class ClapetModel {
     private func opened() {
         FoldJournal.note("open · hinge")
         lastHingeOpen = Date()
+        if autoTest?.hingeClosed != nil { autoTest?.hingeOpened = Date() }
+        health { $0.hingeOpen() }
         if soundOn { ClapetSound.shared.play(.pop) }
         if hapticsOn { ClapetHaptics.tick() }
         guard Date().timeIntervalSince(lastAutoOpen) > sameFold else { return }
@@ -146,9 +159,10 @@ final class ClapetModel {
     }
 
     /// Un pli envoyé par l'automatisation Raccourcis « iPhone fermé ».
-    func automationClose() {
+    func automationClose(screen: Double? = nil) {
         lastAutoClose = Date()
         stats.autoLast = Date()
+        health { $0.autoClose(screen: screen) }
         if Date().timeIntervalSince(lastHingeClose) > sameFold && !stats.isRepeatClose() {
             FoldJournal.note("close · automation")
             countClose()
@@ -161,9 +175,10 @@ final class ClapetModel {
     }
 
     /// Une ouverture envoyée par l'automatisation Raccourcis « iPhone ouvert ».
-    func automationOpen() {
+    func automationOpen(screen: Double? = nil) {
         lastAutoOpen = Date()
         stats.autoLast = Date()
+        health { $0.autoOpen(screen: screen) }
         if Date().timeIntervalSince(lastHingeOpen) > sameFold {
             // Pas de pli déduit la nuit, en charge et verrouillé (signal parasite, personne ne plie le téléphone).
             if FoldJournal.idleNight(stats) {
@@ -308,11 +323,49 @@ final class ClapetModel {
         return true
     }
 
+    // MARK: L'automatisation répond-elle ?
+
+    private func health(_ change: (inout AutoHealth) -> Void) {
+        guard !Demo.seeded else { return }
+        var h = autoHealth
+        change(&h)
+        guard h != autoHealth else { return }
+        autoHealth = h
+        h.save()
+    }
+
+    /// À signaler sur l'accueil : l'automatisation a déjà marché, et ne suit plus les plis vus par la charnière.
+    var autoSilent: Bool { stats.autoLast != nil && autoHealth.silent }
+
+    /// « Ne plus me le dire » (jusqu'à ce que l'automatisation réponde de nouveau).
+    func muteAutoAlert() {
+        health { $0.muted = true }
+    }
+
+    /// Le test en direct : Foldly attend un pli puis une ouverture, et regarde quelles automatisations suivent.
+    func startAutoTest() {
+        autoTest = AutoTest(started: Date())
+    }
+
+    func endAutoTest() {
+        autoTest = nil
+    }
+
+    /// Pendant le test, le Duo est de nouveau ouvert et l'app à l'écran, sans que la charnière ait donné l'ouverture
+    /// (ou la fermeture) : l'automatisation « fermé » a répondu, donc le geste a bien eu lieu.
+    private func autoTestReopened() {
+        guard let test = autoTest, test.hingeOpened == nil else { return }
+        let answered = autoHealth.closeLast.map { $0 >= test.started } ?? false
+        guard answered, MainActor.assumeIsolated({ UIApplication.shared.applicationState == .active }) else { return }
+        autoTest?.hingeOpened = Date()
+    }
+
     // MARK: Sauvegarde et widgets
 
     func reload() {
         resumed = true
         guard !Demo.seeded else { return }
+        health { $0.settle() }
         let plus = stats.plus
         let loaded = ClapetVault.load()
         // iPhone pas encore déverrouillé depuis le redémarrage : on garde ce qu'on a (rien n'est lisible).

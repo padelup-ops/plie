@@ -59,7 +59,7 @@ jobs:
       - name: Vérifier le temps ouvert et le mode Repos
         run: |
           set -o pipefail
-          swiftc clapet/Shared/ClapetStats.swift clapet/Shared/Flags.swift clapet/Shared/HingeCheckup.swift clapet/tools/stats-test/main.swift -o "$RUNNER_TEMP/stats-test" 2>&1 | tee stats-test.txt
+          swiftc clapet/Shared/ClapetStats.swift clapet/Shared/Flags.swift clapet/Shared/HingeCheckup.swift clapet/Clapet/AutoHealth.swift clapet/tools/stats-test/main.swift -o "$RUNNER_TEMP/stats-test" 2>&1 | tee stats-test.txt
           "$RUNNER_TEMP/stats-test" | tee -a stats-test.txt
 
       - name: Installer XcodeGen et générer le projet

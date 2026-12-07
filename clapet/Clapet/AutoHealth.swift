@@ -1,0 +1,197 @@
+// AutoHealth.swift — Foldly
+//
+// L'automatisation Raccourcis répond-elle encore ? Foldly ne peut pas le demander à iOS. Mais quand l'app est à
+// l'écran, elle voit les vrais plis par la charnière : si l'automatisation ne suit pas, plusieurs fois de suite,
+// c'est qu'elle est désactivée, supprimée ou vidée. Foldly le dit alors sur l'accueil, au lieu de laisser le compteur
+// rater des plis en silence.
+//
+// Rien n'est affiché tant que tout marche. Rien ne quitte l'iPhone.
+// Fichier sans interface (Foundation seulement) : il est essayé seul sur le Mac de compilation (tools/stats-test).
+
+import Foundation
+
+struct AutoHealth: Codable, Equatable {
+    /// Dernier appel de l'automatisation « iPhone fermé » / « iPhone ouvert ».
+    var closeLast: Date?
+    var openLast: Date?
+    /// Un pli (une ouverture) vu par la charnière, dont on attend encore l'appel.
+    var pendingClose: Date?
+    var pendingOpen: Date?
+    /// Plis (ouvertures) vus par la charnière sans appel de l'automatisation, de suite.
+    var closeMisses = 0
+    var openMisses = 0
+    /// « Ne plus me le dire » : jusqu'au prochain appel reçu.
+    var muted = false
+    /// Plus grand côté de l'écran actif au moment de l'appel (builds de test : pour savoir si l'écran dit
+    /// « fermé » ou « ouvert » quand l'automatisation tourne).
+    var closeScreen: Double?
+    var openScreen: Double?
+
+    /// Délai laissé à l'automatisation pour suivre un pli vu par la charnière (elle arrive en 1 à 3 s d'habitude).
+    static let window: TimeInterval = 20
+    /// Nombre de plis sans réponse, de suite, avant de le signaler.
+    static let alarm = 3
+
+    init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case closeLast, openLast, pendingClose, pendingOpen, closeMisses, openMisses, muted, closeScreen, openScreen
+    }
+
+    /// Chaque champ est facultatif : une ancienne sauvegarde se relit toujours.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        closeLast = try c.decodeIfPresent(Date.self, forKey: .closeLast)
+        openLast = try c.decodeIfPresent(Date.self, forKey: .openLast)
+        pendingClose = try c.decodeIfPresent(Date.self, forKey: .pendingClose)
+        pendingOpen = try c.decodeIfPresent(Date.self, forKey: .pendingOpen)
+        closeMisses = try c.decodeIfPresent(Int.self, forKey: .closeMisses) ?? 0
+        openMisses = try c.decodeIfPresent(Int.self, forKey: .openMisses) ?? 0
+        muted = try c.decodeIfPresent(Bool.self, forKey: .muted) ?? false
+        closeScreen = try c.decodeIfPresent(Double.self, forKey: .closeScreen)
+        openScreen = try c.decodeIfPresent(Double.self, forKey: .openScreen)
+    }
+
+    // MARK: Ce que voit la charnière (app à l'écran)
+
+    /// La charnière vient de voir le Duo se fermer.
+    mutating func hingeClose(_ at: Date = Date()) {
+        settle(at)
+        // On n'attend rien d'une automatisation qui n'a jamais répondu : elle n'est pas installée.
+        guard let last = closeLast else { return }
+        if abs(at.timeIntervalSince(last)) <= Self.window {
+            closeMisses = 0   // l'appel est arrivé juste avant
+        } else {
+            pendingClose = at
+        }
+    }
+
+    /// La charnière vient de voir le Duo s'ouvrir.
+    mutating func hingeOpen(_ at: Date = Date()) {
+        settle(at)
+        // L'automatisation « ouvert » est facultative : on ne l'attend que si elle a déjà répondu.
+        guard let last = openLast else { return }
+        if abs(at.timeIntervalSince(last)) <= Self.window {
+            openMisses = 0
+        } else {
+            pendingOpen = at
+        }
+    }
+
+    // MARK: Ce que dit l'automatisation
+
+    mutating func autoClose(_ at: Date = Date(), screen: Double? = nil) {
+        closeLast = at
+        pendingClose = nil
+        closeMisses = 0
+        muted = false
+        if let screen { closeScreen = screen }
+    }
+
+    mutating func autoOpen(_ at: Date = Date(), screen: Double? = nil) {
+        openLast = at
+        pendingOpen = nil
+        openMisses = 0
+        if let screen { openScreen = screen }
+    }
+
+    /// Les plis attendus depuis trop longtemps deviennent des plis sans réponse.
+    mutating func settle(_ now: Date = Date()) {
+        if let p = pendingClose, now.timeIntervalSince(p) > Self.window {
+            closeMisses += 1
+            pendingClose = nil
+        }
+        if let p = pendingOpen, now.timeIntervalSince(p) > Self.window {
+            openMisses += 1
+            pendingOpen = nil
+        }
+    }
+
+    // MARK: Le verdict
+
+    /// L'automatisation « fermé » ne répond plus : les plis ne sont plus comptés quand Foldly n'est pas à l'écran.
+    var closeSilent: Bool { closeMisses >= Self.alarm }
+    /// L'automatisation « ouvert » ne répond plus : le temps ouvert n'est plus mesuré.
+    var openSilent: Bool { openMisses >= Self.alarm }
+    /// À signaler sur l'accueil.
+    var silent: Bool { !muted && (closeSilent || openSilent) }
+
+    // MARK: Sauvegarde (réglages de l'app)
+
+    private static let key = "autoHealth"
+
+    /// `seed` : la date du dernier comptage automatique connu avant cette version (l'automatisation « fermé » a
+    /// donc déjà marché), pour suivre aussi les installations faites avant la mise à jour.
+    static func load(seed: Date? = nil, _ defaults: UserDefaults = .standard) -> AutoHealth {
+        if let data = defaults.data(forKey: key), let h = try? JSONDecoder().decode(AutoHealth.self, from: data) {
+            return h
+        }
+        var h = AutoHealth()
+        h.closeLast = seed
+        return h
+    }
+
+    func save(_ defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key) }
+    }
+
+    /// Pour les actions Raccourcis qui tournent sans le compteur de l'app.
+    static func record(seed: Date? = nil, _ defaults: UserDefaults = .standard, _ change: (inout AutoHealth) -> Void) {
+        var h = load(seed: seed, defaults)
+        change(&h)
+        h.save(defaults)
+    }
+}
+
+// MARK: - Le test en direct (écran « Comptage automatique »)
+
+/// « Ferme ton téléphone, puis rouvre-le » : Foldly voit le geste par la charnière et regarde si chaque
+/// automatisation a suivi.
+struct AutoTest: Equatable {
+    var started: Date
+    /// Ce que la charnière a vu depuis le début du test.
+    var hingeClosed: Date?
+    var hingeOpened: Date?
+
+    /// Temps laissé à l'automatisation « ouvert » après la réouverture.
+    static let grace: TimeInterval = 6
+    /// Sans geste, le test s'arrête.
+    static let timeout: TimeInterval = 90
+
+    enum Phase: Equatable {
+        /// En attente du geste. `closed` : le Duo est déjà refermé, il reste à le rouvrir.
+        case waiting(closed: Bool)
+        /// Rouvert : on laisse quelques secondes à l'automatisation.
+        case checking
+        case done(Result)
+    }
+
+    enum Result: Equatable {
+        /// Les deux automatisations ont répondu.
+        case both
+        /// Les plis sont comptés ; l'automatisation « ouvert » (facultative) n'a pas répondu.
+        case closeOnly
+        /// Seule l'automatisation « ouvert » a répondu : les plis ne sont pas comptés.
+        case openOnly
+        /// Aucune n'a répondu.
+        case none
+        /// Foldly n'a pas vu le téléphone se fermer.
+        case noGesture
+    }
+
+    func phase(_ health: AutoHealth, now: Date = Date()) -> Phase {
+        let closeOK = health.closeLast.map { $0 >= started } ?? false
+        let openOK = health.openLast.map { $0 >= started } ?? false
+        if closeOK && openOK { return .done(.both) }
+        if let reopened = hingeOpened {
+            if now.timeIntervalSince(reopened) < Self.grace { return .checking }
+            return .done(closeOK ? .closeOnly : openOK ? .openOnly : .none)
+        }
+        if now.timeIntervalSince(started) > Self.timeout {
+            if closeOK { return .done(.closeOnly) }
+            if openOK { return .done(.openOnly) }
+            return .done(hingeClosed == nil ? .noGesture : .none)
+        }
+        return .waiting(closed: hingeClosed != nil || closeOK)
+    }
+}

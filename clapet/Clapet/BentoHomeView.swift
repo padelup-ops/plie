@@ -572,6 +572,9 @@ struct BentoHomeView: View {
             if !giftHidden && !editing && GiftOffer.shouldShow(model.stats, hasPlus: store.hasPlus) { one(giftCard, 0) }
             if !store.hasPlus && ThemeTrial.active && !editing { one(trialCard, 0) }
             if showAuto && !editing { one(autoCard, 0) }
+            if model.autoSilent && !editing {
+                one(AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, corner: Bento.rCard, action: { self.showAuto = true }, onHide: { model.muteAutoAlert() }), 0)
+            }
             if showPromo && !editing { one(promo, 0) }
             if !ideasHidden && !editing { one(ideasCard, 0) }
             cards(lists.first ?? [], wide: wide, start: 0, width: width)

@@ -87,6 +87,7 @@ struct ClassicHomeView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if model.stats.autoLast == nil && !Demo.seeded { autoBanner }
+                    if model.autoSilent { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
                     today
                     if !foldboardPromoHidden && FoldboardPromoRule.shouldShow {
                         ClassicCard {
@@ -305,6 +306,7 @@ struct ClassicHomeView: View {
         case "hours": showHours = true
         case "month": showMonth = true
         case "share": showShare = true
+        case "auto": showAuto = true
         default: break
         }
         let keys = Demo.hinge
@@ -717,7 +719,8 @@ struct ClassicHomeView: View {
     private var more: some View {
         VStack(spacing: 0) {
             row("bolt.badge.automatic", Text("Automatic counting"),
-                model.stats.autoLast == nil ? Text("Off: counts only while the app is on screen") : Text("On, with Shortcuts"),
+                model.stats.autoLast == nil ? Text("Off: counts only while the app is on screen")
+                    : model.autoSilent ? Text("Not answering: tap to check") : Text("On, with Shortcuts"),
                 locked: false) {
                 showAuto = true
             }

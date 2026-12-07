@@ -10,13 +10,22 @@ import WidgetKit
 
 @MainActor
 enum AutomaticCounter {
+    /// Le plus grand côté de l'écran actif (en points) au moment où l'automatisation tourne. Noté pour savoir si,
+    /// à cet instant, iOS présente déjà l'écran extérieur (Duo fermé) ou l'écran intérieur (Duo ouvert).
+    static var activeScreen: Double {
+        let b = UIScreen.main.bounds
+        return Double(max(b.width, b.height))
+    }
+
     /// Un pli. Passe par le compteur de l'app s'il tourne (pour ne pas compter deux fois), sinon par le coffre.
     static func close() -> Int {
+        let screen = activeScreen
         if let model = ClapetModel.current {
-            model.automationClose()
+            model.automationClose(screen: screen)
             return model.stats.today
         }
         var stats = ClapetVault.load()
+        AutoHealth.record(seed: stats.autoLast) { $0.autoClose(screen: screen) }
         // Déjà compté par l'app au moment où elle a quitté l'écran ?
         if stats.isRepeatClose() {
             FoldJournal.note("close · automation (already counted)")
@@ -40,11 +49,13 @@ enum AutomaticCounter {
     }
 
     static func open() {
+        let screen = activeScreen
         if let model = ClapetModel.current {
-            model.automationOpen()
+            model.automationOpen(screen: screen)
             return
         }
         var stats = ClapetVault.load()
+        AutoHealth.record(seed: stats.autoLast) { $0.autoOpen(screen: screen) }
         // Une ouverture sans fermeture avant : on en déduit un pli… sauf la nuit, en charge et verrouillé
         // (personne ne plie le téléphone : c'est un signal parasite d'iOS, pas un vrai pli).
         if FoldJournal.idleNight(stats) {

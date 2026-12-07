@@ -27,47 +27,25 @@ struct AutoCountView: View {
                 Section {
                     installRow(Self.closedLink, symbol: "rectangle.compress.vertical",
                                title: Text("Install the “Closed” automation"), detail: Text("Counts every fold."))
-                    installRow(Self.openedLink, symbol: "rectangle.expand.vertical",
-                               title: Text("Install the “Opened” automation"), detail: Text("Measures how long your phone stays open."))
                 } header: {
-                    Text("Install in one tap")
+                    Text("Step 1 · Count every fold")
                 } footer: {
                     Text("Shortcuts opens with the automation ready: tap Add, then check that it's turned on. Prefer to do it yourself? The guide is below.")
                 }
 
                 Section {
-                    if let last = model.stats.autoLast {
-                        Label {
-                            Text("Working. Last automatic count \(last, format: .relative(presentation: .named)).")
-                        } icon: {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dfAccent)
-                        }
-                    } else {
-                        Label {
-                            Text("Nothing yet. Once it's set up, close your phone once: this line turns green.")
-                        } icon: {
-                            Image(systemName: "circle.dashed").foregroundStyle(.secondary)
-                        }
-                        // Pas encore vert : les 3 réglages qui bloquent presque toujours, juste là (pas cachés en bas).
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Still not counting? Check these 4 things in Shortcuts:")
-                                .font(.subheadline.weight(.semibold))
-                            check(1, Text("**Automation** tab: each Foldly automation is **turned on**. iOS often adds them switched off."))
-                            check(2, Text("Open each one: **Run Immediately** is selected (not “Run After Confirmation”)."))
-                            check(3, Text("No duplicates: if you installed twice, delete them all and install again from this screen."))
-                            check(4, Text("**Shortcuts** tab: tap each Foldly shortcut once (▶) and allow it. iOS asks only the first time."))
-                            Button {
-                                if let url = URL(string: "shortcuts://") { openURL(url) }
-                            } label: {
-                                Label { Text("Open Shortcuts") } icon: { Image(systemName: "arrow.up.forward.app") }
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                            .padding(.top, 2)
-                        }
-                        .padding(.vertical, 6)
-                    }
+                    AutoTestRows()
                 } header: {
-                    Text("Check")
+                    Text("Step 2 · Test it")
+                }
+
+                Section {
+                    installRow(Self.openedLink, symbol: "rectangle.expand.vertical",
+                               title: Text("Install the “Opened” automation"), detail: Text("Measures how long your phone stays open."))
+                } header: {
+                    Text("Step 3 · Time open and closed (optional)")
+                } footer: {
+                    Text("Not needed to count folds. Run the test again after adding it.")
                 }
 
                 Section {
@@ -141,7 +119,7 @@ struct AutoCountView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { dismiss() } label: { Text("Done") }
+                    Button { model.endAutoTest(); dismiss() } label: { Text("Done") }
                 }
             }
             .sheet(isPresented: $showSoundGuide) { SoundGuideView() }
@@ -210,17 +188,3 @@ struct AutoCountView: View {
     }
 }
 
-
-extension AutoCountView {
-    /// Une vérification numérotée, en petit.
-    fileprivate func check(_ n: Int, _ text: Text) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("\(n)")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Color.dfOnAccent)
-                .frame(width: 20, height: 20)
-                .background(Circle().fill(Color.dfAccent))
-            text.font(.subheadline).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
