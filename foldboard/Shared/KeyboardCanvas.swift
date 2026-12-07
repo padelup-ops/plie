@@ -239,7 +239,18 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var fixing = false
     private let dictLabel = UILabel()
     private enum DictState { case idle, connecting, listening, finishing }
-    private var dictState = DictState.idle { didSet { if micKey, oldValue != dictState { updateLabels() } } }
+    private var dictState = DictState.idle {
+        didSet {
+            if oldValue != dictState { dictStateAt = ProcessInfo.processInfo.systemUptime }
+            if micKey, oldValue != dictState { updateLabels() }
+        }
+    }
+    private var dictStateAt: TimeInterval = 0
+    /// En attente de l'app depuis plus de 3 s, ou en train de finir depuis plus de 10 s : la réponse ne viendra plus.
+    private var dictStuck: Bool {
+        let age = ProcessInfo.processInfo.systemUptime - dictStateAt
+        return (dictState == .connecting && age > 3) || (dictState == .finishing && age > 10)
+    }
     private var dictSeq = 0
     private let adjustButton = UIButton(type: .system)
     /// La cible des appuis longs (⇆ : la prise reconnue ; masquer : fluidité et mémoire).
@@ -330,7 +341,14 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         case .idle:
             startDictation()
         default:
-            break
+            // Un état resté en route (panneau fermé, réponse jamais arrivée) : on repart de zéro au lieu de ne rien
+            // faire (« j'appuie sur le micro et il ne se passe rien »).
+            if voice.isHidden || dictStuck {
+                micMode = false
+                mic?.cancel()
+                dictState = .idle
+                startDictation()
+            }
         }
     }
 
@@ -1230,7 +1248,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var needSensors: Bool { (autoOn && gripMoves) || recording != nil }
 
     private func syncSensors() {
-        guard visible else { return }
+        guard visible, !pausedHidden else { return }
         let wantKnock = eff.knockToMove && layoutMode.isOneHand && !demoOneHand && demoContext == nil
         knock.sensitivity = eff.knockSensitivity
         if wantKnock && !knock.running {
@@ -2418,37 +2436,58 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private var hiddenChecks = 0
     /// Chien de garde batterie : iOS ne dit pas toujours au clavier qu'il est parti (écran verrouillé, app mise en
-    /// arrière-plan clavier ouvert, fenêtre cachée sans être retirée). Les capteurs de mouvement et les minuteries
-    /// tournaient alors des heures en arrière-plan (Joshua : 15 h « en arrière-plan », 14 % de batterie). Deux
-    /// constats de suite (4 s) d'un clavier qui n'est plus montré : on coupe tout, comme à une vraie disparition.
+    /// arrière-plan clavier ouvert). Les capteurs de mouvement et les minuteries tournaient alors des heures en
+    /// arrière-plan (Joshua : 15 h « en arrière-plan »). Deux constats de suite (4 s) d'un clavier sans fenêtre :
+    /// on met en veille capteurs et minuteries, sans rien changer d'autre (la dictée, l'affichage restent tels quels).
     private func watchHidden() -> Bool {
-        let shown = window.map { !$0.isHidden && $0.alpha > 0.01 && $0.bounds.height > 50 } ?? false
-        hiddenChecks = shown && !isHidden ? 0 : hiddenChecks + 1
-        guard hiddenChecks >= 2, visible else { return false }
-        KBCrashNote.step("chien de garde : clavier plus montré, capteurs coupés")
-        disappeared()
-        hiddenByWindow = window == nil
-        pausedHidden = window != nil
+        hiddenChecks = window != nil ? 0 : hiddenChecks + 1
+        guard hiddenChecks >= 2 else { return false }
+        sleepSensors(reason: "chien de garde : clavier sans fenêtre")
         return true
     }
 
-    /// Coupé par le chien de garde ou par l'app hôte passée en arrière-plan, alors que la vue est restée en place :
-    /// le premier toucher ou le retour de l'app remet tout en route.
+    /// Capteurs et minuteries en veille (le clavier reste « affiché » pour tout le reste) ; le premier toucher,
+    /// le retour de l'app ou une nouvelle apparition les relancent.
     private var pausedHidden = false
 
-    /// L'app hôte passe en arrière-plan (bouton d'accueil, verrouillage) : capteurs, minuteries et vibrations coupés.
-    func hostWentBackground() {
-        guard visible else { return }
-        KBCrashNote.step("app hôte en arrière-plan : capteurs coupés")
-        disappeared()
-        pausedHidden = window != nil
+    /// Veille légère : jamais pendant une dictée (l'ouverture de l'app pour la dictée met l'app hôte en arrière-plan :
+    /// avant, cela coupait la dictée et le bouton micro ne faisait plus rien).
+    private func sleepSensors(reason: String) {
+        guard visible, !pausedHidden, dictState == .idle, !micMode else { return }
+        KBCrashNote.step(reason)
+        pausedHidden = true
+        knock.stop()
+        grip.stop()
+        gripStarted = false
+        memTimer?.invalidate()
+        memTimer = nil
+        clipTimer?.invalidate()
+        clipTimer = nil
+        perfLink?.invalidate()
+        perfLink = nil
+        KBFeedback.shared.sleep()
+        KBStatsRecorder.shared.flush()
+        KBGripLog.shared.flush()
     }
 
-    /// L'app hôte revient : si le clavier est toujours là, on le remet en route.
-    func hostCameBack() {
-        guard pausedHidden, !visible, let w = window, !w.isHidden else { return }
+    private func wakeSensors() {
+        guard pausedHidden else { return }
         pausedHidden = false
-        appeared()
+        guard visible else { return }
+        syncSensors()
+        startClipWatch()
+        startMemoryWatch()
+        if perfWanted { perfStart() }
+    }
+
+    /// L'app hôte passe en arrière-plan (bouton d'accueil, verrouillage) : capteurs et minuteries en veille.
+    func hostWentBackground() {
+        sleepSensors(reason: "app hôte en arrière-plan : capteurs en veille")
+    }
+
+    /// L'app hôte revient : on relance.
+    func hostCameBack() {
+        wakeSensors()
     }
 
     /// Filet de sécurité : si le clavier approche la limite d'iOS, il libère ce qu'il peut avant qu'iOS ne le ferme.
@@ -4738,7 +4777,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // Coupé pendant que l'app était en arrière-plan, et iOS n'a pas annoncé le retour : le premier toucher relance.
-        if pausedHidden, !visible, window != nil { pausedHidden = false; appeared() }
+        if pausedHidden { wakeSensors() }
         idleTimer?.invalidate()
         sweepLostTouches(event)
         let w0 = ProcessInfo.processInfo.systemUptime

@@ -198,8 +198,7 @@ final class DictationService {
         let format = input.outputFormat(forBus: 0)
         let hw = input.inputFormat(forBus: 0)
         // En arrière-plan, iOS peut ne donner aucun micro (format vide) : on ne l'installe pas.
-        guard format.sampleRate > 0, format.channelCount > 0, hw.sampleRate > 0, hw.channelCount > 0,
-              format.sampleRate == hw.sampleRate else { throw MicUnavailable() }
+        guard format.sampleRate > 0, format.channelCount > 0, hw.sampleRate > 0, hw.channelCount > 0 else { throw MicUnavailable() }
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             guard let self else { return }
