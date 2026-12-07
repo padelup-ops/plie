@@ -320,6 +320,9 @@ final class KBSuggest {
     /// Le décalage de chaque rangée, en touches (la rangée du bas commence après la touche maj) : les touches
     /// voisines sont celles qui se touchent vraiment à l'écran (« n » touche « j » et « k », pas « g »).
     private var rowInsets: [Double] = [0, 0.5, 1.5]
+    /// La place de chaque lettre (rangée, rang), calculée avec la disposition : les fautes de frappe testent les
+    /// touches voisines des centaines de fois par mot.
+    private var charPos: [Character: (row: Int, idx: Int)] = [:]
 
     /// Les mots les plus courants (environ 100 000, du plus fréquent au moins fréquent), pour compléter et classer.
     /// Les 30 000 premiers servent aux corrections ; les suivants (vérifiés par hunspell) ne sont jamais « corrigés ».
@@ -650,6 +653,10 @@ final class KBSuggest {
         case .qwerty: rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
         }
         rowInsets = layout == .qwerty ? [0, 0.5, 1.5] : [0, 0, 1.5]
+        charPos.removeAll()
+        for (r, row) in rows.enumerated() {
+            for (i, ch) in row.enumerated() where charPos[ch] == nil { charPos[ch] = (r, i) }
+        }
         let available = UITextChecker.availableLanguages
         if available.contains(want) {
             language = want
@@ -734,6 +741,12 @@ final class KBSuggest {
     /// La phrase en cours est-elle en anglais ? (au moins deux mots avant celui-ci, et l'anglais nettement en tête).
     /// Gardé pour la phrase : la barre redemande à chaque lettre.
     private var englishCache: (String, Bool) = ("", false)
+    /// Le détecteur de langue, créé une fois (le recréer à chaque lettre coûte cher).
+    private lazy var langRecognizer: NLLanguageRecognizer = {
+        let r = NLLanguageRecognizer()
+        r.languageConstraints = [.english, .french]
+        return r
+    }()
     private func sentenceIsEnglish(_ before: String, word: String) -> Bool {
         guard Self.t("bilingual", 1) > 0 else { return false }
         var text = String(before.dropLast(word.count))
@@ -755,10 +768,9 @@ final class KBSuggest {
             if onlyEN >= 2 && onlyFR == 0 {
                 english = true
             } else if onlyEN >= 1 && onlyEN > onlyFR {
-                let r = NLLanguageRecognizer()
-                r.languageConstraints = [.english, .french]
-                r.processString(String(ws.suffix(10).joined(separator: " ")))
-                english = (r.languageHypotheses(withMaximum: 2)[.english] ?? 0) >= 0.6
+                langRecognizer.reset()
+                langRecognizer.processString(String(ws.suffix(10).joined(separator: " ")))
+                english = (langRecognizer.languageHypotheses(withMaximum: 2)[.english] ?? 0) >= 0.6
             }
         }
         englishCache = (text, english)
@@ -1609,9 +1621,10 @@ final class KBSuggest {
     private func neighbors(_ a: Character, _ b: Character) -> Bool {
         let fa = Self.baseChar(a), fb = Self.baseChar(b)
         if fa == fb { return true }   // seul l'accent change
-        guard let pa = position(fa), let pb = position(fb), abs(pa.0 - pb.0) <= 1 else { return false }
-        let xa = (pa.0 < rowInsets.count ? rowInsets[pa.0] : 0) + Double(pa.1)
-        let xb = (pb.0 < rowInsets.count ? rowInsets[pb.0] : 0) + Double(pb.1)
+        guard let pa = charPos[fa] ?? position(fa).map({ (row: $0.0, idx: $0.1) }),
+              let pb = charPos[fb] ?? position(fb).map({ (row: $0.0, idx: $0.1) }), abs(pa.row - pb.row) <= 1 else { return false }
+        let xa = (pa.row < rowInsets.count ? rowInsets[pa.row] : 0) + Double(pa.idx)
+        let xb = (pb.row < rowInsets.count ? rowInsets[pb.row] : 0) + Double(pb.idx)
         return abs(xa - xb) <= 1.01
     }
 

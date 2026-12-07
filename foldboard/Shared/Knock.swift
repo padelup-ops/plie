@@ -91,11 +91,16 @@ final class KBKnock {
     private var levelMax = 0.0
     private var levelCount = 0
     /// L'instant du dernier toucher à l'écran (horloge des événements), mis à jour par le clavier.
-    var lastTouch: TimeInterval = 0
+    private var _lastTouch: TimeInterval = 0
+    var lastTouch: TimeInterval {
+        get { lock.lock(); defer { lock.unlock() }; return _lastTouch }
+        set { lock.lock(); _lastTouch = newValue; lock.unlock() }
+    }
     /// 0 : il faut taper franchement … 1 : un petit coup suffit.
     var sensitivity: Double = 0.6
     /// Les derniers coups vus, pour « Copier les données pour le développeur » (sur le fil principal).
-    private(set) var log: [String] = []
+    private var _log: [String] = []
+    var log: [String] { lock.lock(); defer { lock.unlock() }; return _log }
 
     private struct S { var t, ax, ay, az, gz, gy: Double }
     private var buf: [S] = []
@@ -103,6 +108,7 @@ final class KBKnock {
     private var lastKnock: TimeInterval = 0
     private var noise = 0.02
     private var sub: UUID?
+    private let lock = NSLock()
 
     var running: Bool { sub != nil }
 
@@ -167,20 +173,26 @@ final class KBKnock {
         let first = win.first(where: { abs($0.ax) >= px * 0.5 }) ?? buf[i0]
         let pushedRight = first.ax > 0
         var reason: String?
+        lock.lock()
+        let lt = _lastTouch
+        let lk = lastKnock
+        lock.unlock()
         if pz > px * 1.3 { reason = "screen" }
-        else if lastTouch > t0 - 0.2 { reason = "touch" }
+        else if lt > t0 - 0.2 { reason = "touch" }
         else if calm > max(0.08, px * 0.45) { reason = "moving" }
         else if tail > px * 0.6 { reason = "long" }
-        else if t0 - lastKnock < 0.6 { reason = "soon" }
+        else if t0 - lk < 0.6 { reason = "soon" }
         let strength = max(px / th, min(px / th * 2, pg / gyroT))
         let line = String(format: "%@ %@ x%.2f z%.2f g%.2f calme%.2f suite%.2f seuil%.2f bruit%.3f sens%.1f",
                           reason ?? "ok", pushedRight ? "→" : "←", px, pz, pg, calm, tail, th, noise, sensitivity)
         let probe = KBKnockProbe(strength: strength, pushedRight: pushedRight, accepted: reason == nil, reason: reason, line: line)
-        if reason == nil { lastKnock = t0 }
+        if reason == nil { lock.lock(); lastKnock = t0; lock.unlock() }
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            self.log.append(line)
-            if self.log.count > 40 { self.log.removeFirst(self.log.count - 40) }
+            self.lock.lock()
+            self._log.append(line)
+            if self._log.count > 40 { self._log.removeFirst(self._log.count - 40) }
+            self.lock.unlock()
             self.onProbe?(probe)
             if probe.accepted { self.onKnock?(pushedRight) }
         }

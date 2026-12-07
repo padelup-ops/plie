@@ -3641,7 +3641,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 let special: Bool
                 switch k.kind {
                 // La rangée des chiffres au-dessus des lettres : d'une autre couleur, on ne tape plus un chiffre par mégarde.
-                case .char(let c) where page == .letters && eff.numberRow && eff.numberRowTint && c.count == 1 && c.first!.isNumber:
+                case .char(let c) where page == .letters && eff.numberRow && eff.numberRowTint && c.count == 1 && c.first?.isNumber == true:
                     special = true
                 case .char: special = false
                 case .space: special = false
