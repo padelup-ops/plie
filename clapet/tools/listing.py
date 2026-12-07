@@ -205,6 +205,39 @@ Foldly 免费。Foldly+ 一次购买即可解锁全部功能，无需订阅：
 全天计数：若想在 Foldly 不在屏幕上时也计数，把它的“计数一次折叠”操作接入快捷指令自动化“iPhone 合上时”：App 会教你怎么做。无广告，无需账户。你的数据只保存在你的 iPhone 上。""",
 }
 
+# Depuis la 1.0.34, Foldly+ existe aussi pour 1 an (abonnement) : la fiche ne dit plus « sans abonnement », et donne le
+# lien des conditions d'utilisation, qu'Apple exige pour un abonnement. La 1.0.33 garde l'ancien texte.
+import os as _os
+if _os.environ.get("NEW_VERSION", "") != "1.0.33":
+    _YEAR = {
+        "en-US": ("Foldly is free. Foldly+ unlocks everything with a single purchase, no subscription:",
+                  "Foldly is free. Foldly+ unlocks everything, with a one-time purchase or a 1-year plan:",
+                  "Terms of Use"),
+        "fr-FR": ("Foldly est gratuit. Foldly+ débloque tout en un seul achat, sans abonnement :",
+                  "Foldly est gratuit. Foldly+ débloque tout, en un achat à vie ou avec une offre d'1 an :",
+                  "Conditions d'utilisation"),
+        "de-DE": ("Foldly ist kostenlos. Foldly+ schaltet alles mit einem einzigen Kauf frei, ohne Abo:",
+                  "Foldly ist kostenlos. Foldly+ schaltet alles frei, mit einem einmaligen Kauf oder einem 1-Jahres-Abo:",
+                  "Nutzungsbedingungen"),
+        "es-ES": ("Foldly es gratis. Foldly+ lo desbloquea todo con una sola compra, sin suscripción:",
+                  "Foldly es gratis. Foldly+ lo desbloquea todo, con una compra única o un plan de 1 año:",
+                  "Condiciones de uso"),
+        "ja": ("Foldlyは無料です。Foldly+は一度の購入ですべてを解放します（サブスクリプションなし）：",
+               "Foldlyは無料です。Foldly+は買い切りまたは1年プランですべてを解放します：",
+               "利用規約"),
+        "ko": ("Foldly는 무료입니다. Foldly+는 한 번의 구입으로 모든 기능을 엽니다(구독 없음):",
+               "Foldly는 무료입니다. Foldly+는 한 번의 구입 또는 1년 플랜으로 모든 기능을 엽니다:",
+               "이용 약관"),
+        "zh-Hans": ("Foldly 免费。Foldly+ 一次购买即可解锁全部功能，无需订阅：",
+                    "Foldly 免费。Foldly+ 可一次购买终身使用，或选择 1 年方案，解锁全部功能：",
+                    "使用条款"),
+    }
+    for _loc, (_old, _new, _terms) in _YEAR.items():
+        assert _old in DESCRIPTION[_loc], _loc
+        DESCRIPTION[_loc] = (DESCRIPTION[_loc].replace(_old, _new)
+                             + f"\n\n{_terms}: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
+        assert len(DESCRIPTION[_loc]) <= 4000, _loc
+
 # Les captures d'écran de chaque langue (clapet/tools/store/<langue>-N.png et duo-<langue>-N.png)
 SHOT_LANG = {"en-US": "en", "fr-FR": "fr", "de-DE": "de", "es-ES": "es", "it": "it", "ja": "ja", "ko": "ko", "zh-Hans": "zh-Hans"}
 
