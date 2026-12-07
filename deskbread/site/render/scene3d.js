@@ -152,7 +152,7 @@ export async function createScene({ width, height, dpr = 1 }) {
   ring.position.set(-0.055, 0.093, 0.0026); phone.add(ring);
 
   // o : { cam, target, fov, pose ('rest' | 'foot' | 'stand' | 'none'), rock (0..1), ring (0..1 ou null), ground,
-  //       foot : { color, spin (degrés), scale } ou absent, loose : [{ color, x, z, spin, scale, y }] }
+  //       foot : { color, spin (degrés), scale, wide, at: [x, y] } ou absent, loose : [{ color, x, z, spin, scale, wide, y }] }
   function shot(o) {
     phone.visible = o.pose !== 'none';
     if (o.pose === 'stand') { phone.position.set(0, o.lift || 0, 0); phone.quaternion.identity(); }
@@ -166,11 +166,14 @@ export async function createScene({ width, height, dpr = 1 }) {
       foot.material = mats[o.foot.color || 'citron'];
       foot.position.set(FOOT[0], FOOT[1], BACK); foot.rotation.set(-Math.PI / 2, 0, 0); foot.rotateY(THREE.MathUtils.degToRad(o.foot.spin || 0));
       const s = o.foot.scale == null ? 1 : o.foot.scale; foot.scale.setScalar(Math.max(0.0001, s));
+      if (o.foot.wide) foot.scale.set(s * o.foot.wide, s, s * o.foot.wide);   // wide : diamètre multiplié, hauteur inchangée
+      if (o.foot.at) foot.position.set(o.foot.at[0], o.foot.at[1], BACK);
     }
     loose.forEach((m, i) => {
       const l = (o.loose || [])[i]; m.visible = !!l; if (!l) return;
       m.material = mats[l.color]; m.position.set(l.x, l.y || 0, l.z); m.rotation.set(0, THREE.MathUtils.degToRad(l.spin || 0), 0);
       m.scale.setScalar(Math.max(0.0001, l.scale == null ? 1 : l.scale));
+      if (l.wide) m.scale.set(m.scale.x * l.wide, m.scale.y, m.scale.z * l.wide);
     });
     ring.visible = o.ring != null;
     if (ring.visible) { ring.scale.setScalar(0.35 + 1.25 * o.ring); ring.material.opacity = 0.95 * (1 - o.ring) ** 1.4; }
