@@ -253,7 +253,8 @@ struct PlusView: View {
         }
     }
 
-    /// Un aperçu du grand widget, avec les vrais chiffres.
+    /// Un aperçu du grand widget, avec les vrais chiffres. Couleurs du widget : lisible en clair comme en sombre
+    /// (le texte était blanc sur fond clair, donc invisible, quand l'iPhone est en apparence claire).
     private var preview: some View {
         let week = model.stats.lastWeek()
         let top = max(1, week.map(\.closes).max() ?? 1)
@@ -266,21 +267,21 @@ struct PlusView: View {
                 Spacer()
             }
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.5))
+            .foregroundStyle(Palette.secondary)
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(FoldUnit.shown(model.stats.totalCloses))")
                         .font(.system(size: 38, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.ink)
                     Text("all time")
                         .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(Palette.secondary)
                 }
                 Spacer()
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(0..<week.count, id: \.self) { i in
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(i == week.count - 1 ? mint : Color.white.opacity(0.16))
+                            .fill(i == week.count - 1 ? mint : Palette.bar)
                             .frame(width: 14, height: max(5, 54 * CGFloat(week[i].closes) / CGFloat(top)))
                     }
                 }
@@ -288,11 +289,11 @@ struct PlusView: View {
             if let next = level.next {
                 Text("Next milestone: \(FoldUnit.shown(next))")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Palette.secondary)
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.16))
+                    Capsule().fill(Palette.bar)
                     Capsule().fill(mint).frame(width: max(6, g.size.width * CGFloat(level.progress(model.stats.totalCloses))))
                 }
             }
