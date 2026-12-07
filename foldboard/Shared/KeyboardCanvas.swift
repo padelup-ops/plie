@@ -1720,6 +1720,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         idleTimer?.invalidate()
         clipTimer?.invalidate()
         clipTimer = nil
+        trackEdgeTimer?.invalidate()
+        trackEdgeTimer = nil
         KBFeedback.shared.sleep()
         KBStatsRecorder.shared.flush()
         KBGripLog.shared.flush()

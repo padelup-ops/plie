@@ -239,7 +239,7 @@ final class KBSuggest {
     /// (« sdi », « rapelle »), légère pour un vrai mot rare (« chiming »).
     private var spellCache: [String: Bool] = [:]
     /// iOS manque de mémoire : on vide ce qui se recalcule.
-    func trimMemory() { spellCache = [:]; englishCache = ("", false); NeuralSwipe.releaseIfTight() }
+    func trimMemory() { spellCache = [:]; englishCache = ("", false); suggestableCache.removeAll(); properCache.removeAll(); NeuralSwipe.releaseIfTight() }
 
     /// Dernier recours avant qu'iOS ferme le clavier : ce correcteur rend ses listes de mots et le modèle de langue
     /// (une dizaine de Mo). Il ne propose plus rien jusqu'au prochain `setLayout`, qui recharge tout.
