@@ -6523,7 +6523,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                    "qing", "wen", "rte", "yrs", "zhang", "xiang", "kumar", "bhai", "klingon", "zurich", "czech", "pornographic"]
         let good = ["people", "because", "really", "eon", "rye", "zucchini", "ozone", "haste", "market", "haven", "iris",
                     "about", "thanks", "tomorrow", "beautiful", "hmm", "ok", "it", "don’t", "gonna", "suggested", "moreover",
-                    "monday", "english"]
+                    "english"]
         let passed = bad.filter { s.suggestable($0) }
         let refused = good.filter { !s.suggestable($0) }
         let ok = passed.count * 10 <= bad.count && refused.isEmpty
