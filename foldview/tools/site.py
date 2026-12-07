@@ -15,7 +15,7 @@ ICON = os.path.join(HERE, "..", "App", "Resources", "Assets.xcassets", "AppIcon.
 MAIL = "hfreecsapple@gmail.com"
 # L'adresse publique du site (à remplacer par le nom de domaine quand il sera acheté).
 BASE = "https://foldview-clock.netlify.app"
-UPDATED = {"fr": "5 décembre 2026", "en": "December 5, 2026"}
+UPDATED = {"fr": "7 décembre 2026", "en": "December 7, 2026"}
 LOOK_COLUMNS, LOOK_ROWS, TURN_FRAMES = 31, 5, 90
 
 T = {
@@ -380,6 +380,8 @@ def privacy(t):
 <p>FoldHolo ne collecte aucune donnée personnelle. L'app n'a ni compte, ni publicité, ni outil de mesure d'audience. Voici, fonction par fonction, ce qui est utilisé et où cela reste.</p>
 <h2>Caméra</h2>
 <p>La caméra avant sert uniquement à repérer la position de tes yeux pour dessiner la pièce depuis ton point de vue, et à savoir si un visage est présent. Les images sont analysées sur l'appareil, à la volée. Aucune image n'est enregistrée, aucune n'est envoyée. Le suivi se coupe d'un bouton : la caméra est alors éteinte.</p>
+<h2>Micro et voix</h2>
+<p>Le micro ne s'ouvre que quand tu touches le personnage ou le bouton du micro pour lui parler, et il se referme dès que tu te tais. Ta voix est transcrite sur l'appareil, par la reconnaissance vocale du système réglée sur « sur l'appareil seulement » : si ta langue n'est pas disponible ainsi, l'app n'écoute pas. Les réponses viennent du modèle de langage d'Apple installé sur l'iPhone, quand il est disponible, et sont lues par la voix du système. Ni ta voix, ni ce que tu dis, ni les réponses ne sont envoyés ni enregistrés : la conversation reste en mémoire le temps de l'échange, puis elle est oubliée.</p>
 <h2>Photos</h2>
 <p>Tu choisis toi-même les photos à accrocher, avec le sélecteur du système : l'app n'a pas accès au reste de ta photothèque. Une copie réduite est gardée dans l'app, sur l'appareil, et n'est jamais envoyée ni incluse dans les sauvegardes.</p>
 <h2>Calendrier et musique</h2>
@@ -398,6 +400,8 @@ def privacy(t):
 <p>FoldHolo collects no personal data. The app has no account, no advertising and no analytics. Here is what each feature uses, and where it stays.</p>
 <h2>Camera</h2>
 <p>The front camera is only used to find where your eyes are, so the room can be drawn from your point of view, and to know whether a face is present. Images are analysed on the device, on the fly. No image is recorded and none is sent. Tracking turns off with one button: the camera is then off.</p>
+<h2>Microphone and voice</h2>
+<p>The microphone only opens when you touch the character or the microphone button to talk to it, and it closes as soon as you stop speaking. Your voice is transcribed on the device, by the system's speech recognition set to “on device only”: if your language is not available that way, the app does not listen. Answers come from Apple's language model installed on the iPhone, when it is available, and are read by the system voice. Neither your voice, nor what you say, nor the answers are sent or stored: the conversation stays in memory while you talk, then it is forgotten.</p>
 <h2>Photos</h2>
 <p>You pick the photos to hang yourself, with the system picker: the app has no access to the rest of your library. A reduced copy is kept inside the app, on the device, and is never sent nor included in backups.</p>
 <h2>Calendar and music</h2>
