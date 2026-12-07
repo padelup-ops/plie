@@ -86,6 +86,8 @@ private struct Eye {
 /// Son côté A est du côté +x (à droite pour le spectateur) : c'est de ce bras-là qu'il salue.
 final class Companion: Placeable {
     enum Activity { case free, working, resting }
+    /// Ce que l'assistant lui fait faire : rien, écouter, chercher sa réponse, parler.
+    enum Talk { case none, listening, thinking, speaking }
 
     let node = SCNNode()
     let slot: Slot = .character
@@ -97,6 +99,8 @@ final class Companion: Placeable {
     var sleepDelay: TimeInterval = 120
     /// Le mode nuit : il dort quoi qu'il arrive.
     var nightMode = false
+    /// On lui parle (l'assistant) : il se réveille, lâche ce qu'il faisait, écoute, cherche, répond.
+    var talk: Talk = .none
     #if DEBUG
     /// Pour les captures : « wave », « sleep », « work » ou « stretch ».
     var forcedState: String?
@@ -116,6 +120,7 @@ final class Companion: Placeable {
     private let eyeB: Eye
     private let earA: SCNNode
     private let earB: SCNNode
+    private let mouth: SCNNode
     private let stool: SCNNode
     private let desk: SCNNode
     private let zs: [SCNNode]
@@ -147,6 +152,8 @@ final class Companion: Placeable {
     private var pose = Pose()
     private var look = SIMD2<Float>(0, 0.3)
     private var lid: Float = 0
+    /// Ce qui se dose de 0 à 1 pour l'assistant. x : l'écoute ; y : la réflexion ; z : la parole.
+    private var talkMix = SIMD3<Float>(0, 0, 0)
     private var breath: Float = 0
     private var started = false
 
@@ -171,6 +178,10 @@ final class Companion: Placeable {
         stool = Companion.makeStool()
         desk = Companion.makeDesk()
         zs = Companion.makeZs()
+        // La bouche : un trait sombre sous le nez, qu'on ne voit que quand il parle.
+        mouth = Companion.blob(0.0062, at: Vec3(0, 0.0215, 0.0535), scale: Vec3(1.25, 0.16, 0.35), material: dark)
+        mouth.castsShadow = false
+        mouth.isHidden = true
 
         // Le buste : une goutte (deux boules), un ventre clair, l'écharpe au cou.
         shape.addChildNode(Companion.blob(0.05, at: Vec3(0, 0.038, 0), scale: Vec3(1, 1, 0.9), material: fur, segments: 36))
@@ -201,6 +212,7 @@ final class Companion: Placeable {
             head.addChildNode(cheek)
         }
         head.addChildNode(Companion.blob(0.0042, at: Vec3(0, 0.036, 0.0578), scale: Vec3(1.3, 0.9, 0.8), material: dark))
+        head.addChildNode(mouth)
         head.addChildNode(eyeA.root)
         head.addChildNode(eyeB.root)
         head.addChildNode(earA)
@@ -429,6 +441,15 @@ final class Companion: Placeable {
         #if DEBUG
         if let forced = forcedState, obey(forced) { return }
         #endif
+        if talk != .none {
+            // On lui parle : il se réveille (en vitesse) et lâche son bureau ; il y retournera après.
+            if mode == .sleep {
+                enter(.waking)
+            } else if mode != .waking || modeTime > 0.9 {
+                enter(.awake)
+            }
+            return
+        }
         if nightMode {
             enter(.sleep)
             return
@@ -606,6 +627,41 @@ final class Companion: Placeable {
             lidGoal = 0
         }
 
+        // L'assistant : il écoute, il cherche sa réponse, il parle.
+        let talking = SIMD3<Float>(talk == .listening ? 1 : 0, talk == .thinking ? 1 : 0, talk == .speaking ? 1 : 0)
+        talkMix += (talking - talkMix) * ease(dt, 6)
+        if mode == .awake, talk != .none, waveLeft <= 0 {
+            lookGoal = viewer
+            lidGoal = 0
+            switch talk {
+            case .listening:
+                // Penché vers celui qui parle, la tête de côté, les oreilles dressées, les mains jointes : il ne bouge plus.
+                goal.body = SIMD4<Float>(Sizes.standY, 0.13, 0, 0)
+                goal.legs.w = 0
+                goal.head.z = 0.16
+                goal.head.w = -0.3
+                goal.armA = SIMD4<Float>(0.25, 0.3, 0.9, 0.4)
+                goal.armB = SIMD4<Float>(0.25, 0.3, 0.9, 0.4)
+            case .thinking:
+                // Les yeux au plafond, une main au menton.
+                lookGoal = SIMD2<Float>(viewer.x + 0.55, 0.5)
+                goal.body.z = -0.05
+                goal.head.z = -0.14
+                goal.armA = SIMD4<Float>(0.2, 1.05, 2.1, 0.55)
+                goal.armB = SIMD4<Float>(0.3, 0.25, 1.2, 0.7)
+            case .speaking:
+                // Il parle avec les mains.
+                let beat: Float = osc(3.3)
+                goal.body.y = 0.04 + 0.03 * osc(2.1)
+                goal.head.z = 0.07 * osc(1.6)
+                goal.head.w = -0.12
+                goal.armA = SIMD4<Float>(0.45 + 0.18 * beat, 0.55 + 0.2 * osc(2.7, 1), 1.0 + 0.3 * beat, 0.1)
+                goal.armB = SIMD4<Float>(0.4 - 0.15 * beat, 0.45 + 0.2 * osc(2.3, 2), 0.9 - 0.25 * beat, 0.15)
+            case .none:
+                break
+            }
+        }
+
         // 2. Le regard. La tête tourne jusqu'à ses limites ; les pupilles font le reste, et partent les premières.
         if !started { look = lookGoal }
         look += (lookGoal - look) * ease(dt, 7)
@@ -685,6 +741,12 @@ final class Companion: Placeable {
         eyeB.lid.simdScale = shut
         eyeA.lid.isHidden = lifted
         eyeB.lid.isHidden = lifted
+
+        // La bouche : elle s'ouvre et se referme au rythme des syllabes, et disparaît dès qu'il se tait.
+        let speech: Float = talkMix.z
+        let open: Float = speech * (0.3 + 0.7 * abs(osc(12.5) * osc(4.1, 1)))
+        mouth.isHidden = speech < 0.03
+        mouth.simdScale = Vec3(1.25 - 0.25 * open, 0.16 + 0.95 * open, 0.35)
 
         // Les oreilles : tombantes quand il dort, dressées quand il salue, et un frémissement de temps en temps.
         if clock >= nextTwitch {

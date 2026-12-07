@@ -33,6 +33,11 @@ final class CompanionDesk {
         didSet { if oldValue != night { push() } }
     }
 
+    /// Ce que l'assistant lui demande : écouter, chercher sa réponse, parler.
+    var talk: Companion.Talk = .none {
+        didSet { if oldValue != talk { push() } }
+    }
+
     /// Faut-il « Pro » pour l'avoir ? (Pour afficher le cadenas.)
     var locked: Bool { !shop.allows(.pro) }
 
@@ -79,6 +84,7 @@ final class CompanionDesk {
         let new = Companion()
         new.activity = activity
         new.nightMode = night
+        new.talk = talk
         #if DEBUG
         new.forcedState = forcedState
         #endif
@@ -91,12 +97,14 @@ final class CompanionDesk {
         guard let companion else { return }
         let activity: Companion.Activity = self.activity
         let night: Bool = self.night
+        let talk: Companion.Talk = self.talk
         #if DEBUG
         let state: String? = forcedState
         #endif
         stage.rig.perform {
             companion.activity = activity
             companion.nightMode = night
+            companion.talk = talk
             #if DEBUG
             companion.forcedState = state
             #endif

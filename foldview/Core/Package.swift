@@ -9,11 +9,15 @@ let package = Package(
     products: [
         .library(name: "Projection", targets: ["Projection"]),
         .library(name: "HeadTracking", targets: ["HeadTracking"]),
+        .library(name: "Dialogue", targets: ["Dialogue"]),
     ],
     targets: [
         .target(name: "Projection"),
         .target(name: "HeadTracking", dependencies: ["Projection"]),
+        // Ce que l'assistant comprend sans modèle de langage : les demandes simples, dites à voix haute.
+        .target(name: "Dialogue"),
         .testTarget(name: "ProjectionTests", dependencies: ["Projection"]),
         .testTarget(name: "HeadTrackingTests", dependencies: ["HeadTracking", "Projection"]),
+        .testTarget(name: "DialogueTests", dependencies: ["Dialogue"]),
     ]
 )

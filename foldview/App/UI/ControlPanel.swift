@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Les pages du panneau de réglages.
 enum PanelPage: String, CaseIterable, Identifiable {
-    case decor, clock, timer, photos, models, focus, living, night, shop, settings
+    case decor, clock, assistant, timer, photos, models, focus, living, night, shop, settings
 
     var id: String { rawValue }
 
@@ -10,6 +10,7 @@ enum PanelPage: String, CaseIterable, Identifiable {
         switch self {
         case .decor: return T("Décor", "Room")
         case .clock: return T("Horloge", "Clock")
+        case .assistant: return T("Assistant", "Assistant")
         case .timer: return T("Minuteur", "Timer")
         case .photos: return T("Photos", "Photos")
         case .models: return T("Objets 3D", "3D objects")
@@ -25,6 +26,7 @@ enum PanelPage: String, CaseIterable, Identifiable {
         switch self {
         case .decor: return "square.split.bottomrightquarter"
         case .clock: return "clock"
+        case .assistant: return "mic"
         case .timer: return "timer"
         case .photos: return "photo.on.rectangle.angled"
         case .models: return "cube"
@@ -97,6 +99,7 @@ struct ControlPanel: View {
                 switch page {
                 case .decor: DecorPage(model: model)
                 case .clock: ClockPage(model: model)
+                case .assistant: AssistantPage(desk: model.assistant)
                 case .timer: TimerPage(desk: model.timer, shop: model.shop, arranger: model.arranger)
                 case .photos: PhotosPage(desk: model.photos, shop: model.shop, arranger: model.arranger)
                 case .models: ModelsPage(desk: model.models, shop: model.shop, arranger: model.arranger)

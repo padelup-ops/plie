@@ -23,6 +23,14 @@ struct RootView: View {
                     // La fenêtre : tout l'écran, ou la moitié relevée de l'iPhone Duo.
                     Stage(model: model, pace: model.frameRate)
                         .overlay { PeekSurface(model: model) { touch() } }
+                        .overlay(alignment: .top) {
+                            // Ce que l'assistant entend et répond, en haut de la vitre : le personnage reste dégagé.
+                            if model.onboardingDone, posture != .cover {
+                                AssistantCaption(desk: model.assistant)
+                                    .padding(.top, max(16, geo.safeAreaInsets.top + 8))
+                                    .padding(.horizontal, 18)
+                            }
+                        }
                     if posture == .stand {
                         // La moitié posée sur le bureau : l'autre pan de la vitre. La pièce s'y prolonge, vue du même œil.
                         DeckView(model: model, awake: controlsShown && !model.filming) { touch() }
@@ -148,7 +156,11 @@ struct PeekSurface: View {
         GeometryReader { geo in
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture { onTouch() }
+                .onTapGesture { place in
+                    onTouch()
+                    guard geo.size.width > 0, geo.size.height > 0 else { return }
+                    model.tapped(u: Float(place.x / geo.size.width), v: Float(1 - place.y / geo.size.height), deck: deck)
+                }
                 .gesture(
                     DragGesture(minimumDistance: 4)
                         .onChanged { value in
@@ -253,6 +265,7 @@ struct FloatingControls: View {
         HStack(spacing: 12) {
             StatusPill(model: model)
             Spacer(minLength: 0)
+            AssistantButton(desk: model.assistant)
             RoundButton(symbol: model.trackingEnabled ? "eye.fill" : "eye.slash", label: T("Suivi de la tête", "Head tracking"),
                         active: model.trackingEnabled) {
                 model.trackingEnabled.toggle()
@@ -282,6 +295,7 @@ struct DeckView: View {
             HStack(spacing: 12) {
                 StatusPill(model: model)
                 Spacer(minLength: 0)
+                AssistantButton(desk: model.assistant)
                 RoundButton(symbol: model.trackingEnabled ? "eye.fill" : "eye.slash", label: T("Suivi de la tête", "Head tracking"),
                             active: model.trackingEnabled) {
                     model.trackingEnabled.toggle()

@@ -29,6 +29,8 @@ targets:
         product: Projection
       - package: FoldViewCore
         product: HeadTracking
+      - package: FoldViewCore
+        product: Dialogue
     info:
       path: App/Info.plist
       properties:
@@ -50,6 +52,8 @@ targets:
         NSLocationWhenInUseUsageDescription: Your approximate location is used to show the local weather at the room's window and to follow sunrise and sunset. It is not stored.
         NSCalendarsFullAccessUsageDescription: Your calendar is read on the device to show your next event on a sticky note in the room. Nothing is sent or changed.
         NSAppleMusicUsageDescription: The song playing in Music is shown as a poster in the room. Nothing is sent.
+        NSMicrophoneUsageDescription: The microphone listens to one sentence at a time when you talk to the character in the room. Your voice is processed on the device only. Nothing is recorded or sent.
+        NSSpeechRecognitionUsageDescription: What you say to the character is turned into text on the device only, so it can answer. Nothing is sent.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldview

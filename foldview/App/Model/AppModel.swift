@@ -37,6 +37,8 @@ final class AppModel {
     @ObservationIgnored let living: LivingDesk
     /// Le mode nuit.
     @ObservationIgnored let night: NightDesk
+    /// L'assistant : le personnage à qui on parle.
+    @ObservationIgnored let assistant: AssistantDesk
     /// Le déplacement des objets au doigt.
     @ObservationIgnored let arranger: Arranger
     var light: LightDirector { stage.light }
@@ -156,6 +158,7 @@ final class AppModel {
         companion = CompanionDesk(stage: stage, shop: shop)
         living = LivingDesk(stage: stage, shop: shop)
         night = NightDesk(stage: stage, shop: shop)
+        assistant = AssistantDesk(companion: companion, timer: timer, focus: focus, night: night)
         arranger = Arranger(stage: stage)
         decorID = store.string(forKey: "decor") ?? Catalog.baseDecors[0].id
         trackingEnabled = store.object(forKey: "trackingEnabled") as? Bool ?? true
@@ -242,6 +245,8 @@ final class AppModel {
             self?.updateRig()
         }
         timer.onRing = { [weak self] ringing in self?.lastRing = ringing }
+        // Tant qu'on parle avec l'assistant, la pièce reste éveillée.
+        assistant.onPhase = { [weak self] _ in self?.touched() }
         timer.onStop = { [weak self] in
             guard let self else { return }
             if self.lastRing == .alarm { self.night.alarmStopped() }
@@ -315,7 +320,7 @@ final class AppModel {
     /// Le suivi est allumé mais personne n'est en vue depuis un moment : inutile de redessiner 120 fois par seconde.
     private var nobodyThere: Bool {
         guard trackingEnabled, tracker.isRunning, !faceVisible, onboardingDone, panel == nil, !arranger.active,
-              timer.ringing == nil else { return false }
+              timer.ringing == nil, assistant.phase == .idle else { return false }
         return Date().timeIntervalSince(lastActivity) > 20
     }
 
@@ -543,6 +548,7 @@ final class AppModel {
         if let state = store.string(forKey: "companion") { companion.force(true, state: state == "idle" ? nil : state) }
         if store.bool(forKey: "night") { night.force(true) }
         if store.bool(forKey: "models") { models.forceSample() }
+        if let state = store.string(forKey: "assistant") { assistant.force(state) }
         if let seconds = store.string(forKey: "countdown").flatMap(Double.init) { timer.force(remaining: seconds, of: max(seconds, 300)) }
         if store.bool(forKey: "effect") { timer.previewEffect() }
         if store.bool(forKey: "stats") { focus.stats.fillSample() }
@@ -562,6 +568,16 @@ final class AppModel {
         RunLoop.main.add(timer, forMode: .common)
     }
     #endif
+
+    // MARK: L'assistant
+
+    /// Un doigt vient de se poser sur la pièce, à cet endroit de la vitre (`u`, `v` de 0 à 1 depuis le coin bas
+    /// gauche ; `deck` : sur la moitié couchée de l'iPhone Duo). Sur le personnage, c'est lui parler.
+    func tapped(u: Float, v: Float, deck: Bool) {
+        guard onboardingDone, !arranger.active, companion.visible else { return }
+        // Le personnage fait un quart d'unité de haut : on vise son milieu, avec un peu de marge pour le doigt.
+        if stage.touches(CompanionDesk.key, under: u, v, deck: deck, height: 0.12, reach: 0.15) { assistant.poke() }
+    }
 
     /// Une charnière simulée, pour le simulateur.
     @ObservationIgnored var debugHinge: Double?
