@@ -96,8 +96,9 @@ struct AutoTestRows: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         Button { model.startAutoTest() } label: {
-            Label { Text("Test now") } icon: { Image(systemName: "play.circle.fill") }
+            Text("Test now")
                 .font(.body.weight(.semibold))
+                .padding(.horizontal, 8)
         }
         .buttonStyle(.borderedProminent)
     }
