@@ -1,0 +1,31 @@
+BUNDLE_APP com.padelup.foldview
+ok     identifiant déjà là : com.padelup.foldview
+CAPACITÉS IN_APP_PURCHASE, WEATHERKIT, WEATHER_KIT
+FICHE  ok 6843499763 | FoldView : Clock
+GROUPE FoldView interne | interne
+       testeur interne : {
+  "errors" : [ {
+    "id" : "79245066-c806-403a-882e-1f87b41ab589",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : 
+       testeur interne : {
+  "errors" : [ {
+    "id" : "bca54f2f-11a2-4d7a-a309-9743d85ad633",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : 
+TESTEUR Matthew I. (MARKETING) : déjà dans le groupe interne
+TESTEUR Brett C. (MARKETING) : déjà dans le groupe interne
+TESTEURS internes : 8
+BUILD 9 | VALID | 2026-12-07T11:58:40-08:00
+BUILD 8 | VALID | 2026-12-06T08:50:38-08:00
+BUILD 7 | VALID | 2026-12-05T23:46:34-08:00
+BUILD 6 | VALID | 2026-12-05T21:42:12-08:00
+BUILD 5 | VALID | 2026-12-05T20:40:51-08:00

@@ -1,0 +1,4 @@
+2026-12-07 23:07:53.096 xcodebuild[4630:17699] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/FoldView_2026-12-07_23-07-53.095.xcdistributionlogs".
+Exported FoldView to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
