@@ -4651,6 +4651,24 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var perfMissed = 0
     /// Les derniers appuis : où (x) et quelle touche (pour comprendre une touche mal reconnue).
     private var lastHits: [String] = []
+    /// Les dernières lettres tapées (avec l'endroit et la touche dessinée), pour reconnaître celles effacées aussitôt.
+    private var recentLetters: [(t: TimeInterval, hit: String)] = []
+
+    /// Une lettre effacée dans les 2 s qui suivent, c'est souvent une lettre que le doigt ne visait pas (« je tape en
+    /// haut et ça écrit n, b, m »). On garde ces appuis (endroit, touche trouvée, dessin, taille et contexte du
+    /// clavier) dans un relevé qui survit à la fermeture du clavier : le rapport les montre même pris plus tard.
+    private func noteMisTap(label: String, hit: String, at time: TimeInterval) {
+        if label == "⌫" {
+            guard let last = recentLetters.last, time - last.t < 2 else { return }
+            recentLetters.removeLast()
+            KBMisTaps.add("\(gripContext) \(Int(bounds.width))×\(Int(bounds.height)) · \(last.hit)")
+        } else if label.count == 1 {
+            recentLetters.append((time, hit))
+            if recentLetters.count > 6 { recentLetters.removeFirst() }
+        } else {
+            recentLetters.removeAll()
+        }
+    }
     private var perfLink: CADisplayLink?
     private var perfLast: CFTimeInterval = 0
     /// Le rapport de fluidité a été ouvert : la mesure tourne à chaque apparition jusqu'à la fermeture du clavier.
@@ -4714,6 +4732,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             report += "effacer : case \(Int(d.frame.minX))-\(Int(d.frame.maxX)) · zone \(Int(d.hit.minX))-\(Int(d.hit.maxX)) · dessin \(Int(v.minX))-\(Int(v.maxX)) · y \(Int(d.frame.minY))-\(Int(d.frame.maxY))\n"
         }
         report += KBMemLog.lines.suffix(8).joined(separator: "\n") + "\n" + text
+        let mis = KBMisTaps.lines
+        if !mis.isEmpty { report += "\nlettres effacées aussitôt (\(mis.count) dernières) :\n" + mis.joined(separator: "\n") }
         // Ce que le clavier faisait juste avant son dernier redémarrage (et le plantage, s'il y en a eu un).
         if !KBCrashNote.previous.isEmpty { report += "\navant le dernier redémarrage du clavier :\n" + KBCrashNote.previous }
         if input?.kbFullAccess == true {
@@ -4820,8 +4840,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             let inWin = t.location(in: nil)
             let drawn = cells[i].view.layer.presentation()?.frame ?? cells[i].view.frame
             let moved = cells[i].view.transform != .identity ? " déformée" : ""
-            lastHits.append("\(Int(p.x)),\(Int(p.y))→\(label)(\(hitPath)) fen \(Int(inWin.x)) dessin \(Int(drawn.minX))-\(Int(drawn.maxX))\(moved)")
+            let hit = "\(Int(p.x)),\(Int(p.y))→\(label)(\(hitPath)) fen \(Int(inWin.x)) dessin \(Int(drawn.minX))-\(Int(drawn.maxX))\(moved)"
+            lastHits.append(hit)
             if lastHits.count > 8 { lastHits.removeFirst() }
+            noteMisTap(label: label, hit: hit, at: t.timestamp)
             let tr = Track(index: i, start: p)
             tr.key = cells[i].view.spec.kind
             tr.t0 = t.timestamp
@@ -6756,5 +6778,22 @@ final class KBPasteTarget: UIView {
             }
             return
         }
+    }
+}
+
+/// Le relevé des lettres effacées aussitôt tapées (les 30 dernières), gardé d'une ouverture du clavier à l'autre.
+enum KBMisTaps {
+    private static let key = "foldboard.mistaps"
+    private static let stamp: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "dd/MM HH:mm:ss"
+        return f
+    }()
+    static var lines: [String] { UserDefaults.standard.stringArray(forKey: key) ?? [] }
+    static func add(_ line: String) {
+        var l = lines
+        l.append("\(stamp.string(from: Date())) \(line)")
+        if l.count > 30 { l.removeFirst(l.count - 30) }
+        UserDefaults.standard.set(l, forKey: key)
     }
 }
