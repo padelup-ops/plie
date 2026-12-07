@@ -101,6 +101,7 @@ iap_id = iap["id"]
 ONLY_PRICE = os.environ.get("ONLY_PRICE") == "1"
 if ONLY_PRICE:
     LOCALES = {}
+    LATER_EUR = ""   # un seul prix, dès maintenant (pas de second palier daté)
     sched = call("GET", f"/v2/inAppPurchases/{iap_id}/iapPriceSchedule?include=manualPrices,baseTerritory&fields[inAppPurchasePrices]=startDate,endDate,manual")
     print("prix avant :", json.dumps([x.get("attributes") for x in sched.get("included", []) if x.get("type") == "inAppPurchasePrices"]))
 
