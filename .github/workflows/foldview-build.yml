@@ -102,6 +102,12 @@ jobs:
             # machine de la CI : photographiée trop tôt, elle est encore noire.
             case "$*" in *aquarium*) sleep 6 ;; esac
             echo "== $SHOT" >> out/captures-erreurs.txt
+            # Une demande à l'assistant qui reste sans réponse : où en est le fil principal de l'app ?
+            case "$SHOT" in *assistant-minuteur*)
+              PID=$(pgrep -n -x FoldView || true)
+              [ -n "$PID" ] && perl -e 'alarm 30; exec @ARGV' sample "$PID" 2 -file "out/$SHOT-pile.txt" > /dev/null 2>&1 || true
+              ;;
+            esac
             # L'écran extérieur du Duo est noir : seul l'écran intérieur (primary-1) nous intéresse.
             local D=primary; [ "$DUO" = 1 ] && D=primary-1
             # Une capture qui ne vient pas en 25 secondes ne viendra pas : le simulateur est bloqué, on le relance.

@@ -86,6 +86,8 @@ struct AssistantPage: View {
                     Label(T("Ta voix et tes phrases restent sur cet appareil. Le micro ne s'ouvre que le temps d'une phrase.",
                             "Your voice and your words stay on this device. The microphone only opens for one sentence at a time."),
                           systemImage: "lock.shield")
+                    Text(T("Sa voix est celle du système. Pour une voix plus naturelle, télécharge une voix française « améliorée » ou « premium » dans Réglages > Accessibilité, à la rubrique des voix.",
+                           "Its voice is the system's. For a more natural one, download an “enhanced” or “premium” voice in Settings > Accessibility, under voices."))
                 }
             }
             Section {
