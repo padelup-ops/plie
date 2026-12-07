@@ -4690,8 +4690,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 let f = cells[j].frame
                 return hypot(max(f.minX - raw.x, 0, raw.x - f.maxX), max(f.minY - raw.y, 0, raw.y - f.maxY))
             }
+            // Le doigt posé sur le dessin d'une lettre l'écrit ; dans l'espace entre deux dessins, l'appris départage,
+            // sans jamais aller chercher une lettre à plus d'un tiers de touche du doigt.
+            let drawn = cells.firstIndex(where: { $0.frame.insetBy(dx: 1, dy: 1).contains(raw) })
             if let i = cells.firstIndex(where: { $0.hit.contains(p) }), isLetter(i), plain.map(isLetter) ?? true,
-               gap(i) <= (plain.map(gap) ?? .infinity) + 0.5 { hitPath = "appris"; return i }
+               drawn == nil || drawn == i, gap(i) <= k.frame.width / 3 { hitPath = "appris"; return i }
         }
         // La barre d'espace touchée plus haut que son centre : sa zone d'appui monte un peu dans la rangée du dessus.
         if eff.tapLearn, page == .letters, tapMap.spaceRaise > 0 {
