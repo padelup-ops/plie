@@ -1258,8 +1258,12 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         }
         appearedAt = now
         visible = true
+        pausedHidden = false
         resetGestures()
-        perfStart()
+        // La mesure de fluidité (une image sur deux à 120 Hz) ne tourne plus en permanence : elle empêchait l'écran
+        // de ralentir son rafraîchissement tant que le clavier était affiché (batterie, Joshua). Elle se lance
+        // quand on ouvre le rapport de fluidité, pour la suite.
+        if perfWanted { perfStart() }
         typedOnSide = 0
         showEmoji = false
         KBFeedback.shared.attach(to: self)
@@ -1303,7 +1307,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         clipTimer?.invalidate()
         guard input?.kbFullAccess == true else { return }
         checkClipboard()
-        clipTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.checkClipboard() }
+        clipTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkClipboard() }
+        clipTimer?.tolerance = 0.5
     }
 
     private func checkClipboard() {
@@ -1715,6 +1720,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         idleTimer?.invalidate()
         clipTimer?.invalidate()
         clipTimer = nil
+        KBFeedback.shared.sleep()
         KBStatsRecorder.shared.flush()
         KBGripLog.shared.flush()
         // Le clavier n'est plus à l'écran : on rend la mémoire des emojis (iOS ferme les claviers trop gourmands,
@@ -2399,7 +2405,48 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private func startMemoryWatch() {
         memTimer?.invalidate()
-        memTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.checkMemory(force: true, log: false) }
+        hiddenChecks = 0
+        memTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            if self.watchHidden() { return }
+            self.checkMemory(force: true, log: false)
+        }
+        memTimer?.tolerance = 0.5
+    }
+
+    private var hiddenChecks = 0
+    /// Chien de garde batterie : iOS ne dit pas toujours au clavier qu'il est parti (écran verrouillé, app mise en
+    /// arrière-plan clavier ouvert, fenêtre cachée sans être retirée). Les capteurs de mouvement et les minuteries
+    /// tournaient alors des heures en arrière-plan (Joshua : 15 h « en arrière-plan », 14 % de batterie). Deux
+    /// constats de suite (4 s) d'un clavier qui n'est plus montré : on coupe tout, comme à une vraie disparition.
+    private func watchHidden() -> Bool {
+        let shown = window.map { !$0.isHidden && $0.alpha > 0.01 && $0.bounds.height > 50 } ?? false
+        hiddenChecks = shown && !isHidden ? 0 : hiddenChecks + 1
+        guard hiddenChecks >= 2, visible else { return false }
+        KBCrashNote.step("chien de garde : clavier plus montré, capteurs coupés")
+        disappeared()
+        hiddenByWindow = window == nil
+        pausedHidden = window != nil
+        return true
+    }
+
+    /// Coupé par le chien de garde ou par l'app hôte passée en arrière-plan, alors que la vue est restée en place :
+    /// le premier toucher ou le retour de l'app remet tout en route.
+    private var pausedHidden = false
+
+    /// L'app hôte passe en arrière-plan (bouton d'accueil, verrouillage) : capteurs, minuteries et vibrations coupés.
+    func hostWentBackground() {
+        guard visible else { return }
+        KBCrashNote.step("app hôte en arrière-plan : capteurs coupés")
+        disappeared()
+        pausedHidden = window != nil
+    }
+
+    /// L'app hôte revient : si le clavier est toujours là, on le remet en route.
+    func hostCameBack() {
+        guard pausedHidden, !visible, let w = window, !w.isHidden else { return }
+        pausedHidden = false
+        appeared()
     }
 
     /// Filet de sécurité : si le clavier approche la limite d'iOS, il libère ce qu'il peut avant qu'iOS ne le ferme.
@@ -4565,6 +4612,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private var lastHits: [String] = []
     private var perfLink: CADisplayLink?
     private var perfLast: CFTimeInterval = 0
+    /// Le rapport de fluidité a été ouvert : la mesure tourne à chaque apparition jusqu'à la fermeture du clavier.
+    private var perfWanted = false
 
     private func perfStart() {
         perfLink?.invalidate()
@@ -4633,6 +4682,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             flash(String(format: "Mémoire %.0f Mo (max %.0f), marge %.0f Mo", mb, Self.memoryPeak, room), hold: 5)
         }
         perfDelay = []; perfWork = []; perfStalls = 0; perfCancelled = 0; perfMissed = 0
+        if !perfWanted { perfWanted = true; perfStart() }
     }
 
     private var recentStarts: [CGPoint] = []
@@ -4685,6 +4735,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // Coupé pendant que l'app était en arrière-plan, et iOS n'a pas annoncé le retour : le premier toucher relance.
+        if pausedHidden, !visible, window != nil { pausedHidden = false; appeared() }
         idleTimer?.invalidate()
         sweepLostTouches(event)
         let w0 = ProcessInfo.processInfo.systemUptime

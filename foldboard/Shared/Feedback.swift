@@ -99,7 +99,8 @@ final class KBFeedback {
             }
             e.playsHapticsOnly = true
             e.isAutoShutdownEnabled = true
-            e.resetHandler = { [weak e] in try? e?.start() }
+            // Pas de redémarrage automatique : relancé par une vibration (le moteur restait allumé en arrière-plan).
+            e.resetHandler = {}
             engine = e
         }
         guard let engine else { return false }
@@ -120,6 +121,12 @@ final class KBFeedback {
         return false
     }
     private(set) var remakes = 0
+
+    /// Le clavier n'est plus affiché : le moteur Core Haptics s'arrête (il est refait à la prochaine vibration).
+    func sleep() {
+        engine?.stop(completionHandler: nil)
+        engine = nil
+    }
     var status: String {
         let bound = viewBound && attached?.window != nil
         let low = ProcessInfo.processInfo.isLowPowerModeEnabled

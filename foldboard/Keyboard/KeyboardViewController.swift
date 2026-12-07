@@ -83,6 +83,11 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         let relay = KBSettingsRelay { [weak self] in self?.sharedChanged() }
         relay.start()
         settingsRelay = relay
+        // L'app où l'on tape passe en arrière-plan ou revient : iOS n'annonce pas toujours la disparition du clavier,
+        // et ses capteurs tournaient alors en arrière-plan (batterie).
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(hostBackground), name: .NSExtensionHostDidEnterBackground, object: nil)
+        nc.addObserver(self, selector: #selector(hostForeground), name: .NSExtensionHostDidBecomeActive, object: nil)
         // La hauteur de la dernière fois, avant même que le clavier soit construit : pas de clavier d'iOS par
         // défaut qui grandit ensuite.
         let lastH = UserDefaults.standard.double(forKey: "foldboard.lastHeight")
@@ -111,6 +116,14 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     }
 
     private static var lastStoreCheck: TimeInterval = 0
+
+    @objc private func hostBackground() {
+        if ownsCanvas { canvas?.hostWentBackground() }
+    }
+
+    @objc private func hostForeground() {
+        if ownsCanvas, onScreen { canvas?.hostCameBack() }
+    }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
