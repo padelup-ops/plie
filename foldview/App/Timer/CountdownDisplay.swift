@@ -106,12 +106,14 @@ final class CountdownDisplay: Placeable {
         face.addChildNode(glow)
         digits.simdPosition = Vec3(0, CountdownDisplay.digitsY, 0.007)
         glow.addChildNode(digits)
+        // Ni chiffre ni place ici : tout ce qui change ensuite (matière, taille, case cachée) n'est écrit que sur le fil
+        // du rendu, à la première image (`show`, `arrange`). Écrit ici, sur le fil principal, puis là-bas, c'est la
+        // valeur d'ici qui arrivait parfois la dernière : un minuteur lancé en cours de route restait sans chiffres.
         for _ in 0..<8 {
-            let plane = SCNPlane(width: 1, height: 1)
-            plane.materials = [CountdownDisplay.faces[0]]
+            // Un point, le temps d'être rangée : `arrange` lui donne sa taille.
+            let plane = SCNPlane(width: 0.0001, height: 0.0001)
             let tile = SCNNode(geometry: plane)
             tile.castsShadow = false
-            tile.isHidden = true
             digits.addChildNode(tile)
             tiles.append(tile)
             planes.append(plane)
@@ -227,7 +229,8 @@ final class CountdownDisplay: Placeable {
             let cell: Float = glyphs[i] == CountdownDisplay.colon ? CountdownDisplay.colonCell : CountdownDisplay.digitCell
             let width: Float = cell * height
             tile.simdPosition = Vec3(x + width / 2, 0, 0)
-            tile.simdScale = Vec3(width, height, 1)
+            planes[i].width = CGFloat(width)
+            planes[i].height = CGFloat(height)
             tile.isHidden = false
             x += width
         }

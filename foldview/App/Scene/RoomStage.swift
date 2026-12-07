@@ -46,6 +46,9 @@ final class RoomStage {
         } else {
             slots[key] = nil
         }
+        // L'objet vient d'être construit sur ce fil : ses réglages de départ sont appliqués tout de suite, pour ne pas
+        // arriver après ceux que le fil du rendu lui donnera à sa première image.
+        SCNTransaction.flush()
         rig.perform { [room] in room.setFeature(feature, key: key) }
     }
 
