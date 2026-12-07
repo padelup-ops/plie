@@ -21,7 +21,7 @@ final class DictationService {
     private func merge(_ raw: String) -> String { merger.merge(raw) }
     var endsAt: Date?
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     /// Le son muet qui garde l'app prête en arrière-plan (sortie seulement : le micro reste fermé).
     private let keepAlive = AVAudioEngine()
     private let silence = AVAudioPlayerNode()
@@ -190,10 +190,16 @@ final class DictationService {
     /// Le micro, seulement pendant la dictée.
     private func startMic() throws {
         guard !engineRunning else { return }
+        // Un moteur neuf à chaque ouverture du micro : l'ancien gardait le format d'avant un changement de sortie
+        // (écouteurs Bluetooth, appel, CarPlay) et iOS fermait l'app en installant l'écoute avec ce format périmé
+        // (plantage du 6 décembre, DictationService.startMic).
+        engine = AVAudioEngine()
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
+        let hw = input.inputFormat(forBus: 0)
         // En arrière-plan, iOS peut ne donner aucun micro (format vide) : on ne l'installe pas.
-        guard format.sampleRate > 0, format.channelCount > 0 else { throw MicUnavailable() }
+        guard format.sampleRate > 0, format.channelCount > 0, hw.sampleRate > 0, hw.channelCount > 0,
+              format.sampleRate == hw.sampleRate else { throw MicUnavailable() }
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             guard let self else { return }
@@ -250,7 +256,8 @@ final class DictationService {
     private func listen() {
         KBDictation.observe(KBDictation.ping) { [weak self] in
             guard let self, self.status == .ready || self.status == .listening else { return }
-            self.touch()
+            // Répondre sans prolonger : chaque apparition du clavier relançait les 12 heures, et l'app restait
+            // éveillée en arrière-plan (son muet) jour et nuit — la batterie de Joshua (15 h en arrière-plan).
             KBDictation.post(KBDictation.pong)
         }
         KBDictation.observe(KBDictation.start) { [weak self] in self?.beginRecognition() }
