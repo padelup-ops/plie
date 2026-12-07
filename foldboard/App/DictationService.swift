@@ -155,8 +155,11 @@ final class DictationService {
 
     private func startEngine() throws {
         let s = AVAudioSession.sharedInstance()
-        // La musique continue pendant que la dictée est prête.
-        try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker])
+        // La musique continue pendant que la dictée est prête. Le Bluetooth (A2DP) doit être permis : sans lui, tant
+        // que la session est active, iOS gardait tout le son sur le haut-parleur et les AirPods n'apparaissaient plus
+        // dans les sorties (rapport de Brett, AirPods Pro 2 et 3, réglé en retirant le micro à Foldboard). A2DP seul :
+        // la musique reste en bonne qualité, la voix est prise par le micro de l'iPhone.
+        try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
         try s.setActive(true)
         try startKeepAlive()
         if micAlwaysOn { try startMic() }
