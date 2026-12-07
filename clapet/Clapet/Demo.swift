@@ -54,6 +54,7 @@ enum Demo {
         case "openOnly": return .done(.openOnly)
         case "none": return .done(AutoTest.Result.none)
         case "noGesture": return .done(.noGesture)
+        case "together": return .done(.together)
         default: return nil
         }
     }

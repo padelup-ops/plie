@@ -1046,3 +1046,6 @@
 "Manage subscription" = "サブスクリプションを管理";
 "Switch to lifetime for %@" = "%@ で買い切りに切り替える";
 "After switching, cancel the 1-year plan so it doesn't renew." = "切り替えたら、1年プランが更新されないように解約してください。";
+"Your automations send “closed” and “opened” at the same time." = "オートメーションが「閉じた」と「開いた」を同時に送っています。";
+"In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "ショートカットで Foldly の各オートメーションを開き、青い文字をタップしてください。「1回カウント」は**閉じた**だけ、「開いた回数をカウント」は**開いた**だけを残します。**すぐに実行**も選んでください。";
+"Fix automatic counting" = "自動カウントを直す";

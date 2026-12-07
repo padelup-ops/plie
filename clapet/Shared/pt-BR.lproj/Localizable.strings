@@ -1029,3 +1029,6 @@
 "Manage subscription" = "Gerenciar assinatura";
 "Switch to lifetime for %@" = "Mudar para “Para sempre” por %@";
 "After switching, cancel the 1-year plan so it doesn't renew." = "Depois, cancele o plano de 1 ano para que ele não seja renovado.";
+"Your automations send “closed” and “opened” at the same time." = "Suas automações enviam “fechado” e “aberto” ao mesmo tempo.";
+"In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "No Atalhos, abra cada automação do Foldly e toque nas palavras em azul: deixe só **Fechado** para Contar um fechamento, e só **Aberto** para Contar uma abertura. Escolha também **Executar Imediatamente**.";
+"Fix automatic counting" = "Corrigir a contagem automática";

@@ -1029,3 +1029,6 @@
 "Manage subscription" = "Управлять подпиской";
 "Switch to lifetime for %@" = "Перейти на «Навсегда» за %@";
 "After switching, cancel the 1-year plan so it doesn't renew." = "После этого отмените план на 1 год, чтобы он не продлился.";
+"Your automations send “closed” and “opened” at the same time." = "Ваши автоматизации отправляют «закрыт» и «открыт» одновременно.";
+"In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "В Быстрых командах откройте каждую автоматизацию Foldly и нажмите на синие слова: оставьте только **Закрыт** для «Засчитать закрытие» и только **Открыт** для «Засчитать открытие». Также выберите **Запускать сразу**.";
+"Fix automatic counting" = "Исправить автоматический подсчёт";

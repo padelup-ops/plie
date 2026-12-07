@@ -26,16 +26,24 @@ struct AutoHealth: Codable, Equatable {
     /// « fermé » ou « ouvert » quand l'automatisation tourne).
     var closeScreen: Double?
     var openScreen: Double?
+    /// Les derniers appels : fermé (true) ou ouvert, quand, et s'ils sont arrivés collés à un appel contraire.
+    /// Une automatisation réglée sur « ouvert ou fermé » (ou les deux réglées ainsi) envoie les deux à chaque
+    /// mouvement : chez Rubén (7/12), toujours par paires à 1 ou 2 s, et le temps ouvert ou fermé ne voulait rien dire.
+    var prevClose: Bool?
+    var prevAt: Date?
+    var paired: [Bool] = []
 
     /// Délai laissé à l'automatisation pour suivre un pli vu par la charnière (elle arrive en 1 à 3 s d'habitude).
     static let window: TimeInterval = 20
     /// Nombre de plis sans réponse, de suite, avant de le signaler.
     static let alarm = 3
+    /// Un « fermé » et un « ouvert » à moins de 4 s : le même mouvement, envoyé deux fois.
+    static let pairGap: TimeInterval = 4
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case closeLast, openLast, pendingClose, pendingOpen, closeMisses, openMisses, muted, closeScreen, openScreen
+        case closeLast, openLast, pendingClose, pendingOpen, closeMisses, openMisses, muted, closeScreen, openScreen, prevClose, prevAt, paired
     }
 
     /// Chaque champ est facultatif : une ancienne sauvegarde se relit toujours.
@@ -50,6 +58,9 @@ struct AutoHealth: Codable, Equatable {
         muted = try c.decodeIfPresent(Bool.self, forKey: .muted) ?? false
         closeScreen = try c.decodeIfPresent(Double.self, forKey: .closeScreen)
         openScreen = try c.decodeIfPresent(Double.self, forKey: .openScreen)
+        prevClose = try c.decodeIfPresent(Bool.self, forKey: .prevClose)
+        prevAt = try c.decodeIfPresent(Date.self, forKey: .prevAt)
+        paired = try c.decodeIfPresent([Bool].self, forKey: .paired) ?? []
     }
 
     // MARK: Ce que voit la charnière (app à l'écran)
@@ -82,6 +93,7 @@ struct AutoHealth: Codable, Equatable {
 
     mutating func autoClose(_ at: Date = Date(), screen: Double? = nil) {
         closeLast = at
+        signal(close: true, at)
         pendingClose = nil
         closeMisses = 0
         muted = false
@@ -90,9 +102,23 @@ struct AutoHealth: Codable, Equatable {
 
     mutating func autoOpen(_ at: Date = Date(), screen: Double? = nil) {
         openLast = at
+        signal(close: false, at)
         pendingOpen = nil
         openMisses = 0
         if let screen { openScreen = screen }
+    }
+
+    /// Note un appel, et s'il arrive collé à un appel contraire (les deux font alors partie de la même paire).
+    private mutating func signal(close: Bool, _ at: Date) {
+        var pair = false
+        if let p = prevClose, let t = prevAt, p != close, abs(at.timeIntervalSince(t)) < Self.pairGap {
+            pair = true
+            if !paired.isEmpty { paired[paired.count - 1] = true }
+        }
+        paired.append(pair)
+        if paired.count > 10 { paired.removeFirst(paired.count - 10) }
+        prevClose = close
+        prevAt = at
     }
 
     /// Les plis attendus depuis trop longtemps deviennent des plis sans réponse.
@@ -115,6 +141,10 @@ struct AutoHealth: Codable, Equatable {
     var openSilent: Bool { openMisses >= Self.alarm }
     /// À signaler sur l'accueil.
     var silent: Bool { !muted && (closeSilent || openSilent) }
+    /// Presque tous les appels récents arrivent par paires « fermé + ouvert » : les automatisations sont mal réglées.
+    var together: Bool {
+        paired.count >= 4 && Double(paired.filter { $0 }.count) / Double(paired.count) >= 0.75
+    }
 
     // MARK: Sauvegarde (réglages de l'app)
 
@@ -177,11 +207,18 @@ struct AutoTest: Equatable {
         case none
         /// Foldly n'a pas vu le téléphone se fermer.
         case noGesture
+        /// « Fermé » et « ouvert » sont arrivés ensemble (moins de 2 s), avant la réouverture : une automatisation
+        /// réglée sur « ouvert ou fermé ». (On demande d'attendre deux secondes avant de rouvrir.)
+        case together
     }
 
     func phase(_ health: AutoHealth, now: Date = Date()) -> Phase {
         let closeOK = health.closeLast.map { $0 >= started } ?? false
         let openOK = health.openLast.map { $0 >= started } ?? false
+        if closeOK && openOK, let c = health.closeLast, let o = health.openLast,
+           abs(c.timeIntervalSince(o)) < 2, hingeOpened.map({ o < $0 }) ?? true {
+            return .done(.together)
+        }
         if closeOK && openOK { return .done(.both) }
         if let reopened = hingeOpened {
             if now.timeIntervalSince(reopened) < Self.grace { return .checking }

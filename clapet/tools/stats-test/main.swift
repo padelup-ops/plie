@@ -249,6 +249,37 @@ do {
     let autoSeen = idle.phase(hClose, now: sec(15)) == .waiting(closed: true) && idle.phase(hClose, now: sec(100)) == .done(.closeOnly)
     check("automatisation : test en direct", waiting && closed && checking && noneOK && closeOnly && both && openOnly && noGesture && autoSeen,
           "attente \(waiting), fermé \(closed), vérification \(checking), aucune \(noneOK), fermé seul \(closeOnly), les deux \(both), ouvert seul \(openOnly), sans geste \(noGesture), vu par l'automatisation \(autoSeen)")
+
+    // « Fermé » et « ouvert » envoyés ensemble (Rubén, 7/12 : une automatisation sur « ouvert ou fermé »).
+    var tTogether = AutoTest(started: sec(0))
+    tTogether.hingeClosed = sec(10)
+    var hTogether = h; hTogether.autoClose(sec(11)); hTogether.autoOpen(sec(12))
+    let togetherTest = tTogether.phase(hTogether, now: sec(13)) == .done(.together)
+    // Un vrai pli puis une vraie réouverture rapide reste « les deux ».
+    var tQuick = AutoTest(started: sec(0))
+    tQuick.hingeClosed = sec(10); tQuick.hingeOpened = sec(11)
+    var hQuick = h; hQuick.autoClose(sec(10.5)); hQuick.autoOpen(sec(11.5))
+    let quickBoth = tQuick.phase(hQuick, now: sec(12)) == .done(.both)
+    // Sur la durée : des paires à 1 ou 2 s, dans les deux ordres.
+    var pairs = AutoHealth()
+    pairs.autoClose(sec(0)); pairs.autoOpen(sec(11))       // 11 s : pas une paire
+    pairs.autoOpen(sec(4000)); pairs.autoClose(sec(4001))
+    pairs.autoClose(sec(9000)); pairs.autoOpen(sec(9002))
+    let notYet = !pairs.together
+    pairs.autoClose(sec(15000)); pairs.autoOpen(sec(15001))
+    pairs.autoOpen(sec(20000)); pairs.autoClose(sec(20002))
+    let flagged = pairs.together
+    // Bien réglé : des plis et des ouvertures espacés, avec un coup d'œil rapide de temps en temps.
+    var normal = AutoHealth()
+    var t: TimeInterval = 0
+    for i in 0..<10 {
+        normal.autoClose(sec(t)); t += i == 3 ? 3 : 600
+        normal.autoOpen(sec(t)); t += 900
+    }
+    let normalOK = !normal.together
+    let saved = (try? JSONDecoder().decode(AutoHealth.self, from: JSONEncoder().encode(pairs)))?.together == true
+    check("automatisation : fermé et ouvert ensemble", togetherTest && quickBoth && notYet && flagged && normalOK && saved,
+          "test \(togetherTest), vrai geste rapide \(quickBoth), pas encore \(notYet), repéré \(flagged), bien réglé \(normalOK), sauvegarde \(saved)")
 }
 
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")

@@ -7,6 +7,8 @@ import SwiftUI
 struct AutoSilentBanner: View {
     /// Seule l'automatisation « ouvert » manque : les plis sont comptés, pas le temps ouvert.
     var openOnly = false
+    /// Les automatisations envoient « fermé » et « ouvert » ensemble (voir AutoHealth.together).
+    var together = false
     var corner: CGFloat = 20
     let action: () -> Void
     let onHide: () -> Void
@@ -17,10 +19,11 @@ struct AutoSilentBanner: View {
                 .font(.title2)
                 .foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Automatic counting stopped answering")
+                (together ? Text("Fix automatic counting") : Text("Automatic counting stopped answering"))
                     .font(.headline)
                     .foregroundStyle(.primary)
-                (openOnly ? Text("Time open isn't measured anymore. Tap to fix it.")
+                (together ? Text("Your automations send “closed” and “opened” at the same time.")
+                 : openOnly ? Text("Time open isn't measured anymore. Tap to fix it.")
                           : Text("Folds are only counted while Foldly is on screen. Tap to fix it."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -85,7 +88,10 @@ struct AutoTestRows: View {
     // MARK: Avant le test
 
     @ViewBuilder private var idle: some View {
-        if model.autoSilent {
+        if model.autoTogether {
+            line("exclamationmark.triangle.fill", .orange, Text("Your automations send “closed” and “opened” at the same time."))
+            AutoTogetherFix()
+        } else if model.autoSilent {
             line("exclamationmark.triangle.fill", .orange, Text("Automatic counting stopped answering"))
         } else if let last = model.stats.autoLast {
             line("checkmark.circle.fill", Color.dfAccent,
@@ -134,6 +140,10 @@ struct AutoTestRows: View {
             case .noGesture:
                 line("questionmark.circle.fill", .secondary,
                      Text("Foldly didn't see your phone close. Try again and close it all the way."))
+            case .together:
+                line("exclamationmark.triangle.fill", .orange,
+                     Text("Your automations send “closed” and “opened” at the same time."))
+                AutoTogetherFix()
             }
             diagnostic
             Button { model.startAutoTest() } label: {
@@ -175,6 +185,27 @@ struct AutoTestRows: View {
 }
 
 /// Les réglages de Raccourcis qui bloquent presque toujours, quand une automatisation ne répond pas.
+/// « Fermé » et « ouvert » envoyés ensemble : chaque automatisation ne doit garder qu'un seul déclencheur.
+struct AutoTogetherFix: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**.")
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                if let url = URL(string: "shortcuts://") { openURL(url) }
+            } label: {
+                Label { Text("Open Shortcuts") } icon: { Image(systemName: "arrow.up.forward.app") }
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.borderless)
+        }
+        .padding(.vertical, 6)
+    }
+}
+
 struct AutoFixList: View {
     @Environment(\.openURL) private var openURL
 

@@ -1046,3 +1046,6 @@
 "Manage subscription" = "Manage subscription";
 "Switch to lifetime for %@" = "Switch to lifetime for %@";
 "After switching, cancel the 1-year plan so it doesn't renew." = "After switching, cancel the 1-year plan so it doesn't renew.";
+"Your automations send “closed” and “opened” at the same time." = "Your automations send “closed” and “opened” at the same time.";
+"In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**.";
+"Fix automatic counting" = "Fix automatic counting";

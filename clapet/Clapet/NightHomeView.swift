@@ -368,7 +368,7 @@ struct NightHomeView: View {
             }
             trend
             if s.autoLast == nil && !Demo.seeded { autoBanner }
-            if model.autoSilent { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
+            if model.autoSilent || model.autoTogether { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, together: model.autoTogether, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
             if !foldboardPromoHidden && PromoSlot.shouldShow {
                 Card(filled: true) {
                     PromoSlotCard { openURL(PromoSlot.url) } onHide: {
@@ -961,7 +961,7 @@ struct NightHomeView: View {
         VStack(spacing: 0) {
             row("bolt.badge.automatic", Text("Automatic counting"),
                 model.stats.autoLast == nil ? Text("Off: counts only while the app is on screen")
-                    : model.autoSilent ? Text("Not answering: tap to check") : Text("On, with Shortcuts"),
+                    : model.autoTogether ? Text("Fix automatic counting") : model.autoSilent ? Text("Not answering: tap to check") : Text("On, with Shortcuts"),
                 locked: false) {
                 showAuto = true
             }

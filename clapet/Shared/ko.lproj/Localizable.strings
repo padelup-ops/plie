@@ -1046,3 +1046,6 @@
 "Manage subscription" = "구독 관리";
 "Switch to lifetime for %@" = "%@에 평생으로 전환";
 "After switching, cancel the 1-year plan so it doesn't renew." = "전환한 뒤에는 1년 플랜이 갱신되지 않도록 해지하세요.";
+"Your automations send “closed” and “opened” at the same time." = "자동화가 '닫힘'과 '열림'을 동시에 보내고 있어요.";
+"In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "단축어에서 Foldly 자동화를 하나씩 열고 파란 글자를 탭하세요. 1번 세기에는 **닫힘**만, 열기 세기에는 **열림**만 남기세요. **즉시 실행**도 선택하세요.";
+"Fix automatic counting" = "자동 세기 고치기";

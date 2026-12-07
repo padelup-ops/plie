@@ -319,7 +319,9 @@ struct MinimalHomeView: View {
             if s.autoLast == nil && !Demo.seeded {
                 notice(Text("Count even when the app is closed")) { showAuto = true }
             }
-            if model.autoSilent {
+            if model.autoTogether {
+                notice(Text("Fix automatic counting")) { showAuto = true }
+            } else if model.autoSilent {
                 notice(Text("Automatic counting stopped answering")) { showAuto = true }
             }
             if !weekHidden && WeekRecapRule.shouldShowCard(s) {

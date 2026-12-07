@@ -1029,3 +1029,6 @@
 "Manage subscription" = "Abonnement beheren";
 "Switch to lifetime for %@" = "Stap over op “Voor altijd” voor %@";
 "After switching, cancel the 1-year plan so it doesn't renew." = "Zeg daarna het jaarabonnement op, zodat het niet wordt verlengd.";
+"Your automations send “closed” and “opened” at the same time." = "Je automatiseringen sturen ‘gesloten’ en ‘geopend’ tegelijk.";
+"In Shortcuts, open each Foldly automation and tap the blue words: keep only **Closed** for Count a fold, and only **Opened** for Count an opening. Also select **Run Immediately**." = "Open in Opdrachten elke Foldly-automatisering en tik op de blauwe woorden: houd alleen **Gesloten** voor Tel een keer dicht, en alleen **Geopend** voor Tel een keer open. Kies ook **Voer onmiddellijk uit**.";
+"Fix automatic counting" = "Automatisch tellen herstellen";

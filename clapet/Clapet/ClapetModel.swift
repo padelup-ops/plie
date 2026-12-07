@@ -336,10 +336,16 @@ final class ClapetModel {
 
     /// À signaler sur l'accueil : l'automatisation a déjà marché, et ne suit plus les plis vus par la charnière.
     var autoSilent: Bool { stats.autoLast != nil && autoHealth.silent }
+    /// Les automatisations envoient « fermé » et « ouvert » ensemble (voir AutoHealth.together).
+    var autoTogether: Bool { stats.autoLast != nil && autoHealth.together }
 
     /// « Ne plus me le dire » (jusqu'à ce que l'automatisation réponde de nouveau).
     func muteAutoAlert() {
-        health { $0.muted = true }
+        health {
+            $0.muted = true
+            // Mal réglées : on repart de zéro, l'alerte revient seulement si les paires continuent.
+            $0.paired = []
+        }
     }
 
     /// Le test en direct : Foldly attend un pli puis une ouverture, et regarde quelles automatisations suivent.
