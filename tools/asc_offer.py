@@ -1,6 +1,7 @@
 """Codes d'offre à usage unique pour un achat intégré (ex. le Pass Origamo offert).
 
 MODE=probe  : montre les codes d'offre existants d'un achat (pour comprendre leur forme).
+MODE=stop   : coupe le code réutilisable CUSTOM (il n'est plus accepté).
 MODE=create : crée une offre gratuite « NAME » sur l'achat, puis COUNT codes à usage unique valables DAYS jours,
               et écrit codes.csv (code + lien de rachat).
 """
