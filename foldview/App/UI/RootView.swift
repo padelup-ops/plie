@@ -17,6 +17,14 @@ struct RootView: View {
     }
 
     var body: some View {
+        // Les marges de l'écran (l'encoche, en haut) se lisent ici, avant que la fenêtre ne s'étende sous elles :
+        // une fois l'écran entier pris, elles se lisent à zéro.
+        GeometryReader { outer in
+            window(safe: outer.safeAreaInsets)
+        }
+    }
+
+    private func window(safe: EdgeInsets) -> some View {
         GeometryReader { geo in
             let posture = Posture.from(hinge: model.hingeAngle, size: geo.size, duo: model.isDuo, mode: model.foldMode)
             ZStack {
@@ -28,7 +36,7 @@ struct RootView: View {
                             // Ce que l'assistant entend et répond, en haut de la vitre : le personnage reste dégagé.
                             if model.onboardingDone, posture != .cover {
                                 AssistantCaption(desk: model.assistant)
-                                    .padding(.top, max(16, geo.safeAreaInsets.top + 8))
+                                    .padding(.top, max(16, safe.top + 8))
                                     .padding(.horizontal, 18)
                             }
                         }
@@ -41,21 +49,21 @@ struct RootView: View {
                 .overlay { WindowDressing(frame: CGFloat(model.frameWidth / 1000) * model.pointsPerMeter, shadow: posture == .stand ? 0 : 0.24) }
                 if model.arranger.active {
                     ArrangeBar(arranger: model.arranger)
-                        .padding(.top, max(14, geo.safeAreaInsets.top + 6))
+                        .padding(.top, max(14, safe.top + 6))
                         .padding(.horizontal, 14)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 } else if posture == .single || posture == .book, model.onboardingDone, controlsShown, !model.filming {
                     FloatingControls(model: model)
                         .padding(.horizontal, 18)
-                        .padding(.bottom, max(18, geo.safeAreaInsets.bottom + 8))
+                        .padding(.bottom, 18)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                         .transition(.opacity)
                 }
                 if let ringing = model.timer.ringing, model.onboardingDone {
                     // Ça sonne : de quoi arrêter sans ouvrir le panneau.
                     RingBanner(timer: model.timer, ringing: ringing)
-                        .padding(.top, max(14, geo.safeAreaInsets.top + 6))
+                        .padding(.top, max(14, safe.top + 6))
                         .padding(.horizontal, 14)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .transition(.move(edge: .top).combined(with: .opacity))

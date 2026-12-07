@@ -192,7 +192,11 @@ final class AssistantDesk {
         said = text
         listensAfter = thenListen
         set(.speaking)
-        if speaksAloud, !staged {
+        if staged {
+            // Pour les captures : la réponse reste à l'écran.
+            return
+        }
+        if speaksAloud {
             voice.say(text)
         } else {
             // Sans la voix : le temps de lire.
