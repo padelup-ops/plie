@@ -12,6 +12,9 @@ on:
       date:
         description: "Date du prix normal (AAAA-MM-JJ)"
         default: "2026-11-13"
+      only_price:
+        description: "1 = changer seulement le prix (rien d'autre sur l'achat)"
+        default: "0"
 jobs:
   plus:
     runs-on: ubuntu-latest
@@ -22,6 +25,7 @@ jobs:
       PLUS_PRICE: ${{ inputs.price }}
       PLUS_PRICE_LATER: ${{ inputs.later }}
       PLUS_LATER_DATE: ${{ inputs.date }}
+      ONLY_PRICE: ${{ inputs.only_price }}
     steps:
       - uses: actions/checkout@v5
       - name: Foldly+

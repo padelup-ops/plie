@@ -97,6 +97,13 @@ else:
     iap = r["data"]
 iap_id = iap["id"]
 
+# Prix seul (ONLY_PRICE=1) : on ne touche ni aux textes, ni à la disponibilité, ni à la capture d'un achat déjà approuvé.
+ONLY_PRICE = os.environ.get("ONLY_PRICE") == "1"
+if ONLY_PRICE:
+    LOCALES = {}
+    sched = call("GET", f"/v2/inAppPurchases/{iap_id}/iapPriceSchedule?include=manualPrices,baseTerritory&fields[inAppPurchasePrices]=startDate,endDate,manual")
+    print("prix avant :", json.dumps([x.get("attributes") for x in sched.get("included", []) if x.get("type") == "inAppPurchasePrices"]))
+
 # 2. Textes
 locs = {l["attributes"]["locale"]: l for l in get_all(f"/v2/inAppPurchases/{iap_id}/inAppPurchaseLocalizations")}
 for locale, (name, desc) in LOCALES.items():
@@ -131,6 +138,15 @@ else:
             "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": x["id"]} for x in prices]}}},
         "included": prices}))
     print("       prix réglé :", [(x["attributes"].get("startDate"), x["attributes"].get("endDate")) for x in prices])
+
+if ONLY_PRICE:
+    time.sleep(3)
+    sched = call("GET", f"/v1/inAppPurchasePriceSchedules/{iap_id}/manualPrices?include=inAppPurchasePricePoint,territory&limit=50")
+    for x in sched.get("included", []):
+        if x.get("type") == "inAppPurchasePricePoints":
+            print("prix après :", x["attributes"].get("customerPrice"), "| revenu", x["attributes"].get("proceeds"))
+    print("\nPRIX RÉGLÉ" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
+    sys.exit(1 if problems else 0)
 
 # 4. Disponibilité
 territories = [t["id"] for t in get_all("/v1/territories?limit=200")]
