@@ -473,7 +473,14 @@ final class DictationService {
         endsAt = Date().addingTimeInterval(KBDictation.sessionMinutes * 60)
         idleTimer?.invalidate()
         idleTimer = Timer.scheduledTimer(withTimeInterval: KBDictation.sessionMinutes * 60, repeats: false) { [weak self] _ in
-            guard let self, self.status != .listening else { return }
+            guard let self else { return }
+            // Une dictée restée « en cours » (clavier fermé au milieu, résultat final jamais arrivé) gardait le micro
+            // ouvert sans fin : le point orange restait et la batterie fondait jusqu'à ce qu'on retire le micro dans
+            // les Réglages. Au bout de la session, on rend ce qui a été entendu et on ferme tout, quoi qu'il arrive.
+            if self.status == .listening {
+                self.save(self.heard, final: true, seq: self.seq)
+                self.finishRecognition()
+            }
             self.stopSession()
         }
     }
