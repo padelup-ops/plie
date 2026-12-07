@@ -4616,7 +4616,15 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
            let k = cells.first(where: { if case .char = $0.view.spec.kind { return true }; return false }) {
             let p = CGPoint(x: raw.x - CGFloat(s.dx) * k.frame.width, y: raw.y - CGFloat(s.dy) * k.frame.height)
             // Entre deux lettres seulement : effacer, majuscule, retour et espace gardent leur place exacte.
-            if let i = cells.firstIndex(where: { $0.hit.contains(p) }), isLetter(i), plain.map(isLetter) ?? true { hitPath = "appris"; return i }
+            // Jamais une lettre plus loin du doigt que celle qu'il touche : l'apprentissage ne départage que les appuis
+            // entre deux touches. Avant, il écrivait la voisine même avec le doigt dessus (rapport du 7/12 en paysage :
+            // x 157 sur « z » écrivait « e », dessinée à partir de 165 ; x 717 écrivait « m », effacé aussitôt).
+            func gap(_ j: Int) -> CGFloat {
+                let f = cells[j].frame
+                return hypot(max(f.minX - raw.x, 0, raw.x - f.maxX), max(f.minY - raw.y, 0, raw.y - f.maxY))
+            }
+            if let i = cells.firstIndex(where: { $0.hit.contains(p) }), isLetter(i), plain.map(isLetter) ?? true,
+               gap(i) <= (plain.map(gap) ?? .infinity) + 0.5 { hitPath = "appris"; return i }
         }
         // La barre d'espace touchée plus haut que son centre : sa zone d'appui monte un peu dans la rangée du dessus.
         if eff.tapLearn, page == .letters, tapMap.spaceRaise > 0 {
