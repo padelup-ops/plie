@@ -594,20 +594,44 @@ final class KBSuggest {
     // tirets. Ils restent connus (jamais « corrigés »), mais ne sont plus proposés. Le juge : le correcteur d'iOS, qui
     // refuse en minuscules ce qui n'est pas un mot courant (Brett a dressé une liste de plus de 400 mots).
     private var suggestableCache: [String: Bool] = [:]
-    static let adultWords: Set<String> = ["porn", "porno", "pornography", "pornographic", "tit", "tits", "titty", "titties",
+    static let adultWords: Set<String> = ["porn", "porno", "pornography", "pornographic", "porns", "porny", "tit", "tits", "titty", "titties",
         "boob", "boobs", "booby", "boobies", "xxx", "dildo", "cum", "slut", "whore", "penis", "vagina", "nude", "nudes", "horny"]
     static let shortWords: Set<String> = ["a", "i", "ah", "am", "an", "as", "at", "aw", "be", "by", "do", "eh", "go", "ha", "he",
         "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "ok", "on", "or", "ox", "so", "to", "uh", "um", "up", "us", "we",
         "ya", "yo", "yes", "à", "au", "ça", "ce", "de", "du", "en", "et", "il", "je", "la", "le", "ma", "mi", "mo", "ne", "ni", "on",
         "ou", "où", "sa", "se", "si", "ta", "te", "tu", "un", "va", "vu", "y"]
 
+    /// Les mots de la liste anglaise que la barre ne propose pas : absents du dictionnaire anglais SCOWL en minuscules
+    /// (noms, sigles, autres langues, erreurs de lecture), plus ceux relevés par Brett (tools/hide_words.py). Chargés
+    /// une fois, à la première suggestion en anglais.
+    private static var hiddenEN: Set<String>?
+    private static let hiddenLock = NSLock()
+    static func hiddenEnglish() -> Set<String> {
+        hiddenLock.lock(); defer { hiddenLock.unlock() }
+        if let h = hiddenEN { return h }
+        var h = Set<String>()
+        if let url = Bundle.main.url(forResource: "words-hide-en", withExtension: "txt"),
+           let text = try? String(contentsOf: url, encoding: .utf8) {
+            h = Set(text.split(separator: "\n").map(String.init))
+        }
+        hiddenEN = h
+        return h
+    }
+
     func suggestable(_ word: String) -> Bool {
         let low = word.lowercased()
         if mine[low] != nil || capitals[low] != nil || names[low] != nil || KBWordStore.shared.count(low) >= 3 { return true }
         if let c = suggestableCache[low] { return c }
         var ok = true
+        // La liste anglaise n'a pas d'apostrophes (« dont » pour « don’t »).
+        let bare = low.replacingOccurrences(of: "’", with: "").replacingOccurrences(of: "'", with: "")
+        let english = language.hasPrefix("en")
         if low.contains(where: { !$0.isLetter && $0 != "’" && $0 != "'" }) {
             ok = false                      // tirets, points, chiffres
+        } else if english, Self.hiddenEnglish().contains(bare) {
+            ok = false                      // noms, sigles, autres langues (dictionnaire SCOWL, liste de Brett)
+        } else if english, hasLists, rank[bare] == nil, rank[low] == nil {
+            ok = false                      // seulement dans le modèle de phrases (uwu, xjdqu) : jamais dans la liste de mots
         } else if Self.adultWords.contains(low) {
             ok = false
         } else if low.count <= 2 {

@@ -6516,9 +6516,14 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                    "hlgh-pltched", "tzu", "tlhe", "yvette", "uwu", "ueno", "iqbal", "ibrahim", "xviii", "ppm", "ptsd", "pwned", "ahmed",
                    "ssh", "sgt", "fyodor", "kgb", "kwon", "lnspector", "lmpossible", "zbz", "cctv", "cnn", "bjorn", "ncis", "mstoll",
                    "xjdqu", "titties", "boobs", "ko", "su", "jo", "ki", "anderson", "kavanaugh", "bezos", "hsu", "ijust", "srjanapala",
-                   "fnms-scratch", "lce-cream", "ln-law", "xiao-mei", "kkae-cheol", "rok-hwan", "ylang-ylang's", "tv-show"]
+                   "fnms-scratch", "lce-cream", "ln-law", "xiao-mei", "kkae-cheol", "rok-hwan", "ylang-ylang's", "tv-show",
+                   // Deuxième liste de Brett (7/12) : noms, sigles, chiffres romains, archaïsmes, autres langues.
+                   "rwanda", "uganda", "ezekiel", "tchaikovsky", "xavier", "ivan", "igor", "mary", "john", "andrew", "justin",
+                   "chris", "tim", "davis", "obama", "jfk", "rpm", "tom", "xxi", "xiv", "wouldst", "didst", "thither", "qwerty",
+                   "qing", "wen", "rte", "yrs", "zhang", "xiang", "kumar", "bhai", "klingon", "zurich", "czech", "pornographic"]
         let good = ["people", "because", "really", "eon", "rye", "zucchini", "ozone", "haste", "market", "haven", "iris",
-                    "about", "thanks", "tomorrow", "beautiful", "hmm", "ok", "it", "don’t"]
+                    "about", "thanks", "tomorrow", "beautiful", "hmm", "ok", "it", "don’t", "gonna", "suggested", "moreover",
+                    "monday", "english"]
         let passed = bad.filter { s.suggestable($0) }
         let refused = good.filter { !s.suggestable($0) }
         let ok = passed.count * 10 <= bad.count && refused.isEmpty
