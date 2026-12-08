@@ -1,6 +1,7 @@
 """HOLOFOLD : prépare App Store Connect (identifiant de l'app, groupe de test interne).
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
+Aucun testeur n'est ajouté tant que HOLOFOLD_TESTEURS ne vaut pas 1 (demande du propriétaire, 8 décembre 2026).
 La fiche de l'app doit être créée à la main sur App Store Connect (l'API d'Apple ne le permet pas).
 """
 import json
@@ -51,6 +52,10 @@ if not any(g["attributes"].get("isInternalGroup") for g in groups):
                                                                                         "hasAccessToAllBuilds": True},
                                                  "relationships": {"app": {"data": {"type": "apps", "id": cid}}}}})
     print("ok     groupe interne créé" if "data" in r else "ÉCHEC  groupe interne " + json.dumps(r)[:400])
+
+if os.environ.get("HOLOFOLD_TESTEURS", "").strip() != "1":
+    print("ok     aucun testeur ajouté (ajout coupé)")
+    sys.exit(0)
 
 # Les comptes du propriétaire (titulaire et administrateurs d'App Store Connect) testent chaque build sur TestFlight.
 # Aucune adresse n'est écrite ici ni affichée dans le journal (le dépôt est public).
