@@ -368,8 +368,10 @@ enum Dinosaur {
         guard let kind = kinds[id], let model = Dinosaur.model(id) else { return nil }
         let e = Exhibit()
         e.accent = UIColor(hex: kind.accent)
-        // La tête et la queue dépassent du plateau : la scène doit le savoir pour régler ses plans de coupe.
+        // L'animal est plus large que les autres objets : la scène doit le savoir pour régler ses plans de coupe,
+        // et le socle s'élargit pour le porter en entier, lui et son reflet.
         e.reach = radius + 0.04
+        e.spread = radius + 0.04
 
         let act = Dinosaur.script(id, model: model)
         let body = DinoBody(model)
@@ -379,17 +381,28 @@ enum Dinosaur {
         e.node.addChildNode(body.node)
         body.set(act.poses(model: model, at: 0))
 
-        let lamp = SCNLight()
-        lamp.type = .omni
-        lamp.color = UIColor(hex: 0xFFF4E0)
-        let lampNode = SCNNode()
-        lampNode.light = lamp
-        lampNode.simdPosition = SIMD3<Float>(0, 1.15, 0.1)
-        e.node.addChildNode(lampNode)
+        // Deux lampes douces, haut placées, loin devant et loin derrière l'animal : il est éclairé de la tête à la
+        // queue quel que soit le côté qu'il présente, sans qu'aucune face ne soit brûlée.
+        // Elles sont attachées à l'animal et tournent avec lui ; leur place est donnée en hauteurs d'objet.
+        let spots: [(z: Float, unit: Float)] = [(z: 1.5, unit: 50), (z: -1.5, unit: 35)]
+        var lit: [(lamp: SCNLight, unit: Float)] = []
+        for spot in spots {
+            let lamp = SCNLight()
+            lamp.type = .omni
+            lamp.color = UIColor(hex: 0xFFF4E0)
+            let holder = SCNNode()
+            holder.light = lamp
+            holder.simdPosition = SIMD3<Float>(0, 1, spot.z) / radius
+            body.node.addChildNode(holder)
+            lit.append((lamp: lamp, unit: spot.unit))
+        }
+        let lamps = lit
 
         var cues = CueTracker()
         e.animate = { [unowned e] t in
-            e.power(lamp, 170)
+            for entry in lamps {
+                e.power(entry.lamp, entry.unit)
+            }
             body.set(act.poses(model: model, at: t))
             let marks = cues.advance(to: t, in: act)
             guard !e.silent, !marks.isEmpty else { return }
@@ -429,7 +442,8 @@ final class DinoBody {
             let start = model.indices.startIndex + paint.first * 6
             elements.append(SCNGeometryElement(data: model.indices.subdata(in: start..<(start + paint.count * 6)),
                                                primitiveType: .triangles, primitiveCount: paint.count, bytesPerIndex: 2))
-            let material = Mat.solid(paint.hex, rough: 0.72)
+            // Un peu de sa propre couleur, même dans l'ombre : la face que les lampes n'atteignent pas reste lisible.
+            let material = Mat.solid(paint.hex, rough: 0.72, glow: paint.hex, glowPower: 0.28)
             // Le reflet est le même animal retourné par un miroir : ses faces doivent se voir des deux côtés.
             material.isDoubleSided = true
             materials.append(material)

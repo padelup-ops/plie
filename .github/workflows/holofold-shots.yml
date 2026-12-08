@@ -23,6 +23,10 @@ on:
         description: "Langue"
         required: false
         default: "fr"
+      only:
+        description: "Ne capturer que les écrans dont la ligne contient ce motif (expression régulière)"
+        required: false
+        default: ""
 
 concurrency:
   group: holofold-shots-${{ github.ref }}
@@ -37,6 +41,7 @@ jobs:
     env:
       DEVICES: ${{ inputs.devices || (contains(github.event.head_commit.message, '[duo-seul]') && 'duo') || (contains(github.event.head_commit.message, '[duo]') && 'iphone duo') || 'iphone' }}
       LANG_CODE: ${{ inputs.lang || 'fr' }}
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -150,6 +155,13 @@ jobs:
           coin-110|-shot gyro -orient laptop -diag 1|set 110
           retour-livre|-shot planet -orient book -diag 1|half
           LIST
+          # Lancement à la main avec un motif : seules les lignes qui le contiennent sont capturées.
+          if [ -n "$ONLY" ]; then
+            for L in shots/ecrans.txt shots/ecrans-duo.txt; do
+              grep -E -- "$ONLY" "$L" > "$L.tri" || true
+              mv "$L.tri" "$L"
+            done
+          fi
           # Lit un rapport de plantage (.ips) et n'en garde que l'essentiel : la cause et la pile du fil fautif.
           cat > "$RUNNER_TEMP/plantage.py" <<'PY'
           import json, sys

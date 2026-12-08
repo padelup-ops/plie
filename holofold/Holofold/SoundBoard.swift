@@ -20,27 +20,59 @@ final class SoundBoard {
     }
 
     private var players: [Cue: AVAudioPlayer] = [:]
+    private var opening: Set<Cue> = []
     private var sessionReady = false
+
+    private static func open(_ cue: Cue) -> AVAudioPlayer? {
+        guard let url = Bundle.main.url(forResource: cue.rawValue, withExtension: "m4a"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
+        player.prepareToPlay()
+        return player
+    }
+
+    /// « Ambiance » : le son se mêle à la musique déjà en cours, et le bouton silencieux de l'appareil le coupe,
+    /// comme pour un jeu.
+    private func readySession() {
+        guard !sessionReady else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [])
+        sessionReady = true
+    }
 
     /// Le lecteur d'un son, prêt à jouer. Rien si le fichier manque ou ne peut pas être lu.
     func player(_ cue: Cue) -> AVAudioPlayer? {
         if let known = players[cue] { return known }
-        guard let url = Bundle.main.url(forResource: cue.rawValue, withExtension: "m4a"),
-              let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
-        player.prepareToPlay()
+        guard let player = SoundBoard.open(cue) else { return nil }
         players[cue] = player
         return player
+    }
+
+    /// Ouvre des sons à l'avance, hors du fil principal : la première ouverture d'un fichier son prend du temps,
+    /// et la voix de l'animal doit partir avec son geste, pas après.
+    func prepare(_ cues: [Cue]) {
+        guard !muted else { return }
+        let missing = cues.filter { players[$0] == nil && !opening.contains($0) }
+        guard !missing.isEmpty else { return }
+        readySession()
+        opening.formUnion(missing)
+        DispatchQueue.global(qos: .userInitiated).async {
+            var opened: [(Cue, AVAudioPlayer)] = []
+            for cue in missing {
+                if let player = SoundBoard.open(cue) { opened.append((cue, player)) }
+            }
+            let ready = opened
+            DispatchQueue.main.async {
+                for (cue, player) in ready where self.players[cue] == nil {
+                    self.players[cue] = player
+                }
+                self.opening.subtract(missing)
+            }
+        }
     }
 
     /// Joue un son depuis son début. `volume` : de 0 à 1.
     func play(_ cue: Cue, volume: Float = 1) {
         guard !muted else { return }
-        if !sessionReady {
-            // « Ambiance » : le son se mêle à la musique déjà en cours, et le bouton silencieux de l'appareil le
-            // coupe, comme pour un jeu.
-            try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [])
-            sessionReady = true
-        }
+        readySession()
         guard let player = player(cue) else { return }
         player.volume = max(0, min(1, volume))
         player.currentTime = 0

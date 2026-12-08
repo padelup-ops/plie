@@ -219,8 +219,10 @@ final class Showcase: ObservableObject {
     /// Montre un objet. Il est construit en double : le vrai, et son reflet dans le sol.
     func show(_ id: String) {
         shown = id
-        // L'objet précédent se tait tout de suite : sa voix ne déborde pas sur le suivant.
+        // L'objet précédent se tait tout de suite : sa voix ne déborde pas sur le suivant. Les sons du nouveau
+        // sont ouverts à l'avance.
         SoundBoard.shared.stop()
+        if let kind = Dinosaur.kinds[id] { SoundBoard.shared.prepare([kind.voice, .step]) }
         engine.show(Gallery.build(id), reflection: Gallery.build(id).asReflection())
     }
 

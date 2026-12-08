@@ -15,6 +15,8 @@ final class Room {
         var frame: Float
         /// De combien l'objet est avancé vers le spectateur, en mètres (négatif : reculé).
         var advance: Float = 0
+        /// Le rayon du socle, en hauteurs d'objet : assez large pour l'objet exposé et pour son reflet.
+        var spread: Float = Exhibit.footprint
     }
 
     let node = SCNNode()
@@ -178,14 +180,17 @@ final class Room {
         mirrorStand.scale = stand.scale
         pivot = stand.simdPosition + p(0, size * 0.45, 0)
         if plinth > 0 {
-            let column = SCNCylinder(radius: CGFloat(size * 0.52), height: CGFloat(plinth))
+            // Un objet plus large que les autres a un socle plus large, qui s'arrête avant les murs.
+            let usual = size * Exhibit.footprint
+            let around = k.spread > Exhibit.footprint ? max(usual, min(size * k.spread, half * 0.94)) : usual
+            let column = SCNCylinder(radius: CGFloat(around), height: CGFloat(plinth))
             column.radialSegmentCount = 64
             column.materials = [plinthSide, plinthTop, plinthSide]
             let n = SCNNode(geometry: column)
             n.simdPosition = p(0, plinth / 2, stand.simdPosition.z)
             n.castsShadow = false
             shell.addChildNode(n)
-            let edge = SCNTorus(ringRadius: CGFloat(size * 0.52), pipeRadius: 0.0007)
+            let edge = SCNTorus(ringRadius: CGFloat(around), pipeRadius: 0.0007)
             edge.ringSegmentCount = 96
             part(edge, neon, at: p(0, plinth, stand.simdPosition.z), in: shell).castsShadow = false
         }

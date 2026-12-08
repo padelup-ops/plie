@@ -24,6 +24,11 @@ final class Exhibit {
     var reach: Float = 0.5
     /// Vrai : l'objet ne fait aucun bruit. Un reflet se tait toujours : seul le vrai objet se fait entendre.
     var silent = false
+    /// Le rayon du socle qu'il lui faut, en hauteurs d'objet. Le reflet vit sous le dessus du socle : un objet
+    /// plus large que son socle laisserait dépasser son reflet sur les côtés.
+    var spread: Float = Exhibit.footprint
+    /// Le rayon du socle ordinaire.
+    static let footprint: Float = 0.52
 
     /// Règle une lampe de l'objet. `unit` : sa puissance si l'objet mesurait un mètre de haut.
     func power(_ light: SCNLight, _ unit: Float) {

@@ -77,7 +77,8 @@ final class SceneManager {
     func update(layout: Layout, roomDepth: Float, frame: Float, controls: DepthControls,
                 pending: (Exhibit, Exhibit)?, push: Float, dt: Float, t: Float) {
         // La pièce, refaite quand l'écran ou un réglage change.
-        let key = Room.Key(layout: layout, depth: roomDepth, frame: frame, advance: controls.convergenceShift)
+        let spread = (pending?.0 ?? exhibit)?.spread ?? Exhibit.footprint
+        let key = Room.Key(layout: layout, depth: roomDepth, frame: frame, advance: controls.convergenceShift, spread: spread)
         if key != built {
             room.build(key)
             room.settle()

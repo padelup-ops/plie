@@ -193,6 +193,10 @@ final class DinosaurTests: XCTestCase {
             XCTAssertFalse(object.silent)
             XCTAssertTrue(twin.silent, "le reflet ne fait pas de bruit")
             XCTAssertFalse(object.still)
+            // Le socle s'élargit pour porter l'animal entier ; celui des autres objets ne change pas.
+            XCTAssertGreaterThan(object.spread, Dinosaur.radius)
+            XCTAssertEqual(Gallery.build("planet").spread, Exhibit.footprint)
+            XCTAssertEqual(Room.Key(layout: Layout(), depth: 0.22, frame: 0).spread, Exhibit.footprint)
 
             var skinned: SCNNode?
             object.node.enumerateHierarchy { node, _ in
