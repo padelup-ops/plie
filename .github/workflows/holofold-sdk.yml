@@ -1,0 +1,81 @@
+# HOLOFOLD : relève, dans le SDK réellement installé, les déclarations publiques qui concernent l'iPhone Duo
+# (charnière, zones réservées, disposition, caméras). On ne se fie ni à la mémoire ni à un nom deviné : seules les
+# signatures trouvées ici sont utilisées dans le code. Le relevé est rangé dans l'artefact « holofold-sdk ».
+name: Holofold - API du SDK
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/holofold-sdk.yml"
+  workflow_dispatch:
+
+jobs:
+  sdk:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Relever les déclarations
+        run: |
+          mkdir -p sdk
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          {
+            xcodebuild -version
+            echo "SDK : $SDK"
+            xcrun --sdk iphoneos --show-sdk-version
+            ls /Applications | grep -i xcode
+          } > sdk/version.txt 2>&1
+          FW="$SDK/System/Library/Frameworks"
+          WORDS='[Hh]inge|ArrangementView|ReservedRegion|reservedRegions|[Ff]oldable|[Ff]olded|[Uu]nfold|[Pp]osture|CoverDisplay|coverDisplay|InnerDisplay|OuterDisplay|DisplayFold|displayFold|[Cc]rease'
+
+          # 1. Les interfaces Swift (une seule architecture, pour ne pas tout lire trois fois).
+          find "$FW" "$SDK/System/Library/SubFrameworks" "$SDK/usr/lib/swift" -name "arm64-apple-ios.swiftinterface" 2>/dev/null > sdk/interfaces.txt || true
+          : > sdk/swift-fichiers.txt
+          while read -r F; do
+            N=$(grep -c -E "$WORDS" "$F" || true)
+            [ "$N" -gt 0 ] && echo "$N $F" >> sdk/swift-fichiers.txt
+          done < sdk/interfaces.txt
+          sort -rn sdk/swift-fichiers.txt -o sdk/swift-fichiers.txt
+          while read -r N F; do
+            NAME=$(echo "$F" | sed -E 's|.*/([A-Za-z0-9_]+)\.swiftmodule/.*|\1|')
+            grep -n -E -B10 -A14 "$WORDS" "$F" | cut -c1-900 | head -6000 > "sdk/swift-$NAME.txt" || true
+          done < sdk/swift-fichiers.txt
+
+          # 2. Les en-têtes Objective-C (UIKit, ARKit, AVFoundation, CoreMotion, QuartzCore, et les autres).
+          grep -r -l -E "$WORDS" "$FW" --include="*.h" 2>/dev/null > sdk/entetes-fichiers.txt || true
+          while read -r F; do
+            NAME=$(basename "$F" .h)
+            grep -n -E -B8 -A12 "$WORDS" "$F" | cut -c1-600 | head -1500 > "sdk/entete-$NAME.txt" || true
+          done < sdk/entetes-fichiers.txt
+
+          # 3. Les caméras avant : positions, types d'appareil et formats nommés dans AVFoundation et ARKit.
+          grep -n -E "AVCaptureDeviceType[A-Za-z]+ |AVCaptureDevicePosition[A-Za-z]+ " "$FW/AVFoundation.framework/Headers/AVCaptureDevice.h" | cut -c1-300 > sdk/cameras-types.txt || true
+          grep -n -E -B4 -A10 "isSupported|supportedVideoFormats|captureDevice|recommendedVideoFormat" "$FW/ARKit.framework/Headers/ARConfiguration.h" | cut -c1-400 | head -400 > sdk/arkit-configuration.txt || true
+          grep -n -E -B3 -A8 "captureDevicePosition|captureDeviceType|captureDevice" "$FW/ARKit.framework/Headers/ARVideoFormat.h" | cut -c1-400 | head -200 > sdk/arkit-format.txt || true
+
+          # 4. Les simulateurs et leurs écrans.
+          xcrun simctl list devicetypes | grep -i -E "duo|fold" > sdk/simulateurs.txt || true
+          for D in /Library/Developer/CoreSimulator/Profiles/DeviceTypes/*Duo*.simdevicetype "$(xcode-select -p)"/Platforms/iPhoneOS.platform/Library/Developer/CoreSimulator/Profiles/DeviceTypes/*Duo*.simdevicetype; do
+            [ -d "$D" ] || continue
+            echo "== $D" >> sdk/simulateurs.txt
+            find "$D" -maxdepth 3 -type f | head -40 >> sdk/simulateurs.txt
+            for P in "$D"/Contents/Resources/*.plist; do
+              echo "-- $P" >> sdk/simulateurs.txt
+              plutil -p "$P" 2>/dev/null | cut -c1-300 | head -200 >> sdk/simulateurs.txt || true
+            done
+          done
+          ls -la sdk | head -80
+      - name: Ranger le relevé
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: holofold-sdk
+          path: sdk
+          retention-days: 7
