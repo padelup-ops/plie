@@ -35,8 +35,11 @@ jobs:
           FW="$SDK/System/Library/Frameworks"
           WORDS='[Hh]inge|ArrangementView|ReservedRegion|reservedRegions|[Ff]oldable|[Ff]olded|[Uu]nfold|[Pp]osture|CoverDisplay|coverDisplay|InnerDisplay|OuterDisplay|DisplayFold|displayFold|[Cc]rease'
 
-          # 1. Les interfaces Swift (une seule architecture, pour ne pas tout lire trois fois).
-          find "$FW" "$SDK/System/Library/SubFrameworks" "$SDK/usr/lib/swift" -name "arm64-apple-ios.swiftinterface" 2>/dev/null > sdk/interfaces.txt || true
+          # 1. Les interfaces Swift : une seule par module (la première architecture trouvée), sans les variantes privées.
+          find "$SDK" -name "*.swiftinterface" 2>/dev/null | grep -v -E "[.](private|package)[.]swiftinterface$" | grep -E "/(Frameworks|SubFrameworks|swift)/" | sort > sdk/interfaces-toutes.txt || true
+          awk -F'/' '{ d=$0; sub(/\/[^\/]*$/, "", d); if (!(d in seen)) { seen[d]=1; print $0 } }' sdk/interfaces-toutes.txt > sdk/interfaces.txt
+          wc -l sdk/interfaces-toutes.txt sdk/interfaces.txt
+          grep -E "SwiftUI|UIKit" sdk/interfaces.txt | head -40
           : > sdk/swift-fichiers.txt
           while read -r F; do
             N=$(grep -c -E "$WORDS" "$F" || true)
@@ -44,16 +47,25 @@ jobs:
           done < sdk/interfaces.txt
           sort -rn sdk/swift-fichiers.txt -o sdk/swift-fichiers.txt
           while read -r N F; do
-            NAME=$(echo "$F" | sed -E 's|.*/([A-Za-z0-9_]+)\.swiftmodule/.*|\1|')
+            NAME=$(echo "$F" | sed -E 's|.*/([A-Za-z0-9_]+)[.]swiftmodule/.*|\1|')
             grep -n -E -B10 -A14 "$WORDS" "$F" | cut -c1-900 | head -6000 > "sdk/swift-$NAME.txt" || true
           done < sdk/swift-fichiers.txt
+          rm -f sdk/interfaces-toutes.txt
+          # Les en-têtes déjà relevés au premier passage ne sont pas refaits : seuls ceux d'UIKit, d'ARKit et
+          # d'AVFoundation servent.
 
           # 2. Les en-têtes Objective-C (UIKit, ARKit, AVFoundation, CoreMotion, QuartzCore, et les autres).
-          grep -r -l -E "$WORDS" "$FW" --include="*.h" 2>/dev/null > sdk/entetes-fichiers.txt || true
+          grep -r -l -E "$WORDS" "$FW/UIKit.framework" "$FW/ARKit.framework" "$FW/AVFoundation.framework" "$FW/CoreMotion.framework" --include="*.h" 2>/dev/null > sdk/entetes-fichiers.txt || true
           while read -r F; do
             NAME=$(basename "$F" .h)
             grep -n -E -B8 -A12 "$WORDS" "$F" | cut -c1-600 | head -1500 > "sdk/entete-$NAME.txt" || true
           done < sdk/entetes-fichiers.txt
+
+          for H in UIHinge UIHingeInteraction UIViewReservedRegion UIArrangementViewController UISplitArrangement UIOverlayArrangement; do
+            cp "$FW/UIKit.framework/Headers/$H.h" "sdk/complet-$H.h.txt" 2>/dev/null || true
+          done
+          grep -n -E -B6 -A6 "effectiveGeometry|UIWindowSceneGeometry |isInteractivelyResizing|UISceneSizeRestrictions|coordinateSpace|interfaceOrientation" "$FW/UIKit.framework/Headers/UIWindowScene.h" | cut -c1-400 | head -300 > sdk/uikit-scene.txt || true
+          cat "$FW/UIKit.framework/Headers/UIWindowSceneGeometry.h" 2>/dev/null | cut -c1-400 | head -200 > sdk/uikit-geometrie.txt || true
 
           # 3. Les caméras avant : positions, types d'appareil et formats nommés dans AVFoundation et ARKit.
           grep -n -E "AVCaptureDeviceType[A-Za-z]+ |AVCaptureDevicePosition[A-Za-z]+ " "$FW/AVFoundation.framework/Headers/AVCaptureDevice.h" | cut -c1-300 > sdk/cameras-types.txt || true
