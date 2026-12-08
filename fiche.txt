@@ -1,0 +1,58 @@
+ok     identifiant déjà là : com.padelup.padelup-test
+BUNDLE=com.padelup.padelup-test
+FICHE  ok 6842182210
+ÉCHEC  testeur interne 1 (409) {
+  "errors" : [ {
+    "id" : "a2567f64-661c-43de-a4f3-c5857b0ed049",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 2 (409) {
+  "errors" : [ {
+    "id" : "dabd7960-789b-475f-97e3-616232492da4",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ok     testeur interne 3 déjà là
+ok     testeur interne 4 déjà là
+ÉCHEC  testeur interne 5 (409) {
+  "errors" : [ {
+    "id" : "bb5c319e-9201-428b-a3f6-3b21d532f79c",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+ÉCHEC  testeur interne 6 (409) {
+  "errors" : [ {
+    "id" : "0b16e4ec-a0f8-438a-af27-bc0eec47a795",
+    "status" : "409",
+    "code" : "STATE_ERROR",
+    "title" : "The request cannot be fulfilled because of the state of another resource.",
+    "detail" : "Tester(s) cannot be assigned",
+    "meta" : {
+      "associatedErrors" : { }
+    }
+  } ]
+}
+BUILD  37 VALID 2026-12-07T19:56
+BUILD  35 VALID 2026-12-07T19:13
+BUILD  33 VALID 2026-12-04T02:38
+BUILD  32 VALID 2026-12-03T13:47
+BUILD  30 VALID 2026-12-03T13:19
