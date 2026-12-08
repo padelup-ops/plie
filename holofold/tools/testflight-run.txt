@@ -5,3 +5,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
                  L'envoi lui-même attend la fiche Holofold, à créer à la main sur App Store Connect.
 2026-12-08  1.0  premier envoi : la fiche existe (Veyra : Spatial 3D), l'app porte le nom Veyra.
 2026-12-08  1.0  écran plié : l'objectif est pris sur la moitié relevée (relevé sur un iPhone Duo réel).
+2026-12-08  1.0  galerie : un T-Rex et un Diplodocus animés, avec leurs sons.

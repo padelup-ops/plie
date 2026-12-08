@@ -346,13 +346,14 @@ du visage par une vraie caméra (les simulateurs n'en ont pas).
 **Tests automatiques.** 112 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 13, appareil
 pliable 34, moteur 11, dinosaures 10).
 
-**Captures sur l'iPhone 17 Pro Max** (36 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
+**Captures sur l'iPhone 17 Pro Max** (45 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
 entrelacées, visage simulé avec diagnostic, panneau « Relief et suivi », objets de la galerie, studio ouvert et
-plié. Les quatre écrans pliés en deux images, qui sortaient noirs, s'affichent : la correction décrite au § 15
+plié, et les neuf écrans des dinosaures (§ 16 : T-Rex au repos, rugissant de face et de côté, en plein saut ;
+Diplodocus au repos et fouettant de la queue ; les deux dans le coin de l'écran plié ; T-Rex en anaglyphe). Les quatre écrans pliés en deux images, qui sortaient noirs, s'affichent : la correction décrite au § 15
 est confirmée. Sur cet iPhone le pli est imposé à l'app (`-fold`), et le diagnostic l'écrit : « pli supposé au
 milieu ».
 
-**Captures sur le simulateur iPhone Duo** (23 écrans, puis une suite de transitions). Ici rien n'est imposé à
+**Captures sur le simulateur iPhone Duo** (26 écrans, puis une suite de transitions). Ici rien n'est imposé à
 l'app : la charnière du simulateur est déplacée de l'extérieur, et l'app lit ce que le système lui en dit.
 
 | Simulateur | Ce que l'app lit du système | Ce que l'app affiche |
