@@ -1,0 +1,237 @@
+# PADELUP (FR) : l'app de production (com.padelup.padelup-new, api.padel-up.io), compilée sur un Mac de GitHub depuis
+# padelup-ops/padelup-mobile-v2 (branche feature/carte-resa-auto : la 1.0.7 de l'App Store + carte des clubs,
+# réservation auto, PadelUp+), envoyée sur App Store Connect (TestFlight), puis capture de l'écran PadelUp+ sur le
+# simulateur pour la vérification d'Apple. Ne soumet rien à Apple (voir padelup-prod-asc.yml).
+# Journaux et capture : branche ci-padelup-prod-build.
+name: PadelUp - app de production (App Store)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/padelup-prod-ios.yml"
+      - "padelup/mobile/shots/plus_shot.dart"
+concurrency:
+  group: padelup-prod-ios
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APP_VERSION: "1.0.8"
+      APP_REF: feature/carte-resa-auto
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/checkout@v5
+        with:
+          repository: padelup-ops/padelup-mobile-v2
+          ref: feature/carte-resa-auto
+          path: app
+          fetch-depth: 1
+      - name: Numéro de build (au-dessus du 15 de la 1.0.7)
+        run: |
+          echo "BUILD_NUMBER=$((15 + ${{ github.run_number }}))" >> "$GITHUB_ENV"
+          mkdir -p ci
+          (cd app && git log -1 --format='app : %h %s') | tee ci/source.txt
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          if [ -z "$XCODE" ]; then XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | head -1); fi
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version | tee -a ci/source.txt
+          echo "version $APP_VERSION build $BUILD_NUMBER" | tee -a ci/source.txt
+      - name: Installer Flutter
+        run: |
+          ARCH=$(uname -m); if [ "$ARCH" = "arm64" ]; then F=flutter_macos_arm64_3.50.1-stable.zip; else F=flutter_macos_3.50.1-stable.zip; fi
+          curl -sSL -o "$RUNNER_TEMP/flutter.zip" "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/$F"
+          unzip -q "$RUNNER_TEMP/flutter.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version | head -2
+      - name: Clé App Store Connect
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+      - name: Signature automatique (identifiant, nom, droits et serveur inchangés)
+        working-directory: app
+        run: |
+          # La 1.0.7 signait en manuel avec fastlane match (profil « sigh ») : ici la signature est gérée par Xcode avec
+          # la clé App Store Connect, comme pour l'app de test. Identifiant com.padelup.padelup-new, droits
+          # (Se connecter avec Apple, liens universels) et serveur de production gardés.
+          sed -i '' 's/CODE_SIGN_STYLE = Manual;/CODE_SIGN_STYLE = Automatic;/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' '/PROVISIONING_PROFILE_SPECIFIER\[sdk=iphoneos\*\]/d' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/"CODE_SIGN_IDENTITY\[sdk=iphoneos\*\]" = "iPhone Distribution";/"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";/' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' "s/DEVELOPMENT_TEAM = [A-Z0-9]*;/DEVELOPMENT_TEAM = $APPLE_TEAM_ID;/" ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' "s/\"DEVELOPMENT_TEAM\[sdk=iphoneos\*\]\" = [A-Z0-9]*;/\"DEVELOPMENT_TEAM[sdk=iphoneos*]\" = $APPLE_TEAM_ID;/" ios/Runner.xcodeproj/project.pbxproj
+          # Conformité export : chiffrement standard seulement (HTTPS).
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" ios/Runner/Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Runner/Info.plist
+          grep -c "com.padelup.padelup-new" ios/Runner.xcodeproj/project.pbxproj | tee ../ci/identifiant.txt
+          plutil -p ios/Runner/Runner.entitlements | tee ../ci/droits.txt
+      - name: Fichiers Firebase (chiffrés dans plie, secret FIREBASE_KEY)
+        env:
+          FIREBASE_KEY: ${{ secrets.FIREBASE_KEY }}
+        run: |
+          if ! grep -q "firebase_core" app/pubspec.yaml; then echo "pas de Firebase dans cette version de l'app"; exit 0; fi
+          if [ -z "$FIREBASE_KEY" ]; then echo "::error::Secret FIREBASE_KEY absent" | tee ci/firebase.txt; exit 1; fi
+          python3 -m pip install --quiet --user cryptography >/dev/null 2>&1 || python3 -m pip install --quiet --break-system-packages cryptography >/dev/null 2>&1 || true
+          python3 - <<'PY' | tee ci/firebase.txt
+          import io, os, plistlib, tarfile
+          from cryptography.fernet import Fernet
+          data = Fernet(os.environ['FIREBASE_KEY'].strip().encode()).decrypt(open('padelup/mobile/firebase-ios.enc', 'rb').read())
+          archive = tarfile.open(fileobj=io.BytesIO(data))
+          try:
+              archive.extractall('app', filter='data')
+          except TypeError:
+              archive.extractall('app')
+          print('Firebase :', ', '.join(m.name for m in archive.getmembers() if m.isfile()))
+          p = 'app/ios/Runner/GoogleService-Info.plist'
+          if os.path.exists(p):
+              print('BUNDLE_ID de GoogleService-Info.plist :', plistlib.load(open(p, 'rb')).get('BUNDLE_ID'))
+          PY
+      - name: Embarquer les clubs (zone OpenStreetMap à jour, sources ouvertes françaises, listes Anybuddy et Playtomic)
+        continue-on-error: true
+        run: |
+          if git fetch -q --depth 1 origin ci-padelup-clubs 2>/dev/null && git show FETCH_HEAD:clubs-zone.json > /tmp/clubs.json 2>/dev/null && [ -s /tmp/clubs.json ]; then
+            cp /tmp/clubs.json app/assets/data/clubs-zone.json
+          fi
+          python3 padelup/tools/fr_clubs_merge.py app/assets/data/clubs-zone.json | tee ci/sources-fr.txt || true
+          UA="padelup-build/1.0 (+https://github.com/padelup-ops/plie)"
+          curl -s -A "$UA" --max-time 30 https://www.anybuddyapp.com/sitemap.xml | grep -oE '<loc>[^<]*sitemap-clubs[^<]*</loc>' | sed -E 's#</?loc>##g' > /tmp/maps.txt || true
+          : > /tmp/slugs.txt
+          while read -r m; do
+            curl -s -A "$UA" --max-time 40 "$m" | grep -oE '<loc>[^<]+/club/[^<]+</loc>' | sed -E 's|.*/club/([^<?/]+).*|\1|' >> /tmp/slugs.txt || true
+          done < /tmp/maps.txt
+          if [ -s /tmp/slugs.txt ]; then sort -u /tmp/slugs.txt > app/assets/data/anybuddy-clubs.txt; fi
+          if git fetch -q --depth 1 origin ci-padelup-playtomic 2>/dev/null && git show FETCH_HEAD:playtomic-clubs.json > /tmp/pt.json 2>/dev/null; then
+            python3 padelup/tools/playtomic_embed.py /tmp/pt.json app/assets/data/playtomic-clubs.json || true
+          fi
+          PT=$(python3 -c "import json; print(len(json.load(open('app/assets/data/playtomic-clubs.json'))['clubs']))" 2>/dev/null || echo 0)
+          echo "clubs de la zone : $(du -h app/assets/data/clubs-zone.json | cut -f1) · clubs Anybuddy : $(wc -l < app/assets/data/anybuddy-clubs.txt 2>/dev/null || echo 0) · clubs Playtomic : $PT" | tee ci/clubs.txt
+      - name: Compiler (Flutter, production, sans signature)
+        working-directory: app
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tail -3
+          ARGS=(--release --no-codesign --build-name="$APP_VERSION" --build-number="$BUILD_NUMBER")
+          if ! flutter build ipa "${ARGS[@]}" 2>&1 | tee ../ci/build.log | tail -25; then
+            flutter build ipa -v "${ARGS[@]}" > ../ci/build-verbose.log 2>&1 || true
+            grep -n -E "error:|Error \(Xcode\)|❌|BUILD FAILED|ARCHIVE FAILED" ../ci/build-verbose.log | grep -v "warning:" | head -120 > ../ci/erreurs.txt || true
+            tail -c 150000 ../ci/build-verbose.log > ../ci/build-verbose-fin.log; rm -f ../ci/build-verbose.log
+            exit 1
+          fi
+          ls -d build/ios/archive/Runner.xcarchive
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" -c "Print :CFBundleIdentifier" \
+            build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app/Info.plist | tee -a ../ci/source.txt
+      - name: Bibliothèques déjà signées par leur éditeur (Firebase)
+        run: |
+          APP=app/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          : > ci/frameworks.txt
+          for fw in "$APP"/Frameworks/*.framework; do
+            name=$(basename "$fw" .framework)
+            who=$(codesign -dvv "$fw" 2>&1 | grep -E "^(Authority|TeamIdentifier)=" | head -2 | tr '\n' ' ')
+            if [ -n "$who" ]; then
+              if codesign --remove-signature "$fw"; then echo "$name : signature retirée ($who)" >> ci/frameworks.txt
+              else echo "$name : ÉCHEC du retrait de signature ($who)" >> ci/frameworks.txt; fi
+            else
+              echo "$name : non signée (signée à l'export)" >> ci/frameworks.txt
+            fi
+          done
+          cat ci/frameworks.txt
+      - name: Droits de l'app dans l'archive (entitlements)
+        run: |
+          APP=app/build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+          ENT=app/ios/Runner/Runner.entitlements
+          if [ -f "$ENT" ]; then
+            [ -d "$APP/Frameworks" ] && mv "$APP/Frameworks" "$RUNNER_TEMP/frameworks-de-cote"
+            codesign --force --sign - --timestamp=none --generate-entitlement-der --entitlements "$ENT" "$APP" 2>&1 | tee -a ci/droits.txt
+            [ -d "$RUNNER_TEMP/frameworks-de-cote" ] && mv "$RUNNER_TEMP/frameworks-de-cote" "$APP/Frameworks"
+          fi
+      - name: Signer et envoyer sur App Store Connect
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/Export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive -archivePath app/build/ios/archive/Runner.xcarchive -exportOptionsPlist "$RUNNER_TEMP/Export.plist" \
+            -exportPath "$RUNNER_TEMP/out" -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee ci/export.log | tail -20
+          if [ -f "$RUNNER_TEMP/out/DistributionSummary.plist" ]; then
+            { echo "--- droits signés (DistributionSummary.plist)"; plutil -p "$RUNNER_TEMP/out/DistributionSummary.plist" | grep -E "Runner|entitlements|com\.apple|aps-|=> \[|Default|applinks" | head -40; } | sed "s/${APPLE_TEAM_ID}/EQUIPE/g" >> ci/droits.txt
+            grep -q "applesignin" "$RUNNER_TEMP/out/DistributionSummary.plist" || echo "::warning::App signée sans « Se connecter avec Apple »" | tee -a ci/droits.txt
+          fi
+          grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" ci/export.log
+          echo "envoyé : version $APP_VERSION build $BUILD_NUMBER" | tee ci/testflight.txt
+      - name: Capture de l'écran PadelUp+ (simulateur, prix d'exemple)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          DEVICE: iPhone 17 Pro Max
+        run: |
+          mkdir -p ci/shots
+          cp padelup/mobile/shots/plus_shot.dart app/lib/plus_shot.dart
+          find_runtime() {
+            xcrun simctl list runtimes -j | python3 -c "
+          import json, os, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes']
+                if r.get('platform') == 'iOS' and r.get('isAvailable')
+                and any(os.environ['DEVICE'] in d.get('name', '') for d in r.get('supportedDeviceTypes', []))]
+          print(rs[-1]['identifier'] if rs else '')"
+          }
+          RUNTIME=$(find_runtime)
+          if [ -z "$RUNTIME" ]; then xcodebuild -downloadPlatform iOS 2>&1 | tail -3; RUNTIME=$(find_runtime); fi
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "
+          import json, os, sys
+          d = [x for x in json.load(sys.stdin)['devicetypes'] if x['name'] == os.environ['DEVICE']]
+          print(d[0]['identifier'] if d else '')")
+          echo "runtime=$RUNTIME device=$DT" > ci/shots/simulateur.txt
+          UDID=$(xcrun simctl create "PadelUpPlus" "$DT" "$RUNTIME")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          cd app
+          flutter build ios --simulator --debug -t lib/plus_shot.dart 2>&1 | tail -5 | tee -a ../ci/shots/simulateur.txt
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$UDID" com.padelup.padelup-new
+          sleep 25
+          xcrun simctl io "$UDID" screenshot ../ci/shots/padelup-plus.png
+          sleep 10
+          xcrun simctl io "$UDID" screenshot ../ci/shots/padelup-plus-2.png
+          xcrun simctl shutdown all || true
+          rm -f lib/plus_shot.dart
+          ls -la ../ci/shots
+      - name: Publier journaux et capture (branche ci-padelup-prod-build)
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pub" && cp -R ci/. "$RUNNER_TEMP/pub/" 2>/dev/null || true
+          tail -c 200000 ci/build.log > "$RUNNER_TEMP/pub/build.log" 2>/dev/null || true
+          cd "$RUNNER_TEMP/pub" && git init -q -b ci-padelup-prod-build
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "PadelUp production build $BUILD_NUMBER"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-padelup-prod-build
+      - name: Effacer la clé
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
