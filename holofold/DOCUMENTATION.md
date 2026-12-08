@@ -244,7 +244,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 
 ## 10. Vérifications
 
-95 tests dans `HolofoldTests/`, sans caméra ni appareil :
+96 tests dans `HolofoldTests/`, sans caméra ni appareil :
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
@@ -252,7 +252,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 | `StereoTests.swift` | 13 | Symétrie gauche-droite ; indépendance des deux yeux ; disparité nulle sur l'écran ; `p = b·z/(d+z)` pour plusieurs écarts des yeux ; limite de disparité ; séparation ; vue unique ; coin ; bornes des réglages ; choix du mode |
 | `TrackingTests.swift` | 16 | Ordre des yeux ; miroir capteur-écran ; quarts de tour ; mesuré, estimé, simulé ; mesures invraisemblables ; point neutre ; tremblement et retard du filtre ; perte, reprise, interruption, source muette ; scénarios simulés |
 | `PerspectiveTests.swift` | 11 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin |
-| `FoldTests.swift` | 29 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra |
+| `FoldTests.swift` | 30 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; cadence d'écran transitoire non retenue ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra |
 | `EngineTests.swift` | 11 | Intégration : rendu piloté par des yeux simulés, suivi vers rendu par le seul protocole, quatre caméras dans le coin, intensité et convergence géométriques, mesures de performance, cadence selon la température, rapport de compatibilité, anciens réglages relus, objets existants conservés |
 
 Lancement : `xcodegen generate`, puis `xcodebuild test -scheme Holofold` sur un simulateur. Le job
@@ -326,35 +326,77 @@ viennent d'un simulateur, et sont données au § 14 pour ce qu'elles valent.
 
 ## 14. Résultats relevés
 
-Tout ce qui suit vient de l'intégration continue (Xcode 27.1, simulateur d'iPhone 17 Pro Max). **Rien n'a été
-mesuré sur un vrai appareil** : ces valeurs prouvent que le moteur tourne et que ses compteurs fonctionnent,
-elles ne disent rien de la vitesse réelle d'un iPhone.
+Tout ce qui suit vient de l'intégration continue (Xcode 27.1, simulateurs « iPhone 17 Pro Max » et « iPhone Duo »
+sous iOS 27.2). **Rien n'a été mesuré sur un vrai appareil** : ces résultats prouvent que le code compile, que le
+moteur tourne et que ses compteurs fonctionnent. Ils ne disent rien de la vitesse réelle d'un iPhone, ni du suivi
+du visage par une vraie caméra (les simulateurs n'en ont pas).
 
 **Compilation.** Aucune erreur, aucun avertissement dans le code de l'app.
 
-**Tests automatiques.** 66 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 11, moteur 11).
+**Tests automatiques.** 96 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 11, appareil
+pliable 30, moteur 11).
 
-**Captures.** Scène test (de face et de côté), anaglyphe, côte à côte, colonnes entrelacées, visage simulé avec
-diagnostic, panneau « Relief et suivi », objets de la galerie, écran plié en vue unique : tous s'affichent.
-Une capture est sortie noire : l'anaglyphe sur l'écran plié (fusée, pli à 95°). La cause n'est pas encore
-établie ; l'intégration continue relève désormais l'état de l'app et sa pile d'appels dans ce cas.
+**Captures sur l'iPhone 17 Pro Max** (36 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
+entrelacées, visage simulé avec diagnostic, panneau « Relief et suivi », objets de la galerie, studio ouvert et
+plié. Les quatre écrans pliés en deux images, qui sortaient noirs, s'affichent : la correction décrite au § 15
+est confirmée. Sur cet iPhone le pli est imposé à l'app (`-fold`), et le diagnostic l'écrit : « pli supposé au
+milieu ».
 
-**Valeurs lues sur le diagnostic, visage simulé** (simulateur, sans valeur pour un appareil réel) :
+**Captures sur le simulateur iPhone Duo** (23 écrans, puis une suite de transitions). Ici rien n'est imposé à
+l'app : la charnière du simulateur est déplacée de l'extérieur, et l'app lit ce que le système lui en dit.
 
-| | Vue unique, visage qui se balance | Anaglyphe, visage qui tourne |
+| Simulateur | Ce que l'app lit du système | Ce que l'app affiche |
 |---|---|---|
-| Cadence du suivi | 61 par seconde | 60 par seconde |
-| Avance appliquée (prédiction) | 20 ms | 22 ms |
-| Images par seconde (visées : 60) | 60 | 49 |
-| Temps par image, moyen / pire | 16,8 ms / 45,6 ms | 20,4 ms / 91,0 ms |
-| Temps de carte graphique | non mesuré dans ce mode | 0,3 ms |
-| Images en retard | 9 sur 306 | 29 sur 266 |
-| Processeur, mémoire | 19 %, 30 Mo | 49 %, 35 Mo |
-| Écart des caméras | — | 48 % de l'écart des yeux (30,3 mm) |
-| Disparité | — | de −0,2° à +2,0° (la limite réglée) |
+| Fermé | Écran extérieur, fenêtre 466 × 678 points, 0° | Scène en plein écran, commandes par-dessus ; réglage « Écran extérieur · 77,2 × 112,3 mm » |
+| Ouvert | Écran intérieur, fenêtre 951 × 669 points (interface en paysage), 180°, pli vertical à 476 points donné par le système, à plat | Scène en grand, panneau du studio à droite ; ou scène en plein écran |
+| À moitié plié | 87° à 95° pour 90° demandés, pli vertical actif | Scène sur la moitié gauche, panneau, commandes, réglage ou accueil sur la moitié droite ; rien sur le pli |
+| Ouvert, interface tournée | Fenêtre 669 × 951 points (interface en portrait), pli horizontal à 476 points, à plat | Scène en haut, panneau dessous |
+| À moitié plié, interface tournée | 87° et 113° (pour 90° et 110° demandés), pli horizontal actif | Panneau caché : l'objet dans le coin, à cheval sur le pli, deux fenêtres hors axe ; panneau montré : scène sur la moitié relevée, commandes sur la moitié posée ; l'anaglyphe s'affiche aussi sur l'écran plié |
 
-La dernière ligne montre la limite de disparité au travail : l'écart des caméras a été réduit de lui-même pour
-que le fond de la pièce ne dépasse pas 2°.
+Ce que ces essais ont appris :
+
+- L'écran intérieur s'ouvre en paysage, avec un pli **vertical**. La posture naturelle à moitié plié est donc
+  celle du livre (scène d'un côté, commandes de l'autre). Le coin holographique demande de tourner l'appareil
+  pour que le pli soit horizontal, une moitié posée à plat.
+- La rotation a été obtenue en demandant au système de tourner l'interface (`requestGeometryUpdate`, argument
+  `-orient` des versions de mise au point). Le simulateur l'accepte dans les deux sens ; la rotation en main n'a
+  pas pu être essayée.
+- L'angle lu n'est pas l'angle demandé (87° à 95° pour 90°, 121° à 123° pour 120°). La mise en page n'en dépend
+  pas : elle suit l'état de la charnière et les zones du système.
+- Suite de dix transitions dans la même app, sans la relancer (fermé, ouvert, à moitié plié, 120°, fermé, ouvert,
+  à moitié plié, fermé, à moitié plié, ouvert) : l'app passe d'un écran à l'autre à chaque fois, reste en marche,
+  garde sa scène, et ses compteurs continuent. Une fermeture suivie d'une ouverture produit environ sept
+  changements d'état (la charnière, la fenêtre et la zone de séparation arrivent séparément).
+- Juste après une fermeture, l'écran extérieur a annoncé un instant une cadence de 1 image par seconde, et l'app
+  l'a retenue comme objectif. Corrigé : une cadence d'écran inférieure à 30 n'est plus retenue, et le réglage est
+  refait dès que l'écran en annonce une autre.
+- Le simulateur n'a pas de caméra : le diagnostic affiche « aucune caméra tournée vers vous » et le suivi reste
+  « indisponible ». Ni le choix de la caméra par le système, ni ARKit, ni Vision n'ont pu être essayés là.
+- Le redimensionnement libre de la fenêtre (mode « resizable » de Device Hub) n'a pas démarré sur la machine de
+  l'intégration continue : il n'a pas été essayé. Les changements de taille essayés sont ceux du passage d'un
+  écran à l'autre et de la rotation.
+
+L'outil qui déplace la charnière du simulateur (`duo-hinge`, logiciel libre, pris à une version relue) passe par
+des interfaces privées du simulateur. Il ne sert qu'à ces essais, sur la machine de l'intégration continue, et
+n'entre jamais dans l'app, qui n'utilise que des API publiques.
+
+**Valeurs lues sur le diagnostic** (simulateurs, sans valeur pour un appareil réel) :
+
+| | Images par seconde (visées : 60) | Temps par image, moyen / pire | Processeur, mémoire |
+|---|---|---|---|
+| iPhone, vue unique, visage simulé | 54 | 18,6 ms / 168,1 ms | 23 %, 30 Mo |
+| iPhone, anaglyphe, visage simulé | 39 | 25,4 ms / 183,4 ms | 26 %, 32 Mo |
+| iPhone, anaglyphe sur l'écran plié, visage simulé | 25 | 39,7 ms / 397,4 ms | 16 %, 32 Mo |
+| Duo fermé (écran extérieur) | 59 | 17,1 ms / 51,9 ms | 15 %, 31 Mo |
+| Duo ouvert, panneau du studio | 60 | 16,7 ms / 25,8 ms | 23 %, 47 Mo |
+| Duo à moitié plié, pli vertical | 59 | 17,1 ms / 68,9 ms | 12 %, 33 Mo |
+| Duo, coin à cheval sur le pli (87°) | 58 | 17,4 ms / 88,8 ms | 23 %, 38 Mo |
+| Duo, coin à cheval sur le pli (113°) | 55 | 18,2 ms / 88,4 ms | 31 %, 32 Mo |
+
+Suivi simulé sur l'iPhone : 60 à 61 mesures par seconde, avance appliquée de 20 à 26 ms. En anaglyphe, le temps
+de carte graphique lu est de 0,3 à 0,4 ms, et l'écart des caméras a été réduit de lui-même (71 % de l'écart des
+yeux en vue droite, 62 % sur l'écran plié) pour que la disparité ne dépasse pas 2°. L'anaglyphe sur l'écran plié
+est le mode le plus lourd (quatre rendus par image) : c'est le premier à mesurer sur un appareil.
 
 ## 15. iPhone Duo : deux écrans, un pli
 
@@ -417,6 +459,11 @@ fonctions de décision sont pures (testées sans appareil).
 
 Dans toutes les configurations, ni le panneau ni les commandes ne touchent la bande du pli (test
 `testNothingInteractiveEverSitsOnTheFold`, y compris pour un pli très excentré).
+
+Sur le simulateur de l'iPhone Duo, l'écran intérieur s'ouvre en paysage (951 × 669 points) et son pli est
+vertical : ouvert à moitié sans le tourner, l'appareil est donc dans la troisième ligne du tableau. Le coin
+holographique de la deuxième ligne s'obtient en tournant l'appareil d'un quart de tour, une moitié posée à plat.
+Le panneau du studio le dit quand l'appareil est plié en livre.
 
 La vue 3D garde la même identité SwiftUI dans toutes les dispositions : elle est déplacée et redimensionnée,
 jamais recréée. C'est la place réelle de la vue dans la fenêtre (`view.convert(bounds, to: nil)`) qui décide de la
@@ -498,6 +545,11 @@ Aucun iPhone Duo réel n'a été utilisé. Restent à vérifier sur l'appareil :
 2. Quelle moitié de l'écran intérieur porte l'objectif, dans chaque posture.
 3. La densité réelle des deux dalles (barre de 5 cm, une fois par écran).
 4. La convention d'angle de la charnière (l'app prend 180° pour « à plat »).
-5. Si le système redimensionne la fenêtre ou la remplace quand l'app passe d'un écran à l'autre.
-6. La cadence réelle (60 et 120 images par seconde) dans chaque configuration.
-7. La rotation portrait-paysage en main : le simulateur de l'intégration continue ne tourne pas.
+5. Le passage d'un écran à l'autre en main : sur le simulateur la même app continue et garde sa scène, mais le
+   temps que prend la bascule et le comportement de la caméra pendant ce temps ne s'y voient pas.
+6. La cadence réelle (60 et 120 images par seconde) dans chaque configuration, à commencer par l'anaglyphe sur
+   l'écran plié.
+7. La rotation en main : sur le simulateur elle n'a été obtenue qu'en demandant au système de tourner l'interface.
+8. Le redimensionnement libre de la fenêtre, si l'appareil le propose : il n'a pas pu être essayé.
+9. Les dispositions `.split` et `.overlay` du système (`ArrangementView`) : l'app utilise son propre style ;
+   celles du système ont seulement été regardées sur le simulateur, appareil ouvert.

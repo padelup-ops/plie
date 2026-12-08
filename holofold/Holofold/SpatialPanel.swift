@@ -112,7 +112,15 @@ struct SpatialPanel: View {
         } header: {
             Text(T("Scène", "Scene"))
         } footer: {
-            if !show.displayLine.isEmpty { Text(show.displayLine) }
+            VStack(alignment: .leading, spacing: 6) {
+                if !show.displayLine.isEmpty { Text(show.displayLine) }
+                // Ouvert à moitié sans être tourné, l'appareil a son pli vertical : la scène tient d'un côté. Le coin
+                // holographique demande un pli horizontal, et rien ne le dit ailleurs que dans le guide.
+                if show.fold.posture == .book {
+                    Text(T("Pour que l'objet tienne dans le coin, à cheval sur le pli : tournez l'appareil d'un quart de tour et posez une moitié à plat.",
+                           "To make the object stand in the corner, across the fold: turn the device a quarter turn and lay one half flat."))
+                }
+            }
         }
     }
 
