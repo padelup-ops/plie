@@ -87,7 +87,11 @@ jobs:
           anaglyphe-planete|-shot planet -mode 2 -view 335,8,40
           cote-a-cote|-shot depth -mode 1
           lenticulaire|-shot depth -mode 3
+          anaglyphe-fusee|-shot rocket -mode 2
           coin-anaglyphe|-shot rocket -mode 2 -fold 95
+          coin-anaglyphe-planete|-shot planet -mode 2 -fold 95
+          coin-lenticulaire|-shot depth -mode 3 -fold 95
+          coin-anaglyphe-simule|-shot rocket -mode 2 -fold 95 -sim orbit -diag 1
           visage-simule|-shot depth -sim sway -diag 1
           anaglyphe-simule|-shot planet -mode 2 -sim orbit -diag 1
           panneau-3d|-shot spatial
@@ -96,6 +100,33 @@ jobs:
           guide|-shot guide
           accueil|-shot welcome
           LIST
+          # Lit un rapport de plantage (.ips) et n'en garde que l'essentiel : la cause et la pile du fil fautif.
+          cat > "$RUNNER_TEMP/plantage.py" <<'PY'
+          import json, sys
+          text = open(sys.argv[1], errors='replace').read()
+          head, _, body = text.partition('\n')
+          try:
+              h = json.loads(head)
+              b = json.loads(body)
+          except Exception:
+              print(text[:6000])
+              sys.exit(0)
+          print(h.get('app_name'), h.get('timestamp'))
+          print('exception', json.dumps(b.get('exception')))
+          print('termination', json.dumps(b.get('termination')))
+          for k in ('asi', 'lastExceptionBacktrace'):
+              if k in b:
+                  print(k, json.dumps(b[k])[:3000])
+          images = b.get('usedImages', [])
+          for t in b.get('threads', []):
+              if not t.get('triggered'):
+                  continue
+              print('fil', t.get('name'), t.get('queue'))
+              for f in t.get('frames', [])[:70]:
+                  i = f.get('imageIndex', -1)
+                  name = images[i].get('name', '?') if 0 <= i < len(images) else '?'
+                  print('  ', name, f.get('symbol', '?'), f.get('sourceFile', ''), f.get('sourceLine', ''))
+          PY
           capture() {  # nom, ligne de appareils.txt
             local NAME="$1" LINE="$2" N=0
             [ -z "$LINE" ] && { echo "pas d'appareil pour $NAME" >> shots/simulateur.txt; return 0; }
@@ -116,18 +147,37 @@ jobs:
               DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
               sleep 3
             fi
+            # Un premier lancement à blanc : sur un simulateur neuf il est lent, et la première capture sortait noire.
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot planet > /dev/null 2>&1 || true
+            sleep 20
             while IFS='|' read -r TITLE ARGS; do
               TITLE=$(echo "$TITLE" | xargs)
               [ -z "$TITLE" ] && continue
               N=$((N+1))
+              local FILE PID STATE SIZE
+              FILE="shots/$NAME-$(printf %02d $N)-$TITLE"
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               # shellcheck disable=SC2086
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" $ARGS > /dev/null 2>&1 || true
+              PID=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" $ARGS 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
               sleep 9
               for D in primary primary-1; do
                 [ "$NAME" != duo ] && [ "$D" = primary-1 ] && continue
-                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "shots/$NAME-$(printf %02d $N)-$TITLE-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$FILE-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
               done
+              # L'app tourne-t-elle encore ? Et l'image est-elle noire (un fichier tout noir est très petit) ?
+              STATE="arrêté"
+              [ -n "$PID" ] && ps -p "$PID" > /dev/null 2>&1 && STATE="en marche"
+              SIZE=$(stat -f %z "$FILE-primary.png" 2>/dev/null || echo 0)
+              echo "$TITLE : app $STATE, capture de $SIZE octets" >> "shots/etat-$NAME.txt"
+              if [ "$SIZE" -lt 80000 ] && [ "$STATE" = "en marche" ]; then
+                # Image noire alors que l'app tourne : on relève ce que fait l'app, puis on regarde à nouveau.
+                sample "$PID" 2 -file "$RUNNER_TEMP/pile.txt" > /dev/null 2>&1 || sudo sample "$PID" 2 -file "$RUNNER_TEMP/pile.txt" > /dev/null 2>&1 || true
+                [ -f "$RUNNER_TEMP/pile.txt" ] && head -320 "$RUNNER_TEMP/pile.txt" | cut -c1-260 > "shots/pile-$TITLE.txt"
+                rm -f "$RUNNER_TEMP/pile.txt"
+                sleep 12
+                xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$FILE-plus-tard.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                echo "$TITLE : plus tard, capture de $(stat -f %z "$FILE-plus-tard.png" 2>/dev/null || echo 0) octets" >> "shots/etat-$NAME.txt"
+              fi
             done < shots/ecrans.txt
             xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Holofold"' --style compact 2>/dev/null | grep -i -E "error|fault|crash|SceneKit" | cut -c1-300 | tail -60 > "shots/journal-$NAME.txt" || true
             xcrun simctl shutdown "$UDID" || true
@@ -139,6 +189,13 @@ jobs:
               ipad) capture ipad "$(pick '^iPad Pro 13-inch [(]M5[)] [|]')" ;;
             esac
           done
+          # Les rapports de plantage de l'app, s'il y en a (les journaux du simulateur sont illisibles ici).
+          I=0
+          for R in $(ls -1t ~/Library/Logs/DiagnosticReports/*olofold* 2>/dev/null | head -3); do
+            I=$((I+1))
+            python3 "$RUNNER_TEMP/plantage.py" "$R" 2>&1 | cut -c1-300 > "shots/plantage-$I.txt" || true
+          done
+          echo "$I rapport(s) de plantage" >> shots/simulateur.txt
       # Les vérifications automatiques (géométrie, suivi, deux caméras, moteur) : sans caméra, avec des visages
       # simulés. Leur résultat est rangé dans tests.txt ; un échec n'empêche pas de récupérer les captures.
       - name: Tests automatiques
