@@ -1022,6 +1022,7 @@ if SUBMIT:
              tolerate=("already", "ENTITY_ERROR", "STATE_ERROR"))
     # Le premier achat intégré (Foldly+) part avec cette version.
     late_iaps = []
+    late_subs = []
     for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
         st = x["attributes"].get("state")
         print("       achat", x["attributes"].get("productId"), st)
@@ -1054,11 +1055,30 @@ if SUBMIT:
             st = sx["attributes"].get("state")
             print("       abonnement", sx["attributes"].get("productId"), st)
             if st in ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED"):
+                pid = sx["attributes"].get("productId")
+                # Premier abonnement de l'app : Apple le veut dans la même demande que la version.
+                ri = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                          "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
+                          "subscription": {"data": {"type": "subscriptions", "id": sx["id"]}}}}})
+                print("       abonnement", pid, "dans la demande :", "oui" if "error" not in ri else "non — " + ri.get("detail", "")[:400])
                 rs = call("POST", "/v1/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
                           "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sx["id"]}}}}})
-                print("ok     abonnement", sx["attributes"].get("productId"), "envoyé avec la version" if "error" not in rs else "— " + rs.get("detail", "")[:600])
+                print("       abonnement", pid, "envoyé avec la version" if "error" not in rs else "— " + rs.get("detail", "")[:600])
+                if "error" in rs and "FIRST_SUBSCRIPTION" in rs.get("detail", ""):
+                    late_subs.append(sx)
     r = step("ENVOI À LA VÉRIFICATION D'APPLE", call("PATCH", f"/v1/reviewSubmissions/{sub_id}", {"data": {
          "type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}}))
+    # Le premier abonnement, juste après la version (même moment pour Apple).
+    for sx in late_subs:
+        rs = call("POST", "/v1/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
+                  "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sx["id"]}}}}})
+        print("       abonnement", sx["attributes"].get("productId"), "juste après la version :",
+              "envoyé" if "error" not in rs else rs.get("detail", "")[:600])
+    for sx in late_subs:
+        st = call("GET", f"/v1/subscriptions/{sx['id']}").get("data", {}).get("attributes", {}).get("state")
+        print("       abonnement", sx["attributes"].get("productId"), "état :", st)
+        if st in ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED"):
+            problems.append(f"abonnement {sx['attributes'].get('productId')} pas envoyé")
     # Dernier essai : les achats envoyés juste après la version (même moment pour Apple).
     for x in late_iaps:
         step(f"achat {x['attributes'].get('productId')} envoyé juste après la version", call("POST", "/v1/inAppPurchaseSubmissions", {"data": {
