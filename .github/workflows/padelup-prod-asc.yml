@@ -1,0 +1,34 @@
+# PADELUP (FR), app de production (com.padelup.padelup-new) : état sur App Store Connect (MODE=lecture, ne modifie rien).
+# Rapport dans la branche ci-padelup-prod.
+name: PadelUp - production App Store Connect
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "padelup/ios/tools/prod_asc.py"
+      - ".github/workflows/padelup-prod-asc.yml"
+jobs:
+  asc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m pip install --quiet pyjwt cryptography && python3 padelup/ios/tools/prod_asc.py 2>&1 | tee rapport.txt
+      - name: Publier le rapport
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp rapport.txt "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/rapport.txt"
+          cd "$RUNNER_TEMP/r" && echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git init -q -b ci-padelup-prod
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "PadelUp production : App Store Connect"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-padelup-prod
