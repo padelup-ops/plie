@@ -1,6 +1,16 @@
 {
  "relief_mm": 0.2,
  "parts": {
+  "deskbread-A-stick-on-H5.4-face-relief": {
+   "moulded": 5.25,
+   "volume_mm3": 311.4,
+   "bbox": [
+    10.085,
+    10.085,
+    5.293
+   ],
+   "valid": true
+  },
   "deskbread-A-stick-on-H5.6-face-relief": {
    "moulded": 5.45,
    "volume_mm3": 323.24,
@@ -8,6 +18,16 @@
     10.104,
     10.104,
     5.502
+   ],
+   "valid": true
+  },
+  "deskbread-A-stick-on-H5.8-face-relief": {
+   "moulded": 5.65,
+   "volume_mm3": 335.09,
+   "bbox": [
+    10.082,
+    10.082,
+    5.691
    ],
    "valid": true
   },

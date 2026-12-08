@@ -80,12 +80,10 @@ def face_relief(h, base):
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     rep = {"relief_mm": RELIEF, "parts": {}}
-    hm_a = round(C.NOMINAL - C.TAPE, 2)
     hm_b = round(C.NOMINAL - C.DISC_T - C.DISC_TAPE, 2)
-    for name, hm, pocket in (
-        (f"deskbread-A-stick-on-H{C.NOMINAL:.1f}-face-relief", hm_a, False),
-        (f"deskbread-B2-magnetic-body-H{C.NOMINAL:.1f}-face-relief", hm_b, True),
-    ):
+    jobs = [(f"deskbread-A-stick-on-H{h:.1f}-face-relief", round(h - C.TAPE, 2), False) for h in C.INSTALLED]
+    jobs.append((f"deskbread-B2-magnetic-body-H{C.NOMINAL:.1f}-face-relief", hm_b, True))
+    for name, hm, pocket in jobs:
         part = face_relief(hm, C.body(hm, pocket=pocket))
         C.export(part, out, name)
         bb = part.val().BoundingBox()
