@@ -778,6 +778,9 @@ Dans le coin à points, les commandes habituelles (objets, actions) passent sur 
 plat est laissée au doigt qui tourne l'objet (`SpatialLayoutEngine.plan(…, dial:)`). Rien n'est posé sur la
 bande du pli.
 
+Devant un objet qui ne tourne pas (la mire de réglage, la scène d'essai), le demi-cercle n'est ni montré ni
+pris par le doigt : il ne servirait à rien.
+
 ### Dans le code
 
 | Fichier | Rôle |

@@ -171,9 +171,12 @@ final class Room {
     /// La catégorie d'éclairage de la moitié à plat du coin à points : les lampes que l'objet porte ne
     /// l'éclairent pas (elle reste sombre, comme la moitié relevée) ; le projecteur, lui, y porte l'ombre.
     static let groundCategory = 1 << 5
+    /// Le demi-cercle du coin à points, quand il existe.
+    private var dial: SCNNode?
 
     func build(_ k: Key) {
         shell.childNodes.forEach { $0.removeFromParentNode() }
+        dial = nil
         dotted = k.layout.corner && k.dots
         // Dans le coin à points, pas de reflet (le sol est une surface mate) ni de poussières (elles se
         // confondraient avec les points).
@@ -359,6 +362,7 @@ final class Room {
         let ring = part(arc, dialSkin, at: p(0, 0.0003, 0), in: shell)
         ring.castsShadow = false
         ring.renderingOrder = 10
+        dial = ring
 
         // Le projecteur, au-dessus et un peu devant : sa flaque couvre tout ce que l'objet balaie en tournant.
         let height = max(size * 4.5, 0.2)
@@ -379,9 +383,11 @@ final class Room {
         }
     }
 
-    /// Le demi-cercle tourne avec l'objet : ses graduations glissent le long de la bande.
-    func turnDial(to spin: Float) {
+    /// Le demi-cercle tourne avec l'objet : ses graduations glissent le long de la bande. Il n'est pas montré
+    /// quand l'objet ne tourne pas (la mire de réglage, la scène d'essai) : il ne servirait à rien.
+    func turnDial(to spin: Float, shown: Bool = true) {
         guard dotted else { return }
+        dial?.isHidden = !shown
         let step = CornerShow.tick * Float.pi / 180
         let turns = spin / step
         dialSkin.diffuse.contentsTransform = SCNMatrix4MakeTranslation(-(turns - turns.rounded(.down)), 0, 0)

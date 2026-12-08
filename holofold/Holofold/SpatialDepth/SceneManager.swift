@@ -143,7 +143,7 @@ final class SceneManager {
         reflection?.gain = gain
         room.stand.eulerAngles.y = spin
         room.mirrorStand.eulerAngles.y = spin
-        room.turnDial(to: spin)
+        room.turnDial(to: spin, shown: exhibit?.still != true)
         // Chaque objet commence son mouvement à l'instant où il est exposé.
         let age = clock ?? (t - shownAt)
         exhibit?.animate?(age)

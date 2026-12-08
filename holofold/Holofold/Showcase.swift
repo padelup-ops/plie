@@ -71,6 +71,8 @@ final class Showcase: ObservableObject {
     private var cornerSplit: CGFloat = 0.5
     /// Le rayon que l'objet exposé balaie en tournant, en hauteurs d'objet.
     private var shownSpread = Exhibit.footprint
+    /// L'objet exposé ne tourne pas (la mire de réglage) : le demi-cercle n'est pas proposé.
+    private var shownStill = false
 
     init() {
         engine.eyeSource = tracker
@@ -244,6 +246,7 @@ final class Showcase: ObservableObject {
         if let kind = Dinosaur.kinds[id] { SoundBoard.shared.prepare([kind.voice, .step]) }
         let object = Gallery.build(id)
         shownSpread = object.spread
+        shownStill = object.still
         engine.show(object, reflection: Gallery.build(id).asReflection())
     }
 
@@ -254,7 +257,7 @@ final class Showcase: ObservableObject {
 
     /// Le demi-cercle tel qu'il est à l'écran en ce moment, dans les points de la vue qui montre la scène.
     func cornerDial() -> CornerDial? {
-        guard dotted, let layout = cornerLayout, let view, view.bounds.width > 1, view.bounds.height > 1 else { return nil }
+        guard dotted, !shownStill, let layout = cornerLayout, let view, view.bounds.width > 1, view.bounds.height > 1 else { return nil }
         let plan = layout.cornerShow(spread: shownSpread, zoom: tuning.cornerZoom,
                                      advance: DepthControls(tuning: tuning).convergenceShift)
         return CornerDial(show: plan, width: view.bounds.width, foldY: view.bounds.height * cornerSplit,

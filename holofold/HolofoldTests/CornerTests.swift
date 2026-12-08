@@ -262,6 +262,16 @@ final class CornerTests: XCTestCase {
         engine.rotate(by: 0.2)
         _ = engine.prepare(at: 10.7)
         XCTAssertEqual(stand.eulerAngles.y, 1.2, accuracy: 1e-5)
+
+        // Devant la mire de réglage, qui ne tourne pas, le demi-cercle n'est pas montré ; il revient avec un objet.
+        let ring = { engine.scenes.room.node.childNodes.first?.childNodes.last }
+        XCTAssertEqual(ring()?.isHidden, false)
+        engine.show(Gallery.build(Gallery.grid), reflection: Gallery.build(Gallery.grid).asReflection())
+        _ = engine.prepare(at: 10.8)
+        XCTAssertEqual(ring()?.isHidden, true)
+        engine.show(Gallery.build("rocket"), reflection: Gallery.build("rocket").asReflection())
+        _ = engine.prepare(at: 10.9)
+        XCTAssertEqual(ring()?.isHidden, false)
     }
 
     // MARK: La mise en page et les réglages
