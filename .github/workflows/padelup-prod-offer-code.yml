@@ -1,0 +1,43 @@
+# PADELUP (FR), app de production (com.padelup.padelup-new) : code d'offre PadelUp+ pour les testeurs
+# (2 semaines gratuites sur l'abonnement mensuel). Réglages dans padelup/ios/tools/prod_offer_code.txt.
+# Ne soumet rien et ne touche ni à la version ni aux abonnements. Rapport dans la branche ci-padelup-offer-code.
+name: PadelUp - code d'offre testeurs
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "padelup/ios/tools/prod_offer_code.txt"
+      - "padelup/ios/tools/prod_offer_code.py"
+      - ".github/workflows/padelup-prod-offer-code.yml"
+concurrency:
+  group: padelup-prod-release
+  cancel-in-progress: false
+jobs:
+  offer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Code d'offre
+        run: |
+          set -o pipefail
+          mkdir -p out
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 padelup/ios/tools/prod_offer_code.py 2>&1 | tee out/code.txt
+      - name: Publier le rapport
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp out/* "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/code.txt"
+          cd "$RUNNER_TEMP/r" && echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git init -q -b ci-padelup-offer-code
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "PadelUp : code d'offre testeurs"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-padelup-offer-code
