@@ -1,0 +1,32 @@
+APP 6800102466 PADELUP (FR)
+versions [('1.0.8', 'WAITING_FOR_REVIEW'), ('1.0.7', 'READY_FOR_SALE'), ('1.0.5', 'READY_FOR_SALE'), ('1.0.4', 'READY_FOR_SALE'), ('1.0.3+11', 'READY_FOR_SALE'), ('1.0.2+10', 'READY_FOR_SALE'), ('1.0.1+8', 'READY_FOR_SALE'), ('1.0', 'READY_FOR_SALE')]
+ok     demande 96bfbfd0 retirée
+retrait en cours ['CANCELING']
+retrait en cours ['CANCELING']
+versions [('1.0.8', 'DEVELOPER_REJECTED'), ('1.0.7', 'READY_FOR_SALE'), ('1.0.5', 'READY_FOR_SALE'), ('1.0.4', 'READY_FOR_SALE'), ('1.0.3+11', 'READY_FOR_SALE'), ('1.0.2+10', 'READY_FOR_SALE'), ('1.0.1+8', 'READY_FOR_SALE'), ('1.0', 'READY_FOR_SALE')]
+cible 1.0.8 DEVELOPER_REJECTED mise à jour
+ok     sortie automatique après accord
+ok     fiche fr-FR
+ok     EULA déjà posée, 155 caractères
+ok     note pour Apple
+build 18 ['VALID'] essai 1
+build 18 version du build 1.0.8
+ok     build 18 joint
+ok     demande de vérification créée
+ok     version ajoutée à la demande
+ok     abonnement padelup.plus.annuel ajouté à la demande (était DEVELOPER_REJECTED)
+ok     abonnement padelup.plus.mensuel ajouté à la demande (était DEVELOPER_REJECTED)
+ok     groupe PadelUp+ ajouté à la demande (était DEVELOPER_REJECTED)
+ok     ENVOI À LA VÉRIFICATION
+READBACK version 1.0.8 WAITING_FOR_REVIEW sortie AFTER_APPROVAL
+READBACK build 18 VALID
+READBACK demande a0c54533 WAITING_FOR_REVIEW
+READBACK élément READY_FOR_REVIEW (genre non indiqué)
+READBACK élément READY_FOR_REVIEW (genre non indiqué)
+READBACK élément READY_FOR_REVIEW (genre non indiqué)
+READBACK élément READY_FOR_REVIEW (genre non indiqué)
+READBACK fiche fr-FR lien EULA oui 544 caractères
+READBACK abonnement padelup.plus.annuel WAITING_FOR_REVIEW
+READBACK abonnement padelup.plus.mensuel WAITING_FOR_REVIEW
+READBACK EULA de l'app oui
+SOUMIS

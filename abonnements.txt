@@ -1,0 +1,32 @@
+APP 6800102466 PADELUP (FR) | étape soumettre
+ok     notifications serveur déjà réglées
+ok     groupe déjà créé
+ok     nom du groupe fr-FR déjà là (PREPARE_FOR_SUBMISSION)
+ok     nom du groupe en-US déjà là (PREPARE_FOR_SUBMISSION)
+
+== padelup.plus.annuel
+ok     abonnement déjà créé, état WAITING_FOR_REVIEW
+ok     textes fr-FR déjà là
+ok     textes en-US déjà là
+ok     disponibilité déjà réglée
+       prix : 175 pays déjà réglés, 0 à régler (base France 39.99 €)
+ok     prix 39.99 € (France) et équivalents (0 pays ajoutés)
+ok     capture déjà envoyée
+
+== padelup.plus.mensuel
+ok     abonnement déjà créé, état WAITING_FOR_REVIEW
+ok     textes fr-FR déjà là
+ok     textes en-US déjà là
+ok     disponibilité déjà réglée
+       prix : 175 pays déjà réglés, 0 à régler (base France 4.99 €)
+ok     prix 4.99 € (France) et équivalents (0 pays ajoutés)
+ok     capture déjà envoyée
+
+ABONNEMENT padelup.plus.annuel | ONE_YEAR | état WAITING_FOR_REVIEW
+ABONNEMENT padelup.plus.mensuel | ONE_MONTH | état WAITING_FOR_REVIEW
+
+== version 1.0.8
+ok     version déjà là WAITING_FOR_REVIEW
+ok     détails pour la vérification déjà là
+
+ABONNEMENTS PRÊTS ET VERSION 1.0.8 PRÉPARÉE
