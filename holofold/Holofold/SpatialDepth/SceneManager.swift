@@ -115,6 +115,12 @@ final class SceneManager {
             reflection?.node.removeFromParentNode()
             exhibit = object
             reflection = twin
+            // Les lampes que l'objet porte éclairent la pièce, pas la moitié à plat du coin à points.
+            for node in [object.node, twin.node] {
+                node.enumerateHierarchy { child, _ in
+                    if let light = child.light { light.categoryBitMask &= ~Room.groundCategory }
+                }
+            }
             room.stand.addChildNode(object.node)
             room.mirrorStand.addChildNode(twin.node)
             room.tint(object.accent)

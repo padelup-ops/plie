@@ -249,7 +249,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 
 ## 10. Vérifications
 
-112 tests dans `HolofoldTests/`, sans caméra ni appareil :
+121 tests dans `HolofoldTests/`, sans caméra ni appareil :
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
@@ -260,6 +260,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 | `FoldTests.swift` | 34 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; cadence d'écran transitoire non retenue ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra ; côté du pli qui porte l'objectif (zone du système, puis place relevée sur le modèle, puis réglage) ; place relevée de l'objectif ramenée au centre de la scène |
 | `EngineTests.swift` | 11 | Intégration : rendu piloté par des yeux simulés, suivi vers rendu par le seul protocole, quatre caméras dans le coin, intensité et convergence géométriques, mesures de performance, cadence selon la température, rapport de compatibilité, anciens réglages relus, objets existants conservés |
 | `DinosaurTests.swift` | 10 | Dinosaures animés (§ 16) : les deux fichiers se lisent, avec leur maillage, leurs os et leurs animations ; un fichier coupé ou incohérent est refusé ; la pose de repos laisse chaque sommet à sa place ; des sommets déformés par une pose connue tombent où le fichier de l'auteur les met ; le numéro boucle sans saut d'un geste à l'autre ; chaque son part une fois par tour, jamais après une pause ni quand le temps est figé ; le reflet suit le vrai animal et reste muet ; le mouvement part de l'instant où l'objet est exposé ; les trois fichiers de sons se lisent ; le réglage « Sons » est enregistré |
+| `CornerTests.swift` | 9 | Coin à points (§ 17) : l'objet remplit le coin (hauteur, largeur ou profondeur selon l'écran) ; grossissement et avance bornés, pieds sur l'écran ; le demi-cercle tient tout entier sur la moitié à plat, avec ses marges, sur un écran large, haut ou peu profond ; le doigt tourne l'objet de l'angle qu'il parcourt, un demi-tour d'un bout à l'autre, et rien hors de la moitié à plat ; le décor construit (deux moitiés, points, demi-cercle, pas de reflet) et la pièce en retrait rétablie ; le moteur montre le coin à points par défaut ; la rotation tenue par le doigt, arrêtée, reprise ; les commandes laissent la moitié à plat au demi-cercle ; réglages enregistrés et relus |
 
 Lancement : `xcodegen generate`, puis `xcodebuild test -scheme Holofold` sur un simulateur. Le job
 `.github/workflows/holofold-shots.yml` le fait à chaque poussée et range le résultat dans `tests.txt`.
@@ -272,7 +273,9 @@ Arguments de lancement des versions de mise au point : `-shot <écran ou objet>`
 `-view <tour>,<hauteur>,<distance en cm>`, `-mode <0 à 3>`, `-sim <scénario>`, `-diag 1`, `-studio 1` (panneau
 du studio à côté de la scène), `-arrange 1` ou `2` (dispositions côte à côte ou superposée du système, à l'essai),
 `-orient laptop` ou `book` (demande au système de tourner l'interface pour que le pli soit horizontal ou vertical),
-`-clock <secondes>` (fige l'objet exposé tel qu'il est tant de secondes après son arrivée).
+`-clock <secondes>` (fige l'objet exposé tel qu'il est tant de secondes après son arrivée), `-spin <degrés>`
+(tourne l'objet de cet angle et l'y laisse), `-zoom <facteur>` (sa taille dans le coin à points), `-decor 1`
+(la pièce en retrait sur l'écran plié), `-controls 1` (les commandes restent affichées).
 `-fold` impose une charnière à l'app : c'est une simulation, utile pour les captures sur un simulateur
 d'iPhone ordinaire, jamais présentée comme le comportement d'un appareil réel.
 
@@ -343,8 +346,8 @@ du visage par une vraie caméra (les simulateurs n'en ont pas).
 
 **Compilation.** Aucune erreur, aucun avertissement dans le code de l'app.
 
-**Tests automatiques.** 112 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 13, appareil
-pliable 34, moteur 11, dinosaures 10).
+**Tests automatiques.** 121 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 13, appareil
+pliable 34, moteur 11, dinosaures 10, coin à points 9).
 
 **Captures sur l'iPhone 17 Pro Max** (45 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
 entrelacées, visage simulé avec diagnostic, panneau « Relief et suivi », objets de la galerie, studio ouvert et

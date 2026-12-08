@@ -152,6 +152,7 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(room.stand.scale.x, plan.size, accuracy: 1e-6)
         // Les deux moitiés, les points de la moitié à plat et le demi-cercle, rien d'autre ; pas de reflet.
         XCTAssertEqual(room.node.childNodes.first?.childNodes.count, 4)
+        XCTAssertEqual(room.node.childNodes.first?.childNodes[1].categoryBitMask, Room.groundCategory)
         XCTAssertEqual(room.mirrorStand.parent?.isHidden, true)
 
         // Grossi et plus large : la pièce suit.
@@ -196,6 +197,15 @@ final class CornerTests: XCTestCase {
         XCTAssertLessThan(frame.depths.lowerBound, 0)
         XCTAssertTrue(frame.mono.wall.projection.columns.0.x.isFinite)
         XCTAssertNotNil(frame.mono.floor)
+        // La lampe que la planète porte n'éclaire pas la moitié à plat : elle reste sombre.
+        var lamps = 0
+        engine.scenes.room.stand.enumerateHierarchy { node, _ in
+            guard let light = node.light else { return }
+            lamps += 1
+            XCTAssertEqual(light.categoryBitMask & Room.groundCategory, 0)
+            XCTAssertNotEqual(light.categoryBitMask & 1, 0, "elle éclaire toujours le reste")
+        }
+        XCTAssertGreaterThan(lamps, 0)
 
         // Le grossissement choisi par le spectateur.
         var big = Tuning()

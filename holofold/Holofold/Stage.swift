@@ -74,7 +74,7 @@ final class Room {
     /// transparente sur le fond noir : elle reste sombre, presque autant que la moitié relevée.
     private let dotFloor: SCNMaterial = {
         let m = Mat.solid(0x0C0D10, rough: 0.85)
-        m.transparency = 0.4
+        m.transparency = 0.34
         return m
     }()
     /// Les points de la moitié à plat, ajoutés par-dessus : ni l'ombre ni la lumière de l'objet ne les changent,
@@ -168,6 +168,9 @@ final class Room {
 
     /// Vrai quand la pièce construite est le coin à points.
     private(set) var dotted = false
+    /// La catégorie d'éclairage de la moitié à plat du coin à points : les lampes que l'objet porte ne
+    /// l'éclairent pas (elle reste sombre, comme la moitié relevée) ; le projecteur, lui, y porte l'ombre.
+    static let groundCategory = 1 << 5
 
     func build(_ k: Key) {
         shell.childNodes.forEach { $0.removeFromParentNode() }
@@ -336,6 +339,7 @@ final class Room {
         let floor = part(ground(), dotFloor, in: shell)
         floor.castsShadow = false
         floor.renderingOrder = -15
+        floor.categoryBitMask = Room.groundCategory
         let sheet = part(ground(), dotSheet, in: shell)
         sheet.castsShadow = false
         sheet.renderingOrder = -14
