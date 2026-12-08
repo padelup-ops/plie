@@ -1,5 +1,9 @@
 # Holofold — SpatialDepthEngine
 
+> Nom public depuis le 8 décembre 2026 : **Veyra : Spatial 3D** sur l'App Store, « Veyra » sous l'icône et dans
+> l'app, signature « See beyond the screen. ». Le projet, la cible, le dossier et l'identifiant
+> `com.padelup.holofold` gardent le nom Holofold, que personne ne voit.
+
 Documentation technique du moteur de relief de Holofold : suivi des yeux, perspective dynamique, rendu en deux
 images. Tout le code du moteur est dans `Holofold/SpatialDepth/`, ses tests dans `HolofoldTests/`.
 

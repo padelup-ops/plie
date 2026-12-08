@@ -524,8 +524,13 @@ private struct WelcomeView: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Holofold")
-                .font(.system(size: 40, weight: .bold, design: .rounded))
+            // Le nom et la signature de la marque, tels quels dans toutes les langues.
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Veyra")
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                Text("See beyond the screen.")
+                    .font(.title3.weight(.semibold))
+            }
             Text(T("Votre écran devient une vitrine en relief.", "Your screen becomes a showcase with real depth."))
                 .font(.title3)
                 .foregroundStyle(.white.opacity(0.8))
@@ -615,8 +620,8 @@ private struct SettingsView: View {
                     NavigationLink(T("Guide d'installation", "Setup guide")) { GuideView(done: nil) }
                 }
                 Section(T("Confidentialité", "Privacy")) {
-                    Text(T("Holofold utilise la caméra avant pour savoir où sont vos yeux. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé, et l'app ne se connecte à aucun serveur.",
-                           "Holofold uses the front camera to know where your eyes are. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server."))
+                    Text(T("Veyra utilise la caméra avant pour savoir où sont vos yeux. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé, et l'app ne se connecte à aucun serveur.",
+                           "Veyra uses the front camera to know where your eyes are. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

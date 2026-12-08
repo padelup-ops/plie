@@ -3,3 +3,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 
 2026-12-08  1.0  préparation : identifiant com.padelup.holofold, compilation de sortie, signature App Store.
                  L'envoi lui-même attend la fiche Holofold, à créer à la main sur App Store Connect.
+2026-12-08  1.0  premier envoi : la fiche existe (Veyra : Spatial 3D), l'app porte le nom Veyra.

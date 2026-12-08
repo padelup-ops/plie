@@ -24,7 +24,10 @@ targets:
     info:
       path: Holofold/Info.plist
       properties:
-        CFBundleDisplayName: Holofold
+        # Nom public : « Veyra : Spatial 3D » sur l'App Store, « Veyra » sous l'icône. Le projet, la cible et
+        # l'identifiant com.padelup.holofold gardent leur nom d'origine : personne ne les voit.
+        CFBundleDisplayName: Veyra
+        CFBundleName: Veyra
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en

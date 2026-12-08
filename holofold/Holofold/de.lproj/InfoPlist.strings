@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Holofold";
+"CFBundleDisplayName" = "Veyra";
 "NSCameraUsageDescription" = "Die Frontkamera folgt der Position Ihrer Augen, um die Szene in 3D zu zeichnen. Bilder werden auf dem Gerät analysiert, nie aufgezeichnet und nie gesendet.";
 "NSMotionUsageDescription" = "Ohne Kamera bewegt die Neigung des Geräts den Blickwinkel.";
