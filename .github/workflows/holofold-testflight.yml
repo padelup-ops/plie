@@ -1,22 +1,27 @@
 # HOLOFOLD : compile l'app sur un Mac de GitHub et l'envoie sur TestFlight (quand la fiche existe).
 # Projet Xcode généré par XcodeGen depuis holofold/project.yml.
+# Depuis une branche de travail (claude/**), rien ne part tout seul : il faut modifier holofold/tools/testflight-run.txt
+# ET écrire [testflight] dans le message du commit. Les journaux restent alors dans le job (aucune branche publiée).
 
 name: Holofold - TestFlight
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths:
       - "holofold/Holofold/**"
       - "holofold/project.yml"
+      - "holofold/tools/testflight-run.txt"
   workflow_dispatch:
 
+# Un push ordinaire sur une branche de travail est rangé à part : il ne coupe jamais un envoi en cours.
 concurrency:
-  group: holofold-testflight
+  group: holofold-testflight${{ (github.event_name == 'push' && github.ref != 'refs/heads/main' && !contains(github.event.head_commit.message, '[testflight]')) && '-ignore' || '' }}
   cancel-in-progress: true
 
 jobs:
   build:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[testflight]')
     runs-on: xcode-27
     timeout-minutes: 45
     permissions:
@@ -160,7 +165,7 @@ jobs:
         run: grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
 
       - name: Publier les journaux dans la branche ci-holofold-logs
-        if: always()
+        if: always() && !startsWith(github.ref, 'refs/heads/claude/')
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

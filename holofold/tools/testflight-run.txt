@@ -1,0 +1,5 @@
+Envoi de Holofold sur TestFlight depuis une branche de travail : modifier ce fichier et écrire [testflight]
+dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne par envoi demandé.
+
+2026-12-08  1.0  préparation : identifiant com.padelup.holofold, compilation de sortie, signature App Store.
+                 L'envoi lui-même attend la fiche Holofold, à créer à la main sur App Store Connect.
