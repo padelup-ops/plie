@@ -33,10 +33,10 @@ jobs:
             ls /Applications | grep -i xcode
           } > sdk/version.txt 2>&1
           FW="$SDK/System/Library/Frameworks"
-          WORDS='[Hh]inge|ArrangementView|ReservedRegion|reservedRegions|[Ff]oldable|[Ff]olded|[Uu]nfold|[Pp]osture|CoverDisplay|coverDisplay|InnerDisplay|OuterDisplay|DisplayFold|displayFold|[Cc]rease'
+          WORDS='[Hh]inge|ArrangementView|ReservedRegion|reservedRegions|[Ff]oldable|[Ff]olded|[Uu]nfold|[Pp]osture|CoverDisplay|coverDisplay|InnerDisplay|OuterDisplay|DisplayFold|displayFold|[Cc]rease|DirectionCoordinator|forwardFacing|backwardFacing|CameraCaptureAccessory|sceneAccessory'
 
           # 1. Les interfaces Swift : une seule par module (la première architecture trouvée), sans les variantes privées.
-          find "$SDK" -name "*.swiftinterface" 2>/dev/null | grep -v -E "[.](private|package)[.]swiftinterface$" | grep -E "/(Frameworks|SubFrameworks|swift)/" | sort > sdk/interfaces-toutes.txt || true
+          find -L "$SDK/System/Library/Frameworks" "$SDK/usr/lib/swift" -name "*.swiftinterface" 2>/dev/null | grep -v -E "[.](private|package)[.]swiftinterface$" | grep -E "/(Frameworks|SubFrameworks|swift)/" | sort > sdk/interfaces-toutes.txt || true
           awk -F'/' '{ d=$0; sub(/\/[^\/]*$/, "", d); if (!(d in seen)) { seen[d]=1; print $0 } }' sdk/interfaces-toutes.txt > sdk/interfaces.txt
           wc -l sdk/interfaces-toutes.txt sdk/interfaces.txt
           grep -E "SwiftUI|UIKit" sdk/interfaces.txt | head -40
@@ -66,6 +66,13 @@ jobs:
           done
           grep -n -E -B6 -A6 "effectiveGeometry|UIWindowSceneGeometry |isInteractivelyResizing|UISceneSizeRestrictions|coordinateSpace|interfaceOrientation" "$FW/UIKit.framework/Headers/UIWindowScene.h" | cut -c1-400 | head -300 > sdk/uikit-scene.txt || true
           cat "$FW/UIKit.framework/Headers/UIWindowSceneGeometry.h" 2>/dev/null | cut -c1-400 | head -200 > sdk/uikit-geometrie.txt || true
+
+          # Le coordinateur qui dit quelle caméra regarde le spectateur (AVKit).
+          grep -r -l -E "DirectionCoordinator" "$FW/AVKit.framework" "$FW/AVFoundation.framework" 2>/dev/null | sed 's|.*/Frameworks/||' > sdk/coordinateur-fichiers.txt || true
+          for F in $(grep -r -l -E "DirectionCoordinator" "$FW/AVKit.framework" "$FW/AVFoundation.framework" --include="*.h" 2>/dev/null | head -4); do
+            cut -c1-500 "$F" | head -260 > "sdk/complet-$(basename "$F").txt" || true
+          done
+          grep -n -E -B12 -A6 "BuiltInOuterUltraWideCamera|BuiltInInnerUltraWideCamera" "$FW/AVFoundation.framework/Headers/AVCaptureDevice.h" | cut -c1-500 > sdk/cameras-duo.txt || true
 
           # 3. Les caméras avant : positions, types d'appareil et formats nommés dans AVFoundation et ARKit.
           grep -n -E "AVCaptureDeviceType[A-Za-z]+ |AVCaptureDevicePosition[A-Za-z]+ " "$FW/AVFoundation.framework/Headers/AVCaptureDevice.h" | cut -c1-300 > sdk/cameras-types.txt || true
