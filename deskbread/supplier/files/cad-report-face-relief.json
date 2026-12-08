@@ -1,0 +1,25 @@
+{
+ "relief_mm": 0.2,
+ "parts": {
+  "deskbread-A-stick-on-H5.6-face-relief": {
+   "moulded": 5.45,
+   "volume_mm3": 323.24,
+   "bbox": [
+    10.104,
+    10.104,
+    5.502
+   ],
+   "valid": true
+  },
+  "deskbread-B2-magnetic-body-H5.6-face-relief": {
+   "moulded": 5.17,
+   "volume_mm3": 259.9,
+   "bbox": [
+    10.112,
+    10.112,
+    5.226
+   ],
+   "valid": true
+  }
+ }
+}
