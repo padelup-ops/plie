@@ -791,3 +791,36 @@ bande du pli.
 
 Arguments de mise au point : `-spin <degrés>` tourne l'objet de cet angle et l'y laisse, `-zoom <facteur>` fixe
 sa taille dans le coin, `-decor 1` remet la pièce en retrait, `-controls 1` laisse les commandes affichées.
+
+### Ce qui a été vérifié
+
+- Neuf tests (§ 10) : la taille et la place de l'objet, le demi-cercle et ses marges, l'angle tourné par le
+  doigt, le décor construit, les réglages, la mise en page.
+- Des captures sur le simulateur iPhone Duo, charnière déplacée de l'extérieur (87° lus pour 90° demandés, 118°
+  pour 115°) : le semis sur les deux moitiés, le T-Rex et le Diplodocus debout sur la moitié à plat avec leur
+  ombre, le demi-cercle et ses graduations, le cartouche de l'angle (« 87° », « 118° »), le bouton de
+  rotation, le curseur, les commandes sur la moitié relevée, la pièce en retrait avec `-decor 1`. Les mêmes
+  écrans sur l'iPhone 17 Pro Max, où le pli est imposé à l'app (`-fold`).
+- Le sens des graduations, relevé sur les images : entre deux captures où l'objet est tourné de 95° puis de
+  107°, les grands traits, espacés de 30°, se déplacent de 12° dans le sens de la rotation.
+- La géométrie de l'effet. Une capture d'écran du coin est une image déformée exprès : elle n'est juste que vue
+  de l'œil. Un outil d'essai (hors de l'app) replace l'image de chaque moitié sur un écran plié à l'angle lu et
+  le regarde depuis le point de vue pour lequel l'app a dessiné : le T-Rex y est debout, d'un seul tenant d'une
+  moitié à l'autre, avec ses proportions ; regardé d'ailleurs, il se déforme, comme attendu sans suivi. C'est
+  une vérification du calcul, pas une photo d'appareil.
+
+Deux défauts ont été vus sur les captures et corrigés : la lampe que portent la planète et l'astrolabe teintait
+toute la moitié à plat de sa couleur (ces lampes n'éclairent plus cette surface : catégorie d'éclairage
+`Room.groundCategory`) ; devant l'écran ouvert, le reflet de la tête du T-Rex dépassait sous le socle (le socle
+descend maintenant sous le sol d'une hauteur d'objet).
+
+### Ce qui n'a pas pu être vérifié d'ici
+
+1. **Le toucher.** La prise du demi-cercle sous le doigt, le pincement, le curseur, et leur voisinage avec les
+   gestes du système près du bord avant : les captures sont des images fixes, aucun geste n'a été joué.
+2. L'angle affiché sur un vrai Duo. Le relevé du 8 décembre donnait 114° pour un pli décrit comme « à 90
+   degrés » (§ 15) : le cartouche affichera ce que la charnière dit, correction du spectateur comprise.
+3. Le suivi du visage dans cette posture, dont l'effet dépend : sans lui, l'image est calculée pour le point de
+   vue par défaut et n'est juste que de là.
+4. L'éclat des points et la teinte de la moitié à plat sur la vraie dalle, regardée de biais.
+5. La fluidité, en particulier pendant que le curseur de taille refait le décor.
