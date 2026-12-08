@@ -50,6 +50,12 @@ jobs:
             NAME=$(echo "$F" | sed -E 's|.*/([A-Za-z0-9_]+)[.]swiftmodule/.*|\1|')
             grep -n -E -B10 -A14 "$WORDS" "$F" | cut -c1-900 | head -6000 > "sdk/swift-$NAME.txt" || true
           done < sdk/swift-fichiers.txt
+          # Le constructeur de contenu demandé par ArrangementView, et le sens de lecture des zones réservées.
+          : > sdk/swift-constructeur.txt
+          for F in $(grep -E "/(SwiftUICore|SwiftUI)[.]swiftmodule/" sdk/interfaces.txt); do
+            echo "== $F" >> sdk/swift-constructeur.txt
+            grep -n -E -B4 -A36 "(struct|enum|typealias) ContentBuilder|enum LayoutDirectionBehavior|func onGeometryChange" "$F" | cut -c1-500 | head -500 >> sdk/swift-constructeur.txt || true
+          done
           rm -f sdk/interfaces-toutes.txt
           # Les en-têtes déjà relevés au premier passage ne sont pas refaits : seuls ceux d'UIKit, d'ARKit et
           # d'AVFoundation servent.
