@@ -90,9 +90,9 @@ jobs:
           diplodocus-fouette|-shot diplodocus -clock 4.9
           coin-trex|-shot trex -clock 2.9 -fold 95
           coin-diplodocus|-shot diplodocus -clock 4.9 -fold 95 -view 335,45,42
-          points-trex-bas|-shot trex -clock 2.9 -fold 95 -spin 35 -view 0,30,42
-          points-trex-commandes|-shot trex -clock 2.9 -fold 95 -spin 35 -controls 1
-          points-trex-gros|-shot trex -clock 2.9 -fold 105 -spin 47 -zoom 1.5 -view 0,35,42
+          points-trex-bas|-shot trex -clock 2.9 -fold 95 -spin 95 -view 0,30,42
+          points-trex-commandes|-shot trex -clock 2.9 -fold 95 -spin 95 -controls 1
+          points-trex-gros|-shot trex -clock 2.9 -fold 105 -spin 107 -zoom 1.5 -view 0,35,42
           points-piece|-shot planet -fold 95 -decor 1
           anaglyphe-trex|-shot trex -clock 2.9 -mode 2
           planete-gauche|-shot planet -view 335,8,40
@@ -154,10 +154,10 @@ jobs:
           tourne-ouvert|-shot planet -studio 1 -orient laptop -diag 1|open
           coin|-shot planet -orient laptop -diag 1|half
           coin-trex|-shot trex -clock 2.9 -orient laptop|half
-          points-trex-bas|-shot trex -clock 2.9 -spin 35 -view 0,30,45 -orient laptop|half
-          points-trex-commandes|-shot trex -clock 2.9 -spin 35 -controls 1 -orient laptop|half
+          points-trex-bas|-shot trex -clock 2.9 -spin 95 -view 0,30,45 -orient laptop|half
+          points-trex-commandes|-shot trex -clock 2.9 -spin 95 -controls 1 -orient laptop|half
           points-diplodocus|-shot diplodocus -clock 4.9 -spin 60 -view 340,32,45 -orient laptop|half
-          points-trex-115|-shot trex -clock 2.9 -spin 47 -view 0,30,45 -controls 1 -orient laptop|set 115
+          points-trex-115|-shot trex -clock 2.9 -spin 107 -view 350,33,45 -controls 1 -orient laptop|set 115
           points-piece|-shot planet -decor 1 -orient laptop|half
           coin-studio|-shot planet -studio 1 -orient laptop -diag 1|half
           coin-commandes|-shot controls -orient laptop|half

@@ -66,23 +66,38 @@ final class CornerTests: XCTestCase {
     func testTheDialSitsOnTheFlatHalf() {
         let layout = corner()
         let plan = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0)
-        // La bande est large comme un doigt, tout entière sur la moitié à plat, à distance du bord avant.
-        XCTAssertEqual(plan.dialBand, 0.009, accuracy: 1e-6)
-        XCTAssertEqual(plan.dialRadius + plan.dialBand / 2, layout.floorDepth - 0.008, accuracy: 1e-6)
-        // Elle passe devant l'objet, et ses deux bouts atteignent les bords gauche et droit de l'écran.
-        XCTAssertGreaterThan(plan.dialRadius - plan.dialBand / 2, plan.standDepth)
-        XCTAssertGreaterThanOrEqual(plan.dialRadius * sin(plan.dialSweep), layout.width / 2)
-        XCTAssertLessThanOrEqual(plan.dialSweep, .pi / 2)
+        // La bande est large comme un doigt. C'est un vrai demi-cercle, tout entier sur la moitié à plat : ses
+        // bouts arrondis restent à distance de la charnière et des côtés, son creux à distance du bord avant.
+        XCTAssertEqual(plan.dialBand, 0.011, accuracy: 1e-6)
+        XCTAssertEqual(plan.dialDepth + plan.dialRadius + plan.dialBand / 2, layout.floorDepth - 0.006, accuracy: 1e-6)
+        XCTAssertEqual(plan.dialRadius + plan.dialBand / 2, layout.width / 2 - 0.003, accuracy: 1e-6)
+        XCTAssertGreaterThanOrEqual(plan.dialDepth - plan.dialBand / 2, 0.004 - 1e-6)
+        XCTAssertEqual(plan.dialDepth, 0.0204, accuracy: 0.0002)
+        // Il passe devant les pieds de l'objet.
+        XCTAssertGreaterThan(plan.dialDepth + plan.dialRadius - plan.dialBand / 2, plan.standDepth)
 
-        XCTAssertTrue(plan.onDial(x: 0, z: plan.dialRadius, slack: 0))
-        XCTAssertTrue(plan.onDial(x: plan.dialRadius * sin(0.6), z: plan.dialRadius * cos(0.6), slack: 0))
+        XCTAssertTrue(plan.onDial(x: 0, z: plan.dialDepth + plan.dialRadius, slack: 0))
+        XCTAssertTrue(plan.onDial(x: plan.dialRadius * sin(0.6), z: plan.dialDepth + plan.dialRadius * cos(0.6), slack: 0))
+        XCTAssertTrue(plan.onDial(x: plan.dialRadius, z: plan.dialDepth, slack: 0), "le bout droit")
+        XCTAssertTrue(plan.onDial(x: -plan.dialRadius, z: plan.dialDepth - plan.dialBand / 4, slack: 0), "l'arrondi du bout gauche")
+        XCTAssertFalse(plan.onDial(x: 0, z: plan.dialDepth, slack: 0.002), "le centre est libre")
         XCTAssertFalse(plan.onDial(x: 0, z: plan.standDepth, slack: 0.002))
-        XCTAssertFalse(plan.onDial(x: 0, z: -plan.dialRadius, slack: 0), "derrière la charnière, il n'y a pas de demi-cercle")
+        XCTAssertFalse(plan.onDial(x: 0, z: plan.dialDepth - plan.dialRadius, slack: 0), "côté charnière, le cercle n'est pas fermé")
+        XCTAssertFalse(plan.onDial(x: plan.dialRadius, z: -0.001, slack: 0.02), "derrière la charnière, il n'y a pas de demi-cercle")
 
-        // La direction vue de l'objet : zéro vers le spectateur, un quart de tour sur les côtés.
+        // La direction vue du centre du demi-cercle : zéro vers le spectateur, un quart de tour à chaque bout.
         XCTAssertEqual(plan.bearing(x: 0, z: layout.floorDepth), 0, accuracy: 1e-6)
-        XCTAssertEqual(plan.bearing(x: 0.03, z: plan.standDepth), .pi / 2, accuracy: 1e-6)
-        XCTAssertEqual(plan.bearing(x: -0.03, z: plan.standDepth), -.pi / 2, accuracy: 1e-6)
+        XCTAssertEqual(plan.bearing(x: plan.dialRadius, z: plan.dialDepth), .pi / 2, accuracy: 1e-6)
+        XCTAssertEqual(plan.bearing(x: -plan.dialRadius, z: plan.dialDepth), -.pi / 2, accuracy: 1e-6)
+
+        // Un écran plus haut que large (un iPhone dont le pli est simulé) : le demi-cercle garde ses marges.
+        let tall = Layout(width: 0.07, wallHeight: 0.08, floorDepth: 0.08, lift: .pi / 2).cornerShow(spread: 0.52, zoom: 1, advance: 0)
+        XCTAssertEqual(tall.dialRadius + tall.dialBand / 2, 0.035 - 0.003, accuracy: 1e-6)
+        XCTAssertEqual(tall.dialDepth + tall.dialRadius + tall.dialBand / 2, 0.08 - 0.006, accuracy: 1e-6)
+        // Un sol très peu profond : il rapetisse plutôt que de sortir de l'écran.
+        let shallow = Layout(width: 0.2, wallHeight: 0.2, floorDepth: 0.04, lift: .pi / 2).cornerShow(spread: 0.5, zoom: 1, advance: 0)
+        XCTAssertLessThanOrEqual(shallow.dialDepth + shallow.dialRadius + shallow.dialBand / 2, 0.04 - 0.006 + 1e-6)
+        XCTAssertGreaterThanOrEqual(shallow.dialDepth - shallow.dialBand / 2, 0.004 - 1e-6)
 
         // Le semis : un nombre entier de colonnes, quinze sur cet écran.
         XCTAssertEqual(layout.width / plan.pitch, 15, accuracy: 1e-3)
@@ -99,8 +114,8 @@ final class CornerTests: XCTestCase {
         func spot(_ x: Float, _ z: Float) -> CGPoint {
             CGPoint(x: CGFloat(x / layout.width + 0.5) * 669, y: 475.5 + CGFloat(z / layout.floorDepth) * 475.5)
         }
-        let front = spot(0, plan.dialRadius)
-        let right = spot(plan.dialRadius * sin(0.5), plan.dialRadius * cos(0.5))
+        let front = spot(0, plan.dialDepth + plan.dialRadius)
+        let right = spot(plan.dialRadius * sin(0.5), plan.dialDepth + plan.dialRadius * cos(0.5))
         XCTAssertTrue(dial.grabs(front))
         XCTAssertTrue(dial.grabs(right))
         XCTAssertFalse(dial.grabs(spot(0, plan.standDepth)), "au pied de l'objet, le doigt ne prend pas le demi-cercle")
@@ -108,14 +123,15 @@ final class CornerTests: XCTestCase {
 
         let at = dial.floorPoint(right)
         XCTAssertEqual(at?.x ?? 0, plan.dialRadius * sin(0.5), accuracy: 1e-5)
-        XCTAssertEqual(at?.y ?? 0, plan.dialRadius * cos(0.5), accuracy: 1e-5)
+        XCTAssertEqual(at?.y ?? 0, plan.dialDepth + plan.dialRadius * cos(0.5), accuracy: 1e-5)
         XCTAssertNil(dial.floorPoint(CGPoint(x: 334, y: 200)))
 
-        // L'objet tourne de l'angle que le doigt parcourt autour de lui : plus que l'angle vu du milieu de la
-        // charnière, puisque l'objet est plus près du doigt.
+        // L'objet tourne de l'angle que le doigt parcourt le long du demi-cercle : un demi-tour d'un bout à l'autre.
         let turned = dial.turn(from: front, to: right)
-        XCTAssertEqual(turned, plan.bearing(x: plan.dialRadius * sin(0.5), z: plan.dialRadius * cos(0.5)), accuracy: 1e-4)
-        XCTAssertGreaterThan(turned, 0.5)
+        XCTAssertEqual(turned, 0.5, accuracy: 1e-4)
+        let ends = dial.turn(from: spot(-plan.dialRadius, plan.dialDepth), to: front)
+            + dial.turn(from: front, to: spot(plan.dialRadius, plan.dialDepth))
+        XCTAssertEqual(ends, .pi, accuracy: 1e-4)
         XCTAssertEqual(dial.turn(from: right, to: front), -turned, accuracy: 1e-5)
         XCTAssertEqual(dial.turn(from: front, to: front), 0)
         XCTAssertEqual(dial.turn(from: front, to: CGPoint(x: 100, y: 100)), 0, "sorti de la moitié à plat, le doigt ne tourne plus rien")
@@ -134,8 +150,8 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(room.stand.simdPosition.z, plan.standDepth, accuracy: 1e-6)
         XCTAssertEqual(room.stand.simdPosition.y, 0, accuracy: 1e-7)
         XCTAssertEqual(room.stand.scale.x, plan.size, accuracy: 1e-6)
-        // Les deux moitiés et le demi-cercle, rien d'autre ; pas de reflet.
-        XCTAssertEqual(room.node.childNodes.first?.childNodes.count, 3)
+        // Les deux moitiés, les points de la moitié à plat et le demi-cercle, rien d'autre ; pas de reflet.
+        XCTAssertEqual(room.node.childNodes.first?.childNodes.count, 4)
         XCTAssertEqual(room.mirrorStand.parent?.isHidden, true)
 
         // Grossi et plus large : la pièce suit.

@@ -604,21 +604,24 @@ enum Tex {
     static let dot: UIImage = draw(128, 128) { c, size in
         fill(c, 0x000000)
         c.fill(CGRect(origin: .zero, size: size))
-        fill(c, 0xAEBBF2)
-        let r = size.width * 0.13
+        fill(c, 0x9FB2FF)
+        let r = size.width * 0.125
         c.fillEllipse(in: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: 2 * r, height: 2 * r))
     }
 
-    /// Une graduation du demi-cercle qui sert à tourner l'objet : un grand trait entre deux petits, sur un gris doux.
-    static let dial: UIImage = draw(192, 64) { c, size in
-        fill(c, 0x8E96A6)
+    /// Une graduation du demi-cercle qui sert à tourner l'objet, large de 30° : un grand trait au milieu, un
+    /// trait moyen tous les 10°, un trait fin tous les 5°, sur un gris clair. Les deux bords sont unis.
+    static let dial: UIImage = draw(384, 96) { c, size in
+        fill(c, 0xB4B9C4)
         c.fill(CGRect(origin: .zero, size: size))
         fill(c, 0xFFFFFF)
-        let w: CGFloat = 5
-        c.fill(CGRect(x: size.width / 2 - w / 2, y: size.height * 0.2, width: w, height: size.height * 0.6))
-        for x in [size.width / 6, size.width * 5 / 6] {
-            c.fill(CGRect(x: x - w / 2, y: size.height * 0.36, width: w, height: size.height * 0.28))
+        func tick(_ place: CGFloat, _ width: CGFloat, _ length: CGFloat) {
+            c.fill(CGRect(x: size.width * place - width / 2, y: size.height * (1 - length) / 2, width: width, height: size.height * length))
         }
+        tick(0.5, 7, 0.56)
+        for place in [1.0 / 6, 5.0 / 6] as [CGFloat] { tick(place, 5, 0.34) }
+        // Le trait fin à 15° du grand est à cheval sur le bord de l'image : une moitié de chaque côté.
+        for place in [0, 1.0 / 3, 2.0 / 3, 1] as [CGFloat] { tick(place, 3, 0.18) }
     }
 
     /// Ce qui se reflète dans les objets brillants : un studio sombre avec quelques panneaux lumineux.
@@ -658,22 +661,39 @@ enum Shape {
         return SCNGeometry(sources: [vertices, normals, coords], elements: [element])
     }
 
-    /// Une bande plate posée sur le sol (y = 0), en arc de cercle autour de l'origine : de `-sweep` à `sweep`
-    /// radians de part et d'autre de l'axe z. `along` donne la coordonnée de texture le long de la bande pour
-    /// chaque point (x, z) ; en travers, elle va de 0 (bord intérieur) à 1 (bord extérieur).
-    static func arc(radius: Float, band: Float, sweep: Float, segments: Int = 96, along: (Float, Float) -> Float) -> SCNGeometry {
+    /// Une bande plate posée sur le sol (y = 0), en arc de cercle autour du point de l'axe z situé à `depth` :
+    /// de `-sweep` à `sweep` radians de part et d'autre de cet axe, les deux bouts arrondis. La texture se
+    /// répète tous les `step` radians le long de la bande ; en travers, elle va de 0 (bord intérieur) à 1 (bord
+    /// extérieur). Les bouts arrondis sont pris sur le bord de la texture.
+    static func arc(radius: Float, band: Float, sweep: Float, depth: Float, step: Float, segments: Int = 96) -> SCNGeometry {
         var points: [SCNVector3] = [], coords: [CGPoint] = [], indices: [UInt16] = []
+        func add(_ x: Float, _ z: Float, _ u: Float, _ v: Float) -> UInt16 {
+            points.append(SCNVector3(x, 0, depth + z))
+            coords.append(CGPoint(x: CGFloat(u), y: CGFloat(v)))
+            return UInt16(points.count - 1)
+        }
         let count = max(2, segments)
         for i in 0...count {
             let angle = -sweep + 2 * sweep * Float(i) / Float(count)
-            for (edge, r) in [radius - band / 2, radius + band / 2].enumerated() {
-                let x = r * sin(angle), z = r * cos(angle)
-                points.append(SCNVector3(x, 0, z))
-                coords.append(CGPoint(x: CGFloat(along(x, z)), y: CGFloat(edge)))
+            let inner = add((radius - band / 2) * sin(angle), (radius - band / 2) * cos(angle), angle / step, 0)
+            let outer = add((radius + band / 2) * sin(angle), (radius + band / 2) * cos(angle), angle / step, 1)
+            if i > 0 { indices += [inner - 2, outer - 2, outer, inner - 2, outer, inner] }
+        }
+        // Les bouts : un demi-disque au-delà de chaque extrémité, du bord intérieur au bord extérieur.
+        let fan = 12
+        for end in [-1, 1] as [Float] {
+            let angle = end * sweep
+            let cx = radius * sin(angle), cz = radius * cos(angle)
+            let centre = add(cx, cz, angle / step, 0)
+            var last: UInt16?
+            for j in 0...fan {
+                let phi = Float.pi * Float(j) / Float(fan)
+                let dx = -cos(phi) * sin(angle) + sin(phi) * end * cos(angle)
+                let dz = -cos(phi) * cos(angle) - sin(phi) * end * sin(angle)
+                let rim = add(cx + dx * band / 2, cz + dz * band / 2, angle / step, 0)
+                if let last { indices += [centre, last, rim] }
+                last = rim
             }
-            guard i < count else { continue }
-            let base = UInt16(i * 2)
-            indices += [base, base + 1, base + 3, base, base + 3, base + 2]
         }
         let normals = [SCNVector3](repeating: SCNVector3(0, 1, 0), count: points.count)
         return SCNGeometry(sources: [SCNGeometrySource(vertices: points), SCNGeometrySource(normals: normals),

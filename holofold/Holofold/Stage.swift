@@ -70,13 +70,24 @@ final class Room {
         m.readsFromDepthBuffer = false
         return m
     }()
-    /// La moitié à plat : presque noire, elle reçoit l'ombre de l'objet.
+    /// La moitié à plat : une surface mate qui reçoit l'ombre de l'objet et un peu de sa lumière. Elle est à demi
+    /// transparente sur le fond noir : elle reste sombre, presque autant que la moitié relevée.
     private let dotFloor: SCNMaterial = {
         let m = Mat.solid(0x0C0D10, rough: 0.85)
-        Room.sow(m)
+        m.transparency = 0.4
         return m
     }()
-    /// Le demi-cercle gradué : une bande grise à demi transparente, que l'objet cache là où il passe devant.
+    /// Les points de la moitié à plat, ajoutés par-dessus : ni l'ombre ni la lumière de l'objet ne les changent,
+    /// ils ont le même éclat que ceux de la moitié relevée.
+    private let dotSheet: SCNMaterial = {
+        let m = Mat.black
+        Room.sow(m)
+        m.blendMode = .add
+        m.writesToDepthBuffer = false
+        m.readsFromDepthBuffer = false
+        return m
+    }()
+    /// Le demi-cercle gradué : une bande gris clair à demi transparente, que l'objet cache là où il passe devant.
     private let dialSkin: SCNMaterial = {
         let m = SCNMaterial()
         m.lightingModel = .constant
@@ -84,7 +95,8 @@ final class Room {
         m.diffuse.wrapS = .repeat
         m.diffuse.wrapT = .clamp
         m.diffuse.mipFilter = .linear
-        m.transparency = 0.42
+        m.diffuse.maxAnisotropy = 8
+        m.transparency = 0.62
         m.isDoubleSided = true
         m.writesToDepthBuffer = false
         return m
@@ -319,8 +331,14 @@ final class Room {
         let wall = part(Shape.quad(onWall(-W / 2, 0), onWall(W / 2, 0), onWall(W / 2, H), onWall(-W / 2, H), tiles: tiles), dotWall, in: shell)
         wall.castsShadow = false
         wall.renderingOrder = -20
-        let floor = part(Shape.quad(p(W / 2, 0, 0), p(-W / 2, 0, 0), p(-W / 2, 0, F), p(W / 2, 0, F), tiles: tiles), dotFloor, in: shell)
+        // La moitié à plat est dessinée avant l'objet, ses points juste après elle : l'objet passe devant.
+        func ground() -> SCNGeometry { Shape.quad(p(W / 2, 0, 0), p(-W / 2, 0, 0), p(-W / 2, 0, F), p(W / 2, 0, F), tiles: tiles) }
+        let floor = part(ground(), dotFloor, in: shell)
         floor.castsShadow = false
+        floor.renderingOrder = -15
+        let sheet = part(ground(), dotSheet, in: shell)
+        sheet.castsShadow = false
+        sheet.renderingOrder = -14
 
         // L'objet.
         size = plan.size
@@ -331,11 +349,9 @@ final class Room {
         mirrorStand.scale = stand.scale
         pivot = stand.simdPosition + p(0, size * 0.45, 0)
 
-        // Le demi-cercle : ses graduations suivent la direction vue de l'objet, pour tourner avec lui.
+        // Le demi-cercle : un grand trait tous les 30°, et ses graduations tournent avec l'objet.
         let step = CornerShow.tick * Float.pi / 180
-        let arc = Shape.arc(radius: plan.dialRadius, band: plan.dialBand, sweep: plan.dialSweep) { x, z in
-            plan.bearing(x: x, z: z) / step
-        }
+        let arc = Shape.arc(radius: plan.dialRadius, band: plan.dialBand, sweep: .pi / 2, depth: plan.dialDepth, step: step)
         let ring = part(arc, dialSkin, at: p(0, 0.0003, 0), in: shell)
         ring.castsShadow = false
         ring.renderingOrder = 10

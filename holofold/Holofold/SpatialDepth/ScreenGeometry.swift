@@ -93,26 +93,27 @@ struct CornerShow: Equatable {
     var size: Float
     /// La distance de l'objet à la charnière, sur la moitié à plat.
     var standDepth: Float
-    /// Le demi-cercle : le rayon du milieu de sa bande, autour du milieu de la charnière, et la largeur de la bande.
+    /// Le demi-cercle : son centre est sur l'axe de l'écran, à `dialDepth` de la charnière ; `dialRadius` est le
+    /// rayon du milieu de sa bande, `dialBand` la largeur de la bande. Il s'ouvre vers la charnière.
+    var dialDepth: Float
     var dialRadius: Float
     var dialBand: Float
-    /// Jusqu'où va le demi-cercle de chaque côté, en radians depuis l'axe qui vient vers le spectateur.
-    var dialSweep: Float
     /// L'écart entre deux points du semis.
     var pitch: Float
 
-    /// De combien de degrés tourne une graduation complète du demi-cercle (un grand trait, deux petits).
+    /// De combien de degrés tourne une graduation complète du demi-cercle (un grand trait, deux moyens, des fins).
     static let tick: Float = 30
 
-    /// La direction d'un point de la moitié à plat vu de l'objet, en radians : 0 vers le spectateur, positif
-    /// vers la droite. Tourner l'objet d'un angle déplace sa face du même angle dans ce repère.
-    func bearing(x: Float, z: Float) -> Float { atan2(x, z - standDepth) }
+    /// La direction d'un point de la moitié à plat vu du centre du demi-cercle, en radians : 0 vers le spectateur,
+    /// positif vers la droite. Glisser le doigt d'un angle le long du demi-cercle tourne l'objet du même angle.
+    func bearing(x: Float, z: Float) -> Float { atan2(x, z - dialDepth) }
 
     /// Ce point de la moitié à plat est-il sur la bande du demi-cercle ? `slack` : la marge autour, en mètres.
     func onDial(x: Float, z: Float, slack: Float) -> Bool {
-        guard z >= 0 else { return false }
-        let away = (x * x + z * z).squareRoot()
-        return abs(away - dialRadius) <= dialBand / 2 + slack
+        let reach = dialBand / 2 + slack
+        guard z >= max(0, dialDepth - reach) else { return false }
+        let away = (x * x + (z - dialDepth) * (z - dialDepth)).squareRoot()
+        return abs(away - dialRadius) <= reach
     }
 }
 
@@ -139,15 +140,17 @@ extension Layout {
         let nearest = min(middle, feet), farthest = max(middle, floorDepth - feet)
         let shifted = middle + max(0, max(0.3, spread) * size - middle) / 2
         let depth = max(nearest, min(farthest, shifted + (advance.isFinite ? advance : 0)))
-        // Le demi-cercle : une bande large comme un doigt, à distance du bord avant (le système y réserve ses
+        // Le demi-cercle : une bande large comme un doigt, qui tient entre les deux bords de l'écran, ses bouts
+        // arrondis à distance de la charnière, son creux à distance du bord avant (le système y réserve ses
         // propres gestes).
-        let band = min(0.009, floorDepth * 0.12)
-        let radius = max(band, floorDepth - band / 2 - 0.008)
-        let reach = min(1, (width / 2 + band) / radius)
+        let band = min(0.011, floorDepth * 0.14)
+        let side: Float = 0.003, front: Float = 0.006, hinge = band / 2 + 0.004
+        let radius = max(band, min(width / 2 - band / 2 - side, floorDepth - front - band / 2 - hinge))
+        let centre = max(hinge, floorDepth - front - band / 2 - radius)
         // Le semis : un nombre entier de colonnes, pour qu'il soit le même à gauche et à droite.
         let columns = max(6, (width / 0.0074).rounded())
-        return CornerShow(size: size, standDepth: depth, dialRadius: radius, dialBand: band,
-                          dialSweep: asin(reach), pitch: width / columns)
+        return CornerShow(size: size, standDepth: depth, dialDepth: centre, dialRadius: radius, dialBand: band,
+                          pitch: width / columns)
     }
 }
 

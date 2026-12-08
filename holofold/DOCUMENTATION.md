@@ -721,3 +721,70 @@ par animation : nom, nombre d'images, repères sonores (instant, nature),
 2. Le bouton silencieux et le mélange avec une musique en cours : ils découlent de la catégorie « ambiance » du
    système, et n'ont pas été essayés sur un appareil.
 3. La fluidité de l'animation sur l'appareil (les captures sont des images fixes).
+
+## 17. Le coin à points
+
+Ce que montre l'iPhone Duo plié en équerre, une moitié à plat sur la table, quand le panneau du studio est
+caché. C'est le décor par défaut de l'écran plié depuis cette version ; la pièce en retrait des versions
+précédentes reste proposée (Réglages, « Décor de l'écran plié » : « Points » ou « Pièce »).
+
+### Ce que l'on voit
+
+- **Un semis de points sur les deux moitiés.** Les points sont dessinés dans le plan même de chaque moitié
+  d'écran : leur parallaxe est nulle, ils ne bougent pas quand la tête bouge. Ils donnent à l'œil la surface
+  réelle de l'appareil, et tout ce qui s'en détache est lu comme étant devant elle. Quinze colonnes sur la
+  largeur du Duo (un point tous les 7,4 mm), les rangées comptées depuis la charnière des deux côtés : le semis
+  est le même au-dessus et au-dessous du pli, et aucune rangée ne tombe dessus.
+- **Un grand objet, debout sur la moitié à plat.** Sa taille n'est plus celle, commune à tous les écrans, des
+  autres configurations (51,3 mm sur le Duo) : il remplit le coin. `Layout.cornerShow` prend la plus grande
+  taille qui le laisse tourner sans sortir de l'écran par les côtés, sans dépasser la hauteur de la moitié
+  relevée : 78,8 mm sur le Duo. Il est posé au milieu de la moitié à plat ; un objet plus large que cette moitié
+  (un dinosaure) s'avance de la moitié de ce qui dépasse, ses pieds restent sur l'écran.
+- **Pas de pièce, pas de reflet, pas de brume.** La moitié relevée est noire, dessinée en premier et sans
+  profondeur : ce qui passerait derrière elle (le bout d'une queue) reste visible au lieu d'être coupé. La
+  moitié à plat est une surface mate et sombre, à demi transparente sur le fond noir : elle reçoit l'ombre de
+  l'objet, qui est ce qui le pose sur l'écran, et un peu de sa lumière. Ses points sont ajoutés par-dessus :
+  ils ont le même éclat que ceux de la moitié relevée, dans l'ombre comme dans la lumière.
+- **Un demi-cercle gradué** sur la moitié à plat, ouvert vers la charnière, aux bouts arrondis : une bande
+  large comme un doigt (11 mm), qui tient entre les deux bords de l'écran (3 mm de marge) et s'arrête à 6 mm du
+  bord avant, où le système réserve ses propres gestes. Il fait partie de la scène (l'objet le cache là où il
+  passe devant), et ses graduations tournent avec l'objet : un grand trait tous les 30°, un moyen tous les 10°,
+  un fin tous les 5°.
+
+Ce que cela ne fait pas : la moitié relevée n'est pas un écran en relief. Chaque moitié montre une seule image,
+calculée pour le point de vue suivi (ou pour le point de vue par défaut sans suivi). L'objet paraît debout et
+d'un seul tenant d'une moitié à l'autre **depuis ce point de vue** ; vu d'ailleurs, il se déforme. Que son image
+passe ou non le pli dépend de la hauteur de l'œil : vu de haut, l'objet se dessine presque entièrement sur la
+moitié à plat ; plus l'œil descend, plus sa tête monte sur la moitié relevée.
+
+### Les commandes
+
+| Geste ou commande | Effet |
+|---|---|
+| Glisser un doigt le long du demi-cercle | L'objet tourne de l'angle que le doigt parcourt le long du demi-cercle (`CornerDial.turn`) : un demi-tour d'un bout à l'autre, sans élan. La rotation automatique s'arrête : l'objet reste comme on l'a mis |
+| Écarter deux doigts, ou le curseur vertical à droite de la moitié relevée | La taille de l'objet, de 0,5 à 1,8 fois celle qui remplit le coin (course logarithmique). Enregistrée (`Tuning.cornerZoom`) |
+| Bouton rond lecture / pause | La rotation automatique (`Tuning.autoSpin`, aussi dans les réglages et dans le panneau du studio) |
+| Glisser ailleurs, toucher | Comme avant : glisser fait tourner l'objet d'un élan, toucher montre ou cache les commandes |
+
+Le cartouche à gauche de la moitié relevée affiche **l'angle lu sur la charnière** (celui qui sert au dessin,
+correction du spectateur comprise, borné entre 50° et 150° comme la projection), précédé d'un point : vert quand
+le regard est suivi, orange quand la caméra cherche un visage, gris quand le suivi ne passe pas par la caméra.
+Sans angle lu, le cartouche n'affiche pas de nombre : aucune valeur n'est supposée.
+
+Dans le coin à points, les commandes habituelles (objets, actions) passent sur la moitié relevée : la moitié à
+plat est laissée au doigt qui tourne l'objet (`SpatialLayoutEngine.plan(…, dial:)`). Rien n'est posé sur la
+bande du pli.
+
+### Dans le code
+
+| Fichier | Rôle |
+|---|---|
+| `SpatialDepth/ScreenGeometry.swift` | `CornerShow` et `Layout.cornerShow` : taille de l'objet, place, demi-cercle, pas du semis. Fonctions pures |
+| `Stage.swift` | `Room.buildDotted` : les deux moitiés, l'objet, le demi-cercle, le projecteur. `Room.turnDial` fait glisser les graduations |
+| `Exhibits.swift` | `Tex.dot`, `Tex.dial`, `Shape.arc` |
+| `SpatialDepth/SceneManager.swift`, `SpatialDepthEngine.swift` | `StageLook` (décor, taille, rotation automatique), `rotate(by:)` pour le doigt, `set(heading:)` pour les captures |
+| `Showcase.swift` | `CornerDial` (du point touché à l'angle), `CornerReadout` (l'angle affiché) |
+| `ContentView.swift` | `CornerControls`, `SizeSlider`, les gestes |
+
+Arguments de mise au point : `-spin <degrés>` tourne l'objet de cet angle et l'y laisse, `-zoom <facteur>` fixe
+sa taille dans le coin, `-decor 1` remet la pièce en retrait, `-controls 1` laisse les commandes affichées.
