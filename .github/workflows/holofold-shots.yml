@@ -7,6 +7,7 @@ on:
     branches: ["claude/**"]
     paths:
       - "holofold/Holofold/**"
+      - "holofold/HolofoldTests/**"
       - "holofold/project.yml"
       - ".github/workflows/holofold-shots.yml"
   workflow_dispatch:
@@ -138,6 +139,36 @@ jobs:
               ipad) capture ipad "$(pick '^iPad Pro 13-inch [(]M5[)] [|]')" ;;
             esac
           done
+      # Les vérifications automatiques (géométrie, suivi, deux caméras, moteur) : sans caméra, avec des visages
+      # simulés. Leur résultat est rangé dans tests.txt ; un échec n'empêche pas de récupérer les captures.
+      - name: Tests automatiques
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          [ -d holofold/Holofold.xcodeproj ] || exit 0
+          LINE=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          for r in json.load(sys.stdin)['runtimes']:
+              if r.get('platform') == 'iOS' and r.get('isAvailable'):
+                  for d in r.get('supportedDeviceTypes', []):
+                      print(d['name'] + ' | ' + d['identifier'] + ' | ' + r['identifier'])" | grep -E '^iPhone 17 Pro Max [|]' | tail -1)
+          DT=$(echo "$LINE" | awk -F' [|] ' '{print $2}')
+          RT=$(echo "$LINE" | awk -F' [|] ' '{print $3}')
+          UDID=$(xcrun simctl create "Holofold tests" "$DT" "$RT")
+          xcodebuild test -project holofold/Holofold.xcodeproj -scheme Holofold -configuration Debug -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO > shots/tests.log 2>&1 || true
+          {
+            grep -E "Executed [0-9]+ tests|\*\* TEST (SUCCEEDED|FAILED)" shots/tests.log | tail -4
+            echo "--- échecs et erreurs"
+            grep -E "error:|failed|Fatal|crashed" shots/tests.log | grep -v "with 0 failures" | cut -c1-400 | sort -u | head -150
+            echo "--- détail"
+            grep -E "^Test (Case|Suite)" shots/tests.log | cut -c1-200
+          } > shots/tests.txt || true
+          tail -n 40 shots/tests.log > shots/fin-tests.txt
+          rm -f shots/tests.log
+          xcrun simctl delete "$UDID" || true
       - name: Ranger les captures
         if: always()
         uses: actions/upload-artifact@v4
