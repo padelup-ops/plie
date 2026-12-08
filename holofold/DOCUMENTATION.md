@@ -626,3 +626,86 @@ l'appareil :
 8. Le redimensionnement libre de la fenêtre, si l'appareil le propose : il n'a pas pu être essayé.
 9. Les dispositions `.split` et `.overlay` du système (`ArrangementView`) : l'app utilise son propre style ;
    celles du système ont seulement été regardées sur le simulateur, appareil ouvert.
+
+## 16. Les dinosaures animés
+
+La galerie montre deux animaux animés, pensés pour les enfants : un **T-Rex** et un **Diplodocus**. Ce sont les
+seuls objets qui viennent de fichiers embarqués ; tous les autres sont faits de formes simples dans le code.
+
+### D'où ils viennent
+
+| Élément | Source | Auteur | Licence |
+|---|---|---|---|
+| Les deux modèles et leurs animations | « Animated Dinosaur Pack » (décembre 2018), `FBX_Trex.fbx` et `FBX_Apatosaurus.fbx` | Quaternius | CC0 1.0 (fichier `License.txt` du pack) |
+| Le rugissement du T-Rex et l'appel du sauropode | « T-rex Calls » (OpenGameArt) | CaveboyTup | CC0 |
+| Le choc au sol | `stomp_01`, dans « 80 CC0 creature SFX #2 » (OpenGameArt) | rubberduck | CC0 |
+
+Le sauropode du pack est nommé **Apatosaurus** par son auteur. Il est présenté sous le nom « Diplodocus », un
+animal de la même famille et de même allure ; le nom se change en un mot dans `Gallery.all`.
+
+Les deux voix sont deux passages du même enregistrement : personne n'a jamais entendu un dinosaure, ce sont des
+sons d'ambiance, pas une reconstitution.
+
+### Du fichier de l'auteur au fichier de l'app
+
+Les outils sont dans `tools/dino/` ; ils refont les cinq fichiers de `Holofold/Dinos/` à l'octet près (vérifié).
+
+- `fbx.py` lit un FBX binaire (un arbre de nœuds) ; `dino_lire.py` en tire le maillage, le squelette et les
+  courbes d'animation ; `dino_modele.py` découpe les faces en triangles, garde les quatre os les plus influents
+  par sommet et calcule la place de chaque os à chaque image.
+- `dino_export.py` écrit le fichier « .dino » : l'animal est posé sur y = 0, la tête vers +z, et réduit pour que
+  son plus grand rayon autour de l'axe du plateau, toutes poses confondues, vaille 1.
+- `dino_sons.py` coupe les trois sons ; ils sont ensuite codés en AAC par ffmpeg.
+- `dino_verif.py` refait en Python les calculs de l'app (lecture, poses, numéro) : c'est de là que viennent les
+  positions de référence des tests.
+
+Aucun logiciel de modélisation n'a servi : la conversion est faite par ces seuls outils.
+
+Le format « .dino » (petit-boutiste) :
+
+```
+"DINO", version (1)
+nombre de sommets, de triangles, d'os, de matières, d'animations
+images par seconde (24), hauteur au repos, point le plus bas et le plus haut atteints
+par matière : couleur (4 octets), premier triangle, nombre de triangles
+positions, normales (3 réels par sommet), os (4 entiers de 16 bits), poids (4 réels)
+triangles (3 entiers de 16 bits)
+par os : l'inverse de sa matrice de repos (16 réels, colonne par colonne)
+par animation : nom, nombre d'images, repères sonores (instant, nature),
+                puis par image et par os : place (3), orientation (4), échelle (3)
+```
+
+| | Sommets | Triangles | Os | Matières | Repos | Attaque | Saut | Taille du fichier |
+|---|---|---|---|---|---|---|---|---|
+| T-Rex | 3 432 | 1 820 | 29 | 5 | 2,5 s | 1,17 s | 1,46 s | 324 ko |
+| Diplodocus | 2 870 | 1 442 | 29 | 2 | 4,25 s | 1,88 s | 1,83 s | 373 ko |
+
+### Dans l'app
+
+- `Dinosaurs.swift`. `DinoModel` lit le fichier en vérifiant chaque longueur (un fichier coupé ou incohérent est
+  refusé en entier). `DinoBody` construit le maillage et un nœud par os ; `SCNSkinner` déforme le maillage quand
+  les os bougent. `DinoScript` est le numéro, en boucle : repos, attaque, repos, saut, avec un fondu (0,18 s pour
+  le T-Rex, 0,35 s pour le Diplodocus) entre deux gestes. Tout se déduit du temps écoulé depuis que l'animal est
+  exposé : le vrai et son reflet font les mêmes gestes au même instant.
+- `SoundBoard.swift`. Chaque animation porte ses repères sonores : la voix au début de l'attaque, un choc quand
+  l'animal retombe. `CueTracker` ne laisse partir un son que si le temps avance d'une image à l'autre : après une
+  pause ou un retour au premier plan, rien n'est rattrapé. Seul le vrai animal se fait entendre, jamais son
+  reflet. Les sons ne réagissent pas au micro : ils suivent l'animation.
+- La session audio est de catégorie « ambiance » : les sons se mêlent à la musique en cours et **le bouton
+  silencieux de l'appareil les coupe**. Le réglage « Sons » (activé par défaut, dans les réglages et dans le
+  panneau du studio) les coupe aussi ; changer d'objet arrête le son en cours.
+- Le mouvement de chaque objet part maintenant de l'instant où il est exposé (avant, de l'instant où l'app avait
+  démarré). Les objets existants bougent comme avant ; ils commencent simplement leur mouvement au début.
+- L'animal occupe un rayon de 0,58 hauteur d'objet sur le plateau : sa tête et sa queue dépassent du socle et,
+  de face, sa tête sort d'environ un tiers de hauteur d'objet en avant de l'écran.
+- Argument de mise au point : `-clock <secondes>` fige l'objet exposé tel qu'il est tant de secondes après son
+  arrivée (les captures montrent ainsi un geste précis).
+
+### Ce qui n'a pas pu être vérifié d'ici
+
+1. **Les sons eux-mêmes.** Les fichiers se lisent et ont la bonne durée (test), mais personne ne les a écoutés :
+   leur timbre, leur volume sur le haut-parleur d'un téléphone et leur accord avec le geste sont à juger à
+   l'oreille, sur l'appareil.
+2. Le bouton silencieux et le mélange avec une musique en cours : ils découlent de la catégorie « ambiance » du
+   système, et n'ont pas été essayés sur un appareil.
+3. La fluidité de l'animation sur l'appareil (les captures sont des images fixes).
