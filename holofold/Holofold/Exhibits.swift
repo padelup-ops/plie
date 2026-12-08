@@ -5,15 +5,15 @@ import simd
 // MARK: - Les objets exposés
 //
 // Chaque objet est construit dans un repère où il mesure 1 de haut, posé sur y = 0, et tient dans un cylindre de
-// rayon 0,42. La scène le met ensuite à la bonne taille (en mètres) et à sa place. Tout est fait de formes simples :
-// aucune image ni modèle n'est embarqué.
+// rayon 0,42. La scène le met ensuite à la bonne taille (en mètres) et à sa place. Presque tout est fait de formes
+// simples ; seuls les deux dinosaures animés viennent de fichiers embarqués (voir Dinosaurs.swift).
 
 final class Exhibit {
     let node = SCNNode()
     /// La couleur de la lumière que l'objet répand autour de lui : les néons de la pièce la reprennent.
     var accent = UIColor(hex: 0x7AD7FF)
-    /// Appelé à chaque image avec le temps écoulé, en secondes. Ne dépend que du temps : deux exemplaires du même
-    /// objet (le vrai et son reflet) bougent donc exactement ensemble.
+    /// Appelé à chaque image avec le temps écoulé depuis que l'objet est exposé, en secondes. Ne dépend que du
+    /// temps : deux exemplaires du même objet (le vrai et son reflet) bougent donc exactement ensemble.
     var animate: ((Float) -> Void)?
     /// La taille réelle de l'objet au carré. Une lampe éclaire en raison inverse du carré de la distance : dans une
     /// scène de quelques centimètres, il lui faut des milliers de fois moins de puissance que dans une pièce.
@@ -22,14 +22,17 @@ final class Exhibit {
     var still = false
     /// Jusqu'où l'objet s'avance vers le spectateur depuis son origine, en hauteurs d'objet.
     var reach: Float = 0.5
+    /// Vrai : l'objet ne fait aucun bruit. Un reflet se tait toujours : seul le vrai objet se fait entendre.
+    var silent = false
 
     /// Règle une lampe de l'objet. `unit` : sa puissance si l'objet mesurait un mètre de haut.
     func power(_ light: SCNLight, _ unit: Float) {
         light.intensity = CGFloat(unit * gain)
     }
 
-    /// Le reflet dans le sol : le même objet, sans lumière ni ombre.
+    /// Le reflet dans le sol : le même objet, sans lumière, sans ombre et sans bruit.
     func asReflection() -> Exhibit {
+        silent = true
         node.enumerateHierarchy { child, _ in
             child.light = nil
             child.castsShadow = false
@@ -52,6 +55,8 @@ enum Gallery {
     static var all: [ExhibitInfo] {
         [
             ExhibitInfo(id: "planet", symbol: "moon.stars.fill", name: T("Planète", "Planet")),
+            ExhibitInfo(id: "trex", symbol: "pawprint.fill", name: T("T-Rex", "T-Rex")),
+            ExhibitInfo(id: "diplodocus", symbol: "lizard.fill", name: T("Diplodocus", "Diplodocus")),
             ExhibitInfo(id: "gyro", symbol: "gyroscope", name: T("Astrolabe", "Astrolabe")),
             ExhibitInfo(id: "lighthouse", symbol: "light.beacon.max.fill", name: T("Phare", "Lighthouse")),
             ExhibitInfo(id: "crystal", symbol: "diamond.fill", name: T("Cristaux", "Crystals")),
@@ -73,6 +78,7 @@ enum Gallery {
         case "crystal": return crystal()
         case "rocket": return rocket()
         case "bonsai": return bonsai()
+        case "trex", "diplodocus": return Dinosaur.exhibit(id) ?? planet()
         case grid: return testGrid()
         case DepthScene.id: return DepthScene.build()
         case imported: return model() ?? planet()

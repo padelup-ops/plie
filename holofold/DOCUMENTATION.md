@@ -414,8 +414,9 @@ est le mode le plus lourd (quatre rendus par image) : c'est le premier à mesure
 
 ### Premier relevé sur un iPhone Duo réel (8 décembre 2026)
 
-Trois captures d'écran prises sur un iPhone Duo (iPhone19,4, iOS 27.2.1, build 2 de la version 1.0), écran
-intérieur à moitié plié, pli horizontal, appareil décrit comme « plié à 90 degrés ». Ce qu'elles montrent :
+Trois captures d'écran prises sur un iPhone Duo (iPhone19,4, iOS 27.2.1 ; le build 2 de la version 1.0 était alors
+le seul distribué), écran intérieur à moitié plié, pli horizontal, appareil décrit comme « plié à 90 degrés ».
+Ce qu'elles montrent :
 
 | | Relevé |
 |---|---|

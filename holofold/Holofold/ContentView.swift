@@ -611,6 +611,7 @@ private struct SettingsView: View {
                     slider(T("Cadre noir", "Black frame"), $settings.tuning.frame, 0...0.008, String(format: "%.1f mm", settings.tuning.frame * 1000))
                 }
                 Section {
+                    Toggle(T("Sons", "Sounds"), isOn: $settings.tuning.sound)
                     Picker(T("Écran toujours allumé", "Keep the screen on"), selection: $settings.tuning.awake) {
                         Text(T("Pendant la charge", "While charging")).tag(0)
                         Text(T("Toujours", "Always")).tag(1)

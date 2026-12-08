@@ -16,6 +16,11 @@ final class SceneManager {
     private var reflection: Exhibit?
     private var spin: Float = 0
     private var whirl: Float = 0
+    /// L'instant où l'objet exposé a été posé sur le plateau.
+    private var shownAt: Float = 0
+    /// Pour les captures d'écran : l'objet est montré tel qu'il est `clock` secondes après avoir été exposé, et
+    /// le temps ne passe plus pour lui.
+    var clock: Float?
     private var stretch: Float = 1
 
     init() {
@@ -95,11 +100,14 @@ final class SceneManager {
             room.mirrorStand.addChildNode(twin.node)
             room.tint(object.accent)
             spin = 0
+            shownAt = t
         }
         whirl += push * 9
         whirl *= exp(-dt * 3)
         if exhibit?.still == true {
             spin = 0
+        } else if let clock {
+            spin = 0.14 * clock
         } else {
             spin += (0.14 + whirl) * dt
         }
@@ -108,8 +116,10 @@ final class SceneManager {
         reflection?.gain = gain
         room.stand.eulerAngles.y = spin
         room.mirrorStand.eulerAngles.y = spin
-        exhibit?.animate?(t)
-        reflection?.animate?(t)
+        // Chaque objet commence son mouvement à l'instant où il est exposé.
+        let age = clock ?? (t - shownAt)
+        exhibit?.animate?(age)
+        reflection?.animate?(age)
         room.animate(t)
     }
 

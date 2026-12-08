@@ -71,9 +71,19 @@ jobs:
           pick() { grep -E "$1" shots/appareils.txt | tail -1; }
           # Un écran par ligne : nom | arguments. « -fold » plie l'écran en deux, « -view tour,hauteur,distance »
           # fixe le point de vue (degrés, degrés, centimètres), « -mode » choisit le rendu (1 côte à côte,
-          # 2 anaglyphe, 3 film lenticulaire), « -sim » rejoue un visage simulé, « -diag 1 » montre le diagnostic.
+          # 2 anaglyphe, 3 film lenticulaire), « -sim » rejoue un visage simulé, « -diag 1 » montre le diagnostic,
+          # « -clock » fige l'objet tel qu'il est tant de secondes après son arrivée (un animal en plein geste).
           cat > shots/ecrans.txt <<'LIST'
           planete|-shot planet
+          trex|-shot trex
+          trex-rugit|-shot trex -clock 2.9
+          trex-rugit-gauche|-shot trex -clock 2.9 -view 335,8,40
+          trex-saute|-shot trex -clock 6.6
+          diplodocus|-shot diplodocus -clock 2
+          diplodocus-fouette|-shot diplodocus -clock 4.9
+          coin-trex|-shot trex -clock 2.9 -fold 95
+          coin-diplodocus|-shot diplodocus -clock 4.9 -fold 95 -view 335,45,42
+          anaglyphe-trex|-shot trex -clock 2.9 -mode 2
           planete-gauche|-shot planet -view 335,8,40
           planete-droite-haut|-shot planet -view 25,20,34
           astrolabe|-shot gyro
@@ -117,6 +127,8 @@ jobs:
           ferme-commandes|-shot controls|close
           ferme-reglage|-shot calib|close
           ouvert|-shot planet -diag 1|open
+          ouvert-trex|-shot trex -clock 2.9|open
+          ouvert-diplodocus|-shot diplodocus -clock 4.9 -studio 1|open
           ouvert-studio|-shot planet -studio 1 -diag 1|open
           ouvert-commandes|-shot controls|open
           ouvert-reglage|-shot calib -studio 1|open
@@ -130,6 +142,7 @@ jobs:
           livre-120|-shot gyro -studio 1 -diag 1|set 120
           tourne-ouvert|-shot planet -studio 1 -orient laptop -diag 1|open
           coin|-shot planet -orient laptop -diag 1|half
+          coin-trex|-shot trex -clock 2.9 -orient laptop|half
           coin-studio|-shot planet -studio 1 -orient laptop -diag 1|half
           coin-commandes|-shot controls -orient laptop|half
           coin-anaglyphe|-shot rocket -mode 2 -orient laptop|half

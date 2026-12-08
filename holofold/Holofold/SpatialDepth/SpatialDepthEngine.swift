@@ -119,6 +119,14 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
         lock.unlock()
     }
 
+    /// Pour les captures d'écran : l'objet exposé est montré tel qu'il est `clock` secondes après son arrivée, et
+    /// ne bouge plus. `nil` : le temps passe normalement.
+    func set(clock: Float?) {
+        lock.lock()
+        scenes.clock = clock
+        lock.unlock()
+    }
+
     /// Un coup de doigt fait tourner l'objet sur lui-même.
     func turn(by angle: Float) {
         lock.lock()

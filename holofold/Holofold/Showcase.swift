@@ -98,8 +98,10 @@ final class Showcase: ObservableObject {
         #if DEBUG
         // Pour les captures d'écran : « -fold 95 » plie l'écran, « -view 20,50,42 » fixe le point de vue (tour et
         // hauteur en degrés, distance en centimètres), « -mode 2 » choisit le mode de rendu, « -sim sway » rejoue un
-        // visage simulé, « -diag 1 » montre le diagnostic.
+        // visage simulé, « -diag 1 » montre le diagnostic, « -clock 2.9 » fige l'objet exposé tel qu'il est 2,9 s
+        // après son arrivée (un animal en plein mouvement).
         let defaults = UserDefaults.standard
+        if let clock = defaults.string(forKey: "clock").flatMap({ Float($0) }) { engine.set(clock: clock) }
         if let fold = defaults.string(forKey: "fold").flatMap({ Double($0) }) { device.force(degrees: fold) }
         if let parts = defaults.string(forKey: "view")?.split(separator: ",").compactMap({ Float($0) }), parts.count == 3 {
             debugView = Viewpoint(turn: parts[0] * .pi / 180, rise: parts[1] * .pi / 180, distance: parts[2] / 100)
@@ -204,6 +206,7 @@ final class Showcase: ObservableObject {
         tuning = wanted
         if showsDiagnostics != wanted.diagnostics { showsDiagnostics = wanted.diagnostics }
         engine.set(tuning: wanted)
+        SoundBoard.shared.muted = !wanted.sound
         tracker.smoothing = wanted.smoothing
         tracker.mapping = AxisMapping(swapped: wanted.swapAxes, signX: wanted.flipX ? -1 : 1, signY: wanted.flipY ? -1 : 1)
         tracker.interocular = max(0.05, min(0.075, wanted.ipd))
@@ -216,6 +219,8 @@ final class Showcase: ObservableObject {
     /// Montre un objet. Il est construit en double : le vrai, et son reflet dans le sol.
     func show(_ id: String) {
         shown = id
+        // L'objet précédent se tait tout de suite : sa voix ne déborde pas sur le suivant.
+        SoundBoard.shared.stop()
         engine.show(Gallery.build(id), reflection: Gallery.build(id).asReflection())
     }
 

@@ -124,6 +124,8 @@ struct Tuning: Equatable, Codable {
     var bookSide = 0
     var exhibit = "planet"
     var welcomed = false
+    /// Les sons des objets animés (le rugissement, les pas). Le bouton silencieux de l'appareil les coupe aussi.
+    var sound = true
 
     // Le relief
     /// Faux : la caméra n'est pas utilisée, la vue reste au point de vue par défaut.
@@ -193,6 +195,7 @@ extension Tuning {
         take(.bookSide, \.bookSide)
         take(.exhibit, \.exhibit)
         take(.welcomed, \.welcomed)
+        take(.sound, \.sound)
         take(.tracking, \.tracking)
         take(.dynamic, \.dynamic)
         take(.mode, \.mode)
