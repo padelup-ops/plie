@@ -36,6 +36,18 @@ VICEFOLD_NOTES = (
     "Vicefold is an unofficial fan companion: no account, no ads, no tracking. Every guide is free; "
     "Vicefold Pro (one-time purchase or yearly subscription) unlocks map layers, iCloud sync and widgets."
 )
+PADELUP_NOTES = (
+    "New in this version: PadelUp+, an optional auto-renewable subscription (monthly or yearly) for unlimited "
+    "auto-booking (the app watches the player's clubs for free courts and prepares the booking up to payment). "
+    "Every account gets 3 free auto-bookings; everything else in the app stays free.\n"
+    "- To see it: sign in with the demo account below, then Profile > PadelUp+ (the same screen opens from "
+    "Profile > Réservation auto once the free auto-bookings are used).\n"
+    "- The PadelUp+ screen shows the price and length of each plan, Restore Purchases, the renewal terms, and working "
+    "\"Conditions d'utilisation\" (Terms of Use, Apple standard EULA) and \"Confidentialité\" (Privacy) links.\n"
+    "- A link to the Terms of Use (EULA) is at the end of the App Description, and the Privacy Policy URL is set in "
+    "App Information.\n"
+    "- Purchases are verified by our server with Apple's App Store Server Library (sandbox accepted for review)."
+)
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
 PENDING = ("WAITING_FOR_REVIEW", "IN_REVIEW")
 problems = []
@@ -44,6 +56,8 @@ problems = []
 APPS = {
     "com.padelup.vicefold": {"meta": "tools/meta/vicefold.json", "eula": True, "notes": VICEFOLD_NOTES, "listing": None},
     # « magie » : un ancien achat jamais vendu, que l'app ne propose plus. Il ne part pas à la vérification.
+    # PADELUP (FR) : PadelUp+ (abonnement) part avec la version ; fiche en français seulement, description gardée.
+    "com.padelup.padelup-new": {"meta": "tools/meta/padelup.json", "eula": True, "notes": PADELUP_NOTES, "listing": None},
     "com.padelup.allonoel": {"meta": "tools/meta/noel.json", "eula": False, "notes": None, "listing": "noel/store/listing.json",
                              "skip": ("com.padelup.allonoel.magie",)},
 }

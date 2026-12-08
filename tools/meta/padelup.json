@@ -1,0 +1,7 @@
+{
+  "locales": {
+    "fr-FR": {
+      "whatsNew": "Nouveautés de la 1.0.8 :\n- Carte des clubs : tous les clubs de padel autour de toi, avec leurs créneaux libres sur Playtomic et Anybuddy.\n- « Créer un match ici » sur n'importe quel club de la carte.\n- « Comment réserver ici ? » : les joueurs partagent comment réserver chaque club (lien, site, téléphone, ouverture des réservations).\n- Réservation auto : l'app guette les créneaux de tes clubs et prépare la réservation jusqu'au paiement. 3 réservations auto offertes, puis PadelUp+, au mois ou à l'année. Le reste de l'app reste gratuit.\n- Corrections et améliorations."
+    }
+  }
+}

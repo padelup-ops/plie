@@ -1,0 +1,66 @@
+# PADELUP (FR), app de production (com.padelup.padelup-new) : abonnement PadelUp+ et envoi à la vérification d'Apple.
+# L'étape est dans padelup/ios/tools/prod_step.txt (première ligne) :
+#   abonnements : crée ou complète le groupe PadelUp+ et ses deux abonnements (ne soumet rien) ;
+#   soumettre <build> : en plus, prépare la version 1.0.8 et l'envoie à la vérification avec le build donné et les
+#                       abonnements (sortie automatique après accord), avec tools/asc_send.py.
+# Rapport dans la branche ci-padelup-prod-release.
+name: PadelUp - production, abonnement et vérification
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "padelup/ios/tools/prod_step.txt"
+      - "padelup/ios/tools/prod_plus.py"
+      - ".github/workflows/padelup-prod-release.yml"
+concurrency:
+  group: padelup-prod-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      VERSION: "1.0.8"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Étape et capture de l'écran PadelUp+
+        run: |
+          read -r STEP BUILD < padelup/ios/tools/prod_step.txt || true
+          echo "STEP=$STEP" >> "$GITHUB_ENV"; echo "RELEASE_BUILD=$BUILD" >> "$GITHUB_ENV"
+          mkdir -p padelup/ios/store out
+          if git fetch -q --depth 1 origin ci-padelup-prod-build 2>/dev/null && git show FETCH_HEAD:shots/padelup-plus.png > padelup/ios/store/plus-review.png 2>/dev/null && [ -s padelup/ios/store/plus-review.png ]; then
+            echo "capture : $(wc -c < padelup/ios/store/plus-review.png) octets" | tee out/capture.txt
+            cp padelup/ios/store/plus-review.png out/
+          else
+            rm -f padelup/ios/store/plus-review.png; echo "pas encore de capture" | tee out/capture.txt
+          fi
+          echo "étape $STEP, build ${BUILD:-aucun}" | tee -a out/capture.txt
+      - name: Abonnement PadelUp+ (et version à envoyer)
+        run: |
+          set -o pipefail
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 padelup/ios/tools/prod_plus.py 2>&1 | tee out/abonnements.txt
+      - name: Envoi à la vérification d'Apple
+        if: env.STEP == 'soumettre'
+        env:
+          BUNDLE: com.padelup.padelup-new
+          RELEASE_VERSION: "1.0.8"
+        run: |
+          set -o pipefail
+          python3 tools/asc_send.py 2>&1 | tee out/envoi.txt
+      - name: Publier le rapport
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/r" && cp out/* "$RUNNER_TEMP/r/" 2>/dev/null || echo "pas de rapport" > "$RUNNER_TEMP/r/abonnements.txt"
+          cd "$RUNNER_TEMP/r" && echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git init -q -b ci-padelup-prod-release
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "PadelUp production : $STEP"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-padelup-prod-release
