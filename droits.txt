@@ -1,0 +1,8 @@
+{
+  "com.apple.developer.applesignin" => [
+    0 => "Default"
+  ]
+  "com.apple.developer.associated-domains" => [
+    0 => "applinks:www.padel-up.io"
+  ]
+}

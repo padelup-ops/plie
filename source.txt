@@ -1,0 +1,7 @@
+app : 138a44f Mode sombre : logo du lancement sur fond sombre
+Xcode 27.1
+Build version 27A9275
+version 1.0.8 build 18
+1.0.8
+18
+com.padelup.padelup-new

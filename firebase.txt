@@ -1,0 +1,2 @@
+Firebase : ios/Runner/GoogleService-Info.plist, lib/firebase_options.dart
+BUNDLE_ID de GoogleService-Info.plist : com.padelup.padelUp
