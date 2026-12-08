@@ -1,4 +1,4 @@
 # Code d'offre PadelUp+ pour les testeurs (voir prod_offer_code.py) : 2 semaines gratuites sur l'abonnement mensuel.
 code = PADELUPTEST
-utilisations = 100
+utilisations = 500
 validite_jours = 90
