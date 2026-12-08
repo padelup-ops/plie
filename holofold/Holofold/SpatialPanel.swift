@@ -100,6 +100,7 @@ struct SpatialPanel: View {
             }
             Toggle(T("Tournage (point de vue fixe)", "Filming (fixed viewpoint)"), isOn: $show.filming)
             Toggle(T("Sons", "Sounds"), isOn: $settings.tuning.sound)
+            Toggle(T("Rotation automatique", "Automatic rotation"), isOn: $settings.tuning.autoSpin)
             if show.fold.posture == .book {
                 Picker(T("Côté de la scène", "Side of the scene"), selection: $settings.tuning.bookSide) {
                     Text(T("Automatique", "Automatic")).tag(0)

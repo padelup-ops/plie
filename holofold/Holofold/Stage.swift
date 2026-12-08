@@ -17,6 +17,10 @@ final class Room {
         var advance: Float = 0
         /// Le rayon du socle, en hauteurs d'objet : assez large pour l'objet exposé et pour son reflet.
         var spread: Float = Exhibit.footprint
+        /// Écran plié : le décor est un semis de points posé sur les deux moitiés (et non une pièce en retrait).
+        var dots = false
+        /// Dans le coin à points : le grossissement de l'objet choisi par le spectateur.
+        var zoom: Float = 1
     }
 
     let node = SCNNode()
@@ -54,6 +58,47 @@ final class Room {
         return m
     }()
     private let backSkin = Mat.solid(0x0B0D12, rough: 0.85)
+
+    // Le coin à points. Les points sont dessinés dans le plan même des deux moitiés de l'écran : ils ne bougent
+    // pas quand la tête bouge, et donnent à l'œil la surface réelle de l'appareil. L'objet se détache devant eux.
+    /// La moitié relevée : du noir pur et des points. Elle est dessinée en premier et ne cache rien : ce qui
+    /// passerait derrière elle (le bout d'une queue) reste visible au lieu d'être coupé net.
+    private let dotWall: SCNMaterial = {
+        let m = Mat.black
+        Room.sow(m)
+        m.writesToDepthBuffer = false
+        m.readsFromDepthBuffer = false
+        return m
+    }()
+    /// La moitié à plat : presque noire, elle reçoit l'ombre de l'objet.
+    private let dotFloor: SCNMaterial = {
+        let m = Mat.solid(0x0C0D10, rough: 0.85)
+        Room.sow(m)
+        return m
+    }()
+    /// Le demi-cercle gradué : une bande grise à demi transparente, que l'objet cache là où il passe devant.
+    private let dialSkin: SCNMaterial = {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = Tex.dial
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .clamp
+        m.diffuse.mipFilter = .linear
+        m.transparency = 0.42
+        m.isDoubleSided = true
+        m.writesToDepthBuffer = false
+        return m
+    }()
+
+    /// Le semis de points d'une matière : un point par carreau, répété.
+    private static func sow(_ m: SCNMaterial) {
+        m.emission.contents = Tex.dot
+        m.emission.wrapS = .repeat
+        m.emission.wrapT = .repeat
+        m.emission.mipFilter = .linear
+        m.emission.maxAnisotropy = 8
+        m.emission.intensity = 0.9
+    }
 
     init() {
         node.addChildNode(shell)
@@ -109,8 +154,20 @@ final class Room {
         neon.emission.contents = color
     }
 
+    /// Vrai quand la pièce construite est le coin à points.
+    private(set) var dotted = false
+
     func build(_ k: Key) {
         shell.childNodes.forEach { $0.removeFromParentNode() }
+        dotted = k.layout.corner && k.dots
+        // Dans le coin à points, pas de reflet (le sol est une surface mate) ni de poussières (elles se
+        // confondraient avec les points).
+        mirror.isHidden = dotted
+        for mote in motes { mote.node.isHidden = dotted }
+        if dotted {
+            buildDotted(k)
+            return
+        }
         let corner = k.layout.corner
         let f = max(0, min(k.frame, k.layout.width * 0.2))
         let W = k.layout.width, half = W / 2 - f
@@ -183,11 +240,14 @@ final class Room {
             // Un objet plus large que les autres a un socle plus large, qui s'arrête avant les murs.
             let usual = size * Exhibit.footprint
             let around = k.spread > Exhibit.footprint ? max(usual, min(size * k.spread, half * 0.94)) : usual
-            let column = SCNCylinder(radius: CGFloat(around), height: CGFloat(plinth))
+            // Le socle descend sous le sol d'une hauteur d'objet : devant l'écran, là où il n'y a plus de sol, il
+            // cache encore le reflet d'un objet plus haut que lui (la tête d'un animal dressé).
+            let sunk = size
+            let column = SCNCylinder(radius: CGFloat(around), height: CGFloat(plinth + sunk))
             column.radialSegmentCount = 64
             column.materials = [plinthSide, plinthTop, plinthSide]
             let n = SCNNode(geometry: column)
-            n.simdPosition = p(0, plinth / 2, stand.simdPosition.z)
+            n.simdPosition = p(0, (plinth - sunk) / 2, stand.simdPosition.z)
             n.castsShadow = false
             shell.addChildNode(n)
             let edge = SCNTorus(ringRadius: CGFloat(around), pipeRadius: 0.0007)
@@ -243,9 +303,74 @@ final class Room {
         }
     }
 
+    /// Le coin à points : la moitié relevée et la moitié à plat portent le même semis, l'objet est posé sur la
+    /// moitié à plat et remplit le coin, un demi-cercle gradué l'entoure par devant.
+    private func buildDotted(_ k: Key) {
+        let W = k.layout.width, F = k.layout.floorDepth, H = k.layout.wallHeight
+        let s = sin(k.layout.lift), c = cos(k.layout.lift)
+        func p(_ x: Float, _ y: Float, _ z: Float) -> SIMD3<Float> { SIMD3<Float>(x, y, z) }
+        func onWall(_ u: Float, _ v: Float) -> SIMD3<Float> { SIMD3<Float>(u, v * s, -v * c) }
+        let plan = k.layout.cornerShow(spread: k.spread, zoom: k.zoom, advance: k.advance)
+        node.simdPosition = SIMD3<Float>(0, 0, 0)
+
+        // Les deux moitiés. Les rangées de points partent de la charnière des deux côtés : le semis est le même
+        // au-dessus et au-dessous du pli, et aucune rangée ne tombe dessus.
+        let tiles = 1 / plan.pitch
+        let wall = part(Shape.quad(onWall(-W / 2, 0), onWall(W / 2, 0), onWall(W / 2, H), onWall(-W / 2, H), tiles: tiles), dotWall, in: shell)
+        wall.castsShadow = false
+        wall.renderingOrder = -20
+        let floor = part(Shape.quad(p(W / 2, 0, 0), p(-W / 2, 0, 0), p(-W / 2, 0, F), p(W / 2, 0, F), tiles: tiles), dotFloor, in: shell)
+        floor.castsShadow = false
+
+        // L'objet.
+        size = plan.size
+        stand.simdPosition = p(0, 0, plan.standDepth)
+        stand.scale = SCNVector3(size, size, size)
+        mirror.simdPosition = p(0, 0, 0)
+        mirrorStand.simdPosition = stand.simdPosition
+        mirrorStand.scale = stand.scale
+        pivot = stand.simdPosition + p(0, size * 0.45, 0)
+
+        // Le demi-cercle : ses graduations suivent la direction vue de l'objet, pour tourner avec lui.
+        let step = CornerShow.tick * Float.pi / 180
+        let arc = Shape.arc(radius: plan.dialRadius, band: plan.dialBand, sweep: plan.dialSweep) { x, z in
+            plan.bearing(x: x, z: z) / step
+        }
+        let ring = part(arc, dialSkin, at: p(0, 0.0003, 0), in: shell)
+        ring.castsShadow = false
+        ring.renderingOrder = 10
+
+        // Le projecteur, au-dessus et un peu devant : sa flaque couvre tout ce que l'objet balaie en tournant.
+        let height = max(size * 4.5, 0.2)
+        let from = stand.simdPosition + p(size * 0.5, height, size * 0.9)
+        let aim = stand.simdPosition + p(0, size * 0.35, 0)
+        key.simdPosition = from
+        key.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: simd_normalize(aim - from))
+        if let spot = key.light {
+            let far = simd_length(aim - from)
+            let reach = max(W / 2, k.spread * size * 1.4)
+            let wide = 2 * atan(reach / height) * 180 / Float.pi
+            spot.spotOuterAngle = CGFloat(wide)
+            spot.spotInnerAngle = CGFloat(wide * 0.4)
+            let cone = (1 - cos(wide * Float.pi / 360)) / 2
+            spot.intensity = CGFloat(1150 * far * far * cone)
+            spot.zNear = Double(height * 0.3)
+            spot.zFar = Double(height * 1.8)
+        }
+    }
+
+    /// Le demi-cercle tourne avec l'objet : ses graduations glissent le long de la bande.
+    func turnDial(to spin: Float) {
+        guard dotted else { return }
+        let step = CornerShow.tick * Float.pi / 180
+        let turns = spin / step
+        dialSkin.diffuse.contentsTransform = SCNMatrix4MakeTranslation(-(turns - turns.rounded(.down)), 0, 0)
+    }
+
     private var rest: [SIMD3<Float>] = []
 
     func animate(_ t: Float) {
+        guard !dotted else { return }
         if rest.count != motes.count { rest = motes.map { $0.node.simdPosition } }
         for i in motes.indices {
             let ph = motes[i].phase

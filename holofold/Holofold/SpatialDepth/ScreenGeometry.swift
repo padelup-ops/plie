@@ -83,6 +83,74 @@ extension Layout {
     }
 }
 
+// MARK: - Le coin à points
+
+/// Le coin de l'iPhone Duo plié, quand son décor est un semis de points posé sur les deux moitiés de l'écran :
+/// la taille de l'objet, sa place sur la moitié à plat, et le demi-cercle qui sert à le tourner du doigt.
+/// Tout est en mètres, dans le repère du coin (origine au milieu de la charnière, z vers le spectateur).
+struct CornerShow: Equatable {
+    /// La taille de l'objet.
+    var size: Float
+    /// La distance de l'objet à la charnière, sur la moitié à plat.
+    var standDepth: Float
+    /// Le demi-cercle : le rayon du milieu de sa bande, autour du milieu de la charnière, et la largeur de la bande.
+    var dialRadius: Float
+    var dialBand: Float
+    /// Jusqu'où va le demi-cercle de chaque côté, en radians depuis l'axe qui vient vers le spectateur.
+    var dialSweep: Float
+    /// L'écart entre deux points du semis.
+    var pitch: Float
+
+    /// De combien de degrés tourne une graduation complète du demi-cercle (un grand trait, deux petits).
+    static let tick: Float = 30
+
+    /// La direction d'un point de la moitié à plat vu de l'objet, en radians : 0 vers le spectateur, positif
+    /// vers la droite. Tourner l'objet d'un angle déplace sa face du même angle dans ce repère.
+    func bearing(x: Float, z: Float) -> Float { atan2(x, z - standDepth) }
+
+    /// Ce point de la moitié à plat est-il sur la bande du demi-cercle ? `slack` : la marge autour, en mètres.
+    func onDial(x: Float, z: Float, slack: Float) -> Bool {
+        guard z >= 0 else { return false }
+        let away = (x * x + z * z).squareRoot()
+        return abs(away - dialRadius) <= dialBand / 2 + slack
+    }
+}
+
+extension Layout {
+    /// Les grossissements que le spectateur peut donner à l'objet dans le coin à points.
+    static let cornerZoom: ClosedRange<Float> = 0.5...1.8
+
+    /// Le coin à points pour cette disposition.
+    /// - `spread` : le rayon que l'objet balaie en tournant, en hauteurs d'objet ;
+    /// - `zoom` : le grossissement choisi par le spectateur (1 : l'objet remplit le coin) ;
+    /// - `advance` : de combien l'objet est avancé vers le spectateur, en mètres.
+    func cornerShow(spread: Float, zoom: Float, advance: Float) -> CornerShow {
+        // L'objet remplit le coin : il tourne sans sortir de l'écran par les côtés, ses parties hautes peuvent
+        // dépasser un peu le bord avant (vues d'en haut, elles se dessinent encore sur la moitié à plat), et il
+        // n'est pas plus haut que la moitié relevée.
+        let sweep = 2 * max(0.3, spread)
+        let fit = min(min(width * 0.9, floorDepth * 1.35) / sweep, wallHeight)
+        let wanted = zoom.isFinite ? zoom : 1
+        let size = fit * max(Layout.cornerZoom.lowerBound, min(Layout.cornerZoom.upperBound, wanted))
+        // Sa place : au milieu de la moitié à plat. Un objet plus large que cette moitié s'avance de la moitié de
+        // ce qui dépasse, pour ne pas traverser la moitié relevée ; ses pieds restent sur l'écran.
+        let middle = floorDepth / 2
+        let feet = size * 0.3
+        let nearest = min(middle, feet), farthest = max(middle, floorDepth - feet)
+        let shifted = middle + max(0, max(0.3, spread) * size - middle) / 2
+        let depth = max(nearest, min(farthest, shifted + (advance.isFinite ? advance : 0)))
+        // Le demi-cercle : une bande large comme un doigt, à distance du bord avant (le système y réserve ses
+        // propres gestes).
+        let band = min(0.009, floorDepth * 0.12)
+        let radius = max(band, floorDepth - band / 2 - 0.008)
+        let reach = min(1, (width / 2 + band) / radius)
+        // Le semis : un nombre entier de colonnes, pour qu'il soit le même à gauche et à droite.
+        let columns = max(6, (width / 0.0074).rounded())
+        return CornerShow(size: size, standDepth: depth, dialRadius: radius, dialBand: band,
+                          dialSweep: asin(reach), pitch: width / columns)
+    }
+}
+
 /// Ce que l'on sait de l'écran physique à cet instant. Les points de l'interface, les points d'image et les mètres
 /// sont trois unités différentes : on ne passe de l'une à l'autre que par ces valeurs.
 struct ScreenGeometry: Equatable {

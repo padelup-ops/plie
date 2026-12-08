@@ -40,6 +40,12 @@ final class Showcase: ObservableObject {
     @Published private(set) var displayLine = ""
     /// De quel côté du pli est l'objectif qui suit le visage, et d'où on le tient.
     @Published private(set) var lens = LensPlacement()
+    /// Vrai quand l'objet est dans le coin et que le décor est le semis de points : le demi-cercle, le curseur
+    /// de taille et l'angle de la charnière sont proposés.
+    @Published private(set) var dotted = false
+    /// L'angle de la charnière, pour l'afficher. À part : il change à chaque degré, et seul son petit cartouche
+    /// se redessine alors.
+    let readout = CornerReadout()
 
     /// L'app vient de changer d'écran : les réglages doivent passer à la calibration de cet écran. Rend les
     /// réglages une fois passés, ou `nil` s'il n'y a rien à changer.
@@ -58,6 +64,13 @@ final class Showcase: ObservableObject {
     private var debugMode: Int?
     private var debugScript: String?
     private var debugDiagnostics = false
+    private var debugDecor: Int?
+    private var debugZoom: Float?
+    /// Le coin tel qu'il est disposé, pour retrouver le demi-cercle sous le doigt.
+    private var cornerLayout: Layout?
+    private var cornerSplit: CGFloat = 0.5
+    /// Le rayon que l'objet exposé balaie en tournant, en hauteurs d'objet.
+    private var shownSpread = Exhibit.footprint
 
     init() {
         engine.eyeSource = tracker
@@ -99,9 +112,13 @@ final class Showcase: ObservableObject {
         // Pour les captures d'écran : « -fold 95 » plie l'écran, « -view 20,50,42 » fixe le point de vue (tour et
         // hauteur en degrés, distance en centimètres), « -mode 2 » choisit le mode de rendu, « -sim sway » rejoue un
         // visage simulé, « -diag 1 » montre le diagnostic, « -clock 2.9 » fige l'objet exposé tel qu'il est 2,9 s
-        // après son arrivée (un animal en plein mouvement).
+        // après son arrivée (un animal en plein mouvement), « -spin 40 » le tourne de 40° et l'y laisse,
+        // « -decor 1 » remet la pièce en retrait sur l'écran plié, « -zoom 1.4 » grossit l'objet dans le coin.
         let defaults = UserDefaults.standard
         if let clock = defaults.string(forKey: "clock").flatMap({ Float($0) }) { engine.set(clock: clock) }
+        if let spin = defaults.string(forKey: "spin").flatMap({ Float($0) }) { engine.set(heading: spin * .pi / 180) }
+        debugDecor = defaults.string(forKey: "decor").flatMap { Int($0) }
+        debugZoom = defaults.string(forKey: "zoom").flatMap { Float($0) }
         if let fold = defaults.string(forKey: "fold").flatMap({ Double($0) }) { device.force(degrees: fold) }
         if let parts = defaults.string(forKey: "view")?.split(separator: ",").compactMap({ Float($0) }), parts.count == 3 {
             debugView = Viewpoint(turn: parts[0] * .pi / 180, rise: parts[1] * .pi / 180, distance: parts[2] / 100)
@@ -203,6 +220,8 @@ final class Showcase: ObservableObject {
         if let debugMode { wanted.mode = debugMode }
         if let debugScript { wanted.simulation = debugScript }
         if debugDiagnostics { wanted.diagnostics = true }
+        if let debugDecor { wanted.cornerDecor = debugDecor }
+        if let debugZoom { wanted.cornerZoom = debugZoom }
         tuning = wanted
         if showsDiagnostics != wanted.diagnostics { showsDiagnostics = wanted.diagnostics }
         engine.set(tuning: wanted)
@@ -223,7 +242,37 @@ final class Showcase: ObservableObject {
         // sont ouverts à l'avance.
         SoundBoard.shared.stop()
         if let kind = Dinosaur.kinds[id] { SoundBoard.shared.prepare([kind.voice, .step]) }
-        engine.show(Gallery.build(id), reflection: Gallery.build(id).asReflection())
+        let object = Gallery.build(id)
+        shownSpread = object.spread
+        engine.show(object, reflection: Gallery.build(id).asReflection())
+    }
+
+    // MARK: Le coin à points
+
+    /// Le décor voulu pour l'écran plié est-il le semis de points ?
+    var wantsDots: Bool { tuning.cornerDecor == 0 }
+
+    /// Le demi-cercle tel qu'il est à l'écran en ce moment, dans les points de la vue qui montre la scène.
+    func cornerDial() -> CornerDial? {
+        guard dotted, let layout = cornerLayout, let view, view.bounds.width > 1, view.bounds.height > 1 else { return nil }
+        let plan = layout.cornerShow(spread: shownSpread, zoom: tuning.cornerZoom,
+                                     advance: DepthControls(tuning: tuning).convergenceShift)
+        return CornerDial(show: plan, width: view.bounds.width, foldY: view.bounds.height * cornerSplit,
+                          floorHeight: view.bounds.height * (1 - cornerSplit),
+                          meters: SIMD2<Float>(layout.width, layout.floorDepth))
+    }
+
+    /// Le doigt se pose-t-il sur le demi-cercle ?
+    func dialGrabs(_ point: CGPoint) -> Bool {
+        guard !filming, let dial = cornerDial() else { return false }
+        return dial.grabs(point)
+    }
+
+    /// Le doigt glisse le long du demi-cercle : l'objet tourne du même angle, vu de sa place.
+    func dial(from: CGPoint, to: CGPoint) {
+        wake()
+        guard let dial = cornerDial() else { return }
+        engine.rotate(by: dial.turn(from: from, to: to))
     }
 
     var showing: String { shown }
@@ -414,12 +463,22 @@ final class Showcase: ObservableObject {
                                                          calibration: MultiDisplayCalibrationEngine.working(tuning), hinge: hinge)
         profile = made
         let line = made.summary
+        // Le coin à points : ce qu'il faut pour retrouver le demi-cercle sous le doigt, et l'angle à afficher
+        // (celui qui sert au dessin, correction du spectateur comprise).
+        let dots = folded && tuning.cornerDecor == 0
+        cornerLayout = folded ? layout : nil
+        cornerSplit = stage.split ?? 0.5
+        let degrees = folded ? hinge.map { Int(FoldGeometryEngine.opening(hinge: $0, trim: tuning.hingeTrim).rounded()) } : nil
+        if degrees != readout.degrees {
+            DispatchQueue.main.async { self.readout.set(degrees) }
+        }
         if folded != corner || found != geometry || verdict.mode != renderMode || verdict.reason != modeNote || line != displayLine
-            || placed != lens {
+            || placed != lens || dots != dotted {
             // Hors de la mise en page en cours : l'interface se redessine au tour suivant.
             DispatchQueue.main.async {
                 let changed = self.corner != folded
                 self.corner = folded
+                self.dotted = dots
                 self.geometry = found
                 self.pointsPerMeter = found.pointsPerMeter
                 self.renderMode = verdict.mode
@@ -462,6 +521,51 @@ final class Showcase: ObservableObject {
         guard filming else { return }
         viewpoint.distance = max(0.2, min(1, distance))
         applyViewpoint(reset: false)
+    }
+}
+
+/// L'angle de la charnière tel qu'il est affiché dans le coin, en degrés entiers.
+final class CornerReadout: ObservableObject {
+    @Published private(set) var degrees: Int?
+
+    func set(_ new: Int?) {
+        if new != degrees { degrees = new }
+    }
+}
+
+/// Le demi-cercle du coin à points, dans les points de la vue qui montre la scène : la moitié à plat y est vue
+/// bien à plat, de sorte qu'un point de l'écran est un point de la table.
+struct CornerDial: Equatable {
+    var show: CornerShow
+    /// La largeur de la vue, la hauteur où passe le pli et la hauteur de la moitié à plat, en points.
+    var width: CGFloat
+    var foldY: CGFloat
+    var floorHeight: CGFloat
+    /// La largeur de l'écran et la profondeur de la moitié à plat, en mètres.
+    var meters: SIMD2<Float>
+
+    /// Un point de la vue, ramené sur la moitié à plat : en mètres, x vers la droite depuis le milieu, z depuis
+    /// la charnière vers le spectateur. `nil` : le point est au-dessus du pli.
+    func floorPoint(_ p: CGPoint) -> SIMD2<Float>? {
+        guard width > 1, floorHeight > 1, p.y >= foldY else { return nil }
+        return SIMD2<Float>(Float(p.x / width - 0.5) * meters.x, Float((p.y - foldY) / floorHeight) * meters.y)
+    }
+
+    /// Le doigt posé là prend-il le demi-cercle ? La marge autour de la bande est celle d'un doigt.
+    func grabs(_ p: CGPoint) -> Bool {
+        guard let at = floorPoint(p) else { return false }
+        let slack = Float(14 / floorHeight) * meters.y
+        return show.onDial(x: at.x, z: at.y, slack: slack)
+    }
+
+    /// L'angle dont l'objet tourne quand le doigt passe de `a` à `b`, en radians : celui que le doigt parcourt
+    /// autour de l'objet.
+    func turn(from a: CGPoint, to b: CGPoint) -> Float {
+        guard let from = floorPoint(a), let to = floorPoint(b) else { return 0 }
+        var angle = show.bearing(x: to.x, z: to.y) - show.bearing(x: from.x, z: from.y)
+        if angle > .pi { angle -= 2 * .pi }
+        if angle < -.pi { angle += 2 * .pi }
+        return angle
     }
 }
 

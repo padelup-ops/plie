@@ -126,6 +126,12 @@ struct Tuning: Equatable, Codable {
     var welcomed = false
     /// Les sons des objets animés (le rugissement, les pas). Le bouton silencieux de l'appareil les coupe aussi.
     var sound = true
+    /// Le décor de l'écran plié en équerre : 0 un semis de points posé sur les deux moitiés, 1 la pièce en retrait.
+    var cornerDecor = 0
+    /// Dans le coin à points : le grossissement de l'objet (1 : il remplit le coin).
+    var cornerZoom: Float = 1
+    /// L'objet tourne tout seul sur lui-même. Le tourner du doigt sur le demi-cercle l'arrête.
+    var autoSpin = true
 
     // Le relief
     /// Faux : la caméra n'est pas utilisée, la vue reste au point de vue par défaut.
@@ -196,6 +202,9 @@ extension Tuning {
         take(.exhibit, \.exhibit)
         take(.welcomed, \.welcomed)
         take(.sound, \.sound)
+        take(.cornerDecor, \.cornerDecor)
+        take(.cornerZoom, \.cornerZoom)
+        take(.autoSpin, \.autoSpin)
         take(.tracking, \.tracking)
         take(.dynamic, \.dynamic)
         take(.mode, \.mode)

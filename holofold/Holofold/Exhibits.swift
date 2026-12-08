@@ -600,6 +600,27 @@ enum Tex {
         c.fill(CGRect(x: 0, y: 0, width: 3, height: size.height))
     }
 
+    /// Un point du semis posé sur les deux moitiés de l'écran plié : un disque clair au milieu d'un carreau noir.
+    static let dot: UIImage = draw(128, 128) { c, size in
+        fill(c, 0x000000)
+        c.fill(CGRect(origin: .zero, size: size))
+        fill(c, 0xAEBBF2)
+        let r = size.width * 0.13
+        c.fillEllipse(in: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: 2 * r, height: 2 * r))
+    }
+
+    /// Une graduation du demi-cercle qui sert à tourner l'objet : un grand trait entre deux petits, sur un gris doux.
+    static let dial: UIImage = draw(192, 64) { c, size in
+        fill(c, 0x8E96A6)
+        c.fill(CGRect(origin: .zero, size: size))
+        fill(c, 0xFFFFFF)
+        let w: CGFloat = 5
+        c.fill(CGRect(x: size.width / 2 - w / 2, y: size.height * 0.2, width: w, height: size.height * 0.6))
+        for x in [size.width / 6, size.width * 5 / 6] {
+            c.fill(CGRect(x: x - w / 2, y: size.height * 0.36, width: w, height: size.height * 0.28))
+        }
+    }
+
     /// Ce qui se reflète dans les objets brillants : un studio sombre avec quelques panneaux lumineux.
     static let studio: UIImage = draw(512, 256) { c, size in
         let space = CGColorSpaceCreateDeviceRGB()
@@ -635,5 +656,28 @@ enum Shape {
         let indices: [UInt16] = [0, 1, 2, 0, 2, 3]
         let element = SCNGeometryElement(indices: indices, primitiveType: .triangles)
         return SCNGeometry(sources: [vertices, normals, coords], elements: [element])
+    }
+
+    /// Une bande plate posée sur le sol (y = 0), en arc de cercle autour de l'origine : de `-sweep` à `sweep`
+    /// radians de part et d'autre de l'axe z. `along` donne la coordonnée de texture le long de la bande pour
+    /// chaque point (x, z) ; en travers, elle va de 0 (bord intérieur) à 1 (bord extérieur).
+    static func arc(radius: Float, band: Float, sweep: Float, segments: Int = 96, along: (Float, Float) -> Float) -> SCNGeometry {
+        var points: [SCNVector3] = [], coords: [CGPoint] = [], indices: [UInt16] = []
+        let count = max(2, segments)
+        for i in 0...count {
+            let angle = -sweep + 2 * sweep * Float(i) / Float(count)
+            for (edge, r) in [radius - band / 2, radius + band / 2].enumerated() {
+                let x = r * sin(angle), z = r * cos(angle)
+                points.append(SCNVector3(x, 0, z))
+                coords.append(CGPoint(x: CGFloat(along(x, z)), y: CGFloat(edge)))
+            }
+            guard i < count else { continue }
+            let base = UInt16(i * 2)
+            indices += [base, base + 1, base + 3, base, base + 3, base + 2]
+        }
+        let normals = [SCNVector3](repeating: SCNVector3(0, 1, 0), count: points.count)
+        return SCNGeometry(sources: [SCNGeometrySource(vertices: points), SCNGeometrySource(normals: normals),
+                                     SCNGeometrySource(textureCoordinates: coords)],
+                           elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
     }
 }

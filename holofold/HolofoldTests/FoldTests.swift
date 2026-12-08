@@ -677,7 +677,8 @@ final class FoldTests: XCTestCase {
         XCTAssertEqual(tight.resolvedObjectSize(frame: 0.003), plain.largestObjectSize(frame: 0.003))
     }
 
-    /// Ouvrir, plier, fermer : l'objet reste le même, à la même taille, et continue de tourner.
+    /// Ouvrir, plier, fermer : l'objet reste le même, à la même taille, et continue de tourner. Seul le coin à
+    /// points le montre plus grand : là, il remplit le coin.
     func testSceneSurvivesEveryLayoutChange() {
         let size = FoldGeometryEngine.objectSize(panels: duo)
         let outer = duo.first { $0.role == .outer }!.meters, inner = duo.first { $0.role == .inner }!.meters
@@ -710,7 +711,8 @@ final class FoldTests: XCTestCase {
             engine.soften(for: 0.6)
             let frame = engine.prepare(at: 101 + Double(index) * 0.1)
             XCTAssertTrue(object.node.parent === stand, "l'objet n'est pas reconstruit (étape \(index))")
-            XCTAssertEqual(engine.scenes.size, size, accuracy: 1e-6, "étape \(index)")
+            let expected = step.0.corner ? step.0.cornerShow(spread: Exhibit.footprint, zoom: 1, advance: 0).size : size
+            XCTAssertEqual(engine.scenes.size, expected, accuracy: 1e-6, "étape \(index)")
             XCTAssertGreaterThan(stand.eulerAngles.y, spin, "la rotation continue, elle ne repart pas de zéro (étape \(index))")
             spin = stand.eulerAngles.y
             XCTAssertTrue(frame.mono.wall.projection.columns.0.x.isFinite)

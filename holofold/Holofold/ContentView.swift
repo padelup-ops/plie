@@ -20,6 +20,10 @@ struct RootView: View {
     @State private var hideTask: Task<Void, Never>?
     @State private var lastDrag = CGSize.zero
     @State private var pinchFrom: Float?
+    /// Le doigt tient-il le demi-cercle du coin ? `nil` : aucun glissement en cours.
+    @State private var dialing: Bool?
+    @State private var dialSpot = CGPoint.zero
+    @State private var sizeFrom: Float?
     /// Pour les captures : le panneau du studio imposé (montré ou caché), et une disposition du système à l'essai.
     @State private var forcedPanel: Bool?
     @State private var systemArrangement = 0
@@ -46,7 +50,7 @@ struct RootView: View {
         GeometryReader { proxy in
             let surface = FoldSurfaceReader.surface(proxy, rightToLeft: direction == .rightToLeft)
             let plan = SpatialLayoutEngine.plan(surface: surface, state: show.foldState(for: surface),
-                                                wantsPanel: wantsPanel, side: settings.tuning.bookSide)
+                                                wantsPanel: wantsPanel, side: settings.tuning.bookSide, dial: show.wantsDots)
             studio(plan, surface: surface)
                 .onAppear { show.setSurface(surface) }
                 .onChange(of: surface) { _, new in show.setSurface(new) }
@@ -152,6 +156,13 @@ struct RootView: View {
                                  open: { sheet = $0 }, importModel: { importing = true }, touched: { scheduleHide() })
                         .placed(in: plan.controls)
                         .transition(.opacity)
+                    if show.dotted {
+                        // Le coin à points : l'angle de la charnière, la rotation et la taille de l'objet, sur
+                        // la moitié relevée. Le demi-cercle, lui, fait partie de la scène.
+                        CornerControls(show: show, readout: show.readout, touched: { scheduleHide() })
+                            .placed(in: plan.controls)
+                            .transition(.opacity)
+                    }
                 }
             }
         }
@@ -185,21 +196,48 @@ struct RootView: View {
     private var drag: some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { value in
+                // Dans le coin à points, un glissement parti du demi-cercle tourne l'objet avec le doigt, et la
+                // rotation automatique s'arrête : l'objet reste comme on l'a mis.
+                if dialing == nil {
+                    dialing = show.dialGrabs(value.startLocation)
+                    dialSpot = value.startLocation
+                }
+                if dialing == true {
+                    show.dial(from: dialSpot, to: value.location)
+                    dialSpot = value.location
+                    if settings.tuning.autoSpin { settings.tuning.autoSpin = false }
+                    return
+                }
                 let dx = Float(value.translation.width - lastDrag.width), dy = Float(value.translation.height - lastDrag.height)
                 lastDrag = value.translation
                 show.drag(dx: dx, dy: dy)
             }
-            .onEnded { _ in lastDrag = .zero }
+            .onEnded { _ in
+                lastDrag = .zero
+                dialing = nil
+            }
     }
 
     private var pinch: some Gesture {
         MagnificationGesture()
             .onChanged { scale in
+                if show.dotted, !show.filming {
+                    // Dans le coin à points, écarter les doigts grossit l'objet.
+                    let from = sizeFrom ?? settings.tuning.cornerZoom
+                    sizeFrom = from
+                    let range = Layout.cornerZoom
+                    settings.tuning.cornerZoom = max(range.lowerBound, min(range.upperBound, from * Float(max(0.2, scale))))
+                    show.wake()
+                    return
+                }
                 let from = pinchFrom ?? show.viewpoint.distance
                 pinchFrom = from
                 show.zoom(to: from / Float(max(0.2, scale)))
             }
-            .onEnded { _ in pinchFrom = nil }
+            .onEnded { _ in
+                pinchFrom = nil
+                sizeFrom = nil
+            }
     }
 
     private func toggleControls() {
@@ -307,8 +345,144 @@ struct RootView: View {
         default:
             if Gallery.all.contains(where: { $0.id == route }) { settings.tuning.exhibit = route }
         }
+        // « -controls 1 » : les commandes restent affichées par-dessus l'objet exposé.
+        if UserDefaults.standard.string(forKey: "controls") == "1" { controls = true }
     }
     #endif
+}
+
+// MARK: - Les commandes du coin à points
+
+/// Sur la moitié relevée de l'écran plié : à gauche l'angle de la charnière, l'état du suivi et la rotation
+/// automatique ; à droite un curseur vertical pour la taille de l'objet.
+private struct CornerControls: View {
+    @EnvironmentObject private var settings: Settings
+    @ObservedObject var show: Showcase
+    @ObservedObject var readout: CornerReadout
+    let touched: () -> Void
+
+    var body: some View {
+        // Le haut est laissé à l'état du suivi, le bas aux objets et aux actions.
+        VStack(spacing: 0) {
+            Spacer(minLength: 46)
+            HStack(alignment: .center) {
+                VStack(spacing: 10) {
+                    badge
+                    Button {
+                        settings.tuning.autoSpin.toggle()
+                        touched()
+                    } label: {
+                        Image(systemName: settings.tuning.autoSpin ? "pause.fill" : "play.fill")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(width: 44, height: 44)
+                            .background(.ultraThinMaterial, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(T("Rotation automatique", "Automatic rotation"))
+                    .accessibilityValue(settings.tuning.autoSpin ? T("Activé", "On") : T("Coupé", "Off"))
+                }
+                Spacer()
+                SizeSlider(value: $settings.tuning.cornerZoom, range: Layout.cornerZoom, touched: touched)
+            }
+            .padding(.horizontal, 14)
+            Spacer(minLength: 136)
+        }
+    }
+
+    /// L'angle lu sur la charnière, précédé d'un point : vert quand le regard est suivi, orange quand la caméra
+    /// cherche un visage, gris quand le suivi ne passe pas par la caméra.
+    private var badge: some View {
+        HStack(spacing: 6) {
+            Circle().fill(lamp).frame(width: 8, height: 8)
+            if let degrees = readout.degrees {
+                Text("\(degrees)°")
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+            }
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
+        .background(.ultraThinMaterial, in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(T("Angle de la charnière", "Hinge angle"))
+        .accessibilityValue(readout.degrees.map { "\($0)°" } ?? "")
+    }
+
+    private var lamp: Color {
+        switch show.mode {
+        case .face, .camera: return show.seen ? Color(hex: 0x4CD964) : Color(hex: 0xFF9F0A)
+        case .simulated: return Color(hex: 0x4CD964)
+        default: return Color.white.opacity(0.35)
+        }
+    }
+}
+
+/// Un curseur vertical : en haut plus grand, en bas plus petit. La course est logarithmique, pour que doubler la
+/// taille demande le même geste d'où que l'on parte.
+private struct SizeSlider: View {
+    @Binding var value: Float
+    let range: ClosedRange<Float>
+    let touched: () -> Void
+
+    private static let size = CGSize(width: 44, height: 210)
+    private static let inset: CGFloat = 30
+
+    /// La place du repère le long de la course : 0 en bas, 1 en haut.
+    static func fraction(of value: Float, in range: ClosedRange<Float>) -> CGFloat {
+        let v = max(range.lowerBound, min(range.upperBound, value))
+        return CGFloat(log(v / range.lowerBound) / log(range.upperBound / range.lowerBound))
+    }
+
+    static func value(at fraction: CGFloat, in range: ClosedRange<Float>) -> Float {
+        let f = Float(max(0, min(1, fraction)))
+        return range.lowerBound * pow(range.upperBound / range.lowerBound, f)
+    }
+
+    var body: some View {
+        let track = SizeSlider.size.height - 2 * SizeSlider.inset
+        let at = SizeSlider.fraction(of: value, in: range)
+        ZStack {
+            Capsule().fill(.ultraThinMaterial)
+            VStack {
+                Image(systemName: "arrowtriangle.up.fill")
+                Spacer()
+                Image(systemName: "arrowtriangle.down.fill")
+            }
+            .font(.caption2)
+            .foregroundStyle(.white.opacity(0.7))
+            .padding(.vertical, 10)
+            // Des graduations fines, et le repère de la taille en cours.
+            VStack(spacing: 0) {
+                ForEach(0..<9, id: \.self) { index in
+                    Rectangle().fill(Color.white.opacity(0.28)).frame(width: 12, height: 1)
+                    if index < 8 { Spacer(minLength: 0) }
+                }
+            }
+            .frame(height: track)
+            Capsule()
+                .fill(Color.white)
+                .frame(width: 26, height: 5)
+                .offset(y: track / 2 - at * track)
+        }
+        .frame(width: SizeSlider.size.width, height: SizeSlider.size.height)
+        .contentShape(Capsule())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { drag in
+                    value = SizeSlider.value(at: 1 - (drag.location.y - SizeSlider.inset) / track, in: range)
+                    touched()
+                }
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(T("Taille de l'objet", "Object size"))
+        .accessibilityValue("\(Int((value * 100).rounded())) %")
+        .accessibilityAdjustableAction { direction in
+            let step: CGFloat = direction == .increment ? 0.1 : -0.1
+            value = SizeSlider.value(at: SizeSlider.fraction(of: value, in: range) + step, in: range)
+        }
+    }
 }
 
 // MARK: - Les commandes
@@ -609,6 +783,14 @@ private struct SettingsView: View {
                 Section(T("La pièce", "The room")) {
                     slider(T("Profondeur", "Depth"), $settings.tuning.roomDepth, 0.15...0.30, "\(Int((settings.tuning.roomDepth * 100).rounded())) cm")
                     slider(T("Cadre noir", "Black frame"), $settings.tuning.frame, 0...0.008, String(format: "%.1f mm", settings.tuning.frame * 1000))
+                    Toggle(T("Rotation automatique", "Automatic rotation"), isOn: $settings.tuning.autoSpin)
+                    if show.device.hinge.present {
+                        // Sur un appareil pliable : ce qui entoure l'objet quand l'écran est plié en équerre.
+                        Picker(T("Décor de l'écran plié", "Folded-screen backdrop"), selection: $settings.tuning.cornerDecor) {
+                            Text(T("Points", "Dots")).tag(0)
+                            Text(T("Pièce", "Room")).tag(1)
+                        }
+                    }
                 }
                 Section {
                     Toggle(T("Sons", "Sounds"), isOn: $settings.tuning.sound)
@@ -662,6 +844,9 @@ private struct GuideView: View {
             ("laptopcomputer", T("iPhone Duo : pliez-le à angle droit", "iPhone Duo: fold it at a right angle"),
              T("Posé comme un petit ordinateur portable, une moitié à plat sur la table. L'objet tient alors debout dans le coin, à cheval sur le pli.",
                "Set down like a tiny laptop, one half flat on the table. The object then stands in the corner, across the fold.")),
+            ("dial.low.fill", T("iPhone Duo : tournez et grossissez l'objet", "iPhone Duo: turn and resize the object"),
+             T("Sur la moitié posée, glissez le doigt le long du demi-cercle pour le tourner. Écartez deux doigts, ou montez le curseur, pour le grossir.",
+               "On the flat half, slide a finger along the half-circle to turn it. Spread two fingers, or raise the slider, to make it bigger.")),
             ("eye.fill", T("Fermez un œil", "Close one eye"),
              T("C'est ce qui rend l'illusion totale. Dans les réglages, choisissez l'œil qui reste ouvert.",
                "This is what makes the illusion complete. In the settings, pick the eye that stays open.")),

@@ -10,7 +10,8 @@ import UIKit
 // - Écran extérieur, ou appareil sans charnière : la scène en plein écran, les commandes par-dessus.
 // - Écran intérieur ouvert à plat : la scène en grand, un panneau de commandes sur le côté, que l'on peut cacher.
 // - À moitié plié, pli horizontal : panneau caché, l'objet tient dans le coin, à cheval sur le pli ; panneau
-//   montré, la scène occupe la moitié relevée et les commandes la moitié posée.
+//   montré, la scène occupe la moitié relevée et les commandes la moitié posée. Dans le coin à points, la moitié
+//   posée porte le demi-cercle qui tourne l'objet : les commandes passent sur la moitié relevée.
 // - À moitié plié, pli vertical : la scène d'un côté du pli, les commandes de l'autre.
 
 struct SpatialPlan: Equatable {
@@ -47,7 +48,8 @@ enum SpatialLayoutEngine {
 
     /// - `wantsPanel` : le spectateur veut le panneau de commandes à côté de la scène.
     /// - `side` : pli vertical, de quel côté va la scène : 0 automatique, 1 à gauche, 2 à droite.
-    static func plan(surface: FoldSurface, state: FoldState, wantsPanel: Bool, side: Int) -> SpatialPlan {
+    /// - `dial` : dans le coin, la moitié posée porte le demi-cercle qui tourne l'objet ; elle doit rester libre.
+    static func plan(surface: FoldSurface, state: FoldState, wantsPanel: Bool, side: Int, dial: Bool = false) -> SpatialPlan {
         let full = CGRect(origin: .zero, size: surface.size)
         let safe = full.inset(by: surface.safeArea)
         var plan = SpatialPlan(kind: .overlay, stage: full, panel: nil, controls: safe, band: nil, panelAvailable: false, panelBelow: false)
@@ -91,6 +93,9 @@ enum SpatialLayoutEngine {
                 // elle est trop petite pour elles, elles vont sur l'autre moitié : jamais sur la bande du pli.
                 let aboveClear = CGRect(x: 0, y: 0, width: full.width, height: fold.band.lowerBound).intersection(safe)
                 plan.controls = below.height >= 160 || below.height >= aboveClear.height ? below : aboveClear
+                // Dans le coin à points, le doigt tourne l'objet sur la moitié posée : les commandes vont sur
+                // la moitié relevée, si elle est assez haute pour elles.
+                if dial, state.holographic, aboveClear.height >= 160 { plan.controls = aboveClear }
             }
 
         case .book:

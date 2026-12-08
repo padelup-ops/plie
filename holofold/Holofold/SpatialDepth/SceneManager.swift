@@ -7,6 +7,16 @@ import simd
 /// Ce qui est montré : la pièce, l'objet exposé et son reflet, les lumières. La scène ne sait rien du spectateur :
 /// elle reste où elle est, et c'est le point de vue qui se déplace autour d'elle.
 /// Toutes ses méthodes sont appelées par le moteur, sur le fil qui dessine.
+/// Ce que le spectateur a choisi pour la mise en scène, en dehors de la profondeur.
+struct StageLook: Equatable {
+    /// Écran plié : le décor est un semis de points sur les deux moitiés (faux : la pièce en retrait).
+    var dots = false
+    /// Dans le coin à points : le grossissement de l'objet.
+    var zoom: Float = 1
+    /// L'objet tourne tout seul sur lui-même.
+    var autoSpin = true
+}
+
 final class SceneManager {
     let scene = SCNScene()
     let room = Room()
@@ -21,6 +31,8 @@ final class SceneManager {
     /// Pour les captures d'écran : l'objet est montré tel qu'il est `clock` secondes après avoir été exposé, et
     /// le temps ne passe plus pour lui.
     var clock: Float?
+    /// Pour les captures d'écran : l'objet est tourné de cet angle, en radians, et n'en bouge plus.
+    var heading: Float?
     private var stretch: Float = 1
 
     init() {
@@ -64,6 +76,8 @@ final class SceneManager {
     func depths(layout: Layout, roomDepth: Float) -> ClosedRange<Float> {
         let reach = exhibit?.reach ?? 0.5
         if layout.corner {
+            // Coin à points : rien derrière la moitié relevée, le fond est à la charnière.
+            if room.dotted { return -(room.size * reach)...(room.stand.simdPosition.z + 0.005) }
             return -(room.size * reach)...(roomDepth * 0.4 + layout.floorDepth * 0.5)
         }
         let front = (room.stand.simdPosition.z + room.size * reach) * stretch
@@ -73,12 +87,16 @@ final class SceneManager {
     /// Met la scène à jour pour l'image qui commence.
     /// - `layout` : les écrans, l'angle du pli déjà lissé et arrondi au demi-degré.
     /// - `pending` : un nouvel objet à exposer (le vrai et son reflet), s'il y en a un.
-    /// - `push` : un coup de doigt qui fait tourner l'objet.
-    func update(layout: Layout, roomDepth: Float, frame: Float, controls: DepthControls,
-                pending: (Exhibit, Exhibit)?, push: Float, dt: Float, t: Float) {
+    /// - `look` : le décor de l'écran plié, le grossissement de l'objet, la rotation automatique.
+    /// - `push` : un coup de doigt qui fait tourner l'objet ; `nudge` : un angle dont il tourne tout de suite
+    ///   (le doigt sur le demi-cercle), en radians.
+    func update(layout: Layout, roomDepth: Float, frame: Float, controls: DepthControls, look: StageLook = StageLook(),
+                pending: (Exhibit, Exhibit)?, push: Float, nudge: Float = 0, dt: Float, t: Float) {
         // La pièce, refaite quand l'écran ou un réglage change.
         let spread = (pending?.0 ?? exhibit)?.spread ?? Exhibit.footprint
-        let key = Room.Key(layout: layout, depth: roomDepth, frame: frame, advance: controls.convergenceShift, spread: spread)
+        // Le grossissement est arrondi au centième : glisser le curseur ne refait pas la pièce à chaque image.
+        let key = Room.Key(layout: layout, depth: roomDepth, frame: frame, advance: controls.convergenceShift, spread: spread,
+                           dots: look.dots, zoom: (look.zoom * 100).rounded() / 100)
         if key != built {
             room.build(key)
             room.settle()
@@ -107,16 +125,19 @@ final class SceneManager {
         whirl *= exp(-dt * 3)
         if exhibit?.still == true {
             spin = 0
+        } else if let heading {
+            spin = heading
         } else if let clock {
             spin = 0.14 * clock
         } else {
-            spin += (0.14 + whirl) * dt
+            spin += ((look.autoSpin ? 0.14 : 0) + whirl) * dt + nudge
         }
         let gain = room.size * room.size
         exhibit?.gain = gain
         reflection?.gain = gain
         room.stand.eulerAngles.y = spin
         room.mirrorStand.eulerAngles.y = spin
+        room.turnDial(to: spin)
         // Chaque objet commence son mouvement à l'instant où il est exposé.
         let age = clock ?? (t - shownAt)
         exhibit?.animate?(age)
@@ -127,6 +148,12 @@ final class SceneManager {
     /// Une brume légère éteint peu à peu le fond. Elle commence juste derrière l'objet, où que soit le spectateur :
     /// s'en approcher ou s'en éloigner ne change pas l'éclairage de la scène.
     func fog(eye: SIMD3<Float>, roomDepth: Float) {
+        // Coin à points : pas de brume, les points gardent le même éclat sur les deux moitiés.
+        if room.dotted {
+            scene.fogStartDistance = 50
+            scene.fogEndDistance = 100
+            return
+        }
         let reach = simd_length(eye - pivot) + room.size * 0.6
         scene.fogStartDistance = CGFloat(reach)
         scene.fogEndDistance = CGFloat(reach + roomDepth * 3.2)

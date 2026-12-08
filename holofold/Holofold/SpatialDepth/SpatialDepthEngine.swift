@@ -36,6 +36,7 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     private var layout = Layout()
     private var tuning = Tuning()
     private var controls = DepthControls()
+    private var look = StageLook()
     private var settings = PerspectiveSettings()
     private var mount = SIMD2<Float>(0, 0)
     private var lensOnWall: Bool?
@@ -46,6 +47,7 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     private var viewpoint: Viewpoint?
     private var pending: (Exhibit, Exhibit)?
     private var push: Float = 0
+    private var nudge: Float = 0
 
     // L'état des fils de dessin.
     private var perspective = DynamicPerspectiveEngine()
@@ -127,10 +129,25 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
         lock.unlock()
     }
 
+    /// Pour les captures d'écran : l'objet exposé est tourné de `heading` radians et n'en bouge plus.
+    func set(heading: Float?) {
+        lock.lock()
+        scenes.heading = heading
+        lock.unlock()
+    }
+
     /// Un coup de doigt fait tourner l'objet sur lui-même.
     func turn(by angle: Float) {
         lock.lock()
         push += angle
+        lock.unlock()
+    }
+
+    /// L'objet tourne de cet angle, en radians, tout de suite et sans élan : le doigt le tient.
+    func rotate(by angle: Float) {
+        guard angle.isFinite else { return }
+        lock.lock()
+        nudge += angle
         lock.unlock()
     }
 
@@ -144,6 +161,7 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     /// Sous le verrou : les réglages traduits pour chaque module.
     private func refresh() {
         controls = DepthControls(tuning: tuning)
+        look = StageLook(dots: tuning.cornerDecor == 0, zoom: tuning.cornerZoom, autoSpin: tuning.autoSpin)
         settings = PerspectiveSettings(enabled: tuning.dynamic, sensitivity: controls.perspectiveSensitivity,
                                        tiltTrim: tuning.tiltTrim, cameraOnWall: lensOnWall ?? tuning.cameraOnWall,
                                        dominant: tuning.eye, anchored: tuning.anchored,
@@ -217,10 +235,11 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
         // 2. La scène (la pièce est refaite au demi-degré près).
         var shown = layout
         shown.lift = (lift * 360 / Float.pi).rounded() * Float.pi / 360
-        scenes.update(layout: shown, roomDepth: tuning.roomDepth, frame: tuning.frame, controls: controls,
-                      pending: pending, push: push, dt: dt, t: t)
+        scenes.update(layout: shown, roomDepth: tuning.roomDepth, frame: tuning.frame, controls: controls, look: look,
+                      pending: pending, push: push, nudge: nudge, dt: dt, t: t)
         pending = nil
         push = 0
+        nudge = 0
 
         // 3. Les yeux : la dernière mesure, quelle que soit la source, ramenée dans le monde de la scène.
         let pivot = scenes.pivot
