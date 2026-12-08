@@ -1,6 +1,11 @@
 # HOLOFOLD : identifiant, groupe de test interne et testeurs internes (propriétaire) sur App Store Connect.
+# Depuis une branche de travail (claude/**) : modifier holofold/tools/setup-run.txt. Rien n'est compilé ni envoyé.
 name: Holofold - préparation
 on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "holofold/tools/setup-run.txt"
   workflow_dispatch:
 jobs:
   setup:
