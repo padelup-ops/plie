@@ -64,7 +64,7 @@ jobs:
           set -o pipefail
           flutter --version | head -1 | tee -a ../ci/source.txt
           flutter pub get > /dev/null
-          flutter build apk --release 2>&1 | tail -40 | tee ../ci/build.txt
+          flutter build apk --release > ../ci/build-full.txt 2>&1; s=$?; grep -v Unzipping ../ci/build-full.txt | tail -150 > ../ci/build.txt; [ $s -eq 0 ] || exit $s
           ls -la build/app/outputs/flutter-apk/ | tee -a ../ci/build.txt
       - name: Publier le journal
         if: always()
