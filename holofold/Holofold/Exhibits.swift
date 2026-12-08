@@ -18,8 +18,10 @@ final class Exhibit {
     /// La taille réelle de l'objet au carré. Une lampe éclaire en raison inverse du carré de la distance : dans une
     /// scène de quelques centimètres, il lui faut des milliers de fois moins de puissance que dans une pièce.
     var gain: Float = 0.0025
-    /// Vrai : l'objet ne tourne pas sur lui-même (la grille de réglage).
+    /// Vrai : l'objet ne tourne pas sur lui-même (la grille de réglage, la scène de test).
     var still = false
+    /// Jusqu'où l'objet s'avance vers le spectateur depuis son origine, en hauteurs d'objet.
+    var reach: Float = 0.5
 
     /// Règle une lampe de l'objet. `unit` : sa puissance si l'objet mesurait un mètre de haut.
     func power(_ light: SCNLight, _ unit: Float) {
@@ -55,16 +57,14 @@ enum Gallery {
             ExhibitInfo(id: "crystal", symbol: "diamond.fill", name: T("Cristaux", "Crystals")),
             ExhibitInfo(id: "rocket", symbol: "airplane.departure", name: T("Fusée", "Rocket")),
             ExhibitInfo(id: "bonsai", symbol: "tree.fill", name: T("Bonsaï", "Bonsai")),
+            ExhibitInfo(id: DepthScene.id, symbol: "cube.transparent", name: T("Scène test", "Test scene")),
         ]
     }
 
     /// Où est rangé le modèle 3D choisi par le spectateur.
-    static var modelURL: URL {
-        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        return folder.appendingPathComponent("model.usdz")
-    }
+    static var modelURL: URL { ModelLoader.url }
 
-    static var hasModel: Bool { FileManager.default.fileExists(atPath: modelURL.path) }
+    static var hasModel: Bool { ModelLoader.exists }
 
     static func build(_ id: String) -> Exhibit {
         switch id {
@@ -74,6 +74,7 @@ enum Gallery {
         case "rocket": return rocket()
         case "bonsai": return bonsai()
         case grid: return testGrid()
+        case DepthScene.id: return DepthScene.build()
         case imported: return model() ?? planet()
         default: return planet()
         }
@@ -444,18 +445,9 @@ enum Gallery {
 
     /// Un fichier USDZ choisi par le spectateur, ramené à la taille des autres objets et posé au centre.
     private static func model() -> Exhibit? {
-        guard hasModel, let scene = try? SCNScene(url: modelURL, options: nil) else { return nil }
+        guard let holder = ModelLoader.load() else { return nil }
         let e = Exhibit()
         e.accent = UIColor(hex: 0xFFFFFF)
-        let holder = SCNNode()
-        for child in Array(scene.rootNode.childNodes) { holder.addChildNode(child) }
-        let (low, high) = holder.boundingBox
-        let size = SIMD3<Float>(high.x - low.x, high.y - low.y, high.z - low.z)
-        let fit = max(size.y, max(size.x, size.z) / 0.84)
-        guard fit > 0, fit.isFinite else { return nil }
-        let k = 1 / fit
-        holder.scale = SCNVector3(k, k, k)
-        holder.position = SCNVector3(-(low.x + high.x) / 2 * k, -low.y * k, -(low.z + high.z) / 2 * k)
         e.node.addChildNode(holder)
         let lamp = SCNLight()
         lamp.type = .omni

@@ -2,27 +2,6 @@ import SceneKit
 import UIKit
 import simd
 
-// MARK: - La disposition des écrans
-
-/// Les écrans, en mètres. Avec `floorDepth` nul, il n'y a qu'un écran : une vitre debout. Sinon c'est un iPhone Duo
-/// à moitié plié : une moitié à plat (le sol), l'autre relevée de `lift` radians (le mur).
-struct Layout: Equatable {
-    var width: Float = 0.07
-    var wallHeight: Float = 0.15
-    var floorDepth: Float = 0
-    var lift: Float = .pi / 2
-
-    var corner: Bool { floorDepth > 0 }
-}
-
-/// D'où l'on regarde quand le point de vue est fixé à la main (pour filmer) : un tour autour de l'objet, en radians,
-/// une hauteur, et une distance en mètres.
-struct Viewpoint: Equatable {
-    var turn: Float = 0
-    var rise: Float = 0.8
-    var distance: Float = 0.42
-}
-
 // MARK: - La pièce
 
 /// La pièce derrière la vitre : un sol, un fond, un plafond et deux murs dont l'ouverture tombe exactement sur les
@@ -33,6 +12,8 @@ final class Room {
         var layout: Layout
         var depth: Float
         var frame: Float
+        /// De combien l'objet est avancé vers le spectateur, en mètres (négatif : reculé).
+        var advance: Float = 0
     }
 
     let node = SCNNode()
@@ -177,12 +158,16 @@ final class Room {
         var plinth: Float = 0
         if corner {
             size = min(k.layout.floorDepth * 0.8, W * 0.62, k.layout.wallHeight * 0.8)
-            stand.simdPosition = p(0, 0, k.layout.floorDepth * 0.5)
+            // Avancé ou reculé, il reste sur la moitié posée à plat.
+            let room = max(0, k.layout.floorDepth * 0.5 - size * 0.45)
+            stand.simdPosition = p(0, 0, k.layout.floorDepth * 0.5 + max(-room, min(room, k.advance)))
         } else {
             size = min(half * 2 * 0.72, top * 0.5, 0.09)
             plinth = max(0, top * 0.42 - size * 0.5)
             if plinth < 0.004 { plinth = 0 }
-            stand.simdPosition = p(0, plinth, -size * 0.25)
+            // Avancé, il sort de l'écran ; reculé, il s'enfonce dans la pièce sans toucher le fond.
+            let back = max(0, D - size * 0.9)
+            stand.simdPosition = p(0, plinth, -size * 0.25 + max(-back, min(0.06, k.advance)))
         }
         stand.scale = SCNVector3(size, size, size)
         // Le reflet : le même objet, tête en bas, sous la surface qui le porte.
@@ -266,258 +251,6 @@ final class Room {
     func settle() { rest = motes.map { $0.node.simdPosition } }
 }
 
-// MARK: - La scène
-
-/// La scène 3D et ses deux caméras. À chaque image : où est l'œil ? puis, pour chaque écran, la vue de cet écran
-/// depuis cet œil. Les deux moitiés de l'iPhone Duo partagent le même œil et la même scène : la jointure au niveau
-/// du pli est donc juste par construction.
-final class Stage: NSObject, SCNSceneRendererDelegate {
-    let scene = SCNScene()
-    let wallCamera = SCNNode()
-    let floorCamera = SCNNode()
-
-    private let room = Room()
-    private let lock = NSLock()
-
-    // Tout ce qui suit est lu et écrit sous le verrou : l'interface écrit, les fils de dessin lisent.
-    private var layout = Layout()
-    private var tuning = Tuning()
-    private var pad = false
-    private var sample: HeadTracker.Sample?
-    private var pace: Float = 30
-    private var viewpoint: Viewpoint?
-    private var pending: (Exhibit, Exhibit)?
-    private var push: Float = 0
-
-    // L'état des fils de dessin.
-    private var built: Room.Key?
-    private var exhibit: Exhibit?
-    private var reflection: Exhibit?
-    private var lift: Float = .pi / 2
-    private var eye: SIMD3<Float>?
-    private var stamp: TimeInterval = 0
-    private var start: TimeInterval = 0
-    private var spin: Float = 0
-    private var whirl: Float = 0
-    private var frame: (wall: EyeView, floor: EyeView?)?
-
-    override init() {
-        super.init()
-        scene.background.contents = UIColor.black
-        scene.lightingEnvironment.contents = Tex.studio
-        scene.lightingEnvironment.intensity = 0.9
-        scene.fogColor = UIColor.black
-        scene.fogDensityExponent = 1
-        scene.rootNode.addChildNode(room.node)
-        for node in [wallCamera, floorCamera] {
-            let camera = SCNCamera()
-            camera.zNear = 0.02
-            camera.zFar = 6
-            // Les néons et les flammes bavent un peu autour d'eux. Pas d'exposition automatique : les deux moitiés
-            // de l'écran doivent avoir exactement la même teinte.
-            camera.wantsHDR = true
-            camera.wantsExposureAdaptation = false
-            camera.bloomThreshold = 1.0
-            camera.bloomIntensity = 0.5
-            camera.bloomBlurRadius = 10
-            node.camera = camera
-            scene.rootNode.addChildNode(node)
-        }
-    }
-
-    // MARK: Ce que l'interface règle
-
-    func set(layout new: Layout, pad isPad: Bool) {
-        lock.lock()
-        layout = new
-        pad = isPad
-        lock.unlock()
-    }
-
-    func set(tuning new: Tuning) {
-        lock.lock()
-        tuning = new
-        lock.unlock()
-    }
-
-    /// Une mesure de l'œil (ou `nil` : plus personne). `pace` : à quelle vitesse la vue la rejoint.
-    func feed(_ new: HeadTracker.Sample?, pace newPace: Float) {
-        lock.lock()
-        sample = new
-        pace = newPace
-        lock.unlock()
-    }
-
-    func set(viewpoint new: Viewpoint?) {
-        lock.lock()
-        viewpoint = new
-        lock.unlock()
-    }
-
-    /// Change l'objet exposé. Les deux exemplaires (le vrai et son reflet) sont déjà construits.
-    func show(_ object: Exhibit, reflection twin: Exhibit) {
-        lock.lock()
-        pending = (object, twin)
-        lock.unlock()
-    }
-
-    /// Un coup de doigt fait tourner l'objet sur lui-même.
-    func turn(by angle: Float) {
-        lock.lock()
-        push += angle
-        lock.unlock()
-    }
-
-    // MARK: À chaque image
-
-    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
-        let views = solve(time)
-        guard let node = renderer.pointOfView, let camera = node.camera else { return }
-        guard let view = node === floorCamera ? views.floor : views.wall else { return }
-        node.simdTransform = view.transform
-        camera.projectionTransform = SCNMatrix4(view.projection)
-    }
-
-    /// La vue de chaque écran pour l'image qui commence à `time`. Les deux écrans demandent la même image à
-    /// quelques millièmes de seconde d'écart (moins d'une demi-image) : le calcul n'est fait qu'une fois, ils reçoivent le même œil.
-    private func solve(_ time: TimeInterval) -> (wall: EyeView, floor: EyeView?) {
-        lock.lock()
-        defer { lock.unlock() }
-        if let frame, abs(time - stamp) < 0.004 { return frame }
-        let dt = Float(min(0.1, max(0.001, time - stamp)))
-        stamp = time
-        if start == 0 { start = time }
-        let t = Float(time - start)
-
-        // 1. La charnière. Son angle arrive par à-coups : on le suit en douceur, sinon l'objet tressaute.
-        if layout.corner {
-            lift += (layout.lift - lift) * (1 - exp(-dt * 14))
-        } else {
-            lift = .pi / 2
-        }
-
-        // 2. La pièce, refaite quand l'écran ou un réglage change (l'angle au demi-degré près).
-        var shown = layout
-        shown.lift = (lift * 360 / Float.pi).rounded() * Float.pi / 360
-        let key = Room.Key(layout: shown, depth: tuning.roomDepth, frame: tuning.frame)
-        if key != built {
-            room.build(key)
-            room.settle()
-            built = key
-        }
-
-        // 3. L'objet.
-        if let (object, twin) = pending {
-            pending = nil
-            exhibit?.node.removeFromParentNode()
-            reflection?.node.removeFromParentNode()
-            exhibit = object
-            reflection = twin
-            room.stand.addChildNode(object.node)
-            room.mirrorStand.addChildNode(twin.node)
-            room.tint(object.accent)
-            spin = 0
-        }
-        whirl += push * 9
-        push = 0
-        whirl *= exp(-dt * 3)
-        if exhibit?.still == true {
-            spin = 0
-        } else {
-            spin += (0.14 + whirl) * dt
-        }
-        let gain = room.size * room.size
-        exhibit?.gain = gain
-        reflection?.gain = gain
-        room.stand.eulerAngles.y = spin
-        room.mirrorStand.eulerAngles.y = spin
-        exhibit?.animate?(t)
-        reflection?.animate?(t)
-        room.animate(t)
-
-        // 4. L'œil.
-        let origin = room.node.simdPosition
-        let goal = target(origin: origin)
-        let speed: Float = viewpoint != nil ? 12 : (sample != nil ? pace : 1.6)
-        var now = eye ?? goal
-        now += (goal - now) * (1 - exp(-dt * speed))
-
-        // 5. Les écrans, et la vue de chacun depuis l'œil.
-        let result: (wall: EyeView, floor: EyeView?)
-        if layout.corner {
-            let rig = Rig.corner(width: layout.width, floorDepth: layout.floorDepth, wallHeight: layout.wallHeight, lift: lift)
-            // L'œil reste devant les deux écrans.
-            now.y = max(now.y, 0.05)
-            let behind = 0.05 - rig.wall.distance(to: now)
-            if behind > 0 { now += rig.wall.normal * behind }
-            result = (Kooima.view(of: rig.wall, eye: now), Kooima.view(of: rig.floor, eye: now))
-        } else {
-            let screen = Rig.window(width: layout.width, height: layout.wallHeight)
-            now.z = max(now.z, 0.12)
-            result = (Kooima.view(of: screen, eye: now), nil)
-        }
-        // Une brume légère éteint peu à peu le fond. Elle commence juste derrière l'objet, où que soit le spectateur :
-        // s'en approcher ou s'en éloigner ne change pas l'éclairage de la scène.
-        let reach = simd_length(now - (room.pivot + origin)) + room.size * 0.6
-        scene.fogStartDistance = CGFloat(reach)
-        scene.fogEndDistance = CGFloat(reach + tuning.roomDepth * 3.2)
-        eye = now
-        frame = result
-        return result
-    }
-
-    /// Où l'œil devrait être, dans le monde.
-    private func target(origin: SIMD3<Float>) -> SIMD3<Float> {
-        let gain = tuning.sensitivity
-        if !layout.corner {
-            // Une vitre seule : le zéro du suivi est « bien en face du milieu de l'écran ».
-            let centre = SIMD3<Float>(0, layout.wallHeight / 2, 0)
-            let usual: Float = pad ? 0.5 : 0.4
-            if let v = viewpoint {
-                return centre + direction(turn: v.turn, rise: v.rise) * v.distance
-            }
-            guard let s = sample else { return centre + SIMD3<Float>(0, 0, usual) }
-            let distance = s.hasDistance ? max(0.15, min(1.2, s.camera.z)) : usual
-            return centre + SIMD3<Float>(s.offset.x * gain, s.offset.y * gain, distance)
-        }
-
-        // Le coin de l'iPhone Duo : on regarde l'objet d'en haut et de devant.
-        let pivot = room.pivot + origin
-        let trim = tuning.tiltTrim * Float.pi / 180
-        let usual = pivot + direction(turn: 0, rise: 0.87 + trim) * 0.42
-        if let v = viewpoint {
-            return pivot + direction(turn: v.turn, rise: v.rise) * v.distance
-        }
-        guard let s = sample, s.hasDistance else { return usual }
-        // La caméra voit le visage depuis l'écran : ce qu'elle mesure « vers le haut de l'image » et « en
-        // profondeur » se lit dans le repère de la moitié d'écran qui la porte.
-        var seen: SIMD3<Float>
-        if tuning.cameraOnWall {
-            let up = SIMD3<Float>(0, sin(lift), -cos(lift)), out = SIMD3<Float>(0, cos(lift), sin(lift))
-            seen = up * (layout.wallHeight * 0.5) + up * s.camera.y + out * s.camera.z
-        } else {
-            // Posée à plat, elle regarde le plafond : sa profondeur est notre hauteur, et le haut de son image
-            // (le front du spectateur) pointe vers le fond.
-            seen = SIMD3<Float>(0, s.camera.z, layout.floorDepth * 0.5 - s.camera.y)
-        }
-        seen.x = s.offset.x
-        // Le réglage « hauteur du regard » fait tourner cette mesure autour de l'objet.
-        var arm = seen - pivot
-        arm = SIMD3<Float>(arm.x, arm.y * cos(trim) + arm.z * sin(trim), -arm.y * sin(trim) + arm.z * cos(trim))
-        arm = (usual - pivot) + (arm - (usual - pivot)) * gain
-        // Garde-fou : l'œil reste dans une zone plausible, devant et au-dessus de l'objet.
-        let length = max(0.18, min(1.2, simd_length(arm)))
-        let rise = max(0.2, min(1.48, asin(max(-1, min(1, arm.y / max(0.0001, simd_length(arm)))))))
-        let turn = max(-1.05, min(1.05, atan2(arm.x, max(0.0001, arm.z))))
-        return pivot + direction(turn: turn, rise: rise) * length
-    }
-
-    /// Une direction : `turn` radians autour de la verticale (0 : droit devant), `rise` radians au-dessus de l'horizon.
-    private func direction(turn: Float, rise: Float) -> SIMD3<Float> {
-        SIMD3<Float>(sin(turn) * cos(rise), sin(rise), cos(turn) * cos(rise))
-    }
-}
-
 // MARK: - La vue
 
 /// Les deux vues 3D : celle du mur (ou de l'écran entier) et, sur l'iPhone Duo plié, celle du sol.
@@ -526,8 +259,9 @@ final class StageView: UIView {
     let floorView = SCNView()
     var onLayout: ((StageView) -> Void)?
     private var split = false
+    private var options = StereoOptions()
 
-    init(stage: Stage) {
+    init(stage: SpatialDepthEngine) {
         super.init(frame: .zero)
         backgroundColor = .black
         isUserInteractionEnabled = false
@@ -551,21 +285,24 @@ final class StageView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         onLayout?(self)
-        arrange(split: split)
+        arrange(split: split, options: options)
     }
 
+    /// Cette vue sait-elle dessiner deux images séparées (une par œil) ?
+    var canRenderStereo: Bool { false }
+
     /// `split` : l'écran est plié en deux, le mur en haut, le sol en bas.
-    func arrange(split now: Bool) {
+    func arrange(split now: Bool, options new: StereoOptions) {
         split = now
+        options = new
         let half = bounds.height / 2
         wallView.frame = now ? CGRect(x: 0, y: 0, width: bounds.width, height: half) : bounds
         floorView.frame = CGRect(x: 0, y: half, width: bounds.width, height: bounds.height - half)
         floorView.isHidden = !now
     }
 
-    /// En veille, une image par seconde suffit.
-    func slow(_ asleep: Bool) {
-        let rate = asleep ? 1 : 120
+    /// La cadence de dessin, en images par seconde. `scale` : la part de la résolution gardée par le rendu en deux images.
+    func setFrameRate(_ rate: Int, scale: Float) {
         wallView.preferredFramesPerSecond = rate
         floorView.preferredFramesPerSecond = rate
     }

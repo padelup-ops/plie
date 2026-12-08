@@ -107,6 +107,89 @@ struct Tuning: Equatable, Codable {
     var cameraOnWall = false
     var exhibit = "planet"
     var welcomed = false
+
+    // Le relief
+    /// Faux : la caméra n'est pas utilisée, la vue reste au point de vue par défaut.
+    var tracking = true
+    /// Faux : la tête est suivie, mais la perspective ne la suit pas.
+    var dynamic = true
+    /// Le mode de rendu (`RenderMode`) : 0 perspective dynamique, 1 côte à côte, 2 anaglyphe, 3 film lenticulaire.
+    var mode = 0
+    /// La profondeur de la scène le long de l'axe de l'écran (1 : grandeur nature).
+    var depthIntensity: Float = 1
+    /// L'écart des deux caméras par rapport à l'écart des yeux (1 : relief naturel).
+    var interocular: Float = 1
+    /// De combien l'objet est avancé vers le spectateur, en mètres.
+    var convergence: Float = 0
+    /// La distance des yeux à l'écran quand on ne la mesure pas, en mètres.
+    var viewDistance: Float = 0.4
+    /// La disparité la plus grande tolérée, en degrés.
+    var maxParallax: Float = 2
+    /// L'écart des yeux du spectateur, en mètres.
+    var ipd: Float = 0.063
+    /// Vrai : on se fie à la position nominale de l'objectif plutôt qu'au recentrage d'un toucher.
+    var anchored = false
+    var swapEyes = false
+    /// Côte à côte : 0 deux fenêtres (visionneuse, vision libre), 1 image comprimée (téléviseur 3D).
+    var sbsFormat = 0
+    /// Côte à côte : l'écart ajouté entre les centres des deux images, en mètres.
+    var sbsSeparation: Float = 0
+    /// Anaglyphe : 0 couleurs, 1 gris.
+    var anaglyph = 0
+    /// Film lenticulaire : lentilles par pouce, distance des lentilles aux points de l'écran (mètres), décalage de pose.
+    var lensLPI: Float = 60
+    var lensGap: Float = 0.0005
+    var lensPhase: Float = 0
+    /// Le panneau de diagnostic par-dessus la scène.
+    var diagnostics = false
+    /// Un scénario de visage simulé (voir `SimulatedFaceProvider.Script`), ou rien pour suivre le vrai visage.
+    var simulation = ""
+}
+
+extension Tuning {
+    /// Les réglages enregistrés par une version plus ancienne n'ont pas tous les champs : ceux qui manquent
+    /// prennent leur valeur par défaut, les autres sont conservés.
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func take<V: Decodable>(_ key: CodingKeys, _ path: WritableKeyPath<Tuning, V>) {
+            if let value = try? c.decodeIfPresent(V.self, forKey: key) { self[keyPath: path] = value }
+        }
+        take(.sensitivity, \.sensitivity)
+        take(.smoothing, \.smoothing)
+        take(.roomDepth, \.roomDepth)
+        take(.frame, \.frame)
+        take(.eye, \.eye)
+        take(.awake, \.awake)
+        take(.hingeTrim, \.hingeTrim)
+        take(.tiltTrim, \.tiltTrim)
+        take(.scale, \.scale)
+        take(.flipX, \.flipX)
+        take(.flipY, \.flipY)
+        take(.swapAxes, \.swapAxes)
+        take(.cameraOnWall, \.cameraOnWall)
+        take(.exhibit, \.exhibit)
+        take(.welcomed, \.welcomed)
+        take(.tracking, \.tracking)
+        take(.dynamic, \.dynamic)
+        take(.mode, \.mode)
+        take(.depthIntensity, \.depthIntensity)
+        take(.interocular, \.interocular)
+        take(.convergence, \.convergence)
+        take(.viewDistance, \.viewDistance)
+        take(.maxParallax, \.maxParallax)
+        take(.ipd, \.ipd)
+        take(.anchored, \.anchored)
+        take(.swapEyes, \.swapEyes)
+        take(.sbsFormat, \.sbsFormat)
+        take(.sbsSeparation, \.sbsSeparation)
+        take(.anaglyph, \.anaglyph)
+        take(.lensLPI, \.lensLPI)
+        take(.lensGap, \.lensGap)
+        take(.lensPhase, \.lensPhase)
+        take(.diagnostics, \.diagnostics)
+        take(.simulation, \.simulation)
+    }
 }
 
 final class Settings: ObservableObject {
@@ -126,39 +209,6 @@ final class Settings: ObservableObject {
         } else {
             tuning = Tuning()
         }
-    }
-}
-
-// MARK: - La taille réelle de l'écran
-
-enum Device {
-    static let machine: String = {
-        var info = utsname()
-        uname(&info)
-        return withUnsafeBytes(of: &info.machine) { raw in
-            String(decoding: raw.prefix(while: { $0 != 0 }), as: UTF8.self)
-        }
-    }()
-
-    /// Les points d'image par pouce de l'écran, selon le modèle.
-    static func pixelsPerInch(scale: CGFloat) -> Float {
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        if pad {
-            let minis = ["iPad11,1", "iPad11,2", "iPad14,1", "iPad14,2", "iPad16,1", "iPad16,2"]
-            return minis.contains(machine) ? 326 : 264
-        }
-        if ["iPhone13,1", "iPhone14,4"].contains(machine) { return 476 }
-        return scale < 2.5 ? 326 : 460
-    }
-
-    /// Combien de points de l'interface tiennent dans un mètre de cet écran : la résolution native divisée par la
-    /// taille physique. Ne dépend pas du zoom d'affichage choisi dans les réglages du téléphone.
-    static func pointsPerMeter(screen: UIScreen) -> Float {
-        let native = Float(max(screen.nativeBounds.width, screen.nativeBounds.height))
-        let points = Float(max(screen.bounds.width, screen.bounds.height))
-        guard native > 0, points > 0 else { return 6040 }
-        let meters = native / pixelsPerInch(scale: screen.nativeScale) * 0.0254
-        return points / meters
     }
 }
 

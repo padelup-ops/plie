@@ -243,6 +243,8 @@ private struct ControlsView: View {
                 : (T("Placez votre visage face à l'écran", "Bring your face in front of the screen"), "eye.slash.fill")
         case .tilt:
             return (T("Sans caméra : inclinez l'appareil", "No camera: tilt the device"), "iphone.gen3.radiowaves.left.and.right")
+        case .simulated:
+            return (T("Visage simulé", "Simulated face"), "theatermasks.fill")
         case .none:
             return nil
         }
