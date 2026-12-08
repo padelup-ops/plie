@@ -96,6 +96,19 @@ final class FoldTests: XCTestCase {
         XCTAssertEqual(unknown.fold?.measured, false)
     }
 
+    /// Un écran qui s'allume à peine peut annoncer une cadence très basse pendant un instant : elle n'est pas retenue.
+    func testScreenRateBelowThirtyIsNotTrusted() {
+        XCTAssertEqual(DeviceCapabilityManager.screenRate(told: 1), 60)
+        XCTAssertEqual(DeviceCapabilityManager.screenRate(told: 0), 60)
+        XCTAssertEqual(DeviceCapabilityManager.screenRate(told: 30), 30)
+        XCTAssertEqual(DeviceCapabilityManager.screenRate(told: 60), 60)
+        XCTAssertEqual(DeviceCapabilityManager.screenRate(told: 120), 120)
+        // Elle ne devient jamais la cadence demandée, quel que soit l'état de l'appareil.
+        let rate = DeviceCapabilityManager.frameRate(maximum: DeviceCapabilityManager.screenRate(told: 1), thermal: .nominal,
+                                                     lowPower: false, asleep: false)
+        XCTAssertEqual(rate, 60)
+    }
+
     // MARK: L'écran et la posture
 
     func testDisplayRoleComesFromTheWindowAndTheHinge() {

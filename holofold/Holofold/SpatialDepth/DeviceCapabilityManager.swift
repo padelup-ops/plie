@@ -77,6 +77,14 @@ enum DeviceCapabilityManager {
         return c
     }
 
+    /// La cadence la plus haute d'un écran, telle que le système l'annonce, rendue utilisable. Un écran qui s'allume
+    /// à peine peut annoncer un instant une valeur très basse (relevé sur le simulateur de l'iPhone Duo : 1 image
+    /// par seconde juste après la fermeture) : en dessous de 30, la valeur n'est pas retenue, et 60 la remplace
+    /// jusqu'à la lecture suivante.
+    static func screenRate(told: Int) -> Int {
+        told >= 30 ? told : 60
+    }
+
     /// Combien d'images par seconde demander. Un appareil qui chauffe ou qui économise sa batterie redescend à 60 ;
     /// en veille (personne devant l'écran), une image par seconde suffit.
     static func frameRate(maximum: Int, thermal: ProcessInfo.ThermalState, lowPower: Bool, asleep: Bool) -> Int {

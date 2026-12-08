@@ -127,14 +127,14 @@ jobs:
           livre-commandes|-shot controls|half
           livre-reglage|-shot calib -studio 1|half
           livre-accueil|-shot welcome|half
-          livre-120|-shot astrolabe -studio 1 -diag 1|set 120
+          livre-120|-shot gyro -studio 1 -diag 1|set 120
           tourne-ouvert|-shot planet -studio 1 -orient laptop -diag 1|open
           coin|-shot planet -orient laptop -diag 1|half
           coin-studio|-shot planet -studio 1 -orient laptop -diag 1|half
           coin-commandes|-shot controls -orient laptop|half
           coin-anaglyphe|-shot rocket -mode 2 -orient laptop|half
           coin-reglage|-shot calib -orient laptop|half
-          coin-110|-shot astrolabe -orient laptop -diag 1|set 110
+          coin-110|-shot gyro -orient laptop -diag 1|set 110
           retour-livre|-shot planet -orient book -diag 1|half
           LIST
           # Lit un rapport de plantage (.ips) et n'en garde que l'essentiel : la cause et la pile du fil fautif.
@@ -241,10 +241,11 @@ jobs:
               # Une commande de l'outil, arrêtée d'office si elle ne rend pas la main.
               hinge() { DUO_HINGE_DEVICE=$UDID perl -e 'alarm shift; exec @ARGV' 90 "$TOOL" "$@" 2>&1 | tail -4 || true; }
               # Les transitions, sans relancer l'app : la même app passe d'un écran à l'autre, et le diagnostic
-              # compte les transitions. Une capture de chaque écran à chaque pas.
+              # compte les transitions. Une capture de chaque écran à chaque pas. Le visage est simulé (il disparaît
+              # deux secondes toutes les six secondes) : on voit le suivi reprendre après chaque changement d'écran.
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               { echo "--- suite de transitions"; hinge close; } >> shots/simulateur.txt || true
-              PID2=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot rocket -diag 1 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
+              PID2=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot rocket -sim dropout -diag 1 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
               sleep 9
               for STEP in "close" "open" "half" "set 120" "close" "open" "half" "close" "half" "open"; do
                 S=$((S+1))
@@ -261,23 +262,32 @@ jobs:
                 if [ -n "$PID2" ] && ps -p "$PID2" > /dev/null 2>&1; then STATE2="en marche"; fi
                 echo "suite $S ($STEP) : app $STATE2, écran extérieur $(stat -f %z "$TAG-primary.png" 2>/dev/null || echo 0) octets, écran intérieur $(stat -f %z "$TAG-primary-1.png" 2>/dev/null || echo 0) octets" >> shots/etat-duo.txt
               done
-              # La fenêtre redimensionnée (mode « resizable » de Device Hub, piloté par devicectl) : à l'essai.
+              # Trois captures à deux secondes d'écart, appareil ouvert : l'une tombe pendant l'absence du visage.
+              for S in 1 2 3; do
+                xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "shots/duo-suivi-$S-primary-1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                sleep 2
+              done
+              # La fenêtre redimensionnée (mode « resizable » de Device Hub, piloté par devicectl) : à l'essai. Sans
+              # ce mode sur la machine, rien n'est capturé et c'est écrit.
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot planet -studio 1 -diag 1 > /dev/null 2>&1 || true
               sleep 9
-              { echo "--- fenêtre redimensionnée"; hinge resize start 600x800; } >> shots/simulateur.txt || true
-              sleep 4
-              xcrun simctl io "$UDID" screenshot --display=resizable "shots/duo-fenetre-1-600x800.png" > /dev/null 2>>shots/erreurs-captures.txt || true
-              S=1
-              for W in 900x600 420x700; do
-                S=$((S+1))
-                { hinge resize set "$W"; } >> shots/simulateur.txt || true
+              W=$(hinge resize start 600x800)
+              { echo "--- fenêtre redimensionnée"; echo "$W"; } >> shots/simulateur.txt
+              if echo "$W" | grep -q "^size:"; then
                 sleep 4
-                xcrun simctl io "$UDID" screenshot --display=resizable "shots/duo-fenetre-$S-$W.png" > /dev/null 2>>shots/erreurs-captures.txt || true
-              done
-              { hinge resize stop; } >> shots/simulateur.txt || true
-              sleep 4
-              xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "shots/duo-fenetre-4-fin-primary-1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                xcrun simctl io "$UDID" screenshot --display=resizable "shots/duo-fenetre-1-600x800.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                S=1
+                for W in 900x600 420x700; do
+                  S=$((S+1))
+                  { hinge resize set "$W"; } >> shots/simulateur.txt || true
+                  sleep 4
+                  xcrun simctl io "$UDID" screenshot --display=resizable "shots/duo-fenetre-$S-$W.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                done
+                { hinge resize stop; } >> shots/simulateur.txt || true
+              else
+                echo "fenêtre redimensionnée : le mode n'a pas démarré sur cette machine, rien n'a été capturé" >> shots/etat-duo.txt
+              fi
               { echo "--- état final"; hinge status; } >> shots/simulateur.txt || true
             fi
             xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Holofold"' --style compact 2>/dev/null | grep -i -E "error|fault|crash|SceneKit" | cut -c1-300 | tail -60 > "shots/journal-$NAME.txt" || true

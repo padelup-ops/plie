@@ -152,6 +152,9 @@ final class Showcase: ObservableObject {
                             cameraLess: mode == .tilt || mode == .none)
         let watching = mode == .face || mode == .camera
         let quiet = watching && !seen && !filming && now - lastSeen > 45 && now - lastTouch > 45
+        // L'écran n'annonce plus la même cadence qu'au dernier réglage (autre écran, ou écran qui vient de
+        // s'allumer) : le réglage est refait.
+        if let told = view?.window?.windowScene?.screen.maximumFramesPerSecond, told != pacedRate, quiet == asleep { pace() }
         guard quiet != asleep else { return }
         asleep = quiet
         tracker.idle = quiet
@@ -166,11 +169,16 @@ final class Showcase: ObservableObject {
         pace()
     }
 
+    /// La cadence annoncée par l'écran au dernier réglage de la cadence de dessin.
+    private var pacedRate = 0
+
     /// La cadence de dessin, selon l'écran, la température, la batterie et la veille.
     private func pace() {
         guard let view else { return }
-        // La cadence la plus haute est celle de l'écran qui montre la fenêtre, pas d'un écran « principal ».
-        let maximum = view.window?.windowScene?.screen.maximumFramesPerSecond ?? 60
+        // La cadence la plus haute est celle de l'écran qui montre la fenêtre, pas d'un écran « principal ». Ce que
+        // l'écran annonce est gardé tel quel dans `pacedRate` : `doze` refait le réglage dès que cela change.
+        pacedRate = view.window?.windowScene?.screen.maximumFramesPerSecond ?? 60
+        let maximum = DeviceCapabilityManager.screenRate(told: pacedRate)
         let info = ProcessInfo.processInfo
         let rate = DeviceCapabilityManager.frameRate(maximum: maximum, thermal: info.thermalState,
                                                      lowPower: info.isLowPowerModeEnabled, asleep: asleep)
