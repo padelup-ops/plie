@@ -189,8 +189,11 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
     private var configured = false
     private var running = false
     private var skipped = 0
-    /// La focale, en « grands côtés d'image » : 0,5 / tan(champ / 2).
+    /// La focale, en « grands côtés d'image » : 0,5 / tan(champ / 2). Elle ne sert que si la caméra ne donne pas
+    /// la focale réelle de chaque image.
     private var focal: Float = 0.87
+    private var lensDevice: AVCaptureDevice?
+    private var fieldRead = false
     /// Où était le visage suivi dans l'image précédente (de 0 à 1) : s'il y a plusieurs visages, on garde le même.
     private var lastPlace: CGPoint?
     private var observers: [NSObjectProtocol] = []
@@ -254,9 +257,26 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
         output.setSampleBufferDelegate(self, queue: queue)
         guard capture.canAddOutput(output) else { return false }
         capture.addOutput(output)
-        let field = camera.activeFormat.videoFieldOfView
-        if field > 20, field < 150 { focal = 0.5 / tan(field * .pi / 360) }
+        // La focale réelle de chaque image, quand la caméra sait la donner : c'est d'elle que dépend la distance
+        // estimée des yeux. Sinon on se rabat sur le champ annoncé, lu une fois la caméra lancée.
+        if let connection = output.connection(with: .video), connection.isCameraIntrinsicMatrixDeliverySupported {
+            connection.isCameraIntrinsicMatrixDeliveryEnabled = true
+        }
+        lensDevice = camera
+        fieldRead = false
         return true
+    }
+
+    /// La focale d'après le champ annoncé pour le format en service. Une caméra très grand-angle redresse son
+    /// image : c'est alors le champ de l'image redressée qui compte. Sur la file de la caméra.
+    private func readField() {
+        guard let lensDevice else { return }
+        var field = lensDevice.activeFormat.videoFieldOfView
+        if lensDevice.isGeometricDistortionCorrectionSupported, lensDevice.isGeometricDistortionCorrectionEnabled {
+            let corrected = lensDevice.activeFormat.geometricDistortionCorrectedVideoFieldOfView
+            if corrected > 20 { field = corrected }
+        }
+        if field > 20, field < 150 { focal = 0.5 / tan(field * .pi / 360) }
     }
 
     /// L'image est prise telle que le capteur la voit : ni tournée, ni retournée. C'est le visage qui dira où est le haut.
@@ -297,7 +317,18 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
         let stamp = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
         try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:]).perform([request])
         let size = CGSize(width: CVPixelBufferGetWidth(pixels), height: CVPixelBufferGetHeight(pixels))
-        let focalPixels = focal * Float(max(size.width, size.height))
+        if !fieldRead {
+            // Le format en service n'est connu pour de bon qu'une fois la caméra lancée.
+            fieldRead = true
+            readField()
+        }
+        var focalPixels = focal * Float(max(size.width, size.height))
+        // La matrice de la caméra jointe à l'image : sa première case est la focale, en points de cette image.
+        if let data = CMGetAttachment(sampleBuffer, key: kCMSampleBufferAttachmentKey_CameraIntrinsicMatrix, attachmentModeOut: nil) as? Data,
+           data.count >= MemoryLayout<matrix_float3x3>.size {
+            let measured = data.withUnsafeBytes { $0.loadUnaligned(as: matrix_float3x3.self) }.columns.0.x
+            if measured.isFinite, measured > focalPixels * 0.25, measured < focalPixels * 4 { focalPixels = measured }
+        }
         let faces = request.results ?? []
         // Sur le visage choisi, on repère les deux yeux et la bouche.
         guard let face = choose(faces),

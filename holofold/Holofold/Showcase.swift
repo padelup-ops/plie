@@ -38,6 +38,8 @@ final class Showcase: ObservableObject {
     @Published private(set) var fold = FoldState()
     /// L'écran en service, sa taille et d'où vient le chiffre, en une ligne.
     @Published private(set) var displayLine = ""
+    /// De quel côté du pli est l'objectif qui suit le visage, et d'où on le tient.
+    @Published private(set) var lens = LensPlacement()
 
     /// L'app vient de changer d'écran : les réglages doivent passer à la calibration de cet écran. Rend les
     /// réglages une fois passés, ou `nil` s'il n'y a rien à changer.
@@ -248,8 +250,28 @@ final class Showcase: ObservableObject {
             if let fold = fold.fold, !fold.measured { line += " · " + T("pli supposé au milieu", "fold assumed in the middle") }
             found.display = line
         }
-        if cameras.choice.basis != .none || device.hinge.present { found.camera = cameras.summary }
+        if cameras.choice.basis != .none || device.hinge.present {
+            found.camera = cameras.summary
+            if let line = fold.fold, cameras.choice.basis != .none { found.lens = lensLine(axis: line.axis) }
+        }
         return found
+    }
+
+    /// Où est l'objectif par rapport au pli, et d'où on le tient, en une ligne.
+    private func lensLine(axis: FoldAxis) -> String {
+        let basis: String
+        switch lens.basis {
+        case .system: basis = T("zone signalée par le système", "zone reported by the system")
+        case .device: basis = T("relevé sur un appareil de ce modèle", "observed on a device of this model")
+        case .manual: return T("réglage manuel", "manual setting")
+        }
+        let half: String
+        if axis == .horizontal {
+            half = lens.side < 0 ? T("moitié du haut", "top half") : T("moitié du bas", "bottom half")
+        } else {
+            half = lens.side < 0 ? T("moitié gauche", "left half") : T("moitié droite", "right half")
+        }
+        return half + " · " + basis
     }
 
     /// Pour le diagnostic posé sur la scène : l'écran en service, le pli et la caméra du suivi, tels qu'ils sont
@@ -273,6 +295,23 @@ final class Showcase: ObservableObject {
             }
         }
         out.append("CAMÉRA " + cameras.summary)
+        if fold.fold != nil {
+            let half: String
+            switch (fold.fold?.axis, lens.side) {
+            case (.horizontal?, -1): half = "moitié du haut"
+            case (.horizontal?, 1): half = "moitié du bas"
+            case (.vertical?, -1): half = "moitié gauche"
+            case (.vertical?, 1): half = "moitié droite"
+            default: half = lens.onWall ? "moitié relevée" : "moitié à plat"
+            }
+            let basis: String
+            switch lens.basis {
+            case .system: basis = "zone du système"
+            case .device: basis = "relevé sur ce modèle"
+            case .manual: basis = "réglage manuel"
+            }
+            out.append("       objectif " + half + " · " + basis)
+        }
         return out
     }
 
@@ -321,7 +360,14 @@ final class Showcase: ObservableObject {
         let measure = MultiDisplayCalibrationEngine.measure(bounds: view.bounds.size, safeArea: view.safeAreaInsets, reading: seen,
                                                             orientation: orientation, machine: device.machine, role: state.role,
                                                             trim: tuning.scale, hinge: hinge)
-        let found = measure.geometry
+        var found = measure.geometry
+        // L'objectif de l'écran intérieur n'est pas en haut au milieu comme sur un iPhone : quand sa place a été
+        // relevée sur ce modèle, c'est elle qui sert (elle ne compte que pour la « position absolue »).
+        if state.role == .inner, let lens = FoldableCatalog.innerLens(machine: device.machine),
+           let mount = FoldGeometryEngine.observedMount(lens: lens, window: window, frame: frame, orientation: orientation,
+                                                        pointsPerMeter: found.pointsPerMeter) {
+            found.cameraMount = mount
+        }
         let folded = stage.split != nil
         // 3. Le mode de rendu, puis la projection.
         let verdict = RenderingModeManager.resolve(requested: RenderMode(rawValue: tuning.mode) ?? .dynamic,
@@ -329,10 +375,17 @@ final class Showcase: ObservableObject {
         let options = StereoOptions(tuning: tuning, mode: verdict.mode)
         let layout = FoldGeometryEngine.layout(found, stage: stage, hinge: hinge, hingeTrim: tuning.hingeTrim,
                                                halved: RenderingModeManager.halvesWindow(options), objectSize: device.objectSize)
+        // De quel côté du pli est l'objectif : ce que le système signale, sinon ce qui a été relevé sur ce modèle,
+        // sinon le réglage du spectateur.
+        let observed = state.role == .inner
+            ? FoldGeometryEngine.observedSide(lens: FoldableCatalog.innerLens(machine: device.machine), fold: state.fold,
+                                              size: window, orientation: orientation) : 0
+        let placed = FoldGeometryEngine.lens(state: state, stage: stage, observed: observed, automatic: tuning.cameraAuto,
+                                             manualOnWall: tuning.cameraOnWall, manualAcross: tuning.cameraAcross)
         let relay = FoldGeometryEngine.relay(stage: stage, hinge: hinge, hingeTrim: tuning.hingeTrim,
-                                             pointsPerMeter: found.pointsPerMeter, cameraOnWall: tuning.cameraOnWall,
-                                             cameraAcross: tuning.cameraAcross)
-        engine.set(layout: layout, mount: found.cameraMount, pad: seen.pad, relay: relay)
+                                             pointsPerMeter: found.pointsPerMeter, cameraOnWall: placed.onWall,
+                                             cameraAcross: placed.across)
+        engine.set(layout: layout, mount: found.cameraMount, pad: seen.pad, relay: relay, cameraOnWall: placed.onWall)
         if verdict.mode.isStereo != stereo {
             stereo = verdict.mode.isStereo
             engine.set(stereo: stereo)
@@ -348,13 +401,14 @@ final class Showcase: ObservableObject {
         }
         pace()
         // 5. Le suivi : comment la caméra voit le visage.
-        tracker.fromBelow = (folded && !tuning.cameraOnWall) || relay?.edge == .bottom
+        tracker.fromBelow = (folded && !placed.onWall) || relay?.edge == .bottom
         tracker.orientation = orientation
         let made = MultiDisplayCalibrationEngine.profile(state: state, stage: stage, measure: measure, usable: frame, layout: layout,
                                                          calibration: MultiDisplayCalibrationEngine.working(tuning), hinge: hinge)
         profile = made
         let line = made.summary
-        if folded != corner || found != geometry || verdict.mode != renderMode || verdict.reason != modeNote || line != displayLine {
+        if folded != corner || found != geometry || verdict.mode != renderMode || verdict.reason != modeNote || line != displayLine
+            || placed != lens {
             // Hors de la mise en page en cours : l'interface se redessine au tour suivant.
             DispatchQueue.main.async {
                 let changed = self.corner != folded
@@ -364,6 +418,7 @@ final class Showcase: ObservableObject {
                 self.renderMode = verdict.mode
                 self.modeNote = verdict.reason
                 self.displayLine = line
+                self.lens = placed
                 if changed { self.applyViewpoint(reset: true) }
             }
         }

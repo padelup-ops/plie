@@ -38,6 +38,7 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     private var controls = DepthControls()
     private var settings = PerspectiveSettings()
     private var mount = SIMD2<Float>(0, 0)
+    private var lensOnWall: Bool?
     private var relay: CameraRelay?
     private var calmUntil: TimeInterval = 0
     private var pad = false
@@ -69,12 +70,15 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
 
     /// Les écrans. `mount` : la position nominale de l'objectif par rapport au centre de l'écran.
     /// `relay` : sur un appareil à moitié plié, l'objectif est sur l'autre moitié que celle qui montre la scène.
-    func set(layout new: Layout, mount newMount: SIMD2<Float>, pad isPad: Bool, relay newRelay: CameraRelay? = nil) {
+    /// `cameraOnWall` : dans le coin, l'objectif est-il sur la moitié relevée ? `nil` : le réglage du spectateur.
+    func set(layout new: Layout, mount newMount: SIMD2<Float>, pad isPad: Bool, relay newRelay: CameraRelay? = nil,
+             cameraOnWall: Bool? = nil) {
         lock.lock()
         layout = new
         mount = newMount
         pad = isPad
         relay = newRelay
+        lensOnWall = cameraOnWall
         refresh()
         lock.unlock()
     }
@@ -133,7 +137,7 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     private func refresh() {
         controls = DepthControls(tuning: tuning)
         settings = PerspectiveSettings(enabled: tuning.dynamic, sensitivity: controls.perspectiveSensitivity,
-                                       tiltTrim: tuning.tiltTrim, cameraOnWall: tuning.cameraOnWall,
+                                       tiltTrim: tuning.tiltTrim, cameraOnWall: lensOnWall ?? tuning.cameraOnWall,
                                        dominant: tuning.eye, anchored: tuning.anchored,
                                        interocular: max(0.05, min(0.075, tuning.ipd)),
                                        viewDistance: controls.virtualCameraDistance * (pad ? 1.25 : 1), mount: mount)

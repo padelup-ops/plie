@@ -124,6 +124,14 @@ enum FoldableCatalog {
 
     private static let known: [String: [DisplayPanel]] = ["iPhone19,4": duo]
 
+    /// Où est le boîtier de l'objectif sur l'écran intérieur, en fractions de la fenêtre tenue en portrait (origine
+    /// en haut à gauche). Relevé sur trois captures d'écran d'un iPhone Duo réel (iPhone19,4, iOS 27.2.1,
+    /// 8 décembre 2026) : contre le bord gauche, dans la moitié du haut. Ce n'est pas une donnée d'Apple, et elle
+    /// ne sert que si le système ne signale pas lui-même de zone masquée de ce côté ou de l'autre du pli.
+    private static let lenses: [String: CGPoint] = ["iPhone19,4": CGPoint(x: 0.064, y: 0.275)]
+
+    static func innerLens(machine: String) -> CGPoint? { lenses[machine] }
+
     static func panels(machine: String) -> [DisplayPanel] { known[machine] ?? [] }
 
     static func panel(machine: String, role: DisplayRole) -> DisplayPanel? {
@@ -149,6 +157,9 @@ struct DisplayCalibration: Equatable, Codable {
     var cameraOnWall = false
     /// Pli vertical : la caméra est-elle sur l'autre moitié que celle qui montre la scène ?
     var cameraAcross = false
+    /// Vrai : la place de la caméra est celle que le système signale, ou celle relevée sur ce modèle ; les deux
+    /// réglages ci-dessus ne servent que si l'on ne sait rien. Faux : ils décident.
+    var cameraAuto = true
     /// La distance des yeux à l'écran quand on ne la mesure pas, en mètres.
     var viewDistance: Float = 0.4
 
@@ -169,6 +180,7 @@ struct DisplayCalibration: Equatable, Codable {
         take(.tiltTrim, \.tiltTrim)
         take(.cameraOnWall, \.cameraOnWall)
         take(.cameraAcross, \.cameraAcross)
+        take(.cameraAuto, \.cameraAuto)
         take(.viewDistance, \.viewDistance)
     }
 }

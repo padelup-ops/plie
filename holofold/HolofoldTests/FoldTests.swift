@@ -461,6 +461,106 @@ final class FoldTests: XCTestCase {
         }
     }
 
+    // MARK: De quel côté du pli est l'objectif
+
+    /// Le système d'abord, puis ce qui a été relevé sur un appareil réel, puis le réglage du spectateur.
+    func testLensSideComesFromTheSystemThenTheDeviceThenTheSetting() {
+        let corner = StageFold(split: 0.5, edge: nil, adjacent: 0)
+        func lens(_ state: FoldState, _ stage: StageFold, observed: Int, automatic: Bool = true,
+                  onWall: Bool = false, across: Bool = false) -> LensPlacement {
+            FoldGeometryEngine.lens(state: state, stage: stage, observed: observed, automatic: automatic,
+                                    manualOnWall: onWall, manualAcross: across)
+        }
+        // 1. Le système signale le boîtier dans la moitié du haut : l'objectif est sur la moitié relevée, quoi
+        // que dise le relevé.
+        let housing = CGRect(x: 20, y: 230, width: 40, height: 62)
+        let top = state(95, surface(innerPortrait, division: bandPortrait, occlusions: [housing]))
+        XCTAssertEqual(lens(top, corner, observed: 1), LensPlacement(side: -1, onWall: true, across: false, basis: .system))
+        // 2. Il ne signale rien : la place relevée sur ce modèle.
+        let plain = state(95, laptop)
+        XCTAssertEqual(lens(plain, corner, observed: -1), LensPlacement(side: -1, onWall: true, across: false, basis: .device))
+        XCTAssertEqual(lens(plain, corner, observed: 1, onWall: true), LensPlacement(side: 1, onWall: false, across: false, basis: .device))
+        // 3. Rien de connu, ou le spectateur a repris la main : son réglage.
+        XCTAssertEqual(lens(plain, corner, observed: 0, onWall: true), LensPlacement(side: 0, onWall: true, across: false, basis: .manual))
+        XCTAssertEqual(lens(top, corner, observed: -1, automatic: false, across: true),
+                       LensPlacement(side: 0, onWall: false, across: true, basis: .manual))
+
+        // Plié comme un livre : l'objectif est « sur l'autre moitié » quand il n'est pas du côté de la scène.
+        let pages = state(95, book)
+        let sceneLeft = StageFold(split: nil, edge: .right, adjacent: 475.5)
+        let sceneRight = StageFold(split: nil, edge: .left, adjacent: 475.5)
+        XCTAssertTrue(lens(pages, sceneLeft, observed: 1).across)
+        XCTAssertFalse(lens(pages, sceneLeft, observed: -1).across)
+        XCTAssertTrue(lens(pages, sceneRight, observed: -1).across)
+        XCTAssertFalse(lens(pages, sceneRight, observed: 1).across)
+
+        // Et le relais suit : scène sur la moitié relevée, panneau sur l'autre, l'objectif relevé en haut ne passe
+        // plus par la moitié du bas.
+        let wall = StageFold(split: nil, edge: .bottom, adjacent: 475.5)
+        let placed = lens(plain, wall, observed: -1)
+        XCTAssertNil(FoldGeometryEngine.relay(stage: wall, hinge: 114, hingeTrim: 0, pointsPerMeter: 6000,
+                                              cameraOnWall: placed.onWall, cameraAcross: placed.across))
+    }
+
+    /// La place relevée sur un iPhone Duo réel : en portrait, dans la moitié du haut ; elle tourne avec l'interface.
+    func testObservedLensOfTheDuoIsOnTheTopHalfInPortrait() {
+        let lens = FoldableCatalog.innerLens(machine: "iPhone19,4")
+        XCTAssertNotNil(lens)
+        XCTAssertNil(FoldableCatalog.innerLens(machine: "iPhone16,1"))
+        let across = state(95, laptop).fold
+        XCTAssertEqual(FoldGeometryEngine.observedSide(lens: lens, fold: across, size: innerPortrait, orientation: .portrait), -1)
+        XCTAssertEqual(FoldGeometryEngine.observedSide(lens: lens, fold: across, size: innerPortrait, orientation: .portraitUpsideDown), 1)
+        // Tourné d'un quart de tour, le haut de l'appareil passe à droite ou à gauche, et l'objectif avec lui.
+        let along = state(95, book).fold
+        XCTAssertEqual(FoldGeometryEngine.observedSide(lens: lens, fold: along, size: innerLandscape, orientation: .landscapeLeft), 1)
+        XCTAssertEqual(FoldGeometryEngine.observedSide(lens: lens, fold: along, size: innerLandscape, orientation: .landscapeRight), -1)
+        // Sans relevé ou sans pli, on ne sait pas.
+        XCTAssertEqual(FoldGeometryEngine.observedSide(lens: nil, fold: across, size: innerPortrait, orientation: .portrait), 0)
+        XCTAssertEqual(FoldGeometryEngine.observedSide(lens: lens, fold: nil, size: innerPortrait, orientation: .portrait), 0)
+        // Un coin de la fenêtre tourne comme elle.
+        let origin = CGPoint(x: 0, y: 0)
+        XCTAssertEqual(FoldGeometryEngine.turned(origin, to: .portrait), origin)
+        XCTAssertEqual(FoldGeometryEngine.turned(origin, to: .landscapeLeft), CGPoint(x: 1, y: 0))
+        XCTAssertEqual(FoldGeometryEngine.turned(origin, to: .landscapeRight), CGPoint(x: 0, y: 1))
+        XCTAssertEqual(FoldGeometryEngine.turned(origin, to: .portraitUpsideDown), CGPoint(x: 1, y: 1))
+    }
+
+    /// La place relevée de l'objectif, ramenée au centre de la vue qui montre la scène : à gauche du milieu, un peu
+    /// au-dessus du centre de l'écran ouvert, presque au milieu de la moitié du haut.
+    func testObservedLensGivesTheMountRelativeToTheStage() {
+        guard let lens = FoldableCatalog.innerLens(machine: "iPhone19,4") else { return XCTFail("pas de relevé") }
+        let window = CGSize(width: 669, height: 951)
+        // 669 points pour 110,8 mm de large.
+        let perMeter = Float(669 / 0.1108)
+        let whole = FoldGeometryEngine.observedMount(lens: lens, window: window, frame: CGRect(origin: .zero, size: window),
+                                                     orientation: .portrait, pointsPerMeter: perMeter)
+        XCTAssertEqual(whole?.x ?? 0, -0.0483, accuracy: 0.001)
+        XCTAssertEqual(whole?.y ?? 0, 0.0354, accuracy: 0.001)
+        let half = FoldGeometryEngine.observedMount(lens: lens, window: window, frame: CGRect(x: 0, y: 0, width: 669, height: 475.5),
+                                                    orientation: .portrait, pointsPerMeter: perMeter)
+        XCTAssertEqual(half?.x ?? 0, -0.0483, accuracy: 0.001)
+        XCTAssertEqual(half?.y ?? 0, -0.0039, accuracy: 0.001)
+        // Tête en bas, l'objectif passe de l'autre côté du centre.
+        let turned = FoldGeometryEngine.observedMount(lens: lens, window: window, frame: CGRect(origin: .zero, size: window),
+                                                      orientation: .portraitUpsideDown, pointsPerMeter: perMeter)
+        XCTAssertEqual(turned?.x ?? 0, 0.0483, accuracy: 0.001)
+        XCTAssertEqual(turned?.y ?? 0, -0.0354, accuracy: 0.001)
+        XCTAssertNil(FoldGeometryEngine.observedMount(lens: lens, window: .zero, frame: .zero, orientation: .portrait, pointsPerMeter: perMeter))
+    }
+
+    /// La place automatique de la caméra est un réglage propre à chaque écran, vrai tant qu'on n'y touche pas.
+    func testAutomaticCameraPositionIsOnByDefaultAndKeptPerDisplay() {
+        XCTAssertTrue(Tuning().cameraAuto)
+        XCTAssertTrue(DisplayCalibration().cameraAuto)
+        var tuning = Tuning()
+        tuning.cameraAuto = false
+        let kept = MultiDisplayCalibrationEngine.working(tuning)
+        XCTAssertFalse(kept.cameraAuto)
+        var other = Tuning()
+        MultiDisplayCalibrationEngine.load(kept, into: &other)
+        XCTAssertFalse(other.cameraAuto)
+    }
+
     // MARK: La caméra sur l'autre moitié
 
     func testRelayOnlyWhenTheCameraIsOnTheOtherHalf() {

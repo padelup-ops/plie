@@ -200,7 +200,10 @@ struct DynamicPerspectiveEngine {
         // Garde-fou : l'œil reste dans une zone plausible, devant et au-dessus de l'objet.
         let length = max(0.18, min(1.2, simd_length(arm)))
         let rise = max(0.2, min(1.48, asin(max(-1, min(1, arm.y / max(0.0001, simd_length(arm)))))))
-        let turn = max(-1.05, min(1.05, atan2(arm.x, max(0.0001, arm.z))))
+        // Un œil mesuré à l'aplomb de l'objet, ou derrière lui, n'a pas de direction horizontale fiable : le
+        // moindre écart de côté l'enverrait d'un bord à l'autre. On lui garde une part « vers l'avant ».
+        let forward = max(arm.z, simd_length(arm) * 0.2)
+        let turn = max(-1.05, min(1.05, atan2(arm.x, max(0.0001, forward))))
         return (pivot + DynamicPerspectiveEngine.direction(turn: turn, rise: rise) * length, tilted(pose.vector(s.eyes.half)))
     }
 }

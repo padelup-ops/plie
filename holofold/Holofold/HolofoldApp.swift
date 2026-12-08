@@ -110,6 +110,9 @@ struct Tuning: Equatable, Codable {
     var cameraOnWall = false
     /// Sur l'iPhone Duo plié comme un livre : la caméra est-elle sur l'autre moitié que celle qui montre la scène ?
     var cameraAcross = false
+    /// Vrai (par défaut) : la place de la caméra est celle que le système signale, ou celle relevée sur ce modèle ;
+    /// les deux réglages ci-dessus ne servent que si l'on ne sait rien. Faux : ils décident.
+    var cameraAuto = true
     /// Les corrections ci-dessus (taille réelle, pli, axes, caméra, distance de vue) sont celles de l'écran en
     /// service, dont voici le nom (`DisplayRole`). Celles des autres écrans de l'appareil attendent dans
     /// `displays` : chaque écran a les siennes, aucun n'hérite de celles d'un autre.
@@ -183,6 +186,7 @@ extension Tuning {
         take(.swapAxes, \.swapAxes)
         take(.cameraOnWall, \.cameraOnWall)
         take(.cameraAcross, \.cameraAcross)
+        take(.cameraAuto, \.cameraAuto)
         take(.calibrationRole, \.calibrationRole)
         take(.displays, \.displays)
         take(.studioPanel, \.studioPanel)

@@ -249,15 +249,15 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 
 ## 10. Vérifications
 
-96 tests dans `HolofoldTests/`, sans caméra ni appareil :
+102 tests dans `HolofoldTests/`, sans caméra ni appareil :
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
 | `GeometryTests.swift` | 15 | Œil centré, à gauche, à droite, en haut, en bas, plus près, plus loin ; coins de l'écran pour plusieurs tailles et orientations ; un point du plan de l'écran ne bouge pas ; sens de la parallaxe ; matrices finies ; entrées invalides refusées ; vue = inverse de la pose ; OpenGL et Metal ; disposition des structures ; continuité au pli ; calibration |
 | `StereoTests.swift` | 13 | Symétrie gauche-droite ; indépendance des deux yeux ; disparité nulle sur l'écran ; `p = b·z/(d+z)` pour plusieurs écarts des yeux ; limite de disparité ; séparation ; vue unique ; coin ; bornes des réglages ; choix du mode |
 | `TrackingTests.swift` | 16 | Ordre des yeux ; miroir capteur-écran ; quarts de tour ; mesuré, estimé, simulé ; mesures invraisemblables ; point neutre ; tremblement et retard du filtre ; perte, reprise, interruption, source muette ; scénarios simulés |
-| `PerspectiveTests.swift` | 11 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin |
-| `FoldTests.swift` | 30 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; cadence d'écran transitoire non retenue ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra |
+| `PerspectiveTests.swift` | 13 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin ; coin vu depuis la moitié relevée ; un œil à l'aplomb de l'objet ne fait pas basculer la vue de côté |
+| `FoldTests.swift` | 34 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; cadence d'écran transitoire non retenue ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra ; côté du pli qui porte l'objectif (zone du système, puis place relevée sur le modèle, puis réglage) ; place relevée de l'objectif ramenée au centre de la scène |
 | `EngineTests.swift` | 11 | Intégration : rendu piloté par des yeux simulés, suivi vers rendu par le seul protocole, quatre caméras dans le coin, intensité et convergence géométriques, mesures de performance, cadence selon la température, rapport de compatibilité, anciens réglages relus, objets existants conservés |
 
 Lancement : `xcodegen generate`, puis `xcodebuild test -scheme Holofold` sur un simulateur. Le job
@@ -290,7 +290,7 @@ affiche le résultat.
 
 Limites connues :
 
-- **Aucun essai sur un vrai appareil n'a été fait d'ici.** Le suivi par ARKit et par Vision, la justesse des
+- **Aucun essai sur un vrai appareil n'a été fait d'ici** (un seul relevé a été reçu, § 14). Le suivi par ARKit et par Vision, la justesse des
   repères sur chaque modèle et les performances réelles restent à vérifier en main (voir § 13).
 - En deux images, le dessin est préparé sur le fil principal ; SceneKit hors écran y impose son propre coût.
 - En deux images, pas d'anticrénelage multi-échantillon (la vue unique en a un, 4×).
@@ -334,14 +334,15 @@ viennent d'un simulateur, et sont données au § 14 pour ce qu'elles valent.
 ## 14. Résultats relevés
 
 Tout ce qui suit vient de l'intégration continue (Xcode 27.1, simulateurs « iPhone 17 Pro Max » et « iPhone Duo »
-sous iOS 27.2). **Rien n'a été mesuré sur un vrai appareil** : ces résultats prouvent que le code compile, que le
+sous iOS 27.2), sauf le paragraphe « Premier relevé sur un iPhone Duo réel » plus bas. **Aucune vitesse n'a été
+mesurée sur un vrai appareil** : ces résultats prouvent que le code compile, que le
 moteur tourne et que ses compteurs fonctionnent. Ils ne disent rien de la vitesse réelle d'un iPhone, ni du suivi
 du visage par une vraie caméra (les simulateurs n'en ont pas).
 
 **Compilation.** Aucune erreur, aucun avertissement dans le code de l'app.
 
-**Tests automatiques.** 96 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 11, appareil
-pliable 30, moteur 11).
+**Tests automatiques.** 102 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 13, appareil
+pliable 34, moteur 11).
 
 **Captures sur l'iPhone 17 Pro Max** (36 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
 entrelacées, visage simulé avec diagnostic, panneau « Relief et suivi », objets de la galerie, studio ouvert et
@@ -410,6 +411,39 @@ Suivi simulé sur l'iPhone : 60 à 61 mesures par seconde, avance appliquée de 
 de carte graphique lu est de 0,3 à 0,4 ms, et l'écart des caméras a été réduit de lui-même (71 % de l'écart des
 yeux en vue droite, 62 % sur l'écran plié) pour que la disparité ne dépasse pas 2°. L'anaglyphe sur l'écran plié
 est le mode le plus lourd (quatre rendus par image) : c'est le premier à mesurer sur un appareil.
+
+### Premier relevé sur un iPhone Duo réel (8 décembre 2026)
+
+Trois captures d'écran prises sur un iPhone Duo (iPhone19,4, iOS 27.2.1, build 2 de la version 1.0), écran
+intérieur à moitié plié, pli horizontal, appareil décrit comme « plié à 90 degrés ». Ce qu'elles montrent :
+
+| | Relevé |
+|---|---|
+| Dalle intérieure | 2007 × 2853 points de dalle, fenêtre de 669 × 951 points, 120 images par seconde : comme le simulateur |
+| Carte graphique | Apple A20 Pro GPU |
+| Charnière | angle fourni par le système ; 114° lu au moment de la capture |
+| Caméra du suivi | « Inner Ultra Wide Camera », désignée par le système |
+| Suivi | Vision (pas ARKit) : 15 mesures par seconde, 69 ms de retard |
+| Objectif | boîtier contre le bord gauche de la moitié du haut (à 6 % de la largeur, 27 % de la hauteur de la fenêtre) |
+
+**Le défaut constaté.** L'app supposait l'objectif sur la moitié posée à plat, qui voit le visage par en dessous
+(réglage « Caméra sur la moitié relevée » éteint par défaut). Sur l'appareil, il est sur la moitié relevée. Deux
+conséquences, visibles sur les captures :
+
+- dans le coin, « vers le haut de l'image » était lu comme « vers le fond » et la distance comme une hauteur :
+  l'œil était placé à l'aplomb de l'objet, et le moindre écart de côté faisait basculer la vue jusqu'à sa butée
+  (mur et sol déformés en biais, objet couché) ;
+- avec le panneau sur la moitié du bas, les mesures tournaient autour du pli alors que l'objectif était déjà sur
+  la moitié de la scène : vue rasante, scène étirée.
+
+**La correction** (non encore vérifiée sur l'appareil au moment où ces lignes sont écrites) : la moitié qui porte
+l'objectif n'est plus un réglage par défaut, elle vient du système ou du relevé ci-dessus (§ 15, « Les
+caméras ») ; un œil mesuré à l'aplomb de l'objet garde une part « vers l'avant » au lieu de partir de côté ; la
+focale qui sert à estimer la distance est lue sur la caméra lancée.
+
+**Ce que ce relevé ne dit pas.** Ni si le système signale lui-même la zone de l'objectif, ni si 114° est l'angle
+réel du pli, ni la justesse de la distance estimée, ni la cadence du rendu. Le suivi à 15 mesures par seconde est
+bas pour un effet de parallaxe ; il n'a pas été modifié ici.
 
 ## 15. iPhone Duo : deux écrans, un pli
 
@@ -522,8 +556,26 @@ Rien n'est supposé sur les caméras d'un appareil pliable :
 
 Sur un écran à moitié plié, l'objectif peut être sur l'autre moitié que celle qui montre la scène. Ses mesures
 tournent alors autour du pli avant de servir (`CameraRelay`, `FoldGeometryEngine.pose`). Laquelle des deux moitiés
-porte l'objectif n'est pas connue d'ici : c'est un réglage (« Caméra sur la moitié relevée », « Caméra sur
-l'autre moitié »), à faire une fois par écran.
+porte l'objectif est décidé dans cet ordre (`FoldGeometryEngine.lens`, résultat dans `LensPlacement`) :
+
+1. **ce que le système signale** : une zone masquée (`.occlusion`) d'un seul côté du pli est le boîtier de
+   l'objectif ;
+2. sinon **la place relevée sur un appareil réel de ce modèle** (`FoldableCatalog.innerLens`) : pour l'iPhone Duo,
+   contre le bord gauche, dans la moitié du haut de la fenêtre tenue en portrait. C'est un relevé sur des captures
+   d'écran, pas une donnée d'Apple ; hors du portrait, le côté est déduit par quarts de tour, pas observé ;
+3. sinon **le réglage du spectateur** (« Caméra sur la moitié relevée », « Caméra sur l'autre moitié »).
+
+Le spectateur peut reprendre la main : « Place de la caméra automatique », dans « La vue part du mauvais côté ? ».
+Le panneau « Relief et suivi » écrit ce qui a été retenu et d'où on le tient (ligne « Place de l'objectif »), et le
+diagnostic aussi (ligne « objectif »).
+
+La même place relevée sert de position de l'objectif par rapport au centre de la scène
+(`FoldGeometryEngine.observedMount`), à la place de la position nominale d'un iPhone (en haut, au milieu) ; elle ne
+compte que pour la « position absolue ».
+
+Sans ARKit, la distance des yeux vient de la focale de la caméra. Elle est lue dans la matrice jointe à chaque
+image quand la caméra la fournit (`isCameraIntrinsicMatrixDeliveryEnabled`), sinon dans le champ annoncé pour le
+format en service, lu une fois la caméra lancée (champ de l'image redressée pour une caméra très grand-angle).
 
 ### Les transitions
 
@@ -553,12 +605,18 @@ sol est créé à la demande et libéré quand l'écran est déplié.
 
 ### Ce qui n'a pas pu être vérifié d'ici
 
-Aucun iPhone Duo réel n'a été utilisé. Restent à vérifier sur l'appareil :
+Un seul relevé a été fait sur un iPhone Duo réel (trois captures d'écran, § 14). Restent à vérifier sur
+l'appareil :
 
-1. Le suivi du visage par ARKit avec chacune des caméras avant (écran intérieur, écran extérieur).
-2. Quelle moitié de l'écran intérieur porte l'objectif, dans chaque posture.
+1. Le suivi du visage par ARKit avec chacune des caméras avant (écran intérieur, écran extérieur). Sur l'écran
+   intérieur, le relevé montre que c'est Vision qui a servi, pas ARKit.
+2. Quelle moitié de l'écran intérieur porte l'objectif quand l'appareil est tenu en paysage (pli vertical) : seule
+   la tenue en portrait a été relevée. Et si le système signale lui-même la zone masquée par l'objectif : la
+   ligne « Place de l'objectif » le dira.
 3. La densité réelle des deux dalles (barre de 5 cm, une fois par écran).
 4. La convention d'angle de la charnière : 0° fermé et 180° à plat sur le simulateur, à confirmer sur l'appareil.
+   Le relevé donne 114° pour un pli décrit comme « à 90 degrés » : l'écart n'est pas expliqué (angle réel, ou
+   lecture du capteur). Le réglage du pli permet de le corriger à la main.
 5. Le passage d'un écran à l'autre en main : sur le simulateur la même app continue et garde sa scène, mais le
    temps que prend la bascule et le comportement de la caméra pendant ce temps ne s'y voient pas.
 6. La cadence réelle (60 et 120 images par seconde) dans chaque configuration, à commencer par l'anaglyphe sur

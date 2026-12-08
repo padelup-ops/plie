@@ -68,6 +68,26 @@ struct FoldState: Equatable {
     var occludedSide = 0
 }
 
+/// Où est l'objectif qui suit le visage par rapport aux deux moitiés de l'écran, et d'où on le tient.
+struct LensPlacement: Equatable {
+    enum Basis: String, Equatable {
+        /// Le système signale une zone masquée (le boîtier de l'objectif) d'un côté du pli.
+        case system
+        /// La place relevée sur un appareil réel de ce modèle.
+        case device
+        /// Le réglage du spectateur.
+        case manual
+    }
+
+    /// Le côté du pli : -1 avant (en haut ou à gauche), +1 après, 0 quand c'est le réglage du spectateur qui décide.
+    var side = 0
+    /// Pli horizontal : l'objectif est sur la moitié du haut, celle qui est relevée.
+    var onWall = false
+    /// Pli vertical : l'objectif est sur l'autre moitié que celle qui montre la scène.
+    var across = false
+    var basis = Basis.manual
+}
+
 /// Ce que le pli fait à la vue qui montre la scène.
 struct StageFold: Equatable {
     enum Edge: String, Equatable {
@@ -217,6 +237,60 @@ enum FoldGeometryEngine {
             return Layout(width: w, wallHeight: top, floorDepth: h - top, lift: (180 - open) * .pi / 180, objectSize: objectSize)
         }
         return Layout(width: halved ? w / 2 : w, wallHeight: h, floorDepth: 0, lift: .pi / 2, objectSize: objectSize)
+    }
+
+    // MARK: De quel côté du pli est l'objectif
+
+    /// Un point relevé sur la fenêtre tenue en portrait (fractions, origine en haut à gauche), ramené à la fenêtre
+    /// telle qu'elle est tenue. Hors du portrait, c'est une déduction par quarts de tour, pas un relevé.
+    static func turned(_ portrait: CGPoint, to orientation: UIInterfaceOrientation) -> CGPoint {
+        switch orientation {
+        case .portraitUpsideDown: return CGPoint(x: 1 - portrait.x, y: 1 - portrait.y)
+        // Le haut de l'appareil est à droite : son bord gauche est en haut.
+        case .landscapeLeft: return CGPoint(x: 1 - portrait.y, y: portrait.x)
+        // Le haut de l'appareil est à gauche : son bord gauche est en bas.
+        case .landscapeRight: return CGPoint(x: portrait.y, y: 1 - portrait.x)
+        default: return portrait
+        }
+    }
+
+    /// De quel côté du pli tombe l'objectif d'après sa place relevée sur ce modèle : -1 avant le pli (en haut ou à
+    /// gauche), +1 après, 0 si l'on ne sait pas.
+    static func observedSide(lens: CGPoint?, fold: FoldLine?, size: CGSize, orientation: UIInterfaceOrientation) -> Int {
+        guard let lens, let fold, size.width > 1, size.height > 1 else { return 0 }
+        let at = turned(lens, to: orientation)
+        let along = fold.axis == .horizontal ? at.y * size.height : at.x * size.width
+        return along < fold.position ? -1 : 1
+    }
+
+    /// La place relevée de l'objectif par rapport au centre de la vue qui montre la scène, en mètres (x vers la
+    /// droite, y vers le haut). Elle remplace la place nominale d'un iPhone (en haut, au milieu) quand on la connaît.
+    /// - `frame` : la vue dans la fenêtre, en points.
+    static func observedMount(lens: CGPoint, window: CGSize, frame: CGRect, orientation: UIInterfaceOrientation,
+                              pointsPerMeter: Float) -> SIMD2<Float>? {
+        guard window.width > 1, window.height > 1, pointsPerMeter > 0 else { return nil }
+        let at = turned(lens, to: orientation)
+        return SIMD2<Float>(Float(at.x * window.width - frame.midX), Float(frame.midY - at.y * window.height)) / pointsPerMeter
+    }
+
+    /// Où est l'objectif par rapport à la scène. Dans l'ordre : ce que le système signale (une zone masquée d'un
+    /// côté du pli), sinon la place relevée sur un appareil réel de ce modèle, sinon le réglage du spectateur.
+    /// - `observed` : le côté relevé sur ce modèle (0 : inconnu) ;
+    /// - `automatic` : faux, le spectateur a pris la main et ses deux réglages décident.
+    static func lens(state: FoldState, stage: StageFold, observed: Int, automatic: Bool,
+                     manualOnWall: Bool, manualAcross: Bool) -> LensPlacement {
+        let side = state.occludedSide != 0 ? state.occludedSide : observed
+        guard automatic, side != 0 else {
+            return LensPlacement(side: 0, onWall: manualOnWall, across: manualAcross, basis: .manual)
+        }
+        // Pli vertical : la scène est à gauche du pli quand l'autre moitié est à sa droite, et l'inverse.
+        var across = false
+        switch stage.edge {
+        case .right: across = side > 0
+        case .left: across = side < 0
+        default: break
+        }
+        return LensPlacement(side: side, onWall: side < 0, across: across, basis: state.occludedSide != 0 ? .system : .device)
     }
 
     // MARK: La caméra sur l'autre moitié

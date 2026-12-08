@@ -47,6 +47,7 @@ enum MultiDisplayCalibrationEngine {
         c.tiltTrim = tuning.tiltTrim
         c.cameraOnWall = tuning.cameraOnWall
         c.cameraAcross = tuning.cameraAcross
+        c.cameraAuto = tuning.cameraAuto
         c.viewDistance = tuning.viewDistance
         return c
     }
@@ -60,6 +61,7 @@ enum MultiDisplayCalibrationEngine {
         tuning.tiltTrim = c.tiltTrim
         tuning.cameraOnWall = c.cameraOnWall
         tuning.cameraAcross = c.cameraAcross
+        tuning.cameraAuto = c.cameraAuto
         tuning.viewDistance = c.viewDistance
     }
 

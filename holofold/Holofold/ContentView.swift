@@ -740,11 +740,19 @@ private struct CalibrationPanel: View {
                     Toggle(T("Inverser gauche-droite", "Flip left-right"), isOn: $settings.tuning.flipX)
                     Toggle(T("Inverser haut-bas", "Flip up-down"), isOn: $settings.tuning.flipY)
                     Toggle(T("Échanger les deux axes", "Swap the two axes"), isOn: $settings.tuning.swapAxes)
-                    if show.corner || show.fold.posture == .laptop {
-                        Toggle(T("Caméra sur la moitié relevée", "Camera on the raised half"), isOn: $settings.tuning.cameraOnWall)
+                    // La place de la caméra vient du système ou d'un relevé sur ce modèle ; les deux réglages à la
+                    // main ne sont proposés que si l'on ne sait rien, ou si le spectateur a repris la main.
+                    let folded = show.corner || show.fold.posture == .laptop || show.fold.posture == .book
+                    if folded, show.lens.basis != .manual || !settings.tuning.cameraAuto {
+                        Toggle(T("Place de la caméra automatique", "Automatic camera position"), isOn: $settings.tuning.cameraAuto)
                     }
-                    if show.fold.posture == .book {
-                        Toggle(T("Caméra sur l'autre moitié", "Camera on the other half"), isOn: $settings.tuning.cameraAcross)
+                    if show.lens.basis == .manual {
+                        if show.corner || show.fold.posture == .laptop {
+                            Toggle(T("Caméra sur la moitié relevée", "Camera on the raised half"), isOn: $settings.tuning.cameraOnWall)
+                        }
+                        if show.fold.posture == .book {
+                            Toggle(T("Caméra sur l'autre moitié", "Camera on the other half"), isOn: $settings.tuning.cameraAcross)
+                        }
                     }
                 } label: {
                     Label(T("La vue part du mauvais côté ?", "Does the view move the wrong way?"), systemImage: "arrow.triangle.2.circlepath")
@@ -760,6 +768,7 @@ private struct CalibrationPanel: View {
                         settings.tuning.swapAxes = false
                         settings.tuning.cameraOnWall = false
                         settings.tuning.cameraAcross = false
+                        settings.tuning.cameraAuto = true
                     }
                     Spacer()
                     Button(T("Terminé", "Done")) { done() }

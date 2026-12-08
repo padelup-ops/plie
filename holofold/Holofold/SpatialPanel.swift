@@ -293,6 +293,7 @@ struct SpatialPanel: View {
         settings.tuning.swapAxes = false
         settings.tuning.cameraOnWall = false
         settings.tuning.cameraAcross = false
+        settings.tuning.cameraAuto = true
         settings.tuning.ipd = 0.063
         settings.tuning.anchored = false
         show.recenter()

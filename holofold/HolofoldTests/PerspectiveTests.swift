@@ -190,6 +190,44 @@ final class PerspectiveTests: XCTestCase {
         XCTAssertEqual(r.eyes.left.y, r.eyes.right.y, accuracy: 1e-6)
     }
 
+    /// iPhone Duo plié, relevé sur un appareil réel (charnière à 114°, objectif sur la moitié relevée) : un
+    /// spectateur assis devant, les yeux un peu au-dessus de l'axe de l'objectif, regarde l'objet de devant et
+    /// d'en haut, pas à la verticale.
+    func testCornerSeenFromTheRaisedHalfIsInFrontAndAbove() {
+        let corner = Layout(width: 0.111, wallHeight: 0.079, floorDepth: 0.079, lift: 66 * .pi / 180)
+        var settings = PerspectiveSettings()
+        settings.cameraOnWall = true
+        let r = first(sample(center: SIMD3<Float>(0, 0.10, 0.35), offset: SIMD2<Float>(0, 0)), settings: settings,
+                      layout: corner, lift: corner.lift)
+        let arm = r.eyes.center - pivot
+        let rise = asin(arm.y / simd_length(arm))
+        XCTAssertGreaterThan(rise, 0.4)
+        XCTAssertLessThan(rise, 1.1)
+        XCTAssertGreaterThan(arm.z, 0.15)
+        XCTAssertEqual(arm.x, 0, accuracy: 1e-5)
+
+        // La même mesure lue comme si l'objectif était posé à plat place l'œil à la verticale de l'objet : c'est
+        // l'erreur que le relevé a montrée.
+        settings.cameraOnWall = false
+        let wrong = first(sample(center: SIMD3<Float>(0, 0.10, 0.35), offset: SIMD2<Float>(0, 0)), settings: settings,
+                          layout: corner, lift: corner.lift)
+        let above = wrong.eyes.center - pivot
+        XCTAssertGreaterThan(asin(above.y / simd_length(above)), 1.2)
+    }
+
+    /// iPhone Duo plié : un œil mesuré à l'aplomb de l'objet ne part pas d'un bord à l'autre pour un centimètre
+    /// d'écart de côté.
+    func testEyeAboveTheObjectDoesNotSwingSideways() {
+        let corner = Layout(width: 0.111, wallHeight: 0.079, floorDepth: 0.079, lift: 66 * .pi / 180)
+        for side in [-1, 1] as [Float] {
+            let seen = sample(center: SIMD3<Float>(0.01 * side, 0.06, 0.35))
+            let r = first(seen, layout: corner, lift: corner.lift)
+            let arm = r.eyes.center - pivot
+            XCTAssertLessThan(abs(arm.x), arm.z)
+            XCTAssertEqual(arm.x * side, abs(arm.x), accuracy: 1e-6)
+        }
+    }
+
     /// iPhone Duo plié : l'œil reste devant les deux moitiés de l'écran, quoi que dise la mesure.
     func testCornerKeepsTheEyeInFrontOfBothScreens() {
         let corner = Layout(width: 0.111, wallHeight: 0.079, floorDepth: 0.079, lift: 85 * .pi / 180)

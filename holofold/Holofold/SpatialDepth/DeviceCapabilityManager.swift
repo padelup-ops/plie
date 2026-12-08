@@ -30,6 +30,8 @@ struct DeviceCapabilities {
     var display: String?
     /// La caméra retenue pour suivre le visage, et sur quoi repose ce choix.
     var camera: String?
+    /// Appareil pliable : de quel côté du pli est l'objectif, et d'où on le tient.
+    var lens: String?
     var thermal = ProcessInfo.ThermalState.nominal
     var lowPower = false
     /// Un écran d'iPhone ou d'iPad n'a ni barrière de parallaxe ni réseau de lentilles : il ne peut pas envoyer
@@ -163,6 +165,9 @@ enum DeviceCapabilityManager {
         }
         if let camera = c.camera {
             lines.append(CapabilityLine(id: 10, title: T("Caméra du suivi", "Tracking camera"), value: camera, available: true))
+        }
+        if let lens = c.lens {
+            lines.append(CapabilityLine(id: 11, title: T("Place de l'objectif", "Lens position"), value: lens, available: true))
         }
         return lines
     }
