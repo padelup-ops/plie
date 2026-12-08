@@ -113,16 +113,29 @@ jobs:
           # Le simulateur iPhone Duo : nom | arguments | commande de charnière (outil duo-hinge) à passer avant le
           # lancement. Ici aucune charnière n'est imposée à l'app (« -fold ») : c'est celle du simulateur qui parle.
           cat > shots/ecrans-duo.txt <<'LIST'
-          depart|-shot planet -diag 1|
-          depart-commandes|-shot controls -diag 1|
+          ferme|-shot planet -diag 1|close
+          ferme-commandes|-shot controls|close
+          ferme-reglage|-shot calib|close
           ouvert|-shot planet -diag 1|open
           ouvert-studio|-shot planet -studio 1 -diag 1|open
           ouvert-commandes|-shot controls|open
           ouvert-reglage|-shot calib -studio 1|open
           ouvert-anaglyphe|-shot rocket -mode 2 -studio 1|open
-          ouvert-arrangement-systeme-1|-shot planet -studio 1 -arrange 1|open
-          ouvert-arrangement-systeme-2|-shot planet -studio 1 -arrange 2|open
           ouvert-accueil|-shot welcome|open
+          livre|-shot planet -diag 1|half
+          livre-studio|-shot planet -studio 1 -diag 1|half
+          livre-commandes|-shot controls|half
+          livre-reglage|-shot calib -studio 1|half
+          livre-accueil|-shot welcome|half
+          livre-120|-shot astrolabe -studio 1 -diag 1|set 120
+          tourne-ouvert|-shot planet -studio 1 -orient laptop -diag 1|open
+          coin|-shot planet -orient laptop -diag 1|half
+          coin-studio|-shot planet -studio 1 -orient laptop -diag 1|half
+          coin-commandes|-shot controls -orient laptop|half
+          coin-anaglyphe|-shot rocket -mode 2 -orient laptop|half
+          coin-reglage|-shot calib -orient laptop|half
+          coin-110|-shot astrolabe -orient laptop -diag 1|set 110
+          retour-livre|-shot planet -orient book -diag 1|half
           LIST
           # Lit un rapport de plantage (.ips) et n'en garde que l'essentiel : la cause et la pile du fil fautif.
           cat > "$RUNNER_TEMP/plantage.py" <<'PY'
@@ -165,12 +178,15 @@ jobs:
             xcrun simctl install "$UDID" "$APP" || return 0
             xcrun simctl privacy "$UDID" grant camera "$BID" 2>/dev/null || true
             if [ "$NAME" = duo ]; then
-              # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
-              [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
-              # Ce que l'outil est et ce qu'il sait faire, pour pouvoir le relire : sa version, son mode d'emploi, son texte.
-              { echo "duo-hinge : version $(git -C "$RUNNER_TEMP/hinge" rev-parse HEAD 2>/dev/null)"; "$RUNNER_TEMP/hinge/scripts/duo-hinge" --help 2>&1 | head -60; } >> shots/simulateur.txt || true
-              head -c 60000 "$RUNNER_TEMP/hinge/scripts/duo-hinge" > shots/outil-duo-hinge.txt 2>/dev/null || true
-              ls -la "$RUNNER_TEMP/hinge" "$RUNNER_TEMP/hinge/scripts" > shots/outil-duo-fichiers.txt 2>&1 || true
+              # Plier et déplier le simulateur : outil libre duo-hinge, récupéré au moment du job (jamais copié dans
+              # le dépôt), à la version qui a été relue.
+              if [ ! -d "$RUNNER_TEMP/hinge" ]; then
+                git init -q "$RUNNER_TEMP/hinge" || true
+                git -C "$RUNNER_TEMP/hinge" fetch -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill 61f9a9da4c91eece8531ee6ff6c7b27d8657f00c || true
+                git -C "$RUNNER_TEMP/hinge" checkout -q FETCH_HEAD || true
+              fi
+              head -c 20000 "$RUNNER_TEMP/hinge/scripts/duo_hinge.m" > shots/outil-duo-hinge-m.txt 2>/dev/null || true
+              { echo "duo-hinge : version $(git -C "$RUNNER_TEMP/hinge" rev-parse HEAD 2>/dev/null)"; DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" status 2>&1 | head -40; } >> shots/simulateur.txt || true
               # Ce que le simulateur lui-même propose pour la charnière et pour ses écrans.
               { echo "--- simctl"; xcrun simctl help 2>&1 | grep -i -E "hinge|fold|posture|ui |io " ; echo "--- simctl ui"; xcrun simctl ui 2>&1 | head -40; echo "--- écrans"; xcrun simctl io "$UDID" enumerate 2>&1 | grep -i -E "display|class|port|size|scale" | head -60; } >> shots/simulateur.txt || true
             fi
@@ -203,6 +219,12 @@ jobs:
               STATE="arrêté"
               [ -n "$PID" ] && ps -p "$PID" > /dev/null 2>&1 && STATE="en marche"
               SIZE=$(stat -f %z "$FILE-primary.png" 2>/dev/null || echo 0)
+              if [ "$NAME" = duo ]; then
+                # L'app est sur l'un des deux écrans, l'autre est éteint : on regarde le plus rempli des deux.
+                local OTHER
+                OTHER=$(stat -f %z "$FILE-primary-1.png" 2>/dev/null || echo 0)
+                if [ "$OTHER" -gt "$SIZE" ]; then SIZE=$OTHER; fi
+              fi
               echo "$TITLE : app $STATE, capture de $SIZE octets" >> "shots/etat-$NAME.txt"
               if [ "$SIZE" -lt 80000 ] && [ "$STATE" = "en marche" ]; then
                 # Image noire alors que l'app tourne : on relève ce que fait l'app, puis on regarde à nouveau.
@@ -214,6 +236,50 @@ jobs:
                 echo "$TITLE : plus tard, capture de $(stat -f %z "$FILE-plus-tard.png" 2>/dev/null || echo 0) octets" >> "shots/etat-$NAME.txt"
               fi
             done < "$LIST"
+            if [ "$NAME" = duo ]; then
+              local TOOL="$RUNNER_TEMP/hinge/scripts/duo-hinge" S=0 STEP TAG PID2 STATE2 D2 W
+              # Une commande de l'outil, arrêtée d'office si elle ne rend pas la main.
+              hinge() { DUO_HINGE_DEVICE=$UDID perl -e 'alarm shift; exec @ARGV' 90 "$TOOL" "$@" 2>&1 | tail -4 || true; }
+              # Les transitions, sans relancer l'app : la même app passe d'un écran à l'autre, et le diagnostic
+              # compte les transitions. Une capture de chaque écran à chaque pas.
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              { echo "--- suite de transitions"; hinge close; } >> shots/simulateur.txt || true
+              PID2=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot rocket -diag 1 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
+              sleep 9
+              for STEP in "close" "open" "half" "set 120" "close" "open" "half" "close" "half" "open"; do
+                S=$((S+1))
+                if [ "$S" -gt 1 ]; then
+                  # shellcheck disable=SC2086
+                  { echo "suite : $STEP"; hinge $STEP; } >> shots/simulateur.txt || true
+                  sleep 5
+                fi
+                TAG="shots/duo-suite-$(printf %02d $S)-$(echo "$STEP" | tr ' ' '-')"
+                for D2 in primary primary-1; do
+                  xcrun simctl io "$UDID" screenshot --display=$D2 --mask=black "$TAG-$D2.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+                done
+                STATE2="arrêté"
+                if [ -n "$PID2" ] && ps -p "$PID2" > /dev/null 2>&1; then STATE2="en marche"; fi
+                echo "suite $S ($STEP) : app $STATE2, écran extérieur $(stat -f %z "$TAG-primary.png" 2>/dev/null || echo 0) octets, écran intérieur $(stat -f %z "$TAG-primary-1.png" 2>/dev/null || echo 0) octets" >> shots/etat-duo.txt
+              done
+              # La fenêtre redimensionnée (mode « resizable » de Device Hub, piloté par devicectl) : à l'essai.
+              xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot planet -studio 1 -diag 1 > /dev/null 2>&1 || true
+              sleep 9
+              { echo "--- fenêtre redimensionnée"; hinge resize start 600x800; } >> shots/simulateur.txt || true
+              sleep 4
+              xcrun simctl io "$UDID" screenshot --display=resizable "shots/duo-fenetre-1-600x800.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+              S=1
+              for W in 900x600 420x700; do
+                S=$((S+1))
+                { hinge resize set "$W"; } >> shots/simulateur.txt || true
+                sleep 4
+                xcrun simctl io "$UDID" screenshot --display=resizable "shots/duo-fenetre-$S-$W.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+              done
+              { hinge resize stop; } >> shots/simulateur.txt || true
+              sleep 4
+              xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "shots/duo-fenetre-4-fin-primary-1.png" > /dev/null 2>>shots/erreurs-captures.txt || true
+              { echo "--- état final"; hinge status; } >> shots/simulateur.txt || true
+            fi
             xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Holofold"' --style compact 2>/dev/null | grep -i -E "error|fault|crash|SceneKit" | cut -c1-300 | tail -60 > "shots/journal-$NAME.txt" || true
             xcrun simctl shutdown "$UDID" || true
           }

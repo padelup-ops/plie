@@ -273,6 +273,26 @@ struct RootView: View {
         // disposition côte à côte (ou superposée) du système à la place de celle de l'app.
         forcedPanel = UserDefaults.standard.string(forKey: "studio") == "1"
         systemArrangement = UserDefaults.standard.string(forKey: "arrange").flatMap { Int($0) } ?? 0
+        // « -orient laptop » (ou book) demande au système de tourner l'interface pour que le pli soit horizontal
+        // (ou vertical) ; « landscape » et « portrait » nomment l'orientation. C'est l'API publique
+        // `requestGeometryUpdate` : sur un simulateur, la seule façon de tenir l'appareil dans l'autre sens.
+        if let wanted = UserDefaults.standard.string(forKey: "orient") {
+            let show = show
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                    let mask: UIInterfaceOrientationMask
+                    switch wanted {
+                    case "landscape": mask = .landscape
+                    case "portrait": mask = .portrait
+                    default:
+                        let target: FoldAxis = wanted == "laptop" ? .horizontal : .vertical
+                        guard let axis = show.fold.fold?.axis, axis != target else { continue }
+                        mask = scene.effectiveGeometry.interfaceOrientation.isPortrait ? .landscape : .portrait
+                    }
+                    scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+                }
+            }
+        }
         switch route {
         case "controls": controls = true
         case "settings": sheet = .settings
@@ -454,6 +474,13 @@ private struct StudioPanel: View {
             SpatialPanel(show: show, calibrate: calibrate,
                          studio: StudioActions(importModel: importModel, guide: { open(.guide) }))
                 .toolbar {
+                    // Le titre entier, même dans un panneau étroit : il rétrécit au lieu d'être coupé.
+                    ToolbarItem(placement: .principal) {
+                        Text("Foldable Spatial Studio")
+                            .font(.headline)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                    }
                     ToolbarItem(placement: .topBarLeading) {
                         Button { hide() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                             .accessibilityLabel(T("Scène en plein écran", "Full-screen scene"))
@@ -475,17 +502,28 @@ private struct WelcomeView: View {
     let start: () -> Void
 
     var body: some View {
-        // Sur une demi-fenêtre (appareil à moitié plié) ou sur un petit écran, le texte défile au lieu d'être coupé.
+        // Sur une demi-fenêtre (appareil à moitié plié) ou sur un petit écran, le texte défile au lieu d'être
+        // coupé ; le bouton, lui, reste toujours visible sous le texte.
         ViewThatFits(in: .vertical) {
-            content
-            ScrollView { content }
+            VStack(alignment: .leading, spacing: 18) {
+                Spacer()
+                text
+                Spacer()
+                button
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                ScrollView { text.frame(maxWidth: .infinity, alignment: .leading) }
+                button
+            }
         }
+        .foregroundStyle(.white)
+        .padding(24)
+        .frame(maxWidth: 520)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var content: some View {
+    private var text: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Spacer()
             Text("Holofold")
                 .font(.system(size: 40, weight: .bold, design: .rounded))
             Text(T("Votre écran devient une vitrine en relief.", "Your screen becomes a showcase with real depth."))
@@ -500,20 +538,19 @@ private struct WelcomeView: View {
             row("sparkles", T("Le secret : fermez un œil", "The secret: close one eye"),
                 T("Avec un seul œil, le cerveau n'a plus aucun moyen de savoir que l'écran est plat.",
                   "With one eye only, your brain has no way left to tell the screen is flat."))
-            Spacer()
-            Button(action: start) {
-                Text(T("Commencer", "Start"))
-                    .font(.headline)
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
         }
-        .foregroundStyle(.white)
-        .padding(24)
-        .frame(maxWidth: 520)
+    }
+
+    private var button: some View {
+        Button(action: start) {
+            Text(T("Commencer", "Start"))
+                .font(.headline)
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private func row(_ symbol: String, _ title: String, _ text: String) -> some View {

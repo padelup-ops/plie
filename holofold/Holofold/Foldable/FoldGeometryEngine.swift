@@ -101,7 +101,9 @@ enum FoldGeometryEngine {
     // MARK: Le pli et la posture
 
     /// Le pli dans la fenêtre, s'il y en a un.
-    static func foldLine(surface: FoldSurface, hinge: HingeReading) -> FoldLine? {
+    /// - `assume` : si le système ne donne pas de zone de séparation, peut-on supposer le pli au milieu de la
+    ///   fenêtre ? Ce n'est vrai que d'une fenêtre qui occupe toute la dalle.
+    static func foldLine(surface: FoldSurface, hinge: HingeReading, assume: Bool = true) -> FoldLine? {
         if let zone = surface.division, zone.frame.width > 0 || zone.frame.height > 0 {
             let core = zone.frame.inset(by: zone.margins)
             if zone.frame.width >= zone.frame.height {
@@ -113,7 +115,7 @@ enum FoldGeometryEngine {
         }
         // Le système ne donne pas de zone de séparation. Si la charnière est ouverte, on suppose le pli au milieu,
         // parallèle au petit côté, et on le dit.
-        guard hinge.status == .partiallyOpen || hinge.status == .fullyOpen,
+        guard assume, hinge.status == .partiallyOpen || hinge.status == .fullyOpen,
               surface.size.width > 1, surface.size.height > 1 else { return nil }
         let active = hinge.status == .partiallyOpen
         if surface.size.height >= surface.size.width {
@@ -143,7 +145,10 @@ enum FoldGeometryEngine {
             state.posture = hinge.status == .closed ? .closed : .open
             return state
         }
-        state.fold = foldLine(surface: surface, hinge: hinge)
+        // Sans zone de séparation, le pli n'est supposé au milieu que si la fenêtre occupe toute la dalle intérieure
+        // (ou si les dalles de l'appareil ne sont pas connues) : dans une fenêtre partielle, rien ne dit où il passe.
+        let whole = panels.isEmpty || panels.contains { $0.role == .inner && $0.fits(surface.size) }
+        state.fold = foldLine(surface: surface, hinge: hinge, assume: whole)
         switch hinge.status {
         case .closed:
             state.posture = .closed

@@ -75,6 +75,27 @@ final class FoldTests: XCTestCase {
         XCTAssertNil(FoldGeometryEngine.foldLine(surface: surface(outerPortrait), hinge: hinge(0)))
     }
 
+    /// Dans une fenêtre qui n'occupe pas toute la dalle, rien ne dit où passe le pli : il n'est pas supposé.
+    func testFoldIsNotAssumedInAPartialWindow() {
+        let part = CGSize(width: 500, height: 700)
+        let partial = state(95, surface(part))
+        XCTAssertEqual(partial.role, .inner)
+        XCTAssertNil(partial.fold)
+        XCTAssertEqual(partial.posture, .open)
+        XCTAssertFalse(partial.holographic)
+        // La zone de séparation du système, elle, vaut dans n'importe quelle fenêtre.
+        let told = state(95, surface(part, division: CGRect(x: 0, y: 300, width: 500, height: 40)))
+        XCTAssertEqual(told.fold?.measured, true)
+        XCTAssertEqual(told.posture, .laptop)
+        // Fenêtre de la taille de la dalle intérieure : le pli est supposé au milieu, et c'est dit.
+        let whole = state(95, surface(innerPortrait))
+        XCTAssertEqual(whole.fold?.measured, false)
+        XCTAssertEqual(whole.posture, .laptop)
+        // Appareil dont les dalles ne sont pas connues (ou charnière imposée pour un essai) : même supposition.
+        let unknown = FoldGeometryEngine.state(hinge: hinge(95), surface: surface(part), panels: [])
+        XCTAssertEqual(unknown.fold?.measured, false)
+    }
+
     // MARK: L'écran et la posture
 
     func testDisplayRoleComesFromTheWindowAndTheHinge() {

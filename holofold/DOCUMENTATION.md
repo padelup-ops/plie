@@ -244,7 +244,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 
 ## 10. Vérifications
 
-66 tests dans `HolofoldTests/`, sans caméra :
+95 tests dans `HolofoldTests/`, sans caméra ni appareil :
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
@@ -252,6 +252,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 | `StereoTests.swift` | 13 | Symétrie gauche-droite ; indépendance des deux yeux ; disparité nulle sur l'écran ; `p = b·z/(d+z)` pour plusieurs écarts des yeux ; limite de disparité ; séparation ; vue unique ; coin ; bornes des réglages ; choix du mode |
 | `TrackingTests.swift` | 16 | Ordre des yeux ; miroir capteur-écran ; quarts de tour ; mesuré, estimé, simulé ; mesures invraisemblables ; point neutre ; tremblement et retard du filtre ; perte, reprise, interruption, source muette ; scénarios simulés |
 | `PerspectiveTests.swift` | 11 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin |
+| `FoldTests.swift` | 29 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra |
 | `EngineTests.swift` | 11 | Intégration : rendu piloté par des yeux simulés, suivi vers rendu par le seul protocole, quatre caméras dans le coin, intensité et convergence géométriques, mesures de performance, cadence selon la température, rapport de compatibilité, anciens réglages relus, objets existants conservés |
 
 Lancement : `xcodegen generate`, puis `xcodebuild test -scheme Holofold` sur un simulateur. Le job
@@ -262,7 +263,11 @@ yeux dans le repère de l'écran, l'angle de la tête, les matrices de projectio
 schéma vu de dessus (plan de l'écran et sa normale, yeux ou caméras, champs de vision, étendue de la scène, objet).
 
 Arguments de lancement des versions de mise au point : `-shot <écran ou objet>`, `-fold <degrés>`,
-`-view <tour>,<hauteur>,<distance en cm>`, `-mode <0 à 3>`, `-sim <scénario>`, `-diag 1`.
+`-view <tour>,<hauteur>,<distance en cm>`, `-mode <0 à 3>`, `-sim <scénario>`, `-diag 1`, `-studio 1` (panneau
+du studio à côté de la scène), `-arrange 1` ou `2` (dispositions côte à côte ou superposée du système, à l'essai),
+`-orient laptop` ou `book` (demande au système de tourner l'interface pour que le pli soit horizontal ou vertical).
+`-fold` impose une charnière à l'app : c'est une simulation, utile pour les captures sur un simulateur
+d'iPhone ordinaire, jamais présentée comme le comportement d'un appareil réel.
 
 ## 11. Compatibilité et limites
 
@@ -380,7 +385,9 @@ Aucune API privée, aucun capteur d'angle lu directement, et plus aucune référ
 ne garantit ni la cadence ni la précision de l'angle : l'état de la mise en page ne dépend que de l'état de la
 charnière (par paliers), l'angle ne sert qu'à la projection. Quand une information manque, le code le dit au lieu
 de l'inventer : sans zone de séparation, le pli est supposé au milieu et marqué `measured: false`, et le
-diagnostic affiche « pli supposé au milieu ».
+diagnostic affiche « pli supposé au milieu ». Cette supposition n'est faite que pour une fenêtre qui occupe toute
+la dalle intérieure (ou quand les dalles de l'appareil ne sont pas connues) : dans une fenêtre partielle, rien
+ne dit où passe le pli, et l'app n'en dessine aucun (test `testFoldIsNotAssumedInAPartialWindow`).
 
 ### Les modules
 

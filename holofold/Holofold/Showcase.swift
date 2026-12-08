@@ -252,11 +252,16 @@ final class Showcase: ObservableObject {
             var line = "ÉCRAN  " + fold.role.name + " · " + fold.posture.name
             if let angle = device.angle { line += String(format: " · %.0f°", angle) }
             out.append(line)
+            let window = device.surface.size
+            let turned = view?.window?.windowScene?.effectiveGeometry.interfaceOrientation
+            let held = turned.map { $0.isPortrait ? "portrait" : ($0.isLandscape ? "paysage" : "inconnue") } ?? "?"
+            out.append(String(format: "       fenêtre %.0f × %.0f pt · interface ", Double(window.width), Double(window.height))
+                       + held + " · \(transitions.count) transition(s)")
             if let f = fold.fold {
                 out.append("       pli " + (f.axis == .horizontal ? "horizontal" : "vertical")
                            + String(format: " à %.0f pt · ", Double(f.position))
                            + (f.measured ? "zone du système" : "supposé au milieu")
-                           + " · \(transitions.count) transition(s)")
+                           + (f.active ? " · actif" : " · à plat"))
             }
         }
         out.append("CAMÉRA " + cameras.summary)
@@ -291,6 +296,9 @@ final class Showcase: ObservableObject {
     /// La taille réelle des écrans et le mode de rendu, à refaire quand la vue change de taille ou de place, quand
     /// la charnière bouge ou quand un réglage change. Rien de la scène n'est reconstruit ici : l'objet, sa
     /// rotation et les réglages de profondeur restent ce qu'ils sont.
+    /// Vrai pendant le second calcul qui suit l'échec du rendu en deux images : il n'y en a jamais de troisième.
+    private var retrying = false
+
     func relayout() {
         guard let view, view.bounds.width > 1, view.bounds.height > 1 else { return }
         let orientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
@@ -322,8 +330,11 @@ final class Showcase: ObservableObject {
             engine.set(stereo: stereo)
         }
         // 4. Le rendu : une zone de dessin par moitié d'écran, coupées là où passe le pli.
-        if !view.arrange(split: stage.split, options: options) {
-            // Le rendu en deux images n'a pas pu démarrer : on refait le calcul, qui retombera sur la vue unique.
+        if !view.arrange(split: stage.split, options: options), !retrying {
+            // Le rendu en deux images n'a pas pu démarrer : on refait le calcul, une seule fois, et il retombe sur
+            // la vue unique.
+            retrying = true
+            defer { retrying = false }
             relayout()
             return
         }
