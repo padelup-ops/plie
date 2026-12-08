@@ -149,3 +149,25 @@ if os.environ.get("PROBE") == "demandes":
                   [k for k in (it.get("relationships") or {})])
         for inc in items.get("included", []):
             print("   INCLUS", inc["type"], inc["id"], inc["attributes"].get("versionString"), inc["attributes"].get("appStoreState"))
+
+# PROBE=element : qu'est-ce que l'élément inconnu d'une demande ouverte (lecture seule).
+if os.environ.get("PROBE") == "element":
+    for sub in call(f"/v1/reviewSubmissions?filter[app]={app['id']}&filter[state]=READY_FOR_REVIEW").get("data", []):
+        for it in call(f"/v1/reviewSubmissions/{sub['id']}/items?limit=20").get("data", []):
+            import base64
+            raw = base64.b64decode(it["id"] + "=" * (-len(it["id"]) % 4)).decode(errors="replace")
+            print("ELEMENT", raw)
+            for rel in ("appStoreVersion", "appCustomProductPageVersion", "appStoreVersionExperiment", "appStoreVersionExperimentV2",
+                        "appEvent", "backgroundAssetVersion", "gameCenterAchievementVersion", "gameCenterLeaderboardVersion",
+                        "gameCenterLeaderboardSetVersion", "gameCenterActivityVersion", "gameCenterChallengeVersion"):
+                r = call(f"/v1/reviewSubmissionItems/{it['id']}/{rel}")
+                if "error" not in r and r.get("data"):
+                    print("   ", rel, json.dumps(r["data"].get("attributes"))[:600])
+                elif "error" in r and r["error"] != 404:
+                    print("   ", rel, "erreur", r["error"], str(r.get("detail"))[:150])
+            uid = raw.split("|")[-1]
+            for path in (f"/v1/appEvents/{uid}", f"/v1/appCustomProductPageVersions/{uid}", f"/v1/appStoreVersionExperiments/{uid}",
+                         f"/v2/appStoreVersionExperiments/{uid}", f"/v1/backgroundAssetVersions/{uid}", f"/v1/appCustomProductPages/{uid}"):
+                r = call(path)
+                if "error" not in r:
+                    print("   TROUVÉ", path, json.dumps(r.get("data", {}).get("attributes"))[:600])
