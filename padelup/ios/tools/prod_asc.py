@@ -87,3 +87,33 @@ for b in bids:
 show("certificats de distribution", call("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=20"),
      lambda d: f"{d['attributes'].get('certificateType')} | {d['attributes'].get('displayName')} | "
                f"expire {(d['attributes'].get('expirationDate') or '')[:10]}")
+
+# Ce que la soumission de la 1.0.8 reprend : EULA de l'app, note et contact pour Apple, langues de la fiche.
+eula = call("GET", f"/v1/apps/{app}/endUserLicenseAgreement")
+e = (eula.get("data") or {}) if isinstance(eula, dict) else {}
+print("\n== EULA propre à l'app :", "aucune (contrat standard d'Apple)" if not e else
+      f"{len((e.get('attributes') or {}).get('agreementText') or '')} caractères : "
+      f"{((e.get('attributes') or {}).get('agreementText') or '')[:300]!r}")
+vers = call("GET", f"/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=3").get("data", [])
+for v in vers[:2]:
+    a = v["attributes"]
+    print(f"\n== version {a.get('versionString')} ({a.get('appStoreState')}), sortie {a.get('releaseType')}")
+    det = call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail").get("data")
+    if det:
+        d = det["attributes"]
+        print("   contact :", "oui" if d.get("contactEmail") and d.get("contactPhone") else "INCOMPLET",
+              "| compte de démo :", "oui" if d.get("demoAccountName") else "non",
+              "| connexion exigée :", d.get("demoAccountRequired"),
+              "| note :", len(d.get("notes") or ""), "caractères :", (d.get("notes") or "")[:200].replace("\n", " "))
+    else:
+        print("   pas de détails pour la vérification")
+    for loc in call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations?limit=20").get("data", []):
+        la = loc["attributes"]
+        desc = la.get("description") or ""
+        print(f"   fiche {la.get('locale')} : description {len(desc)} car., EULA {'oui' if 'stdeula' in desc else 'non'}, "
+              f"nouveautés {(la.get('whatsNew') or '')[:120]!r}")
+for info in call("GET", f"/v1/apps/{app}/appInfos").get("data", []):
+    for il in call("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations").get("data", []):
+        a = il["attributes"]
+        print(f"\n== infos {a.get('locale')} : nom {a.get('name')!r}, confidentialité {a.get('privacyPolicyUrl')!r}")
+print("\n== notifications serveur :", {k: v for k, v in apps[0]["attributes"].items() if "subscriptionStatus" in k})
