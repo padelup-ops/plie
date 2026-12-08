@@ -119,6 +119,10 @@ struct SpatialPanel: View {
                 if show.fold.posture == .book {
                     Text(T("Pour que l'objet tienne dans le coin, à cheval sur le pli : tournez l'appareil d'un quart de tour et posez une moitié à plat.",
                            "To make the object stand in the corner, across the fold: turn the device a quarter turn and lay one half flat."))
+                } else if show.fold.holographic {
+                    // Pli horizontal, à un angle où le coin est possible : c'est ce panneau qui occupe la moitié posée.
+                    Text(T("Masquez ce panneau pour que l'objet tienne dans le coin, à cheval sur le pli.",
+                           "Hide this panel to make the object stand in the corner, across the fold."))
                 }
             }
         }

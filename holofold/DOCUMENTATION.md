@@ -463,7 +463,8 @@ Dans toutes les configurations, ni le panneau ni les commandes ne touchent la ba
 Sur le simulateur de l'iPhone Duo, l'écran intérieur s'ouvre en paysage (951 × 669 points) et son pli est
 vertical : ouvert à moitié sans le tourner, l'appareil est donc dans la troisième ligne du tableau. Le coin
 holographique de la deuxième ligne s'obtient en tournant l'appareil d'un quart de tour, une moitié posée à plat.
-Le panneau du studio le dit quand l'appareil est plié en livre.
+Le panneau du studio le dit quand l'appareil est plié en livre ; une fois l'appareil tourné, il dit de masquer le
+panneau, qui occupe la moitié posée, pour que l'objet prenne le coin.
 
 La vue 3D garde la même identité SwiftUI dans toutes les dispositions : elle est déplacée et redimensionnée,
 jamais recréée. C'est la place réelle de la vue dans la fenêtre (`view.convert(bounds, to: nil)`) qui décide de la
