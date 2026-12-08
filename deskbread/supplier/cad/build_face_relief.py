@@ -77,6 +77,20 @@ def face_relief(h, base):
     return base.union(raised)
 
 
+def assembly_b2(body, out):
+    """B2 complet : corps + aimant N33 Ø6×1,5 (dessous nu, au ras de la base) + pastille SUS430 Ø9×0,3
+    + adhésif 3M 468MP 0,13 mm sous la pastille (côté téléphone). Hauteur totale 5,6 mm."""
+    magnet = cq.Workplane("XY").circle(C.MAG_D / 2).extrude(C.MAG_T)
+    disc = cq.Workplane("XY").workplane(offset=-C.DISC_T).circle(C.DISC_D / 2).extrude(C.DISC_T)
+    tape = cq.Workplane("XY").workplane(offset=-C.DISC_T - C.DISC_TAPE).circle(C.DISC_D / 2).extrude(C.DISC_TAPE)
+    asm = cq.Assembly(name="deskbread-B2-magnetic-H5.6")
+    asm.add(body, name="silicone_body", color=cq.Color(0.87, 0.95, 0.28))
+    asm.add(magnet, name="magnet_N33_D6x1.5", color=cq.Color(0.7, 0.7, 0.72))
+    asm.add(disc, name="steel_disc_SUS430_D9x0.3", color=cq.Color(0.45, 0.45, 0.48))
+    asm.add(tape, name="adhesive_3M_468MP_0.13", color=cq.Color(0.9, 0.9, 0.85))
+    asm.save(str(out / f"deskbread-B2-magnetic-assembly-H{C.NOMINAL:.1f}-face-relief.step"))
+
+
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     rep = {"relief_mm": RELIEF, "parts": {}}
@@ -86,6 +100,8 @@ def main(out):
     for name, hm, pocket in jobs:
         part = face_relief(hm, C.body(hm, pocket=pocket))
         C.export(part, out, name)
+        if pocket:
+            assembly_b2(part, out)
         bb = part.val().BoundingBox()
         rep["parts"][name] = {"moulded": hm, "volume_mm3": round(part.val().Volume(), 2),
                               "bbox": [round(bb.xlen, 3), round(bb.ylen, 3), round(bb.zlen, 3)],
