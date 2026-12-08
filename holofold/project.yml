@@ -1,0 +1,50 @@
+# HOLOFOLD : une vitrine en relief. La caméra avant suit l'œil du spectateur et l'image est redessinée à chaque instant
+# pour l'endroit exact d'où il regarde (projection hors axe). Sur un iPhone Duo à moitié plié, l'objet tient debout
+# dans le coin, à cheval sur le pli. Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+name: Holofold
+options:
+  bundleIdPrefix: com.padelup
+  developmentLanguage: en
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+targets:
+  Holofold:
+    type: application
+    platform: iOS
+    sources:
+      - path: Holofold
+    info:
+      path: Holofold/Info.plist
+      properties:
+        CFBundleDisplayName: Holofold
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
+        CFBundleAllowMixedLocalizations: true
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UIRequiresFullScreen: true
+        # 120 images par seconde sur les écrans qui le permettent : moins de retard entre la tête et l'image.
+        CADisableMinimumFrameDurationOnPhone: true
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: The front camera follows the position of your eyes to draw the scene in 3D. Images are analysed on the device, never recorded and never sent.
+        NSMotionUsageDescription: Without the camera, the tilt of the device moves the point of view.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.holofold
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DUO_SDK"
+    scheme: {}
