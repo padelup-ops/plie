@@ -2,7 +2,7 @@
 
 Variante proposée par le fournisseur : corps mat, visage poli brillant, même couleur.
 Les yeux et la bouche dépassent de RELIEF mm, en suivant la surface du dôme ;
-les deux reflets de chaque œil sont des creux qui redescendent au niveau du corps.
+le reflet de chaque œil est un creux qui redescendent au niveau du corps.
 Usage : python cad/build_face_relief.py files
 """
 import json, math, sys
@@ -15,6 +15,7 @@ import build_cad as C
 import build_spec as S
 
 RELIEF = 0.20
+HL_DX, HL_DY, HL_D = 0.15, 0.12, 0.40   # reflet rond dans chaque œil, en haut à droite
 
 
 def surface(h, a_deg):
@@ -71,9 +72,8 @@ def face_relief(h, base):
         part = shell.intersect(f)
         raised = part if raised is None else raised.union(part)
     for d in (-1, 1):
-        for v in (-1, 1):
-            # reflets du même côté pour les deux yeux, comme sur la fiche
-            raised = raised.cut(prism(h, d * S.EYE_DX, S.GL_DX, v * S.GL_DY, S.GL_W, S.GL_H))
+        # un seul reflet par œil : avec deux, la cloison entre eux ne faisait que 0,06 mm
+        raised = raised.cut(prism(h, d * S.EYE_DX, HL_DX, HL_DY, HL_D, HL_D))
     return base.union(raised)
 
 
