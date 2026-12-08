@@ -36,6 +36,8 @@ struct PerspectiveSettings: Equatable {
     var viewDistance: Float = 0.4
     /// Où est l'objectif par rapport au centre de l'écran (position nominale).
     var mount = SIMD2<Float>(0, 0)
+    /// Appareil à moitié plié : l'objectif est sur l'autre moitié que celle qui montre la scène.
+    var relay: CameraRelay?
 }
 
 /// Les yeux du spectateur dans le monde de la scène, pour l'image en cours.
@@ -82,15 +84,17 @@ struct DynamicPerspectiveEngine {
     /// Les yeux pour l'image qui commence.
     /// - `pivot` : le point autour duquel on regarde l'objet, dans le monde.
     /// - `now` : l'heure de l'appareil, pour savoir de quand date la mesure ; `dt` : le temps écoulé depuis l'image précédente.
+    /// - `calm` : les écrans viennent de changer ; la vue rejoint sa cible en douceur, sans saut.
     mutating func step(layout: Layout, lift: Float, pivot: SIMD3<Float>, settings: PerspectiveSettings,
-                       viewpoint: Viewpoint?, sample: TrackingSample?, now: TimeInterval, dt: Float) -> PerspectiveResult {
+                       viewpoint: Viewpoint?, sample: TrackingSample?, now: TimeInterval, dt: Float,
+                       calm: Bool = false) -> PerspectiveResult {
         let live = settings.enabled && viewpoint == nil ? sample : nil
         let lead = live.map { $0.source == .tilt ? 0 : DynamicPerspectiveEngine.lead(age: now - $0.timestamp) } ?? 0
         let goal = target(layout: layout, lift: lift, pivot: pivot, settings: settings, viewpoint: viewpoint, sample: live, lead: lead)
 
         // 1. Le milieu des yeux rejoint sa cible plus ou moins vite : le capteur 3D donne 60 mesures par seconde,
         // la caméra ordinaire 30, et il faut rester fluide entre deux mesures.
-        let speed: Float
+        var speed: Float
         if viewpoint != nil {
             speed = 12
         } else if let live {
@@ -98,6 +102,7 @@ struct DynamicPerspectiveEngine {
         } else {
             speed = 1.6
         }
+        if calm { speed = min(speed, 6) }
         var here = center ?? goal.center
         here += (goal.center - here) * (1 - exp(-dt * speed))
 
@@ -148,6 +153,25 @@ struct DynamicPerspectiveEngine {
             guard let s = sample else { return (middle + SIMD3<Float>(0, 0, settings.viewDistance), nil) }
             guard s.hasDistance else {
                 return (middle + SIMD3<Float>(s.offset.x * gain, s.offset.y * gain, settings.viewDistance), nil)
+            }
+            if let relay = settings.relay {
+                // L'objectif est sur l'autre moitié, repliée vers le spectateur. Le long du pli, la mesure se lit
+                // telle quelle ; en travers, elle tourne autour du pli avec cette moitié.
+                let pose = FoldGeometryEngine.pose(relay, stage: SIMD2<Float>(layout.width, layout.wallHeight))
+                var seen: SIMD3<Float>
+                switch relay.edge {
+                case .bottom:
+                    seen = pose.point(SIMD3<Float>(0, s.eyes.center.y + ahead.y, s.eyes.center.z))
+                    seen.x = (settings.anchored ? s.eyes.center.x : s.offset.x) + ahead.x
+                case .left, .right:
+                    seen = pose.point(SIMD3<Float>(s.eyes.center.x + ahead.x, 0, s.eyes.center.z))
+                    seen.y = (settings.anchored ? s.eyes.center.y : s.offset.y) + ahead.y
+                }
+                // La sensibilité joue autour de la place de repos, bien en face.
+                let rest = SIMD3<Float>(0, 0, settings.viewDistance)
+                var arm = rest + (seen - rest) * SIMD3<Float>(gain, gain, 1)
+                arm.z = max(0.15, min(1.2, arm.z))
+                return (middle + arm, pose.vector(s.eyes.half))
             }
             // Du repère de l'écran centré sur l'objectif au monde : l'objectif est soit là où la calibration d'un
             // toucher l'a placé (le point neutre), soit à sa position nominale sur l'appareil.

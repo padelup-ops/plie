@@ -1,5 +1,8 @@
 # HOLOFOLD : compile l'app, la lance sur un simulateur et capture les écrans. Les captures et les erreurs de
 # compilation sont rangées dans l'artefact « holofold-shots » du job.
+# Un mot entre crochets dans le message du commit raccourcit ou étend le job :
+#   [compilation] : compiler seulement ;  [tests] : compiler et lancer les tests, sans captures ;
+#   [duo] : captures sur l'iPhone et sur le simulateur iPhone Duo ;  [duo-seul] : sur l'iPhone Duo seulement.
 name: Holofold - compilation et captures
 
 on:
@@ -32,7 +35,7 @@ jobs:
     permissions:
       contents: read
     env:
-      DEVICES: ${{ inputs.devices || 'iphone' }}
+      DEVICES: ${{ inputs.devices || (contains(github.event.head_commit.message, '[duo-seul]') && 'duo') || (contains(github.event.head_commit.message, '[duo]') && 'iphone duo') || 'iphone' }}
       LANG_CODE: ${{ inputs.lang || 'fr' }}
     steps:
       - uses: actions/checkout@v5
@@ -55,6 +58,7 @@ jobs:
           rm -f shots/build.log
           grep -q "BUILD SUCCEEDED" shots/fin-build.txt
       - name: Capturer
+        if: ${{ !contains(github.event.head_commit.message, '[compilation]') && !contains(github.event.head_commit.message, '[tests]') }}
         run: |
           BID=com.padelup.holofold
           APP=$(find build -name "Holofold.app" -path "*iphonesimulator*" | head -1)
@@ -99,6 +103,26 @@ jobs:
           reglages|-shot settings
           guide|-shot guide
           accueil|-shot welcome
+          studio-ouvert|-shot planet -fold 180 -studio 1
+          studio-ouvert-plein-ecran|-shot controls -fold 180
+          studio-plie|-shot planet -fold 95 -studio 1 -diag 1
+          studio-plie-reglage|-shot calib -fold 95 -studio 1
+          coin-commandes|-shot controls -fold 95
+          accueil-plie|-shot welcome -fold 95
+          LIST
+          # Le simulateur iPhone Duo : nom | arguments | commande de charnière (outil duo-hinge) à passer avant le
+          # lancement. Ici aucune charnière n'est imposée à l'app (« -fold ») : c'est celle du simulateur qui parle.
+          cat > shots/ecrans-duo.txt <<'LIST'
+          depart|-shot planet -diag 1|
+          depart-commandes|-shot controls -diag 1|
+          ouvert|-shot planet -diag 1|open
+          ouvert-studio|-shot planet -studio 1 -diag 1|open
+          ouvert-commandes|-shot controls|open
+          ouvert-reglage|-shot calib -studio 1|open
+          ouvert-anaglyphe|-shot rocket -mode 2 -studio 1|open
+          ouvert-arrangement-systeme-1|-shot planet -studio 1 -arrange 1|open
+          ouvert-arrangement-systeme-2|-shot planet -studio 1 -arrange 2|open
+          ouvert-accueil|-shot welcome|open
           LIST
           # Lit un rapport de plantage (.ips) et n'en garde que l'essentiel : la cause et la pile du fil fautif.
           cat > "$RUNNER_TEMP/plantage.py" <<'PY'
@@ -143,20 +167,31 @@ jobs:
             if [ "$NAME" = duo ]; then
               # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
               [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
-              "$RUNNER_TEMP/hinge/scripts/duo-hinge" --help 2>&1 | head -30 >> shots/simulateur.txt || true
-              DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
-              sleep 3
+              # Ce que l'outil est et ce qu'il sait faire, pour pouvoir le relire : sa version, son mode d'emploi, son texte.
+              { echo "duo-hinge : version $(git -C "$RUNNER_TEMP/hinge" rev-parse HEAD 2>/dev/null)"; "$RUNNER_TEMP/hinge/scripts/duo-hinge" --help 2>&1 | head -60; } >> shots/simulateur.txt || true
+              head -c 60000 "$RUNNER_TEMP/hinge/scripts/duo-hinge" > shots/outil-duo-hinge.txt 2>/dev/null || true
+              ls -la "$RUNNER_TEMP/hinge" "$RUNNER_TEMP/hinge/scripts" > shots/outil-duo-fichiers.txt 2>&1 || true
+              # Ce que le simulateur lui-même propose pour la charnière et pour ses écrans.
+              { echo "--- simctl"; xcrun simctl help 2>&1 | grep -i -E "hinge|fold|posture|ui |io " ; echo "--- simctl ui"; xcrun simctl ui 2>&1 | head -40; echo "--- écrans"; xcrun simctl io "$UDID" enumerate 2>&1 | grep -i -E "display|class|port|size|scale" | head -60; } >> shots/simulateur.txt || true
             fi
             # Un premier lancement à blanc : sur un simulateur neuf il est lent, et la première capture sortait noire.
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot planet > /dev/null 2>&1 || true
             sleep 20
-            while IFS='|' read -r TITLE ARGS; do
+            local LIST=shots/ecrans.txt
+            [ "$NAME" = duo ] && LIST=shots/ecrans-duo.txt
+            while IFS='|' read -r TITLE ARGS HINGE; do
               TITLE=$(echo "$TITLE" | xargs)
               [ -z "$TITLE" ] && continue
               N=$((N+1))
               local FILE PID STATE SIZE
               FILE="shots/$NAME-$(printf %02d $N)-$TITLE"
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+              HINGE=$(echo "$HINGE" | xargs)
+              if [ "$NAME" = duo ] && [ -n "$HINGE" ]; then
+                # shellcheck disable=SC2086
+                { echo "charnière : $HINGE"; DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" $HINGE 2>&1 | tail -3; } >> shots/simulateur.txt || true
+                sleep 3
+              fi
               # shellcheck disable=SC2086
               PID=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" $ARGS 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
               sleep 9
@@ -178,7 +213,7 @@ jobs:
                 xcrun simctl io "$UDID" screenshot --display=primary --mask=black "$FILE-plus-tard.png" > /dev/null 2>>shots/erreurs-captures.txt || true
                 echo "$TITLE : plus tard, capture de $(stat -f %z "$FILE-plus-tard.png" 2>/dev/null || echo 0) octets" >> "shots/etat-$NAME.txt"
               fi
-            done < shots/ecrans.txt
+            done < "$LIST"
             xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Holofold"' --style compact 2>/dev/null | grep -i -E "error|fault|crash|SceneKit" | cut -c1-300 | tail -60 > "shots/journal-$NAME.txt" || true
             xcrun simctl shutdown "$UDID" || true
           }
@@ -199,7 +234,7 @@ jobs:
       # Les vérifications automatiques (géométrie, suivi, deux caméras, moteur) : sans caméra, avec des visages
       # simulés. Leur résultat est rangé dans tests.txt ; un échec n'empêche pas de récupérer les captures.
       - name: Tests automatiques
-        if: always()
+        if: ${{ always() && !contains(github.event.head_commit.message, '[compilation]') }}
         continue-on-error: true
         run: |
           mkdir -p shots

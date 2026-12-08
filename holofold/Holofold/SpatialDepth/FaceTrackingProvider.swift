@@ -78,6 +78,8 @@ final class ARKitFaceProvider: NSObject, FaceTrackingProvider, ARSessionDelegate
     let source = TrackingSource.depth
     var sink: ((ProviderEvent) -> Void)?
     var idle = false
+    /// Le type de la caméra à utiliser, quand ARKit en propose plusieurs (appareil à deux caméras avant).
+    var preferredType: String?
 
     private let session = ARSession()
     private let queue = DispatchQueue(label: "holofold.tracking.arkit", qos: .userInteractive)
@@ -102,6 +104,11 @@ final class ARKitFaceProvider: NSObject, FaceTrackingProvider, ARSessionDelegate
         // La lumière ambiante sert seulement à signaler une pièce trop sombre pour un bon suivi.
         config.isLightEstimationEnabled = true
         config.maximumNumberOfTrackedFaces = 1
+        // Parmi les formats qu'ARKit annonce lui-même, celui de la caméra qui regarde le spectateur.
+        if let preferredType,
+           let format = ARFaceTrackingConfiguration.supportedVideoFormats.first(where: { $0.captureDeviceType.rawValue == preferredType }) {
+            config.videoFormat = format
+        }
         return config
     }
 
@@ -172,6 +179,8 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
     var idle = false
     /// L'écart entre les yeux que l'on suppose pour en déduire la distance, en mètres.
     var interocular: Float = 0.063
+    /// L'identifiant de la caméra à utiliser ; `nil` : la caméra avant par défaut.
+    var cameraID: String?
 
     private let capture = AVCaptureSession()
     private let queue = DispatchQueue(label: "holofold.tracking.camera", qos: .userInitiated)
@@ -231,7 +240,9 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
 
     /// Sur la file de la caméra.
     private func configure() -> Bool {
-        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
+        // La caméra désignée pour l'écran en service, sinon la caméra avant par défaut.
+        let wanted = cameraID.flatMap { AVCaptureDevice(uniqueID: $0) }
+        guard let camera = wanted ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
               let input = try? AVCaptureDeviceInput(device: camera) else { return false }
         capture.beginConfiguration()
         defer { capture.commitConfiguration() }

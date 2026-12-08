@@ -38,6 +38,8 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     private var controls = DepthControls()
     private var settings = PerspectiveSettings()
     private var mount = SIMD2<Float>(0, 0)
+    private var relay: CameraRelay?
+    private var calmUntil: TimeInterval = 0
     private var pad = false
     private var stereo = false
     private var viewpoint: Viewpoint?
@@ -66,12 +68,22 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     // MARK: Ce que l'interface règle
 
     /// Les écrans. `mount` : la position nominale de l'objectif par rapport au centre de l'écran.
-    func set(layout new: Layout, mount newMount: SIMD2<Float>, pad isPad: Bool) {
+    /// `relay` : sur un appareil à moitié plié, l'objectif est sur l'autre moitié que celle qui montre la scène.
+    func set(layout new: Layout, mount newMount: SIMD2<Float>, pad isPad: Bool, relay newRelay: CameraRelay? = nil) {
         lock.lock()
         layout = new
         mount = newMount
         pad = isPad
+        relay = newRelay
         refresh()
+        lock.unlock()
+    }
+
+    /// Pendant `seconds` secondes, la vue rejoint sa place en douceur au lieu d'y sauter : à appeler quand les
+    /// écrans changent (appareil ouvert, plié, fermé), pour qu'il n'y ait pas de saut de perspective.
+    func soften(for seconds: TimeInterval) {
+        lock.lock()
+        calmUntil = CACurrentMediaTime() + seconds
         lock.unlock()
     }
 
@@ -125,6 +137,7 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
                                        dominant: tuning.eye, anchored: tuning.anchored,
                                        interocular: max(0.05, min(0.075, tuning.ipd)),
                                        viewDistance: controls.virtualCameraDistance * (pad ? 1.25 : 1), mount: mount)
+        settings.relay = relay
     }
 
     // MARK: À chaque image
@@ -199,8 +212,9 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
 
         // 3. Les yeux : la dernière mesure, quelle que soit la source, ramenée dans le monde de la scène.
         let pivot = scenes.pivot
+        let clock = CACurrentMediaTime()
         let seen = perspective.step(layout: layout, lift: lift, pivot: pivot, settings: settings, viewpoint: viewpoint,
-                                    sample: eyeSource?.currentSample(), now: CACurrentMediaTime(), dt: dt)
+                                    sample: eyeSource?.currentSample(), now: clock, dt: dt, calm: clock < calmUntil)
 
         // 4. Les caméras.
         let result = StereoRenderingEngine.frame(layout: layout, lift: lift, perspective: seen, controls: controls,

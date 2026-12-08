@@ -8,10 +8,13 @@ import UIKit
 @main
 struct HolofoldApp: App {
     @StateObject private var settings = Settings()
+    /// Le chef d'orchestre appartient à l'app, pas à une fenêtre : si le système remplace la fenêtre en passant
+    /// d'un écran à l'autre, la scène, l'objet exposé et sa rotation restent ce qu'ils étaient.
+    @StateObject private var show = Showcase()
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(show: show)
                 .environmentObject(settings)
                 .preferredColorScheme(.dark)
                 .statusBarHidden(true)
@@ -105,6 +108,17 @@ struct Tuning: Equatable, Codable {
     var swapAxes = false
     /// Sur l'iPhone Duo plié : la caméra avant est-elle sur la moitié relevée (et non sur celle posée à plat) ?
     var cameraOnWall = false
+    /// Sur l'iPhone Duo plié comme un livre : la caméra est-elle sur l'autre moitié que celle qui montre la scène ?
+    var cameraAcross = false
+    /// Les corrections ci-dessus (taille réelle, pli, axes, caméra, distance de vue) sont celles de l'écran en
+    /// service, dont voici le nom (`DisplayRole`). Celles des autres écrans de l'appareil attendent dans
+    /// `displays` : chaque écran a les siennes, aucun n'hérite de celles d'un autre.
+    var calibrationRole = DisplayRole.single.rawValue
+    var displays: [String: DisplayCalibration] = [:]
+    /// Sur l'écran intérieur d'un appareil pliable : le panneau de commandes est-il montré à côté de la scène ?
+    var studioPanel = true
+    /// Plié comme un livre : de quel côté va la scène (0 automatique, 1 à gauche, 2 à droite).
+    var bookSide = 0
     var exhibit = "planet"
     var welcomed = false
 
@@ -168,6 +182,11 @@ extension Tuning {
         take(.flipY, \.flipY)
         take(.swapAxes, \.swapAxes)
         take(.cameraOnWall, \.cameraOnWall)
+        take(.cameraAcross, \.cameraAcross)
+        take(.calibrationRole, \.calibrationRole)
+        take(.displays, \.displays)
+        take(.studioPanel, \.studioPanel)
+        take(.bookSide, \.bookSide)
         take(.exhibit, \.exhibit)
         take(.welcomed, \.welcomed)
         take(.tracking, \.tracking)
@@ -214,16 +233,18 @@ final class Settings: ObservableObject {
 
 // MARK: - La charnière de l'iPhone Duo
 
-/// La charnière du Duo : son angle en degrés (180 = à plat), ou `nil` sur un appareil qui n'en a pas.
+/// La charnière du Duo, telle que le système la décrit (`onHingeChange`, iOS 27.1) : son état (fermée, à moitié
+/// ouverte, ouverte à fond) et son angle en degrés (180 = à plat). Sur un appareil qui n'en a pas, ou sur un
+/// système plus ancien, rien n'est signalé et l'app se comporte comme sur un écran ordinaire.
 struct HingeReader: ViewModifier {
-    let action: (Double?) -> Void
+    let action: (HingeReading) -> Void
 
     @ViewBuilder
     func body(content: Content) -> some View {
         #if DUO_SDK
         if #available(iOS 27.1, *) {
             content.onHingeChange { _, context in
-                action(context.hinge?.angle.degrees)
+                action(HingeReader.reading(context.hinge))
             }
         } else {
             content
@@ -232,8 +253,60 @@ struct HingeReader: ViewModifier {
         content
         #endif
     }
+
+    #if DUO_SDK
+    @available(iOS 27.1, *)
+    static func reading(_ hinge: DeviceHinge?) -> HingeReading {
+        guard let hinge else { return .none }
+        let status: HingeStatus
+        if hinge.status == .closed {
+            status = .closed
+        } else if hinge.status == .partiallyOpen {
+            status = .partiallyOpen
+        } else if hinge.status == .fullyOpen {
+            status = .fullyOpen
+        } else {
+            status = .unknown
+        }
+        return HingeReading(status: status, degrees: hinge.angle.degrees)
+    }
+    #endif
 }
 
 extension View {
-    func onHinge(_ action: @escaping (Double?) -> Void) -> some View { modifier(HingeReader(action: action)) }
+    func onHinge(_ action: @escaping (HingeReading) -> Void) -> some View { modifier(HingeReader(action: action)) }
+}
+
+// MARK: - La fenêtre et ses zones réservées
+
+/// Lit ce que le système dit de la fenêtre : sa taille, ses marges, et les zones qu'il réserve (le pli, les
+/// éléments qui masquent l'écran). Les zones viennent de `GeometryProxy.reservedRegions` (iOS 27.1) ; avant, ou
+/// sur un appareil sans pli, il n'y en a pas.
+enum FoldSurfaceReader {
+    static func surface(_ proxy: GeometryProxy, rightToLeft: Bool) -> FoldSurface {
+        var surface = FoldSurface()
+        surface.size = proxy.size
+        let insets = proxy.safeAreaInsets
+        surface.safeArea = UIEdgeInsets(top: insets.top, left: rightToLeft ? insets.trailing : insets.leading,
+                                        bottom: insets.bottom, right: rightToLeft ? insets.leading : insets.trailing)
+        #if DUO_SDK
+        if #available(iOS 27.1, *) {
+            // Les zones inactives sont demandées aussi : appareil à plat, le pli ne sépare rien, mais on sait où il est.
+            let divisions = proxy.reservedRegions(kind: .division, options: [.includeInactive], layoutDirectionBehavior: .fixed)
+            surface.division = divisions.first.map(zone)
+            surface.occlusions = proxy.reservedRegions(kind: .occlusion, options: [], layoutDirectionBehavior: .fixed).map(zone)
+        }
+        #endif
+        return surface
+    }
+
+    #if DUO_SDK
+    @available(iOS 27.1, *)
+    private static func zone(_ region: ReservedRegion) -> ReservedZone {
+        let m = region.margins
+        return ReservedZone(frame: region.frame,
+                            margins: UIEdgeInsets(top: m.top, left: m.leading, bottom: m.bottom, right: m.trailing),
+                            active: region.isActive)
+    }
+    #endif
 }

@@ -89,8 +89,9 @@ final class SpatialDepthRenderer: NSObject, MTKViewDelegate {
     let device: MTLDevice
     /// La sortie en service. Remplaçable : c'est par là qu'une optique externe recevrait les deux images.
     var output: StereoOutput
-    /// L'écran est plié en deux : le mur en haut, le sol en bas, chacun avec ses deux images.
-    var split = false
+    /// L'écran est plié en deux : le mur en haut, le sol en bas, chacun avec ses deux images. C'est la fraction
+    /// de la hauteur où passe le pli, comptée depuis le haut ; `nil` : un seul écran.
+    var split: CGFloat?
     /// La part de la résolution gardée (moins de 1 quand l'appareil chauffe).
     var scale: Float = 1
     var options = StereoOptions() {
@@ -99,7 +100,11 @@ final class SpatialDepthRenderer: NSObject, MTKViewDelegate {
 
     private let engine: SpatialDepthEngine
     private let queue: MTLCommandQueue
+    /// SceneKit ne laisse qu'un petit nombre de rendus en attente par moteur de rendu (voir
+    /// `FoldAwareRenderer.rendersPerBuffer`). Chaque écran a donc le sien : le mur (ou l'écran entier) d'un côté,
+    /// le sol de l'autre. Celui du sol n'existe que tant que l'écran est plié.
     private let sceneRenderer: SCNRenderer
+    private var floorRenderer: SCNRenderer?
     private let screenOutput: ScreenStereoOutput
 
     /// Une image par œil et par écran, avec sa profondeur. Créées une fois, puis réutilisées tant que la taille
@@ -121,11 +126,15 @@ final class SpatialDepthRenderer: NSObject, MTKViewDelegate {
         self.engine = engine
         screenOutput = output
         self.output = output
+        sceneRenderer = SpatialDepthRenderer.makeRenderer(device: device, engine: engine)
+        super.init()
+    }
+
+    private static func makeRenderer(device: MTLDevice, engine: SpatialDepthEngine) -> SCNRenderer {
         let offscreen = SCNRenderer(device: device, options: nil)
         offscreen.scene = engine.scene
         offscreen.delegate = engine
-        sceneRenderer = offscreen
-        super.init()
+        return offscreen
     }
 
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -168,22 +177,33 @@ final class SpatialDepthRenderer: NSObject, MTKViewDelegate {
         SCNTransaction.flush()
 
         // 2. La scène, une fois par œil et par écran, chaque fois dans sa propre image.
-        let folded = split && frame.floorScreen != nil
-        let full = Double(size.height), top = folded ? (full / 2).rounded() : full
+        // Le pli coupe la surface là où le système le situe, pas forcément au milieu.
+        let zones = FoldAwareRenderer.viewports(size: size, split: frame.floorScreen != nil ? split : nil)
+        let folded = zones.lower != nil
+        let full = Double(size.height), top = Double(zones.upper.height)
         let wide = Double(size.width)
         let k = Double(max(0.5, min(1, scale)))
         let wall = output.targetSize(width: Int(wide * k), height: Int(top * k))
         guard let leftWall = target(0, width: max(4, wall.width), height: max(4, wall.height)),
               let rightWall = target(1, width: max(4, wall.width), height: max(4, wall.height)) else { return }
-        draw(engine.leftWallCamera, into: leftWall, buffer: buffer, at: begin)
-        draw(engine.rightWallCamera, into: rightWall, buffer: buffer, at: begin)
+        draw(engine.leftWallCamera, with: sceneRenderer, into: leftWall, buffer: buffer, at: begin)
+        draw(engine.rightWallCamera, with: sceneRenderer, into: rightWall, buffer: buffer, at: begin)
         var leftFloor: Target?, rightFloor: Target?
         if folded {
+            // Les deux images du sol passent par leur propre moteur de rendu : quatre rendus d'un même moteur
+            // dans un tampon pas encore envoyé bloqueraient le fil principal pour de bon.
+            let second = floorRenderer ?? SpatialDepthRenderer.makeRenderer(device: device, engine: engine)
+            floorRenderer = second
             let floor = output.targetSize(width: Int(wide * k), height: Int((full - top) * k))
             leftFloor = target(2, width: max(4, floor.width), height: max(4, floor.height))
             rightFloor = target(3, width: max(4, floor.width), height: max(4, floor.height))
-            if let leftFloor { draw(engine.leftFloorCamera, into: leftFloor, buffer: buffer, at: begin) }
-            if let rightFloor { draw(engine.rightFloorCamera, into: rightFloor, buffer: buffer, at: begin) }
+            if let leftFloor { draw(engine.leftFloorCamera, with: second, into: leftFloor, buffer: buffer, at: begin) }
+            if let rightFloor { draw(engine.rightFloorCamera, with: second, into: rightFloor, buffer: buffer, at: begin) }
+        } else if floorRenderer != nil {
+            // Écran déplié : les images du sol et leur moteur de rendu sont rendus au système.
+            floorRenderer = nil
+            targets[2] = nil
+            targets[3] = nil
         }
 
         // 3. La sortie : c'est seulement ici que les deux images se rejoignent, si le mode le demande.
@@ -211,9 +231,9 @@ final class SpatialDepthRenderer: NSObject, MTKViewDelegate {
         monitor.frame(at: begin, encode: CACurrentMediaTime() - begin)
     }
 
-    private func draw(_ camera: SCNNode, into target: Target, buffer: MTLCommandBuffer, at time: TimeInterval) {
-        sceneRenderer.pointOfView = camera
-        sceneRenderer.render(atTime: time, viewport: CGRect(x: 0, y: 0, width: target.width, height: target.height),
-                     commandBuffer: buffer, passDescriptor: target.pass)
+    private func draw(_ camera: SCNNode, with renderer: SCNRenderer, into target: Target, buffer: MTLCommandBuffer, at time: TimeInterval) {
+        renderer.pointOfView = camera
+        renderer.render(atTime: time, viewport: CGRect(x: 0, y: 0, width: target.width, height: target.height),
+                        commandBuffer: buffer, passDescriptor: target.pass)
     }
 }

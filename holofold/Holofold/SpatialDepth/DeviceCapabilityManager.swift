@@ -26,6 +26,10 @@ struct DeviceCapabilities {
     var densityVerified = false
     /// L'angle de la charnière est-il lisible sur cet appareil ?
     var hingeAPI = false
+    /// L'écran en service et la façon dont l'appareil est tenu (appareil pliable), ou rien.
+    var display: String?
+    /// La caméra retenue pour suivre le visage, et sur quoi repose ce choix.
+    var camera: String?
     var thermal = ProcessInfo.ThermalState.nominal
     var lowPower = false
     /// Un écran d'iPhone ou d'iPad n'a ni barrière de parallaxe ni réseau de lentilles : il ne peut pas envoyer
@@ -43,6 +47,11 @@ struct CapabilityLine: Identifiable {
 
 enum DeviceCapabilityManager {
     static func probe(screen: UIScreen) -> DeviceCapabilities {
+        probe(reading: DisplayReading(screen: screen, pad: UIDevice.current.userInterfaceIdiom == .pad))
+    }
+
+    /// `reading` : ce que le système dit de l'écran qui montre la fenêtre de l'app.
+    static func probe(reading: DisplayReading) -> DeviceCapabilities {
         var c = DeviceCapabilities()
         c.machine = ScreenCalibrationEngine.machine
         c.system = UIDevice.current.systemVersion
@@ -54,11 +63,10 @@ enum DeviceCapabilityManager {
             c.metal = true
             c.gpu = device.name
         }
-        c.maximumFramesPerSecond = screen.maximumFramesPerSecond
-        c.nativePixels = SIMD2<Float>(Float(screen.nativeBounds.width), Float(screen.nativeBounds.height))
-        c.nativeScale = Float(screen.nativeScale)
-        let density = ScreenCalibrationEngine.density(machine: c.machine, scale: c.nativeScale,
-                                                      pad: UIDevice.current.userInterfaceIdiom == .pad)
+        c.maximumFramesPerSecond = reading.maximumFramesPerSecond
+        c.nativePixels = reading.nativePixels
+        c.nativeScale = reading.nativeScale
+        let density = ScreenCalibrationEngine.density(machine: c.machine, scale: c.nativeScale, pad: reading.pad)
         c.pixelsPerInch = density.pixelsPerInch
         c.densityVerified = density.verified
         #if DUO_SDK
@@ -134,6 +142,20 @@ enum DeviceCapabilityManager {
                                    "The screen has no parallax barrier and no lenses: it shows the same picture to both eyes. True stereo needs red-cyan glasses, a viewer or a lenticular film.")),
             CapabilityLine(id: 8, title: T("Température", "Thermal state"), value: thermalName(c.thermal) + (c.lowPower ? " · " + T("économie d'énergie", "low power") : ""),
                            available: c.thermal == .nominal || c.thermal == .fair),
-        ]
+        ] + foldable(c)
+    }
+
+    /// Les lignes propres à un appareil pliable : l'écran en service et la caméra retenue.
+    private static func foldable(_ c: DeviceCapabilities) -> [CapabilityLine] {
+        var lines: [CapabilityLine] = []
+        if let display = c.display {
+            lines.append(CapabilityLine(id: 9, title: T("Écran en service", "Display in use"), value: display, available: true,
+                                        note: T("Le pli sert à la mise en page et à la géométrie du rendu. Ce n'est pas une optique : il ne sépare pas les images des deux yeux.",
+                                                "The fold is used for layout and render geometry. It is not an optical device: it does not separate the pictures of the two eyes.")))
+        }
+        if let camera = c.camera {
+            lines.append(CapabilityLine(id: 10, title: T("Caméra du suivi", "Tracking camera"), value: camera, available: true))
+        }
+        return lines
     }
 }

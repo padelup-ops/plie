@@ -157,13 +157,14 @@ final class Room {
         // seule, il est juste derrière elle et la dépasse un peu, au milieu, loin des bords ; un socle le monte à
         // hauteur du regard, comme dans une vitrine.
         var plinth: Float = 0
+        // Sa taille : celle que la fenêtre choisit, ou celle qui est imposée pour qu'il garde la même taille réelle
+        // d'un écran à l'autre (appareil pliable).
+        size = k.layout.resolvedObjectSize(frame: k.frame)
         if corner {
-            size = min(k.layout.floorDepth * 0.8, W * 0.62, k.layout.wallHeight * 0.8)
             // Avancé ou reculé, il reste sur la moitié posée à plat.
             let room = max(0, k.layout.floorDepth * 0.5 - size * 0.45)
             stand.simdPosition = p(0, 0, k.layout.floorDepth * 0.5 + max(-room, min(room, k.advance)))
         } else {
-            size = min(half * 2 * 0.72, top * 0.5, 0.09)
             plinth = max(0, top * 0.42 - size * 0.5)
             if plinth < 0.004 { plinth = 0 }
             // Avancé, il sort de l'écran ; reculé, il s'enfonce dans la pièce sans toucher le fond.
@@ -263,7 +264,8 @@ final class StageView: UIView {
     var onLayout: ((StageView) -> Void)?
 
     private let stage: SpatialDepthEngine
-    private var split = false
+    /// Où le pli traverse la vue : la fraction de sa hauteur, comptée depuis le haut. `nil` : il ne la traverse pas.
+    private var split: CGFloat?
     private var options = StereoOptions()
     private var rate = 120
     private var renderScale: Float = 1
@@ -300,6 +302,12 @@ final class StageView: UIView {
         arrange(split: split, options: options)
     }
 
+    /// La vue arrive dans une fenêtre, ou la fenêtre change d'écran : la taille réelle est à recalculer.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { onLayout?(self) }
+    }
+
     /// Cette vue sait-elle dessiner deux images séparées (une par œil) ?
     var canRenderStereo: Bool { StageView.hasMetal && !stereoFailed }
 
@@ -327,27 +335,33 @@ final class StageView: UIView {
         return true
     }
 
-    /// Dispose les vues. `split` : l'écran est plié en deux, le mur en haut, le sol en bas.
+    /// Dispose les vues. `split` : l'écran est plié en deux, le mur au-dessus du pli, le sol en dessous ; c'est
+    /// la fraction de la hauteur où passe le pli (`nil` : pas de pli dans la vue).
     /// Rend faux si le rendu en deux images était demandé mais n'a pas pu être mis en place.
     @discardableResult
-    func arrange(split now: Bool, options new: StereoOptions) -> Bool {
+    func arrange(split now: CGFloat?, options new: StereoOptions) -> Bool {
         split = now
         options = new
         let stereo = new.mode.isStereo && makeStereo()
-        let half = bounds.height / 2
-        wallView.frame = now ? CGRect(x: 0, y: 0, width: bounds.width, height: half) : bounds
-        floorView.frame = CGRect(x: 0, y: half, width: bounds.width, height: bounds.height - half)
+        let zones = FoldAwareRenderer.viewports(size: bounds.size, split: now)
+        let folded = zones.lower != nil
+        // Les vues changent de place d'un coup : une image étirée pendant un glissement trahirait l'illusion.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        wallView.frame = zones.upper
+        floorView.frame = zones.lower ?? CGRect(x: 0, y: bounds.height, width: bounds.width, height: 0)
+        CATransaction.commit()
         // Une seule des deux familles de vues dessine à la fois.
         wallView.isHidden = stereo
-        floorView.isHidden = stereo || !now
+        floorView.isHidden = stereo || !folded
         wallView.isPlaying = !stereo
-        floorView.isPlaying = !stereo && now
+        floorView.isPlaying = !stereo && folded
         wallView.rendersContinuously = !stereo
-        floorView.rendersContinuously = !stereo && now
+        floorView.rendersContinuously = !stereo && folded
         if let stereoView, let renderer {
             if stereo {
                 // Un point d'image de l'écran par point d'image dessiné, quel que soit le zoom d'affichage.
-                let native = window?.windowScene?.screen.nativeScale ?? UIScreen.main.nativeScale
+                let native = window?.windowScene?.screen.nativeScale ?? traitCollection.displayScale
                 if stereoView.contentScaleFactor != native { stereoView.contentScaleFactor = native }
                 if stereoView.frame != bounds { stereoView.frame = bounds }
                 renderer.options = new

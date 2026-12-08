@@ -29,24 +29,35 @@ struct LabeledSlider: View {
     }
 }
 
+/// Ce que le panneau du studio ajoute aux réglages du relief : ce qui, ailleurs, se fait depuis les commandes
+/// posées sur la scène.
+struct StudioActions {
+    let importModel: () -> Void
+    let guide: () -> Void
+}
+
 /// Tous les réglages du relief : le suivi, le mode de rendu, la profondeur, la calibration, et ce que l'appareil
 /// sait faire. Les valeurs en direct (yeux, cadence) sont relevées cinq fois par seconde, pas à chaque image.
+/// Avec `studio`, c'est le panneau du studio, à côté de la scène : il commence par le choix de l'objet.
 struct SpatialPanel: View {
     @EnvironmentObject private var settings: Settings
     @ObservedObject var show: Showcase
     @ObservedObject var diagnostics: TrackingDiagnostics
     let calibrate: () -> Void
+    let studio: StudioActions?
 
     @State private var capabilities = DeviceCapabilities()
 
-    init(show: Showcase, calibrate: @escaping () -> Void) {
+    init(show: Showcase, calibrate: @escaping () -> Void, studio: StudioActions? = nil) {
         self.show = show
         diagnostics = show.diagnostics
         self.calibrate = calibrate
+        self.studio = studio
     }
 
     var body: some View {
         Form {
+            if let studio { sceneSection(studio) }
             trackingSection
             modeSection
             depthSection
@@ -54,16 +65,71 @@ struct SpatialPanel: View {
             diagnosticSection
             deviceSection
         }
-        .navigationTitle(T("Relief et suivi", "Depth and tracking"))
+        .navigationTitle(studio == nil ? T("Relief et suivi", "Depth and tracking") : "Foldable Spatial Studio")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             diagnostics.retain()
             capabilities = show.capabilities()
         }
         .onDisappear { diagnostics.release() }
+        // L'appareil a été ouvert, plié ou fermé : ce qu'il sait faire est redemandé au système.
+        .onChange(of: show.fold) { _, _ in capabilities = show.capabilities() }
     }
 
     private func percent(_ v: Float) -> String { "\(Int((v * 100).rounded())) %" }
+
+    // MARK: La scène (panneau du studio)
+
+    private func sceneSection(_ studio: StudioActions) -> some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Gallery.all) { item in
+                        exhibit(item.name, item.symbol, id: item.id)
+                    }
+                    if Gallery.hasModel {
+                        exhibit(T("Mon modèle", "My model"), "cube.fill", id: Gallery.imported)
+                    }
+                }
+            }
+            Button { studio.importModel() } label: {
+                Label(T("Importer un modèle", "Import a model"), systemImage: "square.and.arrow.down")
+            }
+            Button { show.recenter() } label: {
+                Label(T("Recentrer", "Recentre"), systemImage: "scope")
+            }
+            Toggle(T("Tournage (point de vue fixe)", "Filming (fixed viewpoint)"), isOn: $show.filming)
+            if show.fold.posture == .book {
+                Picker(T("Côté de la scène", "Side of the scene"), selection: $settings.tuning.bookSide) {
+                    Text(T("Automatique", "Automatic")).tag(0)
+                    Text(T("Gauche", "Left")).tag(1)
+                    Text(T("Droite", "Right")).tag(2)
+                }
+            }
+            Button { studio.guide() } label: {
+                Label(T("Guide d'installation", "Setup guide"), systemImage: "questionmark.circle")
+            }
+        } header: {
+            Text(T("Scène", "Scene"))
+        } footer: {
+            if !show.displayLine.isEmpty { Text(show.displayLine) }
+        }
+    }
+
+    private func exhibit(_ title: String, _ symbol: String, id: String) -> some View {
+        let on = settings.tuning.exhibit == id
+        return Button {
+            settings.tuning.exhibit = id
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(on ? Color.black : Color.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(on ? Color.white : Color.secondary.opacity(0.22), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
 
     // MARK: Le suivi
 
@@ -191,6 +257,13 @@ struct SpatialPanel: View {
             Button(T("Recentrer : je suis bien en face", "Recentre: I am right in front")) { show.recenter() }
             Button(T("Régler le pli et la taille réelle", "Adjust the fold and the true size")) { calibrate() }
             Button(T("Réinitialiser la calibration", "Reset calibration"), role: .destructive) { resetCalibration() }
+            if show.fold.role != .single {
+                // Chaque écran a ses corrections : régler l'un ne touche pas à l'autre.
+                Text(TF("Écran en cours de réglage : %@. La taille réelle, le pli et les axes se règlent écran par écran.",
+                        "Display being adjusted: %@. True size, fold and axes are set display by display.", show.fold.role.name))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         } header: {
             Text(T("Calibration", "Calibration"))
         } footer: {
@@ -207,6 +280,7 @@ struct SpatialPanel: View {
         settings.tuning.flipY = false
         settings.tuning.swapAxes = false
         settings.tuning.cameraOnWall = false
+        settings.tuning.cameraAcross = false
         settings.tuning.ipd = 0.063
         settings.tuning.anchored = false
         show.recenter()
@@ -344,11 +418,13 @@ private struct EyeRows: View {
 struct DiagnosticsOverlay: View {
     @ObservedObject var diagnostics: TrackingDiagnostics
     let mode: RenderMode
+    /// L'écran en service et la caméra du suivi, relus à chaque rafraîchissement du diagnostic.
+    var device: () -> [String] = { [] }
 
     var body: some View {
         let snapshot = diagnostics.snapshot
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(lines(snapshot).enumerated()), id: \.offset) { _, line in
+            ForEach(Array((device() + lines(snapshot)).enumerated()), id: \.offset) { _, line in
                 Text(line)
             }
             if let frame = snapshot.frame {
@@ -429,13 +505,17 @@ struct RigDiagram: View {
             let right = screen.local(stereo ? frame.stereo.right : frame.tracked.right)
             let reach = CGFloat(max(0.2, max(left.z, right.z))) + 0.02
             let across = max(width * 1.5, CGFloat(max(abs(left.x), abs(right.x))) * 2 + 0.06)
-            let scale = min(size.width / across, size.height / (far + reach))
+            // Un téléphone est étroit et on le regarde de loin : à la même échelle dans les deux sens, l'écran ne
+            // ferait que quelques points de large. La largeur est donc étirée (quatre fois au plus) ; les droites
+            // restent des droites, et elles passent toujours par les bords de l'écran.
+            let deep = size.height / (far + reach)
+            let wide = min(size.width / across, deep * 4)
             func at(_ x: CGFloat, _ z: CGFloat) -> CGPoint {
-                CGPoint(x: size.width / 2 + x * scale, y: far * scale + z * scale)
+                CGPoint(x: size.width / 2 + x * wide, y: far * deep + z * deep)
             }
 
             // L'étendue de la scène, devant et derrière l'écran.
-            let band = CGRect(x: size.width / 2 - width / 2 * scale, y: 0, width: width * scale, height: (far + front) * scale)
+            let band = CGRect(x: size.width / 2 - width / 2 * wide, y: 0, width: width * wide, height: (far + front) * deep)
             canvas.fill(Path(band), with: .color(.white.opacity(0.1)))
 
             // Le champ de vision de chaque œil : les deux droites qui passent par les bords de l'écran.

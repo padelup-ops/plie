@@ -105,6 +105,16 @@ final class HeadTrackingEngine: EyeSampleSource {
     }
     /// Vrai : on n'essaie pas ARKit, on prend tout de suite la caméra ordinaire.
     var prefersCamera = false
+    /// La caméra à utiliser, choisie par `AdaptiveCameraManager` : celle qui regarde le spectateur sur l'écran en
+    /// service. `nil` : la caméra avant par défaut. Si elle change pendant le suivi, le suivi repart de zéro sur
+    /// la nouvelle (jamais deux caméras à la fois).
+    var camera: CameraChoice? {
+        didSet {
+            guard running, mode == .face || mode == .camera || mode == .tilt,
+                  oldValue?.uniqueID != camera?.uniqueID || oldValue?.depth != camera?.depth else { return }
+            restart()
+        }
+    }
     /// Un scénario : le suivi ne regarde plus la caméra, il rejoue un visage simulé.
     var simulation: SimulatedFaceProvider.Script? {
         didSet {
@@ -253,11 +263,16 @@ final class HeadTrackingEngine: EyeSampleSource {
     }
 
     private func startCameraTracking() {
-        if ARKitFaceProvider.isSupported, !prefersCamera { startFace() } else { startCamera() }
+        // Le suivi en 3D d'ARKit n'est tenté que s'il sait travailler avec la caméra retenue. Sans choix exprimé,
+        // on fait comme sur un appareil ordinaire : ARKit s'il est annoncé.
+        let depth = camera?.depth ?? true
+        if ARKitFaceProvider.isSupported, !prefersCamera, depth { startFace() } else { startCamera() }
     }
 
     private func startFace() {
-        use(ARKitFaceProvider(), mode: .face, profile: .depth)
+        let face = ARKitFaceProvider()
+        face.preferredType = camera?.type
+        use(face, mode: .face, profile: .depth)
         // Si ARKit n'a toujours vu personne au bout de quelques secondes, on passe à la caméra ordinaire.
         watchdog?.invalidate()
         watchdog = Timer.scheduledTimer(withTimeInterval: 3.5, repeats: false) { [weak self] _ in
@@ -272,9 +287,10 @@ final class HeadTrackingEngine: EyeSampleSource {
     private func startCamera() {
         watchdog?.invalidate()
         watchdog = nil
-        let camera = VisionFaceProvider()
-        camera.interocular = interocular
-        use(camera, mode: .camera, profile: .image)
+        let vision = VisionFaceProvider()
+        vision.interocular = interocular
+        vision.cameraID = camera?.uniqueID
+        use(vision, mode: .camera, profile: .image)
     }
 
     private func startTilt() {

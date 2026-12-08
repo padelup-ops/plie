@@ -7,6 +7,12 @@ final class Showcase: ObservableObject {
     let engine = SpatialDepthEngine()
     let tracker = HeadTrackingEngine()
     let diagnostics = TrackingDiagnostics()
+    /// L'appareil pliable : quel écran, quelle posture, où passe le pli.
+    let device = FoldableDeviceManager()
+    /// La caméra qui regarde le spectateur, sur l'écran en service.
+    let cameras = AdaptiveCameraManager()
+    /// Ce qu'il faut refaire, et dans quel ordre, quand l'appareil s'ouvre, se plie ou se ferme.
+    let transitions = FoldTransitionCoordinator()
     weak var view: StageView?
 
     @Published private(set) var mode: HeadTrackingEngine.Mode = .none
@@ -27,10 +33,20 @@ final class Showcase: ObservableObject {
     @Published private(set) var geometry = ScreenGeometry()
     /// Le panneau de diagnostic est-il affiché par-dessus la scène ?
     @Published private(set) var showsDiagnostics = false
+    /// L'état de l'appareil pliable. Il ne change que par paliers (autre écran, autre posture), jamais à chaque
+    /// degré de la charnière : l'interface ne se redessine pas pendant qu'on plie.
+    @Published private(set) var fold = FoldState()
+    /// L'écran en service, sa taille et d'où vient le chiffre, en une ligne.
+    @Published private(set) var displayLine = ""
+
+    /// L'app vient de changer d'écran : les réglages doivent passer à la calibration de cet écran. Rend les
+    /// réglages une fois passés, ou `nil` s'il n'y a rien à changer.
+    var adoptCalibration: ((DisplayRole) -> Tuning?)?
+    /// Le profil de l'écran en service, refait à chaque mise en place des écrans.
+    private(set) var profile: (any FoldableDisplayProfile)?
 
     private(set) var tuning = Tuning()
     private var shown = ""
-    private var hinge: Double?
     private var running = false
     private var stereo = false
     private var lastSeen = CACurrentMediaTime()
@@ -64,12 +80,25 @@ final class Showcase: ObservableObject {
         center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.pace()
         }
+        // L'appareil pliable. Un changement d'état passe par le coordinateur, qui refait dans l'ordre la
+        // calibration, la géométrie et le suivi ; un simple mouvement de la charnière ne refait que la géométrie.
+        device.onState = { [weak self] state in self?.foldChanged(state) }
+        device.onAngle = { [weak self] in self?.relayout() }
+        transitions.adoptCalibration = { [weak self] role in
+            guard let self, let next = self.adoptCalibration?(role) else { return }
+            self.apply(next, relayout: false)
+        }
+        transitions.relayout = { [weak self] in self?.relayout() }
+        transitions.recenter = { [weak self] in self?.tracker.recenter() }
+        transitions.restartTracking = { [weak self] in self?.tracker.restart() }
+        transitions.soften = { [weak self] seconds in self?.engine.soften(for: seconds) }
+        cameras.onChange = { [weak self] choice in self?.tracker.camera = choice }
         #if DEBUG
         // Pour les captures d'écran : « -fold 95 » plie l'écran, « -view 20,50,42 » fixe le point de vue (tour et
         // hauteur en degrés, distance en centimètres), « -mode 2 » choisit le mode de rendu, « -sim sway » rejoue un
         // visage simulé, « -diag 1 » montre le diagnostic.
         let defaults = UserDefaults.standard
-        if let fold = defaults.string(forKey: "fold").flatMap({ Double($0) }) { hinge = fold }
+        if let fold = defaults.string(forKey: "fold").flatMap({ Double($0) }) { device.force(degrees: fold) }
         if let parts = defaults.string(forKey: "view")?.split(separator: ",").compactMap({ Float($0) }), parts.count == 3 {
             debugView = Viewpoint(turn: parts[0] * .pi / 180, rise: parts[1] * .pi / 180, distance: parts[2] / 100)
             engine.set(viewpoint: debugView)
@@ -117,6 +146,10 @@ final class Showcase: ObservableObject {
     private func doze() {
         tracker.heartbeat()
         let now = CACurrentMediaTime()
+        // Après un changement d'écran, un suivi resté sans caméra est relancé (la caméra a pu être indisponible
+        // le temps de la bascule).
+        transitions.recover(now: now, wanted: tuning.tracking && tracker.simulation == nil,
+                            cameraLess: mode == .tilt || mode == .none)
         let watching = mode == .face || mode == .camera
         let quiet = watching && !seen && !filming && now - lastSeen > 45 && now - lastTouch > 45
         guard quiet != asleep else { return }
@@ -136,9 +169,10 @@ final class Showcase: ObservableObject {
     /// La cadence de dessin, selon l'écran, la température, la batterie et la veille.
     private func pace() {
         guard let view else { return }
-        let screen = view.window?.windowScene?.screen ?? UIScreen.main
+        // La cadence la plus haute est celle de l'écran qui montre la fenêtre, pas d'un écran « principal ».
+        let maximum = view.window?.windowScene?.screen.maximumFramesPerSecond ?? 60
         let info = ProcessInfo.processInfo
-        let rate = DeviceCapabilityManager.frameRate(maximum: screen.maximumFramesPerSecond, thermal: info.thermalState,
+        let rate = DeviceCapabilityManager.frameRate(maximum: maximum, thermal: info.thermalState,
                                                      lowPower: info.isLowPowerModeEnabled, asleep: asleep)
         view.setFrameRate(rate, scale: DeviceCapabilityManager.renderScale(thermal: info.thermalState))
         engine.monitor.set(target: rate)
@@ -152,7 +186,7 @@ final class Showcase: ObservableObject {
 
     // MARK: Réglages
 
-    func apply(_ new: Tuning) {
+    func apply(_ new: Tuning, relayout again: Bool = true) {
         var wanted = new
         if let debugMode { wanted.mode = debugMode }
         if let debugScript { wanted.simulation = debugScript }
@@ -166,7 +200,7 @@ final class Showcase: ObservableObject {
         tracker.simulation = SimulatedFaceProvider.Script(rawValue: wanted.simulation)
         follow()
         keepAwake()
-        relayout()
+        if again { relayout() }
     }
 
     /// Montre un objet. Il est construit en double : le vrai, et son reflet dans le sol.
@@ -186,49 +220,122 @@ final class Showcase: ObservableObject {
         tracker.recenter()
     }
 
+    /// Ce que le système dit de l'écran qui montre la fenêtre. Tant que la vue n'est dans aucune fenêtre, on ne
+    /// sait que l'échelle annoncée à la vue : aucun écran « principal » n'est supposé.
+    private func reading(for view: UIView) -> DisplayReading {
+        let pad = view.traitCollection.userInterfaceIdiom == .pad
+        if let screen = view.window?.windowScene?.screen { return DisplayReading(screen: screen, pad: pad) }
+        var reading = DisplayReading()
+        reading.nativeScale = Float(view.traitCollection.displayScale)
+        reading.pad = pad
+        return reading
+    }
+
     /// Ce que cet appareil sait faire, demandé au système à l'instant.
     func capabilities() -> DeviceCapabilities {
-        DeviceCapabilityManager.probe(screen: view?.window?.windowScene?.screen ?? UIScreen.main)
+        var found = DeviceCapabilityManager.probe(reading: view.map { reading(for: $0) } ?? DisplayReading())
+        if device.hinge.present {
+            var line = fold.role.name + " · " + fold.posture.name
+            if let angle = device.angle { line += String(format: " · %.0f°", angle) }
+            if let fold = fold.fold, !fold.measured { line += " · " + T("pli supposé au milieu", "fold assumed in the middle") }
+            found.display = line
+        }
+        if cameras.choice.basis != .none || device.hinge.present { found.camera = cameras.summary }
+        return found
+    }
+
+    /// Pour le diagnostic posé sur la scène : l'écran en service, le pli et la caméra du suivi, tels qu'ils sont
+    /// à l'instant.
+    var deviceLines: [String] {
+        var out: [String] = []
+        if device.hinge.present {
+            var line = "ÉCRAN  " + fold.role.name + " · " + fold.posture.name
+            if let angle = device.angle { line += String(format: " · %.0f°", angle) }
+            out.append(line)
+            if let f = fold.fold {
+                out.append("       pli " + (f.axis == .horizontal ? "horizontal" : "vertical")
+                           + String(format: " à %.0f pt · ", Double(f.position))
+                           + (f.measured ? "zone du système" : "supposé au milieu")
+                           + " · \(transitions.count) transition(s)")
+            }
+        }
+        out.append("CAMÉRA " + cameras.summary)
+        return out
     }
 
     // MARK: Les écrans
 
-    func setHinge(_ angle: Double?) {
-        #if DEBUG
-        if UserDefaults.standard.string(forKey: "fold") != nil { return }
-        #endif
-        hinge = angle
-        relayout()
+    /// La charnière a bougé (`onHingeChange`).
+    func setHinge(_ reading: HingeReading) {
+        device.update(hinge: reading)
     }
 
-    /// La taille réelle des écrans et le mode de rendu, à refaire quand la vue change de taille, quand la charnière
-    /// bouge ou quand un réglage change.
+    /// La fenêtre a changé : sa taille, ses marges ou ses zones réservées.
+    func setSurface(_ surface: FoldSurface) {
+        device.update(surface: surface)
+    }
+
+    /// L'état de l'appareil pour une fenêtre donnée, sans rien modifier : la mise en page le demande pendant
+    /// qu'elle se calcule.
+    func foldState(for surface: FoldSurface) -> FoldState {
+        device.resolve(surface: surface)
+    }
+
+    /// L'appareil a changé d'état : le coordinateur refait ce qui dépend de l'écran, dans l'ordre, puis
+    /// l'interface est prévenue.
+    private func foldChanged(_ state: FoldState) {
+        transitions.move(to: state, now: CACurrentMediaTime())
+        if fold != state { fold = state }
+    }
+
+    /// La taille réelle des écrans et le mode de rendu, à refaire quand la vue change de taille ou de place, quand
+    /// la charnière bouge ou quand un réglage change. Rien de la scène n'est reconstruit ici : l'objet, sa
+    /// rotation et les réglages de profondeur restent ce qu'ils sont.
     func relayout() {
         guard let view, view.bounds.width > 1, view.bounds.height > 1 else { return }
-        let screen = view.window?.windowScene?.screen ?? UIScreen.main
-        let orientation = view.window?.windowScene?.interfaceOrientation ?? .portrait
-        let found = ScreenCalibrationEngine.geometry(bounds: view.bounds.size, safeArea: view.safeAreaInsets, screen: screen,
-                                                     orientation: orientation, trim: tuning.scale, hinge: hinge)
-        let folded = ScreenCalibrationEngine.isFolded(found)
+        let orientation = view.window?.windowScene?.effectiveGeometry.interfaceOrientation ?? .portrait
+        let seen = reading(for: view)
+        let state = device.state
+        let hinge = device.angle
+        // 1. Où est la vue dans la fenêtre, et ce que le pli lui fait.
+        let frame = view.window == nil ? view.bounds : view.convert(view.bounds, to: nil)
+        let window = device.surface.size.width > 1 ? device.surface.size : (view.window?.bounds.size ?? view.bounds.size)
+        let stage = FoldGeometryEngine.stage(frame: frame, in: window, state: state)
+        // 2. La taille réelle, avec la dalle et la calibration de l'écran en service.
+        let measure = MultiDisplayCalibrationEngine.measure(bounds: view.bounds.size, safeArea: view.safeAreaInsets, reading: seen,
+                                                            orientation: orientation, machine: device.machine, role: state.role,
+                                                            trim: tuning.scale, hinge: hinge)
+        let found = measure.geometry
+        let folded = stage.split != nil
+        // 3. Le mode de rendu, puis la projection.
         let verdict = RenderingModeManager.resolve(requested: RenderMode(rawValue: tuning.mode) ?? .dynamic,
                                                    folded: folded, metal: view.canRenderStereo)
         let options = StereoOptions(tuning: tuning, mode: verdict.mode)
-        let layout = ScreenCalibrationEngine.layout(found, hingeTrim: tuning.hingeTrim,
-                                                    halved: RenderingModeManager.halvesWindow(options))
-        engine.set(layout: layout, mount: found.cameraMount, pad: UIDevice.current.userInterfaceIdiom == .pad)
+        let layout = FoldGeometryEngine.layout(found, stage: stage, hinge: hinge, hingeTrim: tuning.hingeTrim,
+                                               halved: RenderingModeManager.halvesWindow(options), objectSize: device.objectSize)
+        let relay = FoldGeometryEngine.relay(stage: stage, hinge: hinge, hingeTrim: tuning.hingeTrim,
+                                             pointsPerMeter: found.pointsPerMeter, cameraOnWall: tuning.cameraOnWall,
+                                             cameraAcross: tuning.cameraAcross)
+        engine.set(layout: layout, mount: found.cameraMount, pad: seen.pad, relay: relay)
         if verdict.mode.isStereo != stereo {
             stereo = verdict.mode.isStereo
             engine.set(stereo: stereo)
         }
-        if !view.arrange(split: folded, options: options) {
+        // 4. Le rendu : une zone de dessin par moitié d'écran, coupées là où passe le pli.
+        if !view.arrange(split: stage.split, options: options) {
             // Le rendu en deux images n'a pas pu démarrer : on refait le calcul, qui retombera sur la vue unique.
             relayout()
             return
         }
         pace()
-        tracker.fromBelow = folded && !tuning.cameraOnWall
+        // 5. Le suivi : comment la caméra voit le visage.
+        tracker.fromBelow = (folded && !tuning.cameraOnWall) || relay?.edge == .bottom
         tracker.orientation = orientation
-        if folded != corner || found != geometry || verdict.mode != renderMode || verdict.reason != modeNote {
+        let made = MultiDisplayCalibrationEngine.profile(state: state, stage: stage, measure: measure, usable: frame, layout: layout,
+                                                         calibration: MultiDisplayCalibrationEngine.working(tuning), hinge: hinge)
+        profile = made
+        let line = made.summary
+        if folded != corner || found != geometry || verdict.mode != renderMode || verdict.reason != modeNote || line != displayLine {
             // Hors de la mise en page en cours : l'interface se redessine au tour suivant.
             DispatchQueue.main.async {
                 let changed = self.corner != folded
@@ -237,6 +344,7 @@ final class Showcase: ObservableObject {
                 self.pointsPerMeter = found.pointsPerMeter
                 self.renderMode = verdict.mode
                 self.modeNote = verdict.reason
+                self.displayLine = line
                 if changed { self.applyViewpoint(reset: true) }
             }
         }
@@ -246,7 +354,8 @@ final class Showcase: ObservableObject {
 
     private func applyViewpoint(reset: Bool) {
         if reset {
-            viewpoint = corner ? Viewpoint(turn: 0, rise: 0.87, distance: 0.42) : Viewpoint(turn: 0, rise: 0, distance: 0.4)
+            // La place de repos de la caméra virtuelle est celle du profil de l'écran en service.
+            viewpoint = profile?.rest ?? (corner ? Viewpoint(turn: 0, rise: 0.87, distance: 0.42) : Viewpoint(turn: 0, rise: 0, distance: 0.4))
         }
         if let debugView {
             engine.set(viewpoint: debugView)
@@ -283,6 +392,9 @@ struct StageHost: UIViewRepresentable {
         let view = StageView(stage: show.engine)
         show.view = view
         view.onLayout = { [weak show] _ in show?.relayout() }
+        // Les caméras sont cherchées par rapport à cette vue : celle qui regarde le spectateur dépend de l'écran
+        // sur lequel elle se trouve.
+        show.cameras.attach(to: view)
         return view
     }
 

@@ -7,8 +7,9 @@ import UniformTypeIdentifiers
 /// posé sur l'image rappelle que c'est un écran, et l'illusion tombe.
 struct RootView: View {
     @EnvironmentObject private var settings: Settings
-    @StateObject private var show = Showcase()
+    @ObservedObject var show: Showcase
     @Environment(\.scenePhase) private var phase
+    @Environment(\.layoutDirection) private var direction
 
     @State private var controls = true
     @State private var pinned = false
@@ -19,34 +20,38 @@ struct RootView: View {
     @State private var hideTask: Task<Void, Never>?
     @State private var lastDrag = CGSize.zero
     @State private var pinchFrom: Float?
+    /// Pour les captures : le panneau du studio imposé (montré ou caché), et une disposition du système à l'essai.
+    @State private var forcedPanel: Bool?
+    @State private var systemArrangement = 0
+
+    init(show: Showcase) {
+        self.show = show
+    }
 
     enum Sheet: String, Identifiable {
         case settings, guide, spatial
         var id: String { rawValue }
     }
 
+    /// Le spectateur veut-il le panneau de commandes à côté de la scène ? Il n'est proposé que sur l'écran
+    /// intérieur d'un appareil pliable : c'est la mise en page qui en décide.
+    private var wantsPanel: Bool {
+        guard settings.tuning.welcomed else { return false }
+        return forcedPanel ?? settings.tuning.studioPanel
+    }
+
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            StageHost(show: show).ignoresSafeArea()
-            if show.showsDiagnostics {
-                DiagnosticsOverlay(diagnostics: show.diagnostics, mode: show.renderMode)
-            }
-            Color.clear
-                .contentShape(Rectangle())
-                .ignoresSafeArea()
-                .gesture(drag)
-                .simultaneousGesture(pinch)
-                .onTapGesture { toggleControls() }
-            if !settings.tuning.welcomed {
-                WelcomeView { begin() }
-            } else if calibrating {
-                CalibrationPanel(show: show) { endCalibration() }
-            } else if controls {
-                ControlsView(show: show, open: { sheet = $0 }, importModel: { importing = true }, touched: { scheduleHide() })
-                    .transition(.opacity)
-            }
+        // La mise en page part de la fenêtre réelle : sa taille, ses marges et les zones que le système réserve
+        // (le pli). Aucune taille d'écran n'est écrite en dur.
+        GeometryReader { proxy in
+            let surface = FoldSurfaceReader.surface(proxy, rightToLeft: direction == .rightToLeft)
+            let plan = SpatialLayoutEngine.plan(surface: surface, state: show.foldState(for: surface),
+                                                wantsPanel: wantsPanel, side: settings.tuning.bookSide)
+            studio(plan, surface: surface)
+                .onAppear { show.setSurface(surface) }
+                .onChange(of: surface) { _, new in show.setSurface(new) }
         }
+        .ignoresSafeArea()
         .onHinge { show.setHinge($0) }
         .onAppear { appear() }
         .onChange(of: settings.tuning) { old, new in
@@ -100,6 +105,81 @@ struct RootView: View {
         }
     }
 
+    // MARK: Le studio
+
+    /// La scène, le panneau de commandes s'il y en a un, et ce qui passe par-dessus la scène. La vue 3D garde la
+    /// même place dans la hiérarchie quelle que soit la disposition : ouvrir, plier ou fermer l'appareil la
+    /// déplace et la redimensionne, sans jamais la recréer.
+    private func studio(_ plan: SpatialPlan, surface: FoldSurface) -> some View {
+        // Ce qui s'écrit par-dessus la scène reste hors des marges du système.
+        let clear = plan.stage.intersection(CGRect(origin: .zero, size: surface.size).inset(by: surface.safeArea))
+        return ZStack(alignment: .topLeading) {
+            Color.black
+            StudioContainer(plan: plan, system: systemArrangement) {
+                StageHost(show: show)
+            } panel: {
+                sidePanel
+            }
+            if show.showsDiagnostics {
+                DiagnosticsOverlay(diagnostics: show.diagnostics, mode: show.renderMode, device: { show.deviceLines })
+                    .placed(in: clear)
+            }
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(drag)
+                .simultaneousGesture(pinch)
+                .onTapGesture { toggleControls() }
+                .placed(in: plan.stage)
+            if !settings.tuning.welcomed {
+                Color.black.opacity(0.78)
+                WelcomeView { begin() }
+                    .placed(in: plan.controls)
+            } else if calibrating {
+                if plan.kind == .overlay {
+                    CalibrationPanel(show: show) { endCalibration() }
+                        .placed(in: plan.controls)
+                }
+            } else if controls {
+                // L'état du suivi se lit en haut de la scène ; ce qui se touche va là où la mise en page le
+                // permet, jamais sur le pli. Avec le panneau du studio à côté, il n'y a rien d'autre à toucher ici.
+                ControlsView(show: show, part: .notices, studio: nil,
+                             open: { sheet = $0 }, importModel: { importing = true }, touched: { scheduleHide() })
+                    .allowsHitTesting(false)
+                    .placed(in: clear)
+                    .transition(.opacity)
+                if plan.kind == .overlay {
+                    ControlsView(show: show, part: .actions, studio: plan.panelAvailable ? { showPanel() } : nil,
+                                 open: { sheet = $0 }, importModel: { importing = true }, touched: { scheduleHide() })
+                        .placed(in: plan.controls)
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    /// Le contenu du panneau à côté de la scène : les commandes du studio, ou le réglage du pli pendant qu'on le fait.
+    @ViewBuilder
+    private var sidePanel: some View {
+        if calibrating {
+            CalibrationPanel(show: show) { endCalibration() }
+        } else {
+            StudioPanel(show: show, open: { sheet = $0 }, importModel: { importing = true },
+                        calibrate: { beginCalibration() }, hide: { hidePanel() })
+        }
+    }
+
+    private func showPanel() {
+        forcedPanel = nil
+        settings.tuning.studioPanel = true
+    }
+
+    private func hidePanel() {
+        forcedPanel = nil
+        settings.tuning.studioPanel = false
+        controls = true
+        scheduleHide()
+    }
+
     // MARK: Gestes
 
     private var drag: some Gesture {
@@ -145,6 +225,15 @@ struct RootView: View {
         #if DEBUG
         stageShot()
         #endif
+        // Chaque écran a sa calibration : quand l'app change d'écran, les réglages passent à celle de cet écran.
+        let store = settings
+        show.adoptCalibration = { role in
+            let next = MultiDisplayCalibrationEngine.switched(store.tuning, to: role)
+            guard next != store.tuning else { return nil }
+            store.tuning = next
+            return next
+        }
+        _ = show.adoptCalibration?(show.fold.role)
         show.apply(settings.tuning)
         if settings.tuning.exhibit == Gallery.imported, !Gallery.hasModel { settings.tuning.exhibit = "planet" }
         if !calibrating { show.show(settings.tuning.exhibit) }
@@ -180,6 +269,10 @@ struct RootView: View {
         settings.tuning.welcomed = true
         pinned = true
         controls = false
+        // « -studio 1 » montre le panneau du studio à côté de la scène, « -arrange 1 » (ou 2) essaie la
+        // disposition côte à côte (ou superposée) du système à la place de celle de l'app.
+        forcedPanel = UserDefaults.standard.string(forKey: "studio") == "1"
+        systemArrangement = UserDefaults.standard.string(forKey: "arrange").flatMap { Int($0) } ?? 0
         switch route {
         case "controls": controls = true
         case "settings": sheet = .settings
@@ -203,57 +296,85 @@ struct RootView: View {
 private struct ControlsView: View {
     @EnvironmentObject private var settings: Settings
     @ObservedObject var show: Showcase
+    enum Part {
+        /// L'état du suivi, en haut de la scène.
+        case notices
+        /// Ce qui se touche : les objets à exposer et les actions, en bas de la zone libre.
+        case actions
+    }
+
+    let part: Part
+    /// Montre le panneau du studio, quand l'écran s'y prête.
+    let studio: (() -> Void)?
     let open: (RootView.Sheet) -> Void
     let importModel: () -> Void
     let touched: () -> Void
 
     var body: some View {
         VStack(spacing: 10) {
-            if let status {
-                Label(status.text, systemImage: status.symbol)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .padding(.top, 8)
+            switch part {
+            case .notices:
+                notices
+                Spacer()
+            case .actions:
+                Spacer()
+                actions
             }
-            if let note = show.modeNote {
-                Label(note, systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .padding(.horizontal, 14)
-            }
-            Spacer()
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(Gallery.all) { item in
-                        chip(item.name, item.symbol, on: settings.tuning.exhibit == item.id) {
-                            settings.tuning.exhibit = item.id
-                        }
-                    }
-                    if Gallery.hasModel {
-                        chip(T("Mon modèle", "My model"), "cube.fill", on: settings.tuning.exhibit == Gallery.imported) {
-                            settings.tuning.exhibit = Gallery.imported
-                        }
-                    }
-                    chip(T("Importer", "Import"), "square.and.arrow.down", on: false) { importModel() }
-                }
+        }
+    }
+
+    @ViewBuilder
+    private var notices: some View {
+        if let status {
+            Label(status.text, systemImage: status.symbol)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(.ultraThinMaterial, in: Capsule())
+                .padding(.top, 8)
+        }
+        if let note = show.modeNote {
+            Label(note, systemImage: "exclamationmark.triangle.fill")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .padding(.horizontal, 14)
-            }
-            HStack(spacing: 10) {
-                action(T("Recentrer", "Recentre"), "scope") { show.recenter() }
-                action(show.filming ? T("Suivre mon regard", "Follow my eyes") : T("Tournage", "Filming"),
-                       show.filming ? "eye.fill" : "video.fill") { show.filming.toggle() }
-                action(T("Relief", "Depth"), "cube.transparent") { open(.spatial) }
-                action(T("Réglages", "Settings"), "slider.horizontal.3") { open(.settings) }
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Gallery.all) { item in
+                    chip(item.name, item.symbol, on: settings.tuning.exhibit == item.id) {
+                        settings.tuning.exhibit = item.id
+                    }
+                }
+                if Gallery.hasModel {
+                    chip(T("Mon modèle", "My model"), "cube.fill", on: settings.tuning.exhibit == Gallery.imported) {
+                        settings.tuning.exhibit = Gallery.imported
+                    }
+                }
+                chip(T("Importer", "Import"), "square.and.arrow.down", on: false) { importModel() }
             }
             .padding(.horizontal, 14)
-            .padding(.bottom, 10)
         }
+        HStack(spacing: 10) {
+            action(T("Recentrer", "Recentre"), "scope") { show.recenter() }
+            action(show.filming ? T("Suivre mon regard", "Follow my eyes") : T("Tournage", "Filming"),
+                   show.filming ? "eye.fill" : "video.fill") { show.filming.toggle() }
+            action(T("Relief", "Depth"), "cube.transparent") { open(.spatial) }
+            action(T("Réglages", "Settings"), "slider.horizontal.3") { open(.settings) }
+            if let studio {
+                action(T("Studio", "Studio"), "rectangle.split.2x1") { studio() }
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 10)
     }
 
     private var status: (text: String, symbol: String)? {
@@ -317,12 +438,52 @@ private struct ControlsView: View {
     }
 }
 
+// MARK: - Le panneau du studio
+
+/// « Foldable Spatial Studio » : sur l'écran intérieur d'un appareil pliable, toutes les commandes tiennent à côté
+/// de la scène au lieu de la recouvrir. Le panneau se cache d'un toucher pour rendre toute la place à la scène.
+private struct StudioPanel: View {
+    @ObservedObject var show: Showcase
+    let open: (RootView.Sheet) -> Void
+    let importModel: () -> Void
+    let calibrate: () -> Void
+    let hide: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            SpatialPanel(show: show, calibrate: calibrate,
+                         studio: StudioActions(importModel: importModel, guide: { open(.guide) }))
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { hide() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
+                            .accessibilityLabel(T("Scène en plein écran", "Full-screen scene"))
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { open(.settings) } label: { Image(systemName: "slider.horizontal.3") }
+                            .accessibilityLabel(T("Réglages", "Settings"))
+                    }
+                }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(6)
+    }
+}
+
 // MARK: - L'accueil
 
 private struct WelcomeView: View {
     let start: () -> Void
 
     var body: some View {
+        // Sur une demi-fenêtre (appareil à moitié plié) ou sur un petit écran, le texte défile au lieu d'être coupé.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
             Spacer()
             Text("Holofold")
@@ -353,8 +514,6 @@ private struct WelcomeView: View {
         .foregroundStyle(.white)
         .padding(24)
         .frame(maxWidth: 520)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.opacity(0.78).ignoresSafeArea())
     }
 
     private func row(_ symbol: String, _ title: String, _ text: String) -> some View {
@@ -516,6 +675,12 @@ private struct CalibrationPanel: View {
         VStack {
             Spacer()
             VStack(alignment: .leading, spacing: 10) {
+                if show.fold.role != .single {
+                    // Chaque écran a ses propres corrections : on dit lequel est en train d'être réglé.
+                    Text(show.displayLine)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if show.corner {
                     trim(T("Angle du pli", "Fold angle"), $settings.tuning.hingeTrim, -20...20,
                          T("Les deux rails jaunes doivent rester droits en passant le pli.", "The two yellow rails must stay straight across the fold."))
@@ -533,8 +698,11 @@ private struct CalibrationPanel: View {
                     Toggle(T("Inverser gauche-droite", "Flip left-right"), isOn: $settings.tuning.flipX)
                     Toggle(T("Inverser haut-bas", "Flip up-down"), isOn: $settings.tuning.flipY)
                     Toggle(T("Échanger les deux axes", "Swap the two axes"), isOn: $settings.tuning.swapAxes)
-                    if show.corner {
+                    if show.corner || show.fold.posture == .laptop {
                         Toggle(T("Caméra sur la moitié relevée", "Camera on the raised half"), isOn: $settings.tuning.cameraOnWall)
+                    }
+                    if show.fold.posture == .book {
+                        Toggle(T("Caméra sur l'autre moitié", "Camera on the other half"), isOn: $settings.tuning.cameraAcross)
                     }
                 } label: {
                     Label(T("La vue part du mauvais côté ?", "Does the view move the wrong way?"), systemImage: "arrow.triangle.2.circlepath")
@@ -549,6 +717,7 @@ private struct CalibrationPanel: View {
                         settings.tuning.flipY = false
                         settings.tuning.swapAxes = false
                         settings.tuning.cameraOnWall = false
+                        settings.tuning.cameraAcross = false
                     }
                     Spacer()
                     Button(T("Terminé", "Done")) { done() }

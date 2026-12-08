@@ -52,8 +52,35 @@ struct Layout: Equatable {
     var wallHeight: Float = 0.15
     var floorDepth: Float = 0
     var lift: Float = .pi / 2
+    /// La taille imposée à l'objet exposé, en mètres. 0 : la fenêtre choisit la taille qui lui va le mieux.
+    /// Sur un appareil pliable elle est imposée : l'objet garde la même taille réelle d'un écran à l'autre.
+    var objectSize: Float = 0
 
     var corner: Bool { floorDepth > 0 }
+}
+
+extension Layout {
+    /// La largeur du cadre noir réellement dessiné : jamais plus d'un cinquième de la largeur.
+    func frameWidth(_ frame: Float) -> Float { max(0, min(frame, width * 0.2)) }
+
+    /// La taille que l'objet prend quand rien ne l'impose : au large dans la fenêtre, loin des bords.
+    func fittedObjectSize(frame: Float) -> Float {
+        let f = frameWidth(frame)
+        if corner { return min(floorDepth * 0.8, width * 0.62, wallHeight * 0.8) }
+        return min((width - 2 * f) * 0.72, (wallHeight - 2 * f) * 0.5, 0.09)
+    }
+
+    /// La plus grande taille que cette fenêtre peut montrer sans couper l'objet.
+    func largestObjectSize(frame: Float) -> Float {
+        let f = frameWidth(frame)
+        if corner { return min(floorDepth * 0.8, width * 0.62, wallHeight * 0.8) }
+        return min((width - 2 * f) * 0.85, (wallHeight - 2 * f) * 0.72)
+    }
+
+    /// La taille de l'objet dans cette fenêtre : celle qui est imposée si elle tient, sinon la plus grande qui tient.
+    func resolvedObjectSize(frame: Float) -> Float {
+        objectSize > 0 ? min(objectSize, largestObjectSize(frame: frame)) : fittedObjectSize(frame: frame)
+    }
 }
 
 /// Ce que l'on sait de l'écran physique à cet instant. Les points de l'interface, les points d'image et les mètres
