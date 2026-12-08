@@ -350,3 +350,147 @@ Une capture est sortie noire : l'anaglyphe sur l'écran plié (fusée, pli à 95
 
 La dernière ligne montre la limite de disparité au travail : l'écart des caméras a été réduit de lui-même pour
 que le fond de la pièce ne dépasse pas 2°.
+
+## 15. iPhone Duo : deux écrans, un pli
+
+Le code propre à l'appareil pliable est dans `Holofold/Foldable/`, ses tests dans `HolofoldTests/FoldTests.swift`.
+Il n'ajoute pas d'application à côté de l'existante : il règle la géométrie du rendu et la mise en page de
+l'interface, et laisse intacts le moteur 3D, les objets, les modes de rendu et les réglages.
+
+**Le pli n'est pas une optique.** C'est une limite de mise en page et un angle entre deux moitiés d'écran. Il ne
+sépare pas les images de l'œil gauche et de l'œil droit, et l'app ne le prétend nulle part : le rapport de
+compatibilité l'écrit en toutes lettres (ligne « Écran en service »).
+
+### Ce que le système dit, et ce que l'app en fait
+
+Seules des API publiques d'iOS 27.1 sont utilisées, vérifiées dans le SDK installé (job `holofold-sdk.yml`) :
+
+| Information | API | Usage |
+|---|---|---|
+| État et angle de la charnière | `onHingeChange`, `DeviceHingeContext`, `DeviceHinge.status`, `.angle` | Fermé, à moitié ouvert, ouvert à fond ; l'angle sert à la projection du coin |
+| Où passe le pli | `GeometryProxy.reservedRegions(kind: .division, options: [.includeInactive], layoutDirectionBehavior: .fixed)` | Position, sens et bande à laisser libre |
+| Zones masquées | `reservedRegions(kind: .occlusion, …)` | De quel côté du pli se trouve l'élément masquant |
+| Contenu principal et secondaire | `ArrangementView`, `ArrangementViewStyle` | La scène est le contenu principal, le panneau le secondaire |
+| Caméras tournées vers le spectateur | `AVCaptureDeviceDirectionCoordinator`, `forwardFacingDeviceDescriptors` | Choix de la caméra du suivi |
+| Caméras de l'appareil | `AVCaptureDevice.DiscoverySession` (dont `.builtInInnerUltraWideCamera`, `.builtInOuterUltraWideCamera`) | Liste des candidates |
+| Suivi 3D possible avec une caméra | `ARFaceTrackingConfiguration.isSupported`, `supportedVideoFormats[].captureDeviceType` | ARKit, sinon Vision |
+| Écran qui montre la fenêtre | `UIWindowScene.screen`, `effectiveGeometry.interfaceOrientation` | Échelle, cadence, orientation |
+
+Aucune API privée, aucun capteur d'angle lu directement, et plus aucune référence à `UIScreen.main`. Le système
+ne garantit ni la cadence ni la précision de l'angle : l'état de la mise en page ne dépend que de l'état de la
+charnière (par paliers), l'angle ne sert qu'à la projection. Quand une information manque, le code le dit au lieu
+de l'inventer : sans zone de séparation, le pli est supposé au milieu et marqué `measured: false`, et le
+diagnostic affiche « pli supposé au milieu ».
+
+### Les modules
+
+| Fichier | Rôle |
+|---|---|
+| `FoldableDisplayProfile.swift` | Les écrans (`DisplayRole`), les postures (`FoldPosture`), les dalles connues (`FoldableCatalog`) et d'où vient chaque chiffre (`PanelSource`), la calibration d'un écran (`DisplayCalibration`), et les profils `InnerDisplayProfile`, `OuterDisplayProfile`, `FoldedDisplayProfile`, `SingleDisplayProfile` |
+| `FoldGeometryEngine.swift` | Le pli dans la fenêtre, l'écran en service, la posture ; ce que le pli fait à la vue 3D (`StageFold`) ; les écrans vus par la projection ; le relais d'une caméra placée sur l'autre moitié ; la taille de l'objet |
+| `FoldableDeviceManager.swift` | Reçoit la charnière et la fenêtre, en tire l'état, ne prévient que quand il change par paliers (avec une marge de 5° autour des limites) |
+| `SpatialLayoutEngine.swift` | Où vont la scène et les commandes (`SpatialPlan`), sans rien sur le pli |
+| `MultiDisplayCalibrationEngine.swift` | Une calibration par écran ; la taille réelle de la zone dessinée ; le profil en service |
+| `FoldTransitionCoordinator.swift` | Ce qui est refait, et dans quel ordre, quand l'appareil change d'état ; la reprise du suivi |
+| `AdaptiveCameraManager.swift` | La caméra à utiliser pour le suivi, et si ARKit sait travailler avec elle |
+| `FoldAwareRenderer.swift` | Le découpage des zones de dessin sur le pli |
+| `FoldableStudioView.swift` | Le conteneur SwiftUI (`ArrangementView` et son style), commun à toutes les dispositions |
+
+Le suivi, la calibration, la projection, le rendu et l'interface restent séparés : `Showcase` les relie, et les
+fonctions de décision sont pures (testées sans appareil).
+
+### Les trois configurations
+
+| Configuration | Mise en page | Projection |
+|---|---|---|
+| **Ouvert à plat** (écran intérieur) | La scène en grand, un panneau de commandes à côté (en paysage) ou dessous (en portrait), 36 % de la fenêtre borné entre 280 et 380 points. Le panneau se cache : la scène reprend tout l'écran | Une seule fenêtre hors axe, de la taille réelle de la zone dessinée |
+| **À moitié plié, pli horizontal** | Panneau montré : la scène sur la moitié relevée, les commandes sur la moitié posée. Panneau caché : l'objet tient dans le coin, à cheval sur le pli (entre 40° et 150°) | Deux fenêtres hors axe qui font l'angle de la charnière, coupées là où le système situe le pli |
+| **À moitié plié, pli vertical** | La scène d'un côté du pli (celui de la zone masquée quand le système en signale une, sinon à gauche, au choix du spectateur), les commandes de l'autre | Une fenêtre hors axe sur une moitié |
+| **Fermé** (écran extérieur) | La scène en plein écran, les commandes par-dessus, qui s'effacent seules | Une fenêtre hors axe, avec la dalle et la calibration de l'écran extérieur |
+
+Dans toutes les configurations, ni le panneau ni les commandes ne touchent la bande du pli (test
+`testNothingInteractiveEverSitsOnTheFold`, y compris pour un pli très excentré).
+
+La vue 3D garde la même identité SwiftUI dans toutes les dispositions : elle est déplacée et redimensionnée,
+jamais recréée. C'est la place réelle de la vue dans la fenêtre (`view.convert(bounds, to: nil)`) qui décide de la
+projection : le moteur ne dépend pas de la façon dont l'interface est écrite.
+
+### La taille de l'objet ne dépend pas de l'écran
+
+Sur un appareil pliable connu, la taille de l'objet est fixée une fois : la plus petite de celles que chaque
+configuration choisirait seule (`FoldGeometryEngine.objectSize`, 51,3 mm pour les dalles du Duo). L'objet garde
+donc sa taille réelle quand on ouvre, plie ou ferme l'appareil. Sur les autres appareils rien ne change : chaque
+fenêtre choisit, comme avant.
+
+### La calibration, écran par écran
+
+Les corrections du spectateur (taille réelle, angle du pli, hauteur du regard, axes, côté de la caméra, distance
+de vue) sont celles de l'écran en service. Celles des autres écrans attendent dans `Tuning.displays`, et sont
+échangées quand l'app change d'écran (`MultiDisplayCalibrationEngine.switched`). Un écran jamais réglé part des
+valeurs par défaut : il n'hérite jamais de celles d'un autre.
+
+Taille physique : pour une dalle connue, `points par mètre = densité / échelle native / 0,0254`. Les dalles du
+Duo viennent du profil « iPhone Duo » du simulateur de Xcode 27.1 (identifiant `iPhone19,4`) :
+
+| Écran | Points d'image | Densité | Points | Taille calculée |
+|---|---|---|---|---|
+| Extérieur | 1398 × 2034 | 460 par pouce | 466 × 678 | 77,2 × 112,3 mm |
+| Intérieur | 2007 × 2853 | 460 par pouce | 669 × 951 | 110,8 × 157,5 mm |
+
+**Ces valeurs n'ont pas été vérifiées sur un appareil réel.** Elles sont marquées « profil du simulateur Xcode, à
+vérifier sur l'appareil » (`PanelSource.simulatorProfile`, `densityVerified = false`), et la barre de 5 cm du
+réglage « taille réelle » reste le juge, pour chaque écran séparément.
+
+### Les caméras
+
+Rien n'est supposé sur les caméras d'un appareil pliable :
+
+- celle qui regarde le spectateur est demandée au système, pour la vue qui montre la scène ; s'il ne répond pas,
+  c'est la caméra avant habituelle ;
+- le suivi 3D d'ARKit n'est retenu que si ARKit annonce le suivi du visage **et** sait travailler avec le type de
+  la caméra retenue ; sinon la caméra est analysée par Vision ; sans caméra, l'inclinaison de l'appareil ;
+- une seule caméra sert à la fois : le suivi n'est jamais lancé sur deux caméras ;
+- quand la caméra change (autre écran), le suivi est arrêté puis relancé proprement.
+
+Sur un écran à moitié plié, l'objectif peut être sur l'autre moitié que celle qui montre la scène. Ses mesures
+tournent alors autour du pli avant de servir (`CameraRelay`, `FoldGeometryEngine.pose`). Laquelle des deux moitiés
+porte l'objectif n'est pas connue d'ici : c'est un réglage (« Caméra sur la moitié relevée », « Caméra sur
+l'autre moitié »), à faire une fois par écran.
+
+### Les transitions
+
+`FoldTransitionCoordinator.plan` dit ce qu'un changement d'état demande, et rien de plus :
+
+| Changement | Calibration | Géométrie et rendu | Suivi |
+|---|---|---|---|
+| Autre écran (fermer, ouvrir) | Celle de l'écran rejoint | Recalculés | Arrêté puis relancé (la caméra a pu changer) |
+| Même écran, autre posture | — | Recalculés | Continue ; « bien en face » est repris |
+| Même posture, coin possible ou non | — | Recalculés | Continue |
+| Seul l'angle bouge | — | Projection seule | Continue |
+
+L'ordre est toujours : calibration, puis géométrie, puis suivi. La scène n'est jamais reconstruite : l'objet, sa
+rotation, les réglages de profondeur et le mode de rendu restent ce qu'ils étaient (test
+`testSceneSurvivesEveryLayoutChange`). Pendant 0,6 seconde après un changement de géométrie, la vue rejoint sa
+nouvelle place en douceur au lieu d'y sauter. Si, trois secondes après un changement d'écran, le suivi est resté
+sans caméra, il est relancé ; une seconde fois six secondes plus tard ; pas davantage. `Showcase` appartient à
+l'app et non à la fenêtre : si le système remplace la fenêtre en changeant d'écran, la scène reste.
+
+### Le rendu en deux images sur un écran plié
+
+L'anaglyphe et les colonnes entrelacées sortaient noirs sur un écran plié. La pile d'appels relevée sur le
+simulateur a donné la cause : SceneKit ne laisse que trois rendus en attente par `SCNRenderer`, et le quatrième
+rendu d'un même tampon de commandes (œil droit, moitié du bas) attendait pour toujours un tampon pas encore
+envoyé. Chaque moitié d'écran a désormais son moteur de rendu (deux rendus par tampon et par moteur) ; celui du
+sol est créé à la demande et rendu quand l'écran est déplié.
+
+### Ce qui n'a pas pu être vérifié d'ici
+
+Aucun iPhone Duo réel n'a été utilisé. Restent à vérifier sur l'appareil :
+
+1. Le suivi du visage par ARKit avec chacune des caméras avant (écran intérieur, écran extérieur).
+2. Quelle moitié de l'écran intérieur porte l'objectif, dans chaque posture.
+3. La densité réelle des deux dalles (barre de 5 cm, une fois par écran).
+4. La convention d'angle de la charnière (l'app prend 180° pour « à plat »).
+5. Si le système redimensionne la fenêtre ou la remplace quand l'app passe d'un écran à l'autre.
+6. La cadence réelle (60 et 120 images par seconde) dans chaque configuration.
+7. La rotation portrait-paysage en main : le simulateur de l'intégration continue ne tourne pas.
