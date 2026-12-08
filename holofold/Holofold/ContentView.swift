@@ -21,7 +21,7 @@ struct RootView: View {
     @State private var pinchFrom: Float?
 
     enum Sheet: String, Identifiable {
-        case settings, guide
+        case settings, guide, spatial
         var id: String { rawValue }
     }
 
@@ -29,6 +29,9 @@ struct RootView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             StageHost(show: show).ignoresSafeArea()
+            if show.showsDiagnostics {
+                DiagnosticsOverlay(diagnostics: show.diagnostics, mode: show.renderMode)
+            }
             Color.clear
                 .contentShape(Rectangle())
                 .ignoresSafeArea()
@@ -60,15 +63,27 @@ struct RootView: View {
         .sheet(item: $sheet) { which in
             switch which {
             case .settings:
-                SettingsView(calibrate: {
+                SettingsView(show: show, calibrate: {
                     sheet = nil
                     beginCalibration()
                 })
             case .guide:
                 NavigationStack { GuideView(done: { sheet = nil }) }
+            case .spatial:
+                NavigationStack {
+                    SpatialPanel(show: show, calibrate: {
+                        sheet = nil
+                        beginCalibration()
+                    })
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(T("OK", "Done")) { sheet = nil }
+                        }
+                    }
+                }
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.usdz]) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: ModelLoader.types) { result in
             guard case .success(let url) = result else { return }
             if show.importModel(from: url) {
                 if settings.tuning.exhibit == Gallery.imported {
@@ -169,6 +184,7 @@ struct RootView: View {
         case "controls": controls = true
         case "settings": sheet = .settings
         case "guide": sheet = .guide
+        case "spatial": sheet = .spatial
         case "calib":
             calibrating = true
             show.show(Gallery.grid)
@@ -202,6 +218,15 @@ private struct ControlsView: View {
                     .background(.ultraThinMaterial, in: Capsule())
                     .padding(.top, 8)
             }
+            if let note = show.modeNote {
+                Label(note, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .padding(.horizontal, 14)
+            }
             Spacer()
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -223,6 +248,7 @@ private struct ControlsView: View {
                 action(T("Recentrer", "Recentre"), "scope") { show.recenter() }
                 action(show.filming ? T("Suivre mon regard", "Follow my eyes") : T("Tournage", "Filming"),
                        show.filming ? "eye.fill" : "video.fill") { show.filming.toggle() }
+                action(T("Relief", "Depth"), "cube.transparent") { open(.spatial) }
                 action(T("Réglages", "Settings"), "slider.horizontal.3") { open(.settings) }
             }
             .padding(.horizontal, 14)
@@ -231,6 +257,13 @@ private struct ControlsView: View {
     }
 
     private var status: (text: String, symbol: String)? {
+        guard let base = baseStatus else { return nil }
+        // En rendu en deux images, le mode est rappelé : sans l'accessoire qui va avec, l'image paraît double.
+        guard show.renderMode.isStereo else { return base }
+        return (text: base.text + " · " + show.renderMode.name, symbol: base.symbol)
+    }
+
+    private var baseStatus: (text: String, symbol: String)? {
         if show.filming {
             let cm = Int((show.viewpoint.distance * 100).rounded())
             let rise = Int((show.viewpoint.rise * 180 / .pi).rounded())
@@ -239,6 +272,7 @@ private struct ControlsView: View {
         }
         switch show.mode {
         case .face, .camera:
+            if !settings.tuning.dynamic { return (T("Perspective fixe", "Fixed perspective"), "eye.slash.fill") }
             return show.seen ? (T("Votre regard est suivi", "Following your eyes"), "eye.fill")
                 : (T("Placez votre visage face à l'écran", "Bring your face in front of the screen"), "eye.slash.fill")
         case .tilt:
@@ -246,7 +280,7 @@ private struct ControlsView: View {
         case .simulated:
             return (T("Visage simulé", "Simulated face"), "theatermasks.fill")
         case .none:
-            return nil
+            return settings.tuning.tracking ? nil : (T("Suivi du visage coupé", "Face tracking off"), "eye.slash.fill")
         }
     }
 
@@ -342,11 +376,20 @@ private struct WelcomeView: View {
 private struct SettingsView: View {
     @EnvironmentObject private var settings: Settings
     @Environment(\.dismiss) private var dismiss
+    let show: Showcase
     let calibrate: () -> Void
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink(T("Relief et suivi", "Depth and tracking")) {
+                        SpatialPanel(show: show, calibrate: calibrate)
+                    }
+                } footer: {
+                    Text(T("Suivi du visage, mode de rendu (perspective dynamique, côte à côte, anaglyphe), profondeur, calibration et diagnostic.",
+                           "Face tracking, rendering mode (dynamic perspective, side by side, anaglyph), depth, calibration and diagnostics."))
+                }
                 Section {
                     slider(T("Sensibilité", "Sensitivity"), $settings.tuning.sensitivity, 0.5...1.5, "\(Int((settings.tuning.sensitivity * 100).rounded())) %")
                     slider(T("Lissage", "Smoothing"), $settings.tuning.smoothing, 0...1, "\(Int((settings.tuning.smoothing * 100).rounded())) %")

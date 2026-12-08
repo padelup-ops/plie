@@ -45,7 +45,7 @@ static float3 dubois(float3 l, float3 r) {
     return saturate(fromLeft * l + fromRight * r);
 }
 
-fragment float4 stereo_fragment(StereoVertex in,
+fragment float4 stereo_fragment(StereoVertex in [[stage_in]],
                                 texture2d<float> left [[texture(0)]],
                                 texture2d<float> right [[texture(1)]],
                                 constant StereoUniforms &u [[buffer(0)]]) {

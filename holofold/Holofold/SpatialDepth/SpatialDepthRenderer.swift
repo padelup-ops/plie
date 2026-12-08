@@ -121,9 +121,10 @@ final class SpatialDepthRenderer: NSObject, MTKViewDelegate {
         self.engine = engine
         screenOutput = output
         self.output = output
-        sceneRenderer = SCNRenderer(device: device, options: nil)
-        sceneRenderer.scene = engine.scene
-        sceneRenderer.delegate = engine
+        let offscreen = SCNRenderer(device: device, options: nil)
+        offscreen.scene = engine.scene
+        offscreen.delegate = engine
+        sceneRenderer = offscreen
         super.init()
     }
 

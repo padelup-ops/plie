@@ -342,6 +342,8 @@ final class StageView: UIView {
         floorView.isHidden = stereo || !now
         wallView.isPlaying = !stereo
         floorView.isPlaying = !stereo && now
+        wallView.rendersContinuously = !stereo
+        floorView.rendersContinuously = !stereo && now
         if let stereoView, let renderer {
             if stereo {
                 // Un point d'image de l'écran par point d'image dessiné, quel que soit le zoom d'affichage.

@@ -130,8 +130,17 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     // MARK: À chaque image
 
     func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        guard let node = renderer.pointOfView else { return }
+        if node === wallCamera || node === floorCamera {
+            // En rendu en deux images, c'est `prepare` qui mène : une vue unique qui dessinerait encore ne doit
+            // pas faire avancer la scène entre l'image de l'œil gauche et celle de l'œil droit.
+            lock.lock()
+            let paired = stereo
+            lock.unlock()
+            if paired { return }
+        }
         let now = solve(time)
-        guard let node = renderer.pointOfView, let view = view(for: node, in: now) else { return }
+        guard let view = view(for: node, in: now) else { return }
         place(node, view)
         if node === wallCamera { monitor.frame(at: CACurrentMediaTime()) }
     }
