@@ -335,12 +335,19 @@ enum Dinosaur {
         let thud: Float
         /// Le temps d'un passage d'une animation à la suivante : un animal lourd change de geste plus lentement.
         let fade: Float
+        /// La force de ses lampes (1 : celle qui convient à une robe de teinte moyenne) et la part de sa propre
+        /// couleur qu'il garde dans l'ombre. Une robe claire demande moins de l'une et de l'autre.
+        let light: Float
+        let glow: CGFloat
     }
 
     static let kinds: [String: Kind] = [
-        "trex": Kind(file: "trex", accent: 0xB6F08A, voice: .trexRoar, thud: 0.8, fade: 0.18),
-        "diplodocus": Kind(file: "diplodocus", accent: 0xFFD49A, voice: .diplodocusCall, thud: 1, fade: 0.35),
+        "trex": Kind(file: "trex", accent: 0xB6F08A, voice: .trexRoar, thud: 0.8, fade: 0.18, light: 0.75, glow: 0.22),
+        "diplodocus": Kind(file: "diplodocus", accent: 0xFFD49A, voice: .diplodocusCall, thud: 1, fade: 0.35, light: 0.45, glow: 0.14),
     ]
+
+    /// La catégorie des lampes de l'animal : elles n'éclairent que lui, ni les murs, ni le sol, ni le socle.
+    static let lampCategory = 1 << 4
 
     /// Le numéro d'un dinosaure : il attend, donne de la voix, attend, saute.
     static func script(_ id: String, model: DinoModel) -> DinoScript {
@@ -374,7 +381,7 @@ enum Dinosaur {
         e.spread = radius + 0.04
 
         let act = Dinosaur.script(id, model: model)
-        let body = DinoBody(model)
+        let body = DinoBody(model, glow: kind.glow)
         body.node.simdScale = SIMD3<Float>(repeating: radius)
         // De trois quarts au départ : le plateau l'amène de face au moment du premier rugissement.
         body.node.eulerAngles.y = -0.6
@@ -383,13 +390,15 @@ enum Dinosaur {
 
         // Deux lampes douces, haut placées, loin devant et loin derrière l'animal : il est éclairé de la tête à la
         // queue quel que soit le côté qu'il présente, sans qu'aucune face ne soit brûlée.
-        // Elles sont attachées à l'animal et tournent avec lui ; leur place est donnée en hauteurs d'objet.
-        let spots: [(z: Float, unit: Float)] = [(z: 1.5, unit: 50), (z: -1.5, unit: 35)]
+        // Elles sont attachées à l'animal et tournent avec lui ; leur place est donnée en hauteurs d'objet. Elles
+        // n'éclairent que lui : en tournant, elles passeraient sinon tout près des murs et les blanchiraient.
+        let spots: [(z: Float, unit: Float)] = [(z: 1.5, unit: 50 * kind.light), (z: -1.5, unit: 35 * kind.light)]
         var lit: [(lamp: SCNLight, unit: Float)] = []
         for spot in spots {
             let lamp = SCNLight()
             lamp.type = .omni
             lamp.color = UIColor(hex: 0xFFF4E0)
+            lamp.categoryBitMask = lampCategory
             let holder = SCNNode()
             holder.light = lamp
             holder.simdPosition = SIMD3<Float>(0, 1, spot.z) / radius
@@ -426,7 +435,8 @@ final class DinoBody {
     let node = SCNNode()
     private let bones: [SCNNode]
 
-    init(_ model: DinoModel) {
+    /// - `glow` : la part de sa propre couleur que la matière garde dans l'ombre.
+    init(_ model: DinoModel, glow: CGFloat = 0.2) {
         let count = model.vertexCount
         let vertices = SCNGeometrySource(data: model.positions, semantic: .vertex, vectorCount: count, usesFloatComponents: true,
                                          componentsPerVector: 3, bytesPerComponent: 4, dataOffset: 0, dataStride: 12)
@@ -443,7 +453,7 @@ final class DinoBody {
             elements.append(SCNGeometryElement(data: model.indices.subdata(in: start..<(start + paint.count * 6)),
                                                primitiveType: .triangles, primitiveCount: paint.count, bytesPerIndex: 2))
             // Un peu de sa propre couleur, même dans l'ombre : la face que les lampes n'atteignent pas reste lisible.
-            let material = Mat.solid(paint.hex, rough: 0.72, glow: paint.hex, glowPower: 0.28)
+            let material = Mat.solid(paint.hex, rough: 0.72, glow: paint.hex, glowPower: glow)
             // Le reflet est le même animal retourné par un miroir : ses faces doivent se voir des deux côtés.
             material.isDoubleSided = true
             materials.append(material)
@@ -459,6 +469,8 @@ final class DinoBody {
         // Le maillage et le squelette ont le même parent et le maillage n'est pas déplacé : quel que soit le repère
         // dans lequel SceneKit compose les os, le résultat est le même.
         let mesh = SCNNode(geometry: geometry)
+        // Éclairé par la pièce comme tout le reste (catégorie ordinaire), et en plus par ses propres lampes.
+        mesh.categoryBitMask = 1 | Dinosaur.lampCategory
         let skinner = SCNSkinner(baseGeometry: geometry, bones: bones,
                                  boneInverseBindTransforms: model.inverseBind.map { NSValue(scnMatrix4: SCNMatrix4($0)) },
                                  boneWeights: weights, boneIndices: joints)

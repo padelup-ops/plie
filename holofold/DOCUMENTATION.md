@@ -249,7 +249,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 
 ## 10. Vérifications
 
-102 tests dans `HolofoldTests/`, sans caméra ni appareil :
+112 tests dans `HolofoldTests/`, sans caméra ni appareil :
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
@@ -259,6 +259,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 | `PerspectiveTests.swift` | 13 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin ; coin vu depuis la moitié relevée ; un œil à l'aplomb de l'objet ne fait pas basculer la vue de côté |
 | `FoldTests.swift` | 34 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; cadence d'écran transitoire non retenue ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra ; côté du pli qui porte l'objectif (zone du système, puis place relevée sur le modèle, puis réglage) ; place relevée de l'objectif ramenée au centre de la scène |
 | `EngineTests.swift` | 11 | Intégration : rendu piloté par des yeux simulés, suivi vers rendu par le seul protocole, quatre caméras dans le coin, intensité et convergence géométriques, mesures de performance, cadence selon la température, rapport de compatibilité, anciens réglages relus, objets existants conservés |
+| `DinosaurTests.swift` | 10 | Dinosaures animés (§ 16) : les deux fichiers se lisent, avec leur maillage, leurs os et leurs animations ; un fichier coupé ou incohérent est refusé ; la pose de repos laisse chaque sommet à sa place ; des sommets déformés par une pose connue tombent où le fichier de l'auteur les met ; le numéro boucle sans saut d'un geste à l'autre ; chaque son part une fois par tour, jamais après une pause ni quand le temps est figé ; le reflet suit le vrai animal et reste muet ; le mouvement part de l'instant où l'objet est exposé ; les trois fichiers de sons se lisent ; le réglage « Sons » est enregistré |
 
 Lancement : `xcodegen generate`, puis `xcodebuild test -scheme Holofold` sur un simulateur. Le job
 `.github/workflows/holofold-shots.yml` le fait à chaque poussée et range le résultat dans `tests.txt`.
@@ -270,7 +271,8 @@ schéma vu de dessus (plan de l'écran et sa normale, yeux ou caméras, champs d
 Arguments de lancement des versions de mise au point : `-shot <écran ou objet>`, `-fold <degrés>`,
 `-view <tour>,<hauteur>,<distance en cm>`, `-mode <0 à 3>`, `-sim <scénario>`, `-diag 1`, `-studio 1` (panneau
 du studio à côté de la scène), `-arrange 1` ou `2` (dispositions côte à côte ou superposée du système, à l'essai),
-`-orient laptop` ou `book` (demande au système de tourner l'interface pour que le pli soit horizontal ou vertical).
+`-orient laptop` ou `book` (demande au système de tourner l'interface pour que le pli soit horizontal ou vertical),
+`-clock <secondes>` (fige l'objet exposé tel qu'il est tant de secondes après son arrivée).
 `-fold` impose une charnière à l'app : c'est une simulation, utile pour les captures sur un simulateur
 d'iPhone ordinaire, jamais présentée comme le comportement d'un appareil réel.
 
@@ -341,8 +343,8 @@ du visage par une vraie caméra (les simulateurs n'en ont pas).
 
 **Compilation.** Aucune erreur, aucun avertissement dans le code de l'app.
 
-**Tests automatiques.** 102 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 13, appareil
-pliable 34, moteur 11).
+**Tests automatiques.** 112 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 13, appareil
+pliable 34, moteur 11, dinosaures 10).
 
 **Captures sur l'iPhone 17 Pro Max** (36 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
 entrelacées, visage simulé avec diagnostic, panneau « Relief et suivi », objets de la galerie, studio ouvert et
@@ -437,7 +439,8 @@ conséquences, visibles sur les captures :
 - avec le panneau sur la moitié du bas, les mesures tournaient autour du pli alors que l'objectif était déjà sur
   la moitié de la scène : vue rasante, scène étirée.
 
-**La correction** (non encore vérifiée sur l'appareil au moment où ces lignes sont écrites) : la moitié qui porte
+**La correction** (build 4, non encore vérifiée sur l'appareil au moment où ces lignes sont écrites ; sur le
+simulateur iPhone Duo plié à 87°, le diagnostic écrit bien « objectif moitié du haut · relevé sur ce modèle ») : la moitié qui porte
 l'objectif n'est plus un réglage par défaut, elle vient du système ou du relevé ci-dessus (§ 15, « Les
 caméras ») ; un œil mesuré à l'aplomb de l'objet garde une part « vers l'avant » au lieu de partir de côté ; la
 focale qui sert à estimer la distance est lue sur la caméra lancée.
@@ -696,8 +699,16 @@ par animation : nom, nombre d'images, repères sonores (instant, nature),
   panneau du studio) les coupe aussi ; changer d'objet arrête le son en cours.
 - Le mouvement de chaque objet part maintenant de l'instant où il est exposé (avant, de l'instant où l'app avait
   démarré). Les objets existants bougent comme avant ; ils commencent simplement leur mouvement au début.
-- L'animal occupe un rayon de 0,58 hauteur d'objet sur le plateau : sa tête et sa queue dépassent du socle et,
-  de face, sa tête sort d'environ un tiers de hauteur d'objet en avant de l'écran.
+- L'animal occupe un rayon de 0,58 hauteur d'objet sur le plateau, plus que les autres objets (0,42) : de
+  face, sa tête sort d'environ un tiers de hauteur d'objet en avant de l'écran. Le socle s'élargit pour lui
+  (`Exhibit.spread`, 0,62 au lieu de 0,52), sans toucher les murs : sinon le reflet de la tête et de la queue,
+  qui vit sous le dessus du socle, dépassait sur les côtés. Le socle des autres objets ne change pas.
+- Deux lampes douces l'accompagnent, haut placées, loin devant et loin derrière lui, et sa matière garde un peu
+  de sa couleur dans l'ombre. Elles n'éclairent que lui (catégorie d'éclairage à part) : en tournant avec le
+  plateau, elles passeraient sinon tout près des murs. Leur force dépend de la robe de l'animal, plus faible pour
+  le Diplodocus, qui est clair. Les deux premières versions ont été écartées au vu des captures : une lampe forte
+  au-dessus brûlait les faces du dessus et blanchissait le sol de l'écran plié ; deux lampes ordinaires
+  laissaient une tache blanche sur les murs.
 - Argument de mise au point : `-clock <secondes>` fige l'objet exposé tel qu'il est tant de secondes après son
   arrivée (les captures montrent ainsi un geste précis).
 
