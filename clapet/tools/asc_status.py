@@ -69,6 +69,9 @@ print("Game Center :", "activé" if gc.get("data") else ("non" if gc.get("error"
 print("disponibilité :", "oui" if call(f"/v1/apps/{app['id']}/appAvailabilityV2").get("data") else "non")
 iaps = call(f"/v1/apps/{app['id']}/inAppPurchasesV2?limit=10").get("data", [])
 print("achats intégrés :", [(i["attributes"].get("productId"), i["attributes"].get("state")) for i in iaps])
+for g in call(f"/v1/apps/{app['id']}/subscriptionGroups?limit=10").get("data", []):
+    subs = call(f"/v1/subscriptionGroups/{g['id']}/subscriptions?limit=20").get("data", [])
+    print("abonnements :", g["attributes"].get("referenceName"), [(s["attributes"].get("productId"), s["attributes"].get("state")) for s in subs])
 # Demandes de vérification (brouillons compris) et ce qu'elles contiennent.
 for sub in call(f"/v1/reviewSubmissions?filter[app]={app['id']}&limit=5").get("data", []):
     items = call(f"/v1/reviewSubmissions/{sub['id']}/items?limit=20").get("data", [])
