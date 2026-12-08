@@ -52,7 +52,7 @@ final class Room {
     private var motes: [(node: SCNNode, home: SIMD3<Float>, phase: Float)] = []
 
     private let floorSkin: SCNMaterial = {
-        let m = Mat.solid(0xFFFFFF, rough: 0.4)
+        let m = Mat.solid(0xFFFFFF, rough: 0.6)
         m.diffuse.contents = Tex.tile
         m.diffuse.wrapS = .repeat
         m.diffuse.wrapT = .repeat
@@ -176,7 +176,7 @@ final class Room {
         // hauteur du regard, comme dans une vitrine.
         var plinth: Float = 0
         if corner {
-            size = min(k.layout.floorDepth * 0.8, W * 0.5, k.layout.wallHeight * 0.8)
+            size = min(k.layout.floorDepth * 0.8, W * 0.62, k.layout.wallHeight * 0.8)
             stand.simdPosition = p(0, 0, k.layout.floorDepth * 0.5)
         } else {
             size = min(half * 2 * 0.72, top * 0.5, 0.09)

@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
     env:
-      DEVICES: ${{ inputs.devices || 'iphone duo' }}
+      DEVICES: ${{ inputs.devices || 'iphone' }}
       LANG_CODE: ${{ inputs.lang || 'fr' }}
     steps:
       - uses: actions/checkout@v5

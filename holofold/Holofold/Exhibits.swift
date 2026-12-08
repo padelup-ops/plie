@@ -97,10 +97,10 @@ enum Gallery {
         let body = part(globe, skin, in: tilt)
 
         // Les anneaux : trois couronnes plates, un peu transparentes.
-        for (inner, outer, hex, alpha) in [(0.30, 0.345, 0xD8C3A0, 0.85), (0.355, 0.42, 0xF0E0C0, 0.7), (0.43, 0.47, 0xB8A486, 0.5)] as [(Double, Double, UInt32, Double)] {
+        for (inner, outer, hex, alpha) in [(0.30, 0.345, 0x9A8A70, 0.9), (0.355, 0.42, 0xB8A888, 0.8), (0.43, 0.47, 0x7D6F5A, 0.6)] as [(Double, Double, UInt32, Double)] {
             let ring = SCNTube(innerRadius: inner, outerRadius: outer, height: 0.003)
             ring.radialSegmentCount = 96
-            let m = Mat.solid(hex, rough: 0.8)
+            let m = Mat.solid(hex, rough: 1)
             m.transparency = alpha
             m.isDoubleSided = true
             part(ring, m, in: tilt)
@@ -115,11 +115,11 @@ enum Gallery {
         lamp.color = e.accent
         let lampNode = SCNNode()
         lampNode.light = lamp
-        lampNode.simdPosition = SIMD3<Float>(0, 0.3, 0.6)
-        float.addChildNode(lampNode)
+        lampNode.simdPosition = SIMD3<Float>(0, 0, 0)
+        tilt.addChildNode(lampNode)
 
         e.animate = { [unowned e] t in
-            e.power(lamp, 40)
+            e.power(lamp, 22)
             float.simdPosition = SIMD3<Float>(0, 0.56 + 0.018 * sin(t * 0.8), 0)
             body.eulerAngles.y = t * 0.35
             let a = t * 0.9, b = t * 0.55 + 2
