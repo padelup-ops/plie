@@ -135,3 +135,17 @@ if os.environ.get("PROBE") == "1":
     r = post("/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_DUO_PROBE"},
              "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})
     print("SONDE", json.dumps(r)[:3000])
+
+# PROBE=demandes : le détail brut des demandes de vérification ouvertes (lecture seule).
+if os.environ.get("PROBE") == "demandes":
+    for sub in call(f"/v1/reviewSubmissions?filter[app]={app['id']}&limit=6").get("data", []):
+        if sub["attributes"].get("state") in ("COMPLETE",):
+            continue
+        print("DEMANDE", sub["id"], json.dumps(sub["attributes"]))
+        items = call(f"/v1/reviewSubmissions/{sub['id']}/items?limit=20&include=appStoreVersion")
+        for it in items.get("data", []):
+            rel = {k: (r.get("data") if isinstance(r, dict) else None) for k, r in (it.get("relationships") or {}).items()}
+            print("   ELEMENT", it["id"], json.dumps(it["attributes"]), json.dumps({k: v for k, v in rel.items() if v})[:400],
+                  [k for k in (it.get("relationships") or {})])
+        for inc in items.get("included", []):
+            print("   INCLUS", inc["type"], inc["id"], inc["attributes"].get("versionString"), inc["attributes"].get("appStoreState"))
