@@ -52,7 +52,7 @@ final class Room {
     private var motes: [(node: SCNNode, home: SIMD3<Float>, phase: Float)] = []
 
     private let floorSkin: SCNMaterial = {
-        let m = Mat.solid(0xFFFFFF, rough: 0.28)
+        let m = Mat.solid(0xFFFFFF, rough: 0.4)
         m.diffuse.contents = Tex.tile
         m.diffuse.wrapS = .repeat
         m.diffuse.wrapT = .repeat
@@ -94,7 +94,7 @@ final class Room {
         // Un contre-jour froid, pour détacher l'objet du fond.
         let back = SCNLight()
         back.type = .directional
-        back.intensity = 320
+        back.intensity = 220
         back.color = UIColor(hex: 0x8FB4FF)
         rim.light = back
         rim.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: simd_normalize(SIMD3<Float>(0.5, -0.35, 1)))
@@ -231,14 +231,14 @@ final class Room {
         key.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: simd_normalize(aim - from))
         if let spot = key.light {
             let far = simd_length(aim - from)
-            let reach = corner ? half * 0.98 : half * 1.25
+            let reach = corner ? half * 0.98 : half * 1.05
             let wide = 2 * atan(reach / height) * 180 / Float.pi
             spot.spotOuterAngle = CGFloat(wide)
             spot.spotInnerAngle = CGFloat(wide * 0.4)
             // Sa puissance : une lampe éclaire en raison inverse du carré de la distance, et un faisceau étroit
             // concentre toute sa lumière. On compense les deux pour que l'objet soit toujours éclairé pareil.
             let cone = (1 - cos(wide * Float.pi / 360)) / 2
-            spot.intensity = CGFloat(1700 * far * far * cone)
+            spot.intensity = CGFloat(1150 * far * far * cone)
             spot.zNear = Double(height * 0.3)
             spot.zFar = Double(height * 1.8)
         }
@@ -318,7 +318,7 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             camera.wantsHDR = true
             camera.wantsExposureAdaptation = false
             camera.bloomThreshold = 1.0
-            camera.bloomIntensity = 0.7
+            camera.bloomIntensity = 0.5
             camera.bloomBlurRadius = 10
             node.camera = camera
             scene.rootNode.addChildNode(node)

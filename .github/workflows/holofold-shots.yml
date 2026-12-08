@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: read
     env:
-      DEVICES: ${{ inputs.devices || 'iphone' }}
+      DEVICES: ${{ inputs.devices || 'iphone duo' }}
       LANG_CODE: ${{ inputs.lang || 'fr' }}
     steps:
       - uses: actions/checkout@v5
@@ -100,6 +100,7 @@ jobs:
             if [ "$NAME" = duo ]; then
               # Déplier le simulateur (outil libre duo-hinge, récupéré au moment du job, jamais copié dans le dépôt)
               [ -d "$RUNNER_TEMP/hinge" ] || git clone -q --depth 1 https://github.com/BugenZhao/duo-hinge-skill "$RUNNER_TEMP/hinge" || true
+              "$RUNNER_TEMP/hinge/scripts/duo-hinge" --help 2>&1 | head -30 >> shots/simulateur.txt || true
               DUO_HINGE_DEVICE=$UDID "$RUNNER_TEMP/hinge/scripts/duo-hinge" open 2>&1 | tail -3 >> shots/simulateur.txt || true
               sleep 3
             fi

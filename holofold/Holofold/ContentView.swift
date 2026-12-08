@@ -269,7 +269,7 @@ private struct ControlsView: View {
             touched()
         } label: {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.title3)
+                Image(systemName: symbol).font(.title3).frame(height: 26)
                 Text(title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundStyle(.white)

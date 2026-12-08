@@ -115,11 +115,11 @@ enum Gallery {
         lamp.color = e.accent
         let lampNode = SCNNode()
         lampNode.light = lamp
-        lampNode.simdPosition = SIMD3<Float>(0.25, 0.25, 0.55)
+        lampNode.simdPosition = SIMD3<Float>(0, 0.3, 0.6)
         float.addChildNode(lampNode)
 
         e.animate = { [unowned e] t in
-            e.power(lamp, 90)
+            e.power(lamp, 40)
             float.simdPosition = SIMD3<Float>(0, 0.56 + 0.018 * sin(t * 0.8), 0)
             body.eulerAngles.y = t * 0.35
             let a = t * 0.9, b = t * 0.55 + 2
