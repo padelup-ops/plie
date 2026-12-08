@@ -6,3 +6,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-08  1.0  premier envoi : la fiche existe (Veyra : Spatial 3D), l'app porte le nom Veyra.
 2026-12-08  1.0  écran plié : l'objectif est pris sur la moitié relevée (relevé sur un iPhone Duo réel).
 2026-12-08  1.0  galerie : un T-Rex et un Diplodocus animés, avec leurs sons.
+2026-12-08  1.0  écran plié : coin à points, grand objet, demi-cercle pour le tourner, curseur de taille, angle de la charnière.
