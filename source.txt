@@ -1,0 +1,3 @@
+app : e7ace5b Mode sombre sur Android : « Selon le téléphone » au lieu de « Selon l'iPhone »
+version: 1.0.8+17
+Flutter 3.50.1 • channel stable • https://github.com/flutter/flutter.git
