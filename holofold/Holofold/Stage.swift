@@ -76,7 +76,6 @@ final class Room {
         // de l'écran, et c'est elle qui porte les ombres.
         let spot = SCNLight()
         spot.type = .spot
-        spot.intensity = 1500
         spot.color = UIColor(hex: 0xFFF4E6)
         spot.castsShadow = true
         spot.shadowMapSize = CGSize(width: 2048, height: 2048)
@@ -105,10 +104,10 @@ final class Room {
 
         // Des poussières en suspension, à toutes les profondeurs : en bougeant la tête on les voit glisser les unes
         // devant les autres.
-        let speck = Mat.glow(UIColor(white: 1, alpha: 1), power: 1.4)
+        let speck = Mat.glow(UIColor(hex: 0xBFD4F0), power: 0.7)
         var dice = Dice(seed: 3)
         for _ in 0..<44 {
-            let ball = SCNSphere(radius: CGFloat(0.00035 + dice.unit() * 0.00045))
+            let ball = SCNSphere(radius: CGFloat(0.0002 + dice.unit() * 0.00025))
             ball.segmentCount = 8
             let n = part(ball, speck, in: node)
             n.castsShadow = false
@@ -206,6 +205,10 @@ final class Room {
         key.simdPosition = from
         key.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: simd_normalize(aim - from))
         if let spot = key.light {
+            // Une lampe éclaire en raison inverse du carré de la distance : à trente centimètres, il lui faut dix
+            // fois moins de puissance qu'à un mètre pour le même éclat.
+            let far = simd_length(aim - from)
+            spot.intensity = CGFloat(1500 * far * far)
             let reach = corner ? half * 0.98 : half * 1.25
             let wide = 2 * atan(reach / height) * 180 / Float.pi
             spot.spotOuterAngle = CGFloat(wide)
@@ -350,11 +353,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
     }
 
     /// La vue de chaque écran pour l'image qui commence à `time`. Les deux écrans demandent la même image à
-    /// quelques millièmes de seconde d'écart : le calcul n'est fait qu'une fois, ils reçoivent le même œil.
+    /// quelques millièmes de seconde d'écart (moins d'une demi-image) : le calcul n'est fait qu'une fois, ils reçoivent le même œil.
     private func solve(_ time: TimeInterval) -> (wall: EyeView, floor: EyeView?) {
         lock.lock()
         defer { lock.unlock() }
-        if let frame, abs(time - stamp) < 0.002 { return frame }
+        if let frame, abs(time - stamp) < 0.004 { return frame }
         let dt = Float(min(0.1, max(0.001, time - stamp)))
         stamp = time
         if start == 0 { start = time }
@@ -375,8 +378,6 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             room.build(key)
             room.settle()
             built = key
-            scene.fogStartDistance = 0.45
-            scene.fogEndDistance = CGFloat(0.45 + tuning.roomDepth * 3)
         }
 
         // 3. L'objet.
@@ -394,7 +395,14 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
         whirl += push * 9
         push = 0
         whirl *= exp(-dt * 3)
-        spin += (0.14 + whirl) * dt
+        if exhibit?.still == true {
+            spin = 0
+        } else {
+            spin += (0.14 + whirl) * dt
+        }
+        let gain = room.size * room.size
+        exhibit?.gain = gain
+        reflection?.gain = gain
         room.stand.eulerAngles.y = spin
         room.mirrorStand.eulerAngles.y = spin
         exhibit?.animate?(t)
@@ -422,6 +430,11 @@ final class Stage: NSObject, SCNSceneRendererDelegate {
             now.z = max(now.z, 0.12)
             result = (Kooima.view(of: screen, eye: now), nil)
         }
+        // Une brume légère éteint peu à peu le fond. Elle commence juste derrière l'objet, où que soit le spectateur :
+        // s'en approcher ou s'en éloigner ne change pas l'éclairage de la scène.
+        let reach = simd_length(now - (room.pivot + origin)) + room.size * 0.6
+        scene.fogStartDistance = CGFloat(reach)
+        scene.fogEndDistance = CGFloat(reach + tuning.roomDepth * 3.2)
         eye = now
         frame = result
         return result

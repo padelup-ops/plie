@@ -25,17 +25,24 @@ import simd
 private struct OneEuro {
     var calm: Float
     var lively: Float
+    /// À quelle fréquence (en hertz) on suit la vitesse qui sert à anticiper.
+    var quick: Float
     private var value: Float?
     private(set) var speed: Float = 0
+    /// La vitesse de la valeur lissée, suivie de près : c'est elle qui sert à placer l'œil un peu en avance.
+    /// (`speed`, plus lente, ne sert qu'à régler le filtre.)
+    private(set) var pace: Float = 0
 
-    init(calm: Float, lively: Float) {
+    init(calm: Float, lively: Float, quick: Float = 3) {
         self.calm = calm
         self.lively = lively
+        self.quick = quick
     }
 
     mutating func reset() {
         value = nil
         speed = 0
+        pace = 0
     }
 
     private static func blend(_ cutoff: Float, _ dt: Float) -> Float {
@@ -49,6 +56,7 @@ private struct OneEuro {
         }
         speed += ((x - last) / dt - speed) * OneEuro.blend(1, dt)
         let out = last + (x - last) * OneEuro.blend(calm + lively * abs(speed), dt)
+        pace += ((out - last) / dt - pace) * OneEuro.blend(quick, dt)
         value = out
         return out
     }
@@ -121,7 +129,7 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
     private var filterY = OneEuro(calm: 2.5, lively: 40)
     private var filterZ = OneEuro(calm: 0.8, lively: 6)
     private var lastStamp: TimeInterval = 0
-    private var base: (calm: Float, lively: Float) = (2.5, 40)
+    private var base: (calm: Float, lively: Float, quick: Float) = (2.5, 40, 3.5)
     private var skipped = 0
     /// Vrai quand la vue a été remise en face faute de visage.
     private var parked = true
@@ -188,8 +196,8 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
     }
 
     /// La caméra ordinaire tremble plus que le capteur 3D : on règle le filtre en conséquence.
-    private func tune(calm: Float, lively: Float) {
-        base = (calm, lively)
+    private func tune(calm: Float, lively: Float, quick: Float) {
+        base = (calm, lively, quick)
         retune()
     }
 
@@ -197,8 +205,8 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
     /// plus vif ou deux fois plus calme.
     private func retune() {
         let k = pow(4, 0.5 - max(0, min(1, smoothing)))
-        filterX = OneEuro(calm: base.calm * k, lively: base.lively * k)
-        filterY = OneEuro(calm: base.calm * k, lively: base.lively * k)
+        filterX = OneEuro(calm: base.calm * k, lively: base.lively * k, quick: base.quick)
+        filterY = OneEuro(calm: base.calm * k, lively: base.lively * k, quick: base.quick)
         filterZ = OneEuro(calm: base.calm * k * 0.3, lively: base.lively * k * 0.15)
     }
 
@@ -246,8 +254,8 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
         // C'est ce qui fait qu'un objet a l'air posé là, au lieu de flotter derrière les mouvements de la tête.
         let late = now - stamp
         let lead = Float(late > 0 && late < 0.2 ? min(0.05, max(0.02, late + 0.012)) : 0.03)
-        head.x += max(-0.02, min(0.02, filterX.speed * lead))
-        head.y += max(-0.02, min(0.02, filterY.speed * lead))
+        head.x += max(-0.02, min(0.02, HeadTracker.eased(filterX.pace) * lead))
+        head.y += max(-0.02, min(0.02, HeadTracker.eased(filterY.pace) * lead))
         report(true)
         guard let zero = neutral else {
             samples.append(SIMD2<Float>(head.x, head.y))
@@ -259,6 +267,13 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
             return
         }
         onEye?(Sample(camera: head, offset: SIMD2<Float>(head.x - zero.x, head.y - zero.y), hasDistance: true))
+    }
+
+    /// Tête immobile, la vitesse mesurée n'est que du bruit : en dessous d'un centimètre par seconde on n'anticipe
+    /// rien, et l'avance arrive progressivement jusqu'à quatre centimètres par seconde.
+    private static func eased(_ v: Float) -> Float {
+        let k = max(0, min(1, (abs(v) - 0.01) / 0.03))
+        return v * k * k * (3 - 2 * k)
     }
 
     /// Remet d'aplomb une position mesurée dans l'image de la caméra, et la donne dans le repère de l'écran.
@@ -303,7 +318,7 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
         let config = ARFaceTrackingConfiguration()
         config.isLightEstimationEnabled = false
         session.delegate = self
-        tune(calm: 2.5, lively: 40)
+        tune(calm: 2.5, lively: 40, quick: 3.5)
         recenter()
         session.run(config, options: [.resetTracking, .removeExistingAnchors])
         set(.face)
@@ -347,7 +362,7 @@ final class HeadTracker: NSObject, ARSessionDelegate, AVCaptureVideoDataOutputSa
     private func startCamera() {
         watchdog?.invalidate()
         watchdog = nil
-        tune(calm: 1.2, lively: 22)
+        tune(calm: 1.2, lively: 22, quick: 2)
         recenter()
         set(.camera)
         captureQueue.async {

@@ -15,6 +15,16 @@ final class Exhibit {
     /// Appelé à chaque image avec le temps écoulé, en secondes. Ne dépend que du temps : deux exemplaires du même
     /// objet (le vrai et son reflet) bougent donc exactement ensemble.
     var animate: ((Float) -> Void)?
+    /// La taille réelle de l'objet au carré. Une lampe éclaire en raison inverse du carré de la distance : dans une
+    /// scène de quelques centimètres, il lui faut des milliers de fois moins de puissance que dans une pièce.
+    var gain: Float = 0.0025
+    /// Vrai : l'objet ne tourne pas sur lui-même (la grille de réglage).
+    var still = false
+
+    /// Règle une lampe de l'objet. `unit` : sa puissance si l'objet mesurait un mètre de haut.
+    func power(_ light: SCNLight, _ unit: Float) {
+        light.intensity = CGFloat(unit * gain)
+    }
 
     /// Le reflet dans le sol : le même objet, sans lumière ni ombre.
     func asReflection() -> Exhibit {
@@ -103,13 +113,13 @@ enum Gallery {
         let lamp = SCNLight()
         lamp.type = .omni
         lamp.color = e.accent
-        lamp.intensity = 260
         let lampNode = SCNNode()
         lampNode.light = lamp
         lampNode.simdPosition = SIMD3<Float>(0, 0.1, 0.3)
         float.addChildNode(lampNode)
 
-        e.animate = { t in
+        e.animate = { [unowned e] t in
+            e.power(lamp, 40)
             float.simdPosition = SIMD3<Float>(0, 0.56 + 0.018 * sin(t * 0.8), 0)
             body.eulerAngles.y = t * 0.35
             let a = t * 0.9, b = t * 0.55 + 2
@@ -149,14 +159,13 @@ enum Gallery {
         let lamp = SCNLight()
         lamp.type = .omni
         lamp.color = e.accent
-        lamp.intensity = 420
         heart.light = lamp
 
-        e.animate = { t in
+        e.animate = { [unowned e] t in
             outer.eulerAngles = SCNVector3(t * 0.55 + 1.2, 0, 0.3)
             middle.eulerAngles = SCNVector3(0, 0, t * 0.85)
             inner.eulerAngles = SCNVector3(t * 1.25, 0, 0.6)
-            lamp.intensity = CGFloat(420 + 90 * sin(t * 2.1))
+            e.power(lamp, 70 + 14 * sin(t * 2.1))
         }
         return e
     }
@@ -205,7 +214,6 @@ enum Gallery {
         let beamLight = SCNLight()
         beamLight.type = .spot
         beamLight.color = e.accent
-        beamLight.intensity = 1300
         beamLight.spotInnerAngle = 8
         beamLight.spotOuterAngle = 30
         let beamNode = SCNNode()
@@ -215,10 +223,13 @@ enum Gallery {
         let lamp = SCNLight()
         lamp.type = .omni
         lamp.color = e.accent
-        lamp.intensity = 160
         lantern.light = lamp
 
-        e.animate = { t in pivot.eulerAngles.y = t * 0.9 }
+        e.animate = { [unowned e] t in
+            pivot.eulerAngles.y = t * 0.9
+            e.power(beamLight, 1400)
+            e.power(lamp, 18)
+        }
         return e
     }
 
@@ -254,17 +265,16 @@ enum Gallery {
         let lamp = SCNLight()
         lamp.type = .omni
         lamp.color = e.accent
-        lamp.intensity = 380
         let lampNode = SCNNode()
         lampNode.light = lamp
-        lampNode.simdPosition = SIMD3<Float>(0, 0.34, 0.12)
+        lampNode.simdPosition = SIMD3<Float>(0, 0.34, 0.2)
         e.node.addChildNode(lampNode)
 
-        e.animate = { t in
+        e.animate = { [unowned e] t in
             for (i, m) in skins.enumerated() {
                 m.emission.intensity = CGFloat(0.8 + 0.45 * sin(t * 1.3 + Float(i) * 0.9))
             }
-            lamp.intensity = CGFloat(380 + 120 * sin(t * 1.3))
+            e.power(lamp, 45 + 14 * sin(t * 1.3))
         }
         return e
     }
@@ -313,18 +323,17 @@ enum Gallery {
         let lamp = SCNLight()
         lamp.type = .omni
         lamp.color = e.accent
-        lamp.intensity = 520
         let lampNode = SCNNode()
         lampNode.light = lamp
         lampNode.simdPosition = SIMD3<Float>(0, -0.08, 0)
         flame.addChildNode(lampNode)
 
-        e.animate = { t in
+        e.animate = { [unowned e] t in
             hover.simdPosition = SIMD3<Float>(0, 0.21 + 0.022 * sin(t * 1.4), 0)
             hover.eulerAngles = SCNVector3(0.025 * sin(t * 0.9), 0, 0.03 * cos(t * 1.1))
             let flicker = 1 + 0.16 * sin(t * 23) + 0.1 * sin(t * 37 + 1)
             flame.scale = SCNVector3(1, flicker, 1)
-            lamp.intensity = CGFloat(520 * flicker)
+            e.power(lamp, 26 * flicker)
         }
         return e
     }
@@ -389,10 +398,10 @@ enum Gallery {
         let lamp = SCNLight()
         lamp.type = .omni
         lamp.color = e.accent
-        lamp.intensity = 200
         flies[0].light = lamp
 
-        e.animate = { t in
+        e.animate = { [unowned e] t in
+            e.power(lamp, 14)
             for (k, pad) in pads.enumerated() {
                 pad.eulerAngles = SCNVector3(0.03 * sin(t * 0.7 + Float(k)), 0, 0.035 * sin(t * 0.9 + Float(k) * 2))
             }
@@ -427,6 +436,7 @@ enum Gallery {
             part(SCNBox(width: 0.008, height: 0.004, length: 2.6, chamferRadius: 0), hot, at: SIMD3<Float>(x, 0.002, -0.8), in: e.node)
         }
         e.node.enumerateHierarchy { child, _ in child.castsShadow = false }
+        e.still = true
         return e
     }
 
@@ -449,11 +459,11 @@ enum Gallery {
         e.node.addChildNode(holder)
         let lamp = SCNLight()
         lamp.type = .omni
-        lamp.intensity = 220
         let lampNode = SCNNode()
         lampNode.light = lamp
         lampNode.simdPosition = SIMD3<Float>(0.2, 0.9, 0.5)
         e.node.addChildNode(lampNode)
+        e.animate = { [unowned e] _ in e.power(lamp, 350) }
         return e
     }
 }
