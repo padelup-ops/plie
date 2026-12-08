@@ -130,9 +130,10 @@ physique n'est jamais tirée de la seule résolution : elle vient de la résolut
 modèle (points d'image par pouce). La densité est celle du modèle quand elle est connue, sinon celle de sa famille,
 et l'app le signale ; le spectateur la corrige avec une barre qui doit mesurer exactement 5 cm.
 
-iPhone Duo : l'angle de la charnière est lu quand le système le donne. Entre 40° et 150°, appareil tenu en
-hauteur, l'écran devient deux rectangles (`Rig.corner`) : une moitié à plat, l'autre relevée, chacune avec sa
-propre projection hors axe. L'image est continue au pli (vérifié par un test).
+iPhone Duo : l'angle de la charnière est lu quand le système le donne. Entre 40° et 150°, quand le pli est
+horizontal et que la scène occupe les deux moitiés, l'écran devient deux rectangles (`Rig.corner`) : une moitié
+à plat, l'autre relevée, chacune avec sa propre projection hors axe. L'image est continue au pli (vérifié par un
+test). Le détail des écrans et des postures du Duo est au § 15.
 
 ## 6. La projection hors axe
 
@@ -322,7 +323,9 @@ viennent d'un simulateur, et sont données au § 14 pour ce qu'elles valent.
    images si le relief est en creux.
 6. Diagnostic : relever images par seconde, temps de carte graphique et images en retard dans chaque mode, après
    quelques minutes d'usage.
-7. iPhone Duo : plier à angle droit, vérifier que les rails de la grille de réglage restent droits au pli.
+7. iPhone Duo : tourner l'appareil pour que le pli soit horizontal, le plier à angle droit, une moitié posée à
+   plat, masquer le panneau ; vérifier que les rails de la grille de réglage restent droits au pli. La suite des
+   vérifications propres au Duo est au § 15.
 
 ## 14. Résultats relevés
 
@@ -367,9 +370,15 @@ Ce que ces essais ont appris :
   à moitié plié, fermé, à moitié plié, ouvert) : l'app passe d'un écran à l'autre à chaque fois, reste en marche,
   garde sa scène, et ses compteurs continuent. Une fermeture suivie d'une ouverture produit environ sept
   changements d'état (la charnière, la fenêtre et la zone de séparation arrivent séparément).
+- La même suite avec un visage simulé qui disparaît deux secondes toutes les six secondes : le diagnostic passe
+  de « suivi · visage simulé » à « visage perdu » et retour, et le suivi reprend après chaque changement d'écran.
+  C'est la chaîne du suivi qui est essayée là, pas une caméra.
 - Juste après une fermeture, l'écran extérieur a annoncé un instant une cadence de 1 image par seconde, et l'app
   l'a retenue comme objectif. Corrigé : une cadence d'écran inférieure à 30 n'est plus retenue, et le réglage est
-  refait dès que l'écran en annonce une autre.
+  refait dès que l'écran en annonce une autre. Au passage suivant, l'objectif affiché est resté à 60.
+- La machine de l'intégration continue est inégale : au dernier passage, deux captures (studio ouvert, anaglyphe
+  dans le coin) ont été prises avant que l'app ait fini de démarrer, et l'outil de charnière a manqué un pas de
+  la suite. Ces deux écrans sont ceux du passage précédent, dont le code de rendu est le même.
 - Le simulateur n'a pas de caméra : le diagnostic affiche « aucune caméra tournée vers vous » et le suivi reste
   « indisponible ». Ni le choix de la caméra par le système, ni ARKit, ni Vision n'ont pu être essayés là.
 - Le redimensionnement libre de la fenêtre (mode « resizable » de Device Hub) n'a pas démarré sur la machine de
@@ -536,7 +545,7 @@ L'anaglyphe et les colonnes entrelacées sortaient noirs sur un écran plié. La
 simulateur a donné la cause : SceneKit ne laisse que trois rendus en attente par `SCNRenderer`, et le quatrième
 rendu d'un même tampon de commandes (œil droit, moitié du bas) attendait pour toujours un tampon pas encore
 envoyé. Chaque moitié d'écran a désormais son moteur de rendu (deux rendus par tampon et par moteur) ; celui du
-sol est créé à la demande et rendu quand l'écran est déplié.
+sol est créé à la demande et libéré quand l'écran est déplié.
 
 ### Ce qui n'a pas pu être vérifié d'ici
 
@@ -545,7 +554,7 @@ Aucun iPhone Duo réel n'a été utilisé. Restent à vérifier sur l'appareil :
 1. Le suivi du visage par ARKit avec chacune des caméras avant (écran intérieur, écran extérieur).
 2. Quelle moitié de l'écran intérieur porte l'objectif, dans chaque posture.
 3. La densité réelle des deux dalles (barre de 5 cm, une fois par écran).
-4. La convention d'angle de la charnière (l'app prend 180° pour « à plat »).
+4. La convention d'angle de la charnière : 0° fermé et 180° à plat sur le simulateur, à confirmer sur l'appareil.
 5. Le passage d'un écran à l'autre en main : sur le simulateur la même app continue et garde sa scène, mais le
    temps que prend la bascule et le comportement de la caméra pendant ce temps ne s'y voient pas.
 6. La cadence réelle (60 et 120 images par seconde) dans chaque configuration, à commencer par l'anaglyphe sur

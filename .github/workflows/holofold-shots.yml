@@ -211,6 +211,8 @@ jobs:
               # shellcheck disable=SC2086
               PID=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" $ARGS 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
               sleep 9
+              # Sur l'iPhone Duo l'app attend encore la charnière et, parfois, la rotation de l'interface.
+              if [ "$NAME" = duo ]; then sleep 4; fi
               for D in primary primary-1; do
                 [ "$NAME" != duo ] && [ "$D" = primary-1 ] && continue
                 xcrun simctl io "$UDID" screenshot --display=$D --mask=black "$FILE-$D.png" > /dev/null 2>>shots/erreurs-captures.txt || true
