@@ -6,6 +6,7 @@ import UIKit
 final class Showcase: ObservableObject {
     let engine = SpatialDepthEngine()
     let tracker = HeadTrackingEngine()
+    let diagnostics = TrackingDiagnostics()
     weak var view: StageView?
 
     @Published private(set) var mode: HeadTrackingEngine.Mode = .none
@@ -24,6 +25,8 @@ final class Showcase: ObservableObject {
     @Published private(set) var renderMode = RenderMode.dynamic
     @Published private(set) var modeNote: String?
     @Published private(set) var geometry = ScreenGeometry()
+    /// Le panneau de diagnostic est-il affiché par-dessus la scène ?
+    @Published private(set) var showsDiagnostics = false
 
     private(set) var tuning = Tuning()
     private var shown = ""
@@ -40,6 +43,7 @@ final class Showcase: ObservableObject {
 
     init() {
         engine.eyeSource = tracker
+        diagnostics.attach(tracker: tracker, engine: engine)
         tracker.onMode = { [weak self] mode in self?.mode = mode }
         tracker.onState = { [weak self] state in self?.state = state }
         tracker.onSeen = { [weak self] seen in
@@ -154,6 +158,7 @@ final class Showcase: ObservableObject {
         if let debugScript { wanted.simulation = debugScript }
         if debugDiagnostics { wanted.diagnostics = true }
         tuning = wanted
+        if showsDiagnostics != wanted.diagnostics { showsDiagnostics = wanted.diagnostics }
         engine.set(tuning: wanted)
         tracker.smoothing = wanted.smoothing
         tracker.mapping = AxisMapping(swapped: wanted.swapAxes, signX: wanted.flipX ? -1 : 1, signY: wanted.flipY ? -1 : 1)
@@ -179,6 +184,11 @@ final class Showcase: ObservableObject {
 
     func recenter() {
         tracker.recenter()
+    }
+
+    /// Ce que cet appareil sait faire, demandé au système à l'instant.
+    func capabilities() -> DeviceCapabilities {
+        DeviceCapabilityManager.probe(screen: view?.window?.windowScene?.screen ?? UIScreen.main)
     }
 
     // MARK: Les écrans
@@ -210,7 +220,11 @@ final class Showcase: ObservableObject {
             stereo = verdict.mode.isStereo
             engine.set(stereo: stereo)
         }
-        view.arrange(split: folded, options: options)
+        if !view.arrange(split: folded, options: options) {
+            // Le rendu en deux images n'a pas pu démarrer : on refait le calcul, qui retombera sur la vue unique.
+            relayout()
+            return
+        }
         pace()
         tracker.fromBelow = folded && !tuning.cameraOnWall
         tracker.orientation = orientation

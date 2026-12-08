@@ -65,7 +65,8 @@ jobs:
                       print(d['name'] + ' | ' + d['identifier'] + ' | ' + r['identifier'])" > shots/appareils.txt
           pick() { grep -E "$1" shots/appareils.txt | tail -1; }
           # Un écran par ligne : nom | arguments. « -fold » plie l'écran en deux, « -view tour,hauteur,distance »
-          # fixe le point de vue (degrés, degrés, centimètres).
+          # fixe le point de vue (degrés, degrés, centimètres), « -mode » choisit le rendu (1 côte à côte,
+          # 2 anaglyphe, 3 film lenticulaire), « -sim » rejoue un visage simulé, « -diag 1 » montre le diagnostic.
           cat > shots/ecrans.txt <<'LIST'
           planete|-shot planet
           planete-gauche|-shot planet -view 335,8,40
@@ -79,6 +80,16 @@ jobs:
           coin-astrolabe-gauche|-shot gyro -fold 95 -view 335,45,42
           coin-fusee-droite|-shot rocket -fold 105 -view 25,55,40
           coin-reglage|-shot calib -fold 95
+          scene-test|-shot depth
+          scene-test-gauche|-shot depth -view 335,10,36
+          anaglyphe|-shot depth -mode 2
+          anaglyphe-planete|-shot planet -mode 2 -view 335,8,40
+          cote-a-cote|-shot depth -mode 1
+          lenticulaire|-shot depth -mode 3
+          coin-anaglyphe|-shot rocket -mode 2 -fold 95
+          visage-simule|-shot depth -sim sway -diag 1
+          anaglyphe-simule|-shot planet -mode 2 -sim orbit -diag 1
+          panneau-3d|-shot spatial
           commandes|-shot controls
           reglages|-shot settings
           guide|-shot guide

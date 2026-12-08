@@ -1,3 +1,4 @@
+import MetalKit
 import SceneKit
 import UIKit
 import simd
@@ -253,15 +254,26 @@ final class Room {
 
 // MARK: - La vue
 
-/// Les deux vues 3D : celle du mur (ou de l'écran entier) et, sur l'iPhone Duo plié, celle du sol.
+/// Les vues 3D. Pour la vue unique, deux vues SceneKit : celle du mur (ou de l'écran entier) et, sur l'iPhone Duo
+/// plié, celle du sol. Pour le rendu en deux images, une vue Metal qui les remplace ; elle n'est créée que le jour
+/// où un de ces modes est choisi.
 final class StageView: UIView {
     let wallView = SCNView()
     let floorView = SCNView()
     var onLayout: ((StageView) -> Void)?
+
+    private let stage: SpatialDepthEngine
     private var split = false
     private var options = StereoOptions()
+    private var rate = 120
+    private var renderScale: Float = 1
+    private var stereoView: MTKView?
+    private var renderer: SpatialDepthRenderer?
+    private var stereoFailed = false
+    private static let hasMetal = MTLCreateSystemDefaultDevice() != nil
 
     init(stage: SpatialDepthEngine) {
+        self.stage = stage
         super.init(frame: .zero)
         backgroundColor = .black
         isUserInteractionEnabled = false
@@ -289,21 +301,69 @@ final class StageView: UIView {
     }
 
     /// Cette vue sait-elle dessiner deux images séparées (une par œil) ?
-    var canRenderStereo: Bool { false }
+    var canRenderStereo: Bool { StageView.hasMetal && !stereoFailed }
 
-    /// `split` : l'écran est plié en deux, le mur en haut, le sol en bas.
-    func arrange(split now: Bool, options new: StereoOptions) {
+    /// Crée la vue Metal et son moteur de rendu, la première fois qu'on en a besoin.
+    private func makeStereo() -> Bool {
+        if renderer != nil { return true }
+        guard !stereoFailed, let made = SpatialDepthRenderer(engine: stage) else {
+            stereoFailed = true
+            return false
+        }
+        let view = MTKView(frame: bounds, device: made.device)
+        view.colorPixelFormat = SpatialDepthRenderer.format
+        view.framebufferOnly = true
+        view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        view.isOpaque = true
+        view.isUserInteractionEnabled = false
+        view.preferredFramesPerSecond = rate
+        view.isPaused = true
+        view.isHidden = true
+        view.delegate = made
+        addSubview(view)
+        made.scale = renderScale
+        stereoView = view
+        renderer = made
+        return true
+    }
+
+    /// Dispose les vues. `split` : l'écran est plié en deux, le mur en haut, le sol en bas.
+    /// Rend faux si le rendu en deux images était demandé mais n'a pas pu être mis en place.
+    @discardableResult
+    func arrange(split now: Bool, options new: StereoOptions) -> Bool {
         split = now
         options = new
+        let stereo = new.mode.isStereo && makeStereo()
         let half = bounds.height / 2
         wallView.frame = now ? CGRect(x: 0, y: 0, width: bounds.width, height: half) : bounds
         floorView.frame = CGRect(x: 0, y: half, width: bounds.width, height: bounds.height - half)
-        floorView.isHidden = !now
+        // Une seule des deux familles de vues dessine à la fois.
+        wallView.isHidden = stereo
+        floorView.isHidden = stereo || !now
+        wallView.isPlaying = !stereo
+        floorView.isPlaying = !stereo && now
+        if let stereoView, let renderer {
+            if stereo {
+                // Un point d'image de l'écran par point d'image dessiné, quel que soit le zoom d'affichage.
+                let native = window?.windowScene?.screen.nativeScale ?? UIScreen.main.nativeScale
+                if stereoView.contentScaleFactor != native { stereoView.contentScaleFactor = native }
+                if stereoView.frame != bounds { stereoView.frame = bounds }
+                renderer.options = new
+                renderer.split = now
+            }
+            stereoView.isPaused = !stereo
+            stereoView.isHidden = !stereo
+        }
+        return stereo == new.mode.isStereo
     }
 
     /// La cadence de dessin, en images par seconde. `scale` : la part de la résolution gardée par le rendu en deux images.
-    func setFrameRate(_ rate: Int, scale: Float) {
-        wallView.preferredFramesPerSecond = rate
-        floorView.preferredFramesPerSecond = rate
+    func setFrameRate(_ new: Int, scale: Float) {
+        rate = new
+        renderScale = scale
+        wallView.preferredFramesPerSecond = new
+        floorView.preferredFramesPerSecond = new
+        stereoView?.preferredFramesPerSecond = new
+        renderer?.scale = scale
     }
 }

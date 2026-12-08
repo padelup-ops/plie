@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 // MARK: - Les deux caméras

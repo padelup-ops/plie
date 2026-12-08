@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 // MARK: - Le lissage de la position de la tête

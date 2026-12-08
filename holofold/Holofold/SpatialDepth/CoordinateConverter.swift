@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 // MARK: - D'un repère à l'autre

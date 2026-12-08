@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 // MARK: - La position des deux yeux

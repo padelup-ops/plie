@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 // MARK: - Les vues d'une image
@@ -26,6 +27,9 @@ struct SpatialFrame {
     var isTracked: Bool
     var source: EyeSource?
     var lead: Float
+    /// Le point autour duquel on regarde l'objet, et l'étendue de la scène par rapport au plan de référence.
+    var pivot: SIMD3<Float>
+    var depths: ClosedRange<Float>
 }
 
 enum StereoRenderingEngine {
@@ -46,7 +50,8 @@ enum StereoRenderingEngine {
             return SpatialFrame(wallScreen: screens.wall, floorScreen: screens.floor, mono: mono, left: mono, right: mono,
                                 tracked: perspective.eyes, stereo: EyeGeometry(center: center, half: SIMD3<Float>(0, 0, 0)),
                                 baselineScale: 0, eyeDistance: distance, parallax: 0...0,
-                                isTracked: perspective.tracked, source: perspective.source, lead: perspective.lead)
+                                isTracked: perspective.tracked, source: perspective.source, lead: perspective.lead,
+                            pivot: pivot, depths: depths)
         }
         let placed = StereoCameraController.eyes(tracked: perspective.eyes, controls: controls, eyeDistance: distance, depths: depths)
         let left = StereoCameraController.camera(.left, eye: placed.eyes.left, screens: screens, near: near, far: far)
@@ -59,6 +64,7 @@ enum StereoRenderingEngine {
         return SpatialFrame(wallScreen: screens.wall, floorScreen: screens.floor, mono: mono, left: left, right: right,
                             tracked: perspective.eyes, stereo: placed.eyes, baselineScale: placed.scale,
                             eyeDistance: distance, parallax: min(low, high)...max(low, high),
-                            isTracked: perspective.tracked, source: perspective.source, lead: perspective.lead)
+                            isTracked: perspective.tracked, source: perspective.source, lead: perspective.lead,
+                            pivot: pivot, depths: depths)
     }
 }

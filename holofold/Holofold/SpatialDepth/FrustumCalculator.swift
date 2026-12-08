@@ -1,3 +1,4 @@
+import Foundation
 import simd
 
 // MARK: - Le champ de vision d'un œil à travers un écran
