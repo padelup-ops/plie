@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Holofold";
+"NSCameraUsageDescription" = "تتبع الكاميرا الأمامية موضع عينيك لرسم المشهد ثلاثي الأبعاد. تُحلل الصور على الجهاز، ولا تُسجل أبداً ولا تُرسل.";
+"NSMotionUsageDescription" = "بدون الكاميرا، ميل الجهاز يحرك نقطة النظر.";

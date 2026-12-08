@@ -115,11 +115,11 @@ enum Gallery {
         lamp.color = e.accent
         let lampNode = SCNNode()
         lampNode.light = lamp
-        lampNode.simdPosition = SIMD3<Float>(0, 0.1, 0.3)
+        lampNode.simdPosition = SIMD3<Float>(0.25, 0.25, 0.55)
         float.addChildNode(lampNode)
 
         e.animate = { [unowned e] t in
-            e.power(lamp, 40)
+            e.power(lamp, 90)
             float.simdPosition = SIMD3<Float>(0, 0.56 + 0.018 * sin(t * 0.8), 0)
             body.eulerAngles.y = t * 0.35
             let a = t * 0.9, b = t * 0.55 + 2
@@ -227,8 +227,8 @@ enum Gallery {
 
         e.animate = { [unowned e] t in
             pivot.eulerAngles.y = t * 0.9
-            e.power(beamLight, 1400)
-            e.power(lamp, 18)
+            e.power(beamLight, 60)
+            e.power(lamp, 6)
         }
         return e
     }
@@ -267,7 +267,7 @@ enum Gallery {
         lamp.color = e.accent
         let lampNode = SCNNode()
         lampNode.light = lamp
-        lampNode.simdPosition = SIMD3<Float>(0, 0.34, 0.2)
+        lampNode.simdPosition = SIMD3<Float>(0, 0.3, 0.42)
         e.node.addChildNode(lampNode)
 
         e.animate = { [unowned e] t in
@@ -590,9 +590,9 @@ enum Tex {
 
     /// Un carreau du sol : un centimètre de côté dans la scène, avec un trait fin sur deux bords.
     static let tile: UIImage = draw(128, 128) { c, size in
-        fill(c, 0x0C0E12)
+        fill(c, 0x1B2029)
         c.fill(CGRect(origin: .zero, size: size))
-        fill(c, 0x2B3644)
+        fill(c, 0x3D4A5C)
         c.fill(CGRect(x: 0, y: 0, width: size.width, height: 3))
         c.fill(CGRect(x: 0, y: 0, width: 3, height: size.height))
     }

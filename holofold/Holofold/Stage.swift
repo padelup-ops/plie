@@ -48,7 +48,7 @@ final class Room {
     private let mirror = SCNNode()
     private let key = SCNNode()
     private let rim = SCNNode()
-    private let neon = Mat.glow(UIColor(hex: 0x7AD7FF), power: 2.2)
+    private let neon = Mat.glow(UIColor(hex: 0x7AD7FF), power: 1.5)
     private var motes: [(node: SCNNode, home: SIMD3<Float>, phase: Float)] = []
 
     private let floorSkin: SCNMaterial = {
@@ -63,6 +63,12 @@ final class Room {
         return m
     }()
     private let wallSkin = Mat.solid(0x10131A, rough: 0.7)
+    private let plinthSide = Mat.solid(0x15181E, rough: 0.32, metal: 0.9)
+    private let plinthTop: SCNMaterial = {
+        let m = Mat.solid(0x12151B, rough: 0.18)
+        m.transparency = 0.78
+        return m
+    }()
     private let backSkin = Mat.solid(0x0B0D12, rough: 0.85)
 
     init() {
@@ -124,7 +130,8 @@ final class Room {
         let corner = k.layout.corner
         let f = max(0, min(k.frame, k.layout.width * 0.2))
         let W = k.layout.width, half = W / 2 - f
-        let D = k.depth
+        // Dans le coin, on regarde de haut : un fond trop lointain ne se verrait jamais.
+        let D = corner ? k.depth * 0.4 : k.depth
         let F = corner ? k.layout.floorDepth - f : 0
         let top = k.layout.wallHeight - (corner ? f : 2 * f)
         let s = sin(k.layout.lift), c = cos(k.layout.lift)
@@ -164,6 +171,38 @@ final class Room {
             }
         }
 
+        // L'objet : dans le coin, il tient debout sur la moitié à plat, devant la moitié relevée. Derrière une vitre
+        // seule, il est juste derrière elle et la dépasse un peu, au milieu, loin des bords ; un socle le monte à
+        // hauteur du regard, comme dans une vitrine.
+        var plinth: Float = 0
+        if corner {
+            size = min(k.layout.floorDepth * 0.8, W * 0.5, k.layout.wallHeight * 0.8)
+            stand.simdPosition = p(0, 0, k.layout.floorDepth * 0.5)
+        } else {
+            size = min(half * 2 * 0.72, top * 0.5, 0.09)
+            plinth = max(0, top * 0.42 - size * 0.5)
+            if plinth < 0.004 { plinth = 0 }
+            stand.simdPosition = p(0, plinth, -size * 0.25)
+        }
+        stand.scale = SCNVector3(size, size, size)
+        // Le reflet : le même objet, tête en bas, sous la surface qui le porte.
+        mirror.simdPosition = p(0, plinth, 0)
+        mirrorStand.simdPosition = p(stand.simdPosition.x, 0, stand.simdPosition.z)
+        mirrorStand.scale = stand.scale
+        pivot = stand.simdPosition + p(0, size * 0.45, 0)
+        if plinth > 0 {
+            let column = SCNCylinder(radius: CGFloat(size * 0.52), height: CGFloat(plinth))
+            column.radialSegmentCount = 64
+            column.materials = [plinthSide, plinthTop, plinthSide]
+            let n = SCNNode(geometry: column)
+            n.simdPosition = p(0, plinth / 2, stand.simdPosition.z)
+            n.castsShadow = false
+            shell.addChildNode(n)
+            let edge = SCNTorus(ringRadius: CGFloat(size * 0.52), pipeRadius: 0.0007)
+            edge.ringSegmentCount = 96
+            part(edge, neon, at: p(0, plinth, stand.simdPosition.z), in: shell).castsShadow = false
+        }
+
         // Des néons à plusieurs profondeurs sur les murs, un anneau au fond et un panneau au plafond : autant de
         // repères qui glissent les uns par rapport aux autres quand on bouge la tête.
         for depth in [0.22, 0.48, 0.74, 0.96] as [Float] {
@@ -173,30 +212,16 @@ final class Room {
                 n.castsShadow = false
             }
         }
-        let hoop = SCNTorus(ringRadius: CGFloat(min(half * 1.3, ceiling * 0.36)), pipeRadius: 0.0011)
+        let hoop = SCNTorus(ringRadius: CGFloat(corner ? min(half * 0.8, ceiling * 0.3) : min(half * 0.9, size * 0.85)), pipeRadius: 0.0011)
         hoop.ringSegmentCount = 96
-        let hoopNode = part(hoop, neon, at: p(0, ceiling * 0.52, -D + 0.003), in: shell)
+        let hoopNode = part(hoop, neon, at: p(0, corner ? ceiling * 0.36 : plinth + size * 0.5, -D + 0.003), in: shell)
         hoopNode.eulerAngles.x = Float.pi / 2
         hoopNode.castsShadow = false
         let line = SCNBox(width: CGFloat(half * 2), height: 0.0008, length: 0.0008, chamferRadius: 0)
         part(line, neon, at: p(0, 0.0006, -D + 0.001), in: shell).castsShadow = false
         let panel = Shape.quad(p(-half * 0.5, ceiling - 0.0006, -D * 0.62), p(half * 0.5, ceiling - 0.0006, -D * 0.62),
                                p(half * 0.5, ceiling - 0.0006, -D * 0.34), p(-half * 0.5, ceiling - 0.0006, -D * 0.34))
-        add(panel, Mat.glow(UIColor(hex: 0xDCE8FF), power: 1.3))
-
-        // L'objet : dans le coin, il tient debout sur la moitié à plat, devant la moitié relevée. Derrière une vitre
-        // seule, il est juste derrière elle et la dépasse un peu, au milieu, loin des bords.
-        if corner {
-            size = min(k.layout.floorDepth * 0.8, W * 0.5, k.layout.wallHeight * 0.8)
-            stand.simdPosition = p(0, 0, k.layout.floorDepth * 0.5)
-        } else {
-            size = min(half * 2 * 0.72, top * 0.5, 0.09)
-            stand.simdPosition = p(0, 0, -size * 0.25)
-        }
-        stand.scale = SCNVector3(size, size, size)
-        mirrorStand.simdPosition = stand.simdPosition
-        mirrorStand.scale = stand.scale
-        pivot = stand.simdPosition + p(0, size * 0.45, 0)
+        add(panel, Mat.glow(UIColor(hex: 0xDCE8FF), power: 0.9))
 
         // Le projecteur, au-dessus et un peu devant, pile assez large pour l'objet.
         let height = max(size * 4.5, 0.2)
@@ -205,14 +230,15 @@ final class Room {
         key.simdPosition = from
         key.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: simd_normalize(aim - from))
         if let spot = key.light {
-            // Une lampe éclaire en raison inverse du carré de la distance : à trente centimètres, il lui faut dix
-            // fois moins de puissance qu'à un mètre pour le même éclat.
             let far = simd_length(aim - from)
-            spot.intensity = CGFloat(1500 * far * far)
             let reach = corner ? half * 0.98 : half * 1.25
             let wide = 2 * atan(reach / height) * 180 / Float.pi
             spot.spotOuterAngle = CGFloat(wide)
             spot.spotInnerAngle = CGFloat(wide * 0.4)
+            // Sa puissance : une lampe éclaire en raison inverse du carré de la distance, et un faisceau étroit
+            // concentre toute sa lumière. On compense les deux pour que l'objet soit toujours éclairé pareil.
+            let cone = (1 - cos(wide * Float.pi / 360)) / 2
+            spot.intensity = CGFloat(1700 * far * far * cone)
             spot.zNear = Double(height * 0.3)
             spot.zFar = Double(height * 1.8)
         }
