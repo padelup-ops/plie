@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Duo-gram : les images de la fiche App Store. Les captures de l'app (simulateur iPhone Duo) sont posées sur le
+     modèle 3D articulé de l'iPhone Duo (models/duo.glb, branche ci-foldboard-video-src), plié en équerre, et
+     photographiées depuis l'œil pour lequel l'app a dessiné l'image : l'objet paraît debout dans le coin, comme
+     pour la personne assise devant. rendu.js appelle window.shot(...) pour chaque image. -->
+<style>
+@font-face{font-family:"Fredoka";src:url(/fonts/Fredoka-Bold.woff) format("woff");font-weight:700}
+html,body{margin:0;background:#05070c;overflow:hidden}
+#stage{position:relative;overflow:hidden;font-family:"Fredoka",sans-serif;color:#eef4ff}
+#bg{position:absolute;inset:0}
+canvas{position:absolute;left:0;top:0}
+.t{position:absolute;left:0;right:0;text-align:center}
+#l1{background:linear-gradient(90deg,#58c8ff,#a878ff);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+#badge span{display:inline-block;border:2px solid rgba(120,190,255,.55);border-radius:999px;color:#bfe3ff;background:rgba(40,80,150,.22)}
+#note{color:#96a6be}
+</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/"}}</script>
+</head><body>
+<div id="stage"><div id="bg"></div><canvas id="gl"></canvas>
+<div class="t" id="title"><span id="l1"></span><br><span id="l2"></span></div>
+<div class="t" id="badge"><span></span></div>
+<div class="t" id="note"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/addons/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
+r.setPixelRatio(1);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(22, 1, 0.01, 10);
+
+let gltf, root, mixer, inner, outer;
+const innerTex = new THREE.CanvasTexture(document.createElement('canvas'));
+innerTex.flipY = false; innerTex.colorSpace = THREE.SRGBColorSpace; innerTex.anisotropy = 8;
+
+window.ready = (async () => {
+  await document.fonts.load('700 40px Fredoka');
+  gltf = await new Promise((res, rej) => new GLTFLoader().load('/models/duo.glb', res, undefined, rej));
+  root = gltf.scene;
+  scene.add(root);
+  mixer = new THREE.AnimationMixer(root);
+  return true;
+})();
+
+// Ce que contient le modèle : pour écrire la suite sans rien supposer.
+window.inspect = () => {
+  const out = { animations: gltf.animations.map(c => [c.name, c.duration, c.tracks.length]), nodes: [], meshes: [] };
+  root.traverse(o => {
+    if (!o.isMesh) { if (o.children.length && !o.isBone) out.nodes.push([o.type, o.name, o.parent && o.parent.name]); return; }
+    const g = o.geometry; g.computeBoundingBox();
+    const uv = g.attributes.uv; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    if (uv) for (let i = 0; i < uv.count; i++) { u0 = Math.min(u0, uv.getX(i)); u1 = Math.max(u1, uv.getX(i)); v0 = Math.min(v0, uv.getY(i)); v1 = Math.max(v1, uv.getY(i)); }
+    out.meshes.push({ name: o.name, parent: o.parent && o.parent.name, skinned: !!o.isSkinnedMesh, material: o.material.name, vertices: g.attributes.position.count,
+      box: [g.boundingBox.min.toArray().map(x => +x.toFixed(4)), g.boundingBox.max.toArray().map(x => +x.toFixed(4))],
+      uv: [u0, u1, v0, v1].map(x => +x.toFixed(4)), map: !!o.material.map, emissiveMap: !!o.material.emissiveMap });
+  });
+  return out;
+};
+</script></body></html>
