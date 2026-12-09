@@ -763,8 +763,22 @@ if not version:
             items = call("GET", f"/v1/reviewSubmissions/{sub['id']}/items").get("data", [])
             print("  éléments :", len(items))
             if items:
+                # Les vidéos d'en-tête déjà placées sur la version partent dans la même demande.
+                for v_ in ([] if os.environ.get("ASSETS_DIR", "none") == "none" else call("GET", f"/v1/appAssetLibraries/{app_id}/videos?limit=50").get("data", [])):
+                    st = str(v_["attributes"].get("state") or "")
+                    if "APPROVED" in st or st in ("WAITING_FOR_REVIEW", "IN_REVIEW") or "REJECTED" in st:
+                        continue
+                    step(f"vidéo d'en-tête {v_['attributes'].get('referenceName')} ajoutée à la demande", call("POST", "/v1/reviewSubmissionItems", {"data": {
+                         "type": "reviewSubmissionItems", "relationships": {
+                             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
+                             "appAssetLibraryVideo": {"data": {"type": "appAssetLibraryVideos", "id": v_["id"]}}}}}),
+                         tolerate=("already", "ENTITY_ERROR", "STATE_ERROR"))
+                describe_draft(sub["id"])
                 step("ENVOI À LA VÉRIFICATION D'APPLE", call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {
                      "type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}}))
+                time.sleep(10)
+                for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+                    print("       achat après l'envoi :", x["attributes"].get("productId"), x["attributes"].get("state"))
                 break
         v = call("GET", f"/v1/appStoreVersions/{ready['id']}").get("data", {}).get("attributes", {})
         print("état de la version :", v.get("appStoreState"))
