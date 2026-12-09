@@ -1,0 +1,38 @@
+# FOLDPAD : envoie la version 1.0 à la vérification d'Apple avec le premier achat intégré (Foldpad Pro), par l'API.
+# N'envoie rien si l'achat ne peut pas être mis dans la même demande que la version (voir foldpad/tools/first_iap.py).
+# Se lance quand ce fichier ou foldpad/tools/first_iap.py change sur la branche, ou à la main.
+
+name: Foldpad - version et premier achat
+
+on:
+  push:
+    branches: ["claude/iphone-duo-virtual-touchpad-ej2g87"]
+    paths:
+      - ".github/workflows/foldpad-first-iap.yml"
+      - "foldpad/tools/first_iap.py"
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: "1 = envoyer à Apple quand la version et l'achat sont dans la demande (0 = essai seul)"
+        required: false
+        default: "1"
+
+concurrency:
+  group: foldpad-release
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      SUBMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.submit || '1' }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Version et Foldpad Pro dans la même demande
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 foldpad/tools/first_iap.py
