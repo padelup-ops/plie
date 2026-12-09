@@ -12,18 +12,31 @@ const TICK = process.env.TICK === '1';
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
+  page.on('pageerror', e => errors.push(String(e) + (process.env.STACK ? ' @ ' + (e.stack || '').split('\n').slice(1, 400).map(l => l.trim().replace(/file:.*\//, '')).filter((l, i, a) => a.indexOf(l) === i).join(' < ') : '')));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   // Force shadow roots open so the test can read the cursor position.
   await page.addInitScript(() => {
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { const r = orig.call(this, { ...o, mode: 'open' }); if (this.localName === 'foldpad-host') window.__dpShadow = r; return r; };
   });
+  // The run with the tick is also the run of the extension: shield.js first, at document_start.
+  if (TICK) await page.addInitScript({ path: path.join(ROOT, 'dist/safari-extension/shield.js') });
   // Foldpad Pro, bought: the whole pad. The free pad is tested at the end.
   await page.addInitScript(() => { window.__foldpadForcePro = true; });
+  if (process.env.STACK) await page.addInitScript(() => { Error.stackTraceLimit = 400; });
   if (TICK) await page.addInitScript(() => {
     window.__foldpadForceTick = true; window.__leaks = 0;
     for (const type of ['click', 'input', 'change']) document.addEventListener(type, e => { if (e.target && e.target.localName === 'foldpad-host') window.__leaks++; });
+  });
+  // Safari on iPhone makes no click from a tap whose pointerdown, touchstart or touchend was cancelled: the switch
+  // would never flip. Chromium clicks all the same, so the rule is checked here.
+  if (TICK) await page.addInitScript(() => {
+    window.__cancelled = []; window.__stackOn = true;
+    const pd = Event.prototype.preventDefault;
+    Event.prototype.preventDefault = function () {
+      if (this.isTrusted && /^(pointerdown|pointerup|touchstart|touchend)$/.test(this.type)) window.__cancelled.push(this.type + (window.__stackOn ? ' @ ' + new Error().stack.split('\n').slice(2, 6).map(l => l.trim().replace(/file:.*\//, '')).join(' < ') : ''));
+      return pd.call(this);
+    };
   });
   await page.goto('file://' + path.join(ROOT, 'demo/index.html'));
   const cdp = await ctx.newCDPSession(page);
@@ -497,6 +510,96 @@ const TICK = process.env.TICK === '1';
   await tap();
   check('a tap away from the menu closes it', !(await menuInfo()));
 
+  // The page's own menus. Many close at the first touch outside them, seen by the page (a listener on the document)
+  // or by the browser (a popover menu, a modal dialog): a touch on the pad must never be one.
+  await resetTaps();
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    window.__picked = [];
+    const box = (id, html) => { const d = document.createElement('div'); d.id = id; d.innerHTML = html; d.style.cssText = 'position:fixed;inset:auto;margin:0;padding:0;left:40px;top:70px;width:220px;background:#fff;border:1px solid #888;z-index:50;font:16px sans-serif'; return d; };
+    const items = p => ['One', 'Two', 'Three', 'Last'].map(t => `<button class="it" data-p="${p}" style="display:block;width:100%;height:44px">${t}</button>`).join('');
+    // A menu that closes on any press outside it (as React menus do).
+    const m = box('pg-menu', items('m')); m.hidden = true; document.body.appendChild(m);
+    const open = document.createElement('button'); open.id = 'pg-open'; open.textContent = 'Sort by'; open.style.cssText = 'position:fixed;left:40px;top:20px;height:40px;z-index:50';
+    open.onclick = () => { m.hidden = false; }; document.body.appendChild(open);
+    for (const t of ['pointerdown', 'mousedown', 'touchstart']) document.addEventListener(t, e => { if (!m.hidden && !m.contains(e.target) && e.target !== open) m.hidden = true; }, true);
+    // A popover menu (light dismiss) and a modal dialog.
+    const pm = box('pg-pop', items('p')); pm.popover = 'auto'; document.body.appendChild(pm);
+    const dlg = document.createElement('dialog'); dlg.id = 'pg-dlg'; dlg.innerHTML = items('d'); dlg.style.cssText = 'top:70px;margin-top:0;width:220px;transform:translateX(10px)'; document.body.appendChild(dlg);
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.it'); if (b) { window.__picked.push(b.dataset.p + ':' + b.textContent); if (b.dataset.p === 'm') m.hidden = true; if (b.dataset.p === 'p') pm.hidePopover(); if (b.dataset.p === 'd') dlg.close(); } });
+  });
+  const lastItem = sel => page.evaluate(s => { const b = [...document.querySelectorAll(s + ' .it')].pop().getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
+  const picked = () => page.evaluate(() => window.__picked.join(','));
+  const hostIn = () => page.evaluate(() => { const h = document.querySelector('foldpad-host'); return h.parentElement.id || h.parentElement.localName; });
+  const padAlive = () => page.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.querySelector('foldpad-host'), pad);
+  {
+    r = await rectOf('#pg-open');
+    await moveCursorTo(r.x, r.y); await tap();
+    check('page menu: opens with a tap', await page.evaluate(() => !document.querySelector('#pg-menu').hidden));
+    const it = await lastItem('#pg-menu');
+    await moveCursorTo(it.x, it.y);
+    check('page menu: stays open while the cursor goes down to it', await page.evaluate(() => !document.querySelector('#pg-menu').hidden));
+    await tap();
+    check('page menu: its last item is chosen', (await picked()) === 'm:Last', await picked());
+  }
+  {
+    await page.evaluate(() => { window.__picked = []; document.querySelector('#pg-pop').showPopover(); });
+    await sleep(100);
+    check('popover menu: the pad goes into it', (await hostIn()) === 'pg-pop', await hostIn());
+    const it = await lastItem('#pg-pop');
+    await moveCursorTo(it.x, it.y);
+    check('popover menu: a touch on the pad does not close it', await page.evaluate(() => document.querySelector('#pg-pop').matches(':popover-open')));
+    await tap();
+    check('popover menu: its last item is chosen', (await picked()) === 'p:Last', await picked());
+    await sleep(100);
+    check('popover menu: closed, the pad is back in the page', (await hostIn()) === 'html' && !(await page.evaluate(() => document.querySelector('foldpad-host').hasAttribute('popover'))), await hostIn());
+  }
+  {
+    await page.evaluate(() => { window.__picked = []; document.querySelector('#pg-dlg').showModal(); });
+    await sleep(100);
+    check('modal dialog: the pad still answers (not inert, above it)', await padAlive());
+    const c = await cursor();
+    check('modal dialog: the pad covers the whole screen, as before', await page.evaluate(() => { const r = document.querySelector('foldpad-host').getBoundingClientRect(); return r.left === 0 && r.top === 0 && r.width === innerWidth && r.height === innerHeight; }), JSON.stringify(c));
+    const it = await lastItem('#pg-dlg');
+    await moveCursorTo(it.x, it.y);
+    await tap();
+    check('modal dialog: its last button is chosen', (await picked()) === 'd:Last', await picked());
+    await sleep(100);
+    check('modal dialog: closed, the pad is back in the page', (await hostIn()) === 'html' && (await padAlive()), await hostIn());
+  }
+  await page.evaluate(() => { for (const id of ['pg-menu', 'pg-open', 'pg-pop', 'pg-dlg']) document.getElementById(id).remove(); });
+
+  // Tabs and search (Pro): Safari's own bar is out of reach, the pad has its own.
+  await resetTaps();
+  {
+    const tapAt = async (p) => { await touch('touchStart', [p]); await sleep(40); await touch('touchEnd', []); await sleep(250); };
+    const centerOf = (sel) => page.evaluate(q => { const e = window.__dpShadow.querySelector(q); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+    const panelHas = (c) => page.evaluate(k => window.__dpShadow.getElementById('panel').classList.contains(k), c);
+    await tapAt(await centerOf('.tools-capsule .tool-btn:nth-child(2)'));
+    check('tabs button → the tabs in place of the pad', (await panelHas('tabs')) && await page.evaluate(() => getComputedStyle(window.__dpShadow.getElementById('tabs')).display !== 'none' && !!window.__dpShadow.querySelector('#tabs .tab.current')));
+    await tapAt(await centerOf('#tabs .tab.new'));
+    check('new tab → the address field, ready', (await panelHas('addr')) && !(await panelHas('tabs')) && await page.evaluate(() => (window.__dpShadow.activeElement || {}).id === 'addr'));
+    await tapAt(await centerOf('.url-cancel'));
+    check('cancel → the address is back', !(await panelHas('addr')));
+    await page.evaluate(() => { window.__keysSeen = 0; for (const k of ['keydown', 'keyup', 'input']) window.addEventListener(k, () => window.__keysSeen++, true); window.__foldpad.prefs.set({ ownKeyboard: true }); });
+    await tapAt(await centerOf('.url-host'));
+    check('a touch on the address → the field and the Foldpad keyboard', (await panelHas('addr')) && (await typingNow()));
+    await page.evaluate(() => { window.__dpShadow.getElementById('addr').value = ''; });
+    for (const c of 'abc') await press(c);
+    const v = await page.evaluate(() => window.__dpShadow.getElementById('addr').value);
+    check('…what is typed goes into the field', v.toLowerCase() === 'abc', JSON.stringify(v));
+    check('…and the page sees none of it', (await page.evaluate(() => window.__keysSeen)) === 0, `seen=${await page.evaluate(() => window.__keysSeen)}`);
+    await tapAt(await centerOf('.url-cancel'));
+    check('cancel → keyboard down, pad back', !(await panelHas('addr')) && !(await typingNow()));
+    await page.evaluate(() => window.__foldpad.prefs.set({ ownKeyboard: false }));
+    const addr = await page.evaluate(() => ['example.org', 'https://a.b/c', 'what is 2+2', 'localhost:8080/x', 'café crème'].map(x => window.__foldpad.addressFor(x)));
+    check('typed text → a site, or a search', addr[0] === 'https://example.org' && addr[1] === 'https://a.b/c' && addr[2] === 'https://www.google.com/search?q=what%20is%202%2B2' && addr[3] === 'https://localhost:8080/x' && /q=caf%C3%A9%20cr%C3%A8me$/.test(addr[4]), JSON.stringify(addr));
+    await page.evaluate(() => window.__foldpad.prefs.set({ searchEngine: 'duckduckgo', cursorSize: 1.5, cursorColor: 'orange' }));
+    const look = await page.evaluate(() => { const p = window.__dpShadow.querySelector('#cursor svg'); return { w: p.getAttribute('width'), fill: p.querySelector('path').getAttribute('fill'), q: window.__foldpad.addressFor('x y') }; });
+    check('Pro: pointer size and colour, search engine', look.w === '33' && look.fill === '#ff9f0a' && /^https:\/\/duckduckgo\.com\/\?q=x%20y$/.test(look.q), JSON.stringify(look));
+    await page.evaluate(() => window.__foldpad.prefs.set({ searchEngine: 'google', cursorSize: 1, cursorColor: 'blue' }));
+  }
+
   if (SHOT) {
     await page.evaluate(() => window.scrollTo(0, 0)); await sleep(100);
     await moveCursorTo(200, 200);
@@ -568,6 +671,13 @@ const TICK = process.env.TICK === '1';
     }
     check('free: the keyboard button brings the iOS keyboard', await page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.getAttribute('inputmode') !== 'none') && !(await typingNow()));
     check('…and names the Pro one', /Foldpad Pro/.test(await hintText()), JSON.stringify(await hintText()));
+    {
+      const b = await page.evaluate(() => { const r = window.__dpShadow.querySelector('.tools-capsule .tool-btn:nth-child(2)').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await touch('touchStart', [b]); await sleep(40); await touch('touchEnd', []); await sleep(200);
+    }
+    check('free: the tabs button names Foldpad Pro', /Foldpad Pro/.test(await hintText()) && !(await page.evaluate(() => window.__dpShadow.getElementById('panel').classList.contains('tabs'))), JSON.stringify(await hintText()));
+    const fp = await page.evaluate(() => { window.__foldpad.prefs.set({ cursorColor: 'pink' }); return window.__dpShadow.querySelector('#cursor svg path').getAttribute('fill'); });
+    check('free: the pointer stays blue', fp === '#0a84ff', fp);
 
     // Bought: what was chosen applies at once.
     await page.evaluate(() => { document.activeElement.blur(); window.__foldpadForcePro = true; window.__foldpad.refreshPro(); });
@@ -576,8 +686,9 @@ const TICK = process.env.TICK === '1';
     await page.evaluate(() => { window.__foldpad.prefs.set({ scrollSpeed: 1, ownKeyboard: false }); localStorage.removeItem('foldpad:prefs'); window.__foldpad.disable(); });
   }
 
+  if (TICK) check('tick: no tap is ever cancelled (Safari would not flip the switch)', (await page.evaluate(() => window.__cancelled.length)) === 0, await page.evaluate(() => window.__cancelled.slice(0, 8).join(',')));
   if (TICK) check('tick: the page never sees the switch (no click, input or change leaks out)', (await page.evaluate(() => window.__leaks)) === 0, `leaks=${await page.evaluate(() => window.__leaks)}`);
-  check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+  check('no page errors', errors.length === 0, errors.join(' | ').slice(0, process.env.STACK ? 6000 : 300));
   console.log(results.join('\n'));
   await browser.close();
 })().catch(e => { console.error('TEST CRASH', e); process.exit(1); });

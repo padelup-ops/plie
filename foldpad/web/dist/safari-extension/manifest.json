@@ -13,7 +13,8 @@
   "permissions": [
     "activeTab",
     "storage",
-    "nativeMessaging"
+    "nativeMessaging",
+    "tabs"
   ],
   "background": {
     "scripts": [
@@ -22,6 +23,16 @@
     "persistent": false
   },
   "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "shield.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
     {
       "matches": [
         "<all_urls>"

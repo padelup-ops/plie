@@ -38,6 +38,11 @@
     input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; flex: none; }
     .beta { font: 400 9.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-left: 6px; }
     #wideSiteRow { display: none; }
+    select { -webkit-appearance: none; appearance: none; background: none; border: 0; border-radius: 0; margin: 0; padding: 4px 0 4px 10px;
+      color: var(--ink); font: 400 14px/1.45 var(--sans); text-align: right; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+    .swatches { display: flex; gap: 9px; }
+    .swatches button { width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+    .swatches button[aria-checked=true] { box-shadow: 0 0 0 2px #000, 0 0 0 3px var(--ink); }
     #note { font-size: 13px; color: var(--dim); margin: 12px 0 0; }
     #note:empty { display: none; }
     #reset { margin-top: 18px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
@@ -50,6 +55,7 @@
     #proThanks { margin: 14px 0 0; }
     .tag { margin-left: 8px; color: var(--accent); font: 400 9.5px/1 var(--mono); letter-spacing: .08em; vertical-align: 1px; }
     body.pro .tag, body.pro #proCard, body:not(.pro) #proThanks, body:not(.pro) .row.pro input { display: none; }
+    body:not(.pro) .row.pro select, body:not(.pro) .row.pro .swatches { display: none; }
     body:not(.pro) .row.pro { cursor: pointer; }
     body:not(.pro) .row.pro label { color: var(--dim); }
     body:not(.pro) .row.pro.slider { padding: 0; flex-wrap: nowrap; }
@@ -99,6 +105,18 @@
   <div class="rows">
     <div class="row"><label for="stayOpen" data-t="stay"></label><input type="checkbox" switch id="stayOpen"></div>
     <div class="row pro"><label for="ownKeyboard" data-t="ownKeyboard"></label><input type="checkbox" switch id="ownKeyboard"></div>
+    <div class="row pro"><label for="searchEngine" data-t="searchEngine"></label>
+      <select id="searchEngine"><option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option><option value="ecosia">Ecosia</option><option value="qwant">Qwant</option></select>
+    </div>
+    <div class="row slider pro">
+      <label for="cursorSize" data-t="pointerSize"></label><span class="val" id="cursorSizeVal"></span>
+      <input type="range" id="cursorSize" min="0.75" max="2" step="0.25">
+    </div>
+    <div class="row pro"><label data-t="pointerColor"></label>
+      <div class="swatches" id="cursorColor" role="radiogroup">
+        <button data-c="blue" style="--c:#0a84ff" aria-label="blue"></button><button data-c="white" style="--c:#ffffff" aria-label="white"></button><button data-c="black" style="--c:#1c1c1e" aria-label="black"></button><button data-c="orange" style="--c:#ff9f0a" aria-label="orange"></button><button data-c="pink" style="--c:#ff375f" aria-label="pink"></button><button data-c="green" style="--c:#30d158" aria-label="green"></button>
+      </div>
+    </div>
     <div class="row"><label for="effects" data-t="effects"></label><input type="checkbox" switch id="effects"></div>
     <div class="row" id="hapticsRow"><label for="haptics" data-t="haptics"></label><input type="checkbox" switch id="haptics" checked></div>
     <div class="row pro" id="wideRow"><label for="wide"><span data-t="wide"></span><span class="beta" data-t="beta"></span></label><input type="checkbox" switch id="wide"></div>

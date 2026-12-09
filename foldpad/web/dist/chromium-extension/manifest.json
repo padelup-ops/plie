@@ -20,6 +20,16 @@
         "<all_urls>"
       ],
       "js": [
+        "shield.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
         "foldpad.js"
       ],
       "run_at": "document_idle",

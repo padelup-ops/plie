@@ -10,6 +10,7 @@ on:
     paths:
       - "foldpad/App/**"
       - "foldpad/Extension/**"
+      - "foldpad/Shared/**"
       - "foldpad/web/src/**"
       - "foldpad/web/build.mjs"
       - "foldpad/web/extension-assets/**"
@@ -120,7 +121,7 @@ jobs:
           APP="$RUNNER_TEMP/Foldpad.xcarchive/Products/Applications/Foldpad.app"
           EXT="$APP/PlugIns/FoldpadExtension.appex"
           ls "$APP" "$APP/PlugIns" "$EXT"
-          for f in manifest.json foldpad.js wide.js popup.html popup.js background.js fonts/jetbrains-mono-latin-400-normal.woff2 images/icon-128.png; do
+          for f in manifest.json shield.js foldpad.js wide.js popup.html popup.js background.js fonts/jetbrains-mono-latin-400-normal.woff2 images/icon-128.png; do
             test -f "$EXT/$f" || { echo "::error::$f manque dans l'extension"; exit 1; }
           done
           /usr/libexec/PlistBuddy -c "Print :NSExtension" "$EXT/Info.plist"
@@ -130,6 +131,30 @@ jobs:
           for f in InstrumentSerif-Regular.ttf InstrumentSerif-Italic.ttf InstrumentSans-Regular.ttf JetBrainsMono-Regular.ttf; do
             test -f "$APP/$f" || { echo "::error::$f manque dans l'app"; exit 1; }
           done
+
+      # L'archive n'est pas signée : ses binaires ne portent donc pas leurs droits (entitlements), et la signature de
+      # l'export reprend ceux du binaire. Une signature locale (ad hoc) les y pose : le groupe de trousseau que l'app et
+      # l'extension partagent pour les réglages du pavé.
+      - name: Poser les droits du trousseau partagé
+        run: |
+          APP="$RUNNER_TEMP/Foldpad.xcarchive/Products/Applications/Foldpad.app"
+          EXT="$APP/PlugIns/FoldpadExtension.appex"
+          cat > "$RUNNER_TEMP/keychain.entitlements" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>keychain-access-groups</key>
+            <array><string>${APPLE_TEAM_ID}.com.padelup.foldpad.shared</string></array>
+          </dict>
+          </plist>
+          EOF
+          if [ -d "$APP/Frameworks" ]; then
+            for f in "$APP"/Frameworks/*; do codesign --force --sign - "$f"; done
+          fi
+          codesign --force --sign - --generate-entitlement-der --entitlements "$RUNNER_TEMP/keychain.entitlements" "$EXT"
+          codesign --force --sign - --generate-entitlement-der --entitlements "$RUNNER_TEMP/keychain.entitlements" "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | tail -4
 
       - name: Signer pour l'App Store (sans envoyer)
         run: |
@@ -147,15 +172,39 @@ jobs:
           </dict>
           </plist>
           EOF
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Foldpad.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportLocal.plist" \
-            -exportPath "$RUNNER_TEMP/local" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
-          grep -q "EXPORT SUCCEEDED" export-local.log
+          export_local() {
+            rm -rf "$RUNNER_TEMP/local"
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/Foldpad.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportLocal.plist" \
+              -exportPath "$RUNNER_TEMP/local" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
+            grep -q "EXPORT SUCCEEDED" export-local.log
+          }
+          if ! export_local; then
+            # Sans les droits du trousseau, comme avant : l'app part, mais ses réglages ne rejoignent pas Safari.
+            echo "::warning::Export refusé avec le trousseau partagé : nouvel essai sans lui (réglages de l'app non partagés avec Safari)."
+            cp export-local.log export-local-trousseau.log
+            APP="$RUNNER_TEMP/Foldpad.xcarchive/Products/Applications/Foldpad.app"
+            codesign --remove-signature "$APP/PlugIns/FoldpadExtension.appex" || true
+            codesign --remove-signature "$APP" || true
+            export_local
+          fi
+          # Ce que la signature d'Apple a gardé.
+          IPA=$(ls "$RUNNER_TEMP"/local/*.ipa | head -1)
+          rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa" && unzip -q -o "$IPA" -d "$RUNNER_TEMP/ipa"
+          SIGNED="$RUNNER_TEMP/ipa/Payload/Foldpad.app"
+          { echo "== app"; codesign -d --entitlements - "$SIGNED" 2>&1
+            echo "== extension"; codesign -d --entitlements - "$SIGNED/PlugIns/FoldpadExtension.appex" 2>&1; } > droits.txt
+          cat droits.txt
+          if [ "$(grep -c 'com.padelup.foldpad.shared' droits.txt)" -ge 2 ]; then
+            echo "::notice::Trousseau partagé présent dans l'app et l'extension signées : les réglages de l'app rejoignent Safari."
+          else
+            echo "::warning::Trousseau partagé absent de l'app signée : les réglages de l'app ne rejoignent pas Safari."
+          fi
 
       - name: Envoyer sur App Store Connect (TestFlight)
         if: steps.asc.outputs.record == 'true'
@@ -209,11 +258,11 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$UDID" "$APP"
           mkdir -p "$GITHUB_WORKSPACE/shots"
-          # 1: the top of the app; 2: the Foldpad Pro part; 3: the gestures. ("foldpad://pro" from simctl would
+          # 1: the top of the app; 2: the settings; 3: the Foldpad Pro part; 4: the gestures. ("foldpad://pro" from simctl would
           # first ask "Open in Foldpad?", so the part is given at launch.)
           for L in fr en; do
             N=1
-            for PART in top pro use; do
+            for PART in top settings pro use; do
               xcrun simctl terminate "$UDID" com.padelup.foldpad || true
               xcrun simctl launch "$UDID" com.padelup.foldpad -AppleLanguages "($L)" -AppleLocale "$L" -FoldpadPart "$PART"
               sleep 6
@@ -245,9 +294,9 @@ jobs:
           git init -q -b ci-foldpad-logs
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          for f in fiche.txt droits.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
           cp "$GITHUB_WORKSPACE"/shots/*.png . 2>/dev/null || true
-          for f in build.log archive.log export-local.log export.log; do
+          for f in build.log archive.log export-local-trousseau.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true
               tail -n 200 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt"

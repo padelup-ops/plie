@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The one screen of the app, set like foldpad.netlify.app: what Foldpad is, how to turn the extension on in Safari,
-/// Foldpad Pro, and the gestures. Safari opens it on its Foldpad Pro part with foldpad://pro.
+/// its settings (shared with Safari), Foldpad Pro, and the gestures, played. Safari opens it on its Foldpad Pro part
+/// with foldpad://pro.
 struct HomeView: View {
     private let copy = Copy.current
     private let words = Words.current
@@ -28,9 +29,14 @@ struct HomeView: View {
                         .padding(.top, 20)
 
                     Part("01 — " + copy.enableTitle) { enable }
-                    Part("02 — Foldpad Pro") { pro }.id("pro")
-                    Part("03 — " + copy.useTitle) { gestures }.id("use")
-                    Part("04 — " + words.pagesTitle) { pages }
+                    Part("02 — " + PrefWords.current.title) {
+                        SettingsView(showPro: {
+                            withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo("pro", anchor: .top) }
+                        })
+                    }.id("settings")
+                    Part("03 — Foldpad Pro") { pro }.id("pro")
+                    Part("04 — " + copy.useTitle) { gestures }.id("use")
+                    Part("05 — " + words.pagesTitle) { pages }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 56)
@@ -162,20 +168,10 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(copy.gestures.enumerated()), id: \.offset) { index, row in
                     Hairline()
-                    HStack(alignment: .firstTextBaseline, spacing: 14) {
-                        mono(String(format: "%02d", index + 1))
-                            .frame(width: 26, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(row.0).font(Look.serif(26)).foregroundStyle(Look.ink)
-                            Text(row.1)
-                                .font(Look.sans(15))
-                                .foregroundStyle(Look.dim)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.top, 12)
-                    .padding(.bottom, 14)
+                    // Each line is played: the drawing shows its gestures one after the other.
+                    GestureRow(number: index + 1, title: row.0, items: row.1.components(separatedBy: " · "))
+                        .padding(.top, 16)
+                        .padding(.bottom, 18)
                 }
                 Hairline()
             }

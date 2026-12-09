@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Haptics test — Foldpad</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../../assets/icon-192.png">
+<style>@font-face{font-family:"Instrument Serif";src:url(../../assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../../assets/fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../../assets/fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../../assets/fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../../assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{--ink:#ECE8DF;--dim:#8A8A85;--line:#232323;--accent:#9FB2FF;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--m:clamp(18px,3.9vw,56px);--gap:clamp(12px,1.7vw,24px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
+a:hover,button:hover{color:var(--accent)}
+button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400}
+em{font-style:italic}
+.mono{font:400 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dim{color:var(--dim)}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 var(--m)}
+.top .name{text-decoration:none}
+.top nav{justify-self:end;display:flex;gap:clamp(14px,2vw,30px)}
+
+.stage{position:relative;height:calc(100vh - 48px);height:calc(100svh - 48px);min-height:520px;overflow:hidden}
+.stage canvas,.stage .still{position:absolute;top:0;left:0;width:100%;height:100%}
+.stage canvas{display:block;outline:none;opacity:0;transition:opacity .8s;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.stage.on canvas{opacity:1}
+.stage .still{display:none;object-fit:contain;padding:9vh var(--m) 17vh 42%}
+.stage h1{position:absolute;left:var(--m);bottom:clamp(18px,4.4vh,44px);font-size:clamp(56px,min(9.4vw,15.4vh),172px);line-height:.94;letter-spacing:-.012em;pointer-events:none}
+.fig{position:absolute;top:8px;left:var(--m);margin:0;max-width:44vw;pointer-events:none}
+.fig .touch,.fig .flat{display:none}
+@media (hover:none){.fig .mouse{display:none}.fig .touch{display:inline}}
+.read{position:absolute;top:8px;right:var(--m);margin:0;text-align:right}
+.read>span{display:block}
+.panel{position:absolute;right:var(--m);bottom:clamp(18px,4.4vh,44px);width:min(40em,48vw);text-align:right;pointer-events:none}
+.panel button{pointer-events:auto}
+.index{margin:0}
+.index i{margin:0 .7em;font-style:normal;color:var(--dim)}
+.index button,#speed{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.index button[aria-pressed=true]{color:var(--accent)}
+.note{margin:12px 0 0 auto;max-width:35em;min-height:2.9em;font-size:13px;line-height:1.45;color:var(--dim)}
+.note .flat{display:none}
+.flat canvas,.flat .read,.flat .index,.flat .note .on,.flat .fig .mouse,.flat .fig .touch{display:none}
+.flat .still{display:block}
+.flat .note .flat,.flat .fig .flat{display:inline}
+
+.sec{margin-top:clamp(84px,11vw,168px);padding:0 var(--m)}
+.num{margin:0;padding-top:13px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(30px,4.4vw,64px)}
+.big{margin:0;font:400 clamp(31px,4.1vw,64px)/1.05 var(--serif);letter-spacing:-.006em}
+.store{display:inline-block;padding:15px 22px 14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none}
+a.store:hover{background:var(--ink);color:#000}
+.store+.mono{margin:14px 0 0}
+
+.e-big{grid-column:1/10}
+.e-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.e-not{grid-column:7/12;margin-top:clamp(44px,5.4vw,84px)}
+.e-not h2{font-size:clamp(28px,2.7vw,40px);line-height:1.05;margin-bottom:18px}
+.e-not p{margin:0 0 14px;max-width:34em}
+.plate{margin:clamp(40px,5vw,72px) 0 0}
+.plate img{display:block;width:100%;max-width:330px;height:auto}
+.plate figcaption,.diagram figcaption{margin-top:14px;max-width:44em}
+
+.diagram{grid-column:1/8;margin:0}
+.diagram svg{display:block;width:100%;height:auto;overflow:visible}
+.diagram line,.diagram path,.diagram circle,.diagram polygon,.diagram rect{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.diagram .faint{stroke:var(--dim)}
+.diagram .dash{stroke:var(--dim);stroke-dasharray:3 4}
+.diagram .drawn{stroke:var(--accent);stroke-width:3}
+.diagram .full{fill:var(--ink);stroke:none}
+.diagram .lit{fill:var(--accent);stroke:none}
+.diagram text{font:400 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--dim)}
+.steps{grid-column:9/13;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:1.9em 1fr;padding:18px 0 22px;border-top:1px solid var(--line);font:400 clamp(23px,2.1vw,31px)/1.14 var(--serif)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps b{font-weight:400;font-style:italic;color:var(--dim)}
+
+.o-title{grid-column:1/10;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.o-list{grid-column:1/13;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto);grid-auto-flow:column;column-gap:calc(var(--gap)*3);margin:clamp(34px,4.4vw,64px) 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.o-list li{display:grid;grid-template-columns:2.7em auto 1fr auto;align-items:baseline;column-gap:14px;padding:12px 0 13px;border-bottom:1px solid var(--line)}
+.o-name{font:400 27px/1.1 var(--serif)}
+button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.o-cap{font-size:14.5px;line-height:1.35;color:var(--dim)}
+.o-cap .pro{margin-left:.5em;font:400 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.o-list li>:last-child{white-space:nowrap}
+
+.x-big{grid-column:1/12;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.x-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.x-list{grid-column:7/13;margin:clamp(44px,5.4vw,84px) 0 0;padding:0;list-style:none}
+.x-list li{padding:11px 0;border-top:1px solid var(--line)}
+.x-list li:last-child{border-bottom:1px solid var(--line)}
+.c-h{grid-column:5/13}
+.c-p{grid-column:5/11;margin:24px 0 0;max-width:34em}
+.c-p+.c-p{margin-top:16px}
+
+.qa{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);padding:22px 0 26px;border-top:1px solid var(--line)}
+.qa:first-of-type{margin-top:clamp(30px,4.4vw,64px)}
+.qa h3{grid-column:1/6;font-size:clamp(23px,2.1vw,29px);line-height:1.14}
+.qa p{grid-column:7/13;margin:0;max-width:36em}
+.contact{margin:0;padding:22px 0 0;border-top:1px solid var(--line)}
+.contact a{text-transform:none;letter-spacing:.02em}
+
+.colophon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;margin-top:clamp(84px,11vw,168px);padding:14px var(--m) 44px;border-top:1px solid var(--line);color:var(--dim)}
+.colophon p{grid-column:span 3;margin:0}
+.colophon span{display:block}
+.colophon a{text-transform:none;letter-spacing:.02em}
+.colophon a.mono-link{text-transform:uppercase;letter-spacing:.08em}
+
+.page{padding:0 var(--m);margin-top:clamp(48px,8vw,120px)}
+.page h1{font-size:clamp(52px,8.4vw,132px);line-height:.94;letter-spacing:-.012em}
+.page .date{margin:18px 0 0}
+.page .text{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(40px,6vw,88px)}
+.page .text>div{grid-column:5/11;padding:20px 0 30px;border-top:1px solid var(--line)}
+.page h2{font-size:clamp(26px,2.4vw,34px);line-height:1.1;margin-bottom:12px}
+.page .text p{margin:0;max-width:36em}
+
+@media (max-width:759px){
+.top{grid-template-columns:1fr auto;grid-template-rows:auto auto;height:auto;padding:12px var(--m) 8px;row-gap:2px}
+.top .for{grid-row:2;grid-column:1/3}
+.top nav{gap:14px}
+.mono{font-size:11px}
+.stage{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible}
+.stage canvas,.stage .still{position:relative;height:min(62vh,126vw);height:min(62svh,126vw)}
+.stage .still{padding:8% 6% 12%}
+.stage h1{position:relative;left:auto;bottom:auto;margin:-.9em var(--m) 0;font-size:clamp(46px,14.4vw,104px)}
+.fig{max-width:none}
+.panel{display:contents}
+.index,.read,.note{position:static;margin:0 var(--m);text-align:left;width:auto}
+.index{order:3;margin-top:26px;line-height:2.1}
+.read{order:4;margin-top:14px}
+.note{order:5;margin-top:14px;max-width:none;min-height:4.35em}
+.sec{margin-top:88px}
+.grid>*,.qa h3,.qa p,.page .text>div{grid-column:1/-1}
+.e-not,.x-list,.steps{margin-top:44px}
+.o-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+.o-list li{grid-template-columns:2.4em 1fr auto}
+.o-cap{grid-column:2/4;grid-row:2}
+.o-list li>:last-child{grid-column:3;grid-row:1}
+.o-name{font-size:25px}
+.diagram text{font-size:17px}
+.qa h3{margin-bottom:10px}
+.colophon p{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.page .lead{max-width:34em;margin:22px 0 0}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--gap);margin:clamp(34px,5vw,64px) 0 80px}
+.case{border-top:1px solid var(--line);padding-top:12px}
+.case h2{font-size:28px;margin:8px 0 6px}
+.case p{margin:0;font-size:14px}
+.pad{position:relative;height:150px;margin-top:14px;border:1px solid var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
+.pad label{position:absolute;inset:0}
+.pad .hid{position:absolute;left:0;top:0;margin:0;opacity:0;pointer-events:none}
+.pad .over{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+#swA{transform:scale(1.6)}
+.ua{margin-top:10px;word-break:break-all}
+</style>
+</head>
+<body>
+<header class="top mono">
+<a class="name" href="../">Foldpad</a>
+<span class="for dim">For iPhone Duo</span>
+<nav><a href="../#support">Support</a><a href="../privacy/">Privacy</a><a href="../../fr/tick/" lang="fr" aria-label="Français">FR</a></nav>
+</header>
+<main class="page">
+<h1>Haptics test</h1>
+<p class="lead">Tap each box once with one finger, without sliding. The number goes up with every tap received; tell me in which boxes you feel a small tick.</p>
+<p class="lead dim">First: Settings › Sounds & Haptics › System Haptics must be on.</p>
+<div class="cases"><div class="case"><p class="mono dim">A — <span class="n" id="nA">0</span> taps</p><h2>A visible switch</h2><p class="dim">Safari’s switch, as it is.</p><div class="pad" id="padA"><input type="checkbox" switch id="swA"></div></div><div class="case"><p class="mono dim">B — <span class="n" id="nB">0</span> taps</p><h2>Foldpad, new build</h2><p class="dim">An invisible label over a hidden switch: what the pad does now.</p><div class="pad" id="padB"></div></div><div class="case"><p class="mono dim">C — <span class="n" id="nC">0</span> taps</p><h2>Foldpad, old build</h2><p class="dim">The invisible switch right under the finger, with the press cancelled.</p><div class="pad" id="padC"></div></div><div class="case"><p class="mono dim">D — <span class="n" id="nD">0</span> taps</p><h2>Label, press cancelled</h2><p class="dim">Like B, but the press is cancelled: to know whether that is what silences the tick.</p><div class="pad" id="padD"></div></div></div>
+<p class="mono dim ua">System : <span id="ua"></span></p>
+</main>
+<script>
+(() => {
+  const count = k => { const n = document.getElementById('n' + k); n.textContent = String(Number(n.textContent) + 1); };
+  const sw = () => { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); return i; };
+  document.getElementById('swA').addEventListener('change', () => count('A'));
+  // B : l'étiquette prend le doigt, l'interrupteur (caché, entier, jamais touché) tique.
+  const label = (k, cancel) => {
+    const l = document.createElement('label'), i = sw(); i.className = 'hid'; l.appendChild(i);
+    i.addEventListener('change', () => count(k));
+    if (cancel) l.addEventListener('pointerdown', e => e.preventDefault());
+    document.getElementById('pad' + k).appendChild(l);
+  };
+  label('B', false);
+  // C : l'ancienne façon, l'interrupteur lui-même sous le doigt, appui annulé.
+  const c = sw(); c.className = 'over'; c.tabIndex = -1; c.addEventListener('change', () => count('C'));
+  c.addEventListener('pointerdown', e => e.preventDefault());
+  document.getElementById('padC').appendChild(c);
+  label('D', true);
+  const m = navigator.userAgent.match(/OS (\d+)_(\d+)(?:_(\d+))?/);
+  document.getElementById('ua').textContent = (m ? 'iOS ' + m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') + ' — ' : '') + navigator.userAgent;
+})();
+</script>
+<footer class="colophon mono">
+<p><span>Foldpad</span><span>© 2026</span></p><p><span>Extension for Safari</span><span>iPhone and Safari are trademarks of Apple Inc.</span></p><p><span>Typefaces: Instrument Serif, Instrument Sans, JetBrains Mono (OFL)</span><span>3D: three.js (MIT)</span></p>
+<p><span><a class="mono-link" href="../#support">Support</a></span><span><a class="mono-link" href="../privacy/">Privacy</a></span><span><a class="mono-link" href="../../fr/tick/" lang="fr">Français</a></span><span><a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></span></p>
+</footer>
+</body>
+</html>

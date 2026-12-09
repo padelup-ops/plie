@@ -1,5 +1,6 @@
 # FOLDPAD : le pavé tactile pour Safari sur iPhone Duo. Une app (présentation, activation) et une extension web Safari.
 # Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
+# Les réglages du pavé sont partagés entre l'app et l'extension par un groupe de trousseau (Shared/SharedPrefs.swift).
 # L'extension est celle de web/ : ses fichiers (web/dist/safari-extension, produits par `node build.mjs`) sont copiés
 # tels quels dans l'extension. Deux outils dans la même extension : le pavé (foldpad.js) et la pleine largeur sur
 # l'écran avant (wide.js).
@@ -23,6 +24,13 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
+    # Le groupe de trousseau que l'app et l'extension partagent : les réglages du pavé (Shared/SharedPrefs.swift).
+    entitlements:
+      path: App/Foldpad.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.padelup.foldpad.shared
     info:
       path: App/Info.plist
       properties:
@@ -56,10 +64,13 @@ targets:
     platform: iOS
     sources:
       - path: Extension
+      - path: Shared
       # Les fichiers de l'extension web, à la racine de l'extension (Safari y cherche manifest.json).
       - path: web/dist/safari-extension/manifest.json
         buildPhase: resources
       - path: web/dist/safari-extension/foldpad.js
+        buildPhase: resources
+      - path: web/dist/safari-extension/shield.js
         buildPhase: resources
       - path: web/dist/safari-extension/wide.js
         buildPhase: resources
@@ -75,6 +86,11 @@ targets:
       - path: web/dist/safari-extension/images
         type: folder
         buildPhase: resources
+    entitlements:
+      path: Extension/FoldpadExtension.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.padelup.foldpad.shared
     info:
       path: Extension/Info.plist
       properties:

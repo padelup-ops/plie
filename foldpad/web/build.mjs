@@ -652,6 +652,22 @@ async function build() {
   ensureDir(DEMO_DIR);
 
   const foldpadSource = read(join(SRC, 'foldpad.js'));
+  /** shield.js: the window listeners of the pad's shield, laid at document_start with the very list of events of
+   *  foldpad.js. foldpad.js, later, finds them (globalThis.__foldpadShield) and takes them over. */
+  function shieldSource(src) {
+    const m = src.match(/const SHIELD_TYPES = (\[[^\]]*\]);/);
+    if (!m) throw new Error('SHIELD_TYPES not found in foldpad.js');
+    return `// Foldpad: the first listener of the window, for the pad's touches (see "Shield" in foldpad.js).
+(() => {
+  if (globalThis.__foldpadShield) return;
+  const hook = globalThis.__foldpadShield = { handle: null };
+  const types = ${m[1].replace(/\s+/g, ' ')};
+  // touchmove stays passive: it never needs to be cancelled (the pad has touch-action: none), and the page scrolls
+  // without waiting for it.
+  for (const type of types) window.addEventListener(type, (e) => { if (hook.handle) hook.handle(e); }, { capture: true, passive: type === 'touchmove' });
+})();
+`;
+  }
 
   // 1. Safari Extension (Manifest V3)
   console.log('  \u{1F4E6} Safari Extension...');
@@ -662,9 +678,16 @@ async function build() {
     description: 'Turns the lower half of a half-folded phone into a trackpad with a cursor for any web page.',
     icons: { 48: 'images/icon-48.png', 96: 'images/icon-96.png', 128: 'images/icon-128.png', 256: 'images/icon-256.png', 512: 'images/icon-512.png' },
     // nativeMessaging: the background script asks the Foldpad app whether Foldpad Pro was bought (background.js).
-    permissions: ['activeTab', 'storage', 'nativeMessaging'],
+    // tabs: the tabs of the window, listed in the pad (Tabs and search, Foldpad Pro).
+    permissions: ['activeTab', 'storage', 'nativeMessaging', 'tabs'],
     background: { scripts: ['background.js'], persistent: false },
     content_scripts: [{
+      // The pad's touches stop at the window, before any script of the page hears them (see "Shield" in foldpad.js).
+      matches: ['<all_urls>'],
+      js: ['shield.js'],
+      run_at: 'document_start',
+      all_frames: false
+    }, {
       matches: ['<all_urls>'],
       js: ['foldpad.js'],
       run_at: 'document_idle',
@@ -689,6 +712,7 @@ async function build() {
   }, null, 2));
 
   write(join(EXT_DIR, 'foldpad.js'), foldpadSource);
+  write(join(EXT_DIR, 'shield.js'), shieldSource(foldpadSource));
   write(join(EXT_DIR, 'wide.js'), read(join(SRC, 'wide.js')));
   // Icons (rendered by appstore/tools/make-icons.cjs)
   if (existsSync(join(ROOT, 'extension-assets', 'images'))) {
@@ -873,7 +897,7 @@ async function build() {
   console.log('  \u{1F310} Chromium and Firefox extensions...');
   const safariManifest = JSON.parse(read(join(EXT_DIR, 'manifest.json')));
   // No Foldpad app beside these: no background script asking it about Foldpad Pro.
-  const noApp = m => { delete m.background; m.permissions = m.permissions.filter(x => x !== 'nativeMessaging'); };
+  const noApp = m => { delete m.background; m.permissions = m.permissions.filter(x => x !== 'nativeMessaging' && x !== 'tabs'); };
   const others = {
     'chromium-extension': m => { delete m.browser_specific_settings; m.minimum_chrome_version = '111'; noApp(m); },
     'firefox-extension': m => {

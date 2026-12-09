@@ -2,13 +2,28 @@ import Foundation
 import SafariServices
 import StoreKit
 
-/// Foldpad's extension does its work in the page (foldpad.js, wide.js). The one thing it asks here is whether
-/// Foldpad Pro was bought: the purchase is made in the app, and the extension, part of the same app, reads the same
-/// App Store purchases on the phone. The background script (background.js) keeps the answer for the pages.
+/// Foldpad's extension does its work in the page (foldpad.js, wide.js). It asks two things here, through its
+/// background script (background.js):
+/// - whether Foldpad Pro was bought: the purchase is made in the app, and the extension, part of the same app, reads
+///   the same App Store purchases on the phone;
+/// - `sync`: the person's settings, which the app shows and changes too (SharedPrefs): the latest are kept.
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     static let proID = "com.padelup.foldpad.pro"
 
     func beginRequest(with context: NSExtensionContext) {
+        let message = (context.inputItems.first as? NSExtensionItem)?.userInfo?[SFExtensionMessageKey] as? [String: Any]
+        if message?["type"] as? String == "sync" {
+            let values = message?["values"] as? [String: Any] ?? [:]
+            let stamp = (message?["stamp"] as? NSNumber)?.doubleValue ?? 0
+            var reply: [String: Any] = ["stamp": 0]
+            if let kept = SharedPrefs.meet(values: values, stamp: stamp) {
+                reply = ["values": kept.values, "stamp": kept.stamp]
+            }
+            let response = NSExtensionItem()
+            response.userInfo = [SFExtensionMessageKey: reply]
+            context.completeRequest(returningItems: [response], completionHandler: nil)
+            return
+        }
         Task {
             let reply = await Self.answer()
             let response = NSExtensionItem()

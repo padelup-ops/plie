@@ -53,7 +53,7 @@ const T = {
     ],
     s4: '04 — Le prix',
     priceBig: 'Le pavé est <em>gratuit</em>. Foldpad Pro : 4,99 €, <em>une seule fois</em>.',
-    priceList: ['Gratuit : le pavé, le curseur, le clic droit, le défilement, le zoom', 'Foldpad Pro : le clavier pleine largeur, les réglages fins, le glisser, le clic milieu, la pleine largeur sur l\'écran avant', 'Un seul achat dans l\'app : pas d\'abonnement, pas de publicité, pas de compte', 'Prix des États-Unis ; il varie selon le pays'],
+    priceList: ['Gratuit : le pavé, le curseur, le clic droit, le défilement, le zoom', 'Foldpad Pro : les onglets et la recherche dans le pavé, le clavier pleine largeur, les réglages fins, la taille et la couleur du curseur, le glisser, le clic milieu, la pleine largeur sur l\'écran avant', 'Un seul achat dans l\'app : pas d\'abonnement, pas de publicité, pas de compte', 'Prix des États-Unis ; il varie selon le pays'],
     s5: '05 — Vos pages',
     pagesTitle: 'Rien ne sort de <em>l\'appareil</em>.',
     pagesText: 'Foldpad travaille dans la page que vous regardez, sur votre appareil. Il n\'envoie rien, n\'enregistre pas vos gestes et ne collecte aucune donnée.',
@@ -89,7 +89,7 @@ const T = {
       ['En bref', 'Foldpad n\'a pas de compte et ne collecte aucune donnée. L\'app et son extension ne contiennent ni publicité ni outil de statistiques, et ne se connectent à aucun serveur, hormis l\'App Store d\'Apple pour l\'achat de Foldpad Pro.'],
       ['L\'accès aux pages web', 'Pour dessiner le curseur et le pavé, et pour transmettre vos gestes à la page, l\'extension doit pouvoir agir dans les pages que vous ouvrez dans Safari. C\'est pourquoi Safari vous demande de l\'autoriser sur les sites web. Foldpad ne regarde la page que pour savoir ce qui se trouve sous le curseur (un lien, un bouton, du texte), à l\'instant, sur votre appareil. Il n\'enregistre pas le contenu des pages, ne l\'envoie nulle part, et ne consulte ni votre historique ni vos autres onglets.'],
       ['Vos gestes', 'Les mouvements de vos doigts sur le pavé sont utilisés à l\'instant pour déplacer le curseur, cliquer ou faire défiler. Ils ne sont jamais enregistrés ni envoyés hors de l\'appareil.'],
-      ['Ce qui reste sur votre appareil', 'Vos réglages (vitesse du curseur, défilement, clavier…) sont enregistrés par Safari, sur votre appareil uniquement.'],
+      ['Ce qui reste sur votre appareil', 'Vos réglages (vitesse du curseur, défilement, clavier…) sont enregistrés par Safari et par l\'app Foldpad, sur votre appareil uniquement.'],
       ['Achat', 'L\'achat de Foldpad Pro est traité par Apple (App Store). Nous ne recevons ni votre nom ni vos moyens de paiement. Pour savoir si Foldpad Pro a été acheté, l\'extension le demande à l\'app, sur votre appareil : rien n\'en sort.'],
       ['Réseau', 'Foldpad fonctionne hors ligne. Ni l\'app ni l\'extension n\'ouvrent de connexion à Internet, sauf l\'App Store d\'Apple quand vous achetez ou restaurez Foldpad Pro.'],
       ['Enfants', 'L\'app ne demande aucune information personnelle.'],
@@ -114,7 +114,7 @@ const T = {
     read: 'X %x · Y %y', speed: 'Cursor speed:', decimal: '.',
     s1: '01 — The gesture',
     big1: 'Fold iPhone Duo at a right angle and set it down like a small laptop. The lower half becomes a trackpad, and a <em>cursor</em> appears on the page above. Slide a finger: it follows.',
-    soon: 'Coming soon to the App Store', terms: 'Free · Foldpad Pro $4.99 · for Safari, on iPhone Duo',
+    soon: 'Coming soon to the App Store', terms: 'Free · Foldpad Pro $3.99 · for Safari, on iPhone Duo',
     plate: 'Pl. 1 — Foldpad on an iPhone Duo. Computer-generated image.',
     notTitle: 'What it is not',
     not: ['It is not a browser. Foldpad is an extension for Safari: it is added to the pages you open there. It does not work in other browsers, or in other apps.',
@@ -136,8 +136,8 @@ const T = {
       [3, 'Hold, then slide', 'three-finger drag <b class="pro">Pro</b>'], [4, 'Tap', 'shows or hides the keyboard'], [4, 'Swipe down', 'hides the trackpad'],
     ],
     s4: '04 — The price',
-    priceBig: 'The trackpad is <em>free</em>. Foldpad Pro: $4.99, <em>once</em>.',
-    priceList: ['Free: the trackpad, the cursor, right-click, scrolling, zoom', 'Foldpad Pro: the full-width keyboard, fine settings, dragging, middle click, full width on the front screen', 'One in-app purchase: no subscription, no ads, no account', 'United States price; it varies by country'],
+    priceBig: 'The trackpad is <em>free</em>. Foldpad Pro: $3.99, <em>once</em>.',
+    priceList: ['Free: the trackpad, the cursor, right-click, scrolling, zoom', 'Foldpad Pro: tabs and search in the trackpad, the full-width keyboard, fine settings, the pointer’s size and color, dragging, middle click, full width on the front screen', 'One in-app purchase: no subscription, no ads, no account', 'United States price; it varies by country'],
     s5: '05 — Your pages',
     pagesTitle: 'Nothing leaves <em>the device</em>.',
     pagesText: 'Foldpad works inside the page you are looking at, on your device. It sends nothing, does not record your gestures and collects no data.',
@@ -173,7 +173,7 @@ const T = {
       ['In short', 'Foldpad has no account and collects no data. The app and its extension contain no ads and no analytics, and connect to no server, apart from Apple\'s App Store for the purchase of Foldpad Pro.'],
       ['Access to web pages', 'To draw the cursor and the trackpad, and to pass your gestures on to the page, the extension must be able to act inside the pages you open in Safari. That is why Safari asks you to allow it on websites. Foldpad only looks at the page to know what is under the cursor (a link, a button, some text), at that instant, on your device. It does not record the content of pages, does not send it anywhere, and reads neither your history nor your other tabs.'],
       ['Your gestures', 'The movements of your fingers on the trackpad are used at that instant to move the cursor, click or scroll. They are never recorded or sent off the device.'],
-      ['What stays on your device', 'Your settings (cursor speed, scrolling, keyboard…) are saved by Safari, on your device only.'],
+      ['What stays on your device', 'Your settings (cursor speed, scrolling, keyboard…) are saved by Safari and the Foldpad app, on your device only.'],
       ['Purchase', 'The purchase of Foldpad Pro is handled by Apple (App Store). We receive neither your name nor your payment details. To know whether Foldpad Pro was bought, the extension asks the app, on your device: nothing leaves it.'],
       ['Network', 'Foldpad works offline. Neither the app nor the extension opens any Internet connection, except Apple\'s App Store when you buy or restore Foldpad Pro.'],
       ['Children', 'The app asks for no personal information.'],
@@ -559,6 +559,92 @@ const root = `<!doctype html>
 </html>
 `;
 
+// Une page d'essai, hors du menu : quel retour haptique ce téléphone donne-t-il à une page web ? Chaque case est une
+// des façons de faire tiquer l'iPhone depuis Safari ; un compteur dit que le toucher a bien basculé l'interrupteur.
+const TICK = {
+  fr: {
+    title: 'Essai du retour haptique', lead: 'Touche chaque case d’un doigt, une fois, sans glisser. Le chiffre monte à chaque toucher reçu ; dis-moi dans quelles cases tu sens un petit tic.',
+    check: 'D’abord : Réglages › Sons et vibrations › Retour haptique système doit être activé.',
+    cases: [
+      ['A', 'Un interrupteur visible', 'L’interrupteur de Safari, tel quel.'],
+      ['B', 'Foldpad, nouvelle version', 'Une étiquette invisible sur un interrupteur caché : ce que fait le pavé maintenant.'],
+      ['C', 'Foldpad, ancienne version', 'L’interrupteur invisible directement sous le doigt, avec l’appui annulé.'],
+      ['D', 'Étiquette, appui annulé', 'Comme B, mais l’appui est annulé : pour savoir si c’est cela qui coupe le tic.'],
+    ],
+    taps: 'touchers', system: 'Système',
+  },
+  en: {
+    title: 'Haptics test', lead: 'Tap each box once with one finger, without sliding. The number goes up with every tap received; tell me in which boxes you feel a small tick.',
+    check: 'First: Settings › Sounds & Haptics › System Haptics must be on.',
+    cases: [
+      ['A', 'A visible switch', 'Safari’s switch, as it is.'],
+      ['B', 'Foldpad, new build', 'An invisible label over a hidden switch: what the pad does now.'],
+      ['C', 'Foldpad, old build', 'The invisible switch right under the finger, with the press cancelled.'],
+      ['D', 'Label, press cancelled', 'Like B, but the press is cancelled: to know whether that is what silences the tick.'],
+    ],
+    taps: 'taps', system: 'System',
+  },
+};
+
+function tick(lang) {
+  const t = T[lang], w = TICK[lang], up = '../../';
+  const box = ([k, h, p]) => `<div class="case"><p class="mono dim">${k} — <span class="n" id="n${k}">0</span> ${w.taps}</p><h2>${h}</h2><p class="dim">${p}</p><div class="pad" id="pad${k}">${k === 'A' ? '<input type="checkbox" switch id="swA">' : ''}</div></div>`;
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${w.title} — ${NAME}</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="${up}assets/icon-192.png">
+<style>${css(up)}
+.page .lead{max-width:34em;margin:22px 0 0}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--gap);margin:clamp(34px,5vw,64px) 0 80px}
+.case{border-top:1px solid var(--line);padding-top:12px}
+.case h2{font-size:28px;margin:8px 0 6px}
+.case p{margin:0;font-size:14px}
+.pad{position:relative;height:150px;margin-top:14px;border:1px solid var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
+.pad label{position:absolute;inset:0}
+.pad .hid{position:absolute;left:0;top:0;margin:0;opacity:0;pointer-events:none}
+.pad .over{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+#swA{transform:scale(1.6)}
+.ua{margin-top:10px;word-break:break-all}
+</style>
+</head>
+<body>${top(t, '../', `../../${t.other}/tick/`)}
+<main class="page">
+<h1>${w.title}</h1>
+<p class="lead">${w.lead}</p>
+<p class="lead dim">${w.check}</p>
+<div class="cases">${w.cases.map(box).join('')}</div>
+<p class="mono dim ua">${w.system} : <span id="ua"></span></p>
+</main>
+<script>
+(() => {
+  const count = k => { const n = document.getElementById('n' + k); n.textContent = String(Number(n.textContent) + 1); };
+  const sw = () => { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); return i; };
+  document.getElementById('swA').addEventListener('change', () => count('A'));
+  // B : l'étiquette prend le doigt, l'interrupteur (caché, entier, jamais touché) tique.
+  const label = (k, cancel) => {
+    const l = document.createElement('label'), i = sw(); i.className = 'hid'; l.appendChild(i);
+    i.addEventListener('change', () => count(k));
+    if (cancel) l.addEventListener('pointerdown', e => e.preventDefault());
+    document.getElementById('pad' + k).appendChild(l);
+  };
+  label('B', false);
+  // C : l'ancienne façon, l'interrupteur lui-même sous le doigt, appui annulé.
+  const c = sw(); c.className = 'over'; c.tabIndex = -1; c.addEventListener('change', () => count('C'));
+  c.addEventListener('pointerdown', e => e.preventDefault());
+  document.getElementById('padC').appendChild(c);
+  label('D', true);
+  const m = navigator.userAgent.match(/OS (\\d+)_(\\d+)(?:_(\\d+))?/);
+  document.getElementById('ua').textContent = (m ? 'iOS ' + m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') + ' — ' : '') + navigator.userAgent;
+})();
+</script>${foot(t, '../', `../../${t.other}/tick/`)}`;
+}
+
 const write = (path, text) => { const file = join(HERE, 'public', path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); console.log('écrit', path, text.length); };
 write('index.html', root);
-for (const lang of ['fr', 'en']) { write(`${lang}/index.html`, home(lang)); write(`${lang}/privacy/index.html`, privacy(lang)); }
+for (const lang of ['fr', 'en']) { write(`${lang}/index.html`, home(lang)); write(`${lang}/privacy/index.html`, privacy(lang)); write(`${lang}/tick/index.html`, tick(lang)); }

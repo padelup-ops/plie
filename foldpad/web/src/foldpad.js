@@ -42,8 +42,14 @@
     scrollLockRatio: 2,
     edgeScrollZonePx: 30,
     edgeScrollMaxPxPerFrame: 12,
-    momentumMinVel: 0.5,
-    momentumFriction: 0.95,
+    // The glide after a flick, timed in milliseconds (the same at 60 and 120 frames a second): the speed falls by
+    // e every momentumTauMs, so the page travels speed × momentumTauMs after the fingers leave (iOS: about 500).
+    momentumTauMs: 340,
+    momentumMaxSpeed: 5,          // px per ms
+    momentumMinSpeed: 0.12,       // px per ms: slower than this on release, no glide
+    momentumStopSpeed: 0.02,      // px per ms: the glide ends here
+    // Fingers that stopped before leaving the glass mean "stay here": no glide if the last movement is older than this.
+    momentumStaleMs: 60,
     accelCap: 3,
     accelFactor: 0.8,
     zoomMin: 0.5,
@@ -188,13 +194,23 @@
     effects: true,              // the dots light up under the finger
     stayOpen: true,             // the pad stays open from one page to the next
     ownKeyboard: true,          // a text field brings the full-width Foldpad keyboard instead of the iOS one
+    cursorSize: 1,              // × the size of the pointer
+    cursorColor: 'blue',        // the colour of the pointer (CURSOR_COLORS)
+    searchEngine: 'google',     // where the pad's address field searches (SEARCH)
   };
-  const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200] };
+  const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200], cursorSize: [0.75, 2] };
+  // The pointer: its fill and its outline.
+  const CURSOR_COLORS = { blue: ['#0a84ff', '#ffffff'], white: ['#ffffff', '#1c1c1e'], black: ['#1c1c1e', '#ffffff'], orange: ['#ff9f0a', '#ffffff'], pink: ['#ff375f', '#ffffff'], green: ['#30d158', '#ffffff'] };
+  const SEARCH = {
+    google: 'https://www.google.com/search?q=%s', duckduckgo: 'https://duckduckgo.com/?q=%s', bing: 'https://www.bing.com/search?q=%s',
+    ecosia: 'https://www.ecosia.org/search?q=%s', qwant: 'https://www.qwant.com/?q=%s',
+  };
+  const PREF_CHOICES = { cursorColor: Object.keys(CURSOR_COLORS), searchEngine: Object.keys(SEARCH) };
   // Foldpad Pro. The pad is free; one purchase in the Foldpad app adds the full-width keyboard, the fine settings
   // below and the advanced gestures (dragging, three-finger drag, middle click). The extension's background script
   // asks the app and keeps the answer in the extension's storage, under `pro`. Without Pro these settings work as
   // on a new install, whatever was chosen; the choices are kept for the day Pro comes.
-  const PRO_PREFS = { scrollSpeed: 1, naturalScroll: true, momentum: true, doubleClickMs: 300, longPressMs: 450, ownKeyboard: false };
+  const PRO_PREFS = { scrollSpeed: 1, naturalScroll: true, momentum: true, doubleClickMs: 300, longPressMs: 450, ownKeyboard: false, cursorSize: 1, cursorColor: 'blue', searchEngine: 'google' };
   const isPro = () => state.pro === true || globalThis.__foldpadForcePro === true;
   const chosen = { ...PREF_DEFAULTS }; // what the person chose
   const prefs = { ...PREF_DEFAULTS };  // what the pad does: the choices, less what needs Pro
@@ -209,6 +225,7 @@
       if (!(k in v)) continue;
       let x = v[k];
       if (typeof PREF_DEFAULTS[k] === 'boolean') { if (typeof x !== 'boolean') continue; }
+      else if (PREF_CHOICES[k]) { if (!PREF_CHOICES[k].includes(x)) continue; }
       else { x = Number(x); if (!Number.isFinite(x)) continue; const r = PREF_RANGES[k]; if (r) x = clamp(x, r[0], r[1]); }
       if (chosen[k] !== x) { chosen[k] = x; changed = true; }
     }
@@ -233,6 +250,7 @@
     if (state.speedBtn) updateSpeedButton();
     if (state.shadow) {
       fx.effects(prefs.effects);
+      paintCursor();
       if (!prefs.ownKeyboard) { kbdHide(); restoreInputModes(null); }
     }
   }
@@ -268,6 +286,8 @@
     reload: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
     keyboard: `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="16" height="12" rx="2"/><path d="M3 10h12M3 14h12M7 6h4"/></svg>`,
     close: `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="4" x2="14" y2="14"/><line x1="14" y1="4" x2="4" y2="14"/></svg>`,
+    tabs: `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="5.5" width="10.5" height="10.5" rx="2.5"/><path d="M5.5 2.5h7.5a2.5 2.5 0 0 1 2.5 2.5v7.5"/></svg>`,
+    plus: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2.5v11M2.5 8h11"/></svg>`,
     toggle: `<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="18" height="10" rx="3"/><line x1="4" y1="11" x2="18" y2="11"/></svg>`,
     cursor: `<svg width="22" height="22" viewBox="0 0 22 22"><path d="M1 1 L1 17 L5.5 12.8 L8.6 20 L11.4 18.8 L8.4 11.8 L14.5 11.8 Z" fill="#0a84ff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
   };
@@ -431,18 +451,21 @@
       position: absolute; inset: 0; width: 100%; height: 100%;
       display: block;
     }
-    /* The invisible native switch that gives a tap its tick (see Haptics). */
-    #tick {
-      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;
-      margin: 0; padding: 0; border: 0; outline: none; opacity: 0;
-      -webkit-appearance: auto; appearance: auto;
+    /* The invisible label of a native switch, laid over the pad: a tap on it flips the switch, which ticks (see
+       Haptics). The switch itself stays out of the finger's way, whole and drawn (invisible), never clipped. */
+    #tick, #kbd .kbtick {
+      position: absolute; inset: 0; z-index: 2; display: block;
+      margin: 0; padding: 0; background: transparent;
       touch-action: none; -webkit-tap-highlight-color: transparent;
       -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
     }
+    #tick input, #kbd .kbtick input {
+      position: absolute; left: 0; top: 0; margin: 0; opacity: 0; pointer-events: none;
+      -webkit-appearance: auto; appearance: auto;
+    }
     #trackpad:not(.ticks) #tick { display: none; }
-    /* Parked: far to the side its thumb is already on, so that the finger cannot drag it across. */
+    /* Parked: a touch that has become a movement, or lasts too long for a tap, must not tick. */
     #tick.parked { transform: translateX(10000px); }
-    #tick.parked:checked { transform: translateX(-10000px); }
 
     /* Cursor */
     #cursor {
@@ -497,6 +520,49 @@
       -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
     }
     #panel.typing #trackpad { display: none; }
+
+    /* Tabs and search (Foldpad Pro): the tabs of the window in place of the pad, the address field in the bar. */
+    #tabs {
+      display: none; flex: 1; min-height: 0; overflow-y: auto; pointer-events: auto;
+      padding: 2px 10px 14px; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+    }
+    #panel.tabs:not(.typing) #trackpad { display: none; }
+    #panel.tabs:not(.typing) #tabs { display: block; }
+    #tabs .tab {
+      display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px; margin: 0 0 6px;
+      padding: 5px 5px 5px 16px; border: 0; border-radius: 18px; text-align: left; font: inherit; color: inherit;
+      background: rgba(255,255,255,.42); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 2px 8px rgba(0,0,0,.06);
+      -webkit-tap-highlight-color: transparent;
+    }
+    #tabs .tab.current { box-shadow: inset 0 0 0 2px #0a84ff, 0 2px 8px rgba(0,0,0,.06); }
+    #tabs .tab:active { background: rgba(255,255,255,.62); }
+    #tabs .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    #tabs .ttl { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tabs .hst { font-size: 12px; opacity: .62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tabs .x { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; opacity: .7; }
+    #tabs .x:active { background: rgba(0,0,0,.08); }
+    #tabs .x svg { width: 14px; height: 14px; }
+    #tabs .new { justify-content: center; gap: 8px; padding-left: 5px; color: #0a84ff; font-size: 15px; font-weight: 600; }
+    @media (prefers-color-scheme: dark) {
+      #tabs .tab { background: rgba(70,70,78,.45); color: #f2f2f7; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 8px rgba(0,0,0,.25); }
+      #tabs .tab.current { box-shadow: inset 0 0 0 2px #0a84ff; }
+      #tabs .tab:active { background: rgba(90,90,98,.6); }
+      #tabs .new { color: #5eaeff; }
+    }
+    #addr, .url-cancel { display: none; }
+    #addr {
+      flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 2px; border: 0; outline: none; background: transparent;
+      color: inherit; font: 500 16px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      -webkit-appearance: none; appearance: none; pointer-events: auto; -webkit-user-select: text; user-select: text;
+    }
+    #addr::-webkit-search-cancel-button { -webkit-appearance: none; }
+    #addr::placeholder { color: currentColor; opacity: .5; }
+    .url-cancel { flex-shrink: 0; height: 34px; padding: 0 4px 0 8px; border: 0; background: none; font: 600 14px -apple-system, system-ui, sans-serif; color: #0a84ff; }
+    #panel.addr #addr, #panel.addr .url-cancel { display: block; }
+    #panel.addr .url-host, #panel.addr .url-lock, #panel.addr .url-reload { display: none !important; }
+    /* Typing an address: the field takes the whole bar, as Safari's does. */
+    #panel.addr .nav-capsule, #panel.addr .tools-capsule, #panel.addr .close-capsule { display: none; }
+    #panel.tabs .tools-capsule .tool-btn:nth-child(2) { color: #0a84ff; background: rgba(10,132,255,.14); }
     #panel.typing #kbd { display: block; }
     #kbd .rows { position: absolute; inset: 2px 5px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 9px; }
     #kbd .row { flex: 1 1 0; display: flex; gap: 6px; min-height: 0; }
@@ -523,12 +589,6 @@
     }
     #kbd .pop span { min-width: 34px; height: 46px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 25px; color: #111; border-radius: 8px; }
     #kbd .pop span.hot { background: #0a84ff; color: #fff; }
-    #kbd .kbtick {
-      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;
-      margin: 0; padding: 0; border: 0; outline: none; opacity: 0;
-      -webkit-appearance: auto; appearance: auto;
-      touch-action: none; -webkit-tap-highlight-color: transparent;
-    }
     #kbd:not(.ticks) .kbtick { display: none; }
     .tool-btn.active { color: #0a84ff; background: rgba(10,132,255,.14); }
     @media (prefers-color-scheme: dark) {
@@ -667,7 +727,13 @@
     state.hostnamePill.className = 'url-host';
     state.hostnamePill.textContent = location.hostname || 'about:blank';
     state.reloadBtn = $(`<button class="url-reload" title="${t('reload')}" aria-label="${t('reload')}">` + Icons.reload + '</button>');
-    urlCapsule.append(lockIcon, state.hostnamePill, state.reloadBtn);
+    // Foldpad Pro: the address field of the pad (Safari's own bar is out of reach), shown in place of the address.
+    state.addrField = document.createElement('input');
+    Object.assign(state.addrField, { type: 'search', id: 'addr', autocomplete: 'off', spellcheck: false, placeholder: t('searchOrAddress') });
+    state.addrField.setAttribute('autocapitalize', 'off'); state.addrField.setAttribute('autocorrect', 'off');
+    state.addrField.setAttribute('enterkeyhint', 'go'); state.addrField.setAttribute('aria-label', t('searchOrAddress'));
+    state.addrCancel = $(`<button class="url-cancel">${t('cancel')}</button>`);
+    urlCapsule.append(lockIcon, state.hostnamePill, state.reloadBtn, state.addrField, state.addrCancel);
 
     // Capsule 3: Keyboard / Speed
     const toolsCapsule = document.createElement('div');
@@ -677,7 +743,8 @@
     state.speedBtn.className = 'tool-btn';
     state.speedBtn.title = t('speed');
     state.speedBtn.setAttribute('aria-label', 'Cursor speed');
-    toolsCapsule.append(state.keyboardBtn, state.speedBtn);
+    state.tabsBtn = $(`<button class="tool-btn" title="${t('tabs')}" aria-label="${t('tabs')}">` + Icons.tabs + '</button>');
+    toolsCapsule.append(state.keyboardBtn, state.tabsBtn, state.speedBtn);
 
     // Capsule 4: Close
     const closeCapsule = document.createElement('div');
@@ -696,9 +763,8 @@
     trackpad.appendChild(state.fxCanvas);
 
     if (haptics.canTick) {
-      const tick = state.tick = document.createElement('input');
-      tick.type = 'checkbox'; tick.setAttribute('switch', ''); tick.id = 'tick';
-      tick.tabIndex = -1; tick.setAttribute('aria-hidden', 'true');
+      const tick = state.tick = makeTick();
+      tick.id = 'tick';
       trackpad.appendChild(tick);
       // What the switch does stays inside the pad: the page must not see a click or a change it did not ask for.
       for (const type of ['click', 'mousedown', 'mouseup', 'input', 'change']) trackpad.addEventListener(type, e => e.stopPropagation());
@@ -707,9 +773,8 @@
     haptics.apply();
 
     state.panel.append(state.topBar, trackpad);
+    tabsBuild(state.panel, urlCapsule);
     kbdBuild(state.panel);
-    // A touch on the bar must not take the focus from the page (the text field being typed in keeps it).
-    state.topBar.addEventListener('pointerdown', e => e.preventDefault());
     // The buttons of the pad are not the page's: their clicks stop at the panel (a page that closes its menus on a
     // click elsewhere must not see one when the keyboard or back button is pressed).
     for (const type of ['click', 'mousedown', 'mouseup']) state.panel.addEventListener(type, e => e.stopPropagation());
@@ -720,6 +785,7 @@
     state.cursorElement.id = 'cursor';
     state.cursorElement.innerHTML = Icons.cursor;
     state.shadow.appendChild(state.cursorElement);
+    paintCursor();
 
     // Ripple
     const ripple = document.createElement('div');
@@ -762,22 +828,16 @@
     state.closeBtn.onclick = () => disable();
     state.keyboardBtn.onclick = kbdToggle;
     state.speedBtn.onclick = cycleSpeed;
+    state.tabsBtn.onclick = () => (state.panel.classList.contains('tabs') ? tabsClose() : tabsOpen());
     state.toggleBtn.onclick = toggle;
 
     trackpad.addEventListener('pointerdown', onPointerDown, { passive: false });
     trackpad.addEventListener('pointermove', onPointerMove, { passive: false });
     trackpad.addEventListener('pointerup', onPointerUp, { passive: false });
     trackpad.addEventListener('pointercancel', onPointerCancel, { passive: false });
-    // Safari sometimes never sends the lift of a finger (a system gesture took the touch, the page went away…).
-    // The touch events say which fingers are really on the glass: any other one is let go.
-    for (const type of ['touchstart', 'touchend', 'touchcancel']) {
-      window.addEventListener(type, (e) => {
-        if (!state.touches.size) return;
-        // Looked at once the pointer events of this same touch have been handled.
-        const live = Array.from(e.touches || [], t => [t.clientX, t.clientY]), at = performance.now();
-        setTimeout(() => sweepTouches(live, at), 0);
-      }, { capture: true, passive: true });
-    }
+    // Every touch, click and pointer event of the pad goes through the shield (see Shield): the page never sees it.
+    installShield();
+    followTopLayer();
     window.addEventListener('pagehide', () => dropTouches([...state.touches.keys()]));
     document.addEventListener('visibilitychange', () => { if (document.hidden) dropTouches([...state.touches.keys()]); });
     // Prevent browser from handling touches. With the native tick, the touch must reach the switch untouched
@@ -797,11 +857,271 @@
     updateSpeedButton();
   }
 
+  // ── Shield ───────────────────────────────────────────────────────────────
+  // The pad is not part of the page, as a laptop's trackpad is not part of the window. But its touches are events in
+  // the page: a site that closes its menu on a touch elsewhere (pointerdown, touchstart, mousedown, click, often in
+  // the capture phase on the document) would close it as soon as the finger lands on the pad, before the cursor
+  // could reach the menu. Some sites even stop such events, or lay a layer (a modal dialog, a backdrop) over the
+  // whole screen while their menu is open: the pad would go dead.
+  // So the pad hears its events first, at the window (shield.js listens there before any script of the page; the
+  // bookmarklet listens as soon as it runs), stops them there, and hands a copy to its own elements. A touch that
+  // lands on the pad belongs to the pad, whatever the page has laid over it.
+  const SHIELD_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerover', 'pointerout',
+    'pointerenter', 'pointerleave', 'gotpointercapture', 'lostpointercapture', 'touchstart', 'touchmove', 'touchend',
+    'touchcancel', 'mousedown', 'mouseup', 'mousemove', 'mouseover', 'mouseout', 'mouseenter', 'mouseleave', 'click',
+    'dblclick', 'contextmenu', 'gesturestart', 'gesturechange', 'gestureend', 'keydown', 'keyup', 'keypress', 'input',
+    'beforeinput'];
+  // Handed to the pad's own elements (the others only stop: nothing inside listens to them).
+  const SHIELD_FORWARD = new Set(['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove',
+    'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'contextmenu', 'gesturestart', 'gesturechange', 'gestureend',
+    'keydown', 'keyup', 'keypress']);
+  const shield = { pointers: new Map(), touches: new Map(), lastTouch: null };
+  let touchSeq = 0; // counts the pointer events of the pad's touches (see sweepTouches)
+
+  function installShield() {
+    let hook = globalThis.__foldpadShield;
+    if (!hook) {
+      hook = globalThis.__foldpadShield = { handle: null };
+      // touchmove stays passive, as in shield.js: never cancelled (the pad has touch-action: none), it never makes the
+      // page wait before it scrolls.
+      for (const type of SHIELD_TYPES) window.addEventListener(type, (e) => { if (hook.handle) hook.handle(e); }, { capture: true, passive: type === 'touchmove' });
+    }
+    hook.handle = shieldEvent;
+  }
+
+  function shieldEvent(e) {
+    const type = e.type;
+    if (type === 'touchstart' || type === 'touchend' || type === 'touchcancel') noteLiveTouches(e);
+    if (!state.host || !state.shadow) return;
+    const fromHost = e.target === state.host;
+    // The pad's own clicks on the page (the cursor may stand at the very edge of the pad): never a touch of the pad.
+    if (!e.isTrusted && !fromHost) return;
+    // Typing in the pad's own field (the address): the page must not take the keys for its shortcuts.
+    if (type.startsWith('key') || type === 'input' || type === 'beforeinput') {
+      if (!fromHost) return;
+      e.stopImmediatePropagation();
+      const f = state.shadow.activeElement;
+      if (f && SHIELD_FORWARD.has(type)) forwardEvent(e, f);
+      return;
+    }
+    let part = null, covered = false;
+    if (type === 'pointerdown' || type === 'touchstart') {
+      const p = type === 'touchstart' ? e.changedTouches && e.changedTouches[0] : e;
+      if (!p) return;
+      if (!fromHost) {
+        // Something of the page is over the pad (a layer, a dialog that makes the rest of the page inert): the
+        // finger is on the pad all the same.
+        if (!onPad(p.clientX, p.clientY)) return;
+        covered = true;
+      }
+      part = partAt(p.clientX, p.clientY, fromHost) || state.panel;
+      if (type === 'pointerdown') shield.pointers.set(e.pointerId, part);
+      else for (const t of e.changedTouches) shield.touches.set(t.identifier, part);
+    } else if (type.startsWith('pointer') || type.endsWith('pointercapture')) {
+      part = shield.pointers.get(e.pointerId) || null;
+      if (!part && !fromHost) return;
+      covered = !fromHost;
+      if (type === 'pointerup' || type === 'pointercancel') shield.pointers.delete(e.pointerId);
+    } else if (type.startsWith('touch')) {
+      for (const t of e.changedTouches || []) part = part || shield.touches.get(t.identifier) || null;
+      if (!part && !fromHost) return;
+      covered = !fromHost;
+      if (type !== 'touchmove') {
+        for (const t of e.changedTouches || []) shield.touches.delete(t.identifier);
+        const t = e.changedTouches && e.changedTouches[0];
+        if (t) shield.lastTouch = { at: performance.now(), x: t.clientX, y: t.clientY };
+      }
+    } else if (!fromHost) {
+      // The mouse events and the click that a browser makes after a touch on the pad, landing on what covers it.
+      const lt = shield.lastTouch;
+      if (!lt || performance.now() - lt.at > 800 || !('clientX' in e) || Math.hypot(e.clientX - lt.x, e.clientY - lt.y) > 40) return;
+      e.stopImmediatePropagation();
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    e.stopImmediatePropagation();
+    // Under something of the page, the touch must not scroll it, zoom it or click it (a cancelled touchstart is
+    // enough for the whole touch: touchmove is passive).
+    if (covered && e.cancelable && type !== 'touchmove') e.preventDefault();
+    if (!SHIELD_FORWARD.has(type)) return;
+    if (!part && 'clientX' in e) part = partAt(e.clientX, e.clientY, true);
+    // A tap on the pad never takes the focus from the page (the text field being typed in), unless it is on a text
+    // field of the pad. Only the mousedown is cancelled: the tap still clicks.
+    if (type === 'mousedown' && e.cancelable && !(part && isTypeable(part))) e.preventDefault();
+    if (!part) return;
+    // The click of the native switch has already flipped it (that is the tick): a copy would flip it back.
+    if ((type === 'click' || type.startsWith('mouse')) && (part.localName === 'input' || part.localName === 'label')) return;
+    forwardEvent(e, part);
+  }
+
+  /** Is (x, y) on the pad, or on the round Foldpad button? */
+  function onPad(x, y) {
+    const inside = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+    if (state.enabled && state.panel.classList.contains('visible') && inside(state.panel)) return true;
+    return !state.enabled && !state.toggleBtn.classList.contains('hidden') && inside(state.toggleBtn);
+  }
+
+  /** The element of the pad under (x, y): the one the browser would pick if nothing covers it, else by geometry. */
+  function partAt(x, y, trustHit) {
+    if (trustHit) {
+      try {
+        const hit = state.shadow.elementFromPoint(x, y);
+        if (hit && hit !== state.host && state.shadow.contains(hit)) return hit;
+      } catch {}
+    }
+    let best = null, bestArea = Infinity;
+    for (const el of state.shadow.querySelectorAll('button, .item, #kbd, #trackpad, #topbar, #panel, #toggle-btn, #menu')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.pointerEvents === 'none') continue;
+      const area = r.width * r.height;
+      if (area < bestArea) { best = el; bestArea = area; }
+    }
+    return best;
+  }
+
+  /** The same event, for the pad's elements only: not composed, it never leaves the pad's shadow root. */
+  function forwardEvent(e, part) {
+    let copy;
+    try {
+      const base = { bubbles: e.bubbles, cancelable: e.cancelable, composed: false };
+      const mouse = () => ({ ...base, view: e.view, detail: e.detail, screenX: e.screenX, screenY: e.screenY,
+        clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey,
+        metaKey: e.metaKey, button: e.button, buttons: e.buttons });
+      if (typeof PointerEvent === 'function' && e instanceof PointerEvent) {
+        copy = new PointerEvent(e.type, { ...mouse(), pointerId: e.pointerId, width: e.width, height: e.height,
+          pressure: e.pressure, tiltX: e.tiltX, tiltY: e.tiltY, pointerType: e.pointerType, isPrimary: e.isPrimary });
+      } else if (e instanceof MouseEvent) {
+        copy = new MouseEvent(e.type, mouse());
+      } else if (typeof KeyboardEvent === 'function' && e instanceof KeyboardEvent) {
+        copy = new KeyboardEvent(e.type, { ...base, key: e.key, code: e.code, location: e.location, repeat: e.repeat,
+          isComposing: e.isComposing, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey });
+      } else {
+        // Touch and gesture events (Safari cannot build a TouchEvent): a plain event that carries the same fingers.
+        copy = new Event(e.type, base);
+        for (const k of ['touches', 'targetTouches', 'changedTouches', 'scale', 'rotation', 'clientX', 'clientY'])
+          if (k in e) Object.defineProperty(copy, k, { value: e[k] });
+      }
+    } catch { return; }
+    part.dispatchEvent(copy);
+    if (copy.defaultPrevented && e.cancelable && e.type !== 'touchmove') e.preventDefault();
+  }
+
+  // ── Top layer ────────────────────────────────────────────────────────────
+  // A menu or a dialog of the page can open in the browser's top layer (popover, showModal), above everything else,
+  // the pad and its cursor included: the cursor would slide under the menu it is meant to choose from. A modal dialog
+  // also makes the rest of the page inert, the pad with it, and a popover menu closes itself ("light dismiss") on any
+  // touch outside it, which a touch on the pad is.
+  // So while such a layer is open, the pad goes inside it, as a popover of its own: in the top layer above it (drawn
+  // over the whole screen whatever the layer's own styles), and, for the browser, part of the layer: alive in a modal
+  // dialog, and a touch on it is a touch inside the menu, which stays open.
+  const layers = { open: [], observer: null, watch: null, styled: false };
+
+  function followTopLayer() {
+    if (layers.observer) return;
+    document.addEventListener('toggle', (e) => {
+      const el = e.target;
+      if (!el || el === state.host || !(el instanceof Element)) return;
+      if (e.newState === 'open') { if (isLayer(el)) noteLayer(el); } else dropLayer(el);
+    }, true);
+    // Closing: the pad leaves before the layer disappears, and itself with it.
+    document.addEventListener('beforetoggle', (e) => {
+      if (e.newState === 'closed' && e.target !== state.host && layers.open.includes(e.target)) dropLayer(e.target);
+    }, true);
+    // Dialogs: showModal sets "open" at once.
+    layers.observer = new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target;
+        if (el.localName !== 'dialog') continue;
+        if (el.open && isLayer(el)) noteLayer(el); else dropLayer(el);
+      }
+    });
+    layers.observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    // While the pad is inside a layer: the page may take the layer out without closing it (a menu unmounted).
+    layers.watch = new MutationObserver(() => {
+      if (layers.open.some(el => !el.isConnected) || (state.host && !state.host.isConnected)) {
+        layers.open = layers.open.filter(el => el.isConnected);
+        placePad();
+      }
+    });
+    // Already open when the pad arrives.
+    for (const el of document.querySelectorAll('dialog[open], [popover]')) if (isLayer(el)) layers.open.push(el);
+    if (layers.open.length) placePad();
+  }
+
+  /** A modal dialog, or a popover that closes on a touch elsewhere (a menu, a picker): not a toast or a tooltip. */
+  function isLayer(el) {
+    try { if (el.matches('dialog:modal')) return true; } catch {}
+    try { return el.popover === 'auto' && el.matches(':popover-open'); } catch { return false; }
+  }
+
+  function noteLayer(el) {
+    layers.open = layers.open.filter(x => x !== el && x.isConnected);
+    layers.open.push(el);
+    placePad();
+  }
+
+  function dropLayer(el) {
+    if (!layers.open.includes(el)) return;
+    layers.open = layers.open.filter(x => x !== el);
+    placePad();
+  }
+
+  /** Puts the pad where it is seen and heard: in the topmost open layer of the page, above it, or back at the root. */
+  function placePad() {
+    const host = state.host;
+    if (!host) return;
+    const home = layers.open[layers.open.length - 1] || null;
+    const root = document.documentElement;
+    layers.watch.disconnect();
+    lift(false);
+    if (!home) {
+      if (host.parentNode !== root) root.appendChild(host);
+      return;
+    }
+    layers.watch.observe(root, { subtree: true, childList: true });
+    if (host.parentNode !== home) home.appendChild(host);
+    lift(true);
+  }
+
+  /** The pad as a popover of its own ("manual": it never closes the page's menus, nor is closed by them), shown
+   *  last, so above everything else in the top layer. */
+  function lift(on) {
+    const host = state.host;
+    try {
+      if (on) {
+        if (!layers.styled) {
+          // Its backdrop, if the page styles every backdrop: never seen, never in the way.
+          const st = document.createElement('style');
+          st.textContent = 'foldpad-host::backdrop{display:none!important;pointer-events:none!important}';
+          (document.head || document.documentElement).appendChild(st);
+          layers.styled = true;
+        }
+        host.setAttribute('popover', 'manual');
+        host.showPopover();
+      } else if (host.hasAttribute('popover')) {
+        if (host.matches(':popover-open')) host.hidePopover();
+        host.removeAttribute('popover');
+      }
+    } catch {}
+  }
+
+  /** Safari sometimes never sends the lift of a finger (a system gesture took the touch, the page went away…).
+   *  The touch events say which fingers are really on the glass: any other one is let go. */
+  function noteLiveTouches(e) {
+    if (!state.touches.size) return;
+    // Looked at once the pointer events of this same touch have been handled.
+    const live = Array.from(e.touches || [], t => [t.clientX, t.clientY]), at = touchSeq;
+    setTimeout(() => sweepTouches(live, at), 0);
+  }
+
   // ── Haptics ──────────────────────────────────────────────────────────────
   // A web page cannot make an iPhone vibrate: Safari has no Vibration API. What it does have is the tick of its
-  // native switch control, and (since iOS 26.5) only when a real finger flips it. So the pad lays an invisible
-  // switch under the finger: a tap flips it and the phone ticks, exactly like a switch in Settings. A touch that
-  // turns into a movement parks the switch aside, so that sliding across the pad stays silent.
+  // native switch control, and (since iOS 26.5) only when a real finger flips it. So the pad lays the invisible
+  // label of a switch under the finger: a tap on the label flips the switch and the phone ticks, exactly like a
+  // switch in Settings. A touch that turns into a movement parks the label aside, so that sliding stays silent.
+  // Nothing of the pad may cancel the tap meanwhile (see quiet): no click, no flip, no tick.
   // Where the Vibration API exists (Android browsers), it marks the clicks instead.
   const haptics = {
     on: (() => { try { return localStorage.getItem('foldpad:haptics') !== '0'; } catch { return true; } })(),
@@ -840,6 +1160,28 @@
       try { navigator.vibrate(kind === 'right' ? [8, 46, 8] : kind === 'hold' ? 14 : kind === 'drag' ? 10 : 8); } catch {}
     },
   };
+
+  /** <label><input type=checkbox switch></label>: the label takes the finger, the switch ticks. No tabindex: WebKit
+   *  would then focus the switch at each tap, and take the focus from the page's text field. */
+  function makeTick() {
+    const label = document.createElement('label');
+    label.setAttribute('aria-hidden', 'true');
+    const sw = document.createElement('input');
+    sw.type = 'checkbox'; sw.setAttribute('switch', '');
+    // Where a browser focuses the switch of a tapped label anyway, the focus goes back where it was.
+    sw.addEventListener('focus', (e) => {
+      const back = e.relatedTarget;
+      sw.blur();
+      if (back && typeof back.focus === 'function') try { back.focus({ preventScroll: true }); } catch {}
+    });
+    label.appendChild(sw);
+    return label;
+  }
+
+  /** A pad event that the browser must not act on. Not while the tick is on: on iPhone a cancelled pointer event
+   *  cancels the click of the tap, so the switch would never flip (and never tick). `touch-action: none` keeps the
+   *  page still all the same. */
+  function quiet(e) { if (!haptics.ticking()) e.preventDefault(); }
 
   // ── FX: the surface of the pad ─────────────────────────────────────────────
   // There is no vibration on the phone, so the surface itself has to answer the finger. It is a sheet of dots
@@ -1233,6 +1575,16 @@
   function updateCursorPosition() {
     // Written straight into the transform: the cursor follows the finger within the same frame.
     state.cursorElement.style.transform = `translate3d(${state.cursorX}px,${state.cursorY}px,0)`;
+  }
+
+  /** The pointer at the size and in the colour chosen (Foldpad Pro). */
+  function paintCursor() {
+    const svg = state.cursorElement && state.cursorElement.querySelector('svg');
+    if (!svg) return;
+    const size = Math.round(CONFIG.cursorSize * prefs.cursorSize), [fill, line] = CURSOR_COLORS[prefs.cursorColor] || CURSOR_COLORS.blue;
+    svg.setAttribute('width', size); svg.setAttribute('height', size);
+    const path = svg.querySelector('path');
+    path.setAttribute('fill', fill); path.setAttribute('stroke', line);
   }
 
   function showCursor() {
@@ -1725,6 +2077,7 @@
   function deepActive() {
     let a = document.activeElement;
     for (let i = 0; i < 8 && a; i++) {
+      if (a === state.host && state.shadow && state.shadow.activeElement) { a = state.shadow.activeElement; continue; }
       if (a.shadowRoot && a.shadowRoot.activeElement) { a = a.shadowRoot.activeElement; continue; }
       if (a.localName === 'iframe') { try { const d = a.contentDocument; if (d && d.activeElement && d.activeElement !== d.body) { a = d.activeElement; continue; } } catch {} }
       break;
@@ -1753,9 +2106,8 @@
     KB.rows = document.createElement('div'); KB.rows.className = 'rows';
     el.appendChild(KB.rows);
     if (haptics.canTick) {
-      const tick = KB.tick = document.createElement('input');
-      tick.type = 'checkbox'; tick.setAttribute('switch', ''); tick.className = 'kbtick';
-      tick.tabIndex = -1; tick.setAttribute('aria-hidden', 'true');
+      const tick = KB.tick = makeTick();
+      tick.className = 'kbtick';
       el.appendChild(tick);
     }
     for (const type of ['click', 'mousedown', 'mouseup', 'input', 'change']) el.addEventListener(type, e => e.stopPropagation());
@@ -1839,6 +2191,151 @@
     try { f.blur(); f.focus({ preventScroll: true }); } catch {}
   }
 
+  // ── Tabs and search (Foldpad Pro) ─────────────────────────────────────────
+  // Safari's own bar and its tabs belong to Safari: neither a web page nor an extension can reach them, so no cursor
+  // can touch them. The pad has its own instead. The tabs button shows the tabs of this window in place of the pad
+  // (switch to one, close one, open a new one); a touch on the address at the top of the pad turns it into a field
+  // to search or to go to a site, typed with the pad's keyboard. The tabs come from the background script
+  // (background.js: browser.tabs); without the extension (bookmarklet), only this page is listed.
+  const TABS = { el: null, newTab: false, asked: 0 };
+
+  function tabsBuild(panel, urlCapsule) {
+    const el = TABS.el = document.createElement('div');
+    el.id = 'tabs';
+    el.setAttribute('role', 'list');
+    panel.appendChild(el);
+    // A touch on the address (not on its reload button) opens the field.
+    urlCapsule.addEventListener('click', (e) => {
+      if (state.panel.classList.contains('addr') || (e.target.closest && e.target.closest('.url-reload'))) return;
+      addrOpen(false);
+    });
+    state.addrCancel.onclick = (e) => { e.stopPropagation(); addrClose(); };
+    const f = state.addrField;
+    // The iOS keyboard (Foldpad keyboard off): its return key goes.
+    f.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addrGo(); } });
+    f.addEventListener('search', () => addrGo());
+    // The field left for something else of the pad or of the page: the address comes back.
+    f.addEventListener('blur', () => setTimeout(() => {
+      if (state.shadow.activeElement !== f && state.panel.classList.contains('addr')) addrClose(true);
+    }, 0));
+  }
+
+  /** Asks the background script; null where there is none (bookmarklet, userscript) or it does not answer. */
+  function askExtension(msg) {
+    const api = globalThis.browser ?? globalThis.chrome;
+    if (!api || !api.runtime || !api.runtime.sendMessage || !api.runtime.id) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      let done = false;
+      const end = (v) => { if (!done) { done = true; resolve(v === undefined ? null : v); } };
+      setTimeout(() => end(null), 1500);
+      try {
+        const p = api.runtime.sendMessage(msg, (r) => { void (api.runtime.lastError); end(r); });
+        if (p && p.then) p.then(end, () => end(null));
+      } catch { end(null); }
+    });
+  }
+
+  async function tabsOpen() {
+    if (!state.enabled) return;
+    if (!isPro()) { proHint(null, t('tabsSearch')); return; }
+    addrClose(true);
+    kbdHide();
+    state.panel.classList.add('tabs');
+    dropTouches([...state.touches.keys()]);
+    tabsRender([{ id: null, title: document.title || location.hostname, url: location.href, active: true }]);
+    const at = ++TABS.asked;
+    const list = await askExtension({ type: 'tabs?' });
+    if (at !== TABS.asked || !state.panel.classList.contains('tabs')) return;
+    if (Array.isArray(list) && list.length) tabsRender(list);
+  }
+
+  function tabsClose() {
+    if (!state.panel) return;
+    state.panel.classList.remove('tabs');
+    if (TABS.el) TABS.el.textContent = '';
+  }
+
+  function tabsRender(list) {
+    const el = TABS.el;
+    el.textContent = '';
+    const hostOf = (u) => { try { const x = new URL(u); return x.hostname || u; } catch { return u || ''; } };
+    for (const tab of list) {
+      const row = document.createElement('div');
+      row.className = 'tab' + (tab.active ? ' current' : '');
+      row.setAttribute('role', 'listitem');
+      const txt = document.createElement('div'); txt.className = 'txt';
+      const ttl = document.createElement('span'); ttl.className = 'ttl'; ttl.textContent = tab.title || hostOf(tab.url) || t('newTab');
+      const hst = document.createElement('span'); hst.className = 'hst'; hst.textContent = hostOf(tab.url);
+      txt.append(ttl, hst);
+      row.appendChild(txt);
+      if (tab.id != null) {
+        const x = $(`<button class="x" title="${t('closeTab')}" aria-label="${t('closeTab')}">` + Icons.close + '</button>');
+        x.onclick = async (e) => {
+          e.stopPropagation();
+          row.remove();
+          await askExtension({ type: 'tab-close', id: tab.id });
+          if (!tab.active) tabsOpen();
+        };
+        row.appendChild(x);
+      }
+      row.addEventListener('click', () => {
+        tabsClose();
+        if (!tab.active && tab.id != null) askExtension({ type: 'tab', id: tab.id });
+      });
+      el.appendChild(row);
+    }
+    const add = document.createElement('button');
+    add.className = 'tab new';
+    add.innerHTML = Icons.plus;
+    add.appendChild(document.createTextNode(t('newTab')));
+    add.onclick = () => addrOpen(true);
+    el.appendChild(add);
+  }
+
+  /** The address at the top of the pad becomes a field, ready to be typed in. */
+  function addrOpen(newTab) {
+    if (!state.enabled) return;
+    if (!isPro()) { proHint(null, t('tabsSearch')); return; }
+    tabsClose();
+    TABS.newTab = !!newTab;
+    const f = state.addrField;
+    f.placeholder = newTab ? t('newTabSearch') : t('searchOrAddress');
+    f.value = newTab ? '' : location.href;
+    // With the Foldpad keyboard, iOS must not bring its own as the field takes the focus.
+    if (prefs.ownKeyboard) f.setAttribute('inputmode', 'none'); else f.removeAttribute('inputmode');
+    state.panel.classList.add('addr');
+    try { f.focus({ preventScroll: true }); f.select(); } catch {}
+    if (prefs.ownKeyboard) kbdShow(f);
+  }
+
+  function addrClose(keepKeyboard) {
+    if (!state.panel || !state.panel.classList.contains('addr')) return;
+    state.panel.classList.remove('addr');
+    const f = state.addrField;
+    if (KB.field === f) { if (!keepKeyboard || deepActive() === f) kbdHide(); KB.field = null; }
+    if (state.shadow.activeElement === f) try { f.blur(); } catch {}
+  }
+
+  function addrGo() {
+    if (!state.panel.classList.contains('addr')) return;
+    const url = addressFor(state.addrField.value);
+    if (!url) return;
+    const inNewTab = TABS.newTab;
+    addrClose();
+    if (inNewTab) {
+      askExtension({ type: 'tab-new', url }).then((ok) => { if (!ok) window.open(url, '_blank'); });
+    } else location.assign(url);
+  }
+
+  /** What was typed, as an address: a site (with or without https://), else a search with the chosen engine. */
+  function addressFor(text) {
+    const s = String(text || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\/\S+$/i.test(s)) return s;
+    if (!/\s/.test(s) && (/^localhost(:\d+)?(\/\S*)?$/i.test(s) || /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(s) || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?([/?#]\S*)?$/.test(s))) return 'https://' + s;
+    return (SEARCH[prefs.searchEngine] || SEARCH.google).replace('%s', encodeURIComponent(s));
+  }
+
   // ── Keys ──
   function kbdRows() {
     const L = KB.layer, up = KB.shift > 0;
@@ -1900,7 +2397,7 @@
   }
 
   function kbdDown(e) {
-    e.preventDefault();
+    quiet(e);
     try { KB.el.setPointerCapture(e.pointerId); } catch {}
     const k = kbdKeyAt(e.clientX, e.clientY);
     if (!k) return;
@@ -1931,7 +2428,7 @@
   function kbdMove(e) {
     const d = KB.down.get(e.pointerId);
     if (!d) return;
-    e.preventDefault();
+    quiet(e);
     if (KB.pop && KB.pop.d === d) { kbdPickPop(e.clientX); return; }
     // Sliding to the next key before lifting types that one, as on iPhone.
     if (d.done || d.key.id !== 'c') return;
@@ -1942,7 +2439,7 @@
   function kbdUp(e) {
     const d = KB.down.get(e.pointerId);
     if (!d) return;
-    e.preventDefault();
+    quiet(e);
     KB.down.delete(e.pointerId);
     clearTimeout(d.timer); clearInterval(d.repeat);
     d.key.el.classList.remove('on');
@@ -1999,6 +2496,8 @@
   function kbdKey(key, keyCode, action) {
     const f = kbdTarget();
     if (!f) return;
+    // The pad's own field: nobody else listens to its keys.
+    if (f === state.addrField) { action(); haptics.pulse && haptics.pulse('key'); return; }
     const ev = (type) => {
       const e = new KeyboardEvent(type, { key, code: keyCode >= 65 && keyCode <= 90 ? 'Key' + key.toUpperCase() : key.length === 1 ? '' : key, bubbles: true, cancelable: true, composed: true });
       try { Object.defineProperty(e, 'keyCode', { get: () => keyCode }); Object.defineProperty(e, 'which', { get: () => keyCode }); } catch {}
@@ -2049,6 +2548,7 @@
   function kbdEnter() {
     const f = KB.field;
     if (!f) return;
+    if (f === state.addrField) { addrGo(); return; }
     kbdKey('Enter', 13, () => {
       if (f.localName === 'input') {
         const form = f.form;
@@ -2102,68 +2602,85 @@
   }
 
   // ── Momentum Scrolling ────────────────────────────────────────────────────
-  function startMomentum(targetEl, vx, vy) {
+  /** The page glides on after the fingers leave: `vx`, `vy` in px per ms, slowing down exponentially with time. */
+  function startMomentum(targetEl, vx, vy, wheelTarget) {
     cancelMomentum();
-    state.momentum.targetEl = targetEl;
-    state.momentum.vx = vx;
-    state.momentum.vy = vy;
-    state.momentum.lastScrollTop = targetEl === document.scrollingElement ? window.scrollY : targetEl.scrollTop;
-    state.momentum.lastScrollLeft = targetEl === document.scrollingElement ? window.scrollX : targetEl.scrollLeft;
+    const m = state.momentum;
+    const cap = CONFIG.momentumMaxSpeed, speed = Math.hypot(vx, vy);
+    if (speed > cap) { vx *= cap / speed; vy *= cap / speed; }
+    m.targetEl = targetEl; m.wheelTarget = wheelTarget; m.vx = vx; m.vy = vy;
+    let last = performance.now(), restX = 0, restY = 0;
+    const tau = CONFIG.momentumTauMs;
 
-    function step() {
-      if (Math.abs(state.momentum.vx) < CONFIG.momentumMinVel &&
-          Math.abs(state.momentum.vy) < CONFIG.momentumMinVel) {
-        state.momentum.rafId = null;
-        state.momentum.targetEl = null;
-        return;
+    function step(now) {
+      m.rafId = null;
+      if (Math.hypot(m.vx, m.vy) < CONFIG.momentumStopSpeed) { m.targetEl = null; return; }
+      const dt = Math.min(48, Math.max(0, now - last)); last = now;
+      // Exactly the distance the decaying speed covers in dt: the glide is the same whatever the frame rate.
+      const decay = Math.exp(-dt / tau);
+      restX += m.vx * tau * (1 - decay); restY += m.vy * tau * (1 - decay);
+      m.vx *= decay; m.vy *= decay;
+      // Whole pixels only, the rest is kept for the next frame: a slow end of glide still moves, smoothly.
+      const sx = Math.trunc(restX), sy = Math.trunc(restY);
+      restX -= sx; restY -= sy;
+      if (sx || sy) {
+        { const k = (prefs.naturalScroll ? 1 : -1) / prefs.scrollSpeed; fx.slide(-sx * k, -sy * k); }
+        const wt = m.wheelTarget && m.wheelTarget.isConnected ? m.wheelTarget : null;
+        const moved = scrollPage(m.targetEl, wt, sx, sy, state.cursorX, state.cursorY);
+        if (!moved) { m.targetEl = null; m.vx = m.vy = 0; return; } // at the end of the page
       }
-      const el = state.momentum.targetEl;
-      let scrollChanged = false;
-      { const k = (prefs.naturalScroll ? 1 : -1) / prefs.scrollSpeed; fx.slide(-state.momentum.vx * k, -state.momentum.vy * k); }
-      const wt = state.momentum.wheelTarget;
-      if (wt && wt.isConnected && dispatchWheelEvent(wt, state.momentum.vx, state.momentum.vy, state.cursorX, state.cursorY)) {
-        // A page handler consumed the wheel (map, carousel…): keep decaying without native scroll
-        state.momentum.vx *= CONFIG.momentumFriction;
-        state.momentum.vy *= CONFIG.momentumFriction;
-        state.momentum.rafId = requestAnimationFrame(step);
-        return;
-      }
-      if (el && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)) {
-        const oldTop = el.scrollTop;
-        const oldLeft = el.scrollLeft;
-        el.scrollLeft += state.momentum.vx;
-        el.scrollTop += state.momentum.vy;
-        scrollChanged = el.scrollTop !== oldTop || el.scrollLeft !== oldLeft;
-        state.momentum.lastScrollTop = el.scrollTop;
-        state.momentum.lastScrollLeft = el.scrollLeft;
-      } else if (el === document.scrollingElement) {
-        const oldTop = window.scrollY;
-        const oldLeft = window.scrollX;
-        window.scrollBy(state.momentum.vx, state.momentum.vy);
-        scrollChanged = window.scrollY !== oldTop || window.scrollX !== oldLeft;
-        state.momentum.lastScrollTop = window.scrollY;
-        state.momentum.lastScrollLeft = window.scrollX;
-      }
-      if (!scrollChanged) {
-        state.momentum.rafId = null;
-        state.momentum.targetEl = null;
-        return;
-      }
-      state.momentum.vx *= CONFIG.momentumFriction;
-      state.momentum.vy *= CONFIG.momentumFriction;
-      state.momentum.rafId = requestAnimationFrame(step);
+      m.rafId = requestAnimationFrame(step);
     }
-    state.momentum.rafId = requestAnimationFrame(step);
+    m.rafId = requestAnimationFrame(step);
   }
 
   function cancelMomentum() {
-    if (state.momentum.rafId) {
-      cancelAnimationFrame(state.momentum.rafId);
-      state.momentum.rafId = null;
-      state.momentum.vx = 0;
-      state.momentum.vy = 0;
-      state.momentum.targetEl = null;
-    }
+    const m = state.momentum;
+    if (m.rafId) cancelAnimationFrame(m.rafId);
+    m.rafId = null; m.vx = 0; m.vy = 0; m.targetEl = null;
+  }
+
+  /** Scrolls what is under the cursor by (sx, sy): the page's own wheel handler first (maps, carousels…), the
+   *  scroller itself otherwise. Returns whether anything moved (or a handler took the wheel). */
+  function scrollPage(el, wheelTarget, sx, sy, x, y) {
+    const before = scrollPosition(el);
+    if (wheelTarget && dispatchWheelEvent(wheelTarget, sx, sy, x, y)) return true;
+    // Some pages scroll themselves on a wheel without saying so (no preventDefault): scrolling again would go twice
+    // as far, so a scroller that has already moved is left as it is.
+    const mid = scrollPosition(el);
+    if (mid.x !== before.x || mid.y !== before.y) return true;
+    scrollContainerBy(el, sx, sy);
+    const after = scrollPosition(el);
+    return after.x !== before.x || after.y !== before.y;
+  }
+
+  function scrollPosition(el) {
+    if (!el || el === document.scrollingElement || el === document.documentElement || el === document.body) return { x: window.scrollX, y: window.scrollY };
+    return { x: el.scrollLeft, y: el.scrollTop };
+  }
+
+  /** Where a scroll gesture is: what the fingers moved, in the last moments (for the speed on release). */
+  function noteScroll(g, sx, sy, now) {
+    const list = g.scrollSamples || (g.scrollSamples = []);
+    list.push({ t: now, x: sx, y: sy });
+    while (list.length > 2 && now - list[0].t > 120) list.shift();
+  }
+
+  /** The speed of the fingers as they left the glass, px per ms; zero if they had stopped. */
+  function releaseVelocity(g, now) {
+    const list = g.scrollSamples;
+    if (!list || !list.length) return { vx: 0, vy: 0 };
+    const lastT = list[list.length - 1].t;
+    const stale = now - lastT;
+    if (stale > CONFIG.momentumStaleMs) return { vx: 0, vy: 0 };
+    // Movement over the last ~100 ms, divided by the time it took (from the sample before the window).
+    let x = 0, y = 0, from = lastT;
+    for (let i = list.length - 1; i >= 0 && lastT - list[i].t <= 100; i--) { x += list[i].x; y += list[i].y; from = list[i].t; }
+    const prev = list.find(s => s.t < from);
+    const span = Math.max(16, lastT - (prev ? prev.t : from - 16));
+    // A pause just before the lift lowers the speed: the glide matches what the fingers were doing at the end.
+    const fade = stale <= 20 ? 1 : 1 - (stale - 20) / (CONFIG.momentumStaleMs - 20);
+    return { vx: x / span * fade, vy: y / span * fade };
   }
 
   // Dispatch wheel event for momentum too
@@ -2308,7 +2825,7 @@
 
   // ── Gesture Hint ──────────────────────────────────────────────────────────
   // ── Translations (11 languages, picked from the device language) ─────────
-  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste","space":"space","wideKeyboard":"Full-width keyboard"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller","space":"espace","wideKeyboard":"Clavier pleine largeur"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen","space":"Leerzeichen","wideKeyboard":"Tastatur in voller Breite"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar","space":"espacio","wideKeyboard":"Teclado de ancho completo"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare","space":"spazio","wideKeyboard":"Tastiera a tutta larghezza"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません","space":"空白","wideKeyboard":"全幅キーボード"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음","space":"스페이스","wideKeyboard":"전체 너비 키보드"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容","space":"空格","wideKeyboard":"全宽键盘"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容","space":"空格","wideKeyboard":"全寬鍵盤"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar","space":"espaço","wideKeyboard":"Teclado de largura total"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken","space":"spatie","wideKeyboard":"Toetsenbord over de volle breedte"}};
+  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste","space":"space","wideKeyboard":"Full-width keyboard","tabs":"Tabs","searchOrAddress":"Search or enter website","newTab":"New Tab","cancel":"Cancel","closeTab":"Close Tab","tabsSearch":"Tabs and search","newTabSearch":"New tab: search or enter website"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller","space":"espace","wideKeyboard":"Clavier pleine largeur","tabs":"Onglets","searchOrAddress":"Rechercher ou saisir un site web","newTab":"Nouvel onglet","cancel":"Annuler","closeTab":"Fermer l’onglet","tabsSearch":"Onglets et recherche","newTabSearch":"Nouvel onglet : rechercher ou saisir un site"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen","space":"Leerzeichen","wideKeyboard":"Tastatur in voller Breite","tabs":"Tabs","searchOrAddress":"Suchbegriff oder Website","newTab":"Neuer Tab","cancel":"Abbrechen","closeTab":"Tab schließen","tabsSearch":"Tabs und Suche","newTabSearch":"Neuer Tab: Suchbegriff oder Website"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar","space":"espacio","wideKeyboard":"Teclado de ancho completo","tabs":"Pestañas","searchOrAddress":"Buscar o introducir sitio web","newTab":"Nueva pestaña","cancel":"Cancelar","closeTab":"Cerrar pestaña","tabsSearch":"Pestañas y búsqueda","newTabSearch":"Nueva pestaña: buscar o introducir sitio web"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare","space":"spazio","wideKeyboard":"Tastiera a tutta larghezza","tabs":"Pannelli","searchOrAddress":"Cerca o inserisci sito web","newTab":"Nuovo pannello","cancel":"Annulla","closeTab":"Chiudi pannello","tabsSearch":"Pannelli e ricerca","newTabSearch":"Nuovo pannello: cerca o inserisci sito web"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません","space":"空白","wideKeyboard":"全幅キーボード","tabs":"タブ","searchOrAddress":"検索/Webサイト名入力","newTab":"新規タブ","cancel":"キャンセル","closeTab":"タブを閉じる","tabsSearch":"タブと検索","newTabSearch":"新規タブ：検索/Webサイト名入力"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음","space":"스페이스","wideKeyboard":"전체 너비 키보드","tabs":"탭","searchOrAddress":"검색 또는 웹 사이트 이름 입력","newTab":"새로운 탭","cancel":"취소","closeTab":"탭 닫기","tabsSearch":"탭과 검색","newTabSearch":"새로운 탭: 검색 또는 웹 사이트 이름 입력"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容","space":"空格","wideKeyboard":"全宽键盘","tabs":"标签页","searchOrAddress":"搜索或输入网站名称","newTab":"新建标签页","cancel":"取消","closeTab":"关闭标签页","tabsSearch":"标签页与搜索","newTabSearch":"新建标签页：搜索或输入网站名称"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容","space":"空格","wideKeyboard":"全寬鍵盤","tabs":"分頁","searchOrAddress":"搜尋或輸入網站名稱","newTab":"新增分頁","cancel":"取消","closeTab":"關閉分頁","tabsSearch":"分頁與搜尋","newTabSearch":"新增分頁：搜尋或輸入網站名稱"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar","space":"espaço","wideKeyboard":"Teclado de largura total","tabs":"Abas","searchOrAddress":"Buscar ou digitar site","newTab":"Nova aba","cancel":"Cancelar","closeTab":"Fechar aba","tabsSearch":"Abas e busca","newTabSearch":"Nova aba: buscar ou digitar site"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken","space":"spatie","wideKeyboard":"Toetsenbord over de volle breedte","tabs":"Tabbladen","searchOrAddress":"Zoek of voer website in","newTab":"Nieuw tabblad","cancel":"Annuleer","closeTab":"Sluit tabblad","tabsSearch":"Tabbladen en zoeken","newTabSearch":"Nieuw tabblad: zoek of voer website in"}};
   const LANG = (() => {
     for (const l of (navigator.languages || [navigator.language || 'en'])) {
       const t = String(l).toLowerCase();
@@ -2574,13 +3091,27 @@
     return true;
   }
 
+  // A page with \`scroll-behavior: smooth\` would turn every step of the fingers into a little animation that lags
+  // and overshoots: the pad always scrolls at once ("instant"; where a browser lacks it, the style is set aside).
+  let instantScroll = null;
+  function scrollInstantly(target, dx, dy) {
+    if (instantScroll !== false) {
+      try { target.scrollBy({ left: dx, top: dy, behavior: 'instant' }); instantScroll = true; return; }
+      catch { instantScroll = false; }
+    }
+    const el = target === window ? document.scrollingElement || document.documentElement : target;
+    const prev = el.style.scrollBehavior;
+    el.style.scrollBehavior = 'auto';
+    if (target === window) window.scrollBy(dx, dy); else { el.scrollLeft += dx; el.scrollTop += dy; }
+    el.style.scrollBehavior = prev;
+  }
+
   function scrollContainerBy(el, dx, dy) {
     if (!el || el === document.scrollingElement || el === document.documentElement || el === document.body) {
-      window.scrollBy(dx, dy);
+      scrollInstantly(window, dx, dy);
       if (state.zoom !== 1 && dx) document.body.scrollLeft += dx; // horizontal pan while zoomed
     } else {
-      el.scrollLeft += dx;
-      el.scrollTop += dy;
+      scrollInstantly(el, dx, dy);
     }
   }
 
@@ -2625,10 +3156,8 @@
     }
 
     if (g.mode === 'scroll') {
-      const v = state.momentum;
-      if (prefs.momentum && (Math.abs(v.vx) > CONFIG.momentumMinVel || Math.abs(v.vy) > CONFIG.momentumMinVel)) {
-        startMomentum(g.scrollEl, v.vx, v.vy);
-      }
+      const v = g.release && now - g.releaseAt < 150 ? g.release : releaseVelocity(g, now);
+      if (prefs.momentum && Math.hypot(v.vx, v.vy) > CONFIG.momentumMinSpeed) startMomentum(g.scrollEl, v.vx, v.vy, g.wheelTarget);
       return;
     }
     if (g.mode === 'pinch') { showGestureHint(`${t('zoom')} ${state.zoom.toFixed(1)}×`); return; }
@@ -2707,14 +3236,14 @@
 
   // ── Pointer Event Handlers ────────────────────────────────────────────────
   function onPointerDown(e) {
-    e.preventDefault();
+    quiet(e);
     try { e.target.setPointerCapture?.(e.pointerId); } catch {}
     const now = performance.now();
     const id = e.pointerId;
     cancelMomentum();
     state.touches.set(id, {
       startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
-      lastTime: now, downAt: now, moved: false,
+      lastTime: now, downAt: now, moved: false, seq: ++touchSeq,
     });
     fx.down(id, e.clientX, e.clientY);
     if (state.touches.size === 1) haptics.arm();
@@ -2722,7 +3251,6 @@
     if (state.touches.size === 1 || !state.gesture) {
       startGesture(now);
       const g = state.gesture;
-      state.momentum.vx = 0; state.momentum.vy = 0;
       const lt = state.lastTap;
       // Tap, then touch again and hold → drag (click-and-drag)
       if (lt && now - lt.time < GESTURES.dragTapHold.windowMs &&
@@ -2750,6 +3278,11 @@
     if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
     resetPhase(g, now);
     if (g.mode === 'drag') return; // extra fingers during a 1-finger drag are ignored
+    // A finger of a two-finger scroll that left the glass for a moment and comes back: the scroll goes on.
+    if (g.mode === 'done' && g.finalMode === 'scroll' && state.touches.size === 2 && now - (g.liftAt || 0) < 400) {
+      g.mode = 'scroll'; g.finalMode = null; g.release = null; g.axis = null;
+      return;
+    }
     g.mode = g.mode === 'done' ? 'done' : null;
     g.axis = null;
     if (state.touches.size === 3) {
@@ -2768,10 +3301,9 @@
   function onPointerMove(e) {
     const touch = state.touches.get(e.pointerId);
     if (!touch) return;
-    e.preventDefault();
+    quiet(e);
     const now = performance.now();
-    const dt = Math.max(now - touch.lastTime, 1);
-    touch.lastX = e.clientX; touch.lastY = e.clientY; touch.lastTime = now;
+    touch.lastX = e.clientX; touch.lastY = e.clientY; touch.lastTime = now; touch.seq = ++touchSeq;
     if (!touch.moved && Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY) > GESTURES.tap.maxDistance) {
       touch.moved = true;
       haptics.park();
@@ -2863,6 +3395,8 @@
             g.scrollEl = findScrollableAncestor(target);
             if (Math.abs(totX) > Math.abs(totY) * GESTURES.scroll.lockRatio) g.axis = 'x';
             else if (Math.abs(totY) > Math.abs(totX) * GESTURES.scroll.lockRatio) g.axis = 'y';
+            // The way the fingers went before the scroll was recognised counts too: the page follows them exactly.
+            g.catchUp = true;
             showGestureHint(t('scroll'));
           }
         }
@@ -2871,20 +3405,21 @@
       }
 
       if (g.mode === 'scroll') {
-        const fdx = g.axis === 'y' ? 0 : dx, fdy = g.axis === 'x' ? 0 : dy;
+        let mx = dx, my = dy;
+        if (g.catchUp) { g.catchUp = false; mx = totX; my = totY; }
+        const fdx = g.axis === 'y' ? 0 : mx, fdy = g.axis === 'x' ? 0 : my;
         // Natural scrolling (the default): the content follows the fingers. The person sets the speed and the way.
         const way = prefs.scrollSpeed * (prefs.naturalScroll ? -1 : 1);
-        const sx = fdx * way, sy = fdy * way;
+        // Whole pixels, the rest kept for the next step: no drift between the fingers and the page.
+        g.restX = (g.restX || 0) + fdx * way; g.restY = (g.restY || 0) + fdy * way;
+        const sx = Math.trunc(g.restX), sy = Math.trunc(g.restY);
         if (!sx && !sy) return;
+        g.restX -= sx; g.restY -= sy;
         const hit = hitTest(state.cursorX, state.cursorY);
-        const prevented = dispatchWheelEvent(hit.target, sx, sy, hit.x ?? state.cursorX, hit.y ?? state.cursorY);
-        if (!prevented) scrollContainerBy(g.scrollEl, sx, sy);
+        g.wheelTarget = hit.target;
+        scrollPage(g.scrollEl, hit.target, sx, sy, hit.x ?? state.cursorX, hit.y ?? state.cursorY);
         fx.slide(fdx, fdy);
-        const k = 16 / dt;
-        state.momentum.vx = state.momentum.vx * 0.6 + sx * k * 0.4;
-        state.momentum.vy = state.momentum.vy * 0.6 + sy * k * 0.4;
-        state.momentum.targetEl = g.scrollEl;
-        state.momentum.wheelTarget = hit.target;
+        noteScroll(g, sx, sy, now);
         updateHover();
       } else if (g.mode === 'pinch') {
         const frame = ph.prevDist > 0 ? m.dist / ph.prevDist : 1;
@@ -2959,8 +3494,11 @@
       else if (g.mode && g.mode !== 'drag' && g.mode !== 'done') {
         // Gesture already decided: the remaining fingers must not move the
         // cursor; the decided action (momentum, swipe, …) runs on final lift.
+        // A scroll keeps the speed it had as this first finger left: that is the flick.
+        if (g.mode === 'scroll') { g.release = releaseVelocity(g, now); g.releaseAt = now; }
         g.finalMode = g.mode; g.mode = 'done';
       }
+      g.liftAt = now;
       if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
       resetPhase(g, now);
       return;
@@ -2977,11 +3515,19 @@
   /** `live`: where the fingers on the glass were at time `at`. A touch of ours that has not moved since, with no
    *  finger near its last place, is gone. */
   function sweepTouches(live, at) {
-    const lost = [];
+    // Each finger on the glass accounts for one touch of ours at most, the nearest first: a lost touch next to a
+    // real finger is not kept alive by it. (\`at\` counts pointer events, not time: several fingers can land within
+    // the same instant, and a touch heard of after the touch event is alive.)
+    const pairs = [];
     for (const [id, t] of state.touches) {
-      if (t.lastTime > at) continue; // heard of since: alive
-      if (!live.some(([x, y]) => Math.hypot(x - t.lastX, y - t.lastY) < 64)) lost.push(id);
+      if (t.seq > at) continue; // heard of since: alive
+      live.forEach(([x, y], i) => { const d = Math.hypot(x - t.lastX, y - t.lastY); if (d < 64) pairs.push({ id, i, d }); });
     }
+    pairs.sort((a, b) => a.d - b.d);
+    const kept = new Set(), used = new Set();
+    for (const p of pairs) if (!kept.has(p.id) && !used.has(p.i)) { kept.add(p.id); used.add(p.i); }
+    const lost = [];
+    for (const [id, t] of state.touches) if (t.seq <= at && !kept.has(id)) lost.push(id);
     if (lost.length) dropTouches(lost);
   }
 
@@ -3311,6 +3857,7 @@
     if (!state.enabled) return;
     if (byHand !== false) rememberOpen(false);
     closeMenu();
+    tabsClose();
     kbdHide(); KB.ios = null; restoreInputModes(null);
     state.enabled = false;
     state.autoEnabled = false;
@@ -3475,6 +4022,12 @@
     readStore(v => { takeStore(v); restoreOpen(v); });
     // Pro may have been bought in the app since: the background script asks it again (the answer lands in storage).
     try { const p = api?.runtime?.sendMessage?.({ type: 'pro?' }); if (p && p.catch) p.catch(() => {}); } catch {}
+    // Back from the Foldpad app, where the settings may have changed: the background script fetches them (they
+    // land in storage, and every page follows).
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      try { const p = api?.runtime?.sendMessage?.({ type: 'sync?' }); if (p && p.catch) p.catch(() => {}); } catch {}
+    });
     // Back to a page kept in memory (back / forward): it shows the pad as it is now, not as it was then.
     window.addEventListener('pageshow', (e) => {
       if (!e.persisted) return;
@@ -3500,6 +4053,7 @@
       prefs: { get: () => ({ ...prefs }), set: p => savePrefs(p) },
       // Tests: after window.__foldpadForcePro changes.
       refreshPro: () => applyPrefs(),
+      addressFor: (text) => addressFor(text),
     };
   } catch (e) {
     console.error('[Foldpad] Initialization failed:', e);
