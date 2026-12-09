@@ -44,8 +44,8 @@
     edgeScrollMaxPxPerFrame: 12,
     // The glide after a flick, timed in milliseconds (the same at 60 and 120 frames a second): the speed falls by
     // e every momentumTauMs, so the page travels speed × momentumTauMs after the fingers leave (iOS: about 500).
-    momentumTauMs: 340,
-    momentumMaxSpeed: 5,          // px per ms
+    momentumTauMs: 280,
+    momentumMaxSpeed: 3.5,        // px per ms
     momentumMinSpeed: 0.12,       // px per ms: slower than this on release, no glide
     momentumStopSpeed: 0.02,      // px per ms: the glide ends here
     // Fingers that stopped before leaving the glass mean "stay here": no glide if the last movement is older than this.
@@ -83,6 +83,9 @@
     // 3-finger gestures
     threeFingerTap: { maxDuration: 200, maxDistance: 8 },
     threeFingerSwipe: { thresholdPx: 60 },
+    // A finger lying still on the glass this long before another lands rests (a thumb holding the phone): it takes
+    // no part in the gesture, as on a laptop's trackpad.
+    rest: { minMs: 300 },
     threeFingerDrag: { holdMs: 250 },
 
     // 4-finger gestures
@@ -3112,7 +3115,23 @@
   // A "phase" restarts every time the number of fingers changes, so deltas
   // never jump when a finger is added or lifted.
 
-  function touchList() { return Array.from(state.touches.values()); }
+  /** The fingers that take part in the gesture: all those on the glass but the resting ones. */
+  function touchList() { return Array.from(state.touches.values()).filter(t => !t.resting); }
+  function activeCount() { let n = 0; for (const t of state.touches.values()) if (!t.resting) n++; return n; }
+
+  /** A new finger lands: any other that has lain still on the glass for a while (a thumb holding the phone, the side
+   *  of the hand) rests from now on, and what it had begun alone (a long press) is dropped. */
+  function restStillFingers(newId, now) {
+    const g = state.gesture;
+    if (state.dragMode || (g && (g.mode === 'drag' || g.mode === 'drag3'))) return false;
+    let rested = false;
+    for (const [id, t] of state.touches) {
+      if (id === newId || t.resting || t.moved || now - t.downAt < GESTURES.rest.minMs) continue;
+      t.resting = true; rested = true; fx.up(id);
+    }
+    if (rested && g) { clearGestureTimers(g); state.gesture = null; }
+    return rested;
+  }
 
   function centroidOf(list) {
     let x = 0, y = 0;
@@ -3343,9 +3362,10 @@
       lastTime: now, downAt: now, moved: false, seq: ++touchSeq,
     });
     fx.down(id, e.clientX, e.clientY);
-    if (state.touches.size === 1) haptics.arm();
+    restStillFingers(id, now);
+    if (activeCount() === 1) haptics.arm();
 
-    if (state.touches.size === 1 || !state.gesture) {
+    if (activeCount() === 1 || !state.gesture) {
       startGesture(now);
       const g = state.gesture;
       const lt = state.lastTap;
@@ -3359,7 +3379,7 @@
         fx.hold(id, GESTURES.longPress.minDuration);
         g.longPressTimer = setTimeout(() => {
           g.longPressTimer = null;
-          if (state.gesture === g && !g.moved && !g.mode && state.touches.size === 1) {
+          if (state.gesture === g && !g.moved && !g.mode && activeCount() === 1) {
             g.longPress = true;
             fx.holdDone();
             haptics.pulse('hold');
@@ -3371,23 +3391,23 @@
     }
 
     const g = state.gesture;
-    g.maxTouches = Math.max(g.maxTouches, state.touches.size);
+    g.maxTouches = Math.max(g.maxTouches, activeCount());
     if (g.longPressTimer) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
     resetPhase(g, now);
     if (g.mode === 'drag') return; // extra fingers during a 1-finger drag are ignored
     // A finger of a two-finger scroll that left the glass for a moment and comes back: the scroll goes on.
-    if (g.mode === 'done' && g.finalMode === 'scroll' && state.touches.size === 2 && now - (g.liftAt || 0) < 400) {
+    if (g.mode === 'done' && g.finalMode === 'scroll' && activeCount() === 2 && now - (g.liftAt || 0) < 400) {
       g.mode = 'scroll'; g.finalMode = null; g.release = null; g.axis = null;
       return;
     }
     g.mode = g.mode === 'done' ? 'done' : null;
     g.axis = null;
-    if (state.touches.size === 3) {
+    if (activeCount() === 3) {
       g.threeHoldReady = false;
       g.holdTimer = setTimeout(() => {
         g.holdTimer = null;
         const ph = g.phase;
-        if (state.gesture === g && !g.mode && state.touches.size === 3) {
+        if (state.gesture === g && !g.mode && activeCount() === 3) {
           const c = centroidOf(touchList());
           if (Math.hypot(c.x - ph.startX, c.y - ph.startY) < GESTURES.tap.maxDistance) g.threeHoldReady = true;
         }
@@ -3401,6 +3421,7 @@
     quiet(e);
     const now = performance.now();
     touch.lastX = e.clientX; touch.lastY = e.clientY; touch.lastTime = now; touch.seq = ++touchSeq;
+    if (touch.resting) return; // a resting finger takes no part in the gesture
     if (!touch.moved && Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY) > GESTURES.tap.maxDistance) {
       touch.moved = true;
       haptics.park();
@@ -3543,6 +3564,18 @@
     // ── 3 fingers: swipes or three-finger drag
     if (n === 3) {
       if (g.mode) return;
+      // One finger stays put while the two others slide together (three fingers landed at once, one of them a thumb
+      // holding the phone): that one rests, and the two others go on as a two-finger gesture.
+      const moves = list.map(t => Math.hypot(t.lastX - t.phaseX, t.lastY - t.phaseY));
+      const still = moves.filter(d => d < 8).length, going = moves.filter(d => d >= 30).length;
+      if (still === 1 && going === 2) {
+        const t = list[moves.findIndex(d => d < 8)];
+        t.resting = true;
+        for (const [id, x] of state.touches) if (x === t) fx.up(id);
+        resetPhase(g, now);
+        g.maxTouches = 2;
+        return;
+      }
       if (state.menuOpen && Math.hypot(totX, totY) > GESTURES.tap.maxDistance) closeMenu();
       if (g.threeHoldReady && Math.hypot(totX, totY) > GESTURES.tap.maxDistance) {
         if (!isPro()) { proHint(g, t('drag3')); g.mode = 'done'; }
@@ -3550,12 +3583,14 @@
         return;
       }
       const th = GESTURES.threeFingerSwipe.thresholdPx;
-      if (Math.abs(totX) > th && Math.abs(totX) > Math.abs(totY)) {
+      // A swipe is the three fingers going the same way, each of them: a finger lying still never makes one.
+      const allGo = (axis, sign) => list.every(t => (axis === 'x' ? t.lastX - t.phaseX : t.lastY - t.phaseY) * sign > th / 2);
+      if (Math.abs(totX) > th && Math.abs(totX) > Math.abs(totY) && allGo('x', Math.sign(totX))) {
         g.mode = 'swipe3';
         // As on a Mac, and like the swipe from the edge on iPhone: the fingers pull the previous page in from the left.
         if (totX > 0) { showGestureHint(t('back')); history.back(); }
         else { showGestureHint(t('forward')); history.forward(); }
-      } else if (Math.abs(totY) > th) {
+      } else if (Math.abs(totY) > th && Math.abs(totY) > Math.abs(totX) && allGo('y', Math.sign(totY))) {
         g.mode = 'swipe3';
         const el = findScrollableAncestor(hitTest(state.cursorX, state.cursorY).target);
         if (totY < 0) { scrollContainerTo(el, 0); showGestureHint(t('top')); }
@@ -3576,16 +3611,21 @@
 
   function onPointerUp(e) {
     const id = e.pointerId;
-    if (!state.touches.has(id)) return;
+    const lifted = state.touches.get(id);
+    if (!lifted) return;
     state.touches.delete(id);
+    if (lifted.resting) { // a resting finger leaves: nothing else changes
+      if (!state.touches.size) { clearTimeout(haptics.timer); haptics.unpark(); }
+      return;
+    }
     fx.up(id);
     flushHover(); // the page must have seen the cursor arrive before it sees the click
     // The switch comes back once the touch is over for the browser too (its own click follows the lift).
-    if (state.touches.size === 0) { clearTimeout(haptics.timer); if (haptics.parked) setTimeout(() => { if (state.touches.size === 0) haptics.unpark(); }, 80); }
+    if (activeCount() === 0) { clearTimeout(haptics.timer); if (haptics.parked) setTimeout(() => { if (activeCount() === 0) haptics.unpark(); }, 80); }
     const now = performance.now();
     const g = state.gesture;
 
-    if (state.touches.size > 0) {
+    if (activeCount() > 0) {
       if (!g) return;
       if (g.mode === 'drag3') { endDrag(); g.finalMode = 'done'; g.mode = 'done'; }
       else if (g.mode && g.mode !== 'drag' && g.mode !== 'done') {
@@ -3603,7 +3643,7 @@
 
     if (g && g.mode === 'done' && g.finalMode) g.mode = g.finalMode;
     endGesture(now);
-    setTimeout(() => { if (state.touches.size === 0 && !state.dragMode) updateHover(); }, 0);
+    setTimeout(() => { if (activeCount() === 0 && !state.dragMode) updateHover(); }, 0);
   }
 
   /** A touch the browser gave up on: it leaves without clicking. */
@@ -3633,7 +3673,7 @@
     for (const id of ids) if (state.touches.delete(id)) { fx.up(id); dropped = true; }
     if (!dropped) return;
     const g = state.gesture;
-    if (state.touches.size === 0) {
+    if (activeCount() === 0) {
       clearTimeout(haptics.timer); haptics.unpark();
       if (!g) return;
       clearGestureTimers(g);

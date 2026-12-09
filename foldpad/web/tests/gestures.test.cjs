@@ -350,6 +350,53 @@ const TICK = process.env.TICK === '1';
   await touch('touchEnd', []); await sleep(1200);
   check('3-finger swipe up → top of page', (await page.evaluate(() => scrollY)) < 4);
 
+  // A thumb lying on the pad (holding the phone) takes no part, as on a laptop's trackpad: two fingers beside it
+  // scroll the page, one finger beside it moves the cursor, and nothing jumps to the end of the page or zooms.
+  {
+    const zoom = () => page.evaluate(() => parseFloat(document.body.style.zoom || '1'));
+    const menuOpen = () => page.evaluate(() => !!window.__dpShadow.querySelector('.open[role="menu"], #menu.open, .menu.open'));
+    await page.evaluate(() => window.scrollTo(0, 300)); await sleep(100);
+    await moveCursorTo(20, 60);
+    await resetTaps();
+    const thumb = [panel.left + 24, panel.top + panel.h - 24];
+    await touch('touchStart', [thumb]); await sleep(650); // longer than a long press
+    const y0 = await page.evaluate(() => scrollY);
+    let yy = pad[1] + 40;
+    const two = y => [thumb, [pad[0] - 30, y], [pad[0] + 30, y]];
+    await touch('touchStart', two(yy));
+    // 112 px: enough for the old code to take the three touches for a swipe to the end of the page.
+    for (let i = 0; i < 14; i++) { yy -= 8; await touch('touchMove', two(yy)); await sleep(16); }
+    const y1 = await page.evaluate(() => scrollY);
+    await touch('touchEnd', []); await sleep(700); // (the test tool lifts every finger at once)
+    const y2 = await page.evaluate(() => scrollY);
+    const hint = await page.evaluate(() => window.__dpShadow.getElementById('gesture-hint').textContent);
+    check('thumb resting: two fingers beside it scroll the page, no jump', y1 - y0 > 80 && y1 - y0 < 160 && y2 > y1 && y2 - y0 < 700 && !/top|bottom|haut|bas/i.test(hint),
+      JSON.stringify({ scrolled: y1 - y0, after: y2 - y0, hint }));
+    await touch('touchStart', [thumb]); await sleep(650);
+    const c0 = await cursor();
+    let x = pad[0] - 80;
+    // (A new finger gets a number of its own, as on the phone: the test tool would mix it up with an earlier one.)
+    const one = (type, fx, fy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [{ x: thumb[0], y: thumb[1], id: 0 }, ...(fx == null ? [] : [{ x: fx, y: fy, id: 7 }])] });
+    await one('touchStart', x, pad[1]);
+    for (let i = 0; i < 20; i++) { x += 6; await one('touchMove', x, pad[1] + (i % 2)); await sleep(16); }
+    const c1 = await cursor(), z = await zoom();
+    check('thumb resting: one finger beside it moves the cursor, no zoom', c1.x - c0.x > 60 && z === 1, JSON.stringify({ moved: Math.round(c1.x - c0.x), zoom: z }));
+    await touch('touchEnd', []); await sleep(300);
+    check('thumb resting, then lifted: no right-click menu', !(await menuOpen()));
+
+    // Three fingers landing together, one of them still: the two others scroll, the page does not jump to its end.
+    await page.evaluate(() => window.scrollTo(0, 300)); await sleep(100);
+    await resetTaps();
+    const y3 = await page.evaluate(() => scrollY);
+    yy = pad[1] + 40;
+    const tri = y => [thumb, [pad[0] - 30, y], [pad[0] + 30, y]];
+    await touch('touchStart', tri(yy));
+    for (let i = 0; i < 12; i++) { yy -= 8; await touch('touchMove', tri(yy)); await sleep(16); }
+    await touch('touchEnd', []); await sleep(900);
+    const y4 = await page.evaluate(() => scrollY);
+    check('three fingers, one still: a scroll, not a jump to the end of the page', y4 - y3 > 40 && y4 - y3 < 600, `delta=${y4 - y3}`);
+  }
+
   // 3-finger swipe right → history.back (as on a Mac) ; edge swipe from right → forward
   await page.evaluate(() => { location.hash = 'h1'; }); await sleep(50);
   await page.evaluate(() => { location.hash = 'h2'; }); await sleep(50);
