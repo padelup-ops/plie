@@ -1100,6 +1100,10 @@ savoir sur l'achat :
   « Achats intégrés et abonnements », choisir Fold Holo Pro, puis renvoyer la version **depuis App Store Connect**
   (bouton d'envoi de la page) : un renvoi par l'API ne l'emporte pas, l'achat reste `READY_TO_SUBMIT` (constaté le
   9 décembre). Tant que ce n'est pas fait, la version est en vérification **sans** son achat.
+  Ce qui a marché le 9 décembre : la version retirée, Fold Holo Pro sélectionné dans App Store Connect, ce qui crée
+  un brouillon de demande (`READY_FOR_REVIEW`) contenant la version et l'achat ; puis ce brouillon envoyé par l'API
+  (`release-run.txt` avec `submit=1`, sans `draft`). L'achat est alors passé à `WAITING_FOR_REVIEW` avec la version.
+  `draft=1` lit un brouillon (ou en prépare un) sans jamais l'envoyer.
 
 **Les vidéos d'en-tête (9 décembre).** `store/creative/<langue>/header.mp4` (3840 × 1646) et `search.mp4`
 (2400 × 1600), 12 s en boucle, sans son : la Terre puis le T-Rex, vus par un spectateur qui passe d'un côté à
@@ -1109,7 +1113,8 @@ pour que l'image d'affiche montre la Terre seule. Les six langues de la fiche (f
 en-CA) sont dans la bibliothèque d'App Store Connect (état `PREPARE_FOR_SUBMISSION`). Elles ne sont pas encore
 placées sur la version : Apple ne l'accepte que sur une version modifiable, et la 1.0 était déjà en vérification.
 La mise en production les place et les joint à la demande d'elle-même au prochain envoi (`ASSETS_DIR`).
-Elles ont été placées sur la version 1.0 pour les six langues lors du renvoi du 9 décembre.
+Elles ont été placées sur la version 1.0 pour les six langues et sont parties en vérification avec elle le 9 décembre
+(état `WAITING_FOR_REVIEW`).
 
 Arguments de mise au point ajoutés : `-fold <degrés>` donne une charnière à l'app sur un simulateur qui n'en a
 pas, `-page <n>` ouvre l'accueil à cet écran, `-unlock 1` ouvre les objets de Fold Holo Pro sans achat, et
