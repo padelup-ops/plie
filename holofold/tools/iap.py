@@ -70,6 +70,13 @@ def step(label, result):
     return result
 
 
+def brief(shot):
+    """Ce qu'Apple dit d'une capture, sans les adresses d'envoi."""
+    attrs = dict((shot.get("data") or {}).get("attributes") or {})
+    attrs.pop("uploadOperations", None)
+    return json.dumps(attrs or shot, ensure_ascii=False)[:900]
+
+
 def get_all(path):
     out, url = [], path
     while url:
@@ -146,7 +153,7 @@ for prod in PRODUCTS:
     if os.path.exists(SCREENSHOT):
         shot = call("GET", f"/v2/inAppPurchases/{iap_id}/appStoreReviewScreenshot")
         state = ((shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {}).get("state")
-        print("       capture en place :", json.dumps((shot.get("data") or {}).get("attributes") or shot, ensure_ascii=False)[:700])
+        print("       capture en place :", brief(shot))
         if state in ("COMPLETE", "UPLOAD_COMPLETE"):
             print("ok     capture déjà envoyée")
         else:
@@ -174,13 +181,13 @@ for prod in PRODUCTS:
         delivery = ((shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {})
         if delivery.get("state") in ("COMPLETE", "FAILED"):
             break
-    print("       capture relue :", json.dumps((shot.get("data") or {}).get("attributes") or shot, ensure_ascii=False)[:700])
+    print("       capture relue :", brief(shot))
     states = {}
     for loc in get_all(f"/v2/inAppPurchases/{iap_id}/inAppPurchaseLocalizations?limit=200"):
         states.setdefault(loc["attributes"].get("state"), []).append(loc["attributes"].get("locale"))
     print("       textes par état :", json.dumps(states, ensure_ascii=False))
     full = call("GET", f"/v2/inAppPurchases/{iap_id}").get("data", {})
-    print("       achat relu :", json.dumps(full.get("attributes"), ensure_ascii=False)[:900])
+    print("       achat relu :", json.dumps({k: v for k, v in (full.get("attributes") or {}).items() if k != "reviewNote"}, ensure_ascii=False)[:900])
     a = full.get("attributes", {})
     print("achat", a.get("productId"), "|", a.get("name"), "| état", a.get("state"))
     for territory in (BASE, "FRA"):
