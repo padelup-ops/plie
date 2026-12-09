@@ -141,11 +141,11 @@ private struct Moment {
             scroll = 0.36 * k + 0.14 * glide
             cursor = pt(0.58, 0.5)
         case 1:
-            let open = ease(seg(p, 0.12, 0.48)), close = ease(seg(p, 0.56, 0.9))
-            touches = hand(2, pt(0.5, 0.52), spread: 0.14 + 0.34 * open - 0.34 * close)
+            let apart = ease(seg(p, 0.12, 0.48)), together = ease(seg(p, 0.56, 0.9))
+            touches = hand(2, pt(0.5, 0.52), spread: 0.14 + 0.34 * apart - 0.34 * together)
             touchAlpha = shown(p, 0.06, 0.94)
             pressed = true
-            zoom = 1 + 0.7 * open - 0.7 * close
+            zoom = 1 + 0.7 * apart - 0.7 * together
             cursor = pt(0.6, 0.56)
         case 2:
             cursor = pt(0.42, 0.36)
