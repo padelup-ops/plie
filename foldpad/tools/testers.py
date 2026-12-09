@@ -158,7 +158,7 @@ if "error" in r:
     print("ajout au groupe refusé (" + str(r["error"]) + ") : " + r.get("detail", "").replace(email, hide(email))[:400])
 # Apple's answer is not enough: the group is read back.
 members = call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200&fields[betaTesters]=email").get("data", [])
-if not any(t["id"] == tester["id"] for t in members):
+if not any((t["attributes"].get("email") or "").lower() == email for t in members):
     fail(f"{FIRST} n'est pas dans le groupe interne « {gname} »")
 print(f"{FIRST} est dans le groupe interne « {gname} » de Foldpad")
 if not every:
