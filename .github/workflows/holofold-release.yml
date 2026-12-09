@@ -1,0 +1,107 @@
+# DUO-GRAM (dossier holofold) : prépare la version pour l'App Store (textes de la fiche, catégories, âge, prix, pages
+# d'assistance, captures, build) avec les mêmes outils que les autres apps, et l'envoie à la vérification d'Apple si demandé.
+# Depuis une branche de travail (claude/**) : ajouter une ligne à holofold/tools/release-run.txt ET écrire [production]
+# dans le message du commit. La dernière ligne du fichier donne les réglages, par exemple :
+#   2026-12-09 build=15 submit=0 name=1
+# build : numéro du build TestFlight à publier ; submit=1 : envoyer à Apple (0 : tout préparer et dire ce qui manque) ;
+# name=1 : écrire aussi le nom de la fiche ; withdraw=1 : retirer la version de la vérification (rien d'autre) ;
+# version=1.1 : créer une nouvelle version pour une mise à jour.
+name: Holofold - mise en production
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "holofold/tools/release-run.txt"
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Numéro du build à publier"
+        required: true
+      version:
+        description: "Numéro d'une nouvelle version à créer pour une mise à jour (ex. 1.1) ; vide = la version déjà ouverte"
+        required: false
+        default: ""
+      submit:
+        description: "1 = envoyer à la vérification d'Apple (0 = tout préparer et dire ce qui manque)"
+        required: false
+        default: "0"
+      withdraw:
+        description: "1 = retirer la version de la vérification (rien d'autre)"
+        required: false
+        default: "0"
+      name:
+        description: "1 = écrire aussi le nom de la fiche (celui de holofold/tools/listing.py) ; 0 = garder le nom déjà saisi"
+        required: false
+        default: "0"
+
+jobs:
+  release:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[production]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      ORIGAMO_BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      ORIGAMO_BUNDLE: ${{ secrets.BUNDLE_ID }}
+      APP_BUNDLE: com.padelup.holofold
+      SITE_URL: https://duo-gram.netlify.app
+      SHOTS_DIR: holofold/store
+      LISTING_JSON: holofold/store/listing.json
+      # Un objet à regarder, et un visualiseur de modèles 3D.
+      CATEGORIES: ENTERTAINMENT,GRAPHICS_AND_DESIGN
+      # Gratuit, avec un achat intégré (Duo-gram Pro) qui ouvre tous les objets et l'importation.
+      APP_PRICE: "0"
+      # Cartes des astres (NASA, USGS : domaine public) et dinosaures (CC0) : du contenu de tiers, dont on a les droits.
+      CONTENT_RIGHTS: USES_THIRD_PARTY_CONTENT
+      # Pas de vidéo d'en-tête pour cette app.
+      ASSETS_DIR: none
+    steps:
+      - uses: actions/checkout@v5
+      - name: Réglages de cet envoi
+        env:
+          IN_BUILD: ${{ inputs.build }}
+          IN_VERSION: ${{ inputs.version }}
+          IN_SUBMIT: ${{ inputs.submit }}
+          IN_WITHDRAW: ${{ inputs.withdraw }}
+          IN_NAME: ${{ inputs.name }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            LINE=$(grep -E '(^| )build=[0-9]+' holofold/tools/release-run.txt | tail -1)
+            echo "ligne lue : $LINE"
+            pick() { echo "$LINE" | tr ' ' '\n' | grep -E "^$1=" | tail -1 | cut -d= -f2 | tr -cd '0-9.'; }
+            IN_BUILD=$(pick build); IN_VERSION=$(pick version); IN_SUBMIT=$(pick submit); IN_WITHDRAW=$(pick withdraw); IN_NAME=$(pick name)
+          fi
+          [ -n "$IN_BUILD" ] || { echo "aucun numéro de build"; exit 1; }
+          {
+            echo "RELEASE_BUILD=$IN_BUILD"
+            echo "NEW_VERSION=$IN_VERSION"
+            echo "SUBMIT=${IN_SUBMIT:-0}"
+            echo "WITHDRAW=${IN_WITHDRAW:-0}"
+            echo "KEEP_NAME=$([ "$IN_NAME" = "1" ] && echo 0 || echo 1)"
+          } >> "$GITHUB_ENV"
+          echo "build $IN_BUILD · version '${IN_VERSION}' · envoi ${IN_SUBMIT:-0} · retrait ${IN_WITHDRAW:-0} · nom ${IN_NAME:-0}"
+      - name: Outils
+        run: python3 -m pip install --quiet pyjwt cryptography
+      - name: Textes de la fiche (nom, sous-titre, description, mots-clés)
+        if: env.WITHDRAW != '1'
+        run: |
+          set -o pipefail
+          MODE=apply APP=holofold python3 tools/asc_meta.py 2>&1 | tee meta.txt
+      - name: Version, captures, build, puis envoi si demandé
+        run: |
+          set -o pipefail
+          python3 clapet/tools/asc_release.py 2>&1 | tee release.txt
+      - name: Garder les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: holofold-release
+          path: |
+            meta.txt
+            release.txt
+          if-no-files-found: ignore
