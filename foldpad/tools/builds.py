@@ -41,7 +41,9 @@ beta = {d["id"]: d["attributes"] for d in r.get("included", []) if d["type"] == 
 for b in r.get("data", []):
     a = b["attributes"]
     rel = (b.get("relationships", {}).get("buildBetaDetail", {}) or {}).get("data") or {}
-    d = beta.get(rel.get("id"), {})
+    d = beta.get(rel.get("id"))
+    if d is None:  # not among the included ones: asked for this build alone
+        d = (get(f"/v1/builds/{b['id']}/buildBetaDetail").get("data") or {}).get("attributes", {})
     line = f"build {a['version']} : traitement {a['processingState']} · TestFlight interne {d.get('internalBuildState', '?')} · envoyé {a['uploadedDate']}"
     print(line)
     print("::notice::" + line)
