@@ -52,11 +52,12 @@ struct HomeView: View {
                 }
             }
             .onAppear {
-                // Screenshots: launched with "-FoldpadPart pro" (or "use"), the app opens on that part.
+                // Screenshots: launched with "-FoldpadPart pro" (or "use"), the app opens on that part; "buy" shows the
+                // list of Foldpad Pro down to its purchase button (the picture of the purchase for Apple's review).
                 guard let part = UserDefaults.standard.string(forKey: "FoldpadPart") else { return }
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 300_000_000)
-                    proxy.scrollTo(part, anchor: .top)
+                    proxy.scrollTo(part, anchor: part == "buy" ? .bottom : .top)
                 }
             }
         }
@@ -143,6 +144,7 @@ struct HomeView: View {
             .buttonStyle(OutlineButton())
             .disabled(store.busy)
             .padding(.top, 32)
+            .id("buy")
             mono(words.proTerms).padding(.top, 14)
             Button {
                 Task { await store.restore() }
