@@ -4094,14 +4094,20 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 line.widthAnchor.constraint(equalToConstant: 1).isActive = true
                 line.heightAnchor.constraint(equalToConstant: 20).isActive = true
                 chipStack.addArrangedSubview(line)
-                // Tous les emojis du mot, côte à côte (« haha » → 😂 🤣 😆).
-                for e in emoji.es {
+                // Tous les emojis du mot, côte à côte (« haha » → 😂 🤣 😆). Appui long : plus proposé pour ce mot.
+                heldEmojis = [:]
+                for (k, e) in emoji.es.enumerated() {
                     let b = UIButton(type: .system)
                     b.setTitle(e, for: .normal)
                     b.titleLabel?.font = .systemFont(ofSize: 22)
                     b.accessibilityLabel = e
                     let pick = (e: e, replace: emoji.replace)
                     b.addAction(UIAction { [weak self] _ in self?.applyEmojiSuggestion(pick) }, for: .touchUpInside)
+                    b.tag = 1000 + k
+                    heldEmojis[b.tag] = Self.hiddenEmojiKey(emoji.word, e)
+                    let hold = UILongPressGestureRecognizer(target: self, action: #selector(emojiHeld(_:)))
+                    hold.minimumPressDuration = 0.5
+                    b.addGestureRecognizer(hold)
                     chipStack.addArrangedSubview(b)
                     b.widthAnchor.constraint(equalToConstant: 32).isActive = true
                     b.heightAnchor.constraint(equalToConstant: 32).isActive = true
@@ -6208,7 +6214,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     /// L'emoji du mot en cours (`replace` : on remplace le mot), ou du mot qu'on vient de finir (on ajoute l'emoji).
-    private func suggestionEmoji() -> (es: [String], replace: Bool)? {
+    private func suggestionEmoji() -> (es: [String], replace: Bool, word: String)? {
         guard eff.emojiSuggest, page == .letters else { return nil }
         let before = input?.kbTextBefore() ?? ""
         let word = KBSuggest.currentWord(before)
@@ -6222,16 +6228,33 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 default: break
                 }
             }
-            return KBEmojiSuggest.emojis(for: w)
+            // Les emojis retirés pour ce mot (appui long, Brett) ne reviennent pas.
+            return KBEmojiSuggest.emojis(for: w).filter { !settings.hiddenWords.contains(Self.hiddenEmojiKey(w, $0)) }
         }
         if !word.isEmpty {
             let es = pairEmojis(word, KBSuggest.previousWord(before, word: word))
-            return es.isEmpty ? nil : (es, true)
+            return es.isEmpty ? nil : (es, true, word)
         }
         guard before.hasSuffix(" ") else { return nil }
         guard let last = KBSuggest.lastWord(before) else { return nil }
         let es = pairEmojis(last, KBSuggest.previousWord(String(before.dropLast()), word: last))
-        return es.isEmpty ? nil : (es, false)
+        return es.isEmpty ? nil : (es, false, last)
+    }
+
+    /// Un emoji retiré pour un mot, rangé avec les mots retirés (« pizza 🍕 ») : l'app le montre et peut le rétablir.
+    static func hiddenEmojiKey(_ word: String, _ emoji: String) -> String { word.lowercased() + " " + emoji }
+
+    private var heldEmojis: [Int: String] = [:]
+
+    @objc private func emojiHeld(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, let b = g.view, let key = heldEmojis[b.tag] else { return }
+        if !settings.hiddenWords.contains(key) {
+            settings.hiddenWords.append(key)
+            persist()
+        }
+        KBFeedback.shared.tap(sound: .off, haptics: max(0.5, eff.haptics), strong: true)
+        flash(String(format: L("“%@” won't be suggested anymore"), key))
+        rebuildChips()
     }
 
     /// Comme le clavier d'Apple : l'emoji remplace le mot en cours ; après une espace, il s'ajoute.
@@ -6528,6 +6551,34 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let refused = good.filter { !s.suggestable($0) }
         let ok = passed.count * 10 <= bad.count && refused.isEmpty
         print("RESULT suggestions propres : \(bad.count - passed.count)/\(bad.count) refusés, encore proposés \(passed), mots courants refusés \(refused) \(ok ? "yes" : "no")")
+        return ok
+    }
+
+    /// Les mots appris (Brett) : un nom tapé deux fois ne revient pas dès la première lettre ; tapé plus souvent, il
+    /// revient avec sa majuscule, mais derrière le mot courant tant qu'on n'a tapé que le début ; « Oublier les mots
+    /// appris » garde les mots retirés ; au milieu d'une phrase, pas de « Thanks » ni « The » pour remplir la barre.
+    static func verifyLearnedWords() -> Bool {
+        let s = KBSuggest()
+        s.setLayout(.qwerty)
+        let store = KBWordStore.shared
+        store.reset()
+        for _ in 0..<2 { store.commit("Brettany", after: "with") }
+        let twice = !s.suggestions(for: "bre", before: "hi bre").items.contains { $0.lowercased() == "brettany" }
+        for _ in 0..<3 { store.commit("Brettany", after: "with") }
+        let early = s.suggestions(for: "br", before: "hi br").items
+        let behind = early.count >= 2 && early[1].lowercased() != "brettany"
+        let late = s.suggestions(for: "brett", before: "hi brett").items
+        let capital = late.contains("Brettany")
+        store.forget("zzfoo")
+        store.reset()
+        let keptHidden = store.isHidden("zzfoo")
+        store.setHidden([])
+        let mid = s.predictions(before: "I think we should go to ").map { $0.lowercased() }
+        let noFiller = !mid.contains("thanks")
+        let hy = s.suggestions(for: "hlgh", before: "so hlgh").items.dropFirst().allSatisfy { !$0.contains("-") }
+        let ok = twice && behind && capital && keptHidden && noFiller && hy
+        print("RESULT mots appris : deux fois pas proposé \(twice), derrière le mot courant \(behind) \(early), majuscule \(capital) \(late), mots retirés gardés \(keptHidden), pas de remplissage \(noFiller) \(mid), sans tiret \(hy) \(ok ? "yes" : "no")")
+        store.reset()
         return ok
     }
 

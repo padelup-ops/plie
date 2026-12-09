@@ -783,10 +783,9 @@ struct TypingView: View {
                     .confirmationDialog("Forget the words Foldboard learned from your typing?", isPresented: $confirmForget, titleVisibility: .visible) {
                         Button("Forget", role: .destructive) {
                             m.settings.wordsResetAt = Date().timeIntervalSince1970
-                            m.settings.hiddenWords = []
                         }
                     } message: {
-                        Text("Suggestions start fresh. Tip: press and hold a suggestion to remove just that word.")
+                        Text("Suggestions start fresh. Your removed suggestions stay removed.")
                     }
                 Toggle("Capital letter at the start of a sentence", isOn: $m.settings.autoCaps)
                 Toggle("Double space adds a period", isOn: $m.settings.doubleSpacePeriod)
