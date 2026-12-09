@@ -113,6 +113,40 @@ class Mesh(vertices: FloatArray, indices: ShortArray) {
             return Mesh(v.toFloatArray(), idx.toShortArray())
         }
 
+        /** Une couronne plate dans le plan y = 0, entre deux rayons. */
+        fun annulus(inner: Float, outer: Float, segments: Int): Mesh {
+            val v = ArrayList<Float>()
+            val idx = ArrayList<Short>()
+            for (i in 0..segments) {
+                val a = 2 * PI * i / segments
+                val x = sin(a).toFloat()
+                val z = cos(a).toFloat()
+                v += listOf(inner * x, 0f, inner * z, 0f, 1f, 0f, i.toFloat() / segments, 0f)
+                v += listOf(outer * x, 0f, outer * z, 0f, 1f, 0f, i.toFloat() / segments, 1f)
+                if (i > 0) idx += listOf(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1).map { it.toShort() }
+            }
+            return Mesh(v.toFloatArray(), idx.toShortArray())
+        }
+
+        /** Un entonnoir ouvert, de rayon `bottom` en y = 0 à `top` en y = `height` (Shape.funnel sur iOS). */
+        fun funnel(bottom: Float, top: Float, height: Float, segments: Int = 64): Mesh {
+            val v = ArrayList<Float>()
+            val idx = ArrayList<Short>()
+            val len = kotlin.math.hypot(height, bottom - top)
+            val sx = height / len
+            val sy = (bottom - top) / len
+            for (i in 0..segments) {
+                val a = 2 * PI * i / segments
+                val x = sin(a).toFloat()
+                val z = cos(a).toFloat()
+                val u = i.toFloat() / segments
+                v += listOf(bottom * x, 0f, bottom * z, sx * x, sy, sx * z, u, 0f)
+                v += listOf(top * x, height, top * z, sx * x, sy, sx * z, u, 1f)
+                if (i > 0) idx += listOf(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1).map { it.toShort() }
+            }
+            return Mesh(v.toFloatArray(), idx.toShortArray())
+        }
+
         /**
          * Un quadrilatère par ses quatre coins, dans l'ordre du tour. `plane` donne pour chaque coin ses coordonnées
          * dans le plan, en mètres (elles servent au semis de points).

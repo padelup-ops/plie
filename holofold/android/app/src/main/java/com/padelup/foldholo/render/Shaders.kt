@@ -91,21 +91,40 @@ object Shaders {
         }
     """
 
-    /** Un astre : sa carte éclairée par le projecteur au-dessus de l'objet, et un peu de lumière ambiante. */
+    /**
+     * L'apparition, commune à toutes les matières d'un objet : rien n'est dessiné au-dessus de la hauteur `uCut` du
+     * monde, et la tranche de `uBand` mètres juste en dessous brille d'un bleu pâle (comme Reveal sur iOS).
+     */
+    private const val REVEAL = """
+        uniform float uCut;
+        uniform float uBand;
+        uniform float uPresence;
+        vec3 revealed(vec3 c) {
+            if (vWorld.y > uCut) discard;
+            float edge = 1.0 - smoothstep(0.0, max(uBand, 0.00001), uCut - vWorld.y);
+            return c * uPresence + vec3(0.72, 0.9, 1.0) * (edge * edge * 2.6);
+        }
+    """
+
+    /** Un astre : sa carte (ou sa couleur) éclairée par le projecteur au-dessus de l'objet, et un peu d'ambiance. */
     const val GLOBE = HEAD + """
         in vec3 vWorld;
         in vec3 vNormal;
         in vec2 vUv;
         uniform sampler2D uMap;
+        uniform float uUseMap;
+        uniform vec3 uColour;
+        uniform vec3 uGlow;
         uniform vec3 uLight;
         uniform float uAmbient;
         out vec4 colour;
+    """ + REVEAL + """
         void main() {
             vec3 n = normalize(vNormal);
             vec3 l = normalize(uLight - vWorld);
             float lambert = max(dot(n, l), 0.0);
-            vec3 albedo = texture(uMap, vUv).rgb;
-            colour = vec4(albedo * (uAmbient + (1.0 - uAmbient) * lambert), 1.0);
+            vec3 albedo = uUseMap > 0.5 ? texture(uMap, vUv).rgb : uColour;
+            colour = vec4(revealed(albedo * (uAmbient + (1.0 - uAmbient) * lambert) + uGlow), 1.0);
         }
     """
 
@@ -118,11 +137,59 @@ object Shaders {
         uniform vec3 uTint;
         uniform float uEdge;
         out vec4 colour;
+    """ + REVEAL + """
         void main() {
             vec3 n = normalize(vNormal);
             vec3 v = normalize(uEye - vWorld);
             float rim = pow(1.0 - abs(dot(n, v)), uEdge);
-            colour = vec4(uTint * rim, 1.0);
+            colour = vec4(revealed(uTint * rim), 1.0);
+        }
+    """
+
+    /** Une surface plate d'une seule couleur, éclairée des deux côtés, un peu transparente (les anneaux). */
+    const val FLAT = HEAD + """
+        in vec3 vWorld;
+        in vec3 vNormal;
+        in vec2 vUv;
+        uniform vec3 uLight;
+        uniform vec3 uColour;
+        uniform float uAlpha;
+        out vec4 colour;
+    """ + REVEAL + """
+        void main() {
+            float lambert = abs(dot(normalize(vNormal), normalize(uLight - vWorld)));
+            colour = vec4(revealed(uColour * (0.2 + 0.8 * lambert)), uAlpha * uPresence);
+        }
+    """
+
+    /**
+     * Les faisceaux qui montent de l'anneau quand l'objet est appelé : 34 raies de lumière tirées au sort, vives en bas
+     * et qui s'éteignent en montant. vUv.x fait le tour de l'entonnoir, vUv.y monte de 0 à 1.
+     */
+    const val BEAMS = HEAD + """
+        in vec3 vWorld;
+        in vec3 vNormal;
+        in vec2 vUv;
+        uniform vec3 uTint;
+        uniform float uShine;
+        out vec4 colour;
+        float random(float k) { return fract(sin(k * 12.9898 + 4.1) * 43758.5453); }
+        void main() {
+            float light = 0.0;
+            for (int i = 0; i < 34; i++) {
+                float k = float(i);
+                float x = random(k);
+                float width = (5.0 + 22.0 * random(k + 40.0)) / 512.0;
+                float shine = 0.16 + 0.5 * random(k + 80.0);
+                float reach = 0.55 + 0.45 * random(k + 120.0);
+                float dx = abs(fract(vUv.x - x + 0.5) - 0.5);
+                float across = (dx < width * 0.125 ? 1.0 : 0.0) * 0.33 + (dx < width * 0.3 ? 1.0 : 0.0) * 0.33
+                    + (dx < width * 0.5 ? 1.0 : 0.0) * 0.34;
+                float t = clamp(vUv.y / reach, 0.0, 1.0);
+                float along = t < 0.5 ? mix(1.0, 0.4, t * 2.0) : mix(0.4, 0.0, (t - 0.5) * 2.0);
+                light += across * along * shine;
+            }
+            colour = vec4(uTint * min(light, 1.5) * uShine, 1.0);
         }
     """
 }

@@ -13,4 +13,12 @@
     <string name="face_tracked">face tracked at ~%1$d cm (estimated: eye spacing assumed %2$d mm) · %3$d frames/s measured</string>
     <string name="mount_supposed">camera position assumed (no cutout reported)</string>
     <string name="frame_rate">%1$d images/s measured</string>
+    <string name="exhibit_earth">Earth</string>
+    <string name="exhibit_moon">Moon</string>
+    <string name="exhibit_saturn">Saturn</string>
+    <string name="exhibit_jupiter">Jupiter</string>
+    <string name="exhibit_mars">Mars</string>
+    <string name="hint_summon">Tap to make it appear · swipe to turn it</string>
+    <string name="hint_dismiss">Tap to send it away · swipe to turn it</string>
+    <string name="posture_from_hinge">half-folded according to the hinge sensor (the system reports the fold as flat)</string>
 </resources>

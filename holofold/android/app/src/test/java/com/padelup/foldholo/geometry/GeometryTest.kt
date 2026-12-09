@@ -125,6 +125,17 @@ class GeometryTest {
     }
 
     @Test
+    fun aMeasuredHingeAngleOverridesAFlatPosture() {
+        // L'émulateur : pli décrit « à plat » par WindowManager, mais le capteur mesure 100°.
+        val flat = FoldReading.Fold(halfOpened = false, horizontal = true, top = 1318, bottom = 1318)
+        val r = FoldReading(1080, 2636, flat, 100f, 480f, 480f)
+        assertTrue(r.cornerReady)
+        assertTrue(r.postureFromHinge)
+        assertNull(r.copy(hingeDegrees = 175f).layout())
+        assertNull(r.copy(hingeDegrees = null).layout())
+    }
+
+    @Test
     fun matrixProductMatchesHandComputation() {
         val m = Mat4.translation(Vec3(1f, 2f, 3f)) * Mat4.scale(2f)
         val p = m.transform(Vec3(1f, 1f, 1f))

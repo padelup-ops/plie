@@ -29,9 +29,21 @@ data class FoldReading(
         val bottom: Int,
     )
 
+    /**
+     * À moitié plié d'après le capteur de charnière : un angle mesuré entre les deux moitiés, loin du fermé et du
+     * tout ouvert. Certains systèmes (l'émulateur en est un) décrivent le pli comme « à plat » alors que le capteur
+     * mesure bien un angle : la mesure l'emporte, et l'app dit d'où vient la posture.
+     */
+    val halfOpenedByHinge: Boolean
+        get() = hingeDegrees != null && hingeDegrees in HALF_OPEN_RANGE
+
     /** Le coin est possible : un pli horizontal, à moitié plié, qui laisse de la place en haut et en bas. */
     val cornerReady: Boolean
-        get() = fold != null && fold.halfOpened && fold.horizontal && fold.top > 0 && fold.bottom < windowHeight
+        get() = fold != null && (fold.halfOpened || halfOpenedByHinge) && fold.horizontal &&
+            fold.top > 0 && fold.bottom < windowHeight
+
+    /** Vrai si seule la mesure de la charnière dit que l'appareil est à moitié plié. */
+    val postureFromHinge: Boolean get() = cornerReady && fold?.halfOpened == false
 
     /** Les écrans en mètres, si le coin est possible. */
     fun layout(): Layout? {
@@ -57,5 +69,7 @@ data class FoldReading(
     companion object {
         /** L'angle supposé quand l'appareil n'a pas de capteur de charnière : la moitié du haut bien droite. */
         val SUPPOSED_LIFT = (PI / 2).toFloat()
+        /** Les angles de charnière (degrés) que l'on tient pour « à moitié plié ». */
+        val HALF_OPEN_RANGE = 20f..160f
     }
 }

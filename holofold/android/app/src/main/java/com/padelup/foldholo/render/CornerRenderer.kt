@@ -3,7 +3,6 @@ package com.padelup.foldholo.render
 import android.content.res.AssetManager
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
-import android.os.SystemClock
 import com.padelup.foldholo.geometry.CornerShow
 import com.padelup.foldholo.geometry.EyeView
 import com.padelup.foldholo.geometry.FoldSplit
@@ -46,37 +45,72 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
     @Volatile var shownEye: Vec3? = null
         private set
 
+    /** L'objet demandé par l'interface. */
+    @Volatile var exhibitId: String = Gallery.ids.first()
+
     /** L'écart moyen entre deux images dessinées, en millisecondes, mesuré ici (moyenne glissante). 0 : pas encore mesuré. */
     @Volatile var frameInterval: Float = 0f
         private set
     private var lastFrameAt = 0L
 
+    // L'apparition et la rotation, changées depuis l'interface : protégées par `lock`.
+    private val lock = Any()
+    private var summoned = false
+    private var riseFrom = 0f
+    private var riseSince = 0f
+    private var spin = 0f
+    private var nudge = 0f
+
     private lateinit var room: Program
     private lateinit var halo: Program
-    private lateinit var globe: Program
-    private lateinit var rim: Program
-    private lateinit var sphere: Mesh
-    private var earthMap = 0
-    private var moonMap = 0
+    private lateinit var beams: Program
+    private lateinit var kit: Kit
+    private lateinit var painter: Painter
+    private var exhibit: Exhibit? = null
+    private var shownAt = 0f
     private var width = 1
     private var height = 1
-    private val start = SystemClock.elapsedRealtime()
+    private var clock = 0f
 
-    private data class RoomKey(val layout: Layout, val zoom: Float)
+    private data class RoomKey(val layout: Layout, val zoom: Float, val spread: Float, val middle: Float, val stance: Float)
     private var builtFor: RoomKey? = null
     private var wallMesh: Mesh? = null
     private var floorMesh: Mesh? = null
     private var haloMesh: Mesh? = null
+    private var beamMesh: Mesh? = null
     private var plan: CornerShow? = null
+
+    /** Appelle l'objet (des faisceaux montent, il est révélé de bas en haut) ou le renvoie. Rend vrai si l'état change. */
+    fun summon(on: Boolean): Boolean = synchronized(lock) {
+        if (on == summoned) return false
+        riseFrom = currentRise()
+        riseSince = clock
+        summoned = on
+        true
+    }
+
+    /** Un autre objet choisi pendant que la scène est appelée se dessine lui aussi de bas en haut. */
+    fun replay() = synchronized(lock) {
+        if (summoned) {
+            riseFrom = 0f
+            riseSince = clock
+        }
+    }
+
+    val isSummoned: Boolean get() = synchronized(lock) { summoned }
+
+    /** Fait tourner l'objet de `radians`, du doigt. */
+    fun turn(radians: Float) = synchronized(lock) { nudge += radians }
+
+    private fun currentRise() = Summon.rise(riseFrom, clock - riseSince, summoned)
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         room = Program(Shaders.VERTEX, Shaders.ROOM)
         halo = Program(Shaders.VERTEX, Shaders.HALO)
-        globe = Program(Shaders.VERTEX, Shaders.GLOBE)
-        rim = Program(Shaders.VERTEX, Shaders.RIM)
-        sphere = Mesh.sphere(96)
-        earthMap = Textures.load(assets, "astre-terre.jpg")
-        moonMap = Textures.load(assets, "astre-lune.jpg")
+        beams = Program(Shaders.VERTEX, Shaders.BEAMS)
+        kit = Kit(assets)
+        painter = Painter(kit)
+        exhibit = null
         builtFor = null
     }
 
@@ -87,38 +121,59 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
 
     override fun onDrawFrame(gl: GL10?) {
         val now = System.nanoTime()
-        val dt = if (lastFrameAt == 0L) 0f else (now - lastFrameAt) / 1e9f
+        val dt = if (lastFrameAt == 0L) 0f else ((now - lastFrameAt) / 1e9f).coerceAtMost(0.1f)
         if (lastFrameAt != 0L) {
             val ms = (now - lastFrameAt) / 1e6f
             frameInterval = if (frameInterval == 0f) ms else frameInterval * 0.95f + ms * 0.05f
         }
         lastFrameAt = now
+        clock += dt
+
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
         GLES30.glViewport(0, 0, width, height)
         GLES30.glClearColor(0f, 0f, 0f, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
         val f = frame ?: return
         if (!f.layout.corner) return
-        build(f)
+
+        val wanted = exhibitId
+        if (exhibit?.id != wanted) {
+            exhibit = Gallery.build(wanted, kit)
+            shownAt = clock
+        }
+        val e = exhibit ?: return
+        build(f, e)
         val p = plan ?: return
+
+        val rise: Float
+        synchronized(lock) {
+            rise = currentRise()
+            // L'objet tourne doucement sur lui-même, et du doigt.
+            spin += 0.14f * dt + nudge
+            nudge = 0f
+        }
+
         val target = trackedEye ?: p.restEye
         val before = shownEye
         val eye = if (before == null || trackedEye != null) target else ease(before, target, dt)
         shownEye = eye
+
         val rig = Rig.corner(f.layout.width, f.layout.floorDepth, f.layout.wallHeight, f.layout.lift)
         val (wallPx, floorPx) = FoldSplit.viewports(width, height, f.wallBottom, f.floorTop)
-        val t = (SystemClock.elapsedRealtime() - start) / 1000f
-        draw(ProjectionMatrixBuilder.eyeView(rig.wall, eye), wallPx, f.layout, p, t)
-        draw(ProjectionMatrixBuilder.eyeView(rig.floor, eye), floorPx, f.layout, p, t)
+        val state = State(rise, clock - shownAt)
+        draw(ProjectionMatrixBuilder.eyeView(rig.wall, eye), wallPx, p, e, state)
+        draw(ProjectionMatrixBuilder.eyeView(rig.floor, eye), floorPx, p, e, state)
     }
 
-    /** Le décor ne change qu'avec la disposition et le grossissement. */
-    private fun build(f: Frame) {
-        val key = RoomKey(f.layout, f.zoom)
+    private data class State(val rise: Float, val age: Float)
+
+    /** Le décor ne change qu'avec la disposition, le grossissement et l'objet. */
+    private fun build(f: Frame, e: Exhibit) {
+        val key = RoomKey(f.layout, f.zoom, e.spread, e.middle, e.stance)
         if (key == builtFor) return
         builtFor = key
         val l = f.layout
-        val p = l.cornerShow(spread = EARTH_SPREAD, zoom = f.zoom, advance = 0f)
+        val p = l.cornerShow(spread = e.spread, zoom = f.zoom, advance = 0f, middle = e.middle, stance = e.stance)
         plan = p
         val s = sin(l.lift)
         val c = cos(l.lift)
@@ -140,15 +195,17 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
             listOf(Vec3(-r, 0f, r), Vec3(r, 0f, r), Vec3(r, 0f, -r), Vec3(-r, 0f, -r)),
             listOf(0f to 0f, 1f to 0f, 1f to 1f, 0f to 1f),
         )
+        beamMesh = Mesh.funnel(r * 0.74f, r * 0.96f, p.size * 1.3f)
     }
 
-    private fun draw(view: EyeView, px: PixelRect, l: Layout, p: CornerShow, t: Float) {
+    private fun draw(view: EyeView, px: PixelRect, p: CornerShow, e: Exhibit, s: State) {
         GLES30.glViewport(px.x, px.y, px.width, px.height)
         GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
         GLES30.glScissor(px.x, px.y, px.width, px.height)
         val vp = view.viewProjection
         // Le décor entier recule de `anchor` : le milieu de l'objet tombe sur la charnière.
         val roomToWorld = Mat4.translation(-p.anchor)
+        val standAt = roomToWorld * Mat4.translation(Vec3(0f, 0f, p.standDepth))
 
         // Le mur et le sol : sans profondeur, ils ne cachent rien.
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
@@ -166,68 +223,57 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
         room.set("uLit", max(dark + 0.004f, p.anchor.z * FLOOR_FADE_END))
         floorMesh?.draw()
 
-        // L'anneau de lumière : il s'ajoute au sol.
+        // L'anneau de lumière : il respire tant qu'il attend, il brille quand l'objet est là. Il s'ajoute au sol.
+        val rays = Summon.beams(s.rise)
+        val revealed = Summon.reveal(s.rise)
+        val waiting = 0.62f + 0.2f * sin(clock * 2.4f)
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
         halo.use()
         halo.set("uViewProjection", vp)
-        halo.set("uModel", roomToWorld * Mat4.translation(Vec3(0f, 0.0002f, p.standDepth)) * Mat4.rotationY(t * 0.3f))
+        halo.set("uModel", standAt * Mat4.translation(Vec3(0f, 0.0002f, 0f)) * Mat4.rotationY(spin))
         halo.set("uTint", HALO_TINT)
-        halo.set("uGlow", 1f)
+        halo.set("uGlow", waiting + (1.15f - waiting) * rays)
         haloMesh?.draw()
 
-        // L'objet : la Terre et la Lune.
+        // Les faisceaux : ils montent d'abord, à plein éclat, puis s'adoucissent une fois l'objet révélé.
+        val shine = rays * (1f - 0.62f * revealed) * (1f + 0.06f * sin(clock * 11f))
+        if (rays > 0.001f && shine > 0.001f) {
+            GLES30.glEnable(GLES30.GL_CULL_FACE)
+            beams.use()
+            beams.set("uViewProjection", vp)
+            beams.set("uModel", standAt * Mat4.translation(Vec3(0f, 0.0003f, 0f)) * Mat4.rotationY(clock * 0.12f) * Mat4.scale(1f, rays, 1f))
+            beams.set("uTint", HALO_TINT)
+            beams.set("uShine", shine)
+            beamMesh?.draw()
+            GLES30.glDisable(GLES30.GL_CULL_FACE)
+        }
         GLES30.glDisable(GLES30.GL_BLEND)
+
+        // L'objet, révélé de bas en haut. Tant que rien n'est révélé, il n'est pas dessiné du tout.
+        if (revealed <= 0f) return
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
         GLES30.glDepthMask(true)
         GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT)
-        val stand = roomToWorld * Mat4.translation(Vec3(0f, 0f, p.standDepth)) * Mat4.scale(p.size)
-        val float = stand * Mat4.translation(Vec3(0f, AFLOAT + 0.014f * sin(t * 0.8f), 0f))
-        val axis = float * Mat4.rotationZ(0.409f)
-        val earth = axis * Mat4.rotationY(t * 0.3f) * Mat4.scale(0.30f)
-        val a = t * 0.42f + 0.9f
-        val moon = float * Mat4.rotationX(0.09f) * Mat4.translation(Vec3(sin(a) * 0.43f, 0f, cos(a) * 0.43f)) *
-            Mat4.rotationY(a) * Mat4.scale(0.082f)
-        val projector = (roomToWorld * Mat4.translation(Vec3(0f, 0f, p.standDepth))).transform(
-            Vec3(p.size * 0.5f, max(p.size * 4.5f, 0.2f), p.size * 0.9f),
-        )
-        globe.use()
-        globe.set("uViewProjection", vp)
-        globe.set("uLight", Vec3(projector[0], projector[1], projector[2]))
-        globe.set("uAmbient", 0.14f)
-        globe.set("uMap", 0)
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, earthMap)
-        globe.set("uModel", earth)
-        sphere.draw()
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, moonMap)
-        globe.set("uModel", moon)
-        sphere.draw()
-
-        // L'atmosphère : un liseré bleu sur le bord du disque.
-        GLES30.glEnable(GLES30.GL_BLEND)
-        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
-        GLES30.glDepthMask(false)
-        rim.use()
-        rim.set("uViewProjection", vp)
-        rim.set("uModel", axis * Mat4.scale(0.307f))
-        rim.set("uEye", view.eye)
-        rim.set("uTint", ATMOSPHERE)
-        rim.set("uEdge", 3f)
-        sphere.draw()
-        GLES30.glDepthMask(true)
-        GLES30.glDisable(GLES30.GL_BLEND)
+        val floorY = -p.anchor.y
+        painter.viewProjection = vp
+        painter.stand = standAt * Mat4.scale(p.size) * Mat4.rotationY(spin)
+        painter.light = standAt.transform(Vec3(p.size * 0.5f, max(p.size * 4.5f, 0.2f), p.size * 0.9f)).let { Vec3(it[0], it[1], it[2]) }
+        painter.eye = view.eye
+        painter.cut = if (revealed >= 1f) 10_000f else floorY + p.size * TALL * revealed
+        painter.band = p.size * 0.045f
+        painter.presence = Summon.presence(s.age)
+        e.draw(painter, s.age)
+        GLES30.glDisable(GLES30.GL_DEPTH_TEST)
     }
 
     companion object {
-        /** Le rayon que la Terre et la Lune balaient en tournant, en hauteurs d'objet (le socle ordinaire, iOS). */
-        const val EARTH_SPREAD = 0.52f
-        const val AFLOAT = 0.5f
         /** De combien de points le décor déborde de l'écran de chaque côté. */
         const val OVERFLOW = 34f
         const val FLOOR_FADE_START = 0.3f
         const val FLOOR_FADE_END = 1.5f
+        /** La hauteur que la coupe de l'apparition parcourt, en hauteurs d'objet (celle des astres sur iOS). */
+        const val TALL = 1.05f
         val HALO_TINT = Vec3(0x9F / 255f, 0xD0 / 255f, 1f)
-        val ATMOSPHERE = Vec3(0x4F / 255f, 0xA8 / 255f, 1f)
     }
 }

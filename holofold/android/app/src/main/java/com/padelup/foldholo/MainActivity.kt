@@ -9,10 +9,13 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.util.TypedValue
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,11 +27,14 @@ import com.padelup.foldholo.fold.FoldMonitor
 import com.padelup.foldholo.fold.FoldReading
 import com.padelup.foldholo.geometry.Layout
 import com.padelup.foldholo.render.CornerRenderer
+import com.padelup.foldholo.render.Gallery
 import com.padelup.foldholo.tracking.CameraPose
 import com.padelup.foldholo.tracking.EyeMath
 import com.padelup.foldholo.tracking.FaceTracker
 import com.padelup.foldholo.tracking.PointFilter
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -42,6 +48,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var surface: GLSurfaceView
     private lateinit var renderer: CornerRenderer
     private lateinit var status: TextView
+    private lateinit var name: TextView
+    private lateinit var hint: TextView
+    private lateinit var sounds: SoundBoard
+    private var shown = 0
     private lateinit var monitor: FoldMonitor
     private var tracker: FaceTracker? = null
     private var reading: FoldReading? = null
@@ -91,7 +101,15 @@ class MainActivity : ComponentActivity() {
             status,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP),
         )
+        root.addView(galleryBar(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
+        sounds = SoundBoard(assets)
+        listenToTouches()
+
+        // Pour les captures de la CI : l'objet à montrer, et s'il est déjà appelé.
+        intent.getStringExtra("exhibit")?.let { id -> Gallery.ids.indexOf(id).takeIf { it >= 0 }?.let { show(it) } }
+        if (intent.getBooleanExtra("summon", false)) renderer.summon(true)
+        updateHint()
         surface.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reading?.let { apply(it) } }
 
         monitor = FoldMonitor(this) { apply(it) }
@@ -120,7 +138,90 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         tracker?.stop()
+        sounds.release()
         super.onDestroy()
+    }
+
+    private fun label(text: String, size: Float, alpha: Int = 230) = TextView(this).apply {
+        this.text = text
+        setTextColor(Color.argb(alpha, 255, 255, 255))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        gravity = Gravity.CENTER
+        val pad = (12 * resources.displayMetrics.density).roundToInt()
+        setPadding(pad, pad / 2, pad, pad / 2)
+    }
+
+    /** Le choix de l'objet, en bas de l'écran : le précédent, son nom, le suivant. */
+    private fun galleryBar(): LinearLayout {
+        hint = label("", 12f, 170)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val previous = label("‹", 26f).apply { setOnClickListener { show(shown - 1) } }
+        name = label("", 15f)
+        val next = label("›", 26f).apply { setOnClickListener { show(shown + 1) } }
+        row.addView(previous)
+        row.addView(name, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(next)
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (10 * resources.displayMetrics.density).roundToInt()
+            setPadding(pad, 0, pad, pad)
+        }
+        bar.addView(hint)
+        bar.addView(row)
+        show(0)
+        return bar
+    }
+
+    private fun show(index: Int) {
+        val count = Gallery.ids.size
+        shown = ((index % count) + count) % count
+        val id = Gallery.ids[shown]
+        if (id != renderer.exhibitId) {
+            renderer.exhibitId = id
+            if (renderer.isSummoned) {
+                renderer.replay()
+                sounds.play("holo-rise", 0.7f)
+            }
+        }
+        name.text = getString(
+            when (id) {
+                "moon" -> R.string.exhibit_moon
+                "planet" -> R.string.exhibit_saturn
+                "jupiter" -> R.string.exhibit_jupiter
+                "mars" -> R.string.exhibit_mars
+                else -> R.string.exhibit_earth
+            },
+        )
+    }
+
+    private fun updateHint() {
+        hint.text = getString(if (renderer.isSummoned) R.string.hint_dismiss else R.string.hint_summon)
+    }
+
+    /** Toucher : l'objet apparaît, ou repart. Glisser sur l'écran : il tourne, d'un demi-tour pour toute la largeur. */
+    private fun listenToTouches() {
+        val detector = GestureDetector(
+            this,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onDown(e: MotionEvent) = true
+
+                override fun onSingleTapUp(e: MotionEvent): Boolean {
+                    val on = !renderer.isSummoned
+                    if (renderer.summon(on)) sounds.play(if (on) "holo-rise" else "holo-fall", if (on) 1f else 0.8f)
+                    updateHint()
+                    return true
+                }
+
+                override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+                    if (abs(dx) > abs(dy) && surface.width > 0) renderer.turn(-dx / surface.width * PI.toFloat())
+                    return true
+                }
+            },
+        )
+        surface.setOnTouchListener { _, event -> detector.onTouchEvent(event) }
     }
 
     private fun startTracking() {
@@ -217,7 +318,8 @@ class MainActivity : ComponentActivity() {
                         t.rate.roundToInt(),
                     )
                 }
-                val mount = if (mountSupposed) " · " + getString(R.string.mount_supposed) else ""
+                val mount = (if (mountSupposed) " · " + getString(R.string.mount_supposed) else "") +
+                    (if (r.postureFromHinge) " · " + getString(R.string.posture_from_hinge) else "")
                 val fps = renderer.frameInterval.takeIf { it > 0f }?.let { " · " + getString(R.string.frame_rate, (1000f / it).roundToInt()) } ?: ""
                 "$angle · $size\n$face$mount$fps"
             }

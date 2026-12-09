@@ -12,4 +12,12 @@
     <string name="face_tracked">visage suivi à ~%1$d cm (estimé : écart des yeux supposé %2$d mm) · %3$d im/s mesurées</string>
     <string name="mount_supposed">place de la caméra supposée (aucune encoche déclarée)</string>
     <string name="frame_rate">%1$d images/s mesurées</string>
+    <string name="exhibit_earth">Terre</string>
+    <string name="exhibit_moon">Lune</string>
+    <string name="exhibit_saturn">Saturne</string>
+    <string name="exhibit_jupiter">Jupiter</string>
+    <string name="exhibit_mars">Mars</string>
+    <string name="hint_summon">Touchez pour faire apparaître · glissez pour tourner</string>
+    <string name="hint_dismiss">Touchez pour renvoyer · glissez pour tourner</string>
+    <string name="posture_from_hinge">plié à moitié d\'après le capteur de charnière (le système décrit le pli à plat)</string>
 </resources>

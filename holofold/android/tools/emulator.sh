@@ -18,6 +18,8 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell input keyevent 82 || true
+# Le bandeau « Affichage en plein écran » du système couvrirait les captures.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 
 adb install -r "$APK"
 adb shell pm grant com.padelup.foldholo android.permission.CAMERA || true
@@ -42,6 +44,16 @@ for a in 120 100 90 75; do
 done
 hinge 180
 shoot rouvert-180
+
+# L'objet appelé : les faisceaux, puis l'objet entier. Ce sont des arguments de lancement, pas des mesures.
+hinge 100
+adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit earth --ez summon true
+shoot terre-appelee-100
+adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit planet --ez summon true
+shoot saturne-appelee-100
+adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit jupiter --ez summon true
+sleep 0.2
+adb exec-out screencap -p > "$OUT/jupiter-pendant-apparition.png"
 
 adb logcat -d -s FoldHolo:V AndroidRuntime:E > "$OUT/journal.txt" || true
 adb shell dumpsys gfxinfo com.padelup.foldholo > "$OUT/gfxinfo.txt" 2>&1 || true
