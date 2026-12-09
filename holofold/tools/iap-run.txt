@@ -1,3 +1,4 @@
 # Une ligne de plus ici, avec [achat] dans le message du commit, relance la création de l'achat Duo-gram Pro.
 2026-12-09  Duo-gram Pro, achat unique à 4,99 $ (base États-Unis) : création, textes, prix, disponibilité, capture.
 2026-12-09  L'achat s'appelle désormais Fold Holo Pro : textes mis à jour.
+2026-12-09  Nom de référence « Fold Holo Pro », note pour Apple à jour, textes italiens renvoyés.

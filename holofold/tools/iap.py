@@ -21,8 +21,9 @@ NOTE = ("Fold Holo Pro is the only purchase in the app. The app is free: the wel
         "with its Moon) are free. Fold Holo Pro is a one-time, non-consumable purchase that unlocks every other object (the "
         "hologram robot, the Moon, Saturn, Jupiter, Mars, two animated dinosaurs, the rocket, the lighthouse, the astrolabe, "
         "the crystals, the bonsai) and the import of the user's own 3D models (USDZ files). To reach the purchase card: fold "
-        "the iPhone Duo at a right angle, tap the screen to show the controls, then tap any object marked with a padlock in "
-        "the row at the bottom, or tap the gear and then \"Fold Holo Pro\". \"Restore purchases\" is on the same card.")
+        "the iPhone Duo at a right angle, tap the screen to bring up the Earth and the control bar, tap the round button in the "
+        "middle of the bar, then any object marked with a padlock; or tap \"...\" in the bar, then \"Fold Holo Pro\". "
+        "\"Restore purchases\" is on the same card.")
 # Nom (30 signes au plus) et description (55 au plus), par langue de l'App Store.
 TEXTS = {
     "fr-FR": ("Fold Holo Pro", "Tous les objets et l'import de vos modèles 3D"),
@@ -98,6 +99,10 @@ for prod in PRODUCTS:
     if existing:
         iap = existing[0]
         print("ok     achat déjà créé, état", iap["attributes"].get("state"))
+        # Le nom de référence (interne à App Store Connect) et la note pour Apple suivent le nom de l'app.
+        if iap["attributes"].get("name") != prod["name"] or iap["attributes"].get("reviewNote") != prod["note"]:
+            step("nom de référence et note", call("PATCH", f"/v2/inAppPurchases/{iap['id']}", {"data": {
+                "type": "inAppPurchases", "id": iap["id"], "attributes": {"name": prod["name"], "reviewNote": prod["note"]}}}))
     else:
         r = step("création de l'achat " + pid, call("POST", "/v2/inAppPurchases", {"data": {"type": "inAppPurchases",
             "attributes": {"name": prod["name"], "productId": pid, "inAppPurchaseType": "NON_CONSUMABLE",
