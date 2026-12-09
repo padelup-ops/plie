@@ -197,8 +197,9 @@
     cursorSize: 1,              // × the size of the pointer
     cursorColor: 'blue',        // the colour of the pointer (CURSOR_COLORS)
     searchEngine: 'google',     // where the pad's address field searches (SEARCH)
+    padSize: 1,                 // × the height of the pad (folded: the lower screen)
   };
-  const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200], cursorSize: [0.75, 2] };
+  const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200], cursorSize: [0.75, 2], padSize: [0.6, 1.6] };
   // The pointer: its fill and its outline.
   const CURSOR_COLORS = { blue: ['#0a84ff', '#ffffff'], white: ['#ffffff', '#1c1c1e'], black: ['#1c1c1e', '#ffffff'], orange: ['#ff9f0a', '#ffffff'], pink: ['#ff375f', '#ffffff'], green: ['#30d158', '#ffffff'] };
   const SEARCH = {
@@ -252,6 +253,7 @@
       fx.effects(prefs.effects);
       paintCursor();
       if (!prefs.ownKeyboard) { kbdHide(); restoreInputModes(null); }
+      if (state.enabled && !state.resizing) updatePanelGeometry(false);
     }
   }
 
@@ -311,8 +313,12 @@
     #panel {
       pointer-events: none;
       position: fixed;
-      left: 0; right: 0; bottom: 0;
-      height: var(--panel-height, 0px);
+      /* It goes on past the bottom of the page's frame: Safari shows the page down to the very edge of the glass
+         (by the home bar), and a strip of page would show under the pad. What is under stays empty. */
+      left: 0; right: 0; bottom: calc(-1 * var(--panel-under));
+      --panel-under: 60px;
+      height: calc(var(--panel-height, 0px) + var(--panel-under));
+      padding-bottom: var(--panel-under);
       background: linear-gradient(180deg, rgba(128,128,138,.3) 0%, rgba(128,128,138,.44) 40%, rgba(110,110,120,.62) 100%);
       backdrop-filter: blur(12px) saturate(165%);
       -webkit-backdrop-filter: blur(12px) saturate(165%);
@@ -322,7 +328,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transform: translate3d(0, var(--panel-height, 0px), 0);
+      transform: translate3d(0, calc(var(--panel-height, 0px) + var(--panel-under)), 0);
       /* Closed, the panel is not drawn at all (its frosted glass costs the GPU even off screen). */
       visibility: hidden;
       transition: transform .38s cubic-bezier(.2,.9,.25,1.05), opacity .25s, visibility 0s .4s;
@@ -338,7 +344,18 @@
       pointer-events: none;
     }
     #panel.visible { pointer-events: auto; transform: translate3d(0, 0, 0); opacity: 1; visibility: visible; transition-delay: 0s; }
-    #panel.instant { transition: none !important; }
+    #panel.instant, #panel.resizing { transition: none !important; }
+    /* The grip: drag it up or down to make the pad taller or shorter. */
+    #grip {
+      position: absolute; top: 0; left: 50%; width: 76px; height: 16px; margin-left: -38px; z-index: 3;
+      pointer-events: auto; touch-action: none; cursor: ns-resize;
+    }
+    #grip::after {
+      content: ''; position: absolute; top: 4px; left: 50%; width: 36px; height: 4px; margin-left: -18px;
+      border-radius: 2px; background: rgba(60,60,67,.38);
+    }
+    #panel.resizing #grip::after { background: #0a84ff; }
+    @media (prefers-color-scheme: dark) { #grip::after { background: rgba(235,235,245,.35); } }
 
     @media (prefers-color-scheme: dark) {
       #panel {
@@ -619,6 +636,8 @@
     }
     #menu.open { display: block; animation: menu-in .12s ease-out; }
     @keyframes menu-in { from { opacity: 0; transform: scale(.97); } }
+    .url-capsule.beckon { animation: beckon 1.3s ease-in-out 2; }
+    @keyframes beckon { 50% { box-shadow: 0 0 0 2px #0a84ff, 0 0 18px rgba(10,132,255,.55); } }
     #menu .item {
       height: 34px; padding: 0 12px; border-radius: 7px;
       display: flex; align-items: center;
@@ -734,6 +753,7 @@
     state.addrField.setAttribute('enterkeyhint', 'go'); state.addrField.setAttribute('aria-label', t('searchOrAddress'));
     state.addrCancel = $(`<button class="url-cancel">${t('cancel')}</button>`);
     urlCapsule.append(lockIcon, state.hostnamePill, state.reloadBtn, state.addrField, state.addrCancel);
+    state.urlCapsule = urlCapsule;
 
     // Capsule 3: Keyboard / Speed
     const toolsCapsule = document.createElement('div');
@@ -773,6 +793,7 @@
     haptics.apply();
 
     state.panel.append(state.topBar, trackpad);
+    gripBuild(state.panel);
     tabsBuild(state.panel, urlCapsule);
     kbdBuild(state.panel);
     // The buttons of the pad are not the page's: their clicks stop at the panel (a page that closes its menus on a
@@ -1534,7 +1555,15 @@
   }
 
   // ── Panel Geometry ────────────────────────────────────────────────────────
-  function computePanelHeight() {
+  /** The height of the pad: its natural height (folded, the whole lower screen) times the size chosen. */
+  function computePanelHeight(size = prefs.padSize) {
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const base = basePanelHeight();
+    if (size === 1) return base;
+    return Math.round(clamp(base * size, Math.min(base, CONFIG.topBarHeight + 110), vh * 0.85));
+  }
+
+  function basePanelHeight() {
     if (window.viewport?.segments?.length === 2) {
       const seg0 = window.viewport.segments[0];
       const seg1 = window.viewport.segments[1];
@@ -1559,7 +1588,7 @@
 
     const maxY = state.panelRect.top - CONFIG.cursorSize / 2;
     state.cursorY = clamp(state.cursorY, CONFIG.cursorSize / 2, maxY);
-    state.cursorX = clamp(state.cursorX, CONFIG.cursorSize / 2, window.innerWidth - CONFIG.cursorSize / 2);
+    state.cursorX = clamp(state.cursorX, CONFIG.cursorSize / 2, pageWidth() - CONFIG.cursorSize / 2);
 
     updateCursorPosition();
 
@@ -1585,6 +1614,15 @@
     svg.setAttribute('width', size); svg.setAttribute('height', size);
     const path = svg.querySelector('path');
     path.setAttribute('fill', fill); path.setAttribute('stroke', line);
+  }
+
+  // How far right the cursor goes. Folded, Safari lays pages out beside the column of its buttons and says the page
+  // is that wide; with Foldpad's full width (wide.js marks the page) the page runs on under the column, to the edge of
+  // the glass, and the cursor goes there too.
+  function pageWidth() {
+    const root = document.documentElement;
+    if (root && root.hasAttribute('data-foldpad-wide')) return Math.max(window.innerWidth, root.clientWidth);
+    return window.innerWidth;
   }
 
   function showCursor() {
@@ -1911,7 +1949,7 @@
     const w = el.offsetWidth, h = el.offsetHeight, m = 8;
     const bottom = (state.panelRect ? state.panelRect.top : window.innerHeight) - m;
     let x = state.cursorX + 4, y = state.cursorY + 4;
-    if (x + w > window.innerWidth - m) x = Math.max(m, state.cursorX - w - 4);
+    if (x + w > pageWidth() - m) x = Math.max(m, state.cursorX - w - 4);
     if (y + h > bottom) y = Math.max(m, state.cursorY - h - 4);
     el.style.left = x + 'px'; el.style.top = y + 'px';
     for (const it of menu.items) it.rect = it.row.getBoundingClientRect();
@@ -2293,6 +2331,65 @@
   }
 
   /** The address at the top of the pad becomes a field, ready to be typed in. */
+  /** Drag the grip: the pad grows or shrinks under the finger; let go, the size is kept (as `padSize`).
+   *  A touch that does not move is a touch on what lies under the grip (the address). */
+  function gripBuild(panel) {
+    const grip = document.createElement('div');
+    grip.id = 'grip';
+    grip.setAttribute('role', 'separator');
+    grip.setAttribute('aria-orientation', 'horizontal');
+    grip.setAttribute('aria-label', t('resizePad'));
+    panel.appendChild(grip);
+    let start = null;
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      try { grip.setPointerCapture(e.pointerId); } catch {}
+      start = { y: e.clientY, x: e.clientX, h: state.panelHeight, moved: false };
+    });
+    grip.addEventListener('pointermove', (e) => {
+      if (!start) return;
+      const dy = e.clientY - start.y;
+      if (!start.moved && Math.abs(dy) < 6) return;
+      if (!start.moved) { start.moved = true; state.resizing = true; state.panel.classList.add('resizing'); }
+      const base = basePanelHeight(), size = clamp((start.h - dy) / base, PREF_RANGES.padSize[0], PREF_RANGES.padSize[1]);
+      const h = computePanelHeight(size);
+      state.panelHeight = h;
+      state.panel.style.setProperty('--panel-height', `${h}px`);
+      start.size = size;
+    });
+    const end = (e) => {
+      if (!start) return;
+      const s = start; start = null;
+      if (s.moved) {
+        state.resizing = false;
+        state.panel.classList.remove('resizing');
+        // Near the natural height, it snaps to it (folded: the lower screen, exactly).
+        const size = Math.abs(s.size - 1) < 0.04 ? 1 : Math.round(s.size * 100) / 100;
+        savePrefs({ padSize: size });
+        updatePanelGeometry(false);
+        return;
+      }
+      if (e.type !== 'pointerup') return;
+      grip.style.pointerEvents = 'none';
+      const under = state.shadow.elementFromPoint(s.x, s.y);
+      grip.style.pointerEvents = '';
+      if (under && under !== grip && typeof under.click === 'function') under.click();
+    };
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+  }
+
+  /** The cursor pushed against the top: the pad's own address lights up, with a word on Safari's bar (once a page). */
+  function beckonAddress() {
+    state.pushUp = 0;
+    if (state.beckoned || !state.urlCapsule || state.panel.classList.contains('addr')) return;
+    state.beckoned = true;
+    const c = state.urlCapsule;
+    c.classList.remove('beckon'); void c.offsetWidth; c.classList.add('beckon');
+    setTimeout(() => c.classList.remove('beckon'), 2600);
+    showGestureHint(t('safariBar'));
+  }
+
   function addrOpen(newTab) {
     if (!state.enabled) return;
     if (!isPro()) { proHint(null, t('tabsSearch')); return; }
@@ -2825,7 +2922,7 @@
 
   // ── Gesture Hint ──────────────────────────────────────────────────────────
   // ── Translations (11 languages, picked from the device language) ─────────
-  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste","space":"space","wideKeyboard":"Full-width keyboard","tabs":"Tabs","searchOrAddress":"Search or enter website","newTab":"New Tab","cancel":"Cancel","closeTab":"Close Tab","tabsSearch":"Tabs and search","newTabSearch":"New tab: search or enter website"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller","space":"espace","wideKeyboard":"Clavier pleine largeur","tabs":"Onglets","searchOrAddress":"Rechercher ou saisir un site web","newTab":"Nouvel onglet","cancel":"Annuler","closeTab":"Fermer l’onglet","tabsSearch":"Onglets et recherche","newTabSearch":"Nouvel onglet : rechercher ou saisir un site"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen","space":"Leerzeichen","wideKeyboard":"Tastatur in voller Breite","tabs":"Tabs","searchOrAddress":"Suchbegriff oder Website","newTab":"Neuer Tab","cancel":"Abbrechen","closeTab":"Tab schließen","tabsSearch":"Tabs und Suche","newTabSearch":"Neuer Tab: Suchbegriff oder Website"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar","space":"espacio","wideKeyboard":"Teclado de ancho completo","tabs":"Pestañas","searchOrAddress":"Buscar o introducir sitio web","newTab":"Nueva pestaña","cancel":"Cancelar","closeTab":"Cerrar pestaña","tabsSearch":"Pestañas y búsqueda","newTabSearch":"Nueva pestaña: buscar o introducir sitio web"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare","space":"spazio","wideKeyboard":"Tastiera a tutta larghezza","tabs":"Pannelli","searchOrAddress":"Cerca o inserisci sito web","newTab":"Nuovo pannello","cancel":"Annulla","closeTab":"Chiudi pannello","tabsSearch":"Pannelli e ricerca","newTabSearch":"Nuovo pannello: cerca o inserisci sito web"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません","space":"空白","wideKeyboard":"全幅キーボード","tabs":"タブ","searchOrAddress":"検索/Webサイト名入力","newTab":"新規タブ","cancel":"キャンセル","closeTab":"タブを閉じる","tabsSearch":"タブと検索","newTabSearch":"新規タブ：検索/Webサイト名入力"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음","space":"스페이스","wideKeyboard":"전체 너비 키보드","tabs":"탭","searchOrAddress":"검색 또는 웹 사이트 이름 입력","newTab":"새로운 탭","cancel":"취소","closeTab":"탭 닫기","tabsSearch":"탭과 검색","newTabSearch":"새로운 탭: 검색 또는 웹 사이트 이름 입력"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容","space":"空格","wideKeyboard":"全宽键盘","tabs":"标签页","searchOrAddress":"搜索或输入网站名称","newTab":"新建标签页","cancel":"取消","closeTab":"关闭标签页","tabsSearch":"标签页与搜索","newTabSearch":"新建标签页：搜索或输入网站名称"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容","space":"空格","wideKeyboard":"全寬鍵盤","tabs":"分頁","searchOrAddress":"搜尋或輸入網站名稱","newTab":"新增分頁","cancel":"取消","closeTab":"關閉分頁","tabsSearch":"分頁與搜尋","newTabSearch":"新增分頁：搜尋或輸入網站名稱"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar","space":"espaço","wideKeyboard":"Teclado de largura total","tabs":"Abas","searchOrAddress":"Buscar ou digitar site","newTab":"Nova aba","cancel":"Cancelar","closeTab":"Fechar aba","tabsSearch":"Abas e busca","newTabSearch":"Nova aba: buscar ou digitar site"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken","space":"spatie","wideKeyboard":"Toetsenbord over de volle breedte","tabs":"Tabbladen","searchOrAddress":"Zoek of voer website in","newTab":"Nieuw tabblad","cancel":"Annuleer","closeTab":"Sluit tabblad","tabsSearch":"Tabbladen en zoeken","newTabSearch":"Nieuw tabblad: zoek of voer website in"}};
+  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste","space":"space","wideKeyboard":"Full-width keyboard","tabs":"Tabs","searchOrAddress":"Search or enter website","newTab":"New Tab","cancel":"Cancel","closeTab":"Close Tab","tabsSearch":"Tabs and search","newTabSearch":"New tab: search or enter website","safariBar":"Safari’s bar is out of reach: tap the address on the trackpad","resizePad":"Drag to resize the trackpad"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller","space":"espace","wideKeyboard":"Clavier pleine largeur","tabs":"Onglets","searchOrAddress":"Rechercher ou saisir un site web","newTab":"Nouvel onglet","cancel":"Annuler","closeTab":"Fermer l’onglet","tabsSearch":"Onglets et recherche","newTabSearch":"Nouvel onglet : rechercher ou saisir un site","safariBar":"La barre de Safari est hors d’atteinte : touchez l’adresse du pavé","resizePad":"Glisser pour changer la taille du pavé"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen","space":"Leerzeichen","wideKeyboard":"Tastatur in voller Breite","tabs":"Tabs","searchOrAddress":"Suchbegriff oder Website","newTab":"Neuer Tab","cancel":"Abbrechen","closeTab":"Tab schließen","tabsSearch":"Tabs und Suche","newTabSearch":"Neuer Tab: Suchbegriff oder Website","safariBar":"Die Leiste von Safari ist nicht erreichbar: Tippe auf die Adresse im Trackpad","resizePad":"Ziehen, um die Größe des Trackpads zu ändern"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar","space":"espacio","wideKeyboard":"Teclado de ancho completo","tabs":"Pestañas","searchOrAddress":"Buscar o introducir sitio web","newTab":"Nueva pestaña","cancel":"Cancelar","closeTab":"Cerrar pestaña","tabsSearch":"Pestañas y búsqueda","newTabSearch":"Nueva pestaña: buscar o introducir sitio web","safariBar":"La barra de Safari queda fuera de alcance: toca la dirección del trackpad","resizePad":"Arrastra para cambiar el tamaño del trackpad"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare","space":"spazio","wideKeyboard":"Tastiera a tutta larghezza","tabs":"Pannelli","searchOrAddress":"Cerca o inserisci sito web","newTab":"Nuovo pannello","cancel":"Annulla","closeTab":"Chiudi pannello","tabsSearch":"Pannelli e ricerca","newTabSearch":"Nuovo pannello: cerca o inserisci sito web","safariBar":"La barra di Safari è fuori portata: tocca l’indirizzo nel trackpad","resizePad":"Trascina per ridimensionare il trackpad"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません","space":"空白","wideKeyboard":"全幅キーボード","tabs":"タブ","searchOrAddress":"検索/Webサイト名入力","newTab":"新規タブ","cancel":"キャンセル","closeTab":"タブを閉じる","tabsSearch":"タブと検索","newTabSearch":"新規タブ：検索/Webサイト名入力","safariBar":"Safari のバーには届きません。トラックパッドのアドレスをタップしてください","resizePad":"ドラッグしてトラックパッドのサイズを変更"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음","space":"스페이스","wideKeyboard":"전체 너비 키보드","tabs":"탭","searchOrAddress":"검색 또는 웹 사이트 이름 입력","newTab":"새로운 탭","cancel":"취소","closeTab":"탭 닫기","tabsSearch":"탭과 검색","newTabSearch":"새로운 탭: 검색 또는 웹 사이트 이름 입력","safariBar":"Safari 막대에는 닿을 수 없습니다. 트랙패드의 주소를 탭하세요","resizePad":"드래그하여 트랙패드 크기 조절"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容","space":"空格","wideKeyboard":"全宽键盘","tabs":"标签页","searchOrAddress":"搜索或输入网站名称","newTab":"新建标签页","cancel":"取消","closeTab":"关闭标签页","tabsSearch":"标签页与搜索","newTabSearch":"新建标签页：搜索或输入网站名称","safariBar":"Safari 的地址栏无法触及：请轻点触控板上的地址","resizePad":"拖移以调整触控板大小"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容","space":"空格","wideKeyboard":"全寬鍵盤","tabs":"分頁","searchOrAddress":"搜尋或輸入網站名稱","newTab":"新增分頁","cancel":"取消","closeTab":"關閉分頁","tabsSearch":"分頁與搜尋","newTabSearch":"新增分頁：搜尋或輸入網站名稱","safariBar":"無法觸及 Safari 的列：請點一下觸控式軌跡板上的位址","resizePad":"拖移以調整觸控式軌跡板大小"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar","space":"espaço","wideKeyboard":"Teclado de largura total","tabs":"Abas","searchOrAddress":"Buscar ou digitar site","newTab":"Nova aba","cancel":"Cancelar","closeTab":"Fechar aba","tabsSearch":"Abas e busca","newTabSearch":"Nova aba: buscar ou digitar site","safariBar":"A barra do Safari está fora de alcance: toque no endereço do trackpad","resizePad":"Arraste para mudar o tamanho do trackpad"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken","space":"spatie","wideKeyboard":"Toetsenbord over de volle breedte","tabs":"Tabbladen","searchOrAddress":"Zoek of voer website in","newTab":"Nieuw tabblad","cancel":"Annuleer","closeTab":"Sluit tabblad","tabsSearch":"Tabbladen en zoeken","newTabSearch":"Nieuw tabblad: zoek of voer website in","safariBar":"De balk van Safari is buiten bereik: tik op het adres in het trackpad","resizePad":"Sleep om het trackpad groter of kleiner te maken"}};
   const LANG = (() => {
     for (const l of (navigator.languages || [navigator.language || 'en'])) {
       const t = String(l).toLowerCase();
@@ -3562,8 +3659,13 @@
     const mul = state.speed * accel;
 
     const maxY = state.panelRect ? state.panelRect.top - CONFIG.cursorSize / 2 : window.innerHeight - CONFIG.cursorSize / 2;
-    state.cursorX = clamp(state.cursorX + dx * mul, CONFIG.cursorSize / 2, window.innerWidth - CONFIG.cursorSize / 2);
-    state.cursorY = clamp(state.cursorY + dy * mul, CONFIG.cursorSize / 2, maxY);
+    const top = CONFIG.cursorSize / 2, wantY = state.cursorY + dy * mul;
+    state.cursorX = clamp(state.cursorX + dx * mul, CONFIG.cursorSize / 2, pageWidth() - CONFIG.cursorSize / 2);
+    state.cursorY = clamp(wantY, top, maxY);
+    // Against the top of the page and still pushing up: the person reaches for Safari's bar, which no page can
+    // touch. The address on the pad lights up instead.
+    if (wantY < top) { state.pushUp = (state.pushUp || 0) + (top - wantY); if (state.pushUp > 160) beckonAddress(); }
+    else if (dy > 0) state.pushUp = 0;
     updateCursorPosition();
     if (state.menuOpen) hoverMenu();
   }

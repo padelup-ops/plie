@@ -21,26 +21,28 @@ LATER_DATE = ""
 SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store", "iap-review.png")
 NOTE = ("Foldpad is free: the trackpad of the Safari extension (cursor, click, double click, two-finger scrolling, zoom, "
         "back and forward, the right-click menu, haptics) works without any purchase. Foldpad Pro is the only purchase: "
-        "one time, non-consumable. It unlocks the full-width keyboard on the lower screen, the fine settings (scrolling "
-        "speed and direction, momentum, double-click and long-press delays), the drag gestures (drag and drop, selecting "
-        "by dragging, three-finger drag) and the middle click, and the full width on the front screen of iPhone Duo.\n\n"
-        "Where: in the Foldpad app, part \"02 - Foldpad Pro\" has the Unlock button and \"Restore purchases\". In Safari, "
+        "one time, non-consumable. It unlocks, first, the full width on the front screen of a folded iPhone Duo (pages laid "
+        "out to the edge of the glass instead of beside Safari's column of buttons), then tabs and search in the trackpad, "
+        "the full-width keyboard on the lower screen, the fine settings (scrolling speed and direction, momentum, "
+        "double-click and long-press delays), the pointer's size and color, the drag gestures (drag and drop, selecting "
+        "by dragging, three-finger drag) and the middle click.\n\n"
+        "Where: in the Foldpad app, part \"03 - Foldpad Pro\" has the Unlock button and \"Restore purchases\". In Safari, "
         "the extension's settings (Extensions button > Foldpad) show the Pro settings greyed with a PRO tag, and an "
         "\"Unlock Foldpad Pro\" button that opens the app on that part (foldpad://pro). Once bought, the Pro settings can "
         "be changed and the Pro gestures work from the next page opened. The extension reads the purchase from StoreKit on "
         "the device; nothing is sent anywhere.")
 D = {
-    "en": ("Foldpad Pro", "Keyboard, fine settings, dragging, full width"),
-    "fr": ("Foldpad Pro", "Clavier, réglages fins, glisser, pleine largeur"),
-    "de": ("Foldpad Pro", "Tastatur, feine Einstellungen, Ziehen, volle Breite"),
-    "es": ("Foldpad Pro", "Teclado, ajustes finos, arrastrar, ancho completo"),
-    "it": ("Foldpad Pro", "Tastiera, regolazioni, trascinamento, larghezza piena"),
-    "nl": ("Foldpad Pro", "Toetsenbord, fijne instellingen, slepen, volle breedte"),
-    "pt": ("Foldpad Pro", "Teclado, ajustes finos, arrastar, largura total"),
-    "ja": ("Foldpad Pro", "全幅キーボード、細かな設定、ドラッグ、全幅表示"),
-    "ko": ("Foldpad Pro", "전체 너비 키보드, 세부 설정, 드래그, 전체 너비 표시"),
-    "zh-Hans": ("Foldpad Pro", "全宽键盘、精细设置、拖移、全宽显示"),
-    "zh-Hant": ("Foldpad Pro", "全寬鍵盤、精細設定、拖移、全寬顯示"),
+    "en": ("Foldpad Pro", "Full-width pages, tabs, keyboard, fine settings"),
+    "fr": ("Foldpad Pro", "Pages pleine largeur, onglets, clavier, réglages"),
+    "de": ("Foldpad Pro", "Seiten in voller Breite, Tabs, Tastatur, Einstellungen"),
+    "es": ("Foldpad Pro", "Páginas a ancho completo, pestañas, teclado, ajustes"),
+    "it": ("Foldpad Pro", "Pagine a tutta larghezza, pannelli, tastiera, opzioni"),
+    "nl": ("Foldpad Pro", "Pagina’s op volle breedte, tabbladen, toetsenbord"),
+    "pt": ("Foldpad Pro", "Páginas em largura total, abas, teclado, ajustes"),
+    "ja": ("Foldpad Pro", "全幅表示、タブと検索、全幅キーボード、細かな設定"),
+    "ko": ("Foldpad Pro", "전체 너비 표시, 탭과 검색, 전체 너비 키보드, 세부 설정"),
+    "zh-Hans": ("Foldpad Pro", "全宽显示、标签页与搜索、全宽键盘、精细设置"),
+    "zh-Hant": ("Foldpad Pro", "全寬顯示、分頁與搜尋、全寬鍵盤、精細設定"),
 }
 # Les 16 langues de la fiche.
 LOCALES = {"fr-FR": "fr", "fr-CA": "fr", "en-US": "en", "en-GB": "en", "en-AU": "en", "en-CA": "en", "de-DE": "de",

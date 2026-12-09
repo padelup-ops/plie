@@ -48,18 +48,3 @@ for b in r.get("data", []):
     print(line)
     print("::notice::" + line)
 
-# Qui peut être testeur interne : les utilisateurs de l'équipe App Store Connect (noms seulement, sauf un nom cherché).
-wanted = os.environ.get("FOLDPAD_FIND_USER", "brett").lower()
-users = get("/v1/users?limit=100").get("data", [])
-print(f"utilisateurs App Store Connect : {len(users)}")
-for u in users:
-    a = u["attributes"]
-    name = f"{a.get('firstName') or ''} {a.get('lastName') or ''}".strip()
-    hit = wanted and (wanted in name.lower() or wanted in (a.get("username") or "").lower())
-    print(f"  {name} · {', '.join(a.get('roles') or [])}" + (f" · {a.get('username')}" if hit else ""))
-invites = get("/v1/userInvitations?limit=100").get("data", [])
-for i in invites:
-    a = i["attributes"]
-    name = f"{a.get('firstName') or ''} {a.get('lastName') or ''}".strip()
-    if wanted and (wanted in name.lower() or wanted in (a.get("email") or "").lower()):
-        print(f"  invitation en attente : {name} · {a.get('email')}")

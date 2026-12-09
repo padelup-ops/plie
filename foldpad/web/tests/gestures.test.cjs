@@ -598,6 +598,57 @@ const TICK = process.env.TICK === '1';
     const look = await page.evaluate(() => { const p = window.__dpShadow.querySelector('#cursor svg'); return { w: p.getAttribute('width'), fill: p.querySelector('path').getAttribute('fill'), q: window.__foldpad.addressFor('x y') }; });
     check('Pro: pointer size and colour, search engine', look.w === '33' && look.fill === '#ff9f0a' && /^https:\/\/duckduckgo\.com\/\?q=x%20y$/.test(look.q), JSON.stringify(look));
     await page.evaluate(() => window.__foldpad.prefs.set({ searchEngine: 'google', cursorSize: 1, cursorColor: 'blue' }));
+
+    // The cursor pushed on against the top of the page (Safari's bar is above, out of reach): the pad's address lights up.
+    await moveCursorTo(200, 40);
+    {
+      let x = pad[0], y = panel.top + panel.h - 30;
+      await touch('touchStart', [[x, y]]);
+      for (let i = 0; i < 30; i++) { y -= 5; x += i % 2 ? 1 : -1; await touch('touchMove', [[x, y]]); await sleep(16); }
+      await touch('touchEnd', []); await sleep(200);
+    }
+    const lit = await page.evaluate(() => ({ beckon: window.__dpShadow.querySelector('.url-capsule').classList.contains('beckon'), hint: window.__dpShadow.getElementById('gesture-hint').textContent }));
+    check('cursor pushed against the top: the pad\'s address lights up', lit.beckon && /Safari/.test(lit.hint), JSON.stringify(lit));
+    await sleep(2700);
+  }
+
+  // Folded with full width (wide.js marks the page), the page runs on under Safari's column of buttons, past the
+  // width Safari reports: the cursor goes there too. Without full width it stops at the reported width.
+  {
+    await page.evaluate(() => Object.defineProperty(window, 'innerWidth', { get: () => 300, configurable: true }));
+    const pushRight = async () => {
+      let x = pad[0] - 60, y = pad[1];
+      await touch('touchStart', [[x, y]]);
+      for (let i = 0; i < 40; i++) { x += 5; y += i % 2 ? 1 : -1; await touch('touchMove', [[x, y]]); await sleep(16); }
+      await touch('touchEnd', []); await sleep(250);
+      return (await cursor()).x;
+    };
+    let narrow = 0, wide = 0;
+    for (let k = 0; k < 3; k++) narrow = await pushRight();
+    await page.evaluate(() => document.documentElement.setAttribute('data-foldpad-wide', ''));
+    for (let k = 0; k < 3; k++) wide = await pushRight();
+    await page.evaluate(() => { document.documentElement.removeAttribute('data-foldpad-wide'); delete window.innerWidth; });
+    check('the cursor reaches under Safari\'s column with full width, not without', narrow < 300 && wide > 340, JSON.stringify({ narrow, wide }));
+  }
+
+  // The grip on the top edge of the pad: dragged up, the pad grows as the finger goes, and the size is kept.
+  {
+    const box = () => page.evaluate(() => {
+      const g = window.__dpShadow.getElementById('grip').getBoundingClientRect(), p = window.__dpShadow.getElementById('panel').getBoundingClientRect();
+      return { x: g.left + g.width / 2, y: g.top + g.height / 2, top: p.top };
+    });
+    const before = await box();
+    let y = before.y;
+    await touch('touchStart', [[before.x, y]]);
+    for (let i = 0; i < 10; i++) { y -= 8; await touch('touchMove', [[before.x, y]]); await sleep(16); }
+    const live = await box();
+    await touch('touchEnd', []); await sleep(300);
+    const kept = await page.evaluate(() => window.__foldpad.prefs.get().padSize);
+    check('dragging the grip up grows the pad, live, and keeps the size', before.top - live.top > 60 && kept > 1.1,
+      JSON.stringify({ before: Math.round(before.top), live: Math.round(live.top), kept }));
+    await page.evaluate(() => window.__foldpad.prefs.set({ padSize: 1 })); await sleep(300);
+    const back = await box();
+    check('…and the setting brings it back', Math.abs(back.top - before.top) < 2, JSON.stringify({ before: Math.round(before.top), back: Math.round(back.top) }));
   }
 
   if (SHOT) {

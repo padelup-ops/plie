@@ -8,7 +8,7 @@ final class PrefsModel: ObservableObject {
     static let defaults: [String: Any] = [
         "speed": 1.5, "scrollSpeed": 1.0, "naturalScroll": true, "momentum": true, "pinchZoom": true,
         "doubleClickMs": 300, "longPressMs": 450, "effects": true, "stayOpen": true, "ownKeyboard": true,
-        "cursorSize": 1.0, "cursorColor": "blue", "searchEngine": "google",
+        "cursorSize": 1.0, "cursorColor": "blue", "searchEngine": "google", "padSize": 1.0,
     ]
 
     @Published private(set) var prefs: [String: Any] = PrefsModel.defaults
@@ -107,6 +107,7 @@ struct SettingsView: View {
                 slider("longPressMs", words.long, 250...1200, step: 50, locked: !pro) { "\(Int($0)) ms" }
             }
             group(words.pad) {
+                slider("padSize", words.padSize, 0.6...1.6, step: 0.05, locked: false) { "\(Int(($0 * 100).rounded())) %" }
                 toggle("stayOpen", words.stay, locked: false)
                 toggle("ownKeyboard", words.ownKeyboard, locked: !pro)
                 engine
@@ -278,6 +279,7 @@ struct PrefWords {
     let pinch: String
     let dbl: String
     let long: String
+    let padSize: String
     let stay: String
     let ownKeyboard: String
     let searchEngine: String
@@ -309,7 +311,7 @@ struct PrefWords {
         touch: "Touch", pad: "Trackpad",
         cursor: "Pointer speed", scroll: "Scrolling speed", natural: "Natural scrolling", momentum: "Keep gliding after a flick",
         pinch: "Pinch to zoom", dbl: "Double-click delay", long: "Long press (right-click)",
-        stay: "Stay open from page to page", ownKeyboard: "Full-width keyboard", searchEngine: "Search engine",
+        padSize: "Trackpad size", stay: "Stay open from page to page", ownKeyboard: "Full-width keyboard", searchEngine: "Search engine",
         pointerSize: "Pointer size", pointerColor: "Pointer color", effects: "Light under the fingers",
         haptics: "Haptic feedback",
         hapticsNote: "The iPhone gives it like the tick of a switch: System Haptics must be on in Settings › Sounds & Haptics.",
@@ -322,7 +324,7 @@ struct PrefWords {
         touch: "Toucher", pad: "Pavé",
         cursor: "Vitesse du curseur", scroll: "Vitesse de défilement", natural: "Défilement naturel", momentum: "Élan après un geste rapide",
         pinch: "Pincer pour zoomer", dbl: "Délai du double-clic", long: "Appui long (clic droit)",
-        stay: "Rester ouvert d’une page à l’autre", ownKeyboard: "Clavier pleine largeur", searchEngine: "Moteur de recherche",
+        padSize: "Taille du pavé", stay: "Rester ouvert d’une page à l’autre", ownKeyboard: "Clavier pleine largeur", searchEngine: "Moteur de recherche",
         pointerSize: "Taille du curseur", pointerColor: "Couleur du curseur", effects: "Lumière sous les doigts",
         haptics: "Retour haptique",
         hapticsNote: "L’iPhone le donne comme le petit clic d’un interrupteur : le retour haptique système doit être activé dans Réglages › Sons et vibrations.",
@@ -335,7 +337,7 @@ struct PrefWords {
         touch: "Berührung", pad: "Trackpad",
         cursor: "Zeigertempo", scroll: "Scrolltempo", natural: "Natürliches Scrollen", momentum: "Nach dem Wischen weitergleiten",
         pinch: "Zum Zoomen auseinanderziehen", dbl: "Doppelklick-Intervall", long: "Langes Drücken (Rechtsklick)",
-        stay: "Von Seite zu Seite geöffnet bleiben", ownKeyboard: "Tastatur in voller Breite", searchEngine: "Suchmaschine",
+        padSize: "Größe des Trackpads", stay: "Von Seite zu Seite geöffnet bleiben", ownKeyboard: "Tastatur in voller Breite", searchEngine: "Suchmaschine",
         pointerSize: "Zeigergröße", pointerColor: "Zeigerfarbe", effects: "Licht unter den Fingern",
         haptics: "Haptisches Feedback",
         hapticsNote: "Das iPhone gibt es wie das Klicken eines Schalters: System-Haptik muss unter Einstellungen › Töne & Haptik aktiviert sein.",
@@ -348,7 +350,7 @@ struct PrefWords {
         touch: "Tacto", pad: "Trackpad",
         cursor: "Velocidad del puntero", scroll: "Velocidad de desplazamiento", natural: "Desplazamiento natural", momentum: "Seguir deslizando tras un gesto rápido",
         pinch: "Pellizcar para ampliar", dbl: "Intervalo del doble clic", long: "Pulsación larga (clic derecho)",
-        stay: "Seguir abierto de una página a otra", ownKeyboard: "Teclado a todo lo ancho", searchEngine: "Motor de búsqueda",
+        padSize: "Tamaño del trackpad", stay: "Seguir abierto de una página a otra", ownKeyboard: "Teclado a todo lo ancho", searchEngine: "Motor de búsqueda",
         pointerSize: "Tamaño del puntero", pointerColor: "Color del puntero", effects: "Luz bajo los dedos",
         haptics: "Respuesta háptica",
         hapticsNote: "El iPhone la da como el clic de un interruptor: la vibración del sistema debe estar activada en Ajustes › Sonidos y vibraciones.",
@@ -361,7 +363,7 @@ struct PrefWords {
         touch: "Tocco", pad: "Trackpad",
         cursor: "Velocità del puntatore", scroll: "Velocità di scorrimento", natural: "Scorrimento naturale", momentum: "Continua a scorrere dopo un gesto rapido",
         pinch: "Pizzica per ingrandire", dbl: "Intervallo del doppio clic", long: "Pressione prolungata (clic destro)",
-        stay: "Resta aperto da una pagina all’altra", ownKeyboard: "Tastiera a larghezza piena", searchEngine: "Motore di ricerca",
+        padSize: "Dimensioni del trackpad", stay: "Resta aperto da una pagina all’altra", ownKeyboard: "Tastiera a larghezza piena", searchEngine: "Motore di ricerca",
         pointerSize: "Dimensioni puntatore", pointerColor: "Colore puntatore", effects: "Luce sotto le dita",
         haptics: "Feedback aptico",
         hapticsNote: "L’iPhone lo dà come lo scatto di un interruttore: il feedback aptico di sistema deve essere attivo in Impostazioni › Suoni e feedback aptico.",
@@ -374,7 +376,7 @@ struct PrefWords {
         touch: "Aanraken", pad: "Trackpad",
         cursor: "Aanwijzersnelheid", scroll: "Scrolsnelheid", natural: "Natuurlijk scrollen", momentum: "Doorglijden na een snelle veeg",
         pinch: "Knijp om te zoomen", dbl: "Interval dubbelklik", long: "Lang drukken (rechtsklik)",
-        stay: "Open blijven van pagina tot pagina", ownKeyboard: "Toetsenbord over de volle breedte", searchEngine: "Zoekmachine",
+        padSize: "Grootte van het trackpad", stay: "Open blijven van pagina tot pagina", ownKeyboard: "Toetsenbord over de volle breedte", searchEngine: "Zoekmachine",
         pointerSize: "Grootte aanwijzer", pointerColor: "Kleur aanwijzer", effects: "Licht onder de vingers",
         haptics: "Haptische feedback",
         hapticsNote: "De iPhone geeft het als het tikje van een schakelaar: systeemvoelfeedback moet aanstaan in Instellingen › Geluiden en voelfeedback.",
@@ -387,7 +389,7 @@ struct PrefWords {
         touch: "Toque", pad: "Trackpad",
         cursor: "Velocidade do cursor", scroll: "Velocidade de rolagem", natural: "Rolagem natural", momentum: "Continuar deslizando após um gesto rápido",
         pinch: "Pinçar para ampliar", dbl: "Intervalo do clique duplo", long: "Toque longo (clique direito)",
-        stay: "Permanecer aberto de uma página para outra", ownKeyboard: "Teclado em largura total", searchEngine: "Buscador",
+        padSize: "Tamanho do trackpad", stay: "Permanecer aberto de uma página para outra", ownKeyboard: "Teclado em largura total", searchEngine: "Buscador",
         pointerSize: "Tamanho do cursor", pointerColor: "Cor do cursor", effects: "Luz sob os dedos",
         haptics: "Resposta tátil",
         hapticsNote: "O iPhone a dá como o clique de um interruptor: a resposta tátil do sistema precisa estar ativada em Ajustes › Sons e Tato.",
@@ -400,7 +402,7 @@ struct PrefWords {
         touch: "タッチ", pad: "トラックパッド",
         cursor: "ポインタの速度", scroll: "スクロールの速さ", natural: "ナチュラルなスクロール", momentum: "スワイプ後も慣性でスクロール",
         pinch: "ピンチでズーム", dbl: "ダブルクリックの間隔", long: "長押し（右クリック）",
-        stay: "ページを移動しても開いたままにする", ownKeyboard: "全幅キーボード", searchEngine: "検索エンジン",
+        padSize: "トラックパッドのサイズ", stay: "ページを移動しても開いたままにする", ownKeyboard: "全幅キーボード", searchEngine: "検索エンジン",
         pointerSize: "ポインタのサイズ", pointerColor: "ポインタのカラー", effects: "指の下の光",
         haptics: "触覚フィードバック",
         hapticsNote: "iPhone がスイッチのクリックのように伝えます。「設定」›「サウンドと触覚」でシステムの触覚をオンにしてください。",
@@ -413,7 +415,7 @@ struct PrefWords {
         touch: "터치", pad: "트랙패드",
         cursor: "포인터 속도", scroll: "스크롤 속도", natural: "자연스러운 스크롤", momentum: "빠르게 쓸어넘긴 후 계속 이동",
         pinch: "핀치하여 확대/축소", dbl: "이중 클릭 간격", long: "길게 누르기(오른쪽 클릭)",
-        stay: "페이지를 이동해도 열어 두기", ownKeyboard: "전체 너비 키보드", searchEngine: "검색 엔진",
+        padSize: "트랙패드 크기", stay: "페이지를 이동해도 열어 두기", ownKeyboard: "전체 너비 키보드", searchEngine: "검색 엔진",
         pointerSize: "포인터 크기", pointerColor: "포인터 색상", effects: "손가락 아래의 빛",
         haptics: "햅틱 피드백",
         hapticsNote: "iPhone이 스위치를 누를 때처럼 전달합니다. 설정 › 사운드 및 햅틱에서 시스템 햅틱을 켜 두어야 합니다.",
@@ -426,7 +428,7 @@ struct PrefWords {
         touch: "触控", pad: "触控板",
         cursor: "指针速度", scroll: "滚动速度", natural: "自然滚动", momentum: "快速轻扫后继续滑动",
         pinch: "双指捏合缩放", dbl: "连按间隔", long: "长按（右键）",
-        stay: "切换页面时保持打开", ownKeyboard: "全宽键盘", searchEngine: "搜索引擎",
+        padSize: "触控板大小", stay: "切换页面时保持打开", ownKeyboard: "全宽键盘", searchEngine: "搜索引擎",
         pointerSize: "指针大小", pointerColor: "指针颜色", effects: "手指下的光",
         haptics: "触感反馈",
         hapticsNote: "iPhone 会像拨动开关那样给出触感：请在“设置”›“声音与触感”中打开系统触感。",
@@ -439,7 +441,7 @@ struct PrefWords {
         touch: "觸控", pad: "觸控式軌跡板",
         cursor: "指標速度", scroll: "捲動速度", natural: "自然捲動", momentum: "快速滑動後繼續滑行",
         pinch: "雙指開合縮放", dbl: "按兩下間隔", long: "長按（右鍵）",
-        stay: "切換頁面時保持開啟", ownKeyboard: "全寬鍵盤", searchEngine: "搜尋引擎",
+        padSize: "觸控式軌跡板大小", stay: "切換頁面時保持開啟", ownKeyboard: "全寬鍵盤", searchEngine: "搜尋引擎",
         pointerSize: "指標大小", pointerColor: "指標顏色", effects: "手指下的光",
         haptics: "觸覺回饋",
         hapticsNote: "iPhone 會像撥動開關那樣給出觸覺回饋：請在「設定」›「聲音與觸覺」中開啟系統觸覺回饋。",

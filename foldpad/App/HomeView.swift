@@ -113,8 +113,18 @@ struct HomeView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 18)
         } else {
-            serifLine(words.proBig, size: 38)
+            serifLine(words.proWide, size: 38)
                 .fixedSize(horizontal: false, vertical: true)
+            WideFigure(before: words.proBefore, after: words.proAfter)
+                .padding(.top, 26)
+            Text(words.proWideNote)
+                .font(Look.sans(17))
+                .foregroundStyle(Look.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 20)
+            serifLine(words.proBig, size: 28)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 34)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(words.proList, id: \.self) { item in
                     Hairline()
