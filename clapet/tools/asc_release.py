@@ -960,6 +960,14 @@ if SUBMIT:
     if os.environ.get("DRAFT") == "1":
         v = call("GET", f"/v1/appStoreVersions/{vid}").get("data", {}).get("attributes", {})
         print("ok     demande prête, NON envoyée (brouillon", sub_id + ")")
+        items = call("GET", f"/v1/reviewSubmissions/{sub_id}/items?limit=50")
+        for it in items.get("data", []) if isinstance(items, dict) else []:
+            rels = {k: (v.get("data") or {}).get("type") for k, v in (it.get("relationships") or {}).items() if isinstance(v, dict) and v.get("data")}
+            print("       élément", it["id"], it["attributes"].get("state"), rels or "(relations non renvoyées)")
+        if isinstance(items, dict) and "error" in items:
+            print("       éléments illisibles :", str(items.get("detail"))[:400])
+        for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+            print("       achat", x["attributes"].get("productId"), x["attributes"].get("state"))
         print("état de la version :", v.get("appStoreState"))
         print("\nBROUILLON PRÊT" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
         sys.exit(1 if problems else 0)
