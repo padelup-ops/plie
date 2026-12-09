@@ -1,0 +1,27 @@
+# FOLDPAD : dit où en sont les derniers builds chez Apple (traitement, TestFlight). Lecture seule : rien n'est changé.
+# Se lance quand ce fichier ou foldpad/tools/builds.py change sur la branche, ou à la main.
+
+name: Foldpad - état des builds
+
+on:
+  push:
+    branches: [main, "claude/iphone-duo-virtual-touchpad-ej2g87"]
+    paths:
+      - ".github/workflows/foldpad-builds.yml"
+      - "foldpad/tools/builds.py"
+  workflow_dispatch:
+
+jobs:
+  builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Lire l'état des builds
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 foldpad/tools/builds.py
