@@ -76,6 +76,18 @@ Pour les auteurs de pages :
 - Le survol CSS `:hover` ne peut pas être déclenché par des événements synthétiques. Foldpad ajoute donc l'attribut `data-foldpad-hover` sur l'élément survolé et ses ancêtres (exemple : `.menu[data-foldpad-hover] .sub { display:block }`). Les écouteurs `mouseenter` et `mouseover` fonctionnent normalement.
 - La rotation à deux doigts émet l'événement `foldpad:rotate`.
 
+## Retour haptique
+
+Safari sur iPhone n'offre pas de vibration aux pages web (`navigator.vibrate` n'existe pas). Foldpad utilise donc le seul retour que Safari sait produire : le « tic » de son interrupteur natif. Un interrupteur invisible est posé sous le doigt ; un tap le bascule, et l'iPhone fait son tic. Dès que le doigt glisse, ou reste trop longtemps pour être un tap, l'interrupteur est écarté : déplacer le curseur ou défiler reste silencieux. Sur les navigateurs qui ont une vibration (Android), c'est elle qui marque les clics.
+
+Le réglage « Retour haptique » est dans le panneau de l'extension. **À vérifier sur un vrai iPhone Duo** : ce tic n'est ni simulable ni mesurable hors de l'appareil.
+
+## Pleine largeur sur l'écran avant (bêta)
+
+Plié, l'iPhone Duo garde les boutons de Safari dans une colonne de 84 points à droite de l'écran avant, et Safari met les pages en page à côté (382 points sur 466). `src/wide.js` met les pages en page sur toute la largeur : images, sections colorées, en-têtes et barres vont jusqu'au bord, tandis que le texte, les boutons des barres et les boutons flottants s'arrêtent avant la colonne, où un doigt ne peut pas les atteindre. Aucun bouton n'est dessiné sur la page : l'interrupteur est dans le panneau de l'extension (« Pleine largeur · écran avant »), avec une exception par site.
+
+Désactivé par défaut tant qu'il n'a pas été essayé sur un vrai Duo. La technique de mise en page vient de Brim et d'Overhang (licence MIT, voir `THIRD-PARTY.md`).
+
 ## Limites
 
 - **Détection du pliage** : Safari 27.1 sur iPhone Duo propose la Device Posture API et la Viewport Segments API, mais désactivées par défaut. Pour l'activation automatique : **Réglages › Apps › Safari › Avancé › Feature Flags**, puis activer « Device Posture API » et « Viewport Segments API ». Sinon, utilisez le bouton manuel.
@@ -86,9 +98,17 @@ Pour les auteurs de pages :
 ## Développement
 
 ```bash
-node build.mjs            # génère dist/ (extension, userscript, bookmarklet, install.html) et demo/
+node build.mjs            # génère dist/ (extensions, userscript, bookmarklet, install.html, archives) et demo/
 open demo/index.html      # page de test : chaque geste met à jour un indicateur
 ```
 Le projet est en JavaScript pur, sans dépendance. `build.mjs` n'utilise que les modules intégrés de Node.
 
 Le code a été généré avec **opencode** et le modèle **NVIDIA Nemotron 3 Ultra** (`nvidia/nemotron-3-ultra-550b-a55b`, voir `opencode.json`), puis relu, corrigé et testé. Les 37 tests Playwright simulent de vrais événements tactiles multi-doigts sur iPhone émulé.
+
+```bash
+node tests/gestures.test.cjs          # les gestes (37)
+TICK=1 node tests/gestures.test.cjs   # les mêmes, avec l'interrupteur du retour haptique en place (43)
+node tests/wide.test.cjs              # la pleine largeur, dans une fenêtre aux mesures de l'écran avant du Duo (24)
+```
+
+`node build.mjs` produit aussi les extensions Chromium et Firefox (`dist/chromium-extension`, `dist/firefox-extension`), une archive par boutique et `dist/foldpad-all-browsers.zip`, qui réunit tout. Sur iPhone, seul Safari charge des extensions (Orion en partie) : ces deux versions servent aux téléphones pliants Android et aux ordinateurs.

@@ -15,6 +15,8 @@
     input[type=range] { flex: 1; accent-color: #0a84ff; }
     .speed-label { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
     input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; }
+    .beta { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
+    #wideSiteRow { display: none; }
     #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 0; }
   </style>
 </head>
@@ -29,6 +31,14 @@
   <div class="row" id="hapticsRow">
     <label for="haptics">Retour haptique</label>
     <input type="checkbox" id="haptics" checked>
+  </div>
+  <div class="row" id="wideRow">
+    <label for="wide">Pleine largeur · écran avant <span class="beta">bêta</span></label>
+    <input type="checkbox" id="wide">
+  </div>
+  <div class="row" id="wideSiteRow">
+    <label for="wideSite">… sur ce site</label>
+    <input type="checkbox" id="wideSite" checked>
   </div>
   <p id="note"></p>
   <script src="popup.js"></script>

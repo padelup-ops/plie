@@ -47,6 +47,37 @@ hapticsInput.onchange = async () => {
   try { render(await send({ type: 'haptics', value: hapticsInput.checked })); } catch {}
 };
 
+// Full width on the front screen of iPhone Duo. The setting lives in the extension's storage: one switch for every
+// site, and an exception per site.
+const wideInput = document.getElementById('wide');
+const wideSiteInput = document.getElementById('wideSite');
+const wideSiteRow = document.getElementById('wideSiteRow');
+let wideSite = '';
+
+function renderWide(state) {
+  if (!state) return;
+  wideSite = state.site || '';
+  wideInput.checked = !!state.on;
+  wideSiteInput.checked = !state.siteOff;
+  wideSiteRow.style.display = state.on && wideSite ? 'flex' : 'none';
+}
+
+async function saveWide() {
+  const store = api.storage.local, key = 'wide:off:' + wideSite;
+  await call(store.set.bind(store), { wide: wideInput.checked });
+  if (wideSite) {
+    if (wideSiteInput.checked) await call(store.remove.bind(store), key);
+    else await call(store.set.bind(store), { [key]: true });
+  }
+  try { renderWide(await send({ type: 'wide-settings' })); } catch { wideSiteRow.style.display = wideInput.checked && wideSite ? 'flex' : 'none'; }
+}
+wideInput.onchange = saveWide;
+wideSiteInput.onchange = saveWide;
+(async () => {
+  try { renderWide(await send({ type: 'wide-state' })); }
+  catch { try { const v = await call(api.storage.local.get.bind(api.storage.local), 'wide'); wideInput.checked = !!(v && v.wide); } catch {} }
+})();
+
 async function refresh() {
   try {
     render(await send({ type: 'status' }));

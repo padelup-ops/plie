@@ -667,6 +667,12 @@ async function build() {
       js: ['foldpad.js'],
       run_at: 'document_idle',
       all_frames: false
+    }, {
+      // Full width on the front screen of iPhone Duo: the viewport must be set before the page is laid out.
+      matches: ['<all_urls>'],
+      js: ['wide.js'],
+      run_at: 'document_start',
+      all_frames: false
     }],
     action: {
       default_popup: 'popup.html',
@@ -681,6 +687,7 @@ async function build() {
   }, null, 2));
 
   write(join(EXT_DIR, 'foldpad.js'), foldpadSource);
+  write(join(EXT_DIR, 'wide.js'), read(join(SRC, 'wide.js')));
   // Icons (rendered by appstore/tools/make-icons.cjs)
   if (existsSync(join(ROOT, 'extension-assets', 'images'))) {
     cpSync(join(ROOT, 'extension-assets', 'images'), join(EXT_DIR, 'images'), { recursive: true });
@@ -703,6 +710,8 @@ async function build() {
     input[type=range] { flex: 1; accent-color: #0a84ff; }
     .speed-label { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
     input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; }
+    .beta { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
+    #wideSiteRow { display: none; }
     #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 0; }
   </style>
 </head>
@@ -717,6 +726,14 @@ async function build() {
   <div class="row" id="hapticsRow">
     <label for="haptics">Retour haptique</label>
     <input type="checkbox" id="haptics" checked>
+  </div>
+  <div class="row" id="wideRow">
+    <label for="wide">Pleine largeur · écran avant <span class="beta">bêta</span></label>
+    <input type="checkbox" id="wide">
+  </div>
+  <div class="row" id="wideSiteRow">
+    <label for="wideSite">… sur ce site</label>
+    <input type="checkbox" id="wideSite" checked>
   </div>
   <p id="note"></p>
   <script src="popup.js"></script>
@@ -771,6 +788,37 @@ function render(state) {
 hapticsInput.onchange = async () => {
   try { render(await send({ type: 'haptics', value: hapticsInput.checked })); } catch {}
 };
+
+// Full width on the front screen of iPhone Duo. The setting lives in the extension's storage: one switch for every
+// site, and an exception per site.
+const wideInput = document.getElementById('wide');
+const wideSiteInput = document.getElementById('wideSite');
+const wideSiteRow = document.getElementById('wideSiteRow');
+let wideSite = '';
+
+function renderWide(state) {
+  if (!state) return;
+  wideSite = state.site || '';
+  wideInput.checked = !!state.on;
+  wideSiteInput.checked = !state.siteOff;
+  wideSiteRow.style.display = state.on && wideSite ? 'flex' : 'none';
+}
+
+async function saveWide() {
+  const store = api.storage.local, key = 'wide:off:' + wideSite;
+  await call(store.set.bind(store), { wide: wideInput.checked });
+  if (wideSite) {
+    if (wideSiteInput.checked) await call(store.remove.bind(store), key);
+    else await call(store.set.bind(store), { [key]: true });
+  }
+  try { renderWide(await send({ type: 'wide-settings' })); } catch { wideSiteRow.style.display = wideInput.checked && wideSite ? 'flex' : 'none'; }
+}
+wideInput.onchange = saveWide;
+wideSiteInput.onchange = saveWide;
+(async () => {
+  try { renderWide(await send({ type: 'wide-state' })); }
+  catch { try { const v = await call(api.storage.local.get.bind(api.storage.local), 'wide'); wideInput.checked = !!(v && v.wide); } catch {} }
+})();
 
 async function refresh() {
   try {
@@ -989,6 +1037,8 @@ refresh();
   const notice = `Foldpad ${safariManifest.version} — every browser in one package
 
 safari/      Safari Web Extension (iPhone, iPad, Mac). Its files go into the Xcode project of the App Store app.
+             Two tools in one extension: the trackpad (foldpad.js) and full width on the front screen of
+             iPhone Duo (wide.js).
 chromium/    Chrome, Edge, Brave, Opera, Vivaldi, Kiwi, Orion. To try it: chrome://extensions, developer mode,
              "Load unpacked". For the Chrome Web Store and Edge Add-ons, send foldpad-chromium.zip.
 firefox/     Firefox on computers and on Android. To try it: about:debugging, "Load Temporary Add-on".

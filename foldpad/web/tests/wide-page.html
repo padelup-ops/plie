@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wide test page</title>
+<style>
+  body { margin: 0; font: 16px/1.5 -apple-system, system-ui, sans-serif; background: #f4f1ea; color: #1c1b19; }
+  header { position: fixed; top: 0; left: 0; right: 0; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #1c1b19; color: #fff; z-index: 5; }
+  header button { width: 40px; height: 40px; border: 0; border-radius: 8px; background: #3a3a3c; color: #fff; }
+  main { padding-top: 52px; }
+  #hero { height: 180px; background: linear-gradient(120deg, #9fb2ff, #f2b5d4); }
+  p, h1 { margin: 14px; }
+  #buyrow { display: flex; justify-content: flex-end; margin: 14px; }
+  #buy { padding: 10px 16px; border: 0; border-radius: 10px; background: #0a84ff; color: #fff; }
+  #row { display: flex; gap: 10px; overflow-x: auto; padding: 14px; }
+  #row div { flex: 0 0 160px; height: 90px; border-radius: 12px; background: #d9d4c7; }
+  #fab { position: fixed; right: 16px; bottom: 16px; width: 56px; height: 56px; border: 0; border-radius: 28px; background: #1c1b19; color: #fff; }
+  footer { position: sticky; bottom: 0; height: 44px; background: #e7e2d6; }
+</style>
+</head>
+<body>
+<header><strong id="logo">Notebook</strong><button id="menu" aria-label="Menu">≡</button></header>
+<main>
+  <div id="hero"></div>
+  <h1 id="title">Crossing the Alps by the small passes</h1>
+  <p id="p1">Between Briançon and the Clarée valley the road leaves the valley floor and climbs in hairpins that maps hardly show. You meet more marmots than cars, and the passes follow one another without a single traffic light for a whole day of walking, which is rare enough to be worth writing down.</p>
+  <div id="buyrow"><button id="buy">Save article</button></div>
+  <div id="row"><div></div><div></div><div></div><div></div><div></div></div>
+  <p id="p2">The second day starts before dawn. The path is narrow, the light comes late over the ridge, and the only sound is the stream below, swollen by the night's rain, carrying the first leaves of autumn down to the lake where the shepherds keep their summer huts.</p>
+  <p>More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text. More text.</p>
+  <p style="height: 900px">Tall block.</p>
+</main>
+<button id="fab" aria-label="Chat">?</button>
+<footer></footer>
+</body>
+</html>
