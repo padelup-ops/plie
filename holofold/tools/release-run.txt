@@ -1,2 +1,3 @@
 # Une ligne par mise en production : date, build, submit=0|1, name=0|1 (voir .github/workflows/holofold-release.yml).
 2026-12-09 build=23 submit=0 name=1
+2026-12-09 build=26 submit=0 name=1
