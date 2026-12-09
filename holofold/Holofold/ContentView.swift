@@ -300,11 +300,17 @@ struct RootView: View {
         settings.tuning.welcomed = true
         pinned = true
         controls = false
+        // Une feuille ouverte avant que l'interface ait tourné (« -orient ») la retient dans l'ancien sens : elle
+        // attend donc la fin de la rotation.
+        let wait: TimeInterval = UserDefaults.standard.string(forKey: "orient") == nil ? 0 : 3.5
+        func open(_ wanted: Sheet) {
+            if wait == 0 { sheet = wanted } else { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { sheet = wanted } }
+        }
         switch route {
         case "controls": controls = true
-        case "settings": sheet = .settings
-        case "guide": sheet = .guide
-        case "pro": sheet = .pro
+        case "settings": open(.settings)
+        case "guide": open(.guide)
+        case "pro": open(.pro)
         case "calib":
             calibrating = true
             show.show(Gallery.grid)
