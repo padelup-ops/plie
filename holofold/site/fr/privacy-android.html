@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confidentialité (Android) · Fold Holo</title>
+<meta name="description" content="Fold Holo fait tenir un objet 3D debout dans le coin de l'iPhone Duo plié à angle droit, comme un hologramme : la Terre, un robot, un T-Rex ou vos propres modèles.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://fold-holo.netlify.app/fr/privacy-android.html">
+<link rel="alternate" hreflang="fr" href="https://fold-holo.netlify.app/fr/privacy-android.html">
+<link rel="alternate" hreflang="en" href="https://fold-holo.netlify.app/en/privacy-android.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fold Holo">
+<meta property="og:title" content="Confidentialité · Fold Holo">
+<meta property="og:description" content="Fold Holo fait tenir un objet 3D debout dans le coin de l'iPhone Duo plié à angle droit, comme un hologramme : la Terre, un robot, un T-Rex ou vos propres modèles.">
+<meta property="og:url" content="https://fold-holo.netlify.app/fr/privacy-android.html">
+<meta property="og:image" content="https://fold-holo.netlify.app/assets/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{--ink:#ECE8DF;--dim:#8A8A85;--line:#232323;--accent:#9FB2FF;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--m:clamp(18px,3.9vw,56px);--gap:clamp(12px,1.7vw,24px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
+a:hover,button:hover{color:var(--accent)}
+button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400}
+em{font-style:italic}
+.mono{font:400 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dim{color:var(--dim)}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 var(--m)}
+.top .name{text-decoration:none}
+.top nav{justify-self:end;display:flex;gap:clamp(14px,2vw,30px)}
+
+.stage{position:relative;height:calc(100vh - 48px);height:calc(100svh - 48px);min-height:520px;overflow:hidden}
+.stage canvas,.stage .still{position:absolute;top:0;left:0;width:100%;height:100%}
+.stage canvas{display:block;outline:none;opacity:0;transition:opacity .8s;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.stage.on canvas{opacity:1}
+.stage .still{display:none;object-fit:contain;padding:9vh var(--m) 17vh 42%}
+.stage h1{position:absolute;left:var(--m);bottom:clamp(18px,4.4vh,44px);font-size:clamp(56px,min(9.4vw,15.4vh),172px);line-height:.94;letter-spacing:-.012em;pointer-events:none}
+.fig{position:absolute;top:8px;left:var(--m);margin:0;max-width:44vw;pointer-events:none}
+.fig .touch,.fig .flat{display:none}
+@media (hover:none){.fig .mouse{display:none}.fig .touch{display:inline}}
+.read{position:absolute;top:8px;right:var(--m);margin:0;text-align:right}
+.read>span{display:block}
+.panel{position:absolute;right:var(--m);bottom:clamp(18px,4.4vh,44px);width:min(40em,48vw);text-align:right;pointer-events:none}
+.panel button{pointer-events:auto}
+.index{margin:0}
+.index i{margin:0 .7em;font-style:normal;color:var(--dim)}
+.index button,#track{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.index button[aria-pressed=true]{color:var(--accent)}
+.note{margin:12px 0 0 auto;max-width:35em;min-height:2.9em;font-size:13px;line-height:1.45;color:var(--dim)}
+.note .off,.note .flat{display:none}
+.untracked .note .on{display:none}
+.untracked .note .off{display:inline}
+.flat canvas,.flat .read,.flat .index,.flat .note .on,.flat .note .off,.flat .fig .mouse,.flat .fig .touch{display:none}
+.flat .still{display:block}
+.flat .note .flat,.flat .fig .flat{display:inline}
+
+.sec{margin-top:clamp(84px,11vw,168px);padding:0 var(--m)}
+.num{margin:0;padding-top:13px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(30px,4.4vw,64px)}
+.big{margin:0;font:400 clamp(31px,4.1vw,64px)/1.05 var(--serif);letter-spacing:-.006em}
+.store{display:inline-block;padding:15px 22px 14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none}
+a.store:hover{background:var(--ink);color:#000}
+.store+.mono{margin:14px 0 0}
+
+.e-big{grid-column:1/10}
+.e-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.e-not{grid-column:7/12;margin-top:clamp(44px,5.4vw,84px)}
+.e-not h2{font-size:clamp(28px,2.7vw,40px);line-height:1.05;margin-bottom:18px}
+.e-not p{margin:0 0 14px;max-width:34em}
+.plate{margin:clamp(40px,5vw,72px) 0 0}
+.plate img{display:block;width:100%;max-width:330px;height:auto}
+.plate figcaption,.diagram figcaption{margin-top:14px;max-width:44em}
+
+.diagram{grid-column:1/8;margin:0}
+.diagram svg{display:block;width:100%;height:auto;overflow:visible}
+.diagram line,.diagram path,.diagram circle,.diagram polygon{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.diagram .faint{stroke:var(--dim)}
+.diagram .dash{stroke:var(--dim);stroke-dasharray:3 4}
+.diagram .drawn{stroke:var(--accent);stroke-width:3}
+.diagram .full{fill:var(--ink);stroke:none}
+.diagram text{font:400 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--dim)}
+.steps{grid-column:9/13;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:1.9em 1fr;padding:18px 0 22px;border-top:1px solid var(--line);font:400 clamp(23px,2.1vw,31px)/1.14 var(--serif)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps b{font-weight:400;font-style:italic;color:var(--dim)}
+
+.o-title{grid-column:1/10;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.o-list{grid-column:1/13;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,auto);grid-auto-flow:column;column-gap:calc(var(--gap)*3);margin:clamp(34px,4.4vw,64px) 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.o-list li{display:grid;grid-template-columns:2.7em auto 1fr auto;align-items:baseline;column-gap:14px;padding:12px 0 13px;border-bottom:1px solid var(--line)}
+.o-list li:nth-child(8){border-top:0}
+.o-name{font:400 27px/1.1 var(--serif)}
+button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.o-cap{font-size:14.5px;line-height:1.35;color:var(--dim)}
+
+.x-big{grid-column:1/12;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.x-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.x-list{grid-column:7/13;margin:clamp(44px,5.4vw,84px) 0 0;padding:0;list-style:none}
+.x-list li{padding:11px 0;border-top:1px solid var(--line)}
+.x-list li:last-child{border-bottom:1px solid var(--line)}
+.c-h{grid-column:5/13}
+.c-p{grid-column:5/11;margin:24px 0 0;max-width:34em}
+.c-p+.c-p{margin-top:16px}
+
+.qa{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);padding:22px 0 26px;border-top:1px solid var(--line)}
+.qa:first-of-type{margin-top:clamp(30px,4.4vw,64px)}
+.qa h3{grid-column:1/6;font-size:clamp(23px,2.1vw,29px);line-height:1.14}
+.qa p{grid-column:7/13;margin:0;max-width:36em}
+.contact{margin:0;padding:22px 0 0;border-top:1px solid var(--line)}
+.contact a{text-transform:none;letter-spacing:.02em}
+
+.colophon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;margin-top:clamp(84px,11vw,168px);padding:14px var(--m) 44px;border-top:1px solid var(--line);color:var(--dim)}
+.colophon p{grid-column:span 3;margin:0}
+.colophon span{display:block}
+.colophon a{text-transform:none;letter-spacing:.02em}
+.colophon a.mono-link{text-transform:uppercase;letter-spacing:.08em}
+
+.page{padding:0 var(--m);margin-top:clamp(48px,8vw,120px)}
+.page h1{font-size:clamp(52px,8.4vw,132px);line-height:.94;letter-spacing:-.012em}
+.page .date{margin:18px 0 0}
+.page .text{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(40px,6vw,88px)}
+.page .text>div{grid-column:5/11;padding:20px 0 30px;border-top:1px solid var(--line)}
+.page h2{font-size:clamp(26px,2.4vw,34px);line-height:1.1;margin-bottom:12px}
+.page .text p{margin:0;max-width:36em}
+
+@media (max-width:759px){
+.top{grid-template-columns:1fr auto;grid-template-rows:auto auto;height:auto;padding:12px var(--m) 8px;row-gap:2px}
+.top .for{grid-row:2;grid-column:1/3}
+.top nav{gap:14px}
+.mono{font-size:11px}
+.stage{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible}
+.stage canvas,.stage .still{position:relative;height:min(62vh,126vw);height:min(62svh,126vw)}
+.stage .still{padding:8% 6% 12%}
+.stage h1{position:relative;left:auto;bottom:auto;margin:-.9em var(--m) 0;font-size:clamp(46px,14.4vw,104px)}
+.fig{max-width:none}
+.panel{display:contents}
+.index,.read,.note{position:static;margin:0 var(--m);text-align:left;width:auto}
+.index{order:3;margin-top:26px;line-height:2.1}
+.read{order:4;margin-top:14px}
+.note{order:5;margin-top:14px;max-width:none;min-height:4.35em}
+.sec{margin-top:88px}
+.grid>*,.qa h3,.qa p,.page .text>div{grid-column:1/-1}
+.e-not,.x-list,.steps{margin-top:44px}
+.o-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+.o-list li{grid-template-columns:2.4em 1fr auto}
+.o-cap{grid-column:2/4;grid-row:2}
+.o-list li>:last-child{grid-column:3;grid-row:1}
+.o-name{font-size:25px}
+.diagram text{font-size:17px}
+.qa h3{margin-bottom:10px}
+.colophon p{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top mono">
+<a class="name" href="./">Fold Holo</a>
+<span class="for dim">Pour Android</span>
+<nav><a href="./#support">Assistance</a><a href="privacy-android.html">Confidentialité</a><a href="../en/privacy-android.html" lang="en" aria-label="English">EN</a></nav>
+</header>
+<main class="page">
+<h1>Confidentialité</h1>
+<p class="date mono dim">Dernière mise à jour : 9 décembre 2026</p>
+<div class="text"><div><h2>Cette page</h2><p>Elle concerne Fold Holo pour Android (téléphones pliables). Pour l'iPhone, voir <a href="privacy.html">la page de confidentialité iPhone</a>.</p></div><div><h2>La caméra et le visage</h2><p>Fold Holo utilise la caméra avant et la détection de visage de ML Kit (Google), dont le modèle est intégré à l'app, dans un seul but : savoir où sont vos yeux devant l'écran, afin de redessiner l'objet 3D depuis votre point de vue. Chaque image est analysée sur votre téléphone, puis oubliée : aucune photo ni vidéo n'est enregistrée, et l'app n'envoie aucune image. Elle ne lit que la position de vos deux yeux et ne peut pas vous identifier. La caméra s'éteint quand l'app passe en arrière-plan. Vous pouvez refuser l'accès à la caméra : l'app continue de fonctionner, avec un point de vue fixe.</p></div><div><h2>Données envoyées à Google par ML Kit</h2><p>La bibliothèque ML Kit de Google envoie à Google des données de diagnostic et d'utilisation : informations sur l'appareil (fabricant, modèle, version du système, accélérateurs disponibles), nom et version de l'app, un identifiant propre à l'installation (qui, selon Google, n'est pas destiné à identifier une personne ni un appareil), mesures de performance, réglages de l'analyse (format et définition de l'image), taille des entrées et des sorties, types d'événements et codes d'erreur. Selon Google, ces données sont chiffrées pendant le transfert (HTTPS) et ne sont pas transmises à des tiers. Nous ne recevons pas ces données. Détail : <a href="https://developers.google.com/ml-kit/android-data-disclosure">déclaration de Google pour ML Kit</a>.</p></div><div><h2>Le pli</h2><p>L'app lit l'angle de la charnière et la position du pli, fournis par Android, pour dessiner la scène. Ces valeurs restent sur le téléphone.</p></div><div><h2>En bref</h2><p>Fold Holo n'a pas de compte, ne contient pas de publicité, n'a pas d'outil de statistiques à nous et ne se connecte à aucun serveur qui nous appartienne. L'app n'enregistre aucune donnée personnelle sur votre téléphone.</p></div><div><h2>Enfants</h2><p>L'app ne demande aucune information personnelle.</p></div><div><h2>Contact</h2><p>Pour toute question sur cette page : <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></p></div></div>
+</main>
+<footer class="colophon mono">
+<p><span>Fold Holo</span><span>© 2026</span></p><p><span>Cartes des astres : NASA, USGS (domaine public)</span><span>Dinosaures : Quaternius (CC0)</span></p><p><span>Caractères : Instrument Serif, Instrument Sans, JetBrains Mono (OFL)</span><span>3D : three.js (MIT)</span></p>
+<p><span><a class="mono-link" href="./#support">Assistance</a></span><span><a class="mono-link" href="privacy-android.html">Confidentialité</a></span><span><a class="mono-link" href="../en/privacy-android.html" lang="en" aria-label="English">English</a></span><span><a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></span></p>
+</footer>
+</body>
+</html>
