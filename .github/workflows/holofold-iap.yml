@@ -1,0 +1,40 @@
+# DUO-GRAM (dossier holofold) : l'achat intégré « Duo-gram Pro », qui ouvre tous les objets et l'importation de modèles 3D
+# (textes, prix de base 4,99 $ aux États-Unis, disponibilité, capture pour la vérification). Ne soumet rien à Apple.
+# Depuis une branche de travail (claude/**) : modifier holofold/tools/iap-run.txt ET écrire [achat] dans le message du commit.
+name: Holofold - achat
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "holofold/tools/iap-run.txt"
+  workflow_dispatch:
+    inputs:
+      price:
+        description: "Prix ($)"
+        default: "4.99"
+jobs:
+  iap:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[achat]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      PRICE: ${{ inputs.price }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Achat
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          set -o pipefail
+          python3 holofold/tools/iap.py 2>&1 | tee iap.txt
+      - name: Garder le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: holofold-iap
+          path: iap.txt
+          if-no-files-found: ignore
