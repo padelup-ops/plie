@@ -120,6 +120,8 @@ class MainActivity : ComponentActivity() {
         else Gallery.inSeason(today.get(java.util.Calendar.MONTH) + 1, today.get(java.util.Calendar.DAY_OF_MONTH))
         intent.getStringExtra("exhibit")?.let { id -> Gallery.ids.indexOf(id).takeIf { it >= 0 }?.let { show(it) } }
         if (intent.getBooleanExtra("summon", false)) summon(true)
+        // Pour les images de la fiche Google Play : sans le texte de diagnostic en haut de l'écran.
+        if (intent.getBooleanExtra("clean", false)) status.visibility = android.view.View.GONE
         updateHint()
         surface.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reading?.let { apply(it) } }
 

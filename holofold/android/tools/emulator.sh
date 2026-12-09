@@ -64,10 +64,22 @@ adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit jupi
 sleep 1.4
 adb exec-out screencap -p > "$OUT/jupiter-pendant-apparition.png"
 
+# Images de la fiche Google Play : sans le texte de diagnostic, en anglais puis en français.
+mkdir -p "$OUT/fiche"
+for lang in en-US fr-FR; do
+  adb shell cmd locale set-app-locales com.padelup.foldholo --locales "$lang" || true
+  for d in earth planet trex jupiter diplodocus mars; do
+    adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit $d --ez summon true --ez festive false --ez clean true
+    sleep 4
+    adb exec-out screencap -p > "$OUT/fiche/$lang-$d.png"
+  done
+done
+adb shell cmd locale set-app-locales com.padelup.foldholo --locales "" || true
+
 adb logcat -d -s FoldHolo:V AndroidRuntime:E > "$OUT/journal.txt" || true
 adb shell dumpsys gfxinfo com.padelup.foldholo > "$OUT/gfxinfo.txt" 2>&1 || true
 ls -la "$OUT"
 # Une capture qui n'est pas une image PNG est un échec, pas un résultat.
-for f in "$OUT"/*.png; do
+for f in "$OUT"/*.png "$OUT"/fiche/*.png; do
   head -c 8 "$f" | grep -q PNG || { echo "Capture ratée : $f"; exit 1; }
 done
