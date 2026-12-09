@@ -30,7 +30,8 @@ const TICK = process.env.TICK === '1';
   const results = [];
   const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name} ${extra}`); };
 
-  await page.evaluate(() => window.__foldpad.enable());
+  // The pad's own tests first: a chosen text field would bring the keyboard over the pad (tested further down).
+  await page.evaluate(() => { window.__foldpad.prefs.set({ ownKeyboard: false }); window.__foldpad.enable(); });
   await sleep(400);
   const panel = await page.evaluate(() => { const p = window.__dpShadow.getElementById('trackpad') || window.__dpShadow.getElementById('panel'); const r = p.getBoundingClientRect(); return { top: r.top, left: r.left, w: r.width, h: r.height }; });
   check('panel visible in bottom area', panel.top > 300 && panel.h > 150, JSON.stringify(panel));
@@ -355,11 +356,43 @@ const TICK = process.env.TICK === '1';
   await resetTaps();
   await page.evaluate(() => document.activeElement && document.activeElement.blur());
   await ensureVisible('#txt');
+  await page.evaluate(() => { for (const f of document.querySelectorAll('input[type=text]')) f.value = ''; window.__foldpad.prefs.set({ ownKeyboard: true }); });
   await multiTap(4); await sleep(100);
   check('4-finger tap → focuses an input', await page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement.tagName)));
+  const typingNow = () => page.evaluate(() => window.__dpShadow.getElementById('panel').classList.contains('typing'));
+  check('…and the full-width keyboard takes the place of the pad', await typingNow());
+  check('…with the iOS keyboard asked to stay down', await page.evaluate(() => document.activeElement.getAttribute('inputmode') === 'none'));
+  // Typing: a capital to start, two spaces make a full stop, a held key offers its accents, backspace deletes.
+  const keyAt = (label) => page.evaluate(l => {
+    const k = [...window.__dpShadow.querySelectorAll('#kbd .k')].find(k => k.textContent.toLowerCase() === l || (l === ' ' && k.classList.contains('space')) || (l === 'back' && k.querySelector('path[d^="M8 4h13"]')));
+    if (!k) return null; const r = k.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
+  }, label);
+  const press = async (label, hold = 40) => { const p = await keyAt(label); if (!p) return false; await touch('touchStart', [p]); await sleep(hold); await touch('touchEnd', []); await sleep(50); return true; };
+  for (const c of 'hi') await press(c);
+  await press(' '); await press(' ');
+  for (const c of 'ok') await press(c);
+  await press('back');
+  {
+    const p = await keyAt('e');
+    await touch('touchStart', [p]); await sleep(500);
+    const cells = await page.evaluate(() => [...window.__dpShadow.querySelectorAll('#kbd .pop span')].map(c => { const r = c.getBoundingClientRect(); return [c.textContent, r.left + r.width / 2, r.top + r.height / 2]; }));
+    const acute = cells.find(c => c[0] === 'é');
+    if (acute) { await touch('touchMove', [[acute[1], acute[2]]]); await sleep(40); }
+    await touch('touchEnd', []); await sleep(80);
+  }
+  const typed = await page.evaluate(() => document.activeElement.value);
+  check('keyboard types: capital, full stop, accent, backspace', typed === 'Hi. Oé', JSON.stringify(typed));
+  // The keyboard button (in the bar) puts it away: the pad is back.
+  {
+    const b = await page.evaluate(() => { const r = window.__dpShadow.querySelector('.tool-btn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await touch('touchStart', [b]); await sleep(40); await touch('touchEnd', []); await sleep(200);
+    check('keyboard button → the pad comes back', !(await typingNow()));
+  }
   await resetTaps();
   await multiTap(4); await sleep(100);
   check('4-finger tap again → hides keyboard', await page.evaluate(() => !/INPUT|TEXTAREA/.test(document.activeElement.tagName)));
+  await page.evaluate(() => window.__foldpad.prefs.set({ ownKeyboard: false }));
+  check('…and the iOS keyboard setting of the field is put back', await page.evaluate(() => !document.querySelector('#txt').hasAttribute('inputmode') && !document.querySelector('#textInput').hasAttribute('inputmode')));
 
   // 4-finger swipe down → hides the panel
   await resetTaps();

@@ -197,6 +197,7 @@
     longPressMs: 450,           // hold that makes a right click, or picks up for a drag
     effects: true,              // the dots light up under the finger
     stayOpen: true,             // the pad stays open from one page to the next
+    ownKeyboard: true,          // a text field brings the full-width Foldpad keyboard instead of the iOS one
   };
   const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200] };
   const prefs = { ...PREF_DEFAULTS };
@@ -224,7 +225,10 @@
     GESTURES.longPress.minDuration = prefs.longPressMs;
     state.speed = prefs.speed;
     if (state.speedBtn) updateSpeedButton();
-    if (state.shadow) fx.effects(prefs.effects);
+    if (state.shadow) {
+      fx.effects(prefs.effects);
+      if (!prefs.ownKeyboard) { kbdHide(); restoreInputModes(null); }
+    }
   }
 
   function savePrefs(patch) {
@@ -480,6 +484,58 @@
     }
     #toggle-btn.hidden { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.8); transition: all 0.2s; }
 
+    /* Keyboard: in place of the trackpad while a text field is chosen */
+    #kbd {
+      display: none; position: relative; flex: 1; min-height: 0;
+      touch-action: none; -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    }
+    #panel.typing #trackpad { display: none; }
+    #panel.typing #kbd { display: block; }
+    #kbd .rows { position: absolute; inset: 2px 5px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 9px; }
+    #kbd .row { flex: 1 1 0; display: flex; gap: 6px; min-height: 0; }
+    #kbd .gap { flex: 0 0 0; }
+    #kbd .k {
+      flex: 1 1 0; min-width: 0;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      background: rgba(255,255,255,.92); color: #111;
+      font-size: clamp(17px, 5vw, 25px); line-height: 1;
+      box-shadow: 0 1px 0 rgba(0,0,0,.28);
+    }
+    #kbd .k.fn { background: rgba(174,179,190,.92); font-size: 15px; }
+    #kbd .k.space { font-size: 14px; color: rgba(0,0,0,.45); }
+    #kbd .k.fn.blue { background: #0a84ff; color: #fff; }
+    #kbd .k.lit { background: #fff; }
+    #kbd .k.on { background: rgba(188,192,200,.96); }
+    #kbd .k.fn.on { background: #fff; }
+    #kbd .k.fn.blue.on { background: #0864c8; }
+    #kbd .pop {
+      position: absolute; z-index: 3; display: flex; gap: 2px; padding: 4px;
+      border-radius: 11px; background: #fff; pointer-events: none;
+      box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 8px 24px rgba(0,0,0,.28);
+    }
+    #kbd .pop span { min-width: 34px; height: 46px; padding: 0 4px; display: flex; align-items: center; justify-content: center; font-size: 25px; color: #111; border-radius: 8px; }
+    #kbd .pop span.hot { background: #0a84ff; color: #fff; }
+    #kbd .kbtick {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;
+      margin: 0; padding: 0; border: 0; outline: none; opacity: 0;
+      -webkit-appearance: auto; appearance: auto;
+      touch-action: none; -webkit-tap-highlight-color: transparent;
+    }
+    #kbd:not(.ticks) .kbtick { display: none; }
+    .tool-btn.active { color: #0a84ff; background: rgba(10,132,255,.14); }
+    @media (prefers-color-scheme: dark) {
+      #kbd .k { background: rgba(255,255,255,.24); color: #fff; box-shadow: 0 1px 0 rgba(0,0,0,.55); }
+      #kbd .k.fn { background: rgba(255,255,255,.11); }
+      #kbd .k.space { color: rgba(255,255,255,.55); }
+      #kbd .k.lit { background: rgba(255,255,255,.9); color: #111; }
+      #kbd .k.on { background: rgba(255,255,255,.42); }
+      #kbd .k.fn.on { background: rgba(255,255,255,.32); }
+      #kbd .pop { background: #48484d; }
+      #kbd .pop span { color: #fff; }
+    }
+
     /* Context menu */
     #menu {
       display: none;
@@ -645,6 +701,9 @@
     haptics.apply();
 
     state.panel.append(state.topBar, trackpad);
+    kbdBuild(state.panel);
+    // A touch on the bar must not take the focus from the page (the text field being typed in keeps it).
+    state.topBar.addEventListener('pointerdown', e => e.preventDefault());
     state.shadow.appendChild(state.panel);
 
     // Cursor
@@ -692,7 +751,7 @@
     state.forwardBtn.onclick = () => history.forward();
     state.reloadBtn.onclick = () => location.reload();
     state.closeBtn.onclick = () => disable();
-    state.keyboardBtn.onclick = showKeyboard;
+    state.keyboardBtn.onclick = kbdToggle;
     state.speedBtn.onclick = cycleSpeed;
     state.toggleBtn.onclick = toggle;
 
@@ -1315,6 +1374,7 @@
     if (!isRightClick && !isMiddleClick) {
       const focusable = findFocusableAncestor(target);
       if (focusable) {
+        if (state.enabled && prefs.ownKeyboard && isTypeable(focusable) && focusable !== KB.ios) quietIosKeyboard(focusable);
         try { focusable.focus({ preventScroll: true }); } catch {}
       }
     }
@@ -1351,6 +1411,7 @@
     if (tag === 'select') {
       try { target.showPicker(); } catch {}
     } else if (tag === 'input' || tag === 'textarea' || target.isContentEditable) {
+      if (state.enabled && prefs.ownKeyboard && isTypeable(target) && target !== KB.ios) quietIosKeyboard(target);
       try { target.focus({ preventScroll: true }); } catch {}
     }
 
@@ -1590,7 +1651,9 @@
   function showKeyboard() {
     const { target } = hitTest(state.cursorX, state.cursorY);
     const focusable = findFocusableAncestor(target);
+    const quiet = (el) => { if (state.enabled && prefs.ownKeyboard && isTypeable(el)) quietIosKeyboard(el); };
     if (focusable) {
+      quiet(focusable);
       try { focusable.focus({ preventScroll: true }); } catch {}
     } else {
       const inputs = document.querySelectorAll('input, textarea, select, [contenteditable]');
@@ -1600,11 +1663,432 @@
             rect.top >= 0 && rect.left >= 0 &&
             rect.bottom <= window.innerHeight &&
             rect.right <= window.innerWidth) {
+          quiet(input);
           try { input.focus({ preventScroll: true }); } catch {}
           break;
         }
       }
     }
+  }
+
+  // ── Keyboard ──────────────────────────────────────────────────────────────
+  // iOS keeps its own keyboard at the width it chooses, and a web extension cannot change that. So when a text
+  // field is chosen, the pad turns into a keyboard as wide as the lower screen, like the deck of a laptop. The
+  // globe key hands over to the iOS keyboard (dictation, emoji, other alphabets) for that field.
+  const KB = { el: null, rows: null, keys: [], layer: 'abc', shift: 0, field: null, ios: null, open: false,
+    down: new Map(), lastSpace: 0, lastShift: 0, modes: new Map(), pop: null, tick: null };
+  const KB_ROWS = {
+    qwerty: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+    azerty: ['azertyuiop', 'qsdfghjklm', "wxcvbn'"],
+    qwertz: ['qwertzuiopü', 'asdfghjklöä', 'yxcvbnm'],
+    es: ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'],
+  };
+  // (Read when the keyboard is drawn: the language of the page is only known further down.)
+  const kbLetters = () => KB_ROWS[{ fr: 'azerty', de: 'qwertz', es: 'es' }[LANG] || 'qwerty'];
+  const kbNum = () => ['1234567890', `-/:;()${{ fr: '€', de: '€', es: '€', it: '€', nl: '€', ja: '¥', 'zh-Hans': '¥', ko: '₩' }[LANG] || '$'}&@"`, ".,?!'"];
+  const KB_SYM = ['[]{}#%^*+=', '_\\|~<>$£¥•', ".,?!'"];
+  // Held down, a key offers its variants (the first is the key itself).
+  const KB_MORE = { a: 'aàâáäæãå', e: 'eéèêëē', i: 'iîïíì', o: 'oôöóòœõø', u: 'uùûüú', c: 'cçć', n: 'nñń', s: 'sßś', y: 'yÿ', z: 'zžź',
+    "'": "'’‘\"«»", '-': '-–—•', '?': '?¿', '!': '!¡', '.': '.…', '$': '$€£¥₩', '€': '€$£¥', '0': '0°', '"': '"“”„«»', '/': '/\\', '&': '&§' };
+
+  const KB_ICONS = {
+    shift: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M11 3 3 11.5h4.5V18h7v-6.5H19z"/></svg>',
+    shiftOn: '<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M11 3 3 11.5h4.5V18h7v-6.5H19z"/></svg>',
+    lock: '<svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M11 2 3 10.5h4.5V15h7v-4.5H19z"/><path d="M7.5 18.5h7" stroke-linecap="round"/></svg>',
+    back: '<svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M8 4h13v14H8l-6-7z"/><path d="m11.5 8 6 6m0-6-6 6"/></svg>',
+    enter: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4v7a2 2 0 0 1-2 2H5"/><path d="m9 9-4 4 4 4"/></svg>',
+    globe: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M2 10h16M10 2c-3 3.2-3 12.8 0 16m0-16c3 3.2 3 12.8 0 16"/></svg>',
+    left: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 6 9l5 5"/></svg>',
+    right: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"/></svg>',
+  };
+
+  /** A field the keyboard can type into. */
+  function isTypeable(el) {
+    if (!el || el.nodeType !== 1 || el === state.host) return false;
+    if (el.disabled || el.readOnly) return false;
+    const tag = el.localName;
+    if (tag === 'textarea') return true;
+    if (tag === 'input') return /^(text|search|url|tel|email|password|number|)$/i.test(el.type || '');
+    return !!el.isContentEditable;
+  }
+
+  /** The focused element, inside open shadow roots and same-site frames too. */
+  function deepActive() {
+    let a = document.activeElement;
+    for (let i = 0; i < 8 && a; i++) {
+      if (a.shadowRoot && a.shadowRoot.activeElement) { a = a.shadowRoot.activeElement; continue; }
+      if (a.localName === 'iframe') { try { const d = a.contentDocument; if (d && d.activeElement && d.activeElement !== d.body) { a = d.activeElement; continue; } } catch {} }
+      break;
+    }
+    return a;
+  }
+
+  /** Asks iOS not to show its own keyboard for this field (put back when the field is left). */
+  function quietIosKeyboard(el) {
+    if (KB.modes.has(el)) return;
+    KB.modes.set(el, el.getAttribute('inputmode'));
+    el.setAttribute('inputmode', 'none');
+  }
+  function restoreInputModes(keep) {
+    for (const [el, v] of KB.modes) {
+      if (el === keep) continue;
+      if (v === null) el.removeAttribute('inputmode'); else el.setAttribute('inputmode', v);
+      KB.modes.delete(el);
+    }
+  }
+
+  function kbdBuild(panel) {
+    const el = KB.el = document.createElement('div');
+    el.id = 'kbd';
+    el.setAttribute('role', 'group');
+    KB.rows = document.createElement('div'); KB.rows.className = 'rows';
+    el.appendChild(KB.rows);
+    if (haptics.canTick) {
+      const tick = KB.tick = document.createElement('input');
+      tick.type = 'checkbox'; tick.setAttribute('switch', ''); tick.className = 'kbtick';
+      tick.tabIndex = -1; tick.setAttribute('aria-hidden', 'true');
+      el.appendChild(tick);
+    }
+    for (const type of ['click', 'mousedown', 'mouseup', 'input', 'change']) el.addEventListener(type, e => e.stopPropagation());
+    el.addEventListener('pointerdown', kbdDown, { passive: false });
+    el.addEventListener('pointermove', kbdMove, { passive: false });
+    el.addEventListener('pointerup', kbdUp, { passive: false });
+    el.addEventListener('pointercancel', kbdCancel, { passive: false });
+    const guard = (e) => { if (!haptics.ticking()) e.preventDefault(); };
+    el.addEventListener('touchstart', guard, { passive: false });
+    el.addEventListener('touchmove', guard, { passive: false });
+    // The globe key works on the lift of the finger, in touchend: iOS only brings its keyboard up from a real touch.
+    el.addEventListener('touchend', (e) => {
+      const tch = e.changedTouches && e.changedTouches[0];
+      const k = tch && kbdKeyAt(tch.clientX, tch.clientY);
+      if (k && k.id === 'globe' && !KB.pop) useIosKeyboard();
+      guard(e);
+    }, { passive: false });
+    panel.appendChild(el);
+
+    // Choosing a text field (with the pad, or a finger on the page) brings the keyboard; leaving it takes it away.
+    document.addEventListener('focusin', () => {
+      if (!state.enabled || !prefs.ownKeyboard) return;
+      const a = deepActive();
+      if (!isTypeable(a) || a === KB.ios) return;
+      quietIosKeyboard(a);
+      kbdShow(a);
+    }, true);
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        const a = deepActive();
+        if (KB.ios && a !== KB.ios) KB.ios = null;
+        restoreInputModes(KB.open ? a : null);
+        if (!KB.open || a === KB.field) return;
+        if (state.enabled && prefs.ownKeyboard && isTypeable(a) && a !== KB.ios) { quietIosKeyboard(a); kbdShow(a); }
+        else kbdHide();
+      }, 0);
+    }, true);
+  }
+
+  function kbdShow(field) {
+    if (!state.enabled || !KB.el) return;
+    KB.field = field;
+    const numeric = field.localName === 'input' && /^(number|tel)$/i.test(field.type) || /^(numeric|decimal|tel)$/i.test(KB.modes.get(field) || '');
+    if (!KB.open) {
+      KB.layer = numeric ? 'num' : 'abc';
+      KB.open = true;
+      dropTouches([...state.touches.keys()]);
+      state.panel.classList.add('typing');
+      state.keyboardBtn?.classList.add('active');
+      KB.el.classList.toggle('ticks', haptics.ticking());
+    }
+    KB.shift = kbdWantsCap() ? 1 : 0;
+    kbdRender();
+  }
+
+  function kbdHide() {
+    if (!KB.open) return;
+    KB.open = false;
+    kbdClosePop();
+    for (const d of KB.down.values()) clearTimeout(d.timer), clearInterval(d.repeat);
+    KB.down.clear();
+    state.panel.classList.remove('typing');
+    state.keyboardBtn?.classList.remove('active');
+  }
+
+  /** The keyboard button and the four-finger tap: the keyboard comes and goes. */
+  function kbdToggle() {
+    if (KB.open) { kbdHide(); return; }
+    const a = deepActive();
+    if (prefs.ownKeyboard && isTypeable(a)) { quietIosKeyboard(a); kbdShow(a); return; }
+    showKeyboard();
+  }
+
+  function useIosKeyboard() {
+    const f = KB.field;
+    kbdHide();
+    if (!f) return;
+    KB.ios = f;
+    restoreInputModes(null);
+    try { f.blur(); f.focus({ preventScroll: true }); } catch {}
+  }
+
+  // ── Keys ──
+  function kbdRows() {
+    const L = KB.layer, up = KB.shift > 0;
+    const chars = (s) => [...s].map(c => ({ id: 'c', ch: up && L === 'abc' ? c.toUpperCase() : c, more: KB_MORE[c] }));
+    const src = L === 'abc' ? kbLetters() : L === 'num' ? kbNum() : KB_SYM;
+    const r3 = L === 'abc'
+      ? [{ id: 'shift', w: 1.45, fn: true }, ...chars(src[2]), { id: 'back', w: 1.45, fn: true }]
+      : [{ id: L === 'num' ? 'sym' : 'num', label: L === 'num' ? '#+=' : '123', w: 1.45, fn: true }, ...chars(src[2]).map(k => ({ ...k, w: 1.3 })), { id: 'back', w: 1.45, fn: true }];
+    return [
+      chars(src[0]),
+      chars(src[1]),
+      r3,
+      [{ id: L === 'abc' ? 'num' : 'abc', label: L === 'abc' ? '123' : 'ABC', w: 1.4, fn: true },
+        { id: 'globe', w: 1.1, fn: true },
+        { id: 'space', label: t('space'), w: 5 },
+        { id: 'left', w: 1, fn: true }, { id: 'right', w: 1, fn: true },
+        { id: 'enter', w: 1.8, fn: true, blue: true }],
+    ];
+  }
+
+  function kbdRender() {
+    if (!KB.el) return;
+    const rows = kbdRows(), box = KB.rows;
+    box.textContent = '';
+    KB.keys = [];
+    const widest = Math.max(...rows.slice(0, 2).map(r => r.length));
+    rows.forEach((row, ri) => {
+      const line = document.createElement('div');
+      line.className = 'row';
+      // A shorter row of letters sits in the middle, as on a real keyboard.
+      const pad = ri < 2 ? (widest - row.length) / 2 : 0;
+      if (pad > 0) line.appendChild(Object.assign(document.createElement('span'), { className: 'gap', style: `flex-grow:${pad}` }));
+      for (const k of row) {
+        const el = document.createElement('div');
+        el.className = 'k' + (k.fn ? ' fn' : '') + (k.blue ? ' blue' : '') + (k.id === 'space' ? ' space' : '');
+        el.style.flexGrow = String(k.w || 1);
+        if (k.id === 'c') el.textContent = k.ch;
+        else if (k.id === 'shift') { el.innerHTML = KB.shift === 2 ? KB_ICONS.lock : KB.shift ? KB_ICONS.shiftOn : KB_ICONS.shift; el.classList.toggle('lit', KB.shift > 0); }
+        else if (KB_ICONS[k.id]) el.innerHTML = KB_ICONS[k.id];
+        else el.textContent = k.label || '';
+        line.appendChild(el);
+        KB.keys.push({ ...k, el, rect: null });
+      }
+      if (pad > 0) line.appendChild(Object.assign(document.createElement('span'), { className: 'gap', style: `flex-grow:${pad}` }));
+      box.appendChild(line);
+    });
+    KB.rectsAt = 0;
+  }
+
+  /** The key under a point; between keys, the nearest one: there is no dead space on a keyboard. */
+  function kbdKeyAt(x, y) {
+    if (!KB.rectsAt || performance.now() - KB.rectsAt > 1000) { for (const k of KB.keys) k.rect = k.el.getBoundingClientRect(); KB.rectsAt = performance.now(); }
+    let best = null, bd = Infinity;
+    for (const k of KB.keys) {
+      const r = k.rect, dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = k; }
+    }
+    return bd < 40 * 40 ? best : null;
+  }
+
+  function kbdDown(e) {
+    e.preventDefault();
+    try { KB.el.setPointerCapture(e.pointerId); } catch {}
+    const k = kbdKeyAt(e.clientX, e.clientY);
+    if (!k) return;
+    // A second finger lands before the first one lifted: the first key is typed now, in order.
+    for (const [id, d] of KB.down) if (!d.done && d.key.id === 'c') { kbdType(d.key.ch); d.done = true; d.key.el.classList.remove('on'); clearTimeout(d.timer); }
+    const d = { key: k, x0: e.clientX, done: false, timer: null, repeat: null };
+    KB.down.set(e.pointerId, d);
+    k.el.classList.add('on');
+    if (!KB.field || !KB.field.isConnected) return;
+    const hold = (fn) => { fn(); d.timer = setTimeout(() => { d.repeat = setInterval(fn, 70); }, 420); };
+    switch (k.id) {
+      case 'back': d.done = true; hold(() => kbdKey('Backspace', 8, () => kbdExec('delete'))); break;
+      case 'left': d.done = true; hold(() => kbdArrow(-1)); break;
+      case 'right': d.done = true; hold(() => kbdArrow(1)); break;
+      case 'shift': {
+        d.done = true;
+        const now = performance.now();
+        KB.shift = KB.shift === 2 ? 0 : now - KB.lastShift < 320 ? 2 : KB.shift ? 0 : 1;
+        KB.lastShift = now; kbdRender(); break;
+      }
+      case 'num': case 'sym': case 'abc': d.done = true; KB.layer = k.id; kbdRender(); break;
+      case 'c':
+        if (k.more) d.timer = setTimeout(() => kbdOpenPop(d), 380);
+        break;
+    }
+  }
+
+  function kbdMove(e) {
+    const d = KB.down.get(e.pointerId);
+    if (!d) return;
+    e.preventDefault();
+    if (KB.pop && KB.pop.d === d) { kbdPickPop(e.clientX); return; }
+    // Sliding to the next key before lifting types that one, as on iPhone.
+    if (d.done || d.key.id !== 'c') return;
+    const k = kbdKeyAt(e.clientX, e.clientY);
+    if (k && k !== d.key && k.id === 'c') { d.key.el.classList.remove('on'); clearTimeout(d.timer); d.key = k; k.el.classList.add('on'); if (k.more) d.timer = setTimeout(() => kbdOpenPop(d), 380); }
+  }
+
+  function kbdUp(e) {
+    const d = KB.down.get(e.pointerId);
+    if (!d) return;
+    e.preventDefault();
+    KB.down.delete(e.pointerId);
+    clearTimeout(d.timer); clearInterval(d.repeat);
+    d.key.el.classList.remove('on');
+    if (KB.pop && KB.pop.d === d) { const ch = KB.pop.choice; kbdClosePop(); if (ch) kbdType(ch); return; }
+    if (d.done) return;
+    switch (d.key.id) {
+      case 'c': kbdType(d.key.ch); break;
+      case 'space': kbdSpace(); break;
+      case 'enter': kbdEnter(); break;
+    }
+  }
+
+  function kbdCancel(e) {
+    const d = KB.down.get(e.pointerId);
+    if (!d) return;
+    KB.down.delete(e.pointerId);
+    clearTimeout(d.timer); clearInterval(d.repeat);
+    d.key.el.classList.remove('on');
+    if (KB.pop && KB.pop.d === d) kbdClosePop();
+  }
+
+  // The variants of a key, above it: the finger slides to one and lifts.
+  function kbdOpenPop(d) {
+    const up = KB.shift > 0, list = [...d.key.more].map(c => up ? c.toUpperCase() : c);
+    const pop = document.createElement('div');
+    pop.className = 'pop';
+    for (const c of list) pop.appendChild(Object.assign(document.createElement('span'), { textContent: c }));
+    KB.el.appendChild(pop);
+    const kr = d.key.el.getBoundingClientRect(), br = KB.el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const left = Math.max(4, Math.min(br.width - pw - 4, kr.left - br.left + kr.width / 2 - pw / 2));
+    pop.style.left = left + 'px';
+    pop.style.top = Math.max(-ph + 8, kr.top - br.top - ph - 6) + 'px';
+    KB.pop = { el: pop, d, list, choice: list[0], cells: [...pop.children] };
+    kbdPickPop(d.x0);
+  }
+  function kbdPickPop(x) {
+    const p = KB.pop;
+    let i = 0, bd = Infinity;
+    p.cells.forEach((c, j) => { const r = c.getBoundingClientRect(), dx = Math.abs(x - (r.left + r.width / 2)); if (dx < bd) { bd = dx; i = j; } });
+    p.cells.forEach((c, j) => c.classList.toggle('hot', j === i));
+    p.choice = p.list[i];
+  }
+  function kbdClosePop() { if (KB.pop) { KB.pop.el.remove(); KB.pop = null; } }
+
+  // ── Typing into the page ──
+  function kbdTarget() {
+    const f = KB.field;
+    if (!f || !f.isConnected) return null;
+    if (deepActive() !== f) { try { f.focus({ preventScroll: true }); } catch {} }
+    return f;
+  }
+
+  /** A key as the page hears it: keydown (which the page may cancel), the action, keyup. */
+  function kbdKey(key, keyCode, action) {
+    const f = kbdTarget();
+    if (!f) return;
+    const ev = (type) => {
+      const e = new KeyboardEvent(type, { key, code: keyCode >= 65 && keyCode <= 90 ? 'Key' + key.toUpperCase() : key.length === 1 ? '' : key, bubbles: true, cancelable: true, composed: true });
+      try { Object.defineProperty(e, 'keyCode', { get: () => keyCode }); Object.defineProperty(e, 'which', { get: () => keyCode }); } catch {}
+      f.dispatchEvent(e);
+      return e;
+    };
+    const down = ev('keydown');
+    if (!down.defaultPrevented && (key.length === 1 || key === 'Enter')) { if (ev('keypress').defaultPrevented) { ev('keyup'); return; } }
+    if (!down.defaultPrevented) action();
+    ev('keyup');
+    haptics.pulse && haptics.pulse('key');
+  }
+
+  function kbdExec(cmd, value) {
+    const f = KB.field, doc = f.ownerDocument;
+    let ok = false;
+    try { ok = doc.execCommand(cmd, false, value); } catch {}
+    if (ok || !('setRangeText' in f)) return;
+    // Where execCommand does nothing (some fields), the text is changed by hand, and the page told.
+    let s = f.selectionStart ?? f.value.length, e = f.selectionEnd ?? s;
+    if (cmd === 'delete') { if (s === e) { if (s === 0) return; s -= 1; } f.setRangeText('', s, e, 'end'); }
+    else f.setRangeText(value, s, e, 'end');
+    f.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: cmd === 'delete' ? 'deleteContentBackward' : 'insertText', data: cmd === 'delete' ? null : value }));
+  }
+
+  function kbdType(ch) {
+    const code = /^[a-z]$/i.test(ch) ? ch.toUpperCase().charCodeAt(0) : /^[0-9]$/.test(ch) ? ch.charCodeAt(0) : 0;
+    kbdKey(ch, code, () => kbdExec('insertText', ch));
+    if (KB.shift === 1) KB.shift = 0;
+    kbdAfterTyping();
+  }
+
+  function kbdSpace() {
+    const now = performance.now(), before = kbdTextBefore();
+    // Two spaces in a row after a word: a full stop, as on iPhone.
+    if (now - KB.lastSpace < 450 && before && /[\p{L}\p{N}] $/u.test(before)) {
+      kbdKey('Backspace', 8, () => kbdExec('delete'));
+      kbdKey('.', 190, () => kbdExec('insertText', '. '));
+      KB.lastSpace = 0;
+    } else {
+      kbdKey(' ', 32, () => kbdExec('insertText', ' '));
+      KB.lastSpace = now;
+    }
+    if (KB.layer !== 'abc') KB.layer = 'abc';
+    kbdAfterTyping(true);
+  }
+
+  function kbdEnter() {
+    const f = KB.field;
+    if (!f) return;
+    kbdKey('Enter', 13, () => {
+      if (f.localName === 'input') {
+        const form = f.form;
+        if (form) { try { form.requestSubmit ? form.requestSubmit() : form.submit(); } catch {} }
+      } else if (f.localName === 'textarea') kbdExec('insertText', '\n');
+      else kbdExec('insertParagraph');
+    });
+    kbdAfterTyping(true);
+  }
+
+  function kbdArrow(dir) {
+    const f = kbdTarget();
+    if (!f) return;
+    kbdKey(dir < 0 ? 'ArrowLeft' : 'ArrowRight', dir < 0 ? 37 : 39, () => {
+      if ('setSelectionRange' in f && f.selectionStart != null) {
+        const s = f.selectionStart, e = f.selectionEnd, p = s !== e ? (dir < 0 ? s : e) : Math.max(0, Math.min(f.value.length, s + dir));
+        try { f.setSelectionRange(p, p); } catch {}
+      } else {
+        try { f.ownerDocument.getSelection().modify('move', dir < 0 ? 'backward' : 'forward', 'character'); } catch {}
+      }
+    });
+    kbdAfterTyping(true);
+  }
+
+  function kbdTextBefore() {
+    const f = KB.field;
+    if (!f) return null;
+    try {
+      if ('selectionStart' in f && f.selectionStart != null) return f.value.slice(Math.max(0, f.selectionStart - 40), f.selectionStart);
+      const sel = f.ownerDocument.getSelection();
+      if (!sel || !sel.rangeCount) return null;
+      const r = f.ownerDocument.createRange(); r.setStart(f, 0); r.setEnd(sel.anchorNode, sel.anchorOffset);
+      return r.toString().slice(-40);
+    } catch { return null; }
+  }
+
+  /** Capital at the start of a sentence, where the field allows it (as iOS does). */
+  function kbdWantsCap() {
+    const f = KB.field;
+    if (!f || KB.layer !== 'abc') return false;
+    const ac = (f.getAttribute('autocapitalize') || '').toLowerCase();
+    if (ac === 'off' || ac === 'none' || ac === 'characters') return ac === 'characters';
+    if (f.localName === 'input' && !/^(text|search|)$/i.test(f.type || '')) return false;
+    const before = kbdTextBefore();
+    return before !== null && (before === '' || /[.!?…]\s+$/.test(before) || /\n\s*$/.test(before));
+  }
+
+  function kbdAfterTyping(keepLayer) {
+    if (KB.shift !== 2) KB.shift = kbdWantsCap() ? 1 : 0;
+    kbdRender();
   }
 
   // ── Momentum Scrolling ────────────────────────────────────────────────────
@@ -1814,7 +2298,7 @@
 
   // ── Gesture Hint ──────────────────────────────────────────────────────────
   // ── Translations (11 languages, picked from the device language) ─────────
-  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken"}};
+  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste","space":"space"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller","space":"espace"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen","space":"Leerzeichen"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar","space":"espacio"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare","space":"spazio"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません","space":"空白"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음","space":"스페이스"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容","space":"空格"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容","space":"空格"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar","space":"espaço"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken","space":"spatie"}};
   const LANG = (() => {
     for (const l of (navigator.languages || [navigator.language || 'en'])) {
       const t = String(l).toLowerCase();
@@ -2189,8 +2673,8 @@
           try { window.open(link.href, '_blank', 'noopener'); } catch {}
         }
       } else if (n >= 4) {
-        const active = document.activeElement;
-        if (active && isEditableElement(active)) active.blur();
+        const active = deepActive();
+        if (active && isEditableElement(active)) { kbdHide(); active.blur(); }
         else showKeyboard();
         showGestureHint(t('keyboard'));
       }
@@ -2807,6 +3291,7 @@
     if (!state.enabled) return;
     if (byHand !== false) rememberOpen(false);
     closeMenu();
+    kbdHide(); KB.ios = null; restoreInputModes(null);
     state.enabled = false;
     state.autoEnabled = false;
     resetZoom();
@@ -2987,6 +3472,8 @@
       isEnabled,
       get gestures() { return GESTURES; },
       haptics: { get on() { return haptics.on; }, get available() { return haptics.available; }, set: v => haptics.set(v) },
+      // The touch settings, for the userscript and the bookmarklet (the extension has its popup).
+      prefs: { get: () => ({ ...prefs }), set: p => savePrefs(p) },
     };
   } catch (e) {
     console.error('[Foldpad] Initialization failed:', e);
