@@ -6,6 +6,7 @@
 # build : numéro du build TestFlight à publier ; submit=1 : envoyer à Apple (0 : tout préparer et dire ce qui manque) ;
 # name=1 : écrire aussi le nom de la fiche ; withdraw=1 : retirer la version de la vérification (rien d'autre) ;
 # version=1.1 : créer une nouvelle version pour une mise à jour.
+# Les vidéos d'en-tête de holofold/store/creative partent avec la version (envoi, placement, demande).
 name: Holofold - mise en production
 
 on:
@@ -58,8 +59,9 @@ jobs:
       APP_PRICE: "0"
       # Cartes des astres (NASA, USGS : domaine public) et dinosaures (CC0) : du contenu de tiers, dont on a les droits.
       CONTENT_RIGHTS: USES_THIRD_PARTY_CONTENT
-      # Pas de vidéo d'en-tête pour cette app.
-      ASSETS_DIR: none
+      # Les vidéos d'en-tête et des résultats de recherche (iOS 27), par langue de la fiche : envoyées dans la
+      # bibliothèque, puis placées sur la version (et jointes à la demande de vérification) quand elle est modifiable.
+      ASSETS_DIR: holofold/store/creative
     steps:
       - uses: actions/checkout@v5
       - name: Réglages de cet envoi
@@ -92,6 +94,13 @@ jobs:
         run: |
           set -o pipefail
           MODE=apply APP=holofold python3 tools/asc_meta.py 2>&1 | tee meta.txt
+      - name: Vidéos d'en-tête dans la bibliothèque
+        if: env.WITHDRAW != '1'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p out
+          MODE=upload python3 clapet/tools/asc_assets.py 2>&1 | tee creative.txt
       - name: Version, captures, build, puis envoi si demandé
         run: |
           set -o pipefail
@@ -104,4 +113,5 @@ jobs:
           path: |
             meta.txt
             release.txt
+            creative.txt
           if-no-files-found: ignore

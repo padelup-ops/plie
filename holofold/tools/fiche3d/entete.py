@@ -27,6 +27,9 @@ LANG = sys.argv[2]
 KIND = sys.argv[3]
 W, H = (3840, 1646) if KIND == "header" else (2400, 1600)
 FPS, DUR = 30, 12.0
+# La vidéo commence une seconde après le fondu qui referme la boucle : sa première image et son image d'affiche
+# montrent un seul objet, net, et non le mélange des deux.
+START = 1.0
 
 TEXT = {
     "fr": {"lines": ["Comme un hologramme,", "dans le pli de votre écran"], "badge": "Conçue spécialement pour l’iPhone Duo"},
@@ -128,6 +131,7 @@ NAMES = sorted(n for n in os.listdir(FRAMES) if n.startswith("tel-") and n.endsw
 
 def render(index):
     """L'image `index` du film (les images du téléphone peuvent être moins nombreuses pendant un essai)."""
+    index = (index + int(START * FPS)) % int(DUR * FPS)
     name = NAMES[min(len(NAMES) - 1, round(index * len(NAMES) / (DUR * FPS)))] if len(NAMES) < DUR * FPS else NAMES[index]
     phone = Image.open(os.path.join(FRAMES, name)).convert("RGBA")
     k = PHONE["height"] / phone.height
