@@ -1,46 +1,67 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Foldpad</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; min-width: 260px; font: 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background: #1c1c1f; color: #fff; }
+    body { margin: 0; padding: 14px 16px 16px; min-width: 290px; font: 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background: #1c1c1f; color: #fff; -webkit-font-smoothing: antialiased; }
     h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
-    .row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-    label { flex: 1; font-size: 13px; color: rgba(255,255,255,0.7); }
-    button#toggle { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #0a84ff; color: #fff; font: inherit; font-weight: 600; }
+    h4 { margin: 18px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.45); }
+    .row { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+    .row + .row { border-top: 1px solid rgba(255,255,255,.07); }
+    .slider { flex-wrap: wrap; padding: 6px 0 8px; gap: 4px 12px; }
+    .slider label { flex: 1 1 auto; }
+    .slider input { flex: 1 1 100%; margin: 0; }
+    label { flex: 1; font-size: 13px; color: rgba(255,255,255,.82); }
+    .val { font-size: 12px; color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
+    button#toggle { width: 100%; padding: 10px; border: none; border-radius: 10px; background: #0a84ff; color: #fff; font: inherit; font-weight: 600; }
     button#toggle.on { background: #3a3a3c; }
-    input[type=range] { flex: 1; accent-color: #0a84ff; }
-    .speed-label { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
-    input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; }
+    button#toggle:disabled { opacity: .4; }
+    input[type=range] { accent-color: #0a84ff; height: 22px; }
+    input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; flex: none; }
     .beta { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
     #wideSiteRow { display: none; }
-    #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 0; }
+    #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 10px 0 0; }
+    #note:empty { display: none; }
+    #reset { margin-top: 14px; padding: 0; border: none; background: none; color: #0a84ff; font: inherit; font-size: 13px; }
   </style>
 </head>
 <body>
   <h3>Foldpad</h3>
-  <div class="row"><button id="toggle">Activer le pavé</button></div>
-  <div class="row">
-    <label for="speed">Vitesse</label>
-    <input type="range" id="speed" min="1" max="3" step="0.5" value="1.5">
-    <span class="speed-label" id="speedVal">1.5×</span>
-  </div>
-  <div class="row" id="hapticsRow">
-    <label for="haptics">Retour haptique</label>
-    <input type="checkbox" id="haptics" checked>
-  </div>
-  <div class="row" id="wideRow">
-    <label for="wide">Pleine largeur · écran avant <span class="beta">bêta</span></label>
-    <input type="checkbox" id="wide">
-  </div>
-  <div class="row" id="wideSiteRow">
-    <label for="wideSite">… sur ce site</label>
-    <input type="checkbox" id="wideSite" checked>
-  </div>
+  <button id="toggle" data-t="on"></button>
   <p id="note"></p>
+
+  <h4 data-t="touch"></h4>
+  <div class="row slider">
+    <label for="speed" data-t="cursor"></label><span class="val" id="speedVal"></span>
+    <input type="range" id="speed" min="0.5" max="4" step="0.25">
+  </div>
+  <div class="row slider">
+    <label for="scrollSpeed" data-t="scroll"></label><span class="val" id="scrollSpeedVal"></span>
+    <input type="range" id="scrollSpeed" min="0.4" max="3" step="0.1">
+  </div>
+  <div class="row"><label for="naturalScroll" data-t="natural"></label><input type="checkbox" id="naturalScroll"></div>
+  <div class="row"><label for="momentum" data-t="momentum"></label><input type="checkbox" id="momentum"></div>
+  <div class="row"><label for="pinchZoom" data-t="pinch"></label><input type="checkbox" id="pinchZoom"></div>
+  <div class="row slider">
+    <label for="doubleClickMs" data-t="dbl"></label><span class="val" id="doubleClickMsVal"></span>
+    <input type="range" id="doubleClickMs" min="180" max="800" step="20">
+  </div>
+  <div class="row slider">
+    <label for="longPressMs" data-t="long"></label><span class="val" id="longPressMsVal"></span>
+    <input type="range" id="longPressMs" min="250" max="1200" step="50">
+  </div>
+
+  <h4 data-t="pad"></h4>
+  <div class="row"><label for="stayOpen" data-t="stay"></label><input type="checkbox" id="stayOpen"></div>
+  <div class="row"><label for="effects" data-t="effects"></label><input type="checkbox" id="effects"></div>
+  <div class="row" id="hapticsRow"><label for="haptics" data-t="haptics"></label><input type="checkbox" id="haptics" checked></div>
+  <div class="row" id="wideRow"><label for="wide"><span data-t="wide"></span> <span class="beta" data-t="beta"></span></label><input type="checkbox" id="wide"></div>
+  <div class="row" id="wideSiteRow"><label for="wideSite" data-t="wideSite"></label><input type="checkbox" id="wideSite" checked></div>
+
+  <button id="reset" data-t="reset"></button>
   <script src="popup.js"></script>
 </body>
 </html>

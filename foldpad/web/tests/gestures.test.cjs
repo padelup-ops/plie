@@ -38,22 +38,30 @@ const TICK = process.env.TICK === '1';
 
   const cursor = () => page.evaluate(() => { const c = window.__dpShadow.getElementById('cursor'); const r = c.getBoundingClientRect(); const s = getComputedStyle(c); return { x: r.left, y: r.top, display: s.display }; });
 
+  // Moves the cursor to (tx, ty) in one continuous slide: it starts with a small step aside, so the touch is a
+  // movement from the start (never a tap, never a long press, however slow the test machine is).
   async function moveCursorTo(tx, ty) {
-    for (let iter = 0; iter < 40; iter++) {
-      const c = await cursor();
-      // svg tip is at the box top-left (allow transform-scale slop)
-      const dx = tx - c.x, dy = ty - c.y;
-      if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return true;
-      let x = pad[0], y = pad[1];
-      await touch('touchStart', [[x, y]]);
-      const steps = 10;
-      const sx = Math.max(-6, Math.min(6, dx / 1.5 / steps)), sy = Math.max(-6, Math.min(6, dy / 1.5 / steps));
-      for (let i = 0; i < steps; i++) { x += sx; y += sy; await touch('touchMove', [[x, y]]); await sleep(16); }
-      await touch('touchEnd', []);
-      await sleep(350); // avoid double-tap-drag window
+    let x = pad[0], y = pad[1], ok = false;
+    await touch('touchStart', [[x, y]]);
+    for (const k of [12, -12]) { x += k; await touch('touchMove', [[x, y]]); await sleep(16); }
+    for (let i = 0; i < 120; i++) {
+      const c = await cursor(), dx = tx - c.x, dy = ty - c.y;
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3) { ok = true; break; }
+      // Keep the finger on the pad: past its edge, lift and start again from the middle.
+      if (x < panel.left + 20 || x > panel.left + panel.w - 20 || y < panel.top + 60 || y > panel.top + panel.h - 20) {
+        await touch('touchEnd', []); await sleep(350);
+        x = pad[0]; y = pad[1];
+        await touch('touchStart', [[x, y]]);
+        for (const k of [12, -12]) { x += k; await touch('touchMove', [[x, y]]); await sleep(16); }
+        continue;
+      }
+      x += Math.max(-6, Math.min(6, dx / 2)); y += Math.max(-6, Math.min(6, dy / 2));
+      await touch('touchMove', [[x, y]]); await sleep(16);
     }
-    return false;
+    await touch('touchEnd', []); await sleep(350); // avoid double-tap-drag window
+    return ok;
   }
+  const glideTo = moveCursorTo;
   const tap = async () => { await touch('touchStart', [[pad[0], pad[1]]]); await sleep(40); await touch('touchEnd', []); await sleep(350); };
   const rectOf = sel => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, w: r.width }; }, sel);
   const ensureVisible = async sel => { await page.evaluate(s => { const el = document.querySelector(s); const r = el.getBoundingClientRect(); window.scrollBy(0, r.top - 120); }, sel); await sleep(100); };
@@ -326,15 +334,15 @@ const TICK = process.env.TICK === '1';
   await touch('touchEnd', []); await sleep(1200);
   check('3-finger swipe up → top of page', (await page.evaluate(() => scrollY)) < 4);
 
-  // 3-finger swipe left → history.back ; edge swipe from right → forward
+  // 3-finger swipe right → history.back (as on a Mac) ; edge swipe from right → forward
   await page.evaluate(() => { location.hash = 'h1'; }); await sleep(50);
   await page.evaluate(() => { location.hash = 'h2'; }); await sleep(50);
   await resetTaps();
   const threeX = dx => [[pad[0] - 40 + dx, pad[1]], [pad[0] + dx, pad[1]], [pad[0] + 40 + dx, pad[1]]];
   await touch('touchStart', threeX(0));
-  for (let i = 1; i <= 10; i++) { await touch('touchMove', threeX(-9 * i)); await sleep(16); }
+  for (let i = 1; i <= 10; i++) { await touch('touchMove', threeX(9 * i)); await sleep(16); }
   await touch('touchEnd', []); await sleep(300);
-  check('3-finger swipe left → back', (await page.evaluate(() => location.hash)) === '#h1');
+  check('3-finger swipe right → back', (await page.evaluate(() => location.hash)) === '#h1');
   await resetTaps();
   const tr = panel.left + panel.w;
   const edge = dx => [[tr - 10 + dx, pad[1] - 20], [tr - 12 + dx, pad[1] + 20]];
@@ -362,6 +370,98 @@ const TICK = process.env.TICK === '1';
   check('4-finger swipe down → hides Foldpad', !(await page.evaluate(() => window.__foldpad.isEnabled())));
   await page.evaluate(() => window.__foldpad.enable()); await sleep(300);
 
+  // ───────── From the first tests on a real phone ─────────
+  // Two fingers one above the other, the lower one late and wobbling: still a scroll, never a zoom.
+  await page.evaluate(() => { document.body.style.zoom = ''; window.scrollTo(0, 0); }); await sleep(100);
+  await resetTaps();
+  await moveCursorTo(20, 60);
+  await resetTaps();
+  for (const [name, gap, late] of [['one above the other, late', 35, 2], ['side by side, close', 0, 1]]) {
+    const z0 = await page.evaluate(() => document.body.style.zoom || '1');
+    await page.evaluate(() => window.scrollTo(0, 0)); await sleep(80);
+    const y0 = await page.evaluate(() => scrollY);
+    let ya = pad[1] + 40, yb = pad[1] + 40 + gap;
+    const xa = pad[0] - (gap ? 0 : 16), xb = pad[0] + (gap ? 4 : 16);
+    await touch('touchStart', [[xa, ya], [xb, yb]]);
+    for (let i = 0; i < 14; i++) {
+      ya -= 10; if (i >= late) yb -= 10;
+      const wob = (i % 3 - 1) * 3;
+      await touch('touchMove', [[xa + wob, ya], [xb - wob, yb + wob]]);
+      await sleep(16);
+    }
+    await touch('touchEnd', []); await sleep(120);
+    const z1 = await page.evaluate(() => document.body.style.zoom || '1');
+    const y1 = await page.evaluate(() => scrollY);
+    check(`two-finger scroll (${name}, wobbling) scrolls`, y1 - y0 > 60, `delta=${y1 - y0}`);
+    check(`…and does not zoom (${name})`, z1 === z0, `zoom ${z0} → ${z1}`);
+    await resetTaps();
+  }
+  await page.evaluate(() => window.scrollTo(0, 0)); await sleep(100);
+
+  // A finger whose lift never came (Safari lost it): the next touch is not stuck with it.
+  await resetTaps();
+  {
+    await page.evaluate(() => {
+      const tp = window.__dpShadow.getElementById('trackpad'), r = tp.getBoundingClientRect();
+      tp.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, clientX: r.left + 30, clientY: r.bottom - 30, bubbles: true, cancelable: true, composed: true, pointerType: 'touch' }));
+    });
+    const c0 = await cursor();
+    let x = pad[0], y = pad[1];
+    await touch('touchStart', [[x, y]]);
+    for (let i = 0; i < 10; i++) { x += 5; await touch('touchMove', [[x, y]]); await sleep(16); }
+    await touch('touchEnd', []); await sleep(120);
+    const c1 = await cursor();
+    check('a lost finger does not freeze the pad', c1.x - c0.x > 30, `moved=${Math.round(c1.x - c0.x)}`);
+  }
+
+  // Right click where the page has no menu of its own: the pad shows one, at the cursor.
+  await resetTaps();
+  await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }; });
+  await ensureVisible('#lnk');
+  r = await rectOf('#lnk');
+  await moveCursorTo(r.l + 20, r.y);
+  await resetTaps();
+  await multiTap(2); await sleep(150);
+  const menuInfo = () => page.evaluate(() => {
+    const m = window.__dpShadow.getElementById('menu');
+    if (!m || !m.classList.contains('open')) return null;
+    return [...m.querySelectorAll('.item')].map(e => { const b = e.getBoundingClientRect(); return { t: e.textContent, x: b.left + 24, y: b.top + b.height / 2, hot: e.classList.contains('hot') }; });
+  });
+  let items = await menuInfo();
+  check('two-finger tap on a link → menu', !!items && items.some(i => /Open Link/.test(i.t)) && items.some(i => /Copy Link/.test(i.t)) && items.some(i => /Back/.test(i.t)), JSON.stringify(items && items.map(i => i.t)));
+  if (items) {
+    const copy = items.find(i => /Copy Link/.test(i.t));
+    await glideTo(copy.x, copy.y);
+    items = await menuInfo();
+    check('the cursor lights the item under it', !!items && items.find(i => /Copy Link/.test(i.t)).hot);
+    await tap();
+    check('a tap chooses it (link copied)', /#target$/.test(String(await page.evaluate(() => window.__copied))), String(await page.evaluate(() => window.__copied)));
+    check('…and the menu closes', !(await menuInfo()));
+  }
+  // A text field: cut / copy / paste / select all; a tap beside the menu closes it without clicking the page.
+  await resetTaps();
+  await ensureVisible('#txt');
+  await page.evaluate(() => { const f = document.querySelector('#txt'); f.value = 'hello world'; f.focus(); f.setSelectionRange(0, 5); });
+  r = await rectOf('#txt');
+  await moveCursorTo(r.l + 30, r.y);
+  await resetTaps();
+  await multiTap(2); await sleep(150);
+  items = await menuInfo();
+  check('right click in a text field → Cut / Copy / Paste', !!items && ['Cut', 'Copy', 'Paste', 'Select All'].every(k => items.some(i => i.t === k)), JSON.stringify(items && items.map(i => i.t)));
+  if (items) {
+    const cut = items.find(i => i.t === 'Cut');
+    await glideTo(cut.x, cut.y);
+    await tap();
+    const v = await page.evaluate(() => document.querySelector('#txt').value);
+    check('Cut takes the selected text out', v === ' world', `value=${JSON.stringify(v)}`);
+  }
+  await resetTaps();
+  await multiTap(2); await sleep(150);
+  check('the menu opens again', !!(await menuInfo()));
+  await glideTo(20, 60);
+  await tap();
+  check('a tap away from the menu closes it', !(await menuInfo()));
+
   if (SHOT) {
     await page.evaluate(() => window.scrollTo(0, 0)); await sleep(100);
     await moveCursorTo(200, 200);
@@ -377,6 +477,27 @@ const TICK = process.env.TICK === '1';
   check('disable restores padding & hover attrs', after.pad === '' && after.hov === 0, JSON.stringify(after));
   const tb = await page.evaluate(() => { const t = window.__dpShadow.getElementById('toggle-btn'); const s = getComputedStyle(t); return s.opacity !== '0' && s.pointerEvents !== 'none'; });
   check('toggle button available when disabled', tb);
+
+  // The pad stays open from one page to the next, until it is closed by hand.
+  await page.evaluate(() => window.__foldpad.enable()); await sleep(200);
+  await page.reload(); await sleep(600);
+  check('opened by hand, it is still open on the next page', await page.evaluate(() => window.__foldpad.isEnabled()));
+  await page.evaluate(() => window.__foldpad.disable()); await sleep(100);
+  await page.reload(); await sleep(600);
+  check('closed by hand, it stays closed on the next page', !(await page.evaluate(() => window.__foldpad.isEnabled())));
+
+  // The person's settings: pinch zoom turned off → two fingers apart do not zoom.
+  await page.evaluate(() => localStorage.setItem('foldpad:prefs', JSON.stringify({ pinchZoom: false })));
+  await page.reload(); await sleep(400);
+  await page.evaluate(() => window.__foldpad.enable()); await sleep(400);
+  {
+    let d = 40;
+    await touch('touchStart', [[pad[0] - d, pad[1]], [pad[0] + d, pad[1]]]);
+    for (let i = 0; i < 10; i++) { d += 6; await touch('touchMove', [[pad[0] - d, pad[1]], [pad[0] + d, pad[1]]]); await sleep(16); }
+    await touch('touchEnd', []); await sleep(200);
+    check('setting: pinch zoom off', (await page.evaluate(() => document.body.style.zoom || '1')) === '1');
+  }
+  await page.evaluate(() => { localStorage.removeItem('foldpad:prefs'); window.__foldpad.disable(); });
 
   if (TICK) check('tick: the page never sees the switch (no click, input or change leaks out)', (await page.evaluate(() => window.__leaks)) === 0, `leaks=${await page.evaluate(() => window.__leaks)}`);
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));

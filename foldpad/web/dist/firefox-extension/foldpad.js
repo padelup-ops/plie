@@ -67,8 +67,11 @@
     twoFingerTap: { maxDuration: 300, maxDistance: 10 },
     twoFingerDoubleTap: { windowMs: 350, maxDistance: 30 },
     scroll: { lockThresholdPx: 12, lockRatio: 2 },
-    pinch: { thresholdRatio: 0.08 },
-    rotate: { thresholdDeg: 15 },
+    // A pinch needs the gap between the fingers to change by this much, and more than the pair has travelled.
+    // With one finger still, the gap must change more: a finger that lands or starts a little late is not a pinch.
+    pinch: { minSpreadPx: 18, oneFingerSpreadPx: 32 },
+    // A rotation must be clear: the fingers draw an arc this long and turn this far.
+    rotate: { thresholdDeg: 20, minArcPx: 20 },
     edgeSwipe: { startZonePx: 24, triggerDistancePx: 80 },
 
     // 3-finger gestures
@@ -170,16 +173,66 @@
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-  const getSpeed = () => {
-    try { return parseFloat(localStorage.getItem('foldpad:speed')) || CONFIG.speedDefault; }
-    catch { return CONFIG.speedDefault; }
+  // ── Settings ──────────────────────────────────────────────────────────────
+  // The person's own touch settings. One set for every site: they live in the extension's storage (and in
+  // localStorage where the script runs without the extension: userscript, bookmarklet). The popup writes them,
+  // every open page follows at once.
+  const PREF_DEFAULTS = {
+    speed: CONFIG.speedDefault, // cursor speed
+    scrollSpeed: 1,             // two-finger scrolling, × the movement of the fingers
+    naturalScroll: true,        // the content follows the fingers, as on iPhone and Mac
+    momentum: true,             // the page glides on after a flick
+    pinchZoom: true,            // two fingers apart / together zoom the page
+    doubleClickMs: 300,         // time allowed between the taps of a double click
+    longPressMs: 450,           // hold that makes a right click, or picks up for a drag
+    effects: true,              // the dots light up under the finger
+    stayOpen: true,             // the pad stays open from one page to the next
   };
+  const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200] };
+  const prefs = { ...PREF_DEFAULTS };
+  const extApi = globalThis.browser ?? globalThis.chrome;
+  const extStore = (() => { try { return extApi?.storage?.local || null; } catch { return null; } })();
 
-  const setSpeed = (v) => {
-    try { localStorage.setItem('foldpad:speed', String(v)); } catch {}
-    state.speed = v;
-    updateSpeedButton();
-  };
+  /** Takes in a set of settings (from storage, the popup or the pad itself), checked one by one. */
+  function takePrefs(v) {
+    if (!v || typeof v !== 'object') return false;
+    let changed = false;
+    for (const k of Object.keys(PREF_DEFAULTS)) {
+      if (!(k in v)) continue;
+      let x = v[k];
+      if (typeof PREF_DEFAULTS[k] === 'boolean') { if (typeof x !== 'boolean') continue; }
+      else { x = Number(x); if (!Number.isFinite(x)) continue; const r = PREF_RANGES[k]; if (r) x = clamp(x, r[0], r[1]); }
+      if (prefs[k] !== x) { prefs[k] = x; changed = true; }
+    }
+    if (changed) applyPrefs();
+    return changed;
+  }
+
+  function applyPrefs() {
+    GESTURES.doubleTap.windowMs = GESTURES.tripleTap.windowMs = prefs.doubleClickMs;
+    GESTURES.dragTapHold.windowMs = Math.max(prefs.doubleClickMs + 50, 350);
+    GESTURES.longPress.minDuration = prefs.longPressMs;
+    state.speed = prefs.speed;
+    if (state.speedBtn) updateSpeedButton();
+    if (state.shadow) fx.effects(prefs.effects);
+  }
+
+  function savePrefs(patch) {
+    if (!takePrefs(patch)) return;
+    try { localStorage.setItem('foldpad:prefs', JSON.stringify(prefs)); } catch {}
+    try { extStore?.set({ prefs: { ...prefs } }); } catch {}
+  }
+
+  // Before the extension's storage answers, the last settings seen on this site (or the old per-site speed).
+  try {
+    const kept = JSON.parse(localStorage.getItem('foldpad:prefs') || 'null');
+    if (kept) takePrefs(kept);
+    else { const s = parseFloat(localStorage.getItem('foldpad:speed')); if (s) takePrefs({ speed: s }); }
+  } catch {}
+  applyPrefs();
+
+  const getSpeed = () => prefs.speed;
+  const setSpeed = (v) => savePrefs({ speed: v });
 
   const cycleSpeed = () => {
     const idx = CONFIG.speedSteps.indexOf(state.speed);
@@ -213,15 +266,16 @@
     * { box-sizing: border-box; }
     button { font: inherit; }
 
-    /* Panel — light frosted glass */
+    /* Panel — frosted glass laid over the page. The page goes on under it: just past the fold it still shows,
+       softened, as if the screen ran on; further down it melts into the frost. */
     #panel {
       pointer-events: none;
       position: fixed;
       left: 0; right: 0; bottom: 0;
       height: var(--panel-height, 0px);
-      background: linear-gradient(180deg, rgba(160,160,170,.42), rgba(112,112,122,.52));
-      backdrop-filter: blur(34px) saturate(170%);
-      -webkit-backdrop-filter: blur(34px) saturate(170%);
+      background: linear-gradient(180deg, rgba(128,128,138,.3) 0%, rgba(128,128,138,.44) 40%, rgba(110,110,120,.62) 100%);
+      backdrop-filter: blur(12px) saturate(165%);
+      -webkit-backdrop-filter: blur(12px) saturate(165%);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       border-top-left-radius: 26px;
       border-top-right-radius: 26px;
@@ -229,9 +283,11 @@
       display: flex;
       flex-direction: column;
       transform: translate3d(0, var(--panel-height, 0px), 0);
-      transition: transform .38s cubic-bezier(.2,.9,.25,1.05), opacity .25s;
+      /* Closed, the panel is not drawn at all (its frosted glass costs the GPU even off screen). */
+      visibility: hidden;
+      transition: transform .38s cubic-bezier(.2,.9,.25,1.05), opacity .25s, visibility 0s .4s;
       box-shadow:
-        inset 0 0 70px rgba(0,0,0,.34),
+        inset 0 -60px 80px -40px rgba(0,0,0,.3),
         inset 0 1px 0 rgba(255,255,255,.55),
         0 -1px 0 rgba(255,255,255,.6);
     }
@@ -241,13 +297,14 @@
       background: rgba(255,255,255,.6);
       pointer-events: none;
     }
-    #panel.visible { pointer-events: auto; transform: translate3d(0, 0, 0); opacity: 1; }
+    #panel.visible { pointer-events: auto; transform: translate3d(0, 0, 0); opacity: 1; visibility: visible; transition-delay: 0s; }
+    #panel.instant { transition: none !important; }
 
     @media (prefers-color-scheme: dark) {
       #panel {
-        background: linear-gradient(180deg, rgba(60,60,68,.35), rgba(45,45,52,.30));
+        background: linear-gradient(180deg, rgba(38,38,44,.12) 0%, rgba(38,38,44,.38) 40%, rgba(30,30,36,.62) 100%);
         box-shadow:
-          inset 0 0 60px rgba(0,0,0,.45),
+          inset 0 -60px 80px -40px rgba(0,0,0,.5),
           inset 0 1px 0 rgba(255,255,255,.12),
           0 -1px 0 rgba(255,255,255,.15);
       }
@@ -255,7 +312,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      #panel { transition: transform .25s ease-in, opacity .2s; }
+      #panel { transition: transform .25s ease-in, opacity .2s, visibility 0s .3s; }
     }
 
     /* Top Bar — liquid glass capsules */
@@ -274,8 +331,7 @@
       align-items: center;
       justify-content: center;
       background: rgba(255,255,255,.42);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      /* No blur of its own: the panel under it is already frosted glass, a second blur would only cost. */
       border-radius: 999px;
       box-shadow:
         inset 0 1px 0 rgba(255,255,255,.85),
@@ -412,7 +468,37 @@
       }
       #toggle-btn:active { background: rgba(255,255,255,.12); }
     }
-    #toggle-btn.hidden { opacity: 0; pointer-events: none; transform: scale(0.8); transition: all 0.2s; }
+    #toggle-btn.hidden { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.8); transition: all 0.2s; }
+
+    /* Context menu */
+    #menu {
+      display: none;
+      position: fixed; z-index: 2147483646;
+      pointer-events: auto;
+      min-width: 210px; max-width: min(300px, calc(100vw - 16px));
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(246,246,248,.97);
+      color: #1c1c1e;
+      font-size: 15px; line-height: 1;
+      box-shadow: 0 0 0 .5px rgba(0,0,0,.16), 0 12px 34px rgba(0,0,0,.24);
+      user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #menu.open { display: block; animation: menu-in .12s ease-out; }
+    @keyframes menu-in { from { opacity: 0; transform: scale(.97); } }
+    #menu .item {
+      height: 34px; padding: 0 12px; border-radius: 7px;
+      display: flex; align-items: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #menu .item.hot { background: #0a84ff; color: #fff; }
+    #menu .item.off { opacity: .32; }
+    #menu .sep { height: 1px; margin: 5px 10px; background: rgba(0,0,0,.1); }
+    @media (prefers-color-scheme: dark) {
+      #menu { background: rgba(44,44,48,.97); color: #f2f2f7; box-shadow: 0 0 0 .5px rgba(255,255,255,.14), 0 12px 34px rgba(0,0,0,.5); }
+      #menu .sep { background: rgba(255,255,255,.12); }
+    }
 
     /* Ripple (for click feedback on cursor) */
     #ripple {
@@ -444,10 +530,11 @@
       font-weight: 500;
       white-space: nowrap;
       opacity: 0;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      visibility: hidden;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s .2s;
       box-shadow: 0 4px 16px rgba(0,0,0,.2);
     }
-    #gesture-hint.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #gesture-hint.show { opacity: 1; visibility: visible; transition-delay: 0s; transform: translateX(-50%) translateY(0); }
     @media (prefers-color-scheme: dark) {
       #gesture-hint { background: rgba(250,250,255,.9); color: #1c1c1e; }
     }
@@ -602,7 +689,19 @@
     trackpad.addEventListener('pointerdown', onPointerDown, { passive: false });
     trackpad.addEventListener('pointermove', onPointerMove, { passive: false });
     trackpad.addEventListener('pointerup', onPointerUp, { passive: false });
-    trackpad.addEventListener('pointercancel', onPointerUp, { passive: false });
+    trackpad.addEventListener('pointercancel', onPointerCancel, { passive: false });
+    // Safari sometimes never sends the lift of a finger (a system gesture took the touch, the page went away…).
+    // The touch events say which fingers are really on the glass: any other one is let go.
+    for (const type of ['touchstart', 'touchend', 'touchcancel']) {
+      window.addEventListener(type, (e) => {
+        if (!state.touches.size) return;
+        // Looked at once the pointer events of this same touch have been handled.
+        const live = Array.from(e.touches || [], t => [t.clientX, t.clientY]), at = performance.now();
+        setTimeout(() => sweepTouches(live, at), 0);
+      }, { capture: true, passive: true });
+    }
+    window.addEventListener('pagehide', () => dropTouches([...state.touches.keys()]));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) dropTouches([...state.touches.keys()]); });
     // Prevent browser from handling touches. With the native tick, the touch must reach the switch untouched
     // (cancelling touchstart turns its tracking off): \`touch-action: none\` then keeps the page still by itself.
     const guard = (e) => { if (!haptics.ticking()) e.preventDefault(); };
@@ -754,7 +853,7 @@
   }
 
   const fxWave = (x, y, strength, kind = 'ring') => {
-    if (CONFIG.reducedMotion) return;
+    if (CONFIG.reducedMotion || !prefs.effects) return;
     fxs.waves.push({ x, y, t: performance.now(), strength, kind });
     if (fxs.waves.length > 12) fxs.waves.shift();
     ensureRenderLoop();
@@ -763,6 +862,7 @@
   // Called from the pointer handlers and the gestures.
   const fx = {
     down(id, clientX, clientY) {
+      if (!prefs.effects) return;
       const { x, y } = clientToTrackpad(clientX, clientY, true);
       fxs.fingers.set(id, { x, y, sx: x, sy: y, x0: x, y0: y, vx: 0, vy: 0, on: true, power: 0, press: 0, pressV: 9, t: performance.now() });
       fxs.last.x = x; fxs.last.y = y;
@@ -790,7 +890,7 @@
       if (kind !== 'click') setTimeout(() => fxWave(fxs.last.x, fxs.last.y, 0.55), 90);
     },
     /** A long press is armed: a ring closes around the finger in `ms`. */
-    hold(id, ms) { if (!CONFIG.reducedMotion) fxs.hold = { id, t: performance.now(), ms }; ensureRenderLoop(); },
+    hold(id, ms) { if (!CONFIG.reducedMotion && prefs.effects) fxs.hold = { id, t: performance.now(), ms }; ensureRenderLoop(); },
     holdDone() { fxs.hold = null; fxWave(fxs.last.x, fxs.last.y, 0.9); },
     /** Two fingers slide the sheet (scroll); the momentum keeps calling this. */
     slide(dx, dy) { fxs.drift.x += dx; fxs.drift.y += dy; ensureRenderLoop(); },
@@ -810,6 +910,12 @@
       ensureRenderLoop();
     },
     spawnRippleAt(x, y) { fxWave(x, y, 0.9); },
+    /** The person turned the lights under the finger on or off (settings). */
+    effects(on) {
+      if (on) { fxs.still = false; ensureRenderLoop(); return; }
+      if (fxs.raf) { cancelAnimationFrame(fxs.raf); fxs.raf = null; }
+      paintStill();
+    },
     reset() {
       fxs.fingers.clear(); fxs.waves = []; fxs.hold = null; fxs.tint = fxs.tintTo = 0;
       fxs.grab.s = fxs.grab.ts = 1; fxs.grab.a = fxs.grab.ta = 0;
@@ -819,8 +925,16 @@
 
   function ensureRenderLoop() {
     if (fxs.raf) return;
+    // Effects off: the dots stay as they are, nothing is drawn while the fingers move.
+    if (!prefs.effects) { if (!fxs.still) paintStill(); return; }
+    fxs.still = false;
     fxs.time = performance.now();
     fxs.raf = requestAnimationFrame(renderFX);
+  }
+
+  function paintStill() {
+    fx.reset(); fxs.shown = 1; fxs.drift.x = fxs.drift.y = 0; fxs.still = true;
+    try { drawFX(performance.now(), 0.016); } catch {}
   }
 
   function renderFX(now) {
@@ -1199,7 +1313,9 @@
     dispatchSynthetic(target, 'mouseup', { buttons: 0, button: btn }, view);
 
     if (isRightClick) {
-      dispatchSynthetic(target, 'contextmenu', { buttons: 0, button: 2, bubbles: true, cancelable: true }, view);
+      const evt = dispatchSynthetic(target, 'contextmenu', { buttons: 0, button: 2, bubbles: true, cancelable: true }, view);
+      // The page did not take the right click for itself: the pad shows its own menu, as a computer would.
+      if (!evt || !evt.defaultPrevented) openMenu(target);
       return;
     }
 
@@ -1229,6 +1345,213 @@
     }
 
     triggerCursorClick(isRightClick ? 'right' : isMiddleClick ? 'middle' : 'click');
+  }
+
+  // ── Context menu ──────────────────────────────────────────────────────────
+  // What a right click opens on a computer: the actions that fit what is under the cursor (a link, a picture, a
+  // text field, selected text), then back / forward / reload. It is driven like the rest of the page: the cursor
+  // lights an item, a tap on the pad chooses it. A finger straight on the menu works too.
+  const menu = { el: null, items: [], hot: -1, snap: null };
+
+  function isTextField(el) {
+    if (!el || !el.tagName) return false;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'textarea') return true;
+    if (tag !== 'input') return false;
+    return /^(text|search|url|tel|email|password|number|)$/i.test(el.type || '');
+  }
+
+  /** The editing place under the cursor and what is selected there, kept now: choosing an item comes later. */
+  function snapshotSelection(target) {
+    const field = target && target.closest ? target.closest('input, textarea') : null;
+    if (field && isTextField(field)) {
+      let start = 0, end = 0;
+      try { start = field.selectionStart ?? 0; end = field.selectionEnd ?? 0; } catch {}
+      if (document.activeElement !== field) { start = end = (field.value || '').length; }
+      return { field, start, end, text: (field.value || '').slice(start, end), editable: !field.readOnly && !field.disabled };
+    }
+    const host = target && target.isContentEditable ? target : null;
+    const sel = window.getSelection();
+    const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    return { host, range, text: sel ? sel.toString() : '', editable: !!host };
+  }
+
+  function restoreSelection(snap) {
+    try {
+      if (snap.field) {
+        snap.field.focus({ preventScroll: true });
+        snap.field.setSelectionRange(snap.start, snap.end);
+      } else if (snap.range) {
+        if (snap.host) snap.host.focus({ preventScroll: true });
+        const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(snap.range);
+      }
+    } catch {}
+  }
+
+  function writeClipboard(text, snap) {
+    const done = () => showGestureHint(t('copied'));
+    // The selection itself first (keeps the formatting), then the plain text.
+    if (snap) { restoreSelection(snap); try { if (document.execCommand('copy')) { done(); return; } } catch {} }
+    try { navigator.clipboard.writeText(text).then(done, () => {}); } catch {}
+  }
+
+  function insertText(snap, text) {
+    restoreSelection(snap);
+    let ok = false;
+    try { ok = document.execCommand('insertText', false, text); } catch {}
+    if (ok || !snap.field) return;
+    const f = snap.field;
+    f.setRangeText(text, snap.start, snap.end, 'end');
+    f.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: text ? 'insertFromPaste' : 'deleteByCut', data: text || null }));
+  }
+
+  function menuItems(target) {
+    const snap = menu.snap = snapshotSelection(target);
+    const items = [];
+    const link = target.closest && target.closest('a[href]');
+    const img = target.closest && target.closest('img');
+    const src = img && (img.currentSrc || img.src);
+    if (link && link.href && !/^javascript:/i.test(link.getAttribute('href') || '')) {
+      items.push(
+        { label: t('openLink'), run: () => performClick(link, [link], window) },
+        { label: t('openLinkTab'), run: () => { try { window.open(link.href, '_blank', 'noopener'); } catch {} } },
+        { label: t('copyLink'), run: () => writeClipboard(link.href) },
+        null);
+    }
+    if (src && !/^data:/i.test(src)) {
+      items.push(
+        { label: t('openImage'), run: () => { try { window.open(src, '_blank', 'noopener'); } catch {} } },
+        { label: t('copyImage'), run: () => writeClipboard(src) },
+        null);
+    }
+    const editable = snap.field || snap.host;
+    if (editable) {
+      const has = !!snap.text;
+      items.push(
+        { label: t('cut'), off: !has || !snap.editable, run: () => { writeClipboard(snap.text, snap); insertText(snap, ''); } },
+        { label: t('copy'), off: !has, run: () => writeClipboard(snap.text, snap) },
+        { label: t('paste'), off: !snap.editable, run: () => pasteInto(snap) },
+        { label: t('selectAll'), run: () => {
+          try {
+            if (snap.field) { snap.field.focus({ preventScroll: true }); snap.field.select(); }
+            else { snap.host.focus({ preventScroll: true }); const r = document.createRange(); r.selectNodeContents(snap.host); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+          } catch {}
+        } },
+        null);
+    } else if (snap.text && snap.text.trim()) {
+      items.push({ label: t('copy'), run: () => writeClipboard(snap.text, snap) }, null);
+    }
+    items.push(
+      { label: t('back'), off: history.length < 2, run: () => history.back() },
+      { label: t('forward'), run: () => history.forward() },
+      { label: t('reload'), run: () => location.reload() });
+    return items;
+  }
+
+  async function pasteInto(snap) {
+    let text = null;
+    // Safari asks the person first (a small Paste bubble): the text only comes once they allow it.
+    try { text = await navigator.clipboard.readText(); } catch {}
+    if (!text) { showGestureHint(t('noPaste')); return; }
+    insertText(snap, text);
+  }
+
+  function openMenu(target) {
+    if (!state.shadow) return;
+    closeMenu();
+    const items = menuItems(target);
+    const el = menu.el || (menu.el = buildMenuElement());
+    el.textContent = '';
+    menu.items = [];
+    for (const it of items) {
+      if (!it) { if (el.lastChild && !el.lastChild.classList.contains('sep')) el.appendChild(Object.assign(document.createElement('div'), { className: 'sep' })); continue; }
+      const row = document.createElement('div');
+      row.className = 'item' + (it.off ? ' off' : '');
+      row.setAttribute('role', 'menuitem');
+      row.textContent = it.label;
+      row.dataset.i = String(menu.items.length);
+      menu.items.push({ ...it, row });
+      el.appendChild(row);
+    }
+    if (el.lastChild && el.lastChild.classList.contains('sep')) el.lastChild.remove();
+    el.classList.add('open');
+    // At the cursor, kept inside the page: it opens upwards or to the left when there is no room.
+    const w = el.offsetWidth, h = el.offsetHeight, m = 8;
+    const bottom = (state.panelRect ? state.panelRect.top : window.innerHeight) - m;
+    let x = state.cursorX + 4, y = state.cursorY + 4;
+    if (x + w > window.innerWidth - m) x = Math.max(m, state.cursorX - w - 4);
+    if (y + h > bottom) y = Math.max(m, state.cursorY - h - 4);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    for (const it of menu.items) it.rect = it.row.getBoundingClientRect();
+    menu.box = el.getBoundingClientRect();
+    menu.hot = -1;
+    hoverMenu();
+    state.menuOpen = true;
+  }
+
+  function closeMenu() {
+    if (!state.menuOpen) return;
+    state.menuOpen = false;
+    menu.el.classList.remove('open');
+    menu.items = []; menu.hot = -1;
+  }
+
+  /** The item under the cursor, or -1. */
+  function menuItemAt(x, y) {
+    for (let i = 0; i < menu.items.length; i++) {
+      const r = menu.items[i].rect;
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return i;
+    }
+    return -1;
+  }
+
+  function hoverMenu() {
+    const i = menuItemAt(state.cursorX, state.cursorY);
+    if (i === menu.hot) return;
+    if (menu.hot >= 0 && menu.items[menu.hot]) menu.items[menu.hot].row.classList.remove('hot');
+    menu.hot = i;
+    if (i >= 0 && !menu.items[i].off) menu.items[i].row.classList.add('hot');
+  }
+
+  function chooseMenuItem(i) {
+    const it = menu.items[i];
+    if (!it || it.off) return false;
+    closeMenu();
+    try { it.run(); } catch {}
+    return true;
+  }
+
+  /** A tap on the pad while the menu is open: it chooses the item under the cursor, or closes the menu. */
+  function tapWithMenuOpen() {
+    const inside = menu.box && state.cursorX >= menu.box.left && state.cursorX <= menu.box.right && state.cursorY >= menu.box.top && state.cursorY <= menu.box.bottom;
+    const i = menuItemAt(state.cursorX, state.cursorY);
+    if (i >= 0) { if (chooseMenuItem(i)) triggerCursorClick('click'); return; }
+    if (!inside) closeMenu();
+  }
+
+  function buildMenuElement() {
+    const el = document.createElement('div');
+    el.id = 'menu';
+    el.setAttribute('role', 'menu');
+    // A finger straight on the menu: the page keeps its focus and its selection, the item runs on the lift.
+    const stop = (e) => { e.preventDefault(); e.stopPropagation(); };
+    el.addEventListener('pointerdown', stop);
+    el.addEventListener('mousedown', stop);
+    el.addEventListener('touchstart', stop, { passive: false });
+    el.addEventListener('click', stop);
+    el.addEventListener('pointerup', (e) => {
+      stop(e);
+      const row = e.target.closest && e.target.closest('.item');
+      if (row) chooseMenuItem(Number(row.dataset.i));
+    });
+    state.shadow.appendChild(el);
+    // Anything else closes it: a touch on the page, a key, the page moving.
+    // (Seen from the page, a touch on the pad or on the menu comes from our host: the shadow root is closed.)
+    document.addEventListener('pointerdown', (e) => { if (state.menuOpen && !e.composedPath().includes(state.host)) closeMenu(); }, true);
+    document.addEventListener('keydown', (e) => { if (state.menuOpen && e.key === 'Escape') closeMenu(); }, true);
+    window.addEventListener('scroll', () => { if (state.menuOpen) closeMenu(); }, { capture: true, passive: true });
+    window.addEventListener('resize', () => { if (state.menuOpen) closeMenu(); });
+    return el;
   }
 
   function findFocusableAncestor(el) {
@@ -1292,7 +1615,7 @@
       }
       const el = state.momentum.targetEl;
       let scrollChanged = false;
-      fx.slide(-state.momentum.vx, -state.momentum.vy);
+      { const k = (prefs.naturalScroll ? 1 : -1) / prefs.scrollSpeed; fx.slide(-state.momentum.vx * k, -state.momentum.vy * k); }
       const wt = state.momentum.wheelTarget;
       if (wt && wt.isConnected && dispatchWheelEvent(wt, state.momentum.vx, state.momentum.vy, state.cursorX, state.cursorY)) {
         // A page handler consumed the wheel (map, carousel…): keep decaying without native scroll
@@ -1481,7 +1804,7 @@
 
   // ── Gesture Hint ──────────────────────────────────────────────────────────
   // ── Translations (11 languages, picked from the device language) ─────────
-  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad"}};
+  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken"}};
   const LANG = (() => {
     for (const l of (navigator.languages || [navigator.language || 'en'])) {
       const t = String(l).toLowerCase();
@@ -1707,6 +2030,7 @@
     const list = touchList();
     const c = centroidOf(list);
     const m = pairMetrics(list);
+    for (const t of list) { t.phaseX = t.lastX; t.phaseY = t.lastY; }
     g.phase = {
       n: list.length, time: now,
       startX: c.x, startY: c.y, prevX: c.x, prevY: c.y,
@@ -1724,6 +2048,7 @@
   }
 
   function beginDragAtCursor(label) {
+    closeMenu();
     const { target, chain, view } = hitTest(state.cursorX, state.cursorY);
     if (!target) return false;
     state.dragMode = true;
@@ -1791,7 +2116,7 @@
 
     if (g.mode === 'scroll') {
       const v = state.momentum;
-      if (Math.abs(v.vx) > CONFIG.momentumMinVel || Math.abs(v.vy) > CONFIG.momentumMinVel) {
+      if (prefs.momentum && (Math.abs(v.vx) > CONFIG.momentumMinVel || Math.abs(v.vy) > CONFIG.momentumMinVel)) {
         startMomentum(g.scrollEl, v.vx, v.vy);
       }
       return;
@@ -1807,6 +2132,13 @@
     }
     if (g.mode === 'swipe4') { disable(); return; }
     if (g.mode) return; // swipe3 / done: already handled
+
+    if (state.menuOpen && isTap) {
+      // One finger: the menu takes the tap. More fingers: the menu goes, the tap does what it always does
+      // (two fingers: a new right click where the cursor is). Sliding the cursor leaves the menu open.
+      if (n === 1) { tapWithMenuOpen(); return; }
+      closeMenu();
+    }
 
     const { target, chain, view } = hitTest(state.cursorX, state.cursorY);
 
@@ -1871,7 +2203,7 @@
     cancelMomentum();
     state.touches.set(id, {
       startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY,
-      lastTime: now, moved: false,
+      lastTime: now, downAt: now, moved: false,
     });
     fx.down(id, e.clientX, e.clientY);
     if (state.touches.size === 1) haptics.arm();
@@ -1992,11 +2324,23 @@
         const zone = GESTURES.edgeSwipe.startZonePx;
         const fromLeft = rect && ph.minStartX - rect.left < zone;
         const fromRight = rect && rect.right - ph.maxStartX < zone;
-        if (Math.abs(ratioTotal) > GESTURES.pinch.thresholdRatio && Math.abs(ratioTotal) * 120 > travelled) {
+        // What each finger did since the phase began. Both going the same way is a scroll, however the gap
+        // between them wobbles: a pinch or a rotation always has the fingers going apart, or one of them still.
+        const [a, b] = list;
+        const ax = a.lastX - a.phaseX, ay = a.lastY - a.phaseY, bx = b.lastX - b.phaseX, by = b.lastY - b.phaseY;
+        const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        if (Math.max(la, lb) < 6) return;
+        const cos = la > 3 && lb > 3 ? (ax * bx + ay * by) / (la * lb) : 0;
+        const together = cos > 0.35, opposite = cos < -0.3;
+        const spread = Math.abs(m.dist - ph.startDist);
+        const arc = Math.abs(rotation) * Math.PI / 180 * ph.startDist / 2;
+        const scrollReady = travelled > GESTURES.scroll.lockThresholdPx && (together || (spread < travelled * 0.6 && arc < travelled));
+        const pinchAt = opposite ? GESTURES.pinch.minSpreadPx : GESTURES.pinch.oneFingerSpreadPx;
+        if (!together && prefs.pinchZoom && spread >= pinchAt && spread > travelled * 1.2 && spread >= arc) {
           g.mode = 'pinch';
-        } else if (Math.abs(rotation) > GESTURES.rotate.thresholdDeg && travelled < 30) {
+        } else if (!together && arc >= GESTURES.rotate.minArcPx && Math.abs(rotation) > GESTURES.rotate.thresholdDeg && arc > travelled * 1.5 && arc > spread * 1.5) {
           g.mode = 'rotate';
-        } else if (travelled > GESTURES.scroll.lockThresholdPx) {
+        } else if (scrollReady) {
           if ((fromLeft && totX > 0 || fromRight && totX < 0) && Math.abs(totX) > Math.abs(totY)) {
             g.mode = 'edge';
             g.edgeSide = fromLeft ? 'left' : 'right';
@@ -2009,18 +2353,20 @@
             showGestureHint(t('scroll'));
           }
         }
-        if (g.mode) ph.prevDist = m.dist;
+        if (g.mode) { ph.prevDist = m.dist; closeMenu(); }
         if (!g.mode) return;
       }
 
       if (g.mode === 'scroll') {
-        const sx = g.axis === 'y' ? 0 : -dx;   // natural scrolling: content follows fingers
-        const sy = g.axis === 'x' ? 0 : -dy;
+        const fdx = g.axis === 'y' ? 0 : dx, fdy = g.axis === 'x' ? 0 : dy;
+        // Natural scrolling (the default): the content follows the fingers. The person sets the speed and the way.
+        const way = prefs.scrollSpeed * (prefs.naturalScroll ? -1 : 1);
+        const sx = fdx * way, sy = fdy * way;
         if (!sx && !sy) return;
         const hit = hitTest(state.cursorX, state.cursorY);
         const prevented = dispatchWheelEvent(hit.target, sx, sy, hit.x ?? state.cursorX, hit.y ?? state.cursorY);
         if (!prevented) scrollContainerBy(g.scrollEl, sx, sy);
-        fx.slide(-sx, -sy);
+        fx.slide(fdx, fdy);
         const k = 16 / dt;
         state.momentum.vx = state.momentum.vx * 0.6 + sx * k * 0.4;
         state.momentum.vy = state.momentum.vy * 0.6 + sy * k * 0.4;
@@ -2052,6 +2398,7 @@
     // ── 3 fingers: swipes or three-finger drag
     if (n === 3) {
       if (g.mode) return;
+      if (state.menuOpen && Math.hypot(totX, totY) > GESTURES.tap.maxDistance) closeMenu();
       if (g.threeHoldReady && Math.hypot(totX, totY) > GESTURES.tap.maxDistance) {
         if (beginDragAtCursor(t('drag3'))) { g.mode = 'drag3'; moveCursorRelative(dx, dy); dispatchDragMove(); }
         return;
@@ -2059,7 +2406,8 @@
       const th = GESTURES.threeFingerSwipe.thresholdPx;
       if (Math.abs(totX) > th && Math.abs(totX) > Math.abs(totY)) {
         g.mode = 'swipe3';
-        if (totX < 0) { showGestureHint(t('back')); history.back(); }
+        // As on a Mac, and like the swipe from the edge on iPhone: the fingers pull the previous page in from the left.
+        if (totX > 0) { showGestureHint(t('back')); history.back(); }
         else { showGestureHint(t('forward')); history.forward(); }
       } else if (Math.abs(totY) > th) {
         g.mode = 'swipe3';
@@ -2109,6 +2457,42 @@
     setTimeout(() => { if (state.touches.size === 0 && !state.dragMode) updateHover(); }, 0);
   }
 
+  /** A touch the browser gave up on: it leaves without clicking. */
+  function onPointerCancel(e) { dropTouches([e.pointerId]); }
+
+  /** `live`: where the fingers on the glass were at time `at`. A touch of ours that has not moved since, with no
+   *  finger near its last place, is gone. */
+  function sweepTouches(live, at) {
+    const lost = [];
+    for (const [id, t] of state.touches) {
+      if (t.lastTime > at) continue; // heard of since: alive
+      if (!live.some(([x, y]) => Math.hypot(x - t.lastX, y - t.lastY) < 64)) lost.push(id);
+    }
+    if (lost.length) dropTouches(lost);
+  }
+
+  function dropTouches(ids) {
+    let dropped = false;
+    for (const id of ids) if (state.touches.delete(id)) { fx.up(id); dropped = true; }
+    if (!dropped) return;
+    const g = state.gesture;
+    if (state.touches.size === 0) {
+      clearTimeout(haptics.timer); haptics.unpark();
+      if (!g) return;
+      clearGestureTimers(g);
+      state.gesture = null;
+      hideEdgeSwipeIndicators();
+      if (state.dragMode) endDrag();
+      return;
+    }
+    // Some fingers are still down: the gesture starts again with them alone, as if the lost ones had never been there.
+    if (g) { clearGestureTimers(g); if (state.dragMode) endDrag(); }
+    const list = touchList();
+    startGesture(Math.min(...list.map(t => t.downAt)));
+    state.gesture.maxTouches = list.length;
+    state.gesture.moved = list.some(t => t.moved);
+  }
+
   // ── Cursor Movement with Acceleration ─────────────────────────────────────
   function moveCursorRelative(dx, dy) {
     const vx = dx / 16;
@@ -2121,6 +2505,7 @@
     state.cursorX = clamp(state.cursorX + dx * mul, CONFIG.cursorSize / 2, window.innerWidth - CONFIG.cursorSize / 2);
     state.cursorY = clamp(state.cursorY + dy * mul, CONFIG.cursorSize / 2, maxY);
     updateCursorPosition();
+    if (state.menuOpen) hoverMenu();
   }
 
   function updateHover() {
@@ -2336,12 +2721,15 @@
     }
   }
 
+  // Only a change of posture opens or closes the pad: a pad closed by hand stays closed while the phone stays folded.
   function checkFoldState() {
     const folded = isFolded();
+    if (folded === state.wasFolded) return;
+    state.wasFolded = folded;
     if (folded && !state.enabled) {
       enable(true);
     } else if (!folded && state.enabled && state.autoEnabled) {
-      disable();
+      disable(false);
     }
   }
 
@@ -2354,8 +2742,30 @@
   }
 
   // ── Enable / Disable / Toggle ─────────────────────────────────────────────
-  function enable(auto = false) {
+  // ── Staying open from page to page ──────────────────────────────────────────
+  // The pad is a way of using the browser, not a thing of one page: opened by hand, it stays open on the next page
+  // (and in the other tabs) until it is closed by hand. The extension's storage carries it across sites; without
+  // the extension, sessionStorage carries it within the site.
+  let openKnown = null;
+  function rememberOpen(on) {
+    if (openKnown === on) return;
+    openKnown = on;
+    try { sessionStorage.setItem('foldpad:open', on ? '1' : '0'); } catch {}
+    try { extStore?.set({ open: on }); } catch {}
+  }
+
+  function restoreOpen(v) {
+    if (!prefs.stayOpen || state.enabled) return;
+    let on = v && typeof v.open === 'boolean' ? v.open : null;
+    if (on === null) { try { on = sessionStorage.getItem('foldpad:open') === '1'; } catch { on = false; } }
+    openKnown = on;
+    if (on) enable(false, true);
+  }
+
+  /** `auto`: opened because the phone folded. `restore`: the pad was already open on the previous page. */
+  function enable(auto = false, restore = false) {
     if (state.enabled) return;
+    if (!auto && !restore) rememberOpen(true);
     state.enabled = true;
     state.autoEnabled = auto;
     state.speed = getSpeed();
@@ -2367,6 +2777,8 @@
     state.savedPaddingBottom = document.documentElement.style.paddingBottom;
 
     state.toggleBtn.classList.add('hidden');
+    // Coming back on a new page, the pad is simply there: no slide, no wave.
+    if (restore) { state.panel.classList.add('instant'); requestAnimationFrame(() => requestAnimationFrame(() => state.panel.classList.remove('instant'))); }
     state.panel.classList.add('visible');
     updatePanelGeometry(true);
     showCursor();
@@ -2377,11 +2789,14 @@
     if (lockIcon) lockIcon.style.display = location.protocol === 'https:' ? 'flex' : 'none';
 
     // The dots come up in a wave from the fold
-    fx.appear();
+    if (restore) fx.effects(prefs.effects); else fx.appear();
   }
 
-  function disable() {
+  /** `byHand` (the default): closed by the person, so it stays closed on the next pages. */
+  function disable(byHand = true) {
     if (!state.enabled) return;
+    if (byHand !== false) rememberOpen(false);
+    closeMenu();
     state.enabled = false;
     state.autoEnabled = false;
     resetZoom();
@@ -2487,8 +2902,9 @@
     if (msg.type === 'toggle') toggle();
     else if (msg.type === 'speed') setSpeed(msg.value);
     else if (msg.type === 'haptics') haptics.set(msg.value);
+    else if (msg.type === 'prefs') savePrefs(msg.value);
     else if (msg.type !== 'status') return;
-    const reply = { enabled: state.enabled, speed: state.speed, haptics: haptics.on, hapticsAvailable: haptics.available };
+    const reply = { enabled: state.enabled, speed: state.speed, haptics: haptics.on, hapticsAvailable: haptics.available, prefs: { ...prefs } };
     if (sendResponse) sendResponse(reply);
     return Promise.resolve(reply); // Safari/Firefox promise-style replies
   }
@@ -2498,25 +2914,61 @@
   if (api?.runtime?.onMessage) {
     api.runtime.onMessage.addListener(handleMessage);
   }
-  // The haptics setting belongs to the extension, not to each site: it is read from the extension's own storage.
-  try {
-    const store = api?.storage?.local;
-    if (store) {
-      const got = (v) => { if (v && typeof v.haptics === 'boolean') haptics.set(v.haptics, false); };
-      const p = store.get('haptics', got); if (p && p.then) p.then(got, () => {});
-      api.storage.onChanged?.addListener((changes, area) => { if (area === 'local' && changes.haptics) haptics.set(!!changes.haptics.newValue, false); });
+  // The settings belong to the extension, not to each site: they are read from the extension's own storage, and
+  // every open page follows when the popup (or another page) changes them.
+  function readStore(then) {
+    if (!extStore) { then(null); return; }
+    let done = false;
+    const got = (v) => { if (done) return; done = true; then(v || {}); };
+    try { const p = extStore.get(['prefs', 'haptics', 'open'], got); if (p && p.then) p.then(got, () => got(null)); }
+    catch { got(null); }
+  }
+  function takeStore(v) {
+    if (!v) return;
+    if (v.prefs) {
+      takePrefs(v.prefs);
+      try { localStorage.setItem('foldpad:prefs', JSON.stringify(prefs)); } catch {}
     }
+    if (typeof v.haptics === 'boolean') haptics.set(v.haptics, false);
+  }
+  try {
+    api?.storage?.onChanged?.addListener((changes, area) => {
+      if (area !== 'local') return;
+      if (changes.haptics) haptics.set(!!changes.haptics.newValue, false);
+      if (changes.prefs) takeStore({ prefs: changes.prefs.newValue });
+      if (changes.open && prefs.stayOpen) {
+        const on = !!changes.open.newValue;
+        openKnown = on;
+        if (on && !state.enabled) enable(false, true);
+        else if (!on && state.enabled) disable(false);
+      }
+    });
   } catch {}
 
   // ── Initialization ────────────────────────────────────────────────────────
   try {
-    setupFoldDetection();
-    checkFoldState();
-
     buildShadow();
     state.panel.classList.remove('visible');
     hideCursor();
     state.toggleBtn.classList.remove('hidden');
+    applyPrefs();
+
+    setupFoldDetection();
+    checkFoldState();
+    readStore(v => { takeStore(v); restoreOpen(v); });
+    // Back to a page kept in memory (back / forward): it shows the pad as it is now, not as it was then.
+    window.addEventListener('pageshow', (e) => {
+      if (!e.persisted) return;
+      dropTouches([...state.touches.keys()]);
+      readStore(v => {
+        takeStore(v);
+        const on = v && typeof v.open === 'boolean' ? v.open : null;
+        if (on === null || !prefs.stayOpen) return;
+        openKnown = on;
+        if (on && !state.enabled) enable(false, true);
+        else if (!on && state.enabled) disable(false);
+      });
+    });
 
     window.__foldpad = {
       enable: () => enable(false),

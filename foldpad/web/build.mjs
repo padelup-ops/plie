@@ -101,7 +101,7 @@ function getReadmeContent() {
 | **2** | **Rotation (angle > 15°)** | Envoie \`CustomEvent('foldpad:rotate', {detail:{rotation: degrés}, bubbles:true, composed:true})\` sur la cible (documenté pour auteurs de page). Pas d'action par défaut |
 | **2** | **Swipe horizontal depuis bord gauche/droit du trackpad (début ≤24px du bord)** | Navigation précédent/suivant avec indicateur flèche visible glissant depuis ce bord dans le panneau (style Safari), déclenché au relâchement si glissé > 80px |
 | **3** | **Tap** | Clic milieu : envoie \`auxclick\` button 1 sur la cible ; si cible dans \`<a href>\`, ouvre lien dans nouvel onglet \`window.open(href, '_blank', 'noopener')\` |
-| **3** | **Swipe gauche/droite** | \`history.back()\` / \`history.forward()\` (existant, déclenché une fois par geste) |
+| **3** | **Swipe droite/gauche** | \`history.back()\` / \`history.forward()\` (comme sur Mac : vers la droite = précédent ; une fois par geste) |
 | **3** | **Swipe haut** | Défile le conteneur scrollable sous le curseur vers le haut (smooth) |
 | **3** | **Swipe bas** | Défile vers le bas (smooth) |
 | **3** | **Glisser après court maintien (≥250ms immobile)** | "Three-finger drag" (accessibilité macOS) : même que mode glisser, finit au relâchement |
@@ -405,7 +405,7 @@ function getDemoHtml() {
 
     <div class="card">
       <h3>Three-Finger Gestures</h3>
-      <p style="font-size: 14px; color: #666;">3-finger tap = middle click (see above). Swipe left/right = history. Swipe up/down = scroll to top/bottom. Hold 250ms + drag = three-finger drag.</p>
+      <p style="font-size: 14px; color: #666;">3-finger tap = middle click (see above). Swipe right = back, left = forward (as on a Mac). Swipe up/down = scroll to top/bottom. Hold 250ms + drag = three-finger drag.</p>
       <div class="log" id="three-status">3-finger status...</div>
     </div>
 
@@ -693,156 +693,9 @@ async function build() {
     cpSync(join(ROOT, 'extension-assets', 'images'), join(EXT_DIR, 'images'), { recursive: true });
   }
 
-  write(join(EXT_DIR, 'popup.html'), `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Foldpad</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; min-width: 260px; font: 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background: #1c1c1f; color: #fff; }
-    h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
-    .row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-    label { flex: 1; font-size: 13px; color: rgba(255,255,255,0.7); }
-    button#toggle { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #0a84ff; color: #fff; font: inherit; font-weight: 600; }
-    button#toggle.on { background: #3a3a3c; }
-    input[type=range] { flex: 1; accent-color: #0a84ff; }
-    .speed-label { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
-    input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; }
-    .beta { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
-    #wideSiteRow { display: none; }
-    #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 0; }
-  </style>
-</head>
-<body>
-  <h3>Foldpad</h3>
-  <div class="row"><button id="toggle">Activer le pavé</button></div>
-  <div class="row">
-    <label for="speed">Vitesse</label>
-    <input type="range" id="speed" min="1" max="3" step="0.5" value="1.5">
-    <span class="speed-label" id="speedVal">1.5×</span>
-  </div>
-  <div class="row" id="hapticsRow">
-    <label for="haptics">Retour haptique</label>
-    <input type="checkbox" id="haptics" checked>
-  </div>
-  <div class="row" id="wideRow">
-    <label for="wide">Pleine largeur · écran avant <span class="beta">bêta</span></label>
-    <input type="checkbox" id="wide">
-  </div>
-  <div class="row" id="wideSiteRow">
-    <label for="wideSite">… sur ce site</label>
-    <input type="checkbox" id="wideSite" checked>
-  </div>
-  <p id="note"></p>
-  <script src="popup.js"></script>
-</body>
-</html>`);
-
-  write(join(EXT_DIR, 'popup.js'), `// Foldpad popup: talks to the content script of the active tab.
-// One API only (Safari exposes both browser and chrome: using both would
-// send every message twice).
-const api = globalThis.browser ?? globalThis.chrome;
-const usesPromises = typeof globalThis.browser !== 'undefined';
-const toggleBtn = document.getElementById('toggle');
-const speedInput = document.getElementById('speed');
-const speedVal = document.getElementById('speedVal');
-const note = document.getElementById('note');
-const hapticsInput = document.getElementById('haptics');
-const hapticsRow = document.getElementById('hapticsRow');
-
-function call(fn, ...args) {
-  if (usesPromises) return fn(...args);
-  return new Promise((resolve, reject) => fn(...args, r => {
-    const err = api.runtime.lastError;
-    err ? reject(err) : resolve(r);
-  }));
-}
-
-async function activeTab() {
-  const tabs = await call(api.tabs.query.bind(api.tabs), { active: true, currentWindow: true });
-  return tabs && tabs[0];
-}
-
-async function send(msg) {
-  const tab = await activeTab();
-  if (!tab) return null;
-  return call(api.tabs.sendMessage.bind(api.tabs), tab.id, msg);
-}
-
-function render(state) {
-  const on = !!(state && state.enabled);
-  toggleBtn.classList.toggle('on', on);
-  toggleBtn.textContent = on ? 'Masquer le pavé' : 'Activer le pavé';
-  if (state && state.speed) {
-    speedInput.value = state.speed;
-    speedVal.textContent = state.speed + '×';
-  }
-  if (state && typeof state.haptics === 'boolean') {
-    hapticsInput.checked = state.haptics;
-    hapticsRow.style.display = state.hapticsAvailable === false ? 'none' : '';
-  }
-}
-
-hapticsInput.onchange = async () => {
-  try { render(await send({ type: 'haptics', value: hapticsInput.checked })); } catch {}
-};
-
-// Full width on the front screen of iPhone Duo. The setting lives in the extension's storage: one switch for every
-// site, and an exception per site.
-const wideInput = document.getElementById('wide');
-const wideSiteInput = document.getElementById('wideSite');
-const wideSiteRow = document.getElementById('wideSiteRow');
-let wideSite = '';
-
-function renderWide(state) {
-  if (!state) return;
-  wideSite = state.site || '';
-  wideInput.checked = !!state.on;
-  wideSiteInput.checked = !state.siteOff;
-  wideSiteRow.style.display = state.on && wideSite ? 'flex' : 'none';
-}
-
-async function saveWide() {
-  const store = api.storage.local, key = 'wide:off:' + wideSite;
-  await call(store.set.bind(store), { wide: wideInput.checked });
-  if (wideSite) {
-    if (wideSiteInput.checked) await call(store.remove.bind(store), key);
-    else await call(store.set.bind(store), { [key]: true });
-  }
-  try { renderWide(await send({ type: 'wide-settings' })); } catch { wideSiteRow.style.display = wideInput.checked && wideSite ? 'flex' : 'none'; }
-}
-wideInput.onchange = saveWide;
-wideSiteInput.onchange = saveWide;
-(async () => {
-  try { renderWide(await send({ type: 'wide-state' })); }
-  catch { try { const v = await call(api.storage.local.get.bind(api.storage.local), 'wide'); wideInput.checked = !!(v && v.wide); } catch {} }
-})();
-
-async function refresh() {
-  try {
-    render(await send({ type: 'status' }));
-    note.textContent = '';
-  } catch {
-    toggleBtn.disabled = true;
-    note.textContent = 'Foldpad ne peut pas s’exécuter sur cette page.';
-  }
-}
-
-toggleBtn.onclick = async () => {
-  try { render(await send({ type: 'toggle' })); } catch {}
-  window.close();
-};
-
-speedInput.oninput = () => {
-  const v = parseFloat(speedInput.value);
-  speedVal.textContent = v + '×';
-  send({ type: 'speed', value: v }).catch(() => {});
-};
-
-refresh();
-`);
+  // The popup: the switch of the pad in this tab, and the person's touch settings.
+  write(join(EXT_DIR, 'popup.html'), read(join(SRC, 'popup.html')));
+  write(join(EXT_DIR, 'popup.js'), read(join(SRC, 'popup.js')));
 
   // 2. Userscript
   console.log('  \u{1F4DC} Userscript...');
@@ -969,7 +822,7 @@ refresh();
         <tr><td>2 finger tap</td><td>Right click (contextmenu)</td></tr>
         <tr><td>2 finger drag</td><td>Scroll (natural, with momentum)</td></tr>
         <tr><td>Double tap + hold + drag</td><td>Drag mode (mousedown → move → mouseup+click)</td></tr>
-        <tr><td>3 finger swipe left/right</td><td>History back/forward</td></tr>
+        <tr><td>3 finger swipe right/left</td><td>History back/forward</td></tr>
         <tr><td>Keyboard button (⌨)</td><td>Focus nearest input</td></tr>
       </table>
     </section>
