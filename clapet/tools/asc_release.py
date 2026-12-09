@@ -207,6 +207,10 @@ else:
 # Les nouveautés affichées sur l'App Store, par version.
 APP_NOTES = {
     "com.padelup.foldboard": {
+        "1.0.36": {
+            "en-US": "• Smarter suggestions: common words come first while you type, and a name you typed once or twice no longer pops up after one letter.\n• Names you write with a capital letter are suggested that way, and no more random last names after a first name.\n• No more filler words or hyphenated words in the suggestion bar.\n• Press and hold a suggested emoji to stop it from being suggested for that word.\n• Forget learned words now keeps your removed suggestions.",
+            "fr-FR": "• Des suggestions plus utiles : les mots courants passent d'abord pendant que tu tapes, et un nom tapé une ou deux fois ne surgit plus dès la première lettre.\n• Les noms que tu écris avec une majuscule sont proposés ainsi, et plus de nom de famille au hasard après un prénom.\n• Plus de mots de remplissage ni de mots à tiret dans la barre de suggestions.\n• Un appui long sur un emoji proposé pour qu'il ne le soit plus pour ce mot.\n• Oublier les mots appris garde maintenant les suggestions retirées.",
+        },
         "1.0.35": {
             "en-US": "• An even cleaner suggestion bar: words that aren't in the English dictionary are no longer suggested (names, abbreviations, Roman numerals, old-fashioned words, words from other languages). Words you type often are still suggested.",
             "fr-FR": "• Une barre de suggestions encore plus propre : les mots absents du dictionnaire anglais ne sont plus proposés (noms, sigles, chiffres romains, mots anciens, mots d'autres langues). Les mots que tu tapes souvent restent proposés.",
