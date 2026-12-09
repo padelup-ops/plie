@@ -1,0 +1,14 @@
+{
+  "duree": 12,
+  "images_par_seconde": 30,
+  "amplitude": 18,
+  "pas": 0.75,
+  "marge": 4.5,
+  "hauteur": 50,
+  "creux": 5,
+  "distance": 42,
+  "objets": [
+    { "nom": "terre", "arguments": "-shot earth -spin 20 -clock 3" },
+    { "nom": "trex", "arguments": "-shot trex -clock 2.9 -spin 95 -unlock 1" }
+  ]
+}

@@ -117,8 +117,8 @@ function timeFor(angle) {
 let texture = null;
 const loadImage = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
 
-/** Plie le téléphone, pose sa moitié `floorSide` à plat, colle la capture sur l'écran et place l'appareil photo à l'œil. */
-async function pose(a) {
+/** Plie le téléphone, pose sa moitié `floorSide` à plat et prépare l'écran à recevoir une capture de l'app. */
+function fold(a) {
   const angle = a.angle ?? 94.6, floorSide = a.floorSide ?? 1;
   const f = folded(timeFor(angle));
   const floor = floorSide > 0 ? f.A : f.B, wall = floorSide > 0 ? f.B : f.A;
@@ -139,17 +139,32 @@ async function pose(a) {
     uv.setXY(i, 0.5 + sx * (p.y - yMid) / (y1 - y0), 0.5 + 0.5 * across);
   }
   uv.needsUpdate = true;
-  const im = await loadImage(a.image);
+  return { f, floorSide };
+}
+
+/** Allume l'écran avec cette image (une capture de l'app, ou une toile où plusieurs captures sont fondues). */
+function light(source) {
   if (texture) texture.dispose();
-  texture = new THREE.Texture(im); texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 16;
+  texture = source.isTexture ? source : new THREE.Texture(source);
+  texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 16;
   texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.needsUpdate = true;
   screenMat.map = null; screenMat.color = new THREE.Color(0, 0, 0); screenMat.emissiveMap = texture; screenMat.emissive = new THREE.Color(1, 1, 1);
   screenMat.emissiveIntensity = 1; screenMat.toneMapped = false; screenMat.metalness = 0; screenMat.roughness = 0.25; screenMat.needsUpdate = true;
-  // L'œil : celui pour lequel l'app a dessiné cette image. Dans l'app, l'objet est fixé sur le pli : le point que
-  // l'on regarde est le milieu de la charnière, l'origine du repère.
-  const [turn, rise, dist] = a.view ?? [0, APP.rise * 180 / Math.PI, APP.distance * 100];
+}
+
+/** L'œil : celui pour lequel l'app a dessiné l'image. Dans l'app, l'objet est fixé sur le pli : le point que l'on
+    regarde est le milieu de la charnière, l'origine du repère. `view` : tour et hauteur en degrés, distance en cm. */
+function eye(view) {
+  const [turn, rise, dist] = view ?? [0, APP.rise * 180 / Math.PI, APP.distance * 100];
   const t = turn * Math.PI / 180, e = rise * Math.PI / 180;
   cam.position.set(Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)).multiplyScalar(dist / 100);
+}
+
+/** Plie le téléphone, colle la capture sur l'écran et place l'appareil photo à l'œil, le téléphone bien cadré. */
+async function pose(a) {
+  const { f, floorSide } = fold(a);
+  light(await loadImage(a.image));
+  eye(a.view);
   // Le cadre : on vise le milieu de ce que l'on voit du téléphone, et l'ouverture le fait tenir dans l'image.
   duo.updateMatrixWorld(true);
   const pts = [];
@@ -225,6 +240,58 @@ window.still = async (a) => {
   r.render(scene, cam);
   cam.clearViewOffset();
   return info;
+};
+
+// ---------------------------------------------------------------- le film (vidéo d'en-tête de la fiche)
+// Le téléphone seul sur fond transparent, cadré une fois pour toutes. À chaque image du film, l'appareil photo est
+// à l'œil d'une capture de l'app, et l'écran montre cette capture : le spectateur tourne autour du téléphone, et
+// l'écran montre ce que l'app dessine pour lui à cet endroit.
+const sheet = document.createElement('canvas'), spare = document.createElement('canvas');
+const kept = new Map();
+async function picture(src) {
+  if (kept.has(src)) { const im = kept.get(src); kept.delete(src); kept.set(src, im); return im; }
+  const im = await loadImage(src);
+  kept.set(src, im);
+  while (kept.size > 8) { const old = kept.keys().next().value; kept.get(old).src = ''; kept.delete(old); }
+  return im;
+}
+
+window.filmSetup = async (a) => {
+  const { w, h } = a, st = $('stage');
+  st.style.width = w + 'px'; st.style.height = h + 'px';
+  document.documentElement.style.background = document.body.style.background = st.style.background = 'transparent';
+  $('bg').style.background = 'none';
+  for (const id of ['title', 'badge', 'note']) $(id).style.display = 'none';
+  glow.visible = false;
+  canvas.style.left = '0px'; canvas.style.top = '0px'; canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  r.setSize(w, h, false);
+  fold(a);
+  const first = await picture(a.image);
+  sheet.width = spare.width = first.naturalWidth; sheet.height = spare.height = first.naturalHeight;
+  light(new THREE.CanvasTexture(sheet));
+  cam.aspect = w / h; cam.fov = a.fov; cam.near = 0.02; cam.far = 5; cam.up.set(0, 1, 0);
+  return { size: [sheet.width, sheet.height] };
+};
+
+/** Une image du film. `layers` : une ou deux couches `{ a, b, mix }` (deux captures voisines fondues entre elles) ;
+    la seconde couche est posée sur la première avec l'opacité `over` (le passage d'un objet à l'autre). */
+window.filmFrame = async (a) => {
+  const blend = async (target, layer) => {
+    const g = target.getContext('2d');
+    g.globalAlpha = 1; g.drawImage(await picture(layer.a), 0, 0, target.width, target.height);
+    if (layer.b && layer.mix > 0.001) { g.globalAlpha = layer.mix; g.drawImage(await picture(layer.b), 0, 0, target.width, target.height); }
+    g.globalAlpha = 1;
+  };
+  await blend(sheet, a.layers[0]);
+  if (a.layers[1] && a.over > 0.001) {
+    await blend(spare, a.layers[1]);
+    const g = sheet.getContext('2d'); g.globalAlpha = a.over; g.drawImage(spare, 0, 0); g.globalAlpha = 1;
+  }
+  texture.needsUpdate = true;
+  eye(a.view);
+  cam.fov = a.fov; cam.lookAt(new THREE.Vector3(...a.aim)); cam.updateProjectionMatrix();
+  r.render(scene, cam);
+  return true;
 };
 
 window.inspect = () => {

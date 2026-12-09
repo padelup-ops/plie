@@ -884,6 +884,29 @@ pour une charnière : l'app s'installe sur tout iPhone (`TARGETED_DEVICE_FAMILY`
   noir, sans éclairage), et l'ombre de l'objet tombe sur un plan qui ne reçoit que l'ombre (`.shadowOnly`). La
   moitié à plat ne peut donc plus paraître plus claire ou plus grise que l'autre.
 
+### L'objet fixé sur le pli (9 décembre 2026)
+
+Sur l'appareil, l'objet « partait dans tous les sens » dès que la tête bougeait. La cause est géométrique : l'objet
+se dressait devant les deux moitiés de l'écran, donc loin de leur plan, et tout ce qui est loin du plan d'un
+écran glisse à l'image quand l'œil se déplace, d'autant plus que la mesure de l'œil tremble (15 mesures par
+seconde avec Vision, voir le relevé du § 14).
+
+- **Le décor recule, l'objet ne bouge plus.** `CornerShow.anchor` = (0, hauteur du milieu de l'objet, distance de
+  l'objet au mur). `Room.buildDotted` recule toute la pièce de `anchor` : le milieu de l'objet tombe au milieu de
+  la charnière, l'origine du monde. C'est le seul endroit qui appartient aux deux écrans à la fois : ce qui s'y
+  trouve se dessine au même endroit quel que soit l'œil (`testTheObjectStaysPinnedOnTheFold` le vérifie par la
+  projection). Le sol à points est maintenant sous la moitié à plat, le mur à points derrière la moitié
+  relevée ; ils débordent largement de l'écran (`Room.overflow`), et ce sont eux qui défilent quand le spectateur
+  bouge. Vue du point de vue par défaut, l'arête sol-mur du décor se dessine sur le pli : au repos l'image est
+  celle d'avant, à la taille près (l'objet est 4 à 5 cm plus loin de l'œil, donc un dixième plus petit).
+- **Le demi-cercle reste sur la vitre.** Il est dessiné sur la moitié à plat elle-même, là où le doigt le touche
+  (`CornerDial` n'a pas changé).
+- **Le suivi est adouci dans le coin.** La vue rejoint la tête avec une constante de temps d'un douzième de
+  seconde (`DynamicPerspectiveEngine.cornerPace`), sans anticipation (elle amplifiait le tremblement), et le
+  tour autour de l'objet est borné à 0,9 rad de chaque côté (`cornerTurn`).
+- **Pas vérifié sur l'appareil.** Compilé, testé et capturé sur le simulateur ; le ressenti sur un iPhone Duo réel
+  (stabilité, retard perçu) reste à constater.
+
 ### Les objets
 
 `Gallery.all` : la Terre (avec la Lune), l'hologramme, la Lune, Saturne, Jupiter (quatre lunes), Mars (deux),
@@ -930,7 +953,10 @@ première rubrique de la politique de confidentialité, publiée sur https://duo
 | `tools/icon.py` | l'icône et le logo |
 | `tools/listing.py`, `listing-langues.json` | la fiche App Store (15 langues) et les notes pour Apple |
 | `tools/site.py` | les pages d'assistance et de confidentialité (`holofold/site/`) |
-| `tools/compose.py` | les images de la fiche : chaque capture replacée sur un écran plié vu de l'œil |
+| `tools/listing-duo.json` | « conçue spécialement pour l'iPhone Duo » dans les autres langues (sous-titre, première phrase) |
+| `tools/fiche3d/rendu.js`, `fiche.html`, `plan.json` | les images de la fiche : chaque capture de l'app posée sur le modèle 3D articulé de l'iPhone Duo (`models/duo.glb`, hors dépôt : branche `ci-foldboard-video-src`), photographié depuis l'œil pour lequel l'app a dessiné l'image |
+| `tools/fiche3d/film.js`, `film.json`, `entete.py` | les vidéos d'en-tête de la fiche (3840 × 1646 et 2400 × 1600, boucle de 12 s) : le même modèle 3D, vu par un spectateur qui passe de droite à gauche ; à chaque instant l'écran montre la capture que l'app a dessinée pour cet endroit (captures « film », lancées à la main sur le workflow de captures avec `film=1`) |
+| `tools/compose.py` | ancien outil des images de la fiche (écran plié tracé à la main), gardé en secours |
 | `tools/iap.py`, `iap-texts.json` | l'achat Duo-gram Pro sur App Store Connect (workflow « Holofold - achat ») |
 | `.github/workflows/holofold-release.yml` | la mise en production (lancée par `tools/release-run.txt`) |
 
