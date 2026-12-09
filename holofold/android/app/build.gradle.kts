@@ -1,0 +1,59 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.padelup.foldholo"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.padelup.foldholo"
+        // Android 11 : c'est là qu'apparaît le capteur d'angle de charnière (Sensor.TYPE_HINGE_ANGLE).
+        minSdk = 30
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Les cartes des astres, les sons et les dinosaures sont ceux de l'app iOS : on les lit là où ils sont, sans copie.
+    sourceSets["main"].assets.srcDirs(
+        "src/main/assets",
+        "../../Holofold/Astres",
+        "../../Holofold/Sons",
+        "../../Holofold/Dinos",
+    )
+
+    androidResources {
+        // Les sons et les modèles sont lus tels quels : on ne les compresse pas dans l'APK.
+        noCompress += listOf("m4a", "dino")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.activity:activity-ktx:1.11.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
+    implementation("androidx.window:window:1.5.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    testImplementation("junit:junit:4.13.2")
+}

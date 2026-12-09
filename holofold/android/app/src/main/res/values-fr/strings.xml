@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fold_halfway">Pliez le téléphone à moitié et posez-le sur une table, comme un petit ordinateur portable (mode Flex).</string>
+    <string name="hinge_measured">Charnière %1$d° (mesurée)</string>
+    <string name="hinge_supposed">Charnière 90° (supposée : pas de capteur de charnière)</string>
+    <string name="size_announced">%1$s × %2$s + %3$s cm (densité annoncée par le système, non vérifiée)</string>
+    <string name="eye_rest">œil au repos (aucun visage suivi)</string>
+    <string name="status_line">%1$s · %2$s · %3$s</string>
+</resources>
