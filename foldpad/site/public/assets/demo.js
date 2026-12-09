@@ -65,14 +65,22 @@ function layoutPage(text) {
   put(`400 10.5px ${MONO}`, text.kicker.toUpperCase(), 28, 86, 'dim');
   text.title.forEach((s, i) => put(`400 41px ${SERIF}`, s, 27, 131 + i * 43));
 
-  // Le texte : mot par mot, pour que le double-clic en sélectionne un.
+  // Le texte : mot par mot, pour que le double-clic en sélectionne un. Dans une langue qui s'écrit sans espaces
+  // (`segment` : japonais, chinois), les mots sont ceux que trouve le navigateur, la ponctuation collée au mot d'avant.
+  const cut = text.segment && typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(text.segment, { granularity: 'word' }) : null;
+  const pieces = body => {
+    if (!cut) return body.split(/\s+/).filter(Boolean);
+    const out = [];
+    for (const s of cut.segment(body)) { if (s.isWordLike || !out.length) out.push(s.segment); else out[out.length - 1] += s.segment; }
+    return out.map(s => s.trim()).filter(Boolean);
+  };
   const paragraph = (parts, x, y, wide, lead, size) => {
     const font = `400 ${size}px ${SANS}`; m.font = font;
-    const gap = m.measureText(' ').width;
+    const gap = cut ? 0 : m.measureText(' ').width;
     let cx = x, cy = y;
     parts.forEach(part => {
       const link = typeof part === 'string' ? null : part.link, body = typeof part === 'string' ? part : part.s;
-      body.split(/\s+/).filter(Boolean).forEach(word => {
+      pieces(body).forEach(word => {
         const glued = /^[,.;:!?)»]/.test(word) && cx > x;   // la ponctuation reste collée au lien qui la précède
         const w = m.measureText(word).width;
         if (!glued && cx + w > x + wide) { cx = x; cy += lead; }
@@ -113,7 +121,7 @@ function layoutPage(text) {
   const after = paragraph(text.para2, 28, rows[rows.length - 1].y + 58 + 44, 470, 24, 15.5);
   rules.push(after + 40);
   put(`400 10.5px ${MONO}`, text.foot.toUpperCase(), 28, after + 66, 'dim');
-  const pick = Math.max(0, words.findIndex(w => w.s.replace(/[,.;:]/g, '') === text.pick));
+  const pick = Math.max(0, words.findIndex(w => w.s.replace(/[,.;:、。，]/g, '') === text.pick));
   return { runs, links, words, rules, button, figure, height: after + 92, pick };
 }
 
@@ -788,6 +796,8 @@ export function createDemo(canvas, options = {}) {
 
   return {
     start, play, fromPad,
+    /** Les deux moitiés d'écran telles qu'elles sont dessinées (la page, le pavé) : pour les poser sur un autre téléphone. */
+    screens: { page: upper.g.canvas, pad: lower.g.canvas },
     /** La vitesse du curseur : 1, 1,5, 2 ou 3 fois le chemin du doigt. */
     setSpeed(v) { if (SPEEDS.includes(v)) { st.speed = v; lower.dirty = true; refresh(); } return st.speed; },
     nextSpeed() { return this.setSpeed(SPEEDS[(SPEEDS.indexOf(st.speed) + 1) % SPEEDS.length]); },

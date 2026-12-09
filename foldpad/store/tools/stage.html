@@ -1,0 +1,231 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Foldpad : la scène des captures de l'App Store et de la vidéo.
+     Le vrai modèle 3D de l'iPhone Duo (duo.glb, acheté : il n'est ni dans ce dépôt ni sur le site), plié en équerre.
+     Sur son écran intérieur, les deux moitiés de la démonstration du site (site/public/assets/demo.js) : la page et son
+     curseur en haut, le pavé de Foldpad en bas. shots.cjs sert cette page, règle le point de vue et photographie. -->
+<style>/*FONTS*/</style>
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;z-index:1;overflow:hidden;background:#0B0B0C;color:#ECE8DF;--m:calc(var(--w)*.072)}
+#gl{position:absolute;left:0;top:0}
+#hidden{position:absolute;left:0;top:0;width:670px;height:628px;z-index:-1}
+#copy{position:absolute;left:var(--m);right:var(--m);top:calc(var(--m)*1.05)}
+#eyebrow{font:400 calc(var(--w)*.0175*var(--k))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8A8A85;display:flex;justify-content:space-between}
+#title{margin:calc(var(--w)*.04*var(--k)) 0 0;font:400 calc(var(--w)*var(--size,.118))/1 "Instrument Serif",Georgia,serif;letter-spacing:-.012em}
+#title i{font-style:italic;color:#fff}
+#title .l{display:block;width:max-content;white-space:nowrap}
+#sub{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--m)*1.0);display:flex;justify-content:space-between;align-items:flex-end;gap:calc(var(--w)*.04);
+  font:400 calc(var(--w)*.0235*var(--k))/1.4 "Instrument Sans","Helvetica Neue",Arial,sans-serif;color:#B9B6AE}
+#sub p{margin:0;max-width:66%;min-height:2.8em}
+#sub span{font:400 calc(var(--w)*.0175*var(--k))/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8A8A85;white-space:nowrap;padding-bottom:.35em}
+#rule{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--m)*1.0 + var(--w)*.085*var(--k));height:1px;background:#2A2A2A}
+.tall #sub{font-size:calc(var(--w)*.039)}
+.tall #sub p{max-width:100%;min-height:4.2em}
+.tall #sub span{display:none}
+.tall #rule{bottom:calc(var(--m)*1.0 + var(--w)*.195)}
+/* La vidéo : la légende du geste en bas, une carte de fin. */
+#film,#end{display:none}
+.film #sub,.film #rule,.film #title{display:none}
+.film #film{display:block;position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--m)*.95)}
+.film #cap{margin:0;font:400 calc(var(--w)*.068)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.012em;white-space:nowrap;width:max-content}
+.film #cap i{font-style:italic;color:#fff}
+.film #capsub{margin:calc(var(--w)*.02) 0 0;font:400 calc(var(--w)*.026)/1.4 "Instrument Sans","Helvetica Neue",Arial,sans-serif;color:#B9B6AE;max-width:78%;min-height:2.8em}
+.film #end{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.03);opacity:0}
+.film #end img{width:calc(var(--w)*.2);height:calc(var(--w)*.2);border-radius:22.5%;box-shadow:0 0 0 1px #2E2E2E}
+.film #end b{font:400 calc(var(--w)*.12)/1 "Instrument Serif",Georgia,serif;letter-spacing:-.012em}
+.film #end span{font:400 calc(var(--w)*.0175)/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8A8A85}
+.cjk #cap{letter-spacing:0;font-weight:500;color:#C9C5BC}
+.cjk #cap i{font-style:normal}
+/* Japonais, coréen, chinois : pas d'italique (il serait fabriqué en penchant les signes), le mot fort est en blanc. */
+.cjk #title{letter-spacing:0;line-height:1.16;font-weight:500;color:#C9C5BC}
+.cjk #title i{font-style:normal}
+.cjk #sub{line-height:1.55}
+</style>
+<script type="importmap">{"imports":{"three":"/assets/three.module.js"}}</script></head><body>
+<div id="stage"><canvas id="gl"></canvas><div id="copy"><div id="eyebrow"><span id="e1"></span><span id="e2"></span></div><h1 id="title"></h1></div><div id="film"><p id="cap"></p><p id="capsub"></p></div><div id="end"><img id="endicon" alt=""><b>Foldpad</b><span id="endtag"></span></div><div id="rule"></div><div id="sub"><p id="s1"></p><span id="s2"></span></div></div><canvas id="hidden"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/lib/loaders/GLTFLoader.js';
+import { RoomEnvironment } from '/lib/addons/RoomEnvironment.js';
+import { createDemo } from '/assets/demo.js';
+
+const Q = new URLSearchParams(location.search);
+let W = +Q.get('w') || 2007, H = +Q.get('h') || 2853;
+const stage = document.getElementById('stage'), canvas = document.getElementById('gl'), $ = id => document.getElementById(id);
+const sized = () => { stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.setProperty('--w', W + 'px'); const tall = H / W > 1.8; stage.style.setProperty('--k', tall ? 1.42 : 1); stage.classList.toggle('tall', tall); };
+sized();
+// Les polices d'abord : la démonstration dessine son texte dans une toile, qui ne se redessine pas quand une police arrive.
+// En japonais, coréen et chinois, les polices du site n'ont pas les signes : on leur ajoute, sous le même nom, la
+// police Noto de la langue (sinon le navigateur prend les formes japonaises pour un texte chinois, et l'inverse).
+const LANG = window.LANG || 'en', CJK = { ja: 'JP', ko: 'KR', 'zh-Hans': 'SC', 'zh-Hant': 'TC' }[LANG];
+document.documentElement.lang = LANG; stage.classList.toggle('cjk', !!CJK);
+const SAMPLE = 'Aあ가中' + JSON.stringify(window.PAGE || '') + JSON.stringify(window.HINTS || '');
+if (CJK) {
+  const range = 'U+2E80-2FDF,U+3000-30FF,U+3130-318F,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+AC00-D7AF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF';
+  const face = (family, weight, style, local) => `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};src:${local.map(n => `local("${n}")`).join(',')};unicode-range:${range}}`;
+  const st = document.createElement('style');
+  st.textContent = [
+    face('Instrument Serif', 400, 'normal', [`Noto Serif CJK ${CJK} Medium`, `Noto Serif CJK ${CJK}`, `Noto Sans CJK ${CJK} Medium`, `Noto Sans CJK ${CJK}`]),
+    face('Instrument Serif', 400, 'italic', [`Noto Serif CJK ${CJK} Medium`, `Noto Serif CJK ${CJK}`, `Noto Sans CJK ${CJK} Medium`, `Noto Sans CJK ${CJK}`]),
+    face('Instrument Sans', 400, 'normal', [`Noto Sans CJK ${CJK}`]), face('Instrument Sans', 500, 'normal', [`Noto Sans CJK ${CJK} Medium`, `Noto Sans CJK ${CJK}`]),
+    face('JetBrains Mono', 400, 'normal', [`Noto Sans CJK ${CJK}`]),
+  ].join('\n');
+  document.head.appendChild(st);
+}
+await Promise.all(['400 20px "Instrument Serif"', 'italic 400 20px "Instrument Serif"', '400 20px "Instrument Sans"', '500 20px "Instrument Sans"', '400 20px "JetBrains Mono"'].map(f => document.fonts.load(f, SAMPLE)));
+
+// ------------------------------------------------------------------ la démonstration du site, hors champ
+const demo = createDemo(document.getElementById('hidden'), { page: window.PAGE, hints: window.HINTS, ratio: 1 });
+demo.start();
+
+// ------------------------------------------------------------------ la scène
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+const fitCanvas = () => { renderer.setPixelRatio(1); renderer.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; };
+fitCanvas();
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-0.5, 0.9, 0.6); scene.add(key);
+const camera = new THREE.PerspectiveCamera(20, W / H, 0.01, 20);
+
+// L'écran intérieur : une seule image de 2048 × 1441, la charnière au milieu, de haut en bas. Chaque moitié de la
+// démonstration y est posée couchée (un quart de tour).
+const inner = document.createElement('canvas'); inner.width = 2048; inner.height = 1441;
+const ig = inner.getContext('2d');
+const innerTex = new THREE.CanvasTexture(inner); innerTex.flipY = false; innerTex.colorSpace = THREE.SRGBColorSpace; innerTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const LAY = { flat: 'A', turn: 1, debug: Q.has('debug') };
+function half(src, side, turn) {
+  ig.save(); ig.translate(side === 'A' ? 512 : 1536, 720.5); ig.rotate(turn * Math.PI / 2);
+  ig.drawImage(src, -720.5, -512, 1441, 1024); ig.restore();
+}
+function paint() {
+  const up = LAY.flat === 'A' ? 'B' : 'A';
+  if (LAY.debug) {
+    ig.fillStyle = '#204080'; ig.fillRect(0, 0, 1024, 1441); ig.fillStyle = '#804020'; ig.fillRect(1024, 0, 1024, 1441);
+    ig.fillStyle = '#fff'; ig.font = '200px sans-serif'; ig.fillText('A top', 100, 300); ig.fillText('B top', 1124, 300); ig.fillText('A bot', 100, 1300); ig.fillText('B bot', 1124, 1300);
+  } else { half(demo.screens.page, up, LAY.turn); half(demo.screens.pad, LAY.flat, LAY.turn); }
+  innerTex.needsUpdate = true;
+}
+
+const gltf = await new Promise((res, rej) => new GLTFLoader().load('/model/duo.glb', res, undefined, rej));
+['Armature', 'Armature_off'].forEach(n => { const o = gltf.scene.getObjectByName(n); if (o) o.parent.remove(o); });
+const BODY = { color: 0xc4c7cd, metalness: 0.82, roughness: 0.3 };
+let screenMesh, coverMesh;
+gltf.scene.traverse(o => { if (!o.isMesh) return; for (const m of [].concat(o.material)) {
+  if (m.name === 'duo') { m.map = null; m.color = new THREE.Color(BODY.color); m.metalness = BODY.metalness; m.roughness = BODY.roughness; }
+  if (m.name === 'screen_lg_screen') { m.emissiveMap = innerTex; m.map = null; m.color = new THREE.Color(0); m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 0.98; m.toneMapped = false; screenMesh = o; }
+  if (m.name === 'screen_screen ') { m.emissiveMap = null; m.map = null; m.color = new THREE.Color(0x050505); m.emissive = new THREE.Color(0); coverMesh = o; }
+} });
+const root = gltf.scene, duo = new THREE.Group(); duo.add(root); scene.add(duo);
+const mixer = new THREE.AnimationMixer(root); mixer.clipAction(gltf.animations.find(c => c.name === 'ArmatureAction_screen')).play();
+
+// Le pli : on cherche le moment de l'animation où les deux moitiés font l'angle voulu, puis on couche une moitié
+// sur la table, la charnière le long de X, l'autre moitié relevée derrière.
+const v = new THREE.Vector3();
+function halves() {
+  scene.updateMatrixWorld(true);
+  const pos = screenMesh.geometry.attributes.position, uv = screenMesh.geometry.attributes.uv, out = { A: [], B: [] };
+  for (let i = 0; i < pos.count; i++) { const u = uv.getX(i); if (u > 0.4 && u < 0.6) continue; screenMesh.getVertexPosition(i, v); out[u < 0.5 ? 'A' : 'B'].push({ p: v.clone().applyMatrix4(screenMesh.matrixWorld), u, w: uv.getY(i) }); }
+  // Pour chaque moitié : son centre, et dans quel sens vont u et v de l'image (moindres carrés), d'où sa normale.
+  const plane = pts => {
+    const c = new THREE.Vector3(); let um = 0, wm = 0; pts.forEach(q => { c.add(q.p); um += q.u; wm += q.w; }); c.multiplyScalar(1 / pts.length); um /= pts.length; wm /= pts.length;
+    let suu = 0, suw = 0, sww = 0; const su = new THREE.Vector3(), sw = new THREE.Vector3();
+    for (const q of pts) { const du = q.u - um, dw = q.w - wm, d = q.p.clone().sub(c); suu += du * du; suw += du * dw; sww += dw * dw; su.add(d.clone().multiplyScalar(du)); sw.add(d.multiplyScalar(dw)); }
+    const det = suu * sww - suw * suw;
+    const du = su.clone().multiplyScalar(sww / det).sub(sw.clone().multiplyScalar(suw / det)), dw = sw.clone().multiplyScalar(suu / det).sub(su.clone().multiplyScalar(suw / det));
+    return { c, du, dw, n: new THREE.Vector3().crossVectors(du, dw).normalize() };
+  };
+  return { A: plane(out.A), B: plane(out.B) };
+}
+let hingeZ = 0, inward = 1;
+function setFold(degrees, anchored = false) {
+  duo.position.set(0, 0, 0); duo.quaternion.identity(); duo.scale.setScalar(1); root.position.set(0, 0, 0);
+  let lo = 0, hi = 2.25, h;
+  for (let i = 0; i < 22; i++) { const t = (lo + hi) / 2; mixer.setTime(t); h = halves(); const open = 180 - Math.acos(Math.max(-1, Math.min(1, h.A.n.dot(h.B.n)))) * 180 / Math.PI; if (open > degrees) lo = t; else hi = t; }
+  const flat = h[LAY.flat], up = h[LAY.flat === 'A' ? 'B' : 'A'];
+  // La moitié à plat regarde vers le haut, la charnière suit X, la moitié relevée part vers le fond (−Z).
+  // Le sens de la normale (vers le dedans du pli) se lit quand le téléphone est plié ; à plat, on garde celui-là.
+  if (degrees < 170) inward = flat.n.dot(v.subVectors(up.c, flat.c)) < 0 ? -1 : 1;
+  const y = flat.n.clone().multiplyScalar(inward);
+  const x = new THREE.Vector3(0, 1, 0); x.sub(y.clone().multiplyScalar(x.dot(y))).normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  if (v.subVectors(up.c, flat.c).dot(z) > 0) { x.negate(); z.negate(); }
+  duo.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z).invert());
+  duo.updateMatrixWorld(true); root.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); o.computeBoundingSphere(); } });
+  // La table en y = 0, le téléphone centré en x. En z : centré lui aussi, ou (anchored) la charnière là où elle
+  // était au dernier pli centré, pour qu'une moitié puisse se relever sans que l'autre glisse.
+  const b = new THREE.Box3().setFromObject(root, true);
+  const pos = screenMesh.geometry.attributes.position, uv = screenMesh.geometry.attributes.uv; let fold = 0, n = 0;
+  for (let i = 0; i < pos.count; i++) { if (Math.abs(uv.getX(i) - 0.5) > 0.03) continue; screenMesh.getVertexPosition(i, v); fold += v.applyMatrix4(screenMesh.matrixWorld).z; n++; }
+  fold = n ? fold / n : 0;
+  const dz = anchored ? hingeZ - fold : -(b.min.z + b.max.z) / 2;
+  if (!anchored) hingeZ = fold + dz;
+  duo.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, dz); duo.updateMatrixWorld(true);
+  return b.translate(duo.position);
+}
+root.traverse(o => { o.frustumCulled = false; });
+let box = setFold(+Q.get('fold') || 95);
+
+// La table : à peine une tache de lumière sous le téléphone, pour qu'il ne flotte pas dans le noir.
+{
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  const k = g.createRadialGradient(256, 256, 0, 256, 256, 256); k.addColorStop(0, 'rgba(255,255,255,.06)'); k.addColorStop(0.5, 'rgba(255,255,255,.018)'); k.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = k; g.fillRect(0, 0, 512, 512);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(0, -0.0004, 0.004); pool.renderOrder = -1; scene.add(pool);
+}
+
+// Le point de vue : d'où l'on regarde (turn, rise, dist en largeurs de téléphone), et dans quelle partie de l'image
+// le téléphone doit tenir (region, en fractions de l'image). Le cadrage est un décentrement d'objectif : la
+// perspective ne dépend que de l'endroit d'où l'on regarde.
+const view = { turn: -0.3, rise: 0.5, dist: 5, region: [0.06, 0.34, 0.94, 0.86], anchor: [0.5, 0.5] };
+let shape = null;                                   // le contour du téléphone : un sommet sur trois de chaque pièce, dans la scène
+const outline = () => {
+  if (shape) return shape;
+  shape = []; scene.updateMatrixWorld(true);
+  root.traverse(o => { if (!o.isMesh) return; const pos = o.geometry.attributes.position; for (let i = 0; i < pos.count; i += 3) { o.getVertexPosition(i, v); shape.push(v.clone().applyMatrix4(o.matrixWorld)); } });
+  return shape;
+};
+function render() {
+  paint();
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  camera.fov = 30; camera.aspect = W / H; camera.clearViewOffset();
+  camera.position.set(Math.sin(view.turn) * Math.cos(view.rise), Math.sin(view.rise), Math.cos(view.turn) * Math.cos(view.rise)).multiplyScalar(view.dist * size.x).add(c);
+  camera.lookAt(c); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const q of outline()) { const p = v.copy(q).project(camera); const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const r = view.region, rw = (r[2] - r[0]) * W, rh = (r[3] - r[1]) * H, k = Math.min(rw / (x1 - x0), rh / (y1 - y0));
+  const ax = view.anchor[0], ay = view.anchor[1];
+  const tx = r[0] * W + (rw - (x1 - x0) * k) * ax, ty = r[1] * H + (rh - (y1 - y0) * k) * ay;   // où va le coin haut gauche du téléphone
+  camera.setViewOffset(W, H, x0 - tx / k, y0 - ty / k, W / k, H / k); camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+function copy(c) {
+  $('e1').textContent = c.eyebrow || ''; $('e2').textContent = c.count || '';
+  $('title').innerHTML = (c.title || []).map(l => '<span class="l">' + l + '</span>').join('');
+  $('s1').textContent = c.sub || ''; $('s2').textContent = c.tag || '';
+  stage.style.setProperty('--size', c.size || '');
+  // Un titre trop large pour la page est réduit jusqu'à tenir.
+  const t = $('title'); t.style.fontSize = '';
+  const wide = Math.max(...[...t.children].map(l => l.getBoundingClientRect().width)), room = $('copy').getBoundingClientRect().width;
+  if (wide > room) t.style.fontSize = parseFloat(getComputedStyle(t).fontSize) * room / wide * 0.995 + 'px';
+}
+// La vidéo : le pli (la charnière ne bouge pas, le cadrage reste celui de l'équerre), la légende, la carte de fin.
+function film(f) {
+  stage.classList.add('film');
+  if (f.fold != null) setFold(f.fold, true);
+  if (f.caption != null) { const c = $('cap'); c.innerHTML = f.caption; c.style.fontSize = ''; const room = $('film').getBoundingClientRect().width, wide = c.getBoundingClientRect().width; if (wide > room) c.style.fontSize = parseFloat(getComputedStyle(c).fontSize) * room / wide * 0.995 + 'px'; $('capsub').textContent = f.sub || ''; }
+  if (f.captionAlpha != null) { $('film').style.opacity = f.captionAlpha; $('film').style.transform = `translateY(${(1 - f.captionAlpha) * W * 0.012}px)`; }
+  if (f.headAlpha != null) $('eyebrow').style.opacity = f.headAlpha;
+  if (f.phoneAlpha != null) canvas.style.opacity = f.phoneAlpha;
+  if (f.endAlpha != null) $('end').style.opacity = f.endAlpha;
+  if (f.icon) $('endicon').src = f.icon;
+  if (f.tag != null) { $('endtag').textContent = f.tag; $('e1').textContent = 'Foldpad'; $('e2').textContent = f.tag; }
+  if (f.view) Object.assign(view, f.view);
+  render();
+}
+window.stage = { demo, view, LAY, render, copy, film, setFold: d => { box = setFold(d); shape = null; }, box: () => box, scene, camera, THREE,
+  resize(w, h) { W = w; H = h; sized(); fitCanvas(); } };
+render(); window.ready = true;
+</script></body></html>

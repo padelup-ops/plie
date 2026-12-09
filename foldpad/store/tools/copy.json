@@ -1,0 +1,992 @@
+{
+ "langs": {
+  "en": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "A cursor on your",
+      "<i>folded</i> screen."
+     ],
+     "sub": "Half-fold your iPhone Duo. The page stays on top, the trackpad sits under your thumb."
+    },
+    {
+     "title": [
+      "Tap.",
+      "That's a <i>click.</i>"
+     ],
+     "sub": "Links, buttons, menus: they react the way they do under a mouse."
+    },
+    {
+     "title": [
+      "Two fingers",
+      "to <i>scroll.</i>"
+     ],
+     "sub": "With momentum, like on a laptop. The page keeps gliding after you lift."
+    },
+    {
+     "title": [
+      "Pinch",
+      "to <i>zoom.</i>"
+     ],
+     "sub": "Small text, tight tables, maps: get closer without touching the page."
+    },
+    {
+     "title": [
+      "Every gesture",
+      "of a <i>trackpad.</i>"
+     ],
+     "sub": "Double-tap to select, two-finger tap to right-click, hold to drag."
+    }
+   ],
+   "page": {
+    "url": "notebook.example",
+    "brand": "The Notebook",
+    "nav": [
+     "Maps",
+     "Stories",
+     "Archive"
+    ],
+    "kicker": "Story · 12 min",
+    "title": [
+     "Crossing the Alps",
+     "by the small passes"
+    ],
+    "para": [
+     "Between",
+     {
+      "link": "p0",
+      "s": "Briançon"
+     },
+     "and the Clarée valley, the road leaves the valley floor and climbs through hairpins that maps barely mention. You meet more",
+     {
+      "link": "p1",
+      "s": "marmots"
+     },
+     "than cars up there."
+    ],
+    "pick": "hairpins",
+    "save": "Save this story",
+    "saved": "Story saved",
+    "share": "Share",
+    "caption": "The climb, south side",
+    "more": "Read next",
+    "rows": [
+     "Around the Queyras in six days",
+     "Sleeping in a mountain hut",
+     "When snow closes the passes"
+    ],
+    "para2": [
+     "The pass is crossed on foot in July, once the last snow patches have melted. Allow a full day, and leave early: the storm often arrives before tea."
+    ],
+    "foot": "The Notebook · sample page"
+   },
+   "hints": {
+    "click": "Click",
+    "doubleClick": "Double-click",
+    "rightClick": "Right-click",
+    "scroll": "Scroll",
+    "zoom": "Zoom"
+   }
+  },
+  "fr": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "Un curseur sur",
+      "votre écran <i>plié.</i>"
+     ],
+     "sub": "Pliez votre iPhone Duo à moitié. La page reste en haut, le pavé tactile sous votre pouce."
+    },
+    {
+     "title": [
+      "Touchez.",
+      "C'est un <i>clic.</i>"
+     ],
+     "sub": "Liens, boutons, menus : ils réagissent comme sous une souris."
+    },
+    {
+     "title": [
+      "Deux doigts",
+      "pour <i>défiler.</i>"
+     ],
+     "sub": "Avec de l'élan, comme sur un portable. La page continue de glisser quand vous levez les doigts."
+    },
+    {
+     "title": [
+      "Pincez",
+      "pour <i>zoomer.</i>"
+     ],
+     "sub": "Petits textes, tableaux serrés, cartes : approchez-vous sans toucher la page."
+    },
+    {
+     "title": [
+      "Tous les gestes",
+      "d'un <i>trackpad.</i>"
+     ],
+     "sub": "Double tap pour sélectionner, tap à deux doigts pour le clic droit, appui long pour glisser."
+    }
+   ],
+   "page": {
+    "url": "carnet.example",
+    "brand": "Le Carnet",
+    "nav": [
+     "Cartes",
+     "Récits",
+     "Archives"
+    ],
+    "kicker": "Récit · 12 min",
+    "title": [
+     "Traverser les Alpes",
+     "par les petits cols"
+    ],
+    "para": [
+     "Entre",
+     {
+      "link": "p0",
+      "s": "Briançon"
+     },
+     "et la vallée de la Clarée, la route quitte le fond de vallée et grimpe par des lacets que les cartes signalent à peine. On y croise plus de",
+     {
+      "link": "p1",
+      "s": "marmottes"
+     },
+     "que de voitures."
+    ],
+    "pick": "lacets",
+    "save": "Enregistrer l'article",
+    "saved": "Article enregistré",
+    "share": "Partager",
+    "caption": "La montée, côté sud",
+    "more": "À lire aussi",
+    "rows": [
+     "Le tour du Queyras en six jours",
+     "Dormir au refuge, mode d'emploi",
+     "Quand la neige ferme les cols"
+    ],
+    "para2": [
+     "Le col se passe à pied en juillet, quand les derniers névés ont fondu. Comptez une journée entière, et partez tôt : l'orage arrive souvent avant le goûter."
+    ],
+    "foot": "Le Carnet · page d'exemple"
+   },
+   "hints": {
+    "click": "Clic",
+    "doubleClick": "Double-clic",
+    "rightClick": "Clic droit",
+    "scroll": "Défilement",
+    "zoom": "Zoom"
+   }
+  },
+  "de": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "Ein Cursor auf dem",
+      "<i>gefalteten</i> Display."
+     ],
+     "sub": "Klapp dein iPhone Duo halb zu. Oben die Seite, unten das Trackpad unter deinem Daumen."
+    },
+    {
+     "title": [
+      "Tippen.",
+      "Das ist ein <i>Klick.</i>"
+     ],
+     "sub": "Links, Buttons, Menüs: Sie reagieren wie unter einer Maus."
+    },
+    {
+     "title": [
+      "Zwei Finger",
+      "zum <i>Scrollen.</i>"
+     ],
+     "sub": "Mit Schwung, wie am Laptop. Die Seite gleitet weiter, wenn du loslässt."
+    },
+    {
+     "title": [
+      "Aufziehen",
+      "zum <i>Zoomen.</i>"
+     ],
+     "sub": "Kleine Schrift, enge Tabellen, Karten: näher ran, ohne die Seite zu berühren."
+    },
+    {
+     "title": [
+      "Alle Gesten",
+      "eines <i>Trackpads.</i>"
+     ],
+     "sub": "Doppeltippen zum Auswählen, mit zwei Fingern tippen für den Rechtsklick, halten zum Ziehen."
+    }
+   ],
+   "page": {
+    "url": "notizbuch.example",
+    "brand": "Das Notizbuch",
+    "nav": [
+     "Karten",
+     "Berichte",
+     "Archiv"
+    ],
+    "kicker": "Bericht · 12 Min.",
+    "title": [
+     "Über die Alpen,",
+     "auf kleinen Pässen"
+    ],
+    "para": [
+     "Zwischen",
+     {
+      "link": "p0",
+      "s": "Briançon"
+     },
+     "und dem Clarée-Tal verlässt die Straße den Talboden und windet sich in Kehren hinauf, die auf Karten kaum auffallen. Dort oben trifft man mehr",
+     {
+      "link": "p1",
+      "s": "Murmeltiere"
+     },
+     "als Autos."
+    ],
+    "pick": "Kehren",
+    "save": "Bericht speichern",
+    "saved": "Gespeichert",
+    "share": "Teilen",
+    "caption": "Der Anstieg, Südseite",
+    "more": "Weiterlesen",
+    "rows": [
+     "In sechs Tagen um das Queyras",
+     "Schlafen in der Berghütte",
+     "Wenn Schnee die Pässe schließt"
+    ],
+    "para2": [
+     "Der Pass wird im Juli zu Fuß überquert, wenn die letzten Schneefelder geschmolzen sind. Plane einen ganzen Tag ein und geh früh los: Das Gewitter kommt oft noch vor dem Nachmittagskaffee."
+    ],
+    "foot": "Das Notizbuch · Beispielseite"
+   },
+   "hints": {
+    "click": "Klick",
+    "doubleClick": "Doppelklick",
+    "rightClick": "Rechtsklick",
+    "scroll": "Scrollen",
+    "zoom": "Zoom"
+   }
+  },
+  "es": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "Un cursor en tu",
+      "pantalla <i>plegada.</i>"
+     ],
+     "sub": "Pliega tu iPhone Duo a la mitad. La página se queda arriba y el trackpad, bajo tu pulgar."
+    },
+    {
+     "title": [
+      "Toca.",
+      "Eso es un <i>clic.</i>"
+     ],
+     "sub": "Enlaces, botones, menús: reaccionan igual que con un ratón."
+    },
+    {
+     "title": [
+      "Dos dedos",
+      "para <i>desplazarte.</i>"
+     ],
+     "sub": "Con inercia, como en un portátil. La página sigue deslizándose al levantar los dedos."
+    },
+    {
+     "title": [
+      "Pellizca",
+      "para <i>ampliar.</i>"
+     ],
+     "sub": "Texto pequeño, tablas apretadas, mapas: acércate sin tocar la página."
+    },
+    {
+     "title": [
+      "Todos los gestos",
+      "de un <i>trackpad.</i>"
+     ],
+     "sub": "Doble toque para seleccionar, toque con dos dedos para el clic derecho, mantén para arrastrar."
+    }
+   ],
+   "page": {
+    "url": "cuaderno.example",
+    "brand": "El Cuaderno",
+    "nav": [
+     "Mapas",
+     "Relatos",
+     "Archivo"
+    ],
+    "kicker": "Relato · 12 min",
+    "title": [
+     "Cruzar los Alpes",
+     "por los pasos pequeños"
+    ],
+    "para": [
+     "Entre",
+     {
+      "link": "p0",
+      "s": "Briançon"
+     },
+     "y el valle de la Clarée, la carretera deja el fondo del valle y sube por curvas cerradas que los mapas apenas señalan. Allí arriba te cruzas con más",
+     {
+      "link": "p1",
+      "s": "marmotas"
+     },
+     "que coches."
+    ],
+    "pick": "curvas",
+    "save": "Guardar el relato",
+    "saved": "Relato guardado",
+    "share": "Compartir",
+    "caption": "La subida, cara sur",
+    "more": "Sigue leyendo",
+    "rows": [
+     "La vuelta al Queyras en seis días",
+     "Dormir en un refugio de montaña",
+     "Cuando la nieve cierra los puertos"
+    ],
+    "para2": [
+     "El puerto se cruza a pie en julio, cuando se han derretido los últimos neveros. Calcula un día entero y sal temprano: la tormenta suele llegar antes de la merienda."
+    ],
+    "foot": "El Cuaderno · página de ejemplo"
+   },
+   "hints": {
+    "click": "Clic",
+    "doubleClick": "Doble clic",
+    "rightClick": "Clic derecho",
+    "scroll": "Desplazamiento",
+    "zoom": "Zoom"
+   }
+  },
+  "it": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "Un cursore sul tuo",
+      "schermo <i>piegato.</i>"
+     ],
+     "sub": "Piega a metà il tuo iPhone Duo. La pagina resta in alto, il trackpad sotto il pollice."
+    },
+    {
+     "title": [
+      "Tocca.",
+      "È un <i>clic.</i>"
+     ],
+     "sub": "Link, pulsanti, menu: reagiscono come sotto un mouse."
+    },
+    {
+     "title": [
+      "Due dita",
+      "per <i>scorrere.</i>"
+     ],
+     "sub": "Con inerzia, come su un portatile. La pagina continua a scivolare quando sollevi le dita."
+    },
+    {
+     "title": [
+      "Pizzica",
+      "per <i>ingrandire.</i>"
+     ],
+     "sub": "Testi piccoli, tabelle fitte, mappe: avvicinati senza toccare la pagina."
+    },
+    {
+     "title": [
+      "Tutti i gesti",
+      "di un <i>trackpad.</i>"
+     ],
+     "sub": "Doppio tocco per selezionare, tocco con due dita per il clic destro, tieni premuto per trascinare."
+    }
+   ],
+   "page": {
+    "url": "taccuino.example",
+    "brand": "Il Taccuino",
+    "nav": [
+     "Mappe",
+     "Racconti",
+     "Archivio"
+    ],
+    "kicker": "Racconto · 12 min",
+    "title": [
+     "Attraversare le Alpi",
+     "per i piccoli valichi"
+    ],
+    "para": [
+     "Tra",
+     {
+      "link": "p0",
+      "s": "Briançon"
+     },
+     "e la valle della Clarée, la strada lascia il fondovalle e sale per tornanti che le mappe segnalano appena. Lassù si incontrano più",
+     {
+      "link": "p1",
+      "s": "marmotte"
+     },
+     "che automobili."
+    ],
+    "pick": "tornanti",
+    "save": "Salva il racconto",
+    "saved": "Racconto salvato",
+    "share": "Condividi",
+    "caption": "La salita, versante sud",
+    "more": "Da leggere",
+    "rows": [
+     "Il giro del Queyras in sei giorni",
+     "Dormire in un rifugio",
+     "Quando la neve chiude i valichi"
+    ],
+    "para2": [
+     "Il valico si attraversa a piedi a luglio, quando gli ultimi nevai si sono sciolti. Metti in conto una giornata intera e parti presto: il temporale arriva spesso prima di merenda."
+    ],
+    "foot": "Il Taccuino · pagina di esempio"
+   },
+   "hints": {
+    "click": "Clic",
+    "doubleClick": "Doppio clic",
+    "rightClick": "Clic destro",
+    "scroll": "Scorrimento",
+    "zoom": "Zoom"
+   }
+  },
+  "nl": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "Een cursor op je",
+      "<i>gevouwen</i> scherm."
+     ],
+     "sub": "Vouw je iPhone Duo half dicht. De pagina blijft boven, het trackpad ligt onder je duim."
+    },
+    {
+     "title": [
+      "Tik.",
+      "Dat is een <i>klik.</i>"
+     ],
+     "sub": "Links, knoppen, menu's: ze reageren zoals onder een muis."
+    },
+    {
+     "title": [
+      "Twee vingers",
+      "om te <i>scrollen.</i>"
+     ],
+     "sub": "Met vaart, zoals op een laptop. De pagina glijdt door als je loslaat."
+    },
+    {
+     "title": [
+      "Knijp",
+      "om te <i>zoomen.</i>"
+     ],
+     "sub": "Kleine tekst, krappe tabellen, kaarten: kom dichterbij zonder de pagina aan te raken."
+    },
+    {
+     "title": [
+      "Alle gebaren",
+      "van een <i>trackpad.</i>"
+     ],
+     "sub": "Dubbeltik om te selecteren, tik met twee vingers voor rechtsklikken, houd vast om te slepen."
+    }
+   ],
+   "page": {
+    "url": "notitieboek.example",
+    "brand": "Het Notitieboek",
+    "nav": [
+     "Kaarten",
+     "Verhalen",
+     "Archief"
+    ],
+    "kicker": "Verhaal · 12 min",
+    "title": [
+     "De Alpen over",
+     "via de kleine passen"
+    ],
+    "para": [
+     "Tussen",
+     {
+      "link": "p0",
+      "s": "Briançon"
+     },
+     "en het dal van de Clarée verlaat de weg de dalbodem en klimt hij via haarspeldbochten die kaarten nauwelijks vermelden. Daarboven kom je meer",
+     {
+      "link": "p1",
+      "s": "marmotten"
+     },
+     "tegen dan auto's."
+    ],
+    "pick": "haarspeldbochten",
+    "save": "Verhaal bewaren",
+    "saved": "Verhaal bewaard",
+    "share": "Delen",
+    "caption": "De klim, zuidkant",
+    "more": "Lees verder",
+    "rows": [
+     "In zes dagen rond de Queyras",
+     "Slapen in een berghut",
+     "Als sneeuw de passen sluit"
+    ],
+    "para2": [
+     "De pas steek je in juli te voet over, als de laatste sneeuwvelden gesmolten zijn. Reken op een hele dag en vertrek vroeg: het onweer komt vaak al voor de thee."
+    ],
+    "foot": "Het Notitieboek · voorbeeldpagina"
+   },
+   "hints": {
+    "click": "Klik",
+    "doubleClick": "Dubbelklik",
+    "rightClick": "Rechtsklik",
+    "scroll": "Scrollen",
+    "zoom": "Zoom"
+   }
+  },
+  "pt": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "Um cursor na sua",
+      "tela <i>dobrada.</i>"
+     ],
+     "sub": "Dobre seu iPhone Duo pela metade. A página fica em cima, o trackpad sob o seu polegar."
+    },
+    {
+     "title": [
+      "Toque.",
+      "Isso é um <i>clique.</i>"
+     ],
+     "sub": "Links, botões, menus: reagem como sob um mouse."
+    },
+    {
+     "title": [
+      "Dois dedos",
+      "para <i>rolar.</i>"
+     ],
+     "sub": "Com inércia, como em um notebook. A página continua deslizando quando você solta."
+    },
+    {
+     "title": [
+      "Pince",
+      "para <i>ampliar.</i>"
+     ],
+     "sub": "Texto pequeno, tabelas apertadas, mapas: chegue mais perto sem tocar na página."
+    },
+    {
+     "title": [
+      "Todos os gestos",
+      "de um <i>trackpad.</i>"
+     ],
+     "sub": "Toque duplo para selecionar, toque com dois dedos para o clique direito, segure para arrastar."
+    }
+   ],
+   "page": {
+    "url": "caderno.example",
+    "brand": "O Caderno",
+    "nav": [
+     "Mapas",
+     "Relatos",
+     "Arquivo"
+    ],
+    "kicker": "Relato · 12 min",
+    "title": [
+     "Atravessar os Alpes",
+     "pelos pequenos passos"
+    ],
+    "para": [
+     "Entre",
+     {
+      "link": "p0",
+      "s": "Briançon"
+     },
+     "e o vale do Clarée, a estrada deixa o fundo do vale e sobe por curvas fechadas que os mapas mal indicam. Lá em cima você encontra mais",
+     {
+      "link": "p1",
+      "s": "marmotas"
+     },
+     "do que carros."
+    ],
+    "pick": "curvas",
+    "save": "Salvar o relato",
+    "saved": "Relato salvo",
+    "share": "Compartilhar",
+    "caption": "A subida, lado sul",
+    "more": "Leia também",
+    "rows": [
+     "A volta do Queyras em seis dias",
+     "Dormir em um refúgio de montanha",
+     "Quando a neve fecha os passos"
+    ],
+    "para2": [
+     "O passo é atravessado a pé em julho, quando os últimos campos de neve derreteram. Reserve um dia inteiro e saia cedo: a tempestade costuma chegar antes do lanche."
+    ],
+    "foot": "O Caderno · página de exemplo"
+   },
+   "hints": {
+    "click": "Clique",
+    "doubleClick": "Clique duplo",
+    "rightClick": "Clique direito",
+    "scroll": "Rolagem",
+    "zoom": "Zoom"
+   }
+  },
+  "ja": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "折った画面に、",
+      "<i>カーソル</i>を。"
+     ],
+     "sub": "iPhone Duoを半分に折るだけ。上にページ、下の親指の位置にトラックパッド。"
+    },
+    {
+     "title": [
+      "タップが、",
+      "<i>クリック</i>に。"
+     ],
+     "sub": "リンクもボタンもメニューも、マウスと同じように反応します。"
+    },
+    {
+     "title": [
+      "2本指で",
+      "<i>スクロール。</i>"
+     ],
+     "sub": "ノートパソコンのように慣性つき。指を離してもページはなめらかに流れます。"
+    },
+    {
+     "title": [
+      "ピンチで",
+      "<i>ズーム。</i>"
+     ],
+     "sub": "小さな文字、細かい表、地図。ページに触れずに近づけます。"
+    },
+    {
+     "title": [
+      "トラックパッドの",
+      "<i>全ジェスチャ。</i>"
+     ],
+     "sub": "ダブルタップで選択、2本指タップで右クリック、長押しでドラッグ。"
+    }
+   ],
+   "page": {
+    "url": "notebook.example",
+    "brand": "山のノート",
+    "nav": [
+     "地図",
+     "紀行",
+     "アーカイブ"
+    ],
+    "kicker": "紀行 · 12分",
+    "title": [
+     "小さな峠で",
+     "アルプスを越える"
+    ],
+    "para": [
+     {
+      "link": "p0",
+      "s": "ブリアンソン"
+     },
+     "とクラレ渓谷のあいだで、道は谷底を離れ、地図にもほとんど載らないつづら折りを登っていく。そこで出会うのは車より",
+     {
+      "link": "p1",
+      "s": "マーモット"
+     },
+     "のほうが多い。"
+    ],
+    "pick": "地図",
+    "save": "この記事を保存",
+    "saved": "保存しました",
+    "share": "共有",
+    "caption": "南側の登り",
+    "more": "次に読む",
+    "rows": [
+     "クイラ山塊を6日間でめぐる",
+     "山小屋に泊まる",
+     "雪が峠を閉ざすとき"
+    ],
+    "para2": [
+     "峠を歩いて越えられるのは、最後の残雪が消える7月。まる一日を見込み、早めに出発しよう。雷雨はたいてい午後のお茶の前にやってくる。"
+    ],
+    "foot": "山のノート · サンプルページ",
+    "segment": "ja"
+   },
+   "hints": {
+    "click": "クリック",
+    "doubleClick": "ダブルクリック",
+    "rightClick": "右クリック",
+    "scroll": "スクロール",
+    "zoom": "ズーム"
+   },
+   "size": 0.105,
+   "sizePhone": 0.105
+  },
+  "ko": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "접은 화면 위에",
+      "<i>커서</i>를."
+     ],
+     "sub": "iPhone Duo를 반쯤 접으세요. 위에는 페이지, 아래 엄지 자리에는 트랙패드."
+    },
+    {
+     "title": [
+      "탭하면",
+      "<i>클릭</i>입니다."
+     ],
+     "sub": "링크, 버튼, 메뉴가 마우스를 쓸 때처럼 반응합니다."
+    },
+    {
+     "title": [
+      "두 손가락으로",
+      "<i>스크롤.</i>"
+     ],
+     "sub": "노트북처럼 관성이 있습니다. 손을 떼어도 페이지가 부드럽게 흘러갑니다."
+    },
+    {
+     "title": [
+      "핀치로",
+      "<i>확대.</i>"
+     ],
+     "sub": "작은 글씨, 빽빽한 표, 지도. 페이지를 건드리지 않고 가까이 봅니다."
+    },
+    {
+     "title": [
+      "트랙패드의",
+      "<i>모든 제스처.</i>"
+     ],
+     "sub": "두 번 탭해 선택, 두 손가락 탭으로 우클릭, 길게 눌러 드래그."
+    }
+   ],
+   "page": {
+    "url": "notebook.example",
+    "brand": "산의 노트",
+    "nav": [
+     "지도",
+     "이야기",
+     "보관함"
+    ],
+    "kicker": "이야기 · 12분",
+    "title": [
+     "작은 고개로",
+     "알프스를 넘다"
+    ],
+    "para": [
+     {
+      "link": "p0",
+      "s": "브리앙송과"
+     },
+     "클라레 계곡 사이에서 길은 골짜기 바닥을 떠나 지도에도 잘 나오지 않는 굽잇길을 오른다. 그 위에서는 자동차보다",
+     {
+      "link": "p1",
+      "s": "마멋을"
+     },
+     "더 자주 만난다."
+    ],
+    "pick": "굽잇길을",
+    "save": "이야기 저장",
+    "saved": "저장됨",
+    "share": "공유",
+    "caption": "남쪽 오르막",
+    "more": "이어서 읽기",
+    "rows": [
+     "엿새 동안 케라 한 바퀴",
+     "산장에서 하룻밤",
+     "눈이 고개를 닫을 때"
+    ],
+    "para2": [
+     "고개는 마지막 잔설이 녹는 7월에 걸어서 넘는다. 하루를 온전히 잡고 일찍 출발하자. 소나기는 흔히 오후 간식 시간 전에 찾아온다."
+    ],
+    "foot": "산의 노트 · 예시 페이지"
+   },
+   "hints": {
+    "click": "클릭",
+    "doubleClick": "더블 클릭",
+    "rightClick": "우클릭",
+    "scroll": "스크롤",
+    "zoom": "확대"
+   },
+   "size": 0.105,
+   "sizePhone": 0.105
+  },
+  "zh-Hans": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "折叠的屏幕上，",
+      "多了一个<i>光标</i>"
+     ],
+     "sub": "把 iPhone Duo 对折一半。上面是网页，下面拇指处就是触控板。"
+    },
+    {
+     "title": [
+      "轻点一下，",
+      "就是<i>点击</i>"
+     ],
+     "sub": "链接、按钮、菜单，反应和用鼠标时一样。"
+    },
+    {
+     "title": [
+      "双指",
+      "<i>滚动</i>"
+     ],
+     "sub": "带惯性，像笔记本电脑一样。手指离开后页面继续滑动。"
+    },
+    {
+     "title": [
+      "捏合",
+      "<i>缩放</i>"
+     ],
+     "sub": "小字、密集的表格、地图：不碰页面也能看得更近。"
+    },
+    {
+     "title": [
+      "触控板的",
+      "<i>全部手势</i>"
+     ],
+     "sub": "轻点两下选中，双指轻点为右键，长按后拖移。"
+    }
+   ],
+   "page": {
+    "url": "notebook.example",
+    "brand": "山间笔记",
+    "nav": [
+     "地图",
+     "游记",
+     "归档"
+    ],
+    "kicker": "游记 · 12 分钟",
+    "title": [
+     "走小山口",
+     "翻越阿尔卑斯"
+    ],
+    "para": [
+     "在",
+     {
+      "link": "p0",
+      "s": "布里昂松"
+     },
+     "和克拉雷山谷之间，公路离开谷底，沿着地图上几乎没有标注的发卡弯向上攀升。在那里遇到的",
+     {
+      "link": "p1",
+      "s": "土拨鼠"
+     },
+     "比汽车还多。"
+    ],
+    "pick": "地图",
+    "save": "收藏这篇游记",
+    "saved": "已收藏",
+    "share": "分享",
+    "caption": "南坡的上山路",
+    "more": "接着读",
+    "rows": [
+     "六天环游凯拉山区",
+     "在山间小屋过夜",
+     "当大雪封住山口"
+    ],
+    "para2": [
+     "七月里，等最后的残雪融化，就可以徒步翻越山口。请留出一整天，并且早点出发：雷雨常常在下午茶之前就到了。"
+    ],
+    "foot": "山间笔记 · 示例页面",
+    "segment": "zh-Hans"
+   },
+   "hints": {
+    "click": "点击",
+    "doubleClick": "双击",
+    "rightClick": "右键点击",
+    "scroll": "滚动",
+    "zoom": "缩放"
+   },
+   "size": 0.105,
+   "sizePhone": 0.105
+  },
+  "zh-Hant": {
+   "tag": "Safari · iPhone Duo",
+   "shots": [
+    {
+     "title": [
+      "摺疊的螢幕上，",
+      "多了一個<i>游標</i>"
+     ],
+     "sub": "把 iPhone Duo 對摺一半。上面是網頁，下面拇指處就是觸控板。"
+    },
+    {
+     "title": [
+      "點一下，",
+      "就是<i>點按</i>"
+     ],
+     "sub": "連結、按鈕、選單，反應和用滑鼠時一樣。"
+    },
+    {
+     "title": [
+      "雙指",
+      "<i>捲動</i>"
+     ],
+     "sub": "帶有慣性，就像筆電一樣。手指離開後頁面繼續滑動。"
+    },
+    {
+     "title": [
+      "兩指開合",
+      "<i>縮放</i>"
+     ],
+     "sub": "小字、密集的表格、地圖：不碰頁面也能看得更近。"
+    },
+    {
+     "title": [
+      "觸控板的",
+      "<i>所有手勢</i>"
+     ],
+     "sub": "點兩下選取，雙指點一下為右鍵，長按後拖移。"
+    }
+   ],
+   "page": {
+    "url": "notebook.example",
+    "brand": "山間筆記",
+    "nav": [
+     "地圖",
+     "遊記",
+     "典藏"
+    ],
+    "kicker": "遊記 · 12 分鐘",
+    "title": [
+     "走小山口",
+     "翻越阿爾卑斯"
+    ],
+    "para": [
+     "在",
+     {
+      "link": "p0",
+      "s": "布里昂松"
+     },
+     "和克拉雷山谷之間，公路離開谷底，沿著地圖上幾乎沒有標示的髮夾彎向上攀升。在那裡遇到的",
+     {
+      "link": "p1",
+      "s": "土撥鼠"
+     },
+     "比汽車還多。"
+    ],
+    "pick": "地圖",
+    "save": "收藏這篇遊記",
+    "saved": "已收藏",
+    "share": "分享",
+    "caption": "南坡的上山路",
+    "more": "接著讀",
+    "rows": [
+     "六天環遊凱拉山區",
+     "在山間小屋過夜",
+     "當大雪封住山口"
+    ],
+    "para2": [
+     "七月裡，等最後的殘雪融化，就可以徒步翻越山口。請留出一整天，並且早點出發：雷雨常常在下午茶之前就到了。"
+    ],
+    "foot": "山間筆記 · 範例頁面",
+    "segment": "zh-Hant"
+   },
+   "hints": {
+    "click": "點按",
+    "doubleClick": "點兩下",
+    "rightClick": "右鍵點按",
+    "scroll": "捲動",
+    "zoom": "縮放"
+   },
+   "size": 0.105,
+   "sizePhone": 0.105
+  }
+ }
+}
