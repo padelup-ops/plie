@@ -1,0 +1,267 @@
+import SwiftUI
+import UIKit
+
+/// The one screen of the app: what Foldpad is, how to turn the extension on in Safari, and the gestures.
+struct HomeView: View {
+    private let copy = Copy.current
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                HStack(spacing: 14) {
+                    Image("Logo")
+                        .resizable()
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Text("Foldpad")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                }
+                .padding(.top, 12)
+
+                Text(copy.lead)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(copy.enableTitle).font(.headline)
+                    ForEach(Array(copy.steps.enumerated()), id: \.offset) { index, step in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text("\(index + 1)")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 24, height: 24)
+                                .background(Circle().fill(Color.accentColor))
+                            Text(step).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    } label: {
+                        Text(copy.settings)
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top, 4)
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(copy.useTitle).font(.headline)
+                    Text(copy.use).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(copy.gestures.enumerated()), id: \.offset) { index, row in
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(row.0).font(.subheadline.weight(.semibold))
+                                Text(row.1)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 11)
+                            if index < copy.gestures.count - 1 { Divider() }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemBackground)))
+                }
+
+                Text(copy.note)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if let site = URL(string: copy.french ? "https://foldpad.netlify.app/fr/#support" : "https://foldpad.netlify.app/en/#support") {
+                    Link(copy.help, destination: site).font(.subheadline.weight(.semibold))
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.bottom, 36)
+            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+struct Copy {
+    let lead: String
+    let enableTitle: String
+    let steps: [String]
+    let settings: String
+    let useTitle: String
+    let use: String
+    let gestures: [(String, String)]
+    let note: String
+    let help: String
+    var french = false
+
+    /// The text in the phone's language, English otherwise.
+    static var current: Copy {
+        let tag = (Locale.preferredLanguages.first ?? "en").lowercased()
+        if tag.hasPrefix("zh") {
+            let traditional = tag.contains("hant") || tag.hasSuffix("-tw") || tag.hasSuffix("-hk") || tag.hasSuffix("-mo")
+            return traditional ? zhHant : zhHans
+        }
+        return all[String(tag.prefix(2))] ?? en
+    }
+
+    static let all: [String: Copy] = ["en": en, "fr": fr, "de": de, "es": es, "it": it, "nl": nl, "pt": pt, "ja": ja, "ko": ko]
+
+    static let en = Copy(
+        lead: "Half-fold your phone like a small laptop: the web page stays on top, and the lower half becomes a trackpad with a real cursor.",
+        enableTitle: "Turn on the extension",
+        steps: ["Open Settings › Apps › Safari › Extensions.", "Tap Foldpad and turn it on.", "Choose Allow for All Websites."],
+        settings: "Open Settings",
+        useTitle: "Use it",
+        use: "In Safari, tap the Extensions button, then Foldpad, then show the trackpad. A round Foldpad button is also drawn on the page.",
+        gestures: [("1 finger", "Move the cursor · tap to click · double tap · long press for a right click"),
+                   ("2 fingers", "Scroll · pinch to zoom · tap for a right click · swipe from an edge for back and forward"),
+                   ("3 fingers", "Drag · tap for a middle click · swipe for back, forward, top and bottom"),
+                   ("4 fingers", "Tap for the keyboard · swipe down to hide the trackpad")],
+        note: "Everything happens on your phone. Foldpad sends nothing anywhere.",
+        help: "Help and questions")
+
+    static let fr = Copy(
+        lead: "Pliez le téléphone à moitié, comme un petit ordinateur : la page web reste en haut, et la moitié du bas devient un pavé tactile avec un vrai curseur.",
+        enableTitle: "Activer l’extension",
+        steps: ["Ouvrez Réglages › Apps › Safari › Extensions.", "Touchez Foldpad et activez l’extension.", "Choisissez Autoriser pour Tous les sites web."],
+        settings: "Ouvrir Réglages",
+        useTitle: "Utiliser",
+        use: "Dans Safari, touchez le bouton Extensions, puis Foldpad, puis affichez le pavé. Un bouton rond Foldpad est aussi dessiné sur la page.",
+        gestures: [("1 doigt", "Déplacer le curseur · tap pour cliquer · double tap · appui long pour un clic droit"),
+                   ("2 doigts", "Défiler · pincer pour zoomer · tap pour un clic droit · glisser depuis un bord pour précédent et suivant"),
+                   ("3 doigts", "Glisser · tap pour un clic du milieu · balayer pour précédent, suivant, haut et bas"),
+                   ("4 doigts", "Tap pour le clavier · balayer vers le bas pour masquer le pavé")],
+        note: "Tout se passe sur votre téléphone. Foldpad n’envoie rien, nulle part.",
+        help: "Aide et questions",
+        french: true)
+
+    static let de = Copy(
+        lead: "Klappe das Telefon halb zu wie einen kleinen Laptop: Die Webseite bleibt oben, die untere Hälfte wird zum Trackpad mit einem echten Zeiger.",
+        enableTitle: "Erweiterung einschalten",
+        steps: ["Öffne Einstellungen › Apps › Safari › Erweiterungen.", "Tippe auf Foldpad und schalte die Erweiterung ein.", "Wähle Erlauben für Alle Websites."],
+        settings: "Einstellungen öffnen",
+        useTitle: "Benutzen",
+        use: "Tippe in Safari auf die Erweiterungen-Taste, dann auf Foldpad, dann das Trackpad einblenden. Auf der Seite erscheint auch eine runde Foldpad-Taste.",
+        gestures: [("1 Finger", "Zeiger bewegen · Tippen zum Klicken · Doppeltipp · langes Drücken für Rechtsklick"),
+                   ("2 Finger", "Scrollen · Auf- und Zuziehen zum Zoomen · Tippen für Rechtsklick · vom Rand wischen für zurück und vorwärts"),
+                   ("3 Finger", "Ziehen · Tippen für Mittelklick · Wischen für zurück, vorwärts, Anfang und Ende"),
+                   ("4 Finger", "Tippen für die Tastatur · nach unten wischen, um das Trackpad auszublenden")],
+        note: "Alles geschieht auf deinem Telefon. Foldpad sendet nichts.",
+        help: "Hilfe und Fragen")
+
+    static let es = Copy(
+        lead: "Dobla el teléfono a medias, como un pequeño portátil: la página web queda arriba y la mitad de abajo se convierte en un trackpad con un cursor de verdad.",
+        enableTitle: "Activar la extensión",
+        steps: ["Abre Ajustes › Apps › Safari › Extensiones.", "Toca Foldpad y actívala.", "Elige Permitir para Todos los sitios web."],
+        settings: "Abrir Ajustes",
+        useTitle: "Usarlo",
+        use: "En Safari, toca el botón de extensiones, luego Foldpad y muestra el trackpad. También se dibuja un botón redondo de Foldpad en la página.",
+        gestures: [("1 dedo", "Mover el cursor · toque para hacer clic · doble toque · pulsación larga para clic derecho"),
+                   ("2 dedos", "Desplazar · pellizcar para ampliar · toque para clic derecho · deslizar desde un borde para atrás y adelante"),
+                   ("3 dedos", "Arrastrar · toque para clic central · deslizar para atrás, adelante, principio y final"),
+                   ("4 dedos", "Toque para el teclado · deslizar hacia abajo para ocultar el trackpad")],
+        note: "Todo ocurre en tu teléfono. Foldpad no envía nada.",
+        help: "Ayuda y preguntas")
+
+    static let it = Copy(
+        lead: "Piega il telefono a metà, come un piccolo portatile: la pagina web resta in alto e la metà in basso diventa un trackpad con un vero cursore.",
+        enableTitle: "Attivare l’estensione",
+        steps: ["Apri Impostazioni › App › Safari › Estensioni.", "Tocca Foldpad e attivala.", "Scegli Consenti per Tutti i siti web."],
+        settings: "Apri Impostazioni",
+        useTitle: "Come si usa",
+        use: "In Safari, tocca il pulsante delle estensioni, poi Foldpad, poi mostra il trackpad. Sulla pagina compare anche un pulsante rotondo di Foldpad.",
+        gestures: [("1 dito", "Muovere il cursore · tocco per fare clic · doppio tocco · pressione prolungata per il clic destro"),
+                   ("2 dita", "Scorrere · pizzicare per ingrandire · tocco per il clic destro · scorrere da un bordo per indietro e avanti"),
+                   ("3 dita", "Trascinare · tocco per il clic centrale · scorrere per indietro, avanti, inizio e fine"),
+                   ("4 dita", "Tocco per la tastiera · scorrere verso il basso per nascondere il trackpad")],
+        note: "Tutto avviene sul tuo telefono. Foldpad non invia nulla.",
+        help: "Aiuto e domande")
+
+    static let nl = Copy(
+        lead: "Vouw je telefoon half dicht als een kleine laptop: de webpagina blijft boven en de onderste helft wordt een trackpad met een echte cursor.",
+        enableTitle: "De extensie aanzetten",
+        steps: ["Open Instellingen › Apps › Safari › Extensies.", "Tik op Foldpad en zet de extensie aan.", "Kies Sta toe voor Alle websites."],
+        settings: "Open Instellingen",
+        useTitle: "Gebruiken",
+        use: "Tik in Safari op de extensieknop, dan op Foldpad en toon de trackpad. Op de pagina staat ook een ronde Foldpad-knop.",
+        gestures: [("1 vinger", "Cursor bewegen · tik om te klikken · dubbeltik · lang indrukken voor rechtsklik"),
+                   ("2 vingers", "Scrollen · knijpen om te zoomen · tik voor rechtsklik · vanaf een rand vegen voor terug en vooruit"),
+                   ("3 vingers", "Slepen · tik voor middelste klik · vegen voor terug, vooruit, begin en einde"),
+                   ("4 vingers", "Tik voor het toetsenbord · omlaag vegen om de trackpad te verbergen")],
+        note: "Alles gebeurt op je telefoon. Foldpad verstuurt niets.",
+        help: "Hulp en vragen")
+
+    static let pt = Copy(
+        lead: "Dobre o telefone pela metade, como um pequeno notebook: a página fica em cima e a metade de baixo vira um trackpad com um cursor de verdade.",
+        enableTitle: "Ativar a extensão",
+        steps: ["Abra Ajustes › Apps › Safari › Extensões.", "Toque em Foldpad e ative.", "Escolha Permitir para Todos os sites."],
+        settings: "Abrir Ajustes",
+        useTitle: "Como usar",
+        use: "No Safari, toque no botão de extensões, depois em Foldpad e mostre o trackpad. Um botão redondo do Foldpad também aparece na página.",
+        gestures: [("1 dedo", "Mover o cursor · toque para clicar · toque duplo · toque longo para o clique direito"),
+                   ("2 dedos", "Rolar · pinça para ampliar · toque para o clique direito · deslizar de uma borda para voltar e avançar"),
+                   ("3 dedos", "Arrastar · toque para o clique do meio · deslizar para voltar, avançar, início e fim"),
+                   ("4 dedos", "Toque para o teclado · deslizar para baixo para ocultar o trackpad")],
+        note: "Tudo acontece no seu telefone. O Foldpad não envia nada.",
+        help: "Ajuda e perguntas")
+
+    static let ja = Copy(
+        lead: "小さなノートパソコンのように半分だけ折ると、Webページは上に残り、下半分が本物のカーソル付きトラックパッドになります。",
+        enableTitle: "機能拡張をオンにする",
+        steps: ["設定 › アプリ › Safari › 機能拡張 を開きます。", "Foldpad をタップしてオンにします。", "「すべてのWebサイト」で「許可」を選びます。"],
+        settings: "設定を開く",
+        useTitle: "使い方",
+        use: "Safariで機能拡張ボタン、Foldpad の順にタップし、トラックパッドを表示します。ページ上にも丸い Foldpad ボタンが表示されます。",
+        gestures: [("1本指", "カーソルを動かす · タップでクリック · ダブルタップ · 長押しで右クリック"),
+                   ("2本指", "スクロール · ピンチで拡大 · タップで右クリック · 端からスワイプで戻る／進む"),
+                   ("3本指", "ドラッグ · タップで中クリック · スワイプで戻る、進む、先頭、末尾"),
+                   ("4本指", "タップでキーボード · 下にスワイプでトラックパッドを隠す")],
+        note: "すべてお使いのiPhone上で動作します。Foldpad は何も送信しません。",
+        help: "ヘルプと質問")
+
+    static let ko = Copy(
+        lead: "작은 노트북처럼 반만 접으면 웹 페이지는 위에 그대로 있고, 아래쪽 절반은 진짜 커서가 있는 트랙패드가 됩니다.",
+        enableTitle: "확장 프로그램 켜기",
+        steps: ["설정 › 앱 › Safari › 확장 프로그램을 엽니다.", "Foldpad를 탭하고 켭니다.", "‘모든 웹 사이트’에서 ‘허용’을 선택합니다."],
+        settings: "설정 열기",
+        useTitle: "사용하기",
+        use: "Safari에서 확장 프로그램 버튼, Foldpad를 차례로 탭한 다음 트랙패드를 표시하세요. 페이지에도 둥근 Foldpad 버튼이 나타납니다.",
+        gestures: [("한 손가락", "커서 이동 · 탭하여 클릭 · 이중 탭 · 길게 눌러 오른쪽 클릭"),
+                   ("두 손가락", "스크롤 · 핀치로 확대 · 탭하여 오른쪽 클릭 · 가장자리에서 쓸어 뒤로, 앞으로"),
+                   ("세 손가락", "드래그 · 탭하여 가운데 클릭 · 쓸어서 뒤로, 앞으로, 맨 위, 맨 아래"),
+                   ("네 손가락", "탭하여 키보드 · 아래로 쓸어 트랙패드 가리기")],
+        note: "모든 것이 휴대전화 안에서 이루어집니다. Foldpad는 아무것도 전송하지 않습니다.",
+        help: "도움말 및 질문")
+
+    static let zhHans = Copy(
+        lead: "像小笔记本电脑一样把手机半折：网页留在上半屏，下半屏变成一块带真正光标的触控板。",
+        enableTitle: "开启扩展",
+        steps: ["打开 设置 › App › Safari 浏览器 › 扩展。", "轻点 Foldpad 并将其打开。", "为“所有网站”选择“允许”。"],
+        settings: "打开设置",
+        useTitle: "使用方法",
+        use: "在 Safari 浏览器中轻点扩展按钮，再轻点 Foldpad，然后显示触控板。网页上也会出现一个圆形的 Foldpad 按钮。",
+        gestures: [("单指", "移动光标 · 轻点即点击 · 轻点两下 · 长按为右键点击"),
+                   ("双指", "滚动 · 捏合缩放 · 轻点为右键点击 · 从边缘轻扫可后退和前进"),
+                   ("三指", "拖移 · 轻点为中键点击 · 轻扫可后退、前进、回到顶部和底部"),
+                   ("四指", "轻点唤出键盘 · 向下轻扫隐藏触控板")],
+        note: "一切都在你的手机上完成。Foldpad 不发送任何数据。",
+        help: "帮助与问题")
+
+    static let zhHant = Copy(
+        lead: "像小筆電一樣把手機半摺：網頁留在上半部，下半部變成一塊帶有真正游標的觸控式軌跡板。",
+        enableTitle: "開啟延伸功能",
+        steps: ["打開 設定 › App › Safari › 延伸功能。", "點一下 Foldpad 並將其開啟。", "為「所有網站」選擇「允許」。"],
+        settings: "打開設定",
+        useTitle: "使用方式",
+        use: "在 Safari 中點一下延伸功能按鈕，再點一下 Foldpad，然後顯示軌跡板。網頁上也會出現一個圓形的 Foldpad 按鈕。",
+        gestures: [("單指", "移動游標 · 點一下即點按 · 點兩下 · 長按為右鍵點按"),
+                   ("兩指", "捲動 · 兩指開合縮放 · 點一下為右鍵點按 · 從邊緣滑動可上一頁和下一頁"),
+                   ("三指", "拖移 · 點一下為中鍵點按 · 滑動可上一頁、下一頁、回到頂端和底部"),
+                   ("四指", "點一下叫出鍵盤 · 向下滑動隱藏軌跡板")],
+        note: "一切都在你的手機上完成。Foldpad 不傳送任何資料。",
+        help: "輔助說明與問題")
+}
