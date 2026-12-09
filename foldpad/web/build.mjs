@@ -661,7 +661,9 @@ async function build() {
     version: '1.0.0',
     description: 'Turns the lower half of a half-folded phone into a trackpad with a cursor for any web page.',
     icons: { 48: 'images/icon-48.png', 96: 'images/icon-96.png', 128: 'images/icon-128.png', 256: 'images/icon-256.png', 512: 'images/icon-512.png' },
-    permissions: ['activeTab', 'storage'],
+    // nativeMessaging: the background script asks the Foldpad app whether Foldpad Pro was bought (background.js).
+    permissions: ['activeTab', 'storage', 'nativeMessaging'],
+    background: { scripts: ['background.js'], persistent: false },
     content_scripts: [{
       matches: ['<all_urls>'],
       js: ['foldpad.js'],
@@ -692,10 +694,13 @@ async function build() {
   if (existsSync(join(ROOT, 'extension-assets', 'images'))) {
     cpSync(join(ROOT, 'extension-assets', 'images'), join(EXT_DIR, 'images'), { recursive: true });
   }
+  // The site's typefaces, for the popup (SIL Open Font License, see fonts/OFL.txt).
+  cpSync(join(ROOT, 'extension-assets', 'fonts'), join(EXT_DIR, 'fonts'), { recursive: true });
 
   // The popup: the switch of the pad in this tab, and the person's touch settings.
   write(join(EXT_DIR, 'popup.html'), read(join(SRC, 'popup.html')));
   write(join(EXT_DIR, 'popup.js'), read(join(SRC, 'popup.js')));
+  write(join(EXT_DIR, 'background.js'), read(join(SRC, 'background.js')));
 
   // 2. Userscript
   console.log('  \u{1F4DC} Userscript...');
@@ -867,9 +872,12 @@ async function build() {
   //    Chromium: Chrome, Edge, Brave, Opera, Vivaldi, Kiwi, Orion. Firefox: desktop and Android.
   console.log('  \u{1F310} Chromium and Firefox extensions...');
   const safariManifest = JSON.parse(read(join(EXT_DIR, 'manifest.json')));
+  // No Foldpad app beside these: no background script asking it about Foldpad Pro.
+  const noApp = m => { delete m.background; m.permissions = m.permissions.filter(x => x !== 'nativeMessaging'); };
   const others = {
-    'chromium-extension': m => { delete m.browser_specific_settings; m.minimum_chrome_version = '111'; },
+    'chromium-extension': m => { delete m.browser_specific_settings; m.minimum_chrome_version = '111'; noApp(m); },
     'firefox-extension': m => {
+      noApp(m);
       m.browser_specific_settings = {
         gecko: { id: 'foldpad@foldpad.netlify.app', strict_min_version: '121.0', data_collection_permissions: { required: ['none'] } },
         gecko_android: { strict_min_version: '121.0' },
@@ -881,6 +889,7 @@ async function build() {
     cpSync(EXT_DIR, dir, { recursive: true });
     const m = JSON.parse(JSON.stringify(safariManifest)); adapt(m);
     write(join(dir, 'manifest.json'), JSON.stringify(m, null, 2));
+    if (!m.background) rmSync(join(dir, 'background.js'), { force: true });
   }
 
   // 6. The packages: one archive per store (manifest at the root, as the stores ask), and one with everything.

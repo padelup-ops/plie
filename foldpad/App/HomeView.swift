@@ -1,87 +1,193 @@
 import SwiftUI
 import UIKit
 
-/// The one screen of the app: what Foldpad is, how to turn the extension on in Safari, and the gestures.
+/// The one screen of the app, set like foldpad.netlify.app: what Foldpad is, how to turn the extension on in Safari,
+/// Foldpad Pro, and the gestures. Safari opens it on its Foldpad Pro part with foldpad://pro.
 struct HomeView: View {
     private let copy = Copy.current
+    private let words = Words.current
+    @EnvironmentObject private var store: ProStore
     @Environment(\.openURL) private var openURL
 
+    private var site: URL? {
+        URL(string: copy.french ? "https://foldpad.netlify.app/fr/#support" : "https://foldpad.netlify.app/en/#support")
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                HStack(spacing: 14) {
-                    Image("Logo")
-                        .resizable()
-                        .frame(width: 64, height: 64)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    Text("Foldpad")
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    top
+                    serifLine(words.hero, size: 56)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 64)
+                    Text(copy.lead)
+                        .font(Look.sans(17))
+                        .foregroundStyle(Look.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 20)
+
+                    Part("01 — " + copy.enableTitle) { enable }
+                    Part("02 — Foldpad Pro") { pro }.id("pro")
+                    Part("03 — " + copy.useTitle) { gestures }
+                    Part("04 — " + words.pagesTitle) { pages }
                 }
-                .padding(.top, 12)
-
-                Text(copy.lead)
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(copy.enableTitle).font(.headline)
-                    ForEach(Array(copy.steps.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text("\(index + 1)")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 24, height: 24)
-                                .background(Circle().fill(Color.accentColor))
-                            Text(step).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    } label: {
-                        Text(copy.settings)
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.top, 4)
-                }
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(copy.useTitle).font(.headline)
-                    Text(copy.use).fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(copy.gestures.enumerated()), id: \.offset) { index, row in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(row.0).font(.subheadline.weight(.semibold))
-                                Text(row.1)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 11)
-                            if index < copy.gestures.count - 1 { Divider() }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(.secondarySystemBackground)))
-                }
-
-                Text(copy.note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                if let site = URL(string: copy.french ? "https://foldpad.netlify.app/fr/#support" : "https://foldpad.netlify.app/en/#support") {
-                    Link(copy.help, destination: site).font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 56)
+                .frame(maxWidth: 600, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Color.black.ignoresSafeArea())
+            .onOpenURL { url in
+                guard url.host == "pro" else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo("pro", anchor: .top) }
                 }
             }
-            .padding(.horizontal, 22)
-            .padding(.bottom, 36)
-            .frame(maxWidth: 560, alignment: .leading)
-            .frame(maxWidth: .infinity)
+        }
+        .preferredColorScheme(.dark)
+        .tint(Look.accent)
+    }
+
+    private var top: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+                mono("Foldpad", Look.ink)
+                mono(words.forDevice)
+            }
+            Spacer()
+            if let site {
+                Link(destination: site) { mono(words.support, Look.ink).underline() }
+            }
+        }
+        .padding(.top, 10)
+    }
+
+    private var enable: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(copy.steps.enumerated()), id: \.offset) { index, step in
+                VStack(spacing: 0) {
+                    Hairline()
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text("\(index + 1)").font(Look.serif(24, italic: true)).foregroundStyle(Look.dim)
+                            .frame(width: 34, alignment: .leading)
+                        Text(step).font(Look.serif(24)).foregroundStyle(Look.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 16)
+                    .padding(.bottom, 20)
+                }
+            }
+            Hairline()
+            Button(copy.settings) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .buttonStyle(OutlineButton())
+            .padding(.top, 32)
+        }
+    }
+
+    @ViewBuilder private var pro: some View {
+        if store.isPro {
+            serifLine(words.proDone, size: 38)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(words.proDoneNote)
+                .font(Look.sans(17))
+                .foregroundStyle(Look.dim)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 18)
+        } else {
+            serifLine(words.proBig, size: 38)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(words.proList, id: \.self) { item in
+                    Hairline()
+                    mono(item, Look.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 12)
+                }
+                Hairline()
+            }
+            .padding(.top, 30)
+            Button {
+                Task { await store.buy() }
+            } label: {
+                Text(words.proBuy + (store.product.map { " · " + $0.displayPrice } ?? ""))
+            }
+            .buttonStyle(OutlineButton())
+            .disabled(store.busy)
+            .padding(.top, 32)
+            mono(words.proTerms).padding(.top, 14)
+            Button {
+                Task { await store.restore() }
+            } label: {
+                mono(words.proRestore, Look.ink).underline()
+            }
+            .disabled(store.busy)
+            .padding(.top, 26)
+        }
+        if let note = store.note {
+            Text(text(of: note))
+                .font(Look.sans(15))
+                .foregroundStyle(Look.accent)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 16)
+        }
+    }
+
+    private func text(of note: ProStore.Note) -> String {
+        switch note {
+        case .notFound: return words.notFound
+        case .offline: return words.offline
+        case .failed(let reason): return reason
+        }
+    }
+
+    private var gestures: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(copy.use)
+                .font(Look.sans(17))
+                .foregroundStyle(Look.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(copy.gestures.enumerated()), id: \.offset) { index, row in
+                    Hairline()
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        mono(String(format: "%02d", index + 1))
+                            .frame(width: 26, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(row.0).font(Look.serif(26)).foregroundStyle(Look.ink)
+                            Text(row.1)
+                                .font(Look.sans(15))
+                                .foregroundStyle(Look.dim)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.top, 12)
+                    .padding(.bottom, 14)
+                }
+                Hairline()
+            }
+            .padding(.top, 30)
+        }
+    }
+
+    private var pages: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            serifLine(words.pagesBig, size: 38)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(copy.note)
+                .font(Look.sans(17))
+                .foregroundStyle(Look.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 18)
+            if let site {
+                Link(destination: site) { mono(copy.help, Look.ink).underline() }
+                    .padding(.top, 20)
+            }
         }
     }
 }
@@ -117,9 +223,9 @@ struct Copy {
         settings: "Open Settings",
         useTitle: "Use it",
         use: "In Safari, tap the Extensions button, then Foldpad, then show the trackpad. A round Foldpad button is also drawn on the page.",
-        gestures: [("1 finger", "Move the cursor · tap to click · double tap · long press for a right click"),
+        gestures: [("1 finger", "Move the cursor · tap to click · double tap · long press for a right click · drag and drop (Pro)"),
                    ("2 fingers", "Scroll · pinch to zoom · tap for a right click · swipe from an edge for back and forward"),
-                   ("3 fingers", "Drag · tap for a middle click · swipe for back, forward, top and bottom"),
+                   ("3 fingers", "Swipe for back, forward, top and bottom · drag and middle click (Pro)"),
                    ("4 fingers", "Tap for the keyboard · swipe down to hide the trackpad")],
         note: "Everything happens on your phone. Foldpad sends nothing anywhere.",
         help: "Help and questions")
@@ -131,9 +237,9 @@ struct Copy {
         settings: "Ouvrir Réglages",
         useTitle: "Utiliser",
         use: "Dans Safari, touchez le bouton Extensions, puis Foldpad, puis affichez le pavé. Un bouton rond Foldpad est aussi dessiné sur la page.",
-        gestures: [("1 doigt", "Déplacer le curseur · tap pour cliquer · double tap · appui long pour un clic droit"),
+        gestures: [("1 doigt", "Déplacer le curseur · tap pour cliquer · double tap · appui long pour un clic droit · glisser-déposer (Pro)"),
                    ("2 doigts", "Défiler · pincer pour zoomer · tap pour un clic droit · glisser depuis un bord pour précédent et suivant"),
-                   ("3 doigts", "Glisser · tap pour un clic du milieu · balayer pour précédent, suivant, haut et bas"),
+                   ("3 doigts", "Balayer pour précédent, suivant, haut et bas · glisser et clic du milieu (Pro)"),
                    ("4 doigts", "Tap pour le clavier · balayer vers le bas pour masquer le pavé")],
         note: "Tout se passe sur votre téléphone. Foldpad n’envoie rien, nulle part.",
         help: "Aide et questions",
@@ -146,9 +252,9 @@ struct Copy {
         settings: "Einstellungen öffnen",
         useTitle: "Benutzen",
         use: "Tippe in Safari auf die Erweiterungen-Taste, dann auf Foldpad, dann das Trackpad einblenden. Auf der Seite erscheint auch eine runde Foldpad-Taste.",
-        gestures: [("1 Finger", "Zeiger bewegen · Tippen zum Klicken · Doppeltipp · langes Drücken für Rechtsklick"),
+        gestures: [("1 Finger", "Zeiger bewegen · Tippen zum Klicken · Doppeltipp · langes Drücken für Rechtsklick · Ziehen und Ablegen (Pro)"),
                    ("2 Finger", "Scrollen · Auf- und Zuziehen zum Zoomen · Tippen für Rechtsklick · vom Rand wischen für zurück und vorwärts"),
-                   ("3 Finger", "Ziehen · Tippen für Mittelklick · Wischen für zurück, vorwärts, Anfang und Ende"),
+                   ("3 Finger", "Wischen für zurück, vorwärts, Anfang und Ende · Ziehen und Mittelklick (Pro)"),
                    ("4 Finger", "Tippen für die Tastatur · nach unten wischen, um das Trackpad auszublenden")],
         note: "Alles geschieht auf deinem Telefon. Foldpad sendet nichts.",
         help: "Hilfe und Fragen")
@@ -160,9 +266,9 @@ struct Copy {
         settings: "Abrir Ajustes",
         useTitle: "Usarlo",
         use: "En Safari, toca el botón de extensiones, luego Foldpad y muestra el trackpad. También se dibuja un botón redondo de Foldpad en la página.",
-        gestures: [("1 dedo", "Mover el cursor · toque para hacer clic · doble toque · pulsación larga para clic derecho"),
+        gestures: [("1 dedo", "Mover el cursor · toque para hacer clic · doble toque · pulsación larga para clic derecho · arrastrar y soltar (Pro)"),
                    ("2 dedos", "Desplazar · pellizcar para ampliar · toque para clic derecho · deslizar desde un borde para atrás y adelante"),
-                   ("3 dedos", "Arrastrar · toque para clic central · deslizar para atrás, adelante, principio y final"),
+                   ("3 dedos", "Deslizar para atrás, adelante, principio y final · arrastrar y clic central (Pro)"),
                    ("4 dedos", "Toque para el teclado · deslizar hacia abajo para ocultar el trackpad")],
         note: "Todo ocurre en tu teléfono. Foldpad no envía nada.",
         help: "Ayuda y preguntas")
@@ -174,9 +280,9 @@ struct Copy {
         settings: "Apri Impostazioni",
         useTitle: "Come si usa",
         use: "In Safari, tocca il pulsante delle estensioni, poi Foldpad, poi mostra il trackpad. Sulla pagina compare anche un pulsante rotondo di Foldpad.",
-        gestures: [("1 dito", "Muovere il cursore · tocco per fare clic · doppio tocco · pressione prolungata per il clic destro"),
+        gestures: [("1 dito", "Muovere il cursore · tocco per fare clic · doppio tocco · pressione prolungata per il clic destro · trascina e rilascia (Pro)"),
                    ("2 dita", "Scorrere · pizzicare per ingrandire · tocco per il clic destro · scorrere da un bordo per indietro e avanti"),
-                   ("3 dita", "Trascinare · tocco per il clic centrale · scorrere per indietro, avanti, inizio e fine"),
+                   ("3 dita", "Scorrere per indietro, avanti, inizio e fine · trascinamento e clic centrale (Pro)"),
                    ("4 dita", "Tocco per la tastiera · scorrere verso il basso per nascondere il trackpad")],
         note: "Tutto avviene sul tuo telefono. Foldpad non invia nulla.",
         help: "Aiuto e domande")
@@ -188,9 +294,9 @@ struct Copy {
         settings: "Open Instellingen",
         useTitle: "Gebruiken",
         use: "Tik in Safari op de extensieknop, dan op Foldpad en toon de trackpad. Op de pagina staat ook een ronde Foldpad-knop.",
-        gestures: [("1 vinger", "Cursor bewegen · tik om te klikken · dubbeltik · lang indrukken voor rechtsklik"),
+        gestures: [("1 vinger", "Cursor bewegen · tik om te klikken · dubbeltik · lang indrukken voor rechtsklik · slepen en neerzetten (Pro)"),
                    ("2 vingers", "Scrollen · knijpen om te zoomen · tik voor rechtsklik · vanaf een rand vegen voor terug en vooruit"),
-                   ("3 vingers", "Slepen · tik voor middelste klik · vegen voor terug, vooruit, begin en einde"),
+                   ("3 vingers", "Vegen voor terug, vooruit, begin en einde · slepen en middelklik (Pro)"),
                    ("4 vingers", "Tik voor het toetsenbord · omlaag vegen om de trackpad te verbergen")],
         note: "Alles gebeurt op je telefoon. Foldpad verstuurt niets.",
         help: "Hulp en vragen")
@@ -202,9 +308,9 @@ struct Copy {
         settings: "Abrir Ajustes",
         useTitle: "Como usar",
         use: "No Safari, toque no botão de extensões, depois em Foldpad e mostre o trackpad. Um botão redondo do Foldpad também aparece na página.",
-        gestures: [("1 dedo", "Mover o cursor · toque para clicar · toque duplo · toque longo para o clique direito"),
+        gestures: [("1 dedo", "Mover o cursor · toque para clicar · toque duplo · toque longo para o clique direito · arrastar e soltar (Pro)"),
                    ("2 dedos", "Rolar · pinça para ampliar · toque para o clique direito · deslizar de uma borda para voltar e avançar"),
-                   ("3 dedos", "Arrastar · toque para o clique do meio · deslizar para voltar, avançar, início e fim"),
+                   ("3 dedos", "Deslizar para voltar, avançar, início e fim · arrastar e clique do meio (Pro)"),
                    ("4 dedos", "Toque para o teclado · deslizar para baixo para ocultar o trackpad")],
         note: "Tudo acontece no seu telefone. O Foldpad não envia nada.",
         help: "Ajuda e perguntas")
@@ -216,9 +322,9 @@ struct Copy {
         settings: "設定を開く",
         useTitle: "使い方",
         use: "Safariで機能拡張ボタン、Foldpad の順にタップし、トラックパッドを表示します。ページ上にも丸い Foldpad ボタンが表示されます。",
-        gestures: [("1本指", "カーソルを動かす · タップでクリック · ダブルタップ · 長押しで右クリック"),
+        gestures: [("1本指", "カーソルを動かす · タップでクリック · ダブルタップ · 長押しで右クリック · ドラッグ＆ドロップ（Pro）"),
                    ("2本指", "スクロール · ピンチで拡大 · タップで右クリック · 端からスワイプで戻る／進む"),
-                   ("3本指", "ドラッグ · タップで中クリック · スワイプで戻る、進む、先頭、末尾"),
+                   ("3本指", "スワイプで戻る、進む、先頭、末尾 · ドラッグと中クリック（Pro）"),
                    ("4本指", "タップでキーボード · 下にスワイプでトラックパッドを隠す")],
         note: "すべてお使いのiPhone上で動作します。Foldpad は何も送信しません。",
         help: "ヘルプと質問")
@@ -230,9 +336,9 @@ struct Copy {
         settings: "설정 열기",
         useTitle: "사용하기",
         use: "Safari에서 확장 프로그램 버튼, Foldpad를 차례로 탭한 다음 트랙패드를 표시하세요. 페이지에도 둥근 Foldpad 버튼이 나타납니다.",
-        gestures: [("한 손가락", "커서 이동 · 탭하여 클릭 · 이중 탭 · 길게 눌러 오른쪽 클릭"),
+        gestures: [("한 손가락", "커서 이동 · 탭하여 클릭 · 이중 탭 · 길게 눌러 오른쪽 클릭 · 드래그 앤 드롭(Pro)"),
                    ("두 손가락", "스크롤 · 핀치로 확대 · 탭하여 오른쪽 클릭 · 가장자리에서 쓸어 뒤로, 앞으로"),
-                   ("세 손가락", "드래그 · 탭하여 가운데 클릭 · 쓸어서 뒤로, 앞으로, 맨 위, 맨 아래"),
+                   ("세 손가락", "쓸어서 뒤로, 앞으로, 맨 위, 맨 아래 · 드래그와 가운데 클릭(Pro)"),
                    ("네 손가락", "탭하여 키보드 · 아래로 쓸어 트랙패드 가리기")],
         note: "모든 것이 휴대전화 안에서 이루어집니다. Foldpad는 아무것도 전송하지 않습니다.",
         help: "도움말 및 질문")
@@ -244,9 +350,9 @@ struct Copy {
         settings: "打开设置",
         useTitle: "使用方法",
         use: "在 Safari 浏览器中轻点扩展按钮，再轻点 Foldpad，然后显示触控板。网页上也会出现一个圆形的 Foldpad 按钮。",
-        gestures: [("单指", "移动光标 · 轻点即点击 · 轻点两下 · 长按为右键点击"),
+        gestures: [("单指", "移动光标 · 轻点即点击 · 轻点两下 · 长按为右键点击 · 拖放（Pro）"),
                    ("双指", "滚动 · 捏合缩放 · 轻点为右键点击 · 从边缘轻扫可后退和前进"),
-                   ("三指", "拖移 · 轻点为中键点击 · 轻扫可后退、前进、回到顶部和底部"),
+                   ("三指", "轻扫可后退、前进、回到顶部和底部 · 拖移和中键单击（Pro）"),
                    ("四指", "轻点唤出键盘 · 向下轻扫隐藏触控板")],
         note: "一切都在你的手机上完成。Foldpad 不发送任何数据。",
         help: "帮助与问题")
@@ -258,9 +364,9 @@ struct Copy {
         settings: "打開設定",
         useTitle: "使用方式",
         use: "在 Safari 中點一下延伸功能按鈕，再點一下 Foldpad，然後顯示軌跡板。網頁上也會出現一個圓形的 Foldpad 按鈕。",
-        gestures: [("單指", "移動游標 · 點一下即點按 · 點兩下 · 長按為右鍵點按"),
+        gestures: [("單指", "移動游標 · 點一下即點按 · 點兩下 · 長按為右鍵點按 · 拖放（Pro）"),
                    ("兩指", "捲動 · 兩指開合縮放 · 點一下為右鍵點按 · 從邊緣滑動可上一頁和下一頁"),
-                   ("三指", "拖移 · 點一下為中鍵點按 · 滑動可上一頁、下一頁、回到頂端和底部"),
+                   ("三指", "滑動可上一頁、下一頁、回到頂端和底部 · 拖移和中鍵按一下（Pro）"),
                    ("四指", "點一下叫出鍵盤 · 向下滑動隱藏軌跡板")],
         note: "一切都在你的手機上完成。Foldpad 不傳送任何資料。",
         help: "輔助說明與問題")

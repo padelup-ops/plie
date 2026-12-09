@@ -35,6 +35,12 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
+        # The site's typefaces (App/Fonts, SIL Open Font License): the app is set like foldpad.netlify.app.
+        UIAppFonts: [InstrumentSerif-Regular.ttf, InstrumentSerif-Italic.ttf, InstrumentSans-Regular.ttf, InstrumentSans-Medium.ttf, JetBrainsMono-Regular.ttf]
+        # foldpad://pro: the extension's popup and the pad open the app on its Foldpad Pro part.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.padelup.foldpad
+            CFBundleURLSchemes: [foldpad]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldpad
@@ -60,6 +66,11 @@ targets:
       - path: web/dist/safari-extension/popup.html
         buildPhase: resources
       - path: web/dist/safari-extension/popup.js
+        buildPhase: resources
+      - path: web/dist/safari-extension/background.js
+        buildPhase: resources
+      - path: web/dist/safari-extension/fonts
+        type: folder
         buildPhase: resources
       - path: web/dist/safari-extension/images
         type: folder

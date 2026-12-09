@@ -3,66 +3,110 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Foldpad</title>
   <style>
+    /* Set like foldpad.netlify.app: black, a warm white, hairlines, one lavender accent; the site's typefaces. */
+    @font-face { font-family: "Instrument Serif"; src: url(fonts/instrument-serif-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; }
+    @font-face { font-family: "Instrument Serif"; src: url(fonts/instrument-serif-latin-400-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; }
+    @font-face { font-family: "Instrument Sans"; src: url(fonts/instrument-sans-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; }
+    @font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; }
+    :root { --ink: #ECE8DF; --dim: #8A8A85; --line: #232323; --accent: #9FB2FF;
+      --serif: "Instrument Serif", Georgia, serif; --sans: "Instrument Sans", -apple-system, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, Menlo, monospace; }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 14px 16px 16px; min-width: 290px; font: 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background: #1c1c1f; color: #fff; -webkit-font-smoothing: antialiased; }
-    h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
-    h4 { margin: 18px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.45); }
-    .row { display: flex; align-items: center; gap: 12px; min-height: 36px; }
-    .row + .row { border-top: 1px solid rgba(255,255,255,.07); }
-    .slider { flex-wrap: wrap; padding: 6px 0 8px; gap: 4px 12px; }
+    body { margin: 0; padding: 14px 18px 22px; min-width: 300px; background: #000; color: var(--ink); font: 400 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+    .mono { font: 400 11px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .dim { color: var(--dim); }
+    header { display: flex; justify-content: space-between; align-items: baseline; }
+    h1 { margin: 18px 0 16px; font: 400 40px/.95 var(--serif); letter-spacing: -.01em; }
+    h1 em { font-style: italic; }
+    button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; margin: 0; cursor: pointer; }
+    .outline { display: block; width: 100%; padding: 13px 16px 12px; border: 1px solid var(--ink); color: var(--ink); font: 400 11px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+    .outline:active { background: var(--ink); color: #000; }
+    .outline:disabled { opacity: .35; }
+    h4 { margin: 30px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font: 400 11px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+    .rows { margin-top: 10px; }
+    .row { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--line); }
+    .rows .row:last-child { border-bottom: 1px solid var(--line); }
+    .slider { flex-wrap: wrap; padding: 9px 0 6px; gap: 2px 12px; }
     .slider label { flex: 1 1 auto; }
     .slider input { flex: 1 1 100%; margin: 0; }
-    label { flex: 1; font-size: 13px; color: rgba(255,255,255,.82); }
-    .val { font-size: 12px; color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
-    button#toggle { width: 100%; padding: 10px; border: none; border-radius: 10px; background: #0a84ff; color: #fff; font: inherit; font-weight: 600; }
-    button#toggle.on { background: #3a3a3c; }
-    button#toggle:disabled { opacity: .4; }
-    input[type=range] { accent-color: #0a84ff; height: 22px; }
-    input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; flex: none; }
-    .beta { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.12); color: rgba(255,255,255,.7); }
+    label { flex: 1; font-size: 14px; color: var(--ink); }
+    .val { font: 400 11px/1.5 var(--mono); letter-spacing: .06em; color: var(--dim); font-variant-numeric: tabular-nums; }
+    input[type=range] { accent-color: var(--accent); height: 22px; }
+    input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; flex: none; }
+    .beta { font: 400 9.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-left: 6px; }
     #wideSiteRow { display: none; }
-    #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 10px 0 0; }
+    #note { font-size: 13px; color: var(--dim); margin: 12px 0 0; }
     #note:empty { display: none; }
-    #reset { margin-top: 14px; padding: 0; border: none; background: none; color: #0a84ff; font: inherit; font-size: 13px; }
+    #reset { margin-top: 18px; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+    /* Foldpad Pro: what it adds, and the way to the app where it is bought. */
+    #proCard { margin-top: 26px; padding-top: 10px; border-top: 1px solid var(--line); transition: box-shadow .25s; }
+    #proCard.flash { box-shadow: 0 0 0 1px var(--accent); }
+    #proCard h2 { margin: 12px 0 0; font: 400 26px/1.05 var(--serif); }
+    #proCard h2 em { font-style: italic; }
+    #proCard p { margin: 8px 0 14px; font-size: 13px; line-height: 1.45; color: var(--dim); }
+    #proThanks { margin: 14px 0 0; }
+    .tag { margin-left: 8px; color: var(--accent); font: 400 9.5px/1 var(--mono); letter-spacing: .08em; vertical-align: 1px; }
+    body.pro .tag, body.pro #proCard, body:not(.pro) #proThanks, body:not(.pro) .row.pro input { display: none; }
+    body:not(.pro) .row.pro { cursor: pointer; }
+    body:not(.pro) .row.pro label { color: var(--dim); }
+    body:not(.pro) .row.pro.slider { padding: 0; flex-wrap: nowrap; }
+    body:not(.pro) .row.pro .val { display: none; }
+    #proOffRow { display: none; }
+    body.test #proOffRow { display: flex; }
   </style>
 </head>
 <body>
-  <h3>Foldpad</h3>
-  <button id="toggle" data-t="on"></button>
+  <header><span class="mono">Foldpad</span><span class="mono dim" data-t="forDevice"></span></header>
+  <h1 id="title"></h1>
+  <button id="toggle" class="outline" data-t="on"></button>
   <p id="note"></p>
 
-  <h4 data-t="touch"></h4>
-  <div class="row slider">
-    <label for="speed" data-t="cursor"></label><span class="val" id="speedVal"></span>
-    <input type="range" id="speed" min="0.5" max="4" step="0.25">
+  <div id="proCard">
+    <span class="mono dim">Foldpad Pro</span>
+    <h2 id="proTitle"></h2>
+    <p data-t="proLine"></p>
+    <button id="proBuy" class="outline"></button>
   </div>
-  <div class="row slider">
-    <label for="scrollSpeed" data-t="scroll"></label><span class="val" id="scrollSpeedVal"></span>
-    <input type="range" id="scrollSpeed" min="0.4" max="3" step="0.1">
-  </div>
-  <div class="row"><label for="naturalScroll" data-t="natural"></label><input type="checkbox" switch id="naturalScroll"></div>
-  <div class="row"><label for="momentum" data-t="momentum"></label><input type="checkbox" switch id="momentum"></div>
-  <div class="row"><label for="pinchZoom" data-t="pinch"></label><input type="checkbox" switch id="pinchZoom"></div>
-  <div class="row slider">
-    <label for="doubleClickMs" data-t="dbl"></label><span class="val" id="doubleClickMsVal"></span>
-    <input type="range" id="doubleClickMs" min="180" max="800" step="20">
-  </div>
-  <div class="row slider">
-    <label for="longPressMs" data-t="long"></label><span class="val" id="longPressMsVal"></span>
-    <input type="range" id="longPressMs" min="250" max="1200" step="50">
+  <p id="proThanks" class="mono dim" data-t="proThanks"></p>
+
+  <h4>01 — <span data-t="touch"></span></h4>
+  <div class="rows">
+    <div class="row slider">
+      <label for="speed" data-t="cursor"></label><span class="val" id="speedVal"></span>
+      <input type="range" id="speed" min="0.5" max="4" step="0.25">
+    </div>
+    <div class="row slider pro">
+      <label for="scrollSpeed" data-t="scroll"></label><span class="val" id="scrollSpeedVal"></span>
+      <input type="range" id="scrollSpeed" min="0.4" max="3" step="0.1">
+    </div>
+    <div class="row pro"><label for="naturalScroll" data-t="natural"></label><input type="checkbox" switch id="naturalScroll"></div>
+    <div class="row pro"><label for="momentum" data-t="momentum"></label><input type="checkbox" switch id="momentum"></div>
+    <div class="row"><label for="pinchZoom" data-t="pinch"></label><input type="checkbox" switch id="pinchZoom"></div>
+    <div class="row slider pro">
+      <label for="doubleClickMs" data-t="dbl"></label><span class="val" id="doubleClickMsVal"></span>
+      <input type="range" id="doubleClickMs" min="180" max="800" step="20">
+    </div>
+    <div class="row slider pro">
+      <label for="longPressMs" data-t="long"></label><span class="val" id="longPressMsVal"></span>
+      <input type="range" id="longPressMs" min="250" max="1200" step="50">
+    </div>
   </div>
 
-  <h4 data-t="pad"></h4>
-  <div class="row"><label for="stayOpen" data-t="stay"></label><input type="checkbox" switch id="stayOpen"></div>
-  <div class="row"><label for="ownKeyboard" data-t="ownKeyboard"></label><input type="checkbox" switch id="ownKeyboard"></div>
-  <div class="row"><label for="effects" data-t="effects"></label><input type="checkbox" switch id="effects"></div>
-  <div class="row" id="hapticsRow"><label for="haptics" data-t="haptics"></label><input type="checkbox" switch id="haptics" checked></div>
-  <div class="row" id="wideRow"><label for="wide"><span data-t="wide"></span> <span class="beta" data-t="beta"></span></label><input type="checkbox" switch id="wide"></div>
-  <div class="row" id="wideSiteRow"><label for="wideSite" data-t="wideSite"></label><input type="checkbox" switch id="wideSite" checked></div>
+  <h4>02 — <span data-t="pad"></span></h4>
+  <div class="rows">
+    <div class="row"><label for="stayOpen" data-t="stay"></label><input type="checkbox" switch id="stayOpen"></div>
+    <div class="row pro"><label for="ownKeyboard" data-t="ownKeyboard"></label><input type="checkbox" switch id="ownKeyboard"></div>
+    <div class="row"><label for="effects" data-t="effects"></label><input type="checkbox" switch id="effects"></div>
+    <div class="row" id="hapticsRow"><label for="haptics" data-t="haptics"></label><input type="checkbox" switch id="haptics" checked></div>
+    <div class="row pro" id="wideRow"><label for="wide"><span data-t="wide"></span><span class="beta" data-t="beta"></span></label><input type="checkbox" switch id="wide"></div>
+    <div class="row pro" id="wideSiteRow"><label for="wideSite" data-t="wideSite"></label><input type="checkbox" switch id="wideSite" checked></div>
+    <div class="row" id="proOffRow"><label for="proOff" data-t="proOff"></label><input type="checkbox" switch id="proOff"></div>
+  </div>
 
-  <button id="reset" data-t="reset"></button>
+  <button id="reset" class="mono" data-t="reset"></button>
   <script src="popup.js"></script>
 </body>
 </html>

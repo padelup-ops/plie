@@ -36,9 +36,10 @@
 
   // Storage answers after the page has started. What was decided for this site last time is kept beside the page,
   // so that a page is laid out wide from its first frame.
-  const settings = { on: false, siteOff: false };
-  try { settings.on = localStorage.getItem(MIRROR) === '1'; } catch {}
-  const active = () => settings.on && !settings.siteOff;
+  // Full width is part of Foldpad Pro: `pro` in the extension's storage says it was bought (see foldpad.js).
+  const settings = { on: false, siteOff: false, pro: false };
+  try { settings.on = settings.pro = localStorage.getItem(MIRROR) === '1'; } catch {}
+  const active = () => settings.on && !settings.siteOff && settings.pro;
 
   const style = document.createElement('style');
   // The page is wider than the part Safari counts as shown, so a sideways drag would slide it under the column.
@@ -262,9 +263,13 @@ html[${ATTR}]::-webkit-scrollbar:horizontal{display:none}`;
   function read() {
     const store = api && api.storage && api.storage.local;
     if (!store) return Promise.resolve();
-    const got = values => { settings.on = values && values[K_ON] === true; settings.siteOff = Boolean(values && values[K_OFF]); apply(); };
+    const got = values => {
+      settings.on = values && values[K_ON] === true; settings.siteOff = Boolean(values && values[K_OFF]);
+      settings.pro = Boolean(values && values.pro === true);
+      apply();
+    };
     try {
-      const p = store.get([K_ON, K_OFF], v => { if (!(p && p.then)) got(v); });
+      const p = store.get([K_ON, K_OFF, 'pro'], v => { if (!(p && p.then)) got(v); });
       return p && p.then ? p.then(got, () => {}) : Promise.resolve();
     } catch { return Promise.resolve(); }
   }
@@ -273,7 +278,7 @@ html[${ATTR}]::-webkit-scrollbar:horizontal{display:none}`;
   if (api && api.runtime && api.runtime.onMessage) {
     api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (!message || (message.type !== 'wide-state' && message.type !== 'wide-settings')) return;
-      const state = () => ({ available: Boolean(candidate && phone && measure()), duo: Boolean(candidate && measure()), wide: Boolean(full), on: settings.on, siteOff: settings.siteOff, site });
+      const state = () => ({ available: Boolean(candidate && phone && measure()), duo: Boolean(candidate && measure()), wide: Boolean(full), on: settings.on, siteOff: settings.siteOff, pro: settings.pro, site });
       const answer = (message.type === 'wide-settings' ? read() : Promise.resolve()).then(state);
       if (globalThis.browser) return answer;  // Safari, Firefox: the reply is the promise
       answer.then(sendResponse);              // Chromium: the reply goes through the callback
@@ -282,8 +287,8 @@ html[${ATTR}]::-webkit-scrollbar:horizontal{display:none}`;
   }
   // For the tests and for other builds of Foldpad (userscript): the same switch without the extension's storage.
   globalThis.__foldpadWideControl = {
-    set(on, siteOff = false) { settings.on = Boolean(on); settings.siteOff = Boolean(siteOff); apply(); },
-    get state() { return { duo: Boolean(measure()), wide: Boolean(full), on: settings.on, siteOff: settings.siteOff, yielded }; },
+    set(on, siteOff = false, pro = true) { settings.on = Boolean(on); settings.siteOff = Boolean(siteOff); settings.pro = Boolean(pro); apply(); },
+    get state() { return { duo: Boolean(measure()), wide: Boolean(full), on: settings.on, siteOff: settings.siteOff, pro: settings.pro, yielded }; },
   };
 
   if (!candidate) return; // not an iPhone: nothing below is ever needed
@@ -297,7 +302,7 @@ html[${ATTR}]::-webkit-scrollbar:horizontal{display:none}`;
   if (root) start();
   else new MutationObserver((records, waiting) => { if (document.documentElement) { waiting.disconnect(); start(); } }).observe(document, { childList: true });
   try {
-    api.storage.onChanged.addListener((change, area) => { if (area === 'local' && (K_ON in change || K_OFF in change)) read(); });
+    api.storage.onChanged.addListener((change, area) => { if (area === 'local' && (K_ON in change || K_OFF in change || 'pro' in change)) read(); });
   } catch {}
 
   addEventListener('resize', widen);

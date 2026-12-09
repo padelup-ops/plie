@@ -190,7 +190,14 @@
     ownKeyboard: true,          // a text field brings the full-width Foldpad keyboard instead of the iOS one
   };
   const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200] };
-  const prefs = { ...PREF_DEFAULTS };
+  // Foldpad Pro. The pad is free; one purchase in the Foldpad app adds the full-width keyboard, the fine settings
+  // below and the advanced gestures (dragging, three-finger drag, middle click). The extension's background script
+  // asks the app and keeps the answer in the extension's storage, under `pro`. Without Pro these settings work as
+  // on a new install, whatever was chosen; the choices are kept for the day Pro comes.
+  const PRO_PREFS = { scrollSpeed: 1, naturalScroll: true, momentum: true, doubleClickMs: 300, longPressMs: 450, ownKeyboard: false };
+  const isPro = () => state.pro === true || globalThis.__foldpadForcePro === true;
+  const chosen = { ...PREF_DEFAULTS }; // what the person chose
+  const prefs = { ...PREF_DEFAULTS };  // what the pad does: the choices, less what needs Pro
   const extApi = globalThis.browser ?? globalThis.chrome;
   const extStore = (() => { try { return extApi?.storage?.local || null; } catch { return null; } })();
 
@@ -203,13 +210,22 @@
       let x = v[k];
       if (typeof PREF_DEFAULTS[k] === 'boolean') { if (typeof x !== 'boolean') continue; }
       else { x = Number(x); if (!Number.isFinite(x)) continue; const r = PREF_RANGES[k]; if (r) x = clamp(x, r[0], r[1]); }
-      if (prefs[k] !== x) { prefs[k] = x; changed = true; }
+      if (chosen[k] !== x) { chosen[k] = x; changed = true; }
     }
     if (changed) applyPrefs();
     return changed;
   }
 
+  /** Pro bought (or not): from the extension's storage. */
+  function takePro(v) {
+    const on = v === true;
+    if (state.pro === on) return;
+    state.pro = on;
+    applyPrefs();
+  }
+
   function applyPrefs() {
+    Object.assign(prefs, chosen, isPro() ? null : PRO_PREFS);
     GESTURES.doubleTap.windowMs = GESTURES.tripleTap.windowMs = prefs.doubleClickMs;
     GESTURES.dragTapHold.windowMs = Math.max(prefs.doubleClickMs + 50, 350);
     GESTURES.longPress.minDuration = prefs.longPressMs;
@@ -223,8 +239,8 @@
 
   function savePrefs(patch) {
     if (!takePrefs(patch)) return;
-    try { localStorage.setItem('foldpad:prefs', JSON.stringify(prefs)); } catch {}
-    try { extStore?.set({ prefs: { ...prefs } }); } catch {}
+    try { localStorage.setItem('foldpad:prefs', JSON.stringify(chosen)); } catch {}
+    try { extStore?.set({ prefs: { ...chosen } }); } catch {}
   }
 
   // Before the extension's storage answers, the last settings seen on this site (or the old per-site speed).
@@ -694,6 +710,9 @@
     kbdBuild(state.panel);
     // A touch on the bar must not take the focus from the page (the text field being typed in keeps it).
     state.topBar.addEventListener('pointerdown', e => e.preventDefault());
+    // The buttons of the pad are not the page's: their clicks stop at the panel (a page that closes its menus on a
+    // click elsewhere must not see one when the keyboard or back button is pressed).
+    for (const type of ['click', 'mousedown', 'mouseup']) state.panel.addEventListener(type, e => e.stopPropagation());
     state.shadow.appendChild(state.panel);
 
     // Cursor
@@ -1808,6 +1827,7 @@
     const a = deepActive();
     if (prefs.ownKeyboard && isTypeable(a)) { quietIosKeyboard(a); kbdShow(a); return; }
     showKeyboard();
+    if (!isPro()) proHint(null, t('wideKeyboard'));
   }
 
   function useIosKeyboard() {
@@ -2288,7 +2308,7 @@
 
   // ── Gesture Hint ──────────────────────────────────────────────────────────
   // ── Translations (11 languages, picked from the device language) ─────────
-  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste","space":"space"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller","space":"espace"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen","space":"Leerzeichen"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar","space":"espacio"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare","space":"spazio"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません","space":"空白"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음","space":"스페이스"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容","space":"空格"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容","space":"空格"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar","space":"espaço"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken","space":"spatie"}};
+  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad","openLink":"Open Link","openLinkTab":"Open Link in New Tab","copyLink":"Copy Link","openImage":"Open Image in New Tab","copyImage":"Copy Image Address","cut":"Cut","copy":"Copy","paste":"Paste","selectAll":"Select All","copied":"Copied","noPaste":"Nothing to paste","space":"space","wideKeyboard":"Full-width keyboard"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad","openLink":"Ouvrir le lien","openLinkTab":"Ouvrir dans un nouvel onglet","copyLink":"Copier le lien","openImage":"Ouvrir l’image dans un nouvel onglet","copyImage":"Copier l’adresse de l’image","cut":"Couper","copy":"Copier","paste":"Coller","selectAll":"Tout sélectionner","copied":"Copié","noPaste":"Rien à coller","space":"espace","wideKeyboard":"Clavier pleine largeur"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen","openLink":"Link öffnen","openLinkTab":"Link in neuem Tab öffnen","copyLink":"Link kopieren","openImage":"Bild in neuem Tab öffnen","copyImage":"Bildadresse kopieren","cut":"Ausschneiden","copy":"Kopieren","paste":"Einsetzen","selectAll":"Alles auswählen","copied":"Kopiert","noPaste":"Nichts zum Einsetzen","space":"Leerzeichen","wideKeyboard":"Tastatur in voller Breite"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad","openLink":"Abrir enlace","openLinkTab":"Abrir enlace en una pestaña nueva","copyLink":"Copiar enlace","openImage":"Abrir imagen en una pestaña nueva","copyImage":"Copiar dirección de la imagen","cut":"Cortar","copy":"Copiar","paste":"Pegar","selectAll":"Seleccionar todo","copied":"Copiado","noPaste":"Nada que pegar","space":"espacio","wideKeyboard":"Teclado de ancho completo"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad","openLink":"Apri link","openLinkTab":"Apri link in un nuovo pannello","copyLink":"Copia link","openImage":"Apri immagine in un nuovo pannello","copyImage":"Copia indirizzo immagine","cut":"Taglia","copy":"Copia","paste":"Incolla","selectAll":"Seleziona tutto","copied":"Copiato","noPaste":"Niente da incollare","space":"spazio","wideKeyboard":"Tastiera a tutta larghezza"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる","openLink":"リンクを開く","openLinkTab":"リンクを新規タブで開く","copyLink":"リンクをコピー","openImage":"イメージを新規タブで開く","copyImage":"イメージのアドレスをコピー","cut":"カット","copy":"コピー","paste":"ペースト","selectAll":"すべてを選択","copied":"コピーしました","noPaste":"ペーストする内容がありません","space":"空白","wideKeyboard":"全幅キーボード"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기","openLink":"링크 열기","openLinkTab":"새로운 탭에서 링크 열기","copyLink":"링크 복사","openImage":"새로운 탭에서 이미지 열기","copyImage":"이미지 주소 복사","cut":"오려두기","copy":"복사하기","paste":"붙여넣기","selectAll":"전체 선택","copied":"복사됨","noPaste":"붙여넣을 내용 없음","space":"스페이스","wideKeyboard":"전체 너비 키보드"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad","openLink":"打开链接","openLinkTab":"在新标签页中打开链接","copyLink":"拷贝链接","openImage":"在新标签页中打开图像","copyImage":"拷贝图像地址","cut":"剪切","copy":"拷贝","paste":"粘贴","selectAll":"全选","copied":"已拷贝","noPaste":"没有可粘贴的内容","space":"空格","wideKeyboard":"全宽键盘"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad","openLink":"打開連結","openLinkTab":"在新分頁中打開連結","copyLink":"拷貝連結","openImage":"在新分頁中打開影像","copyImage":"拷貝影像位址","cut":"剪下","copy":"拷貝","paste":"貼上","selectAll":"全選","copied":"已拷貝","noPaste":"沒有可貼上的內容","space":"空格","wideKeyboard":"全寬鍵盤"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad","openLink":"Abrir link","openLinkTab":"Abrir link em nova aba","copyLink":"Copiar link","openImage":"Abrir imagem em nova aba","copyImage":"Copiar endereço da imagem","cut":"Recortar","copy":"Copiar","paste":"Colar","selectAll":"Selecionar tudo","copied":"Copiado","noPaste":"Nada para colar","space":"espaço","wideKeyboard":"Teclado de largura total"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad","openLink":"Open link","openLinkTab":"Open link in nieuw tabblad","copyLink":"Kopieer link","openImage":"Open afbeelding in nieuw tabblad","copyImage":"Kopieer afbeeldingsadres","cut":"Knip","copy":"Kopieer","paste":"Plak","selectAll":"Selecteer alles","copied":"Gekopieerd","noPaste":"Niets om te plakken","space":"spatie","wideKeyboard":"Toetsenbord over de volle breedte"}};
   const LANG = (() => {
     for (const l of (navigator.languages || [navigator.language || 'en'])) {
       const t = String(l).toLowerCase();
@@ -2311,6 +2331,12 @@
     state.hintTimeout = setTimeout(() => {
       hint.classList.remove('show');
     }, GESTURES.hints.durationMs);
+  }
+
+  /** A gesture of Foldpad Pro, without Pro: says so, once per gesture, and nothing else happens. */
+  function proHint(g, what) {
+    if (g) { if (g.proHinted) return; g.proHinted = true; }
+    showGestureHint(`${what} · Foldpad Pro`);
   }
 
   function hideGestureHint() {
@@ -2654,6 +2680,7 @@
           showGestureHint(t('rightClick'));
         }
       } else if (n === 3) {
+        if (!isPro()) { proHint(null, t('middleClick')); return; }
         if (!target) return;
         const evt = dispatchSynthetic(target, 'auxclick', { buttons: 0, button: 1, detail: 1 }, view);
         triggerCursorClick('middle');
@@ -2779,7 +2806,8 @@
       g.pendingDrag = false;
       state.lastTap = null;
       state.tapHistory = [];
-      if (beginDragAtCursor(t('drag'))) {
+      // (Without Pro the cursor just moves on: a tap then a quick slide is often not meant as a drag.)
+      if (isPro() && beginDragAtCursor(t('drag'))) {
         g.mode = 'drag';
         moveCursorRelative(totX, totY);
         dispatchDragMove();
@@ -2789,7 +2817,8 @@
     if (n === 1) {
       if (g.longPressTimer && touch.moved) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
       if (g.longPress && touch.moved && !g.mode) {
-        if (beginDragAtCursor(t('drag'))) { g.mode = 'drag'; }
+        if (!isPro()) proHint(g, t('drag'));
+        else if (beginDragAtCursor(t('drag'))) { g.mode = 'drag'; }
       }
       moveCursorRelative(dx, dy);
       if (g.mode === 'drag') dispatchDragMove(); else queueHover();
@@ -2884,7 +2913,8 @@
       if (g.mode) return;
       if (state.menuOpen && Math.hypot(totX, totY) > GESTURES.tap.maxDistance) closeMenu();
       if (g.threeHoldReady && Math.hypot(totX, totY) > GESTURES.tap.maxDistance) {
-        if (beginDragAtCursor(t('drag3'))) { g.mode = 'drag3'; moveCursorRelative(dx, dy); dispatchDragMove(); }
+        if (!isPro()) { proHint(g, t('drag3')); g.mode = 'done'; }
+        else if (beginDragAtCursor(t('drag3'))) { g.mode = 'drag3'; moveCursorRelative(dx, dy); dispatchDragMove(); }
         return;
       }
       const th = GESTURES.threeFingerSwipe.thresholdPx;
@@ -3389,7 +3419,7 @@
     else if (msg.type === 'haptics') haptics.set(msg.value);
     else if (msg.type === 'prefs') savePrefs(msg.value);
     else if (msg.type !== 'status') return;
-    const reply = { enabled: state.enabled, speed: state.speed, haptics: haptics.on, hapticsAvailable: haptics.available, prefs: { ...prefs } };
+    const reply = { enabled: state.enabled, speed: state.speed, haptics: haptics.on, hapticsAvailable: haptics.available, prefs: { ...chosen }, pro: isPro() };
     if (sendResponse) sendResponse(reply);
     return Promise.resolve(reply); // Safari/Firefox promise-style replies
   }
@@ -3405,14 +3435,15 @@
     if (!extStore) { then(null); return; }
     let done = false;
     const got = (v) => { if (done) return; done = true; then(v || {}); };
-    try { const p = extStore.get(['prefs', 'haptics', 'open'], got); if (p && p.then) p.then(got, () => got(null)); }
+    try { const p = extStore.get(['prefs', 'haptics', 'open', 'pro'], got); if (p && p.then) p.then(got, () => got(null)); }
     catch { got(null); }
   }
   function takeStore(v) {
     if (!v) return;
+    if ('pro' in v) takePro(v.pro);
     if (v.prefs) {
       takePrefs(v.prefs);
-      try { localStorage.setItem('foldpad:prefs', JSON.stringify(prefs)); } catch {}
+      try { localStorage.setItem('foldpad:prefs', JSON.stringify(chosen)); } catch {}
     }
     if (typeof v.haptics === 'boolean') haptics.set(v.haptics, false);
   }
@@ -3421,6 +3452,7 @@
       if (area !== 'local') return;
       if (changes.haptics) haptics.set(!!changes.haptics.newValue, false);
       if (changes.prefs) takeStore({ prefs: changes.prefs.newValue });
+      if (changes.pro) takePro(changes.pro.newValue);
       if (changes.open && prefs.stayOpen) {
         const on = !!changes.open.newValue;
         openKnown = on;
@@ -3441,6 +3473,8 @@
     setupFoldDetection();
     checkFoldState();
     readStore(v => { takeStore(v); restoreOpen(v); });
+    // Pro may have been bought in the app since: the background script asks it again (the answer lands in storage).
+    try { const p = api?.runtime?.sendMessage?.({ type: 'pro?' }); if (p && p.catch) p.catch(() => {}); } catch {}
     // Back to a page kept in memory (back / forward): it shows the pad as it is now, not as it was then.
     window.addEventListener('pageshow', (e) => {
       if (!e.persisted) return;
@@ -3464,6 +3498,8 @@
       haptics: { get on() { return haptics.on; }, get available() { return haptics.available; }, set: v => haptics.set(v) },
       // The touch settings, for the userscript and the bookmarklet (the extension has its popup).
       prefs: { get: () => ({ ...prefs }), set: p => savePrefs(p) },
+      // Tests: after window.__foldpadForcePro changes.
+      refreshPro: () => applyPrefs(),
     };
   } catch (e) {
     console.error('[Foldpad] Initialization failed:', e);

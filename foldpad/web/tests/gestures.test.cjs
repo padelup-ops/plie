@@ -19,6 +19,8 @@ const TICK = process.env.TICK === '1';
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { const r = orig.call(this, { ...o, mode: 'open' }); if (this.localName === 'foldpad-host') window.__dpShadow = r; return r; };
   });
+  // Foldpad Pro, bought: the whole pad. The free pad is tested at the end.
+  await page.addInitScript(() => { window.__foldpadForcePro = true; });
   if (TICK) await page.addInitScript(() => {
     window.__foldpadForceTick = true; window.__leaks = 0;
     for (const type of ['click', 'input', 'change']) document.addEventListener(type, e => { if (e.target && e.target.localName === 'foldpad-host') window.__leaks++; });
@@ -531,6 +533,48 @@ const TICK = process.env.TICK === '1';
     check('setting: pinch zoom off', (await page.evaluate(() => document.body.style.zoom || '1')) === '1');
   }
   await page.evaluate(() => { localStorage.removeItem('foldpad:prefs'); window.__foldpad.disable(); });
+
+  // Without Foldpad Pro: the pad works; the Pro gestures and settings do not, and say why.
+  await page.evaluate(() => { window.__foldpadForcePro = false; window.__foldpad.refreshPro(); window.__foldpad.enable(); });
+  await sleep(400);
+  {
+    const hintText = () => page.evaluate(() => window.__dpShadow.getElementById('gesture-hint').textContent);
+    await page.evaluate(() => window.__foldpad.prefs.set({ scrollSpeed: 2.5, ownKeyboard: true }));
+    const p = await page.evaluate(() => window.__foldpad.prefs.get());
+    check('free: the Pro settings keep their usual values', p.scrollSpeed === 1 && p.ownKeyboard === false, JSON.stringify(p));
+
+    await resetTaps(); await ensureVisible('#rng'); r = await rectOf('#rng');
+    await moveCursorTo(r.l + r.w * 0.1, r.y); await resetTaps();
+    await page.evaluate(() => { document.querySelector('#rng').value = 10; });
+    x = pad[0] - 60;
+    await touch('touchStart', [[x, pad[1]]]); await sleep(600);
+    for (let i = 0; i < 20; i++) { x += 6; await touch('touchMove', [[x, pad[1]]]); await sleep(16); }
+    const h1 = await hintText();
+    await touch('touchEnd', []); await sleep(100);
+    check('free: long press + move does not drag', Number(await page.evaluate(() => document.querySelector('#rng').value)) <= 12);
+    check('…and says it is Foldpad Pro', /Foldpad Pro/.test(h1), JSON.stringify(h1));
+
+    await resetTaps(); await ensureVisible('#mid'); r = await rectOf('#mid');
+    await moveCursorTo(r.x, r.y); await resetTaps();
+    await page.evaluate(() => { document.querySelector('#mid-status').textContent = ''; });
+    await multiTap(3); await sleep(100);
+    check('free: 3-finger tap is not a middle click', !/middle OK/.test(await txt('#mid-status')));
+
+    await resetTaps(); await ensureVisible('#txt'); r = await rectOf('#txt');
+    await moveCursorTo(r.x, r.y);
+    {
+      const b = await page.evaluate(() => { const r = window.__dpShadow.querySelector('.tool-btn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await touch('touchStart', [b]); await sleep(40); await touch('touchEnd', []); await sleep(200);
+    }
+    check('free: the keyboard button brings the iOS keyboard', await page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.getAttribute('inputmode') !== 'none') && !(await typingNow()));
+    check('…and names the Pro one', /Foldpad Pro/.test(await hintText()), JSON.stringify(await hintText()));
+
+    // Bought: what was chosen applies at once.
+    await page.evaluate(() => { document.activeElement.blur(); window.__foldpadForcePro = true; window.__foldpad.refreshPro(); });
+    const p2 = await page.evaluate(() => window.__foldpad.prefs.get());
+    check('Pro: the chosen settings apply at once', p2.scrollSpeed === 2.5 && p2.ownKeyboard === true, JSON.stringify(p2));
+    await page.evaluate(() => { window.__foldpad.prefs.set({ scrollSpeed: 1, ownKeyboard: false }); localStorage.removeItem('foldpad:prefs'); window.__foldpad.disable(); });
+  }
 
   if (TICK) check('tick: the page never sees the switch (no click, input or change leaks out)', (await page.evaluate(() => window.__leaks)) === 0, `leaks=${await page.evaluate(() => window.__leaks)}`);
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));

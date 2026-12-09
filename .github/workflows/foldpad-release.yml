@@ -1,6 +1,7 @@
-# FOLDPAD : prépare la version pour l'App Store (textes de la fiche dans 16 langues, catégories, âge, prix 4,99 €,
-# pages d'assistance et de confidentialité, captures iPhone Duo et iPhone 6,7", vidéos d'en-tête et de recherche,
-# build) avec les mêmes outils que les autres apps.
+# FOLDPAD : prépare la version pour l'App Store (textes de la fiche dans 16 langues, catégories, âge, app gratuite,
+# l'achat intégré Foldpad Pro à 4,99 €, pages d'assistance et de confidentialité, captures iPhone Duo et iPhone 6,7",
+# vidéos d'en-tête et de recherche, build) avec les mêmes outils que les autres apps.
+# Foldpad Pro, premier achat intégré de l'app, part avec la version quand elle est envoyée (asc_release.py).
 # À chaque envoi de captures ou de textes sur la branche, la fiche est remise à jour (sans jamais l'envoyer à Apple).
 # L'envoi à la vérification d'Apple ne se fait qu'à la main : « Run workflow », submit = 1.
 # Le rapport est publié dans la branche ci-foldpad-release.
@@ -13,6 +14,8 @@ on:
       - "foldpad/store/*.png"
       - "foldpad/store/listing.json"
       - "foldpad/store/creative/**"
+      - "foldpad/store/iap-review.png"
+      - "foldpad/tools/iap.py"
       - "tools/meta/foldpad.json"
       - ".github/workflows/foldpad-release.yml"
   workflow_dispatch:
@@ -57,8 +60,8 @@ jobs:
       # Les langues de fiche dont les captures ne se déduisent pas des deux premières lettres.
       SHOT_LANGS: '{"nl-NL": "nl", "pt-BR": "pt", "zh-Hant": "zh-Hant"}'
       CATEGORIES: UTILITIES,PRODUCTIVITY
-      # Payante, un seul achat, sans achat intégré ni publicité.
-      APP_PRICE: "4.99"
+      # Gratuite. Foldpad Pro (achat intégré unique, 4,99 €) ajoute le reste : foldpad/tools/iap.py.
+      APP_PRICE: "0"
       # (On a push there are no inputs: an empty input compares equal to '0' in these expressions, hence the event test.)
       ASSETS_DIR: ${{ github.event_name == 'workflow_dispatch' && inputs.videos == '0' && 'none' || 'foldpad/store/creative' }}
       RELEASE_BUILD: ${{ inputs.build }}
@@ -71,6 +74,10 @@ jobs:
       - name: Textes de la fiche (nom, sous-titre, description, mots-clés)
         if: env.WITHDRAW != '1'
         run: MODE=apply APP=foldpad python3 tools/asc_meta.py 2>&1 | tee meta.txt
+      - name: Achat intégré Foldpad Pro (textes, prix, disponibilité, capture pour la vérification)
+        if: env.WITHDRAW != '1'
+        continue-on-error: true
+        run: python3 foldpad/tools/iap.py 2>&1 | tee iap.txt
       - name: Vidéos d'en-tête et de recherche, dans la bibliothèque de l'app
         if: env.WITHDRAW != '1' && env.ASSETS_DIR != 'none'
         continue-on-error: true
@@ -86,6 +93,6 @@ jobs:
         env:
           GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p "$RUNNER_TEMP/r" && touch meta.txt creative.txt release.txt && cp meta.txt creative.txt release.txt "$RUNNER_TEMP/r/"; cd "$RUNNER_TEMP/r"
+          mkdir -p "$RUNNER_TEMP/r" && touch meta.txt iap.txt creative.txt release.txt && cp meta.txt iap.txt creative.txt release.txt "$RUNNER_TEMP/r/"; cd "$RUNNER_TEMP/r"
           git init -q -b ci-foldpad-release && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Mise en production Foldpad" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldpad-release

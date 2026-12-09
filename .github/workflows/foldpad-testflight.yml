@@ -12,6 +12,7 @@ on:
       - "foldpad/Extension/**"
       - "foldpad/web/src/**"
       - "foldpad/web/build.mjs"
+      - "foldpad/web/extension-assets/**"
       - "foldpad/project.yml"
       - "foldpad/tools/setup.py"
       - ".github/workflows/foldpad-testflight.yml"
@@ -119,11 +120,16 @@ jobs:
           APP="$RUNNER_TEMP/Foldpad.xcarchive/Products/Applications/Foldpad.app"
           EXT="$APP/PlugIns/FoldpadExtension.appex"
           ls "$APP" "$APP/PlugIns" "$EXT"
-          for f in manifest.json foldpad.js wide.js popup.html popup.js images/icon-128.png; do
+          for f in manifest.json foldpad.js wide.js popup.html popup.js background.js fonts/jetbrains-mono-latin-400-normal.woff2 images/icon-128.png; do
             test -f "$EXT/$f" || { echo "::error::$f manque dans l'extension"; exit 1; }
           done
           /usr/libexec/PlistBuddy -c "Print :NSExtension" "$EXT/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$EXT/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :UIAppFonts" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$APP/Info.plist"
+          for f in InstrumentSerif-Regular.ttf InstrumentSerif-Italic.ttf InstrumentSans-Regular.ttf JetBrainsMono-Regular.ttf; do
+            test -f "$APP/$f" || { echo "::error::$f manque dans l'app"; exit 1; }
+          done
 
       - name: Signer pour l'App Store (sans envoyer)
         run: |
@@ -180,6 +186,40 @@ jobs:
           grep -q -E "EXPORT SUCCEEDED|Upload succeeded|Uploaded" export.log
           echo "::notice::Foldpad build $BUILD_NUMBER envoyé. Il apparaît dans TestFlight après 15 à 30 minutes de traitement."
 
+      # L'écran de l'app tel qu'il est, en français et en anglais : en haut, puis sur Foldpad Pro (foldpad://pro).
+      # Les captures sont publiées avec les journaux (branche ci-foldpad-logs).
+      - name: Captures de l'app dans le simulateur
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          cd foldpad
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          phones = [x for k, v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          pro = [x for x in phones if 'Pro' in x['name'] and 'Max' not in x['name']]
+          print((pro or phones)[-1]['udid'])")
+          echo "simulateur $UDID"
+          xcodebuild build -project Foldpad.xcodeproj -scheme Foldpad -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -3
+          APP="$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/Foldpad.app"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p "$GITHUB_WORKSPACE/shots"
+          for L in fr en; do
+            xcrun simctl terminate "$UDID" com.padelup.foldpad || true
+            xcrun simctl launch "$UDID" com.padelup.foldpad -AppleLanguages "($L)" -AppleLocale "$L"
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/shots/app-$L-1.png"
+            xcrun simctl openurl "$UDID" "foldpad://pro"
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/shots/app-$L-2.png"
+          done
+          ls -la "$GITHUB_WORKSPACE/shots"
+
       - name: Afficher les erreurs de signature ou d'envoi
         if: failure()
         run: grep -n -E "error:|Error|failed" archive.log export-local.log export.log 2>/dev/null | head -60 || true
@@ -203,6 +243,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          cp "$GITHUB_WORKSPACE"/shots/*.png . 2>/dev/null || true
           for f in build.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true
