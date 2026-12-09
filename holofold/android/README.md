@@ -58,6 +58,16 @@ et range les captures, le journal de l'app et l'état du pli dans l'artefact « 
 (`tools/emulator.sh`). Arguments de lancement pour les captures : `--es exhibit <id>`, `--ez summon true`,
 `--ez festive true|false`.
 
+## Publication sur Google Play
+
+Paquet : `com.padelup.foldholo`, compte d'entreprise PadelUp. `.github/workflows/holofold-android-play.yml` vérifie à
+chaque envoi que le compte de service voit l'app ; quand le message du commit contient « [play] », il compile le
+paquet signé avec la clé d'envoi et le dépose en version de production à l'état de brouillon (`tools/play.py`).
+Secrets du dépôt : `PLAY_SERVICE_ACCOUNT_JSON`, `FOLDHOLO_UPLOAD_KEYSTORE_BASE64`, `FOLDHOLO_UPLOAD_PASSWORD`. La clé
+d'envoi n'est pas dans le dépôt ; si elle se perd, Google Play peut la remplacer sur demande (signature par Google
+Play). Les formulaires de la fiche (confidentialité, classification, public, sécurité des données) se remplissent
+dans la Play Console.
+
 ## Pas encore porté
 
 L'hologramme (petit robot), la fusée, le phare, l'astrolabe, les cristaux, le bonsaï ; le reflet dans le sol ; le
