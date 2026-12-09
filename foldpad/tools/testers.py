@@ -111,7 +111,7 @@ email, tester = next(iter(found.items()))
 print(f"testeur trouvé : {FIRST} ({hide(email)}), interne dans {len(tester['groups'])} groupe(s) : {', '.join(sorted(tester['groups']))}")
 
 # Internal testers must be users of the App Store Connect team.
-users = call("GET", f"/v1/users?filter[username]={urllib.parse.quote(email)}&limit=1").get("data", [])
+users = call("GET", f"/v1/users?filter[username]={urllib.parse.quote(email)}&limit=1&fields[users]=allAppsVisible").get("data", [])
 print("utilisateur App Store Connect : " + ("oui" if users else "non trouvé par son adresse (il est pourtant testeur interne ailleurs)"))
 
 # 2. Foldpad's internal group.
@@ -149,10 +149,18 @@ while True:
 print(f"build {BUILD} : traité (VALID)")
 
 # 4. The tester in Foldpad's internal group, and the build for the group.
+# An internal tester must see the app in App Store Connect: a user who does not see every app is given this one.
+if users and not users[0]["attributes"].get("allAppsVisible"):
+    r = call("POST", f"/v1/users/{users[0]['id']}/relationships/visibleApps", {"data": [{"type": "apps", "id": app_id}]})
+    print("accès à Foldpad dans App Store Connect : " + ("donné" if "error" not in r else "refusé " + str(r["error"])))
 r = call("POST", f"/v1/betaGroups/{gid}/relationships/betaTesters", {"data": [{"type": "betaTesters", "id": tester["id"]}]})
-if "error" in r and r["error"] != 409:
-    fail("ajout au groupe : " + json.dumps(r)[:600])
-print(f"{FIRST} ajouté au groupe interne « {gname} » de Foldpad")
+if "error" in r:
+    print("ajout au groupe refusé (" + str(r["error"]) + ") : " + r.get("detail", "").replace(email, hide(email))[:400])
+# Apple's answer is not enough: the group is read back.
+members = call("GET", f"/v1/betaGroups/{gid}/betaTesters?limit=200&fields[betaTesters]=email").get("data", [])
+if not any(t["id"] == tester["id"] for t in members):
+    fail(f"{FIRST} n'est pas dans le groupe interne « {gname} »")
+print(f"{FIRST} est dans le groupe interne « {gname} » de Foldpad")
 if not every:
     r = call("POST", f"/v1/betaGroups/{gid}/relationships/builds", {"data": [{"type": "builds", "id": build["id"]}]})
     if "error" in r and r["error"] != 409:
