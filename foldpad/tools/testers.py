@@ -8,6 +8,7 @@ Le dépôt est public : son adresse est masquée dans les journaux et n'y paraî
 Quand le build est traité par Apple, le testeur est ajouté au groupe interne de Foldpad (créé s'il n'existe pas),
 et le build est donné à ce groupe s'il ne reçoit pas déjà tous les builds. TestFlight lui envoie alors l'invitation.
 """
+import hashlib
 import json
 import os
 import sys
@@ -21,6 +22,9 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 FIRST = os.environ.get("FIRST_NAME", "").strip() or "Brett"
 BUILD = os.environ.get("BUILD_NUMBER", "").strip() or "11"
+# The SHA-256 of the address given by the owner (in lower case): the address itself never goes to GitHub (the repository
+# is public). Given, the tester is the one with that address, whatever groups they are in.
+WANT = os.environ.get("EMAIL_SHA256", "").strip().lower()
 WAIT = int(os.environ.get("WAIT_MINUTES", "").strip() or "60")
 
 
@@ -75,6 +79,29 @@ for key in ("firstName", "lastName"):
         if internal:
             found.setdefault(email, {"id": t["id"], "groups": set()})["groups"].update(internal)
 
+def sha(email):
+    return hashlib.sha256(email.strip().lower().encode()).hexdigest()
+
+
+if WANT:
+    hit = {e: t for e, t in found.items() if sha(e) == WANT}
+    if not hit:  # not among the internal testers of that name: every tester of the team, page by page
+        path = "/v1/betaTesters?limit=200&fields[betaTesters]=email,firstName"
+        for _ in range(50):
+            r = call("GET", path)
+            for t in r.get("data", []):
+                email = (t["attributes"].get("email") or "").lower()
+                if email and sha(email) == WANT:
+                    print(f"::add-mask::{email}")
+                    hit[email] = {"id": t["id"], "groups": set()}
+            nxt = (r.get("links") or {}).get("next")
+            if hit or not nxt:
+                break
+            path = nxt.replace(API, "")
+    if not hit:
+        fail("aucun testeur de l'équipe n'a l'adresse donnée : il faut d'abord l'inviter dans App Store Connect (Utilisateurs et accès)")
+    found = hit
+    print("adresse donnée : retrouvée parmi les testeurs de l'équipe")
 if not found:
     fail(f"aucun testeur interne prénommé {FIRST} dans les autres apps de l'équipe")
 if len(found) > 1:

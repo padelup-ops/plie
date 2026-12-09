@@ -20,6 +20,10 @@ on:
         description: "Build à attendre avant de l'ajouter"
         required: false
         default: "11"
+      email_sha256:
+        description: "Empreinte SHA-256 de l'adresse du testeur, en minuscules (l'adresse elle-même n'est jamais donnée)"
+        required: false
+        default: ""
 
 concurrency:
   group: foldpad-testers
@@ -35,6 +39,7 @@ jobs:
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       FIRST_NAME: ${{ inputs.first_name }}
       BUILD_NUMBER: ${{ inputs.build }}
+      EMAIL_SHA256: ${{ inputs.email_sha256 }}
       WAIT_MINUTES: "65"
     steps:
       - uses: actions/checkout@v5
