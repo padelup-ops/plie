@@ -114,7 +114,7 @@ object Shaders {
         layout(location = 4) in vec4 aWeights;
         uniform mat4 uViewProjection;
         uniform mat4 uModel;
-        uniform mat4 uBones[64];
+        uniform mat4 uBones[32];
         out vec3 vWorld;
         out vec3 vNormal;
         out vec3 vLocal;

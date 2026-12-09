@@ -113,6 +113,92 @@ class Mesh(vertices: FloatArray, indices: ShortArray) {
             return Mesh(v.toFloatArray(), idx.toShortArray())
         }
 
+        /** Construit une géométrie à partir de faces données sommet par sommet (position, normale), sans coordonnées de texture. */
+        private class Builder {
+            val v = ArrayList<Float>()
+            val idx = ArrayList<Short>()
+            fun vertex(p: Vec3, n: Vec3): Short {
+                v += listOf(p.x, p.y, p.z, n.x, n.y, n.z, 0f, 0f)
+                return (v.size / 8 - 1).toShort()
+            }
+            fun triangle(a: Short, b: Short, c: Short) { idx += listOf(a, b, c) }
+            fun quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3) {
+                val n = ((b - a) cross (d - a)).normalized()
+                val i = vertex(a, n); val j = vertex(b, n); val k = vertex(c, n); val l = vertex(d, n)
+                triangle(i, j, k); triangle(i, k, l)
+            }
+            fun build() = Mesh(v.toFloatArray(), idx.toShortArray())
+        }
+
+        /** Un cône posé sur sa base, centré en hauteur, comme SCNCone (pointe en haut). */
+        fun cone(radius: Float, height: Float, segments: Int = 48): Mesh {
+            val b = Builder()
+            val slope = kotlin.math.hypot(height, radius)
+            for (i in 0 until segments) {
+                val a0 = 2 * PI * i / segments
+                val a1 = 2 * PI * (i + 1) / segments
+                fun rim(a: Double) = Vec3((radius * sin(a)).toFloat(), -height / 2, (radius * cos(a)).toFloat())
+                fun normal(a: Double) = Vec3((height / slope * sin(a)).toFloat(), radius / slope, (height / slope * cos(a)).toFloat())
+                val am = (a0 + a1) / 2
+                b.triangle(b.vertex(rim(a0), normal(a0)), b.vertex(rim(a1), normal(a1)), b.vertex(Vec3(0f, height / 2, 0f), normal(am)))
+                val down = Vec3(0f, -1f, 0f)
+                b.triangle(b.vertex(Vec3(0f, -height / 2, 0f), down), b.vertex(rim(a1), down), b.vertex(rim(a0), down))
+            }
+            return b.build()
+        }
+
+        /** Un cylindre debout, centré, comme SCNCylinder. */
+        fun cylinder(radius: Float, height: Float, segments: Int = 32): Mesh {
+            val b = Builder()
+            for (i in 0 until segments) {
+                val a0 = 2 * PI * i / segments
+                val a1 = 2 * PI * (i + 1) / segments
+                fun at(a: Double, y: Float) = Vec3((radius * sin(a)).toFloat(), y, (radius * cos(a)).toFloat())
+                fun side(a: Double) = Vec3(sin(a).toFloat(), 0f, cos(a).toFloat())
+                val p = b.vertex(at(a0, -height / 2), side(a0)); val q = b.vertex(at(a1, -height / 2), side(a1))
+                val r = b.vertex(at(a1, height / 2), side(a1)); val t = b.vertex(at(a0, height / 2), side(a0))
+                b.triangle(p, q, r); b.triangle(p, r, t)
+                val up = Vec3(0f, 1f, 0f)
+                b.triangle(b.vertex(Vec3(0f, height / 2, 0f), up), b.vertex(at(a0, height / 2), up), b.vertex(at(a1, height / 2), up))
+                val down = Vec3(0f, -1f, 0f)
+                b.triangle(b.vertex(Vec3(0f, -height / 2, 0f), down), b.vertex(at(a1, -height / 2), down), b.vertex(at(a0, -height / 2), down))
+            }
+            return b.build()
+        }
+
+        /** Une boîte centrée, comme SCNBox (sans chanfrein). */
+        fun box(w: Float, h: Float, l: Float): Mesh {
+            val b = Builder()
+            val x = w / 2; val y = h / 2; val z = l / 2
+            fun p(i: Float, j: Float, k: Float) = Vec3(i * x, j * y, k * z)
+            b.quad(p(-1f, -1f, 1f), p(1f, -1f, 1f), p(1f, 1f, 1f), p(-1f, 1f, 1f))
+            b.quad(p(1f, -1f, -1f), p(-1f, -1f, -1f), p(-1f, 1f, -1f), p(1f, 1f, -1f))
+            b.quad(p(1f, -1f, 1f), p(1f, -1f, -1f), p(1f, 1f, -1f), p(1f, 1f, 1f))
+            b.quad(p(-1f, -1f, -1f), p(-1f, -1f, 1f), p(-1f, 1f, 1f), p(-1f, 1f, -1f))
+            b.quad(p(-1f, 1f, 1f), p(1f, 1f, 1f), p(1f, 1f, -1f), p(-1f, 1f, -1f))
+            b.quad(p(-1f, -1f, -1f), p(1f, -1f, -1f), p(1f, -1f, 1f), p(-1f, -1f, 1f))
+            return b.build()
+        }
+
+        /** Une étoile à cinq branches dans le plan x-y, épaisse de `depth` selon z et centrée (SCNShape extrudée). */
+        fun star(outer: Float, inner: Float, depth: Float): Mesh {
+            val b = Builder()
+            val pts = (0 until 10).map {
+                val a = it * PI / 5 + PI / 2
+                val r = if (it % 2 == 0) outer else inner
+                Vec3((cos(a) * r).toFloat(), (sin(a) * r).toFloat(), 0f)
+            }
+            val front = Vec3(0f, 0f, depth / 2)
+            val back = Vec3(0f, 0f, -depth / 2)
+            for (i in 0 until 10) {
+                val a = pts[i]; val c = pts[(i + 1) % 10]
+                b.triangle(b.vertex(front, Vec3(0f, 0f, 1f)), b.vertex(a + front, Vec3(0f, 0f, 1f)), b.vertex(c + front, Vec3(0f, 0f, 1f)))
+                b.triangle(b.vertex(back, Vec3(0f, 0f, -1f)), b.vertex(c + back, Vec3(0f, 0f, -1f)), b.vertex(a + back, Vec3(0f, 0f, -1f)))
+                b.quad(a + back, c + back, c + front, a + front)
+            }
+            return b.build()
+        }
+
         /** Une couronne plate dans le plan y = 0, entre deux rayons. */
         fun annulus(inner: Float, outer: Float, segments: Int): Mesh {
             val v = ArrayList<Float>()

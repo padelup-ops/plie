@@ -36,6 +36,11 @@ class DinoModelTest {
     }
 
     @Test
+    fun bothModelsFitTheBonesTheShaderReceives() {
+        for (name in listOf("trex", "diplodocus")) assertTrue(load(name).boneCount <= DinoExhibit.MAX_BONES)
+    }
+
+    @Test
     fun aTruncatedFileIsRefused() {
         val bytes = File("../../Holofold/Dinos/trex.dino").readBytes()
         assertNull(DinoModel.read(bytes.copyOf(bytes.size - 10)))

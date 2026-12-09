@@ -52,6 +52,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var hint: TextView
     private lateinit var sounds: SoundBoard
     private var shown = 0
+    private lateinit var greeting: LinearLayout
+    /** La surprise des fêtes : pendant la saison, le premier toucher projette le sapin, avec des vœux. */
+    private var surprise = false
     private lateinit var monitor: FoldMonitor
     private var tracker: FaceTracker? = null
     private var reading: FoldReading? = null
@@ -101,6 +104,8 @@ class MainActivity : ComponentActivity() {
             status,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP),
         )
+        greeting = greetingView()
+        root.addView(greeting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         root.addView(galleryBar(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
         sounds = SoundBoard(assets)
@@ -108,8 +113,11 @@ class MainActivity : ComponentActivity() {
         listenToTouches()
 
         // Pour les captures de la CI : l'objet à montrer, et s'il est déjà appelé.
+        val today = java.util.Calendar.getInstance()
+        surprise = if (intent.hasExtra("festive")) intent.getBooleanExtra("festive", false)
+        else Gallery.inSeason(today.get(java.util.Calendar.MONTH) + 1, today.get(java.util.Calendar.DAY_OF_MONTH))
         intent.getStringExtra("exhibit")?.let { id -> Gallery.ids.indexOf(id).takeIf { it >= 0 }?.let { show(it) } }
-        if (intent.getBooleanExtra("summon", false)) renderer.summon(true)
+        if (intent.getBooleanExtra("summon", false)) summon(true)
         updateHint()
         surface.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reading?.let { apply(it) } }
 
@@ -193,11 +201,52 @@ class MainActivity : ComponentActivity() {
                 "planet" -> R.string.exhibit_saturn
                 "jupiter" -> R.string.exhibit_jupiter
                 "mars" -> R.string.exhibit_mars
+                Gallery.FESTIVE -> R.string.exhibit_festive
                 "trex" -> R.string.exhibit_trex
                 "diplodocus" -> R.string.exhibit_diplodocus
                 else -> R.string.exhibit_earth
             },
         )
+    }
+
+    /** Appelle l'objet ou le renvoie. Pendant les fêtes, le premier appel projette le sapin, avec les vœux. */
+    private fun summon(on: Boolean) {
+        val wish = on && surprise
+        if (wish) {
+            surprise = false
+            show(Gallery.ids.indexOf(Gallery.FESTIVE))
+        }
+        if (!renderer.summon(on)) return
+        if (wish) {
+            sounds.play("holo-fete", 0.9f, exclusive = true)
+            greeting.animate().cancel()
+            greeting.alpha = 0f
+            greeting.visibility = android.view.View.VISIBLE
+            greeting.animate().alpha(1f).setStartDelay(1000).setDuration(900).withEndAction {
+                greeting.animate().alpha(0f).setStartDelay(7100).setDuration(600)
+                    .withEndAction { greeting.visibility = android.view.View.GONE }
+            }
+        } else {
+            sounds.play(if (on) "holo-rise" else "holo-fall", if (on) 1f else 0.8f, exclusive = true)
+            if (!on) greeting.visibility = android.view.View.GONE
+        }
+        updateHint()
+    }
+
+    /** Les vœux, en haut de l'écran : « Joyeuses fêtes de fin d'année ! ». */
+    private fun greetingView() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        visibility = android.view.View.GONE
+        val pad = (28 * resources.displayMetrics.density).roundToInt()
+        setPadding(pad, pad * 2, pad, 0)
+        addView(label("✦", 22f).apply { setTextColor(Color.rgb(0xFF, 0xD8, 0x6B)) })
+        addView(label(getString(R.string.festive_title), 28f).apply {
+            setTextColor(Color.rgb(0xFF, 0xE0, 0x8A))
+            typeface = android.graphics.Typeface.SERIF
+            setShadowLayer(24f, 0f, 0f, Color.argb(115, 0xFF, 0xC9, 0x4A))
+        })
+        addView(label(getString(R.string.festive_line), 13f, 210))
     }
 
     private fun updateHint() {
@@ -212,9 +261,7 @@ class MainActivity : ComponentActivity() {
                 override fun onDown(e: MotionEvent) = true
 
                 override fun onSingleTapUp(e: MotionEvent): Boolean {
-                    val on = !renderer.isSummoned
-                    if (renderer.summon(on)) sounds.play(if (on) "holo-rise" else "holo-fall", if (on) 1f else 0.8f, exclusive = true)
-                    updateHint()
+                    summon(!renderer.isSummoned)
                     return true
                 }
 

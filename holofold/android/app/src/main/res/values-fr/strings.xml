@@ -22,4 +22,7 @@
     <string name="posture_from_hinge">plié à moitié d\'après le capteur de charnière (le système décrit le pli à plat)</string>
     <string name="exhibit_trex">T-Rex</string>
     <string name="exhibit_diplodocus">Diplodocus</string>
+    <string name="exhibit_festive">Sapin de Noël</string>
+    <string name="festive_title">Joyeuses fêtes de fin d\'année !</string>
+    <string name="festive_line">Un petit cadeau de lumière, rien que pour vous.</string>
 </resources>

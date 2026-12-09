@@ -69,6 +69,19 @@ class Painter(private val kit: Kit) {
         kit.sphere.draw()
     }
 
+    /** Une géométrie quelconque d'une seule couleur, avec un peu de sa propre lumière (`glow`). */
+    fun solid(model: Mat4, mesh: Mesh, colour: Vec3, glow: Vec3 = Vec3.ZERO) {
+        val p = kit.globe
+        prepare(p, model)
+        p.set("uLight", light)
+        p.set("uAmbient", 0.08f)
+        p.set("uExposure", EXPOSURE)
+        p.set("uColour", colour)
+        p.set("uGlow", glow)
+        p.set("uUseMap", 0f)
+        mesh.draw()
+    }
+
     /** Un liseré de lumière sur le bord d'une sphère de rayon 1 (une atmosphère). Il s'ajoute à l'image. */
     fun rim(model: Mat4, tint: Vec3, edge: Float) {
         val p = kit.rim
@@ -273,13 +286,20 @@ class Saturn(private val kit: Kit) : Exhibit {
 
 object Gallery {
     /** L'ordre de la galerie iOS, limité aux objets déjà portés. */
-    val ids = listOf("earth", "moon", "planet", "jupiter", "mars", "trex", "diplodocus")
+    val ids = listOf("earth", FESTIVE, "moon", "planet", "jupiter", "mars", "trex", "diplodocus")
+
+    /** Le sapin des fêtes : c'est lui que projette la surprise de fin d'année. */
+    const val FESTIVE = "festive"
+
+    /** Du 1er décembre au 6 janvier (Festive.inSeason sur iOS). */
+    fun inSeason(month: Int, day: Int) = month == 12 || (month == 1 && day <= 6)
 
     fun build(id: String, kit: Kit): Exhibit = when (id) {
         "moon" -> Moon(kit)
         "mars" -> Mars(kit)
         "jupiter" -> Jupiter(kit)
         "planet" -> Saturn(kit)
+        FESTIVE -> FestiveTree()
         "trex", "diplodocus" -> com.padelup.foldholo.dino.DinoExhibit.build(id, kit) ?: Earth(kit)
         else -> Earth(kit)
     }

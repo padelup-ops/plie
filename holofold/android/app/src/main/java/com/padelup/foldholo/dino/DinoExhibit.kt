@@ -33,7 +33,7 @@ class DinoExhibit private constructor(
     private val cues = CueTracker()
     private val program = Program(Shaders.DINO_VERTEX, Shaders.DINO)
     private val body = Body(model)
-    private val bones = FloatArray(64 * 16)
+    private val bones = FloatArray(MAX_BONES * 16)
 
     override val spread = RADIUS + 0.04f
     override val middle = model.height * RADIUS / 2f
@@ -48,7 +48,7 @@ class DinoExhibit private constructor(
     private fun place(age: Float) {
         val poses = script.poses(age)
         for ((b, pose) in poses.withIndex()) {
-            if (b >= 64) break
+            if (b >= MAX_BONES) break
             val m = Mat4(pose.matrix()) * Mat4(model.inverseBind[b])
             System.arraycopy(m.m, 0, bones, b * 16, 16)
         }
@@ -78,7 +78,7 @@ class DinoExhibit private constructor(
         // Les deux lampes de l'animal, haut placées, loin devant et loin derrière lui ; elles tournent avec lui.
         program.set("uLampFront", point(model, Vec3(0f, 1f / RADIUS, 1.5f / RADIUS)))
         program.set("uLampBack", point(model, Vec3(0f, 1f / RADIUS, -1.5f / RADIUS)))
-        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(program.id, "uBones"), 64, false, bones, 0)
+        GLES30.glUniformMatrix4fv(GLES30.glGetUniformLocation(program.id, "uBones"), MAX_BONES, false, bones, 0)
         body.draw { rgb ->
             program.set("uColour", Vec3(((rgb shr 16) and 0xFF) / 255f, ((rgb shr 8) and 0xFF) / 255f, (rgb and 0xFF) / 255f))
         }
@@ -128,6 +128,11 @@ class DinoExhibit private constructor(
         const val RADIUS = 0.58f
         /** Le rayon de ses appuis au sol, en hauteurs d'objet. */
         const val STANCE = 0.12f
+        /**
+         * Le nombre d'os que le programme de sommets reçoit. 32 matrices occupent 128 des 256 vecteurs que garantit
+         * OpenGL ES 3.0 ; 64 les dépassaient (refus constaté sur l'émulateur). Les deux modèles en ont 29.
+         */
+        const val MAX_BONES = 32
 
         private val kinds = mapOf(
             "trex" to Kind("trex", "trex-roar", thud = 0.8f, fade = 0.18f, light = 0.75f, glow = 0.22f),
@@ -146,7 +151,9 @@ class DinoExhibit private constructor(
                         Log.w("FoldHolo", "Modèle absent : ${kind.file}", e)
                         null
                     } ?: return null
-                    DinoModel.read(bytes)?.also { loaded[id] = it }
+                    DinoModel.read(bytes)?.takeIf {
+                        (it.boneCount <= MAX_BONES).also { fits -> if (!fits) Log.w("FoldHolo", "Trop d'os : ${it.boneCount}") }
+                    }?.also { loaded[id] = it }
                 }
             } ?: return null
             return DinoExhibit(id, kind, model)

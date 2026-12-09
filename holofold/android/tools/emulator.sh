@@ -47,17 +47,20 @@ shoot rouvert-180
 
 # L'objet appelé : les faisceaux, puis l'objet entier. Ce sont des arguments de lancement, pas des mesures.
 hinge 100
-adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit earth --ez summon true
+adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit earth --ez summon true --ez festive false
 shoot terre-appelee-100
-adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit planet --ez summon true
+adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit planet --ez summon true --ez festive false
 sleep 2
 shoot saturne-appelee-100
+adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --ez festive true --ez summon true
+sleep 4
+shoot sapin-voeux-100
 for d in trex diplodocus; do
-  adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit $d --ez summon true
+  adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit $d --ez summon true --ez festive false
   sleep 3
   shoot "$d-appele-100"
 done
-adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit jupiter --ez summon true
+adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit jupiter --ez summon true --ez festive false
 sleep 1.4
 adb exec-out screencap -p > "$OUT/jupiter-pendant-apparition.png"
 

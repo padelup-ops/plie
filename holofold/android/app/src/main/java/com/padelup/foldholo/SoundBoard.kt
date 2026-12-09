@@ -22,7 +22,7 @@ class SoundBoard(assets: AssetManager) {
 
     init {
         pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) ready += id }
-        for (name in listOf("holo-rise", "holo-fall", "trex-roar", "diplodocus-call", "dino-step")) {
+        for (name in listOf("holo-rise", "holo-fall", "holo-fete", "trex-roar", "diplodocus-call", "dino-step")) {
             try {
                 assets.openFd("$name.m4a").use { sounds[name] = pool.load(it, 1) }
             } catch (e: java.io.IOException) {

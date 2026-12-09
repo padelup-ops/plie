@@ -23,4 +23,7 @@
     <string name="posture_from_hinge">half-folded according to the hinge sensor (the system reports the fold as flat)</string>
     <string name="exhibit_trex">T-Rex</string>
     <string name="exhibit_diplodocus">Diplodocus</string>
+    <string name="exhibit_festive">Christmas tree</string>
+    <string name="festive_title">Happy holidays!</string>
+    <string name="festive_line">A little gift of light, just for you.</string>
 </resources>
