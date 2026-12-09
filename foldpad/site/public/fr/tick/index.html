@@ -156,10 +156,14 @@ button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-under
 .case{border-top:1px solid var(--line);padding-top:12px}
 .case h2{font-size:28px;margin:8px 0 6px}
 .case p{margin:0;font-size:14px}
-.pad{position:relative;height:150px;margin-top:14px;border:1px solid var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
-.pad label{position:absolute;inset:0}
-.pad .hid{position:absolute;left:0;top:0;margin:0;opacity:0;pointer-events:none}
+.pad{position:relative;height:150px;margin-top:14px;border:1px dashed var(--dim);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
+.pad .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none}
+.pad label{position:absolute;inset:0;display:grid;place-items:center}
+.pad .hid,.pad .faint{position:absolute;left:0;top:0;margin:0;opacity:0;pointer-events:none}
+.pad .faint{opacity:.01}
+.pad .seen{margin:0;transform:scale(1.6);pointer-events:none}
 .pad .over{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.pad .over.faint{opacity:.01;pointer-events:auto}
 #swA{transform:scale(1.6)}
 .ua{margin-top:10px;word-break:break-all}
 </style>
@@ -172,29 +176,39 @@ button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-under
 </header>
 <main class="page">
 <h1>Essai du retour haptique</h1>
-<p class="lead">Touche chaque case d’un doigt, une fois, sans glisser. Le chiffre monte à chaque toucher reçu ; dis-moi dans quelles cases tu sens un petit tic.</p>
+<p class="lead">Touchez chaque cadre d’un doigt, une fois, sans glisser, même s’il paraît vide : la zone à toucher est invisible, comme dans le pavé. Puis dites-moi dans quelles cases vous sentez un petit tic.</p>
 <p class="lead dim">D’abord : Réglages › Sons et vibrations › Retour haptique système doit être activé.</p>
-<div class="cases"><div class="case"><p class="mono dim">A — <span class="n" id="nA">0</span> touchers</p><h2>Un interrupteur visible</h2><p class="dim">L’interrupteur de Safari, tel quel.</p><div class="pad" id="padA"><input type="checkbox" switch id="swA"></div></div><div class="case"><p class="mono dim">B — <span class="n" id="nB">0</span> touchers</p><h2>Foldpad, nouvelle version</h2><p class="dim">Une étiquette invisible sur un interrupteur caché : ce que fait le pavé maintenant.</p><div class="pad" id="padB"></div></div><div class="case"><p class="mono dim">C — <span class="n" id="nC">0</span> touchers</p><h2>Foldpad, ancienne version</h2><p class="dim">L’interrupteur invisible directement sous le doigt, avec l’appui annulé.</p><div class="pad" id="padC"></div></div><div class="case"><p class="mono dim">D — <span class="n" id="nD">0</span> touchers</p><h2>Étiquette, appui annulé</h2><p class="dim">Comme B, mais l’appui est annulé : pour savoir si c’est cela qui coupe le tic.</p><div class="pad" id="padD"></div></div></div>
+<div class="cases"><div class="case"><p class="mono dim">A — <span id="gA">0</span> reçus · <span id="nA">0</span> basculés</p><h2>Interrupteur visible</h2><p class="dim">L’interrupteur de Safari, tel quel.</p><div class="pad" id="padA"><span class="hint mono dim">Touchez ici</span><input type="checkbox" switch id="swA"></div></div><div class="case"><p class="mono dim">B — <span id="gB">0</span> reçus · <span id="nB">0</span> basculés</p><h2>Foldpad, nouvelle version</h2><p class="dim">Une étiquette invisible sur un interrupteur caché : ce que fait le pavé maintenant.</p><div class="pad" id="padB"><span class="hint mono dim">Touchez ici</span></div></div><div class="case"><p class="mono dim">C — <span id="gC">0</span> reçus · <span id="nC">0</span> basculés</p><h2>Foldpad, ancienne version</h2><p class="dim">L’interrupteur invisible sous le doigt, appui annulé.</p><div class="pad" id="padC"><span class="hint mono dim">Touchez ici</span></div></div><div class="case"><p class="mono dim">D — <span id="gD">0</span> reçus · <span id="nD">0</span> basculés</p><h2>Étiquette, appui annulé</h2><p class="dim">Comme B, avec l’appui annulé.</p><div class="pad" id="padD"><span class="hint mono dim">Touchez ici</span></div></div><div class="case"><p class="mono dim">E — <span id="gE">0</span> reçus · <span id="nE">0</span> basculés</p><h2>Étiquette, interrupteur visible</h2><p class="dim">Comme B, mais l’interrupteur se voit au milieu.</p><div class="pad" id="padE"><span class="hint mono dim">Touchez ici</span></div></div><div class="case"><p class="mono dim">F — <span id="gF">0</span> reçus · <span id="nF">0</span> basculés</p><h2>Étiquette, interrupteur presque invisible</h2><p class="dim">Comme B, l’interrupteur à 1 % d’opacité au lieu de 0.</p><div class="pad" id="padF"><span class="hint mono dim">Touchez ici</span></div></div><div class="case"><p class="mono dim">G — <span id="gG">0</span> reçus · <span id="nG">0</span> basculés</p><h2>Interrupteur invisible sous le doigt</h2><p class="dim">Comme C, sans annuler l’appui.</p><div class="pad" id="padG"><span class="hint mono dim">Touchez ici</span></div></div><div class="case"><p class="mono dim">H — <span id="gH">0</span> reçus · <span id="nH">0</span> basculés</p><h2>Interrupteur presque invisible sous le doigt</h2><p class="dim">Comme G, à 1 % d’opacité.</p><div class="pad" id="padH"><span class="hint mono dim">Touchez ici</span></div></div></div>
 <p class="mono dim ua">Système : <span id="ua"></span></p>
 </main>
 <script>
 (() => {
-  const count = k => { const n = document.getElementById('n' + k); n.textContent = String(Number(n.textContent) + 1); };
+  const add = (id) => { const n = document.getElementById(id); n.textContent = String(Number(n.textContent) + 1); };
   const sw = () => { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); return i; };
-  document.getElementById('swA').addEventListener('change', () => count('A'));
-  // B : l'étiquette prend le doigt, l'interrupteur (caché, entier, jamais touché) tique.
-  const label = (k, cancel) => {
-    const l = document.createElement('label'), i = sw(); i.className = 'hid'; l.appendChild(i);
-    i.addEventListener('change', () => count(k));
+  const pad = k => document.getElementById('pad' + k);
+  // Every touch that ends in a frame (received), and every time its switch flips (flipped).
+  for (const k of 'ABCDEFGH') pad(k).addEventListener('pointerup', () => add('g' + k), { capture: true, passive: true });
+  document.getElementById('swA').addEventListener('change', () => add('nA'));
+  // A label over the frame, a switch inside it (look: hid, faint or seen); the press cancelled or not.
+  const label = (k, look, cancel) => {
+    const l = document.createElement('label'), i = sw(); i.className = look; l.appendChild(i);
+    i.addEventListener('change', () => add('n' + k));
     if (cancel) l.addEventListener('pointerdown', e => e.preventDefault());
-    document.getElementById('pad' + k).appendChild(l);
+    pad(k).appendChild(l);
   };
-  label('B', false);
-  // C : l'ancienne façon, l'interrupteur lui-même sous le doigt, appui annulé.
-  const c = sw(); c.className = 'over'; c.tabIndex = -1; c.addEventListener('change', () => count('C'));
-  c.addEventListener('pointerdown', e => e.preventDefault());
-  document.getElementById('padC').appendChild(c);
-  label('D', true);
+  // The switch itself over the frame, invisible (over) or nearly (over faint); the press cancelled or not.
+  const over = (k, look, cancel) => {
+    const i = sw(); i.className = look; i.tabIndex = -1; i.addEventListener('change', () => add('n' + k));
+    if (cancel) i.addEventListener('pointerdown', e => e.preventDefault());
+    pad(k).appendChild(i);
+  };
+  label('B', 'hid', false);
+  over('C', 'over', true);
+  label('D', 'hid', true);
+  label('E', 'seen', false);
+  label('F', 'faint', false);
+  over('G', 'over', false);
+  over('H', 'over faint', false);
   const m = navigator.userAgent.match(/OS (\d+)_(\d+)(?:_(\d+))?/);
   document.getElementById('ua').textContent = (m ? 'iOS ' + m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') + ' — ' : '') + navigator.userAgent;
 })();

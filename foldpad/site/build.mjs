@@ -563,32 +563,42 @@ const root = `<!doctype html>
 // des façons de faire tiquer l'iPhone depuis Safari ; un compteur dit que le toucher a bien basculé l'interrupteur.
 const TICK = {
   fr: {
-    title: 'Essai du retour haptique', lead: 'Touche chaque case d’un doigt, une fois, sans glisser. Le chiffre monte à chaque toucher reçu ; dis-moi dans quelles cases tu sens un petit tic.',
+    title: 'Essai du retour haptique', lead: 'Touchez chaque cadre d’un doigt, une fois, sans glisser, même s’il paraît vide : la zone à toucher est invisible, comme dans le pavé. Puis dites-moi dans quelles cases vous sentez un petit tic.',
     check: 'D’abord : Réglages › Sons et vibrations › Retour haptique système doit être activé.',
+    hint: 'Touchez ici', got: 'reçus', flipped: 'basculés',
     cases: [
-      ['A', 'Un interrupteur visible', 'L’interrupteur de Safari, tel quel.'],
+      ['A', 'Interrupteur visible', 'L’interrupteur de Safari, tel quel.'],
       ['B', 'Foldpad, nouvelle version', 'Une étiquette invisible sur un interrupteur caché : ce que fait le pavé maintenant.'],
-      ['C', 'Foldpad, ancienne version', 'L’interrupteur invisible directement sous le doigt, avec l’appui annulé.'],
-      ['D', 'Étiquette, appui annulé', 'Comme B, mais l’appui est annulé : pour savoir si c’est cela qui coupe le tic.'],
+      ['C', 'Foldpad, ancienne version', 'L’interrupteur invisible sous le doigt, appui annulé.'],
+      ['D', 'Étiquette, appui annulé', 'Comme B, avec l’appui annulé.'],
+      ['E', 'Étiquette, interrupteur visible', 'Comme B, mais l’interrupteur se voit au milieu.'],
+      ['F', 'Étiquette, interrupteur presque invisible', 'Comme B, l’interrupteur à 1 % d’opacité au lieu de 0.'],
+      ['G', 'Interrupteur invisible sous le doigt', 'Comme C, sans annuler l’appui.'],
+      ['H', 'Interrupteur presque invisible sous le doigt', 'Comme G, à 1 % d’opacité.'],
     ],
-    taps: 'touchers', system: 'Système',
+    system: 'Système',
   },
   en: {
-    title: 'Haptics test', lead: 'Tap each box once with one finger, without sliding. The number goes up with every tap received; tell me in which boxes you feel a small tick.',
+    title: 'Haptics test', lead: 'Tap each frame once with one finger, without sliding, even if it looks empty: the area to tap is invisible, as in the trackpad. Then tell me in which boxes you feel a small tick.',
     check: 'First: Settings › Sounds & Haptics › System Haptics must be on.',
+    hint: 'Tap here', got: 'received', flipped: 'flipped',
     cases: [
-      ['A', 'A visible switch', 'Safari’s switch, as it is.'],
+      ['A', 'Visible switch', 'Safari’s switch, as it is.'],
       ['B', 'Foldpad, new build', 'An invisible label over a hidden switch: what the pad does now.'],
-      ['C', 'Foldpad, old build', 'The invisible switch right under the finger, with the press cancelled.'],
-      ['D', 'Label, press cancelled', 'Like B, but the press is cancelled: to know whether that is what silences the tick.'],
+      ['C', 'Foldpad, old build', 'The invisible switch under the finger, press cancelled.'],
+      ['D', 'Label, press cancelled', 'Like B, with the press cancelled.'],
+      ['E', 'Label, visible switch', 'Like B, but the switch shows in the middle.'],
+      ['F', 'Label, nearly invisible switch', 'Like B, the switch at 1% opacity instead of 0.'],
+      ['G', 'Invisible switch under the finger', 'Like C, without cancelling the press.'],
+      ['H', 'Nearly invisible switch under the finger', 'Like G, at 1% opacity.'],
     ],
-    taps: 'taps', system: 'System',
+    system: 'System',
   },
 };
 
 function tick(lang) {
   const t = T[lang], w = TICK[lang], up = '../../';
-  const box = ([k, h, p]) => `<div class="case"><p class="mono dim">${k} — <span class="n" id="n${k}">0</span> ${w.taps}</p><h2>${h}</h2><p class="dim">${p}</p><div class="pad" id="pad${k}">${k === 'A' ? '<input type="checkbox" switch id="swA">' : ''}</div></div>`;
+  const box = ([k, h, p]) => `<div class="case"><p class="mono dim">${k} — <span id="g${k}">0</span> ${w.got} · <span id="n${k}">0</span> ${w.flipped}</p><h2>${h}</h2><p class="dim">${p}</p><div class="pad" id="pad${k}"><span class="hint mono dim">${w.hint}</span>${k === 'A' ? '<input type="checkbox" switch id="swA">' : ''}</div></div>`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -605,10 +615,14 @@ function tick(lang) {
 .case{border-top:1px solid var(--line);padding-top:12px}
 .case h2{font-size:28px;margin:8px 0 6px}
 .case p{margin:0;font-size:14px}
-.pad{position:relative;height:150px;margin-top:14px;border:1px solid var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
-.pad label{position:absolute;inset:0}
-.pad .hid{position:absolute;left:0;top:0;margin:0;opacity:0;pointer-events:none}
+.pad{position:relative;height:150px;margin-top:14px;border:1px dashed var(--dim);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
+.pad .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none}
+.pad label{position:absolute;inset:0;display:grid;place-items:center}
+.pad .hid,.pad .faint{position:absolute;left:0;top:0;margin:0;opacity:0;pointer-events:none}
+.pad .faint{opacity:.01}
+.pad .seen{margin:0;transform:scale(1.6);pointer-events:none}
 .pad .over{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.pad .over.faint{opacity:.01;pointer-events:auto}
 #swA{transform:scale(1.6)}
 .ua{margin-top:10px;word-break:break-all}
 </style>
@@ -623,22 +637,32 @@ function tick(lang) {
 </main>
 <script>
 (() => {
-  const count = k => { const n = document.getElementById('n' + k); n.textContent = String(Number(n.textContent) + 1); };
+  const add = (id) => { const n = document.getElementById(id); n.textContent = String(Number(n.textContent) + 1); };
   const sw = () => { const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); return i; };
-  document.getElementById('swA').addEventListener('change', () => count('A'));
-  // B : l'étiquette prend le doigt, l'interrupteur (caché, entier, jamais touché) tique.
-  const label = (k, cancel) => {
-    const l = document.createElement('label'), i = sw(); i.className = 'hid'; l.appendChild(i);
-    i.addEventListener('change', () => count(k));
+  const pad = k => document.getElementById('pad' + k);
+  // Every touch that ends in a frame (received), and every time its switch flips (flipped).
+  for (const k of 'ABCDEFGH') pad(k).addEventListener('pointerup', () => add('g' + k), { capture: true, passive: true });
+  document.getElementById('swA').addEventListener('change', () => add('nA'));
+  // A label over the frame, a switch inside it (look: hid, faint or seen); the press cancelled or not.
+  const label = (k, look, cancel) => {
+    const l = document.createElement('label'), i = sw(); i.className = look; l.appendChild(i);
+    i.addEventListener('change', () => add('n' + k));
     if (cancel) l.addEventListener('pointerdown', e => e.preventDefault());
-    document.getElementById('pad' + k).appendChild(l);
+    pad(k).appendChild(l);
   };
-  label('B', false);
-  // C : l'ancienne façon, l'interrupteur lui-même sous le doigt, appui annulé.
-  const c = sw(); c.className = 'over'; c.tabIndex = -1; c.addEventListener('change', () => count('C'));
-  c.addEventListener('pointerdown', e => e.preventDefault());
-  document.getElementById('padC').appendChild(c);
-  label('D', true);
+  // The switch itself over the frame, invisible (over) or nearly (over faint); the press cancelled or not.
+  const over = (k, look, cancel) => {
+    const i = sw(); i.className = look; i.tabIndex = -1; i.addEventListener('change', () => add('n' + k));
+    if (cancel) i.addEventListener('pointerdown', e => e.preventDefault());
+    pad(k).appendChild(i);
+  };
+  label('B', 'hid', false);
+  over('C', 'over', true);
+  label('D', 'hid', true);
+  label('E', 'seen', false);
+  label('F', 'faint', false);
+  over('G', 'over', false);
+  over('H', 'over faint', false);
   const m = navigator.userAgent.match(/OS (\\d+)_(\\d+)(?:_(\\d+))?/);
   document.getElementById('ua').textContent = (m ? 'iOS ' + m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '') + ' — ' : '') + navigator.userAgent;
 })();
