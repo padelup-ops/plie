@@ -49,11 +49,12 @@ class Painter(private val kit: Kit) {
     }
 
     /** Une sphère de rayon 1 dans le repère `model`, avec une carte, ou d'une seule couleur si `map` vaut 0. */
-    fun sphere(model: Mat4, map: Int, colour: Vec3 = Vec3(1f, 1f, 1f), glow: Vec3 = Vec3.ZERO, ambient: Float = 0.14f) {
+    fun sphere(model: Mat4, map: Int, colour: Vec3 = Vec3(1f, 1f, 1f), glow: Vec3 = Vec3.ZERO, ambient: Float = 0.08f) {
         val p = kit.globe
         prepare(p, model)
         p.set("uLight", light)
         p.set("uAmbient", ambient)
+        p.set("uExposure", EXPOSURE)
         p.set("uColour", colour)
         p.set("uGlow", glow)
         p.set("uUseMap", if (map != 0) 1f else 0f)
@@ -71,7 +72,7 @@ class Painter(private val kit: Kit) {
         GLES30.glDepthMask(false)
         prepare(p, model)
         p.set("uEye", eye)
-        p.set("uTint", tint)
+        p.set("uTint", tint * RIM_POWER)
         p.set("uEdge", edge)
         kit.sphere.draw()
         GLES30.glDepthMask(true)
@@ -140,6 +141,11 @@ class Kit(assets: AssetManager) {
         }
     }
 }
+
+/** La force de la lumière sur les objets (un choix d'aspect, réglé à l'œil sur les captures iOS ; rien de mesuré). */
+private const val EXPOSURE = 1.7f
+/** L'éclat du liseré d'atmosphère. */
+private const val RIM_POWER = 0.5f
 
 /** La hauteur où flotte le centre d'un astre, en hauteurs d'objet. */
 private const val AFLOAT = 0.5f

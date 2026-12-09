@@ -117,6 +117,7 @@ object Shaders {
         uniform vec3 uGlow;
         uniform vec3 uLight;
         uniform float uAmbient;
+        uniform float uExposure;
         out vec4 colour;
     """ + REVEAL + """
         void main() {
@@ -124,7 +125,9 @@ object Shaders {
             vec3 l = normalize(uLight - vWorld);
             float lambert = max(dot(n, l), 0.0);
             vec3 albedo = uUseMap > 0.5 ? texture(uMap, vUv).rgb : uColour;
-            colour = vec4(revealed(albedo * (uAmbient + (1.0 - uAmbient) * lambert) + uGlow), 1.0);
+            // L'éclairage se calcule en lumière linéaire, puis revient en sRGB, comme dans SceneKit.
+            vec3 linear = pow(albedo, vec3(2.2)) * (uAmbient + (1.0 - uAmbient) * lambert) * uExposure;
+            colour = vec4(revealed(pow(linear, vec3(1.0 / 2.2)) + uGlow), 1.0);
         }
     """
 

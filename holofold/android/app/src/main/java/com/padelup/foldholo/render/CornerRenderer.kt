@@ -265,6 +265,17 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
         painter.presence = Summon.presence(s.age)
         e.draw(painter, s.age)
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        report(e)
+    }
+
+    private var reportedAt = -10f
+
+    /** Pour le journal : une fois toutes les deux secondes, l'objet dessiné, sa taille, et la dernière erreur OpenGL. */
+    private fun report(e: Exhibit) {
+        if (clock - reportedAt < 2f) return
+        reportedAt = clock
+        val error = GLES30.glGetError()
+        android.util.Log.i("FoldHolo", "Rendu : ${e.id}, taille ${plan?.size} m, erreur GL 0x${Integer.toHexString(error)}")
     }
 
     companion object {
