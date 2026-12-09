@@ -64,7 +64,7 @@ enum Gallery {
 
     /// Le premier objet montré.
     static let first = "earth"
-    /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Duo-gram Pro (voir Shop.swift).
+    /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Fold Holo Pro (voir Shop.swift).
     static let free: Set<String> = [first]
 
     /// Cet objet est-il offert ? La mire de réglage n'est pas un objet à vendre.
@@ -926,28 +926,89 @@ enum Tex {
         c.fill(CGRect(x: 0, y: 0, width: 3, height: size.height))
     }
 
-    /// Un point du semis posé sur les deux moitiés de l'écran plié : un disque clair au milieu d'un carreau noir.
-    static let dot: UIImage = draw(128, 128) { c, size in
-        fill(c, 0x000000)
-        c.fill(CGRect(origin: .zero, size: size))
-        fill(c, 0x9FB2FF)
-        let r = size.width * 0.125
-        c.fillEllipse(in: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: 2 * r, height: 2 * r))
+    /// Le gris du sol du coin, derrière la moitié à plat. Le mur, derrière la moitié relevée, est noir.
+    static let floorGrey: UInt32 = 0x353332
+
+    /// Un point du semis du mur : un petit disque blanc au milieu d'un carreau noir.
+    static let dot: UIImage = speck(on: 0x000000)
+    /// Le même point sur le gris du sol.
+    static let floorDot: UIImage = speck(on: Tex.floorGrey)
+
+    private static func speck(on ground: UInt32) -> UIImage {
+        draw(128, 128) { c, size in
+            fill(c, ground)
+            c.fill(CGRect(origin: .zero, size: size))
+            fill(c, 0xF2F2F2)
+            let r = size.width * 0.1
+            c.fillEllipse(in: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: 2 * r, height: 2 * r))
+        }
     }
 
-    /// Une graduation du demi-cercle qui sert à tourner l'objet, large de 30° : un grand trait au milieu, un
-    /// trait moyen tous les 10°, un trait fin tous les 5°, sur un gris clair. Les deux bords sont unis.
-    static let dial: UIImage = draw(384, 96) { c, size in
-        fill(c, 0xB4B9C4)
+    /// L'anneau de lumière posé sous l'objet du coin : deux cercles fins, entre eux une couronne de petits traits
+    /// de longueurs inégales, et une lueur au centre. Du blanc sur du noir : la matière qui le porte l'ajoute à
+    /// ce qu'il y a dessous (le noir n'ajoute rien) et lui donne sa teinte.
+    static let halo: UIImage = draw(512, 512) { c, size in
+        fill(c, 0x000000)
         c.fill(CGRect(origin: .zero, size: size))
-        fill(c, 0xFFFFFF)
-        func tick(_ place: CGFloat, _ width: CGFloat, _ length: CGFloat) {
-            c.fill(CGRect(x: size.width * place - width / 2, y: size.height * (1 - length) / 2, width: width, height: size.height * length))
+        let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+        let unit = size.width / 2
+        let glow = [UIColor(white: 1, alpha: 0.2).cgColor, UIColor(white: 1, alpha: 0.05).cgColor,
+                    UIColor(white: 1, alpha: 0).cgColor] as CFArray
+        if let ramp = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: glow, locations: [0, 0.6, 1]) {
+            c.drawRadialGradient(ramp, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: unit * 0.74, options: [])
         }
-        tick(0.5, 7, 0.56)
-        for place in [1.0 / 6, 5.0 / 6] as [CGFloat] { tick(place, 5, 0.34) }
-        // Le trait fin à 15° du grand est à cheval sur le bord de l'image : une moitié de chaque côté.
-        for place in [0, 1.0 / 3, 2.0 / 3, 1] as [CGFloat] { tick(place, 3, 0.18) }
+        func circle(_ radius: CGFloat, _ width: CGFloat, _ alpha: CGFloat) {
+            let r = radius * unit
+            c.setStrokeColor(UIColor(white: 1, alpha: alpha).cgColor)
+            c.setLineWidth(width)
+            c.strokeEllipse(in: CGRect(x: centre.x - r, y: centre.y - r, width: 2 * r, height: 2 * r))
+        }
+        circle(0.93, 5, 0.95)
+        circle(0.72, 3, 0.5)
+        var dice = Dice(seed: 11)
+        c.setLineCap(.round)
+        c.setLineWidth(3)
+        c.setStrokeColor(UIColor(white: 1, alpha: 0.7).cgColor)
+        for k in 0..<72 {
+            let angle = CGFloat(k) / 72 * 2 * CGFloat.pi
+            let from: CGFloat = 0.76 * unit
+            let to = from + (0.04 + 0.11 * CGFloat(dice.unit())) * unit
+            c.move(to: CGPoint(x: centre.x + cos(angle) * from, y: centre.y + sin(angle) * from))
+            c.addLine(to: CGPoint(x: centre.x + cos(angle) * to, y: centre.y + sin(angle) * to))
+            c.strokePath()
+        }
+    }
+
+    /// Les faisceaux de lumière qui montent de l'anneau quand l'objet est appelé : des raies verticales de
+    /// largeurs et d'éclats inégaux, vives au pied (le haut de l'image) et éteintes au sommet (le bas). Du blanc
+    /// sur du noir, à ajouter au fond. L'image se raccorde à elle-même de gauche à droite : elle fait le tour
+    /// d'un cylindre.
+    static let beams: UIImage = draw(512, 256) { c, size in
+        fill(c, 0x000000)
+        c.fill(CGRect(origin: .zero, size: size))
+        c.setBlendMode(.plusLighter)
+        var dice = Dice(seed: 29)
+        let space = CGColorSpaceCreateDeviceRGB()
+        for _ in 0..<34 {
+            let x = CGFloat(dice.unit()) * size.width
+            let width = 5 + CGFloat(dice.unit()) * 22
+            let shine = 0.16 + 0.5 * CGFloat(dice.unit())
+            let reach = 0.55 + 0.45 * CGFloat(dice.unit())
+            let stops = [UIColor(white: 1, alpha: shine).cgColor, UIColor(white: 1, alpha: shine * 0.4).cgColor,
+                         UIColor(white: 1, alpha: 0).cgColor] as CFArray
+            guard let ramp = CGGradient(colorsSpace: space, colors: stops, locations: [0, 0.5, 1]) else { continue }
+            // La raie, et ses deux moitiés de l'autre côté du raccord quand elle touche un bord.
+            for shift in [-size.width, 0, size.width] {
+                // Trois épaisseurs, de la plus large à la plus fine : les bords de la raie sont doux.
+                for (part, share) in [(1.0, 0.34), (0.6, 0.33), (0.25, 0.33)] as [(CGFloat, CGFloat)] {
+                    c.saveGState()
+                    c.clip(to: CGRect(x: x + shift - width * part / 2, y: 0, width: width * part, height: size.height))
+                    c.setAlpha(share)
+                    c.drawLinearGradient(ramp, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: size.height * reach), options: [])
+                    c.restoreGState()
+                }
+            }
+        }
     }
 
     /// Ce qui se reflète dans les objets brillants : un studio sombre avec quelques panneaux lumineux.
@@ -1011,44 +1072,61 @@ enum Shape {
                                      SCNGeometrySource(textureCoordinates: coords)],
                            elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
     }
+}
 
-    /// Une bande plate posée sur le sol (y = 0), en arc de cercle autour du point de l'axe z situé à `depth` :
-    /// de `-sweep` à `sweep` radians de part et d'autre de cet axe, les deux bouts arrondis. La texture se
-    /// répète tous les `step` radians le long de la bande ; en travers, elle va de 0 (bord intérieur) à 1 (bord
-    /// extérieur). Les bouts arrondis sont pris sur le bord de la texture.
-    static func arc(radius: Float, band: Float, sweep: Float, depth: Float, step: Float, segments: Int = 96) -> SCNGeometry {
-        var points: [SCNVector3] = [], coords: [CGPoint] = [], indices: [UInt16] = []
-        func add(_ x: Float, _ z: Float, _ u: Float, _ v: Float) -> UInt16 {
-            points.append(SCNVector3(x, 0, depth + z))
-            coords.append(CGPoint(x: CGFloat(u), y: CGFloat(v)))
-            return UInt16(points.count - 1)
-        }
-        let count = max(2, segments)
-        for i in 0...count {
-            let angle = -sweep + 2 * sweep * Float(i) / Float(count)
-            let inner = add((radius - band / 2) * sin(angle), (radius - band / 2) * cos(angle), angle / step, 0)
-            let outer = add((radius + band / 2) * sin(angle), (radius + band / 2) * cos(angle), angle / step, 1)
-            if i > 0 { indices += [inner - 2, outer - 2, outer, inner - 2, outer, inner] }
-        }
-        // Les bouts : un demi-disque au-delà de chaque extrémité, du bord intérieur au bord extérieur.
-        let fan = 12
-        for end in [-1, 1] as [Float] {
-            let angle = end * sweep
-            let cx = radius * sin(angle), cz = radius * cos(angle)
-            let centre = add(cx, cz, angle / step, 0)
-            var last: UInt16?
-            for j in 0...fan {
-                let phi = Float.pi * Float(j) / Float(fan)
-                let dx = -cos(phi) * sin(angle) + sin(phi) * end * cos(angle)
-                let dz = -cos(phi) * cos(angle) - sin(phi) * end * sin(angle)
-                let rim = add(cx + dx * band / 2, cz + dz * band / 2, angle / step, 0)
-                if let last { indices += [centre, last, rim] }
-                last = rim
+// MARK: - L'apparition
+
+/// Un objet appelé sur le plateau est révélé de bas en haut, comme un hologramme que l'on projette : rien n'est
+/// dessiné au-dessus d'une hauteur qui monte, et la tranche à cette hauteur brille. C'est un petit programme
+/// ajouté aux matières de l'objet (un « shader modifier » de SceneKit) ; il ne coupe rien tant que la hauteur
+/// est au-dessus de l'objet.
+enum Reveal {
+    /// La hauteur au-dessus de laquelle rien n'est dessiné, et l'épaisseur de la tranche qui brille, en mètres
+    /// dans le monde.
+    static let cutKey = "holoCut"
+    static let bandKey = "holoBand"
+    /// Une hauteur au-dessus de tout : l'objet est entier.
+    static let whole: Float = 10_000
+
+    static let surface = """
+    #pragma arguments
+    float holoCut;
+    float holoBand;
+    #pragma body
+    float holoHeight = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).y;
+    if (holoHeight > holoCut) {
+        discard_fragment();
+    }
+    float holoEdge = 1.0 - smoothstep(0.0, max(holoBand, 0.00001), holoCut - holoHeight);
+    _surface.emission.rgb += float3(0.72, 0.9, 1.0) * (holoEdge * holoEdge * 2.6);
+    """
+
+    /// Ajoute la coupe à toutes les matières de l'objet, une seule fois chacune, et les rend. Une matière qui a
+    /// déjà son propre programme est laissée telle quelle : elle ne sera pas coupée.
+    static func install(on node: SCNNode) -> [SCNMaterial] {
+        var seen = Set<ObjectIdentifier>()
+        var skins: [SCNMaterial] = []
+        node.enumerateHierarchy { child, _ in
+            for skin in child.geometry?.materials ?? [] where seen.insert(ObjectIdentifier(skin)).inserted {
+                if skin.shaderModifiers?[.surface] == nil {
+                    var programs = skin.shaderModifiers ?? [:]
+                    programs[.surface] = surface
+                    skin.shaderModifiers = programs
+                    skin.setValue(NSNumber(value: whole), forKey: cutKey)
+                    skin.setValue(NSNumber(value: Float(0.001)), forKey: bandKey)
+                }
+                if skin.shaderModifiers?[.surface] == surface { skins.append(skin) }
             }
         }
-        let normals = [SCNVector3](repeating: SCNVector3(0, 1, 0), count: points.count)
-        return SCNGeometry(sources: [SCNGeometrySource(vertices: points), SCNGeometrySource(normals: normals),
-                                     SCNGeometrySource(textureCoordinates: coords)],
-                           elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
+        return skins
+    }
+
+    /// Règle la coupe de ces matières : `cut`, la hauteur dans le monde ; `band`, l'épaisseur de la tranche qui brille.
+    static func set(_ skins: [SCNMaterial], cut: Float, band: Float) {
+        let height = NSNumber(value: cut), edge = NSNumber(value: band)
+        for skin in skins {
+            skin.setValue(height, forKey: cutKey)
+            skin.setValue(edge, forKey: bandKey)
+        }
     }
 }

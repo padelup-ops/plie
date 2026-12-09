@@ -1,4 +1,4 @@
-"""Dessine le logo de Duo-gram : un téléphone plié en équerre, son semis de points sur les deux moitiés, et un
+"""Dessine le logo de Fold Holo : un téléphone plié en équerre, son semis de points sur les deux moitiés, et un
 hologramme qui se dresse dans le coin, à cheval sur le pli.
 Usage : python3 holofold/tools/icon.py
 Écrit l'icône (holofold/Holofold/Assets.xcassets/AppIcon.appiconset/icon.png, 1024 px) et le logo montré dans l'app

@@ -1,8 +1,9 @@
-# DUO-GRAM (projet Holofold) : compile l'app, la lance sur un simulateur et capture les écrans. Les captures et les erreurs de
+# FOLD HOLO (projet Holofold) : compile l'app, la lance sur un simulateur et capture les écrans. Les captures et les erreurs de
 # compilation sont rangées dans l'artefact « holofold-shots » du job.
 # Un mot entre crochets dans le message du commit raccourcit ou étend le job :
 #   [compilation] : compiler seulement ;  [tests] : compiler et lancer les tests, sans captures ;
 #   [duo] : captures sur l'iPhone et sur le simulateur iPhone Duo ;  [duo-seul] : sur l'iPhone Duo seulement.
+# Lancé à la main avec « film » : seules les images du film de l'en-tête de la fiche sont capturées.
 name: Holofold - compilation et captures
 
 on:
@@ -27,6 +28,10 @@ on:
         description: "Ne capturer que les écrans dont la ligne contient ce motif (expression régulière)"
         required: false
         default: ""
+      film:
+        description: "1 : ne capturer que les images du film de l'en-tête (holofold/tools/fiche3d/film.json), sur l'iPhone Duo"
+        required: false
+        default: ""
 
 concurrency:
   group: holofold-shots-${{ github.ref }}
@@ -42,6 +47,7 @@ jobs:
       DEVICES: ${{ inputs.devices || (contains(github.event.head_commit.message, '[duo-seul]') && 'duo') || (contains(github.event.head_commit.message, '[duo]') && 'iphone duo') || 'iphone' }}
       LANG_CODE: ${{ inputs.lang || 'fr' }}
       ONLY: ${{ inputs.only }}
+      FILM: ${{ inputs.film }}
     steps:
       - uses: actions/checkout@v5
       - name: Choisir Xcode 27.1
@@ -77,10 +83,11 @@ jobs:
           # Un écran par ligne : nom | arguments. L'app ne montre sa scène que pliée en équerre : sur l'iPhone,
           # « -fold 95 » lui donne une charnière à cet angle (sans lui, elle dit qu'il faut un iPhone Duo ; « -fold 180 »
           # et « -fold 0 » montrent les consignes). « -shot » choisit l'écran ou l'objet, « -page » l'écran de l'accueil,
-          # « -unlock 1 » ouvre les objets de Duo-gram Pro, « -view tour,hauteur,distance » fixe le point de vue
+          # « -unlock 1 » ouvre les objets de Fold Holo Pro, « -view tour,hauteur,distance » fixe le point de vue
           # (degrés, degrés, centimètres), « -sim » rejoue un visage simulé, « -clock » fige l'objet tel qu'il est
           # tant de secondes après son arrivée (un animal en plein geste), « -spin » le tourne de tant de degrés,
-          # « -zoom » le grossit, « -controls 1 » laisse les commandes affichées.
+          # « -zoom » le grossit, « -controls 1 » laisse les commandes affichées,
+          # « -summon idle » montre l'anneau qui attend, « -summon 0.55 » fige l'apparition, « -tray objects » déplie les objets.
           cat > shots/ecrans.txt <<'LIST'
           sans-charniere|-shot earth
           accueil|-shot welcome -fold 95
@@ -132,6 +139,10 @@ jobs:
           coin-accueil-4|-shot welcome -page 3 -orient laptop|half
           coin-terre|-shot earth -orient laptop|half
           coin-terre-commandes|-shot controls -orient laptop|half
+          coin-attente|-shot earth -summon idle -orient laptop|half
+          coin-apparition|-shot earth -summon 0.55 -orient laptop|half
+          coin-objets|-shot controls -tray objects -unlock 1 -orient laptop|half
+          coin-taille|-shot controls -tray size -orient laptop|half
           coin-terre-commandes-pro|-shot controls -unlock 1 -orient laptop|half
           coin-pro|-shot pro -orient laptop|half
           coin-hologramme|-shot holo -unlock 1 -orient laptop|half
@@ -151,6 +162,24 @@ jobs:
           tourne-ouvert|-shot earth -orient laptop|open
           retour-livre|-shot earth -orient book|half
           LIST
+          # Le film de l'en-tête de la fiche App Store : la même scène, figée, vue de dizaines d'endroits voisins
+          # (holofold/tools/fiche3d/film.json). Rien d'autre n'est capturé. Un tour négatif s'écrit modulo 360 :
+          # un argument qui commence par un tiret serait pris pour un autre réglage.
+          if [ -n "$FILM" ]; then
+            : > shots/ecrans.txt
+            python3 - > shots/ecrans-duo.txt <<'PY'
+          import json
+          f = json.load(open('holofold/tools/fiche3d/film.json'))
+          n = round((f['amplitude'] + f['marge']) / f['pas']) + 1
+          for index, o in enumerate(f['objets']):
+              first = -f['marge'] if index == 0 else -f['amplitude']
+              for k in range(n):
+                  turn = first + k * f['pas']
+                  rise = f['hauteur'] - f['creux'] * (turn / f['amplitude']) ** 2
+                  hinge = 'half' if index == 0 and k == 0 else ''
+                  print(f"film-{o['nom']}-{k:02d}|{o['arguments']} -view {turn % 360:.2f},{rise:.2f},{f['distance']} -orient laptop|{hinge}")
+          PY
+          fi
           # Lancement à la main avec un motif : seules les lignes qui le contiennent sont capturées.
           if [ -n "$ONLY" ]; then
             for L in shots/ecrans.txt shots/ecrans-duo.txt; do
@@ -259,7 +288,7 @@ jobs:
                 echo "$TITLE : plus tard, capture de $(stat -f %z "$FILE-plus-tard.png" 2>/dev/null || echo 0) octets" >> "shots/etat-$NAME.txt"
               fi
             done < "$LIST"
-            if [ "$NAME" = duo ]; then
+            if [ "$NAME" = duo ] && [ -z "$FILM" ]; then
               local TOOL="$RUNNER_TEMP/hinge/scripts/duo-hinge" S=0 STEP TAG PID2 STATE2 D2 W
               # Une commande de l'outil, arrêtée d'office si elle ne rend pas la main.
               hinge() { DUO_HINGE_DEVICE=$UDID perl -e 'alarm shift; exec @ARGV' 90 "$TOOL" "$@" 2>&1 | tail -4 || true; }
@@ -333,7 +362,7 @@ jobs:
       # Les vérifications automatiques (géométrie, suivi, deux caméras, moteur) : sans caméra, avec des visages
       # simulés. Leur résultat est rangé dans tests.txt ; un échec n'empêche pas de récupérer les captures.
       - name: Tests automatiques
-        if: ${{ always() && !contains(github.event.head_commit.message, '[compilation]') }}
+        if: ${{ always() && !contains(github.event.head_commit.message, '[compilation]') && !inputs.film }}
         continue-on-error: true
         run: |
           mkdir -p shots

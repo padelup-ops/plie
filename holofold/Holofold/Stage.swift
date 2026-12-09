@@ -66,12 +66,21 @@ final class Room {
 
     // Le coin. Les points sont semés sur le sol et sur le mur du décor, derrière les deux moitiés de l'écran :
     // quand la tête bouge, ils défilent comme le fond d'une vitrine, et l'objet, lui, reste fixé sur le pli.
-    /// Le semis du sol et du mur : du noir pur et des points. La même matière sert en haut et en bas, sans
-    /// éclairage : les deux moitiés de l'écran ont exactement la même couleur. Elle est dessinée en premier et
-    /// ne cache rien : ce qui passe derrière le mur (le bout d'une queue) reste visible au lieu d'être coupé.
+    /// Le mur, derrière la moitié relevée : du noir pur et de petits points blancs, sans éclairage. Il est dessiné
+    /// en premier et ne cache rien : ce qui passe derrière lui (le bout d'une queue) reste visible au lieu
+    /// d'être coupé.
     private let dotSkin: SCNMaterial = {
         let m = Mat.black
-        Room.sow(m)
+        Room.sow(m, Tex.dot)
+        m.writesToDepthBuffer = false
+        m.readsFromDepthBuffer = false
+        return m
+    }()
+    /// Le sol, derrière la moitié à plat : le même semis sur un gris uni, sans éclairage non plus. La scène se
+    /// lit d'un coup d'œil : une table grise, un fond noir, et l'objet debout à leur rencontre.
+    private let floorDotSkin: SCNMaterial = {
+        let m = Mat.black
+        Room.sow(m, Tex.floorDot)
         m.writesToDepthBuffer = false
         m.readsFromDepthBuffer = false
         return m
@@ -85,24 +94,35 @@ final class Room {
         m.readsFromDepthBuffer = false
         return m
     }()
-    /// Le demi-cercle gradué : une bande gris clair à demi transparente, que l'objet cache là où il passe devant.
-    private let dialSkin: SCNMaterial = {
+    /// L'anneau de lumière sous l'objet : il s'ajoute au sol sans rien cacher, et l'objet se dessine par-dessus.
+    private let haloSkin: SCNMaterial = {
         let m = SCNMaterial()
         m.lightingModel = .constant
-        m.diffuse.contents = Tex.dial
-        m.diffuse.wrapS = .repeat
-        m.diffuse.wrapT = .clamp
+        m.diffuse.contents = Tex.halo
         m.diffuse.mipFilter = .linear
         m.diffuse.maxAnisotropy = 8
-        m.transparency = 0.62
+        m.multiply.contents = UIColor(hex: Room.haloTint)
+        m.blendMode = .add
         m.isDoubleSided = true
         m.writesToDepthBuffer = false
         return m
     }()
+    /// La teinte de l'anneau : un bleu très clair.
+    static let haloTint: UInt32 = 0x9FD0FF
+    /// Les faisceaux de lumière qui montent de l'anneau quand l'objet est appelé. Ils s'ajoutent au décor et sont
+    /// dessinés avant l'objet, sans regarder la profondeur : l'objet passe devant eux, ils ne le délavent pas.
+    private let beamSkin: SCNMaterial = {
+        let m = Mat.light(Tex.beams, power: 0)
+        m.diffuse.wrapS = .repeat
+        m.diffuse.mipFilter = .linear
+        m.multiply.contents = UIColor(hex: Room.haloTint)
+        m.readsFromDepthBuffer = false
+        return m
+    }()
 
     /// Le semis de points d'une matière : un point par carreau, répété.
-    private static func sow(_ m: SCNMaterial) {
-        m.emission.contents = Tex.dot
+    private static func sow(_ m: SCNMaterial, _ speck: UIImage) {
+        m.emission.contents = speck
         m.emission.wrapS = .repeat
         m.emission.wrapT = .repeat
         m.emission.mipFilter = .linear
@@ -168,12 +188,14 @@ final class Room {
     private(set) var dotted = false
     /// De combien de points le sol et le mur du coin débordent de l'écran, de chaque côté.
     static let overflow: Float = 34
-    /// Le demi-cercle du coin, quand il existe.
-    private var dial: SCNNode?
+    /// L'anneau de lumière sous l'objet du coin, quand il existe, et les faisceaux qui en montent.
+    private var halo: SCNNode?
+    private var beams: SCNNode?
 
     func build(_ k: Key) {
         shell.childNodes.forEach { $0.removeFromParentNode() }
-        dial = nil
+        halo = nil
+        beams = nil
         dotted = k.layout.corner
         // Dans le coin, pas de reflet (il n'y a pas de sol brillant) ni de poussières (elles se confondraient
         // avec les points).
@@ -297,9 +319,9 @@ final class Room {
         }
     }
 
-    /// Le coin : un sol et un mur portent le même semis sur le même noir, l'objet est posé sur ce sol, et tout
-    /// ce décor est reculé derrière l'écran pour que le milieu de l'objet tombe sur le pli. Un demi-cercle
-    /// gradué, dessiné sur la moitié à plat elle-même, l'entoure par devant.
+    /// Le coin : un mur noir et un sol gris portent le même semis de points, l'objet est posé sur ce sol au milieu
+    /// d'un anneau de lumière, et tout ce décor est reculé derrière l'écran pour que le milieu de l'objet tombe
+    /// sur le pli.
     private func buildDotted(_ k: Key) {
         let W = k.layout.width, F = k.layout.floorDepth, H = k.layout.wallHeight
         let s = sin(k.layout.lift), c = cos(k.layout.lift)
@@ -318,7 +340,7 @@ final class Room {
         let wall = part(Shape.quad(onWall(-side, 0), onWall(side, 0), onWall(side, H + more), onWall(-side, H + more), tiles: tiles), dotSkin, in: shell)
         wall.castsShadow = false
         wall.renderingOrder = -20
-        let sheet = part(Shape.quad(p(side, 0, 0), p(-side, 0, 0), p(-side, 0, F + more), p(side, 0, F + more), tiles: tiles), dotSkin, in: shell)
+        let sheet = part(Shape.quad(p(side, 0, 0), p(-side, 0, 0), p(-side, 0, F + more), p(side, 0, F + more), tiles: tiles), floorDotSkin, in: shell)
         sheet.castsShadow = false
         sheet.renderingOrder = -19
         // L'ombre de l'objet, par-dessus les points du sol et avant l'objet.
@@ -335,14 +357,22 @@ final class Room {
         mirrorStand.scale = stand.scale
         pivot = stand.simdPosition + p(0, plan.anchor.y, 0)
 
-        // Le demi-cercle : un grand trait tous les 30°, et ses graduations tournent avec l'objet. Il ne recule
-        // pas avec le décor : il est dessiné sur la moitié à plat, là où le doigt le touche.
-        let step = CornerShow.tick * Float.pi / 180
-        let arc = Shape.arc(radius: plan.dialRadius, band: plan.dialBand, sweep: .pi / 2, depth: plan.dialDepth, step: step)
-        let ring = part(arc, dialSkin, at: plan.anchor + p(0, 0.0003, 0), in: shell)
+        // L'anneau de lumière : posé sur le sol du décor, sous l'objet, il tourne avec lui. Il reste devant le
+        // mur : son rayon ne dépasse pas la distance de l'objet au mur.
+        let reach = plan.haloRadius
+        let disc = Shape.quad(p(-reach, 0, reach), p(reach, 0, reach), p(reach, 0, -reach), p(-reach, 0, -reach), tiles: 1 / (2 * reach))
+        let ring = part(disc, haloSkin, at: p(0, 0.0002, plan.standDepth), in: shell)
         ring.castsShadow = false
-        ring.renderingOrder = 10
-        dial = ring
+        ring.renderingOrder = -17
+        halo = ring
+        // Les faisceaux : un rideau de lumière qui monte de l'anneau en s'évasant un peu, plus haut que l'objet.
+        // Il tient devant le mur, comme l'anneau.
+        let rays = part(Shape.funnel(bottom: reach * 0.74, top: reach * 0.96, height: plan.size * 1.3), beamSkin,
+                        at: p(0, 0.0003, plan.standDepth), in: shell)
+        rays.castsShadow = false
+        rays.renderingOrder = -16
+        rays.isHidden = true
+        beams = rays
 
         // Le projecteur, au-dessus et un peu devant : sa flaque couvre tout ce que l'objet balaie en tournant.
         let height = max(size * 4.5, 0.2)
@@ -363,15 +393,33 @@ final class Room {
         }
     }
 
-    /// Le demi-cercle tourne avec l'objet : ses graduations glissent le long de la bande. Il n'est pas montré
-    /// quand l'objet ne tourne pas (la mire de réglage, la scène d'essai) : il ne servirait à rien.
-    func turnDial(to spin: Float, shown: Bool = true) {
+    /// L'anneau de lumière tourne avec l'objet. Il n'est pas montré quand l'objet ne tourne pas (la mire de
+    /// réglage, la scène d'essai) : il gênerait la lecture.
+    func turnHalo(to spin: Float, shown: Bool = true) {
         guard dotted else { return }
-        dial?.isHidden = !shown
-        let step = CornerShow.tick * Float.pi / 180
-        let turns = spin / step
-        dialSkin.diffuse.contentsTransform = SCNMatrix4MakeTranslation(-(turns - turns.rounded(.down)), 0, 0)
+        halo?.isHidden = !shown
+        halo?.simdEulerAngles = SIMD3<Float>(0, spin, 0)
     }
+
+    /// L'éclat de l'anneau et des faisceaux. `glow` : l'éclat de l'anneau (1 : celui de tous les jours) ; `rays` :
+    /// la hauteur des faisceaux, de 0 (aucun) à 1 (toute leur hauteur) ; `shine` : leur éclat ; `turn` : de
+    /// combien ils ont tourné sur eux-mêmes, en radians (ils vivent un peu).
+    func light(glow: Float, rays: Float, shine: Float, turn: Float) {
+        guard dotted else { return }
+        let wanted = CGFloat(max(0, glow))
+        if haloSkin.diffuse.intensity != wanted { haloSkin.diffuse.intensity = wanted }
+        guard let beams else { return }
+        let tall = max(0, min(1, rays)), bright = CGFloat(max(0, shine))
+        let off = tall <= 0.001 || bright <= 0.001 || halo?.isHidden == true
+        if beams.isHidden != off { beams.isHidden = off }
+        guard !off else { return }
+        beams.simdScale = SIMD3<Float>(1, tall, 1)
+        beams.simdEulerAngles = SIMD3<Float>(0, turn, 0)
+        if beamSkin.diffuse.intensity != bright { beamSkin.diffuse.intensity = bright }
+    }
+
+    /// Pour les essais : l'éclat de l'anneau et celui des faisceaux, tels qu'ils sont réglés.
+    var lightLevels: (glow: Float, shine: Float) { (Float(haloSkin.diffuse.intensity), Float(beamSkin.diffuse.intensity)) }
 
     private var rest: [SIMD3<Float>] = []
 

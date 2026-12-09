@@ -1,4 +1,4 @@
-# DUO-GRAM (nom de projet : Holofold) : sur un iPhone Duo plié en équerre, un objet tient debout dans le coin, à cheval
+# FOLD HOLO (nom de projet : Holofold) : sur un iPhone Duo plié en équerre, un objet tient debout dans le coin, à cheval
 # sur le pli. La caméra avant suit l'œil du spectateur et l'image est redessinée à chaque instant pour l'endroit exact
 # d'où il regarde (projection hors axe). L'app ne montre sa scène que dans cette posture ; ailleurs, une consigne.
 # Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
@@ -25,10 +25,10 @@ targets:
     info:
       path: Holofold/Info.plist
       properties:
-        # Nom public : « Duo-gram : hologram » sur l'App Store, « Duo-gram » sous l'icône. Le projet, la cible et
+        # Nom public : « Fold Holo : hologram » sur l'App Store, « Fold Holo » sous l'icône. Le projet, la cible et
         # l'identifiant com.padelup.holofold gardent leur nom d'origine : personne ne les voit.
-        CFBundleDisplayName: Duo-gram
-        CFBundleName: Duo-gram
+        CFBundleDisplayName: Fold Holo
+        CFBundleName: Fold Holo
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleDevelopmentRegion: en

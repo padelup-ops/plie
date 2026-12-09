@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Duo-gram";
+"CFBundleDisplayName" = "Fold Holo";
 "NSCameraUsageDescription" = "前置摄像头跟随您的眼部位置以 3D 绘制场景。图像在设备上分析，从不录制、从不发送。";
 "NSMotionUsageDescription" = "无摄像头时，设备倾斜移动视点。";

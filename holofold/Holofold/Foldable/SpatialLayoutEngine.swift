@@ -30,13 +30,16 @@ struct SpatialPlan: Equatable {
     var gate = FoldGate.none
     /// Où va la vue 3D, bord à bord.
     var stage = CGRect.zero
-    /// Où les commandes posées par-dessus la scène ont le droit d'aller : la moitié relevée, hors des marges du
-    /// système et du pli. La moitié à plat reste libre : le doigt y tourne l'objet le long du demi-cercle.
+    /// La moitié relevée, hors des marges du système et du pli : le réglage du pli et l'accueil s'y posent.
     var controls = CGRect.zero
     /// Où va la consigne quand la scène n'est pas montrée : hors des marges du système, d'un seul côté du pli.
     var notice = CGRect.zero
     /// La bande du pli, à laisser libre de tout ce qui se touche.
     var band: CGRect?
+    /// La moitié à plat, hors des marges du système et du pli : le nom de l'objet et la barre de commandes y sont
+    /// posés, tout en bas, là où la main arrive sans faire basculer l'appareil. Le reste de cette moitié est
+    /// libre : le doigt y tourne l'objet.
+    var deck = CGRect.zero
 }
 
 enum SpatialLayoutEngine {
@@ -58,7 +61,7 @@ enum SpatialLayoutEngine {
     static func plan(surface: FoldSurface, state: FoldState) -> SpatialPlan {
         let full = CGRect(origin: .zero, size: surface.size)
         let safe = full.inset(by: surface.safeArea)
-        var plan = SpatialPlan(gate: gate(state: state, size: surface.size), stage: full, controls: safe, notice: safe, band: nil)
+        var plan = SpatialPlan(gate: gate(state: state, size: surface.size), stage: full, controls: safe, notice: safe, band: nil, deck: safe)
         guard state.role == .inner, let fold = state.fold, full.width > 1, full.height > 1 else { return plan }
 
         // Les deux côtés du pli, hors de sa bande et hors des marges du système.
@@ -77,10 +80,13 @@ enum SpatialLayoutEngine {
         let second = fold.axis == .horizontal ? after.height : after.width
         plan.notice = first >= second * 0.8 ? before : after
         if plan.gate == .none {
-            // Les commandes sur la moitié relevée, si elle est assez haute pour elles.
+            // Le réglage du pli sur la moitié relevée, si elle est assez haute pour lui ; les commandes sur la
+            // moitié à plat.
             plan.controls = before.height >= smallestControls || before.height >= after.height ? before : after
+            plan.deck = after
         } else {
             plan.controls = plan.notice
+            plan.deck = plan.notice
         }
         return plan
     }

@@ -1,4 +1,4 @@
-"""Les images de la fiche App Store de Duo-gram.
+"""Les images de la fiche App Store de Fold Holo.
 
 Une capture d'écran du coin est une image déformée exprès : elle n'est juste que vue de l'œil pour lequel l'app l'a
 dessinée. Pour la fiche, chaque capture du simulateur iPhone Duo est donc replacée sur les deux moitiés d'un écran
@@ -7,7 +7,7 @@ plié et l'objet debout dans son coin, comme le voit la personne assise devant. 
 
 python3 holofold/tools/compose.py <dossier des captures>
 -> holofold/store/{fr,en}-N.png (iPhone 6,7 pouces, 1290 × 2796), duo-{fr,en}-N.png (iPhone Duo, 2007 × 2853),
-   iap-review.png (la carte Duo-gram Pro, pour la vérification de l'achat)
+   iap-review.png (la carte Fold Holo Pro, pour la vérification de l'achat)
 """
 import glob
 import math
@@ -220,7 +220,7 @@ def main():
                     continue
                 img.save(os.path.join(OUT, f"{prefix}{lang}-{n}.png"), optimize=True)
                 made += 1
-    # La capture demandée par Apple pour vérifier l'achat : la carte Duo-gram Pro, telle quelle.
+    # La capture demandée par Apple pour vérifier l'achat : la carte Fold Holo Pro, telle quelle.
     review = raw_file("coin-pro")
     if review:
         card = Image.open(review).convert("RGB")

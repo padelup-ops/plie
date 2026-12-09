@@ -3,19 +3,19 @@ import SwiftUI
 
 // MARK: - La boutique
 
-/// La boutique : un seul achat, Duo-gram Pro, payé une fois pour toujours.
+/// La boutique : un seul achat, Fold Holo Pro, payé une fois pour toujours.
 ///
 /// L'app est gratuite : elle ne marche que sur un iPhone Duo, et l'App Store ne sait pas la réserver à ce modèle.
 /// Personne ne paie donc avant d'avoir vu l'effet sur son propre appareil. L'accueil et la Terre sont offerts ;
-/// Duo-gram Pro ouvre tous les autres objets et l'importation de modèles 3D.
+/// Fold Holo Pro ouvre tous les autres objets et l'importation de modèles 3D.
 final class Shop: ObservableObject {
     static let proID = "com.padelup.holofold.pro"
     private static let ownedKey = "duogram.pro"
 
-    /// Duo-gram Pro tel que l'App Store le décrit (son prix, dans la monnaie du spectateur). `nil` tant qu'il
+    /// Fold Holo Pro tel que l'App Store le décrit (son prix, dans la monnaie du spectateur). `nil` tant qu'il
     /// n'est pas chargé.
     @Published private(set) var pro: Product?
-    /// Le spectateur a-t-il Duo-gram Pro ?
+    /// Le spectateur a-t-il Fold Holo Pro ?
     @Published private(set) var owned = false
     /// Un achat ou une restauration est en cours.
     @Published private(set) var working = false
@@ -112,14 +112,14 @@ final class Shop: ObservableObject {
         defer { working = false }
         try? await AppStore.sync()
         await refresh()
-        message = owned ? T("Duo-gram Pro est de retour.", "Duo-gram Pro is back.")
+        message = owned ? T("Fold Holo Pro est de retour.", "Fold Holo Pro is back.")
             : T("Rien à restaurer sur ce compte.", "Nothing to restore on this account.")
     }
 }
 
-// MARK: - La carte Duo-gram Pro
+// MARK: - La carte Fold Holo Pro
 
-/// La carte d'achat : ce que Duo-gram Pro apporte, son prix, et de quoi retrouver un achat déjà fait.
+/// La carte d'achat : ce que Fold Holo Pro apporte, son prix, et de quoi retrouver un achat déjà fait.
 struct ProView: View {
     @EnvironmentObject private var shop: Shop
     @Environment(\.dismiss) private var dismiss
@@ -134,7 +134,7 @@ struct ProView: View {
             VStack(spacing: 14) {
                 LogoMark(size: 84)
                     .padding(.top, 22)
-                Text("Duo-gram Pro")
+                Text("Fold Holo Pro")
                     .font(.system(size: 30, weight: .bold, design: .rounded))
                     .foregroundStyle(Holo.ink)
                 Text(shop.owned ? T("Vous l'avez. Merci !", "It's yours. Thank you!")

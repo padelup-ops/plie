@@ -1,4 +1,4 @@
-"""Les vidéos d'en-tête de la fiche App Store de Duo-gram (« creative assets » d'iOS 27) : l'en-tête de la fiche
+"""Les vidéos d'en-tête de la fiche App Store de Fold Holo (« creative assets » d'iOS 27) : l'en-tête de la fiche
 (21:9, 3840 × 1646) et la vidéo des résultats de recherche (3:2, 2400 × 1600). Boucle muette de 12 s, sans saut.
 
 python3 entete.py <dossier des images du téléphone> fr|en header|search [--preview t1,t2] [--out dossier]
@@ -73,7 +73,9 @@ def spaced_width(text, f, gap):
     return sum(f.getlength(ch) for ch in text) + gap * (len(text) - 1)
 
 
-NAME, TIGHT = ["Duo", "-", "gram"], 0.035   # le trait d'union de la police est entouré de trop de blanc en grand corps
+# Le nom est dessiné morceau par morceau : `TIGHT` resserre deux morceaux voisins (un trait d'union de cette police
+# serait entouré de trop de blanc en grand corps). « Fold Holo » tient en un seul morceau.
+NAME, TIGHT = ["Fold Holo"], 0.035
 
 
 def name_width(f):
@@ -97,7 +99,7 @@ def title_layer():
     while spaced_width(TEXT["badge"], font(MONO, bsize), bsize * 0.06) > t["width"] and bsize > 14:
         bsize -= 1
     badge = font(MONO, bsize)
-    box = name.getbbox("Duo-gram")
+    box = name.getbbox("".join(NAME))
     name_h = box[3] - box[1]
     line_h = int(size * 1.16)
     rule_gap = int(size * 0.72)

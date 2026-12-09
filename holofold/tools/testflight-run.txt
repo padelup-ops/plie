@@ -9,3 +9,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-08  1.0  écran plié : coin à points, grand objet, demi-cercle pour le tourner, curseur de taille, angle de la charnière.
 2026-12-09  1.0  Duo-gram : seul l'écran plié en équerre, objet au milieu du pli, Terre et astres, hologramme, accueil, Duo-gram Pro.
 2026-12-09  1.0  Duo-gram : l'objet est fixé sur le pli, seul le point de vue suit les yeux ; le décor défile derrière lui.
+2026-12-09  1.0  Fold Holo : nouveau nom, toucher pour faire apparaître (anneau, faisceaux), barre de commandes sur la moitié à plat, guide de position.

@@ -3,59 +3,329 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Duo-gram: hologram</title>
-<meta name="description" content="Duo-gram makes a 3D object stand in the corner of an iPhone Duo folded at a right angle, like a hologram: the Earth, a robot, a T-Rex or your own models.">
-<meta property="og:title" content="Duo-gram: hologram">
-<meta property="og:description" content="Duo-gram makes a 3D object stand in the corner of an iPhone Duo folded at a right angle, like a hologram: the Earth, a robot, a T-Rex or your own models.">
-<meta property="og:image" content="https://duo-gram.netlify.app/icon.png">
-<link rel="icon" href="../icon.png">
+<title>Fold Holo — like a hologram, for iPhone Duo</title>
+<meta name="description" content="Fold Holo makes a 3D object stand in the corner of an iPhone Duo folded at a right angle, like a hologram: the Earth, a robot, a T-Rex or your own models.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://fold-holo.netlify.app/en/">
+<link rel="alternate" hreflang="en" href="https://fold-holo.netlify.app/en/">
+<link rel="alternate" hreflang="fr" href="https://fold-holo.netlify.app/fr/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fold Holo">
+<meta property="og:title" content="Fold Holo — like a hologram, for iPhone Duo">
+<meta property="og:description" content="Fold Holo makes a 3D object stand in the corner of an iPhone Duo folded at a right angle, like a hologram: the Earth, a robot, a T-Rex or your own models.">
+<meta property="og:url" content="https://fold-holo.netlify.app/en/">
+<meta property="og:image" content="https://fold-holo.netlify.app/assets/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../assets/demo.js">
+<link rel="modulepreload" href="../assets/three.module.js">
 <style>
-:root{--night:#05070C;--card:#0E1420;--line:#1F2B40;--ink:#EEF4FF;--dim:#9FB0C8;--blue:#58C8FF;--violet:#A878FF}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{--ink:#ECE8DF;--dim:#8A8A85;--line:#232323;--accent:#9FB2FF;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--m:clamp(18px,3.9vw,56px);--gap:clamp(12px,1.7vw,24px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--night);color:var(--ink);font:17px/1.6 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
-a{color:var(--blue)}
-.wrap{max-width:860px;margin:0 auto;padding:0 20px}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:18px 0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--ink);text-decoration:none}
-.brand img{border-radius:22%}
-nav a{margin-left:14px;font-weight:700;text-decoration:none}
-.hero{background:radial-gradient(circle at 50% 0,#16264A,var(--card));border:1px solid var(--line);border-radius:32px;padding:38px 26px;text-align:center;margin:8px 0 34px}
-.hero img{border-radius:22%;box-shadow:0 0 60px rgba(88,200,255,.35)}
-h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:14px 0 12px;background:linear-gradient(135deg,var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-h2{font-size:24px;margin:36px 0 8px}
-.lede{font-size:19px;max-width:620px;margin:0 auto;color:var(--ink)}
-.pill{display:inline-block;margin-top:20px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#05070C;font-weight:800;padding:12px 26px;border-radius:999px}
-.note{max-width:620px;margin:16px auto 0;color:var(--dim);font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:20px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 20px;color:var(--dim)}
-.card b{display:block;font-size:18px;margin-bottom:4px;color:var(--ink)}
-details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:10px 0}
-details p{color:var(--dim)}
-summary{font-weight:800;cursor:pointer}
-footer{margin:48px 0 30px;padding-top:18px;border-top:2px dashed var(--line);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;color:var(--dim)}
-.page{max-width:680px}
-.page h1{margin-top:8px}
-.page p{color:var(--dim)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
+a:hover,button:hover{color:var(--accent)}
+button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400}
+em{font-style:italic}
+.mono{font:400 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dim{color:var(--dim)}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 var(--m)}
+.top .name{text-decoration:none}
+.top nav{justify-self:end;display:flex;gap:clamp(14px,2vw,30px)}
+
+.stage{position:relative;height:calc(100vh - 48px);height:calc(100svh - 48px);min-height:520px;overflow:hidden}
+.stage canvas,.stage .still{position:absolute;top:0;left:0;width:100%;height:100%}
+.stage canvas{display:block;outline:none;opacity:0;transition:opacity .8s;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.stage.on canvas{opacity:1}
+.stage .still{display:none;object-fit:contain;padding:9vh var(--m) 17vh 42%}
+.stage h1{position:absolute;left:var(--m);bottom:clamp(18px,4.4vh,44px);font-size:clamp(56px,min(9.4vw,15.4vh),172px);line-height:.94;letter-spacing:-.012em;pointer-events:none}
+.fig{position:absolute;top:8px;left:var(--m);margin:0;max-width:44vw;pointer-events:none}
+.fig .touch,.fig .flat{display:none}
+@media (hover:none){.fig .mouse{display:none}.fig .touch{display:inline}}
+.read{position:absolute;top:8px;right:var(--m);margin:0;text-align:right}
+.read>span{display:block}
+.panel{position:absolute;right:var(--m);bottom:clamp(18px,4.4vh,44px);width:min(40em,48vw);text-align:right;pointer-events:none}
+.panel button{pointer-events:auto}
+.index{margin:0}
+.index i{margin:0 .7em;font-style:normal;color:var(--dim)}
+.index button,#track{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.index button[aria-pressed=true]{color:var(--accent)}
+.note{margin:12px 0 0 auto;max-width:35em;min-height:2.9em;font-size:13px;line-height:1.45;color:var(--dim)}
+.note .off,.note .flat{display:none}
+.untracked .note .on{display:none}
+.untracked .note .off{display:inline}
+.flat canvas,.flat .read,.flat .index,.flat .note .on,.flat .note .off,.flat .fig .mouse,.flat .fig .touch{display:none}
+.flat .still{display:block}
+.flat .note .flat,.flat .fig .flat{display:inline}
+
+.sec{margin-top:clamp(84px,11vw,168px);padding:0 var(--m)}
+.num{margin:0;padding-top:13px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(30px,4.4vw,64px)}
+.big{margin:0;font:400 clamp(31px,4.1vw,64px)/1.05 var(--serif);letter-spacing:-.006em}
+.store{display:inline-block;padding:15px 22px 14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none}
+a.store:hover{background:var(--ink);color:#000}
+.store+.mono{margin:14px 0 0}
+
+.e-big{grid-column:1/10}
+.e-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.e-not{grid-column:7/12;margin-top:clamp(44px,5.4vw,84px)}
+.e-not h2{font-size:clamp(28px,2.7vw,40px);line-height:1.05;margin-bottom:18px}
+.e-not p{margin:0 0 14px;max-width:34em}
+.plate{margin:clamp(40px,5vw,72px) 0 0}
+.plate img{display:block;width:100%;max-width:330px;height:auto}
+.plate figcaption,.diagram figcaption{margin-top:14px;max-width:44em}
+
+.diagram{grid-column:1/8;margin:0}
+.diagram svg{display:block;width:100%;height:auto;overflow:visible}
+.diagram line,.diagram path,.diagram circle,.diagram polygon{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.diagram .faint{stroke:var(--dim)}
+.diagram .dash{stroke:var(--dim);stroke-dasharray:3 4}
+.diagram .drawn{stroke:var(--accent);stroke-width:3}
+.diagram .full{fill:var(--ink);stroke:none}
+.diagram text{font:400 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--dim)}
+.steps{grid-column:9/13;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:1.9em 1fr;padding:18px 0 22px;border-top:1px solid var(--line);font:400 clamp(23px,2.1vw,31px)/1.14 var(--serif)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps b{font-weight:400;font-style:italic;color:var(--dim)}
+
+.o-title{grid-column:1/10;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.o-list{grid-column:1/13;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,auto);grid-auto-flow:column;column-gap:calc(var(--gap)*3);margin:clamp(34px,4.4vw,64px) 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.o-list li{display:grid;grid-template-columns:2.7em auto 1fr auto;align-items:baseline;column-gap:14px;padding:12px 0 13px;border-bottom:1px solid var(--line)}
+.o-list li:nth-child(8){border-top:0}
+.o-name{font:400 27px/1.1 var(--serif)}
+button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.o-cap{font-size:14.5px;line-height:1.35;color:var(--dim)}
+
+.x-big{grid-column:1/12;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.x-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.x-list{grid-column:7/13;margin:clamp(44px,5.4vw,84px) 0 0;padding:0;list-style:none}
+.x-list li{padding:11px 0;border-top:1px solid var(--line)}
+.x-list li:last-child{border-bottom:1px solid var(--line)}
+.c-h{grid-column:5/13}
+.c-p{grid-column:5/11;margin:24px 0 0;max-width:34em}
+.c-p+.c-p{margin-top:16px}
+
+.qa{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);padding:22px 0 26px;border-top:1px solid var(--line)}
+.qa:first-of-type{margin-top:clamp(30px,4.4vw,64px)}
+.qa h3{grid-column:1/6;font-size:clamp(23px,2.1vw,29px);line-height:1.14}
+.qa p{grid-column:7/13;margin:0;max-width:36em}
+.contact{margin:0;padding:22px 0 0;border-top:1px solid var(--line)}
+.contact a{text-transform:none;letter-spacing:.02em}
+
+.colophon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;margin-top:clamp(84px,11vw,168px);padding:14px var(--m) 44px;border-top:1px solid var(--line);color:var(--dim)}
+.colophon p{grid-column:span 3;margin:0}
+.colophon span{display:block}
+.colophon a{text-transform:none;letter-spacing:.02em}
+.colophon a.mono-link{text-transform:uppercase;letter-spacing:.08em}
+
+.page{padding:0 var(--m);margin-top:clamp(48px,8vw,120px)}
+.page h1{font-size:clamp(52px,8.4vw,132px);line-height:.94;letter-spacing:-.012em}
+.page .date{margin:18px 0 0}
+.page .text{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(40px,6vw,88px)}
+.page .text>div{grid-column:5/11;padding:20px 0 30px;border-top:1px solid var(--line)}
+.page h2{font-size:clamp(26px,2.4vw,34px);line-height:1.1;margin-bottom:12px}
+.page .text p{margin:0;max-width:36em}
+
+@media (max-width:759px){
+.top{grid-template-columns:1fr auto;grid-template-rows:auto auto;height:auto;padding:12px var(--m) 8px;row-gap:2px}
+.top .for{grid-row:2;grid-column:1/3}
+.top nav{gap:14px}
+.mono{font-size:11px}
+.stage{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible}
+.stage canvas,.stage .still{position:relative;height:min(62vh,126vw);height:min(62svh,126vw)}
+.stage .still{padding:8% 6% 12%}
+.stage h1{position:relative;left:auto;bottom:auto;margin:-.9em var(--m) 0;font-size:clamp(46px,14.4vw,104px)}
+.fig{max-width:none}
+.panel{display:contents}
+.index,.read,.note{position:static;margin:0 var(--m);text-align:left;width:auto}
+.index{order:3;margin-top:26px;line-height:2.1}
+.read{order:4;margin-top:14px}
+.note{order:5;margin-top:14px;max-width:none;min-height:4.35em}
+.sec{margin-top:88px}
+.grid>*,.qa h3,.qa p,.page .text>div{grid-column:1/-1}
+.e-not,.x-list,.steps{margin-top:44px}
+.o-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+.o-list li{grid-template-columns:2.4em 1fr auto}
+.o-cap{grid-column:2/4;grid-row:2}
+.o-list li>:last-child{grid-column:3;grid-row:1}
+.o-name{font-size:25px}
+.diagram text{font-size:17px}
+.qa h3{margin-bottom:10px}
+.colophon p{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-<a class="brand" href="./"><img src="../icon.png" width="40" height="40" alt="">Duo-gram</a>
-<nav><a href="./#support">Support</a><a href="privacy.html">Privacy</a><a href="../fr/">Français</a></nav>
+<header class="top mono">
+<a class="name" href="./">Fold Holo</a>
+<span class="for dim">For iPhone Duo</span>
+<nav><a href="./#support">Support</a><a href="privacy.html">Privacy</a><a href="../fr/" lang="fr" aria-label="Français">FR</a></nav>
 </header>
-<section class="hero">
-<img src="../icon.png" width="120" height="120" alt="Duo-gram">
-<h1>Like a hologram, in the fold of your screen.</h1>
-<p class="lede">Fold your iPhone Duo at a right angle and set it down like a tiny laptop: the Earth, a robot or a T-Rex stands in the corner of the screen, and the picture follows your eyes.</p>
-<span class="pill">Free on the App Store</span>
-<p class="note">Duo-gram is made for iPhone Duo. It is not a holographic display: the effect comes from perspective, recomputed from the position of your eyes, for one person at a time.</p>
-</section>
-<div class="grid"><div class="card"><b>The picture follows your eyes</b>The front camera finds your eyes and the object is redrawn at every instant for the exact spot you are looking from.</div><div class="card"><b>Planets and beasts</b>The Earth and its Moon, Saturn, Jupiter, Mars, a hologram robot, an animated T-Rex and Diplodocus, and more.</div><div class="card"><b>Your own models</b>With Duo-gram Pro, import a USDZ file and display it in the corner of your screen.</div><div class="card"><b>Nothing leaves the device</b>Camera images are analysed on the spot, then forgotten. No account, no ads.</div></div>
-<h2 id="support">Support</h2>
-<details><summary>Which devices does Duo-gram work on?</summary><p>iPhone Duo. The effect needs a screen folded at a right angle; on an iPhone that does not fold, the app only shows a message.</p></details><details><summary>The app asks me to fold the phone.</summary><p>Open your iPhone Duo, fold it at roughly a right angle, then set it down like a tiny laptop: one half flat on the table, the other raised, facing you. If the app says “Turn your phone”, the fold is vertical: turn the device a quarter turn.</p></details><details><summary>The illusion is not convincing.</summary><p>Close one eye: that changes everything. In the settings, pick the eye that stays open. Dim the room, turn the brightness up, and watch alone: the picture is only right for one person at a time.</p></details><details><summary>The object breaks at the fold, or is the wrong size.</summary><p>Open the settings (the gear), then “Adjust the fold and the true size”. Follow the three guides: the rails must stay straight across the fold, the pole must look upright, the bar must measure 5 cm.</p></details><details><summary>The view moves the wrong way when I move.</summary><p>In “Adjust the fold and the true size”, open “Does the view move the wrong way?” and flip the axis concerned.</p></details><details><summary>How do I turn or resize the object?</summary><p>Tap the screen to show the controls. On the flat half, slide a finger along the half-circle to turn the object; spread two fingers, or raise the slider, to make it bigger.</p></details><details><summary>How do I import a 3D model?</summary><p>With Duo-gram Pro: tap “Import” in the row of objects and pick a USDZ file in Files. The model stays on your device.</p></details><details><summary>How do I restore my purchase?</summary><p>Open the Duo-gram Pro card (settings, or any object marked with a padlock), then tap “Restore purchases”.</p></details><details><summary>Can I do without the camera?</summary><p>Yes. Switch “Face tracking” off in the settings: the camera is off and the view stays fixed. If you refuse camera access, the view follows the tilt of the device.</p></details>
-<p>A question, a problem? Write to us: <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></p>
-<footer><span>© 2026 Duo-gram</span><span><a href="./">Duo-gram</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></span></footer>
+<main>
+<section class="stage" id="demo" data-read="Turn %t° · Elevation %h°" data-on="on" data-off="off">
+<canvas id="scene" tabindex="0" role="img" aria-label="Demo: an iPhone Duo folded at a right angle, with an object standing in the corner of its screen. The arrow keys move the viewpoint."></canvas>
+<img class="still" src="../assets/duo-terre.webp" width="1100" height="1031" loading="lazy" alt="An iPhone Duo folded at a right angle: the Earth and the Moon seem to stand in the corner of the screen.">
+<p class="fig mono dim"><span class="mouse">Fig. 1 — Move the mouse: you look around the phone</span><span class="touch">Fig. 1 — Drag: the phone turns</span><span class="flat">Fig. 1 — The app on an iPhone Duo</span></p>
+<h1>Like a <em>hologram</em>,<br class="w"> in the fold<br class="w"> of your screen.</h1>
+<div class="panel">
+<p class="index mono" role="group" aria-label="Object on show"><button type="button" data-object="earth" aria-pressed="true">Earth</button><i>·</i><button type="button" data-object="holo" aria-pressed="false">Hologram</button><i>·</i><button type="button" data-object="saturn" aria-pressed="false">Saturn</button><i>·</i><button type="button" data-object="jupiter" aria-pressed="false">Jupiter</button><i>·</i><button type="button" data-object="trex" aria-pressed="false">T-Rex</button></p>
+<p class="note"><span class="on">A simulation. On iPhone Duo, the front camera follows your eyes; here, you move the viewpoint yourself.</span><span class="off">Tracking off. The picture stays stuck to the screen: the object flattens as soon as you move.</span><span class="flat">A picture of the app. The animated demo needs WebGL.</span></p>
 </div>
+<p class="read mono"><span id="read" class="dim" aria-hidden="true">Turn +00° · Elevation 50°</span><button type="button" id="track" aria-pressed="true">Face tracking: <span>on</span></button></p>
+</section>
+
+<section class="sec" id="effect">
+<p class="num mono dim">01 — The effect</p>
+<div class="grid">
+<p class="big e-big">Fold your iPhone Duo at a right angle and set it down like a tiny laptop. The Earth stands <em>upright</em> in the corner of the screen. Lean to the right: you see its right side, and the backdrop slides behind it.</p>
+<div class="e-left">
+<span class="store mono">Coming soon to the App Store</span>
+<p class="mono dim">Free · for iPhone Duo</p>
+<figure class="plate"><img src="../assets/duo-terre.webp" width="1100" height="1031" loading="lazy" alt="An iPhone Duo folded at a right angle: the Earth and the Moon seem to stand in the corner of the screen."><figcaption class="mono dim">Pl. 1 — The app on an iPhone Duo. Computer-generated image.</figcaption></figure>
+</div>
+<div class="e-not"><h2>What it is not</h2><p>It is not a holographic display. Nothing is projected into the air, and the screen shows no depth: both of your eyes receive the same picture.</p><p>The illusion rests on perspective, recomputed from the position of your eyes. It holds for one person at a time. It is stronger with one eye closed.</p></div>
+</div>
+</section>
+
+<section class="sec" id="principle">
+<p class="num mono dim">02 — The principle</p>
+<div class="grid">
+<figure class="diagram"><svg viewBox="0 0 640 512" role="img" aria-label="Side-view diagram: the eye, the two halves of the screen, the computed object on the fold and its backdrop behind the glass.">
+<line class="faint" x1="518.0" y1="373.5" x2="632" y2="373.5"/>
+<line class="dash" x1="220.7" y1="188.8" x2="220.7" y2="460.5"/>
+<line class="dash" x1="220.7" y1="460.5" x2="492.4" y2="460.5"/>
+<circle class="full" cx="226.7" cy="440.4" r="1.2"/><circle class="full" cx="226.7" cy="426.9" r="1.2"/><circle class="full" cx="226.7" cy="413.5" r="1.2"/><circle class="full" cx="226.7" cy="400.1" r="1.2"/><circle class="full" cx="226.7" cy="386.6" r="1.2"/><circle class="full" cx="226.7" cy="373.2" r="1.2"/><circle class="full" cx="226.7" cy="359.8" r="1.2"/><circle class="full" cx="226.7" cy="346.3" r="1.2"/><circle class="full" cx="226.7" cy="332.9" r="1.2"/><circle class="full" cx="226.7" cy="319.5" r="1.2"/><circle class="full" cx="226.7" cy="306.1" r="1.2"/><circle class="full" cx="226.7" cy="292.6" r="1.2"/><circle class="full" cx="226.7" cy="279.2" r="1.2"/><circle class="full" cx="226.7" cy="265.8" r="1.2"/><circle class="full" cx="226.7" cy="252.3" r="1.2"/><circle class="full" cx="226.7" cy="238.9" r="1.2"/><circle class="full" cx="226.7" cy="225.5" r="1.2"/><circle class="full" cx="226.7" cy="212.0" r="1.2"/><circle class="full" cx="226.7" cy="198.6" r="1.2"/><circle class="full" cx="240.9" cy="454.5" r="1.2"/><circle class="full" cx="254.3" cy="454.5" r="1.2"/><circle class="full" cx="267.7" cy="454.5" r="1.2"/><circle class="full" cx="281.1" cy="454.5" r="1.2"/><circle class="full" cx="294.6" cy="454.5" r="1.2"/><circle class="full" cx="308.0" cy="454.5" r="1.2"/><circle class="full" cx="321.4" cy="454.5" r="1.2"/><circle class="full" cx="334.9" cy="454.5" r="1.2"/><circle class="full" cx="348.3" cy="454.5" r="1.2"/><circle class="full" cx="361.7" cy="454.5" r="1.2"/><circle class="full" cx="375.2" cy="454.5" r="1.2"/><circle class="full" cx="388.6" cy="454.5" r="1.2"/><circle class="full" cx="402.0" cy="454.5" r="1.2"/><circle class="full" cx="415.4" cy="454.5" r="1.2"/><circle class="full" cx="428.9" cy="454.5" r="1.2"/><circle class="full" cx="442.3" cy="454.5" r="1.2"/><circle class="full" cx="455.7" cy="454.5" r="1.2"/><circle class="full" cx="469.2" cy="454.5" r="1.2"/><circle class="full" cx="482.6" cy="454.5" r="1.2"/>
+<polygon points="300.0,156.0 300.0,366.0 510.0,366.0 510.0,373.0 293.0,373.0 293.0,156.0"/>
+<circle cx="300.0" cy="366.0" r="63.0" stroke-dasharray="2 4"/>
+<line x1="570.0" y1="44.3" x2="300.0" y2="366.0"/>
+<line x1="570.0" y1="44.3" x2="373.8" y2="366.0"/>
+<line x1="570.0" y1="44.3" x2="300.0" y2="282.0"/>
+<line class="dash" x1="300.0" y1="366.0" x2="220.7" y2="460.5"/>
+<line class="dash" x1="373.8" y1="366.0" x2="353.8" y2="398.8"/>
+<line class="dash" x1="300.0" y1="282.0" x2="258.4" y2="318.7"/>
+<line class="drawn" x1="300.0" y1="282.0" x2="300.0" y2="366.0"/>
+<line class="drawn" x1="300.0" y1="366.0" x2="373.8" y2="366.0"/>
+<line class="dash" x1="304.0" y1="184.0" x2="558.0" y2="47.3"/>
+<circle cx="300.0" cy="184.0" r="3.5" style="fill:#000"/>
+<circle cx="570.0" cy="44.3" r="11" style="fill:#000"/>
+<circle class="full" cx="565.8" cy="49.2" r="3.2"/>
+<line class="faint" x1="210.7" y1="184.0" x2="293.0" y2="184.0"/>
+<line class="faint" x1="210.7" y1="162.0" x2="293.0" y2="162.0"/>
+<line class="faint" x1="210.7" y1="324.0" x2="298.0" y2="324.0"/>
+<line class="faint" x1="210.7" y1="369.5" x2="293.0" y2="369.5"/>
+<line class="faint" x1="458.0" y1="373.0" x2="458.0" y2="390.0"/>
+<line class="faint" x1="408.3" y1="316.0" x2="426.3" y2="316.0"/>
+<line class="faint" x1="349.6" y1="404.8" x2="363.6" y2="421.8"/>
+<line class="faint" x1="250.7" y1="460.5" x2="250.7" y2="476.5"/>
+<text x="206.7" y="166.0" text-anchor="end">Raised half</text>
+<text x="206.7" y="188.0" text-anchor="end">Front camera</text>
+<text x="206.7" y="328.0" text-anchor="end">Drawn image</text>
+<text x="206.7" y="373.5" text-anchor="end">Fold · 90°</text>
+<text x="458.0" y="406.0" text-anchor="middle">Flat half</text>
+<text x="632" y="406.0" text-anchor="end">Table</text>
+<text x="432.3" y="320.0">Lines of sight</text>
+<text x="570.0" y="24.3" text-anchor="middle">Eye</text>
+<text x="367.6" y="431.8">Object</text>
+<text x="244.7" y="492.5">Backdrop, behind the glass</text>
+</svg><figcaption class="mono dim">Fig. 2 — Side view. The object does not exist: it is computed, its middle on the fold. In lavender, what the screen draws so that it appears in its place. The dotted backdrop is computed too, further behind the glass: it is what slides when you move.</figcaption></figure>
+<ol class="steps"><li><b>1</b><span>The phone is folded at a right angle: one half flat, the other upright.</span></li><li><b>2</b><span>The front camera finds your eyes, frame after frame.</span></li><li><b>3</b><span>The two halves of the screen draw the object as it would be seen from there.</span></li></ol>
+</div>
+</section>
+
+<section class="sec" id="objects">
+<p class="num mono dim">03 — The objects</p>
+<div class="grid">
+<h2 class="o-title">Thirteen objects, <em>plus your own</em>.</h2>
+<ol class="o-list"><li><span class="mono dim">01</span><button type="button" class="o-name" data-object="earth" title="See ↑">Earth</button><span class="o-cap">with the Moon in orbit</span><span class="mono">Free</span></li><li><span class="mono dim">02</span><button type="button" class="o-name" data-object="holo" title="See ↑">Hologram</button><span class="o-cap">a little blue robot, cast by a projector base</span><span class="mono dim">Pro</span></li><li><span class="mono dim">03</span><span class="o-name">Moon</span><span class="o-cap">its seas and craters</span><span class="mono dim">Pro</span></li><li><span class="mono dim">04</span><button type="button" class="o-name" data-object="saturn" title="See ↑">Saturn</button><span class="o-cap">its rings, two moons</span><span class="mono dim">Pro</span></li><li><span class="mono dim">05</span><button type="button" class="o-name" data-object="jupiter" title="See ↑">Jupiter</button><span class="o-cap">its bands, four moons</span><span class="mono dim">Pro</span></li><li><span class="mono dim">06</span><span class="o-name">Mars</span><span class="o-cap">Phobos and Deimos around it</span><span class="mono dim">Pro</span></li><li><span class="mono dim">07</span><button type="button" class="o-name" data-object="trex" title="See ↑">T-Rex</button><span class="o-cap">animated; it roars</span><span class="mono dim">Pro</span></li><li><span class="mono dim">08</span><span class="o-name">Diplodocus</span><span class="o-cap">animated too</span><span class="mono dim">Pro</span></li><li><span class="mono dim">09</span><span class="o-name">Rocket</span><span class="o-cap">its flame lit</span><span class="mono dim">Pro</span></li><li><span class="mono dim">10</span><span class="o-name">Lighthouse</span><span class="o-cap">its beam turns</span><span class="mono dim">Pro</span></li><li><span class="mono dim">11</span><span class="o-name">Astrolabe</span><span class="o-cap">rings around a globe</span><span class="mono dim">Pro</span></li><li><span class="mono dim">12</span><span class="o-name">Crystals</span><span class="o-cap">set on a rock</span><span class="mono dim">Pro</span></li><li><span class="mono dim">13</span><span class="o-name">Bonsai</span><span class="o-cap">fireflies around it</span><span class="mono dim">Pro</span></li><li><span class="mono dim">14</span><span class="o-name">Your own model</span><span class="o-cap">a USDZ file, imported from Files</span><span class="mono dim">Pro</span></li></ol>
+</div>
+</section>
+
+<section class="sec" id="price">
+<p class="num mono dim">04 — The price</p>
+<div class="grid">
+<p class="big x-big">Free. The Earth is included. Everything else: $4.99, <em>once</em>.</p>
+<div class="x-left"><span class="store mono">Coming soon to the App Store</span><p class="mono dim">Free · for iPhone Duo</p></div>
+<ul class="x-list mono"><li>Fold Holo Pro: all thirteen objects, and import of your own USDZ models</li><li>No subscription</li><li>No ads, no account</li><li>US price; it varies by country</li></ul>
+</div>
+</section>
+
+<section class="sec" id="camera">
+<p class="num mono dim">05 — The camera</p>
+<div class="grid">
+<h2 class="big c-h">Nothing leaves <em>the device</em>.</h2>
+<p class="c-p">Camera images are analysed on the spot, then forgotten. No photo, no video, no data collected.</p>
+<p class="c-p mono"><a href="privacy.html">Read the privacy page</a></p>
+</div>
+</section>
+
+<section class="sec" id="support">
+<p class="num mono dim">06 — Support</p>
+<div class="qa"><h3>Which devices does Fold Holo work on?</h3><p>iPhone Duo. The effect needs a screen folded at a right angle; on an iPhone that does not fold, the app only shows a message.</p></div><div class="qa"><h3>The app asks me to fold the phone.</h3><p>Open your iPhone Duo, fold it at roughly a right angle, then set it down like a tiny laptop: one half flat on the table, the other raised, facing you. If the app says “Turn your phone”, the fold is vertical: turn the device a quarter turn.</p></div><div class="qa"><h3>The illusion is not convincing.</h3><p>Close one eye: that changes everything. In the settings, pick the eye that stays open. Dim the room, turn the brightness up, and watch alone: the picture is only right for one person at a time.</p></div><div class="qa"><h3>The object breaks at the fold, or is the wrong size.</h3><p>Open the settings (the gear), then “Adjust the fold and the true size”. Follow the three guides: the rails must stay straight across the fold, the pole must look upright, the bar must measure 5 cm.</p></div><div class="qa"><h3>The view moves the wrong way when I move.</h3><p>In “Adjust the fold and the true size”, open “Does the view move the wrong way?” and flip the axis concerned.</p></div><div class="qa"><h3>Where are the controls?</h3><p>At the bottom of the flat half. On the left: pause and recentre. In the middle: the choice of object. On the right: size, settings and the “…” button.</p></div><div class="qa"><h3>How do I import a 3D model?</h3><p>With Fold Holo Pro: tap “Import” in the list of objects and pick a USDZ file in Files. The model stays on your device.</p></div><div class="qa"><h3>How do I restore my purchase?</h3><p>Open the Fold Holo Pro card (settings, or any object marked with a padlock), then tap “Restore purchases”.</p></div><div class="qa"><h3>Can I do without the camera?</h3><p>Yes. Switch “Face tracking” off in the settings: the camera is off and the view stays fixed. If you refuse camera access, the view follows the tilt of the device.</p></div>
+<p class="contact mono dim">A question, a problem? Write to us: <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></p>
+</section>
+</main>
+<noscript><style>.stage canvas,.stage .read,.stage .index,.stage .note .on,.stage .fig .mouse,.stage .fig .touch{display:none}.stage .still{display:block}.stage .note .flat,.stage .fig .flat{display:inline}</style></noscript>
+<script nomodule>document.getElementById('demo').classList.add('flat')</script>
+<script type="module">
+const demo = document.getElementById('demo'), words = demo.dataset;
+(async () => {
+  try {
+    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL 2');
+    const { createDemo } = await import('../assets/demo.js');
+    const wide = matchMedia('(min-width: 760px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const read = document.getElementById('read'), track = document.getElementById('track');
+    const two = n => String(Math.abs(n)).padStart(2, '0');
+    let shown = '';
+    const scene = createDemo(document.getElementById('scene'), {
+      assets: '../assets/',
+      // Où le téléphone doit tenir dans l'image : à droite du titre sur un grand écran, toute la largeur sur un petit.
+      region: () => wide.matches ? [0.41, 0.075, 0.985, 0.845] : [0.03, 0.06, 0.97, 0.86],
+      onView(turn, rise) {
+        const t = Math.round(turn * 180 / Math.PI), text = words.read.replace('%t', (t < 0 ? '\u2212' : '+') + two(t)).replace('%h', two(Math.round(rise * 180 / Math.PI)));
+        if (text !== shown) read.textContent = shown = text;
+      },
+    });
+    window.foldholo = scene;
+    const picks = [...document.querySelectorAll('[data-object]')];
+    picks.forEach(pick => pick.addEventListener('click', () => {
+      picks.forEach(other => other.setAttribute('aria-pressed', String(other.dataset.object === pick.dataset.object)));
+      scene.show(pick.dataset.object);
+      if (!pick.closest('#demo')) document.documentElement.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    }));
+    track.addEventListener('click', () => {
+      const on = track.getAttribute('aria-pressed') !== 'true';
+      track.setAttribute('aria-pressed', String(on));
+      track.querySelector('span').textContent = on ? words.on : words.off;
+      scene.setTracking(on);
+      demo.classList.toggle('untracked', !on);
+    });
+    scene.start();
+    await scene.show('earth');
+    demo.classList.add('on');
+  } catch (error) {
+    demo.classList.add('flat');
+  }
+})();
+</script>
+<footer class="colophon mono">
+<p><span>Fold Holo</span><span>© 2026</span></p><p><span>Planet maps: NASA, USGS (public domain)</span><span>Dinosaurs: Quaternius (CC0)</span></p><p><span>Typefaces: Instrument Serif, Instrument Sans, JetBrains Mono (OFL)</span><span>3D: three.js (MIT)</span></p>
+<p><span><a class="mono-link" href="./#support">Support</a></span><span><a class="mono-link" href="privacy.html">Privacy</a></span><span><a class="mono-link" href="../fr/" lang="fr" aria-label="Français">Français</a></span><span><a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></span></p>
+</footer>
 </body>
 </html>

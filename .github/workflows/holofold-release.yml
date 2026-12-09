@@ -1,4 +1,4 @@
-# DUO-GRAM (dossier holofold) : prépare la version pour l'App Store (textes de la fiche, catégories, âge, prix, pages
+# FOLD HOLO (dossier holofold) : prépare la version pour l'App Store (textes de la fiche, catégories, âge, prix, pages
 # d'assistance, captures, build) avec les mêmes outils que les autres apps, et l'envoie à la vérification d'Apple si demandé.
 # Depuis une branche de travail (claude/**) : ajouter une ligne à holofold/tools/release-run.txt ET écrire [production]
 # dans le message du commit. La dernière ligne du fichier donne les réglages, par exemple :
@@ -49,12 +49,12 @@ jobs:
       ORIGAMO_BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
       ORIGAMO_BUNDLE: ${{ secrets.BUNDLE_ID }}
       APP_BUNDLE: com.padelup.holofold
-      SITE_URL: https://duo-gram.netlify.app
+      SITE_URL: https://fold-holo.netlify.app
       SHOTS_DIR: holofold/store
       LISTING_JSON: holofold/store/listing.json
       # Un objet à regarder, et un visualiseur de modèles 3D.
       CATEGORIES: ENTERTAINMENT,GRAPHICS_AND_DESIGN
-      # Gratuit, avec un achat intégré (Duo-gram Pro) qui ouvre tous les objets et l'importation.
+      # Gratuit, avec un achat intégré (Fold Holo Pro) qui ouvre tous les objets et l'importation.
       APP_PRICE: "0"
       # Cartes des astres (NASA, USGS : domaine public) et dinosaures (CC0) : du contenu de tiers, dont on a les droits.
       CONTENT_RIGHTS: USES_THIRD_PARTY_CONTENT

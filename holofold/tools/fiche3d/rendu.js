@@ -56,7 +56,7 @@ function capture(name) {
     await page.evaluate(a => window.still(a), { w: 1600, h: 1500, plain: true, image, fill: 0.97 })
     await page.screenshot({ path: path.join(dir, 'duo-terre.png'), type: 'png', omitBackground: true })
     await page.setViewportSize({ width: 1200, height: 630 })
-    await page.evaluate(a => window.still(a), { w: 1200, h: 630, image, fill: 0.9, lines: ['Duo-gram', process.argv[4] || 'Comme un hologramme, dans le pli de votre écran'] })
+    await page.evaluate(a => window.still(a), { w: 1200, h: 630, image, fill: 0.9, lines: ['Fold Holo', process.argv[4] || 'Comme un hologramme, dans le pli de votre écran'] })
     await page.screenshot({ path: path.join(dir, 'partage.jpg'), type: 'jpeg', quality: 90 })
     console.log('images du site :', dir)
     await browser.close(); return

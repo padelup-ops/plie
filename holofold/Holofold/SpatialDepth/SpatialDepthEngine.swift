@@ -136,6 +136,22 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
         lock.unlock()
     }
 
+    /// Appelle l'objet sur le plateau (il est révélé de bas en haut, dans des faisceaux de lumière), ou le
+    /// renvoie : il ne reste alors que l'anneau, qui attend.
+    func summon(_ on: Bool) {
+        lock.lock()
+        scenes.summoned = on
+        lock.unlock()
+    }
+
+    /// Pour les captures d'écran : l'apparition est figée à ce point de sa course, de 0 à 1. `nil` : elle suit son
+    /// cours.
+    func set(rise: Float?) {
+        lock.lock()
+        scenes.frozenRise = rise
+        lock.unlock()
+    }
+
     /// Un coup de doigt fait tourner l'objet sur lui-même.
     func turn(by angle: Float) {
         lock.lock()
@@ -149,6 +165,13 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
         lock.lock()
         nudge += angle
         lock.unlock()
+    }
+
+    /// Le point autour duquel on regarde l'objet, dans le monde.
+    var pivot: SIMD3<Float> {
+        lock.lock()
+        defer { lock.unlock() }
+        return scenes.pivot
     }
 
     /// La dernière image calculée, pour le diagnostic.

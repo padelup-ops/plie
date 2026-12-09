@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Duo-gram";
+"CFBundleDisplayName" = "Fold Holo";
 "NSCameraUsageDescription" = "फ्रंट कैमरा आपकी आँखों की स्थिति का अनुसरण कर 3D में दृश्य बनाता है। छवियों का विश्लेषण डिवाइस पर होता है, कभी रिकॉर्ड नहीं की जातीं और कभी भेजी नहीं जातीं।";
 "NSMotionUsageDescription" = "कैमरे के बिना, डिवाइस का झुकाव व्यूपॉइंट को हिलाता है।";

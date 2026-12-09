@@ -100,17 +100,39 @@ struct CornerShow: Equatable {
     /// décor, plus loin derrière la vitre, qui défile. `anchor.y` : de combien le sol du décor est sous la moitié
     /// à plat ; `anchor.z` : de combien son mur est derrière la moitié relevée.
     var anchor: SIMD3<Float>
-    /// Le demi-cercle, dessiné sur la moitié à plat elle-même (il reste sous le doigt) : son centre est sur l'axe
-    /// de l'écran, à `dialDepth` de la charnière ; `dialRadius` est le rayon du milieu de sa bande, `dialBand` la
-    /// largeur de la bande. Il s'ouvre vers la charnière.
+    /// Le demi-cercle que le doigt peut suivre sur la moitié à plat pour tourner l'objet d'un angle exact : son
+    /// centre est sur l'axe de l'écran, à `dialDepth` de la charnière ; `dialRadius` est le rayon du milieu de sa
+    /// bande, `dialBand` la largeur de la bande. Il s'ouvre vers la charnière. Il n'est plus dessiné.
     var dialDepth: Float
     var dialRadius: Float
     var dialBand: Float
+    /// Le rayon de l'anneau de lumière posé sous l'objet, sur le sol du décor. Il ne dépasse pas la distance de
+    /// l'objet au mur : l'anneau reste tout entier sur le sol.
+    var haloRadius: Float
     /// L'écart entre deux points du semis.
     var pitch: Float
 
     /// De combien de degrés tourne une graduation complète du demi-cercle (un grand trait, deux moyens, des fins).
     static let tick: Float = 30
+
+    /// L'œil tant qu'aucun visage n'est suivi, dans le monde (l'origine au milieu de la charnière, y vers le
+    /// haut, z vers le spectateur) : il regarde le milieu de l'objet de haut et de face.
+    var restEye: SIMD3<Float> {
+        SIMD3<Float>(0, Layout.cornerDistance * sin(Layout.cornerRise),
+                     standDepth - anchor.z + Layout.cornerDistance * cos(Layout.cornerRise))
+    }
+
+    /// Où l'anneau de lumière se dessine sur la moitié à plat pour un œil placé en `eye` (dans le monde) : son
+    /// centre, en mètres depuis le milieu de la charnière (x vers la droite, y vers le bord avant), et son rayon.
+    /// L'anneau est sur le sol du décor, sous la vitre et parallèle à elle : son image sur la vitre est un cercle,
+    /// un peu plus petit que lui. `nil` : l'œil n'est pas au-dessus de la table.
+    func haloSeen(from eye: SIMD3<Float>) -> (centre: SIMD2<Float>, radius: Float)? {
+        let below = max(0, anchor.y)
+        guard eye.x.isFinite, eye.y.isFinite, eye.z.isFinite, eye.y > 0.01 else { return nil }
+        let k = eye.y / (eye.y + below)
+        let z = standDepth - anchor.z
+        return (SIMD2<Float>(eye.x * (1 - k), eye.z + (z - eye.z) * k), haloRadius * k)
+    }
 
     /// La direction d'un point de la moitié à plat vu du centre du demi-cercle, en radians : 0 vers le spectateur,
     /// positif vers la droite. Glisser le doigt d'un angle le long du demi-cercle tourne l'objet du même angle.
@@ -169,10 +191,12 @@ extension Layout {
         let side: Float = 0.003, front: Float = 0.006, hinge = band / 2 + 0.004
         let radius = max(band, min(width / 2 - band / 2 - side, floorDepth - front - band / 2 - hinge))
         let centre = max(hinge, floorDepth - front - band / 2 - radius)
-        // Le semis : un nombre entier de colonnes, pour qu'il soit le même à gauche et à droite.
-        let columns = max(6, (width / 0.0074).rounded())
+        // L'anneau de lumière sous l'objet : un cinquième de la largeur de l'écran, sans toucher le mur.
+        let halo = max(0.004, min(width * 0.2, depth * 0.96))
+        // Le semis : fin, et un nombre entier de colonnes, pour qu'il soit le même à gauche et à droite.
+        let columns = max(6, (width / 0.005).rounded())
         return CornerShow(size: size, standDepth: depth, anchor: SIMD3<Float>(0, waist, rest), dialDepth: centre,
-                          dialRadius: radius, dialBand: band, pitch: width / columns)
+                          dialRadius: radius, dialBand: band, haloRadius: halo, pitch: width / columns)
     }
 }
 

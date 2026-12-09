@@ -33,6 +33,24 @@ final class SceneManager {
     var heading: Float?
     private var stretch: Float = 1
 
+    /// L'objet est-il appelé sur le plateau ? Faux : il n'y a que l'anneau de lumière, qui attend qu'on le touche.
+    var summoned = true
+    /// Pour les captures d'écran : l'apparition est figée à ce point de sa course, de 0 (rien) à 1 (l'objet est là).
+    var frozenRise: Float?
+    /// Où en est l'apparition : 0, il n'y a rien ; 1, l'objet est là tout entier.
+    private(set) var rise: Float = 1
+    /// Ce qui était demandé à l'image d'avant, l'instant où cela a changé et où en était alors l'apparition.
+    private var called = true
+    private var turnedAt: Float = 0
+    private var turnedFrom: Float = 1
+    /// Faux tant qu'aucune image n'a été préparée : la première part de ce qui est demandé, sans transition.
+    private var started = false
+    /// Les matières de l'objet exposé qui portent la coupe, la hauteur de l'objet (en hauteurs d'objet) et la
+    /// dernière coupe réglée.
+    private var skins: [SCNMaterial] = []
+    private var tall: Float = 1.1
+    private(set) var cut: Float = .nan
+
     init() {
         scene.background.contents = UIColor.black
         scene.lightingEnvironment.contents = Tex.studio
@@ -107,6 +125,7 @@ final class SceneManager {
             room.node.simdScale = SIMD3<Float>(1, 1, wanted)
         }
 
+        let fresh = pending != nil
         if let (object, twin) = pending {
             exhibit?.node.removeFromParentNode()
             reflection?.node.removeFromParentNode()
@@ -117,7 +136,34 @@ final class SceneManager {
             room.tint(object.accent)
             spin = 0
             shownAt = t
+            // Le nouvel objet arrive comme les autres : révélé de bas en haut. Sa hauteur est celle de sa boîte,
+            // entre des bornes raisonnables (une lampe ou une traînée peuvent la fausser).
+            skins = Reveal.install(on: object.node)
+            cut = .nan
+            let top = object.node.boundingBox.max.y
+            tall = top.isFinite ? max(1.05, min(2.5, top * 1.04)) : 1.1
         }
+        if !started {
+            started = true
+            called = summoned
+            rise = summoned ? 1 : 0
+            turnedFrom = rise
+            turnedAt = t
+        }
+        // L'objet est appelé, ou renvoyé : l'apparition repart de là où elle en était. Un objet rappelé reprend
+        // son mouvement (et sa voix) du début.
+        if summoned != called {
+            called = summoned
+            turnedAt = t
+            turnedFrom = rise
+            if summoned { shownAt = t }
+        }
+        // Un nouvel objet part de rien : appelé, il est révélé de bas en haut ; sinon il attend sans être vu.
+        if fresh {
+            turnedAt = t
+            turnedFrom = 0
+        }
+        rise = frozenRise.map { max(0, min(1, $0)) } ?? SceneManager.rise(from: turnedFrom, since: t - turnedAt, up: summoned)
         whirl += push * 9
         whirl *= exp(-dt * 3)
         if exhibit?.still == true {
@@ -134,14 +180,60 @@ final class SceneManager {
         reflection?.gain = gain
         room.stand.eulerAngles.y = spin
         room.mirrorStand.eulerAngles.y = spin
-        room.turnDial(to: spin, shown: exhibit?.still != true)
+        room.turnHalo(to: spin, shown: exhibit?.still != true)
         // Chaque objet commence son mouvement à l'instant où il est exposé.
         let age = clock ?? (t - shownAt)
         let presence = CGFloat(SceneManager.presence(age: age))
         if let node = exhibit?.node, node.opacity != presence { node.opacity = presence }
-        exhibit?.animate?(age)
-        reflection?.animate?(age)
+        // L'apparition. Tant que rien n'est révélé, l'objet n'est pas dessiné du tout ; une fois entier, plus
+        // rien n'est coupé. Pendant qu'il repart, il est figé : il ne bouge plus et ne fait plus de bruit.
+        let revealed = SceneManager.reveal(rise: rise)
+        let gone = revealed <= 0
+        if let node = exhibit?.node, node.isHidden != gone { node.isHidden = gone }
+        if let twin = reflection?.node, twin.isHidden != gone { twin.isHidden = gone }
+        let level = revealed >= 1 ? Reveal.whole : room.node.simdPosition.y + room.size * tall * revealed
+        if level != cut {
+            cut = level
+            Reveal.set(skins, cut: level, band: room.size * 0.045)
+        }
+        // L'anneau respire doucement tant qu'il attend ; il brille quand l'objet est là. Les faisceaux montent
+        // d'abord, à plein éclat, puis s'adoucissent une fois l'objet révélé.
+        let waiting = 0.62 + 0.2 * sin(t * 2.4)
+        let rays = SceneManager.beams(rise: rise)
+        room.light(glow: waiting + (1.15 - waiting) * rays, rays: rays,
+                   shine: rays * (1 - 0.62 * revealed) * (1 + 0.06 * sin(t * 11)), turn: t * 0.12)
+        if summoned {
+            exhibit?.animate?(age)
+            reflection?.animate?(age)
+        }
         room.animate(t)
+    }
+
+    /// Le temps que met l'objet à apparaître, et à repartir, en secondes.
+    static let riseTime: Float = 1.25
+    static let fallTime: Float = 0.6
+
+    /// Où en est l'apparition `since` secondes après que l'objet a été appelé (`up`) ou renvoyé, partie de
+    /// `from` : de 0 (rien) à 1 (l'objet est là).
+    static func rise(from: Float, since: Float, up: Bool) -> Float {
+        let start = from.isFinite ? max(0, min(1, from)) : (up ? 0 : 1)
+        guard since.isFinite, since >= 0 else { return up ? 1 : 0 }
+        let moved = since / (up ? riseTime : fallTime)
+        return max(0, min(1, up ? start + moved : start - moved))
+    }
+
+    /// La hauteur des faisceaux de lumière, de 0 à 1 : ils montent pendant le premier cinquième de l'apparition.
+    static func beams(rise: Float) -> Float {
+        guard rise.isFinite else { return 1 }
+        let x = max(0, min(1, rise / 0.2))
+        return x * x * (3 - 2 * x)
+    }
+
+    /// La part de l'objet qui est révélée, de 0 (rien) à 1 (tout), de bas en haut : elle commence quand les
+    /// faisceaux sont presque montés.
+    static func reveal(rise: Float) -> Float {
+        guard rise.isFinite else { return 1 }
+        return max(0, min(1, (rise - 0.16) / 0.84))
     }
 
     /// Un objet qui vient d'être exposé se matérialise comme un hologramme : il monte en tremblant, de moins en

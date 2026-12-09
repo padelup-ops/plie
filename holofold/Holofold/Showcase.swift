@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import simd
 
 /// Le chef d'orchestre : il relie le suivi de l'œil, le moteur de relief et l'interface. Tout se passe sur le fil
 /// principal ; les mesures du visage et le dessin ont chacun leur fil et ne passent jamais par ici.
@@ -21,6 +22,8 @@ final class Showcase: ObservableObject {
     /// Vrai sur un iPhone Duo plié en équerre : l'objet est dans le coin, à cheval sur le pli, avec le demi-cercle,
     /// le curseur de taille et l'angle de la charnière.
     @Published private(set) var corner = false
+    /// L'objet est-il appelé sur le plateau ? Au lancement, non : seul l'anneau de lumière attend qu'on le touche.
+    @Published private(set) var summoned = false
     @Published private(set) var asleep = false
     @Published private(set) var pointsPerMeter: Float = 6040
     /// Le mode de rendu réellement utilisé, et pourquoi ce n'est pas celui demandé s'il a fallu en changer.
@@ -37,6 +40,8 @@ final class Showcase: ObservableObject {
     /// L'angle de la charnière, pour l'afficher. À part : il change à chaque degré, et seul son petit cartouche
     /// se redessine alors.
     let readout = CornerReadout()
+    /// Ce qu'il faut corriger dans la position de l'écran ou du spectateur, pour l'afficher. À part, lui aussi.
+    let pose = PoseReadout()
 
     /// L'app vient de changer d'écran : les réglages doivent passer à la calibration de cet écran. Rend les
     /// réglages une fois passés, ou `nil` s'il n'y a rien à changer.
@@ -51,6 +56,7 @@ final class Showcase: ObservableObject {
     private var lastSeen = CACurrentMediaTime()
     private var lastTouch = CACurrentMediaTime()
     private var timer: Timer?
+    private var coachTimer: Timer?
     private var debugView: Viewpoint?
     private var debugScript: String?
     private var debugZoom: Float?
@@ -116,7 +122,15 @@ final class Showcase: ObservableObject {
             engine.set(viewpoint: debugView)
         }
         debugScript = defaults.string(forKey: "sim")
+        // Pour les captures d'écran, l'objet est là d'emblée. « -summon idle » : l'anneau attend ; « -summon 0.5 » :
+        // l'apparition est figée à mi-course.
+        if defaults.string(forKey: "shot") != nil {
+            let wanted = defaults.string(forKey: "summon")
+            summoned = wanted != "idle"
+            if let point = wanted.flatMap({ Float($0) }) { engine.set(rise: point) }
+        }
         #endif
+        engine.summon(summoned)
     }
 
     // MARK: Marche, arrêt, veille
@@ -129,6 +143,7 @@ final class Showcase: ObservableObject {
         lastSeen = CACurrentMediaTime()
         lastTouch = lastSeen
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.doze() }
+        coachTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.coach() }
     }
 
     func stop() {
@@ -137,6 +152,8 @@ final class Showcase: ObservableObject {
         tracker.stop()
         timer?.invalidate()
         timer = nil
+        coachTimer?.invalidate()
+        coachTimer = nil
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
@@ -149,6 +166,22 @@ final class Showcase: ObservableObject {
         } else {
             tracker.stop()
         }
+    }
+
+    /// La bonne position : l'ouverture lue sur la charnière et, quand un visage est suivi avec sa distance, la
+    /// place de l'œil par rapport à l'objet. Deux ou trois fois par seconde suffisent.
+    private func coach() {
+        guard corner, live else {
+            pose.set(nil)
+            return
+        }
+        var eye: SIMD3<Float>?
+        var pivot = SIMD3<Float>(0, 0, 0)
+        if seen, mode == .face || mode == .camera, debugView == nil, let frame = engine.lastFrame() {
+            eye = frame.tracked.center
+            pivot = engine.pivot
+        }
+        pose.set(PoseCoach.advice(degrees: readout.degrees, eye: eye, pivot: pivot, last: pose.advice))
     }
 
     /// Personne devant l'écran depuis un moment : une image par seconde, et la caméra ne regarde plus que de temps
@@ -238,6 +271,16 @@ final class Showcase: ObservableObject {
         engine.show(object, reflection: Exhibit().asReflection())
     }
 
+    /// Appelle l'objet sur le plateau : des faisceaux montent de l'anneau et il est révélé de bas en haut. Ou le
+    /// renvoie : il repart de haut en bas, se tait, et l'anneau attend de nouveau.
+    func summon(_ on: Bool) {
+        wake()
+        guard on != summoned else { return }
+        summoned = on
+        if !on { SoundBoard.shared.stop() }
+        engine.summon(on)
+    }
+
     /// Montre la scène et la dessine, ou la cache (une consigne prend sa place) et arrête de la dessiner.
     func present(_ shown: Bool) {
         live = shown
@@ -247,9 +290,9 @@ final class Showcase: ObservableObject {
     /// La scène est-elle montrée ?
     var presenting: Bool { live }
 
-    // MARK: Le demi-cercle
+    // MARK: Tourner l'objet du doigt
 
-    /// Le demi-cercle tel qu'il est à l'écran en ce moment, dans les points de la vue qui montre la scène.
+    /// La moitié à plat telle qu'elle est à l'écran en ce moment, dans les points de la vue qui montre la scène.
     func cornerDial() -> CornerDial? {
         guard corner, !shownStill, let layout = cornerLayout, let view, view.bounds.width > 1, view.bounds.height > 1 else { return nil }
         let plan = layout.cornerShow(spread: shownSpread, zoom: tuning.cornerZoom,
@@ -259,17 +302,23 @@ final class Showcase: ObservableObject {
                           meters: SIMD2<Float>(layout.width, layout.floorDepth))
     }
 
-    /// Le doigt se pose-t-il sur le demi-cercle ?
-    func dialGrabs(_ point: CGPoint) -> Bool {
+    /// Le doigt se pose-t-il sur la moitié à plat ? Un glissement parti de là tient l'objet.
+    func floorGrabs(_ point: CGPoint) -> Bool {
         guard let dial = cornerDial() else { return false }
-        return dial.grabs(point)
+        return dial.onFloor(point)
     }
 
-    /// Le doigt glisse le long du demi-cercle : l'objet tourne du même angle, vu de sa place.
-    func dial(from: CGPoint, to: CGPoint) {
+    /// Le doigt touche-t-il l'anneau de lumière, là où le spectateur le voit en ce moment ?
+    func haloGrabs(_ point: CGPoint) -> Bool {
+        guard let dial = cornerDial() else { return false }
+        return dial.onHalo(point, eye: engine.lastFrame()?.tracked.center)
+    }
+
+    /// Le doigt glisse sur la moitié à plat : l'objet tourne avec lui, d'un demi-tour pour toute la largeur.
+    func sweep(from: CGPoint, to: CGPoint) {
         wake()
         guard let dial = cornerDial() else { return }
-        engine.rotate(by: dial.turn(from: from, to: to))
+        engine.rotate(by: dial.sweep(from: from, to: to))
     }
 
     var showing: String { shown }
@@ -425,8 +474,8 @@ final class CornerReadout: ObservableObject {
     }
 }
 
-/// Le demi-cercle du coin à points, dans les points de la vue qui montre la scène : la moitié à plat y est vue
-/// bien à plat, de sorte qu'un point de l'écran est un point de la table.
+/// La moitié à plat du coin à points, dans les points de la vue qui montre la scène : elle y est vue bien à plat,
+/// de sorte qu'un point de l'écran est un point de la table. Le doigt y tourne l'objet en glissant de côté.
 struct CornerDial: Equatable {
     var show: CornerShow
     /// La largeur de la vue, la hauteur où passe le pli et la hauteur de la moitié à plat, en points.
@@ -443,7 +492,28 @@ struct CornerDial: Equatable {
         return SIMD2<Float>(Float(p.x / width - 0.5) * meters.x, Float((p.y - foldY) / floorHeight) * meters.y)
     }
 
-    /// Le doigt posé là prend-il le demi-cercle ? La marge autour de la bande est celle d'un doigt.
+    /// Ce point de la vue est-il sur la moitié à plat ?
+    func onFloor(_ p: CGPoint) -> Bool { floorPoint(p) != nil }
+
+    /// L'angle dont l'objet tourne quand le doigt glisse de `a` à `b` sur la moitié à plat, en radians : un
+    /// demi-tour pour toute la largeur de l'écran, vers la droite quand le doigt va à droite. Sorti de la moitié
+    /// à plat, le doigt ne tourne plus rien.
+    func sweep(from a: CGPoint, to b: CGPoint) -> Float {
+        guard width > 1, onFloor(a), onFloor(b) else { return 0 }
+        return Float((b.x - a.x) / width) * .pi
+    }
+
+    /// Le doigt posé là touche-t-il l'anneau de lumière, tel que le voit un œil placé en `eye` (dans le monde) ?
+    /// Sans œil connu, c'est le point de vue par défaut. La marge autour de l'anneau est celle d'un doigt.
+    func onHalo(_ p: CGPoint, eye: SIMD3<Float>? = nil) -> Bool {
+        guard let at = floorPoint(p), let seen = eye.flatMap({ show.haloSeen(from: $0) }) ?? show.haloSeen(from: show.restEye) else {
+            return false
+        }
+        let slack = Float(16 / floorHeight) * meters.y
+        return simd_distance(at, seen.centre) <= seen.radius + slack
+    }
+
+    /// Le doigt posé là est-il sur le demi-cercle qui entoure l'objet ? La marge autour de la bande est celle d'un doigt.
     func grabs(_ p: CGPoint) -> Bool {
         guard let at = floorPoint(p) else { return false }
         let slack = Float(14 / floorHeight) * meters.y

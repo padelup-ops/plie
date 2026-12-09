@@ -1,5 +1,6 @@
 import XCTest
 import SceneKit
+import SwiftUI
 import UIKit
 import simd
 @testable import Holofold
@@ -13,6 +14,21 @@ final class CornerTests: XCTestCase {
     /// L'écran intérieur plié en deux moitiés égales, la moitié relevée redressée de `degrees`.
     private func corner(lift degrees: Float = 90, objectSize: Float = 0) -> Layout {
         Layout(width: inner.x, wallHeight: inner.y / 2, floorDepth: inner.y / 2, lift: degrees * .pi / 180, objectSize: objectSize)
+    }
+
+    /// La couleur d'un point d'une image, repéré de 0 à 1 depuis son coin en haut à gauche : rouge, vert, bleu.
+    private func pixel(_ image: UIImage, _ u: CGFloat, _ v: CGFloat) -> [UInt8] {
+        guard let source = image.cgImage,
+              let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
+        let w = CGFloat(source.width), h = CGFloat(source.height)
+        let x = min(w - 1, (u * w).rounded(.down)), y = min(h - 1, (v * h).rounded(.down))
+        // Le repère de Core Graphics part d'en bas : le point voulu est amené sur l'unique point du contexte.
+        context.interpolationQuality = .none
+        context.draw(source, in: CGRect(x: -x, y: y - (h - 1), width: w, height: h))
+        guard let bytes = context.data?.bindMemory(to: UInt8.self, capacity: 4) else { return [] }
+        return [bytes[0], bytes[1], bytes[2]]
     }
 
     // MARK: La taille et la place de l'objet
@@ -91,13 +107,14 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(huge.standDepth, layout.floorDepth / 2, accuracy: 1e-6)
     }
 
-    // MARK: Le demi-cercle et le semis
+    // MARK: Le demi-cercle, l'anneau et le semis
 
     func testTheDialSitsOnTheFlatHalf() {
         let layout = corner()
         let plan = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0)
-        // La bande est large comme un doigt. C'est un vrai demi-cercle, tout entier sur la moitié à plat : ses
-        // bouts arrondis restent à distance de la charnière et des côtés, son creux à distance du bord avant.
+        // Le demi-cercle n'est plus dessiné, mais sa géométrie reste juste. La bande est large comme un doigt.
+        // C'est un vrai demi-cercle, tout entier sur la moitié à plat : ses bouts arrondis restent à distance de
+        // la charnière et des côtés, son creux à distance du bord avant.
         XCTAssertEqual(plan.dialBand, 0.011, accuracy: 1e-6)
         XCTAssertEqual(plan.dialDepth + plan.dialRadius + plan.dialBand / 2, layout.floorDepth - 0.006, accuracy: 1e-6)
         XCTAssertEqual(plan.dialRadius + plan.dialBand / 2, layout.width / 2 - 0.003, accuracy: 1e-6)
@@ -129,10 +146,24 @@ final class CornerTests: XCTestCase {
         XCTAssertLessThanOrEqual(shallow.dialDepth + shallow.dialRadius + shallow.dialBand / 2, 0.04 - 0.006 + 1e-6)
         XCTAssertGreaterThanOrEqual(shallow.dialDepth - shallow.dialBand / 2, 0.004 - 1e-6)
 
-        // Le semis : un nombre entier de colonnes, quinze sur cet écran.
-        XCTAssertEqual(layout.width / plan.pitch, 15, accuracy: 1e-3)
+        // Le semis : fin, un nombre entier de colonnes, vingt-deux sur cet écran.
+        XCTAssertEqual(layout.width / plan.pitch, 22, accuracy: 1e-3)
         let small = Layout(width: 0.03, wallHeight: 0.05, floorDepth: 0.05, lift: .pi / 2)
         XCTAssertEqual(small.width / small.cornerShow(spread: 0.5, zoom: 1, advance: 0).pitch, 6, accuracy: 1e-3)
+
+        // L'anneau de lumière sous l'objet : un cinquième de la largeur de l'écran, et jamais jusqu'au mur.
+        XCTAssertEqual(plan.haloRadius, layout.width * 0.2, accuracy: 1e-6)
+        XCTAssertLessThan(plan.haloRadius, plan.standDepth)
+        for zoom in [0.5, 1, 1.8] as [Float] {
+            for spread in [0.3, 0.5, 0.62, 0.9] as [Float] {
+                let other = layout.cornerShow(spread: spread, zoom: zoom, advance: 0)
+                XCTAssertGreaterThan(other.haloRadius, 0)
+                XCTAssertLessThan(other.haloRadius, other.standDepth, "zoom \(zoom), envergure \(spread)")
+            }
+        }
+        let near = Layout(width: 0.2, wallHeight: 0.2, floorDepth: 0.04, lift: .pi / 2).cornerShow(spread: 0.5, zoom: 0.5, advance: 0)
+        XCTAssertLessThan(near.haloRadius, near.standDepth)
+        XCTAssertLessThan(near.haloRadius, 0.2 * 0.2)
     }
 
     func testTheFingerTurnsTheObjectByTheAngleItSweeps() {
@@ -167,6 +198,34 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(dial.turn(from: front, to: CGPoint(x: 100, y: 100)), 0, "sorti de la moitié à plat, le doigt ne tourne plus rien")
     }
 
+    func testAFingerSlidingOnTheFlatHalfTurnsTheObject() {
+        let layout = corner()
+        let plan = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0)
+        let dial = CornerDial(show: plan, width: 669, foldY: 475.5, floorHeight: 475.5,
+                              meters: SIMD2<Float>(layout.width, layout.floorDepth))
+        // Toute la moitié à plat tient l'objet ; la moitié relevée, non.
+        XCTAssertTrue(dial.onFloor(CGPoint(x: 20, y: 480)))
+        XCTAssertTrue(dial.onFloor(CGPoint(x: 334, y: 700)))
+        XCTAssertTrue(dial.onFloor(CGPoint(x: 660, y: 940)))
+        XCTAssertFalse(dial.onFloor(CGPoint(x: 334, y: 200)))
+        XCTAssertFalse(dial.onFloor(CGPoint(x: 334, y: 470)))
+
+        // Un demi-tour pour toute la largeur, vers la droite quand le doigt va à droite ; la hauteur ne compte pas.
+        let a = CGPoint(x: 100, y: 600), b = CGPoint(x: 434.5, y: 760)
+        XCTAssertEqual(dial.sweep(from: a, to: b), .pi / 2, accuracy: 1e-5)
+        XCTAssertEqual(dial.sweep(from: b, to: a), -.pi / 2, accuracy: 1e-5)
+        XCTAssertEqual(dial.sweep(from: CGPoint(x: 0, y: 500), to: CGPoint(x: 669, y: 500)), .pi, accuracy: 1e-5)
+        XCTAssertEqual(dial.sweep(from: a, to: a), 0)
+        XCTAssertEqual(dial.sweep(from: a, to: CGPoint(x: 300, y: 600)) + dial.sweep(from: CGPoint(x: 300, y: 600), to: b),
+                       dial.sweep(from: a, to: b), accuracy: 1e-5, "par petits pas ou d'un trait, le même angle")
+        // Sorti de la moitié à plat, le doigt ne tourne plus rien.
+        XCTAssertEqual(dial.sweep(from: a, to: CGPoint(x: 400, y: 300)), 0)
+        XCTAssertEqual(dial.sweep(from: CGPoint(x: 400, y: 300), to: b), 0)
+        // Une vue sans largeur ne fait rien tourner.
+        let flat = CornerDial(show: plan, width: 0, foldY: 475.5, floorHeight: 475.5, meters: SIMD2<Float>(layout.width, layout.floorDepth))
+        XCTAssertEqual(flat.sweep(from: a, to: b), 0)
+    }
+
     // MARK: Le décor
 
     func testTheDottedCornerIsBuilt() {
@@ -183,25 +242,71 @@ final class CornerTests: XCTestCase {
         // Le décor recule derrière l'écran : le milieu de l'objet tombe au milieu de la charnière, l'origine du monde.
         XCTAssertEqual(simd_length(room.node.simdPosition + plan.anchor), 0, accuracy: 1e-7)
         XCTAssertEqual(simd_length(room.node.simdPosition + room.pivot), 0, accuracy: 1e-6)
-        // Le mur, le sol, l'ombre sur le sol et le demi-cercle, rien d'autre ; pas de reflet.
+        // Le mur, le sol, l'ombre sur le sol, l'anneau de lumière et ses faisceaux, rien d'autre ; pas de reflet.
         let parts = room.node.childNodes.first?.childNodes ?? []
-        XCTAssertEqual(parts.count, 4)
+        XCTAssertEqual(parts.count, 5)
         XCTAssertEqual(room.mirrorStand.parent?.isHidden, true)
-        guard parts.count == 4 else { return }
+        guard parts.count == 5 else { return }
         // Le mur et le sol débordent largement de l'écran : on en découvre les côtés en bougeant la tête.
         for part in parts.prefix(2) {
             let box = part.boundingBox
             XCTAssertGreaterThan(box.max.x - box.min.x, key.layout.width + 0.3)
         }
-        // Le demi-cercle ne recule pas : il reste sur la moitié à plat, sous le doigt.
-        XCTAssertEqual(room.node.simdPosition.y + parts[3].simdPosition.y, 0.0003, accuracy: 1e-6)
-        XCTAssertEqual(room.node.simdPosition.z + parts[3].simdPosition.z, 0, accuracy: 1e-6)
-        // Les deux moitiés portent la même matière, sans éclairage : exactement le même noir et les mêmes points.
+        // L'anneau de lumière est posé sur le sol du décor, sous l'objet, et il a le rayon prévu ; il s'ajoute au
+        // sol sans rien cacher.
+        XCTAssertEqual(parts[3].simdPosition.x, 0, accuracy: 1e-7)
+        XCTAssertEqual(parts[3].simdPosition.y, 0.0002, accuracy: 1e-6)
+        XCTAssertEqual(parts[3].simdPosition.z, plan.standDepth, accuracy: 1e-6)
+        let disc = parts[3].boundingBox
+        XCTAssertEqual(disc.max.x - disc.min.x, 2 * plan.haloRadius, accuracy: 1e-6)
+        XCTAssertEqual(disc.max.z - disc.min.z, 2 * plan.haloRadius, accuracy: 1e-6)
+        XCTAssertEqual(parts[3].geometry?.firstMaterial?.blendMode, .add)
+        XCTAssertEqual(parts[3].geometry?.firstMaterial?.writesToDepthBuffer, false)
+        // Un mur noir, un sol gris : deux matières, sans éclairage ni l'une ni l'autre, et le même semis de points.
         let wall = parts[0].geometry?.firstMaterial, sheet = parts[1].geometry?.firstMaterial
         XCTAssertNotNil(wall)
-        XCTAssertTrue(wall === sheet)
-        XCTAssertEqual(wall?.lightingModel, .constant)
-        XCTAssertEqual(wall?.writesToDepthBuffer, false)
+        XCTAssertNotNil(sheet)
+        XCTAssertFalse(wall === sheet)
+        for skin in [wall, sheet] {
+            XCTAssertEqual(skin?.lightingModel, .constant)
+            XCTAssertEqual(skin?.writesToDepthBuffer, false)
+            XCTAssertEqual(skin?.emission.wrapS, .repeat)
+        }
+        XCTAssertTrue(wall?.emission.contents as? UIImage === Tex.dot)
+        XCTAssertTrue(sheet?.emission.contents as? UIImage === Tex.floorDot)
+        // Le point du semis est le même en haut et en bas ; seul le fond change, noir au mur, gris au sol.
+        XCTAssertEqual(Tex.dot.size, Tex.floorDot.size)
+        XCTAssertEqual(pixel(Tex.dot, 0.5, 0.5), pixel(Tex.floorDot, 0.5, 0.5))
+        XCTAssertEqual(pixel(Tex.dot, 0.05, 0.05), [0, 0, 0])
+        let grey = pixel(Tex.floorDot, 0.05, 0.05)
+        XCTAssertEqual(grey.count, 3)
+        for (index, shift) in [16, 8, 0].enumerated() where grey.count == 3 {
+            XCTAssertEqual(Int(grey[index]), Int((Tex.floorGrey >> UInt32(shift)) & 0xFF), accuracy: 3)
+        }
+        // L'anneau : du noir au bord (il n'ajoute rien), de la lumière sur son grand cercle.
+        XCTAssertEqual(pixel(Tex.halo, 0.01, 0.01), [0, 0, 0])
+        XCTAssertGreaterThan(pixel(Tex.halo, 0.5 + 0.93 / 2, 0.5).first ?? 0, 150)
+        // Les faisceaux : un rideau de lumière debout sur l'anneau, un peu plus haut que l'objet, qui s'évase
+        // sans sortir de l'anneau. Tant que l'objet n'est pas appelé de nouveau, ils ne sont pas montrés.
+        XCTAssertEqual(parts[4].simdPosition.z, plan.standDepth, accuracy: 1e-6)
+        XCTAssertEqual(parts[4].simdPosition.y, 0.0003, accuracy: 1e-6)
+        let rays = parts[4].boundingBox
+        XCTAssertEqual(rays.min.y, 0, accuracy: 1e-6)
+        XCTAssertEqual(rays.max.y, plan.size * 1.3, accuracy: 1e-5)
+        XCTAssertLessThan(rays.max.x, plan.haloRadius)
+        XCTAssertEqual(parts[4].geometry?.firstMaterial?.blendMode, .add)
+        XCTAssertEqual(parts[4].geometry?.firstMaterial?.readsFromDepthBuffer, false)
+        XCTAssertTrue(parts[4].isHidden)
+        XCTAssertLessThan(parts[4].renderingOrder, 0, "dessinés avant l'objet, qui passe devant eux")
+        XCTAssertGreaterThan(parts[4].renderingOrder, parts[3].renderingOrder)
+        // Leur image : de la lumière au pied (le haut de l'image), plus rien au sommet.
+        var foot: UInt8 = 0, summit: UInt8 = 0
+        for step in 0..<64 {
+            foot = max(foot, pixel(Tex.beams, (CGFloat(step) + 0.5) / 64, 0.01).first ?? 0)
+            summit = max(summit, pixel(Tex.beams, (CGFloat(step) + 0.5) / 64, 0.995).first ?? 255)
+        }
+        XCTAssertGreaterThan(foot, 80)
+        XCTAssertLessThan(summit, 8)
         // Par-dessus la moitié à plat, une surface qui ne montre que l'ombre de l'objet.
         XCTAssertEqual(parts[2].geometry?.firstMaterial?.lightingModel, .shadowOnly)
         for part in parts { XCTAssertFalse(part.castsShadow) }
@@ -305,6 +410,235 @@ final class CornerTests: XCTestCase {
         XCTAssertLessThan(object.node.opacity, 0.2)
         _ = engine.prepare(at: 51)
         XCTAssertEqual(object.node.opacity, 1)
+    }
+
+    // MARK: Toucher pour faire apparaître
+
+    func testTheObjectIsSummonedFromTheRing() {
+        // La course de l'apparition : elle part d'où elle en était, monte en `riseTime`, redescend en `fallTime`.
+        XCTAssertEqual(SceneManager.rise(from: 0, since: 0, up: true), 0)
+        XCTAssertEqual(SceneManager.rise(from: 0, since: SceneManager.riseTime / 2, up: true), 0.5, accuracy: 1e-5)
+        XCTAssertEqual(SceneManager.rise(from: 0, since: 60, up: true), 1)
+        XCTAssertEqual(SceneManager.rise(from: 1, since: SceneManager.fallTime / 2, up: false), 0.5, accuracy: 1e-5)
+        XCTAssertEqual(SceneManager.rise(from: 1, since: 60, up: false), 0)
+        XCTAssertEqual(SceneManager.rise(from: 0.4, since: 0, up: false), 0.4, accuracy: 1e-6)
+        XCTAssertEqual(SceneManager.rise(from: .nan, since: 0, up: true), 0)
+        XCTAssertEqual(SceneManager.rise(from: 0.3, since: .nan, up: true), 1)
+        XCTAssertEqual(SceneManager.rise(from: 0.3, since: -1, up: false), 0)
+        // Les faisceaux montent d'abord ; l'objet n'est révélé qu'ensuite, de bas en haut, sans jamais reculer.
+        XCTAssertEqual(SceneManager.beams(rise: 0), 0)
+        XCTAssertEqual(SceneManager.beams(rise: 0.2), 1)
+        XCTAssertEqual(SceneManager.beams(rise: 1), 1)
+        XCTAssertEqual(SceneManager.reveal(rise: 0), 0)
+        XCTAssertEqual(SceneManager.reveal(rise: 0.16), 0)
+        XCTAssertGreaterThan(SceneManager.beams(rise: 0.16), 0.8)
+        XCTAssertEqual(SceneManager.reveal(rise: 1), 1)
+        var before: Float = 0
+        for step in 0...100 {
+            let now = SceneManager.reveal(rise: Float(step) / 100)
+            XCTAssertGreaterThanOrEqual(now, before)
+            XCTAssertLessThanOrEqual(now, 1)
+            before = now
+        }
+
+        // Tant que l'objet n'est pas appelé, il n'est pas dessiné : seul l'anneau attend, sans faisceaux.
+        let engine = SpatialDepthEngine()
+        engine.set(tuning: Tuning())
+        engine.set(layout: corner(), mount: SIMD2<Float>(0, 0.05), pad: false)
+        engine.summon(false)
+        let object = Gallery.build("rocket")
+        engine.show(object, reflection: Exhibit().asReflection())
+        _ = engine.prepare(at: 20)
+        _ = engine.prepare(at: 21)
+        let room = engine.scenes.room
+        let parts = room.node.childNodes.first?.childNodes ?? []
+        XCTAssertEqual(parts.count, 5)
+        guard parts.count == 5 else { return }
+        XCTAssertTrue(object.node.isHidden)
+        XCTAssertEqual(engine.scenes.rise, 0)
+        XCTAssertFalse(parts[3].isHidden, "l'anneau attend")
+        XCTAssertTrue(parts[4].isHidden, "pas de faisceaux")
+        XCTAssertLessThan(room.lightLevels.glow, 0.9)
+        // Toutes ses matières portent la coupe qui le révélera.
+        var skins: [SCNMaterial] = []
+        object.node.enumerateHierarchy { child, _ in skins += child.geometry?.materials ?? [] }
+        XCTAssertFalse(skins.isEmpty)
+        for skin in skins { XCTAssertEqual(skin.shaderModifiers?[.surface], Reveal.surface) }
+        XCTAssertEqual(Reveal.install(on: object.node).count, Set(skins.map { ObjectIdentifier($0) }).count, "une fois chacune")
+
+        // Appelé : les faisceaux montent, puis l'objet est révélé jusqu'à une hauteur qui monte.
+        engine.summon(true)
+        _ = engine.prepare(at: 21.05)
+        _ = engine.prepare(at: 21.05 + Double(SceneManager.riseTime) / 2)
+        XCTAssertEqual(engine.scenes.rise, 0.5, accuracy: 0.01)
+        XCTAssertFalse(object.node.isHidden)
+        XCTAssertFalse(parts[4].isHidden)
+        let floor = room.node.simdPosition.y
+        XCTAssertGreaterThan(engine.scenes.cut, floor)
+        XCTAssertLessThan(engine.scenes.cut, floor + room.size * 2.5)
+        XCTAssertGreaterThan(room.lightLevels.shine, 0.3)
+        // Une fois là : plus rien n'est coupé, l'anneau brille, les faisceaux s'adoucissent sans s'éteindre.
+        _ = engine.prepare(at: 30)
+        XCTAssertEqual(engine.scenes.rise, 1)
+        XCTAssertEqual(engine.scenes.cut, Reveal.whole)
+        XCTAssertGreaterThan(room.lightLevels.glow, 1)
+        XCTAssertGreaterThan(room.lightLevels.shine, 0.2)
+        XCTAssertLessThan(room.lightLevels.shine, 0.5)
+
+        // Renvoyé : il repart de haut en bas, puis n'est plus dessiné.
+        engine.summon(false)
+        _ = engine.prepare(at: 30.05)
+        _ = engine.prepare(at: 30.05 + Double(SceneManager.fallTime) / 2)
+        XCTAssertEqual(engine.scenes.rise, 0.5, accuracy: 0.01)
+        XCTAssertFalse(object.node.isHidden)
+        _ = engine.prepare(at: 32)
+        XCTAssertEqual(engine.scenes.rise, 0)
+        XCTAssertTrue(object.node.isHidden)
+        XCTAssertTrue(parts[4].isHidden)
+
+        // Rappelé, puis remplacé par un autre objet : celui-ci arrive de la même façon, depuis rien.
+        engine.summon(true)
+        _ = engine.prepare(at: 40)
+        _ = engine.prepare(at: 45)
+        XCTAssertEqual(engine.scenes.rise, 1)
+        let other = Gallery.build("planet")
+        engine.show(other, reflection: Exhibit().asReflection())
+        _ = engine.prepare(at: 45.1)
+        XCTAssertEqual(engine.scenes.rise, 0)
+        XCTAssertTrue(other.node.isHidden)
+        _ = engine.prepare(at: 47)
+        XCTAssertEqual(engine.scenes.rise, 1)
+        XCTAssertFalse(other.node.isHidden)
+
+        // Pour les captures : l'apparition figée à mi-course.
+        engine.set(rise: 0.5)
+        _ = engine.prepare(at: 48)
+        XCTAssertEqual(engine.scenes.rise, 0.5)
+        engine.set(rise: nil)
+        _ = engine.prepare(at: 49)
+        XCTAssertEqual(engine.scenes.rise, 1)
+    }
+
+    func testTappingTheRingSendsTheObjectAway() {
+        let layout = corner()
+        let plan = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0)
+        // Vu du point de vue par défaut, l'anneau se dessine tout entier sur la moitié à plat, au milieu, un peu
+        // plus petit qu'il n'est : il est sous la vitre.
+        let eye = plan.restEye
+        XCTAssertEqual(eye.x, 0)
+        XCTAssertEqual(simd_length(eye - SIMD3<Float>(0, 0, plan.standDepth - plan.anchor.z)), Layout.cornerDistance, accuracy: 1e-5)
+        guard let seen = plan.haloSeen(from: eye) else { return XCTFail("l'anneau n'est pas vu") }
+        XCTAssertEqual(seen.centre.x, 0, accuracy: 1e-6)
+        XCTAssertGreaterThan(seen.centre.y - seen.radius, 0)
+        XCTAssertLessThan(seen.centre.y + seen.radius, layout.floorDepth)
+        XCTAssertLessThan(seen.radius, plan.haloRadius)
+        XCTAssertGreaterThan(seen.radius, plan.haloRadius * 0.8)
+        // L'œil part à droite : l'anneau, derrière la vitre, glisse du même côté.
+        XCTAssertGreaterThan(plan.haloSeen(from: eye + SIMD3<Float>(0.1, 0, 0))?.centre.x ?? 0, 0.005)
+        XCTAssertNil(plan.haloSeen(from: SIMD3<Float>(0, -0.1, 0.3)))
+        XCTAssertNil(plan.haloSeen(from: SIMD3<Float>(.nan, 0.3, 0.3)))
+
+        // Sous le doigt : l'anneau et sa marge, pas le reste de la moitié à plat, ni la moitié relevée.
+        let dial = CornerDial(show: plan, width: 669, foldY: 475.5, floorHeight: 475.5,
+                              meters: SIMD2<Float>(layout.width, layout.floorDepth))
+        func spot(_ x: Float, _ z: Float) -> CGPoint {
+            CGPoint(x: CGFloat(x / layout.width + 0.5) * 669, y: 475.5 + CGFloat(z / layout.floorDepth) * 475.5)
+        }
+        XCTAssertTrue(dial.onHalo(spot(0, seen.centre.y)))
+        XCTAssertTrue(dial.onHalo(spot(seen.radius, seen.centre.y)))
+        XCTAssertTrue(dial.onHalo(spot(0, seen.centre.y + seen.radius)))
+        XCTAssertFalse(dial.onHalo(spot(0, layout.floorDepth - 0.004)), "en bas, la barre de commandes n'est pas l'anneau")
+        XCTAssertFalse(dial.onHalo(spot(layout.width / 2 - 0.004, seen.centre.y)))
+        XCTAssertFalse(dial.onHalo(CGPoint(x: 334, y: 200)))
+        // Avec un œil suivi, l'anneau est là où cet œil le voit.
+        let aside = eye + SIMD3<Float>(0.25, 0, 0)
+        guard let moved = plan.haloSeen(from: aside) else { return XCTFail("l'anneau n'est pas vu") }
+        let edge = spot(moved.centre.x + moved.radius, moved.centre.y)
+        XCTAssertTrue(dial.onHalo(edge, eye: aside))
+        XCTAssertFalse(dial.onHalo(edge))
+        // Un œil impossible : on retombe sur le point de vue par défaut.
+        XCTAssertTrue(dial.onHalo(spot(0, seen.centre.y), eye: SIMD3<Float>(0, -1, 0)))
+    }
+
+    // MARK: La bonne position
+
+    func testTheCoachTellsHowToPlaceTheScreenAndTheViewer() {
+        let pivot = SIMD3<Float>(0, 0, 0)
+        func eye(_ distance: Float, _ rise: Float) -> SIMD3<Float> { SIMD3<Float>(0, distance * sin(rise), distance * cos(rise)) }
+        // La place pour laquelle la scène est composée : écran à angle droit, vu de face et d'un peu haut.
+        let usual = eye(Layout.cornerDistance, Layout.cornerRise)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: usual, pivot: pivot), .ideal)
+        XCTAssertTrue(PoseCoach.hinge.contains(PoseCoach.rightAngle))
+        XCTAssertTrue(PoseCoach.distance.contains(Layout.cornerDistance))
+        XCTAssertTrue(PoseCoach.rise.contains(Layout.cornerRise))
+        // Sans rien savoir, rien à dire ; avec la charnière seule ou l'œil seul, on juge sur ce qu'on a.
+        XCTAssertNil(PoseCoach.advice(degrees: nil, eye: nil, pivot: pivot))
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: nil, pivot: pivot), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: nil, eye: usual, pivot: pivot), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: nil, eye: eye(0.9, 0.87), pivot: pivot), .comeCloser)
+
+        // L'ouverture de l'écran passe d'abord.
+        XCTAssertEqual(PoseCoach.advice(degrees: 120, eye: usual, pivot: pivot), .closeMore)
+        XCTAssertEqual(PoseCoach.advice(degrees: 70, eye: usual, pivot: pivot), .openMore)
+        XCTAssertEqual(PoseCoach.advice(degrees: 120, eye: eye(0.9, 0.87), pivot: pivot), .closeMore)
+        XCTAssertEqual(PoseCoach.advice(degrees: 82, eye: nil, pivot: pivot), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: 100, eye: nil, pivot: pivot), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: 81, eye: nil, pivot: pivot), .openMore)
+        XCTAssertEqual(PoseCoach.advice(degrees: 101, eye: nil, pivot: pivot), .closeMore)
+        // Puis la distance, puis la hauteur du regard.
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.8, 0.87), pivot: pivot), .comeCloser)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.2, 0.87), pivot: pivot), .moveBack)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.42, 0.3), pivot: pivot), .lookHigher)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.42, 1.4), pivot: pivot), .lookLower)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.8, 0.3), pivot: pivot), .comeCloser)
+        // Tout se mesure depuis le milieu de l'objet, où qu'il soit.
+        let ahead = SIMD3<Float>(0, 0, 0.05)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: usual + ahead, pivot: ahead), .ideal)
+        // Un œil sans valeur ne compte pas.
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: SIMD3<Float>(.nan, 0.3, 0.3), pivot: pivot), .ideal)
+        XCTAssertNil(PoseCoach.advice(degrees: nil, eye: SIMD3<Float>(.nan, 0.3, 0.3), pivot: pivot))
+
+        // Au bord d'une plage, le conseil ne clignote pas : une position jugée bonne le reste un peu au-delà.
+        XCTAssertEqual(PoseCoach.advice(degrees: 102, eye: usual, pivot: pivot, last: .ideal), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: 102, eye: usual, pivot: pivot, last: .closeMore), .closeMore)
+        XCTAssertEqual(PoseCoach.advice(degrees: 102, eye: usual, pivot: pivot), .closeMore)
+        XCTAssertEqual(PoseCoach.advice(degrees: 104, eye: usual, pivot: pivot, last: .ideal), .closeMore)
+        XCTAssertEqual(PoseCoach.advice(degrees: 80, eye: usual, pivot: pivot, last: .ideal), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.65, 0.87), pivot: pivot, last: .ideal), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.65, 0.87), pivot: pivot, last: .comeCloser), .comeCloser)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.42, 0.45), pivot: pivot, last: .ideal), .ideal)
+        XCTAssertEqual(PoseCoach.advice(degrees: 90, eye: eye(0.42, 0.45), pivot: pivot, last: .lookHigher), .lookHigher)
+
+        // Chaque conseil a ses mots.
+        let all: [PoseAdvice] = [.openMore, .closeMore, .comeCloser, .moveBack, .lookHigher, .lookLower, .ideal]
+        XCTAssertEqual(Set(all.map { $0.text }).count, all.count)
+        for advice in all { XCTAssertFalse(advice.text.isEmpty) }
+
+        // Le conseil du moment ne prévient que lorsqu'il change.
+        let readout = PoseReadout()
+        var told = 0
+        let watch = readout.objectWillChange.sink { told += 1 }
+        readout.set(.ideal)
+        readout.set(.ideal)
+        readout.set(.closeMore)
+        readout.set(nil)
+        XCTAssertEqual(told, 3)
+        XCTAssertNil(readout.advice)
+        watch.cancel()
+
+        // Le petit cadran : la moitié relevée est debout à 90°, couchée vers l'arrière à 180°, rabattue à 0°.
+        let hinge = CGPoint(x: 10, y: 12)
+        let up = HingeGauge.tip(degrees: 90, pivot: hinge, length: 10)
+        XCTAssertEqual(up.x, 10, accuracy: 1e-6)
+        XCTAssertEqual(up.y, 2, accuracy: 1e-6)
+        XCTAssertEqual(HingeGauge.tip(degrees: 180, pivot: hinge, length: 10).x, 0, accuracy: 1e-6)
+        XCTAssertEqual(HingeGauge.tip(degrees: 0, pivot: hinge, length: 10).x, 20, accuracy: 1e-6)
+        XCTAssertLessThan(HingeGauge.tip(degrees: 120, pivot: hinge, length: 10).x, 10)
+        XCTAssertEqual(HingeGauge.tip(degrees: 400, pivot: hinge, length: 10).x, 0, accuracy: 1e-6)
+        let box = CGRect(x: 0, y: 0, width: 20, height: 13)
+        for degrees in [40, 90, 118, 150] {
+            XCTAssertTrue(box.insetBy(dx: -0.01, dy: -0.01).contains(HingeGauge(degrees: degrees).path(in: box).boundingRect))
+        }
     }
 
     // MARK: Les objets
@@ -411,8 +745,13 @@ final class CornerTests: XCTestCase {
         _ = engine.prepare(at: 10.7)
         XCTAssertEqual(stand.eulerAngles.y, 1.2, accuracy: 1e-5)
 
-        // Devant la mire de réglage, qui ne tourne pas, le demi-cercle n'est pas montré ; il revient avec un objet.
-        let ring = { engine.scenes.room.node.childNodes.first?.childNodes.last }
+        // L'anneau de lumière tourne avec l'objet.
+        let ring = { () -> SCNNode? in
+            let parts = engine.scenes.room.node.childNodes.first?.childNodes ?? []
+            return parts.count > 3 ? parts[3] : nil
+        }
+        XCTAssertEqual(ring()?.simdEulerAngles.y ?? 0, 1.2, accuracy: 1e-5)
+        // Devant la mire de réglage, qui ne tourne pas, il n'est pas montré ; il revient avec un objet.
         XCTAssertEqual(ring()?.isHidden, false)
         engine.show(Gallery.build(Gallery.grid), reflection: Gallery.build(Gallery.grid).asReflection())
         _ = engine.prepare(at: 10.8)
@@ -433,17 +772,27 @@ final class CornerTests: XCTestCase {
         }
         let folded = state(95)
         XCTAssertTrue(folded.holographic)
-        // Ce qui se touche est sur la moitié relevée ; la scène garde les deux moitiés.
+        // La barre de commandes est sur la moitié à plat, le réglage du pli sur la moitié relevée, rien sur le
+        // pli ; la scène garde les deux moitiés.
         let plan = SpatialLayoutEngine.plan(surface: surface, state: folded)
         XCTAssertEqual(plan.gate, .none)
         XCTAssertEqual(plan.controls, CGRect(x: 0, y: 0, width: 669, height: 455.5))
+        XCTAssertEqual(plan.deck, CGRect(x: 0, y: 495.5, width: 669, height: 455.5))
         XCTAssertEqual(plan.stage, CGRect(x: 0, y: 0, width: 669, height: 951))
+        if let band = plan.band { XCTAssertFalse(plan.deck.intersects(band)) }
+        // Les marges du système sont respectées : la barre ne passe pas sous l'indicateur du bas.
+        var edged = surface
+        edged.safeArea = UIEdgeInsets(top: 24, left: 0, bottom: 21, right: 0)
+        let inset = SpatialLayoutEngine.plan(surface: edged, state: FoldGeometryEngine.state(
+            hinge: FoldableDeviceManager.reading(degrees: 95), surface: edged, panels: duo))
+        XCTAssertEqual(inset.deck, CGRect(x: 0, y: 495.5, width: 669, height: 434.5))
         // Trop ouvert pour que l'objet tienne dans le coin : la scène n'est pas montrée, une consigne la remplace.
         let wide = state(160)
         XCTAssertFalse(wide.holographic)
         let asked = SpatialLayoutEngine.plan(surface: surface, state: wide)
         XCTAssertEqual(asked.gate, .fold)
         XCTAssertEqual(asked.notice, CGRect(x: 0, y: 0, width: 669, height: 455.5))
+        XCTAssertEqual(asked.deck, asked.notice)
     }
 
     func testCornerSettingsHaveDefaultsAndAreKept() throws {

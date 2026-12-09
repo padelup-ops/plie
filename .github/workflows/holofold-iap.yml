@@ -1,4 +1,4 @@
-# DUO-GRAM (dossier holofold) : l'achat intégré « Duo-gram Pro », qui ouvre tous les objets et l'importation de modèles 3D
+# FOLD HOLO (dossier holofold) : l'achat intégré « Fold Holo Pro », qui ouvre tous les objets et l'importation de modèles 3D
 # (textes, prix de base 4,99 $ aux États-Unis, disponibilité, capture pour la vérification). Ne soumet rien à Apple.
 # Depuis une branche de travail (claude/**) : modifier holofold/tools/iap-run.txt ET écrire [achat] dans le message du commit.
 name: Holofold - achat

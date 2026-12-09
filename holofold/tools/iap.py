@@ -1,4 +1,4 @@
-"""Crée l'achat de Duo-gram : « Duo-gram Pro », achat unique (non consommable) à 4,99 $, qui ouvre tous les objets et
+"""Crée l'achat de Fold Holo : « Fold Holo Pro », achat unique (non consommable) à 4,99 $, qui ouvre tous les objets et
 l'importation de modèles 3D. Le prix de base est celui des États-Unis ; Apple en déduit celui des autres pays.
 Peut être relancé sans risque : ce qui existe déjà est conservé et complété. Ne soumet rien à Apple.
 """
@@ -17,16 +17,16 @@ BUNDLE = "com.padelup.holofold"
 PRICE_USD = os.environ.get("PRICE") or "4.99"
 BASE = "USA"
 SCREENSHOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store", "iap-review.png")
-NOTE = ("Duo-gram Pro is the only purchase in the app. The app is free: the welcome screens and the first object (the Earth "
-        "with its Moon) are free. Duo-gram Pro is a one-time, non-consumable purchase that unlocks every other object (the "
+NOTE = ("Fold Holo Pro is the only purchase in the app. The app is free: the welcome screens and the first object (the Earth "
+        "with its Moon) are free. Fold Holo Pro is a one-time, non-consumable purchase that unlocks every other object (the "
         "hologram robot, the Moon, Saturn, Jupiter, Mars, two animated dinosaurs, the rocket, the lighthouse, the astrolabe, "
         "the crystals, the bonsai) and the import of the user's own 3D models (USDZ files). To reach the purchase card: fold "
         "the iPhone Duo at a right angle, tap the screen to show the controls, then tap any object marked with a padlock in "
-        "the row at the bottom, or tap the gear and then \"Duo-gram Pro\". \"Restore purchases\" is on the same card.")
+        "the row at the bottom, or tap the gear and then \"Fold Holo Pro\". \"Restore purchases\" is on the same card.")
 # Nom (30 signes au plus) et description (55 au plus), par langue de l'App Store.
 TEXTS = {
-    "fr-FR": ("Duo-gram Pro", "Tous les objets et l'import de vos modèles 3D"),
-    "en-US": ("Duo-gram Pro", "Every object, plus import of your own 3D models"),
+    "fr-FR": ("Fold Holo Pro", "Tous les objets et l'import de vos modèles 3D"),
+    "en-US": ("Fold Holo Pro", "Every object, plus import of your own 3D models"),
 }
 for same, source in (("fr-CA", "fr-FR"), ("en-GB", "en-US"), ("en-AU", "en-US"), ("en-CA", "en-US")):
     TEXTS[same] = TEXTS[source]
@@ -35,7 +35,7 @@ if os.path.exists(EXTRA):
     for locale, pair in json.load(open(EXTRA, encoding="utf-8")).items():
         TEXTS.setdefault(locale, tuple(pair))
 PRODUCTS = [
-    {"id": "com.padelup.holofold.pro", "name": "Duo-gram Pro", "price": PRICE_USD, "locales": TEXTS, "note": NOTE},
+    {"id": "com.padelup.holofold.pro", "name": "Fold Holo Pro", "price": PRICE_USD, "locales": TEXTS, "note": NOTE},
 ]
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
                     "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
@@ -137,7 +137,7 @@ for prod in PRODUCTS:
         "type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": True},
         "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap_id}},
                           "availableTerritories": {"data": [{"type": "territories", "id": t} for t in territories]}}}}))
-    # Capture pour la vérification d'Apple (la carte Duo-gram Pro)
+    # Capture pour la vérification d'Apple (la carte Fold Holo Pro)
     if os.path.exists(SCREENSHOT):
         shot = call("GET", f"/v2/inAppPurchases/{iap_id}/appStoreReviewScreenshot")
         state = (shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState", {}).get("state")
