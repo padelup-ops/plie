@@ -801,7 +801,7 @@ private struct HoloStage<Content: View>: View {
 }
 
 /// Le faisceau d'un projecteur : étroit en bas, large en haut.
-private struct Beam: Shape {
+private struct Beam: SwiftUI.Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.midX - rect.width * 0.16, y: rect.maxY))
