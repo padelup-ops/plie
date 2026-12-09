@@ -1,0 +1,44 @@
+# FOLDPAD : ajoute un testeur interne déjà présent dans les autres apps de l'équipe (par son prénom) au groupe interne
+# de Foldpad, dès que le build demandé est traité par Apple. L'adresse du testeur n'apparaît jamais dans les journaux.
+# Se lance quand ce fichier ou foldpad/tools/testers.py change sur la branche, ou à la main.
+
+name: Foldpad - testeurs internes
+
+on:
+  push:
+    branches: [main, "claude/iphone-duo-virtual-touchpad-ej2g87"]
+    paths:
+      - ".github/workflows/foldpad-testers.yml"
+      - "foldpad/tools/testers.py"
+  workflow_dispatch:
+    inputs:
+      first_name:
+        description: "Prénom du testeur (déjà testeur interne d'une autre app)"
+        required: false
+        default: "Brett"
+      build:
+        description: "Build à attendre avant de l'ajouter"
+        required: false
+        default: "11"
+
+concurrency:
+  group: foldpad-testers
+  cancel-in-progress: false
+
+jobs:
+  testers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      FIRST_NAME: ${{ inputs.first_name }}
+      BUILD_NUMBER: ${{ inputs.build }}
+      WAIT_MINUTES: "65"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ajouter le testeur quand le build est prêt
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 foldpad/tools/testers.py
