@@ -5,3 +5,4 @@
 2026-12-09  Diagnostic : ce qu'Apple dit de la capture, des textes et de l'état de l'achat.
 2026-12-09  Diagnostic, suite : état de livraison de la capture.
 2026-12-09  Capture de vérification refaite au format 1320×2868 (l'ancienne était refusée pour ses dimensions), nom Fold Holo Pro, note à jour.
+2026-12-09  Relecture de l'état de l'achat après le renvoi de la version.
