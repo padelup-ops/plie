@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Lance l'APK sur l'émulateur « 6,7 pouces à pli horizontal » (un pliable à clapet), pose la charnière à plusieurs
+# angles et capture l'écran à chaque fois. Ce sont des angles imposés à l'émulateur, pas mesurés sur un vrai téléphone.
+# Sortie : le dossier $OUT (captures, journal de l'app, état du pli vu par le système).
+set -u
+OUT=${OUT:-shots}
+APK=${APK:-app/build/outputs/apk/debug/app-debug.apk}
+mkdir -p "$OUT"
+
+adb wait-for-device
+for i in $(seq 1 120); do
+  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break
+  sleep 2
+done
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+adb shell input keyevent 82 || true
+
+adb install -r "$APK"
+adb logcat -c
+
+shoot() { # nom
+  sleep 4
+  adb exec-out screencap -p > "$OUT/$1.png"
+  adb shell dumpsys device_state > "$OUT/$1-device_state.txt" 2>&1 || true
+}
+
+hinge() { # degrés
+  adb emu sensor set hinge-angle0 "$1" || true
+}
+
+hinge 180
+adb shell am start -W -n com.padelup.foldholo/.MainActivity
+shoot ouvert-180
+for a in 120 100 90 75; do
+  hinge "$a"
+  shoot "flex-$a"
+done
+hinge 180
+shoot rouvert-180
+
+adb logcat -d -s FoldHolo:V AndroidRuntime:E > "$OUT/journal.txt" || true
+adb shell dumpsys gfxinfo com.padelup.foldholo > "$OUT/gfxinfo.txt" 2>&1 || true
+ls -la "$OUT"

@@ -3,6 +3,7 @@ package com.padelup.foldholo
 import android.graphics.Color
 import android.opengl.GLSurfaceView
 import android.os.Bundle
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -20,6 +21,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val TAG = "FoldHolo"
+    }
+
     private lateinit var surface: GLSurfaceView
     private lateinit var renderer: CornerRenderer
     private lateinit var status: TextView
@@ -78,6 +83,7 @@ class MainActivity : ComponentActivity() {
 
     /** Une nouvelle mesure du pli : la disposition en mètres, et le pli ramené dans la zone de dessin. */
     private fun apply(r: FoldReading) {
+        if (r != reading) Log.i(TAG, "Pli : $r")
         reading = r
         val layout = r.layout()
         val fold = r.fold
