@@ -13,7 +13,7 @@ final class PrefsModel: ObservableObject {
 
     @Published private(set) var prefs: [String: Any] = PrefsModel.defaults
     @Published private(set) var haptics = true
-    @Published private(set) var wide = false
+    @Published private(set) var wide = true // on with Foldpad Pro unless turned off
     private var saving: Task<Void, Never>?
 
     init() { load() }

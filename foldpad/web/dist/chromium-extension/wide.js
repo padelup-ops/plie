@@ -264,7 +264,8 @@ html[${ATTR}]::-webkit-scrollbar:horizontal{display:none}`;
     const store = api && api.storage && api.storage.local;
     if (!store) return Promise.resolve();
     const got = values => {
-      settings.on = values && values[K_ON] === true; settings.siteOff = Boolean(values && values[K_OFF]);
+      // On with Foldpad Pro unless the person turned it off (in Foldpad's panel or the app).
+      settings.on = !(values && values[K_ON] === false); settings.siteOff = Boolean(values && values[K_OFF]);
       settings.pro = Boolean(values && values.pro === true);
       apply();
     };

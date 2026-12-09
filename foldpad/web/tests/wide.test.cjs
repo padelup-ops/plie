@@ -37,7 +37,7 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_1 like Mac OS X) AppleWebKit/6
   });
   const EDGE = 466 - 84 - 6;
 
-  // 1. On the Duo's front screen, switched off (the default): the page is left exactly as it is.
+  // 1. On the Duo's front screen, switched off (without Foldpad Pro, the default): the page is left exactly as it is.
   let page = await open(DUO);
   let s = await read(page);
   check('detects the front screen of the Duo', s.state.duo === true, JSON.stringify(s.state));
@@ -121,6 +121,25 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_1 like Mac OS X) AppleWebKit/6
     const after = await other.evaluate(() => [document.querySelector('meta[name=viewport]')?.content, document.documentElement.clientWidth, document.documentElement.hasAttribute('data-foldpad-wide'), document.querySelectorAll('[style*="padding-right"],[style*="translate"]').length]);
     check(`untouched on ${name}`, after[0] === before[0] && after[1] === before[1] && !after[2] && after[3] === 0 && other.errors.length === 0, JSON.stringify(after));
     await other.context().close();
+  }
+
+  // 10. In the extension: on as soon as Foldpad Pro is there, unless the person turned it off.
+  for (const [name, stored, wide] of [
+    ['with Pro and nothing chosen: on', { pro: true }, true],
+    ['with Pro, turned off by the person: off', { pro: true, wide: false }, false],
+    ['without Pro: off', {}, false],
+  ]) {
+    const ctx = await browser.newContext({ userAgent: UA, hasTouch: true, isMobile: true, deviceScaleFactor: 3, ...DUO });
+    const p = await ctx.newPage(); p.errors = [];
+    p.on('pageerror', e => p.errors.push(String(e)));
+    await p.addInitScript(values => {
+      globalThis.browser = { storage: { local: { get: () => Promise.resolve(values) }, onChanged: { addListener() {} } }, runtime: { onMessage: { addListener() {} } } };
+    }, stored);
+    await p.addInitScript({ path: path.join(ROOT, 'src/wide.js') });
+    await p.goto(base + '/page.html'); await p.waitForTimeout(500);
+    const got = await p.evaluate(() => [document.documentElement.hasAttribute('data-foldpad-wide'), document.documentElement.clientWidth]);
+    check(`extension ${name}`, got[0] === wide && got[1] === (wide ? 466 : 382) && p.errors.length === 0, JSON.stringify(got) + p.errors.join(' | ').slice(0, 200));
+    await ctx.close();
   }
 
   console.log(results.join('\n')); console.log(failed ? `${failed} FAILED` : 'ALL PASS');

@@ -180,7 +180,7 @@ wideInput.onchange = saveWide;
 wideSiteInput.onchange = saveWide;
 (async () => {
   try { renderWide(await send({ type: 'wide-state' })); }
-  catch { try { const v = await storeGet('wide'); wideInput.checked = !!(v && v.wide); } catch {} }
+  catch { try { const v = await storeGet('wide'); wideInput.checked = !(v && v.wide === false); } catch {} }
 })();
 
 // ── Foldpad Pro ───────────────────────────────────────────────────────────
