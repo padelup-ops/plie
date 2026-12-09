@@ -5,9 +5,11 @@ import simd
 
 // MARK: - La pièce
 
-/// La pièce derrière la vitre : un sol, un fond, un plafond et deux murs dont l'ouverture tombe exactement sur les
-/// bords de l'écran. Son origine est au niveau du sol, au milieu du bas de l'ouverture ; z négatif s'enfonce dans la
-/// pièce, z positif vient vers le spectateur (sur l'iPhone Duo plié, c'est la moitié posée à plat).
+/// Ce qui entoure l'objet. Sur l'iPhone Duo plié en équerre : un semis de points posé sur les deux moitiés de
+/// l'écran, l'objet debout sur la moitié à plat. L'origine est au milieu de la charnière ; z négatif passe
+/// derrière la moitié relevée, z positif vient vers le spectateur (la moitié posée à plat).
+/// Derrière un écran qui n'est pas plié, le moteur sait encore construire une pièce en retrait (un sol, un fond,
+/// un plafond et deux murs) ; l'app ne la montre plus : elle ne sert qu'aux vérifications de géométrie.
 final class Room {
     struct Key: Equatable {
         var layout: Layout
@@ -17,9 +19,7 @@ final class Room {
         var advance: Float = 0
         /// Le rayon du socle, en hauteurs d'objet : assez large pour l'objet exposé et pour son reflet.
         var spread: Float = Exhibit.footprint
-        /// Écran plié : le décor est un semis de points posé sur les deux moitiés (et non une pièce en retrait).
-        var dots = false
-        /// Dans le coin à points : le grossissement de l'objet choisi par le spectateur.
+        /// Dans le coin : le grossissement de l'objet choisi par le spectateur.
         var zoom: Float = 1
     }
 
@@ -59,30 +59,23 @@ final class Room {
     }()
     private let backSkin = Mat.solid(0x0B0D12, rough: 0.85)
 
-    // Le coin à points. Les points sont dessinés dans le plan même des deux moitiés de l'écran : ils ne bougent
-    // pas quand la tête bouge, et donnent à l'œil la surface réelle de l'appareil. L'objet se détache devant eux.
-    /// La moitié relevée : du noir pur et des points. Elle est dessinée en premier et ne cache rien : ce qui
-    /// passerait derrière elle (le bout d'une queue) reste visible au lieu d'être coupé net.
-    private let dotWall: SCNMaterial = {
+    // Le coin. Les points sont dessinés dans le plan même des deux moitiés de l'écran : ils ne bougent pas quand
+    // la tête bouge, et donnent à l'œil la surface réelle de l'appareil. L'objet se détache devant eux.
+    /// Le semis des deux moitiés : du noir pur et des points. La même matière sert en haut et en bas, sans
+    /// éclairage : les deux moitiés ont exactement la même couleur. Elle est dessinée en premier et ne cache
+    /// rien : ce qui passe derrière la moitié relevée (le bout d'une queue) reste visible au lieu d'être coupé.
+    private let dotSkin: SCNMaterial = {
         let m = Mat.black
         Room.sow(m)
         m.writesToDepthBuffer = false
         m.readsFromDepthBuffer = false
         return m
     }()
-    /// La moitié à plat : une surface mate qui reçoit l'ombre de l'objet et un peu de sa lumière. Elle est à demi
-    /// transparente sur le fond noir : elle reste sombre, presque autant que la moitié relevée.
-    private let dotFloor: SCNMaterial = {
-        let m = Mat.solid(0x0C0D10, rough: 0.85)
-        m.transparency = 0.34
-        return m
-    }()
-    /// Les points de la moitié à plat, ajoutés par-dessus : ni l'ombre ni la lumière de l'objet ne les changent,
-    /// ils ont le même éclat que ceux de la moitié relevée.
-    private let dotSheet: SCNMaterial = {
-        let m = Mat.black
-        Room.sow(m)
-        m.blendMode = .add
+    /// L'ombre de l'objet sur la moitié à plat : une surface qui ne montre rien d'autre que l'ombre portée. Là
+    /// où il n'y a pas d'ombre elle est invisible, et le noir reste le même noir que sur la moitié relevée.
+    private let shadowSkin: SCNMaterial = {
+        let m = SCNMaterial()
+        m.lightingModel = .shadowOnly
         m.writesToDepthBuffer = false
         m.readsFromDepthBuffer = false
         return m
@@ -166,47 +159,41 @@ final class Room {
         neon.emission.contents = color
     }
 
-    /// Vrai quand la pièce construite est le coin à points.
+    /// Vrai quand ce qui est construit est le coin de l'écran plié, avec son semis de points.
     private(set) var dotted = false
-    /// La catégorie d'éclairage de la moitié à plat du coin à points : les lampes que l'objet porte ne
-    /// l'éclairent pas (elle reste sombre, comme la moitié relevée) ; le projecteur, lui, y porte l'ombre.
-    static let groundCategory = 1 << 5
-    /// Le demi-cercle du coin à points, quand il existe.
+    /// Le demi-cercle du coin, quand il existe.
     private var dial: SCNNode?
 
     func build(_ k: Key) {
         shell.childNodes.forEach { $0.removeFromParentNode() }
         dial = nil
-        dotted = k.layout.corner && k.dots
-        // Dans le coin à points, pas de reflet (le sol est une surface mate) ni de poussières (elles se
-        // confondraient avec les points).
+        dotted = k.layout.corner
+        // Dans le coin, pas de reflet (il n'y a pas de sol brillant) ni de poussières (elles se confondraient
+        // avec les points).
         mirror.isHidden = dotted
         for mote in motes { mote.node.isHidden = dotted }
         if dotted {
             buildDotted(k)
             return
         }
-        let corner = k.layout.corner
         let f = max(0, min(k.frame, k.layout.width * 0.2))
         let W = k.layout.width, half = W / 2 - f
-        // Dans le coin, on regarde de haut : un fond trop lointain ne se verrait jamais.
-        let D = corner ? k.depth * 0.4 : k.depth
-        let F = corner ? k.layout.floorDepth - f : 0
-        let top = k.layout.wallHeight - (corner ? f : 2 * f)
+        let D = k.depth
+        let top = k.layout.wallHeight - 2 * f
         let s = sin(k.layout.lift), c = cos(k.layout.lift)
         let ceiling = top * s, zTop = -top * c
-        node.simdPosition = SIMD3<Float>(0, corner ? 0 : f, 0)
+        node.simdPosition = SIMD3<Float>(0, f, 0)
 
         func add(_ geometry: SCNGeometry, _ material: SCNMaterial) {
             let n = part(geometry, material, in: shell)
             n.castsShadow = false
         }
         func p(_ x: Float, _ y: Float, _ z: Float) -> SIMD3<Float> { SIMD3<Float>(x, y, z) }
-        /// Un point de l'écran relevé : `u` vers la droite, `v` le long de l'écran depuis la pliure.
+        /// Un point de l'écran : `u` vers la droite, `v` le long de l'écran depuis son bord du bas.
         func onWall(_ u: Float, _ v: Float) -> SIMD3<Float> { SIMD3<Float>(u, v * s, -v * c) }
 
         // La pièce.
-        add(Shape.quad(p(-half, 0, F), p(half, 0, F), p(half, 0, -D), p(-half, 0, -D)), floorSkin)
+        add(Shape.quad(p(-half, 0, 0), p(half, 0, 0), p(half, 0, -D), p(-half, 0, -D)), floorSkin)
         add(Shape.quad(p(-half, 0, -D), p(half, 0, -D), p(half, ceiling, -D), p(-half, ceiling, -D)), backSkin)
         add(Shape.quad(p(-half, ceiling, -D), p(half, ceiling, -D), p(half, ceiling, zTop), p(-half, ceiling, zTop)), wallSkin)
         add(Shape.quad(p(-half, 0, 0), p(-half, 0, -D), p(-half, ceiling, -D), p(-half, ceiling, zTop)), wallSkin)
@@ -216,44 +203,28 @@ final class Room {
         // bord du téléphone. Sans lui, un objet coupé net par le bord de l'écran trahit l'illusion.
         if f > 0.0002 {
             let black = Mat.black
-            let low: Float = corner ? 0 : -f, high = top + f
+            let low: Float = -f, high = top + f
             add(Shape.quad(onWall(-W / 2, low), onWall(-half, low), onWall(-half, high), onWall(-W / 2, high)), black)
             add(Shape.quad(onWall(half, low), onWall(W / 2, low), onWall(W / 2, high), onWall(half, high)), black)
             add(Shape.quad(onWall(-half, top), onWall(half, top), onWall(half, high), onWall(-half, high)), black)
-            if corner {
-                let edge = k.layout.floorDepth
-                add(Shape.quad(p(-W / 2, 0, edge), p(-half, 0, edge), p(-half, 0, 0), p(-W / 2, 0, 0)), black)
-                add(Shape.quad(p(half, 0, edge), p(W / 2, 0, edge), p(W / 2, 0, 0), p(half, 0, 0)), black)
-                add(Shape.quad(p(-half, 0, edge), p(half, 0, edge), p(half, 0, F), p(-half, 0, F)), black)
-            } else {
-                add(Shape.quad(onWall(-half, low), onWall(half, low), onWall(half, 0), onWall(-half, 0)), black)
-            }
+            add(Shape.quad(onWall(-half, low), onWall(half, low), onWall(half, 0), onWall(-half, 0)), black)
         }
 
-        // L'objet : dans le coin, il tient debout sur la moitié à plat, devant la moitié relevée. Derrière une vitre
-        // seule, il est juste derrière elle et la dépasse un peu, au milieu, loin des bords ; un socle le monte à
-        // hauteur du regard, comme dans une vitrine.
-        var plinth: Float = 0
-        // Sa taille : celle que la fenêtre choisit, ou celle qui est imposée pour qu'il garde la même taille réelle
-        // d'un écran à l'autre (appareil pliable).
+        // L'objet : juste derrière la vitre, qu'il dépasse un peu, au milieu, loin des bords ; un socle le monte à
+        // hauteur du regard. Sa taille : celle que la fenêtre choisit, ou celle qui est imposée pour qu'il garde
+        // la même taille réelle d'un écran à l'autre (appareil pliable).
         size = k.layout.resolvedObjectSize(frame: k.frame)
-        if corner {
-            // Avancé ou reculé, il reste sur la moitié posée à plat.
-            let room = max(0, k.layout.floorDepth * 0.5 - size * 0.45)
-            stand.simdPosition = p(0, 0, k.layout.floorDepth * 0.5 + max(-room, min(room, k.advance)))
-        } else {
-            plinth = max(0, top * 0.42 - size * 0.5)
-            if plinth < 0.004 { plinth = 0 }
-            // Avancé, il sort de l'écran ; reculé, il s'enfonce dans la pièce sans toucher le fond.
-            let back = max(0, D - size * 0.9)
-            stand.simdPosition = p(0, plinth, -size * 0.25 + max(-back, min(0.06, k.advance)))
-        }
+        var plinth = max(0, top * 0.42 - size * 0.5)
+        if plinth < 0.004 { plinth = 0 }
+        // Avancé, il sort de l'écran ; reculé, il s'enfonce dans la pièce sans toucher le fond.
+        let back = max(0, D - size * 0.9)
+        stand.simdPosition = p(0, plinth, -size * 0.25 + max(-back, min(0.06, k.advance)))
         stand.scale = SCNVector3(size, size, size)
         // Le reflet : le même objet, tête en bas, sous la surface qui le porte.
         mirror.simdPosition = p(0, plinth, 0)
         mirrorStand.simdPosition = p(stand.simdPosition.x, 0, stand.simdPosition.z)
         mirrorStand.scale = stand.scale
-        pivot = stand.simdPosition + p(0, size * 0.45, 0)
+        pivot = stand.simdPosition + p(0, size * Layout.cornerPivot, 0)
         if plinth > 0 {
             // Un objet plus large que les autres a un socle plus large, qui s'arrête avant les murs.
             let usual = size * Exhibit.footprint
@@ -282,9 +253,9 @@ final class Room {
                 n.castsShadow = false
             }
         }
-        let hoop = SCNTorus(ringRadius: CGFloat(corner ? min(half * 0.8, ceiling * 0.3) : min(half * 0.9, size * 0.85)), pipeRadius: 0.0011)
+        let hoop = SCNTorus(ringRadius: CGFloat(min(half * 0.9, size * 0.85)), pipeRadius: 0.0011)
         hoop.ringSegmentCount = 96
-        let hoopNode = part(hoop, neon, at: p(0, corner ? ceiling * 0.36 : plinth + size * 0.5, -D + 0.003), in: shell)
+        let hoopNode = part(hoop, neon, at: p(0, plinth + size * 0.5, -D + 0.003), in: shell)
         hoopNode.eulerAngles.x = Float.pi / 2
         hoopNode.castsShadow = false
         let line = SCNBox(width: CGFloat(half * 2), height: 0.0008, length: 0.0008, chamferRadius: 0)
@@ -301,8 +272,7 @@ final class Room {
         key.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: simd_normalize(aim - from))
         if let spot = key.light {
             let far = simd_length(aim - from)
-            let reach = corner ? half * 0.98 : half * 1.05
-            let wide = 2 * atan(reach / height) * 180 / Float.pi
+            let wide = 2 * atan(half * 1.05 / height) * 180 / Float.pi
             spot.spotOuterAngle = CGFloat(wide)
             spot.spotInnerAngle = CGFloat(wide * 0.4)
             // Sa puissance : une lampe éclaire en raison inverse du carré de la distance, et un faisceau étroit
@@ -314,15 +284,15 @@ final class Room {
         }
 
         // Les poussières se répartissent dans tout le volume.
-        let front = corner ? k.layout.floorDepth * 0.7 : -0.004
         for i in motes.indices {
             let h = motes[i].home
-            motes[i].node.simdPosition = p((h.x - 0.5) * half * 1.8, 0.004 + h.y * ceiling * 0.9, -D * 0.9 + h.z * (front + D * 0.9))
+            motes[i].node.simdPosition = p((h.x - 0.5) * half * 1.8, 0.004 + h.y * ceiling * 0.9, -D * 0.9 + h.z * (D * 0.9 - 0.004))
         }
     }
 
-    /// Le coin à points : la moitié relevée et la moitié à plat portent le même semis, l'objet est posé sur la
-    /// moitié à plat et remplit le coin, un demi-cercle gradué l'entoure par devant.
+    /// Le coin : la moitié relevée et la moitié à plat portent le même semis sur le même noir, l'objet est posé
+    /// sur la moitié à plat, à cheval sur le pli vu du point de vue par défaut, et un demi-cercle gradué
+    /// l'entoure par devant.
     private func buildDotted(_ k: Key) {
         let W = k.layout.width, F = k.layout.floorDepth, H = k.layout.wallHeight
         let s = sin(k.layout.lift), c = cos(k.layout.lift)
@@ -334,18 +304,17 @@ final class Room {
         // Les deux moitiés. Les rangées de points partent de la charnière des deux côtés : le semis est le même
         // au-dessus et au-dessous du pli, et aucune rangée ne tombe dessus.
         let tiles = 1 / plan.pitch
-        let wall = part(Shape.quad(onWall(-W / 2, 0), onWall(W / 2, 0), onWall(W / 2, H), onWall(-W / 2, H), tiles: tiles), dotWall, in: shell)
+        func ground() -> SCNGeometry { Shape.quad(p(W / 2, 0, 0), p(-W / 2, 0, 0), p(-W / 2, 0, F), p(W / 2, 0, F), tiles: tiles) }
+        let wall = part(Shape.quad(onWall(-W / 2, 0), onWall(W / 2, 0), onWall(W / 2, H), onWall(-W / 2, H), tiles: tiles), dotSkin, in: shell)
         wall.castsShadow = false
         wall.renderingOrder = -20
-        // La moitié à plat est dessinée avant l'objet, ses points juste après elle : l'objet passe devant.
-        func ground() -> SCNGeometry { Shape.quad(p(W / 2, 0, 0), p(-W / 2, 0, 0), p(-W / 2, 0, F), p(W / 2, 0, F), tiles: tiles) }
-        let floor = part(ground(), dotFloor, in: shell)
-        floor.castsShadow = false
-        floor.renderingOrder = -15
-        floor.categoryBitMask = Room.groundCategory
-        let sheet = part(ground(), dotSheet, in: shell)
+        let sheet = part(ground(), dotSkin, in: shell)
         sheet.castsShadow = false
-        sheet.renderingOrder = -14
+        sheet.renderingOrder = -19
+        // L'ombre de l'objet, par-dessus les points de la moitié à plat et avant l'objet.
+        let shade = part(ground(), shadowSkin, at: p(0, 0.0001, 0), in: shell)
+        shade.castsShadow = false
+        shade.renderingOrder = -18
 
         // L'objet.
         size = plan.size
@@ -354,7 +323,7 @@ final class Room {
         mirror.simdPosition = p(0, 0, 0)
         mirrorStand.simdPosition = stand.simdPosition
         mirrorStand.scale = stand.scale
-        pivot = stand.simdPosition + p(0, size * 0.45, 0)
+        pivot = stand.simdPosition + p(0, size * Layout.cornerPivot, 0)
 
         // Le demi-cercle : un grand trait tous les 30°, et ses graduations tournent avec l'objet.
         let step = CornerShow.tick * Float.pi / 180
@@ -428,6 +397,8 @@ final class StageView: UIView {
     private var stereoView: MTKView?
     private var renderer: SpatialDepthRenderer?
     private var stereoFailed = false
+    /// Faux : la scène n'est pas montrée (l'appareil n'est pas plié en équerre) et rien n'est dessiné.
+    private var live = true
     private static let hasMetal = MTLCreateSystemDefaultDevice() != nil
 
     init(stage: SpatialDepthEngine) {
@@ -508,12 +479,12 @@ final class StageView: UIView {
         floorView.frame = zones.lower ?? CGRect(x: 0, y: bounds.height, width: bounds.width, height: 0)
         CATransaction.commit()
         // Une seule des deux familles de vues dessine à la fois.
-        wallView.isHidden = stereo
-        floorView.isHidden = stereo || !folded
-        wallView.isPlaying = !stereo
-        floorView.isPlaying = !stereo && folded
-        wallView.rendersContinuously = !stereo
-        floorView.rendersContinuously = !stereo && folded
+        wallView.isHidden = stereo || !live
+        floorView.isHidden = stereo || !folded || !live
+        wallView.isPlaying = !stereo && live
+        floorView.isPlaying = !stereo && folded && live
+        wallView.rendersContinuously = !stereo && live
+        floorView.rendersContinuously = !stereo && folded && live
         if let stereoView, let renderer {
             if stereo {
                 // Un point d'image de l'écran par point d'image dessiné, quel que soit le zoom d'affichage.
@@ -523,10 +494,17 @@ final class StageView: UIView {
                 renderer.options = new
                 renderer.split = now
             }
-            stereoView.isPaused = !stereo
-            stereoView.isHidden = !stereo
+            stereoView.isPaused = !stereo || !live
+            stereoView.isHidden = !stereo || !live
         }
         return stereo == new.mode.isStereo
+    }
+
+    /// Montre la scène et la dessine, ou la cache et arrête de la dessiner.
+    func setLive(_ new: Bool) {
+        guard new != live else { return }
+        live = new
+        arrange(split: split, options: options)
     }
 
     /// La cadence de dessin, en images par seconde. `scale` : la part de la résolution gardée par le rendu en deux images.

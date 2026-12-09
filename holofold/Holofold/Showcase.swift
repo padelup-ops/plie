@@ -18,21 +18,15 @@ final class Showcase: ObservableObject {
     @Published private(set) var mode: HeadTrackingEngine.Mode = .none
     @Published private(set) var seen = false
     @Published private(set) var state = TrackingState.unavailable
-    /// Vrai sur un iPhone Duo à moitié plié : l'objet est dans le coin.
+    /// Vrai sur un iPhone Duo plié en équerre : l'objet est dans le coin, à cheval sur le pli, avec le demi-cercle,
+    /// le curseur de taille et l'angle de la charnière.
     @Published private(set) var corner = false
     @Published private(set) var asleep = false
-    /// Le point de vue est fixé à la main, pour filmer : la caméra ne suit plus personne.
-    @Published var filming = false {
-        didSet { if oldValue != filming { applyViewpoint(reset: true) } }
-    }
-    @Published private(set) var viewpoint = Viewpoint()
     @Published private(set) var pointsPerMeter: Float = 6040
     /// Le mode de rendu réellement utilisé, et pourquoi ce n'est pas celui demandé s'il a fallu en changer.
     @Published private(set) var renderMode = RenderMode.dynamic
     @Published private(set) var modeNote: String?
     @Published private(set) var geometry = ScreenGeometry()
-    /// Le panneau de diagnostic est-il affiché par-dessus la scène ?
-    @Published private(set) var showsDiagnostics = false
     /// L'état de l'appareil pliable. Il ne change que par paliers (autre écran, autre posture), jamais à chaque
     /// degré de la charnière : l'interface ne se redessine pas pendant qu'on plie.
     @Published private(set) var fold = FoldState()
@@ -40,9 +34,6 @@ final class Showcase: ObservableObject {
     @Published private(set) var displayLine = ""
     /// De quel côté du pli est l'objectif qui suit le visage, et d'où on le tient.
     @Published private(set) var lens = LensPlacement()
-    /// Vrai quand l'objet est dans le coin et que le décor est le semis de points : le demi-cercle, le curseur
-    /// de taille et l'angle de la charnière sont proposés.
-    @Published private(set) var dotted = false
     /// L'angle de la charnière, pour l'afficher. À part : il change à chaque degré, et seul son petit cartouche
     /// se redessine alors.
     let readout = CornerReadout()
@@ -61,11 +52,11 @@ final class Showcase: ObservableObject {
     private var lastTouch = CACurrentMediaTime()
     private var timer: Timer?
     private var debugView: Viewpoint?
-    private var debugMode: Int?
     private var debugScript: String?
-    private var debugDiagnostics = false
-    private var debugDecor: Int?
     private var debugZoom: Float?
+    /// Faux : la scène est cachée derrière une consigne (appareil fermé, ouvert à plat ou tenu autrement) ; rien
+    /// n'est dessiné et la caméra est éteinte.
+    private var live = true
     /// Le coin tel qu'il est disposé, pour retrouver le demi-cercle sous le doigt.
     private var cornerLayout: Layout?
     private var cornerSplit: CGFloat = 0.5
@@ -112,23 +103,19 @@ final class Showcase: ObservableObject {
         cameras.onChange = { [weak self] choice in self?.tracker.camera = choice }
         #if DEBUG
         // Pour les captures d'écran : « -fold 95 » plie l'écran, « -view 20,50,42 » fixe le point de vue (tour et
-        // hauteur en degrés, distance en centimètres), « -mode 2 » choisit le mode de rendu, « -sim sway » rejoue un
-        // visage simulé, « -diag 1 » montre le diagnostic, « -clock 2.9 » fige l'objet exposé tel qu'il est 2,9 s
-        // après son arrivée (un animal en plein mouvement), « -spin 40 » le tourne de 40° et l'y laisse,
-        // « -decor 1 » remet la pièce en retrait sur l'écran plié, « -zoom 1.4 » grossit l'objet dans le coin.
+        // hauteur en degrés, distance en centimètres), « -sim sway » rejoue un visage simulé, « -clock 2.9 » fige
+        // l'objet exposé tel qu'il est 2,9 s après son arrivée (un animal en plein mouvement), « -spin 40 » le
+        // tourne de 40° et l'y laisse, « -zoom 1.4 » le grossit.
         let defaults = UserDefaults.standard
         if let clock = defaults.string(forKey: "clock").flatMap({ Float($0) }) { engine.set(clock: clock) }
         if let spin = defaults.string(forKey: "spin").flatMap({ Float($0) }) { engine.set(heading: spin * .pi / 180) }
-        debugDecor = defaults.string(forKey: "decor").flatMap { Int($0) }
         debugZoom = defaults.string(forKey: "zoom").flatMap { Float($0) }
         if let fold = defaults.string(forKey: "fold").flatMap({ Double($0) }) { device.force(degrees: fold) }
         if let parts = defaults.string(forKey: "view")?.split(separator: ",").compactMap({ Float($0) }), parts.count == 3 {
             debugView = Viewpoint(turn: parts[0] * .pi / 180, rise: parts[1] * .pi / 180, distance: parts[2] / 100)
             engine.set(viewpoint: debugView)
         }
-        debugMode = defaults.string(forKey: "mode").flatMap { Int($0) }
         debugScript = defaults.string(forKey: "sim")
-        debugDiagnostics = defaults.string(forKey: "diag") == "1"
         #endif
     }
 
@@ -174,7 +161,7 @@ final class Showcase: ObservableObject {
         transitions.recover(now: now, wanted: tuning.tracking && tracker.simulation == nil,
                             cameraLess: mode == .tilt || mode == .none)
         let watching = mode == .face || mode == .camera
-        let quiet = watching && !seen && !filming && now - lastSeen > 45 && now - lastTouch > 45
+        let quiet = watching && !seen && now - lastSeen > 45 && now - lastTouch > 45
         // L'écran n'annonce plus la même cadence qu'au dernier réglage (autre écran, ou écran qui vient de
         // s'allumer) : le réglage est refait.
         if let told = view?.window?.windowScene?.screen.maximumFramesPerSecond, told != pacedRate, quiet == asleep { pace() }
@@ -219,13 +206,14 @@ final class Showcase: ObservableObject {
 
     func apply(_ new: Tuning, relayout again: Bool = true) {
         var wanted = new
-        if let debugMode { wanted.mode = debugMode }
-        if let debugScript { wanted.simulation = debugScript }
-        if debugDiagnostics { wanted.diagnostics = true }
-        if let debugDecor { wanted.cornerDecor = debugDecor }
+        // L'app ne propose plus que la perspective qui suit le regard, sur l'écran plié : des réglages gardés
+        // d'une version plus ancienne (deux images, diagnostic, visage simulé) ne sont pas repris.
+        wanted.mode = RenderMode.dynamic.rawValue
+        wanted.dynamic = true
+        wanted.diagnostics = false
+        wanted.simulation = debugScript ?? ""
         if let debugZoom { wanted.cornerZoom = debugZoom }
         tuning = wanted
-        if showsDiagnostics != wanted.diagnostics { showsDiagnostics = wanted.diagnostics }
         engine.set(tuning: wanted)
         SoundBoard.shared.muted = !wanted.sound
         tracker.smoothing = wanted.smoothing
@@ -237,7 +225,7 @@ final class Showcase: ObservableObject {
         if again { relayout() }
     }
 
-    /// Montre un objet. Il est construit en double : le vrai, et son reflet dans le sol.
+    /// Montre un objet. Dans le coin il n'y a pas de sol brillant : aucun reflet n'est construit.
     func show(_ id: String) {
         shown = id
         // L'objet précédent se tait tout de suite : sa voix ne déborde pas sur le suivant. Les sons du nouveau
@@ -247,17 +235,23 @@ final class Showcase: ObservableObject {
         let object = Gallery.build(id)
         shownSpread = object.spread
         shownStill = object.still
-        engine.show(object, reflection: Gallery.build(id).asReflection())
+        engine.show(object, reflection: Exhibit().asReflection())
     }
 
-    // MARK: Le coin à points
+    /// Montre la scène et la dessine, ou la cache (une consigne prend sa place) et arrête de la dessiner.
+    func present(_ shown: Bool) {
+        live = shown
+        view?.setLive(shown)
+    }
 
-    /// Le décor voulu pour l'écran plié est-il le semis de points ?
-    var wantsDots: Bool { tuning.cornerDecor == 0 }
+    /// La scène est-elle montrée ?
+    var presenting: Bool { live }
+
+    // MARK: Le demi-cercle
 
     /// Le demi-cercle tel qu'il est à l'écran en ce moment, dans les points de la vue qui montre la scène.
     func cornerDial() -> CornerDial? {
-        guard dotted, !shownStill, let layout = cornerLayout, let view, view.bounds.width > 1, view.bounds.height > 1 else { return nil }
+        guard corner, !shownStill, let layout = cornerLayout, let view, view.bounds.width > 1, view.bounds.height > 1 else { return nil }
         let plan = layout.cornerShow(spread: shownSpread, zoom: tuning.cornerZoom,
                                      advance: DepthControls(tuning: tuning).convergenceShift)
         return CornerDial(show: plan, width: view.bounds.width, foldY: view.bounds.height * cornerSplit,
@@ -267,7 +261,7 @@ final class Showcase: ObservableObject {
 
     /// Le doigt se pose-t-il sur le demi-cercle ?
     func dialGrabs(_ point: CGPoint) -> Bool {
-        guard !filming, let dial = cornerDial() else { return false }
+        guard let dial = cornerDial() else { return false }
         return dial.grabs(point)
     }
 
@@ -298,80 +292,6 @@ final class Showcase: ObservableObject {
         reading.nativeScale = Float(view.traitCollection.displayScale)
         reading.pad = pad
         return reading
-    }
-
-    /// Ce que cet appareil sait faire, demandé au système à l'instant.
-    func capabilities() -> DeviceCapabilities {
-        var found = DeviceCapabilityManager.probe(reading: view.map { reading(for: $0) } ?? DisplayReading())
-        if device.hinge.present {
-            var line = fold.role.name + " · " + fold.posture.name
-            if let angle = device.angle { line += String(format: " · %.0f°", angle) }
-            if let fold = fold.fold, !fold.measured { line += " · " + T("pli supposé au milieu", "fold assumed in the middle") }
-            found.display = line
-        }
-        if cameras.choice.basis != .none || device.hinge.present {
-            found.camera = cameras.summary
-            if let line = fold.fold, cameras.choice.basis != .none { found.lens = lensLine(axis: line.axis) }
-        }
-        return found
-    }
-
-    /// Où est l'objectif par rapport au pli, et d'où on le tient, en une ligne.
-    private func lensLine(axis: FoldAxis) -> String {
-        let basis: String
-        switch lens.basis {
-        case .system: basis = T("zone signalée par le système", "zone reported by the system")
-        case .device: basis = T("relevé sur un appareil de ce modèle", "observed on a device of this model")
-        case .manual: return T("réglage manuel", "manual setting")
-        }
-        let half: String
-        if axis == .horizontal {
-            half = lens.side < 0 ? T("moitié du haut", "top half") : T("moitié du bas", "bottom half")
-        } else {
-            half = lens.side < 0 ? T("moitié gauche", "left half") : T("moitié droite", "right half")
-        }
-        return half + " · " + basis
-    }
-
-    /// Pour le diagnostic posé sur la scène : l'écran en service, le pli et la caméra du suivi, tels qu'ils sont
-    /// à l'instant.
-    var deviceLines: [String] {
-        var out: [String] = []
-        if device.hinge.present {
-            var line = "ÉCRAN  " + fold.role.name + " · " + fold.posture.name
-            if let angle = device.angle { line += String(format: " · %.0f°", angle) }
-            out.append(line)
-            let window = device.surface.size
-            let turned = view?.window?.windowScene?.effectiveGeometry.interfaceOrientation
-            let held = turned.map { $0.isPortrait ? "portrait" : ($0.isLandscape ? "paysage" : "inconnue") } ?? "?"
-            out.append(String(format: "       fenêtre %.0f × %.0f pt · interface ", Double(window.width), Double(window.height))
-                       + held + " · \(transitions.count) transition(s)")
-            if let f = fold.fold {
-                out.append("       pli " + (f.axis == .horizontal ? "horizontal" : "vertical")
-                           + String(format: " à %.0f pt · ", Double(f.position))
-                           + (f.measured ? "zone du système" : "supposé au milieu")
-                           + (f.active ? " · actif" : " · à plat"))
-            }
-        }
-        out.append("CAMÉRA " + cameras.summary)
-        if fold.fold != nil {
-            let half: String
-            switch (fold.fold?.axis, lens.side) {
-            case (.horizontal?, -1): half = "moitié du haut"
-            case (.horizontal?, 1): half = "moitié du bas"
-            case (.vertical?, -1): half = "moitié gauche"
-            case (.vertical?, 1): half = "moitié droite"
-            default: half = lens.onWall ? "moitié relevée" : "moitié à plat"
-            }
-            let basis: String
-            switch lens.basis {
-            case .system: basis = "zone du système"
-            case .device: basis = "relevé sur ce modèle"
-            case .manual: basis = "réglage manuel"
-            }
-            out.append("       objectif " + half + " · " + basis)
-        }
-        return out
     }
 
     // MARK: Les écrans
@@ -466,9 +386,8 @@ final class Showcase: ObservableObject {
                                                          calibration: MultiDisplayCalibrationEngine.working(tuning), hinge: hinge)
         profile = made
         let line = made.summary
-        // Le coin à points : ce qu'il faut pour retrouver le demi-cercle sous le doigt, et l'angle à afficher
-        // (celui qui sert au dessin, correction du spectateur comprise).
-        let dots = folded && tuning.cornerDecor == 0
+        // Ce qu'il faut pour retrouver le demi-cercle sous le doigt, et l'angle à afficher (celui qui sert au
+        // dessin, correction du spectateur comprise).
         cornerLayout = folded ? layout : nil
         cornerSplit = stage.split ?? 0.5
         let degrees = folded ? hinge.map { Int(FoldGeometryEngine.opening(hinge: $0, trim: tuning.hingeTrim).rounded()) } : nil
@@ -476,54 +395,24 @@ final class Showcase: ObservableObject {
             DispatchQueue.main.async { self.readout.set(degrees) }
         }
         if folded != corner || found != geometry || verdict.mode != renderMode || verdict.reason != modeNote || line != displayLine
-            || placed != lens || dots != dotted {
+            || placed != lens {
             // Hors de la mise en page en cours : l'interface se redessine au tour suivant.
             DispatchQueue.main.async {
-                let changed = self.corner != folded
                 self.corner = folded
-                self.dotted = dots
                 self.geometry = found
                 self.pointsPerMeter = found.pointsPerMeter
                 self.renderMode = verdict.mode
                 self.modeNote = verdict.reason
                 self.displayLine = line
                 self.lens = placed
-                if changed { self.applyViewpoint(reset: true) }
             }
         }
     }
 
-    // MARK: Le point de vue fixe
-
-    private func applyViewpoint(reset: Bool) {
-        if reset {
-            // La place de repos de la caméra virtuelle est celle du profil de l'écran en service.
-            viewpoint = profile?.rest ?? (corner ? Viewpoint(turn: 0, rise: 0.87, distance: 0.42) : Viewpoint(turn: 0, rise: 0, distance: 0.4))
-        }
-        if let debugView {
-            engine.set(viewpoint: debugView)
-        } else {
-            engine.set(viewpoint: filming ? viewpoint : nil)
-        }
-    }
-
-    /// Un glissement du doigt : en tournage, il déplace le point de vue ; sinon il fait tourner l'objet.
-    func drag(dx: Float, dy: Float) {
+    /// Un glissement du doigt hors du demi-cercle : il fait tourner l'objet, avec de l'élan.
+    func drag(dx: Float) {
         wake()
-        guard filming else {
-            engine.turn(by: dx * 0.012)
-            return
-        }
-        viewpoint.turn = max(-1.05, min(1.05, viewpoint.turn - dx * 0.006))
-        let range: ClosedRange<Float> = corner ? 0.2...1.45 : -0.7...0.7
-        viewpoint.rise = max(range.lowerBound, min(range.upperBound, viewpoint.rise + dy * 0.005))
-        applyViewpoint(reset: false)
-    }
-
-    func zoom(to distance: Float) {
-        guard filming else { return }
-        viewpoint.distance = max(0.2, min(1, distance))
-        applyViewpoint(reset: false)
+        engine.turn(by: dx * 0.012)
     }
 }
 
@@ -579,6 +468,7 @@ struct StageHost: UIViewRepresentable {
     func makeUIView(context: Context) -> StageView {
         let view = StageView(stage: show.engine)
         show.view = view
+        view.setLive(show.presenting)
         view.onLayout = { [weak show] _ in show?.relayout() }
         // Les caméras sont cherchées par rapport à cette vue : celle qui regarde le spectateur dépend de l'écran
         // sur lequel elle se trouve.

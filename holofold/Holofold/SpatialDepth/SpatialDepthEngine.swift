@@ -161,7 +161,7 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
     /// Sous le verrou : les réglages traduits pour chaque module.
     private func refresh() {
         controls = DepthControls(tuning: tuning)
-        look = StageLook(dots: tuning.cornerDecor == 0, zoom: tuning.cornerZoom, autoSpin: tuning.autoSpin)
+        look = StageLook(zoom: tuning.cornerZoom, autoSpin: tuning.autoSpin)
         settings = PerspectiveSettings(enabled: tuning.dynamic, sensitivity: controls.perspectiveSensitivity,
                                        tiltTrim: tuning.tiltTrim, cameraOnWall: lensOnWall ?? tuning.cameraOnWall,
                                        dominant: tuning.eye, anchored: tuning.anchored,

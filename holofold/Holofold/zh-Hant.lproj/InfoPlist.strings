@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Veyra";
+"CFBundleDisplayName" = "Duo-gram";
 "NSCameraUsageDescription" = "前鏡頭追蹤您雙眼位置以 3D 繪製場景。影像於裝置分析，絕不錄製、絕不上傳。";
 "NSMotionUsageDescription" = "無相機時，裝置傾斜會移動視點。";

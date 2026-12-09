@@ -24,14 +24,20 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(usual.size, layout.wallHeight, accuracy: 1e-6)
         XCTAssertEqual(usual.size, 0.0788, accuracy: 0.0002)
         XCTAssertGreaterThan(usual.size, FoldGeometryEngine.objectSize(panels: duo) * 1.4)
-        // Il est posé vers le milieu de la moitié à plat, avancé de la moitié de ce qui dépasserait derrière.
-        let middle = layout.floorDepth / 2
-        XCTAssertEqual(usual.standDepth, middle + (Exhibit.footprint * usual.size - middle) / 2, accuracy: 1e-6)
+        // Sa place : vu du point de vue par défaut, le point que l'on regarde sur l'objet tombe sur le pli.
+        // L'objet est à cheval sur les deux moitiés.
+        XCTAssertEqual(usual.standDepth, usual.size * Layout.cornerPivot / tan(Layout.cornerRise), accuracy: 1e-6)
+        XCTAssertEqual(usual.standDepth, 0.0299, accuracy: 0.0003)
+        let pivot = SIMD3<Float>(0, usual.size * Layout.cornerPivot, usual.standDepth)
+        let toEye = SIMD3<Float>(0, sin(Layout.cornerRise), cos(Layout.cornerRise))
+        let onTable = pivot - toEye * (pivot.y / toEye.y)
+        XCTAssertEqual(onTable.z, 0, accuracy: 1e-6, "la droite qui va de l'œil au milieu de l'objet passe par la charnière")
+        XCTAssertGreaterThan(usual.standDepth, 0.3 * usual.size - 1e-6, "ses pieds restent sur la moitié à plat")
 
-        // Un animal plus long : la même taille ici (c'est la hauteur qui borne), placé un peu plus en avant.
+        // Un animal plus long : la même taille ici (c'est la hauteur qui borne), à la même place.
         let long = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0)
         XCTAssertEqual(long.size, usual.size, accuracy: 1e-6)
-        XCTAssertGreaterThan(long.standDepth, usual.standDepth)
+        XCTAssertEqual(long.standDepth, usual.standDepth, accuracy: 1e-6)
         XCTAssertLessThan(long.standDepth + 0.3 * long.size, layout.floorDepth, "ses pieds restent sur l'écran")
 
         // Sur un écran étroit, c'est la largeur qui borne : l'objet tourne sans sortir par les côtés.
@@ -142,7 +148,6 @@ final class CornerTests: XCTestCase {
     func testTheDottedCornerIsBuilt() {
         let room = Room()
         var key = Room.Key(layout: corner(lift: 85), depth: 0.22, frame: 0.003)
-        key.dots = true
         room.build(key)
         XCTAssertTrue(room.dotted)
         let plan = key.layout.cornerShow(spread: Exhibit.footprint, zoom: 1, advance: 0)
@@ -150,12 +155,23 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(room.stand.simdPosition.z, plan.standDepth, accuracy: 1e-6)
         XCTAssertEqual(room.stand.simdPosition.y, 0, accuracy: 1e-7)
         XCTAssertEqual(room.stand.scale.x, plan.size, accuracy: 1e-6)
-        // Les deux moitiés, les points de la moitié à plat et le demi-cercle, rien d'autre ; pas de reflet.
-        XCTAssertEqual(room.node.childNodes.first?.childNodes.count, 4)
-        XCTAssertEqual(room.node.childNodes.first?.childNodes[1].categoryBitMask, Room.groundCategory)
+        XCTAssertEqual(room.pivot.y, plan.size * Layout.cornerPivot, accuracy: 1e-6)
+        // Les deux moitiés, l'ombre sur la moitié à plat et le demi-cercle, rien d'autre ; pas de reflet.
+        let parts = room.node.childNodes.first?.childNodes ?? []
+        XCTAssertEqual(parts.count, 4)
         XCTAssertEqual(room.mirrorStand.parent?.isHidden, true)
+        guard parts.count == 4 else { return }
+        // Les deux moitiés portent la même matière, sans éclairage : exactement le même noir et les mêmes points.
+        let wall = parts[0].geometry?.firstMaterial, sheet = parts[1].geometry?.firstMaterial
+        XCTAssertNotNil(wall)
+        XCTAssertTrue(wall === sheet)
+        XCTAssertEqual(wall?.lightingModel, .constant)
+        XCTAssertEqual(wall?.writesToDepthBuffer, false)
+        // Par-dessus la moitié à plat, une surface qui ne montre que l'ombre de l'objet.
+        XCTAssertEqual(parts[2].geometry?.firstMaterial?.lightingModel, .shadowOnly)
+        for part in parts { XCTAssertFalse(part.castsShadow) }
 
-        // Grossi et plus large : la pièce suit.
+        // Grossi et plus large : le décor suit.
         key.zoom = 1.4
         key.spread = 0.62
         room.build(key)
@@ -163,49 +179,29 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(room.size, big.size, accuracy: 1e-6)
         XCTAssertEqual(room.stand.simdPosition.z, big.standDepth, accuracy: 1e-6)
 
-        // Le même écran avec la pièce en retrait : la taille d'avant, et le reflet revient.
-        key.dots = false
-        room.build(key)
+        // Derrière une vitre seule, il n'y a pas de coin.
+        room.build(Room.Key(layout: Layout(width: 0.07, wallHeight: 0.15, floorDepth: 0, lift: .pi / 2), depth: 0.22, frame: 0.003))
         XCTAssertFalse(room.dotted)
-        XCTAssertEqual(room.size, key.layout.resolvedObjectSize(frame: 0.003), accuracy: 1e-6)
         XCTAssertEqual(room.mirrorStand.parent?.isHidden, false)
-
-        // Derrière une vitre seule, il n'y a pas de coin : le réglage ne change rien.
-        var window = Room.Key(layout: Layout(width: 0.07, wallHeight: 0.15, floorDepth: 0, lift: .pi / 2), depth: 0.22, frame: 0.003)
-        room.build(window)
-        let before = (room.size, room.stand.simdPosition)
-        window.dots = true
-        room.build(window)
-        XCTAssertFalse(room.dotted)
-        XCTAssertEqual(room.size, before.0)
-        XCTAssertEqual(room.stand.simdPosition, before.1)
-        XCTAssertFalse(Room.Key(layout: Layout(), depth: 0.22, frame: 0).dots)
     }
 
-    func testTheEngineShowsTheDottedCornerByDefault() {
+    func testTheEngineShowsTheDottedCorner() {
         let kept = FoldGeometryEngine.objectSize(panels: duo)
         let layout = corner(lift: 85, objectSize: kept)
         let engine = SpatialDepthEngine()
         engine.set(tuning: Tuning())
         engine.set(layout: layout, mount: SIMD2<Float>(0, 0.05), pad: false)
-        engine.show(Gallery.build("planet"), reflection: Gallery.build("planet").asReflection())
+        let object = Gallery.build("planet")
+        engine.show(object, reflection: Exhibit().asReflection())
         let frame = engine.prepare(at: 100)
         XCTAssertTrue(engine.scenes.room.dotted)
-        XCTAssertEqual(engine.scenes.size, layout.cornerShow(spread: Exhibit.footprint, zoom: 1, advance: 0).size, accuracy: 1e-6)
-        // Rien derrière la moitié relevée : le fond de la scène est à la charnière.
-        XCTAssertEqual(frame.depths.upperBound, engine.scenes.room.stand.simdPosition.z + 0.005, accuracy: 1e-6)
-        XCTAssertLessThan(frame.depths.lowerBound, 0)
+        let size = layout.cornerShow(spread: Exhibit.footprint, zoom: 1, advance: 0).size
+        XCTAssertEqual(engine.scenes.size, size, accuracy: 1e-6)
+        // L'objet est à cheval sur le pli : la scène s'étend autant vers le fond que vers l'avant.
+        XCTAssertEqual(frame.depths.upperBound, size * object.reach, accuracy: 1e-6)
+        XCTAssertEqual(frame.depths.lowerBound, -size * object.reach, accuracy: 1e-6)
         XCTAssertTrue(frame.mono.wall.projection.columns.0.x.isFinite)
         XCTAssertNotNil(frame.mono.floor)
-        // La lampe que la planète porte n'éclaire pas la moitié à plat : elle reste sombre.
-        var lamps = 0
-        engine.scenes.room.stand.enumerateHierarchy { node, _ in
-            guard let light = node.light else { return }
-            lamps += 1
-            XCTAssertEqual(light.categoryBitMask & Room.groundCategory, 0)
-            XCTAssertNotEqual(light.categoryBitMask & 1, 0, "elle éclaire toujours le reste")
-        }
-        XCTAssertGreaterThan(lamps, 0)
 
         // Le grossissement choisi par le spectateur.
         var big = Tuning()
@@ -213,15 +209,96 @@ final class CornerTests: XCTestCase {
         engine.set(tuning: big)
         _ = engine.prepare(at: 100.1)
         XCTAssertEqual(engine.scenes.size, layout.cornerShow(spread: Exhibit.footprint, zoom: 1.5, advance: 0).size, accuracy: 1e-6)
+    }
 
-        // La pièce en retrait reste disponible, avec la taille gardée d'un écran à l'autre.
-        var old = Tuning()
-        old.cornerDecor = 1
-        engine.set(tuning: old)
-        let again = engine.prepare(at: 100.2)
-        XCTAssertFalse(engine.scenes.room.dotted)
-        XCTAssertEqual(engine.scenes.size, kept, accuracy: 1e-6)
-        XCTAssertEqual(again.depths.upperBound, old.roomDepth * 0.4 + layout.floorDepth * 0.5, accuracy: 1e-5)
+    /// Un objet qui vient d'être exposé se matérialise comme un hologramme, puis il est tout à fait là.
+    func testAnObjectMaterialisesWhenItIsShown() {
+        XCTAssertEqual(SceneManager.presence(age: 0), 0.04, accuracy: 1e-6)
+        XCTAssertEqual(SceneManager.presence(age: 0.7), 1)
+        XCTAssertEqual(SceneManager.presence(age: 30), 1)
+        XCTAssertEqual(SceneManager.presence(age: -1), 1)
+        XCTAssertEqual(SceneManager.presence(age: .nan), 1)
+        for step in 0..<70 {
+            let seen = SceneManager.presence(age: Float(step) / 100)
+            XCTAssertGreaterThanOrEqual(seen, 0.04)
+            XCTAssertLessThanOrEqual(seen, 1)
+        }
+        XCTAssertGreaterThan(SceneManager.presence(age: 0.65), 0.9)
+
+        let engine = SpatialDepthEngine()
+        engine.set(tuning: Tuning())
+        engine.set(layout: corner(lift: 85), mount: SIMD2<Float>(0, 0.05), pad: false)
+        let object = Gallery.build("rocket")
+        engine.show(object, reflection: Exhibit().asReflection())
+        _ = engine.prepare(at: 50)
+        XCTAssertLessThan(object.node.opacity, 0.2)
+        _ = engine.prepare(at: 51)
+        XCTAssertEqual(object.node.opacity, 1)
+    }
+
+    // MARK: Les objets
+
+    func testTheGalleryListsTheStarsTheHologramAndTheRest() {
+        XCTAssertEqual(Gallery.all.first?.id, Gallery.first)
+        XCTAssertEqual(Tuning().exhibit, Gallery.first)
+        XCTAssertEqual(Set(Gallery.all.map(\.id)).count, Gallery.all.count, "aucun objet en double")
+        for id in ["earth", "holo", "moon", "planet", "jupiter", "mars", "trex", "diplodocus"] {
+            XCTAssertTrue(Gallery.all.contains { $0.id == id }, id)
+        }
+        for item in Gallery.all {
+            let object = Gallery.build(item.id)
+            XCTAssertFalse(object.node.childNodes.isEmpty, item.id)
+            XCTAssertFalse(object.still, item.id)
+            XCTAssertFalse(item.name.isEmpty, item.id)
+            // Son mouvement ne dépend que du temps, et ne fait rien sortir de la scène.
+            object.animate?(0)
+            object.animate?(12.5)
+            XCTAssertGreaterThanOrEqual(object.reach, 0.5, item.id)
+        }
+    }
+
+    /// Les cartes des astres (domaine public : NASA, USGS) sont dans l'app, au format attendu par une sphère.
+    func testThePlanetMapsAreInTheApp() {
+        for name in ["astre-terre", "astre-lune", "astre-mars", "astre-jupiter"] {
+            let map = Tex.map(name)
+            XCTAssertNotNil(map, name)
+            guard let map else { continue }
+            XCTAssertEqual(map.size.width / map.size.height, 2, accuracy: 0.01, name)
+            XCTAssertGreaterThanOrEqual(map.size.width, 1024, name)
+            XCTAssertTrue(Tex.map(name) === map, "lue une seule fois")
+        }
+        XCTAssertNil(Tex.map("astre-absent"))
+        // Les astres flottent à la hauteur du pli.
+        XCTAssertEqual(Gallery.afloat, 0.5)
+        XCTAssertEqual(Gallery.afloat, Layout.cornerPivot, accuracy: 0.06)
+    }
+
+    /// L'hologramme est fait de lumière : il s'ajoute au fond, ne cache rien et ne porte pas d'ombre.
+    func testTheHologramIsMadeOfLight() {
+        let holo = Gallery.build("holo")
+        var ghosts = 0
+        holo.node.enumerateHierarchy { node, _ in
+            guard let skin = node.geometry?.firstMaterial, skin.blendMode == .add else { return }
+            ghosts += 1
+            XCTAssertFalse(node.castsShadow)
+            XCTAssertFalse(skin.writesToDepthBuffer)
+            XCTAssertEqual(node.renderingOrder, 5)
+        }
+        XCTAssertGreaterThan(ghosts, 12)
+        // Ses lignes défilent avec le temps.
+        var lined: SCNMaterial?
+        holo.node.enumerateHierarchy { node, _ in
+            if lined == nil, let skin = node.geometry?.firstMaterial, skin.emission.contents is UIImage { lined = skin }
+        }
+        XCTAssertNotNil(lined)
+        holo.animate?(0)
+        let before = lined?.emission.contentsTransform.m42 ?? 0
+        holo.animate?(0.5)
+        XCTAssertNotEqual(lined?.emission.contentsTransform.m42 ?? 0, before)
+        // Le faisceau : un entonnoir ouvert, plus large en haut qu'en bas.
+        let funnel = Shape.funnel(bottom: 0.1, top: 0.3, height: 0.5, segments: 8)
+        XCTAssertEqual(funnel.sources(for: .vertex).first?.vectorCount, 18)
+        XCTAssertEqual(funnel.elements.first?.primitiveCount, 16)
     }
 
     // MARK: La rotation
@@ -232,7 +309,7 @@ final class CornerTests: XCTestCase {
         let engine = SpatialDepthEngine()
         engine.set(tuning: held)
         engine.set(layout: corner(lift: 85), mount: SIMD2<Float>(0, 0.05), pad: false)
-        engine.show(Gallery.build("planet"), reflection: Gallery.build("planet").asReflection())
+        engine.show(Gallery.build("planet"), reflection: Exhibit().asReflection())
         _ = engine.prepare(at: 10)
         _ = engine.prepare(at: 10.1)
         let stand = engine.scenes.room.stand
@@ -285,31 +362,25 @@ final class CornerTests: XCTestCase {
         }
         let folded = state(95)
         XCTAssertTrue(folded.holographic)
-        let usual = SpatialLayoutEngine.plan(surface: surface, state: folded, wantsPanel: false, side: 0)
-        XCTAssertEqual(usual.controls.minY, 495.5, accuracy: 0.01)
-        // Avec le demi-cercle, ce qui se touche passe sur la moitié relevée ; la scène garde les deux moitiés.
-        let dial = SpatialLayoutEngine.plan(surface: surface, state: folded, wantsPanel: false, side: 0, dial: true)
-        XCTAssertEqual(dial.controls, CGRect(x: 0, y: 0, width: 669, height: 455.5))
-        XCTAssertEqual(dial.stage, usual.stage)
-        XCTAssertEqual(dial.kind, .overlay)
-        // Le panneau du studio montré : rien ne change (la scène n'est plus dans le coin).
-        XCTAssertEqual(SpatialLayoutEngine.plan(surface: surface, state: folded, wantsPanel: true, side: 0, dial: true),
-                       SpatialLayoutEngine.plan(surface: surface, state: folded, wantsPanel: true, side: 0))
-        // Trop ouvert pour que l'objet tienne dans le coin : les commandes restent sur la moitié posée.
+        // Ce qui se touche est sur la moitié relevée ; la scène garde les deux moitiés.
+        let plan = SpatialLayoutEngine.plan(surface: surface, state: folded)
+        XCTAssertEqual(plan.gate, .none)
+        XCTAssertEqual(plan.controls, CGRect(x: 0, y: 0, width: 669, height: 455.5))
+        XCTAssertEqual(plan.stage, CGRect(x: 0, y: 0, width: 669, height: 951))
+        // Trop ouvert pour que l'objet tienne dans le coin : la scène n'est pas montrée, une consigne la remplace.
         let wide = state(160)
         XCTAssertFalse(wide.holographic)
-        XCTAssertEqual(SpatialLayoutEngine.plan(surface: surface, state: wide, wantsPanel: false, side: 0, dial: true).controls.minY,
-                       495.5, accuracy: 0.01)
+        let asked = SpatialLayoutEngine.plan(surface: surface, state: wide)
+        XCTAssertEqual(asked.gate, .fold)
+        XCTAssertEqual(asked.notice, CGRect(x: 0, y: 0, width: 669, height: 455.5))
     }
 
     func testCornerSettingsHaveDefaultsAndAreKept() throws {
         let old = Data(#"{"exhibit":"rocket","welcomed":true}"#.utf8)
         let before = try JSONDecoder().decode(Tuning.self, from: old)
-        XCTAssertEqual(before.cornerDecor, 0)
         XCTAssertEqual(before.cornerZoom, 1)
         XCTAssertTrue(before.autoSpin)
         var mine = Tuning()
-        mine.cornerDecor = 1
         mine.cornerZoom = 1.4
         mine.autoSpin = false
         let again = try JSONDecoder().decode(Tuning.self, from: JSONEncoder().encode(mine))

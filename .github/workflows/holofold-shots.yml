@@ -1,4 +1,4 @@
-# HOLOFOLD : compile l'app, la lance sur un simulateur et capture les écrans. Les captures et les erreurs de
+# DUO-GRAM (projet Holofold) : compile l'app, la lance sur un simulateur et capture les écrans. Les captures et les erreurs de
 # compilation sont rangées dans l'artefact « holofold-shots » du job.
 # Un mot entre crochets dans le message du commit raccourcit ou étend le job :
 #   [compilation] : compiler seulement ;  [tests] : compiler et lancer les tests, sans captures ;
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       devices:
-        description: "Simulateurs (iphone duo ipad)"
+        description: "Simulateurs (iphone duo)"
         required: false
         default: "iphone"
       lang:
@@ -74,97 +74,82 @@ jobs:
                   for d in r.get('supportedDeviceTypes', []):
                       print(d['name'] + ' | ' + d['identifier'] + ' | ' + r['identifier'])" > shots/appareils.txt
           pick() { grep -E "$1" shots/appareils.txt | tail -1; }
-          # Un écran par ligne : nom | arguments. « -fold » plie l'écran en deux, « -view tour,hauteur,distance »
-          # fixe le point de vue (degrés, degrés, centimètres), « -mode » choisit le rendu (1 côte à côte,
-          # 2 anaglyphe, 3 film lenticulaire), « -sim » rejoue un visage simulé, « -diag 1 » montre le diagnostic,
-          # « -clock » fige l'objet tel qu'il est tant de secondes après son arrivée (un animal en plein geste),
-          # « -spin » le tourne de tant de degrés, « -zoom » le grossit dans le coin à points, « -decor 1 » remet
-          # la pièce en retrait sur l'écran plié, « -controls 1 » laisse les commandes affichées.
+          # Un écran par ligne : nom | arguments. L'app ne montre sa scène que pliée en équerre : sur l'iPhone,
+          # « -fold 95 » lui donne une charnière à cet angle (sans lui, elle dit qu'il faut un iPhone Duo ; « -fold 180 »
+          # et « -fold 0 » montrent les consignes). « -shot » choisit l'écran ou l'objet, « -page » l'écran de l'accueil,
+          # « -unlock 1 » ouvre les objets de Duo-gram Pro, « -view tour,hauteur,distance » fixe le point de vue
+          # (degrés, degrés, centimètres), « -sim » rejoue un visage simulé, « -clock » fige l'objet tel qu'il est
+          # tant de secondes après son arrivée (un animal en plein geste), « -spin » le tourne de tant de degrés,
+          # « -zoom » le grossit, « -controls 1 » laisse les commandes affichées.
           cat > shots/ecrans.txt <<'LIST'
-          planete|-shot planet
-          trex|-shot trex
-          trex-rugit|-shot trex -clock 2.9
-          trex-rugit-gauche|-shot trex -clock 2.9 -view 335,8,40
-          trex-saute|-shot trex -clock 6.6
-          diplodocus|-shot diplodocus -clock 2
-          diplodocus-fouette|-shot diplodocus -clock 4.9
-          coin-trex|-shot trex -clock 2.9 -fold 95
-          coin-diplodocus|-shot diplodocus -clock 4.9 -fold 95 -view 335,45,42
-          points-trex-bas|-shot trex -clock 2.9 -fold 95 -spin 95 -view 0,30,42
-          points-trex-commandes|-shot trex -clock 2.9 -fold 95 -spin 95 -controls 1
-          points-trex-gros|-shot trex -clock 2.9 -fold 105 -spin 107 -zoom 1.5 -view 0,35,42
-          points-piece|-shot planet -fold 95 -decor 1
-          anaglyphe-trex|-shot trex -clock 2.9 -mode 2
-          planete-gauche|-shot planet -view 335,8,40
-          planete-droite-haut|-shot planet -view 25,20,34
-          astrolabe|-shot gyro
-          phare|-shot lighthouse
-          cristaux|-shot crystal
-          fusee|-shot rocket
-          bonsai|-shot bonsai
-          coin-planete|-shot planet -fold 95
-          coin-astrolabe-gauche|-shot gyro -fold 95 -view 335,45,42
-          coin-fusee-droite|-shot rocket -fold 105 -view 25,55,40
-          coin-reglage|-shot calib -fold 95
-          scene-test|-shot depth
-          scene-test-gauche|-shot depth -view 335,10,36
-          anaglyphe|-shot depth -mode 2
-          anaglyphe-planete|-shot planet -mode 2 -view 335,8,40
-          cote-a-cote|-shot depth -mode 1
-          lenticulaire|-shot depth -mode 3
-          anaglyphe-fusee|-shot rocket -mode 2
-          coin-anaglyphe|-shot rocket -mode 2 -fold 95
-          coin-anaglyphe-planete|-shot planet -mode 2 -fold 95
-          coin-lenticulaire|-shot depth -mode 3 -fold 95
-          coin-anaglyphe-simule|-shot rocket -mode 2 -fold 95 -sim orbit -diag 1
-          visage-simule|-shot depth -sim sway -diag 1
-          anaglyphe-simule|-shot planet -mode 2 -sim orbit -diag 1
-          panneau-3d|-shot spatial
-          commandes|-shot controls
-          reglages|-shot settings
-          guide|-shot guide
-          accueil|-shot welcome
-          studio-ouvert|-shot planet -fold 180 -studio 1
-          studio-ouvert-plein-ecran|-shot controls -fold 180
-          studio-plie|-shot planet -fold 95 -studio 1 -diag 1
-          studio-plie-reglage|-shot calib -fold 95 -studio 1
-          coin-commandes|-shot controls -fold 95
-          accueil-plie|-shot welcome -fold 95
+          sans-charniere|-shot earth
+          accueil|-shot welcome -fold 95
+          accueil-2|-shot welcome -page 1 -fold 95
+          accueil-3|-shot welcome -page 2 -fold 95
+          accueil-4|-shot welcome -page 3 -fold 95
+          accueil-a-plat|-shot welcome -fold 180
+          consigne-plier|-shot earth -fold 180
+          consigne-ouvrir|-shot earth -fold 0
+          terre|-shot earth -fold 95
+          terre-gauche|-shot earth -fold 95 -view 335,45,42
+          terre-commandes|-shot controls -fold 95
+          terre-commandes-pro|-shot controls -fold 95 -unlock 1
+          verrou|-shot trex -fold 95
+          pro|-shot pro -fold 95
+          hologramme|-shot holo -fold 95 -unlock 1
+          hologramme-droite|-shot holo -fold 95 -unlock 1 -spin 30 -view 25,50,40
+          hologramme-dos|-shot holo -fold 95 -unlock 1 -spin 200
+          lune|-shot moon -fold 95 -unlock 1
+          saturne|-shot planet -fold 95 -unlock 1
+          jupiter|-shot jupiter -fold 95 -unlock 1
+          mars|-shot mars -fold 95 -unlock 1
+          trex|-shot trex -clock 2.9 -fold 95 -spin 95 -unlock 1
+          trex-gros|-shot trex -clock 2.9 -fold 105 -spin 107 -zoom 1.5 -view 0,35,42 -unlock 1
+          diplodocus|-shot diplodocus -clock 4.9 -fold 95 -spin 60 -view 335,45,42 -unlock 1
+          fusee|-shot rocket -fold 105 -view 25,55,40 -unlock 1
+          phare|-shot lighthouse -fold 95 -unlock 1
+          astrolabe|-shot gyro -fold 95 -unlock 1
+          cristaux|-shot crystal -fold 95 -unlock 1
+          bonsai|-shot bonsai -fold 95 -unlock 1
+          reglages|-shot settings -fold 95
+          guide|-shot guide -fold 95
+          reglage|-shot calib -fold 95
+          visage-simule|-shot earth -fold 95 -sim orbit
           LIST
           # Le simulateur iPhone Duo : nom | arguments | commande de charnière (outil duo-hinge) à passer avant le
           # lancement. Ici aucune charnière n'est imposée à l'app (« -fold ») : c'est celle du simulateur qui parle.
+          # « -orient laptop » tourne l'interface pour que le pli soit à l'horizontale.
           cat > shots/ecrans-duo.txt <<'LIST'
-          ferme|-shot planet -diag 1|close
-          ferme-commandes|-shot controls|close
-          ferme-reglage|-shot calib|close
-          ouvert|-shot planet -diag 1|open
-          ouvert-trex|-shot trex -clock 2.9|open
-          ouvert-diplodocus|-shot diplodocus -clock 4.9 -studio 1|open
-          ouvert-studio|-shot planet -studio 1 -diag 1|open
-          ouvert-commandes|-shot controls|open
-          ouvert-reglage|-shot calib -studio 1|open
-          ouvert-anaglyphe|-shot rocket -mode 2 -studio 1|open
+          ferme|-shot earth|close
+          ferme-accueil|-shot welcome|close
+          ouvert|-shot earth|open
           ouvert-accueil|-shot welcome|open
-          livre|-shot planet -diag 1|half
-          livre-studio|-shot planet -studio 1 -diag 1|half
-          livre-commandes|-shot controls|half
-          livre-reglage|-shot calib -studio 1|half
-          livre-accueil|-shot welcome|half
-          livre-120|-shot gyro -studio 1 -diag 1|set 120
-          tourne-ouvert|-shot planet -studio 1 -orient laptop -diag 1|open
-          coin|-shot planet -orient laptop -diag 1|half
-          coin-trex|-shot trex -clock 2.9 -orient laptop|half
-          points-trex-bas|-shot trex -clock 2.9 -spin 95 -view 0,30,45 -orient laptop|half
-          points-trex-commandes|-shot trex -clock 2.9 -spin 95 -controls 1 -orient laptop|half
-          points-diplodocus|-shot diplodocus -clock 4.9 -spin 60 -view 340,32,45 -orient laptop|half
-          points-trex-115|-shot trex -clock 2.9 -spin 107 -view 350,33,45 -controls 1 -orient laptop|set 115
-          points-piece|-shot planet -decor 1 -orient laptop|half
-          coin-studio|-shot planet -studio 1 -orient laptop -diag 1|half
-          coin-commandes|-shot controls -orient laptop|half
-          coin-anaglyphe|-shot rocket -mode 2 -orient laptop|half
+          livre|-shot earth|half
+          livre-accueil|-shot welcome -page 1|half
+          coin-accueil|-shot welcome -orient laptop|half
+          coin-accueil-2|-shot welcome -page 1 -orient laptop|half
+          coin-accueil-3|-shot welcome -page 2 -orient laptop|half
+          coin-accueil-4|-shot welcome -page 3 -orient laptop|half
+          coin-terre|-shot earth -orient laptop|half
+          coin-terre-commandes|-shot controls -orient laptop|half
+          coin-terre-commandes-pro|-shot controls -unlock 1 -orient laptop|half
+          coin-pro|-shot pro -orient laptop|half
+          coin-hologramme|-shot holo -unlock 1 -orient laptop|half
+          coin-hologramme-commandes|-shot holo -unlock 1 -controls 1 -spin 30 -orient laptop|half
+          coin-lune|-shot moon -unlock 1 -orient laptop|half
+          coin-saturne|-shot planet -unlock 1 -orient laptop|half
+          coin-jupiter|-shot jupiter -unlock 1 -orient laptop|half
+          coin-mars|-shot mars -unlock 1 -orient laptop|half
+          coin-trex|-shot trex -clock 2.9 -spin 95 -unlock 1 -orient laptop|half
+          coin-trex-115|-shot trex -clock 2.9 -spin 107 -view 350,33,45 -unlock 1 -controls 1 -orient laptop|set 115
+          coin-diplodocus|-shot diplodocus -clock 4.9 -spin 60 -view 340,32,45 -unlock 1 -orient laptop|half
+          coin-fusee|-shot rocket -unlock 1 -orient laptop|half
+          coin-phare|-shot lighthouse -unlock 1 -orient laptop|half
+          coin-reglages|-shot settings -orient laptop|half
           coin-reglage|-shot calib -orient laptop|half
-          coin-110|-shot gyro -orient laptop -diag 1|set 110
-          retour-livre|-shot planet -orient book -diag 1|half
+          coin-110|-shot gyro -unlock 1 -orient laptop|set 110
+          tourne-ouvert|-shot earth -orient laptop|open
+          retour-livre|-shot earth -orient book|half
           LIST
           # Lancement à la main avec un motif : seules les lignes qui le contiennent sont capturées.
           if [ -n "$ONLY" ]; then
@@ -227,7 +212,7 @@ jobs:
               { echo "--- simctl"; xcrun simctl help 2>&1 | grep -i -E "hinge|fold|posture|ui |io " ; echo "--- simctl ui"; xcrun simctl ui 2>&1 | head -40; echo "--- écrans"; xcrun simctl io "$UDID" enumerate 2>&1 | grep -i -E "display|class|port|size|scale" | head -60; } >> shots/simulateur.txt || true
             fi
             # Un premier lancement à blanc : sur un simulateur neuf il est lent, et la première capture sortait noire.
-            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot planet > /dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot earth > /dev/null 2>&1 || true
             sleep 20
             local LIST=shots/ecrans.txt
             [ "$NAME" = duo ] && LIST=shots/ecrans-duo.txt
@@ -278,12 +263,12 @@ jobs:
               local TOOL="$RUNNER_TEMP/hinge/scripts/duo-hinge" S=0 STEP TAG PID2 STATE2 D2 W
               # Une commande de l'outil, arrêtée d'office si elle ne rend pas la main.
               hinge() { DUO_HINGE_DEVICE=$UDID perl -e 'alarm shift; exec @ARGV' 90 "$TOOL" "$@" 2>&1 | tail -4 || true; }
-              # Les transitions, sans relancer l'app : la même app passe d'un écran à l'autre, et le diagnostic
-              # compte les transitions. Une capture de chaque écran à chaque pas. Le visage est simulé (il disparaît
+              # Les transitions, sans relancer l'app : la même app passe d'un écran à l'autre, et la consigne ou la
+              # scène suit. Une capture de chaque écran à chaque pas. Le visage est simulé (il disparaît
               # deux secondes toutes les six secondes) : on voit le suivi reprendre après chaque changement d'écran.
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               { echo "--- suite de transitions"; hinge close; } >> shots/simulateur.txt || true
-              PID2=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot rocket -sim dropout -diag 1 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
+              PID2=$(xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot rocket -unlock 1 -sim dropout 2>/dev/null | awk -F': ' '{print $2}' | tail -1)
               sleep 9
               for STEP in "close" "open" "half" "set 120" "close" "open" "half" "close" "half" "open"; do
                 S=$((S+1))
@@ -308,7 +293,7 @@ jobs:
               # La fenêtre redimensionnée (mode « resizable » de Device Hub, piloté par devicectl) : à l'essai. Sans
               # ce mode sur la machine, rien n'est capturé et c'est écrit.
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot planet -studio 1 -diag 1 > /dev/null 2>&1 || true
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($LANG_CODE)" -shot earth > /dev/null 2>&1 || true
               sleep 9
               W=$(hinge resize start 600x800)
               { echo "--- fenêtre redimensionnée"; echo "$W"; } >> shots/simulateur.txt

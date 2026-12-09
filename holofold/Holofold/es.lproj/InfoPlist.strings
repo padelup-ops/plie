@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Veyra";
+"CFBundleDisplayName" = "Duo-gram";
 "NSCameraUsageDescription" = "La cámara frontal sigue la posición de tus ojos para dibujar la escena en 3D. Las imágenes se analizan en el dispositivo, nunca se graban ni se envían.";
 "NSMotionUsageDescription" = "Sin la cámara, la inclinación del dispositivo mueve el punto de vista.";

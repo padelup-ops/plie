@@ -3,10 +3,12 @@ import UniformTypeIdentifiers
 
 // MARK: - L'écran principal
 
-/// La vitrine en plein écran. Les commandes n'apparaissent qu'au toucher et s'effacent seules : le moindre bouton
-/// posé sur l'image rappelle que c'est un écran, et l'illusion tombe.
+/// Duo-gram ne montre sa scène que sur l'iPhone Duo plié en équerre : l'objet tient debout dans le coin, à cheval
+/// sur le pli. Dans toute autre posture une consigne dit quoi faire. Les commandes n'apparaissent qu'au toucher et
+/// s'effacent seules : le moindre bouton posé sur l'image rappelle que c'est un écran, et l'illusion tombe.
 struct RootView: View {
     @EnvironmentObject private var settings: Settings
+    @EnvironmentObject private var shop: Shop
     @ObservedObject var show: Showcase
     @Environment(\.scenePhase) private var phase
     @Environment(\.layoutDirection) private var direction
@@ -19,29 +21,23 @@ struct RootView: View {
     @State private var importFailed = false
     @State private var hideTask: Task<Void, Never>?
     @State private var lastDrag = CGSize.zero
-    @State private var pinchFrom: Float?
-    /// Le doigt tient-il le demi-cercle du coin ? `nil` : aucun glissement en cours.
+    /// Le doigt tient-il le demi-cercle ? `nil` : aucun glissement en cours.
     @State private var dialing: Bool?
     @State private var dialSpot = CGPoint.zero
     @State private var sizeFrom: Float?
-    /// Pour les captures : le panneau du studio imposé (montré ou caché), et une disposition du système à l'essai.
-    @State private var forcedPanel: Bool?
-    @State private var systemArrangement = 0
+    /// Ce qui empêche de montrer la scène en ce moment. Tant qu'on ne sait rien, elle n'est pas montrée.
+    @State private var gate = FoldGate.fold
+    /// Au lancement, le système n'a pas encore dit si l'appareil a une charnière : on attend sa réponse, ou une
+    /// demi-seconde, avant d'annoncer qu'il n'en a pas.
+    @State private var hingeKnown = false
 
     init(show: Showcase) {
         self.show = show
     }
 
     enum Sheet: String, Identifiable {
-        case settings, guide, spatial
+        case settings, guide, pro
         var id: String { rawValue }
-    }
-
-    /// Le spectateur veut-il le panneau de commandes à côté de la scène ? Il n'est proposé que sur l'écran
-    /// intérieur d'un appareil pliable : c'est la mise en page qui en décide.
-    private var wantsPanel: Bool {
-        guard settings.tuning.welcomed else { return false }
-        return forcedPanel ?? settings.tuning.studioPanel
     }
 
     var body: some View {
@@ -49,51 +45,42 @@ struct RootView: View {
         // (le pli). Aucune taille d'écran n'est écrite en dur.
         GeometryReader { proxy in
             let surface = FoldSurfaceReader.surface(proxy, rightToLeft: direction == .rightToLeft)
-            let plan = SpatialLayoutEngine.plan(surface: surface, state: show.foldState(for: surface),
-                                                wantsPanel: wantsPanel, side: settings.tuning.bookSide, dial: show.wantsDots)
-            studio(plan, surface: surface)
-                .onAppear { show.setSurface(surface) }
+            let plan = SpatialLayoutEngine.plan(surface: surface, state: show.foldState(for: surface))
+            studio(plan)
+                .onAppear {
+                    show.setSurface(surface)
+                    admit(plan.gate)
+                }
                 .onChange(of: surface) { _, new in show.setSurface(new) }
+                .onChange(of: plan.gate) { _, new in admit(new) }
         }
         .ignoresSafeArea()
-        .onHinge { show.setHinge($0) }
+        .onHinge {
+            show.setHinge($0)
+            hingeKnown = true
+        }
         .onAppear { appear() }
         .onChange(of: settings.tuning) { old, new in
             show.apply(new)
             if old.exhibit != new.exhibit, !calibrating { show.show(new.exhibit) }
         }
-        .onChange(of: phase) { _, new in
-            if new == .active {
-                if settings.tuning.welcomed { show.start() }
-            } else {
-                show.stop()
-            }
-        }
+        .onChange(of: phase) { _, _ in run() }
+        .onChange(of: shop.owned) { _, _ in keepToWhatIsOpen() }
         .sheet(item: $sheet) { which in
             switch which {
             case .settings:
-                SettingsView(show: show, calibrate: {
+                SettingsView(calibrate: {
                     sheet = nil
                     beginCalibration()
-                })
+                }, pro: { sheet = .pro })
             case .guide:
                 NavigationStack { GuideView(done: { sheet = nil }) }
-            case .spatial:
-                NavigationStack {
-                    SpatialPanel(show: show, calibrate: {
-                        sheet = nil
-                        beginCalibration()
-                    })
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button(T("OK", "Done")) { sheet = nil }
-                        }
-                    }
-                }
+            case .pro:
+                ProView()
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: ModelLoader.types) { result in
-            guard case .success(let url) = result else { return }
+            guard shop.owned, case .success(let url) = result else { return }
             if show.importModel(from: url) {
                 if settings.tuning.exhibit == Gallery.imported {
                     show.show(Gallery.imported)
@@ -109,86 +96,70 @@ struct RootView: View {
         }
     }
 
-    // MARK: Le studio
+    // MARK: La scène, ou la consigne
 
-    /// La scène, le panneau de commandes s'il y en a un, et ce qui passe par-dessus la scène. La vue 3D garde la
-    /// même place dans la hiérarchie quelle que soit la disposition : ouvrir, plier ou fermer l'appareil la
-    /// déplace et la redimensionne, sans jamais la recréer.
-    private func studio(_ plan: SpatialPlan, surface: FoldSurface) -> some View {
-        // Ce qui s'écrit par-dessus la scène reste hors des marges du système.
-        let clear = plan.stage.intersection(CGRect(origin: .zero, size: surface.size).inset(by: surface.safeArea))
-        return ZStack(alignment: .topLeading) {
+    /// La vue 3D garde la même place dans la hiérarchie quelle que soit la posture : ouvrir, plier ou fermer
+    /// l'appareil la cache ou la montre, sans jamais la recréer.
+    private func studio(_ plan: SpatialPlan) -> some View {
+        ZStack(alignment: .topLeading) {
             Color.black
-            StudioContainer(plan: plan, system: systemArrangement) {
-                StageHost(show: show)
-            } panel: {
-                sidePanel
-            }
-            if show.showsDiagnostics {
-                DiagnosticsOverlay(diagnostics: show.diagnostics, mode: show.renderMode, device: { show.deviceLines })
-                    .placed(in: clear)
-            }
-            Color.clear
-                .contentShape(Rectangle())
-                .gesture(drag)
-                .simultaneousGesture(pinch)
-                .onTapGesture { toggleControls() }
+            StageHost(show: show)
                 .placed(in: plan.stage)
-            if !settings.tuning.welcomed {
-                Color.black.opacity(0.78)
-                WelcomeView { begin() }
-                    .placed(in: plan.controls)
-            } else if calibrating {
-                if plan.kind == .overlay {
+            if plan.gate == .noHinge && !hingeKnown {
+                Color.black
+            } else if plan.gate == .noHinge || plan.gate == .closed {
+                // Pas un iPhone Duo, ou l'écran extérieur : il n'y a rien d'autre à dire.
+                Color.black
+                GateView(gate: plan.gate)
+                    .placed(in: plan.notice)
+            } else if !settings.tuning.welcomed {
+                // Le premier lancement, sur l'écran intérieur, plié ou non.
+                Color.black
+                OnboardingView { begin() }
+                    .placed(in: plan.gate == .none ? plan.controls : plan.notice)
+            } else if plan.gate != .none {
+                Color.black
+                GateView(gate: plan.gate)
+                    .placed(in: plan.notice)
+            } else {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(drag)
+                    .simultaneousGesture(pinch)
+                    .onTapGesture { toggleControls() }
+                    .placed(in: plan.stage)
+                if calibrating {
                     CalibrationPanel(show: show) { endCalibration() }
                         .placed(in: plan.controls)
-                }
-            } else if controls {
-                // L'état du suivi se lit en haut de la scène ; ce qui se touche va là où la mise en page le
-                // permet, jamais sur le pli. Avec le panneau du studio à côté, il n'y a rien d'autre à toucher ici.
-                ControlsView(show: show, part: .notices, studio: nil,
-                             open: { sheet = $0 }, importModel: { importing = true }, touched: { scheduleHide() })
-                    .allowsHitTesting(false)
-                    .placed(in: clear)
-                    .transition(.opacity)
-                if plan.kind == .overlay {
-                    ControlsView(show: show, part: .actions, studio: plan.panelAvailable ? { showPanel() } : nil,
-                                 open: { sheet = $0 }, importModel: { importing = true }, touched: { scheduleHide() })
+                } else if controls {
+                    // Tout ce qui se touche est sur la moitié relevée, jamais sur le pli ; la moitié à plat
+                    // porte le demi-cercle, qui fait partie de la scène.
+                    ControlsView(show: show, readout: show.readout, open: { sheet = $0 },
+                                 importModel: { if shop.owned { importing = true } else { sheet = .pro } },
+                                 touched: { scheduleHide() })
                         .placed(in: plan.controls)
                         .transition(.opacity)
-                    if show.dotted {
-                        // Le coin à points : l'angle de la charnière, la rotation et la taille de l'objet, sur
-                        // la moitié relevée. Le demi-cercle, lui, fait partie de la scène.
-                        CornerControls(show: show, readout: show.readout, touched: { scheduleHide() })
-                            .placed(in: plan.controls)
-                            .transition(.opacity)
-                    }
                 }
             }
         }
     }
 
-    /// Le contenu du panneau à côté de la scène : les commandes du studio, ou le réglage du pli pendant qu'on le fait.
-    @ViewBuilder
-    private var sidePanel: some View {
-        if calibrating {
-            CalibrationPanel(show: show) { endCalibration() }
+    /// La posture a changé : la scène est montrée ou cachée, et la caméra suit.
+    private func admit(_ new: FoldGate) {
+        gate = new
+        run()
+    }
+
+    /// La scène n'est dessinée, et le regard n'est suivi, que lorsqu'elle est montrée : accueil passé, appareil
+    /// plié en équerre, app au premier plan. Dans tous les autres cas la caméra est éteinte.
+    private func run() {
+        let shown = gate == .none && settings.tuning.welcomed
+        show.present(shown)
+        if phase == .active, shown {
+            show.start()
         } else {
-            StudioPanel(show: show, open: { sheet = $0 }, importModel: { importing = true },
-                        calibrate: { beginCalibration() }, hide: { hidePanel() })
+            show.stop()
         }
-    }
-
-    private func showPanel() {
-        forcedPanel = nil
-        settings.tuning.studioPanel = true
-    }
-
-    private func hidePanel() {
-        forcedPanel = nil
-        settings.tuning.studioPanel = false
-        controls = true
-        scheduleHide()
     }
 
     // MARK: Gestes
@@ -196,8 +167,8 @@ struct RootView: View {
     private var drag: some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { value in
-                // Dans le coin à points, un glissement parti du demi-cercle tourne l'objet avec le doigt, et la
-                // rotation automatique s'arrête : l'objet reste comme on l'a mis.
+                // Un glissement parti du demi-cercle tourne l'objet avec le doigt, et la rotation automatique
+                // s'arrête : l'objet reste comme on l'a mis. Ailleurs, le glissement lui donne de l'élan.
                 if dialing == nil {
                     dialing = show.dialGrabs(value.startLocation)
                     dialSpot = value.startLocation
@@ -208,9 +179,9 @@ struct RootView: View {
                     if settings.tuning.autoSpin { settings.tuning.autoSpin = false }
                     return
                 }
-                let dx = Float(value.translation.width - lastDrag.width), dy = Float(value.translation.height - lastDrag.height)
+                let dx = Float(value.translation.width - lastDrag.width)
                 lastDrag = value.translation
-                show.drag(dx: dx, dy: dy)
+                show.drag(dx: dx)
             }
             .onEnded { _ in
                 lastDrag = .zero
@@ -218,26 +189,17 @@ struct RootView: View {
             }
     }
 
+    /// Écarter les doigts grossit l'objet.
     private var pinch: some Gesture {
         MagnificationGesture()
             .onChanged { scale in
-                if show.dotted, !show.filming {
-                    // Dans le coin à points, écarter les doigts grossit l'objet.
-                    let from = sizeFrom ?? settings.tuning.cornerZoom
-                    sizeFrom = from
-                    let range = Layout.cornerZoom
-                    settings.tuning.cornerZoom = max(range.lowerBound, min(range.upperBound, from * Float(max(0.2, scale))))
-                    show.wake()
-                    return
-                }
-                let from = pinchFrom ?? show.viewpoint.distance
-                pinchFrom = from
-                show.zoom(to: from / Float(max(0.2, scale)))
+                let from = sizeFrom ?? settings.tuning.cornerZoom
+                sizeFrom = from
+                let range = Layout.cornerZoom
+                settings.tuning.cornerZoom = max(range.lowerBound, min(range.upperBound, from * Float(max(0.2, scale))))
+                show.wake()
             }
-            .onEnded { _ in
-                pinchFrom = nil
-                sizeFrom = nil
-            }
+            .onEnded { _ in sizeFrom = nil }
     }
 
     private func toggleControls() {
@@ -252,7 +214,7 @@ struct RootView: View {
         guard !pinned else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 6_000_000_000)
-            guard !Task.isCancelled, sheet == nil, !show.filming else { return }
+            guard !Task.isCancelled, sheet == nil else { return }
             withAnimation(.easeInOut(duration: 0.6)) { controls = false }
         }
     }
@@ -273,15 +235,26 @@ struct RootView: View {
         }
         _ = show.adoptCalibration?(show.fold.role)
         show.apply(settings.tuning)
-        if settings.tuning.exhibit == Gallery.imported, !Gallery.hasModel { settings.tuning.exhibit = "planet" }
+        let known = Gallery.all.contains { $0.id == settings.tuning.exhibit }
+        if settings.tuning.exhibit == Gallery.imported ? !Gallery.hasModel : !known { settings.tuning.exhibit = Gallery.first }
+        keepToWhatIsOpen()
         if !calibrating { show.show(settings.tuning.exhibit) }
-        if settings.tuning.welcomed { show.start() }
+        run()
         scheduleHide()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { hingeKnown = true }
     }
 
+    /// Sans Duo-gram Pro, seuls les objets offerts sont exposés : si l'objet en cours n'en est pas un (achat
+    /// remboursé, réglages d'un autre appareil), on revient au premier.
+    private func keepToWhatIsOpen() {
+        if !shop.allows(settings.tuning.exhibit) { settings.tuning.exhibit = Gallery.first }
+    }
+
+    /// L'accueil est passé. L'objet est exposé de nouveau : il se matérialise au moment où l'accueil se lève.
     private func begin() {
-        withAnimation { settings.tuning.welcomed = true }
-        show.start()
+        withAnimation(.easeInOut(duration: 0.5)) { settings.tuning.welcomed = true }
+        show.show(settings.tuning.exhibit)
+        run()
         scheduleHide()
     }
 
@@ -297,20 +270,9 @@ struct RootView: View {
     }
 
     #if DEBUG
-    /// Pour les captures d'écran : « -shot planet », « -shot settings »…
+    /// Pour les captures d'écran : « -shot earth », « -shot settings », « -shot welcome » (avec « -page 2 »)…
     private func stageShot() {
         guard let route = UserDefaults.standard.string(forKey: "shot") else { return }
-        if route == "welcome" {
-            settings.tuning.welcomed = false
-            return
-        }
-        settings.tuning.welcomed = true
-        pinned = true
-        controls = false
-        // « -studio 1 » montre le panneau du studio à côté de la scène, « -arrange 1 » (ou 2) essaie la
-        // disposition côte à côte (ou superposée) du système à la place de celle de l'app.
-        forcedPanel = UserDefaults.standard.string(forKey: "studio") == "1"
-        systemArrangement = UserDefaults.standard.string(forKey: "arrange").flatMap { Int($0) } ?? 0
         // « -orient laptop » (ou book) demande au système de tourner l'interface pour que le pli soit horizontal
         // (ou vertical) ; « landscape » et « portrait » nomment l'orientation. C'est l'API publique
         // `requestGeometryUpdate` : sur un simulateur, la seule façon de tenir l'appareil dans l'autre sens.
@@ -331,17 +293,21 @@ struct RootView: View {
                 }
             }
         }
+        if route == "welcome" {
+            settings.tuning.welcomed = false
+            return
+        }
+        settings.tuning.welcomed = true
+        pinned = true
+        controls = false
         switch route {
         case "controls": controls = true
         case "settings": sheet = .settings
         case "guide": sheet = .guide
-        case "spatial": sheet = .spatial
+        case "pro": sheet = .pro
         case "calib":
             calibrating = true
             show.show(Gallery.grid)
-        case "film":
-            controls = true
-            show.filming = true
         default:
             if Gallery.all.contains(where: { $0.id == route }) { settings.tuning.exhibit = route }
         }
@@ -351,42 +317,165 @@ struct RootView: View {
     #endif
 }
 
-// MARK: - Les commandes du coin à points
+// MARK: - La consigne
 
-/// Sur la moitié relevée de l'écran plié : à gauche l'angle de la charnière, l'état du suivi et la rotation
-/// automatique ; à droite un curseur vertical pour la taille de l'objet.
-private struct CornerControls: View {
+/// Ce qui remplace la scène tant que l'appareil n'est pas plié en équerre : le logo, et quoi faire.
+private struct GateView: View {
+    let gate: FoldGate
+
+    private var title: String {
+        switch gate {
+        case .noHinge: return T("Duo-gram fonctionne sur iPhone Duo", "Duo-gram works on iPhone Duo")
+        case .closed: return T("Ouvrez le téléphone pour utiliser l'application", "Open your phone to use the app")
+        case .turn: return T("Tournez le téléphone", "Turn your phone")
+        default: return T("Pliez le téléphone à angle droit", "Fold your phone at a right angle")
+        }
+    }
+
+    private var text: String {
+        switch gate {
+        case .noHinge:
+            return T("Cette app a besoin d'un écran qui se plie : l'objet tient debout dans le coin de l'écran plié, comme un hologramme.",
+                     "This app needs a screen that folds: the object stands in the corner of the folded screen, like a hologram.")
+        case .closed:
+            return T("Puis pliez-le à angle droit et posez-le, une moitié à plat sur la table.",
+                     "Then fold it at a right angle and set it down, one half flat on the table.")
+        case .turn:
+            return T("Le pli doit être à l'horizontale : une moitié à plat sur la table, l'autre relevée face à vous.",
+                     "The fold must be horizontal: one half flat on the table, the other raised, facing you.")
+        default:
+            return T("Posez-le comme un petit ordinateur portable : une moitié à plat sur la table, l'autre relevée face à vous.",
+                     "Set it down like a tiny laptop: one half flat on the table, the other raised, facing you.")
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            LogoMark(size: 104)
+            Text("Duo-gram")
+                .font(.system(size: 30, weight: .bold, design: .rounded))
+            Text(title)
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.7))
+                .multilineTextAlignment(.center)
+        }
+        .foregroundStyle(.white)
+        .padding(24)
+        .frame(maxWidth: 420)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Le logo de l'app : le téléphone plié en équerre et l'hologramme qui se dresse dans son coin.
+struct LogoMark: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image("Logo")
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Les commandes
+
+/// Sur la moitié relevée : en haut l'état du suivi ; à gauche les réglages, l'angle de la charnière, la rotation
+/// automatique et le recentrage ; à droite un curseur vertical pour la taille de l'objet ; en bas les objets.
+private struct ControlsView: View {
     @EnvironmentObject private var settings: Settings
+    @EnvironmentObject private var shop: Shop
     @ObservedObject var show: Showcase
     @ObservedObject var readout: CornerReadout
+    let open: (RootView.Sheet) -> Void
+    let importModel: () -> Void
     let touched: () -> Void
 
     var body: some View {
-        // Le haut est laissé à l'état du suivi, le bas aux objets et aux actions.
-        VStack(spacing: 0) {
-            Spacer(minLength: 46)
+        VStack(spacing: 8) {
+            notice
+            Spacer(minLength: 0)
             HStack(alignment: .center) {
                 VStack(spacing: 10) {
+                    round("gearshape.fill", T("Réglages", "Settings")) { open(.settings) }
                     badge
-                    Button {
+                    round(settings.tuning.autoSpin ? "pause.fill" : "play.fill", T("Rotation automatique", "Automatic rotation"),
+                          value: settings.tuning.autoSpin ? T("Activé", "On") : T("Coupé", "Off")) {
                         settings.tuning.autoSpin.toggle()
-                        touched()
-                    } label: {
-                        Image(systemName: settings.tuning.autoSpin ? "pause.fill" : "play.fill")
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .background(.ultraThinMaterial, in: Circle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(T("Rotation automatique", "Automatic rotation"))
-                    .accessibilityValue(settings.tuning.autoSpin ? T("Activé", "On") : T("Coupé", "Off"))
+                    round("scope", T("Recentrer", "Recentre")) { show.recenter() }
                 }
                 Spacer()
                 SizeSlider(value: $settings.tuning.cornerZoom, range: Layout.cornerZoom, touched: touched)
             }
             .padding(.horizontal, 14)
-            Spacer(minLength: 136)
+            Spacer(minLength: 0)
+            objects
+        }
+    }
+
+    @ViewBuilder
+    private var notice: some View {
+        if let status {
+            Label(status.text, systemImage: status.symbol)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(.ultraThinMaterial, in: Capsule())
+                .padding(.top, 8)
+        }
+    }
+
+    /// Les objets à exposer, le modèle du spectateur s'il en a importé un, et l'importation. Sans Duo-gram Pro,
+    /// ceux qui ne sont pas offerts portent un cadenas et ouvrent la carte d'achat.
+    private var objects: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Gallery.all) { item in
+                    let allowed = shop.allows(item.id)
+                    chip(item.name, allowed ? item.symbol : "lock.fill", on: settings.tuning.exhibit == item.id) {
+                        pick(item.id)
+                    }
+                    .accessibilityHint(Text(verbatim: allowed ? "" : "Duo-gram Pro"))
+                }
+                if Gallery.hasModel, shop.owned {
+                    chip(T("Mon modèle", "My model"), "cube.fill", on: settings.tuning.exhibit == Gallery.imported) {
+                        pick(Gallery.imported)
+                    }
+                }
+                chip(T("Importer", "Import"), shop.owned ? "square.and.arrow.down" : "lock.fill", on: false) { importModel() }
+            }
+            .padding(.horizontal, 14)
+        }
+        .padding(.bottom, 10)
+    }
+
+    private func pick(_ id: String) {
+        if shop.allows(id) {
+            settings.tuning.exhibit = id
+        } else {
+            open(.pro)
+        }
+    }
+
+    private var status: (text: String, symbol: String)? {
+        switch show.mode {
+        case .face, .camera:
+            return show.seen ? (T("Votre regard est suivi", "Following your eyes"), "eye.fill")
+                : (T("Placez votre visage face à l'écran", "Bring your face in front of the screen"), "eye.slash.fill")
+        case .tilt:
+            return (T("Sans caméra : inclinez l'appareil", "No camera: tilt the device"), "iphone.gen3.radiowaves.left.and.right")
+        case .simulated:
+            return (T("Visage simulé", "Simulated face"), "theatermasks.fill")
+        case .none:
+            return settings.tuning.tracking ? nil : (T("Suivi du visage coupé", "Face tracking off"), "eye.slash.fill")
         }
     }
 
@@ -416,6 +505,37 @@ private struct CornerControls: View {
         case .simulated: return Color(hex: 0x4CD964)
         default: return Color.white.opacity(0.35)
         }
+    }
+
+    private func round(_ symbol: String, _ label: String, value: String? = nil, _ run: @escaping () -> Void) -> some View {
+        Button {
+            run()
+            touched()
+        } label: {
+            Image(systemName: symbol)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(.ultraThinMaterial, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(value ?? "")
+    }
+
+    private func chip(_ title: String, _ symbol: String, on: Bool, _ run: @escaping () -> Void) -> some View {
+        Button {
+            run()
+            touched()
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(on ? Color.black : Color.white)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 9)
+                .background(on ? AnyShapeStyle(Color.white) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -485,264 +605,229 @@ private struct SizeSlider: View {
     }
 }
 
-// MARK: - Les commandes
-
-private struct ControlsView: View {
-    @EnvironmentObject private var settings: Settings
-    @ObservedObject var show: Showcase
-    enum Part {
-        /// L'état du suivi, en haut de la scène.
-        case notices
-        /// Ce qui se touche : les objets à exposer et les actions, en bas de la zone libre.
-        case actions
-    }
-
-    let part: Part
-    /// Montre le panneau du studio, quand l'écran s'y prête.
-    let studio: (() -> Void)?
-    let open: (RootView.Sheet) -> Void
-    let importModel: () -> Void
-    let touched: () -> Void
-
-    var body: some View {
-        VStack(spacing: 10) {
-            switch part {
-            case .notices:
-                notices
-                Spacer()
-            case .actions:
-                Spacer()
-                actions
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var notices: some View {
-        if let status {
-            Label(status.text, systemImage: status.symbol)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.white.opacity(0.85))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(.ultraThinMaterial, in: Capsule())
-                .padding(.top, 8)
-        }
-        if let note = show.modeNote {
-            Label(note, systemImage: "exclamationmark.triangle.fill")
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .padding(.horizontal, 14)
-        }
-    }
-
-    @ViewBuilder
-    private var actions: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Gallery.all) { item in
-                    chip(item.name, item.symbol, on: settings.tuning.exhibit == item.id) {
-                        settings.tuning.exhibit = item.id
-                    }
-                }
-                if Gallery.hasModel {
-                    chip(T("Mon modèle", "My model"), "cube.fill", on: settings.tuning.exhibit == Gallery.imported) {
-                        settings.tuning.exhibit = Gallery.imported
-                    }
-                }
-                chip(T("Importer", "Import"), "square.and.arrow.down", on: false) { importModel() }
-            }
-            .padding(.horizontal, 14)
-        }
-        HStack(spacing: 10) {
-            action(T("Recentrer", "Recentre"), "scope") { show.recenter() }
-            action(show.filming ? T("Suivre mon regard", "Follow my eyes") : T("Tournage", "Filming"),
-                   show.filming ? "eye.fill" : "video.fill") { show.filming.toggle() }
-            action(T("Relief", "Depth"), "cube.transparent") { open(.spatial) }
-            action(T("Réglages", "Settings"), "slider.horizontal.3") { open(.settings) }
-            if let studio {
-                action(T("Studio", "Studio"), "rectangle.split.2x1") { studio() }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 10)
-    }
-
-    private var status: (text: String, symbol: String)? {
-        guard let base = baseStatus else { return nil }
-        // En rendu en deux images, le mode est rappelé : sans l'accessoire qui va avec, l'image paraît double.
-        guard show.renderMode.isStereo else { return base }
-        return (text: base.text + " · " + show.renderMode.name, symbol: base.symbol)
-    }
-
-    private var baseStatus: (text: String, symbol: String)? {
-        if show.filming {
-            let cm = Int((show.viewpoint.distance * 100).rounded())
-            let rise = Int((show.viewpoint.rise * 180 / .pi).rounded())
-            let turn = Int((show.viewpoint.turn * 180 / .pi).rounded())
-            return (TF("Objectif à %@ cm · %@° de haut · %@° de côté", "Lens at %@ cm · %@° up · %@° sideways", "\(cm)", "\(rise)", "\(turn)"), "video.fill")
-        }
-        switch show.mode {
-        case .face, .camera:
-            if !settings.tuning.dynamic { return (T("Perspective fixe", "Fixed perspective"), "eye.slash.fill") }
-            return show.seen ? (T("Votre regard est suivi", "Following your eyes"), "eye.fill")
-                : (T("Placez votre visage face à l'écran", "Bring your face in front of the screen"), "eye.slash.fill")
-        case .tilt:
-            return (T("Sans caméra : inclinez l'appareil", "No camera: tilt the device"), "iphone.gen3.radiowaves.left.and.right")
-        case .simulated:
-            return (T("Visage simulé", "Simulated face"), "theatermasks.fill")
-        case .none:
-            return settings.tuning.tracking ? nil : (T("Suivi du visage coupé", "Face tracking off"), "eye.slash.fill")
-        }
-    }
-
-    private func chip(_ title: String, _ symbol: String, on: Bool, _ run: @escaping () -> Void) -> some View {
-        Button {
-            run()
-            touched()
-        } label: {
-            Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(on ? Color.black : Color.white)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 9)
-                .background(on ? AnyShapeStyle(Color.white) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func action(_ title: String, _ symbol: String, _ run: @escaping () -> Void) -> some View {
-        Button {
-            run()
-            touched()
-        } label: {
-            VStack(spacing: 4) {
-                Image(systemName: symbol).font(.title3).frame(height: 26)
-                Text(title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-// MARK: - Le panneau du studio
-
-/// « Foldable Spatial Studio » : sur l'écran intérieur d'un appareil pliable, toutes les commandes tiennent à côté
-/// de la scène au lieu de la recouvrir. Le panneau se cache d'un toucher pour rendre toute la place à la scène.
-private struct StudioPanel: View {
-    @ObservedObject var show: Showcase
-    let open: (RootView.Sheet) -> Void
-    let importModel: () -> Void
-    let calibrate: () -> Void
-    let hide: () -> Void
-
-    var body: some View {
-        NavigationStack {
-            SpatialPanel(show: show, calibrate: calibrate,
-                         studio: StudioActions(importModel: importModel, guide: { open(.guide) }))
-                .toolbar {
-                    // Le titre entier, même dans un panneau étroit : il rétrécit au lieu d'être coupé.
-                    ToolbarItem(placement: .principal) {
-                        Text("Foldable Spatial Studio")
-                            .font(.headline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                    }
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { hide() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
-                            .accessibilityLabel(T("Scène en plein écran", "Full-screen scene"))
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { open(.settings) } label: { Image(systemName: "slider.horizontal.3") }
-                            .accessibilityLabel(T("Réglages", "Settings"))
-                    }
-                }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .padding(6)
-    }
-}
-
 // MARK: - L'accueil
 
-private struct WelcomeView: View {
-    let start: () -> Void
+/// Le premier lancement. Un petit projecteur s'allume et le logo se matérialise comme un hologramme ; puis trois
+/// écrans disent comment s'y prendre, chacun avec son image projetée de la même façon. La caméra n'est demandée
+/// qu'après, une fois dit à quoi elle sert.
+private struct OnboardingView: View {
+    let done: () -> Void
+    @State private var page = OnboardingView.firstPage
+
+    private struct Step {
+        /// Le symbole projeté ; rien : le logo.
+        let symbol: String?
+        let title: String
+        let text: String
+        var note: String?
+    }
+
+    #if DEBUG
+    /// Pour les captures d'écran : « -page 2 » ouvre l'accueil à cet écran.
+    private static var firstPage: Int { max(0, min(3, UserDefaults.standard.integer(forKey: "page"))) }
+    #else
+    private static let firstPage = 0
+    #endif
+
+    private var steps: [Step] {
+        [
+            Step(symbol: nil, title: "Duo-gram",
+                 text: T("L'objet tient debout dans le coin de votre écran plié, comme un hologramme.",
+                         "The object stands in the corner of your folded screen, like a hologram.")),
+            Step(symbol: "laptopcomputer", title: T("Pliez le téléphone à angle droit", "Fold your phone at a right angle"),
+                 text: T("Posez-le comme un petit ordinateur portable : une moitié à plat sur la table, l'autre relevée face à vous.",
+                         "Set it down like a tiny laptop: one half flat on the table, the other raised, facing you.")),
+            Step(symbol: "eye.fill", title: T("La caméra avant suit votre regard", "The front camera follows your eyes"),
+                 text: T("L'image se redessine à chaque instant pour l'endroit exact d'où vous regardez. Bougez la tête : vous faites le tour de l'objet.",
+                         "The picture is redrawn at every instant for the exact spot you are looking from. Move your head: you look around the object."),
+                 note: T("Les images de la caméra sont analysées sur l'appareil, jamais enregistrées ni envoyées.",
+                         "Camera images are analysed on the device, never recorded and never sent.")),
+            Step(symbol: "sparkles", title: T("Le secret : fermez un œil", "The secret: close one eye"),
+                 text: T("Avec un seul œil, le cerveau n'a plus aucun moyen de savoir que l'écran est plat.",
+                         "With one eye only, your brain has no way left to tell the screen is flat.")),
+        ]
+    }
 
     var body: some View {
-        // Sur une demi-fenêtre (appareil à moitié plié) ou sur un petit écran, le texte défile au lieu d'être
-        // coupé ; le bouton, lui, reste toujours visible sous le texte.
-        ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 18) {
-                Spacer()
-                text
-                Spacer()
-                button
+        let all = steps
+        let index = max(0, min(all.count - 1, page))
+        let step = all[index]
+        let last = index == all.count - 1
+        VStack(spacing: 10) {
+            Spacer(minLength: 0)
+            // Chaque écran a son hologramme, qui se matérialise quand on y arrive.
+            HoloStage(side: step.symbol == nil ? 112 : 92) { picture(step) }
+                .id(index)
+            Text(step.title)
+                .font(.system(size: step.symbol == nil ? 34 : 22, weight: .bold, design: .rounded))
+                .foregroundStyle(Holo.ink)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.7)
+            Text(step.text)
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.78))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.8)
+            if let note = step.note {
+                Label(note, systemImage: "lock.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Holo.blue)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.8)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                ScrollView { text.frame(maxWidth: .infinity, alignment: .leading) }
-                button
+            Spacer(minLength: 0)
+            HStack(spacing: 7) {
+                ForEach(0..<all.count, id: \.self) { i in
+                    Capsule()
+                        .fill(i == index ? Holo.blue : Color.white.opacity(0.25))
+                        .frame(width: i == index ? 20 : 7, height: 7)
+                }
             }
+            .accessibilityHidden(true)
+            Button {
+                if last {
+                    done()
+                } else {
+                    withAnimation(.easeInOut(duration: 0.25)) { page = index + 1 }
+                }
+            } label: {
+                Text(last ? T("Commencer", "Start") : T("Continuer", "Continue"))
+                    .font(.headline)
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(Holo.ink, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(.plain)
         }
         .foregroundStyle(.white)
-        .padding(24)
-        .frame(maxWidth: 520)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+        .frame(maxWidth: 460)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var text: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            // Le nom et la signature de la marque, tels quels dans toutes les langues.
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Veyra")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                Text("See beyond the screen.")
-                    .font(.title3.weight(.semibold))
-            }
-            Text(T("Votre écran devient une vitrine en relief.", "Your screen becomes a showcase with real depth."))
-                .font(.title3)
-                .foregroundStyle(.white.opacity(0.8))
-            row("eye.fill", T("La caméra avant suit votre regard", "The front camera follows your eyes"),
-                T("L'image se redessine à chaque instant pour l'endroit exact d'où vous regardez. Bougez la tête : vous faites le tour de l'objet.",
-                  "The picture is redrawn at every instant for the exact spot you are looking from. Move your head: you look around the object."))
-            row("lock.fill", T("Rien ne quitte votre appareil", "Nothing leaves your device"),
-                T("Les images de la caméra sont analysées sur l'appareil, jamais enregistrées ni envoyées.",
-                  "Camera images are analysed on the device, never recorded and never sent."))
-            row("sparkles", T("Le secret : fermez un œil", "The secret: close one eye"),
-                T("Avec un seul œil, le cerveau n'a plus aucun moyen de savoir que l'écran est plat.",
-                  "With one eye only, your brain has no way left to tell the screen is flat."))
-        }
-    }
-
-    private var button: some View {
-        Button(action: start) {
-            Text(T("Commencer", "Start"))
-                .font(.headline)
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func row(_ symbol: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+    @ViewBuilder
+    private func picture(_ step: Step) -> some View {
+        if let symbol = step.symbol {
             Image(systemName: symbol)
-                .font(.title2)
-                .frame(width: 34)
-                .foregroundStyle(Color(hex: 0x7AD7FF))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(.white.opacity(0.7))
+                .resizable()
+                .scaledToFit()
+                .padding(10)
+                .foregroundStyle(Holo.ink)
+        } else {
+            LogoMark(size: 112)
+        }
+    }
+}
+
+/// Les couleurs des hologrammes de l'interface.
+enum Holo {
+    static let blue = Color(hex: 0x58C8FF)
+    static let violet = Color(hex: 0xA878FF)
+    /// Du bleu au violet, comme le trait du logo.
+    static let ink = LinearGradient(colors: [blue, violet], startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    /// De 0 à 1 pendant que `t` va de `from` à `to`.
+    static func ramp(_ t: Double, _ from: Double, _ to: Double) -> Double {
+        guard to > from else { return t >= to ? 1 : 0 }
+        return max(0, min(1, (t - from) / (to - from)))
+    }
+}
+
+/// Un hologramme d'interface : un petit projecteur s'allume, son faisceau monte, et ce qu'il montre se dessine de
+/// bas en haut sous une barre de lumière, strié de lignes qui défilent. L'image tremble tant qu'elle n'est pas
+/// stable, puis flotte doucement. Tout est fonction du temps écoulé depuis l'apparition de la vue.
+private struct HoloStage<Content: View>: View {
+    let side: CGFloat
+    private let content: () -> Content
+    @State private var start = Date()
+
+    init(side: CGFloat, @ViewBuilder content: @escaping () -> Content) {
+        self.side = side
+        self.content = content
+    }
+
+    var body: some View {
+        TimelineView(.animation) { context in
+            drawn(at: context.date.timeIntervalSince(start))
+        }
+        .frame(width: side * 1.6, height: side * 1.42)
+        .accessibilityHidden(true)
+    }
+
+    private func drawn(at t: Double) -> some View {
+        let lit: Double = Holo.ramp(t, 0, 0.35)
+        let reveal: Double = Holo.ramp(t, 0.3, 1.4)
+        let settled: Double = Holo.ramp(t, 1.4, 2.0)
+        let shake: Double = (1 - settled) * (0.5 + 0.5 * sin(t * 47))
+        let pulse: Double = 0.85 + 0.15 * sin(t * 2.2)
+        let drawing: Bool = reveal > 0 && reveal < 1
+        let lift: CGFloat = side * 0.2
+        let float: CGFloat = CGFloat(settled * 3 * sin(t * 1.6))
+        let jitter: CGFloat = CGFloat((1 - settled) * 2.5 * sin(t * 131))
+        let shown: CGFloat = side * CGFloat(reveal)
+        let lines: Double = 0.9 - 0.45 * settled
+        return ZStack(alignment: .bottom) {
+            // Le faisceau, du projecteur vers le haut.
+            Beam()
+                .fill(LinearGradient(colors: [Holo.blue.opacity(0.42), Holo.blue.opacity(0)], startPoint: .bottom, endPoint: .top))
+                .frame(width: side * 1.6, height: side * 1.3)
+                .opacity(lit * pulse)
+            // Ce qu'il montre : dessiné de bas en haut, strié.
+            content()
+                .frame(width: side, height: side)
+                .overlay(ScanLines(time: t).opacity(lines).blendMode(.destinationOut))
+                .compositingGroup()
+                .mask(alignment: .bottom) { Rectangle().frame(height: shown) }
+                .opacity(1 - 0.45 * shake)
+                .shadow(color: Holo.blue.opacity(0.65 * reveal), radius: 14)
+                .offset(x: jitter, y: float - lift)
+            // La barre de lumière qui le dessine.
+            Capsule()
+                .fill(Color(hex: 0xC8F0FF))
+                .frame(width: side * 1.2, height: 3)
+                .shadow(color: Holo.blue, radius: 8)
+                .offset(y: -lift - shown)
+                .opacity(drawing ? 1 : 0)
+            // Le projecteur.
+            Ellipse()
+                .stroke(Holo.blue, lineWidth: 2.5)
+                .frame(width: side * 0.66, height: side * 0.14)
+                .shadow(color: Holo.blue, radius: 6)
+                .opacity(lit)
+        }
+    }
+}
+
+/// Le faisceau d'un projecteur : étroit en bas, large en haut.
+private struct Beam: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX - rect.width * 0.16, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.midX + rect.width * 0.16, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Des lignes d'hologramme qui montent avec le temps. Posées sur une image, elles y creusent des rayures.
+private struct ScanLines: View {
+    /// Le temps, en secondes.
+    let time: Double
+
+    var body: some View {
+        Canvas { context, size in
+            let step: CGFloat = 5
+            var y = size.height + step - CGFloat((time * 14).truncatingRemainder(dividingBy: 5))
+            while y > -step {
+                context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1.5)), with: .color(Color.black.opacity(0.55)))
+                y -= step
             }
         }
+        .allowsHitTesting(false)
     }
 }
 
@@ -750,50 +835,43 @@ private struct WelcomeView: View {
 
 private struct SettingsView: View {
     @EnvironmentObject private var settings: Settings
+    @EnvironmentObject private var shop: Shop
     @Environment(\.dismiss) private var dismiss
-    let show: Showcase
     let calibrate: () -> Void
+    let pro: () -> Void
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    NavigationLink(T("Relief et suivi", "Depth and tracking")) {
-                        SpatialPanel(show: show, calibrate: calibrate)
+                    Button {
+                        pro()
+                    } label: {
+                        HStack {
+                            Label("Duo-gram Pro", systemImage: shop.owned ? "checkmark.seal.fill" : "sparkles")
+                            Spacer()
+                            Text(shop.owned ? T("Activé", "On") : T("Tous les objets", "Every object"))
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                } footer: {
-                    Text(T("Suivi du visage, mode de rendu (perspective dynamique, côte à côte, anaglyphe), profondeur, calibration et diagnostic.",
-                           "Face tracking, rendering mode (dynamic perspective, side by side, anaglyph), depth, calibration and diagnostics."))
                 }
                 Section {
-                    slider(T("Sensibilité", "Sensitivity"), $settings.tuning.sensitivity, 0.5...1.5, "\(Int((settings.tuning.sensitivity * 100).rounded())) %")
-                    slider(T("Lissage", "Smoothing"), $settings.tuning.smoothing, 0...1, "\(Int((settings.tuning.smoothing * 100).rounded())) %")
+                    Toggle(T("Rotation automatique", "Automatic rotation"), isOn: $settings.tuning.autoSpin)
+                    Toggle(T("Sons", "Sounds"), isOn: $settings.tuning.sound)
+                }
+                Section {
+                    Toggle(T("Suivi du visage", "Face tracking"), isOn: $settings.tuning.tracking)
                     Picker(T("Œil suivi", "Tracked eye"), selection: $settings.tuning.eye) {
                         Text(T("Gauche", "Left")).tag(1)
                         Text(T("Les deux", "Both")).tag(0)
                         Text(T("Droit", "Right")).tag(2)
                     }
                     .pickerStyle(.segmented)
-                } header: {
-                    Text(T("Effet de relief", "Depth effect"))
                 } footer: {
-                    Text(T("À 100 %, la perspective est exactement celle d'un vrai objet. Si vous fermez un œil, choisissez ici celui qui reste ouvert.",
-                           "At 100%, the perspective is exactly that of a real object. If you close one eye, pick the one that stays open."))
-                }
-                Section(T("La pièce", "The room")) {
-                    slider(T("Profondeur", "Depth"), $settings.tuning.roomDepth, 0.15...0.30, "\(Int((settings.tuning.roomDepth * 100).rounded())) cm")
-                    slider(T("Cadre noir", "Black frame"), $settings.tuning.frame, 0...0.008, String(format: "%.1f mm", settings.tuning.frame * 1000))
-                    Toggle(T("Rotation automatique", "Automatic rotation"), isOn: $settings.tuning.autoSpin)
-                    if show.device.hinge.present {
-                        // Sur un appareil pliable : ce qui entoure l'objet quand l'écran est plié en équerre.
-                        Picker(T("Décor de l'écran plié", "Folded-screen backdrop"), selection: $settings.tuning.cornerDecor) {
-                            Text(T("Points", "Dots")).tag(0)
-                            Text(T("Pièce", "Room")).tag(1)
-                        }
-                    }
+                    Text(T("Suivi coupé, la caméra est éteinte et la vue reste au point de vue par défaut. Si vous fermez un œil, choisissez ici celui qui reste ouvert.",
+                           "With tracking off, the camera is off and the view stays at the default viewpoint. If you close one eye, pick the one that stays open."))
                 }
                 Section {
-                    Toggle(T("Sons", "Sounds"), isOn: $settings.tuning.sound)
                     Picker(T("Écran toujours allumé", "Keep the screen on"), selection: $settings.tuning.awake) {
                         Text(T("Pendant la charge", "While charging")).tag(0)
                         Text(T("Toujours", "Always")).tag(1)
@@ -803,8 +881,8 @@ private struct SettingsView: View {
                     NavigationLink(T("Guide d'installation", "Setup guide")) { GuideView(done: nil) }
                 }
                 Section(T("Confidentialité", "Privacy")) {
-                    Text(T("Veyra utilise la caméra avant pour savoir où sont vos yeux. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé, et l'app ne se connecte à aucun serveur.",
-                           "Veyra uses the front camera to know where your eyes are. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server."))
+                    Text(T("Duo-gram utilise la caméra avant pour savoir où sont vos yeux. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé, et l'app ne se connecte à aucun serveur.",
+                           "Duo-gram uses the front camera to know where your eyes are. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -818,17 +896,6 @@ private struct SettingsView: View {
             }
         }
     }
-
-    private func slider(_ title: String, _ value: Binding<Float>, _ range: ClosedRange<Float>, _ shown: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(shown).foregroundStyle(.secondary).monospacedDigit()
-            }
-            Slider(value: value, in: range)
-        }
-    }
 }
 
 // MARK: - Le guide
@@ -838,9 +905,6 @@ private struct GuideView: View {
 
     private var steps: [(String, String, String)] {
         [
-            ("iphone.gen3", T("Posez l'appareil", "Put the device down"),
-             T("Sur un support, incliné de 60 à 75°, à 50–70 cm de vous. Il ne doit plus bouger : c'est vous qui bougez.",
-               "On a stand, tilted 60 to 75°, 50–70 cm away from you. It must not move any more: you are the one who moves.")),
             ("laptopcomputer", T("iPhone Duo : pliez-le à angle droit", "iPhone Duo: fold it at a right angle"),
              T("Posé comme un petit ordinateur portable, une moitié à plat sur la table. L'objet tient alors debout dans le coin, à cheval sur le pli.",
                "Set down like a tiny laptop, one half flat on the table. The object then stands in the corner, across the fold.")),
@@ -856,9 +920,6 @@ private struct GuideView: View {
             ("arrow.left.and.right", T("Bougez doucement", "Move slowly"),
              T("De côté, de haut en bas, plus près, plus loin. Une seule personne à la fois : l'image n'est juste que pour l'œil suivi.",
                "Sideways, up and down, closer, further. One person at a time: the picture is only right for the tracked eye.")),
-            ("video.fill", T("Pour filmer", "To film it"),
-             T("Passez en mode Tournage : le point de vue ne suit plus personne. Placez l'objectif à l'endroit indiqué en haut de l'écran, et glissez le doigt pour le déplacer.",
-               "Switch to Filming mode: the viewpoint no longer follows anyone. Put the lens at the spot shown at the top of the screen, and drag to move it.")),
         ]
     }
 
@@ -869,7 +930,7 @@ private struct GuideView: View {
                     Image(systemName: step.0)
                         .font(.title3)
                         .frame(width: 30)
-                        .foregroundStyle(Color(hex: 0x7AD7FF))
+                        .foregroundStyle(Color(hex: 0x9FB2FF))
                     VStack(alignment: .leading, spacing: 3) {
                         Text(step.1).font(.headline)
                         Text(step.2).font(.subheadline).foregroundStyle(.secondary)

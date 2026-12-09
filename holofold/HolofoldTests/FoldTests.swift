@@ -332,89 +332,77 @@ final class FoldTests: XCTestCase {
 
     // MARK: La mise en page
 
-    private func plan(_ s: FoldSurface, _ degrees: Double?, panel: Bool, side: Int = 0) -> SpatialPlan {
-        SpatialLayoutEngine.plan(surface: s, state: state(degrees, s), wantsPanel: panel, side: side)
+    private func plan(_ s: FoldSurface, _ degrees: Double?) -> SpatialPlan {
+        SpatialLayoutEngine.plan(surface: s, state: state(degrees, s))
     }
 
-    /// Fermé, ou sans charnière : la scène en plein écran, les commandes par-dessus, dans les marges du système.
-    func testCompactPlanOnTheOuterDisplay() {
+    /// La scène n'est montrée que sur l'écran intérieur plié en équerre, le pli à l'horizontale. Partout
+    /// ailleurs, une consigne dit quoi faire.
+    func testOnlyTheFoldedInnerDisplayShowsTheScene() {
+        XCTAssertEqual(plan(laptop, 95).gate, .none)
+        XCTAssertEqual(plan(laptop, 60).gate, .none)
+        XCTAssertEqual(plan(surface(innerPortrait), 95).gate, .none, "le pli supposé au milieu de la dalle")
+        // Sans charnière : ce n'est pas un iPhone Duo.
+        XCTAssertEqual(plan(surface(innerPortrait), nil).gate, .noHinge)
+        XCTAssertEqual(plan(surface(CGSize(width: 393, height: 852)), nil).gate, .noHinge)
+        // Fermé, ou la fenêtre sur l'écran extérieur : il faut ouvrir le téléphone.
+        XCTAssertEqual(plan(surface(outerPortrait), 0).gate, .closed)
+        XCTAssertEqual(plan(surface(outerPortrait), 95).gate, .closed)
+        XCTAssertEqual(plan(laptop, 0).gate, .closed)
+        // Ouvert à plat, ou plié trop peu ou trop fort pour que l'objet tienne debout : il faut le plier.
+        XCTAssertEqual(plan(surface(innerPortrait, division: bandPortrait, active: false), 180).gate, .fold)
+        XCTAssertEqual(plan(laptop, 160).gate, .fold)
+        XCTAssertEqual(plan(laptop, 30).gate, .fold)
+        // Le pli trop près d'un bord : l'objet n'y tiendrait pas.
+        XCTAssertEqual(plan(surface(innerPortrait, division: CGRect(x: 0, y: 870, width: 669, height: 40)), 95).gate, .fold)
+        // Tenu comme un livre : il faut le tourner.
+        XCTAssertEqual(plan(book, 95).gate, .turn)
+        XCTAssertEqual(plan(surface(innerLandscape), 95).gate, .turn)
+        XCTAssertEqual(SpatialPlan().gate, .none)
+    }
+
+    /// Plié en équerre : la scène prend les deux moitiés, les commandes la moitié relevée, rien sur le pli.
+    func testFoldedPlanKeepsControlsOnTheRaisedHalf() {
+        let p = plan(laptop, 95)
+        XCTAssertEqual(p.stage, CGRect(origin: .zero, size: innerPortrait))
+        XCTAssertEqual(p.band, bandPortrait)
+        XCTAssertEqual(p.controls, CGRect(x: 0, y: 0, width: 669, height: 455.5))
+        XCTAssertEqual(p.notice, p.controls)
+        // Les marges du système sont respectées.
+        let safe = UIEdgeInsets(top: 24, left: 8, bottom: 21, right: 8)
+        let inset = plan(surface(innerPortrait, division: bandPortrait, safe: safe), 95)
+        XCTAssertEqual(inset.controls, CGRect(x: 8, y: 24, width: 653, height: 431.5))
+        // Un pli très haut : la moitié relevée est trop basse pour les commandes, elles vont sur l'autre.
+        let high = plan(surface(innerPortrait, division: CGRect(x: 0, y: 120, width: 669, height: 40)), 95)
+        XCTAssertEqual(high.gate, .none)
+        XCTAssertEqual(high.controls, CGRect(x: 0, y: 160, width: 669, height: 791))
+    }
+
+    /// La consigne tient d'un seul côté du pli, hors des marges ; fermé ou sans charnière, dans toute la fenêtre.
+    func testTheNoticeStaysOnOneSideOfTheFold() {
         let safe = UIEdgeInsets(top: 50, left: 0, bottom: 30, right: 0)
-        for (s, degrees) in [(surface(outerPortrait, safe: safe), Double?(0)), (surface(outerPortrait, safe: safe), nil)] {
-            let p = plan(s, degrees, panel: true)
-            XCTAssertEqual(p.kind, .overlay)
+        for degrees in [Double?(0), nil] {
+            let p = plan(surface(outerPortrait, safe: safe), degrees)
             XCTAssertEqual(p.stage, CGRect(origin: .zero, size: outerPortrait))
-            XCTAssertNil(p.panel)
-            XCTAssertFalse(p.panelAvailable)
-            XCTAssertEqual(p.controls, CGRect(x: 0, y: 50, width: 466, height: 598))
+            XCTAssertEqual(p.notice, CGRect(x: 0, y: 50, width: 466, height: 598))
+            XCTAssertEqual(p.controls, p.notice)
             XCTAssertNil(p.band)
         }
+        let flat = plan(surface(innerPortrait, division: bandPortrait, active: false), 180)
+        XCTAssertEqual(flat.notice, CGRect(x: 0, y: 0, width: 669, height: 455.5))
+        XCTAssertEqual(flat.controls, flat.notice)
+        XCTAssertEqual(flat.band, bandPortrait)
+        let pages = plan(book, 95)
+        XCTAssertEqual(pages.notice, CGRect(x: 0, y: 0, width: 455.5, height: 669))
+        XCTAssertEqual(pages.band, bandLandscape)
+        // Un pli très excentré : la consigne va du côté où il reste de la place.
+        let edge = plan(surface(innerLandscape, division: CGRect(x: 60, y: 0, width: 40, height: 669)), 95)
+        XCTAssertEqual(edge.notice, CGRect(x: 100, y: 0, width: 851, height: 669))
     }
 
-    func testOpenPlanPutsThePanelBesideTheStage() {
-        let flatWide = surface(innerLandscape, division: bandLandscape, active: false, safe: UIEdgeInsets(top: 0, left: 0, bottom: 21, right: 0))
-        let wide = plan(flatWide, 180, panel: true)
-        XCTAssertEqual(wide.kind, .side)
-        XCTAssertFalse(wide.panelBelow)
-        XCTAssertEqual(wide.stage.width, 951 - 342.36, accuracy: 0.01)
-        XCTAssertEqual(wide.stage.height, 669)
-        XCTAssertEqual(wide.panel?.minX ?? 0, wide.stage.maxX, accuracy: 0.001)
-        XCTAssertEqual(wide.panel?.width ?? 0, 342.36, accuracy: 0.01)
-        XCTAssertEqual(wide.panel?.maxY ?? 0, 648, accuracy: 0.001, "le panneau reste hors de la marge du bas")
-        XCTAssertTrue(wide.panelAvailable)
-
-        // Panneau caché : la scène reprend tout l'écran, et le panneau reste proposé.
-        let hidden = plan(flatWide, 180, panel: false)
-        XCTAssertEqual(hidden.kind, .overlay)
-        XCTAssertEqual(hidden.stage, CGRect(origin: .zero, size: innerLandscape))
-        XCTAssertNil(hidden.panel)
-        XCTAssertTrue(hidden.panelAvailable)
-
-        let tall = plan(surface(innerPortrait, division: bandPortrait, active: false), 180, panel: true)
-        XCTAssertEqual(tall.kind, .side)
-        XCTAssertTrue(tall.panelBelow)
-        XCTAssertEqual(tall.stage.height, 951 - 342.36, accuracy: 0.01)
-        XCTAssertEqual(tall.panel?.minY ?? 0, tall.stage.maxY, accuracy: 0.001)
-        XCTAssertEqual(SpatialLayoutEngine.panelExtent(along: 600), 280)
-        XCTAssertEqual(SpatialLayoutEngine.panelExtent(along: 2000), 380)
-    }
-
-    func testHalfFoldedPlanSeparatesStageAndControls() {
-        // Pli horizontal, panneau montré : la scène en haut, les commandes en bas, rien dans la bande.
-        let split = plan(laptop, 95, panel: true)
-        XCTAssertEqual(split.kind, .side)
-        XCTAssertEqual(split.stage, CGRect(x: 0, y: 0, width: 669, height: 475.5))
-        XCTAssertEqual(split.panel, CGRect(x: 0, y: 495.5, width: 669, height: 455.5))
-        XCTAssertEqual(split.band, bandPortrait)
-        XCTAssertEqual(split.controls, CGRect(x: 0, y: 0, width: 669, height: 455.5))
-        XCTAssertTrue(split.panelBelow)
-
-        // Panneau caché : l'objet dans le coin, à cheval sur le pli ; ce qui se touche reste sous la bande.
-        let corner = plan(laptop, 95, panel: false)
-        XCTAssertEqual(corner.kind, .overlay)
-        XCTAssertEqual(corner.stage, CGRect(origin: .zero, size: innerPortrait))
-        XCTAssertEqual(corner.controls, CGRect(x: 0, y: 495.5, width: 669, height: 455.5))
-        XCTAssertTrue(corner.panelAvailable)
-
-        // Pli vertical : la scène d'un côté, les commandes de l'autre.
-        let pages = plan(book, 95, panel: true)
-        XCTAssertEqual(pages.kind, .side)
-        XCTAssertEqual(pages.stage, CGRect(x: 0, y: 0, width: 475.5, height: 669))
-        XCTAssertEqual(pages.panel, CGRect(x: 495.5, y: 0, width: 455.5, height: 669))
-        XCTAssertEqual(pages.controls, CGRect(x: 0, y: 0, width: 455.5, height: 669))
-        let flipped = plan(book, 95, panel: true, side: 2)
-        XCTAssertEqual(flipped.stage, CGRect(x: 475.5, y: 0, width: 475.5, height: 669))
-        XCTAssertEqual(flipped.panel, CGRect(x: 0, y: 0, width: 455.5, height: 669))
-        // Le système signale un élément masquant à droite (souvent l'objectif) : la scène va de ce côté.
-        let lens = surface(innerLandscape, division: bandLandscape, occlusions: [CGRect(x: 900, y: 300, width: 20, height: 60)])
-        XCTAssertEqual(plan(lens, 95, panel: true).stage.minX, 475.5)
-        XCTAssertEqual(plan(lens, 95, panel: true, side: 1).stage.minX, 0)
-        let free = plan(book, 95, panel: false)
-        XCTAssertEqual(free.kind, .overlay)
-        XCTAssertEqual(free.controls, CGRect(x: 495.5, y: 0, width: 455.5, height: 669))
-    }
-
-    /// Dans toutes les configurations : rien de ce qui se touche n'est sur le pli, et rien ne sort de la fenêtre.
-    func testNothingInteractiveEverSitsOnTheFold() {
+    /// Dans toutes les configurations : rien de ce qui se lit ou se touche n'est sur le pli, et rien ne sort de
+    /// la fenêtre.
+    func testNothingEverSitsOnTheFold() {
         let safe = UIEdgeInsets(top: 24, left: 8, bottom: 21, right: 8)
         let cases: [(FoldSurface, Double?)] = [
             (surface(outerPortrait, safe: safe), 0),
@@ -432,31 +420,17 @@ final class FoldTests: XCTestCase {
         ]
         for (index, (s, degrees)) in cases.enumerated() {
             let window = CGRect(origin: .zero, size: s.size)
-            for wants in [true, false] {
-                for side in 0...2 {
-                    let p = plan(s, degrees, panel: wants, side: side)
-                    let label = "cas \(index), panneau \(wants), côté \(side)"
-                    XCTAssertTrue(window.contains(p.stage), label)
-                    XCTAssertTrue(window.insetBy(dx: -0.01, dy: -0.01).contains(p.controls), label)
-                    XCTAssertGreaterThan(p.controls.width, 100, label)
-                    XCTAssertGreaterThan(p.controls.height, 100, label)
-                    if let panel = p.panel {
-                        XCTAssertEqual(p.kind, .side, label)
-                        XCTAssertTrue(window.insetBy(dx: -0.01, dy: -0.01).contains(panel), label)
-                        XCTAssertGreaterThanOrEqual(min(panel.width, panel.height), SpatialLayoutEngine.smallestPanel, label)
-                        let shared = panel.intersection(p.stage)
-                        XCTAssertTrue(shared.isNull || shared.width < 0.01 || shared.height < 0.01, label)
-                    } else {
-                        XCTAssertEqual(p.kind, .overlay, label)
-                    }
-                    guard let band = p.band, state(degrees, s).fold?.active == true else { continue }
-                    // La bande est une zone d'épaisseur non nulle quand le système la donne.
-                    let core = band.insetBy(dx: band.width > band.height ? 0 : 0.01, dy: band.width > band.height ? 0.01 : 0)
-                    if core.width > 0, core.height > 0 {
-                        XCTAssertFalse(p.controls.intersects(core), label)
-                        if let panel = p.panel { XCTAssertFalse(panel.intersects(core), label) }
-                    }
-                }
+            let p = plan(s, degrees)
+            let label = "cas \(index)"
+            XCTAssertEqual(p.stage, window, label)
+            for zone in [p.controls, p.notice] {
+                XCTAssertTrue(window.insetBy(dx: -0.01, dy: -0.01).contains(zone), label)
+                XCTAssertGreaterThan(zone.width, 100, label)
+                XCTAssertGreaterThan(zone.height, 100, label)
+                guard let band = p.band else { continue }
+                // La bande est une zone d'épaisseur non nulle quand le système la donne.
+                let core = band.insetBy(dx: band.width > band.height ? 0 : 0.01, dy: band.width > band.height ? 0.01 : 0)
+                if core.width > 0, core.height > 0 { XCTAssertFalse(zone.intersects(core), label) }
             }
         }
     }
@@ -648,15 +622,11 @@ final class FoldTests: XCTestCase {
         let size = FoldGeometryEngine.objectSize(panels: duo)
         XCTAssertEqual(size, 0.05126, accuracy: 0.0001)
         let outer = duo.first { $0.role == .outer }!.meters, inner = duo.first { $0.role == .inner }!.meters
-        let perMeter: Float = 460 / 3 / 0.0254
-        let side = Float(SpatialLayoutEngine.panelExtent(along: 951)) / perMeter
         let layouts: [(String, Layout)] = [
             ("extérieur, en hauteur", Layout(width: outer.x, wallHeight: outer.y, floorDepth: 0, lift: .pi / 2)),
             ("extérieur, en largeur", Layout(width: outer.y, wallHeight: outer.x, floorDepth: 0, lift: .pi / 2)),
             ("intérieur à plat, en hauteur", Layout(width: inner.x, wallHeight: inner.y, floorDepth: 0, lift: .pi / 2)),
             ("intérieur à plat, en largeur", Layout(width: inner.y, wallHeight: inner.x, floorDepth: 0, lift: .pi / 2)),
-            ("intérieur à plat, panneau à côté", Layout(width: inner.y - side, wallHeight: inner.x, floorDepth: 0, lift: .pi / 2)),
-            ("intérieur à plat, panneau dessous", Layout(width: inner.x, wallHeight: inner.y - side, floorDepth: 0, lift: .pi / 2)),
             ("plié, dans le coin", Layout(width: inner.x, wallHeight: inner.y / 2, floorDepth: inner.y / 2, lift: 85 * .pi / 180)),
             ("plié, moitié relevée", Layout(width: inner.x, wallHeight: inner.y / 2, floorDepth: 0, lift: .pi / 2)),
             ("plié comme un livre", Layout(width: inner.y / 2, wallHeight: inner.x, floorDepth: 0, lift: .pi / 2)),

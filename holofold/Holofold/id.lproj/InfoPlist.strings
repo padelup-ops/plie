@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Veyra";
+"CFBundleDisplayName" = "Duo-gram";
 "NSCameraUsageDescription" = "Kamera depan mengikuti posisi matamu untuk menggambar adegan dalam 3D. Gambar dianalisis di perangkat, tidak pernah direkam dan tidak pernah dikirim.";
 "NSMotionUsageDescription" = "Tanpa kamera, kemiringan perangkat memindahkan titik pandang.";

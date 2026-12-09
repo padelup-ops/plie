@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Veyra";
+"CFBundleDisplayName" = "Duo-gram";
 "NSCameraUsageDescription" = "Фронтальная камера следует за положением глаз, чтобы рисовать сцену в 3D. Изображения анализируются на устройстве, никогда не записываются и не отправляются.";
 "NSMotionUsageDescription" = "Без камеры наклон устройства двигает точку зрения.";

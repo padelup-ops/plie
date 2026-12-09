@@ -1,3 +1,3 @@
-"CFBundleDisplayName" = "Veyra";
+"CFBundleDisplayName" = "Duo-gram";
 "NSCameraUsageDescription" = "Ön kamera, sahneyi 3B çizmek için gözlerinizin pozisyonunu takip eder. Görüntüler cihazda analiz edilir, asla kaydedilmez ve gönderilmez.";
 "NSMotionUsageDescription" = "Kamera olmadan, cihazın eğimi bakış açısını hareket ettirir.";

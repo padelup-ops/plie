@@ -279,10 +279,12 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(again, changed)
     }
 
-    func testGalleryKeepsEveryExhibitAndAddsTheTestScene() {
-        for id in ["planet", "gyro", "lighthouse", "crystal", "rocket", "bonsai", DepthScene.id] {
+    func testGalleryKeepsEveryExhibitAndTheTestSceneStaysOutOfTheList() {
+        for id in ["planet", "gyro", "lighthouse", "crystal", "rocket", "bonsai"] {
             XCTAssertTrue(Gallery.all.contains { $0.id == id }, id)
         }
+        // La scène de test sert aux vérifications du moteur ; elle n'est plus proposée au spectateur.
+        XCTAssertFalse(Gallery.all.contains { $0.id == DepthScene.id })
         let scene = Gallery.build(DepthScene.id)
         XCTAssertTrue(scene.still)
         XCTAssertEqual(scene.reach, DepthScene.screen + 0.86, accuracy: 1e-6)

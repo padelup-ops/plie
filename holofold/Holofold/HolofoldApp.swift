@@ -11,11 +11,14 @@ struct HolofoldApp: App {
     /// Le chef d'orchestre appartient à l'app, pas à une fenêtre : si le système remplace la fenêtre en passant
     /// d'un écran à l'autre, la scène, l'objet exposé et sa rotation restent ce qu'ils étaient.
     @StateObject private var show = Showcase()
+    @StateObject private var shop = Shop()
 
     var body: some Scene {
         WindowGroup {
             RootView(show: show)
                 .environmentObject(settings)
+                .environmentObject(shop)
+                .task { await shop.start() }
                 .preferredColorScheme(.dark)
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)
@@ -122,7 +125,7 @@ struct Tuning: Equatable, Codable {
     var studioPanel = true
     /// Plié comme un livre : de quel côté va la scène (0 automatique, 1 à gauche, 2 à droite).
     var bookSide = 0
-    var exhibit = "planet"
+    var exhibit = Gallery.first
     var welcomed = false
     /// Les sons des objets animés (le rugissement, les pas). Le bouton silencieux de l'appareil les coupe aussi.
     var sound = true

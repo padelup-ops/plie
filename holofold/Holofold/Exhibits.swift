@@ -57,17 +57,31 @@ enum Gallery {
     static let imported = "model"
     static let grid = "grid"
 
+    /// Le premier objet montré.
+    static let first = "earth"
+    /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Duo-gram Pro (voir Shop.swift).
+    static let free: Set<String> = [first]
+
+    /// Cet objet est-il offert ? La mire de réglage n'est pas un objet à vendre.
+    static func isFree(_ id: String) -> Bool { free.contains(id) || id == grid }
+    /// La hauteur à laquelle flotte le centre d'un astre, en hauteurs d'objet : à peu près celle du pli.
+    static let afloat: Float = 0.5
+
     static var all: [ExhibitInfo] {
         [
-            ExhibitInfo(id: "planet", symbol: "moon.stars.fill", name: T("Planète", "Planet")),
+            ExhibitInfo(id: "earth", symbol: "globe.europe.africa.fill", name: T("Terre", "Earth")),
+            ExhibitInfo(id: "holo", symbol: "sparkles", name: T("Hologramme", "Hologram")),
+            ExhibitInfo(id: "moon", symbol: "moon.fill", name: T("Lune", "Moon")),
+            ExhibitInfo(id: "planet", symbol: "moon.stars.fill", name: T("Saturne", "Saturn")),
+            ExhibitInfo(id: "jupiter", symbol: "hurricane", name: T("Jupiter", "Jupiter")),
+            ExhibitInfo(id: "mars", symbol: "mountain.2.fill", name: T("Mars", "Mars")),
             ExhibitInfo(id: "trex", symbol: "pawprint.fill", name: T("T-Rex", "T-Rex")),
             ExhibitInfo(id: "diplodocus", symbol: "lizard.fill", name: T("Diplodocus", "Diplodocus")),
-            ExhibitInfo(id: "gyro", symbol: "gyroscope", name: T("Astrolabe", "Astrolabe")),
-            ExhibitInfo(id: "lighthouse", symbol: "light.beacon.max.fill", name: T("Phare", "Lighthouse")),
-            ExhibitInfo(id: "crystal", symbol: "diamond.fill", name: T("Cristaux", "Crystals")),
             ExhibitInfo(id: "rocket", symbol: "airplane.departure", name: T("Fusée", "Rocket")),
+            ExhibitInfo(id: "lighthouse", symbol: "light.beacon.max.fill", name: T("Phare", "Lighthouse")),
+            ExhibitInfo(id: "gyro", symbol: "gyroscope", name: T("Astrolabe", "Astrolabe")),
+            ExhibitInfo(id: "crystal", symbol: "diamond.fill", name: T("Cristaux", "Crystals")),
             ExhibitInfo(id: "bonsai", symbol: "tree.fill", name: T("Bonsaï", "Bonsai")),
-            ExhibitInfo(id: DepthScene.id, symbol: "cube.transparent", name: T("Scène test", "Test scene")),
         ]
     }
 
@@ -78,6 +92,11 @@ enum Gallery {
 
     static func build(_ id: String) -> Exhibit {
         switch id {
+        case "earth": return earth()
+        case "moon": return moon()
+        case "mars": return mars()
+        case "jupiter": return jupiter()
+        case "holo": return holo()
         case "gyro": return gyro()
         case "lighthouse": return lighthouse()
         case "crystal": return crystal()
@@ -91,7 +110,237 @@ enum Gallery {
         }
     }
 
-    // MARK: Planète
+    // MARK: Astres
+
+    /// Un astre : une sphère habillée de sa carte, penchée sur son axe, qui flotte à la hauteur du pli. Les cartes
+    /// viennent de relevés du domaine public (NASA, USGS). `bands` : les couleurs d'une carte de secours, dessinée
+    /// sur place, si le fichier manquait.
+    private static func globe(_ map: String, bands: [UInt32], radius: CGFloat, lean: Float, rough: Double, accent: UInt32)
+        -> (exhibit: Exhibit, float: SCNNode, axis: SCNNode, body: SCNNode) {
+        let e = Exhibit()
+        e.accent = UIColor(hex: accent)
+        let float = SCNNode()
+        float.simdPosition = SIMD3<Float>(0, afloat, 0)
+        e.node.addChildNode(float)
+        let axis = SCNNode()
+        axis.eulerAngles = SCNVector3(0, 0, lean)
+        float.addChildNode(axis)
+        let sphere = SCNSphere(radius: radius)
+        sphere.segmentCount = 96
+        let skin = Mat.solid(0xFFFFFF, rough: rough)
+        skin.diffuse.contents = Tex.map(map) ?? Tex.bands(bands, seed: 7)
+        skin.diffuse.mipFilter = .linear
+        let body = part(sphere, skin, in: axis)
+        return (e, float, axis, body)
+    }
+
+    /// Une petite lune sans carte : une boule mate d'une seule couleur.
+    private static func pebble(_ radius: CGFloat, _ hex: UInt32, in parent: SCNNode) -> SCNNode {
+        let ball = SCNSphere(radius: radius)
+        ball.segmentCount = 24
+        return part(ball, Mat.solid(hex, rough: 0.9), in: parent)
+    }
+
+    private static func earth() -> Exhibit {
+        let g = globe("astre-terre", bands: [0x1F4E8C, 0x2E6FB0, 0x3F8F5A, 0xD9D2B8, 0x245C9E], radius: 0.30, lean: 0.409,
+                      rough: 0.72, accent: 0x6FB7FF)
+        let e = g.exhibit, float = g.float, body = g.body
+        e.reach = 0.54
+
+        // L'atmosphère : un liseré bleu sur le bord du disque, là où le regard rase la sphère.
+        let air = SCNSphere(radius: 0.307)
+        air.segmentCount = 72
+        let veil = part(air, Mat.halo(0x4FA8FF, edge: 3), in: g.axis)
+        veil.castsShadow = false
+        veil.renderingOrder = 5
+
+        // La Lune, à sa vraie taille par rapport à la Terre. Pas à sa vraie distance : trente fois le diamètre
+        // de la Terre, elle sortirait de l'écran.
+        let orbit = SCNNode()
+        orbit.eulerAngles = SCNVector3(0.09, 0, 0)
+        float.addChildNode(orbit)
+        let rock = SCNSphere(radius: 0.082)
+        rock.segmentCount = 48
+        let dust = Mat.solid(0xFFFFFF, rough: 0.95)
+        dust.diffuse.contents = Tex.map("astre-lune") ?? UIColor(hex: 0xBFC3CA)
+        dust.diffuse.mipFilter = .linear
+        let companion = part(rock, dust, in: orbit)
+
+        e.animate = { t in
+            float.simdPosition = SIMD3<Float>(0, afloat + 0.014 * sin(t * 0.8), 0)
+            body.eulerAngles.y = t * 0.3
+            let a = t * 0.42 + 0.9
+            companion.simdPosition = SIMD3<Float>(sin(a) * 0.43, 0, cos(a) * 0.43)
+            // Elle montre toujours la même face à la Terre.
+            companion.eulerAngles.y = a
+        }
+        return e
+    }
+
+    private static func moon() -> Exhibit {
+        let g = globe("astre-lune", bands: [0xBFC3CA, 0xA9ADB5, 0x8E929A, 0xCFD3DA], radius: 0.36, lean: 0.117,
+                      rough: 0.95, accent: 0xCFD3DA)
+        let float = g.float, body = g.body
+        g.exhibit.animate = { t in
+            float.simdPosition = SIMD3<Float>(0, afloat + 0.014 * sin(t * 0.8), 0)
+            body.eulerAngles.y = t * 0.22
+        }
+        return g.exhibit
+    }
+
+    private static func mars() -> Exhibit {
+        let g = globe("astre-mars", bands: [0xC1673F, 0xA9512E, 0xD98A5A, 0x8E4426, 0xE2A070], radius: 0.33, lean: 0.44,
+                      rough: 0.9, accent: 0xFF9A6B)
+        let float = g.float, body = g.body
+        // Ses deux lunes, Phobos et Déimos : deux cailloux, grossis pour rester visibles.
+        let phobos = pebble(0.016, 0x8A8078, in: float), deimos = pebble(0.012, 0x9A9088, in: float)
+        g.exhibit.animate = { t in
+            float.simdPosition = SIMD3<Float>(0, afloat + 0.014 * sin(t * 0.8), 0)
+            body.eulerAngles.y = t * 0.3
+            let a = t * 1.1, b = t * 0.5 + 2
+            phobos.simdPosition = SIMD3<Float>(sin(a) * 0.40, 0.02 * sin(a), cos(a) * 0.40)
+            deimos.simdPosition = SIMD3<Float>(sin(b) * 0.48, -0.03 * sin(b), cos(b) * 0.48)
+        }
+        return g.exhibit
+    }
+
+    private static func jupiter() -> Exhibit {
+        let g = globe("astre-jupiter", bands: [0xD8C3A5, 0xB98A62, 0xE6D7BF, 0xA8744F, 0xCDB08C], radius: 0.36, lean: 0.054,
+                      rough: 0.7, accent: 0xFFC98A)
+        let float = g.float, body = g.body
+        g.exhibit.reach = 0.54
+        // Jupiter tourne si vite qu'il est aplati aux pôles.
+        body.scale = SCNVector3(1, 0.935, 1)
+        // Ses quatre grandes lunes : Io, Europe, Ganymède, Callisto.
+        let moons: [(node: SCNNode, orbit: Float, pace: Float, start: Float)] = [
+            (pebble(0.016, 0xE8D27A, in: float), 0.41, 1.3, 0.3),
+            (pebble(0.014, 0xD9CDB8, in: float), 0.44, 0.9, 2.1),
+            (pebble(0.022, 0x9C8F80, in: float), 0.47, 0.6, 4.0),
+            (pebble(0.020, 0x6E6358, in: float), 0.50, 0.4, 5.2),
+        ]
+        g.exhibit.animate = { t in
+            float.simdPosition = SIMD3<Float>(0, afloat + 0.014 * sin(t * 0.8), 0)
+            body.eulerAngles.y = t * 0.5
+            for moon in moons {
+                let a = t * moon.pace + moon.start
+                moon.node.simdPosition = SIMD3<Float>(sin(a) * moon.orbit, 0, cos(a) * moon.orbit)
+            }
+        }
+        return g.exhibit
+    }
+
+    // MARK: Hologramme
+
+    /// Un petit robot, personnage maison, projeté par un socle : bleu, translucide, strié de lignes qui défilent,
+    /// avec un liseré clair sur ses bords. Il salue de la main, cligne des yeux et grésille de temps en temps.
+    private static func holo() -> Exhibit {
+        let e = Exhibit()
+        e.accent = UIColor(hex: Tex.holoBlue)
+        let glow = Mat.glow(e.accent, power: 2.6)
+
+        // Le projecteur : un disque sombre, un anneau et une lentille qui éclairent.
+        part(SCNCylinder(radius: 0.2, height: 0.03), Mat.solid(0x14171C, rough: 0.35, metal: 1), at: SIMD3<Float>(0, 0.015, 0), in: e.node)
+        let hoop = SCNTorus(ringRadius: 0.155, pipeRadius: 0.008)
+        hoop.ringSegmentCount = 72
+        part(hoop, glow, at: SIMD3<Float>(0, 0.031, 0), in: e.node).castsShadow = false
+        part(SCNCylinder(radius: 0.06, height: 0.006), glow, at: SIMD3<Float>(0, 0.032, 0), in: e.node).castsShadow = false
+
+        // Le faisceau : un entonnoir de lumière très pâle, du socle vers le haut.
+        let beam = part(Shape.funnel(bottom: 0.06, top: 0.36, height: 0.9), Mat.light(Tex.beam, power: 0.3),
+                        at: SIMD3<Float>(0, 0.036, 0), in: e.node)
+
+        // Le personnage. Chaque pièce a ses lignes, au même pas : leur nombre suit la hauteur de la pièce.
+        let figure = SCNNode()
+        e.node.addChildNode(figure)
+        var skins: [(skin: SCNMaterial, rows: Float)] = []
+        @discardableResult
+        func ghost(_ geometry: SCNGeometry, tall: Float, at position: SIMD3<Float> = SIMD3<Float>(0, 0, 0), in parent: SCNNode) -> SCNNode {
+            let rows = max(2, tall * 46)
+            let skin = Mat.hologram(rows: rows)
+            skins.append((skin, rows))
+            return part(geometry, skin, at: position, in: parent)
+        }
+        func ball(_ radius: CGFloat) -> SCNSphere {
+            let sphere = SCNSphere(radius: radius)
+            sphere.segmentCount = 48
+            return sphere
+        }
+
+        // La tête : une grosse boule un peu aplatie, deux oreilles rondes, une antenne.
+        let head = SCNNode()
+        head.simdPosition = SIMD3<Float>(0, 0.74, 0)
+        figure.addChildNode(head)
+        ghost(ball(0.15), tall: 0.28, in: head).scale = SCNVector3(1.12, 0.92, 1)
+        for side in [-1, 1] as [Float] {
+            ghost(SCNCylinder(radius: 0.045, height: 0.03), tall: 0.09, at: SIMD3<Float>(side * 0.172, 0, 0), in: head)
+                .eulerAngles = SCNVector3(0, 0, Float.pi / 2)
+        }
+        ghost(SCNCylinder(radius: 0.008, height: 0.09), tall: 0.09, at: SIMD3<Float>(0, 0.175, 0), in: head)
+        let tip = part(ball(0.022), glow, at: SIMD3<Float>(0, 0.228, 0), in: head)
+        // Les yeux : deux pastilles pleines de lumière, sur le devant.
+        var eyes: [SCNNode] = []
+        for side in [-1, 1] as [Float] {
+            let lid = SCNNode()
+            lid.simdPosition = SIMD3<Float>(side * 0.062, 0.012, 0.14)
+            head.addChildNode(lid)
+            part(SCNCylinder(radius: 0.032, height: 0.012), glow, in: lid).eulerAngles = SCNVector3(Float.pi / 2, 0, 0)
+            eyes.append(lid)
+        }
+
+        // Le corps : un cou, un torse en gélule, un losange sur la poitrine, deux jambes et deux pieds.
+        ghost(SCNCylinder(radius: 0.04, height: 0.05), tall: 0.05, at: SIMD3<Float>(0, 0.59, 0), in: figure)
+        ghost(SCNCapsule(capRadius: 0.115, height: 0.31), tall: 0.31, at: SIMD3<Float>(0, 0.43, 0), in: figure)
+        part(SCNBox(width: 0.045, height: 0.045, length: 0.008, chamferRadius: 0), glow, at: SIMD3<Float>(0, 0.47, 0.113), in: figure)
+            .eulerAngles = SCNVector3(0, 0, Float.pi / 4)
+        for side in [-1, 1] as [Float] {
+            ghost(SCNCapsule(capRadius: 0.042, height: 0.2), tall: 0.2, at: SIMD3<Float>(side * 0.062, 0.2, 0), in: figure)
+            ghost(ball(0.055), tall: 0.06, at: SIMD3<Float>(side * 0.062, 0.115, 0.02), in: figure).scale = SCNVector3(1, 0.5, 1.4)
+        }
+
+        // Les bras pendent de l'épaule ; celui de droite est levé et salue.
+        func arm(_ side: Float) -> SCNNode {
+            let shoulder = SCNNode()
+            shoulder.simdPosition = SIMD3<Float>(side * 0.14, 0.535, 0)
+            figure.addChildNode(shoulder)
+            ghost(SCNCapsule(capRadius: 0.034, height: 0.21), tall: 0.21, at: SIMD3<Float>(0, -0.095, 0), in: shoulder)
+            ghost(ball(0.042), tall: 0.084, at: SIMD3<Float>(0, -0.215, 0), in: shoulder)
+            return shoulder
+        }
+        let resting = arm(1), waving = arm(-1)
+        resting.eulerAngles = SCNVector3(0, 0, 0.3)
+
+        // Un hologramme ne porte pas d'ombre, et il se dessine après tout ce qui est plein.
+        for piece in [figure, beam] {
+            piece.enumerateHierarchy { child, _ in
+                child.castsShadow = false
+                child.renderingOrder = 5
+            }
+        }
+
+        let lined = skins
+        e.animate = { t in
+            // Les lignes défilent, toutes du même pas.
+            let shift = (t * 0.9).truncatingRemainder(dividingBy: 1)
+            for item in lined {
+                var slide = SCNMatrix4MakeScale(1, item.rows, 1)
+                slide.m42 = shift
+                item.skin.emission.contentsTransform = slide
+            }
+            // Il flotte, penche la tête, salue.
+            let glitch = t.truncatingRemainder(dividingBy: 5.3) < 0.09
+            figure.simdPosition = SIMD3<Float>(glitch ? 0.012 * sin(t * 190) : 0, 0.012 * sin(t * 1.6), 0)
+            figure.opacity = glitch ? 0.55 : CGFloat(0.93 + 0.07 * sin(t * 37) * sin(t * 5.3))
+            head.eulerAngles = SCNVector3(0, 0.25 * sin(t * 0.7), 0.08 * sin(t * 1.1))
+            waving.eulerAngles = SCNVector3(0, 0, -(2.45 + 0.35 * sin(t * 5)))
+            // Un clignement des yeux de temps en temps ; la pointe de l'antenne bat.
+            let open: Float = t.truncatingRemainder(dividingBy: 3.4) < 0.12 ? 0.15 : 1
+            for eye in eyes { eye.scale = SCNVector3(1, open, 1) }
+            tip.opacity = CGFloat(0.6 + 0.4 * sin(t * 3))
+        }
+        return e
+    }
+
+    // MARK: Saturne
 
     private static func planet() -> Exhibit {
         let e = Exhibit()
@@ -132,7 +381,7 @@ enum Gallery {
 
         e.animate = { [unowned e] t in
             e.power(lamp, 22)
-            float.simdPosition = SIMD3<Float>(0, 0.56 + 0.018 * sin(t * 0.8), 0)
+            float.simdPosition = SIMD3<Float>(0, afloat + 0.018 * sin(t * 0.8), 0)
             body.eulerAngles.y = t * 0.35
             let a = t * 0.9, b = t * 0.55 + 2
             moonA.simdPosition = SIMD3<Float>(cos(a) * 0.40, sin(a) * 0.10, sin(a) * 0.40)
@@ -537,6 +786,44 @@ enum Mat {
         return m
     }
 
+    /// Un liseré de lumière : rien au centre de la forme, de plus en plus clair vers son bord, là où le regard la
+    /// rase. Il s'ajoute à ce qui est derrière lui sans rien cacher.
+    static func halo(_ hex: UInt32, edge: CGFloat, power: CGFloat = 1) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .lambert
+        m.diffuse.contents = UIColor.black
+        m.reflective.contents = UIColor(hex: hex)
+        m.reflective.intensity = power
+        m.fresnelExponent = edge
+        m.blendMode = .add
+        m.writesToDepthBuffer = false
+        return m
+    }
+
+    /// La matière d'un hologramme : des lignes claires, `rows` sur la hauteur de la pièce, un liseré sur les
+    /// bords, et tout cela s'ajoute au fond sans le cacher.
+    static func hologram(rows: Float) -> SCNMaterial {
+        let m = halo(Tex.holoBlue, edge: 2.2)
+        m.emission.contents = Tex.scan
+        m.emission.wrapS = .repeat
+        m.emission.wrapT = .repeat
+        m.emission.mipFilter = .linear
+        m.emission.contentsTransform = SCNMatrix4MakeScale(1, rows, 1)
+        return m
+    }
+
+    /// De la lumière pure : l'image s'ajoute à ce qui est derrière elle. Là où elle est noire, elle n'ajoute rien.
+    static func light(_ image: UIImage, power: CGFloat = 1) -> SCNMaterial {
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = image
+        m.diffuse.intensity = power
+        m.blendMode = .add
+        m.isDoubleSided = true
+        m.writesToDepthBuffer = false
+        return m
+    }
+
     /// Du noir pur : sur un écran OLED, des points éteints.
     static var black: SCNMaterial {
         let m = SCNMaterial()
@@ -557,6 +844,40 @@ enum Tex {
 
     private static func fill(_ c: CGContext, _ hex: UInt32, _ alpha: CGFloat = 1) {
         c.setFillColor(UIColor(hex: hex, alpha: alpha).cgColor)
+    }
+
+    /// Le bleu des hologrammes.
+    static let holoBlue: UInt32 = 0x58C8FF
+
+    private static let lock = NSLock()
+    private static var maps: [String: UIImage] = [:]
+
+    /// La carte d'un astre, embarquée dans l'app (domaine public : NASA, USGS) et lue une seule fois.
+    static func map(_ name: String) -> UIImage? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let known = maps[name] { return known }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg"), let image = UIImage(contentsOfFile: url.path) else { return nil }
+        maps[name] = image
+        return image
+    }
+
+    /// Une ligne d'hologramme : une bande claire aux bords fondus sur un bleu presque éteint. Elle se répète.
+    static let scan: UIImage = draw(4, 32) { c, size in
+        fill(c, 0x102C3A)
+        c.fill(CGRect(origin: .zero, size: size))
+        fill(c, 0x2C6E90)
+        c.fill(CGRect(x: 0, y: 8, width: size.width, height: 16))
+        fill(c, 0x4BAAD9)
+        c.fill(CGRect(x: 0, y: 11, width: size.width, height: 10))
+    }
+
+    /// Le faisceau d'un projecteur : clair sur le premier rang de l'image (le bas du faisceau), éteint au dernier.
+    static let beam: UIImage = draw(4, 128) { c, size in
+        let colors = [UIColor(hex: 0x58C8FF).cgColor, UIColor(hex: 0x16425A).cgColor, UIColor(hex: 0x000000).cgColor] as CFArray
+        if let fade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.35, 1]) {
+            c.drawLinearGradient(fade, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+        }
     }
 
     /// Des bandes de nuages pour une planète géante.
@@ -659,6 +980,31 @@ enum Shape {
         let indices: [UInt16] = [0, 1, 2, 0, 2, 3]
         let element = SCNGeometryElement(indices: indices, primitiveType: .triangles)
         return SCNGeometry(sources: [vertices, normals, coords], elements: [element])
+    }
+
+    /// Un entonnoir ouvert, sans fond ni couvercle, autour de l'axe y : de rayon `bottom` en y = 0 à `top` en
+    /// y = `height`. La texture va de 0 (en bas) à 1 (en haut).
+    static func funnel(bottom: Float, top: Float, height: Float, segments: Int = 64) -> SCNGeometry {
+        var points: [SCNVector3] = [], normals: [SCNVector3] = [], coords: [CGPoint] = [], indices: [UInt16] = []
+        let count = max(3, segments)
+        let slope = simd_normalize(SIMD2<Float>(height, bottom - top))
+        for i in 0...count {
+            let angle = 2 * Float.pi * Float(i) / Float(count)
+            let x = sin(angle), z = cos(angle)
+            points.append(SCNVector3(bottom * x, 0, bottom * z))
+            points.append(SCNVector3(top * x, height, top * z))
+            let n = SCNVector3(slope.x * x, slope.y, slope.x * z)
+            normals += [n, n]
+            let u = CGFloat(i) / CGFloat(count)
+            coords += [CGPoint(x: u, y: 0), CGPoint(x: u, y: 1)]
+            if i > 0 {
+                let a = UInt16(2 * i - 2), b = UInt16(2 * i - 1), c = UInt16(2 * i), d = UInt16(2 * i + 1)
+                indices += [a, c, d, a, d, b]
+            }
+        }
+        return SCNGeometry(sources: [SCNGeometrySource(vertices: points), SCNGeometrySource(normals: normals),
+                                     SCNGeometrySource(textureCoordinates: coords)],
+                           elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
     }
 
     /// Une bande plate posée sur le sol (y = 0), en arc de cercle autour du point de l'axe z situé à `depth` :

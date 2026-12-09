@@ -85,8 +85,8 @@ extension Layout {
 
 // MARK: - Le coin à points
 
-/// Le coin de l'iPhone Duo plié, quand son décor est un semis de points posé sur les deux moitiés de l'écran :
-/// la taille de l'objet, sa place sur la moitié à plat, et le demi-cercle qui sert à le tourner du doigt.
+/// Le coin de l'iPhone Duo plié, avec son semis de points posé sur les deux moitiés de l'écran : la taille de
+/// l'objet, sa place sur la moitié à plat, et le demi-cercle qui sert à le tourner du doigt.
 /// Tout est en mètres, dans le repère du coin (origine au milieu de la charnière, z vers le spectateur).
 struct CornerShow: Equatable {
     /// La taille de l'objet.
@@ -120,6 +120,12 @@ struct CornerShow: Equatable {
 extension Layout {
     /// Les grossissements que le spectateur peut donner à l'objet dans le coin à points.
     static let cornerZoom: ClosedRange<Float> = 0.5...1.8
+    /// D'où l'on regarde le coin tant qu'aucun visage n'est suivi : la hauteur du regard au-dessus de
+    /// l'horizon, en radians, et la distance au point regardé, en mètres.
+    static let cornerRise: Float = 0.87
+    static let cornerDistance: Float = 0.42
+    /// La hauteur du point que l'on regarde sur l'objet, en hauteurs d'objet.
+    static let cornerPivot: Float = 0.45
 
     /// Le coin à points pour cette disposition.
     /// - `spread` : le rayon que l'objet balaie en tournant, en hauteurs d'objet ;
@@ -133,13 +139,14 @@ extension Layout {
         let fit = min(min(width * 0.9, floorDepth * 1.35) / sweep, wallHeight)
         let wanted = zoom.isFinite ? zoom : 1
         let size = fit * max(Layout.cornerZoom.lowerBound, min(Layout.cornerZoom.upperBound, wanted))
-        // Sa place : au milieu de la moitié à plat. Un objet plus large que cette moitié s'avance de la moitié de
-        // ce qui dépasse, pour ne pas traverser la moitié relevée ; ses pieds restent sur l'écran.
-        let middle = floorDepth / 2
+        // Sa place : vu du point de vue par défaut, le milieu de l'objet tombe sur le pli. L'objet est alors à
+        // cheval sur les deux moitiés, autant sur la moitié relevée que sur la moitié à plat. Ce qu'il balaie
+        // derrière le plan de la moitié relevée (le bout d'une queue) se dessine sur elle, comme derrière une
+        // vitre. Ses pieds restent sur la moitié à plat.
+        let centred = size * Layout.cornerPivot / tan(Layout.cornerRise)
         let feet = size * 0.3
-        let nearest = min(middle, feet), farthest = max(middle, floorDepth - feet)
-        let shifted = middle + max(0, max(0.3, spread) * size - middle) / 2
-        let depth = max(nearest, min(farthest, shifted + (advance.isFinite ? advance : 0)))
+        let nearest = min(floorDepth / 2, feet), farthest = max(floorDepth / 2, floorDepth - feet)
+        let depth = max(nearest, min(farthest, centred + (advance.isFinite ? advance : 0)))
         // Le demi-cercle : une bande large comme un doigt, qui tient entre les deux bords de l'écran, ses bouts
         // arrondis à distance de la charnière, son creux à distance du bord avant (le système y réserve ses
         // propres gestes).
