@@ -7,6 +7,8 @@ const toggleBtn = document.getElementById('toggle');
 const speedInput = document.getElementById('speed');
 const speedVal = document.getElementById('speedVal');
 const note = document.getElementById('note');
+const hapticsInput = document.getElementById('haptics');
+const hapticsRow = document.getElementById('hapticsRow');
 
 function call(fn, ...args) {
   if (usesPromises) return fn(...args);
@@ -35,7 +37,15 @@ function render(state) {
     speedInput.value = state.speed;
     speedVal.textContent = state.speed + '×';
   }
+  if (state && typeof state.haptics === 'boolean') {
+    hapticsInput.checked = state.haptics;
+    hapticsRow.style.display = state.hapticsAvailable === false ? 'none' : '';
+  }
 }
+
+hapticsInput.onchange = async () => {
+  try { render(await send({ type: 'haptics', value: hapticsInput.checked })); } catch {}
+};
 
 async function refresh() {
   try {

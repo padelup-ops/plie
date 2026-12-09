@@ -355,17 +355,30 @@
       position: absolute; inset: 0; width: 100%; height: 100%;
       display: block;
     }
+    /* The invisible native switch that gives a tap its tick (see Haptics). */
+    #tick {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;
+      margin: 0; padding: 0; border: 0; outline: none; opacity: 0;
+      -webkit-appearance: auto; appearance: auto;
+      touch-action: none; -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+    }
+    #trackpad:not(.ticks) #tick { display: none; }
+    /* Parked: far to the side its thumb is already on, so that the finger cannot drag it across. */
+    #tick.parked { transform: translateX(10000px); }
+    #tick.parked:checked { transform: translateX(-10000px); }
 
     /* Cursor */
     #cursor {
       pointer-events: none; position: fixed; z-index: 2147483647;
       width: ${CONFIG.cursorSize}px; height: ${CONFIG.cursorSize}px;
-      transform: translate3d(var(--cx, 0px), var(--cy, 0px), 0);
-      transition: width 0.1s, height 0.1s;
-      filter: drop-shadow(0 1px 2px rgba(0,0,0,.35));
+      left: 0; top: 0;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
     }
-    #cursor.pointer { transform: translate3d(var(--cx, 0px), var(--cy, 0px), 0) scale(1.15); }
-    #cursor.clicking { transition: transform 60ms ease-out; transform: translate3d(var(--cx, 0px), var(--cy, 0px), 0) scale(0.85); }
+    #cursor svg { display: block; transition: transform 90ms ease-out; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+    #cursor.pointer svg { transform: scale(1.15); }
+    #cursor.clicking svg { transition: transform 60ms ease-out; transform: scale(0.85); }
 
     /* Toggle button (visible when disabled) */
     #toggle-btn {
@@ -523,6 +536,17 @@
     state.fxCanvas.id = 'fx-canvas';
     trackpad.appendChild(state.fxCanvas);
 
+    if (haptics.canTick) {
+      const tick = state.tick = document.createElement('input');
+      tick.type = 'checkbox'; tick.setAttribute('switch', ''); tick.id = 'tick';
+      tick.tabIndex = -1; tick.setAttribute('aria-hidden', 'true');
+      trackpad.appendChild(tick);
+      // What the switch does stays inside the pad: the page must not see a click or a change it did not ask for.
+      for (const type of ['click', 'mousedown', 'mouseup', 'input', 'change']) trackpad.addEventListener(type, e => e.stopPropagation());
+    }
+    state.trackpad = trackpad;
+    haptics.apply();
+
     state.panel.append(state.topBar, trackpad);
     state.shadow.appendChild(state.panel);
 
@@ -579,10 +603,12 @@
     trackpad.addEventListener('pointermove', onPointerMove, { passive: false });
     trackpad.addEventListener('pointerup', onPointerUp, { passive: false });
     trackpad.addEventListener('pointercancel', onPointerUp, { passive: false });
-    // Prevent browser from handling touches
-    trackpad.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-    trackpad.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
-    trackpad.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    // Prevent browser from handling touches. With the native tick, the touch must reach the switch untouched
+    // (cancelling touchstart turns its tracking off): \`touch-action: none\` then keeps the page still by itself.
+    const guard = (e) => { if (!haptics.ticking()) e.preventDefault(); };
+    trackpad.addEventListener('touchstart', guard, { passive: false });
+    trackpad.addEventListener('touchmove', guard, { passive: false });
+    trackpad.addEventListener('touchend', guard, { passive: false });
     trackpad.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
     trackpad.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
     trackpad.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
@@ -593,6 +619,50 @@
 
     updateSpeedButton();
   }
+
+  // ── Haptics ──────────────────────────────────────────────────────────────
+  // A web page cannot make an iPhone vibrate: Safari has no Vibration API. What it does have is the tick of its
+  // native switch control, and (since iOS 26.5) only when a real finger flips it. So the pad lays an invisible
+  // switch under the finger: a tap flips it and the phone ticks, exactly like a switch in Settings. A touch that
+  // turns into a movement parks the switch aside, so that sliding across the pad stays silent.
+  // Where the Vibration API exists (Android browsers), it marks the clicks instead.
+  const haptics = {
+    on: (() => { try { return localStorage.getItem('foldpad:haptics') !== '0'; } catch { return true; } })(),
+    canVibrate: typeof navigator.vibrate === 'function',
+    canTick: (() => {
+      if (window.__foldpadForceTick) return true; // tests
+      try { if ('switch' in HTMLInputElement.prototype) return true; } catch {}
+      const ua = navigator.userAgent || '';
+      return navigator.maxTouchPoints > 0 && /AppleWebKit/.test(ua) && !/Chrome|Chromium|Android/.test(ua);
+    })(),
+    get available() { return this.canTick || this.canVibrate; },
+    ticking() { return this.on && this.canTick; },
+    apply() {
+      if (state.trackpad) state.trackpad.classList.toggle('ticks', this.ticking());
+      this.unpark();
+    },
+    set(on, remember = true) {
+      this.on = !!on;
+      if (remember) {
+        try { localStorage.setItem('foldpad:haptics', this.on ? '1' : '0'); } catch {}
+        try { (globalThis.browser ?? globalThis.chrome)?.storage?.local?.set({ haptics: this.on }); } catch {}
+      }
+      this.apply();
+    },
+    /** A touch begins: it may tick for as long as it can still be a tap. */
+    arm() {
+      clearTimeout(this.timer);
+      if (state.tick) this.timer = setTimeout(() => this.park(), GESTURES.tap.maxDuration);
+    },
+    /** The finger has started to move, or has stayed too long to be a tap: no tick for this touch. */
+    park() { clearTimeout(this.timer); if (state.tick && !this.parked) { this.parked = true; state.tick.classList.add('parked'); } },
+    unpark() { clearTimeout(this.timer); if (state.tick && this.parked) { this.parked = false; state.tick.classList.remove('parked'); } },
+    /** Vibration, where the browser has one. On iPhone the tick comes from the switch itself, at the lift of the finger. */
+    pulse(kind) {
+      if (!this.on || !this.canVibrate) return;
+      try { navigator.vibrate(kind === 'right' ? [8, 46, 8] : kind === 'hold' ? 14 : kind === 'drag' ? 10 : 8); } catch {}
+    },
+  };
 
   // ── FX: the surface of the pad ─────────────────────────────────────────────
   // There is no vibration on the phone, so the surface itself has to answer the finger. It is a sheet of dots
@@ -649,7 +719,7 @@
   function resizeFXCanvas() {
     const trackpad = state.shadow.getElementById('trackpad');
     if (!trackpad) return;
-    const rect = trackpad.getBoundingClientRect();
+    const rect = state.fxRect = trackpad.getBoundingClientRect();
     // Two device pixels per point are plenty for soft dots, and keep the fill rate low on 3× screens.
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     state.fxDpr = dpr;
@@ -678,10 +748,9 @@
   }
 
   // Convert client coords to trackpad-local CSS pixels
-  function clientToTrackpad(clientX, clientY) {
-    const trackpad = state.shadow.getElementById('trackpad');
-    const rect = trackpad.getBoundingClientRect();
-    return { x: clientX - rect.left, y: clientY - rect.top };
+  function clientToTrackpad(clientX, clientY, fresh = false) {
+    if (fresh || !state.fxRect) state.fxRect = state.shadow.getElementById('trackpad').getBoundingClientRect();
+    return { x: clientX - state.fxRect.left, y: clientY - state.fxRect.top };
   }
 
   const fxWave = (x, y, strength, kind = 'ring') => {
@@ -694,7 +763,7 @@
   // Called from the pointer handlers and the gestures.
   const fx = {
     down(id, clientX, clientY) {
-      const { x, y } = clientToTrackpad(clientX, clientY);
+      const { x, y } = clientToTrackpad(clientX, clientY, true);
       fxs.fingers.set(id, { x, y, sx: x, sy: y, x0: x, y0: y, vx: 0, vy: 0, on: true, power: 0, press: 0, pressV: 9, t: performance.now() });
       fxs.last.x = x; fxs.last.y = y;
       fxWave(x, y, 0.32);                 // the sheet gives a little under the finger
@@ -757,7 +826,10 @@
   function renderFX(now) {
     const dt = Math.min(0.034, Math.max(0.001, (now - fxs.time) / 1000));
     fxs.time = now;
-    fxs.raf = drawFX(now, dt) ? requestAnimationFrame(renderFX) : null;
+    // Whatever happens while drawing, the loop must be able to start again at the next touch.
+    let more = false;
+    try { more = drawFX(now, dt); } catch { more = false; }
+    fxs.raf = more ? requestAnimationFrame(renderFX) : null;
   }
 
   /** One frame: moves the sheet, draws it, and says whether anything is still moving. */
@@ -785,7 +857,7 @@
     // The waves.
     const waves = [];
     for (let i = fxs.waves.length - 1; i >= 0; i--) {
-      const v = fxs.waves[i], age = now - v.t, life = 1 - age / FX.waveLife;
+      const v = fxs.waves[i], age = Math.max(0, now - v.t), life = 1 - age / FX.waveLife; // the frame's clock can lag behind the tap
       if (life <= 0) { fxs.waves.splice(i, 1); continue; }
       waves.push({ x: v.x, y: v.y, r: age * FX.waveSpeed + (v.kind === 'sweep' ? 0 : 6), gain: v.strength * life * life, sweep: v.kind === 'sweep' });
       moving = true;
@@ -967,8 +1039,8 @@
 
   // ── Cursor ────────────────────────────────────────────────────────────────
   function updateCursorPosition() {
-    state.cursorElement.style.setProperty('--cx', `${state.cursorX}px`);
-    state.cursorElement.style.setProperty('--cy', `${state.cursorY}px`);
+    // Written straight into the transform: the cursor follows the finger within the same frame.
+    state.cursorElement.style.transform = `translate3d(${state.cursorX}px,${state.cursorY}px,0)`;
   }
 
   function showCursor() {
@@ -999,6 +1071,7 @@
     state.cursorElement.classList.add('clicking');
     showRipple();
     fx.click(kind);
+    haptics.pulse(kind);
     setTimeout(() => state.cursorElement.classList.remove('clicking'), 120);
   }
 
@@ -1801,6 +1874,7 @@
       lastTime: now, moved: false,
     });
     fx.down(id, e.clientX, e.clientY);
+    if (state.touches.size === 1) haptics.arm();
 
     if (state.touches.size === 1 || !state.gesture) {
       startGesture(now);
@@ -1820,6 +1894,7 @@
           if (state.gesture === g && !g.moved && !g.mode && state.touches.size === 1) {
             g.longPress = true;
             fx.holdDone();
+            haptics.pulse('hold');
             showGestureHint(t('longPress'));
           }
         }, GESTURES.longPress.minDuration);
@@ -1856,6 +1931,7 @@
     touch.lastX = e.clientX; touch.lastY = e.clientY; touch.lastTime = now;
     if (!touch.moved && Math.hypot(e.clientX - touch.startX, e.clientY - touch.startY) > GESTURES.tap.maxDistance) {
       touch.moved = true;
+      haptics.park();
     }
     fx.move(e.pointerId, e.clientX, e.clientY);
 
@@ -1900,7 +1976,7 @@
         if (beginDragAtCursor(t('drag'))) { g.mode = 'drag'; }
       }
       moveCursorRelative(dx, dy);
-      if (g.mode === 'drag') dispatchDragMove(); else updateHover();
+      if (g.mode === 'drag') dispatchDragMove(); else queueHover();
       return;
     }
 
@@ -2009,6 +2085,9 @@
     if (!state.touches.has(id)) return;
     state.touches.delete(id);
     fx.up(id);
+    flushHover(); // the page must have seen the cursor arrive before it sees the click
+    // The switch comes back once the touch is over for the browser too (its own click follows the lift).
+    if (state.touches.size === 0) { clearTimeout(haptics.timer); if (haptics.parked) setTimeout(() => { if (state.touches.size === 0) haptics.unpark(); }, 80); }
     const now = performance.now();
     const g = state.gesture;
 
@@ -2045,13 +2124,19 @@
   }
 
   function updateHover() {
-    const { chain } = hitTest(state.cursorX, state.cursorY);
+    if (state.hoverRaf) { cancelAnimationFrame(state.hoverRaf); state.hoverRaf = 0; }
+    const { target, chain, view } = hitTest(state.cursorX, state.cursorY);
     dispatchHoverEvents(chain);
-    updateCursorStyle(chain[0]);
-    const { target, view } = hitTest(state.cursorX, state.cursorY);
+    if (target !== state.hoverStyled) { state.hoverStyled = target; updateCursorStyle(target); }
     dispatchSynthetic(target, 'pointermove', { buttons: 0, button: 0 }, view);
     dispatchSynthetic(target, 'mousemove', { buttons: 0, button: 0 }, view);
   }
+  // The cursor itself moves with every touch event; what the page is told (hover, mousemove) goes out once per
+  // frame, so that a heavy page cannot hold the cursor back.
+  function queueHover() {
+    if (!state.hoverRaf) state.hoverRaf = requestAnimationFrame(() => { state.hoverRaf = 0; updateHover(); });
+  }
+  function flushHover() { if (state.hoverRaf) updateHover(); }
 
   // ── Drag Mode ─────────────────────────────────────────────────────────────
   function startDrag(target, chain, view) {
@@ -2401,8 +2486,9 @@
     if (!msg || !msg.type) return;
     if (msg.type === 'toggle') toggle();
     else if (msg.type === 'speed') setSpeed(msg.value);
+    else if (msg.type === 'haptics') haptics.set(msg.value);
     else if (msg.type !== 'status') return;
-    const reply = { enabled: state.enabled, speed: state.speed };
+    const reply = { enabled: state.enabled, speed: state.speed, haptics: haptics.on, hapticsAvailable: haptics.available };
     if (sendResponse) sendResponse(reply);
     return Promise.resolve(reply); // Safari/Firefox promise-style replies
   }
@@ -2412,6 +2498,15 @@
   if (api?.runtime?.onMessage) {
     api.runtime.onMessage.addListener(handleMessage);
   }
+  // The haptics setting belongs to the extension, not to each site: it is read from the extension's own storage.
+  try {
+    const store = api?.storage?.local;
+    if (store) {
+      const got = (v) => { if (v && typeof v.haptics === 'boolean') haptics.set(v.haptics, false); };
+      const p = store.get('haptics', got); if (p && p.then) p.then(got, () => {});
+      api.storage.onChanged?.addListener((changes, area) => { if (area === 'local' && changes.haptics) haptics.set(!!changes.haptics.newValue, false); });
+    }
+  } catch {}
 
   // ── Initialization ────────────────────────────────────────────────────────
   try {
@@ -2429,6 +2524,7 @@
       toggle,
       isEnabled,
       get gestures() { return GESTURES; },
+      haptics: { get on() { return haptics.on; }, get available() { return haptics.available; }, set: v => haptics.set(v) },
     };
   } catch (e) {
     console.error('[Foldpad] Initialization failed:', e);

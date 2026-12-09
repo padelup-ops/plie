@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* build.mjs — builds Foldpad distribution artifacts using only Node built-ins */
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, cpSync } from 'fs';
-import { join, resolve } from 'path';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, cpSync, readdirSync, statSync } from 'fs';
+import { join, resolve, relative } from 'path';
+import { deflateRawSync, crc32 } from 'zlib';
 
 const ROOT = resolve('.');
 const SRC = join(ROOT, 'src');
@@ -14,6 +15,42 @@ function read(p) { return readFileSync(p, 'utf8'); }
 function write(p, c) { writeFileSync(p, c, 'utf8'); }
 function ensureDir(p) { mkdirSync(p, { recursive: true }); }
 function removeDir(p) { if (existsSync(p)) rmSync(p, { recursive: true, force: true }); }
+
+/** Every file under a folder, sorted, as paths relative to it. */
+function filesUnder(dir, base = dir) {
+  return readdirSync(dir).sort().flatMap(name => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? filesUnder(p, base) : [relative(base, p).split('\\').join('/')];
+  });
+}
+
+/**
+ * Writes a .zip from a list of { name, data } with Node alone. Dates are fixed, so the same sources always give
+ * the same archive.
+ */
+function writeZip(path, entries) {
+  const parts = [], central = [];
+  let offset = 0;
+  for (const { name, data } of entries) {
+    const n = Buffer.from(name, 'utf8'), packed = deflateRawSync(data, { level: 9 }), crc = crc32(data);
+    const head = Buffer.alloc(30);
+    head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(20, 4); head.writeUInt16LE(0x0800, 6); head.writeUInt16LE(8, 8);
+    head.writeUInt16LE(0, 10); head.writeUInt16LE(0x5c21, 12); // 2026-01-01
+    head.writeUInt32LE(crc, 14); head.writeUInt32LE(packed.length, 18); head.writeUInt32LE(data.length, 22); head.writeUInt16LE(n.length, 26);
+    const dir = Buffer.alloc(46);
+    dir.writeUInt32LE(0x02014b50, 0); dir.writeUInt16LE(20, 4); dir.writeUInt16LE(20, 6); dir.writeUInt16LE(0x0800, 8); dir.writeUInt16LE(8, 10);
+    dir.writeUInt16LE(0, 12); dir.writeUInt16LE(0x5c21, 14);
+    dir.writeUInt32LE(crc, 16); dir.writeUInt32LE(packed.length, 20); dir.writeUInt32LE(data.length, 24); dir.writeUInt16LE(n.length, 28);
+    dir.writeUInt32LE(offset, 42);
+    parts.push(head, n, packed); central.push(dir, n);
+    offset += 30 + n.length + packed.length;
+  }
+  const size = central.reduce((t, b) => t + b.length, 0), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(size, 12); end.writeUInt32LE(offset, 16);
+  writeFileSync(path, Buffer.concat([...parts, ...central, end]));
+}
+const zipOf = (dir, prefix = '') => filesUnder(dir).map(name => ({ name: prefix + name, data: readFileSync(join(dir, name)) }));
 
 // Minify for bookmarklet (no dependencies, conservative):
 // trim indentation, drop blank lines and whole-line comments, then
@@ -624,7 +661,7 @@ async function build() {
     version: '1.0.0',
     description: 'Turns the lower half of a half-folded phone into a trackpad with a cursor for any web page.',
     icons: { 48: 'images/icon-48.png', 96: 'images/icon-96.png', 128: 'images/icon-128.png', 256: 'images/icon-256.png', 512: 'images/icon-512.png' },
-    permissions: ['activeTab'],
+    permissions: ['activeTab', 'storage'],
     content_scripts: [{
       matches: ['<all_urls>'],
       js: ['foldpad.js'],
@@ -665,6 +702,7 @@ async function build() {
     button#toggle.on { background: #3a3a3c; }
     input[type=range] { flex: 1; accent-color: #0a84ff; }
     .speed-label { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+    input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; }
     #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 0; }
   </style>
 </head>
@@ -675,6 +713,10 @@ async function build() {
     <label for="speed">Vitesse</label>
     <input type="range" id="speed" min="1" max="3" step="0.5" value="1.5">
     <span class="speed-label" id="speedVal">1.5×</span>
+  </div>
+  <div class="row" id="hapticsRow">
+    <label for="haptics">Retour haptique</label>
+    <input type="checkbox" id="haptics" checked>
   </div>
   <p id="note"></p>
   <script src="popup.js"></script>
@@ -690,6 +732,8 @@ const toggleBtn = document.getElementById('toggle');
 const speedInput = document.getElementById('speed');
 const speedVal = document.getElementById('speedVal');
 const note = document.getElementById('note');
+const hapticsInput = document.getElementById('haptics');
+const hapticsRow = document.getElementById('hapticsRow');
 
 function call(fn, ...args) {
   if (usesPromises) return fn(...args);
@@ -718,7 +762,15 @@ function render(state) {
     speedInput.value = state.speed;
     speedVal.textContent = state.speed + '×';
   }
+  if (state && typeof state.haptics === 'boolean') {
+    hapticsInput.checked = state.haptics;
+    hapticsRow.style.display = state.hapticsAvailable === false ? 'none' : '';
+  }
 }
+
+hapticsInput.onchange = async () => {
+  try { render(await send({ type: 'haptics', value: hapticsInput.checked })); } catch {}
+};
 
 async function refresh() {
   try {
@@ -910,7 +962,51 @@ refresh();
 </body>
 ></html>`);
 
-  // 5. Demo page
+  // 5. The other browsers. Same extension, same files: only the manifest differs.
+  //    Chromium: Chrome, Edge, Brave, Opera, Vivaldi, Kiwi, Orion. Firefox: desktop and Android.
+  console.log('  \u{1F310} Chromium and Firefox extensions...');
+  const safariManifest = JSON.parse(read(join(EXT_DIR, 'manifest.json')));
+  const others = {
+    'chromium-extension': m => { delete m.browser_specific_settings; m.minimum_chrome_version = '111'; },
+    'firefox-extension': m => {
+      m.browser_specific_settings = {
+        gecko: { id: 'foldpad@foldpad.netlify.app', strict_min_version: '121.0', data_collection_permissions: { required: ['none'] } },
+        gecko_android: { strict_min_version: '121.0' },
+      };
+    },
+  };
+  for (const [folder, adapt] of Object.entries(others)) {
+    const dir = join(DIST, folder);
+    cpSync(EXT_DIR, dir, { recursive: true });
+    const m = JSON.parse(JSON.stringify(safariManifest)); adapt(m);
+    write(join(dir, 'manifest.json'), JSON.stringify(m, null, 2));
+  }
+
+  // 6. The packages: one archive per store (manifest at the root, as the stores ask), and one with everything.
+  console.log('  \u{1F4E6} Packages...');
+  writeZip(join(DIST, 'foldpad-chromium.zip'), zipOf(join(DIST, 'chromium-extension')));
+  writeZip(join(DIST, 'foldpad-firefox.zip'), zipOf(join(DIST, 'firefox-extension')));
+  const notice = `Foldpad ${safariManifest.version} — every browser in one package
+
+safari/      Safari Web Extension (iPhone, iPad, Mac). Its files go into the Xcode project of the App Store app.
+chromium/    Chrome, Edge, Brave, Opera, Vivaldi, Kiwi, Orion. To try it: chrome://extensions, developer mode,
+             "Load unpacked". For the Chrome Web Store and Edge Add-ons, send foldpad-chromium.zip.
+firefox/     Firefox on computers and on Android. To try it: about:debugging, "Load Temporary Add-on".
+             For addons.mozilla.org, send foldpad-firefox.zip.
+foldpad.user.js   the same pad as a userscript (Userscripts, Tampermonkey, Violentmonkey).
+bookmarklet.txt   the same pad as a bookmark, for browsers without extensions.
+install.html      installation page for the userscript and the bookmarklet.
+
+On iPhone, Apple lets extensions run in Safari only (Orion accepts them in part): Chrome, Firefox and Edge for
+iPhone cannot load any. The Chromium and Firefox builds are for Android foldables and for computers.
+`;
+  writeZip(join(DIST, 'foldpad-all-browsers.zip'), [
+    { name: 'README.txt', data: Buffer.from(notice, 'utf8') },
+    ...zipOf(EXT_DIR, 'safari/'), ...zipOf(join(DIST, 'chromium-extension'), 'chromium/'), ...zipOf(join(DIST, 'firefox-extension'), 'firefox/'),
+    ...['foldpad.user.js', 'bookmarklet.txt', 'install.html'].map(name => ({ name, data: readFileSync(join(DIST, name)) })),
+  ]);
+
+  // 7. Demo page
   console.log('  \u{1F3AE} Demo page...');
   write(join(DEMO_DIR, 'index.html'), getDemoHtml());
 

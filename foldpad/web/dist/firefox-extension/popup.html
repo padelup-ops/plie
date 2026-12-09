@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foldpad</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; min-width: 260px; font: 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; background: #1c1c1f; color: #fff; }
+    h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+    .row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    label { flex: 1; font-size: 13px; color: rgba(255,255,255,0.7); }
+    button#toggle { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #0a84ff; color: #fff; font: inherit; font-weight: 600; }
+    button#toggle.on { background: #3a3a3c; }
+    input[type=range] { flex: 1; accent-color: #0a84ff; }
+    .speed-label { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+    input[type=checkbox] { width: 20px; height: 20px; accent-color: #0a84ff; margin: 0; }
+    #note { font-size: 12px; color: rgba(255,255,255,.55); margin: 0; }
+  </style>
+</head>
+<body>
+  <h3>Foldpad</h3>
+  <div class="row"><button id="toggle">Activer le pavé</button></div>
+  <div class="row">
+    <label for="speed">Vitesse</label>
+    <input type="range" id="speed" min="1" max="3" step="0.5" value="1.5">
+    <span class="speed-label" id="speedVal">1.5×</span>
+  </div>
+  <div class="row" id="hapticsRow">
+    <label for="haptics">Retour haptique</label>
+    <input type="checkbox" id="haptics" checked>
+  </div>
+  <p id="note"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

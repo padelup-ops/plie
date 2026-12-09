@@ -239,7 +239,7 @@ function makeSheet() {
       }
       const pair = held.length === 2 ? held : null, live = [];
       for (let i = waves.length - 1; i >= 0; i--) {
-        const v = waves[i], age = now - v.t, life = 1 - age / DOT.waveLife;
+        const v = waves[i], age = Math.max(0, now - v.t), life = 1 - age / DOT.waveLife;
         if (life <= 0) { waves.splice(i, 1); continue; }
         live.push({ x: v.x, y: v.y, r: age * DOT.waveSpeed + 6, gain: v.strength * life * life }); moving = true;
       }
@@ -469,7 +469,10 @@ export function createDemo(canvas, options = {}) {
     return st.scroll !== before;
   }
   function zoomTo(z) { st.zoom = clamp(z, 1, 3); st.scroll = clamp(st.scroll, 0, most()); look(); }
-  const wave = (twice = false) => { fx.clicks.push({ x: st.cx, y: st.cy, t: performance.now(), twice }); upper.dirty = true; };
+  // Là où le navigateur sait faire vibrer l'appareil (Android), un clic fait par un vrai doigt se sent. L'iPhone n'offre
+  // pas de vibration aux pages web : dans l'extension, c'est le tic d'un interrupteur natif qui en tient lieu.
+  const buzz = pattern => { if (!script && navigator.vibrate) try { navigator.vibrate(pattern); } catch {} };
+  const wave = (twice = false) => { fx.clicks.push({ x: st.cx, y: st.cy, t: performance.now(), twice }); upper.dirty = true; buzz(twice ? [8, 46, 8] : 8); };
   function click() {
     const id = under(); wave(); hint(words.click); st.selected = -1;
     if (id === 'save') st.saved = !st.saved;

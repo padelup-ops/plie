@@ -3,6 +3,9 @@ const { chromium } = require('playwright');
 const path = require('path');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 const SHOT = process.argv[3];
+// TICK=1 runs the whole suite with the invisible native switch laid over the pad (the haptic tick of iPhone),
+// as Safari gets it: every gesture must behave the same, a tap must flip the switch, a slide must not.
+const TICK = process.env.TICK === '1';
 
 (async () => {
   const browser = await chromium.launch();
@@ -15,6 +18,10 @@ const SHOT = process.argv[3];
   await page.addInitScript(() => {
     const orig = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function (o) { const r = orig.call(this, { ...o, mode: 'open' }); if (this.localName === 'foldpad-host') window.__dpShadow = r; return r; };
+  });
+  if (TICK) await page.addInitScript(() => {
+    window.__foldpadForceTick = true; window.__leaks = 0;
+    for (const type of ['click', 'input', 'change']) document.addEventListener(type, e => { if (e.target && e.target.localName === 'foldpad-host') window.__leaks++; });
   });
   await page.goto('file://' + path.join(ROOT, 'demo/index.html'));
   const cdp = await ctx.newCDPSession(page);
@@ -57,10 +64,24 @@ const SHOT = process.argv[3];
   // Left click on button
   await ensureVisible('#btn');
   let r = await rectOf('#btn');
+  const flips = () => page.evaluate(() => window.__flips);
+  if (TICK) await page.evaluate(() => { window.__flips = 0; window.__dpShadow.getElementById('tick').addEventListener('change', () => window.__flips++); });
   check('move cursor to #btn', await moveCursorTo(r.x, r.y));
+  if (TICK) check('tick: sliding a finger does not flip the switch', (await flips()) === 0, `flips=${await flips()}`);
   await tap();
   const count = await page.evaluate(() => document.querySelector('#btn-count').textContent);
   check('tap = exactly one click', count.trim() === '1', `count=${count}`);
+  if (TICK) {
+    check('tick: a tap flips the switch once', (await flips()) === 1, `flips=${await flips()}`);
+    const y0 = await page.evaluate(() => scrollY);
+    await touch('touchStart', [[pad[0], pad[1] + 40]]); for (let i = 1; i <= 10; i++) { await touch('touchMove', [[pad[0], pad[1] + 40 - i * 8]]); await sleep(16); } await touch('touchEnd', []); await sleep(400);
+    check('tick: one finger on the pad does not scroll the page', (await page.evaluate(() => scrollY)) === y0);
+    check('tick: the switch is back in place after the slide', await page.evaluate(() => !window.__dpShadow.getElementById('tick').classList.contains('parked')));
+    await page.evaluate(() => window.__foldpad.haptics.set(false));
+    const hidden = await page.evaluate(() => getComputedStyle(window.__dpShadow.getElementById('tick')).display === 'none');
+    await page.evaluate(() => window.__foldpad.haptics.set(true));
+    check('tick: turning haptics off removes the switch', hidden);
+  }
 
   // Hover
   await ensureVisible('#hoverbox');
@@ -357,6 +378,7 @@ const SHOT = process.argv[3];
   const tb = await page.evaluate(() => { const t = window.__dpShadow.getElementById('toggle-btn'); const s = getComputedStyle(t); return s.opacity !== '0' && s.pointerEvents !== 'none'; });
   check('toggle button available when disabled', tb);
 
+  if (TICK) check('tick: the page never sees the switch (no click, input or change leaks out)', (await page.evaluate(() => window.__leaks)) === 0, `leaks=${await page.evaluate(() => window.__leaks)}`);
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   console.log(results.join('\n'));
   await browser.close();
