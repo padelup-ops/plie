@@ -85,16 +85,24 @@ extension Layout {
 
 // MARK: - Le coin à points
 
-/// Le coin de l'iPhone Duo plié, avec son semis de points posé sur les deux moitiés de l'écran : la taille de
-/// l'objet, sa place sur la moitié à plat, et le demi-cercle qui sert à le tourner du doigt.
-/// Tout est en mètres, dans le repère du coin (origine au milieu de la charnière, z vers le spectateur).
+/// Le coin de l'iPhone Duo plié : la taille de l'objet, sa place dans son décor (un sol et un mur à points), de
+/// combien ce décor est reculé derrière les deux moitiés de l'écran, et le demi-cercle qui sert à tourner l'objet
+/// du doigt. Tout est en mètres ; z va vers le spectateur.
 struct CornerShow: Equatable {
     /// La taille de l'objet.
     var size: Float
-    /// La distance de l'objet à la charnière, sur la moitié à plat.
+    /// La distance de l'objet au mur de son décor, sur le sol de ce décor.
     var standDepth: Float
-    /// Le demi-cercle : son centre est sur l'axe de l'écran, à `dialDepth` de la charnière ; `dialRadius` est le
-    /// rayon du milieu de sa bande, `dialBand` la largeur de la bande. Il s'ouvre vers la charnière.
+    /// L'objet est fixé sur le pli : le décor entier (le sol, le mur, l'objet) est reculé de `anchor` pour que le
+    /// milieu de l'objet tombe au milieu de la charnière. C'est le seul endroit qui appartient aux deux moitiés de
+    /// l'écran à la fois : ce qui s'y trouve se dessine au même endroit d'où qu'on le regarde. Le spectateur peut
+    /// bouger la tête, l'objet ne glisse pas sur l'écran ; il le voit seulement sous un autre angle, et c'est le
+    /// décor, plus loin derrière la vitre, qui défile. `anchor.y` : de combien le sol du décor est sous la moitié
+    /// à plat ; `anchor.z` : de combien son mur est derrière la moitié relevée.
+    var anchor: SIMD3<Float>
+    /// Le demi-cercle, dessiné sur la moitié à plat elle-même (il reste sous le doigt) : son centre est sur l'axe
+    /// de l'écran, à `dialDepth` de la charnière ; `dialRadius` est le rayon du milieu de sa bande, `dialBand` la
+    /// largeur de la bande. Il s'ouvre vers la charnière.
     var dialDepth: Float
     var dialRadius: Float
     var dialBand: Float
@@ -144,14 +152,15 @@ extension Layout {
         let fit = min(min(width * 0.9, floorDepth * 1.35) / sweep, wallHeight)
         let wanted = zoom.isFinite ? zoom : 1
         let size = fit * max(Layout.cornerZoom.lowerBound, min(Layout.cornerZoom.upperBound, wanted))
-        // Sa place : vu du point de vue par défaut, le milieu de l'objet tombe sur le pli. L'objet est alors à
-        // cheval sur les deux moitiés, autant sur la moitié relevée que sur la moitié à plat. Ce qu'il balaie
-        // derrière le plan de la moitié relevée (le bout d'une queue) se dessine sur elle, comme derrière une
-        // vitre. Ses pieds restent sur la moitié à plat. Un animal bas (un dinosaure) a son milieu plus près du
-        // sol : il est donc posé plus près de la charnière, sans quoi il tiendrait tout entier sur la moitié à plat.
-        let centred = size * (middle.isFinite ? max(0, middle) : Layout.cornerPivot) / tan(Layout.cornerRise)
+        // Sa place dans le décor : à une distance du mur telle que, vue du point de vue par défaut, l'arête où le
+        // sol du décor rejoint son mur se dessine exactement sur le pli. Chaque moitié de l'écran montre alors sa
+        // moitié du décor, et l'objet est à cheval sur les deux. Un animal bas (un dinosaure) a son milieu plus
+        // près du sol : il est plus près du mur. Ses appuis restent devant le mur.
+        let waist = size * (middle.isFinite ? max(0, middle) : Layout.cornerPivot)
+        let centred = waist / tan(Layout.cornerRise)
         let feet = size * (stance.isFinite ? max(0, stance) : Layout.cornerStance)
         let nearest = min(floorDepth / 2, feet), farthest = max(floorDepth / 2, floorDepth - feet)
+        let rest = max(nearest, min(farthest, centred))
         let depth = max(nearest, min(farthest, centred + (advance.isFinite ? advance : 0)))
         // Le demi-cercle : une bande large comme un doigt, qui tient entre les deux bords de l'écran, ses bouts
         // arrondis à distance de la charnière, son creux à distance du bord avant (le système y réserve ses
@@ -162,8 +171,8 @@ extension Layout {
         let centre = max(hinge, floorDepth - front - band / 2 - radius)
         // Le semis : un nombre entier de colonnes, pour qu'il soit le même à gauche et à droite.
         let columns = max(6, (width / 0.0074).rounded())
-        return CornerShow(size: size, standDepth: depth, dialDepth: centre, dialRadius: radius, dialBand: band,
-                          pitch: width / columns)
+        return CornerShow(size: size, standDepth: depth, anchor: SIMD3<Float>(0, waist, rest), dialDepth: centre,
+                          dialRadius: radius, dialBand: band, pitch: width / columns)
     }
 }
 

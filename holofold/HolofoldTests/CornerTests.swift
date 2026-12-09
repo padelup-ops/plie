@@ -32,7 +32,13 @@ final class CornerTests: XCTestCase {
         let toEye = SIMD3<Float>(0, sin(Layout.cornerRise), cos(Layout.cornerRise))
         let onTable = pivot - toEye * (pivot.y / toEye.y)
         XCTAssertEqual(onTable.z, 0, accuracy: 1e-6, "la droite qui va de l'œil au milieu de l'objet passe par la charnière")
-        XCTAssertGreaterThan(usual.standDepth, 0.3 * usual.size - 1e-6, "ses pieds restent sur la moitié à plat")
+        XCTAssertGreaterThan(usual.standDepth, 0.3 * usual.size - 1e-6, "ses appuis restent devant le mur")
+        // L'objet est fixé sur le pli : le décor recule d'autant que le milieu de l'objet est haut et loin du mur.
+        XCTAssertEqual(usual.anchor.x, 0)
+        XCTAssertEqual(usual.anchor.y, usual.size * Layout.cornerPivot, accuracy: 1e-6)
+        XCTAssertEqual(usual.anchor.z, usual.standDepth, accuracy: 1e-6)
+        // Vue du point de vue par défaut, l'arête du décor ainsi reculé se dessine sur le pli.
+        XCTAssertEqual(usual.anchor.y / usual.anchor.z, tan(Layout.cornerRise), accuracy: 1e-4)
 
         // Un animal bas (un dinosaure) : son milieu est plus près du sol, il est donc posé plus près de la
         // charnière, et c'est encore son milieu qui tombe sur le pli. Ses pattes restent sur la moitié à plat.
@@ -77,6 +83,9 @@ final class CornerTests: XCTestCase {
         let back = layout.cornerShow(spread: 0.62, zoom: 1, advance: -1)
         XCTAssertEqual(back.standDepth, 0.3 * back.size, accuracy: 1e-6)
         XCTAssertEqual(layout.cornerShow(spread: 0.62, zoom: 1, advance: .nan).standDepth, base.standDepth, accuracy: 1e-6)
+        // Avancer l'objet ne déplace pas son décor.
+        XCTAssertEqual(forward.anchor, base.anchor)
+        XCTAssertEqual(back.anchor, base.anchor)
         // Grossi au point de ne plus tenir : il reste au milieu.
         let huge = layout.cornerShow(spread: 0.62, zoom: 1.8, advance: 0.02)
         XCTAssertEqual(huge.standDepth, layout.floorDepth / 2, accuracy: 1e-6)
@@ -171,11 +180,22 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(room.stand.simdPosition.y, 0, accuracy: 1e-7)
         XCTAssertEqual(room.stand.scale.x, plan.size, accuracy: 1e-6)
         XCTAssertEqual(room.pivot.y, plan.size * Layout.cornerPivot, accuracy: 1e-6)
-        // Les deux moitiés, l'ombre sur la moitié à plat et le demi-cercle, rien d'autre ; pas de reflet.
+        // Le décor recule derrière l'écran : le milieu de l'objet tombe au milieu de la charnière, l'origine du monde.
+        XCTAssertEqual(simd_length(room.node.simdPosition + plan.anchor), 0, accuracy: 1e-7)
+        XCTAssertEqual(simd_length(room.node.simdPosition + room.pivot), 0, accuracy: 1e-6)
+        // Le mur, le sol, l'ombre sur le sol et le demi-cercle, rien d'autre ; pas de reflet.
         let parts = room.node.childNodes.first?.childNodes ?? []
         XCTAssertEqual(parts.count, 4)
         XCTAssertEqual(room.mirrorStand.parent?.isHidden, true)
         guard parts.count == 4 else { return }
+        // Le mur et le sol débordent largement de l'écran : on en découvre les côtés en bougeant la tête.
+        for part in parts.prefix(2) {
+            let box = part.boundingBox
+            XCTAssertGreaterThan(box.max.x - box.min.x, key.layout.width + 0.3)
+        }
+        // Le demi-cercle ne recule pas : il reste sur la moitié à plat, sous le doigt.
+        XCTAssertEqual(room.node.simdPosition.y + parts[3].simdPosition.y, 0.0003, accuracy: 1e-6)
+        XCTAssertEqual(room.node.simdPosition.z + parts[3].simdPosition.z, 0, accuracy: 1e-6)
         // Les deux moitiés portent la même matière, sans éclairage : exactement le même noir et les mêmes points.
         let wall = parts[0].geometry?.firstMaterial, sheet = parts[1].geometry?.firstMaterial
         XCTAssertNotNil(wall)
@@ -224,6 +244,42 @@ final class CornerTests: XCTestCase {
         engine.set(tuning: big)
         _ = engine.prepare(at: 100.1)
         XCTAssertEqual(engine.scenes.size, layout.cornerShow(spread: Exhibit.footprint, zoom: 1.5, advance: 0).size, accuracy: 1e-6)
+    }
+
+    /// L'objet est fixé sur le pli : d'où que le spectateur regarde, son milieu se dessine au même endroit des deux
+    /// moitiés de l'écran (le milieu du pli). C'est le décor, derrière la vitre, qui défile.
+    func testTheObjectStaysPinnedOnTheFold() {
+        let layout = corner()
+        let engine = SpatialDepthEngine()
+        engine.set(tuning: Tuning())
+        engine.set(layout: layout, mount: SIMD2<Float>(0, 0.05), pad: false)
+        engine.show(Gallery.build("planet"), reflection: Exhibit().asReflection())
+        let plan = layout.cornerShow(spread: Exhibit.footprint, zoom: 1, advance: 0)
+        /// Où un point du monde se dessine dans une vue : de −1 à 1 en largeur et en hauteur.
+        func drawn(_ point: SIMD3<Float>, _ view: EyeView) -> SIMD2<Float> {
+            let clip = view.projection * view.view * SIMD4<Float>(point.x, point.y, point.z, 1)
+            return SIMD2<Float>(clip.x / clip.w, clip.y / clip.w)
+        }
+        var feet: [SIMD2<Float>] = []
+        for (step, turn) in ([0, 0.7, -0.7] as [Float]).enumerated() {
+            engine.set(viewpoint: Viewpoint(turn: turn, rise: 0.6 + 0.15 * Float(step), distance: 0.4))
+            let frame = engine.prepare(at: 100 + Double(step) * 2)
+            let middle = engine.scenes.pivot
+            XCTAssertEqual(simd_length(middle), 0, accuracy: 1e-6)
+            guard let floor = frame.mono.floor else { return XCTFail("pas de moitié à plat") }
+            // Le milieu de l'objet : au milieu du bord bas de la moitié relevée, au milieu du bord haut de l'autre.
+            let high = drawn(middle, frame.mono.wall), low = drawn(middle, floor)
+            XCTAssertEqual(high.x, 0, accuracy: 1e-4)
+            XCTAssertEqual(high.y, -1, accuracy: 1e-4)
+            XCTAssertEqual(low.x, 0, accuracy: 1e-4)
+            XCTAssertEqual(low.y, 1, accuracy: 1e-4)
+            // Ses pieds sont sur le sol du décor, sous la moitié à plat.
+            feet.append(drawn(SIMD3<Float>(0, -plan.anchor.y, 0), floor))
+        }
+        guard feet.count == 3 else { return }
+        // Le spectateur passe à droite : ce qui est derrière la vitre part à droite. Puis à gauche.
+        XCTAssertGreaterThan(feet[1].x, feet[0].x + 0.05)
+        XCTAssertLessThan(feet[2].x, feet[0].x - 0.05)
     }
 
     /// Un objet qui vient d'être exposé se matérialise comme un hologramme, puis il est tout à fait là.

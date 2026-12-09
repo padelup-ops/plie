@@ -74,6 +74,11 @@ struct DynamicPerspectiveEngine {
         return age <= 0 ? 0.03 : 0
     }
 
+    /// Dans le coin : à quelle vitesse la vue rejoint la tête (l'inverse d'un temps, en 1/s), et jusqu'où le
+    /// spectateur peut tourner autour de l'objet, en radians de chaque côté.
+    static let cornerPace: Float = 12
+    static let cornerTurn: Float = 0.9
+
     /// L'œil d'un spectateur qui n'a pas de visage mesuré : deux yeux à l'horizontale, face à ce qu'il regarde.
     static func synthetic(center: SIMD3<Float>, lookAt: SIMD3<Float>, interocular: Float) -> SIMD3<Float> {
         let across = simd_cross(SIMD3<Float>(0, 1, 0), center - lookAt)
@@ -89,16 +94,24 @@ struct DynamicPerspectiveEngine {
                        viewpoint: Viewpoint?, sample: TrackingSample?, now: TimeInterval, dt: Float,
                        calm: Bool = false) -> PerspectiveResult {
         let live = settings.enabled && viewpoint == nil ? sample : nil
-        let lead = live.map { $0.source == .tilt ? 0 : DynamicPerspectiveEngine.lead(age: now - $0.timestamp) } ?? 0
+        // Dans le coin, on n'anticipe rien : une avance calculée sur une mesure qui tremble fait trembler la vue.
+        var lead: Float = 0
+        if !layout.corner, let live, live.source != .tilt { lead = DynamicPerspectiveEngine.lead(age: now - live.timestamp) }
         let goal = target(layout: layout, lift: lift, pivot: pivot, settings: settings, viewpoint: viewpoint, sample: live, lead: lead)
 
         // 1. Le milieu des yeux rejoint sa cible plus ou moins vite : le capteur 3D donne 60 mesures par seconde,
-        // la caméra ordinaire 30, et il faut rester fluide entre deux mesures.
+        // la caméra ordinaire 30, et il faut rester fluide entre deux mesures. Dans le coin, la vue suit la tête
+        // comme une caméra tenue par un bras souple : elle arrive sans à-coup, un dixième de seconde après.
         var speed: Float
         if viewpoint != nil {
             speed = 12
         } else if let live {
-            speed = live.source == .measured || live.source == .simulated ? 45 : 28
+            let sharp = live.source == .measured || live.source == .simulated
+            if layout.corner {
+                speed = DynamicPerspectiveEngine.cornerPace * (sharp ? 1 : 0.75)
+            } else {
+                speed = sharp ? 45 : 28
+            }
         } else {
             speed = 1.6
         }
@@ -203,7 +216,8 @@ struct DynamicPerspectiveEngine {
         // Un œil mesuré à l'aplomb de l'objet, ou derrière lui, n'a pas de direction horizontale fiable : le
         // moindre écart de côté l'enverrait d'un bord à l'autre. On lui garde une part « vers l'avant ».
         let forward = max(arm.z, simd_length(arm) * 0.2)
-        let turn = max(-1.05, min(1.05, atan2(arm.x, max(0.0001, forward))))
+        let widest = DynamicPerspectiveEngine.cornerTurn
+        let turn = max(-widest, min(widest, atan2(arm.x, max(0.0001, forward))))
         return (pivot + DynamicPerspectiveEngine.direction(turn: turn, rise: rise) * length, tilted(pose.vector(s.eyes.half)))
     }
 }

@@ -215,6 +215,33 @@ final class PerspectiveTests: XCTestCase {
         XCTAssertGreaterThan(asin(above.y / simd_length(above)), 1.2)
     }
 
+    /// iPhone Duo plié : la vue rejoint la tête en douceur, sans rien anticiper. Un saut de la mesure ne fait pas
+    /// sauter l'image.
+    func testCornerFollowsTheHeadSmoothly() {
+        let corner = Layout(width: 0.111, wallHeight: 0.079, floorDepth: 0.079, lift: .pi / 2)
+        var settings = PerspectiveSettings()
+        settings.cameraOnWall = true
+        var engine = DynamicPerspectiveEngine()
+        func step(_ s: TrackingSample) -> PerspectiveResult {
+            engine.step(layout: corner, lift: corner.lift, pivot: pivot, settings: settings, viewpoint: nil, sample: s,
+                        now: 10.02, dt: 1.0 / 60)
+        }
+        let start = step(sample(center: SIMD3<Float>(0, 0.10, 0.35), offset: SIMD2<Float>(0, 0)))
+        XCTAssertEqual(start.lead, 0)
+        // La tête part de six centimètres vers la droite, d'un coup, et vite.
+        let moved = sample(center: SIMD3<Float>(0.06, 0.10, 0.35), offset: SIMD2<Float>(0.06, 0), velocity: SIMD3<Float>(1, 0, 0))
+        let one = step(moved)
+        XCTAssertEqual(one.lead, 0)
+        let first = one.eyes.center.x - start.eyes.center.x
+        XCTAssertGreaterThan(first, 0.005)
+        XCTAssertLessThan(first, 0.02)
+        // Une seconde plus tard, la vue y est.
+        var last = one
+        for _ in 0..<60 { last = step(moved) }
+        XCTAssertEqual(last.eyes.center.x - start.eyes.center.x, 0.06, accuracy: 0.002)
+        XCTAssertEqual(last.eyes.center.y, start.eyes.center.y, accuracy: 1e-4)
+    }
+
     /// iPhone Duo plié : un œil mesuré à l'aplomb de l'objet ne part pas d'un bord à l'autre pour un centimètre
     /// d'écart de côté.
     func testEyeAboveTheObjectDoesNotSwingSideways() {
