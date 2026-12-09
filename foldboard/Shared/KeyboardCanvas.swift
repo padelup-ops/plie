@@ -6576,8 +6576,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let mid = s.predictions(before: "I think we should go to ").map { $0.lowercased() }
         let noFiller = !mid.contains("thanks")
         let hy = s.suggestions(for: "hlgh", before: "so hlgh").items.dropFirst().allSatisfy { !$0.contains("-") }
-        let ok = twice && behind && capital && keptHidden && noFiller && hy
-        print("RESULT mots appris : deux fois pas proposé \(twice), derrière le mot courant \(behind) \(early), majuscule \(capital) \(late), mots retirés gardés \(keptHidden), pas de remplissage \(noFiller) \(mid), sans tiret \(hy) \(ok ? "yes" : "no")")
+        // « iph » : « iPhone » une seule fois, jamais « iphone » à côté (Brett).
+        s.setMyWords(["iPhone"])
+        let iph = s.suggestions(for: "iph", before: "for iph").items
+        let phone = iph.filter { $0.lowercased() == "iphone" } == ["iPhone"]
+        s.setMyWords([])
+        let ok = twice && behind && capital && keptHidden && noFiller && hy && phone
+        print("RESULT mots appris : deux fois pas proposé \(twice), derrière le mot courant \(behind) \(early), majuscule \(capital) \(late), mots retirés gardés \(keptHidden), pas de remplissage \(noFiller) \(mid), sans tiret \(hy), iPhone une fois \(phone) \(iph) \(ok ? "yes" : "no")")
         store.reset()
         return ok
     }

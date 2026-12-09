@@ -963,7 +963,7 @@ final class KBSuggest {
             return w
         }
         if start { out = out.map { $0.prefix(1).uppercased() + $0.dropFirst() } }
-        out = out.map { capitals[$0.lowercased()] ?? names[$0.lowercased()] ?? ($0 == $0.lowercased() ? KBWordStore.shared.display($0) : $0) }
+        out = out.map { capitals[$0.lowercased()] ?? Self.brands[$0.lowercased()] ?? names[$0.lowercased()] ?? ($0 == $0.lowercased() ? KBWordStore.shared.display($0) : $0) }
         return out.filter { !KBWordStore.shared.isHidden($0) && (!lang.hasPrefix("en") || !$0.contains("-")) }
     }
 
@@ -1793,11 +1793,15 @@ final class KBSuggest {
         }
         // Un nom de « Noms à mettre en majuscule » appris en minuscules (« brett ») est proposé avec sa majuscule (Brett).
         let keepCase = Set(strong + weak)
+        // Chaque mot sous sa seule bonne forme (« iphone » de la liste → « iPhone ») : la barre montrait « iphone » et
+        // « iPhone » côte à côte, et retirer l'un retirait les deux (Brett).
         completions = completions.map { c in
-            if let cap = capitals[c.lowercased()] { return cap }
-            return keepCase.contains(c) || names[c.lowercased()] == c || mine[c.lowercased()] == c ? c : matchCase(c, like: word)
+            let low = c.lowercased()
+            if let cap = capitals[low] ?? Self.brands[low] ?? mine[low] { return cap }
+            if let n = names[low], useNames { return n }
+            return keepCase.contains(c) ? c : matchCase(c, like: word)
         }
-        for c in completions where out.count < 3 && !out.contains(c) { out.append(c) }
+        for c in completions where out.count < 3 && !out.contains(where: { $0.lowercased() == c.lowercased() }) { out.append(c) }
         let guessLang = englishHere ? (second ?? language) : language
         if out.count < 3, fix == nil, isMisspelled(word, in: guessLang) {
             for g in checker.guesses(forWordRange: range, in: word, language: guessLang) ?? [] where out.count < 3 && !out.contains(g) {
