@@ -14,12 +14,12 @@
     "en"
   ],
   "badge": {
-    "fr": "Conçue spécialement pour l'iPhone Duo",
+    "fr": "Conçue spécialement pour l’iPhone Duo",
     "en": "Designed especially for iPhone Duo"
   },
   "note": {
-    "fr": "L'écran de l'app sur un iPhone Duo plié à angle droit (modèle 3D), vu de la place du spectateur",
-    "en": "The app's screen on an iPhone Duo folded at a right angle (3D model), seen from the viewer's seat"
+    "fr": "L’écran de l’app sur un iPhone Duo plié à angle droit (modèle 3D), vu de la place du spectateur",
+    "en": "The app’s screen on an iPhone Duo folded at a right angle (3D model), seen from the viewer’s seat"
   },
   "screens": [
     {
@@ -83,7 +83,7 @@
       ],
       "text": {
         "fr": [
-          "L'image suit",
+          "L’image suit",
           "votre regard"
         ],
         "en": [

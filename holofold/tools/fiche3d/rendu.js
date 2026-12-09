@@ -11,11 +11,11 @@ const RAW = path.resolve(process.argv[2] || '.')
 const MODE = process.argv[3] || 'all'
 const OUT = path.join(HERE, '..', '..', 'store')
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.glb': 'model/gltf-binary',
-  '.woff': 'font/woff', '.json': 'application/json', '.jpg': 'image/jpeg' }
+  '.woff2': 'font/woff2', '.json': 'application/json', '.jpg': 'image/jpeg' }
 const MOUNTS = [
   ['/lib/', path.join(ROOT, 'clapet', 'tools', 'video', 'render', 'lib')],
   ['/models/', path.join(HERE, 'models')],
-  ['/fonts/', path.join(ROOT, 'pince', 'tools', 'fonts')],
+  ['/fonts/', path.join(HERE, '..', 'site-src', 'fonts')],
   ['/captures/', RAW],
   ['/', HERE],
 ]

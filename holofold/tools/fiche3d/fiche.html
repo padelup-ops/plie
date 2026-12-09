@@ -4,22 +4,27 @@
      photographiées depuis l'œil pour lequel l'app a dessiné l'image : l'objet paraît debout dans le coin, comme
      pour la personne assise devant. rendu.js appelle window.shot(...) pour chaque image. -->
 <style>
-@font-face{font-family:"Fredoka";src:url(/fonts/Fredoka-Bold.woff) format("woff");font-weight:700}
-html,body{margin:0;background:#05070c;overflow:hidden}
-#stage{position:relative;overflow:hidden;font-family:"Fredoka",sans-serif;font-weight:700;color:#eef4ff;background:#05070c}
+/* L'habillage du site : du noir, un texte ivoire, une seule couleur d'accent, Instrument Serif et JetBrains Mono. */
+@font-face{font-family:"Titre";src:url(/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal}
+@font-face{font-family:"Titre";src:url(/fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic}
+@font-face{font-family:"Mention";src:url(/fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2");font-weight:500}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;overflow:hidden;font-family:"Titre",serif;font-weight:400;color:#ece8df;background:#000}
 #bg{position:absolute;inset:0}
 canvas{position:absolute;left:0}
-.t{position:absolute;left:0;right:0;text-align:center;white-space:nowrap}
-#l1{background:linear-gradient(90deg,#58c8ff,#a878ff);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
-#l2{display:inline-block}
-#badge span{display:inline-block;border:2px solid rgba(120,190,255,.5);border-radius:999px;color:#cfe8ff;background:rgba(40,80,150,.2)}
-#note{color:#8fa0ba}
+.t{position:absolute;white-space:nowrap}
+#l1,#l2{display:inline-block}
+#l2{font-style:italic;color:rgba(236,232,223,.84)}
+.h{margin:0 -.035em}   /* le trait d'union de la police est entouré de trop de blanc en grand corps */
+#badge{font-family:"Mention",monospace;font-weight:500;color:#9fb2ff;letter-spacing:.05em}
+#badge i{display:block;background:#9fb2ff}
+#note{font-family:"Mention",monospace;font-weight:500;color:#77736b;white-space:normal}
 </style>
 <script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/"}}</script>
 </head><body>
 <div id="stage"><div id="bg"></div><canvas id="gl"></canvas>
 <div class="t" id="title"><span id="l1"></span><br><span id="l2"></span></div>
-<div class="t" id="badge"><span></span></div>
+<div class="t" id="badge"><i></i><span></span></div>
 <div class="t" id="note"></div></div>
 <script type="module">
 import * as THREE from 'three';
@@ -38,7 +43,7 @@ const cam = new THREE.PerspectiveCamera(22, 1, 0.01, 10);
 // La table : on n'en voit que la lueur de l'écran, sous le téléphone.
 const glowCanvas = document.createElement('canvas'); glowCanvas.width = glowCanvas.height = 512;
 { const g = glowCanvas.getContext('2d'), k = g.createRadialGradient(256, 256, 0, 256, 256, 256);
-  k.addColorStop(0, 'rgba(70,120,235,.55)'); k.addColorStop(0.45, 'rgba(60,100,220,.18)'); k.addColorStop(1, 'rgba(40,70,180,0)');
+  k.addColorStop(0, 'rgba(159,178,255,.2)'); k.addColorStop(0.45, 'rgba(159,178,255,.06)'); k.addColorStop(1, 'rgba(159,178,255,0)');
   g.fillStyle = k; g.fillRect(0, 0, 512, 512); }
 const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowCanvas),
   transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
@@ -52,7 +57,7 @@ const rest = [];                       // les sommets de l'écran intérieur, t�
 let hingeX, yMid;                      // la charnière et le milieu de l'écran, dans ce repère de repos
 
 window.ready = (async () => {
-  await document.fonts.load('700 40px Fredoka');
+  await Promise.all(['400 40px Titre', 'italic 400 40px Titre', '500 40px Mention'].map(f => document.fonts.load(f)));
   gltf = await new Promise((res, rej) => new GLTFLoader().load('/models/duo.glb', res, undefined, rej));
   root = gltf.scene;
   // Le fichier contient trois téléphones côte à côte : on garde celui dont l'écran s'allume.
@@ -190,20 +195,41 @@ async function pose(a) {
   return { angle: f.angle, floorSide, eye: cam.position.toArray(), fov: cam.fov };
 }
 
+/** Écrit une ligne de titre, les traits d'union resserrés. */
+function write(el, text) {
+  el.textContent = '';
+  text.split('-').forEach((part, i) => {
+    if (i) { const dash = document.createElement('span'); dash.className = 'h'; dash.textContent = '-'; el.append(dash); }
+    el.append(part);
+  });
+}
+
 window.shot = async (a) => {
   const { w, h } = a, st = $('stage');
   st.style.width = w + 'px'; st.style.height = h + 'px';
-  $('bg').style.background = `radial-gradient(${w * 0.9}px ${h * 0.42}px at 50% 58%,rgba(34,66,128,.55),rgba(5,7,12,0) 70%),#05070c`;
-  // Le titre, deux lignes ; la mention ; la note du bas.
-  const size = Math.round(w * 0.098);
-  $('title').style.top = Math.round(h * 0.062) + 'px'; $('title').style.fontSize = size + 'px'; $('title').style.lineHeight = '1.16';
-  $('l1').textContent = a.lines[0]; $('l2').textContent = a.lines[1];
-  for (const id of ['l1', 'l2']) { const el = $(id); el.style.fontSize = size + 'px'; const k = Math.min(1, w * 0.92 / el.getBoundingClientRect().width); el.style.fontSize = Math.floor(size * k) + 'px'; }
-  $('badge').style.top = Math.round(h * 0.062 + size * 2.62) + 'px'; $('badge').style.fontSize = Math.round(w * 0.034) + 'px';
-  const b = $('badge').firstElementChild; b.textContent = a.badge; b.style.padding = `${Math.round(w * 0.012)}px ${Math.round(w * 0.034)}px`;
-  const note = $('note'); note.style.top = Math.round(h * 0.948) + 'px'; note.style.fontSize = Math.round(w * 0.0235) + 'px';
-  note.innerHTML = '<span></span>'; note.firstElementChild.textContent = a.note; note.firstElementChild.style.display = 'inline-block';
-  note.style.fontSize = Math.floor(w * 0.0235 * Math.min(1, w * 0.9 / note.firstElementChild.getBoundingClientRect().width)) + 'px';
+  glow.visible = false;   // la lueur de la table s'arrêterait net au bord de la toile : le fond de la page suffit
+  $('bg').style.background = `radial-gradient(${w * 0.85}px ${h * 0.36}px at 50% 62%,rgba(159,178,255,.085),rgba(0,0,0,0) 72%),#000`;
+  // Tout part de la même marge de gauche : le titre (deux lignes de même corps, la seconde en italique), le filet
+  // et la mention, puis la note tout en bas.
+  const m = Math.round(w * 0.07), wide = w - 2 * m;
+  const title = $('title');
+  title.style.left = m + 'px'; title.style.top = Math.round(h * 0.05) + 'px'; title.style.lineHeight = '1.04';
+  write($('l1'), a.lines[0]); write($('l2'), a.lines[1]);
+  let size = Math.round(Math.min(w * 0.135, h * 0.082));
+  for (const id of ['l1', 'l2']) $(id).style.fontSize = size + 'px';
+  size = Math.floor(size * Math.min(1, ...['l1', 'l2'].map(id => wide / $(id).getBoundingClientRect().width)));
+  title.style.fontSize = size + 'px';
+  for (const id of ['l1', 'l2']) $(id).style.fontSize = size + 'px';
+  const badge = $('badge'), rule = badge.firstElementChild;
+  badge.style.left = m + 'px'; badge.style.top = Math.round(title.getBoundingClientRect().bottom + w * 0.042) + 'px';
+  badge.style.fontSize = Math.round(w * 0.0262) + 'px';
+  rule.style.width = Math.round(w * 0.085) + 'px'; rule.style.height = Math.max(2, Math.round(w * 0.0023)) + 'px';
+  rule.style.marginBottom = Math.round(w * 0.03) + 'px';
+  badge.lastElementChild.textContent = a.badge;
+  const note = $('note');
+  note.style.left = m + 'px'; note.style.width = wide + 'px'; note.style.fontSize = Math.round(w * 0.0192) + 'px'; note.style.lineHeight = '1.5';
+  note.textContent = a.note;
+  note.style.top = Math.round(h * 0.976 - note.getBoundingClientRect().height) + 'px';
   // Le téléphone, dans le bas de l'image.
   const under = $('badge').getBoundingClientRect().bottom, over = note.getBoundingClientRect().top;
   const top = Math.round(under + h * 0.012), boxH = Math.round(over - h * 0.012 - top);
@@ -218,18 +244,18 @@ window.shot = async (a) => {
 window.still = async (a) => {
   const { w, h } = a, st = $('stage');
   st.style.width = w + 'px'; st.style.height = h + 'px';
-  document.documentElement.style.background = document.body.style.background = st.style.background = a.plain ? 'transparent' : '#05070c';
-  $('bg').style.background = a.plain ? 'none' : `radial-gradient(${w * 0.5}px ${h * 0.8}px at 72% 55%,rgba(34,66,128,.6),rgba(5,7,12,0) 70%),#05070c`;
+  document.documentElement.style.background = document.body.style.background = st.style.background = a.plain ? 'transparent' : '#000';
+  $('bg').style.background = a.plain ? 'none' : `radial-gradient(${w * 0.5}px ${h * 0.8}px at 72% 58%,rgba(159,178,255,.1),rgba(0,0,0,0) 70%),#000`;
   for (const id of ['badge', 'note']) $(id).style.display = 'none';
   const title = $('title');
   title.style.display = a.plain ? 'none' : 'block';
   glow.visible = !a.plain;
   let x = 0, cw = w;
   if (!a.plain) {
-    title.style.left = Math.round(w * 0.06) + 'px'; title.style.right = 'auto'; title.style.textAlign = 'left'; title.style.top = Math.round(h * 0.2) + 'px';
-    title.style.lineHeight = '1.12'; title.style.whiteSpace = 'normal'; title.style.width = Math.round(w * 0.46) + 'px';
-    $('l1').style.fontSize = Math.round(h * 0.165) + 'px'; $('l1').textContent = a.lines[0];
-    $('l2').style.fontSize = Math.round(h * 0.075) + 'px'; $('l2').textContent = a.lines[1]; $('l2').style.marginTop = Math.round(h * 0.03) + 'px'; $('l2').style.color = '#cfe0ff';
+    title.style.left = Math.round(w * 0.07) + 'px'; title.style.top = Math.round(h * 0.2) + 'px';
+    title.style.lineHeight = '1.08'; title.style.whiteSpace = 'normal'; title.style.width = Math.round(w * 0.43) + 'px';
+    $('l1').style.fontSize = Math.round(h * 0.235) + 'px'; write($('l1'), a.lines[0]);
+    $('l2').style.fontSize = Math.round(h * 0.082) + 'px'; $('l2').textContent = a.lines[1]; $('l2').style.marginTop = Math.round(h * 0.035) + 'px';
     x = Math.round(w * 0.5); cw = w - x;
   }
   // La toile couvre toute l'image (la lueur ne s'arrête pas net) ; le cadre du téléphone est décalé vers la droite.

@@ -5,19 +5,23 @@ python3 entete.py <dossier des images du téléphone> fr|en header|search [--pre
 
 Les images du téléphone viennent de film.js : le modèle 3D de l'iPhone Duo, l'écran allumé par les captures de
 l'app, vu par un spectateur qui passe de droite à gauche et revient. Ici on ajoute le fond et le titre, qui reste
-visible à chaque image (n'importe laquelle peut servir d'affiche), et on encode.
+visible à chaque image (n'importe laquelle peut servir d'affiche), et on encode. L'habillage est celui du site :
+du noir, une seule couleur d'accent, le nom en Instrument Serif, la mention en JetBrains Mono.
 """
-import math
 import os
 import subprocess
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..", "..")
-FONT = os.path.join(ROOT, "pince", "tools", "fonts", "Fredoka-Bold.woff")
+FONTS = os.path.join(HERE, "..", "site-src", "fonts")   # les polices du site, pour que la fiche et le site se ressemblent
+SERIF = os.path.join(FONTS, "instrument-serif-latin-400-normal.woff2")
+ITALIC = os.path.join(FONTS, "instrument-serif-latin-400-italic.woff2")
+MONO = os.path.join(FONTS, "jetbrains-mono-latin-500-normal.woff2")
+PAPER, ACCENT = (236, 232, 223), (159, 178, 255)   # le texte et l'unique couleur d'accent du site
 FRAMES = sys.argv[1]
 LANG = sys.argv[2]
 KIND = sys.argv[3]
@@ -25,7 +29,7 @@ W, H = (3840, 1646) if KIND == "header" else (2400, 1600)
 FPS, DUR = 30, 12.0
 
 TEXT = {
-    "fr": {"lines": ["Comme un hologramme,", "dans le pli de votre écran"], "badge": "Conçue spécialement pour l'iPhone Duo"},
+    "fr": {"lines": ["Comme un hologramme,", "dans le pli de votre écran"], "badge": "Conçue spécialement pour l’iPhone Duo"},
     "en": {"lines": ["Like a hologram,", "in the fold of your screen"], "badge": "Designed especially for iPhone Duo"},
 }[LANG]
 
@@ -33,84 +37,84 @@ TEXT = {
 # le haut et le bas du téléphone en débordent. Les résultats de recherche : le titre à gauche, le téléphone à droite.
 if KIND == "header":
     PHONE = {"center": (2345, 815), "height": 930}
-    TITLE = {"left": 1105, "width": 760, "middle": 823, "name": 150, "line": 50, "badge": 31}
-    GLOW = [((2345, 900), 1500, 760, 0.62), ((1400, 700), 1900, 900, 0.22), ((3300, 1100), 1500, 800, 0.16)]
+    TITLE = {"left": 1105, "width": 760, "middle": 823, "name": 232, "line": 66, "badge": 27}
+    GLOW = [((2345, 930), 1250, 640, 0.2)]
 else:
     PHONE = {"center": (1650, 800), "height": 1330}
-    TITLE = {"left": 150, "width": 900, "middle": 800, "name": 176, "line": 58, "badge": 36}
-    GLOW = [((1650, 900), 1700, 1100, 0.62), ((500, 700), 1500, 1000, 0.2)]
+    TITLE = {"left": 150, "width": 860, "middle": 800, "name": 290, "line": 82, "badge": 33}
+    GLOW = [((1650, 930), 1400, 900, 0.2)]
 
 
-def font(size):
-    return ImageFont.truetype(FONT, size)
+def font(path, size):
+    return ImageFont.truetype(path, size)
 
 
 def background():
-    """Du noir bleuté, quelques lueurs, et le semis de points de l'app, très discret, qui s'efface vers les bords."""
+    """Du noir, et une lueur à peine visible derrière le téléphone pour détacher son cadre sombre."""
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     img = np.zeros((H, W, 3), np.float32)
-    img += np.array([5, 7, 12], np.float32)
     for (cx, cy), rx, ry, power in GLOW:
         d = np.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)
         k = np.clip(1 - d, 0, 1) ** 2 * power
-        img += k[..., None] * np.array([40, 84, 190], np.float32)
-    step = 64 if KIND == "header" else 60
-    dots = Image.new("L", (W, H), 0)
-    d = ImageDraw.Draw(dots)
-    for j in range(H // step + 2):
-        for i in range(W // step + 2):
-            cx, cy = i * step + step // 2, j * step + step // 2
-            d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=255)
-    fade = np.clip(1 - np.sqrt(((x - W / 2) / (W * 0.62)) ** 2 + ((y - H / 2) / (H * 0.75)) ** 2), 0, 1)
-    k = np.asarray(dots, np.float32) / 255 * fade * 0.16
-    img += k[..., None] * np.array([159, 178, 255], np.float32)
+        img += k[..., None] * np.array(ACCENT, np.float32) * 0.5
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
 
-def gradient_text(text, size, left, right):
-    """Un mot en dégradé horizontal, sur fond transparent."""
-    f = font(size)
-    box = f.getbbox(text)
-    w, h = box[2] - box[0], box[3] - box[1]
-    mask = Image.new("L", (w + 8, h + 8), 0)
-    ImageDraw.Draw(mask).text((4 - box[0], 4 - box[1]), text, font=f, fill=255)
-    ramp = np.linspace(0, 1, w + 8, dtype=np.float32)[None, :, None]
-    color = np.array(left, np.float32) * (1 - ramp) + np.array(right, np.float32) * ramp
-    color = np.repeat(color, h + 8, axis=0).astype(np.uint8)
-    out = Image.fromarray(color, "RGB").convert("RGBA")
-    out.putalpha(mask)
-    return out
+def spaced(d, x, y, text, f, fill, gap):
+    """Un texte aux lettres espacées de `gap` pixels ; rend sa largeur."""
+    start = x
+    for ch in text:
+        d.text((x, y), ch, font=f, fill=fill)
+        x += f.getlength(ch) + gap
+    return x - gap - start
+
+
+def spaced_width(text, f, gap):
+    return sum(f.getlength(ch) for ch in text) + gap * (len(text) - 1)
+
+
+NAME, TIGHT = ["Duo", "-", "gram"], 0.035   # le trait d'union de la police est entouré de trop de blanc en grand corps
+
+
+def name_width(f):
+    return sum(f.getlength(part) for part in NAME) - f.size * TIGHT * (len(NAME) - 1)
 
 
 def title_layer():
+    """Le nom en grand, l'accroche en italique, un filet, puis la mention en chasse fixe : rien d'autre."""
     over = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(over)
     t = TITLE
-    name = gradient_text("Duo-gram", t["name"], (88, 200, 255), (168, 120, 255))
-    # Les lignes d'accroche tiennent dans la largeur prévue.
+    nsize = t["name"]
+    while name_width(font(SERIF, nsize)) > t["width"] and nsize > 40:
+        nsize -= 2
+    name = font(SERIF, nsize)
     size = t["line"]
-    while max(font(size).getlength(line) for line in TEXT["lines"]) > t["width"] and size > 20:
+    while max(font(ITALIC, size).getlength(line) for line in TEXT["lines"]) > t["width"] and size > 20:
         size -= 1
-    lines = font(size)
+    lines = font(ITALIC, size)
     bsize = t["badge"]
-    while font(bsize).getlength(TEXT["badge"]) + bsize * 1.9 > t["width"] and bsize > 16:
+    while spaced_width(TEXT["badge"], font(MONO, bsize), bsize * 0.06) > t["width"] and bsize > 14:
         bsize -= 1
-    badge = font(bsize)
-    gap = int(size * 0.5)
-    line_h = int(size * 1.28)
-    pad_y, pad_x = int(bsize * 0.5), int(bsize * 0.95)
-    badge_h = bsize + 2 * pad_y + 6
-    total = name.height + gap + line_h * len(TEXT["lines"]) + int(gap * 1.5) + badge_h
+    badge = font(MONO, bsize)
+    box = name.getbbox("Duo-gram")
+    name_h = box[3] - box[1]
+    line_h = int(size * 1.16)
+    rule_gap = int(size * 0.72)
+    total = name_h + int(size * 0.62) + line_h * len(TEXT["lines"]) + rule_gap + 2 + int(rule_gap * 0.8) + bsize
     y = int(t["middle"] - total / 2)
-    over.alpha_composite(name, (t["left"] - 4, y))
-    y += name.height + gap
+    x = t["left"] - box[0]
+    for part in NAME:
+        d.text((x, y - box[1]), part, font=name, fill=PAPER + (255,))
+        x += name.getlength(part) - name.size * TIGHT
+    y += name_h + int(size * 0.62)
     for line in TEXT["lines"]:
-        d.text((t["left"], y), line, font=lines, fill=(232, 240, 255, 255))
+        d.text((t["left"], y), line, font=lines, fill=PAPER + (214,))
         y += line_h
-    y += int(gap * 0.5)
-    bw = int(badge.getlength(TEXT["badge"]) + 2 * pad_x)
-    d.rounded_rectangle((t["left"], y, t["left"] + bw, y + badge_h), badge_h // 2, fill=(40, 80, 150, 70), outline=(120, 190, 255, 150), width=2)
-    d.text((t["left"] + pad_x, y + pad_y - int(bsize * 0.08)), TEXT["badge"], font=badge, fill=(207, 232, 255, 255))
+    y += rule_gap
+    d.rectangle((t["left"], y, t["left"] + int(size * 1.5), y + 2), fill=ACCENT + (255,))
+    y += 2 + int(rule_gap * 0.8)
+    spaced(d, t["left"], y - badge.getbbox("X")[1], TEXT["badge"], badge, ACCENT + (255,), bsize * 0.06)
     return over
 
 

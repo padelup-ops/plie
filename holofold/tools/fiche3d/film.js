@@ -15,11 +15,11 @@ const OUT = path.resolve(process.argv[3] || 'out')
 const TRIAL = process.argv[4] === 'essai'
 const EVERY = Number(process.argv[5] || 1)
 const F = JSON.parse(fs.readFileSync(path.join(HERE, 'film.json'), 'utf8'))
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.glb': 'model/gltf-binary', '.woff': 'font/woff' }
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2' }
 const MOUNTS = [
   ['/lib/', path.join(ROOT, 'clapet', 'tools', 'video', 'render', 'lib')],
   ['/models/', path.join(HERE, 'models')],
-  ['/fonts/', path.join(ROOT, 'pince', 'tools', 'fonts')],
+  ['/fonts/', path.join(HERE, '..', 'site-src', 'fonts')],
   ['/captures/', RAW],
   ['/', HERE],
 ]
