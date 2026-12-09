@@ -41,7 +41,7 @@ else:
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 mine = [a for a in apps if a["attributes"]["bundleId"] == APP]
 if not mine:
-    print("FICHE  à créer sur App Store Connect (nom Veyra : Spatial 3D, identifiant " + APP + ")")
+    print("FICHE  à créer sur App Store Connect (nom Duo-gram : hologram, identifiant " + APP + ")")
     sys.exit(0)
 cid = mine[0]["id"]
 print("FICHE  ok", cid)

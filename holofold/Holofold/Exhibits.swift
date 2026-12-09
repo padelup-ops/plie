@@ -29,6 +29,11 @@ final class Exhibit {
     var spread: Float = Exhibit.footprint
     /// Le rayon du socle ordinaire.
     static let footprint: Float = 0.52
+    /// La hauteur du milieu de l'objet, en hauteurs d'objet. Dans le coin, c'est ce point qui est amené sur le
+    /// pli : l'objet est alors à cheval sur les deux moitiés de l'écran. Un animal bas a son milieu plus bas.
+    var middle: Float = Layout.cornerPivot
+    /// Le rayon de ses appuis au sol, en hauteurs d'objet : ils restent sur la moitié à plat.
+    var stance: Float = Layout.cornerStance
 
     /// Règle une lampe de l'objet. `unit` : sa puissance si l'objet mesurait un mètre de haut.
     func power(_ light: SCNLight, _ unit: Float) {

@@ -21,6 +21,9 @@ final class Room {
         var spread: Float = Exhibit.footprint
         /// Dans le coin : le grossissement de l'objet choisi par le spectateur.
         var zoom: Float = 1
+        /// Dans le coin : la hauteur du milieu de l'objet et le rayon de ses appuis, en hauteurs d'objet.
+        var middle: Float = Layout.cornerPivot
+        var stance: Float = Layout.cornerStance
     }
 
     let node = SCNNode()
@@ -298,7 +301,7 @@ final class Room {
         let s = sin(k.layout.lift), c = cos(k.layout.lift)
         func p(_ x: Float, _ y: Float, _ z: Float) -> SIMD3<Float> { SIMD3<Float>(x, y, z) }
         func onWall(_ u: Float, _ v: Float) -> SIMD3<Float> { SIMD3<Float>(u, v * s, -v * c) }
-        let plan = k.layout.cornerShow(spread: k.spread, zoom: k.zoom, advance: k.advance)
+        let plan = k.layout.cornerShow(spread: k.spread, zoom: k.zoom, advance: k.advance, middle: k.middle, stance: k.stance)
         node.simdPosition = SIMD3<Float>(0, 0, 0)
 
         // Les deux moitiés. Les rangées de points partent de la charnière des deux côtés : le semis est le même
@@ -323,7 +326,7 @@ final class Room {
         mirror.simdPosition = p(0, 0, 0)
         mirrorStand.simdPosition = stand.simdPosition
         mirrorStand.scale = stand.scale
-        pivot = stand.simdPosition + p(0, size * Layout.cornerPivot, 0)
+        pivot = stand.simdPosition + p(0, size * k.middle, 0)
 
         // Le demi-cercle : un grand trait tous les 30°, et ses graduations tournent avec l'objet.
         let step = CornerShow.tick * Float.pi / 180

@@ -9,6 +9,7 @@ python3 holofold/tools/compose.py <dossier des captures>
 -> holofold/store/{fr,en}-N.png (iPhone 6,7 pouces, 1290 × 2796), duo-{fr,en}-N.png (iPhone Duo, 2007 × 2853),
    iap-review.png (la carte Duo-gram Pro, pour la vérification de l'achat)
 """
+import glob
 import math
 import os
 import sys
@@ -30,12 +31,12 @@ CORNER_RISE, CORNER_DISTANCE, CORNER_PIVOT = 0.87, 0.42, 0.45
 # `spread` : le rayon que l'objet balaie, en hauteurs d'objet ; `view` : tour, hauteur (degrés), distance (cm) quand la
 # capture a été prise avec « -view » ; `angle` : l'ouverture de la charnière.
 SCREENS = [
-    ("duo-coin-terre", {}, {"fr": ("Comme un hologramme,", "dans le pli de votre écran"), "en": ("Like a hologram,", "in the fold of your screen")}),
-    ("duo-coin-hologramme", {}, {"fr": ("Un petit robot", "tout en lumière"), "en": ("A little robot", "made of light")}),
-    ("duo-coin-trex", {}, {"fr": ("Un T-Rex", "sur votre bureau"), "en": ("A T-Rex", "on your desk")}),
-    ("duo-coin-saturne", {}, {"fr": ("Saturne, Jupiter, Mars…", "à portée de main"), "en": ("Saturn, Jupiter, Mars…", "within reach")}),
-    ("duo-coin-diplodocus", {}, {"fr": ("L'image suit", "votre regard"), "en": ("The picture follows", "your eyes")}),
-    ("duo-coin-terre-commandes-pro", {}, {"fr": ("Tournez, grossissez,", "importez vos modèles 3D"), "en": ("Turn it, resize it,", "import your 3D models")}),
+    ("coin-terre", {}, {"fr": ("Comme un hologramme,", "dans le pli de votre écran"), "en": ("Like a hologram,", "in the fold of your screen")}),
+    ("coin-hologramme", {}, {"fr": ("Un petit robot", "tout en lumière"), "en": ("A little robot", "made of light")}),
+    ("coin-trex", {}, {"fr": ("Un T-Rex", "sur votre bureau"), "en": ("A T-Rex", "on your desk")}),
+    ("coin-saturne", {}, {"fr": ("Saturne, Jupiter, Mars…", "à portée de main"), "en": ("Saturn, Jupiter, Mars…", "within reach")}),
+    ("coin-diplodocus", {}, {"fr": ("L'image suit", "votre regard"), "en": ("The picture follows", "your eyes")}),
+    ("coin-terre-commandes-pro", {}, {"fr": ("Tournez, grossissez,", "importez vos modèles 3D"), "en": ("Turn it, resize it,", "import your 3D models")}),
 ]
 NOTE = {"fr": "Sur iPhone Duo plié à angle droit · vue reconstituée à partir de l'écran de l'app",
         "en": "On an iPhone Duo folded at a right angle · view rebuilt from the app's screen"}
@@ -46,12 +47,12 @@ def direction(turn, rise):
     return np.array([math.sin(turn) * math.cos(rise), math.sin(rise), math.cos(turn) * math.cos(rise)])
 
 
-def corner_show(width, floor, wall, spread, zoom):
+def corner_show(width, floor, wall, spread, zoom, middle, stance):
     """La taille et la place de l'objet, comme `Layout.cornerShow` dans l'app."""
     sweep = 2 * max(0.3, spread)
     size = min(min(width * 0.9, floor * 1.35) / sweep, wall) * zoom
-    centred = size * CORNER_PIVOT / math.tan(CORNER_RISE)
-    feet = size * 0.3
+    centred = size * middle / math.tan(CORNER_RISE)
+    feet = size * stance
     nearest, farthest = min(floor / 2, feet), max(floor / 2, floor - feet)
     return size, max(nearest, min(farthest, centred))
 
@@ -109,13 +110,13 @@ def render(shot, width, wall, floor, lift, split, eye, look, out_size, fov):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
 
 
-def phone(path, out_size, ppi=460.0, angle=95.0, view=None, spread=0.52, zoom=1.0, split=0.5):
+def phone(path, out_size, ppi=460.0, angle=95.0, view=None, spread=0.52, zoom=1.0, split=0.5, middle=CORNER_PIVOT, stance=0.3):
     """Le téléphone plié portant cette capture, vu de l'œil pour lequel elle a été dessinée."""
     shot = Image.open(path).convert("RGB")
     width, length = shot.width / ppi * 0.0254, shot.height / ppi * 0.0254
     wall, floor = length * split, length * (1 - split)
-    size, depth = corner_show(width, floor, wall, spread, zoom)
-    pivot = np.array([0.0, size * CORNER_PIVOT, depth])
+    size, depth = corner_show(width, floor, wall, spread, zoom, middle, stance)
+    pivot = np.array([0.0, size * middle, depth])
     turn, rise, distance = view or (0.0, math.degrees(CORNER_RISE), CORNER_DISTANCE * 100)
     eye = pivot + direction(math.radians(turn), math.radians(rise)) * distance / 100
     # On vise le milieu du téléphone plié, pour qu'il tienne dans l'image.
@@ -153,9 +154,15 @@ def background(w, h):
     return Image.fromarray(np.clip(base + glow[..., None] * tint, 0, 255).astype(np.uint8), "RGB")
 
 
+def raw_file(name):
+    """La capture de l'écran intérieur du simulateur iPhone Duo qui porte ce nom (« duo-11-coin-terre-primary-1.png »)."""
+    found = sorted(glob.glob(os.path.join(RAW, f"duo-??-{name}-primary-1.png")))
+    return found[0] if found else None
+
+
 def compose(prefix, lang, name, options, lines):
-    path = os.path.join(RAW, name + ".png")
-    if not os.path.exists(path):
+    path = raw_file(name)
+    if not path:
         return None
     w, h = SIZES[prefix]
     img = background(w, h)
@@ -192,12 +199,10 @@ def main():
                 img.save(os.path.join(OUT, f"{prefix}{lang}-{n}.png"), optimize=True)
                 made += 1
     # La capture demandée par Apple pour vérifier l'achat : la carte Duo-gram Pro, telle quelle.
-    for name in ("duo-coin-pro", "pro"):
-        review = os.path.join(RAW, name + ".png")
-        if os.path.exists(review):
-            Image.open(review).convert("RGB").save(os.path.join(OUT, "iap-review.png"), optimize=True)
-            print("carte de l'achat :", name)
-            break
+    review = raw_file("coin-pro")
+    if review:
+        Image.open(review).convert("RGB").save(os.path.join(OUT, "iap-review.png"), optimize=True)
+        print("carte de l'achat :", os.path.basename(review))
     print(made, "images composées")
 
 

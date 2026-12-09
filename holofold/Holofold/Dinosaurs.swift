@@ -356,6 +356,8 @@ enum Dinosaur {
 
     /// La taille de l'animal sur le plateau : son plus grand rayon, en hauteurs d'objet.
     static let radius: Float = 0.58
+    /// Le rayon de ses appuis au sol, en hauteurs d'objet.
+    static let stance: Float = 0.12
 
     private static let lock = NSLock()
     private static var loaded: [String: DinoModel] = [:]
@@ -379,6 +381,10 @@ enum Dinosaur {
         // et le socle s'élargit pour le porter en entier, lui et son reflet.
         e.reach = radius + 0.04
         e.spread = radius + 0.04
+        // Un animal est plus long que haut : son milieu est bas, et ses pattes sont près de son axe. Dans le
+        // coin, il est donc posé près de la charnière, pour que son corps soit à cheval sur le pli.
+        e.middle = model.height * radius / 2
+        e.stance = Dinosaur.stance
 
         let act = Dinosaur.script(id, model: model)
         let body = DinoBody(model, glow: kind.glow)

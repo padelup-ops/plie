@@ -88,10 +88,12 @@ final class SceneManager {
     func update(layout: Layout, roomDepth: Float, frame: Float, controls: DepthControls, look: StageLook = StageLook(),
                 pending: (Exhibit, Exhibit)?, push: Float, nudge: Float = 0, dt: Float, t: Float) {
         // La pièce, refaite quand l'écran ou un réglage change.
-        let spread = (pending?.0 ?? exhibit)?.spread ?? Exhibit.footprint
+        let subject = pending?.0 ?? exhibit
+        let spread = subject?.spread ?? Exhibit.footprint
         // Le grossissement est arrondi au centième : glisser le curseur ne refait pas la pièce à chaque image.
         let key = Room.Key(layout: layout, depth: roomDepth, frame: frame, advance: controls.convergenceShift, spread: spread,
-                           zoom: (look.zoom * 100).rounded() / 100)
+                           zoom: (look.zoom * 100).rounded() / 100, middle: subject?.middle ?? Layout.cornerPivot,
+                           stance: subject?.stance ?? Layout.cornerStance)
         if key != built {
             room.build(key)
             room.settle()

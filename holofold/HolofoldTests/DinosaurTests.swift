@@ -196,6 +196,14 @@ final class DinosaurTests: XCTestCase {
             // Le socle s'élargit pour porter l'animal entier ; celui des autres objets ne change pas.
             XCTAssertGreaterThan(object.spread, Dinosaur.radius)
             XCTAssertEqual(Gallery.build("planet").spread, Exhibit.footprint)
+            // Dans le coin, c'est le milieu de l'animal qui est amené sur le pli : il est plus bas que celui
+            // d'un objet ordinaire, et ses appuis sont plus près de son axe.
+            XCTAssertEqual(object.middle, model.height * Dinosaur.radius / 2, accuracy: 1e-6)
+            XCTAssertLessThan(object.middle, Layout.cornerPivot)
+            XCTAssertGreaterThan(object.middle, 0.05)
+            XCTAssertEqual(object.stance, Dinosaur.stance)
+            XCTAssertEqual(Gallery.build("planet").middle, Layout.cornerPivot)
+            XCTAssertEqual(Gallery.build("planet").stance, Layout.cornerStance)
             XCTAssertEqual(Room.Key(layout: Layout(), depth: 0.22, frame: 0).spread, Exhibit.footprint)
 
             var skinned: SCNNode?

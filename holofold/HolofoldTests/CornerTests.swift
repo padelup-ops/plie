@@ -34,6 +34,21 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(onTable.z, 0, accuracy: 1e-6, "la droite qui va de l'œil au milieu de l'objet passe par la charnière")
         XCTAssertGreaterThan(usual.standDepth, 0.3 * usual.size - 1e-6, "ses pieds restent sur la moitié à plat")
 
+        // Un animal bas (un dinosaure) : son milieu est plus près du sol, il est donc posé plus près de la
+        // charnière, et c'est encore son milieu qui tombe sur le pli. Ses pattes restent sur la moitié à plat.
+        let low = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0, middle: 0.245, stance: Dinosaur.stance)
+        XCTAssertEqual(low.standDepth, low.size * 0.245 / tan(Layout.cornerRise), accuracy: 1e-6)
+        XCTAssertLessThan(low.standDepth, usual.standDepth)
+        let waist = SIMD3<Float>(0, low.size * 0.245, low.standDepth)
+        XCTAssertEqual((waist - toEye * (waist.y / toEye.y)).z, 0, accuracy: 1e-6)
+        XCTAssertGreaterThan(low.standDepth, Dinosaur.stance * low.size)
+        // Plus bas encore : il ne recule pas au-delà de ses appuis.
+        let flat = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0, middle: 0.05, stance: Dinosaur.stance)
+        XCTAssertEqual(flat.standDepth, Dinosaur.stance * flat.size, accuracy: 1e-6)
+        // Des valeurs absurdes ne déplacent pas l'objet.
+        XCTAssertEqual(layout.cornerShow(spread: 0.62, zoom: 1, advance: 0, middle: .nan, stance: .nan).standDepth,
+                       usual.standDepth, accuracy: 1e-6)
+
         // Un animal plus long : la même taille ici (c'est la hauteur qui borne), à la même place.
         let long = layout.cornerShow(spread: 0.62, zoom: 1, advance: 0)
         XCTAssertEqual(long.size, usual.size, accuracy: 1e-6)

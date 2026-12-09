@@ -124,14 +124,19 @@ extension Layout {
     /// l'horizon, en radians, et la distance au point regardé, en mètres.
     static let cornerRise: Float = 0.87
     static let cornerDistance: Float = 0.42
-    /// La hauteur du point que l'on regarde sur l'objet, en hauteurs d'objet.
+    /// La hauteur du point que l'on regarde sur l'objet, en hauteurs d'objet : son milieu, pour un objet ordinaire.
     static let cornerPivot: Float = 0.45
+    /// Le rayon des appuis d'un objet ordinaire, en hauteurs d'objet.
+    static let cornerStance: Float = 0.3
 
     /// Le coin à points pour cette disposition.
     /// - `spread` : le rayon que l'objet balaie en tournant, en hauteurs d'objet ;
     /// - `zoom` : le grossissement choisi par le spectateur (1 : l'objet remplit le coin) ;
-    /// - `advance` : de combien l'objet est avancé vers le spectateur, en mètres.
-    func cornerShow(spread: Float, zoom: Float, advance: Float) -> CornerShow {
+    /// - `advance` : de combien l'objet est avancé vers le spectateur, en mètres ;
+    /// - `middle` : la hauteur du milieu de l'objet, en hauteurs d'objet ;
+    /// - `stance` : le rayon de ses appuis au sol, en hauteurs d'objet.
+    func cornerShow(spread: Float, zoom: Float, advance: Float, middle: Float = Layout.cornerPivot,
+                    stance: Float = Layout.cornerStance) -> CornerShow {
         // L'objet remplit le coin : il tourne sans sortir de l'écran par les côtés, ses parties hautes peuvent
         // dépasser un peu le bord avant (vues d'en haut, elles se dessinent encore sur la moitié à plat), et il
         // n'est pas plus haut que la moitié relevée.
@@ -142,9 +147,10 @@ extension Layout {
         // Sa place : vu du point de vue par défaut, le milieu de l'objet tombe sur le pli. L'objet est alors à
         // cheval sur les deux moitiés, autant sur la moitié relevée que sur la moitié à plat. Ce qu'il balaie
         // derrière le plan de la moitié relevée (le bout d'une queue) se dessine sur elle, comme derrière une
-        // vitre. Ses pieds restent sur la moitié à plat.
-        let centred = size * Layout.cornerPivot / tan(Layout.cornerRise)
-        let feet = size * 0.3
+        // vitre. Ses pieds restent sur la moitié à plat. Un animal bas (un dinosaure) a son milieu plus près du
+        // sol : il est donc posé plus près de la charnière, sans quoi il tiendrait tout entier sur la moitié à plat.
+        let centred = size * (middle.isFinite ? max(0, middle) : Layout.cornerPivot) / tan(Layout.cornerRise)
+        let feet = size * (stance.isFinite ? max(0, stance) : Layout.cornerStance)
         let nearest = min(floorDepth / 2, feet), farthest = max(floorDepth / 2, floorDepth - feet)
         let depth = max(nearest, min(farthest, centred + (advance.isFinite ? advance : 0)))
         // Le demi-cercle : une bande large comme un doigt, qui tient entre les deux bords de l'écran, ses bouts

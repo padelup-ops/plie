@@ -1,8 +1,13 @@
 # Holofold — SpatialDepthEngine
 
-> Nom public depuis le 8 décembre 2026 : **Veyra : Spatial 3D** sur l'App Store, « Veyra » sous l'icône et dans
-> l'app, signature « See beyond the screen. ». Le projet, la cible, le dossier et l'identifiant
-> `com.padelup.holofold` gardent le nom Holofold, que personne ne voit.
+> Nom public depuis le 9 décembre 2026 : **Duo-gram : hologram** sur l'App Store, « Duo-gram » sous l'icône et
+> dans l'app (le 8 décembre, l'app s'est appelée Veyra pendant quelques builds). Le projet, la cible, le dossier
+> et l'identifiant `com.padelup.holofold` gardent le nom Holofold, que personne ne voit.
+>
+> Depuis Duo-gram, l'app ne montre plus qu'une chose : l'objet debout dans le coin de l'iPhone Duo plié en
+> équerre (§ 18). Les sections 1 à 17 décrivent le moteur tel qu'il a été construit ; ce qu'elles disent de
+> l'écran ordinaire, de l'iPad, de la pièce en retrait et du rendu en deux images reste dans le code, mais
+> n'est plus proposé au spectateur.
 
 Documentation technique du moteur de relief de Holofold : suivi des yeux, perspective dynamique, rendu en deux
 images. Tout le code du moteur est dans `Holofold/SpatialDepth/`, ses tests dans `HolofoldTests/`.
@@ -837,3 +842,99 @@ descend maintenant sous le sol d'une hauteur d'objet).
    vue par défaut et n'est juste que de là.
 4. L'éclat des points et la teinte de la moitié à plat sur la vraie dalle, regardée de biais.
 5. La fluidité, en particulier pendant que le curseur de taille refait le décor.
+
+## 18. Duo-gram
+
+Le 9 décembre 2026 l'app a été resserrée autour de ce qui marche le mieux : l'objet debout dans le coin de
+l'iPhone Duo plié en équerre (§ 17). Tout le reste a quitté l'interface.
+
+### Une seule posture
+
+`SpatialLayoutEngine.gate(state:size:)` dit ce qui empêche de montrer la scène (`FoldGate`) :
+
+| Situation | Ce que l'app montre |
+|---|---|
+| l'appareil n'a pas de charnière | « Duo-gram fonctionne sur iPhone Duo », et rien d'autre |
+| l'appareil est fermé (écran extérieur) | « Ouvrez le téléphone pour utiliser l'application » |
+| écran intérieur ouvert à plat, ou plié hors de 40°–150° | « Pliez le téléphone à angle droit » |
+| à moitié plié mais tenu comme un livre | « Tournez le téléphone » |
+| plié en équerre, le pli à l'horizontale | la scène |
+
+La scène n'est dessinée, et la caméra allumée, que dans le dernier cas, accueil passé et app au premier plan
+(`RootView.run()`) ; partout ailleurs le rendu est en pause et la caméra éteinte. La vue 3D garde sa place dans
+la hiérarchie : plier ou déplier la cache ou la montre sans la recréer. Au lancement, l'app attend la première
+lecture de la charnière (ou une demi-seconde) avant de conclure qu'il n'y en a pas.
+
+**L'App Store ne sait pas réserver une app à l'iPhone Duo.** Il n'existe pas de clé `UIRequiredDeviceCapabilities`
+pour une charnière : l'app s'installe sur tout iPhone (`TARGETED_DEVICE_FAMILY` 1, plus d'iPad), et c'est l'écran
+« Duo-gram fonctionne sur iPhone Duo » qui fait la réserve, avec la fiche qui le dit dès ses premières lignes.
+
+### L'objet au milieu, la même couleur des deux côtés
+
+- **Au milieu.** L'objet était posé au milieu de la moitié à plat : vu d'en haut, il paraissait bas. Il est
+  maintenant placé pour que, du point de vue par défaut, son milieu tombe sur le pli :
+  `standDepth = taille × milieu / tan(cornerRise)`, borné pour que ses appuis restent sur la moitié à plat
+  (`Layout.cornerShow`). Ce qui passe derrière le plan de la moitié relevée s'y dessine, comme derrière une vitre.
+  Les astres flottent à `Gallery.afloat` (0,5 hauteur d'objet), à peu près à la hauteur du pli.
+  Chaque objet dit où est son milieu et quel est le rayon de ses appuis (`Exhibit.middle`, `Exhibit.stance`,
+  0,45 et 0,3 hauteur d'objet par défaut). Un dinosaure est plus long que haut : son milieu est à la moitié de
+  sa vraie hauteur (0,245 pour le T-Rex, 0,128 pour le Diplodocus) et ses pattes sont près de son axe (0,12).
+  Il est donc posé plus près de la charnière ; avec la règle des astres il tenait tout entier sur la moitié à plat.
+- **La même couleur.** Les deux moitiés portent la même matière constante (`dotSkin` : des points clairs sur du
+  noir, sans éclairage), et l'ombre de l'objet tombe sur un plan qui ne reçoit que l'ombre (`.shadowOnly`). La
+  moitié à plat ne peut donc plus paraître plus claire ou plus grise que l'autre.
+
+### Les objets
+
+`Gallery.all` : la Terre (avec la Lune), l'hologramme, la Lune, Saturne, Jupiter (quatre lunes), Mars (deux),
+le T-Rex, le Diplodocus, la fusée, le phare, l'astrolabe, les cristaux, le bonsaï, et le modèle importé.
+
+- **Les astres.** Une sphère habillée d'une carte du domaine public, embarquée dans l'app (`Holofold/Astres/`) :
+  la Terre (NASA, Blue Marble), la Lune (NASA, LRO), Mars (USGS, Viking MDIM 2.1), Jupiter (NASA/JPL/SSI,
+  PIA07782). Saturne garde sa carte dessinée sur place. La Lune est à sa vraie taille par rapport à la Terre,
+  pas à sa vraie distance.
+- **L'hologramme.** Un petit robot, personnage maison (aucune licence), projeté par un socle. Pas de shader
+  écrit à la main : une matière additive (`Mat.hologram`) dont l'émission est une texture de lignes qui défile
+  (`contentsTransform`), un liseré par `fresnelExponent`, pas d'écriture dans le tampon de profondeur, pas
+  d'ombre. Il salue, cligne des yeux et grésille de temps en temps.
+- **La matérialisation.** Tout objet exposé apparaît en 0,7 s avec un grésillement (`SceneManager.presence`).
+
+### L'accueil
+
+Quatre écrans (`OnboardingView`), chacun avec une image projetée par `HoloStage` : un anneau s'allume, un
+faisceau monte, l'image se dessine de bas en haut sous une barre de lumière, striée de lignes, puis flotte.
+Tout est fonction du temps (`TimelineView`), sans état animé. La caméra n'est demandée qu'après, une fois dit
+à quoi elle sert. Le logo (`Logo.imageset`, `tools/icon.py`) : le téléphone plié et un globe en fil de lumière.
+
+### Gratuit, avec Duo-gram Pro
+
+L'app est gratuite parce qu'elle ne marche que sur un iPhone Duo et que l'App Store ne peut pas la lui
+réserver : personne ne paie avant d'avoir vu l'effet sur son appareil. `Shop.swift` (StoreKit 2) vend un seul
+achat non consommable, `com.padelup.holofold.pro`, à 4,99 $ (prix de base États-Unis). Offerts : l'accueil et
+la Terre (`Gallery.free`). Duo-gram Pro ouvre les autres objets et l'importation de modèles USDZ ; un objet
+verrouillé porte un cadenas et ouvre la carte d'achat (`ProView`), qui restaure aussi les achats.
+
+### Confidentialité et vérification d'Apple
+
+Ce que l'app lit du visage (`SpatialDepth/FaceTrackingProvider.swift`) : la transformation de l'ancre du visage
+et de ses deux yeux, et l'estimation de lumière ambiante. Ni expressions, ni géométrie, ni image ; rien n'est
+écrit ni envoyé ; l'app n'a aucun appel réseau hors StoreKit. `tools/listing.py` écrit les notes pour Apple
+(réponse à la règle 2.1 sur l'API TrueDepth, comment vérifier sur un Duo, l'achat) et cite mot pour mot la
+première rubrique de la politique de confidentialité, publiée sur https://duo-gram.netlify.app
+(`tools/site.py`).
+
+### Outils
+
+| Outil | Rôle |
+|---|---|
+| `tools/icon.py` | l'icône et le logo |
+| `tools/listing.py`, `listing-langues.json` | la fiche App Store (15 langues) et les notes pour Apple |
+| `tools/site.py` | les pages d'assistance et de confidentialité (`holofold/site/`) |
+| `tools/compose.py` | les images de la fiche : chaque capture replacée sur un écran plié vu de l'œil |
+| `tools/iap.py`, `iap-texts.json` | l'achat Duo-gram Pro sur App Store Connect (workflow « Holofold - achat ») |
+| `.github/workflows/holofold-release.yml` | la mise en production (lancée par `tools/release-run.txt`) |
+
+Arguments de mise au point ajoutés : `-fold <degrés>` donne une charnière à l'app sur un simulateur qui n'en a
+pas, `-page <n>` ouvre l'accueil à cet écran, `-unlock 1` ouvre les objets de Duo-gram Pro sans achat, et
+`-shot pro` montre la carte d'achat. Avec `-shot`, la boutique ne parle jamais à l'App Store.
+
