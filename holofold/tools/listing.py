@@ -15,17 +15,19 @@ VERSION = "1.0"
 
 FR = {
     "name": "Duo-gram : hologram",
-    "subtitle": "Effet hologramme, écran plié",
-    "promo": "Pliez votre téléphone à angle droit : la Terre, un robot ou un T-Rex se dresse dans le coin de l'écran, et l'image suit votre regard. Comme un hologramme.",
+    "subtitle": "Hologramme pour iPhone Duo",
+    "promo": "Conçue spécialement pour l'iPhone Duo. Pliez-le à angle droit : la Terre, un robot ou un T-Rex se dresse sur le pli de l'écran, et l'image suit votre regard.",
     "keywords": "hologramme,3D,pliable,terre,planète,lune,saturne,dinosaure,robot,illusion,relief,usdz,modèle,espace",
-    "description": """Duo-gram transforme l'iPhone Duo plié en vitrine : un objet en 3D se dresse dans le coin de l'écran, à cheval sur le pli, comme un hologramme.
+    "description": """Conçue spécialement pour l'iPhone Duo.
+
+Duo-gram transforme l'iPhone Duo plié en vitrine : un objet en 3D se dresse dans le coin de l'écran, à cheval sur le pli, comme un hologramme.
 
 IMPORTANT : Duo-gram est fait pour l'iPhone Duo. Sur un iPhone qui ne se plie pas, l'app affiche seulement un message.
 
 COMMENT ÇA MARCHE
 • Ouvrez l'iPhone Duo, pliez-le à angle droit et posez-le comme un petit ordinateur portable.
 • La caméra avant suit la position de vos yeux, et l'image est redessinée à chaque instant pour l'endroit exact d'où vous regardez.
-• Bougez la tête : vous tournez autour de l'objet, qui semble posé là, dans le coin de l'écran.
+• Bougez la tête : l'objet reste fixé sur le pli, vous le voyez sous un autre angle, et le décor défile derrière lui.
 • Le secret : fermez un œil. L'illusion devient saisissante.
 
 CE QUE VOUS POUVEZ EXPOSER
@@ -56,17 +58,19 @@ Cartes des astres : NASA et USGS (domaine public).""",
 
 EN = {
     "name": "Duo-gram: hologram",
-    "subtitle": "Hologram effect, folded screen",
-    "promo": "Fold your phone at a right angle: the Earth, a robot or a T-Rex stands in the corner of the screen, and the picture follows your eyes. Like a hologram.",
+    "subtitle": "Hologram for iPhone Duo",
+    "promo": "Designed especially for iPhone Duo. Fold it at a right angle: the Earth, a robot or a T-Rex stands on the fold of the screen, and the picture follows your eyes.",
     "keywords": "hologram,3D,foldable,fold,earth,planet,moon,saturn,dinosaur,robot,illusion,depth,usdz,model,space",
-    "description": """Duo-gram turns a folded iPhone Duo into a display case: a 3D object stands in the corner of the screen, right across the fold, like a hologram.
+    "description": """Designed especially for iPhone Duo.
+
+Duo-gram turns a folded iPhone Duo into a display case: a 3D object stands in the corner of the screen, right across the fold, like a hologram.
 
 IMPORTANT: Duo-gram is made for iPhone Duo. On an iPhone that does not fold, the app only shows a message.
 
 HOW IT WORKS
 • Open your iPhone Duo, fold it at a right angle and set it down like a tiny laptop.
 • The front camera follows the position of your eyes, and the picture is redrawn at every instant for the exact spot you are looking from.
-• Move your head: you look around the object, which seems to be standing right there, in the corner of the screen.
+• Move your head: the object stays pinned on the fold, you see it from another angle, and the backdrop slides behind it.
 • The secret: close one eye. The illusion becomes striking.
 
 WHAT YOU CAN DISPLAY
@@ -106,6 +110,21 @@ OTHERS = os.path.join(HERE, "listing-langues.json")
 if os.path.exists(OTHERS):
     for code, texts in json.load(open(OTHERS, encoding="utf-8")).items():
         LOCALES.setdefault(code, texts)
+
+# « Conçue spécialement pour l'iPhone Duo », dans ces autres langues (holofold/tools/listing-duo.json) : le
+# sous-titre, et la phrase qui ouvre la description.
+MADE_FOR = os.path.join(HERE, "listing-duo.json")
+if os.path.exists(MADE_FOR):
+    for code, texts in json.load(open(MADE_FOR, encoding="utf-8")).items():
+        if code not in LOCALES or LOCALES[code] in (FR, EN):
+            continue
+        m = dict(LOCALES[code])
+        if 0 < len(texts.get("subtitle", "")) <= 30:
+            m["subtitle"] = texts["subtitle"]
+        lead = texts.get("lead", "").strip()
+        if lead and not m["description"].startswith(lead):
+            m["description"] = lead + "\n\n" + m["description"]
+        LOCALES[code] = m
 
 # La rubrique de la politique de confidentialité que la réponse à Apple cite mot pour mot (voir holofold/tools/site.py).
 FACE_POLICY = (

@@ -6,13 +6,14 @@
 <style>
 @font-face{font-family:"Fredoka";src:url(/fonts/Fredoka-Bold.woff) format("woff");font-weight:700}
 html,body{margin:0;background:#05070c;overflow:hidden}
-#stage{position:relative;overflow:hidden;font-family:"Fredoka",sans-serif;color:#eef4ff}
+#stage{position:relative;overflow:hidden;font-family:"Fredoka",sans-serif;font-weight:700;color:#eef4ff;background:#05070c}
 #bg{position:absolute;inset:0}
-canvas{position:absolute;left:0;top:0}
-.t{position:absolute;left:0;right:0;text-align:center}
+canvas{position:absolute;left:0}
+.t{position:absolute;left:0;right:0;text-align:center;white-space:nowrap}
 #l1{background:linear-gradient(90deg,#58c8ff,#a878ff);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
-#badge span{display:inline-block;border:2px solid rgba(120,190,255,.55);border-radius:999px;color:#bfe3ff;background:rgba(40,80,150,.22)}
-#note{color:#96a6be}
+#l2{display:inline-block}
+#badge span{display:inline-block;border:2px solid rgba(120,190,255,.5);border-radius:999px;color:#cfe8ff;background:rgba(40,80,150,.2)}
+#note{color:#8fa0ba}
 </style>
 <script type="importmap">{"imports":{"three":"/lib/three.module.js","three/addons/":"/lib/"}}</script>
 </head><body>
@@ -32,33 +33,204 @@ r.setPixelRatio(1);
 r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(-0.3, 0.9, 0.5); scene.add(key);
 const cam = new THREE.PerspectiveCamera(22, 1, 0.01, 10);
+// La table : on n'en voit que la lueur de l'écran, sous le téléphone.
+const glowCanvas = document.createElement('canvas'); glowCanvas.width = glowCanvas.height = 512;
+{ const g = glowCanvas.getContext('2d'), k = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+  k.addColorStop(0, 'rgba(70,120,235,.55)'); k.addColorStop(0.45, 'rgba(60,100,220,.18)'); k.addColorStop(1, 'rgba(40,70,180,0)');
+  g.fillStyle = k; g.fillRect(0, 0, 512, 512); }
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowCanvas),
+  transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+glow.rotation.x = -Math.PI / 2; glow.renderOrder = -1; scene.add(glow);
 
-let gltf, root, mixer, inner, outer;
-const innerTex = new THREE.CanvasTexture(document.createElement('canvas'));
-innerTex.flipY = false; innerTex.colorSpace = THREE.SRGBColorSpace; innerTex.anisotropy = 8;
+// Comme dans l'app (Layout, ScreenGeometry.swift) : l'écran intérieur du profil du simulateur, et le point de vue par défaut.
+const APP = { width: 0.1108, half: 0.07875, rise: 0.87, distance: 0.42 };
+
+let gltf, root, duo, mixer, screen, screenMat;
+const rest = [];                       // les sommets de l'écran intérieur, téléphone ouvert à plat
+let hingeX, yMid;                      // la charnière et le milieu de l'écran, dans ce repère de repos
 
 window.ready = (async () => {
   await document.fonts.load('700 40px Fredoka');
   gltf = await new Promise((res, rej) => new GLTFLoader().load('/models/duo.glb', res, undefined, rej));
   root = gltf.scene;
-  scene.add(root);
+  // Le fichier contient trois téléphones côte à côte : on garde celui dont l'écran s'allume.
+  ['Armature', 'Armature_off'].forEach(n => { const o = root.getObjectByName(n); o.parent.remove(o); });
+  root.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false;
+    if (o.material.name === 'screen_lg_screen') { screen = o; screenMat = o.material; } });
+  duo = new THREE.Group(); duo.add(root); scene.add(duo);
   mixer = new THREE.AnimationMixer(root);
+  mixer.clipAction(gltf.animations.find(c => c.name === 'ArmatureAction_screen')).play();
+  // L'écran à plat (temps 0) : sa grande longueur traverse la charnière.
+  mixer.setTime(0); duo.updateMatrixWorld(true);
+  const pos = screen.geometry.attributes.position, v = new THREE.Vector3();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < pos.count; i++) { screen.getVertexPosition(i, v); v.applyMatrix4(screen.matrixWorld); rest.push(v.clone());
+    x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  hingeX = (x0 + x1) / 2; yMid = (y0 + y1) / 2;
+  window.restBox = [x0, x1, y0, y1];
   return true;
 })();
 
-// Ce que contient le modèle : pour écrire la suite sans rien supposer.
+/** Les sommets de l'écran dans le monde, à ce temps de l'animation (le groupe `duo` remis à zéro). */
+function screenPoints(time) {
+  duo.matrix.identity(); duo.matrix.decompose(duo.position, duo.quaternion, duo.scale);
+  mixer.setTime(time); duo.updateMatrixWorld(true);
+  const pos = screen.geometry.attributes.position, out = [];
+  for (let i = 0; i < pos.count; i++) { const v = new THREE.Vector3(); screen.getVertexPosition(i, v); v.applyMatrix4(screen.matrixWorld); out.push(v); }
+  return out;
+}
+
+/** Le repère de l'écran plié : la charnière, la direction de chaque moitié en s'éloignant d'elle, l'angle entre elles. */
+function folded(time) {
+  const pts = screenPoints(time);
+  const [x0, x1] = window.restBox, len = (x1 - x0) / 2;
+  // Chaque moitié est plane loin du pli : on prend son bord et un rang à mi-chemin, des deux côtés de l'écran.
+  const pick = (side, far, low) => {
+    let best = null, score = 1e9;
+    for (let i = 0; i < rest.length; i++) {
+      const p = rest[i], d = (p.x - hingeX) * side;
+      if (d <= 0) continue;
+      const s = Math.abs(d - far * len) + Math.abs(p.y - (low ? window.restBox[2] : window.restBox[3]));
+      if (s < score) { score = s; best = i; }
+    }
+    return best;
+  };
+  const dir = side => {
+    const a = pts[pick(side, 1, true)].clone().add(pts[pick(side, 1, false)]).multiplyScalar(0.5);
+    const b = pts[pick(side, 0.45, true)].clone().add(pts[pick(side, 0.45, false)]).multiplyScalar(0.5);
+    return { d: a.clone().sub(b).normalize(), edge: a, lowI: pick(side, 1, true), highI: pick(side, 1, false) };
+  };
+  const A = dir(+1), B = dir(-1);
+  const angle = Math.acos(Math.max(-1, Math.min(1, A.d.dot(B.d)))) * 180 / Math.PI;
+  return { pts, A, B, angle, len };
+}
+
+/** Le temps de l'animation où la charnière fait cet angle (180 : à plat). */
+function timeFor(angle) {
+  let lo = 0, hi = 2.25;
+  for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (folded(mid).angle > angle) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+let texture = null;
+const loadImage = src => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+
+/** Plie le téléphone, pose sa moitié `floorSide` à plat, colle la capture sur l'écran et place l'appareil photo à l'œil. */
+async function pose(a) {
+  const angle = a.angle ?? 94.6, floorSide = a.floorSide ?? 1;
+  const f = folded(timeFor(angle));
+  const floor = floorSide > 0 ? f.A : f.B, wall = floorSide > 0 ? f.B : f.A;
+  // Le repère de l'app : z le long de la moitié à plat en s'éloignant de la charnière, y la normale du côté où l'autre se relève.
+  const z = floor.d.clone();
+  const y = wall.d.clone().sub(z.clone().multiplyScalar(wall.d.dot(z))).normalize();
+  const x = new THREE.Vector3().crossVectors(y, z).normalize();
+  // La charnière : le bord de la moitié à plat, reculé de sa longueur ; son milieu le long de x.
+  const O = floor.edge.clone().sub(z.clone().multiplyScalar(f.len));
+  const basis = new THREE.Matrix4().makeBasis(x, y, z).setPosition(O);
+  duo.matrix.copy(basis).invert(); duo.matrix.decompose(duo.position, duo.quaternion, duo.scale); duo.updateMatrixWorld(true);
+  // La capture : sa moitié haute sur la moitié relevée, sa moitié basse sur la moitié à plat, sa gauche à la gauche du spectateur.
+  const lowWorld = f.pts[floor.lowI].clone().sub(O).dot(x), highWorld = f.pts[floor.highI].clone().sub(O).dot(x);
+  const sx = highWorld > lowWorld ? 1 : -1;
+  const uv = screen.geometry.attributes.uv, [, , y0, y1] = window.restBox;
+  for (let i = 0; i < rest.length; i++) {
+    const p = rest[i], across = (p.x - hingeX) / f.len * floorSide;          // +1 : bord avant de la moitié à plat
+    uv.setXY(i, 0.5 + sx * (p.y - yMid) / (y1 - y0), 0.5 + 0.5 * across);
+  }
+  uv.needsUpdate = true;
+  const im = await loadImage(a.image);
+  if (texture) texture.dispose();
+  texture = new THREE.Texture(im); texture.flipY = false; texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 16;
+  texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.needsUpdate = true;
+  screenMat.map = null; screenMat.color = new THREE.Color(0, 0, 0); screenMat.emissiveMap = texture; screenMat.emissive = new THREE.Color(1, 1, 1);
+  screenMat.emissiveIntensity = 1; screenMat.toneMapped = false; screenMat.metalness = 0; screenMat.roughness = 0.25; screenMat.needsUpdate = true;
+  // L'œil : celui pour lequel l'app a dessiné cette image. Dans l'app, l'objet est fixé sur le pli : le point que
+  // l'on regarde est le milieu de la charnière, l'origine du repère.
+  const [turn, rise, dist] = a.view ?? [0, APP.rise * 180 / Math.PI, APP.distance * 100];
+  const t = turn * Math.PI / 180, e = rise * Math.PI / 180;
+  cam.position.set(Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)).multiplyScalar(dist / 100);
+  // Le cadre : on vise le milieu de ce que l'on voit du téléphone, et l'ouverture le fait tenir dans l'image.
+  duo.updateMatrixWorld(true);
+  const pts = [];
+  duo.traverse(o => { if (!o.isMesh || !o.visible) return;
+    if (o.isSkinnedMesh) { const pos = o.geometry.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i += 3) { o.getVertexPosition(i, v); pts.push(v.clone().applyMatrix4(o.matrixWorld)); } }
+    else { if (/glass/.test(o.material.name)) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox;
+      for (const X of [b.min.x, b.max.x]) for (const Y of [b.min.y, b.max.y]) for (const Z of [b.min.z, b.max.z]) pts.push(new THREE.Vector3(X, Y, Z).applyMatrix4(o.matrixWorld)); } });
+  glow.position.set(0, Math.min(...pts.map(p => p.y)) - 0.0004, APP.half * 0.45);
+  let forward = new THREE.Vector3(0, APP.half * 0.3, APP.half * 0.3).sub(cam.position), right, up, xs, ys;
+  for (let k = 0; k < 5; k++) {
+    forward.normalize(); right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize(); up = new THREE.Vector3().crossVectors(right, forward);
+    xs = [1e9, -1e9]; ys = [1e9, -1e9];
+    for (const p of pts) { const rel = p.clone().sub(cam.position), d = rel.dot(forward), px = rel.dot(right) / d, py = rel.dot(up) / d;
+      xs = [Math.min(xs[0], px), Math.max(xs[1], px)]; ys = [Math.min(ys[0], py), Math.max(ys[1], py)]; }
+    forward.add(right.clone().multiplyScalar((xs[0] + xs[1]) / 2)).add(up.clone().multiplyScalar((ys[0] + ys[1]) / 2));
+  }
+  forward.normalize();
+  const aspect = a.boxW / a.boxH, fill = a.fill ?? 0.93;
+  const halfV = Math.max((ys[1] - ys[0]) / 2, (xs[1] - xs[0]) / 2 / aspect) / fill;
+  cam.aspect = aspect; cam.fov = 2 * Math.atan(halfV) * 180 / Math.PI; cam.near = 0.02; cam.far = 5;
+  cam.up.set(0, 1, 0); cam.lookAt(cam.position.clone().add(forward)); cam.updateProjectionMatrix();
+  return { angle: f.angle, floorSide, eye: cam.position.toArray(), fov: cam.fov };
+}
+
+window.shot = async (a) => {
+  const { w, h } = a, st = $('stage');
+  st.style.width = w + 'px'; st.style.height = h + 'px';
+  $('bg').style.background = `radial-gradient(${w * 0.9}px ${h * 0.42}px at 50% 58%,rgba(34,66,128,.55),rgba(5,7,12,0) 70%),#05070c`;
+  // Le titre, deux lignes ; la mention ; la note du bas.
+  const size = Math.round(w * 0.098);
+  $('title').style.top = Math.round(h * 0.062) + 'px'; $('title').style.fontSize = size + 'px'; $('title').style.lineHeight = '1.16';
+  $('l1').textContent = a.lines[0]; $('l2').textContent = a.lines[1];
+  for (const id of ['l1', 'l2']) { const el = $(id); el.style.fontSize = size + 'px'; const k = Math.min(1, w * 0.92 / el.getBoundingClientRect().width); el.style.fontSize = Math.floor(size * k) + 'px'; }
+  $('badge').style.top = Math.round(h * 0.062 + size * 2.62) + 'px'; $('badge').style.fontSize = Math.round(w * 0.034) + 'px';
+  const b = $('badge').firstElementChild; b.textContent = a.badge; b.style.padding = `${Math.round(w * 0.012)}px ${Math.round(w * 0.034)}px`;
+  const note = $('note'); note.style.top = Math.round(h * 0.948) + 'px'; note.style.fontSize = Math.round(w * 0.0235) + 'px';
+  note.innerHTML = '<span></span>'; note.firstElementChild.textContent = a.note; note.firstElementChild.style.display = 'inline-block';
+  note.style.fontSize = Math.floor(w * 0.0235 * Math.min(1, w * 0.9 / note.firstElementChild.getBoundingClientRect().width)) + 'px';
+  // Le téléphone, dans le bas de l'image.
+  const under = $('badge').getBoundingClientRect().bottom, over = note.getBoundingClientRect().top;
+  const top = Math.round(under + h * 0.012), boxH = Math.round(over - h * 0.012 - top);
+  canvas.style.top = top + 'px'; canvas.style.width = w + 'px'; canvas.style.height = boxH + 'px';
+  r.setSize(w, boxH, false);
+  const info = await pose({ ...a, boxW: w, boxH });
+  r.render(scene, cam);
+  return info;
+};
+
+/** Pour le site : le téléphone seul sur fond transparent (`plain`), ou l'image de partage (titre à gauche, téléphone à droite). */
+window.still = async (a) => {
+  const { w, h } = a, st = $('stage');
+  st.style.width = w + 'px'; st.style.height = h + 'px';
+  document.documentElement.style.background = document.body.style.background = st.style.background = a.plain ? 'transparent' : '#05070c';
+  $('bg').style.background = a.plain ? 'none' : `radial-gradient(${w * 0.5}px ${h * 0.8}px at 72% 55%,rgba(34,66,128,.6),rgba(5,7,12,0) 70%),#05070c`;
+  for (const id of ['badge', 'note']) $(id).style.display = 'none';
+  const title = $('title');
+  title.style.display = a.plain ? 'none' : 'block';
+  glow.visible = !a.plain;
+  let x = 0, cw = w;
+  if (!a.plain) {
+    title.style.left = Math.round(w * 0.06) + 'px'; title.style.right = 'auto'; title.style.textAlign = 'left'; title.style.top = Math.round(h * 0.2) + 'px';
+    title.style.lineHeight = '1.12'; title.style.whiteSpace = 'normal'; title.style.width = Math.round(w * 0.46) + 'px';
+    $('l1').style.fontSize = Math.round(h * 0.165) + 'px'; $('l1').textContent = a.lines[0];
+    $('l2').style.fontSize = Math.round(h * 0.075) + 'px'; $('l2').textContent = a.lines[1]; $('l2').style.marginTop = Math.round(h * 0.03) + 'px'; $('l2').style.color = '#cfe0ff';
+    x = Math.round(w * 0.5); cw = w - x;
+  }
+  // La toile couvre toute l'image (la lueur ne s'arrête pas net) ; le cadre du téléphone est décalé vers la droite.
+  canvas.style.left = '0px'; canvas.style.top = '0px'; canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  r.setSize(w, h, false);
+  const info = await pose({ ...a, boxW: cw, boxH: h });
+  if (x) { cam.setViewOffset(cw, h, -x, 0, w, h); cam.updateProjectionMatrix(); }
+  r.render(scene, cam);
+  cam.clearViewOffset();
+  return info;
+};
+
 window.inspect = () => {
-  const out = { animations: gltf.animations.map(c => [c.name, c.duration, c.tracks.length]), nodes: [], meshes: [] };
-  root.traverse(o => {
-    if (!o.isMesh) { if (o.children.length && !o.isBone) out.nodes.push([o.type, o.name, o.parent && o.parent.name]); return; }
-    const g = o.geometry; g.computeBoundingBox();
-    const uv = g.attributes.uv; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
-    if (uv) for (let i = 0; i < uv.count; i++) { u0 = Math.min(u0, uv.getX(i)); u1 = Math.max(u1, uv.getX(i)); v0 = Math.min(v0, uv.getY(i)); v1 = Math.max(v1, uv.getY(i)); }
-    out.meshes.push({ name: o.name, parent: o.parent && o.parent.name, skinned: !!o.isSkinnedMesh, material: o.material.name, vertices: g.attributes.position.count,
-      box: [g.boundingBox.min.toArray().map(x => +x.toFixed(4)), g.boundingBox.max.toArray().map(x => +x.toFixed(4))],
-      uv: [u0, u1, v0, v1].map(x => +x.toFixed(4)), map: !!o.material.map, emissiveMap: !!o.material.emissiveMap });
-  });
+  const out = { restBox: window.restBox, angles: [0, 0.5, 1, 1.5, 2, 2.25].map(t => [t, +folded(t).angle.toFixed(2)]), t95: timeFor(94.6) };
+  const uv = screen.geometry.attributes.uv; out.uv = [];
+  for (const i of [0, 1, 2, 3, 50, 100, 200, 310]) out.uv.push([rest[i].toArray().map(x => +x.toFixed(4)), [uv.getX(i), uv.getY(i)].map(x => +x.toFixed(3))]);
   return out;
 };
 </script></body></html>

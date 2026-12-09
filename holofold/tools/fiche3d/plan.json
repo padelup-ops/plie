@@ -1,0 +1,109 @@
+{
+  "sizes": {
+    "": [
+      1290,
+      2796
+    ],
+    "duo-": [
+      2007,
+      2853
+    ]
+  },
+  "langs": [
+    "fr",
+    "en"
+  ],
+  "badge": {
+    "fr": "Conçue spécialement pour l'iPhone Duo",
+    "en": "Designed especially for iPhone Duo"
+  },
+  "note": {
+    "fr": "L'écran de l'app sur un iPhone Duo plié à angle droit (modèle 3D), vu de la place du spectateur",
+    "en": "The app's screen on an iPhone Duo folded at a right angle (3D model), seen from the viewer's seat"
+  },
+  "screens": [
+    {
+      "capture": "coin-terre",
+      "text": {
+        "fr": [
+          "Comme un hologramme,",
+          "dans le pli de votre écran"
+        ],
+        "en": [
+          "Like a hologram,",
+          "in the fold of your screen"
+        ]
+      }
+    },
+    {
+      "capture": "coin-hologramme",
+      "text": {
+        "fr": [
+          "Un petit robot",
+          "tout en lumière"
+        ],
+        "en": [
+          "A little robot",
+          "made of light"
+        ]
+      }
+    },
+    {
+      "capture": "coin-trex",
+      "text": {
+        "fr": [
+          "Un T-Rex",
+          "sur votre bureau"
+        ],
+        "en": [
+          "A T-Rex",
+          "on your desk"
+        ]
+      }
+    },
+    {
+      "capture": "coin-saturne",
+      "text": {
+        "fr": [
+          "Saturne, Jupiter, Mars…",
+          "à portée de main"
+        ],
+        "en": [
+          "Saturn, Jupiter, Mars…",
+          "within reach"
+        ]
+      }
+    },
+    {
+      "capture": "coin-diplodocus",
+      "view": [
+        340,
+        32,
+        45
+      ],
+      "text": {
+        "fr": [
+          "L'image suit",
+          "votre regard"
+        ],
+        "en": [
+          "The picture follows",
+          "your eyes"
+        ]
+      }
+    },
+    {
+      "capture": "coin-terre-commandes-pro",
+      "text": {
+        "fr": [
+          "Tournez, grossissez,",
+          "importez vos modèles 3D"
+        ],
+        "en": [
+          "Turn it, resize it,",
+          "import your 3D models"
+        ]
+      }
+    }
+  ]
+}
