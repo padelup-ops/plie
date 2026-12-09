@@ -1085,6 +1085,21 @@ première rubrique de la politique de confidentialité, publiée sur https://fol
 | `tools/iap.py`, `iap-texts.json` | l'achat Fold Holo Pro sur App Store Connect (workflow « Holofold - achat ») |
 | `.github/workflows/holofold-release.yml` | la mise en production (lancée par `tools/release-run.txt`) |
 
+**L'envoi à Apple (9 décembre).** La version 1.0, build 26, est partie en vérification (état
+`WAITING_FOR_REVIEW`) avec sept images par langue, pour l'iPhone 6,7 pouces et pour l'iPhone Duo. Deux choses à
+savoir sur l'achat :
+
+- **La capture de vérification de l'achat a une taille imposée.** Apple refusait celle de 1426 × 2007
+  (`IMAGE_INCORRECT_DIMENSIONS`), sans autre message que l'état « métadonnées manquantes » de l'achat.
+  `store/iap-review.png` fait maintenant 1320 × 2868 ; l'achat est passé à `READY_TO_SUBMIT`. `tools/iap.py` affiche
+  l'état de livraison de la capture, l'état des textes et celui de l'achat.
+- **Le premier achat ne se joint pas par l'API.** Apple exige que le premier achat non consommable parte avec une
+  version (`FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`), et l'API ne propose pas cette relation sur une
+  demande de vérification (réponse d'Apple : `'inAppPurchaseV2' is not a relationship on the resource
+  'reviewSubmissionItems'`). Il se joint donc à la main dans App Store Connect : page de la version 1.0, rubrique
+  « Achats intégrés et abonnements », choisir Fold Holo Pro, puis renvoyer la version. Tant que ce n'est pas fait,
+  la version est en vérification **sans** son achat.
+
 Arguments de mise au point ajoutés : `-fold <degrés>` donne une charnière à l'app sur un simulateur qui n'en a
 pas, `-page <n>` ouvre l'accueil à cet écran, `-unlock 1` ouvre les objets de Fold Holo Pro sans achat, et
 `-shot pro` montre la carte d'achat. Avec `-shot`, la boutique ne parle jamais à l'App Store.
