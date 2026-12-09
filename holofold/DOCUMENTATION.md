@@ -1097,8 +1097,9 @@ savoir sur l'achat :
   version (`FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`), et l'API ne propose pas cette relation sur une
   demande de vérification (réponse d'Apple : `'inAppPurchaseV2' is not a relationship on the resource
   'reviewSubmissionItems'`). Il se joint donc à la main dans App Store Connect : page de la version 1.0, rubrique
-  « Achats intégrés et abonnements », choisir Fold Holo Pro, puis renvoyer la version. Tant que ce n'est pas fait,
-  la version est en vérification **sans** son achat.
+  « Achats intégrés et abonnements », choisir Fold Holo Pro, puis renvoyer la version **depuis App Store Connect**
+  (bouton d'envoi de la page) : un renvoi par l'API ne l'emporte pas, l'achat reste `READY_TO_SUBMIT` (constaté le
+  9 décembre). Tant que ce n'est pas fait, la version est en vérification **sans** son achat.
 
 **Les vidéos d'en-tête (9 décembre).** `store/creative/<langue>/header.mp4` (3840 × 1646) et `search.mp4`
 (2400 × 1600), 12 s en boucle, sans son : la Terre puis le T-Rex, vus par un spectateur qui passe d'un côté à
@@ -1108,6 +1109,7 @@ pour que l'image d'affiche montre la Terre seule. Les six langues de la fiche (f
 en-CA) sont dans la bibliothèque d'App Store Connect (état `PREPARE_FOR_SUBMISSION`). Elles ne sont pas encore
 placées sur la version : Apple ne l'accepte que sur une version modifiable, et la 1.0 était déjà en vérification.
 La mise en production les place et les joint à la demande d'elle-même au prochain envoi (`ASSETS_DIR`).
+Elles ont été placées sur la version 1.0 pour les six langues lors du renvoi du 9 décembre.
 
 Arguments de mise au point ajoutés : `-fold <degrés>` donne une charnière à l'app sur un simulateur qui n'en a
 pas, `-page <n>` ouvre l'accueil à cet écran, `-unlock 1` ouvre les objets de Fold Holo Pro sans achat, et
