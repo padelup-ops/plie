@@ -1,0 +1,4 @@
+# Site de Foldpad : présentation, assistance et confidentialité (FR / EN). Pages statiques, générées par build.mjs.
+[build]
+  publish = "public"
+  command = ""

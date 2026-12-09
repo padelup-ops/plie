@@ -1,0 +1,699 @@
+// Foldpad : la démonstration du site.
+//
+// Un iPhone Duo plié en équerre, dessiné par le code (aucun modèle acheté n'est publié ici). Sur la moitié relevée,
+// une page web d'exemple et le curseur ; sur la moitié à plat, le pavé tactile de Foldpad : sa barre, sa grille de
+// points qui s'allume sous les doigts, l'étiquette du geste reconnu.
+// La page fait ce que fait l'extension, en plus simple :
+//   - à la souris : survoler la moitié à plat, c'est y glisser un doigt ; un clic est un tap, la molette fait
+//     défiler, le clic droit est un tap à deux doigts ;
+//   - au doigt : les touchers posés sur la moitié à plat sont ceux du pavé (un doigt, deux doigts, pincer) ;
+//   - sans geste depuis un moment, la démonstration joue les gestes toute seule.
+// Tout est en mètres pour le téléphone (la charnière suit l'axe X, la moitié à plat va de z = 0, le pli, à
+// z = DEPTH, vers le spectateur) et en points pour les deux moitiés d'écran (W × H chacune).
+import * as THREE from './three.module.js';
+
+const WIDTH = 0.1108, DEPTH = 0.07875;
+const FOLD = 95, LIFT = (180 - FOLD) * Math.PI / 180;
+const RISE = 0.87, DISTANCE = 0.42;
+const SIN = Math.sin(LIFT), COS = Math.cos(LIFT);
+const onWall = (u, v) => new THREE.Vector3(u, v * SIN, -v * COS);
+
+// Une moitié d'écran, en points, et la barre du pavé. `S` : pixels dessinés par point.
+const W = 670, H = 476, BAR = 52, S = 2;
+// Comme dans l'extension (CONFIG, foldpad.js).
+const DOT = { gap: 15, radius: 0.85, alpha: 0.5, sigma: 50, trail: 450, rippleSpeed: 0.55, rippleLife: 650, rippleBand: 26 };
+const SPEEDS = [1, 1.5, 2, 3], SPEED_LABELS = ['1×', '1.5×', '2×', '3×'];
+
+const SERIF = '"Instrument Serif", Georgia, "Times New Roman", serif';
+const SANS = '"Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+const UI = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Instrument Sans", system-ui, sans-serif';
+const PAPER = '#F3F0E8', INK = '#15140F', GREY = '#7A776E', RULE = '#D8D4C8', BLUE = '#2B4AD0';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+
+function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function rounded(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
+// ------------------------------------------------------------------ la page d'exemple (moitié relevée)
+/** Met la page en place une fois : chaque morceau de texte, chaque lien, chaque mot que l'on peut sélectionner. */
+function layoutPage(text) {
+  const m = document.createElement('canvas').getContext('2d');
+  const runs = [], links = {}, words = [], rules = [];
+  const put = (font, s, x, y, role = 'ink', link = null) => { m.font = font; const w = m.measureText(s).width; runs.push({ font, s, x, y, role, link, w }); return w; };
+  const area = (id, x, y, w, h, path) => { (links[id] || (links[id] = { rects: [], path })).rects.push({ x, y, w, h }); };
+
+  // L'en-tête : le nom du site, trois rubriques.
+  put(`400 25px ${SERIF}`, text.brand, 28, 37);
+  let right = W - 28;
+  [...text.nav].reverse().forEach((s, i) => {
+    const id = 'nav' + (text.nav.length - 1 - i), font = `500 13px ${SANS}`;
+    m.font = font; const w = m.measureText(s).width;
+    put(font, s, right - w, 34, 'link', id); area(id, right - w - 7, 14, w + 14, 32, '/' + s.toLowerCase());
+    right -= w + 24;
+  });
+  rules.push(54);
+  put(`400 10.5px ${MONO}`, text.kicker.toUpperCase(), 28, 86, 'dim');
+  text.title.forEach((s, i) => put(`400 41px ${SERIF}`, s, 27, 131 + i * 43));
+
+  // Le texte : mot par mot, pour que le double-clic en sélectionne un.
+  const paragraph = (parts, x, y, wide, lead, size) => {
+    const font = `400 ${size}px ${SANS}`; m.font = font;
+    const gap = m.measureText(' ').width;
+    let cx = x, cy = y;
+    parts.forEach(part => {
+      const link = typeof part === 'string' ? null : part.link, body = typeof part === 'string' ? part : part.s;
+      body.split(/\s+/).filter(Boolean).forEach(word => {
+        const glued = /^[,.;:!?)»]/.test(word) && cx > x;   // la ponctuation reste collée au lien qui la précède
+        const w = m.measureText(word).width;
+        if (!glued && cx + w > x + wide) { cx = x; cy += lead; }
+        const at = glued ? cx - gap : cx;
+        runs.push({ font, s: word, x: at, y: cy, role: link ? 'link' : 'ink', link, w, word: words.length });
+        words.push({ x: at, y: cy - size, w, h: size + 6, s: word });
+        if (link) area(link, at - 2, cy - size - 2, w + 4, size + 10, '/' + body.toLowerCase().replace(/\s+/g, '-'));
+        cx = at + w + gap;
+      });
+    });
+    return cy;
+  };
+  const end = paragraph(text.para, 28, 212, 400, 24, 15.5);
+
+  // Le bouton et le lien de partage.
+  m.font = `500 13px ${SANS}`;
+  const top = end + 24, wide = Math.max(m.measureText(text.save).width, m.measureText(text.saved).width) + 44;
+  const button = { x: 28, y: top, w: wide, h: 38 };
+  area('save', button.x, button.y, button.w, button.h, null);
+  const sw = put(`500 13px ${SANS}`, text.share, button.x + wide + 22, top + 24, 'link', 'share');
+  area('share', button.x + wide + 15, top + 4, sw + 14, 30, '/' + text.share.toLowerCase());
+
+  // La carte, à droite du texte.
+  const figure = { x: 462, y: 78, w: 180, h: 186 };
+  put(`400 10px ${MONO}`, text.caption.toUpperCase(), figure.x, figure.y + figure.h + 17, 'dim');
+
+  // Plus bas, sous le pli de la page : d'autres articles.
+  rules.push(398);
+  put(`400 10.5px ${MONO}`, text.more.toUpperCase(), 28, 425, 'dim');
+  const rows = text.rows.map((s, i) => {
+    const y = 442 + i * 58;
+    put(`400 10.5px ${MONO}`, String(i + 1).padStart(2, '0'), 28, y + 36, 'dim');
+    put(`400 25px ${SERIF}`, s, 74, y + 39, 'row', 'row' + i);
+    area('row' + i, 28, y, W - 56, 58, '/' + (i + 1));
+    rules.push(y + 58);
+    return { y };
+  });
+  const after = paragraph(text.para2, 28, rows[rows.length - 1].y + 58 + 44, 470, 24, 15.5);
+  rules.push(after + 40);
+  put(`400 10.5px ${MONO}`, text.foot.toUpperCase(), 28, after + 66, 'dim');
+  const pick = Math.max(0, words.findIndex(w => w.s.replace(/[,.;:]/g, '') === text.pick));
+  return { runs, links, words, rules, button, figure, height: after + 92, pick };
+}
+
+/** La carte : des courbes de niveau et un chemin, au trait. */
+function drawMap(g, f) {
+  g.save(); g.beginPath(); g.rect(f.x, f.y, f.w, f.h); g.clip();
+  g.fillStyle = '#E9E5DA'; g.fillRect(f.x, f.y, f.w, f.h);
+  g.strokeStyle = 'rgba(21,20,15,.3)'; g.lineWidth = 0.8;
+  for (const [cx, cy, rx, ry, turn, count] of [[0.34, 0.36, 0.3, 0.2, 0.5, 5], [0.76, 0.72, 0.34, 0.24, -0.4, 6], [0.9, 0.1, 0.3, 0.22, 0.2, 3]]) {
+    for (let i = 1; i <= count; i++) {
+      const k = i / count; g.beginPath();
+      for (let a = 0; a <= 64; a++) {
+        const t = a / 64 * Math.PI * 2, wob = 1 + 0.09 * Math.sin(3 * t + i) + 0.05 * Math.sin(5 * t - i * 2);
+        const x = Math.cos(t) * rx * k * wob, y = Math.sin(t) * ry * k * wob;
+        const px = f.x + (cx + x * Math.cos(turn) - y * Math.sin(turn)) * f.w, py = f.y + (cy + x * Math.sin(turn) + y * Math.cos(turn)) * f.h;
+        a ? g.lineTo(px, py) : g.moveTo(px, py);
+      }
+      g.stroke();
+    }
+  }
+  g.strokeStyle = BLUE; g.lineWidth = 1.6; g.setLineDash([5, 4]); g.beginPath();
+  g.moveTo(f.x + 0.08 * f.w, f.y + 0.92 * f.h);
+  g.bezierCurveTo(f.x + 0.3 * f.w, f.y + 0.8 * f.h, f.x + 0.2 * f.w, f.y + 0.58 * f.h, f.x + 0.44 * f.w, f.y + 0.54 * f.h);
+  g.bezierCurveTo(f.x + 0.66 * f.w, f.y + 0.5 * f.h, f.x + 0.5 * f.w, f.y + 0.3 * f.h, f.x + 0.86 * f.w, f.y + 0.2 * f.h);
+  g.stroke(); g.setLineDash([]);
+  g.fillStyle = BLUE; g.beginPath(); g.arc(f.x + 0.86 * f.w, f.y + 0.2 * f.h, 3.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = INK; g.beginPath(); g.arc(f.x + 0.08 * f.w, f.y + 0.92 * f.h, 2.4, 0, Math.PI * 2); g.fill();
+  g.restore();
+  g.strokeStyle = RULE; g.lineWidth = 1; g.strokeRect(f.x + 0.5, f.y + 0.5, f.w - 1, f.h - 1);
+}
+
+const ARROW = 'M1 1 L1 17 L5.5 12.8 L8.6 20 L11.4 18.8 L8.4 11.8 L14.5 11.8 Z';
+
+function drawPage(g, page, st, fx, now, text) {
+  g.setTransform(S, 0, 0, S, 0, 0);
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(W / 2, 0); g.scale(st.zoom, st.zoom); g.translate(-W / 2, -st.scroll);
+  g.textBaseline = 'alphabetic';
+  g.strokeStyle = RULE; g.lineWidth = 1;
+  for (const y of page.rules) { g.beginPath(); g.moveTo(28, y + 0.5); g.lineTo(W - 28, y + 0.5); g.stroke(); }
+  drawMap(g, page.figure);
+  // La ligne survolée, dans la liste d'articles.
+  if (st.hover && st.hover.startsWith('row')) { const r = page.links[st.hover].rects[0]; g.fillStyle = 'rgba(43,74,208,.06)'; g.fillRect(r.x, r.y + 1, r.w, r.h - 1); }
+  // Le mot sélectionné.
+  if (st.selected >= 0) { const w = page.words[st.selected]; g.fillStyle = 'rgba(43,74,208,.24)'; g.fillRect(w.x - 2, w.y - 2, w.w + 4, w.h); }
+  for (const r of page.runs) {
+    const hot = r.link && (st.hover === r.link || st.flash === r.link);
+    g.font = r.font;
+    g.fillStyle = hot ? BLUE : r.role === 'dim' ? GREY : INK;
+    g.fillText(r.s, r.x, r.y);
+    if (r.role === 'link') { g.fillRect(r.x, r.y + 3, r.w, hot ? 1.6 : 0.8); }
+  }
+  // Le bouton : au trait, plein au survol, bleu une fois l'article enregistré.
+  const b = page.button, over = st.hover === 'save';
+  g.fillStyle = st.saved ? BLUE : over ? INK : PAPER; g.fillRect(b.x, b.y, b.w, b.h);
+  g.strokeStyle = st.saved ? BLUE : INK; g.lineWidth = 1; g.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  g.font = `500 13px ${SANS}`; g.textAlign = 'center';
+  g.fillStyle = st.saved || over ? PAPER : INK;
+  g.fillText(st.saved ? text.saved : text.save, b.x + b.w / 2, b.y + 24); g.textAlign = 'left';
+  g.restore();
+
+  // La barre de défilement, le temps du geste.
+  const shown = 1 - clamp((now - st.scrolled - 500) / 300, 0, 1), most = page.height - H / st.zoom;
+  if (shown > 0 && most > 0) {
+    const tall = Math.max(40, H * (H / st.zoom) / page.height), y = 6 + (H - 12 - tall) * clamp(st.scroll / most, 0, 1);
+    g.fillStyle = `rgba(21,20,15,${0.34 * shown})`; rounded(g, W - 8, y, 3.5, tall, 1.75); g.fill();
+  }
+  // L'onde du clic, sous le curseur.
+  for (const r of fx.clicks) {
+    const k = (now - r.t) / 420; if (k < 0 || k >= 1) continue;
+    g.strokeStyle = `rgba(10,132,255,${0.7 * (1 - k)})`; g.lineWidth = 2;
+    g.beginPath(); g.arc(r.x, r.y, 5 + 20 * k, 0, Math.PI * 2); g.stroke();
+    if (r.twice) { g.beginPath(); g.arc(r.x, r.y, 5 + 11 * k, 0, Math.PI * 2); g.stroke(); }
+  }
+  // Le curseur de Foldpad : la flèche bleue de l'extension.
+  g.save(); g.translate(st.cx - 1.15, st.cy - 1.15); g.scale(1.15, 1.15);
+  const arrow = new Path2D(ARROW);
+  g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 5 * S; g.shadowOffsetY = 1.5 * S;
+  g.fillStyle = '#0a84ff'; g.fill(arrow);
+  g.shadowColor = 'transparent'; g.lineJoin = 'round'; g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke(arrow); g.fill(arrow);
+  g.restore();
+}
+
+// ------------------------------------------------------------------ le pavé (moitié à plat)
+function drawPad(g, st, fx, now, text) {
+  g.setTransform(S, 0, 0, S, 0, 0);
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+  // Le panneau dépoli de l'extension : gris, coins du haut arrondis, plus sombre vers les bords.
+  rounded(g, 0, 0, W, H + 40, 26); g.save(); g.clip();
+  const body = g.createLinearGradient(0, 0, 0, H); body.addColorStop(0, '#C5C5CC'); body.addColorStop(1, '#A3A3AB');
+  g.fillStyle = body; g.fillRect(0, 0, W, H);
+  const dark = g.createRadialGradient(W / 2, H * 0.52, H * 0.3, W / 2, H * 0.52, W * 0.72);
+  dark.addColorStop(0, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(0,0,0,.2)');
+  g.fillStyle = dark; g.fillRect(0, 0, W, H);
+
+  // Les points. Chaque doigt, et sa traîne qui s'éteint, allume ceux qui l'entourent ; un tap lance une onde.
+  const points = fx.fingers.map(f => ({ x: f.x, y: f.y, life: 1 }));
+  for (const t of fx.trail) { const life = 1 - (now - t.t) / DOT.trail; if (life > 0) points.push({ x: t.x, y: t.y, life }); }
+  const rings = fx.ripples.map(r => ({ x: r.x, y: r.y, radius: (now - r.t) * DOT.rippleSpeed, life: 1 - (now - r.t) / DOT.rippleLife })).filter(r => r.life > 0);
+  const two = 2 * DOT.sigma * DOT.sigma, lit = [];
+  g.fillStyle = `rgba(255,255,255,${DOT.alpha})`; g.beginPath();
+  for (let y = BAR + 16; y < H - 6; y += DOT.gap) {
+    for (let x = 12.5; x < W - 6; x += DOT.gap) {
+      let k = 0, nx = 0, ny = 0;
+      for (const p of points) {
+        const dx = x - p.x, dy = y - p.y, d2 = dx * dx + dy * dy;
+        if (d2 > 9 * DOT.sigma * DOT.sigma) continue;
+        const f = Math.exp(-d2 / two) * p.life;
+        if (f > k) { k = f; nx = dx; ny = dy; }
+      }
+      for (const r of rings) {
+        const off = Math.abs(Math.hypot(x - r.x, y - r.y) - r.radius);
+        if (off <= DOT.rippleBand) k += 0.6 * (1 - off / DOT.rippleBand) * r.life;
+      }
+      if (k <= 0.01) { g.moveTo(x + DOT.radius, y); g.arc(x, y, DOT.radius, 0, Math.PI * 2); continue; }
+      k = Math.min(1, k);
+      // La loupe : les points s'écartent un peu du doigt.
+      const far = Math.hypot(nx, ny) || 1, push = 7 * k * (1 - k) * 2;
+      lit.push([x + nx / far * push, y + ny / far * push, k]);
+    }
+  }
+  g.fill();
+  for (const [x, y, k] of lit) {
+    const r = DOT.radius + 1.15 * k;
+    if (k > 0.45) { g.fillStyle = `rgba(235,248,255,${0.32 * k})`; g.beginPath(); g.arc(x, y, r * 2.4, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = `rgba(255,255,255,${Math.min(1, DOT.alpha + 0.7 * k)})`; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // Où sont les doigts : un cercle fin. (Sur le téléphone, c'est votre doigt qu'on voit.)
+  for (const f of fx.fingers) {
+    g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(f.x, f.y, 19, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.2; g.stroke();
+  }
+
+  // La barre : précédent / suivant, l'adresse, le clavier et la vitesse, fermer.
+  const pill = (x, w) => { rounded(g, x, 8, w, 36, 18); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 1; g.stroke(); };
+  const icon = (d, x, y, wide = 2.1) => { g.save(); g.translate(x - 9, y - 9); g.strokeStyle = '#1c1c1e'; g.lineWidth = wide; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(new Path2D(d)); g.restore(); };
+  pill(14, 96); icon('M11 16L6 9L11 2', 40, 26); icon('M7 16L12 9L7 2', 84, 26);
+  const urlWide = W - 122 - 252; pill(122, urlWide);
+  g.fillStyle = '#1c1c1e'; g.font = `500 14px ${UI}`; g.textBaseline = 'middle';
+  g.save(); g.beginPath(); g.rect(122, 8, urlWide - 44, 36); g.clip(); g.fillText(text.url + st.path, 140, 26.5); g.restore();
+  g.save(); g.translate(122 + urlWide - 34, 18); g.strokeStyle = '#1c1c1e'; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.stroke(new Path2D('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8')); g.stroke(new Path2D('M3 3v5h5')); g.restore();
+  pill(W - 240, 150);
+  g.save(); g.translate(W - 222, 17); g.strokeStyle = '#1c1c1e'; g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
+  rounded(g, 1, 4, 16, 12, 2); g.stroke(); g.stroke(new Path2D('M3 10h12M3 14h12M7 6h4')); g.restore();
+  g.fillStyle = '#1c1c1e'; g.font = `500 15px ${UI}`; g.textAlign = 'center';
+  g.fillText(SPEED_LABELS[SPEEDS.indexOf(st.speed)] || st.speed + '×', W - 134, 26.5); g.textAlign = 'left';
+  pill(W - 78, 64); icon('M4 4L14 14M14 4L4 14', W - 46, 26);
+
+  // L'étiquette du geste reconnu.
+  if (fx.hint) {
+    const age = now - fx.hint.t, a = clamp(age / 140, 0, 1) * (1 - clamp((age - 760) / 220, 0, 1));
+    if (a > 0) {
+      g.font = `500 13px ${UI}`; const wide = g.measureText(fx.hint.s).width + 32, y = BAR + 12 - 8 * (1 - clamp(age / 140, 0, 1));
+      g.globalAlpha = a; rounded(g, W / 2 - wide / 2, y, wide, 29, 14.5); g.fillStyle = 'rgba(28,28,30,.86)'; g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(fx.hint.s, W / 2, y + 15); g.textAlign = 'left'; g.globalAlpha = 1;
+    }
+  }
+  g.textBaseline = 'alphabetic';
+  g.restore();
+}
+
+// ------------------------------------------------------------------ le téléphone
+function roundedHalf(width, depth, radius) {
+  // Du pli (y = 0) au bord opposé (y = depth) : les coins ne sont arrondis que du côté opposé au pli.
+  const s = new THREE.Shape(), x = width / 2;
+  s.moveTo(-x, 0); s.lineTo(x, 0); s.lineTo(x, depth - radius); s.quadraticCurveTo(x, depth, x - radius, depth);
+  s.lineTo(-x + radius, depth); s.quadraticCurveTo(-x, depth, -x, depth - radius); s.lineTo(-x, 0);
+  return s;
+}
+
+function buildPhone(wallMaterial, floorMaterial) {
+  const EDGE = 0.0021, THICK = 0.0052, CORNER = 0.0105;
+  const phone = new THREE.Group();
+  const frame = new THREE.MeshStandardMaterial({ color: 0xc9c6bf, metalness: 0.88, roughness: 0.3, envMapIntensity: 1.5 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x06070a, metalness: 0.3, roughness: 0.16 });
+  const sheen = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.04, roughness: 0.04, metalness: 0, depthWrite: false });
+  function half(material, fromFold) {
+    const g = new THREE.Group();   // dans ce repère : x le long du pli, y en s'éloignant du pli, z vers celui qui regarde
+    const slab = new THREE.ExtrudeGeometry(roundedHalf(WIDTH + 2 * EDGE, DEPTH + EDGE, CORNER), { depth: THICK - 0.0012, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 3, curveSegments: 16 });
+    const body = new THREE.Mesh(slab, [glass, frame]); body.position.z = -THICK + 0.0006; g.add(body);
+    const face = new THREE.ShapeGeometry(roundedHalf(WIDTH, DEPTH, CORNER - EDGE), 16);
+    // L'image de la moitié d'écran : sa largeur sur la largeur, son haut au pli (moitié à plat) ou au bord (moitié relevée).
+    const at = face.attributes.position, uv = face.attributes.uv;
+    for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / WIDTH + 0.5, fromFold ? 1 - at.getY(i) / DEPTH : at.getY(i) / DEPTH);
+    const screen = new THREE.Mesh(face, material); screen.position.z = 0.00012; g.add(screen);
+    const shine = new THREE.Mesh(face, sheen); shine.position.z = 0.0002; shine.renderOrder = 3; g.add(shine);
+    return g;
+  }
+  // La moitié à plat : son y devient le z du monde.
+  const floor = half(floorMaterial, true); floor.rotation.x = Math.PI / 2; floor.scale.z = -1; phone.add(floor);
+  // La moitié relevée : elle part du pli et monte, penchée de LIFT.
+  const wall = half(wallMaterial, false); wall.rotation.x = LIFT - Math.PI / 2; phone.add(wall);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.0017, 24), new THREE.MeshBasicMaterial({ color: 0x020203 }));
+  lens.position.set(0, DEPTH - 0.0048, 0.0003); lens.renderOrder = 2; wall.add(lens);
+  // Le dos de la charnière.
+  const spine = new THREE.CylinderGeometry(THICK, THICK, WIDTH + 2 * EDGE, 32, 1, false, -Math.PI / 2 - LIFT, LIFT);
+  spine.rotateZ(Math.PI / 2);
+  phone.add(new THREE.Mesh(spine, frame));
+  return phone;
+}
+
+// ------------------------------------------------------------------ la démonstration
+export function createDemo(canvas, options = {}) {
+  const text = options.page, words = options.hints;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.setClearColor(0x000000, 0);
+  const still = options.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // --- les deux moitiés d'écran : deux images dessinées à la main, posées sur le téléphone.
+  const sheet = () => {
+    const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return { g: c.getContext('2d'), t, dirty: true };
+  };
+  const upper = sheet(), lower = sheet();
+  const lit = t => new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+
+  const scene = new THREE.Scene();
+  // Le reflet du métal : un studio gris, une lampe au-dessus, une autre sur le côté. Aucune couleur.
+  scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(canvasTexture(256, 128, (g, w, h) => {
+    const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#6a6a68'); k.addColorStop(0.5, '#1c1c1b'); k.addColorStop(1, '#050505');
+    g.fillStyle = k; g.fillRect(0, 0, w, h);
+    for (const [x, y, r, c] of [[64, 22, 36, 'rgba(255,253,246,.95)'], [196, 30, 26, 'rgba(236,232,223,.6)'], [128, 10, 22, 'rgba(255,255,255,.8)']]) {
+      const s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, c); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h);
+    }
+  })).texture;
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(-0.3, 0.9, 0.5); scene.add(sun);
+  scene.add(buildPhone(lit(upper.t), lit(lower.t)));
+
+  // --- l'état de la page d'exemple et du pavé.
+  let page = layoutPage(text);
+  const st = { cx: W * 0.56, cy: H * 0.5, scroll: 0, zoom: 1, speed: 1.5, hover: null, flash: null, flashed: 0, saved: false, selected: -1, path: '', scrolled: -1e9, glide: 0 };
+  const fx = { fingers: [], trail: [], ripples: [], clicks: [], hint: null };
+  const hint = s => { fx.hint = { s, t: performance.now() }; lower.dirty = true; };
+  const most = () => Math.max(0, page.height - H / st.zoom);
+  /** Du curseur (sur l'écran) à la page (défilée, agrandie). */
+  const onPage = () => ({ x: (st.cx - W / 2) / st.zoom + W / 2, y: st.cy / st.zoom + st.scroll });
+  /** D'un endroit de la page à l'écran. */
+  const onScreen = (x, y) => ({ x: (x - W / 2) * st.zoom + W / 2, y: (y - st.scroll) * st.zoom });
+  function under() {
+    const p = onPage();
+    for (const id in page.links) for (const r of page.links[id].rects) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return id;
+    return null;
+  }
+  function look() { const id = under(); if (id !== st.hover) { st.hover = id; } upper.dirty = true; }
+  function moveCursor(dx, dy) { st.cx = clamp(st.cx + dx, 0, W - 2); st.cy = clamp(st.cy + dy, 0, H - 2); look(); }
+  function scrollBy(dy) {
+    const before = st.scroll; st.scroll = clamp(st.scroll + dy, 0, most());
+    if (st.scroll !== before) { st.scrolled = performance.now(); look(); }
+    return st.scroll !== before;
+  }
+  function zoomTo(z) { st.zoom = clamp(z, 1, 3); st.scroll = clamp(st.scroll, 0, most()); look(); }
+  const wave = (twice = false) => { fx.clicks.push({ x: st.cx, y: st.cy, t: performance.now(), twice }); upper.dirty = true; };
+  function click() {
+    const id = under(); wave(); hint(words.click); st.selected = -1;
+    if (id === 'save') st.saved = !st.saved;
+    else if (id) { st.path = page.links[id].path || ''; st.flash = id; st.flashed = performance.now(); lower.dirty = true; }
+  }
+  function doubleClick() {
+    const p = onPage(); wave(true); hint(words.doubleClick);
+    st.selected = page.words.findIndex(w => p.x >= w.x - 3 && p.x <= w.x + w.w + 3 && p.y >= w.y - 3 && p.y <= w.y + w.h + 1);
+  }
+  function rightClick() { wave(true); hint(words.rightClick); }
+
+  // --- les gestes : les doigts posés sur le pavé (réels ou joués), un état par geste, comme dans l'extension.
+  let touch = null, lastTap = -1e9;
+  const middle = p => ({ x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length });
+  const spread = p => p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0;
+  function tap(now, at) {
+    if (at) fx.ripples.push({ x: at.x, y: at.y, t: now });
+    if (now - lastTap < 350) { doubleClick(); lastTap = -1e9; } else { click(); lastTap = now; }
+  }
+  /** `points` : les doigts posés à cet instant. `hover` : un doigt qui ne fait que survoler (la souris), sans tap. */
+  function feed(points, now, hover = false) {
+    for (const f of fx.fingers) fx.trail.push({ x: f.x, y: f.y, t: now });
+    if (fx.trail.length > 90) fx.trail.splice(0, fx.trail.length - 90);
+    fx.fingers = points; lower.dirty = true;
+    const n = points.length;
+    if (!n) {
+      if (touch && !touch.hover) {
+        const quick = now - touch.t < 320 && touch.moved < 10;
+        if (touch.most === 1 && quick) tap(now, touch.last[0]);
+        else if (touch.most === 2 && quick && !touch.mode) { for (const f of touch.last) fx.ripples.push({ x: f.x, y: f.y, t: now }); rightClick(); }
+        else if (touch.mode === 'scroll') st.glide = touch.speed;
+      }
+      touch = null; return;
+    }
+    if (!touch) { touch = { t: now, at: now, most: n, n, moved: 0, mode: null, hover, speed: 0 }; st.glide = 0; }
+    if (n !== touch.n || !touch.c) {
+      touch.most = Math.max(touch.most, n); touch.n = n;
+      touch.c = touch.c0 = middle(points); touch.d0 = spread(points); touch.z0 = st.zoom; touch.last = points; touch.at = now;
+      return;
+    }
+    const c = middle(points), dx = c.x - touch.c.x, dy = c.y - touch.c.y, dt = Math.max(1, now - touch.at);
+    touch.moved += Math.hypot(dx, dy);
+    if (touch.most === 1) moveCursor(dx * st.speed, dy * st.speed);
+    else if (n === 2 && touch.most === 2) {
+      const d = spread(points);
+      if (!touch.mode) {
+        if (touch.d0 > 0 && Math.abs(d / touch.d0 - 1) > 0.08) touch.mode = 'pinch';
+        else if (Math.abs(c.y - touch.c0.y) > 12) { touch.mode = 'scroll'; hint(words.scroll); }
+      }
+      if (touch.mode === 'scroll') { scrollBy(-dy / st.zoom); touch.speed = touch.speed * 0.6 + (-dy / dt) * 0.4; }
+      else if (touch.mode === 'pinch') { zoomTo(touch.z0 * d / touch.d0); hint(`${words.zoom} ${st.zoom.toFixed(1)}×`); }
+    }
+    touch.c = c; touch.last = points; touch.at = now;
+  }
+
+  // --- les gestes joués : de petits scénarios qui posent des doigts sur le pavé, image après image.
+  let played = [], script = null, playing = null, turn = 0, quiet = performance.now() + 900, lastInput = -1e9, finger = { x: W / 2, y: (BAR + H) / 2 };
+  const AUTO = ['click', 'scroll', 'double', 'zoom', 'right'];
+  function* wait(ms) { let t = 0; while (t < ms) t += yield; }
+  function* home() {
+    const from = { s: st.scroll, z: st.zoom };
+    if (from.s < 2 && from.z === 1) return;
+    let t = 0; while (t < 360) { t += yield; const k = ease(Math.min(1, t / 360)); st.zoom = from.z + (1 - from.z) * k; st.scroll = from.s * (1 - k); st.scrolled = performance.now(); look(); }
+  }
+  /** Glisse un doigt juste ce qu'il faut pour amener le curseur sur un point de l'écran. */
+  function* reach(target, ms = 760) {
+    const dx = (target.x - st.cx) / st.speed, dy = (target.y - st.cy) / st.speed;
+    const from = { x: clamp(W / 2 - dx / 2, 34, W - 34), y: clamp((BAR + H) / 2 - dy / 2, BAR + 34, H - 34) };
+    played = [from]; yield* wait(140);
+    let t = 0; while (t < ms) { t += yield; const k = ease(Math.min(1, t / ms)); played = [{ x: from.x + dx * k, y: from.y + dy * k }]; }
+    finger = played[0]; yield* wait(120); played = []; yield* wait(170);
+  }
+  function* press(count = 1) {
+    played = count === 1 ? [finger] : [{ x: finger.x - 21, y: finger.y }, { x: finger.x + 21, y: finger.y + 4 }];
+    yield* wait(85); played = []; yield* wait(70);
+  }
+  function* pair(from, to, ms) {
+    let t = 0; played = from; yield* wait(90);
+    while (t < ms) { t += yield; const k = ease(Math.min(1, t / ms)); played = from.map((p, i) => ({ x: p.x + (to[i].x - p.x) * k, y: p.y + (to[i].y - p.y) * k })); }
+    played = [];
+  }
+  const centre = id => { const r = page.links[id].rects[0], p = onScreen(r.x + r.w / 2, r.y + r.h / 2); return p; };
+  const two = (x, y, half = 22) => [{ x: x - half, y }, { x: x + half, y }];
+  const scripts = {
+    *click() { yield* home(); yield* reach(centre('save')); yield* press(); yield* wait(700); },
+    *double() { yield* home(); const w = page.words[page.pick]; yield* reach(onScreen(w.x + w.w / 2, w.y + w.h / 2)); yield* press(); yield* press(); yield* wait(1100); },
+    *right() { yield* home(); yield* reach(centre('share')); yield* press(2); yield* wait(900); },
+    *scroll() {
+      const x = W / 2, y = (BAR + H) / 2;
+      if (st.zoom !== 1) yield* home();
+      yield* pair(two(x, y + 70), two(x, y - 80), 720); yield* wait(1300);
+      yield* pair(two(x, y - 80), two(x, y + 90), 720); yield* wait(700); yield* home();
+    },
+    *zoom() {
+      const x = W / 2, y = (BAR + H) / 2;
+      yield* home(); yield* pair(two(x, y, 40), two(x, y, 64), 700); yield* wait(1100);
+      yield* pair(two(x, y, 64), two(x, y, 40), 600); yield* wait(300); st.zoom = 1; look();
+    },
+  };
+  const tell = name => { if (name !== playing) { playing = name; if (options.onGesture) options.onGesture(name); } };
+  function stop() { if (script) { script = null; played = []; touch = null; feed([], performance.now(), true); tell(null); } lastInput = performance.now(); }
+  function play(name) {
+    if (!scripts[name]) return false;
+    stop(); lastInput = -1e9; quiet = 0; script = scripts[name](); tell(name); refresh();
+    return true;
+  }
+
+  // --- le point de vue.
+  const camera = new THREE.PerspectiveCamera(20, 1, 0.06, 3);
+  const aim = new THREE.Vector3(0, DEPTH * 0.44, DEPTH * 0.42);
+  const view = { turn: 0, rise: RISE }, goal = { turn: 0, rise: RISE };
+  const LIMIT = { turn: 0.6, low: 0.5, high: 1.15 };
+  const eyeAt = (a, b, out) => out.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(DISTANCE);
+  let held = false, lastTouch = -1e9, clock = 0, width = 0, height = 0, ratio = 1;
+  let onPadMouse = false, padTouch = false;
+
+  // Le cadrage : la page dit dans quelle partie de l'image le téléphone doit tenir (`region`).
+  const corners = [], spot = new THREE.Vector3(), probe = new THREE.PerspectiveCamera();
+  for (const x of [-WIDTH / 2 - 0.003, WIDTH / 2 + 0.003]) {
+    const top = onWall(x, DEPTH + 0.003);
+    corners.push(top, top.clone().add(new THREE.Vector3(0, -COS, -SIN).multiplyScalar(0.006)), new THREE.Vector3(x, -0.006, DEPTH + 0.003), new THREE.Vector3(x, 0, DEPTH + 0.003), new THREE.Vector3(x, -0.006, -0.006));
+  }
+  function extent(eye) {
+    probe.position.copy(eye); probe.lookAt(aim); probe.updateMatrixWorld(true);
+    let x = 0, y = 0;
+    for (const c of corners) { spot.copy(c).applyMatrix4(probe.matrixWorldInverse); x = Math.max(x, Math.abs(spot.x / spot.z)); y = Math.max(y, Math.abs(spot.y / spot.z)); }
+    return { x, y };
+  }
+  const degrees = tangent => 2 * Math.atan(tangent) * 180 / Math.PI;
+  let region = [0, 0, 1, 1];
+  function fit() {
+    region = (typeof options.region === 'function' ? options.region() : options.region) || [0, 0, 1, 1];
+    camera.aspect = width / height;
+    const dx = ((region[0] + region[2]) / 2 - 0.5) * width, dy = ((region[1] + region[3]) / 2 - 0.5) * height;
+    camera.setViewOffset(width, height, -dx, -dy, width, height);
+  }
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    ratio = Math.min(options.ratio || window.devicePixelRatio || 1, 2);
+    if (w === width && h === height) return;
+    width = w; height = h;
+    renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+    fit(); refresh();
+  }
+
+  /** D'un point de la fenêtre au pavé : où le regard, passant par ce point, touche la moitié à plat. */
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function toPad(clientX, clientY) {
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height) return null;
+    ndc.set((clientX - box.left) / box.width * 2 - 1, 1 - (clientY - box.top) / box.height * 2);
+    camera.updateMatrixWorld(true); ray.setFromCamera(ndc, camera);
+    const o = ray.ray.origin, d = ray.ray.direction;
+    if (d.y > -1e-6) return null;
+    const t = -o.y / d.y, x = (o.x + d.x * t) / WIDTH * W + W / 2, y = (o.z + d.z * t) / DEPTH * H;
+    return { x, y, inside: x >= 0 && x <= W && y >= BAR && y <= H };
+  }
+  /** L'inverse, pour les vérifications : où un point du pavé se trouve dans la fenêtre. */
+  function fromPad(x, y) {
+    const box = canvas.getBoundingClientRect(), p = new THREE.Vector3((x - W / 2) / W * WIDTH, 0, y / H * DEPTH).project(camera);
+    return { x: box.left + (p.x + 1) / 2 * box.width, y: box.top + (1 - p.y) / 2 * box.height };
+  }
+
+  function frame(dt) {
+    clock += dt;
+    const now = performance.now(), busy = onPadMouse || padTouch;
+    // Sans geste depuis un moment, le point de vue se balance tout seul, doucement.
+    const idle = !held && !busy && now - lastTouch > 2600;
+    if (idle && !still) { goal.turn = 0.3 * Math.sin(clock * 0.42); goal.rise = RISE - 0.05 + 0.09 * Math.sin(clock * 0.31 + 0.85); }
+    const k = still ? 1 : 1 - Math.exp(-dt * (idle ? 2.2 : 5.5));
+    view.turn += (goal.turn - view.turn) * k; view.rise += (goal.rise - view.rise) * k;
+    eyeAt(view.turn, view.rise, camera.position); camera.lookAt(aim); camera.updateMatrixWorld(true);
+    const seen = extent(camera.position), margin = options.margin || 1.1;
+    camera.fov = degrees(Math.max(seen.y / (region[3] - region[1]), seen.x / ((region[2] - region[0]) * camera.aspect)) * margin); camera.updateProjectionMatrix();
+
+    // Les gestes joués, quand personne ne touche au pavé.
+    if (!script && !still && !busy && now - lastInput > 4200 && now > quiet) { script = scripts[AUTO[turn++ % AUTO.length]](); tell(AUTO[(turn - 1) % AUTO.length]); }
+    if (script) {
+      const step = script.next(dt * 1000);
+      feed(played, now);
+      if (step.done) { script = null; tell(null); quiet = now + 1100; }
+    }
+    // L'élan du défilement, après le geste.
+    if (Math.abs(st.glide) > 0.02) { if (!scrollBy(st.glide * dt * 1000)) st.glide = 0; st.glide *= Math.pow(0.95, dt * 60); } else st.glide = 0;
+    if (st.flash && now - st.flashed > 600) { st.flash = null; upper.dirty = true; }
+    fx.trail = fx.trail.filter(t => now - t.t < DOT.trail);
+    fx.ripples = fx.ripples.filter(r => now - r.t < DOT.rippleLife);
+    const waves = fx.clicks.length; fx.clicks = fx.clicks.filter(r => now - r.t < 420);
+    const fading = now - st.scrolled < 900;
+    if (upper.dirty || waves || fading) { drawPage(upper.g, page, st, fx, now, text); upper.t.needsUpdate = true; upper.dirty = false; }
+    const alive = fx.fingers.length || fx.trail.length || fx.ripples.length || (fx.hint && now - fx.hint.t < 1000);
+    if (lower.dirty || alive) { drawPad(lower.g, st, fx, now, text); lower.t.needsUpdate = true; lower.dirty = !!alive; }
+    if (fx.hint && now - fx.hint.t >= 1000) fx.hint = null;
+    renderer.render(scene, camera);
+    frames++;
+    if (options.onCursor) options.onCursor(Math.round(st.cx), Math.round(st.cy));
+  }
+
+  // --- la boucle : elle ne tourne que si la démonstration est à l'écran.
+  let running = false, visible = true, last = 0, raf = 0, frames = 0;
+  function tick(now) {
+    raf = 0;
+    if (!running || !visible) return;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    resize();
+    if (!width) return;
+    frame(dt);
+    const settled = Math.abs(goal.turn - view.turn) + Math.abs(goal.rise - view.rise) < 1e-4 && !script && !lower.dirty && !upper.dirty && !st.glide && !fx.clicks.length && performance.now() - st.scrolled > 900;
+    if (!still || held || !settled) raf = requestAnimationFrame(tick);
+  }
+  function refresh() { if (running && visible && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+  function start() { running = true; refresh(); }
+  let inView = true;
+  const wake = () => { visible = inView && !document.hidden; refresh(); };
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { inView = e[e.length - 1].isIntersecting; wake(); }).observe(canvas);
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('resize', refresh);
+  // Les caractères de la page d'exemple arrivent après coup : on la remet en place avec eux.
+  if (document.fonts && document.fonts.load) {
+    Promise.all([`400 25px ${SERIF}`, `400 15px ${SANS}`, `500 13px ${SANS}`, `400 10px ${MONO}`].map(f => document.fonts.load(f))).then(() => { page = layoutPage(text); upper.dirty = lower.dirty = true; look(); refresh(); }).catch(() => {});
+  }
+
+  // --- les gestes de la personne.
+  // À la souris : sur la moitié à plat, le pointeur est un doigt posé sur le pavé ; ailleurs, c'est votre tête, et
+  // vous tournez autour du téléphone. Au doigt : sur la moitié à plat, ce sont les doigts du pavé ; ailleurs, on
+  // fait glisser pour tourner le téléphone (le défilement vertical de la page reste libre).
+  let from = null;
+  const bound = () => { goal.turn = clamp(goal.turn, -LIMIT.turn, LIMIT.turn); goal.rise = clamp(goal.rise, LIMIT.low, LIMIT.high); };
+  const head = e => {
+    const box = canvas.getBoundingClientRect(), x = (e.clientX - box.left) / box.width - 0.5, y = (e.clientY - box.top) / box.height - 0.5;
+    goal.turn = x * 2.2 * LIMIT.turn; goal.rise = RISE - y * 0.9;
+  };
+  const inPad = p => ({ x: clamp(p.x, 6, W - 6), y: clamp(p.y, BAR + 6, H - 6) });
+  function mouse(e) {
+    const p = toPad(e.clientX, e.clientY), now = performance.now();
+    if (p && p.inside) {
+      if (!onPadMouse) { onPadMouse = true; stop(); goal.turn = view.turn; goal.rise = view.rise; canvas.style.cursor = 'none'; }
+      lastInput = lastTouch = now; feed([inPad(p)], now, true);
+      return true;
+    }
+    if (onPadMouse) { onPadMouse = false; canvas.style.cursor = ''; feed([], now, true); lastInput = now; }
+    return false;
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') {
+      if (mouse(e)) { refresh(); return; }
+      held = true; lastTouch = performance.now(); from = null; head(e);
+    } else {
+      const p = toPad(e.clientX, e.clientY);
+      if (padTouch || (p && p.inside)) return;
+      held = true; lastTouch = performance.now(); goal.turn = view.turn; goal.rise = view.rise; from = { x: e.clientX, turn: view.turn };
+    }
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    bound(); refresh();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') { if (mouse(e)) { refresh(); return; } head(e); }
+    else if (held && from && !padTouch) goal.turn = from.turn - (e.clientX - from.x) / Math.max(240, Math.min(width, 700)) * 1.7;
+    else return;
+    lastTouch = performance.now(); bound(); refresh();
+  });
+  const release = () => { held = false; from = null; lastTouch = performance.now(); refresh(); };
+  canvas.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' && onPadMouse && e.button === 0) { tap(performance.now(), fx.fingers[0]); lower.dirty = true; }
+    release();
+  });
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse') return;
+    if (onPadMouse) { onPadMouse = false; canvas.style.cursor = ''; feed([], performance.now(), true); }
+    if (!held) lastTouch = performance.now() - 1600;
+  });
+  canvas.addEventListener('contextmenu', e => {
+    if (!onPadMouse) return;
+    e.preventDefault(); const now = performance.now(), f = fx.fingers[0];
+    if (f) fx.ripples.push({ x: f.x - 21, y: f.y, t: now }, { x: f.x + 21, y: f.y, t: now });
+    rightClick(); refresh();
+  });
+  canvas.addEventListener('wheel', e => {
+    const p = toPad(e.clientX, e.clientY);
+    if (!p || !p.inside) return;
+    const dy = (e.deltaMode ? e.deltaY * 32 : e.deltaY) * 0.7;
+    if (!scrollBy(dy / st.zoom)) return;   // au bout de la page d'exemple, c'est le site qui défile
+    e.preventDefault(); stop(); st.glide = 0;
+    if (!fx.hint || fx.hint.s !== words.scroll || performance.now() - fx.hint.t > 500) hint(words.scroll); else fx.hint.t = performance.now() - 200;
+    refresh();
+  }, { passive: false });
+  const fingers = e => [...e.touches].map(t => toPad(t.clientX, t.clientY)).filter(Boolean);
+  canvas.addEventListener('touchstart', e => {
+    const pts = fingers(e);
+    if (!padTouch && !(pts.length === e.touches.length && pts.every(p => p.inside))) return;
+    if (!padTouch) { padTouch = true; stop(); goal.turn = view.turn; goal.rise = view.rise; held = false; from = null; }
+    e.preventDefault(); lastInput = lastTouch = performance.now(); feed(pts.map(inPad), performance.now()); refresh();
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    if (!padTouch) return;
+    e.preventDefault(); lastInput = lastTouch = performance.now(); feed(fingers(e).map(inPad), performance.now()); refresh();
+  }, { passive: false });
+  const lift = e => {
+    if (!padTouch) return;
+    e.preventDefault(); const now = performance.now(); lastInput = lastTouch = now;
+    feed(fingers(e).map(inPad), now); if (!e.touches.length) padTouch = false;
+    refresh();
+  };
+  canvas.addEventListener('touchend', lift, { passive: false }); canvas.addEventListener('touchcancel', lift, { passive: false });
+  // Au clavier : les flèches déplacent le curseur, Entrée clique.
+  canvas.addEventListener('keydown', e => {
+    const step = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key];
+    if (step) { e.preventDefault(); stop(); moveCursor(step[0], step[1]); refresh(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop(); tap(performance.now(), null); refresh(); }
+  });
+
+  return {
+    start, play, fromPad,
+    /** La vitesse du curseur : 1, 1,5, 2 ou 3 fois le chemin du doigt. */
+    setSpeed(v) { if (SPEEDS.includes(v)) { st.speed = v; lower.dirty = true; refresh(); } return st.speed; },
+    nextSpeed() { return this.setSpeed(SPEEDS[(SPEEDS.indexOf(st.speed) + 1) % SPEEDS.length]); },
+    /** Pour les vérifications : pose le point de vue sans attendre, et arrête le balancement et les gestes joués. */
+    look(a, b) { goal.turn = view.turn = a; goal.rise = view.rise = b; held = false; stop(); lastTouch = lastInput = performance.now() + 1e9; refresh(); },
+    get state() {
+      return { cursor: { x: st.cx, y: st.cy }, scroll: st.scroll, zoom: st.zoom, speed: st.speed, hover: st.hover, saved: st.saved, path: st.path,
+        selected: st.selected >= 0 ? page.words[st.selected].s : null, hint: fx.hint ? fx.hint.s : null, playing, frames, turn: view.turn, rise: view.rise };
+    },
+  };
+}

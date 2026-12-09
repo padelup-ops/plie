@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foldpad — a trackpad and a cursor, for iPhone Duo</title>
+<meta name="description" content="Foldpad turns the lower half of a folded iPhone Duo into a trackpad, with a cursor on web pages in Safari: click, scroll, select, zoom.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://foldpad.netlify.app/en/">
+<link rel="alternate" hreflang="fr" href="https://foldpad.netlify.app/fr/">
+<link rel="alternate" hreflang="en" href="https://foldpad.netlify.app/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Foldpad">
+<meta property="og:title" content="Foldpad — a trackpad and a cursor, for iPhone Duo">
+<meta property="og:description" content="Foldpad turns the lower half of a folded iPhone Duo into a trackpad, with a cursor on web pages in Safari: click, scroll, select, zoom.">
+<meta property="og:url" content="https://foldpad.netlify.app/en/">
+<meta property="og:image" content="https://foldpad.netlify.app/assets/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../assets/demo.js">
+<link rel="modulepreload" href="../assets/three.module.js">
+<style>
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{--ink:#ECE8DF;--dim:#8A8A85;--line:#232323;--accent:#9FB2FF;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--m:clamp(18px,3.9vw,56px);--gap:clamp(12px,1.7vw,24px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
+a:hover,button:hover{color:var(--accent)}
+button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400}
+em{font-style:italic}
+.mono{font:400 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dim{color:var(--dim)}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 var(--m)}
+.top .name{text-decoration:none}
+.top nav{justify-self:end;display:flex;gap:clamp(14px,2vw,30px)}
+
+.stage{position:relative;height:calc(100vh - 48px);height:calc(100svh - 48px);min-height:520px;overflow:hidden}
+.stage canvas,.stage .still{position:absolute;top:0;left:0;width:100%;height:100%}
+.stage canvas{display:block;outline:none;opacity:0;transition:opacity .8s;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.stage.on canvas{opacity:1}
+.stage .still{display:none;object-fit:contain;padding:9vh var(--m) 17vh 42%}
+.stage h1{position:absolute;left:var(--m);bottom:clamp(18px,4.4vh,44px);font-size:clamp(56px,min(9.4vw,15.4vh),172px);line-height:.94;letter-spacing:-.012em;pointer-events:none}
+.fig{position:absolute;top:8px;left:var(--m);margin:0;max-width:44vw;pointer-events:none}
+.fig .touch,.fig .flat{display:none}
+@media (hover:none){.fig .mouse{display:none}.fig .touch{display:inline}}
+.read{position:absolute;top:8px;right:var(--m);margin:0;text-align:right}
+.read>span{display:block}
+.panel{position:absolute;right:var(--m);bottom:clamp(18px,4.4vh,44px);width:min(40em,48vw);text-align:right;pointer-events:none}
+.panel button{pointer-events:auto}
+.index{margin:0}
+.index i{margin:0 .7em;font-style:normal;color:var(--dim)}
+.index button,#speed{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.index button[aria-pressed=true]{color:var(--accent)}
+.note{margin:12px 0 0 auto;max-width:35em;min-height:2.9em;font-size:13px;line-height:1.45;color:var(--dim)}
+.note .flat{display:none}
+.flat canvas,.flat .read,.flat .index,.flat .note .on,.flat .fig .mouse,.flat .fig .touch{display:none}
+.flat .still{display:block}
+.flat .note .flat,.flat .fig .flat{display:inline}
+
+.sec{margin-top:clamp(84px,11vw,168px);padding:0 var(--m)}
+.num{margin:0;padding-top:13px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(30px,4.4vw,64px)}
+.big{margin:0;font:400 clamp(31px,4.1vw,64px)/1.05 var(--serif);letter-spacing:-.006em}
+.store{display:inline-block;padding:15px 22px 14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none}
+a.store:hover{background:var(--ink);color:#000}
+.store+.mono{margin:14px 0 0}
+
+.e-big{grid-column:1/10}
+.e-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.e-not{grid-column:7/12;margin-top:clamp(44px,5.4vw,84px)}
+.e-not h2{font-size:clamp(28px,2.7vw,40px);line-height:1.05;margin-bottom:18px}
+.e-not p{margin:0 0 14px;max-width:34em}
+.plate{margin:clamp(40px,5vw,72px) 0 0}
+.plate img{display:block;width:100%;max-width:330px;height:auto}
+.plate figcaption,.diagram figcaption{margin-top:14px;max-width:44em}
+
+.diagram{grid-column:1/8;margin:0}
+.diagram svg{display:block;width:100%;height:auto;overflow:visible}
+.diagram line,.diagram path,.diagram circle,.diagram polygon,.diagram rect{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.diagram .faint{stroke:var(--dim)}
+.diagram .dash{stroke:var(--dim);stroke-dasharray:3 4}
+.diagram .drawn{stroke:var(--accent);stroke-width:3}
+.diagram .full{fill:var(--ink);stroke:none}
+.diagram .lit{fill:var(--accent);stroke:none}
+.diagram text{font:400 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--dim)}
+.steps{grid-column:9/13;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:1.9em 1fr;padding:18px 0 22px;border-top:1px solid var(--line);font:400 clamp(23px,2.1vw,31px)/1.14 var(--serif)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps b{font-weight:400;font-style:italic;color:var(--dim)}
+
+.o-title{grid-column:1/10;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.o-list{grid-column:1/13;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto);grid-auto-flow:column;column-gap:calc(var(--gap)*3);margin:clamp(34px,4.4vw,64px) 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.o-list li{display:grid;grid-template-columns:2.7em auto 1fr auto;align-items:baseline;column-gap:14px;padding:12px 0 13px;border-bottom:1px solid var(--line)}
+.o-name{font:400 27px/1.1 var(--serif)}
+button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.o-cap{font-size:14.5px;line-height:1.35;color:var(--dim)}
+.o-list li>:last-child{white-space:nowrap}
+
+.x-big{grid-column:1/12;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.x-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.x-list{grid-column:7/13;margin:clamp(44px,5.4vw,84px) 0 0;padding:0;list-style:none}
+.x-list li{padding:11px 0;border-top:1px solid var(--line)}
+.x-list li:last-child{border-bottom:1px solid var(--line)}
+.c-h{grid-column:5/13}
+.c-p{grid-column:5/11;margin:24px 0 0;max-width:34em}
+.c-p+.c-p{margin-top:16px}
+
+.qa{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);padding:22px 0 26px;border-top:1px solid var(--line)}
+.qa:first-of-type{margin-top:clamp(30px,4.4vw,64px)}
+.qa h3{grid-column:1/6;font-size:clamp(23px,2.1vw,29px);line-height:1.14}
+.qa p{grid-column:7/13;margin:0;max-width:36em}
+.contact{margin:0;padding:22px 0 0;border-top:1px solid var(--line)}
+.contact a{text-transform:none;letter-spacing:.02em}
+
+.colophon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;margin-top:clamp(84px,11vw,168px);padding:14px var(--m) 44px;border-top:1px solid var(--line);color:var(--dim)}
+.colophon p{grid-column:span 3;margin:0}
+.colophon span{display:block}
+.colophon a{text-transform:none;letter-spacing:.02em}
+.colophon a.mono-link{text-transform:uppercase;letter-spacing:.08em}
+
+.page{padding:0 var(--m);margin-top:clamp(48px,8vw,120px)}
+.page h1{font-size:clamp(52px,8.4vw,132px);line-height:.94;letter-spacing:-.012em}
+.page .date{margin:18px 0 0}
+.page .text{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(40px,6vw,88px)}
+.page .text>div{grid-column:5/11;padding:20px 0 30px;border-top:1px solid var(--line)}
+.page h2{font-size:clamp(26px,2.4vw,34px);line-height:1.1;margin-bottom:12px}
+.page .text p{margin:0;max-width:36em}
+
+@media (max-width:759px){
+.top{grid-template-columns:1fr auto;grid-template-rows:auto auto;height:auto;padding:12px var(--m) 8px;row-gap:2px}
+.top .for{grid-row:2;grid-column:1/3}
+.top nav{gap:14px}
+.mono{font-size:11px}
+.stage{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible}
+.stage canvas,.stage .still{position:relative;height:min(62vh,126vw);height:min(62svh,126vw)}
+.stage .still{padding:8% 6% 12%}
+.stage h1{position:relative;left:auto;bottom:auto;margin:-.9em var(--m) 0;font-size:clamp(46px,14.4vw,104px)}
+.fig{max-width:none}
+.panel{display:contents}
+.index,.read,.note{position:static;margin:0 var(--m);text-align:left;width:auto}
+.index{order:3;margin-top:26px;line-height:2.1}
+.read{order:4;margin-top:14px}
+.note{order:5;margin-top:14px;max-width:none;min-height:4.35em}
+.sec{margin-top:88px}
+.grid>*,.qa h3,.qa p,.page .text>div{grid-column:1/-1}
+.e-not,.x-list,.steps{margin-top:44px}
+.o-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+.o-list li{grid-template-columns:2.4em 1fr auto}
+.o-cap{grid-column:2/4;grid-row:2}
+.o-list li>:last-child{grid-column:3;grid-row:1}
+.o-name{font-size:25px}
+.diagram text{font-size:17px}
+.qa h3{margin-bottom:10px}
+.colophon p{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top mono">
+<a class="name" href="./">Foldpad</a>
+<span class="for dim">For iPhone Duo</span>
+<nav><a href="./#support">Support</a><a href="./privacy/">Privacy</a><a href="../fr/" lang="fr" aria-label="Français">FR</a></nav>
+</header>
+<main>
+<section class="stage" id="demo" data-read="X %x · Y %y" data-decimal=".">
+<canvas id="scene" tabindex="0" role="img" aria-label="Demo: an iPhone Duo folded at a right angle. A web page on the raised half, the Foldpad trackpad on the flat half. Arrow keys move the cursor, Enter clicks."></canvas>
+<img class="still" src="../assets/duo-foldpad.webp" width="1100" height="1031" loading="lazy" alt="An iPhone Duo folded at a right angle: a web page and a blue cursor on the raised half, a grey trackpad covered in dots on the flat half.">
+<p class="fig mono dim"><span class="mouse">Fig. 1 — Move the mouse over the flat half: it is your finger</span><span class="touch">Fig. 1 — Slide a finger on the flat half</span><span class="flat">Fig. 1 — Foldpad on an iPhone Duo</span></p>
+<h1>A <em>trackpad</em><br class="w"> and a cursor,<br class="w"> in the fold<br class="w"> of your screen.</h1>
+<div class="panel">
+<p class="index mono" role="group" aria-label="Gesture shown"><button type="button" data-gesture="click" aria-pressed="false">Click</button><i>·</i><button type="button" data-gesture="double" aria-pressed="false">Double-click</button><i>·</i><button type="button" data-gesture="right" aria-pressed="false">Right-click</button><i>·</i><button type="button" data-gesture="scroll" aria-pressed="false">Scroll</button><i>·</i><button type="button" data-gesture="zoom" aria-pressed="false">Zoom</button></p>
+<p class="note"><span class="on">Simulation. On iPhone Duo, your fingers rest on the flat half; here, the mouse is the finger. Left alone, the gestures play by themselves.</span><span class="flat">Computer-generated image. The animated demo needs WebGL.</span></p>
+</div>
+<p class="read mono"><span id="read" class="dim" aria-hidden="true">X 375 · Y 238</span><button type="button" id="speed">Cursor speed : <span>1.5×</span></button></p>
+</section>
+
+<section class="sec" id="effect">
+<p class="num mono dim">01 — The gesture</p>
+<div class="grid">
+<p class="big e-big">Fold iPhone Duo at a right angle and set it down like a small laptop. The lower half becomes a trackpad, and a <em>cursor</em> appears on the page above. Slide a finger: it follows.</p>
+<div class="e-left">
+<span class="store mono">Coming soon to the App Store</span><p class="mono dim">$4.99 · for Safari, on iPhone Duo</p>
+<figure class="plate"><img src="../assets/duo-foldpad.webp" width="1100" height="1031" loading="lazy" alt="An iPhone Duo folded at a right angle: a web page and a blue cursor on the raised half, a grey trackpad covered in dots on the flat half."><figcaption class="mono dim">Pl. 1 — Foldpad on an iPhone Duo. Computer-generated image.</figcaption></figure>
+</div>
+<div class="e-not"><h2>What it is not</h2><p>It is not a browser. Foldpad is an extension for Safari: it is added to the pages you open there. It does not work in other browsers, or in other apps.</p><p>It is not a computer mouse either. Foldpad sends the page the same signals a mouse does. Almost everything responds; a few elements drawn by the system, such as some drop-down lists, still wait for your finger.</p></div>
+</div>
+</section>
+
+<section class="sec" id="principle">
+<p class="num mono dim">02 — The principle</p>
+<div class="grid">
+<figure class="diagram"><svg viewBox="0 0 640 512" role="img" aria-label="Front view: the page and its cursor on the raised half, the trackpad and the finger on the flat half. The cursor follows the same path as the finger, only longer.">
+<path d="M180 264V50Q180 36 194 36H486Q500 36 500 50V264"/>
+<path d="M180 264V478Q180 492 194 492H486Q500 492 500 478V264"/>
+<line class="dash" x1="140" y1="264" x2="540" y2="264"/>
+<line class="faint" x1="180" y1="290" x2="500" y2="290"/>
+<line class="faint" x1="198" y1="66" x2="288" y2="66"/><line class="faint" x1="198" y1="80" x2="356" y2="80"/><line class="faint" x1="198" y1="94" x2="330" y2="94"/>
+<circle class="full" cx="196.0" cy="312.0" r="1.1"/><circle class="full" cx="214.0" cy="312.0" r="1.1"/><circle class="full" cx="232.0" cy="312.0" r="1.1"/><circle class="full" cx="250.0" cy="312.0" r="1.1"/><circle class="full" cx="268.0" cy="312.0" r="1.1"/><circle class="full" cx="286.0" cy="312.0" r="1.1"/><circle class="full" cx="304.0" cy="312.0" r="1.1"/><circle class="full" cx="322.0" cy="312.0" r="1.1"/><circle class="full" cx="340.0" cy="312.0" r="1.1"/><circle class="full" cx="358.0" cy="312.0" r="1.1"/><circle class="full" cx="376.0" cy="312.0" r="1.1"/><circle class="full" cx="394.0" cy="312.0" r="1.1"/><circle class="full" cx="412.0" cy="312.0" r="1.1"/><circle class="full" cx="430.0" cy="312.0" r="1.1"/><circle class="full" cx="448.0" cy="312.0" r="1.1"/><circle class="full" cx="466.0" cy="312.0" r="1.1"/><circle class="full" cx="484.0" cy="312.0" r="1.1"/><circle class="full" cx="196.0" cy="330.0" r="1.1"/><circle class="full" cx="214.0" cy="330.0" r="1.1"/><circle class="full" cx="232.0" cy="330.0" r="1.1"/><circle class="full" cx="250.0" cy="330.0" r="1.1"/><circle class="full" cx="268.0" cy="330.0" r="1.1"/><circle class="full" cx="286.0" cy="330.0" r="1.1"/><circle class="full" cx="304.0" cy="330.0" r="1.1"/><circle class="full" cx="322.0" cy="330.0" r="1.1"/><circle class="full" cx="340.0" cy="330.0" r="1.1"/><circle class="full" cx="358.0" cy="330.0" r="1.1"/><circle class="full" cx="376.0" cy="330.0" r="1.1"/><circle class="full" cx="394.0" cy="330.0" r="1.1"/><circle class="full" cx="412.0" cy="330.0" r="1.1"/><circle class="full" cx="430.0" cy="330.0" r="1.1"/><circle class="full" cx="448.0" cy="330.0" r="1.1"/><circle class="full" cx="466.0" cy="330.0" r="1.1"/><circle class="full" cx="484.0" cy="330.0" r="1.1"/><circle class="full" cx="196.0" cy="348.0" r="1.1"/><circle class="full" cx="214.0" cy="348.0" r="1.1"/><circle class="full" cx="232.0" cy="348.0" r="1.1"/><circle class="full" cx="250.0" cy="348.0" r="1.1"/><circle class="full" cx="268.0" cy="348.0" r="1.1"/><circle class="full" cx="286.0" cy="348.0" r="1.1"/><circle class="full" cx="304.0" cy="348.0" r="1.1"/><circle class="full" cx="322.0" cy="348.0" r="1.1"/><circle class="full" cx="340.0" cy="348.0" r="1.1"/><circle class="full" cx="358.0" cy="348.0" r="1.1"/><circle class="full" cx="376.0" cy="348.0" r="1.1"/><circle class="full" cx="394.0" cy="348.0" r="1.1"/><circle class="full" cx="412.0" cy="348.0" r="1.1"/><circle class="full" cx="430.0" cy="348.0" r="1.1"/><circle class="full" cx="448.0" cy="348.0" r="1.1"/><circle class="full" cx="466.0" cy="348.0" r="1.1"/><circle class="full" cx="484.0" cy="348.0" r="1.1"/><circle class="full" cx="196.0" cy="366.0" r="1.1"/><circle class="full" cx="214.0" cy="366.0" r="1.1"/><circle class="full" cx="232.0" cy="366.0" r="1.1"/><circle class="full" cx="250.0" cy="366.0" r="1.1"/><circle class="full" cx="268.0" cy="366.0" r="1.1"/><circle class="full" cx="286.0" cy="366.0" r="1.1"/><circle class="full" cx="304.0" cy="366.0" r="1.1"/><circle class="full" cx="322.0" cy="366.0" r="1.1"/><circle class="full" cx="340.0" cy="366.0" r="1.1"/><circle class="full" cx="358.0" cy="366.0" r="1.1"/><circle class="full" cx="376.0" cy="366.0" r="1.1"/><circle class="full" cx="394.0" cy="366.0" r="1.1"/><circle class="full" cx="412.0" cy="366.0" r="1.1"/><circle class="full" cx="430.0" cy="366.0" r="1.1"/><circle class="full" cx="448.0" cy="366.0" r="1.1"/><circle class="full" cx="466.0" cy="366.0" r="1.1"/><circle class="full" cx="484.0" cy="366.0" r="1.1"/><circle class="full" cx="196.0" cy="384.0" r="1.1"/><circle class="full" cx="214.0" cy="384.0" r="1.1"/><circle class="full" cx="232.0" cy="384.0" r="1.1"/><circle class="full" cx="250.0" cy="384.0" r="1.1"/><circle class="full" cx="268.0" cy="384.0" r="1.1"/><circle class="full" cx="286.0" cy="384.0" r="1.1"/><circle class="full" cx="304.0" cy="384.0" r="1.1"/><circle class="full" cx="322.0" cy="384.0" r="1.1"/><circle class="full" cx="340.0" cy="384.0" r="1.1"/><circle class="full" cx="358.0" cy="384.0" r="1.1"/><circle class="full" cx="376.0" cy="384.0" r="1.1"/><circle class="full" cx="394.0" cy="384.0" r="1.1"/><circle class="full" cx="412.0" cy="384.0" r="1.1"/><circle class="full" cx="430.0" cy="384.0" r="1.1"/><circle class="full" cx="448.0" cy="384.0" r="1.1"/><circle class="full" cx="466.0" cy="384.0" r="1.1"/><circle class="full" cx="484.0" cy="384.0" r="1.1"/><circle class="full" cx="196.0" cy="402.0" r="1.1"/><circle class="full" cx="214.0" cy="402.0" r="1.1"/><circle class="full" cx="232.0" cy="402.0" r="1.1"/><circle class="full" cx="250.0" cy="402.0" r="1.1"/><circle class="full" cx="268.0" cy="402.0" r="1.1"/><circle class="full" cx="286.0" cy="402.0" r="1.1"/><circle class="full" cx="304.0" cy="402.0" r="1.1"/><circle class="full" cx="322.0" cy="402.0" r="1.1"/><circle class="full" cx="340.0" cy="402.0" r="1.1"/><circle class="full" cx="358.0" cy="402.0" r="1.1"/><circle class="full" cx="376.0" cy="402.0" r="1.1"/><circle class="full" cx="394.0" cy="402.0" r="1.1"/><circle class="full" cx="412.0" cy="402.0" r="1.1"/><circle class="full" cx="430.0" cy="402.0" r="1.1"/><circle class="full" cx="448.0" cy="402.0" r="1.1"/><circle class="full" cx="466.0" cy="402.0" r="1.1"/><circle class="full" cx="484.0" cy="402.0" r="1.1"/><circle class="full" cx="196.0" cy="420.0" r="1.1"/><circle class="full" cx="214.0" cy="420.0" r="1.1"/><circle class="full" cx="232.0" cy="420.0" r="1.1"/><circle class="full" cx="250.0" cy="420.0" r="1.1"/><circle class="full" cx="268.0" cy="420.0" r="1.1"/><circle class="full" cx="286.0" cy="420.0" r="1.1"/><circle class="full" cx="304.0" cy="420.0" r="1.1"/><circle class="full" cx="322.0" cy="420.0" r="1.1"/><circle class="full" cx="340.0" cy="420.0" r="1.1"/><circle class="full" cx="358.0" cy="420.0" r="1.1"/><circle class="full" cx="376.0" cy="420.0" r="1.1"/><circle class="full" cx="394.0" cy="420.0" r="1.1"/><circle class="full" cx="412.0" cy="420.0" r="1.1"/><circle class="full" cx="430.0" cy="420.0" r="1.1"/><circle class="full" cx="448.0" cy="420.0" r="1.1"/><circle class="full" cx="466.0" cy="420.0" r="1.1"/><circle class="full" cx="484.0" cy="420.0" r="1.1"/><circle class="full" cx="196.0" cy="438.0" r="1.1"/><circle class="full" cx="214.0" cy="438.0" r="1.1"/><circle class="full" cx="232.0" cy="438.0" r="1.1"/><circle class="full" cx="250.0" cy="438.0" r="1.1"/><circle class="full" cx="268.0" cy="438.0" r="1.1"/><circle class="full" cx="286.0" cy="438.0" r="1.1"/><circle class="full" cx="304.0" cy="438.0" r="1.1"/><circle class="full" cx="322.0" cy="438.0" r="1.1"/><circle class="full" cx="340.0" cy="438.0" r="1.1"/><circle class="full" cx="358.0" cy="438.0" r="1.1"/><circle class="full" cx="376.0" cy="438.0" r="1.1"/><circle class="full" cx="394.0" cy="438.0" r="1.1"/><circle class="full" cx="412.0" cy="438.0" r="1.1"/><circle class="full" cx="430.0" cy="438.0" r="1.1"/><circle class="full" cx="448.0" cy="438.0" r="1.1"/><circle class="full" cx="466.0" cy="438.0" r="1.1"/><circle class="full" cx="484.0" cy="438.0" r="1.1"/><circle class="full" cx="196.0" cy="456.0" r="1.1"/><circle class="full" cx="214.0" cy="456.0" r="1.1"/><circle class="full" cx="232.0" cy="456.0" r="1.1"/><circle class="full" cx="250.0" cy="456.0" r="1.1"/><circle class="full" cx="268.0" cy="456.0" r="1.1"/><circle class="full" cx="286.0" cy="456.0" r="1.1"/><circle class="full" cx="304.0" cy="456.0" r="1.1"/><circle class="full" cx="322.0" cy="456.0" r="1.1"/><circle class="full" cx="340.0" cy="456.0" r="1.1"/><circle class="full" cx="358.0" cy="456.0" r="1.1"/><circle class="full" cx="376.0" cy="456.0" r="1.1"/><circle class="full" cx="394.0" cy="456.0" r="1.1"/><circle class="full" cx="412.0" cy="456.0" r="1.1"/><circle class="full" cx="430.0" cy="456.0" r="1.1"/><circle class="full" cx="448.0" cy="456.0" r="1.1"/><circle class="full" cx="466.0" cy="456.0" r="1.1"/><circle class="full" cx="484.0" cy="456.0" r="1.1"/><circle class="full" cx="196.0" cy="474.0" r="1.1"/><circle class="full" cx="214.0" cy="474.0" r="1.1"/><circle class="full" cx="232.0" cy="474.0" r="1.1"/><circle class="full" cx="250.0" cy="474.0" r="1.1"/><circle class="full" cx="268.0" cy="474.0" r="1.1"/><circle class="full" cx="286.0" cy="474.0" r="1.1"/><circle class="full" cx="304.0" cy="474.0" r="1.1"/><circle class="full" cx="322.0" cy="474.0" r="1.1"/><circle class="full" cx="340.0" cy="474.0" r="1.1"/><circle class="full" cx="358.0" cy="474.0" r="1.1"/><circle class="full" cx="376.0" cy="474.0" r="1.1"/><circle class="full" cx="394.0" cy="474.0" r="1.1"/><circle class="full" cx="412.0" cy="474.0" r="1.1"/><circle class="full" cx="430.0" cy="474.0" r="1.1"/><circle class="full" cx="448.0" cy="474.0" r="1.1"/><circle class="full" cx="466.0" cy="474.0" r="1.1"/><circle class="full" cx="484.0" cy="474.0" r="1.1"/>
+<path d="M252 446C292 446 302 386 392 366"/>
+<circle cx="392" cy="366" r="11" style="fill:#000"/>
+<path class="drawn" d="M215 216C275 216 290 126 425 96"/>
+<polygon class="lit" points="425,96 425,116 430.6,110.8 434.5,119.8 438,118.3 434.2,109.5 441.9,109.5"/>
+<line class="faint" x1="90" y1="48" x2="180" y2="48"/><text x="84" y="52" text-anchor="end">Raised half</text>
+<line class="faint" x1="90" y1="80" x2="192" y2="80"/><text x="84" y="84" text-anchor="end">Web page</text>
+<line class="faint" x1="90" y1="264" x2="136" y2="264"/><text x="84" y="268" text-anchor="end">Fold · 90°</text>
+<line class="faint" x1="90" y1="277" x2="180" y2="277"/><text x="84" y="281" text-anchor="end">Foldpad bar</text>
+<line class="faint" x1="90" y1="478" x2="180" y2="478"/><text x="84" y="482" text-anchor="end">Flat half</text>
+<line class="faint" x1="446" y1="104" x2="544" y2="104"/><text x="550" y="108">Cursor</text>
+<line class="faint" x1="404" y1="366" x2="544" y2="366"/><text x="550" y="370">Finger</text>
+</svg><figcaption class="mono dim">Fig. 2 — The screen, seen from the front. Below, the path of the finger on the trackpad. In lavender, the path of the cursor on the page: the same one, one and a half times longer. That speed can be set from 1× to 3×.</figcaption></figure>
+<ol class="steps"><li><b>1</b><span>The phone is folded at a right angle: one half flat, the other upright.</span></li><li><b>2</b><span>The flat half becomes the trackpad. It follows your fingers, one to four at a time.</span></li><li><b>3</b><span>On the upright half, the cursor clicks, scrolls and selects.</span></li></ol>
+</div>
+</section>
+
+<section class="sec" id="gestures">
+<p class="num mono dim">03 — The gestures</p>
+<div class="grid">
+<h2 class="o-title">Eighteen gestures, <em>one to four fingers</em>.</h2>
+<ol class="o-list"><li><span class="mono dim">01</span><span class="o-name">Slide</span><span class="o-cap">the cursor follows</span><span class="mono dim">1 finger</span></li><li><span class="mono dim">02</span><button type="button" class="o-name" data-gesture="click" title="See ↑">Tap</button><span class="o-cap">click</span><span class="mono dim">1 finger</span></li><li><span class="mono dim">03</span><button type="button" class="o-name" data-gesture="double" title="See ↑">Double tap</button><span class="o-cap">double-click; selects the word</span><span class="mono dim">1 finger</span></li><li><span class="mono dim">04</span><span class="o-name">Triple tap</span><span class="o-cap">selects the paragraph</span><span class="mono dim">1 finger</span></li><li><span class="mono dim">05</span><span class="o-name">Tap, then tap and hold</span><span class="o-cap">drag and drop, text selection</span><span class="mono dim">1 finger</span></li><li><span class="mono dim">06</span><span class="o-name">Long press</span><span class="o-cap">right-click; while sliding, drag and drop</span><span class="mono dim">1 finger</span></li><li><span class="mono dim">07</span><button type="button" class="o-name" data-gesture="right" title="See ↑">Tap</button><span class="o-cap">right-click</span><span class="mono dim">2 fingers</span></li><li><span class="mono dim">08</span><span class="o-name">Double tap</span><span class="o-cap">quick zoom, from 1× to 1.6×</span><span class="mono dim">2 fingers</span></li><li><span class="mono dim">09</span><button type="button" class="o-name" data-gesture="scroll" title="See ↑">Slide</button><span class="o-cap">scrolling, with momentum</span><span class="mono dim">2 fingers</span></li><li><span class="mono dim">10</span><button type="button" class="o-name" data-gesture="zoom" title="See ↑">Pinch</button><span class="o-cap">zoom, from 0.5× to 3×</span><span class="mono dim">2 fingers</span></li><li><span class="mono dim">11</span><span class="o-name">Rotate</span><span class="o-cap">rotation, for pages built for it</span><span class="mono dim">2 fingers</span></li><li><span class="mono dim">12</span><span class="o-name">Swipe from an edge</span><span class="o-cap">previous or next page</span><span class="mono dim">2 fingers</span></li><li><span class="mono dim">13</span><span class="o-name">Tap</span><span class="o-cap">middle click</span><span class="mono dim">3 fingers</span></li><li><span class="mono dim">14</span><span class="o-name">Swipe sideways</span><span class="o-cap">previous or next page</span><span class="mono dim">3 fingers</span></li><li><span class="mono dim">15</span><span class="o-name">Swipe up or down</span><span class="o-cap">top or bottom of the page</span><span class="mono dim">3 fingers</span></li><li><span class="mono dim">16</span><span class="o-name">Hold, then slide</span><span class="o-cap">three-finger drag</span><span class="mono dim">3 fingers</span></li><li><span class="mono dim">17</span><span class="o-name">Tap</span><span class="o-cap">shows or hides the keyboard</span><span class="mono dim">4 fingers</span></li><li><span class="mono dim">18</span><span class="o-name">Swipe down</span><span class="o-cap">hides the trackpad</span><span class="mono dim">4 fingers</span></li></ol>
+</div>
+</section>
+
+<section class="sec" id="price">
+<p class="num mono dim">04 — The price</p>
+<div class="grid">
+<p class="big x-big">$4.99, <em>once</em>. Every gesture, no subscription.</p>
+<div class="x-left"><span class="store mono">Coming soon to the App Store</span><p class="mono dim">$4.99 · for Safari, on iPhone Duo</p></div>
+<ul class="x-list mono"><li>Foldpad: the extension for Safari and all its gestures</li><li>No subscription, no in-app purchase</li><li>No ads, no account</li><li>United States price; it varies by country</li></ul>
+</div>
+</section>
+
+<section class="sec" id="pages">
+<p class="num mono dim">05 — Your pages</p>
+<div class="grid">
+<h2 class="big c-h">Nothing leaves <em>the device</em>.</h2>
+<p class="c-p">Foldpad works inside the page you are looking at, on your device. It sends nothing, does not record your gestures and collects no data.</p>
+<p class="c-p mono"><a href="privacy/">Read the privacy page</a></p>
+</div>
+</section>
+
+<section class="sec" id="support">
+<p class="num mono dim">06 — Support</p>
+<div class="qa"><h3>Which devices and which browsers?</h3><p>iPhone Duo, in Safari. Foldpad is an extension for Safari: it cannot be installed in Chrome, Firefox or Edge. On an iPhone that does not fold, it installs too and can be turned on by hand, but it is designed for the folded screen.</p></div><div class="qa"><h3>How do I turn the extension on?</h3><p>Open Settings › Apps › Safari › Extensions, turn on Foldpad and allow it on all websites. You can also use Safari's page button, next to the address, then "Manage Extensions".</p></div><div class="qa"><h3>I fold the phone and the trackpad does not appear.</h3><p>In Safari, tap the page button, then Foldpad, then the button that turns the trackpad on. For it to appear by itself when you fold, Safari has to tell pages about the fold: in Settings › Apps › Safari › Advanced › Feature Flags, turn on "Device Posture API" and "Viewport Segments API".</p></div><div class="qa"><h3>The cursor is too fast, or too slow.</h3><p>Tap the "1.5×" button in the trackpad bar: the speed goes to 2×, 3×, then 1×.</p></div><div class="qa"><h3>How do I type in a field?</h3><p>Bring the cursor over the field and tap once. The keyboard button in the bar, or a four-finger tap, shows and hides the keyboard.</p></div><div class="qa"><h3>A button or a menu does not respond.</h3><p>Foldpad sends the page the signals of a mouse. A few elements drawn by the system, such as some drop-down lists or video controls, do not respond to them. Touch them directly on the upper half: it still responds to touch.</p></div><div class="qa"><h3>How do I know which gesture was recognized?</h3><p>A label appears at the top of the trackpad with each gesture: "Click", "Scroll", "Zoom 1.6×"… The list of gestures is <a href="./#gestures">higher up on this page</a>.</p></div><div class="qa"><h3>How do I hide the trackpad?</h3><p>Tap the cross in the bar, or swipe down with four fingers. If the trackpad came on by itself when you folded the phone, it goes away when you unfold it.</p></div><div class="qa"><h3>How do I get my purchase back?</h3><p>Foldpad is bought once on the App Store. To reinstall it without paying again, download it with the same Apple Account.</p></div>
+<p class="contact mono dim">A question, a problem? Write to us: <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></p>
+</section>
+</main>
+<noscript><style>.stage canvas,.stage .read,.stage .index,.stage .note .on,.stage .fig .mouse,.stage .fig .touch{display:none}.stage .still{display:block}.stage .note .flat,.stage .fig .flat{display:inline}</style></noscript>
+<script nomodule>document.getElementById('demo').classList.add('flat')</script>
+<script type="module">
+const demo = document.getElementById('demo'), words = demo.dataset;
+(async () => {
+  try {
+    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL 2');
+    const { createDemo } = await import('../assets/demo.js');
+    const wide = matchMedia('(min-width: 760px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const read = document.getElementById('read'), speed = document.getElementById('speed');
+    const picks = [...document.querySelectorAll('[data-gesture]')];
+    let shown = '';
+    const scene = createDemo(document.getElementById('scene'), {
+      page: {"url":"notebook.example","brand":"The Notebook","nav":["Maps","Stories","Archive"],"kicker":"Story · 12 min","title":["Crossing the Alps","by the small passes"],"para":["Between",{"link":"p0","s":"Briançon"},"and the Clarée valley, the road leaves the valley floor and climbs through hairpins that maps barely mention. You meet more",{"link":"p1","s":"marmots"},"than cars up there."],"pick":"hairpins","save":"Save this story","saved":"Story saved","share":"Share","caption":"The climb, south side","more":"Read next","rows":["Around the Queyras in six days","Sleeping in a mountain hut","When snow closes the passes"],"para2":["The pass is crossed on foot in July, once the last snow patches have melted. Allow a full day, and leave early: the storm often arrives before tea."],"foot":"The Notebook · sample page"},
+      hints: {"click":"Click","doubleClick":"Double-click","rightClick":"Right-click","scroll":"Scroll","zoom":"Zoom"},
+      // Où le téléphone doit tenir dans l'image : à droite du titre sur un grand écran, toute la largeur sur un petit.
+      region: () => wide.matches ? [0.41, 0.075, 0.985, 0.845] : [0.03, 0.06, 0.97, 0.86],
+      onCursor(x, y) {
+        const text = words.read.replace('%x', String(x).padStart(3, '0')).replace('%y', String(y).padStart(3, '0'));
+        if (text !== shown) read.textContent = shown = text;
+      },
+      // Le geste en train d'être joué est souligné dans la liste.
+      onGesture(name) { picks.forEach(pick => { if (pick.closest('#demo')) pick.setAttribute('aria-pressed', String(pick.dataset.gesture === name)); }); },
+    });
+    window.foldpadDemo = scene;
+    picks.forEach(pick => pick.addEventListener('click', () => {
+      scene.play(pick.dataset.gesture);
+      if (!pick.closest('#demo')) document.documentElement.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    }));
+    speed.addEventListener('click', () => { speed.querySelector('span').textContent = String(scene.nextSpeed()).replace('.', words.decimal) + '×'; });
+    scene.start();
+    demo.classList.add('on');
+  } catch (error) {
+    demo.classList.add('flat');
+  }
+})();
+</script>
+<footer class="colophon mono">
+<p><span>Foldpad</span><span>© 2026</span></p><p><span>Extension for Safari</span><span>iPhone and Safari are trademarks of Apple Inc.</span></p><p><span>Typefaces: Instrument Serif, Instrument Sans, JetBrains Mono (OFL)</span><span>3D: three.js (MIT)</span></p>
+<p><span><a class="mono-link" href="./#support">Support</a></span><span><a class="mono-link" href="./privacy/">Privacy</a></span><span><a class="mono-link" href="../fr/" lang="fr">Français</a></span><span><a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></span></p>
+</footer>
+</body>
+</html>

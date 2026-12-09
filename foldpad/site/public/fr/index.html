@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foldpad — un pavé tactile et un curseur, pour l'iPhone Duo</title>
+<meta name="description" content="Foldpad transforme la moitié basse de l'iPhone Duo plié en pavé tactile, avec un curseur sur les pages web de Safari : clic, défilement, sélection, zoom.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://foldpad.netlify.app/fr/">
+<link rel="alternate" hreflang="fr" href="https://foldpad.netlify.app/fr/">
+<link rel="alternate" hreflang="en" href="https://foldpad.netlify.app/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Foldpad">
+<meta property="og:title" content="Foldpad — un pavé tactile et un curseur, pour l'iPhone Duo">
+<meta property="og:description" content="Foldpad transforme la moitié basse de l'iPhone Duo plié en pavé tactile, avec un curseur sur les pages web de Safari : clic, défilement, sélection, zoom.">
+<meta property="og:url" content="https://foldpad.netlify.app/fr/">
+<meta property="og:image" content="https://foldpad.netlify.app/assets/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="preload" href="../assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="../assets/demo.js">
+<link rel="modulepreload" href="../assets/three.module.js">
+<style>
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../assets/fonts/instrument-serif-latin-400-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../assets/fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(../assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{--ink:#ECE8DF;--dim:#8A8A85;--line:#232323;--accent:#9FB2FF;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--m:clamp(18px,3.9vw,56px);--gap:clamp(12px,1.7vw,24px)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#000;color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
+a:hover,button:hover{color:var(--accent)}
+button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400}
+em{font-style:italic}
+.mono{font:400 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dim{color:var(--dim)}
+
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 var(--m)}
+.top .name{text-decoration:none}
+.top nav{justify-self:end;display:flex;gap:clamp(14px,2vw,30px)}
+
+.stage{position:relative;height:calc(100vh - 48px);height:calc(100svh - 48px);min-height:520px;overflow:hidden}
+.stage canvas,.stage .still{position:absolute;top:0;left:0;width:100%;height:100%}
+.stage canvas{display:block;outline:none;opacity:0;transition:opacity .8s;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.stage.on canvas{opacity:1}
+.stage .still{display:none;object-fit:contain;padding:9vh var(--m) 17vh 42%}
+.stage h1{position:absolute;left:var(--m);bottom:clamp(18px,4.4vh,44px);font-size:clamp(56px,min(9.4vw,15.4vh),172px);line-height:.94;letter-spacing:-.012em;pointer-events:none}
+.fig{position:absolute;top:8px;left:var(--m);margin:0;max-width:44vw;pointer-events:none}
+.fig .touch,.fig .flat{display:none}
+@media (hover:none){.fig .mouse{display:none}.fig .touch{display:inline}}
+.read{position:absolute;top:8px;right:var(--m);margin:0;text-align:right}
+.read>span{display:block}
+.panel{position:absolute;right:var(--m);bottom:clamp(18px,4.4vh,44px);width:min(40em,48vw);text-align:right;pointer-events:none}
+.panel button{pointer-events:auto}
+.index{margin:0}
+.index i{margin:0 .7em;font-style:normal;color:var(--dim)}
+.index button,#speed{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.index button[aria-pressed=true]{color:var(--accent)}
+.note{margin:12px 0 0 auto;max-width:35em;min-height:2.9em;font-size:13px;line-height:1.45;color:var(--dim)}
+.note .flat{display:none}
+.flat canvas,.flat .read,.flat .index,.flat .note .on,.flat .fig .mouse,.flat .fig .touch{display:none}
+.flat .still{display:block}
+.flat .note .flat,.flat .fig .flat{display:inline}
+
+.sec{margin-top:clamp(84px,11vw,168px);padding:0 var(--m)}
+.num{margin:0;padding-top:13px;border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(30px,4.4vw,64px)}
+.big{margin:0;font:400 clamp(31px,4.1vw,64px)/1.05 var(--serif);letter-spacing:-.006em}
+.store{display:inline-block;padding:15px 22px 14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none}
+a.store:hover{background:var(--ink);color:#000}
+.store+.mono{margin:14px 0 0}
+
+.e-big{grid-column:1/10}
+.e-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.e-not{grid-column:7/12;margin-top:clamp(44px,5.4vw,84px)}
+.e-not h2{font-size:clamp(28px,2.7vw,40px);line-height:1.05;margin-bottom:18px}
+.e-not p{margin:0 0 14px;max-width:34em}
+.plate{margin:clamp(40px,5vw,72px) 0 0}
+.plate img{display:block;width:100%;max-width:330px;height:auto}
+.plate figcaption,.diagram figcaption{margin-top:14px;max-width:44em}
+
+.diagram{grid-column:1/8;margin:0}
+.diagram svg{display:block;width:100%;height:auto;overflow:visible}
+.diagram line,.diagram path,.diagram circle,.diagram polygon,.diagram rect{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.diagram .faint{stroke:var(--dim)}
+.diagram .dash{stroke:var(--dim);stroke-dasharray:3 4}
+.diagram .drawn{stroke:var(--accent);stroke-width:3}
+.diagram .full{fill:var(--ink);stroke:none}
+.diagram .lit{fill:var(--accent);stroke:none}
+.diagram text{font:400 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--dim)}
+.steps{grid-column:9/13;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:1.9em 1fr;padding:18px 0 22px;border-top:1px solid var(--line);font:400 clamp(23px,2.1vw,31px)/1.14 var(--serif)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps b{font-weight:400;font-style:italic;color:var(--dim)}
+
+.o-title{grid-column:1/10;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.o-list{grid-column:1/13;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto);grid-auto-flow:column;column-gap:calc(var(--gap)*3);margin:clamp(34px,4.4vw,64px) 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.o-list li{display:grid;grid-template-columns:2.7em auto 1fr auto;align-items:baseline;column-gap:14px;padding:12px 0 13px;border-bottom:1px solid var(--line)}
+.o-name{font:400 27px/1.1 var(--serif)}
+button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.o-cap{font-size:14.5px;line-height:1.35;color:var(--dim)}
+.o-list li>:last-child{white-space:nowrap}
+
+.x-big{grid-column:1/12;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
+.x-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
+.x-list{grid-column:7/13;margin:clamp(44px,5.4vw,84px) 0 0;padding:0;list-style:none}
+.x-list li{padding:11px 0;border-top:1px solid var(--line)}
+.x-list li:last-child{border-bottom:1px solid var(--line)}
+.c-h{grid-column:5/13}
+.c-p{grid-column:5/11;margin:24px 0 0;max-width:34em}
+.c-p+.c-p{margin-top:16px}
+
+.qa{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);padding:22px 0 26px;border-top:1px solid var(--line)}
+.qa:first-of-type{margin-top:clamp(30px,4.4vw,64px)}
+.qa h3{grid-column:1/6;font-size:clamp(23px,2.1vw,29px);line-height:1.14}
+.qa p{grid-column:7/13;margin:0;max-width:36em}
+.contact{margin:0;padding:22px 0 0;border-top:1px solid var(--line)}
+.contact a{text-transform:none;letter-spacing:.02em}
+
+.colophon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;margin-top:clamp(84px,11vw,168px);padding:14px var(--m) 44px;border-top:1px solid var(--line);color:var(--dim)}
+.colophon p{grid-column:span 3;margin:0}
+.colophon span{display:block}
+.colophon a{text-transform:none;letter-spacing:.02em}
+.colophon a.mono-link{text-transform:uppercase;letter-spacing:.08em}
+
+.page{padding:0 var(--m);margin-top:clamp(48px,8vw,120px)}
+.page h1{font-size:clamp(52px,8.4vw,132px);line-height:.94;letter-spacing:-.012em}
+.page .date{margin:18px 0 0}
+.page .text{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(40px,6vw,88px)}
+.page .text>div{grid-column:5/11;padding:20px 0 30px;border-top:1px solid var(--line)}
+.page h2{font-size:clamp(26px,2.4vw,34px);line-height:1.1;margin-bottom:12px}
+.page .text p{margin:0;max-width:36em}
+
+@media (max-width:759px){
+.top{grid-template-columns:1fr auto;grid-template-rows:auto auto;height:auto;padding:12px var(--m) 8px;row-gap:2px}
+.top .for{grid-row:2;grid-column:1/3}
+.top nav{gap:14px}
+.mono{font-size:11px}
+.stage{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible}
+.stage canvas,.stage .still{position:relative;height:min(62vh,126vw);height:min(62svh,126vw)}
+.stage .still{padding:8% 6% 12%}
+.stage h1{position:relative;left:auto;bottom:auto;margin:-.9em var(--m) 0;font-size:clamp(46px,14.4vw,104px)}
+.fig{max-width:none}
+.panel{display:contents}
+.index,.read,.note{position:static;margin:0 var(--m);text-align:left;width:auto}
+.index{order:3;margin-top:26px;line-height:2.1}
+.read{order:4;margin-top:14px}
+.note{order:5;margin-top:14px;max-width:none;min-height:4.35em}
+.sec{margin-top:88px}
+.grid>*,.qa h3,.qa p,.page .text>div{grid-column:1/-1}
+.e-not,.x-list,.steps{margin-top:44px}
+.o-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+.o-list li{grid-template-columns:2.4em 1fr auto}
+.o-cap{grid-column:2/4;grid-row:2}
+.o-list li>:last-child{grid-column:3;grid-row:1}
+.o-name{font-size:25px}
+.diagram text{font-size:17px}
+.qa h3{margin-bottom:10px}
+.colophon p{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top mono">
+<a class="name" href="./">Foldpad</a>
+<span class="for dim">Pour iPhone Duo</span>
+<nav><a href="./#support">Assistance</a><a href="./privacy/">Confidentialité</a><a href="../en/" lang="en" aria-label="English">EN</a></nav>
+</header>
+<main>
+<section class="stage" id="demo" data-read="X %x · Y %y" data-decimal=",">
+<canvas id="scene" tabindex="0" role="img" aria-label="Démonstration : un iPhone Duo plié à angle droit. Une page web sur la moitié relevée, le pavé tactile de Foldpad sur la moitié à plat. Les flèches du clavier déplacent le curseur, Entrée clique."></canvas>
+<img class="still" src="../assets/duo-foldpad.webp" width="1100" height="1031" loading="lazy" alt="Un iPhone Duo plié à angle droit : une page web et un curseur bleu sur la moitié relevée, un pavé tactile gris semé de points sur la moitié à plat.">
+<p class="fig mono dim"><span class="mouse">Fig. 1 — Passez la souris sur la moitié à plat : c'est votre doigt</span><span class="touch">Fig. 1 — Glissez un doigt sur la moitié à plat</span><span class="flat">Fig. 1 — Foldpad sur un iPhone Duo</span></p>
+<h1>Un pavé<br class="w"> <em>tactile</em>,<br class="w"> dans le pli<br class="w"> de votre écran.</h1>
+<div class="panel">
+<p class="index mono" role="group" aria-label="Geste montré"><button type="button" data-gesture="click" aria-pressed="false">Clic</button><i>·</i><button type="button" data-gesture="double" aria-pressed="false">Double-clic</button><i>·</i><button type="button" data-gesture="right" aria-pressed="false">Clic droit</button><i>·</i><button type="button" data-gesture="scroll" aria-pressed="false">Défilement</button><i>·</i><button type="button" data-gesture="zoom" aria-pressed="false">Zoom</button></p>
+<p class="note"><span class="on">Simulation. Sur l'iPhone Duo, vous posez les doigts sur la moitié à plat ; ici, la souris fait le doigt. Sans vous, les gestes se jouent tout seuls.</span><span class="flat">Image de synthèse. La démonstration animée demande WebGL.</span></p>
+</div>
+<p class="read mono"><span id="read" class="dim" aria-hidden="true">X 375 · Y 238</span><button type="button" id="speed">Vitesse du curseur : <span>1,5×</span></button></p>
+</section>
+
+<section class="sec" id="effect">
+<p class="num mono dim">01 — Le geste</p>
+<div class="grid">
+<p class="big e-big">Pliez l'iPhone Duo à angle droit et posez-le comme un petit ordinateur. La moitié du bas devient un pavé tactile, et un <em>curseur</em> apparaît sur la page, en haut. Glissez un doigt : il suit.</p>
+<div class="e-left">
+<span class="store mono">Bientôt sur l'App Store</span><p class="mono dim">4,99 $ · pour Safari, sur l'iPhone Duo</p>
+<figure class="plate"><img src="../assets/duo-foldpad.webp" width="1100" height="1031" loading="lazy" alt="Un iPhone Duo plié à angle droit : une page web et un curseur bleu sur la moitié relevée, un pavé tactile gris semé de points sur la moitié à plat."><figcaption class="mono dim">Pl. 1 — Foldpad sur un iPhone Duo. Image de synthèse.</figcaption></figure>
+</div>
+<div class="e-not"><h2>Ce que ce n'est pas</h2><p>Ce n'est pas un navigateur. Foldpad est une extension pour Safari : elle s'ajoute aux pages que vous y ouvrez. Elle ne fonctionne ni dans les autres navigateurs, ni dans les autres apps.</p><p>Ce n'est pas non plus la souris d'un ordinateur. Foldpad envoie à la page les mêmes signaux qu'une souris. Presque tout y répond ; quelques éléments dessinés par le système, comme certaines listes déroulantes, attendent encore votre doigt.</p></div>
+</div>
+</section>
+
+<section class="sec" id="principle">
+<p class="num mono dim">02 — Le principe</p>
+<div class="grid">
+<figure class="diagram"><svg viewBox="0 0 640 512" role="img" aria-label="Schéma de face : la page et son curseur sur la moitié relevée, le pavé et le doigt sur la moitié à plat. Le curseur suit le même chemin que le doigt, en plus long.">
+<path d="M180 264V50Q180 36 194 36H486Q500 36 500 50V264"/>
+<path d="M180 264V478Q180 492 194 492H486Q500 492 500 478V264"/>
+<line class="dash" x1="140" y1="264" x2="540" y2="264"/>
+<line class="faint" x1="180" y1="290" x2="500" y2="290"/>
+<line class="faint" x1="198" y1="66" x2="288" y2="66"/><line class="faint" x1="198" y1="80" x2="356" y2="80"/><line class="faint" x1="198" y1="94" x2="330" y2="94"/>
+<circle class="full" cx="196.0" cy="312.0" r="1.1"/><circle class="full" cx="214.0" cy="312.0" r="1.1"/><circle class="full" cx="232.0" cy="312.0" r="1.1"/><circle class="full" cx="250.0" cy="312.0" r="1.1"/><circle class="full" cx="268.0" cy="312.0" r="1.1"/><circle class="full" cx="286.0" cy="312.0" r="1.1"/><circle class="full" cx="304.0" cy="312.0" r="1.1"/><circle class="full" cx="322.0" cy="312.0" r="1.1"/><circle class="full" cx="340.0" cy="312.0" r="1.1"/><circle class="full" cx="358.0" cy="312.0" r="1.1"/><circle class="full" cx="376.0" cy="312.0" r="1.1"/><circle class="full" cx="394.0" cy="312.0" r="1.1"/><circle class="full" cx="412.0" cy="312.0" r="1.1"/><circle class="full" cx="430.0" cy="312.0" r="1.1"/><circle class="full" cx="448.0" cy="312.0" r="1.1"/><circle class="full" cx="466.0" cy="312.0" r="1.1"/><circle class="full" cx="484.0" cy="312.0" r="1.1"/><circle class="full" cx="196.0" cy="330.0" r="1.1"/><circle class="full" cx="214.0" cy="330.0" r="1.1"/><circle class="full" cx="232.0" cy="330.0" r="1.1"/><circle class="full" cx="250.0" cy="330.0" r="1.1"/><circle class="full" cx="268.0" cy="330.0" r="1.1"/><circle class="full" cx="286.0" cy="330.0" r="1.1"/><circle class="full" cx="304.0" cy="330.0" r="1.1"/><circle class="full" cx="322.0" cy="330.0" r="1.1"/><circle class="full" cx="340.0" cy="330.0" r="1.1"/><circle class="full" cx="358.0" cy="330.0" r="1.1"/><circle class="full" cx="376.0" cy="330.0" r="1.1"/><circle class="full" cx="394.0" cy="330.0" r="1.1"/><circle class="full" cx="412.0" cy="330.0" r="1.1"/><circle class="full" cx="430.0" cy="330.0" r="1.1"/><circle class="full" cx="448.0" cy="330.0" r="1.1"/><circle class="full" cx="466.0" cy="330.0" r="1.1"/><circle class="full" cx="484.0" cy="330.0" r="1.1"/><circle class="full" cx="196.0" cy="348.0" r="1.1"/><circle class="full" cx="214.0" cy="348.0" r="1.1"/><circle class="full" cx="232.0" cy="348.0" r="1.1"/><circle class="full" cx="250.0" cy="348.0" r="1.1"/><circle class="full" cx="268.0" cy="348.0" r="1.1"/><circle class="full" cx="286.0" cy="348.0" r="1.1"/><circle class="full" cx="304.0" cy="348.0" r="1.1"/><circle class="full" cx="322.0" cy="348.0" r="1.1"/><circle class="full" cx="340.0" cy="348.0" r="1.1"/><circle class="full" cx="358.0" cy="348.0" r="1.1"/><circle class="full" cx="376.0" cy="348.0" r="1.1"/><circle class="full" cx="394.0" cy="348.0" r="1.1"/><circle class="full" cx="412.0" cy="348.0" r="1.1"/><circle class="full" cx="430.0" cy="348.0" r="1.1"/><circle class="full" cx="448.0" cy="348.0" r="1.1"/><circle class="full" cx="466.0" cy="348.0" r="1.1"/><circle class="full" cx="484.0" cy="348.0" r="1.1"/><circle class="full" cx="196.0" cy="366.0" r="1.1"/><circle class="full" cx="214.0" cy="366.0" r="1.1"/><circle class="full" cx="232.0" cy="366.0" r="1.1"/><circle class="full" cx="250.0" cy="366.0" r="1.1"/><circle class="full" cx="268.0" cy="366.0" r="1.1"/><circle class="full" cx="286.0" cy="366.0" r="1.1"/><circle class="full" cx="304.0" cy="366.0" r="1.1"/><circle class="full" cx="322.0" cy="366.0" r="1.1"/><circle class="full" cx="340.0" cy="366.0" r="1.1"/><circle class="full" cx="358.0" cy="366.0" r="1.1"/><circle class="full" cx="376.0" cy="366.0" r="1.1"/><circle class="full" cx="394.0" cy="366.0" r="1.1"/><circle class="full" cx="412.0" cy="366.0" r="1.1"/><circle class="full" cx="430.0" cy="366.0" r="1.1"/><circle class="full" cx="448.0" cy="366.0" r="1.1"/><circle class="full" cx="466.0" cy="366.0" r="1.1"/><circle class="full" cx="484.0" cy="366.0" r="1.1"/><circle class="full" cx="196.0" cy="384.0" r="1.1"/><circle class="full" cx="214.0" cy="384.0" r="1.1"/><circle class="full" cx="232.0" cy="384.0" r="1.1"/><circle class="full" cx="250.0" cy="384.0" r="1.1"/><circle class="full" cx="268.0" cy="384.0" r="1.1"/><circle class="full" cx="286.0" cy="384.0" r="1.1"/><circle class="full" cx="304.0" cy="384.0" r="1.1"/><circle class="full" cx="322.0" cy="384.0" r="1.1"/><circle class="full" cx="340.0" cy="384.0" r="1.1"/><circle class="full" cx="358.0" cy="384.0" r="1.1"/><circle class="full" cx="376.0" cy="384.0" r="1.1"/><circle class="full" cx="394.0" cy="384.0" r="1.1"/><circle class="full" cx="412.0" cy="384.0" r="1.1"/><circle class="full" cx="430.0" cy="384.0" r="1.1"/><circle class="full" cx="448.0" cy="384.0" r="1.1"/><circle class="full" cx="466.0" cy="384.0" r="1.1"/><circle class="full" cx="484.0" cy="384.0" r="1.1"/><circle class="full" cx="196.0" cy="402.0" r="1.1"/><circle class="full" cx="214.0" cy="402.0" r="1.1"/><circle class="full" cx="232.0" cy="402.0" r="1.1"/><circle class="full" cx="250.0" cy="402.0" r="1.1"/><circle class="full" cx="268.0" cy="402.0" r="1.1"/><circle class="full" cx="286.0" cy="402.0" r="1.1"/><circle class="full" cx="304.0" cy="402.0" r="1.1"/><circle class="full" cx="322.0" cy="402.0" r="1.1"/><circle class="full" cx="340.0" cy="402.0" r="1.1"/><circle class="full" cx="358.0" cy="402.0" r="1.1"/><circle class="full" cx="376.0" cy="402.0" r="1.1"/><circle class="full" cx="394.0" cy="402.0" r="1.1"/><circle class="full" cx="412.0" cy="402.0" r="1.1"/><circle class="full" cx="430.0" cy="402.0" r="1.1"/><circle class="full" cx="448.0" cy="402.0" r="1.1"/><circle class="full" cx="466.0" cy="402.0" r="1.1"/><circle class="full" cx="484.0" cy="402.0" r="1.1"/><circle class="full" cx="196.0" cy="420.0" r="1.1"/><circle class="full" cx="214.0" cy="420.0" r="1.1"/><circle class="full" cx="232.0" cy="420.0" r="1.1"/><circle class="full" cx="250.0" cy="420.0" r="1.1"/><circle class="full" cx="268.0" cy="420.0" r="1.1"/><circle class="full" cx="286.0" cy="420.0" r="1.1"/><circle class="full" cx="304.0" cy="420.0" r="1.1"/><circle class="full" cx="322.0" cy="420.0" r="1.1"/><circle class="full" cx="340.0" cy="420.0" r="1.1"/><circle class="full" cx="358.0" cy="420.0" r="1.1"/><circle class="full" cx="376.0" cy="420.0" r="1.1"/><circle class="full" cx="394.0" cy="420.0" r="1.1"/><circle class="full" cx="412.0" cy="420.0" r="1.1"/><circle class="full" cx="430.0" cy="420.0" r="1.1"/><circle class="full" cx="448.0" cy="420.0" r="1.1"/><circle class="full" cx="466.0" cy="420.0" r="1.1"/><circle class="full" cx="484.0" cy="420.0" r="1.1"/><circle class="full" cx="196.0" cy="438.0" r="1.1"/><circle class="full" cx="214.0" cy="438.0" r="1.1"/><circle class="full" cx="232.0" cy="438.0" r="1.1"/><circle class="full" cx="250.0" cy="438.0" r="1.1"/><circle class="full" cx="268.0" cy="438.0" r="1.1"/><circle class="full" cx="286.0" cy="438.0" r="1.1"/><circle class="full" cx="304.0" cy="438.0" r="1.1"/><circle class="full" cx="322.0" cy="438.0" r="1.1"/><circle class="full" cx="340.0" cy="438.0" r="1.1"/><circle class="full" cx="358.0" cy="438.0" r="1.1"/><circle class="full" cx="376.0" cy="438.0" r="1.1"/><circle class="full" cx="394.0" cy="438.0" r="1.1"/><circle class="full" cx="412.0" cy="438.0" r="1.1"/><circle class="full" cx="430.0" cy="438.0" r="1.1"/><circle class="full" cx="448.0" cy="438.0" r="1.1"/><circle class="full" cx="466.0" cy="438.0" r="1.1"/><circle class="full" cx="484.0" cy="438.0" r="1.1"/><circle class="full" cx="196.0" cy="456.0" r="1.1"/><circle class="full" cx="214.0" cy="456.0" r="1.1"/><circle class="full" cx="232.0" cy="456.0" r="1.1"/><circle class="full" cx="250.0" cy="456.0" r="1.1"/><circle class="full" cx="268.0" cy="456.0" r="1.1"/><circle class="full" cx="286.0" cy="456.0" r="1.1"/><circle class="full" cx="304.0" cy="456.0" r="1.1"/><circle class="full" cx="322.0" cy="456.0" r="1.1"/><circle class="full" cx="340.0" cy="456.0" r="1.1"/><circle class="full" cx="358.0" cy="456.0" r="1.1"/><circle class="full" cx="376.0" cy="456.0" r="1.1"/><circle class="full" cx="394.0" cy="456.0" r="1.1"/><circle class="full" cx="412.0" cy="456.0" r="1.1"/><circle class="full" cx="430.0" cy="456.0" r="1.1"/><circle class="full" cx="448.0" cy="456.0" r="1.1"/><circle class="full" cx="466.0" cy="456.0" r="1.1"/><circle class="full" cx="484.0" cy="456.0" r="1.1"/><circle class="full" cx="196.0" cy="474.0" r="1.1"/><circle class="full" cx="214.0" cy="474.0" r="1.1"/><circle class="full" cx="232.0" cy="474.0" r="1.1"/><circle class="full" cx="250.0" cy="474.0" r="1.1"/><circle class="full" cx="268.0" cy="474.0" r="1.1"/><circle class="full" cx="286.0" cy="474.0" r="1.1"/><circle class="full" cx="304.0" cy="474.0" r="1.1"/><circle class="full" cx="322.0" cy="474.0" r="1.1"/><circle class="full" cx="340.0" cy="474.0" r="1.1"/><circle class="full" cx="358.0" cy="474.0" r="1.1"/><circle class="full" cx="376.0" cy="474.0" r="1.1"/><circle class="full" cx="394.0" cy="474.0" r="1.1"/><circle class="full" cx="412.0" cy="474.0" r="1.1"/><circle class="full" cx="430.0" cy="474.0" r="1.1"/><circle class="full" cx="448.0" cy="474.0" r="1.1"/><circle class="full" cx="466.0" cy="474.0" r="1.1"/><circle class="full" cx="484.0" cy="474.0" r="1.1"/>
+<path d="M252 446C292 446 302 386 392 366"/>
+<circle cx="392" cy="366" r="11" style="fill:#000"/>
+<path class="drawn" d="M215 216C275 216 290 126 425 96"/>
+<polygon class="lit" points="425,96 425,116 430.6,110.8 434.5,119.8 438,118.3 434.2,109.5 441.9,109.5"/>
+<line class="faint" x1="90" y1="48" x2="180" y2="48"/><text x="84" y="52" text-anchor="end">Moitié relevée</text>
+<line class="faint" x1="90" y1="80" x2="192" y2="80"/><text x="84" y="84" text-anchor="end">Page web</text>
+<line class="faint" x1="90" y1="264" x2="136" y2="264"/><text x="84" y="268" text-anchor="end">Pli · 90°</text>
+<line class="faint" x1="90" y1="277" x2="180" y2="277"/><text x="84" y="281" text-anchor="end">Barre de Foldpad</text>
+<line class="faint" x1="90" y1="478" x2="180" y2="478"/><text x="84" y="482" text-anchor="end">Moitié à plat</text>
+<line class="faint" x1="446" y1="104" x2="544" y2="104"/><text x="550" y="108">Curseur</text>
+<line class="faint" x1="404" y1="366" x2="544" y2="366"/><text x="550" y="370">Doigt</text>
+</svg><figcaption class="mono dim">Fig. 2 — L'écran, vu de face. En bas, le chemin du doigt sur le pavé. En lavande, celui du curseur sur la page : le même, une fois et demie plus long. Cette vitesse se règle, de 1× à 3×.</figcaption></figure>
+<ol class="steps"><li><b>1</b><span>Le téléphone est plié à angle droit : une moitié à plat, l'autre debout.</span></li><li><b>2</b><span>La moitié à plat devient le pavé. Elle suit vos doigts, d'un à quatre à la fois.</span></li><li><b>3</b><span>Sur la moitié debout, le curseur clique, fait défiler et sélectionne.</span></li></ol>
+</div>
+</section>
+
+<section class="sec" id="gestures">
+<p class="num mono dim">03 — Les gestes</p>
+<div class="grid">
+<h2 class="o-title">Dix-huit gestes, <em>d'un à quatre doigts</em>.</h2>
+<ol class="o-list"><li><span class="mono dim">01</span><span class="o-name">Glisser</span><span class="o-cap">le curseur suit</span><span class="mono dim">1 doigt</span></li><li><span class="mono dim">02</span><button type="button" class="o-name" data-gesture="click" title="Voir ↑">Tap</button><span class="o-cap">clic</span><span class="mono dim">1 doigt</span></li><li><span class="mono dim">03</span><button type="button" class="o-name" data-gesture="double" title="Voir ↑">Double tap</button><span class="o-cap">double-clic ; sélectionne le mot</span><span class="mono dim">1 doigt</span></li><li><span class="mono dim">04</span><span class="o-name">Triple tap</span><span class="o-cap">sélectionne le paragraphe</span><span class="mono dim">1 doigt</span></li><li><span class="mono dim">05</span><span class="o-name">Tap, puis tap maintenu</span><span class="o-cap">glisser-déposer, sélection de texte</span><span class="mono dim">1 doigt</span></li><li><span class="mono dim">06</span><span class="o-name">Appui long</span><span class="o-cap">clic droit ; en glissant, glisser-déposer</span><span class="mono dim">1 doigt</span></li><li><span class="mono dim">07</span><button type="button" class="o-name" data-gesture="right" title="Voir ↑">Tap</button><span class="o-cap">clic droit</span><span class="mono dim">2 doigts</span></li><li><span class="mono dim">08</span><span class="o-name">Double tap</span><span class="o-cap">zoom rapide, de 1× à 1,6×</span><span class="mono dim">2 doigts</span></li><li><span class="mono dim">09</span><button type="button" class="o-name" data-gesture="scroll" title="Voir ↑">Glisser</button><span class="o-cap">défilement, avec élan</span><span class="mono dim">2 doigts</span></li><li><span class="mono dim">10</span><button type="button" class="o-name" data-gesture="zoom" title="Voir ↑">Pincer</button><span class="o-cap">zoom, de 0,5× à 3×</span><span class="mono dim">2 doigts</span></li><li><span class="mono dim">11</span><span class="o-name">Tourner</span><span class="o-cap">rotation, pour les pages qui la prévoient</span><span class="mono dim">2 doigts</span></li><li><span class="mono dim">12</span><span class="o-name">Balayer depuis un bord</span><span class="o-cap">page précédente ou suivante</span><span class="mono dim">2 doigts</span></li><li><span class="mono dim">13</span><span class="o-name">Tap</span><span class="o-cap">clic milieu</span><span class="mono dim">3 doigts</span></li><li><span class="mono dim">14</span><span class="o-name">Balayer de côté</span><span class="o-cap">page précédente ou suivante</span><span class="mono dim">3 doigts</span></li><li><span class="mono dim">15</span><span class="o-name">Balayer en hauteur</span><span class="o-cap">haut ou bas de la page</span><span class="mono dim">3 doigts</span></li><li><span class="mono dim">16</span><span class="o-name">Maintenir, puis glisser</span><span class="o-cap">glisser à trois doigts</span><span class="mono dim">3 doigts</span></li><li><span class="mono dim">17</span><span class="o-name">Tap</span><span class="o-cap">affiche ou masque le clavier</span><span class="mono dim">4 doigts</span></li><li><span class="mono dim">18</span><span class="o-name">Balayer vers le bas</span><span class="o-cap">masque le pavé</span><span class="mono dim">4 doigts</span></li></ol>
+</div>
+</section>
+
+<section class="sec" id="price">
+<p class="num mono dim">04 — Le prix</p>
+<div class="grid">
+<p class="big x-big">4,99 $, <em>une seule fois</em>. Tous les gestes, sans abonnement.</p>
+<div class="x-left"><span class="store mono">Bientôt sur l'App Store</span><p class="mono dim">4,99 $ · pour Safari, sur l'iPhone Duo</p></div>
+<ul class="x-list mono"><li>Foldpad : l'extension pour Safari et tous ses gestes</li><li>Pas d'abonnement, pas d'achat dans l'app</li><li>Pas de publicité, pas de compte</li><li>Prix des États-Unis ; il varie selon le pays</li></ul>
+</div>
+</section>
+
+<section class="sec" id="pages">
+<p class="num mono dim">05 — Vos pages</p>
+<div class="grid">
+<h2 class="big c-h">Rien ne sort de <em>l'appareil</em>.</h2>
+<p class="c-p">Foldpad travaille dans la page que vous regardez, sur votre appareil. Il n'envoie rien, n'enregistre pas vos gestes et ne collecte aucune donnée.</p>
+<p class="c-p mono"><a href="privacy/">Lire la page de confidentialité</a></p>
+</div>
+</section>
+
+<section class="sec" id="support">
+<p class="num mono dim">06 — Assistance</p>
+<div class="qa"><h3>Sur quels appareils et dans quels navigateurs ?</h3><p>Sur l'iPhone Duo, dans Safari. Foldpad est une extension pour Safari : elle ne s'installe pas dans Chrome, Firefox ou Edge. Sur un iPhone qui ne se plie pas, elle s'installe aussi et s'allume à la main, mais elle est pensée pour l'écran plié.</p></div><div class="qa"><h3>Comment activer l'extension ?</h3><p>Ouvrez Réglages › Apps › Safari › Extensions, allumez Foldpad et autorisez-le sur tous les sites web. Vous pouvez aussi passer par le bouton de page de Safari, près de l'adresse, puis « Gérer les extensions ».</p></div><div class="qa"><h3>Je plie le téléphone et le pavé n'apparaît pas.</h3><p>Dans Safari, touchez le bouton de page, puis Foldpad, puis « Activer le pavé ». Pour qu'il apparaisse tout seul au pliage, Safari doit signaler le pli aux pages : dans Réglages › Apps › Safari › Avancé › Feature Flags, allumez « Device Posture API » et « Viewport Segments API ».</p></div><div class="qa"><h3>Le curseur va trop vite, ou trop lentement.</h3><p>Touchez le bouton « 1.5× » dans la barre du pavé : la vitesse passe à 2×, 3×, puis 1×.</p></div><div class="qa"><h3>Comment écrire dans un champ ?</h3><p>Amenez le curseur sur le champ et tapez une fois. Le bouton clavier de la barre, ou un tap à quatre doigts, affiche et masque le clavier.</p></div><div class="qa"><h3>Un bouton ou un menu ne réagit pas.</h3><p>Foldpad envoie à la page les signaux d'une souris. Quelques éléments dessinés par le système, comme certaines listes déroulantes ou les commandes d'une vidéo, n'y répondent pas. Touchez-les directement sur la moitié du haut : elle reste tactile.</p></div><div class="qa"><h3>Comment savoir quel geste a été reconnu ?</h3><p>Une étiquette s'affiche en haut du pavé à chaque geste : « Clic », « Défilement », « Zoom 1.6× »… La liste des gestes est <a href="./#gestures">plus haut sur cette page</a>.</p></div><div class="qa"><h3>Comment masquer le pavé ?</h3><p>Touchez la croix de la barre, ou balayez vers le bas avec quatre doigts. Si le pavé s'est allumé tout seul au pliage, il disparaît quand vous dépliez le téléphone.</p></div><div class="qa"><h3>Comment retrouver mon achat ?</h3><p>Foldpad s'achète une fois sur l'App Store. Pour le réinstaller sans payer de nouveau, téléchargez-le avec le même compte Apple.</p></div>
+<p class="contact mono dim">Une question, un problème ? Écrivez-nous : <a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></p>
+</section>
+</main>
+<noscript><style>.stage canvas,.stage .read,.stage .index,.stage .note .on,.stage .fig .mouse,.stage .fig .touch{display:none}.stage .still{display:block}.stage .note .flat,.stage .fig .flat{display:inline}</style></noscript>
+<script nomodule>document.getElementById('demo').classList.add('flat')</script>
+<script type="module">
+const demo = document.getElementById('demo'), words = demo.dataset;
+(async () => {
+  try {
+    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL 2');
+    const { createDemo } = await import('../assets/demo.js');
+    const wide = matchMedia('(min-width: 760px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const read = document.getElementById('read'), speed = document.getElementById('speed');
+    const picks = [...document.querySelectorAll('[data-gesture]')];
+    let shown = '';
+    const scene = createDemo(document.getElementById('scene'), {
+      page: {"url":"carnet.example","brand":"Le Carnet","nav":["Cartes","Récits","Archives"],"kicker":"Récit · 12 min","title":["Traverser les Alpes","par les petits cols"],"para":["Entre",{"link":"p0","s":"Briançon"},"et la vallée de la Clarée, la route quitte le fond de vallée et grimpe par des lacets que les cartes signalent à peine. On y croise plus de",{"link":"p1","s":"marmottes"},"que de voitures."],"pick":"lacets","save":"Enregistrer l'article","saved":"Article enregistré","share":"Partager","caption":"La montée, côté sud","more":"À lire aussi","rows":["Le tour du Queyras en six jours","Dormir au refuge, mode d'emploi","Quand la neige ferme les cols"],"para2":["Le col se passe à pied en juillet, quand les derniers névés ont fondu. Comptez une journée entière, et partez tôt : l'orage arrive souvent avant le goûter."],"foot":"Le Carnet · page d'exemple"},
+      hints: {"click":"Clic","doubleClick":"Double-clic","rightClick":"Clic droit","scroll":"Défilement","zoom":"Zoom"},
+      // Où le téléphone doit tenir dans l'image : à droite du titre sur un grand écran, toute la largeur sur un petit.
+      region: () => wide.matches ? [0.41, 0.075, 0.985, 0.845] : [0.03, 0.06, 0.97, 0.86],
+      onCursor(x, y) {
+        const text = words.read.replace('%x', String(x).padStart(3, '0')).replace('%y', String(y).padStart(3, '0'));
+        if (text !== shown) read.textContent = shown = text;
+      },
+      // Le geste en train d'être joué est souligné dans la liste.
+      onGesture(name) { picks.forEach(pick => { if (pick.closest('#demo')) pick.setAttribute('aria-pressed', String(pick.dataset.gesture === name)); }); },
+    });
+    window.foldpadDemo = scene;
+    picks.forEach(pick => pick.addEventListener('click', () => {
+      scene.play(pick.dataset.gesture);
+      if (!pick.closest('#demo')) document.documentElement.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+    }));
+    speed.addEventListener('click', () => { speed.querySelector('span').textContent = String(scene.nextSpeed()).replace('.', words.decimal) + '×'; });
+    scene.start();
+    demo.classList.add('on');
+  } catch (error) {
+    demo.classList.add('flat');
+  }
+})();
+</script>
+<footer class="colophon mono">
+<p><span>Foldpad</span><span>© 2026</span></p><p><span>Extension pour Safari</span><span>iPhone et Safari sont des marques d'Apple Inc.</span></p><p><span>Caractères : Instrument Serif, Instrument Sans, JetBrains Mono (OFL)</span><span>3D : three.js (MIT)</span></p>
+<p><span><a class="mono-link" href="./#support">Assistance</a></span><span><a class="mono-link" href="./privacy/">Confidentialité</a></span><span><a class="mono-link" href="../en/" lang="en">English</a></span><span><a href="mailto:hfreecsapple@gmail.com">hfreecsapple@gmail.com</a></span></p>
+</footer>
+</body>
+</html>
