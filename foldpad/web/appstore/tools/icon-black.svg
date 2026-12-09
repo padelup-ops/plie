@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- Foldpad: the page above the fold, with its cursor; the pad below, a sheet of dots lit under the finger. -->
+<rect width="1024" height="1024" fill="#0C0C0D"/>
+<rect width="1024" height="512" fill="#ECE8DF"/>
+<path d="M419.2 109.2 L419.2 384.4 L496.6 312.2 L549.9 436.0 L598.1 415.4 L546.5 295.0 L651.4 295.0 Z" fill="#0C0C0D" stroke="#0C0C0D" stroke-width="16" stroke-linejoin="round"/>
+<circle cx="112" cy="608" r="7.0" fill="#ECE8DF" fill-opacity="0.30"/>
+<circle cx="192" cy="608" r="7.2" fill="#ECE8DF" fill-opacity="0.31"/>
+<circle cx="272" cy="608" r="7.9" fill="#ECE8DF" fill-opacity="0.34"/>
+<circle cx="352" cy="608" r="9.9" fill="#ECE8DF" fill-opacity="0.44"/>
+<circle cx="432" cy="608" r="13.1" fill="#ECE8DF" fill-opacity="0.59"/>
+<circle cx="512" cy="608" r="15.9" fill="#ECE8DF" fill-opacity="0.72"/>
+<circle cx="592" cy="608" r="15.9" fill="#ECE8DF" fill-opacity="0.72"/>
+<circle cx="672" cy="608" r="13.1" fill="#ECE8DF" fill-opacity="0.59"/>
+<circle cx="752" cy="608" r="9.9" fill="#ECE8DF" fill-opacity="0.44"/>
+<circle cx="832" cy="608" r="7.9" fill="#ECE8DF" fill-opacity="0.34"/>
+<circle cx="912" cy="608" r="7.2" fill="#ECE8DF" fill-opacity="0.31"/>
+<circle cx="112" cy="688" r="7.1" fill="#ECE8DF" fill-opacity="0.30"/>
+<circle cx="192" cy="688" r="7.4" fill="#ECE8DF" fill-opacity="0.32"/>
+<circle cx="272" cy="688" r="8.6" fill="#ECE8DF" fill-opacity="0.38"/>
+<circle cx="352" cy="688" r="12.1" fill="#ECE8DF" fill-opacity="0.54"/>
+<circle cx="432" cy="688" r="17.8" fill="#ECE8DF" fill-opacity="0.81"/>
+<circle cx="512" cy="688" r="22.8" fill="#ECE8DF" fill-opacity="1.00"/>
+<circle cx="592" cy="688" r="22.8" fill="#ECE8DF" fill-opacity="1.00"/>
+<circle cx="672" cy="688" r="17.8" fill="#ECE8DF" fill-opacity="0.81"/>
+<circle cx="752" cy="688" r="12.1" fill="#ECE8DF" fill-opacity="0.54"/>
+<circle cx="832" cy="688" r="8.6" fill="#ECE8DF" fill-opacity="0.38"/>
+<circle cx="912" cy="688" r="7.4" fill="#ECE8DF" fill-opacity="0.32"/>
+<circle cx="112" cy="768" r="7.1" fill="#ECE8DF" fill-opacity="0.30"/>
+<circle cx="192" cy="768" r="7.4" fill="#ECE8DF" fill-opacity="0.32"/>
+<circle cx="272" cy="768" r="9.0" fill="#ECE8DF" fill-opacity="0.39"/>
+<circle cx="352" cy="768" r="13.1" fill="#ECE8DF" fill-opacity="0.59"/>
+<circle cx="432" cy="768" r="20.1" fill="#ECE8DF" fill-opacity="0.92"/>
+<circle cx="512" cy="768" r="26.1" fill="#ECE8DF" fill-opacity="1.00"/>
+<circle cx="592" cy="768" r="26.1" fill="#ECE8DF" fill-opacity="1.00"/>
+<circle cx="672" cy="768" r="20.1" fill="#ECE8DF" fill-opacity="0.92"/>
+<circle cx="752" cy="768" r="13.1" fill="#ECE8DF" fill-opacity="0.59"/>
+<circle cx="832" cy="768" r="9.0" fill="#ECE8DF" fill-opacity="0.39"/>
+<circle cx="912" cy="768" r="7.4" fill="#ECE8DF" fill-opacity="0.32"/>
+<circle cx="112" cy="848" r="7.1" fill="#ECE8DF" fill-opacity="0.30"/>
+<circle cx="192" cy="848" r="7.4" fill="#ECE8DF" fill-opacity="0.32"/>
+<circle cx="272" cy="848" r="8.6" fill="#ECE8DF" fill-opacity="0.38"/>
+<circle cx="352" cy="848" r="12.1" fill="#ECE8DF" fill-opacity="0.54"/>
+<circle cx="432" cy="848" r="17.8" fill="#ECE8DF" fill-opacity="0.81"/>
+<circle cx="512" cy="848" r="22.8" fill="#ECE8DF" fill-opacity="1.00"/>
+<circle cx="592" cy="848" r="22.8" fill="#ECE8DF" fill-opacity="1.00"/>
+<circle cx="672" cy="848" r="17.8" fill="#ECE8DF" fill-opacity="0.81"/>
+<circle cx="752" cy="848" r="12.1" fill="#ECE8DF" fill-opacity="0.54"/>
+<circle cx="832" cy="848" r="8.6" fill="#ECE8DF" fill-opacity="0.38"/>
+<circle cx="912" cy="848" r="7.4" fill="#ECE8DF" fill-opacity="0.32"/>
+<circle cx="112" cy="928" r="7.0" fill="#ECE8DF" fill-opacity="0.30"/>
+<circle cx="192" cy="928" r="7.2" fill="#ECE8DF" fill-opacity="0.31"/>
+<circle cx="272" cy="928" r="7.9" fill="#ECE8DF" fill-opacity="0.34"/>
+<circle cx="352" cy="928" r="9.9" fill="#ECE8DF" fill-opacity="0.44"/>
+<circle cx="432" cy="928" r="13.1" fill="#ECE8DF" fill-opacity="0.59"/>
+<circle cx="512" cy="928" r="15.9" fill="#ECE8DF" fill-opacity="0.72"/>
+<circle cx="592" cy="928" r="15.9" fill="#ECE8DF" fill-opacity="0.72"/>
+<circle cx="672" cy="928" r="13.1" fill="#ECE8DF" fill-opacity="0.59"/>
+<circle cx="752" cy="928" r="9.9" fill="#ECE8DF" fill-opacity="0.44"/>
+<circle cx="832" cy="928" r="7.9" fill="#ECE8DF" fill-opacity="0.34"/>
+<circle cx="912" cy="928" r="7.2" fill="#ECE8DF" fill-opacity="0.31"/>
+</svg>
