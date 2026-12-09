@@ -201,7 +201,7 @@ class Kit(val assets: AssetManager) {
 }
 
 /** La force de la lumière sur les objets (un choix d'aspect, réglé à l'œil sur les captures iOS ; rien de mesuré). */
-private const val EXPOSURE = 1.7f
+private const val EXPOSURE = 2.2f
 /** L'éclat du liseré d'atmosphère. */
 private const val RIM_POWER = 0.5f
 

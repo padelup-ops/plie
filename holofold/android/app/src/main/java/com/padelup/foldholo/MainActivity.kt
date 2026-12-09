@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
         private const val METRES_PER_INCH = 0.0254f
         /** Au-delà, le visage est perdu et l'œil revient à sa place de repos. */
         private const val LOST_AFTER_NS = 600_000_000L
+        private const val GREETING_DELAY = 1_000L
+        private const val GREETING_SHOWN = 8_000L
     }
 
     private lateinit var surface: GLSurfaceView
@@ -219,18 +221,33 @@ class MainActivity : ComponentActivity() {
         if (!renderer.summon(on)) return
         if (wish) {
             sounds.play("holo-fete", 0.9f, exclusive = true)
-            greeting.animate().cancel()
+            // Le minutage ne dépend pas des animations : quand elles sont coupées (réglage
+            // d'accessibilité), un fondu dure zéro seconde et ses délais aussi.
+            hideGreeting()
             greeting.alpha = 0f
-            greeting.visibility = android.view.View.VISIBLE
-            greeting.animate().alpha(1f).setStartDelay(1000).setDuration(900).withEndAction {
-                greeting.animate().alpha(0f).setStartDelay(7100).setDuration(600)
-                    .withEndAction { greeting.visibility = android.view.View.GONE }
-            }
+            greeting.postDelayed(showGreeting, GREETING_DELAY)
+            greeting.postDelayed(fadeGreeting, GREETING_DELAY + GREETING_SHOWN)
         } else {
             sounds.play(if (on) "holo-rise" else "holo-fall", if (on) 1f else 0.8f, exclusive = true)
-            if (!on) greeting.visibility = android.view.View.GONE
+            if (!on) hideGreeting()
         }
         updateHint()
+    }
+
+    private val showGreeting = Runnable {
+        greeting.visibility = android.view.View.VISIBLE
+        greeting.animate().alpha(1f).setDuration(900)
+    }
+
+    private val fadeGreeting = Runnable {
+        greeting.animate().alpha(0f).setDuration(600).withEndAction { greeting.visibility = android.view.View.GONE }
+    }
+
+    private fun hideGreeting() {
+        greeting.removeCallbacks(showGreeting)
+        greeting.removeCallbacks(fadeGreeting)
+        greeting.animate().cancel()
+        greeting.visibility = android.view.View.GONE
     }
 
     /** Les vœux, en haut de l'écran : « Joyeuses fêtes de fin d'année ! ». */

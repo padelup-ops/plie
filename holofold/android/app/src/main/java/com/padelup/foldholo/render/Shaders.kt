@@ -155,7 +155,7 @@ object Shaders {
             vec3 albedo = pow(uColour, vec3(2.2));
             float light = 0.45 * lit(n, uLight) + uLamps * (lit(n, uLampFront) + 0.7 * lit(n, uLampBack));
             vec3 linear = albedo * light * uExposure + albedo * uGlowShare;
-            colour = vec4(revealed(pow(linear, vec3(1.0 / 2.2))), 1.0);
+            colour = vec4(revealed(pow(vec3(1.0) - exp(-linear), vec3(1.0 / 2.2))), 1.0);
         }
     """
 
@@ -181,7 +181,8 @@ object Shaders {
             vec3 albedo = uUseMap > 0.5 ? texture(uMap, vUv).rgb : uColour;
             // L'éclairage se calcule en lumière linéaire, puis revient en sRGB, comme dans SceneKit.
             vec3 linear = pow(albedo, vec3(2.2)) * (uAmbient + (1.0 - uAmbient) * lambert) * uExposure;
-            colour = vec4(revealed(pow(linear, vec3(1.0 / 2.2)) + uGlow), 1.0);
+            // Les hautes lumières sont comprimées en douceur au lieu de brûler (une planète claire sous le projecteur).
+            colour = vec4(revealed(pow(vec3(1.0) - exp(-linear), vec3(1.0 / 2.2)) + uGlow), 1.0);
         }
     """
 

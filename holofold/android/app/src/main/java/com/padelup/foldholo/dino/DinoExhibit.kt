@@ -72,7 +72,7 @@ class DinoExhibit private constructor(
         program.set("uPresence", d.presence)
         program.set("uLight", d.light)
         program.set("uEye", d.eye)
-        program.set("uExposure", 1.7f)
+        program.set("uExposure", 2.2f)
         program.set("uLamps", kind.light)
         program.set("uGlowShare", kind.glow)
         // Les deux lampes de l'animal, haut placées, loin devant et loin derrière lui ; elles tournent avec lui.
