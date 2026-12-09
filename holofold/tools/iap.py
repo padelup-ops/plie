@@ -145,7 +145,8 @@ for prod in PRODUCTS:
     # Capture pour la vérification d'Apple (la carte Fold Holo Pro)
     if os.path.exists(SCREENSHOT):
         shot = call("GET", f"/v2/inAppPurchases/{iap_id}/appStoreReviewScreenshot")
-        state = (shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState", {}).get("state")
+        state = ((shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {}).get("state")
+        print("       capture en place :", json.dumps((shot.get("data") or {}).get("attributes") or shot, ensure_ascii=False)[:700])
         if state in ("COMPLETE", "UPLOAD_COMPLETE"):
             print("ok     capture déjà envoyée")
         else:
@@ -166,8 +167,21 @@ for prod in PRODUCTS:
                     "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}}))
     else:
         print("       pas de capture pour la vérification :", SCREENSHOT)
-    time.sleep(2)
-    a = call("GET", f"/v2/inAppPurchases/{iap_id}").get("data", {}).get("attributes", {})
+    # Diagnostic : ce qu'Apple dit de la capture, des textes et de l'achat lui-même (rien n'est modifié ici).
+    for _ in range(9):
+        time.sleep(10)
+        shot = call("GET", f"/v2/inAppPurchases/{iap_id}/appStoreReviewScreenshot")
+        delivery = ((shot.get("data") or {}).get("attributes", {}).get("assetDeliveryState") or {})
+        if delivery.get("state") in ("COMPLETE", "FAILED"):
+            break
+    print("       capture relue :", json.dumps((shot.get("data") or {}).get("attributes") or shot, ensure_ascii=False)[:700])
+    states = {}
+    for loc in get_all(f"/v2/inAppPurchases/{iap_id}/inAppPurchaseLocalizations?limit=200"):
+        states.setdefault(loc["attributes"].get("state"), []).append(loc["attributes"].get("locale"))
+    print("       textes par état :", json.dumps(states, ensure_ascii=False))
+    full = call("GET", f"/v2/inAppPurchases/{iap_id}").get("data", {})
+    print("       achat relu :", json.dumps(full.get("attributes"), ensure_ascii=False)[:900])
+    a = full.get("attributes", {})
     print("achat", a.get("productId"), "|", a.get("name"), "| état", a.get("state"))
     for territory in (BASE, "FRA"):
         read = call("GET", f"/v1/inAppPurchasePriceSchedules/{iap_id}/manualPrices?include=inAppPurchasePricePoint&filter[territory]={territory}")
