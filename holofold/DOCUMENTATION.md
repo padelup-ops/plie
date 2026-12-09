@@ -1002,18 +1002,20 @@ et la distance dépend de la place de l'objectif que l'app retient (§ 15).
   « Joyeuses fêtes de fin d'année ! ») s'affichent sur la moitié relevée, au-dessus du sapin, pendant neuf
   secondes ; les commandes reviennent ensuite. Le sapin devient l'objet choisi ; on en change par la pastille de
   la barre.
-- **Pas vu d'ici avant l'envoi.** À la demande de l'auteur de l'app, cet ajout est parti à Apple compilé mais sans
-  attendre de capture sur le simulateur : les proportions du sapin, l'éclat des lampes et la place des vœux
-  restent à regarder sur les captures `coin-sapin` et `coin-sapin-attente` et sur l'appareil. Arguments de mise au
-  point : `-festive 1` rejoue la surprise hors saison, `-shot festive -festive 1` montre le sapin et ses vœux.
+- **Vu sur les captures du build envoyé (build 26).** `coin-sapin-attente` : l'anneau seul et « Touchez pour
+  ouvrir votre surprise » ; `coin-sapin` : le sapin, ses lampes, l'étoile, les cadeaux, les flocons et les vœux en
+  haut de la zone du mur. Le tapis de neige sort très blanc. Le carillon, l'enchaînement au toucher et le retrait
+  des vœux au bout de neuf secondes n'ont été vus sur aucun appareil. Arguments de mise au point : `-festive 1`
+  rejoue la surprise hors saison, `-shot festive -festive 1` montre le sapin et ses vœux.
 
 ### Ce qui a été vérifié de cette interface, et ce qui ne l'a pas été
 
-Vérifié sur la CI (simulateur iPhone Duo, charnière à 87°), sur le premier build de cette interface (build 23) :
+Vérifié sur la CI (simulateur iPhone Duo, charnière à 87°), sur le build 23 (première version de cette interface)
+puis sur le build 26 (celui envoyé à Apple) :
 
-- **Les tests.** 130 des 131 tests passaient ; le dernier se trompait lui-même (il lisait la boîte englobante d'un
-  nœud caché, qui est vide) et a été corrigé. Les tests du sol qui sort du noir et des deux sons ont été ajoutés
-  ensuite : leur passage est à lire dans `tests.txt` du dernier lancement du workflow de captures.
+- **Les tests.** Les 131 tests passent sur le build 26, dont ceux du sol qui sort du noir, des sons et de la
+  saison des fêtes. Sur le build 23, un test se trompait lui-même (il lisait la boîte englobante d'un nœud caché,
+  qui est vide) ; il a été corrigé.
 - **Les captures.** `coin-attente` : l'anneau seul et la ligne « Touchez pour faire apparaître : Terre » avec la
   jauge (« 87° ») ; `coin-apparition` (`-summon 0.55`) : les faisceaux debout sur l'anneau, la Terre coupée à
   mi-hauteur avec sa tranche lumineuse, donc le modificateur de shader s'exécute et la texture des faisceaux est
@@ -1021,7 +1023,8 @@ Vérifié sur la CI (simulateur iPhone Duo, charnière à 87°), sur le premier 
   légende, la barre en trois morceaux, les tiroirs.
 - **Le pli.** Sur ces captures, relevées rangée par rangée autour du pli : l'objet passe d'une moitié à l'autre sans
   rangée sombre, et rien d'autre que le décor n'y est dessiné. Le trait signalé sur l'appareil ne vient donc pas
-  d'une jointure entre les deux vues.
+  d'une jointure entre les deux vues. Sur les captures du build 26, le sol est noir au pied du mur et prend son
+  gris plus bas : il n'y a plus d'arête claire sur le pli.
 
 Pas vérifié : tout ce qui demande l'appareil. Le toucher (appeler, renvoyer, glisser, pincer), les sons (écoutés
 par personne d'ici ; leur durée, leur niveau et leur spectre ont été mesurés), la justesse des plages du guide de
