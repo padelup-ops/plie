@@ -59,7 +59,8 @@ jobs:
       CATEGORIES: UTILITIES,PRODUCTIVITY
       # Payante, un seul achat, sans achat intégré ni publicité.
       APP_PRICE: "4.99"
-      ASSETS_DIR: ${{ inputs.videos == '0' && 'none' || 'foldpad/store/creative' }}
+      # (On a push there are no inputs: an empty input compares equal to '0' in these expressions, hence the event test.)
+      ASSETS_DIR: ${{ github.event_name == 'workflow_dispatch' && inputs.videos == '0' && 'none' || 'foldpad/store/creative' }}
       RELEASE_BUILD: ${{ inputs.build }}
       SUBMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.submit || '0' }}
       WITHDRAW: ${{ github.event_name == 'workflow_dispatch' && inputs.withdraw || '0' }}
