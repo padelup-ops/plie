@@ -18,6 +18,7 @@ adb shell settings put global animator_duration_scale 0
 adb shell input keyevent 82 || true
 
 adb install -r "$APK"
+adb shell pm grant com.padelup.foldholo android.permission.CAMERA || true
 adb logcat -c
 
 shoot() { # nom

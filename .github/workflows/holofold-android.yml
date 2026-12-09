@@ -44,10 +44,13 @@ jobs:
       - name: Émulateur pliable
         run: |
           SDK=$ANDROID_HOME
+          export ANDROID_AVD_HOME=$HOME/avd
+          mkdir -p "$ANDROID_AVD_HOME"
           IMG="system-images;android-34;google_apis;x86_64"
           yes | $SDK/cmdline-tools/latest/bin/sdkmanager --install emulator platform-tools "$IMG" > /dev/null
           echo no | $SDK/cmdline-tools/latest/bin/avdmanager create avd -n flip -k "$IMG" -d "6.7in Foldable" --force
-          CFG=$HOME/.android/avd/flip.avd/config.ini
+          $SDK/cmdline-tools/latest/bin/avdmanager list avd
+          CFG=$ANDROID_AVD_HOME/flip.avd/config.ini
           # La charnière de l'émulateur : un seul pli, horizontal, au milieu de l'écran (1080 × 2636).
           cat >> "$CFG" <<'CFG'
           hw.sensor.hinge=yes

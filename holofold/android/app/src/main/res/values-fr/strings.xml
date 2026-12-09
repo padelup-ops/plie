@@ -6,4 +6,10 @@
     <string name="size_announced">%1$s × %2$s + %3$s cm (densité annoncée par le système, non vérifiée)</string>
     <string name="eye_rest">œil au repos (aucun visage suivi)</string>
     <string name="status_line">%1$s · %2$s · %3$s</string>
+    <string name="camera_refused">caméra non autorisée : œil au repos</string>
+    <string name="optics_missing">la caméra n\'annonce pas son optique : œil au repos</string>
+    <string name="no_face">aucun visage vu : œil au repos</string>
+    <string name="face_tracked">visage suivi à ~%1$d cm (estimé : écart des yeux supposé %2$d mm) · %3$d im/s mesurées</string>
+    <string name="mount_supposed">place de la caméra supposée (aucune encoche déclarée)</string>
+    <string name="frame_rate">%1$d images/s mesurées</string>
 </resources>

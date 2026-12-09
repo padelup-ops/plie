@@ -7,4 +7,10 @@
     <string name="size_announced">%1$s × %2$s + %3$s cm (density reported by the system, not verified)</string>
     <string name="eye_rest">eye at rest position (no face tracked)</string>
     <string name="status_line">%1$s · %2$s · %3$s</string>
+    <string name="camera_refused">camera not allowed: eye at rest position</string>
+    <string name="optics_missing">the camera does not report its optics: eye at rest position</string>
+    <string name="no_face">no face seen: eye at rest position</string>
+    <string name="face_tracked">face tracked at ~%1$d cm (estimated: eye spacing assumed %2$d mm) · %3$d frames/s measured</string>
+    <string name="mount_supposed">camera position assumed (no cutout reported)</string>
+    <string name="frame_rate">%1$d images/s measured</string>
 </resources>

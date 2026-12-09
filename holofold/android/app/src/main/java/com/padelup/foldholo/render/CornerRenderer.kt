@@ -13,6 +13,7 @@ import com.padelup.foldholo.geometry.PixelRect
 import com.padelup.foldholo.geometry.ProjectionMatrixBuilder
 import com.padelup.foldholo.geometry.Rig
 import com.padelup.foldholo.geometry.Vec3
+import com.padelup.foldholo.tracking.ease
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
@@ -33,12 +34,17 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
         /** En pixels depuis le haut de la zone de dessin : fin du mur, début du sol. */
         val wallBottom: Int,
         val floorTop: Int,
-        /** L'œil dans le monde ; `null` : l'œil de repos. */
-        val eye: Vec3?,
         val zoom: Float = 1f,
     )
 
     @Volatile var frame: Frame? = null
+
+    /** L'œil suivi, dans le monde ; `null` : aucun visage, l'œil revient doucement à sa place de repos. */
+    @Volatile var trackedEye: Vec3? = null
+
+    /** L'œil réellement utilisé pour la dernière image. */
+    @Volatile var shownEye: Vec3? = null
+        private set
 
     /** L'écart moyen entre deux images dessinées, en millisecondes, mesuré ici (moyenne glissante). 0 : pas encore mesuré. */
     @Volatile var frameInterval: Float = 0f
@@ -81,6 +87,7 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
 
     override fun onDrawFrame(gl: GL10?) {
         val now = System.nanoTime()
+        val dt = if (lastFrameAt == 0L) 0f else (now - lastFrameAt) / 1e9f
         if (lastFrameAt != 0L) {
             val ms = (now - lastFrameAt) / 1e6f
             frameInterval = if (frameInterval == 0f) ms else frameInterval * 0.95f + ms * 0.05f
@@ -94,7 +101,10 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
         if (!f.layout.corner) return
         build(f)
         val p = plan ?: return
-        val eye = f.eye ?: p.restEye
+        val target = trackedEye ?: p.restEye
+        val before = shownEye
+        val eye = if (before == null || trackedEye != null) target else ease(before, target, dt)
+        shownEye = eye
         val rig = Rig.corner(f.layout.width, f.layout.floorDepth, f.layout.wallHeight, f.layout.lift)
         val (wallPx, floorPx) = FoldSplit.viewports(width, height, f.wallBottom, f.floorTop)
         val t = (SystemClock.elapsedRealtime() - start) / 1000f
