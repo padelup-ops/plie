@@ -948,7 +948,8 @@ if SUBMIT:
                 step("ancienne vidéo d'en-tête retirée de la demande", call("DELETE", f"/v1/reviewSubmissionItems/{it['id']}"))
     for v_ in ([] if os.environ.get("ASSETS_DIR") == "none" else call("GET", f"/v1/appAssetLibraries/{app_id}/videos?limit=50").get("data", [])):
         st = str(v_["attributes"].get("state") or "")
-        if "APPROVED" in st or "REVIEW" in st or "REJECTED" in st:
+        # Déjà vérifiée, en cours ou refusée : pas dans cette demande (READY_FOR_REVIEW, elle, y va).
+        if "APPROVED" in st or st in ("WAITING_FOR_REVIEW", "IN_REVIEW") or "REJECTED" in st:
             continue
         step(f"vidéo d'en-tête {v_['attributes'].get('referenceName')} ajoutée à la demande", call("POST", "/v1/reviewSubmissionItems", {"data": {
              "type": "reviewSubmissionItems", "relationships": {
@@ -964,10 +965,17 @@ if SUBMIT:
         for it in items.get("data", []) if isinstance(items, dict) else []:
             rels = {k: (v.get("data") or {}).get("type") for k, v in (it.get("relationships") or {}).items() if isinstance(v, dict) and v.get("data")}
             print("       élément", it["id"], it["attributes"].get("state"), rels or "(relations non renvoyées)")
+            for rel in ("appStoreVersion", "appAssetLibraryVideo", "appCustomProductPageVersion", "appEvent", "appStoreVersionExperiment"):
+                rr = call("GET", f"/v1/reviewSubmissionItems/{it['id']}/relationships/{rel}")
+                if isinstance(rr, dict) and rr.get("data"):
+                    print("         ->", rel, rr["data"].get("type"), rr["data"].get("id"))
         if isinstance(items, dict) and "error" in items:
             print("       éléments illisibles :", str(items.get("detail"))[:400])
         for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
-            print("       achat", x["attributes"].get("productId"), x["attributes"].get("state"))
+            print("       achat", x["attributes"].get("productId"), x["attributes"].get("state"), "id", x["id"])
+        for v_ in call("GET", f"/v1/appAssetLibraries/{app_id}/videos?limit=50").get("data", []):
+            print("       vidéo", v_["id"], v_["attributes"].get("referenceName"), v_["attributes"].get("state"))
+        print("       version", vid)
         print("état de la version :", v.get("appStoreState"))
         print("\nBROUILLON PRÊT" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
         sys.exit(1 if problems else 0)
