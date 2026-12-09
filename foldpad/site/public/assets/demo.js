@@ -664,16 +664,17 @@ export function createDemo(canvas, options = {}) {
     const pts = fingers(e);
     if (!padTouch && !(pts.length === e.touches.length && pts.every(p => p.inside))) return;
     if (!padTouch) { padTouch = true; stop(); goal.turn = view.turn; goal.rise = view.rise; held = false; from = null; }
-    e.preventDefault(); lastInput = lastTouch = performance.now(); feed(pts.map(inPad), performance.now()); refresh();
+    e.preventDefault(); lastInput = lastTouch = performance.now(); feed(pts.map(inPad), e.timeStamp); refresh();
   }, { passive: false });
   canvas.addEventListener('touchmove', e => {
     if (!padTouch) return;
-    e.preventDefault(); lastInput = lastTouch = performance.now(); feed(fingers(e).map(inPad), performance.now()); refresh();
+    e.preventDefault(); lastInput = lastTouch = performance.now(); feed(fingers(e).map(inPad), e.timeStamp); refresh();
   }, { passive: false });
   const lift = e => {
     if (!padTouch) return;
-    e.preventDefault(); const now = performance.now(); lastInput = lastTouch = now;
-    feed(fingers(e).map(inPad), now); if (!e.touches.length) padTouch = false;
+    // L'heure du toucher, pas celle où la page le traite : un tap reste un tap même si l'image a pris du retard.
+    e.preventDefault(); lastInput = lastTouch = performance.now();
+    feed(fingers(e).map(inPad), e.timeStamp); if (!e.touches.length) padTouch = false;
     refresh();
   };
   canvas.addEventListener('touchend', lift, { passive: false }); canvas.addEventListener('touchcancel', lift, { passive: false });

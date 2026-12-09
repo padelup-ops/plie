@@ -27,7 +27,7 @@ const T = {
     index: [['click', 'Clic'], ['double', 'Double-clic'], ['right', 'Clic droit'], ['scroll', 'Défilement'], ['zoom', 'Zoom']],
     noteOn: 'Simulation. Sur l\'iPhone Duo, vous posez les doigts sur la moitié à plat ; ici, la souris fait le doigt. Sans vous, les gestes se jouent tout seuls.',
     noteFlat: 'Image de synthèse. La démonstration animée demande WebGL.',
-    read: 'X %x · Y %y', speed: 'Vitesse du curseur', decimal: ',',
+    read: 'X %x · Y %y', speed: 'Vitesse du curseur :', decimal: ',',
     s1: '01 — Le geste',
     big1: 'Pliez l\'iPhone Duo à angle droit et posez-le comme un petit ordinateur. La moitié du bas devient un pavé tactile, et un <em>curseur</em> apparaît sur la page, en haut. Glissez un doigt : il suit.',
     soon: 'Bientôt sur l\'App Store', terms: '4,99 $ · pour Safari, sur l\'iPhone Duo',
@@ -37,7 +37,7 @@ const T = {
       'Ce n\'est pas non plus la souris d\'un ordinateur. Foldpad envoie à la page les mêmes signaux qu\'une souris. Presque tout y répond ; quelques éléments dessinés par le système, comme certaines listes déroulantes, attendent encore votre doigt.'],
     s2: '02 — Le principe',
     diagram: 'Schéma de face : la page et son curseur sur la moitié relevée, le pavé et le doigt sur la moitié à plat. Le curseur suit le même chemin que le doigt, en plus long.',
-    labels: { upper: 'Moitié relevée', page: 'Page web', fold: 'Pli · 90°', bar: 'Barre de Foldpad', lower: 'Moitié à plat', cursor: 'Curseur', finger: 'Doigt' },
+    labels: { upper: 'Moitié relevée', page: 'Page web', fold: 'Pli · 90°', bar: 'Barre', lower: 'Moitié à plat', cursor: 'Curseur', finger: 'Doigt' },
     fig2: 'Fig. 2 — L\'écran, vu de face. En bas, le chemin du doigt sur le pavé. En lavande, celui du curseur sur la page : le même, une fois et demie plus long. Cette vitesse se règle, de 1× à 3×.',
     steps: ['Le téléphone est plié à angle droit : une moitié à plat, l\'autre debout.', 'La moitié à plat devient le pavé. Elle suit vos doigts, d\'un à quatre à la fois.', 'Sur la moitié debout, le curseur clique, fait défiler et sélectionne.'],
     s3: '03 — Les gestes',
@@ -111,7 +111,7 @@ const T = {
     index: [['click', 'Click'], ['double', 'Double-click'], ['right', 'Right-click'], ['scroll', 'Scroll'], ['zoom', 'Zoom']],
     noteOn: 'Simulation. On iPhone Duo, your fingers rest on the flat half; here, the mouse is the finger. Left alone, the gestures play by themselves.',
     noteFlat: 'Computer-generated image. The animated demo needs WebGL.',
-    read: 'X %x · Y %y', speed: 'Cursor speed', decimal: '.',
+    read: 'X %x · Y %y', speed: 'Cursor speed:', decimal: '.',
     s1: '01 — The gesture',
     big1: 'Fold iPhone Duo at a right angle and set it down like a small laptop. The lower half becomes a trackpad, and a <em>cursor</em> appears on the page above. Slide a finger: it follows.',
     soon: 'Coming soon to the App Store', terms: '$4.99 · for Safari, on iPhone Duo',
@@ -121,7 +121,7 @@ const T = {
       'It is not a computer mouse either. Foldpad sends the page the same signals a mouse does. Almost everything responds; a few elements drawn by the system, such as some drop-down lists, still wait for your finger.'],
     s2: '02 — The principle',
     diagram: 'Front view: the page and its cursor on the raised half, the trackpad and the finger on the flat half. The cursor follows the same path as the finger, only longer.',
-    labels: { upper: 'Raised half', page: 'Web page', fold: 'Fold · 90°', bar: 'Foldpad bar', lower: 'Flat half', cursor: 'Cursor', finger: 'Finger' },
+    labels: { upper: 'Raised half', page: 'Web page', fold: 'Fold · 90°', bar: 'Bar', lower: 'Flat half', cursor: 'Cursor', finger: 'Finger' },
     fig2: 'Fig. 2 — The screen, seen from the front. Below, the path of the finger on the trackpad. In lavender, the path of the cursor on the page: the same one, one and a half times longer. That speed can be set from 1× to 3×.',
     steps: ['The phone is folded at a right angle: one half flat, the other upright.', 'The flat half becomes the trackpad. It follows your fingers, one to four at a time.', 'On the upright half, the cursor clicks, scrolls and selects.'],
     s3: '03 — The gestures',
@@ -383,30 +383,31 @@ const foot = (t, home, swap) => `
 
 /** Fig. 2 : les deux moitiés de l'écran vues de face, le chemin du doigt et celui du curseur. */
 function diagram(t) {
-  const L = 180, R = 500, T0 = 36, MID = 264, B = 492, BAR = 26, n = x => x.toFixed(1);
+  // Les étiquettes tiennent dans le cadre même sur un téléphone, où elles sont écrites plus gros.
+  const L = 204, R = 484, T0 = 50, MID = 249, B = 448, BAR = 26, n = x => x.toFixed(1);
   let dots = '';
-  for (let y = MID + BAR + 22; y < B - 8; y += 18) for (let x = L + 16; x < R - 8; x += 18) dots += `<circle class="full" cx="${n(x)}" cy="${n(y)}" r="1.1"/>`;
-  const label = (s, y, to) => `<line class="faint" x1="${L - 90}" y1="${y}" x2="${to}" y2="${y}"/><text x="${L - 96}" y="${y + 4}" text-anchor="end">${s}</text>`;
-  const right = (s, x, y) => `<line class="faint" x1="${x}" y1="${y}" x2="${R + 44}" y2="${y}"/><text x="${R + 50}" y="${y + 4}">${s}</text>`;
-  // Le doigt va de (252, 446) à (392, 366) ; le curseur fait le même chemin, une fois et demie plus long.
-  return `<svg viewBox="0 0 640 512" role="img" aria-label="${esc(t.diagram)}">
+  for (let y = MID + BAR + 20; y < B - 8; y += 17) for (let x = L + 14; x < R - 8; x += 17) dots += `<circle class="full" cx="${n(x)}" cy="${n(y)}" r="1.1"/>`;
+  const left = (s, y, to = L) => `<line class="faint" x1="${L - 28}" y1="${y}" x2="${to}" y2="${y}"/><text x="${L - 34}" y="${y + 4}" text-anchor="end">${s}</text>`;
+  const right = (s, x, y) => `<line class="faint" x1="${x}" y1="${y}" x2="${R + 28}" y2="${y}"/><text x="${R + 34}" y="${y + 4}">${s}</text>`;
+  // Le doigt va de (262, 410) à (372, 346) ; le curseur fait le même chemin, une fois et demie plus long.
+  return `<svg viewBox="0 0 640 480" role="img" aria-label="${esc(t.diagram)}">
 <path d="M${L} ${MID}V${T0 + 14}Q${L} ${T0} ${L + 14} ${T0}H${R - 14}Q${R} ${T0} ${R} ${T0 + 14}V${MID}"/>
 <path d="M${L} ${MID}V${B - 14}Q${L} ${B} ${L + 14} ${B}H${R - 14}Q${R} ${B} ${R} ${B - 14}V${MID}"/>
-<line class="dash" x1="${L - 40}" y1="${MID}" x2="${R + 40}" y2="${MID}"/>
+<line class="dash" x1="${L - 28}" y1="${MID}" x2="${R + 28}" y2="${MID}"/>
 <line class="faint" x1="${L}" y1="${MID + BAR}" x2="${R}" y2="${MID + BAR}"/>
-<line class="faint" x1="${L + 18}" y1="${T0 + 30}" x2="${L + 108}" y2="${T0 + 30}"/><line class="faint" x1="${L + 18}" y1="${T0 + 44}" x2="${L + 176}" y2="${T0 + 44}"/><line class="faint" x1="${L + 18}" y1="${T0 + 58}" x2="${L + 150}" y2="${T0 + 58}"/>
+<line class="faint" x1="${L + 16}" y1="${T0 + 28}" x2="${L + 96}" y2="${T0 + 28}"/><line class="faint" x1="${L + 16}" y1="${T0 + 41}" x2="${L + 156}" y2="${T0 + 41}"/><line class="faint" x1="${L + 16}" y1="${T0 + 54}" x2="${L + 132}" y2="${T0 + 54}"/>
 ${dots}
-<path d="M252 446C292 446 302 386 392 366"/>
-<circle cx="392" cy="366" r="11" style="fill:#000"/>
-<path class="drawn" d="M215 216C275 216 290 126 425 96"/>
-<polygon class="lit" points="425,96 425,116 430.6,110.8 434.5,119.8 438,118.3 434.2,109.5 441.9,109.5"/>
-${label(t.labels.upper, T0 + 12, L)}
-${label(t.labels.page, T0 + 44, L + 12)}
-${label(t.labels.fold, MID, L - 44)}
-${label(t.labels.bar, MID + 13, L)}
-${label(t.labels.lower, B - 14, L)}
-${right(t.labels.cursor, 446, 104)}
-${right(t.labels.finger, 404, 366)}
+<path d="M262 410C294 410 302 362 372 346"/>
+<circle cx="372" cy="346" r="11" style="fill:#000"/>
+<path class="drawn" d="M236 206C284 206 296 134 401 110"/>
+<polygon class="lit" points="401,110 401,130 406.6,124.8 410.5,133.8 414,132.3 410.2,123.5 417.9,123.5"/>
+${left(t.labels.upper, T0 + 14)}
+${left(t.labels.page, T0 + 50, L + 12)}
+<text x="${L - 34}" y="${MID + 4}" text-anchor="end">${t.labels.fold}</text>
+${left(t.labels.lower, B - 16)}
+${right(t.labels.cursor, 422, 120)}
+${right(t.labels.bar, R, MID + 13)}
+${right(t.labels.finger, 384, 346)}
 </svg>`;
 }
 
@@ -415,7 +416,7 @@ function home(lang) {
   const preload = `<link rel="modulepreload" href="${up}assets/demo.js">\n<link rel="modulepreload" href="${up}assets/three.module.js">\n`;
   const index = t.index.map(([id, s]) => `<button type="button" data-gesture="${id}" aria-pressed="false">${s}</button>`).join('<i>·</i>');
   const gestures = t.gestures.map(([n, name, cap, id], i) => `<li><span class="mono dim">${String(i + 1).padStart(2, '0')}</span>${id ? `<button type="button" class="o-name" data-gesture="${id}" title="${t.see}">${name}</button>` : `<span class="o-name">${name}</span>`}<span class="o-cap">${cap}</span><span class="mono dim">${t.fingers(n)}</span></li>`).join('');
-  const still = `<img class="still" src="${up}assets/duo-foldpad.webp" width="1100" height="1031" loading="lazy" alt="${esc(t.stillAlt)}">`;
+  const still = `<img class="still" src="${up}assets/duo-foldpad-${lang}.webp" width="1100" height="1031" loading="lazy" alt="${esc(t.stillAlt)}">`;
   const store = `<span class="store mono">${t.soon}</span><p class="mono dim">${t.terms}</p>`;
   return `${head(t, lang, up, '', preload)}${top(t, './', `../${t.other}/`)}
 <main>
@@ -428,7 +429,7 @@ ${still}
 <p class="index mono" role="group" aria-label="${t.indexLabel}">${index}</p>
 <p class="note"><span class="on">${t.noteOn}</span><span class="flat">${t.noteFlat}</span></p>
 </div>
-<p class="read mono"><span id="read" class="dim" aria-hidden="true">${t.read.replace('%x', '375').replace('%y', '238')}</span><button type="button" id="speed">${t.speed} : <span>1${t.decimal}5×</span></button></p>
+<p class="read mono"><span id="read" class="dim" aria-hidden="true">${t.read.replace('%x', '375').replace('%y', '238')}</span><button type="button" id="speed">${t.speed} <span>1${t.decimal}5×</span></button></p>
 </section>
 
 <section class="sec" id="effect">
@@ -437,7 +438,7 @@ ${still}
 <p class="big e-big">${t.big1}</p>
 <div class="e-left">
 ${store}
-<figure class="plate"><img src="${up}assets/duo-foldpad.webp" width="1100" height="1031" loading="lazy" alt="${esc(t.stillAlt)}"><figcaption class="mono dim">${t.plate}</figcaption></figure>
+<figure class="plate"><img src="${up}assets/duo-foldpad-${lang}.webp" width="1100" height="1031" loading="lazy" alt="${esc(t.stillAlt)}"><figcaption class="mono dim">${t.plate}</figcaption></figure>
 </div>
 <div class="e-not"><h2>${t.notTitle}</h2>${t.not.map(p => `<p>${p}</p>`).join('')}</div>
 </div>
