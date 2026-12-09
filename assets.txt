@@ -1,0 +1,31 @@
+APP 6844555737 Fold Holo: 3D Hologram
+bibliothèque : {"data": {"type": "appAssetLibraries", "id": "6844555737", "relationships": {"images": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6844555737/relationships/images", "related": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6844555737/images"}}, "videos": {"links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6844555737/relationships/videos", "related": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6844555737/videos"}}}, "links": {"self": "https://api.appstoreconnect.apple.com/v1/appAssetLibraries/6844555737"}}, "links": {"self": "https://api.appstoreconnect.apple.com/v1/apps/6844555737/assetLibrary"}}
+12 vidéo(s) déjà dans la bibliothèque
+ok     header en-AU déjà envoyée (d6c00019-7f7a-81d9-8123-e3dd118bf4b7, WAITING_FOR_REVIEW)
+ok     search en-AU déjà envoyée (e0800019-7f7a-81d9-8100-a04a6ed5e7b3, WAITING_FOR_REVIEW)
+ok     header en-CA déjà envoyée (5c800019-7f7a-81d9-8101-4155815e1347, WAITING_FOR_REVIEW)
+ok     search en-CA déjà envoyée (4f800019-7f7a-81d9-8116-e0ea9c3fc540, WAITING_FOR_REVIEW)
+ok     header en-GB déjà envoyée (0e000019-7f7a-81d9-8102-bb1e23d0f311, WAITING_FOR_REVIEW)
+ok     search en-GB déjà envoyée (ddc00019-7f7a-81d9-8138-a79fe4355cb5, WAITING_FOR_REVIEW)
+ok     header en-US déjà envoyée (f2000019-7f7a-81d9-812c-97c2a7c663e7, WAITING_FOR_REVIEW)
+ok     search en-US déjà envoyée (15c00019-7f7a-81d9-810a-b2132058c146, WAITING_FOR_REVIEW)
+ok     header fr-CA déjà envoyée (63000019-7f7a-81d9-813c-d0930a654517, WAITING_FOR_REVIEW)
+ok     search fr-CA déjà envoyée (91c00019-7f7a-81d9-8112-145ffb683cc1, WAITING_FOR_REVIEW)
+ok     header fr-FR déjà envoyée (57000019-7f7a-81d9-811c-03b5b6f0b2c7, WAITING_FOR_REVIEW)
+ok     search fr-FR déjà envoyée (30000019-7f7a-81d9-810f-176eab4acc4e, WAITING_FOR_REVIEW)
+
+Bibliothèque :
+  header-en-AU-6453e580abfc · WAITING_FOR_REVIEW · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-en-AU-35de478d4d82 · WAITING_FOR_REVIEW · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-en-CA-6453e580abfc · WAITING_FOR_REVIEW · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-en-CA-35de478d4d82 · WAITING_FOR_REVIEW · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-en-GB-6453e580abfc · WAITING_FOR_REVIEW · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-en-GB-35de478d4d82 · WAITING_FOR_REVIEW · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-en-US-6453e580abfc · WAITING_FOR_REVIEW · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-en-US-35de478d4d82 · WAITING_FOR_REVIEW · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-fr-CA-9bf1c576f875 · WAITING_FOR_REVIEW · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-fr-CA-d60acff4e667 · WAITING_FOR_REVIEW · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+  header-fr-FR-9bf1c576f875 · WAITING_FOR_REVIEW · spécification 8aeaae00-2a17-4781-bfc0-44ca02e26ccb · affiche 00:00:00:15
+  search-fr-FR-d60acff4e667 · WAITING_FOR_REVIEW · spécification a28b6440-2fe2-58f0-9da3-354cb54cab57 · affiche 00:00:00:15
+
+ENVOYÉ DANS LA BIBLIOTHÈQUE
