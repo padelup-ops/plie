@@ -27,7 +27,8 @@ CATEGORIES = (os.environ.get("CATEGORIES") or "HEALTH_AND_FITNESS,UTILITIES").sp
 PRICE_EUR = os.environ.get("APP_PRICE", "").strip()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from listing import SHOT_LANG, WHATS_NEW_103  # noqa: E402
-LOCALES = SHOT_LANG
+# SHOT_LANGS ajoute des langues de fiche à la correspondance des captures, ex. {"zh-Hant": "zh-Hant"} (Foldpad).
+LOCALES = {**SHOT_LANG, **json.loads(os.environ.get("SHOT_LANGS") or "{}")}
 REVIEW_NOTES = (
     "Foldly counts how many times a foldable iPhone (iPhone Duo) is closed and opened, so people can keep that habit under control.\n\n"
     "On an iPhone Duo: keep Foldly on screen and fold the device. The app reads the hinge (SwiftUI onHingeChange) and "

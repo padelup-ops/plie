@@ -574,6 +574,10 @@ export function createDemo(canvas, options = {}) {
       yield* pair(two(x, y + 70), two(x, y - 80), 720); yield* wait(1300);
       yield* pair(two(x, y - 80), two(x, y + 90), 720); yield* wait(700); yield* home();
     },
+    // Deux gestes qui ne sont pas joués d'eux-mêmes : amener le curseur sur le bouton sans cliquer, et le ramener à
+    // son point de départ. Ils servent aux vidéos en boucle, qui doivent finir comme elles ont commencé.
+    *hover() { yield* home(); yield* reach(centre('save')); yield* wait(300); },
+    *rest() { yield* home(); yield* reach({ x: W * 0.56, y: H * 0.5 }); },
     *zoom() {
       const x = W / 2, y = (BAR + H) / 2;
       yield* home(); yield* pair(two(x, y, 40), two(x, y, 64), 700); yield* wait(1100);
@@ -798,6 +802,8 @@ export function createDemo(canvas, options = {}) {
     start, play, fromPad,
     /** Les deux moitiés d'écran telles qu'elles sont dessinées (la page, le pavé) : pour les poser sur un autre téléphone. */
     screens: { page: upper.g.canvas, pad: lower.g.canvas },
+    /** Où se trouve un lien de la page, à l'écran (le centre de sa première boîte) : pour y amener le curseur. */
+    spot(id) { return page.links[id] ? centre(id) : null; },
     /** La vitesse du curseur : 1, 1,5, 2 ou 3 fois le chemin du doigt. */
     setSpeed(v) { if (SPEEDS.includes(v)) { st.speed = v; lower.dirty = true; refresh(); } return st.speed; },
     nextSpeed() { return this.setSpeed(SPEEDS[(SPEEDS.indexOf(st.speed) + 1) % SPEEDS.length]); },

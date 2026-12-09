@@ -36,13 +36,23 @@ html,body{margin:0;background:#000;overflow:hidden}
 .film #end span{font:400 calc(var(--w)*.0175)/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8A8A85}
 .cjk #cap{letter-spacing:0;font-weight:500;color:#C9C5BC}
 .cjk #cap i{font-style:normal}
+/* Les vidéos de la fiche (en-tête 21:9, résultats de recherche 3:2) : le titre et le téléphone au centre, dans la zone
+   qu'Apple garde à l'écran sur tous les appareils ; autour, la grille de points du pavé, à peine visible. */
+#btag{display:none}
+.banner #sub,.banner #rule,.banner #film,.banner #end,.banner #e2{display:none}
+.banner::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,#232324 0 calc(var(--dot)*.085),transparent calc(var(--dot)*.105));background-size:var(--dot) var(--dot);background-position:center;
+  -webkit-mask-image:radial-gradient(ellipse var(--mask,50% 62%) at 50% 50%,transparent 58%,#000 100%);mask-image:radial-gradient(ellipse var(--mask,50% 62%) at 50% 50%,transparent 58%,#000 100%)}
+.banner #copy{left:var(--cx);top:var(--cy);width:var(--cw);right:auto}
+.banner #eyebrow{font-size:var(--es)}
+.banner #title{font-size:var(--ts);margin-top:calc(var(--ts)*.26)}
+.banner #btag{display:block;margin-top:calc(var(--ts)*.36);font:400 var(--es)/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8A8A85}
 /* Japonais, coréen, chinois : pas d'italique (il serait fabriqué en penchant les signes), le mot fort est en blanc. */
 .cjk #title{letter-spacing:0;line-height:1.16;font-weight:500;color:#C9C5BC}
 .cjk #title i{font-style:normal}
 .cjk #sub{line-height:1.55}
 </style>
 <script type="importmap">{"imports":{"three":"/assets/three.module.js"}}</script></head><body>
-<div id="stage"><canvas id="gl"></canvas><div id="copy"><div id="eyebrow"><span id="e1"></span><span id="e2"></span></div><h1 id="title"></h1></div><div id="film"><p id="cap"></p><p id="capsub"></p></div><div id="end"><img id="endicon" alt=""><b>Foldpad</b><span id="endtag"></span></div><div id="rule"></div><div id="sub"><p id="s1"></p><span id="s2"></span></div></div><canvas id="hidden"></canvas>
+<div id="stage"><canvas id="gl"></canvas><div id="copy"><div id="eyebrow"><span id="e1"></span><span id="e2"></span></div><h1 id="title"></h1><div id="btag"></div></div><div id="film"><p id="cap"></p><p id="capsub"></p></div><div id="end"><img id="endicon" alt=""><b>Foldpad</b><span id="endtag"></span></div><div id="rule"></div><div id="sub"><p id="s1"></p><span id="s2"></span></div></div><canvas id="hidden"></canvas>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from '/lib/loaders/GLTFLoader.js';
@@ -80,7 +90,9 @@ demo.start();
 
 // ------------------------------------------------------------------ la scène
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-const fitCanvas = () => { renderer.setPixelRatio(1); renderer.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; };
+// La toile 3D couvre la page, sauf pour les vidéos de la fiche où elle ne couvre que le téléphone (GX, GY, GW, GH).
+let GX = 0, GY = 0, GW = W, GH = H;
+const fitCanvas = () => { renderer.setPixelRatio(1); renderer.setSize(GW, GH, false); canvas.style.left = GX + 'px'; canvas.style.top = GY + 'px'; canvas.style.width = GW + 'px'; canvas.style.height = GH + 'px'; };
 fitCanvas();
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.setClearColor(0x000000, 0);
@@ -168,11 +180,12 @@ root.traverse(o => { o.frustumCulled = false; });
 let box = setFold(+Q.get('fold') || 95);
 
 // La table : à peine une tache de lumière sous le téléphone, pour qu'il ne flotte pas dans le noir.
+let pool;
 {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
   const k = g.createRadialGradient(256, 256, 0, 256, 256, 256); k.addColorStop(0, 'rgba(255,255,255,.06)'); k.addColorStop(0.5, 'rgba(255,255,255,.018)'); k.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = k; g.fillRect(0, 0, 512, 512);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+  pool = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
   pool.rotation.x = -Math.PI / 2; pool.position.set(0, -0.0004, 0.004); pool.renderOrder = -1; scene.add(pool);
 }
 
@@ -190,15 +203,15 @@ const outline = () => {
 function render() {
   paint();
   const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-  camera.fov = 30; camera.aspect = W / H; camera.clearViewOffset();
+  camera.fov = 30; camera.aspect = GW / GH; camera.clearViewOffset();
   camera.position.set(Math.sin(view.turn) * Math.cos(view.rise), Math.sin(view.rise), Math.cos(view.turn) * Math.cos(view.rise)).multiplyScalar(view.dist * size.x).add(c);
   camera.lookAt(c); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const q of outline()) { const p = v.copy(q).project(camera); const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const r = view.region, rw = (r[2] - r[0]) * W, rh = (r[3] - r[1]) * H, k = Math.min(rw / (x1 - x0), rh / (y1 - y0));
+  for (const q of outline()) { const p = v.copy(q).project(camera); const x = (p.x + 1) / 2 * GW, y = (1 - p.y) / 2 * GH; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const r = view.region, rw = (r[2] - r[0]) * GW, rh = (r[3] - r[1]) * GH, k = Math.min(rw / (x1 - x0), rh / (y1 - y0));
   const ax = view.anchor[0], ay = view.anchor[1];
-  const tx = r[0] * W + (rw - (x1 - x0) * k) * ax, ty = r[1] * H + (rh - (y1 - y0) * k) * ay;   // où va le coin haut gauche du téléphone
-  camera.setViewOffset(W, H, x0 - tx / k, y0 - ty / k, W / k, H / k); camera.updateProjectionMatrix();
+  const tx = r[0] * GW + (rw - (x1 - x0) * k) * ax, ty = r[1] * GH + (rh - (y1 - y0) * k) * ay;   // où va le coin haut gauche du téléphone
+  camera.setViewOffset(GW, GH, x0 - tx / k, y0 - ty / k, GW / k, GH / k); camera.updateProjectionMatrix();
   renderer.render(scene, camera);
 }
 function copy(c) {
@@ -225,7 +238,22 @@ function film(f) {
   if (f.view) Object.assign(view, f.view);
   render();
 }
-window.stage = { demo, view, LAY, render, copy, film, setFold: d => { box = setFold(d); shape = null; }, box: () => box, scene, camera, THREE,
-  resize(w, h) { W = w; H = h; sized(); fitCanvas(); } };
+// Les vidéos de la fiche : la page à la taille de la vidéo, le texte dans sa boîte (centré en hauteur sur cy), la toile
+// 3D réduite au téléphone. Sans tache de lumière : elle serait coupée au bord de la toile.
+function banner(o) {
+  stage.classList.add('banner'); pool.visible = false;
+  W = o.w; H = o.h; sized(); stage.style.setProperty('--k', 1); stage.classList.remove('tall');
+  [GX, GY, GW, GH] = o.gl; fitCanvas();
+  for (const k of ['cx', 'cw', 'ts', 'es', 'dot']) stage.style.setProperty('--' + k, o[k] + 'px');
+  stage.style.setProperty('--cy', '0px');
+  if (o.mask) stage.style.setProperty('--mask', o.mask);
+  copy({ eyebrow: 'Foldpad', title: o.title }); $('btag').textContent = o.tag || '';
+  stage.style.setProperty('--cy', (o.top != null ? o.top : o.cy - $('copy').getBoundingClientRect().height / 2) + 'px');
+  if (o.view) Object.assign(view, o.view);
+  render();
+  return { titleSize: parseFloat(getComputedStyle($('title')).fontSize) };
+}
+window.stage = { demo, view, LAY, render, copy, film, banner, setFold: d => { box = setFold(d); shape = null; }, box: () => box, scene, camera, THREE,
+  resize(w, h) { W = w; H = h; GX = GY = 0; GW = w; GH = h; sized(); fitCanvas(); } };
 render(); window.ready = true;
 </script></body></html>
