@@ -1,0 +1,2 @@
+# Une ligne de plus ici, avec [achat] dans le message du commit, relance la création de l'achat Duo-gram Pro.
+2026-12-09  Duo-gram Pro, achat unique à 4,99 $ (base États-Unis) : création, textes, prix, disponibilité, capture.

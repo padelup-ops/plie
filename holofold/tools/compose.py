@@ -30,12 +30,15 @@ CORNER_RISE, CORNER_DISTANCE, CORNER_PIVOT = 0.87, 0.42, 0.45
 # capture du simulateur iPhone Duo : réglages de la vue, puis le titre (première ligne en dégradé, seconde en clair).
 # `spread` : le rayon que l'objet balaie, en hauteurs d'objet ; `view` : tour, hauteur (degrés), distance (cm) quand la
 # capture a été prise avec « -view » ; `angle` : l'ouverture de la charnière.
+# Les dinosaures balaient plus large, et leurs appuis sont près de leur axe (Dinosaur.radius + 0,04, Dinosaur.stance) ;
+# `middle` : la moitié de la hauteur de l'animal (Exhibit.middle).
+DINO = {"spread": 0.62, "stance": 0.12}
 SCREENS = [
     ("coin-terre", {}, {"fr": ("Comme un hologramme,", "dans le pli de votre écran"), "en": ("Like a hologram,", "in the fold of your screen")}),
     ("coin-hologramme", {}, {"fr": ("Un petit robot", "tout en lumière"), "en": ("A little robot", "made of light")}),
-    ("coin-trex", {}, {"fr": ("Un T-Rex", "sur votre bureau"), "en": ("A T-Rex", "on your desk")}),
+    ("coin-trex", DINO | {"middle": 0.245}, {"fr": ("Un T-Rex", "sur votre bureau"), "en": ("A T-Rex", "on your desk")}),
     ("coin-saturne", {}, {"fr": ("Saturne, Jupiter, Mars…", "à portée de main"), "en": ("Saturn, Jupiter, Mars…", "within reach")}),
-    ("coin-diplodocus", {}, {"fr": ("L'image suit", "votre regard"), "en": ("The picture follows", "your eyes")}),
+    ("coin-diplodocus", DINO | {"middle": 0.128, "view": (340.0, 32.0, 45.0)}, {"fr": ("L'image suit", "votre regard"), "en": ("The picture follows", "your eyes")}),
     ("coin-terre-commandes-pro", {}, {"fr": ("Tournez, grossissez,", "importez vos modèles 3D"), "en": ("Turn it, resize it,", "import your 3D models")}),
 ]
 NOTE = {"fr": "Sur iPhone Duo plié à angle droit · vue reconstituée à partir de l'écran de l'app",
@@ -57,15 +60,35 @@ def corner_show(width, floor, wall, spread, zoom, middle, stance):
     return size, max(nearest, min(farthest, centred))
 
 
-def render(shot, width, wall, floor, lift, split, eye, look, out_size, fov):
+RIM = 0.045                        # le bord du téléphone autour de l'écran, en largeurs d'écran
+
+
+def frame(points, eye, look, aspect, fill):
+    """Vise le milieu de ces points et choisit l'ouverture pour qu'ils remplissent l'image : (avant, droite, haut, demi-largeur)."""
+    forward = look - eye
+    for _ in range(4):
+        forward = forward / np.linalg.norm(forward)
+        right = np.cross(forward, np.array([0.0, 1.0, 0.0]))
+        right /= np.linalg.norm(right)
+        up = np.cross(right, forward)
+        rel = points - eye[None, :]
+        depth = rel @ forward
+        x, y = rel @ right / depth, rel @ up / depth
+        cx, cy = (x.min() + x.max()) / 2, (y.min() + y.max()) / 2
+        forward = forward + cx * right + cy * up
+    half = max((x.max() - x.min()) / 2, (y.max() - y.min()) / 2 / aspect) / fill
+    return forward / np.linalg.norm(forward), right, up, half
+
+
+def render(shot, width, wall, floor, lift, split, eye, look, out_size, fill):
     """Lance un rayon par point de l'image de sortie et lit la capture là où il touche l'écran plié."""
     w, h = out_size
-    forward = look - eye
-    forward /= np.linalg.norm(forward)
-    right = np.cross(forward, np.array([0.0, 1.0, 0.0]))
-    right /= np.linalg.norm(right)
-    up = np.cross(right, forward)
-    half = math.tan(math.radians(fov) / 2)
+    s, c = math.sin(lift), math.cos(lift)
+    rim = width * RIM
+    side, top, front = width / 2 + rim, wall + rim, floor + rim
+    corners = np.array([[x, v * s, -v * c] for x in (-side, side) for v in (0.0, top)]
+                       + [[x, 0.0, z] for x in (-side, side) for z in (0.0, front)])
+    forward, right, up, half = frame(corners, eye, look, h / w, fill)
     xs = (np.arange(w) + 0.5) / w * 2 - 1
     ys = 1 - (np.arange(h) + 0.5) / h * 2
     gx, gy = np.meshgrid(xs * half, ys * half * h / w)
@@ -75,7 +98,6 @@ def render(shot, width, wall, floor, lift, split, eye, look, out_size, fov):
     ph, pw = pixels.shape[:2]
     out = np.zeros((h, w, 4), dtype=np.float32)
     best = np.full((h, w), np.inf)
-    rim = width * 0.045            # le bord du téléphone autour de l'écran
     body = np.array([26.0, 28.0, 34.0])
 
     def paint(t, u, v, reach, v_to_row):
@@ -100,7 +122,6 @@ def render(shot, width, wall, floor, lift, split, eye, look, out_size, fov):
     paint(t, p[..., 0], p[..., 2], floor, lambda z: (split + z / floor * (1 - split)) * ph)
 
     # La moitié relevée : elle part de la charnière et monte, penchée de `lift`.
-    s, c = math.sin(lift), math.cos(lift)
     normal = np.array([0.0, c, s])
     rise = np.array([0.0, s, -c])
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -110,7 +131,8 @@ def render(shot, width, wall, floor, lift, split, eye, look, out_size, fov):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
 
 
-def phone(path, out_size, ppi=460.0, angle=95.0, view=None, spread=0.52, zoom=1.0, split=0.5, middle=CORNER_PIVOT, stance=0.3):
+def phone(path, out_size, ppi=460.0, angle=94.6, view=None, spread=0.52, zoom=1.0, split=0.5, middle=CORNER_PIVOT, stance=0.3,
+          fill=0.9):
     """Le téléphone plié portant cette capture, vu de l'œil pour lequel elle a été dessinée."""
     shot = Image.open(path).convert("RGB")
     width, length = shot.width / ppi * 0.0254, shot.height / ppi * 0.0254
@@ -119,9 +141,9 @@ def phone(path, out_size, ppi=460.0, angle=95.0, view=None, spread=0.52, zoom=1.
     pivot = np.array([0.0, size * middle, depth])
     turn, rise, distance = view or (0.0, math.degrees(CORNER_RISE), CORNER_DISTANCE * 100)
     eye = pivot + direction(math.radians(turn), math.radians(rise)) * distance / 100
-    # On vise le milieu du téléphone plié, pour qu'il tienne dans l'image.
+    # On vise le téléphone plié et on le cadre : l'œil ne bouge pas, c'est ce qui garde l'image juste.
     look = np.array([0.0, wall * 0.3, floor * 0.3])
-    return render(shot, width, wall, floor, math.radians(180 - angle), split, eye, look, out_size, 27.0)
+    return render(shot, width, wall, floor, math.radians(180 - angle), split, eye, look, out_size, fill)
 
 
 def gradient_text(img, xy, text, font, top, bottom):
@@ -166,8 +188,8 @@ def compose(prefix, lang, name, options, lines):
         return None
     w, h = SIZES[prefix]
     img = background(w, h)
-    size = int(w * 0.092)
-    y = int(h * 0.07)
+    size = int(w * 0.098)
+    y = int(h * 0.075)
     f1, f2 = fit(lines[0], w * 0.9, size), fit(lines[1], w * 0.9, size)
     gradient_text(img, ((w - f1.getlength(lines[0])) / 2, y), lines[0], f1, BLUE, VIOLET)
     d = ImageDraw.Draw(img)
@@ -201,8 +223,14 @@ def main():
     # La capture demandée par Apple pour vérifier l'achat : la carte Duo-gram Pro, telle quelle.
     review = raw_file("coin-pro")
     if review:
-        Image.open(review).convert("RGB").save(os.path.join(OUT, "iap-review.png"), optimize=True)
-        print("carte de l'achat :", os.path.basename(review))
+        card = Image.open(review).convert("RGB")
+        if card.width > card.height:
+            # Capture prise le pli à la verticale : la carte n'occupe qu'un volet, on ne garde que lui.
+            half = card.width // 2
+            left, right = card.crop((0, 0, half, card.height)), card.crop((half, 0, card.width, card.height))
+            card = left if np.asarray(left).mean() >= np.asarray(right).mean() else right
+        card.save(os.path.join(OUT, "iap-review.png"), optimize=True)
+        print("carte de l'achat :", os.path.basename(review), card.size)
     print(made, "images composées")
 
 
