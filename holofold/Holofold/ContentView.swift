@@ -31,6 +31,21 @@ struct RootView: View {
     /// Au lancement, le système n'a pas encore dit si l'appareil a une charnière : on attend sa réponse, ou une
     /// demi-seconde, avant d'annoncer qu'il n'en a pas.
     @State private var hingeKnown = false
+    /// Pendant les fêtes de fin d'année, le premier toucher après l'ouverture de l'app projette le sapin, avec des
+    /// vœux, à la place de l'objet habituel. Une fois par ouverture.
+    @State private var surprise = RootView.festiveLaunch
+    /// Les vœux sont-ils affichés au-dessus du sapin ?
+    @State private var greeting = false
+    @State private var greetingTask: Task<Void, Never>?
+
+    private static var festiveLaunch: Bool {
+        #if DEBUG
+        // « -festive 1 » rejoue la surprise hors saison ; une capture d'écran ne la déclenche jamais d'elle-même.
+        if let forced = UserDefaults.standard.string(forKey: "festive") { return forced == "1" }
+        if UserDefaults.standard.string(forKey: "shot") != nil { return false }
+        #endif
+        return Festive.inSeason()
+    }
 
     init(show: Showcase) {
         self.show = show
@@ -63,7 +78,9 @@ struct RootView: View {
         .onAppear { appear() }
         .onChange(of: settings.tuning) { old, new in
             show.apply(new)
-            if old.exhibit != new.exhibit, !calibrating { show.show(new.exhibit) }
+            if old.exhibit != new.exhibit, !calibrating, show.showing != new.exhibit { show.show(new.exhibit) }
+            // Les vœux accompagnent le sapin : ils s'en vont avec lui.
+            if new.exhibit != Gallery.festive, greeting { endGreeting(showControls: false) }
         }
         .onChange(of: phase) { _, _ in run() }
         .onChange(of: shop.owned) { _, _ in keepToWhatIsOpen() }
@@ -134,7 +151,7 @@ struct RootView: View {
                         .placed(in: plan.controls)
                 } else if !show.summoned {
                     // Rien que l'anneau, et de quoi savoir quoi faire.
-                    SummonHint(show: show, name: exhibitName) { summon(true) }
+                    SummonHint(show: show, name: exhibitName, surprise: surprise) { summon(true) }
                         .placed(in: plan.deck)
                         .transition(.opacity)
                 } else if controls {
@@ -145,6 +162,12 @@ struct RootView: View {
                                  dismiss: { summon(false) },
                                  touched: { scheduleHide() })
                         .placed(in: plan.deck)
+                        .transition(.opacity)
+                }
+                if greeting, !calibrating {
+                    // Les vœux, sur la moitié relevée, au-dessus du sapin.
+                    FestiveGreeting()
+                        .placed(in: plan.controls)
                         .transition(.opacity)
                 }
             }
@@ -228,11 +251,42 @@ struct RootView: View {
     private func summon(_ on: Bool) {
         guard on != show.summoned else { return }
         UIImpactFeedbackGenerator(style: on ? .medium : .light).impactOccurred()
+        // La surprise des fêtes : le premier toucher projette le sapin, quel que soit l'objet qui attendait.
+        let wish = on && surprise && !calibrating
+        if wish {
+            surprise = false
+            if show.showing != Gallery.festive { show.show(Gallery.festive) }
+            if settings.tuning.exhibit != Gallery.festive { settings.tuning.exhibit = Gallery.festive }
+        }
+        greetingTask?.cancel()
         withAnimation(.easeInOut(duration: 0.3)) {
             show.summon(on)
-            if on { controls = true }
+            // Pendant les vœux, rien d'autre à l'écran que le sapin : les commandes reviennent ensuite.
+            if on { controls = !wish }
+            greeting = wish
         }
-        if on { scheduleHide() }
+        if wish {
+            SoundBoard.shared.play(.festive, volume: 0.9)
+            greetingTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 9_000_000_000)
+                guard !Task.isCancelled else { return }
+                endGreeting(showControls: true)
+            }
+        } else if on {
+            scheduleHide()
+        }
+    }
+
+    /// Les vœux s'effacent ; les commandes se montrent un instant à leur place si l'objet est toujours là.
+    private func endGreeting(showControls: Bool) {
+        greetingTask?.cancel()
+        greetingTask = nil
+        guard greeting else { return }
+        withAnimation(.easeInOut(duration: 0.8)) {
+            greeting = false
+            if showControls, show.summoned { controls = true }
+        }
+        if showControls, show.summoned { scheduleHide() }
     }
 
     /// Le nom de l'objet qui attend, ou qui est exposé.
@@ -341,6 +395,11 @@ struct RootView: View {
         settings.tuning.welcomed = true
         pinned = true
         controls = false
+        // « -shot festive -festive 1 » : le sapin, avec les vœux au-dessus de lui.
+        if route == Gallery.festive, UserDefaults.standard.string(forKey: "festive") == "1" {
+            surprise = false
+            greeting = true
+        }
         // Une feuille ouverte avant que l'interface ait tourné (« -orient ») la retient dans l'ancien sens : elle
         // attend donc la fin de la rotation.
         let wait: TimeInterval = UserDefaults.standard.string(forKey: "orient") == nil ? 0 : 3.5
@@ -436,9 +495,48 @@ struct LogoMark: View {
 
 /// Tant que l'objet n'est pas appelé, il n'y a sur la scène que l'anneau de lumière, et cette ligne en bas de la
 /// moitié à plat : toucher l'écran (ou la ligne elle-même) fait apparaître l'objet.
+/// Les vœux de fin d'année, sur la moitié relevée : ils arrivent quand le sapin est presque entier, et restent
+/// dans le plan de l'écran, comme le semis de points.
+private struct FestiveGreeting: View {
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "sparkles")
+                .font(.title2)
+                .foregroundStyle(Color(hex: 0xFFD86B))
+            Text(T("Joyeuses fêtes de fin d'année !", "Happy holidays!"))
+                .font(.system(size: 30, weight: .semibold, design: .serif))
+                .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFF3C4), Color(hex: 0xFFC94A)],
+                                                startPoint: .top, endPoint: .bottom))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            Text(T("Un petit cadeau de lumière, rien que pour vous.", "A little gift of light, just for you."))
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Color.white.opacity(0.82))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+        }
+        .padding(.top, 30)
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .shadow(color: Color(hex: 0xFFC94A, opacity: 0.45), radius: 12)
+        .opacity(shown ? 1 : 0)
+        .offset(y: shown ? 0 : 14)
+        .scaleEffect(shown ? 1 : 0.94)
+        .allowsHitTesting(false)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.9).delay(1.0)) { shown = true }
+        }
+    }
+}
+
 private struct SummonHint: View {
     @ObservedObject var show: Showcase
     let name: String
+    /// Vrai : ce qui attend est la surprise des fêtes, et la ligne ne dit pas ce que c'est.
+    var surprise = false
     let act: () -> Void
 
     @State private var lit = false
@@ -447,7 +545,9 @@ private struct SummonHint: View {
         VStack(spacing: 2) {
             Spacer(minLength: 0)
             Button(action: act) {
-                Label(TF("Touchez pour faire apparaître : %@", "Tap to bring up: %@", name), systemImage: "hand.tap.fill")
+                Label(surprise ? T("Touchez pour ouvrir votre surprise", "Tap to open your surprise")
+                               : TF("Touchez pour faire apparaître : %@", "Tap to bring up: %@", name),
+                      systemImage: surprise ? "gift.fill" : "hand.tap.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color(hex: Room.haloTint))
                     .multilineTextAlignment(.center)

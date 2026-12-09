@@ -17,6 +17,8 @@ final class SoundBoard {
         case holoRise = "holo-rise"
         /// L'objet renvoyé : le même souffle, qui retombe.
         case holoFall = "holo-fall"
+        /// La surprise des fêtes : des grelots, puis quelques clochettes.
+        case festive = "holo-fete"
     }
 
     /// Vrai : plus aucun son n'est joué (le réglage « Sons » est coupé).

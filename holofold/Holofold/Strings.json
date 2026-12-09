@@ -278,7 +278,11 @@
   "tracking": "تتبع",
   "unavailable": "غير متاح",
   "yes": "نعم",
-  "zone reported by the system": "منطقة أبلغ عنها النظام"
+  "zone reported by the system": "منطقة أبلغ عنها النظام",
+  "Christmas tree": "شجرة عيد الميلاد",
+  "Happy holidays!": "أعياد سعيدة!",
+  "A little gift of light, just for you.": "هدية صغيرة من الضوء، لك وحدك.",
+  "Tap to open your surprise": "اضغط لفتح مفاجأتك"
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -559,7 +563,11 @@
   "tracking": "verfolgt",
   "unavailable": "nicht verfügbar",
   "yes": "ja",
-  "zone reported by the system": "vom System gemeldeter Bereich"
+  "zone reported by the system": "vom System gemeldeter Bereich",
+  "Christmas tree": "Weihnachtsbaum",
+  "Happy holidays!": "Frohe Feiertage!",
+  "A little gift of light, just for you.": "Ein kleines Lichtgeschenk, nur für Sie.",
+  "Tap to open your surprise": "Tippen Sie, um Ihre Überraschung zu öffnen"
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -840,7 +848,11 @@
   "tracking": "siguiendo",
   "unavailable": "no disponible",
   "yes": "sí",
-  "zone reported by the system": "zona indicada por el sistema"
+  "zone reported by the system": "zona indicada por el sistema",
+  "Christmas tree": "Árbol de Navidad",
+  "Happy holidays!": "¡Felices fiestas!",
+  "A little gift of light, just for you.": "Un pequeño regalo de luz, solo para ti.",
+  "Tap to open your surprise": "Toca para abrir tu sorpresa"
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1121,7 +1133,11 @@
   "tracking": "ट्रैकिंग",
   "unavailable": "उपलब्ध नहीं",
   "yes": "हाँ",
-  "zone reported by the system": "सिस्टम द्वारा रिपोर्ट किया गया क्षेत्र"
+  "zone reported by the system": "सिस्टम द्वारा रिपोर्ट किया गया क्षेत्र",
+  "Christmas tree": "क्रिसमस ट्री",
+  "Happy holidays!": "छुट्टियों की शुभकामनाएं!",
+  "A little gift of light, just for you.": "रोशनी का एक छोटा उपहार, सिर्फ आपके लिए।",
+  "Tap to open your surprise": "अपना सरप्राइज़ खोलने के लिए टैप करें"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1402,7 +1418,11 @@
   "tracking": "melacak",
   "unavailable": "tidak tersedia",
   "yes": "ya",
-  "zone reported by the system": "zona yang dilaporkan oleh sistem"
+  "zone reported by the system": "zona yang dilaporkan oleh sistem",
+  "Christmas tree": "Pohon Natal",
+  "Happy holidays!": "Selamat hari libur!",
+  "A little gift of light, just for you.": "Sebuah hadiah kecil berupa cahaya, khusus untukmu.",
+  "Tap to open your surprise": "Sentuh untuk membuka kejutanmu"
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1683,7 +1703,11 @@
   "tracking": "tracciamento",
   "unavailable": "non disponibile",
   "yes": "sì",
-  "zone reported by the system": "zona segnalata dal sistema"
+  "zone reported by the system": "zona segnalata dal sistema",
+  "Christmas tree": "Albero di Natale",
+  "Happy holidays!": "Buone feste!",
+  "A little gift of light, just for you.": "Un piccolo dono di luce, solo per te.",
+  "Tap to open your surprise": "Tocca per aprire la tua sorpresa"
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -1964,7 +1988,11 @@
   "tracking": "追跡中",
   "unavailable": "利用不可",
   "yes": "はい",
-  "zone reported by the system": "システムが報告する領域"
+  "zone reported by the system": "システムが報告する領域",
+  "Christmas tree": "クリスマスツリー",
+  "Happy holidays!": "ハッピーホリデー！",
+  "A little gift of light, just for you.": "あなただけの、小さな光の贈り物。",
+  "Tap to open your surprise": "タップしてサプライズを開く"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2245,7 +2273,11 @@
   "tracking": "추적 중",
   "unavailable": "사용 불가",
   "yes": "예",
-  "zone reported by the system": "시스템이 알려 준 영역"
+  "zone reported by the system": "시스템이 알려 준 영역",
+  "Christmas tree": "크리스마스 트리",
+  "Happy holidays!": "즐거운 연말 되세요!",
+  "A little gift of light, just for you.": "당신만을 위한 작은 빛의 선물.",
+  "Tap to open your surprise": "눌러서 깜짝 선물 열기"
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2526,7 +2558,11 @@
   "tracking": "a rastrear",
   "unavailable": "indisponível",
   "yes": "sim",
-  "zone reported by the system": "zona indicada pelo sistema"
+  "zone reported by the system": "zona indicada pelo sistema",
+  "Christmas tree": "Árvore de Natal",
+  "Happy holidays!": "Boas festas!",
+  "A little gift of light, just for you.": "Um pequeno presente de luz, só para você.",
+  "Tap to open your surprise": "Toque para abrir sua surpresa"
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -2807,7 +2843,11 @@
   "tracking": "отслеживание",
   "unavailable": "недоступно",
   "yes": "да",
-  "zone reported by the system": "зона, указанная системой"
+  "zone reported by the system": "зона, указанная системой",
+  "Christmas tree": "Ёлка",
+  "Happy holidays!": "С праздниками!",
+  "A little gift of light, just for you.": "Небольшой подарок света — специально для вас.",
+  "Tap to open your surprise": "Нажмите, чтобы открыть сюрприз"
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3088,7 +3128,11 @@
   "tracking": "takip ediliyor",
   "unavailable": "kullanılamıyor",
   "yes": "evet",
-  "zone reported by the system": "sistem tarafından bildirilen bölge"
+  "zone reported by the system": "sistem tarafından bildirilen bölge",
+  "Christmas tree": "Noel Ağacı",
+  "Happy holidays!": "Mutlu bayramlar!",
+  "A little gift of light, just for you.": "Sadece senin için, ışığın küçük bir hediyesi.",
+  "Tap to open your surprise": "Sürprizini açmak için dokun"
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3369,7 +3413,11 @@
   "tracking": "追踪中",
   "unavailable": "不可用",
   "yes": "是",
-  "zone reported by the system": "系统报告区域"
+  "zone reported by the system": "系统报告区域",
+  "Christmas tree": "圣诞树",
+  "Happy holidays!": "节日快乐！",
+  "A little gift of light, just for you.": "一份小小的光之礼物，只为你准备。",
+  "Tap to open your surprise": "点击打开你的惊喜"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -3650,6 +3698,10 @@
   "tracking": "追蹤中",
   "unavailable": "不可用",
   "yes": "是",
-  "zone reported by the system": "系統報告區域"
+  "zone reported by the system": "系統報告區域",
+  "Christmas tree": "聖誕樹",
+  "Happy holidays!": "節日快樂！",
+  "A little gift of light, just for you.": "一份小小的光之禮物，只為你準備。",
+  "Tap to open your surprise": "點擊打開你的驚喜"
  }
 }

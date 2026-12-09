@@ -1,4 +1,5 @@
-"""Fabrique les deux sons de l'anneau : l'objet qui apparaît (holo-rise) et celui qui repart (holo-fall).
+"""Fabrique les sons de l'anneau : l'objet qui apparaît (holo-rise), celui qui repart (holo-fall), et le carillon
+de la surprise des fêtes (holo-fete).
 
     python3 holo_sons.py <dossier de sortie>
 
@@ -113,7 +114,43 @@ def fall():
     return loud(mix, 0.62)
 
 
+def fete():
+    """Le carillon des fêtes : des grelots qui arrivent, puis quelques notes de clochettes qui montent et un accord
+    qui reste. La mélodie est d'ici (un arpège de sol majeur) : aucun air connu n'est repris. Il est joué en même
+    temps que l'apparition : les clochettes commencent quand le sapin est presque entier."""
+    t = clock(4.6)
+    n = len(t)
+    # Les grelots : un souffle très aigu, secoué sept fois par seconde, qui enfle puis s'éloigne.
+    shake = np.zeros(n)
+    k = 0
+    while 0.25 + k / 7 < 3.4:
+        u = t - (0.25 + k / 7 + 0.012 * np.sin(k * 2.1))
+        on = u >= 0
+        shake[on] += (0.6 + 0.4 * (k % 2)) * np.exp(-u[on] / 0.045) * np.minimum(1, u[on] / 0.002)
+        k += 1
+    sleigh = breath(n, 4200, 10500, 31) * shake
+    sleigh += 0.25 * shake * (np.sin(2 * np.pi * 6270 * t) + 0.7 * np.sin(2 * np.pi * 7900 * t))
+    sleigh *= smooth(t / 0.9) * (1 - smooth((t - 2.3) / 1.2))
+    sleigh /= np.abs(sleigh).max()
+    # Les clochettes : sol, si, ré, sol, si, ré, puis l'accord. Chaque note a les partiels d'une petite cloche.
+    def chime(start, freq, level, decay):
+        return bell(t, start, [(freq, level, 1.0), (freq * 2.0, level * 0.35, 0.6), (freq * 2.76, level * 0.3, 0.45),
+                               (freq * 5.4, level * 0.12, 0.25)], decay)
+    notes = [(1.15, 783.99), (1.31, 987.77), (1.47, 1174.66), (1.63, 1567.98), (1.79, 1975.53), (1.95, 2349.32)]
+    tune = np.zeros(n)
+    for i, (start, freq) in enumerate(notes):
+        tune += chime(start, freq, 0.6 + 0.07 * i, 0.5)
+    for freq, level in [(1567.98, 1.0), (1975.53, 0.8), (2349.32, 0.8), (3135.96, 0.5)]:
+        tune += chime(2.2, freq, level, 0.9)
+    tune /= np.abs(tune).max()
+    mix = 0.32 * sleigh + 0.75 * tune
+    fade = int(0.3 * RATE)
+    mix[-fade:] *= np.linspace(1, 0, fade) ** 2
+    return loud(mix, 0.7)
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     save(out + "/holo-rise.wav", rise())
     save(out + "/holo-fall.wav", fall())
+    save(out + "/holo-fete.wav", fete())

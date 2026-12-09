@@ -674,6 +674,23 @@ final class CornerTests: XCTestCase {
         for id in ["earth", "holo", "moon", "planet", "jupiter", "mars", "trex", "diplodocus"] {
             XCTAssertTrue(Gallery.all.contains { $0.id == id }, id)
         }
+        // Le sapin des fêtes est dans la liste et il est offert, comme la Terre. La surprise qui le projette ne se
+        // joue que du 1er décembre au 6 janvier.
+        XCTAssertTrue(Gallery.all.contains { $0.id == Gallery.festive })
+        XCTAssertTrue(Gallery.isFree(Gallery.festive))
+        XCTAssertTrue(Gallery.isFree(Gallery.first))
+        XCTAssertFalse(Gallery.isFree("moon"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        func noon(_ year: Int, _ month: Int, _ day: Int) -> Date {
+            calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? Date(timeIntervalSince1970: 0)
+        }
+        XCTAssertTrue(Festive.inSeason(noon(2026, 12, 1), calendar: calendar))
+        XCTAssertTrue(Festive.inSeason(noon(2026, 12, 25), calendar: calendar))
+        XCTAssertTrue(Festive.inSeason(noon(2027, 1, 6), calendar: calendar))
+        XCTAssertFalse(Festive.inSeason(noon(2027, 1, 7), calendar: calendar))
+        XCTAssertFalse(Festive.inSeason(noon(2026, 11, 30), calendar: calendar))
+        XCTAssertFalse(Festive.inSeason(noon(2026, 7, 14), calendar: calendar))
         for item in Gallery.all {
             let object = Gallery.build(item.id)
             XCTAssertFalse(object.node.childNodes.isEmpty, item.id)

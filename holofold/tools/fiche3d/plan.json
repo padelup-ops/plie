@@ -36,6 +36,19 @@
       }
     },
     {
+      "capture": "coin-apparition",
+      "text": {
+        "fr": [
+          "Touchez l’anneau,",
+          "l’objet apparaît"
+        ],
+        "en": [
+          "Tap the ring,",
+          "the object appears"
+        ]
+      }
+    },
+    {
       "capture": "coin-hologramme",
       "text": {
         "fr": [

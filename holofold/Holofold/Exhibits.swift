@@ -52,6 +52,16 @@ final class Exhibit {
     }
 }
 
+/// Les fêtes de fin d'année. Du 1er décembre au 6 janvier, le premier toucher après l'ouverture de l'app ne fait
+/// pas apparaître l'objet habituel mais le sapin, avec des vœux : une surprise, une fois par ouverture.
+enum Festive {
+    static func inSeason(_ date: Date = Date(), calendar: Calendar = Calendar(identifier: .gregorian)) -> Bool {
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        guard let month = parts.month, let day = parts.day else { return false }
+        return month == 12 || (month == 1 && day <= 6)
+    }
+}
+
 struct ExhibitInfo: Identifiable, Equatable {
     let id: String
     let symbol: String
@@ -64,8 +74,10 @@ enum Gallery {
 
     /// Le premier objet montré.
     static let first = "earth"
+    /// Le sapin des fêtes : c'est lui que projette la surprise de fin d'année (voir `Festive`).
+    static let festive = "festive"
     /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Fold Holo Pro (voir Shop.swift).
-    static let free: Set<String> = [first]
+    static let free: Set<String> = [first, festive]
 
     /// Cet objet est-il offert ? La mire de réglage n'est pas un objet à vendre.
     static func isFree(_ id: String) -> Bool { free.contains(id) || id == grid }
@@ -75,6 +87,7 @@ enum Gallery {
     static var all: [ExhibitInfo] {
         [
             ExhibitInfo(id: "earth", symbol: "globe.europe.africa.fill", name: T("Terre", "Earth")),
+            ExhibitInfo(id: festive, symbol: "gift.fill", name: T("Sapin de Noël", "Christmas tree")),
             ExhibitInfo(id: "holo", symbol: "sparkles", name: T("Hologramme", "Hologram")),
             ExhibitInfo(id: "moon", symbol: "moon.fill", name: T("Lune", "Moon")),
             ExhibitInfo(id: "planet", symbol: "moon.stars.fill", name: T("Saturne", "Saturn")),
@@ -107,6 +120,7 @@ enum Gallery {
         case "crystal": return crystal()
         case "rocket": return rocket()
         case "bonsai": return bonsai()
+        case festive: return festiveTree()
         case "trex", "diplodocus": return Dinosaur.exhibit(id) ?? planet()
         case grid: return testGrid()
         case DepthScene.id: return DepthScene.build()
@@ -675,6 +689,154 @@ enum Gallery {
                 let f = Float(k)
                 let a = t * (0.5 + 0.13 * f) + f * 1.3
                 fly.simdPosition = SIMD3<Float>(cos(a) * (0.26 + 0.03 * f), 0.4 + 0.18 * sin(t * 0.6 + f * 2), sin(a) * (0.26 + 0.03 * f))
+            }
+        }
+        return e
+    }
+
+    // MARK: Fêtes
+
+    /// Un sapin de fêtes : quatre étages de branches, une guirlande de lampes qui s'allument à tour de rôle, des
+    /// boules, une étoile qui tourne au sommet, des cadeaux qui sautillent au pied et de la neige qui tombe. Tout
+    /// est construit ici, avec des cônes, des boules et des boîtes : rien n'est repris d'ailleurs.
+    private static func festiveTree() -> Exhibit {
+        let e = Exhibit()
+        e.accent = UIColor(hex: 0xFFD9A0)
+        e.stance = 0.38
+
+        // Le pied : un tapis de neige et le tronc.
+        let mound = SCNSphere(radius: 0.4)
+        mound.segmentCount = 48
+        let drift = part(mound, Mat.solid(0xF4F8FF, rough: 0.9), in: e.node)
+        drift.scale = SCNVector3(1, 0.06, 1)
+        part(SCNCylinder(radius: 0.04, height: 0.14), Mat.solid(0x6B4A32, rough: 0.9), at: SIMD3<Float>(0, 0.07, 0), in: e.node)
+
+        // Les branches : des cônes empilés, du plus large au plus étroit.
+        let tiers: [(base: Float, radius: Float, height: Float)] = [(0.11, 0.3, 0.3), (0.27, 0.245, 0.27), (0.43, 0.19, 0.25), (0.58, 0.135, 0.23)]
+        let greens: [UInt32] = [0x1F6B3A, 0x237A42, 0x2A8A4B, 0x319A55]
+        for (k, tier) in tiers.enumerated() {
+            let cone = SCNCone(topRadius: 0, bottomRadius: CGFloat(tier.radius), height: CGFloat(tier.height))
+            cone.radialSegmentCount = 48
+            part(cone, Mat.solid(greens[k], rough: 0.85), at: SIMD3<Float>(0, tier.base + tier.height / 2, 0), in: e.node)
+        }
+        // Le rayon du sapin à une hauteur donnée : celui de l'étage le plus large à cet endroit.
+        func girth(_ y: Float) -> Float {
+            var widest: Float = 0
+            for tier in tiers where y >= tier.base && y <= tier.base + tier.height {
+                widest = max(widest, tier.radius * (1 - (y - tier.base) / tier.height))
+            }
+            return widest
+        }
+
+        // La guirlande : des lampes le long d'une spirale, cinq couleurs qui passent l'une après l'autre.
+        let hues: [UInt32] = [0xFF4B4B, 0xFFC83D, 0x4BA3FF, 0x5BE37A, 0xFFFFFF]
+        let lamps: [SCNMaterial] = hues.map { Mat.solid($0, rough: 0.4, glow: $0, glowPower: 1.5) }
+        let bulbs = 44
+        for i in 0..<bulbs {
+            let s = Float(i) / Float(bulbs - 1)
+            let y: Float = 0.15 + 0.62 * s
+            let a: Float = s * 2 * Float.pi * 5.5
+            let r: Float = girth(y) + 0.012
+            let bulb = SCNSphere(radius: 0.013)
+            bulb.segmentCount = 12
+            let node = part(bulb, lamps[i % lamps.count], at: SIMD3<Float>(cos(a) * r, y, sin(a) * r), in: e.node)
+            node.castsShadow = false
+        }
+
+        // Les boules : accrochées au bord de chaque étage.
+        let baubles: [UInt32] = [0xD62B3A, 0xE8B43A, 0xC9D3E0]
+        var rng = Dice(seed: 24)
+        for (k, tier) in tiers.enumerated() {
+            let count = 6 - k
+            for j in 0..<count {
+                let a: Float = (Float(j) + rng.unit() * 0.5) / Float(count) * 2 * Float.pi + Float(k) * 0.7
+                let r: Float = tier.radius * 0.93
+                let ball = SCNSphere(radius: 0.024)
+                ball.segmentCount = 20
+                part(ball, Mat.solid(baubles[(j + k) % baubles.count], rough: 0.18, metal: 1),
+                     at: SIMD3<Float>(cos(a) * r, tier.base + 0.012, sin(a) * r), in: e.node)
+            }
+        }
+
+        // L'étoile, au sommet : une étoile à cinq branches, épaisse de deux millièmes de la hauteur du sapin.
+        let outline = UIBezierPath()
+        for i in 0..<10 {
+            let a = CGFloat(i) * .pi / 5 + .pi / 2
+            let r: CGFloat = i % 2 == 0 ? 0.075 : 0.032
+            let point = CGPoint(x: cos(a) * r, y: sin(a) * r)
+            if i == 0 { outline.move(to: point) } else { outline.addLine(to: point) }
+        }
+        outline.close()
+        let gold = Mat.solid(0xFFD86B, rough: 0.3, metal: 1, glow: 0xFFC94A, glowPower: 1.4)
+        let star = part(SCNShape(path: outline, extrusionDepth: 0.022), gold, at: SIMD3<Float>(0, 0.865, 0), in: e.node)
+        star.castsShadow = false
+        let lamp = SCNLight()
+        lamp.type = .omni
+        lamp.color = UIColor(hex: 0xFFD9A0)
+        star.light = lamp
+
+        // Les cadeaux, au pied : une boîte, un ruban en croix, un nœud.
+        let wraps: [(side: Float, tall: Float, paper: UInt32, ribbon: UInt32, turn: Float)] =
+            [(0.11, 0.09, 0xC8283C, 0xFFE08A, 0.5), (0.09, 0.12, 0x2D6FD1, 0xFFFFFF, 2.6), (0.085, 0.07, 0xF2C94C, 0xC8283C, 4.5)]
+        var gifts: [SCNNode] = []
+        for wrap in wraps {
+            let gift = SCNNode()
+            gift.simdPosition = SIMD3<Float>(cos(wrap.turn) * 0.3, 0, sin(wrap.turn) * 0.3)
+            gift.simdEulerAngles = SIMD3<Float>(0, 0.4 - wrap.turn, 0)
+            e.node.addChildNode(gift)
+            gifts.append(gift)
+            let side = CGFloat(wrap.side), tall = CGFloat(wrap.tall)
+            let paper = Mat.solid(wrap.paper, rough: 0.45), band = Mat.solid(wrap.ribbon, rough: 0.35)
+            let middle = SIMD3<Float>(0, wrap.tall / 2, 0)
+            part(SCNBox(width: side, height: tall, length: side, chamferRadius: 0.006), paper, at: middle, in: gift)
+            part(SCNBox(width: side * 1.02, height: tall * 1.02, length: side * 0.2, chamferRadius: 0.003), band, at: middle, in: gift)
+            part(SCNBox(width: side * 0.2, height: tall * 1.02, length: side * 1.02, chamferRadius: 0.003), band, at: middle, in: gift)
+            for lean in [Float(-1), Float(1)] {
+                let loop = SCNSphere(radius: side * 0.16)
+                loop.segmentCount = 14
+                let knot = part(loop, band, at: SIMD3<Float>(lean * wrap.side * 0.13, wrap.tall + wrap.side * 0.07, 0), in: gift)
+                knot.scale = SCNVector3(1, 0.6, 0.7)
+            }
+        }
+
+        // La neige : des flocons qui tombent en se balançant, chacun à sa vitesse, et recommencent en haut.
+        let frost = Mat.glow(UIColor.white, power: 1.6)
+        var flakes: [(node: SCNNode, x: Float, z: Float, speed: Float, phase: Float)] = []
+        for _ in 0..<46 {
+            let a: Float = rng.unit() * 2 * Float.pi
+            let r: Float = 0.08 + 0.4 * rng.unit().squareRoot()
+            let flake = SCNSphere(radius: CGFloat(0.0045 + 0.003 * rng.unit()))
+            flake.segmentCount = 8
+            let node = part(flake, frost, in: e.node)
+            node.castsShadow = false
+            let speed: Float = 0.07 + 0.06 * rng.unit()
+            flakes.append((node: node, x: cos(a) * r, z: sin(a) * r, speed: speed, phase: rng.unit()))
+        }
+
+        e.animate = { [unowned e] t in
+            e.power(lamp, 22)
+            // La guirlande : chaque couleur passe à son tour.
+            for (k, skin) in lamps.enumerated() {
+                let wave: Float = 0.5 + 0.5 * sin(t * 3.2 - Float(k) * 2 * Float.pi / Float(lamps.count))
+                skin.emission.intensity = CGFloat(0.35 + 2.4 * wave * wave)
+            }
+            // L'étoile tourne lentement et palpite.
+            let beat: Float = 1 + 0.07 * sin(t * 2.6)
+            star.simdEulerAngles = SIMD3<Float>(0, t * 0.9, 0)
+            star.simdScale = SIMD3<Float>(beat, beat, beat)
+            gold.emission.intensity = CGFloat(1.2 + 0.5 * sin(t * 2.6))
+            // Les cadeaux : un petit saut toutes les trois secondes, chacun son tour.
+            for (k, gift) in gifts.enumerated() {
+                let turn: Float = (t / 3 + Float(k) / Float(gifts.count)).truncatingRemainder(dividingBy: 1)
+                let hop: Float = turn >= 0 && turn < 0.16 ? sin(turn / 0.16 * Float.pi) : 0
+                gift.simdPosition.y = 0.035 * hop
+                gift.simdScale = SIMD3<Float>(1 - 0.05 * hop, 1 + 0.08 * hop, 1 - 0.05 * hop)
+            }
+            for flake in flakes {
+                let fall: Float = abs((t * flake.speed + flake.phase).truncatingRemainder(dividingBy: 1))
+                let swayX: Float = 0.018 * sin(t * 1.3 + flake.phase * 20)
+                let swayZ: Float = 0.018 * cos(t * 1.1 + flake.phase * 14)
+                flake.node.simdPosition = SIMD3<Float>(flake.x + swayX, 0.98 * (1 - fall), flake.z + swayZ)
             }
         }
         return e

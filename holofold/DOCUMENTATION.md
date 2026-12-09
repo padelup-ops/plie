@@ -264,7 +264,7 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 | `PerspectiveTests.swift` | 14 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin vu depuis la moitié relevée ; le coin suit la tête sans à-coup ; un œil à l'aplomb de l'objet ne fait pas basculer la vue de côté ; l'œil reste devant les deux écrans |
 | `FoldTests.swift` | 34 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; cadence d'écran transitoire non retenue ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra ; côté du pli qui porte l'objectif (zone du système, puis place relevée sur le modèle, puis réglage) ; place relevée de l'objectif ramenée au centre de la scène |
 | `EngineTests.swift` | 11 | Intégration : rendu piloté par des yeux simulés, suivi vers rendu par le seul protocole, quatre caméras dans le coin, intensité et convergence géométriques, mesures de performance, cadence selon la température, rapport de compatibilité, anciens réglages relus, objets existants conservés |
-| `DinosaurTests.swift` | 10 | Dinosaures animés (§ 16) : les deux fichiers se lisent, avec leur maillage, leurs os et leurs animations ; un fichier coupé ou incohérent est refusé ; la pose de repos laisse chaque sommet à sa place ; des sommets déformés par une pose connue tombent où le fichier de l'auteur les met ; le numéro boucle sans saut d'un geste à l'autre ; chaque son part une fois par tour, jamais après une pause ni quand le temps est figé ; le reflet suit le vrai animal et reste muet ; le mouvement part de l'instant où l'objet est exposé ; les cinq fichiers de sons se lisent (trois pour les dinosaures, deux pour l'anneau) ; le réglage « Sons » est enregistré |
+| `DinosaurTests.swift` | 10 | Dinosaures animés (§ 16) : les deux fichiers se lisent, avec leur maillage, leurs os et leurs animations ; un fichier coupé ou incohérent est refusé ; la pose de repos laisse chaque sommet à sa place ; des sommets déformés par une pose connue tombent où le fichier de l'auteur les met ; le numéro boucle sans saut d'un geste à l'autre ; chaque son part une fois par tour, jamais après une pause ni quand le temps est figé ; le reflet suit le vrai animal et reste muet ; le mouvement part de l'instant où l'objet est exposé ; les six fichiers de sons se lisent (trois pour les dinosaures, deux pour l'anneau, le carillon des fêtes) ; le réglage « Sons » est enregistré |
 | `CornerTests.swift` | 18 | Coin à points (§ 17 et 18) : l'objet remplit le coin (hauteur, largeur ou profondeur selon l'écran) ; grossissement et avance bornés, pieds sur l'écran ; l'anneau et le semis tiennent sur la moitié à plat ; le demi-cercle (dormant) et l'angle qu'un doigt y parcourt ; un doigt qui glisse sur la moitié à plat tourne l'objet, rien hors d'elle ; le décor construit (mur, sol, ombre, anneau, faisceaux, textures) et la pièce en retrait rétablie ; le moteur montre le coin à points par défaut ; l'objet reste fixé sur le pli quel que soit l'œil ; la matérialisation ; l'objet appelé depuis l'anneau (faisceaux, révélation de bas en haut, renvoi) ; toucher l'anneau renvoie l'objet, toucher ailleurs non ; le guide de position (charnière, distance, hauteur du regard, hystérésis, aiguille de la jauge) ; la galerie, les cartes des astres, l'hologramme ; la rotation tenue par le doigt, arrêtée, reprise ; les commandes sur la moitié à plat, hors des marges et du pli ; réglages enregistrés et relus |
 
 Lancement : `xcodegen generate`, puis `xcodebuild test -scheme Holofold` sur un simulateur. Le job
@@ -988,6 +988,25 @@ guide d'installation a deux étapes de plus : « La bonne position » et « Fait
 est réglé (`cornerRise` 0,87 rad, `cornerDistance` 0,42 m) ; elles n'ont pas été ajustées sur un iPhone Duo réel,
 et la distance dépend de la place de l'objectif que l'app retient (§ 15).
 
+### La surprise des fêtes (9 décembre 2026)
+
+- **Le sapin.** `Gallery.festiveTree` : quatre étages de branches (des cônes), une guirlande de 44 lampes en
+  spirale dont les cinq couleurs s'allument à tour de rôle, des boules, une étoile à cinq branches (`SCNShape`) qui
+  tourne et palpite au sommet, trois cadeaux qui sautillent chacun leur tour, et 46 flocons qui tombent en se
+  balançant. Tout est construit sur place et ne dépend que du temps, comme les autres objets. Il est dans la liste
+  (« Sapin de Noël ») et il est offert, comme la Terre (`Gallery.free`).
+- **La surprise.** Du 1er décembre au 6 janvier (`Festive.inSeason`), le premier toucher après chaque ouverture de
+  l'app ne fait pas apparaître l'objet qui attendait mais le sapin (`RootView.summon`), avec le son d'apparition et
+  un carillon (`holo-fete` : des grelots, puis un arpège de clochettes écrit ici, aucun air connu). La ligne
+  d'invitation dit « Touchez pour ouvrir votre surprise » sans dire ce que c'est. Les vœux (`FestiveGreeting` :
+  « Joyeuses fêtes de fin d'année ! ») s'affichent sur la moitié relevée, au-dessus du sapin, pendant neuf
+  secondes ; les commandes reviennent ensuite. Le sapin devient l'objet choisi ; on en change par la pastille de
+  la barre.
+- **Pas vu d'ici avant l'envoi.** À la demande de l'auteur de l'app, cet ajout est parti à Apple compilé mais sans
+  attendre de capture sur le simulateur : les proportions du sapin, l'éclat des lampes et la place des vœux
+  restent à regarder sur les captures `coin-sapin` et `coin-sapin-attente` et sur l'appareil. Arguments de mise au
+  point : `-festive 1` rejoue la surprise hors saison, `-shot festive -festive 1` montre le sapin et ses vœux.
+
 ### Ce qui a été vérifié de cette interface, et ce qui ne l'a pas été
 
 Vérifié sur la CI (simulateur iPhone Duo, charnière à 87°), sur le premier build de cette interface (build 23) :
@@ -1011,7 +1030,7 @@ plat sur la table.
 
 ### Les objets
 
-`Gallery.all` : la Terre (avec la Lune), l'hologramme, la Lune, Saturne, Jupiter (quatre lunes), Mars (deux),
+`Gallery.all` : la Terre (avec la Lune), le sapin des fêtes, l'hologramme, la Lune, Saturne, Jupiter (quatre lunes), Mars (deux),
 le T-Rex, le Diplodocus, la fusée, le phare, l'astrolabe, les cristaux, le bonsaï, et le modèle importé.
 
 - **Les astres.** Une sphère habillée d'une carte du domaine public, embarquée dans l'app (`Holofold/Astres/`) :
@@ -1035,8 +1054,8 @@ Tout est fonction du temps (`TimelineView`), sans état animé. La caméra n'est
 
 L'app est gratuite parce qu'elle ne marche que sur un iPhone Duo et que l'App Store ne peut pas la lui
 réserver : personne ne paie avant d'avoir vu l'effet sur son appareil. `Shop.swift` (StoreKit 2) vend un seul
-achat non consommable, `com.padelup.holofold.pro`, à 4,99 $ (prix de base États-Unis). Offerts : l'accueil et
-la Terre (`Gallery.free`). Fold Holo Pro ouvre les autres objets et l'importation de modèles USDZ ; un objet
+achat non consommable, `com.padelup.holofold.pro`, à 4,99 $ (prix de base États-Unis). Offerts : l'accueil,
+la Terre et le sapin des fêtes (`Gallery.free`). Fold Holo Pro ouvre les autres objets et l'importation de modèles USDZ ; un objet
 verrouillé porte un cadenas et ouvre la carte d'achat (`ProView`), qui restaure aussi les achats.
 
 ### Confidentialité et vérification d'Apple

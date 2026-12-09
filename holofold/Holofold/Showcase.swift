@@ -51,6 +51,8 @@ final class Showcase: ObservableObject {
 
     private(set) var tuning = Tuning()
     private var shown = ""
+    /// L'objet exposé, ou qui attend sous l'anneau.
+    var showing: String { shown }
     private var running = false
     private var stereo = false
     private var lastSeen = CACurrentMediaTime()
