@@ -971,14 +971,21 @@ if SUBMIT:
                 print(f"ok     achat {x['attributes'].get('productId')} déjà joint à la version")
                 continue
             if isinstance(r_iap, dict) and "error" in r_iap and "FIRST_NON_CONSUMABLE" in r_iap.get("detail", ""):
-                # Nouvelle app : le premier achat doit être dans la même demande que la version.
+                # Nouvelle app : le premier achat doit être dans la même demande que la version. Comme le site App Store
+                # Connect, on y met la « version » de l'achat (inAppPurchaseVersions, relation inAppPurchaseVersion).
+                iv = [v for v in call("GET", f"/v2/inAppPurchases/{x['id']}/versions?limit=50").get("data", [])
+                      if v["attributes"].get("state") in ("PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW", "REJECTED", "DEVELOPER_REJECTED")]
                 r2 = step(f"achat {x['attributes'].get('productId')} ajouté à la demande", call("POST", "/v1/reviewSubmissionItems", {"data": {
                      "type": "reviewSubmissionItems", "relationships": {
                          "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
-                         "inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": x["id"]}}}}}), tolerate=("already",))
+                         "inAppPurchaseVersion": {"data": {"type": "inAppPurchaseVersions", "id": iv[0]["id"]}}}}})
+                          if iv else {"error": 0, "detail": "aucune version modifiable de l'achat"}, tolerate=("already",))
                 if isinstance(r2, dict) and "error" in r2:
                     print(r2.get("detail", "")[:1500])
                     late_iaps.append(x)
+                elif f"achat {x['attributes'].get('productId')} envoyé avec la version" in problems:
+                    # Refusé seul, mais parti dans la demande avec la version : ce n'est plus un problème.
+                    problems.remove(f"achat {x['attributes'].get('productId')} envoyé avec la version")
                 continue
             if isinstance(r_iap, dict) and "error" in r_iap and "already" not in r_iap.get("detail", ""):
                 print(r_iap.get("detail", "")[:3000])
