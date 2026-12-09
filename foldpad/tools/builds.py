@@ -1,7 +1,8 @@
 """FOLDPAD : où en sont les derniers builds chez Apple. Lecture seule.
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
-Pour chaque build : son traitement (PROCESSING, VALID, INVALID…) et son état dans TestFlight pour les testeurs internes.
+Pour chaque build : son traitement (PROCESSING, VALID, INVALID…) et son état dans TestFlight.
+Puis les versions App Store, le build choisi pour chacune, et les demandes de vérification d'Apple avec leur contenu.
 """
 import json
 import os
@@ -44,7 +45,32 @@ for b in r.get("data", []):
     d = beta.get(rel.get("id"))
     if d is None:  # not among the included ones: asked for this build alone
         d = (get(f"/v1/builds/{b['id']}/buildBetaDetail").get("data") or {}).get("attributes", {})
-    line = f"build {a['version']} : traitement {a['processingState']} · TestFlight interne {d.get('internalBuildState', '?')} · envoyé {a['uploadedDate']}"
+    line = (f"build {a['version']} : traitement {a['processingState']} · TestFlight interne {d.get('internalBuildState', '?')}"
+            f" · externe {d.get('externalBuildState', '?')} · envoyé {a['uploadedDate']}")
     print(line)
     print("::notice::" + line)
 
+
+# Versions App Store : leur état et le build qui part avec chacune.
+for v in get(f"/v1/apps/{cid}/appStoreVersions?limit=5&include=build&fields[builds]=version").get("data", []):
+    b = (get(f"/v1/appStoreVersions/{v['id']}/build").get("data") or {}).get("attributes", {})
+    line = f"version {v['attributes']['versionString']} : {v['attributes']['appStoreState']} · build {b.get('version', 'aucun')}"
+    print(line)
+    print("::notice::" + line)
+
+# Demandes de vérification : leur état et ce qu'elles contiennent.
+for sub in get(f"/v1/reviewSubmissions?filter[app]={cid}&limit=10").get("data", []):
+    sa = sub["attributes"]
+    items = get(f"/v1/reviewSubmissions/{sub['id']}/items?limit=50"
+                "&include=appStoreVersion,appStoreVersionExperiment,appCustomProductPageVersion,appEvent,appAssetLibraryVideo")
+    what = []
+    for it in items.get("data", []):
+        rels = [k for k, x in (it.get("relationships") or {}).items() if k != "reviewSubmission" and (x or {}).get("data")]
+        what.append(f"{'+'.join(rels) or 'élément'} {it['attributes'].get('state')}")
+    line = f"demande {sa.get('state')} · envoyée {sa.get('submittedDate') or '-'} · " + (", ".join(what) or "vide")
+    print(line)
+    print("::notice::" + line)
+
+# Vérification TestFlight (testeurs externes), si un build y est.
+for s_ in get(f"/v1/betaAppReviewSubmissions?filter[build]=" + ",".join(b["id"] for b in r.get("data", []))).get("data", []):
+    print("vérification TestFlight externe :", s_["attributes"].get("betaReviewState"), s_["attributes"].get("submittedDate"))
