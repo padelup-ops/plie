@@ -1,0 +1,9 @@
+APP 6800102466 PADELUP (FR)
+ABONNEMENT padelup.plus.mensuel 6844321057 | état APPROVED
+ok     offre déjà là 1f571e5f-86cf-49e8-9e3e-9e03b0d84076 {'name': 'Testeurs PadelUp - 2 semaines offertes', 'customerEligibilities': ['EXPIRED', 'NEW'], 'offerEligibility': 'REPLACE_INTRO_OFFERS', 'duration': 'TWO_WEEKS', 'offerMode': 'FREE_TRIAL', 'numberOfPeriods': 1, 'totalNumberOfCodes': 0, 'productionCodeCount': 0, 'sandboxCodeCount': 0, 'active': True, 'autoRenewEnabled': True, 'targetSubscriptionPlanType': 'UPFRONT'}
+ok     code PADELUPTEST (500 utilisations, jusqu'au 2027-03-09)
+
+CODE PADELUPTEST | utilisations 500 | expire 2027-03-09 | actif True
+LIEN https://apps.apple.com/redeem?ctx=offercodes&id=6800102466&code=PADELUPTEST
+
+CODE PRÊT
