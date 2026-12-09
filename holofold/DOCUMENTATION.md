@@ -1100,6 +1100,15 @@ savoir sur l'achat :
   « Achats intégrés et abonnements », choisir Fold Holo Pro, puis renvoyer la version. Tant que ce n'est pas fait,
   la version est en vérification **sans** son achat.
 
+**Les vidéos d'en-tête (9 décembre).** `store/creative/<langue>/header.mp4` (3840 × 1646) et `search.mp4`
+(2400 × 1600), 12 s en boucle, sans son : la Terre puis le T-Rex, vus par un spectateur qui passe d'un côté à
+l'autre du téléphone ; à chaque instant, l'écran du modèle 3D montre la capture que l'app a dessinée pour cet
+endroit (62 captures « film » du simulateur). La vidéo commence une seconde après le fondu entre les deux objets,
+pour que l'image d'affiche montre la Terre seule. Les six langues de la fiche (fr-FR, fr-CA, en-US, en-GB, en-AU,
+en-CA) sont dans la bibliothèque d'App Store Connect (état `PREPARE_FOR_SUBMISSION`). Elles ne sont pas encore
+placées sur la version : Apple ne l'accepte que sur une version modifiable, et la 1.0 était déjà en vérification.
+La mise en production les place et les joint à la demande d'elle-même au prochain envoi (`ASSETS_DIR`).
+
 Arguments de mise au point ajoutés : `-fold <degrés>` donne une charnière à l'app sur un simulateur qui n'en a
 pas, `-page <n>` ouvre l'accueil à cet écran, `-unlock 1` ouvre les objets de Fold Holo Pro sans achat, et
 `-shot pro` montre la carte d'achat. Avec `-shot`, la boutique ne parle jamais à l'App Store.
