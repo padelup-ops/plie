@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le Fil Tech</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 -apple-system, system-ui, sans-serif; background: #f4f5f8; color: #16181d; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); border-bottom: 1px solid #e3e5ea; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: -.5px; } .logo span { color: #e8473b; }
+  nav { margin-left: auto; display: flex; gap: 12px; font-size: 13px; color: #555; }
+  nav a { color: inherit; text-decoration: none; } nav a:hover, nav a[data-foldpad-hover] { color: #e8473b; }
+  .hero { margin: 14px 16px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .img { height: 190px; position: relative; }
+  .g1 { background: radial-gradient(circle at 30% 30%, #ffcf6b, transparent 55%), radial-gradient(circle at 75% 60%, #ff5f6d, transparent 55%), linear-gradient(135deg, #3a1c71, #d76d77); }
+  .g2 { background: radial-gradient(circle at 70% 30%, #7af0ff, transparent 50%), linear-gradient(135deg, #0f4c75, #1b262c); }
+  .g3 { background: radial-gradient(circle at 25% 70%, #b8ff8a, transparent 55%), linear-gradient(135deg, #11998e, #38ef7d); }
+  .g4 { background: radial-gradient(circle at 60% 40%, #ffd1f7, transparent 50%), linear-gradient(135deg, #8e2de2, #4a00e0); }
+  .g5 { background: radial-gradient(circle at 40% 40%, #fff3b0, transparent 50%), linear-gradient(135deg, #f7971e, #ffd200); }
+  .tag { position: absolute; left: 12px; top: 12px; background: #e8473b; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; }
+  .hero h2 { margin: 12px 14px 6px; font-size: 22px; line-height: 1.2; }
+  .hero p { margin: 0 14px 14px; color: #555; }
+  .list { margin: 0 16px; display: grid; gap: 12px; }
+  .card { display: flex; gap: 12px; background: #fff; border-radius: 14px; padding: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.05); text-decoration: none; color: inherit; }
+  .card .img { width: 96px; height: 76px; flex: none; border-radius: 10px; }
+  .card h3 { margin: 2px 0 4px; font-size: 15px; line-height: 1.25; }
+  .card small { color: #888; }
+  .card:hover, .card[data-foldpad-hover] { outline: 2px solid #0a84ff33; }
+  ::selection { background: #0a84ff40; }
+</style></head>
+<body>
+<header><div class="logo">Le Fil<span>Tech</span></div><nav><a href="#">Mobile</a><a href="#">Web</a><a href="#">Tests</a></nav></header>
+<article class="hero"><div class="img g1"><span class="tag">À la une</span></div>
+<h2 id="headline">Plié en deux, le smartphone devient un mini-ordinateur portable</h2>
+<p id="lead">Écran en haut, pavé tactile en bas : on a testé la navigation web à la souris sur un téléphone pliable pendant une semaine.</p></article>
+<div class="list">
+  <a class="card" href="#a"><div class="img g2"></div><div><h3>Les 10 gestes à connaître pour aller plus vite sur le web</h3><small>Guide · 6 min</small></div></a>
+  <a class="card" href="#b"><div class="img g3"></div><div><h3>Écrans pliables : ce qui change pour les sites web en 2027</h3><small>Web · 4 min</small></div></a>
+  <a class="card" href="#c"><div class="img g4"></div><div><h3>Test : autonomie, charnière et écran après un mois d’usage</h3><small>Test · 9 min</small></div></a>
+  <a class="card" href="#d"><div class="img g5"></div><div><h3>Comment bien régler la vitesse du curseur sur mobile</h3><small>Astuce · 3 min</small></div></a>
+  <a class="card" href="#e"><div class="img g2"></div><div><h3>Les meilleures applis de productivité pour téléphone pliable</h3><small>Sélection · 7 min</small></div></a>
+  <a class="card" href="#f"><div class="img g3"></div><div><h3>Clavier, souris, pavé : quelle saisie pour les longs textes ?</h3><small>Dossier · 5 min</small></div></a>
+  <a class="card" href="#g"><div class="img g1"></div><div><h3>Navigateurs mobiles : le grand comparatif de fin d’année</h3><small>Comparatif · 12 min</small></div></a>
+</div>
+<div style="height:600px"></div>
+</body></html>

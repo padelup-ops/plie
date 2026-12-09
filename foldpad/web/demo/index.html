@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Foldpad Demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui; background: #f5f5f7; color: #1d1d1f; min-height: 100vh; }
+    .container { max-width: 800px; margin: 0 auto; padding: 24px 16px 120px; }
+    table { display: block; max-width: 100%; overflow-x: auto; }
+    h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: #6e6e73; margin-bottom: 24px; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+    .card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+    button, a.btn { display: inline-block; padding: 10px 18px; border: none; border-radius: 10px; background: #0071e3; color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; margin: 4px; }
+    button:active, a.btn:active { transform: scale(0.98); }
+    button.secondary { background: #e8e8ed; color: #1d1d1f; }
+    input, select, textarea { width: 100%; padding: 12px; border: 1px solid #d2d2d7; border-radius: 10px; font: inherit; margin: 8px 0; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #0071e3; box-shadow: 0 0 0 3px rgba(0,113,227,0.2); }
+    label { font-size: 14px; color: #6e6e73; margin-bottom: 4px; display: block; }
+    .hover-menu { position: relative; display: inline-block; }
+    .hover-menu .menu { display: none; position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #d2d2d7; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); min-width: 180px; z-index: 100; }
+    .hover-menu:hover .menu, .hover-menu[data-foldpad-hover] .menu { display: block; }
+    .hover-menu .menu button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 10px 14px; color: #1d1d1f; font: inherit; cursor: pointer; }
+    .hover-menu .menu button:hover { background: #f0f0f5; }
+    .scroll-box { max-height: 200px; overflow-y: auto; border: 1px solid #d2d2d7; border-radius: 10px; padding: 12px; background: #fafafa; }
+    .scroll-item { padding: 8px 0; border-bottom: 1px solid #e8e8ed; cursor: pointer; }
+    .scroll-item:last-child { border-bottom: none; }
+    .nested-scroll { height: 150px; overflow: auto; border: 1px solid #d2d2d7; border-radius: 10px; padding: 12px; background: #fff; }
+    .range-wrap { padding: 8px 0; }
+    input[type=range] { accent-color: #0071e3; }
+    .right-click-target { padding: 20px; background: #fff8e8; border: 1px solid #ffe8b0; border-radius: 10px; cursor: context-menu; }
+    .log { font-family: SF Mono, monospace; font-size: 12px; background: #1d1d1f; color: #34c759; padding: 12px; border-radius: 8px; max-height: 150px; overflow: auto; white-space: pre-wrap; }
+    .status-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-left: 8px; }
+    .status-ok { background: #e8f5e9; color: #2e7d32; }
+    .status-wait { background: #fff3e0; color: #e65100; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #000; color: #f5f5f7; }
+      .card { background: #1d1d1f; box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+      input, select, textarea { background: #2c2c2e; border-color: #3a3a3c; color: #f5f5f7; }
+      .scroll-box { background: #2c2c2e; border-color: #3a3a3c; }
+      .nested-scroll { background: #1d1d1f; border-color: #3a3a3c; }
+      .right-click-target { background: #2a2000; border-color: #5a4000; }
+      .hover-menu .menu { background: #1d1d1f; border-color: #3a3a3c; }
+      .hover-menu .menu button:hover { background: #2c2c2e; }
+      .status-ok { background: #1b5e20; color: #a5d6a7; }
+      .status-wait { background: #e65100; color: #ffb74d; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Foldpad Demo</h1>
+    <p class="subtitle">Fold your iPhone Duo (or click "Simulate fold") to test the virtual trackpad.</p>
+
+    <div class="card">
+      <h3>Controls</h3>
+      <button id="simulateFold" onclick="simulateFold()">Simulate fold (enable Foldpad)</button>
+      <button class="secondary" onclick="simulateUnfold()">Simulate unfold (disable)</button>
+      <button class="secondary" onclick="toggleFoldpad()">Toggle</button>
+      <p style="margin-top:12px; font-size:14px; color:#6e6e73;">Foldpad status: <span id="status" style="font-weight:600;">disabled</span></p>
+    </div>
+
+    <div class="card">
+      <h3>Links &amp; Buttons</h3>
+      <a href="#target" class="btn" id="lnk">Anchor link (scrolls to target)</a>
+      <a href="https://example.com" target="_blank" class="btn">External link (new tab)</a>
+      <button id="btn" onclick="handleBtnClick()">Regular button (count: <span id="btn-count">0</span>)</button>
+      <button class="secondary" onclick="console.log('Secondary button')">Secondary button</button>
+    </div>
+
+    <div class="card">
+      <h3>Hover Menu (CSS :hover + JS mouseenter)</h3>
+      <div class="hover-menu" id="hoverbox">
+        <button>Hover me ▼</button>
+        <div class="menu">
+          <button>Menu item 1</button>
+          <button>Menu item 2</button>
+          <button>Menu item 3</button>
+        </div>
+        <span id="hover-status" style="margin-left:12px; font-weight:600; color:#34c759; display:none;">hover OK</span>
+      </div>
+      <p style="margin-top:8px; font-size:14px; color:#6e6e73;">The menu appears on CSS <code>:hover</code> and JS <code>mouseenter</code>. Foldpad adds <code>data-foldpad-hover</code> to trigger it.</p>
+    </div>
+
+    <div class="card">
+      <h3>Text Input</h3>
+      <label for="txt">Simple input (id="txt")</label>
+      <input type="text" id="txt" placeholder="Simple text input">
+      <label for="textInput">Single line</label>
+      <input type="text" id="textInput" placeholder="Tap trackpad → click here → type...">
+      <label for="textarea">Multi-line</label>
+      <textarea id="textarea" rows="3" placeholder="Longer text..."></textarea>
+      <label for="selectInput">Select</label>
+      <select id="selectInput">
+        <option>Option 1</option>
+        <option>Option 2</option>
+        <option>Option 3</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h3>Long Scrollable List</h3>
+      <div class="scroll-box" id="longList">
+        <script>
+          for (let i = 1; i <= 100; i++) {
+            document.write('<div class="scroll-item">List item ' + i + '</div>');
+          }
+        </script>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Nested Scrollable Div (id="inner")</h3>
+      <div class="nested-scroll" id="inner">
+        <script>
+          for (let i = 1; i <= 50; i++) {
+            document.write('<div class="scroll-item">Nested item ' + i + ' — swipe with two fingers to scroll</div>');
+          }
+        </script>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Draggable Range Slider</h3>
+      <div class="range-wrap">
+        <label for="rangeInput">Volume: <span id="rng-val">10</span></label>
+        <input type="range" id="rng" min="0" max="100" value="10">
+      </div>
+      <p style="font-size:14px; color:#6e6e73;">Double-tap and hold on trackpad, then drag to move slider. Foldpad also updates value on click.</p>
+    </div>
+
+    <div class="card">
+      <h3>Right-Click Test (2-finger tap)</h3>
+      <div class="right-click-target" id="ctx" oncontextmenu="handleRightClick(event)">Two-finger tap here → should show "Right-click OK"</div>
+      <div class="log" id="rightClickLog">Right-click log...</div>
+    </div>
+
+    <!-- NEW DEMO ELEMENTS FOR EXTENDED GESTURES -->
+
+    <div class="card">
+      <h3>Double-Click Test (1-finger double tap)</h3>
+      <p id="dbl" style="padding: 16px; background: #f0f4ff; border: 1px solid #d0d8ff; border-radius: 10px; cursor: pointer;">Double-tap on trackpad over this paragraph → should show "dblclick OK" below. Triple-tap to select whole paragraph.</p>
+      <div class="log" id="dbl-status">Waiting for dblclick...</div>
+    </div>
+
+    <div class="card">
+      <h3>Middle-Click Test (3-finger tap)</h3>
+      <a href="#mid-target" id="mid" onclick="event.preventDefault()">Middle-click this link (3-finger tap) → should show "middle OK" below</a>
+      <div class="log" id="mid-status">Waiting for auxclick...</div>
+    </div>
+
+    <div class="card">
+      <h3>Wheel Event Test (2-finger scroll + pinch zoom)</h3>
+      <div id="wheelbox" style="height: 200px; overflow: hidden; border: 1px solid #d2d2d7; border-radius: 10px; background: #fafafa; position: relative;">
+        <div id="wheel-inner" style="height: 100%; display: flex; align-items: center; justify-content: center; transition: transform 0.1s; font-family: monospace; font-size: 14px; color: #666;">
+          Scroll with 2 fingers → deltaY accumulates below
+        </div>
+      </div>
+      <div class="log" id="wheel-status">wheel deltaY: 0</div>
+    </div>
+
+    <div class="card">
+      <h3>HTML5 Drag &amp; Drop Test</h3>
+      <div style="display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap;">
+        <div id="dragsrc" draggable="true" style="padding: 16px; background: #e8f5e9; border: 2px dashed #4caf50; border-radius: 10px; cursor: grab; min-width: 120px; text-align: center;">
+          <strong>Drag Source</strong><br><small>draggable="true"</small>
+        </div>
+        <div id="dropzone" style="flex: 1; min-width: 200px; min-height: 100px; padding: 16px; background: #e3f2fd; border: 2px dashed #2196f3; border-radius: 10px; text-align: center;">
+          <strong>Drop Zone</strong><br><small>Drop here → "drop OK"</small>
+        </div>
+      </div>
+      <div class="log" id="drop-status">Drag events log...</div>
+    </div>
+
+    <div class="card">
+      <h3>Rotation Test (2-finger rotate)</h3>
+      <div id="rot" style="padding: 40px; background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 10px; text-align: center; font-family: monospace;">
+        Rotate with 2 fingers → angle shows below
+      </div>
+      <div class="log" id="rot-status">Rotation: 0°</div>
+    </div>
+
+    <div class="card">
+      <h3>Edge Swipe Test (2-finger swipe from left/right edge)</h3>
+      <p style="font-size: 14px; color: #666;">Start 2-finger swipe within 24px of left/right trackpad edge, drag > 80px, release → should navigate back/forward with arrow indicator.</p>
+      <div class="log" id="edge-status">Edge swipe status...</div>
+    </div>
+
+    <div class="card">
+      <h3>Three-Finger Gestures</h3>
+      <p style="font-size: 14px; color: #666;">3-finger tap = middle click (see above). Swipe left/right = history. Swipe up/down = scroll to top/bottom. Hold 250ms + drag = three-finger drag.</p>
+      <div class="log" id="three-status">3-finger status...</div>
+    </div>
+
+    <div class="card">
+      <h3>Four-Finger Gestures</h3>
+      <p style="font-size: 14px; color: #666;">4-finger tap = toggle keyboard. 4-finger swipe down = hide panel.</p>
+      <div class="log" id="four-status">4-finger status...</div>
+    </div>
+
+    <div class="card">
+      <h3>Text Selection Drag Test</h3>
+      <p id="text-select" style="padding: 16px; line-height: 1.8;">This is a paragraph of text that you can select by starting a drag (double-tap+hold or long-press+drag) on this text. The selection should follow your cursor.</p>
+      <div class="log" id="textsel-status">Text selection status...</div>
+    </div>
+
+    <div class="card">
+      <h3>Zoom Test (2-finger pinch / double-tap)</h3>
+      <p style="font-size: 14px; color: #666;">Pinch with 2 fingers to zoom page (0.5×–3×). Double-tap with 2 fingers for smart zoom (1× ↔ 1.6×). Current zoom: <span id="zoom-display" style="font-weight: bold;">1×</span></p>
+      <button class="secondary" onclick="resetZoomDemo()">Reset Zoom (1×)</button>
+    </div>
+
+    <div class="card">
+      <h3>Gestures Cheatsheet</h3>
+      <table style="width:100%; font-size:14px;">
+        <tr><th style="text-align:left;">Doigts</th><th style="text-align:left;">Geste</th><th style="text-align:left;">Action</th></tr>
+        <tr><td>1</td><td>Déplacer</td><td>Curseur (accélération)</td></tr>
+        <tr><td>1</td><td>Tap</td><td>Clic gauche</td></tr>
+        <tr><td>1</td><td>Double tap</td><td>Clic detail=2 + dblclick, sélection mot si texte</td></tr>
+        <tr><td>1</td><td>Triple tap</td><td>Clic detail=3 + sélection paragraphe</td></tr>
+        <tr><td>1</td><td>Tap+hold+drag</td><td>Glisser (mousedown→move→mouseup+click)</td></tr>
+        <tr><td>1</td><td>Appui long→drag</td><td>Glisser "click and hold" + pulse</td></tr>
+        <tr><td>1</td><td>Appui long→lift</td><td>Clic droit (contextmenu)</td></tr>
+        <tr><td>2</td><td>Tap</td><td>Clic droit</td></tr>
+        <tr><td>2</td><td>Double tap</td><td>Zoom intelligent 1×↔1.6×</td></tr>
+        <tr><td>2</td><td>Glisser</td><td>Défilement + wheel events + inertie + verrou axe</td></tr>
+        <tr><td>2</td><td>Pinch</td><td>Zoom page (wheel ctrlKey + CSS zoom)</td></tr>
+        <tr><td>2</td><td>Rotation</td><td>CustomEvent foldpad:rotate</td></tr>
+        <tr><td>2</td><td>Swipe bord</td><td>Précédent/Suivant + indicateur</td></tr>
+        <tr><td>3</td><td>Tap</td><td>Clic milieu (auxclick) + ouvre lien nouvel onglet</td></tr>
+        <tr><td>3</td><td>Swipe L/R</td><td>History back/forward</td></tr>
+        <tr><td>3</td><td>Swipe U/D</td><td>Scroll top/bottom (smooth)</td></tr>
+        <tr><td>3</td><td>Hold+drag</td><td>Three-finger drag</td></tr>
+        <tr><td>4</td><td>Tap</td><td>Toggle clavier</td></tr>
+        <tr><td>4</td><td>Swipe down</td><td>Masquer panneau</td></tr>
+        <tr><td>n'importe</td><td>Drag sélection</td><td>Sélection texte via caretRangeFromPoint</td></tr>
+        <tr><td>n'importe</td><td>Drag bords</td><td>Auto-scroll 30px zone</td></tr>
+        <tr><td>n'importe</td><td>HTML5 DnD</td><td>DragEvent sequence si draggable</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <script src="../src/foldpad.js"></script>
+  <script>
+    const statusEl = document.getElementById('status');
+    const rangeInput = document.getElementById('rng');
+    const rangeVal = document.getElementById('rng-val');
+    const rightClickLog = document.getElementById('rightClickLog');
+    const hoverBox = document.getElementById('hoverbox');
+    const hoverStatus = document.getElementById('hover-status');
+    const btn = document.getElementById('btn');
+    const btnCount = document.getElementById('btn-count');
+
+    // New demo elements
+    const dblStatus = document.getElementById('dbl-status');
+    const midStatus = document.getElementById('mid-status');
+    const wheelStatus = document.getElementById('wheel-status');
+    const dropStatus = document.getElementById('drop-status');
+    const rotStatus = document.getElementById('rot-status');
+    const edgeStatus = document.getElementById('edge-status');
+    const threeStatus = document.getElementById('three-status');
+    const fourStatus = document.getElementById('four-status');
+    const textselStatus = document.getElementById('textsel-status');
+    const zoomDisplay = document.getElementById('zoom-display');
+    const wheelInner = document.getElementById('wheel-inner');
+    const wheelbox = document.getElementById('wheelbox');
+
+    let btnClicks = 0;
+    let wheelDeltaY = 0;
+
+    function updateStatus() {
+      statusEl.textContent = window.__foldpad?.isEnabled() ? 'enabled' : 'disabled';
+      statusEl.style.color = window.__foldpad?.isEnabled() ? '#34c759' : '#ff3b30';
+    }
+
+    function simulateFold() {
+      window.__foldpad?.enable();
+      updateStatus();
+    }
+    function simulateUnfold() {
+      window.__foldpad?.disable();
+      updateStatus();
+    }
+    function toggleFoldpad() {
+      window.__foldpad?.toggle();
+      updateStatus();
+    }
+
+    rangeInput.addEventListener('input', () => {
+      rangeVal.textContent = rangeInput.value;
+    });
+
+    function handleRightClick(e) {
+      e.preventDefault();
+      const time = new Date().toLocaleTimeString();
+      rightClickLog.textContent = '[' + time + '] Right-click OK\n' + rightClickLog.textContent;
+    }
+
+    function handleBtnClick() {
+      btnClicks++;
+      btnCount.textContent = btnClicks;
+    }
+
+    // Track hover state for verification - show "hover OK" text
+    hoverBox.addEventListener('mouseenter', () => {
+      hoverBox.setAttribute('data-hover-ok', 'true');
+      hoverStatus.style.display = 'inline';
+    });
+    hoverBox.addEventListener('mouseleave', () => {
+      hoverBox.removeAttribute('data-hover-ok');
+      hoverStatus.style.display = 'none';
+    });
+
+    // Double-click test
+    const dblPara = document.getElementById('dbl');
+    dblPara.addEventListener('dblclick', (e) => {
+      const time = new Date().toLocaleTimeString();
+      dblStatus.textContent = '[' + time + '] dblclick OK\n' + dblStatus.textContent;
+    });
+
+    // Middle-click test
+    const midLink = document.getElementById('mid');
+    midLink.addEventListener('auxclick', (e) => {
+      if (e.button === 1) {
+        e.preventDefault();
+        const time = new Date().toLocaleTimeString();
+        midStatus.textContent = '[' + time + '] middle OK\n' + midStatus.textContent;
+      }
+    });
+
+    // Wheel test
+    wheelbox.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      wheelDeltaY += e.deltaY;
+      wheelInner.style.transform = 'translateY(' + Math.max(-300, Math.min(0, -wheelDeltaY * 0.1)) + 'px)';
+      const time = new Date().toLocaleTimeString();
+      let msg = '[' + time + '] wheel deltaY: ' + wheelDeltaY.toFixed(1);
+      if (e.ctrlKey) msg += ' (pinch: ctrlKey=true)';
+      wheelStatus.textContent = msg + '\n' + wheelStatus.textContent;
+    }, { passive: false });
+
+    // Drag & drop test
+    const dragSrc = document.getElementById('dragsrc');
+    const dropZone = document.getElementById('dropzone');
+
+    dragSrc.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/plain', 'Foldpad drag test');
+      e.dataTransfer.effectAllowed = 'copy';
+      const time = new Date().toLocaleTimeString();
+      dropStatus.textContent = '[' + time + '] dragstart\n' + dropStatus.textContent;
+    });
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      dropZone.style.background = '#bbdefb';
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.style.background = '#e3f2fd';
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.style.background = '#e3f2fd';
+      const time = new Date().toLocaleTimeString();
+      dropStatus.textContent = '[' + time + '] drop OK\n' + dropStatus.textContent;
+    });
+
+    dragSrc.addEventListener('dragend', (e) => {
+      dropZone.style.background = '#e3f2fd';
+      const time = new Date().toLocaleTimeString();
+      dropStatus.textContent = '[' + time + '] dragend\n' + dropStatus.textContent;
+    });
+
+    // Rotation test
+    document.getElementById('rot').addEventListener('foldpad:rotate', (e) => {
+      const time = new Date().toLocaleTimeString();
+      rotStatus.textContent = '[' + time + '] Rotation: ' + e.detail.rotation.toFixed(1) + '°\n' + rotStatus.textContent;
+    });
+
+    // Zoom display update
+    function updateZoomDisplay() {
+      if (zoomDisplay && window.__foldpad) {
+        // Access internal zoom state via a hack - we'll use a global for demo
+        zoomDisplay.textContent = (window.__foldpad_zoom || 1).toFixed(1) + '×';
+      }
+    }
+
+    // Expose zoom for demo
+    const originalApplyZoom = window.applyZoom;
+    window.__foldpad_zoom = 1;
+    setInterval(updateZoomDisplay, 100);
+
+    function resetZoomDemo() {
+      if (window.__foldpad && window.__foldpad.disable) {
+        // Can't easily reset zoom from outside, but we can toggle
+        window.__foldpad_zoom = 1;
+        updateZoomDisplay();
+      }
+    }
+
+    // Text selection drag test
+    const textSelectPara = document.getElementById('text-select');
+    textSelectPara.addEventListener('mousedown', () => {
+      const time = new Date().toLocaleTimeString();
+      textselStatus.textContent = '[' + time + '] mousedown on text (drag started)\n' + textselStatus.textContent;
+    });
+
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      if (sel.rangeCount > 0 && sel.toString().length > 0) {
+        const time = new Date().toLocaleTimeString();
+        textselStatus.textContent = '[' + time + '] Selection: "' + sel.toString().substring(0, 30) + '"\n' + textselStatus.textContent;
+      }
+    });
+
+    window.simulateFold = simulateFold;
+    window.simulateUnfold = simulateUnfold;
+    window.toggleFoldpad = toggleFoldpad;
+    window.resetZoomDemo = resetZoomDemo;
+
+    updateStatus();
+  </script>
+</body>
+></html>
