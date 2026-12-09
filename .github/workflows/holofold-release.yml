@@ -6,6 +6,7 @@
 # build : numéro du build TestFlight à publier ; submit=1 : envoyer à Apple (0 : tout préparer et dire ce qui manque) ;
 # name=1 : écrire aussi le nom de la fiche ; withdraw=1 : retirer la version de la vérification (rien d'autre) ;
 # version=1.1 : créer une nouvelle version pour une mise à jour.
+# draft=1 (avec submit=1) : préparer la demande de vérification sans l'envoyer (premier achat à joindre à la main).
 # Les vidéos d'en-tête de holofold/store/creative partent avec la version (envoi, placement, demande).
 name: Holofold - mise en production
 
@@ -76,7 +77,7 @@ jobs:
             LINE=$(grep -E '(^| )build=[0-9]+' holofold/tools/release-run.txt | tail -1)
             echo "ligne lue : $LINE"
             pick() { echo "$LINE" | tr ' ' '\n' | grep -E "^$1=" | tail -1 | cut -d= -f2 | tr -cd '0-9.'; }
-            IN_BUILD=$(pick build); IN_VERSION=$(pick version); IN_SUBMIT=$(pick submit); IN_WITHDRAW=$(pick withdraw); IN_NAME=$(pick name)
+            IN_BUILD=$(pick build); IN_VERSION=$(pick version); IN_SUBMIT=$(pick submit); IN_WITHDRAW=$(pick withdraw); IN_NAME=$(pick name); IN_DRAFT=$(pick draft)
           fi
           [ -n "$IN_BUILD" ] || { echo "aucun numéro de build"; exit 1; }
           {
@@ -84,6 +85,7 @@ jobs:
             echo "NEW_VERSION=$IN_VERSION"
             echo "SUBMIT=${IN_SUBMIT:-0}"
             echo "WITHDRAW=${IN_WITHDRAW:-0}"
+            echo "DRAFT=${IN_DRAFT:-0}"
             echo "KEEP_NAME=$([ "$IN_NAME" = "1" ] && echo 0 || echo 1)"
           } >> "$GITHUB_ENV"
           echo "build $IN_BUILD · version '${IN_VERSION}' · envoi ${IN_SUBMIT:-0} · retrait ${IN_WITHDRAW:-0} · nom ${IN_NAME:-0}"

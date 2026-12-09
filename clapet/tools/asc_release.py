@@ -955,6 +955,14 @@ if SUBMIT:
                  "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
                  "appAssetLibraryVideo": {"data": {"type": "appAssetLibraryVideos", "id": v_["id"]}}}}}),
              tolerate=("already", "ENTITY_ERROR", "STATE_ERROR"))
+    # DRAFT=1 : la demande est prête (version, vidéos) mais n'est pas envoyée. Sert quand le premier achat intégré doit
+    # y être ajouté à la main dans App Store Connect (l'API publique ne sait pas le joindre), avant l'envoi.
+    if os.environ.get("DRAFT") == "1":
+        v = call("GET", f"/v1/appStoreVersions/{vid}").get("data", {}).get("attributes", {})
+        print("ok     demande prête, NON envoyée (brouillon", sub_id + ")")
+        print("état de la version :", v.get("appStoreState"))
+        print("\nBROUILLON PRÊT" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
+        sys.exit(1 if problems else 0)
     # Le premier achat intégré (Foldly+) part avec cette version.
     late_iaps = []
     for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
