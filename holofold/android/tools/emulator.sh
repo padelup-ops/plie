@@ -3,6 +3,8 @@
 # angles et capture l'écran à chaque fois. Ce sont des angles imposés à l'émulateur, pas mesurés sur un vrai téléphone.
 # Sortie : le dossier $OUT (captures, journal de l'app, état du pli vu par le système).
 set -u
+export PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}/platform-tools:$PATH"
+command -v adb > /dev/null || { echo "adb introuvable"; exit 1; }
 OUT=${OUT:-shots}
 APK=${APK:-app/build/outputs/apk/debug/app-debug.apk}
 mkdir -p "$OUT"
@@ -44,3 +46,7 @@ shoot rouvert-180
 adb logcat -d -s FoldHolo:V AndroidRuntime:E > "$OUT/journal.txt" || true
 adb shell dumpsys gfxinfo com.padelup.foldholo > "$OUT/gfxinfo.txt" 2>&1 || true
 ls -la "$OUT"
+# Une capture qui n'est pas une image PNG est un échec, pas un résultat.
+for f in "$OUT"/*.png; do
+  head -c 8 "$f" | grep -q PNG || { echo "Capture ratée : $f"; exit 1; }
+done
