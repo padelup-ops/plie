@@ -507,8 +507,8 @@
     // Capsule 1: Back/Forward
     const navCapsule = document.createElement('div');
     navCapsule.className = 'glass nav-capsule';
-    state.backBtn = $('<button class="nav-btn" title="Back" aria-label="Back">' + Icons.chevronLeft + '</button>');
-    state.forwardBtn = $('<button class="nav-btn" title="Forward" aria-label="Forward">' + Icons.chevronRight + '</button>');
+    state.backBtn = $(`<button class="nav-btn" title="${t('back')}" aria-label="${t('back')}">` + Icons.chevronLeft + '</button>');
+    state.forwardBtn = $(`<button class="nav-btn" title="${t('forward')}" aria-label="${t('forward')}">` + Icons.chevronRight + '</button>');
     navCapsule.append(state.backBtn, state.forwardBtn);
 
     // Capsule 2: URL
@@ -521,23 +521,23 @@
     state.hostnamePill = document.createElement('span');
     state.hostnamePill.className = 'url-host';
     state.hostnamePill.textContent = location.hostname || 'about:blank';
-    state.reloadBtn = $('<button class="url-reload" title="Reload" aria-label="Reload">' + Icons.reload + '</button>');
+    state.reloadBtn = $(`<button class="url-reload" title="${t('reload')}" aria-label="${t('reload')}">` + Icons.reload + '</button>');
     urlCapsule.append(lockIcon, state.hostnamePill, state.reloadBtn);
 
     // Capsule 3: Keyboard / Speed
     const toolsCapsule = document.createElement('div');
     toolsCapsule.className = 'glass tools-capsule';
-    state.keyboardBtn = $('<button class="tool-btn" title="Keyboard" aria-label="Show keyboard">' + Icons.keyboard + '</button>');
+    state.keyboardBtn = $(`<button class="tool-btn" title="${t('keyboard')}" aria-label="${t('showKeyboard')}">` + Icons.keyboard + '</button>');
     state.speedBtn = document.createElement('button');
     state.speedBtn.className = 'tool-btn';
-    state.speedBtn.title = 'Speed';
+    state.speedBtn.title = t('speed');
     state.speedBtn.setAttribute('aria-label', 'Cursor speed');
     toolsCapsule.append(state.keyboardBtn, state.speedBtn);
 
     // Capsule 4: Close
     const closeCapsule = document.createElement('div');
     closeCapsule.className = 'glass close-capsule';
-    state.closeBtn = $('<button class="close-btn" title="Close" aria-label="Close Foldpad">' + Icons.close + '</button>');
+    state.closeBtn = $(`<button class="close-btn" title="${t('close')}" aria-label="${t('closeApp')}">` + Icons.close + '</button>');
     closeCapsule.append(state.closeBtn);
 
     state.topBar.append(navCapsule, urlCapsule, toolsCapsule, closeCapsule);
@@ -588,7 +588,7 @@
     state.toggleBtn = document.createElement('div');
     state.toggleBtn.id = 'toggle-btn';
     state.toggleBtn.innerHTML = Icons.toggle;
-    state.toggleBtn.title = 'Enable Foldpad';
+    state.toggleBtn.title = t('enable');
     state.shadow.appendChild(state.toggleBtn);
 
     document.documentElement.appendChild(state.host);
@@ -1457,24 +1457,20 @@
   }
 
   // ── Gesture Hint ──────────────────────────────────────────────────────────
-  // Gesture labels are written in French; translate for other languages.
-  const HINTS_EN = {
-    'Clic': 'Click', 'Double-clic': 'Double-click', 'Triple-clic': 'Triple-click',
-    'Clic droit': 'Right-click', 'Clic milieu': 'Middle click', 'Glisser': 'Drag',
-    'Glisser 3 doigts': 'Three-finger drag', 'Appui long': 'Long press',
-    'Défilement': 'Scroll', 'Précédent': 'Back', 'Suivant': 'Forward',
-    'Haut de page': 'Top of page', 'Bas de page': 'Bottom of page',
-    'Clavier': 'Keyboard', 'Masquer': 'Hide',
-  };
-  const HINT_LANG_FR = /^fr\b/i.test(navigator.language || '');
-  function translateHint(text) {
-    if (HINT_LANG_FR) return text;
-    if (HINTS_EN[text]) return HINTS_EN[text];
-    return text.replace(/^Zoom /, 'Zoom ').replace(/^Rotation /, 'Rotate ');
-  }
+  // ── Translations (11 languages, picked from the device language) ─────────
+  const STRINGS = {"en":{"click":"Click","doubleClick":"Double-click","tripleClick":"Triple-click","rightClick":"Right-click","middleClick":"Middle click","drag":"Drag","drag3":"Three-finger drag","longPress":"Long press","scroll":"Scroll","back":"Back","forward":"Forward","top":"Top of page","bottom":"Bottom of page","keyboard":"Keyboard","hide":"Hide","zoom":"Zoom","rotate":"Rotate","reload":"Reload","speed":"Speed","close":"Close","enable":"Turn on Foldpad","showKeyboard":"Show keyboard","closeApp":"Close Foldpad"},"fr":{"click":"Clic","doubleClick":"Double-clic","tripleClick":"Triple-clic","rightClick":"Clic droit","middleClick":"Clic milieu","drag":"Glisser","drag3":"Glisser à 3 doigts","longPress":"Appui long","scroll":"Défilement","back":"Précédent","forward":"Suivant","top":"Haut de page","bottom":"Bas de page","keyboard":"Clavier","hide":"Masquer","zoom":"Zoom","rotate":"Rotation","reload":"Recharger","speed":"Vitesse","close":"Fermer","enable":"Activer Foldpad","showKeyboard":"Afficher le clavier","closeApp":"Fermer Foldpad"},"de":{"click":"Klick","doubleClick":"Doppelklick","tripleClick":"Dreifachklick","rightClick":"Rechtsklick","middleClick":"Mittelklick","drag":"Ziehen","drag3":"Mit drei Fingern ziehen","longPress":"Langes Drücken","scroll":"Scrollen","back":"Zurück","forward":"Vorwärts","top":"Seitenanfang","bottom":"Seitenende","keyboard":"Tastatur","hide":"Ausblenden","zoom":"Zoom","rotate":"Drehen","reload":"Neu laden","speed":"Tempo","close":"Schließen","enable":"Foldpad aktivieren","showKeyboard":"Tastatur einblenden","closeApp":"Foldpad schließen"},"es":{"click":"Clic","doubleClick":"Doble clic","tripleClick":"Triple clic","rightClick":"Clic derecho","middleClick":"Clic central","drag":"Arrastrar","drag3":"Arrastrar con tres dedos","longPress":"Pulsación larga","scroll":"Desplazar","back":"Atrás","forward":"Adelante","top":"Inicio de la página","bottom":"Final de la página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recargar","speed":"Velocidad","close":"Cerrar","enable":"Activar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Cerrar Foldpad"},"it":{"click":"Clic","doubleClick":"Doppio clic","tripleClick":"Triplo clic","rightClick":"Clic destro","middleClick":"Clic centrale","drag":"Trascina","drag3":"Trascina con tre dita","longPress":"Pressione prolungata","scroll":"Scorri","back":"Indietro","forward":"Avanti","top":"Inizio pagina","bottom":"Fine pagina","keyboard":"Tastiera","hide":"Nascondi","zoom":"Zoom","rotate":"Ruota","reload":"Ricarica","speed":"Velocità","close":"Chiudi","enable":"Attiva Foldpad","showKeyboard":"Mostra tastiera","closeApp":"Chiudi Foldpad"},"ja":{"click":"クリック","doubleClick":"ダブルクリック","tripleClick":"トリプルクリック","rightClick":"右クリック","middleClick":"中クリック","drag":"ドラッグ","drag3":"3本指ドラッグ","longPress":"長押し","scroll":"スクロール","back":"戻る","forward":"進む","top":"ページの先頭","bottom":"ページの末尾","keyboard":"キーボード","hide":"隠す","zoom":"ズーム","rotate":"回転","reload":"再読み込み","speed":"速度","close":"閉じる","enable":"Foldpadをオン","showKeyboard":"キーボードを表示","closeApp":"Foldpadを閉じる"},"ko":{"click":"클릭","doubleClick":"더블 클릭","tripleClick":"트리플 클릭","rightClick":"오른쪽 클릭","middleClick":"가운데 클릭","drag":"드래그","drag3":"세 손가락 드래그","longPress":"길게 누르기","scroll":"스크롤","back":"뒤로","forward":"앞으로","top":"페이지 맨 위","bottom":"페이지 맨 아래","keyboard":"키보드","hide":"숨기기","zoom":"확대/축소","rotate":"회전","reload":"새로 고침","speed":"속도","close":"닫기","enable":"Foldpad 켜기","showKeyboard":"키보드 보기","closeApp":"Foldpad 닫기"},"zh-Hans":{"click":"单击","doubleClick":"双击","tripleClick":"三击","rightClick":"右键单击","middleClick":"中键单击","drag":"拖移","drag3":"三指拖移","longPress":"长按","scroll":"滚动","back":"后退","forward":"前进","top":"页面顶部","bottom":"页面底部","keyboard":"键盘","hide":"隐藏","zoom":"缩放","rotate":"旋转","reload":"重新载入","speed":"速度","close":"关闭","enable":"开启 Foldpad","showKeyboard":"显示键盘","closeApp":"关闭 Foldpad"},"zh-Hant":{"click":"按一下","doubleClick":"按兩下","tripleClick":"按三下","rightClick":"右鍵按一下","middleClick":"中鍵按一下","drag":"拖移","drag3":"三指拖移","longPress":"長按","scroll":"捲動","back":"上一頁","forward":"下一頁","top":"頁面頂端","bottom":"頁面底部","keyboard":"鍵盤","hide":"隱藏","zoom":"縮放","rotate":"旋轉","reload":"重新載入","speed":"速度","close":"關閉","enable":"開啟 Foldpad","showKeyboard":"顯示鍵盤","closeApp":"關閉 Foldpad"},"pt":{"click":"Clique","doubleClick":"Clique duplo","tripleClick":"Clique triplo","rightClick":"Clique direito","middleClick":"Clique do meio","drag":"Arrastar","drag3":"Arrastar com três dedos","longPress":"Toque longo","scroll":"Rolar","back":"Voltar","forward":"Avançar","top":"Topo da página","bottom":"Fim da página","keyboard":"Teclado","hide":"Ocultar","zoom":"Zoom","rotate":"Girar","reload":"Recarregar","speed":"Velocidade","close":"Fechar","enable":"Ativar Foldpad","showKeyboard":"Mostrar teclado","closeApp":"Fechar Foldpad"},"nl":{"click":"Klik","doubleClick":"Dubbelklik","tripleClick":"Driedubbele klik","rightClick":"Rechtsklik","middleClick":"Middelklik","drag":"Slepen","drag3":"Slepen met drie vingers","longPress":"Lang drukken","scroll":"Scrollen","back":"Terug","forward":"Vooruit","top":"Bovenaan pagina","bottom":"Onderaan pagina","keyboard":"Toetsenbord","hide":"Verberg","zoom":"Zoom","rotate":"Draai","reload":"Herlaad","speed":"Snelheid","close":"Sluit","enable":"Zet Foldpad aan","showKeyboard":"Toon toetsenbord","closeApp":"Sluit Foldpad"}};
+  const LANG = (() => {
+    for (const l of (navigator.languages || [navigator.language || 'en'])) {
+      const t = String(l).toLowerCase();
+      if (t.startsWith('zh')) return /hant|tw|hk|mo/.test(t) ? 'zh-Hant' : 'zh-Hans';
+      const base = t.split('-')[0];
+      if (STRINGS[base]) return base;
+    }
+    return 'en';
+  })();
+  const t = key => (STRINGS[LANG] && STRINGS[LANG][key]) || STRINGS.en[key] || key;
 
   function showGestureHint(text) {
-    text = translateHint(text);
     if (!GESTURES.hints.enabled) return;
     try { if (localStorage.getItem('foldpad:hints') === '0') return; } catch {}
     const hint = state.hintElement;
@@ -1553,10 +1549,10 @@
   function toggleSmartZoom(centerX, centerY) {
     if (state.zoom === 1) {
       applyZoom(GESTURES.zoom.smartZoomLevel, centerX, centerY);
-      showGestureHint('Zoom 1.6×');
+      showGestureHint(t('zoom') + ' 1.6×');
     } else {
       applyZoom(1, centerX, centerY);
-      showGestureHint('Zoom 1×');
+      showGestureHint(t('zoom') + ' 1×');
     }
   }
 
@@ -1776,12 +1772,12 @@
       }
       return;
     }
-    if (g.mode === 'pinch') { showGestureHint(`Zoom ${state.zoom.toFixed(1)}×`); return; }
-    if (g.mode === 'rotate') { showGestureHint(`Rotation ${Math.round(g.rotation)}°`); return; }
+    if (g.mode === 'pinch') { showGestureHint(`${t('zoom')} ${state.zoom.toFixed(1)}×`); return; }
+    if (g.mode === 'rotate') { showGestureHint(`${t('rotate')} ${Math.round(g.rotation)}°`); return; }
     if (g.mode === 'edge') {
       if (g.edgeDist > GESTURES.edgeSwipe.triggerDistancePx) {
-        if (g.edgeSide === 'left') { showGestureHint('Précédent'); history.back(); }
-        else { showGestureHint('Suivant'); history.forward(); }
+        if (g.edgeSide === 'left') { showGestureHint(t('back')); history.back(); }
+        else { showGestureHint(t('forward')); history.forward(); }
       }
       return;
     }
@@ -1800,14 +1796,14 @@
         if (detail === 2) {
           const r = getCaretRangeFromPoint(state.cursorX, state.cursorY);
           if (r && isTextNode(r.startContainer) && !isEditableElement(target)) selectWordAtCaret(r);
-          showGestureHint('Double-clic');
+          showGestureHint(t('doubleClick'));
         } else if (detail === 3) {
           const r = getCaretRangeFromPoint(state.cursorX, state.cursorY);
           if (r && !isEditableElement(target)) selectParagraphAtCaret(r);
-          showGestureHint('Triple-clic');
+          showGestureHint(t('tripleClick'));
           state.tapHistory = [];
         } else {
-          showGestureHint('Clic');
+          showGestureHint(t('click'));
         }
       } else if (n === 2) {
         if (count >= 2) {
@@ -1815,13 +1811,13 @@
           state.tapHistory = [];
         } else if (target) {
           performClick(target, chain, view, 1, true);
-          showGestureHint('Clic droit');
+          showGestureHint(t('rightClick'));
         }
       } else if (n === 3) {
         if (!target) return;
         const evt = dispatchSynthetic(target, 'auxclick', { buttons: 0, button: 1, detail: 1 }, view);
         triggerCursorClick();
-        showGestureHint('Clic milieu');
+        showGestureHint(t('middleClick'));
         const link = target.closest && target.closest('a[href]');
         if (link && evt && !evt.defaultPrevented) {
           try { window.open(link.href, '_blank', 'noopener'); } catch {}
@@ -1830,7 +1826,7 @@
         const active = document.activeElement;
         if (active && isEditableElement(active)) active.blur();
         else showKeyboard();
-        showGestureHint('Clavier');
+        showGestureHint(t('keyboard'));
       }
       return;
     }
@@ -1838,7 +1834,7 @@
     // Long press released without moving → right click (like iOS)
     if (n === 1 && g.longPress && !g.moved && target) {
       performClick(target, chain, view, 1, true);
-      showGestureHint('Clic droit');
+      showGestureHint(t('rightClick'));
     }
   }
 
@@ -1873,7 +1869,7 @@
             g.longPress = true;
             const p = clientToTrackpad(g.phase.startX, g.phase.startY);
             fx.spawnRippleAt(p.x, p.y);
-            showGestureHint('Appui long');
+            showGestureHint(t('longPress'));
           }
         }, GESTURES.longPress.minDuration);
       }
@@ -1983,7 +1979,7 @@
             g.scrollEl = findScrollableAncestor(target);
             if (Math.abs(totX) > Math.abs(totY) * GESTURES.scroll.lockRatio) g.axis = 'x';
             else if (Math.abs(totY) > Math.abs(totX) * GESTURES.scroll.lockRatio) g.axis = 'y';
-            showGestureHint('Défilement');
+            showGestureHint(t('scroll'));
           }
         }
         if (g.mode) ph.prevDist = m.dist;
@@ -2033,15 +2029,15 @@
       const th = GESTURES.threeFingerSwipe.thresholdPx;
       if (Math.abs(totX) > th && Math.abs(totX) > Math.abs(totY)) {
         g.mode = 'swipe3';
-        if (totX < 0) { showGestureHint('Précédent'); history.back(); }
-        else { showGestureHint('Suivant'); history.forward(); }
+        if (totX < 0) { showGestureHint(t('back')); history.back(); }
+        else { showGestureHint(t('forward')); history.forward(); }
       } else if (Math.abs(totY) > th) {
         g.mode = 'swipe3';
         const el = findScrollableAncestor(hitTest(state.cursorX, state.cursorY).target);
-        if (totY < 0) { scrollContainerTo(el, 0); showGestureHint('Haut de page'); }
+        if (totY < 0) { scrollContainerTo(el, 0); showGestureHint(t('top')); }
         else {
           const h = el && el !== document.scrollingElement ? el.scrollHeight : document.scrollingElement.scrollHeight;
-          scrollContainerTo(el, h); showGestureHint('Bas de page');
+          scrollContainerTo(el, h); showGestureHint(t('bottom'));
         }
       }
       return;
@@ -2050,7 +2046,7 @@
     // ── 4 fingers: swipe down hides the panel (applied on lift)
     if (n >= 4 && !g.mode && totY > GESTURES.fourFingerSwipeDown.thresholdPx) {
       g.mode = 'swipe4';
-      showGestureHint('Masquer');
+      showGestureHint(t('hide'));
     }
   }
 
