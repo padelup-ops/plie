@@ -45,6 +45,9 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
     @Volatile var shownEye: Vec3? = null
         private set
 
+    /** Joue un son de l'app ; appelé depuis le fil du rendu, à l'interface de le renvoyer sur le sien. */
+    @Volatile var onSound: ((String, Float) -> Unit)? = null
+
     /** L'objet demandé par l'interface. */
     @Volatile var exhibitId: String = Gallery.ids.first()
 
@@ -52,6 +55,7 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
     @Volatile var frameInterval: Float = 0f
         private set
     private var lastFrameAt = 0L
+    private var startedAt = 0L
 
     // L'apparition et la rotation, changées depuis l'interface : protégées par `lock`.
     private val lock = Any()
@@ -70,7 +74,7 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
     private var shownAt = 0f
     private var width = 1
     private var height = 1
-    private var clock = 0f
+    @Volatile private var clock = 0f
 
     private data class RoomKey(val layout: Layout, val zoom: Float, val spread: Float, val middle: Float, val stance: Float)
     private var builtFor: RoomKey? = null
@@ -121,13 +125,15 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
 
     override fun onDrawFrame(gl: GL10?) {
         val now = System.nanoTime()
+        if (startedAt == 0L) startedAt = now
+        // Les mouvements suivent le temps réel, même si les images se font attendre ; seul le lissage borne son pas.
         val dt = if (lastFrameAt == 0L) 0f else ((now - lastFrameAt) / 1e9f).coerceAtMost(0.1f)
         if (lastFrameAt != 0L) {
             val ms = (now - lastFrameAt) / 1e6f
             frameInterval = if (frameInterval == 0f) ms else frameInterval * 0.95f + ms * 0.05f
         }
         lastFrameAt = now
-        clock += dt
+        clock = (now - startedAt) / 1e9f
 
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
         GLES30.glViewport(0, 0, width, height)
@@ -161,6 +167,8 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
         val rig = Rig.corner(f.layout.width, f.layout.floorDepth, f.layout.wallHeight, f.layout.lift)
         val (wallPx, floorPx) = FoldSplit.viewports(width, height, f.wallBottom, f.floorTop)
         val state = State(rise, clock - shownAt)
+        // Le mouvement avance une fois par image, et seulement quand l'objet est là : renvoyé, il se tait.
+        if (Summon.reveal(rise) > 0f && isSummoned) e.animate(state.age) { name, volume -> onSound?.invoke(name, volume) }
         draw(ProjectionMatrixBuilder.eyeView(rig.wall, eye), wallPx, p, e, state)
         draw(ProjectionMatrixBuilder.eyeView(rig.floor, eye), floorPx, p, e, state)
     }
@@ -245,6 +253,9 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
             beams.set("uModel", standAt * Mat4.translation(Vec3(0f, 0.0003f, 0f)) * Mat4.rotationY(clock * 0.12f) * Mat4.scale(1f, rays, 1f))
             beams.set("uTint", HALO_TINT)
             beams.set("uShine", shine)
+            beams.set("uRays", 0)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, kit.rays)
             beamMesh?.draw()
             GLES30.glDisable(GLES30.GL_CULL_FACE)
         }
@@ -260,7 +271,7 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
         painter.stand = standAt * Mat4.scale(p.size) * Mat4.rotationY(spin)
         painter.light = standAt.transform(Vec3(p.size * 0.5f, max(p.size * 4.5f, 0.2f), p.size * 0.9f)).let { Vec3(it[0], it[1], it[2]) }
         painter.eye = view.eye
-        painter.cut = if (revealed >= 1f) 10_000f else floorY + p.size * TALL * revealed
+        painter.cut = if (revealed >= 1f) 10_000f else floorY + p.size * e.tall * revealed
         painter.band = p.size * 0.045f
         painter.presence = Summon.presence(s.age)
         e.draw(painter, s.age)
@@ -283,8 +294,6 @@ class CornerRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer 
         const val OVERFLOW = 34f
         const val FLOOR_FADE_START = 0.3f
         const val FLOOR_FADE_END = 1.5f
-        /** La hauteur que la coupe de l'apparition parcourt, en hauteurs d'objet (celle des astres sur iOS). */
-        const val TALL = 1.05f
         val HALO_TINT = Vec3(0x9F / 255f, 0xD0 / 255f, 1f)
     }
 }

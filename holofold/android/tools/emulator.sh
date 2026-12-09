@@ -52,6 +52,11 @@ shoot terre-appelee-100
 adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit planet --ez summon true
 sleep 2
 shoot saturne-appelee-100
+for d in trex diplodocus; do
+  adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit $d --ez summon true
+  sleep 3
+  shoot "$d-appele-100"
+done
 adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit jupiter --ez summon true
 sleep 1.4
 adb exec-out screencap -p > "$OUT/jupiter-pendant-apparition.png"

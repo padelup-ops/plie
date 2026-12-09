@@ -20,4 +20,6 @@
     <string name="hint_summon">Touchez pour faire apparaître · glissez pour tourner</string>
     <string name="hint_dismiss">Touchez pour renvoyer · glissez pour tourner</string>
     <string name="posture_from_hinge">plié à moitié d\'après le capteur de charnière (le système décrit le pli à plat)</string>
+    <string name="exhibit_trex">T-Rex</string>
+    <string name="exhibit_diplodocus">Diplodocus</string>
 </resources>

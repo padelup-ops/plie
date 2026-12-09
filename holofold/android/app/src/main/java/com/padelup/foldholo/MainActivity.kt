@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
         root.addView(galleryBar(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
         sounds = SoundBoard(assets)
+        renderer.onSound = { name, volume -> runOnUiThread { sounds.play(name, volume) } }
         listenToTouches()
 
         // Pour les captures de la CI : l'objet à montrer, et s'il est déjà appelé.
@@ -183,7 +184,7 @@ class MainActivity : ComponentActivity() {
             renderer.exhibitId = id
             if (renderer.isSummoned) {
                 renderer.replay()
-                sounds.play("holo-rise", 0.7f)
+                sounds.play("holo-rise", 0.7f, exclusive = true)
             }
         }
         name.text = getString(
@@ -192,6 +193,8 @@ class MainActivity : ComponentActivity() {
                 "planet" -> R.string.exhibit_saturn
                 "jupiter" -> R.string.exhibit_jupiter
                 "mars" -> R.string.exhibit_mars
+                "trex" -> R.string.exhibit_trex
+                "diplodocus" -> R.string.exhibit_diplodocus
                 else -> R.string.exhibit_earth
             },
         )
@@ -210,7 +213,7 @@ class MainActivity : ComponentActivity() {
 
                 override fun onSingleTapUp(e: MotionEvent): Boolean {
                     val on = !renderer.isSummoned
-                    if (renderer.summon(on)) sounds.play(if (on) "holo-rise" else "holo-fall", if (on) 1f else 0.8f)
+                    if (renderer.summon(on)) sounds.play(if (on) "holo-rise" else "holo-fall", if (on) 1f else 0.8f, exclusive = true)
                     updateHint()
                     return true
                 }

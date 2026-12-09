@@ -21,4 +21,6 @@
     <string name="hint_summon">Tap to make it appear · swipe to turn it</string>
     <string name="hint_dismiss">Tap to send it away · swipe to turn it</string>
     <string name="posture_from_hinge">half-folded according to the hinge sensor (the system reports the fold as flat)</string>
+    <string name="exhibit_trex">T-Rex</string>
+    <string name="exhibit_diplodocus">Diplodocus</string>
 </resources>

@@ -21,6 +21,11 @@ interface Exhibit {
     /** La hauteur de son milieu, celle qui est amenée sur le pli. */
     val middle: Float get() = 0.45f
     val stance: Float get() = 0.3f
+    /** La hauteur que parcourt la coupe de l'apparition, en hauteurs d'objet. */
+    val tall: Float get() = 1.05f
+
+    /** Avance le mouvement de l'objet (une fois par image) ; `sound` joue un son de l'app. */
+    fun animate(age: Float, sound: (String, Float) -> Unit) {}
 
     /** Dessine l'objet ; `age` : les secondes écoulées depuis qu'il est exposé. */
     fun draw(d: Painter, age: Float)
@@ -96,7 +101,7 @@ class Painter(private val kit: Kit) {
 }
 
 /** Les programmes, les géométries et les cartes partagés par tous les objets. */
-class Kit(assets: AssetManager) {
+class Kit(val assets: AssetManager) {
     val globe = Program(Shaders.VERTEX, Shaders.GLOBE)
     val rim = Program(Shaders.VERTEX, Shaders.RIM)
     val flat = Program(Shaders.VERTEX, Shaders.FLAT)
@@ -112,7 +117,56 @@ class Kit(assets: AssetManager) {
         Triple(Mesh.annulus(0.43f, 0.47f, 96), rgb(0x7D6F5A), 0.6f),
     )
 
+    /** L'image des faisceaux, comme Tex.beams sur iOS : 34 raies, chacune en trois épaisseurs aux bords doux. */
+    val rays: Int = run {
+        val w = 512
+        val h = 256
+        val light = FloatArray(w * h)
+        val dice = Random(29)
+        repeat(34) {
+            val x = dice.nextFloat() * w
+            val width = 5f + dice.nextFloat() * 22f
+            val shine = 0.16f + 0.5f * dice.nextFloat()
+            val reach = 0.55f + 0.45f * dice.nextFloat()
+            for (shift in floatArrayOf(-w.toFloat(), 0f, w.toFloat())) {
+                for ((part, share) in listOf(1f to 0.34f, 0.6f to 0.33f, 0.25f to 0.33f)) {
+                    val from = (x + shift - width * part / 2).toInt().coerceAtLeast(0)
+                    val to = (x + shift + width * part / 2).toInt().coerceAtMost(w - 1)
+                    for (px in from..to) for (py in 0 until h) {
+                        val t = (py.toFloat() / h) / reach
+                        val along = when {
+                            t >= 1f -> 0f
+                            t < 0.5f -> 1f + (0.4f - 1f) * (t * 2f)
+                            else -> 0.4f * (1f - (t - 0.5f) * 2f)
+                        }
+                        light[py * w + px] += shine * along * share
+                    }
+                }
+            }
+        }
+        // La rangée 0 est le pied des faisceaux (vUv.y = 0).
+        val pixels = IntArray(w * h) {
+            val v = (light[it].coerceIn(0f, 1f) * 255f).toInt()
+            (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+        }
+        upload(Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888), repeatS = true)
+    }
+
     companion object {
+        fun upload(bitmap: Bitmap, repeatS: Boolean): Int {
+            val id = IntArray(1)
+            GLES30.glGenTextures(1, id, 0)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, id[0])
+            GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
+            GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, if (repeatS) GLES30.GL_REPEAT else GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            bitmap.recycle()
+            return id[0]
+        }
+
         fun rgb(hex: Int) = Vec3(((hex shr 16) and 0xFF) / 255f, ((hex shr 8) and 0xFF) / 255f, (hex and 0xFF) / 255f)
 
         /** Des bandes de nuages pour une planète géante : des rangées de hauteurs et de couleurs tirées au sort. */
@@ -128,16 +182,7 @@ class Kit(assets: AssetManager) {
                 for (yy in y until minOf(h, y + rows)) for (x in 0 until w) pixels[yy * w + x] = c
                 y += rows
             }
-            val bitmap = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
-            val id = IntArray(1)
-            GLES30.glGenTextures(1, id, 0)
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, id[0])
-            GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
-            GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR)
-            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
-            bitmap.recycle()
-            return id[0]
+            return upload(Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888), repeatS = true)
         }
     }
 }
@@ -228,13 +273,14 @@ class Saturn(private val kit: Kit) : Exhibit {
 
 object Gallery {
     /** L'ordre de la galerie iOS, limité aux objets déjà portés. */
-    val ids = listOf("earth", "moon", "planet", "jupiter", "mars")
+    val ids = listOf("earth", "moon", "planet", "jupiter", "mars", "trex", "diplodocus")
 
     fun build(id: String, kit: Kit): Exhibit = when (id) {
         "moon" -> Moon(kit)
         "mars" -> Mars(kit)
         "jupiter" -> Jupiter(kit)
         "planet" -> Saturn(kit)
+        "trex", "diplodocus" -> com.padelup.foldholo.dino.DinoExhibit.build(id, kit) ?: Earth(kit)
         else -> Earth(kit)
     }
 }

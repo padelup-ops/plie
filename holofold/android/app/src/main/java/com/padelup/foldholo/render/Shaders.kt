@@ -4,6 +4,21 @@ package com.padelup.foldholo.render
 object Shaders {
     private const val HEAD = "#version 300 es\nprecision highp float;\n"
 
+    /**
+     * L'apparition, commune à toutes les matières d'un objet : rien n'est dessiné au-dessus de la hauteur `uCut` du
+     * monde, et la tranche de `uBand` mètres juste en dessous brille d'un bleu pâle (comme Reveal sur iOS).
+     */
+    private const val REVEAL = """
+        uniform float uCut;
+        uniform float uBand;
+        uniform float uPresence;
+        vec3 revealed(vec3 c) {
+            if (vWorld.y > uCut) discard;
+            float edge = 1.0 - smoothstep(0.0, max(uBand, 0.00001), uCut - vWorld.y);
+            return c * uPresence + vec3(0.72, 0.9, 1.0) * (edge * edge * 2.6);
+        }
+    """
+
     /** Tout ce qui se pose dans le monde : position, normale et coordonnées dans le monde. */
     const val VERTEX = HEAD + """
         layout(location = 0) in vec3 aPosition;
@@ -91,20 +106,59 @@ object Shaders {
         }
     """
 
-    /**
-     * L'apparition, commune à toutes les matières d'un objet : rien n'est dessiné au-dessus de la hauteur `uCut` du
-     * monde, et la tranche de `uBand` mètres juste en dessous brille d'un bleu pâle (comme Reveal sur iOS).
-     */
-    private const val REVEAL = """
-        uniform float uCut;
-        uniform float uBand;
-        uniform float uPresence;
-        vec3 revealed(vec3 c) {
-            if (vWorld.y > uCut) discard;
-            float edge = 1.0 - smoothstep(0.0, max(uBand, 0.00001), uCut - vWorld.y);
-            return c * uPresence + vec3(0.72, 0.9, 1.0) * (edge * edge * 2.6);
+    /** Un dinosaure : chaque sommet suit jusqu'à quatre os, pondérés (le « skinning » de SCNSkinner sur iOS). */
+    const val DINO_VERTEX = HEAD + """
+        layout(location = 0) in vec3 aPosition;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 3) in uvec4 aJoints;
+        layout(location = 4) in vec4 aWeights;
+        uniform mat4 uViewProjection;
+        uniform mat4 uModel;
+        uniform mat4 uBones[64];
+        out vec3 vWorld;
+        out vec3 vNormal;
+        out vec3 vLocal;
+        void main() {
+            mat4 skin = uBones[aJoints.x] * aWeights.x + uBones[aJoints.y] * aWeights.y
+                + uBones[aJoints.z] * aWeights.z + uBones[aJoints.w] * aWeights.w;
+            vec4 local = skin * vec4(aPosition, 1.0);
+            vLocal = local.xyz;
+            vec4 world = uModel * local;
+            vWorld = world.xyz;
+            vNormal = mat3(uModel) * mat3(skin) * aNormal;
+            gl_Position = uViewProjection * world;
         }
     """
+
+    /**
+     * La robe d'un dinosaure : sa couleur, éclairée par le projecteur de la pièce et par ses deux lampes (devant et
+     * derrière, en hauteur), visible des deux côtés, et un peu de sa propre couleur dans l'ombre.
+     */
+    const val DINO = HEAD + """
+        in vec3 vWorld;
+        in vec3 vNormal;
+        in vec3 vLocal;
+        uniform vec3 uColour;
+        uniform float uGlowShare;
+        uniform vec3 uLight;
+        uniform vec3 uLampFront;
+        uniform vec3 uLampBack;
+        uniform float uLamps;
+        uniform vec3 uEye;
+        uniform float uExposure;
+        out vec4 colour;
+    """ + REVEAL + """
+        float lit(vec3 n, vec3 at) { return max(dot(n, normalize(at - vWorld)), 0.0); }
+        void main() {
+            vec3 n = normalize(vNormal);
+            if (dot(n, uEye - vWorld) < 0.0) n = -n;
+            vec3 albedo = pow(uColour, vec3(2.2));
+            float light = 0.45 * lit(n, uLight) + uLamps * (lit(n, uLampFront) + 0.7 * lit(n, uLampBack));
+            vec3 linear = albedo * light * uExposure + albedo * uGlowShare;
+            colour = vec4(revealed(pow(linear, vec3(1.0 / 2.2))), 1.0);
+        }
+    """
+
 
     /** Un astre : sa carte (ou sa couleur) éclairée par le projecteur au-dessus de l'objet, et un peu d'ambiance. */
     const val GLOBE = HEAD + """
@@ -166,8 +220,8 @@ object Shaders {
     """
 
     /**
-     * Les faisceaux qui montent de l'anneau quand l'objet est appelé : 34 raies de lumière tirées au sort, vives en bas
-     * et qui s'éteignent en montant. vUv.x fait le tour de l'entonnoir, vUv.y monte de 0 à 1.
+     * Les faisceaux qui montent de l'anneau quand l'objet est appelé : leur image (34 raies tirées au sort, vives en bas,
+     * éteintes en montant) est calculée une fois. vUv.x fait le tour de l'entonnoir, vUv.y monte de 0 à 1.
      */
     const val BEAMS = HEAD + """
         in vec3 vWorld;
@@ -175,24 +229,10 @@ object Shaders {
         in vec2 vUv;
         uniform vec3 uTint;
         uniform float uShine;
+        uniform sampler2D uRays;
         out vec4 colour;
-        float random(float k) { return fract(sin(k * 12.9898 + 4.1) * 43758.5453); }
         void main() {
-            float light = 0.0;
-            for (int i = 0; i < 34; i++) {
-                float k = float(i);
-                float x = random(k);
-                float width = (5.0 + 22.0 * random(k + 40.0)) / 512.0;
-                float shine = 0.16 + 0.5 * random(k + 80.0);
-                float reach = 0.55 + 0.45 * random(k + 120.0);
-                float dx = abs(fract(vUv.x - x + 0.5) - 0.5);
-                float across = (dx < width * 0.125 ? 1.0 : 0.0) * 0.33 + (dx < width * 0.3 ? 1.0 : 0.0) * 0.33
-                    + (dx < width * 0.5 ? 1.0 : 0.0) * 0.34;
-                float t = clamp(vUv.y / reach, 0.0, 1.0);
-                float along = t < 0.5 ? mix(1.0, 0.4, t * 2.0) : mix(0.4, 0.0, (t - 0.5) * 2.0);
-                light += across * along * shine;
-            }
-            colour = vec4(uTint * min(light, 1.5) * uShine, 1.0);
+            colour = vec4(uTint * texture(uRays, vUv).r * uShine, 1.0);
         }
     """
 }
