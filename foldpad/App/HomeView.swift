@@ -29,7 +29,7 @@ struct HomeView: View {
 
                     Part("01 — " + copy.enableTitle) { enable }
                     Part("02 — Foldpad Pro") { pro }.id("pro")
-                    Part("03 — " + copy.useTitle) { gestures }
+                    Part("03 — " + copy.useTitle) { gestures }.id("use")
                     Part("04 — " + words.pagesTitle) { pages }
                 }
                 .padding(.horizontal, 20)
@@ -43,6 +43,14 @@ struct HomeView: View {
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 300_000_000)
                     withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo("pro", anchor: .top) }
+                }
+            }
+            .onAppear {
+                // Screenshots: launched with "-FoldpadPart pro" (or "use"), the app opens on that part.
+                guard let part = UserDefaults.standard.string(forKey: "FoldpadPart") else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    proxy.scrollTo(part, anchor: .top)
                 }
             }
         }

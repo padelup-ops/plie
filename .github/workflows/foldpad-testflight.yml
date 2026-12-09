@@ -209,14 +209,17 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$UDID" "$APP"
           mkdir -p "$GITHUB_WORKSPACE/shots"
+          # 1: the top of the app; 2: the Foldpad Pro part; 3: the gestures. ("foldpad://pro" from simctl would
+          # first ask "Open in Foldpad?", so the part is given at launch.)
           for L in fr en; do
-            xcrun simctl terminate "$UDID" com.padelup.foldpad || true
-            xcrun simctl launch "$UDID" com.padelup.foldpad -AppleLanguages "($L)" -AppleLocale "$L"
-            sleep 8
-            xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/shots/app-$L-1.png"
-            xcrun simctl openurl "$UDID" "foldpad://pro"
-            sleep 5
-            xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/shots/app-$L-2.png"
+            N=1
+            for PART in top pro use; do
+              xcrun simctl terminate "$UDID" com.padelup.foldpad || true
+              xcrun simctl launch "$UDID" com.padelup.foldpad -AppleLanguages "($L)" -AppleLocale "$L" -FoldpadPart "$PART"
+              sleep 6
+              xcrun simctl io "$UDID" screenshot "$GITHUB_WORKSPACE/shots/app-$L-$N.png"
+              N=$((N + 1))
+            done
           done
           ls -la "$GITHUB_WORKSPACE/shots"
 
