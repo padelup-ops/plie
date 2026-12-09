@@ -12,14 +12,29 @@ android {
         // Android 11 : c'est là qu'apparaît le capteur d'angle de charnière (Sensor.TYPE_HINGE_ANGLE).
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
+        // Google Play exige un numéro plus grand à chaque envoi : la CI le donne, 1 en local.
+        versionCode = System.getenv("FOLDHOLO_VERSION_CODE")?.toInt() ?: 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // La clé d'envoi Google Play n'est jamais dans le dépôt : la CI la reçoit de ses secrets.
+    val uploadKey = System.getenv("FOLDHOLO_UPLOAD_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (uploadKey != null) {
+            create("upload") {
+                storeFile = uploadKey
+                storePassword = System.getenv("FOLDHOLO_UPLOAD_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("FOLDHOLO_UPLOAD_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (uploadKey != null) signingConfig = signingConfigs.getByName("upload")
         }
     }
 

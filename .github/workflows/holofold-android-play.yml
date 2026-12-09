@@ -1,0 +1,75 @@
+# FOLD HOLO ANDROID → GOOGLE PLAY : vérifie à chaque envoi que le compte de service voit l'app dans la Play
+# Console. Quand le message du commit contient « [play] », compile le paquet signé avec la clé d'envoi et le dépose
+# en version de production à l'état de brouillon (l'app n'ayant jamais été publiée, Google n'accepte que ça).
+# Les clés viennent des secrets du dépôt et ne sont jamais affichées.
+name: Holofold Android - Google Play
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "holofold/android/**"
+      - ".github/workflows/holofold-android-play.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: holofold-android-play-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: holofold/android
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      UPLOAD_KEYSTORE_BASE64: ${{ secrets.FOLDHOLO_UPLOAD_KEYSTORE_BASE64 }}
+      FOLDHOLO_UPLOAD_PASSWORD: ${{ secrets.FOLDHOLO_UPLOAD_PASSWORD }}
+      SEND: ${{ contains(github.event.head_commit.message, '[play]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secrets présents
+        run: |
+          for s in PLAY_SERVICE_ACCOUNT_JSON UPLOAD_KEYSTORE_BASE64 FOLDHOLO_UPLOAD_PASSWORD; do
+            if [ -n "${!s}" ]; then echo "$s : présent"; else echo "$s : absent"; fi
+          done
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "Ajoutez le secret PLAY_SERVICE_ACCOUNT_JSON."; exit 1; }
+
+      - name: Outils
+        run: pip install --quiet google-auth requests
+
+      - name: Accès à l'app dans la Play Console
+        run: python3 tools/play.py check
+
+      - uses: actions/setup-java@v4
+        if: env.SEND == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Paquet signé
+        if: env.SEND == 'true'
+        env:
+          FOLDHOLO_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          [ -n "$UPLOAD_KEYSTORE_BASE64" ] && [ -n "$FOLDHOLO_UPLOAD_PASSWORD" ] || { echo "Clé d'envoi absente des secrets."; exit 1; }
+          export FOLDHOLO_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.p12"
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$FOLDHOLO_UPLOAD_KEYSTORE"
+          ./gradlew --no-daemon bundleRelease testDebugUnitTest
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" | tail -1
+          keytool -printcert -jarfile "$AAB" | grep -E "SHA256|Owner" | head -2
+
+      - name: Envoi sur Google Play (brouillon de production)
+        if: env.SEND == 'true'
+        run: python3 tools/play.py upload app/build/outputs/bundle/release/app-release.aab
+
+      - uses: actions/upload-artifact@v4
+        if: env.SEND == 'true'
+        with:
+          name: holofold-android-aab
+          path: holofold/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: warn
