@@ -724,6 +724,23 @@ if NEW_VERSION:
                      "type": "appStoreVersionLocalizations", "id": l["id"], "attributes": {"whatsNew": text}}}),
                      tolerate=("cannot be edited at this time",))  # première version d'une app : pas de « Nouveautés »
 
+def describe_draft(sub_id):
+    """Ce que contient une demande de vérification (rien n'est modifié) : éléments, achats, vidéos."""
+    items = call("GET", f"/v1/reviewSubmissions/{sub_id}/items?limit=50")
+    if isinstance(items, dict) and "error" in items:
+        print("       éléments illisibles :", str(items.get("detail"))[:400])
+    for it in items.get("data", []) if isinstance(items, dict) else []:
+        print("       élément", it["id"], it["attributes"].get("state"))
+        for rel in ("appStoreVersion", "appAssetLibraryVideo", "appCustomProductPageVersion", "appEvent", "appStoreVersionExperiment"):
+            rr = call("GET", f"/v1/reviewSubmissionItems/{it['id']}/relationships/{rel}")
+            if isinstance(rr, dict) and rr.get("data"):
+                print("         ->", rel, rr["data"].get("type"), rr["data"].get("id"))
+    for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
+        print("       achat", x["attributes"].get("productId"), x["attributes"].get("state"), "id", x["id"])
+    for v_ in call("GET", f"/v1/appAssetLibraries/{app_id}/videos?limit=50").get("data", []):
+        print("       vidéo", v_["id"], v_["attributes"].get("referenceName"), v_["attributes"].get("state"))
+
+
 # ---------------------------------------------------------------- version 1.0
 versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
 version = next((v for v in versions if v["attributes"].get("appStoreState") in
@@ -735,6 +752,13 @@ if not version:
         # La version est déjà dans une demande de vérification pas encore envoyée : on l'envoie.
         subs = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES").get("data", [])
         print("demandes ouvertes :", [(x["id"], x["attributes"].get("state")) for x in subs])
+        if os.environ.get("DRAFT") == "1":
+            for sub in subs:
+                print("demande", sub["id"], "(NON envoyée : brouillon)")
+                describe_draft(sub["id"])
+            print("version", ready["id"])
+            print("\nBROUILLON LU, RIEN D'ENVOYÉ")
+            sys.exit(0)
         for sub in subs:
             items = call("GET", f"/v1/reviewSubmissions/{sub['id']}/items").get("data", [])
             print("  éléments :", len(items))
@@ -961,20 +985,7 @@ if SUBMIT:
     if os.environ.get("DRAFT") == "1":
         v = call("GET", f"/v1/appStoreVersions/{vid}").get("data", {}).get("attributes", {})
         print("ok     demande prête, NON envoyée (brouillon", sub_id + ")")
-        items = call("GET", f"/v1/reviewSubmissions/{sub_id}/items?limit=50")
-        for it in items.get("data", []) if isinstance(items, dict) else []:
-            rels = {k: (v.get("data") or {}).get("type") for k, v in (it.get("relationships") or {}).items() if isinstance(v, dict) and v.get("data")}
-            print("       élément", it["id"], it["attributes"].get("state"), rels or "(relations non renvoyées)")
-            for rel in ("appStoreVersion", "appAssetLibraryVideo", "appCustomProductPageVersion", "appEvent", "appStoreVersionExperiment"):
-                rr = call("GET", f"/v1/reviewSubmissionItems/{it['id']}/relationships/{rel}")
-                if isinstance(rr, dict) and rr.get("data"):
-                    print("         ->", rel, rr["data"].get("type"), rr["data"].get("id"))
-        if isinstance(items, dict) and "error" in items:
-            print("       éléments illisibles :", str(items.get("detail"))[:400])
-        for x in call("GET", f"/v1/apps/{app_id}/inAppPurchasesV2?limit=50").get("data", []):
-            print("       achat", x["attributes"].get("productId"), x["attributes"].get("state"), "id", x["id"])
-        for v_ in call("GET", f"/v1/appAssetLibraries/{app_id}/videos?limit=50").get("data", []):
-            print("       vidéo", v_["id"], v_["attributes"].get("referenceName"), v_["attributes"].get("state"))
+        describe_draft(sub_id)
         print("       version", vid)
         print("état de la version :", v.get("appStoreState"))
         print("\nBROUILLON PRÊT" if not problems else "\nÀ REVOIR : " + ", ".join(problems))

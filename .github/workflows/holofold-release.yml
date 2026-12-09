@@ -93,6 +93,8 @@ jobs:
         run: python3 -m pip install --quiet pyjwt cryptography
       - name: Textes de la fiche (nom, sous-titre, description, mots-clés)
         if: env.WITHDRAW != '1'
+        # Une version déjà dans un brouillon de demande n'est plus modifiable : la suite lit ou envoie quand même.
+        continue-on-error: true
         run: |
           set -o pipefail
           MODE=apply APP=holofold python3 tools/asc_meta.py 2>&1 | tee meta.txt
