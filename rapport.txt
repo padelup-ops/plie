@@ -1,0 +1,73 @@
+identifiant : com.padelup.padelup-new
+
+== app
+   PADELUP (FR) | APP_ID 6800102466 | sku com.padelup.padelup-new | langue fr-FR
+
+APPLE_APP_IDS=com.padelup.padelup-new=6800102466
+
+== versions
+   IOS 1.0.8 | READY_FOR_SALE | 2026-12-07
+   IOS 1.0.7 | READY_FOR_SALE | 2026-12-02
+   IOS 1.0.5 | READY_FOR_SALE | 2026-11-20
+   IOS 1.0.4 | READY_FOR_SALE | 2026-11-10
+   IOS 1.0.3+11 | READY_FOR_SALE | 2026-10-28
+   IOS 1.0.2+10 | READY_FOR_SALE | 2026-10-27
+   IOS 1.0.1+8 | READY_FOR_SALE | 2026-10-18
+   IOS 1.0 | READY_FOR_SALE | 2026-08-10
+
+== derniers builds
+   build 18 | VALID | envoyé 2026-12-07T21:23 | expiré False
+   build 17 | VALID | envoyé 2026-12-07T19:00 | expiré False
+   build 16 | VALID | envoyé 2026-12-07T17:55 | expiré False
+   build 15 | VALID | envoyé 2026-12-02T01:54 | expiré False
+   build 14 | VALID | envoyé 2026-11-30T00:48 | expiré False
+   build 1.0.5 | VALID | envoyé 2026-11-19T23:25 | expiré False
+   build 1.0.4 | VALID | envoyé 2026-11-10T00:41 | expiré False
+   build 11 | VALID | envoyé 2026-10-28T13:42 | expiré False
+
+== versions TestFlight
+   1.0.8 IOS
+   1.0.7 IOS
+   1.0.6 IOS
+   1.0.5 IOS
+   1.0.4 IOS
+
+== groupes d'abonnements
+   PadelUp+ | id 22676848
+
+== abonnements du groupe PadelUp+
+   padelup.plus.annuel | PadelUp+ annuel | ONE_YEAR | APPROVED
+   padelup.plus.mensuel | PadelUp+ mensuel | ONE_MONTH | APPROVED
+
+== achats intégrés
+   (aucun)
+
+== fiches (appInfos)
+   READY_FOR_SALE | âge FOUR_PLUS
+
+== identifiant (Certificates, Identifiers & Profiles)
+   com.padelup.padelup-new | This certificate of padelup new test | UNIVERSAL
+
+== droits de l'identifiant
+   IN_APP_PURCHASE
+   APPLE_ID_AUTH
+   ASSOCIATED_DOMAINS
+
+== certificats de distribution
+   DISTRIBUTION | PADELUP (FR) | expire 2027-08-14
+   DISTRIBUTION | PADELUP (FR) | expire 2027-08-14
+   IOS_DISTRIBUTION | PADELUP (FR) | expire 2027-04-15
+
+== EULA propre à l'app : 155 caractères : "This app is governed by Apple's Standard Licensed Application End User License Agreement: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+
+== version 1.0.8 (READY_FOR_SALE), sortie AFTER_APPROVAL
+   contact : oui | compte de démo : oui | connexion exigée : True | note : 2312 caractères : New in this version: PadelUp+, an optional auto-renewable subscription (monthly or yearly) for unlimited auto-booking (the app watches the player's clubs for free courts and prepares the booking up to
+   fiche fr-FR : description 544 car., EULA oui, nouveautés 'Nouveautés de la 1.0.8 :\n- Carte des clubs : tous les clubs de padel autour de toi, avec leurs créneaux libres sur Playt'
+
+== version 1.0.7 (READY_FOR_SALE), sortie AFTER_APPROVAL
+   contact : oui | compte de démo : oui | connexion exigée : True | note : 490 caractères : This app is a padel court booking platform. The provided demo account is pre-configured with permissions to browse clubs, view available court slots, and test the court reservation workflow. No real f
+   fiche fr-FR : description 456 car., EULA non, nouveautés 'Upgrade the login, signup pages ui. Fix issues of notifications, Integrate more notifications logic'
+
+== infos fr-FR : nom 'PADELUP (FR)', confidentialité 'https://sites.google.com/view/padelup-privacy-policy/home'
+
+== notifications serveur : {'subscriptionStatusUrl': 'https://api.padel-up.io/api/store/apple/notifications/', 'subscriptionStatusUrlVersion': 'V2', 'subscriptionStatusUrlForSandbox': 'https://api.padel-up.io/api/store/apple/notifications/', 'subscriptionStatusUrlVersionForSandbox': 'V2'}
