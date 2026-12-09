@@ -49,12 +49,29 @@ final class KBClipboard {
         guard change != lastChange else { return false }
         lastChange = change
         UserDefaults.standard.set(change, forKey: changeKey)
+        // Une photo copiée (Safari, Photos) : iOS ne laisse pas un clavier coller une image. Safari met aussi le lien de
+        // l'image dans le presse-papier : « Coller » collait ce lien au lieu de la photo (Brett). On ne le propose pas,
+        // on ne le garde pas, et la barre explique comment coller la photo.
+        // (Du texte copié avec une image dedans reste du texte : seulement une image seule, ou une image et son lien.)
+        if pb.hasImages, !pb.hasStrings || pb.hasURLs {
+            imageCopied = (change, Date())
+            pending = nil; fresh = nil
+            return true
+        }
+        imageCopied = nil
         guard autoSave else {
             // Le nombre de changements et « y a-t-il du texte » ne déclenchent pas la demande d'iOS.
             pending = pb.hasStrings ? (change, Date()) : nil
             return pending != nil
         }
         return read(pb)
+    }
+
+    private var imageCopied: (change: Int, date: Date)?
+    /// Une photo vient d'être copiée (moins d'une minute) : la barre dit comment la coller.
+    var hasFreshImage: Bool {
+        guard let p = imageCopied, Date().timeIntervalSince(p.date) < Self.freshLife else { return false }
+        return UIPasteboard.general.changeCount == p.change
     }
 
     /// Du nouveau à coller, pas encore lu (moins d'une minute) : « Coller » dans la barre.
@@ -134,7 +151,7 @@ final class KBClipboard {
     }
 
     /// Collé ou écarté : il ne revient plus dans la barre.
-    func dismissFresh() { fresh = nil; pending = nil }
+    func dismissFresh() { fresh = nil; pending = nil; imageCopied = nil }
 
     func togglePin(_ text: String) {
         guard let i = items.firstIndex(where: { $0.text == text }) else { return }

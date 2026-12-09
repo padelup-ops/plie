@@ -4125,7 +4125,37 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let pendingClip = KBClipboard.shared.freshText == nil && KBClipboard.shared.hasPending
         // En plein milieu d'un mot (sans suggestion pour lui), pas de « Coller » : la barre reste calme.
         let midWord = textBefore.last.map { $0.isLetter || $0.isNumber } ?? false
-        if !midWord, let t = KBClipboard.shared.freshText ?? (pendingClip ? "" : nil), input?.kbFullAccess == true {
+        if !midWord, KBClipboard.shared.hasFreshImage, input?.kbFullAccess == true {
+            // Une photo copiée : aucun clavier ne peut la coller (iOS ne leur donne que du texte). Plutôt que son lien,
+            // on dit comment faire : appui long dans le champ, puis « Coller ».
+            let b = UIButton(type: .system)
+            var cfg = UIButton.Configuration.plain()
+            cfg.title = L("Photo copied")
+            cfg.image = UIImage(systemName: "photo", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .medium))
+            cfg.imagePadding = 6
+            cfg.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { [font = eff.font] a in
+                var a = a
+                a.font = font.ui(size: 15, weight: .medium)
+                return a
+            }
+            b.configuration = cfg
+            b.tintColor = theme.text
+            b.backgroundColor = theme.key.withAlphaComponent(0.6)
+            b.layer.cornerRadius = 15
+            b.layer.cornerCurve = .continuous
+            b.addAction(UIAction { [weak self] _ in
+                guard let self else { return }
+                KBFeedback.shared.tap(sound: self.eff.sound, haptics: self.eff.haptics)
+                self.flash(L("Keyboards can't paste photos: touch and hold the text box, then tap Paste."), hold: 4)
+            }, for: .touchUpInside)
+            chipStack.addArrangedSubview(b)
+            b.heightAnchor.constraint(equalToConstant: 30).isActive = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + KBClipboard.freshLife + 1) { [weak self] in
+                guard let self, self.suggestionItems.isEmpty, self.emojiQuery == nil else { return }
+                self.rebuildChips()
+            }
+        } else if !midWord, let t = KBClipboard.shared.freshText ?? (pendingClip ? "" : nil), input?.kbFullAccess == true {
             // Au bout d'une minute, « Coller » s'en va tout seul.
             DispatchQueue.main.asyncAfter(deadline: .now() + KBClipboard.freshLife + 1) { [weak self] in
                 guard let self, self.suggestionItems.isEmpty, self.emojiQuery == nil else { return }

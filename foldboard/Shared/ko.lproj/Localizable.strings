@@ -693,3 +693,5 @@
 "Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Unlike My words, they never show up in the suggestion bar." = "소문자로 입력한 이름을 Foldboard가 대문자로 시작해요(brody → Brody). 내 단어와 달리 추천 막대에는 나타나지 않아요.";
 "Foldboard writes these names with their capital letter when you type them in lowercase (brody → Brody). Words with a capital inside, like iPhone or eBay, are kept exactly as written, even at the start of a sentence. Unlike My words, they never show up in the suggestion bar." = "소문자로 입력한 이름을 Foldboard가 대문자로 시작해요(brody → Brody). iPhone이나 eBay처럼 중간에 대문자가 있는 단어는 문장 처음에서도 그대로 써요. 내 단어와 달리 추천 막대에는 나타나지 않아요.";
 "Suggestions start fresh. Your removed suggestions stay removed." = "추천이 처음부터 다시 시작돼요. 삭제한 추천은 그대로 삭제된 상태로 남아요.";
+"Photo copied" = "사진 복사됨";
+"Keyboards can't paste photos: touch and hold the text box, then tap Paste." = "키보드는 사진을 붙여넣을 수 없어요. 텍스트 칸을 길게 누른 뒤 붙여넣기를 탭하세요.";
