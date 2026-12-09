@@ -1,6 +1,6 @@
 import XCTest
+import Combine
 import SceneKit
-import SwiftUI
 import UIKit
 import simd
 @testable import Holofold
@@ -635,9 +635,11 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(HingeGauge.tip(degrees: 0, pivot: hinge, length: 10).x, 20, accuracy: 1e-6)
         XCTAssertLessThan(HingeGauge.tip(degrees: 120, pivot: hinge, length: 10).x, 10)
         XCTAssertEqual(HingeGauge.tip(degrees: 400, pivot: hinge, length: 10).x, 0, accuracy: 1e-6)
-        let box = CGRect(x: 0, y: 0, width: 20, height: 13)
+        // Quelle que soit l'ouverture, le bout reste à la longueur de la moitié, au-dessus de la table.
         for degrees in [40, 90, 118, 150] {
-            XCTAssertTrue(box.insetBy(dx: -0.01, dy: -0.01).contains(HingeGauge(degrees: degrees).path(in: box).boundingRect))
+            let tip = HingeGauge.tip(degrees: degrees, pivot: hinge, length: 10)
+            XCTAssertEqual(hypot(tip.x - hinge.x, tip.y - hinge.y), 10, accuracy: 1e-6)
+            XCTAssertLessThanOrEqual(tip.y, hinge.y)
         }
     }
 

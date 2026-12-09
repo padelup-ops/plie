@@ -543,7 +543,7 @@ private struct PoseLine: View {
 }
 
 /// L'écran plié vu de profil : la moitié posée, à plat, et la moitié relevée, ouverte de `degrees`.
-struct HingeGauge: Shape {
+struct HingeGauge: SwiftUI.Shape {
     var degrees: Int
 
     /// Où est le bout de la moitié relevée, pour une charnière en `pivot` et une moitié longue de `length` : à
