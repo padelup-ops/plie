@@ -32,18 +32,7 @@
     dotBaseRadius: 0.85,
     dotBaseAlpha: 0.5,
     sigma: 50,
-    trailFadeMs: 450,
-    trailMaxEntries: 24,
-    trailThrottleMs: 24,
-    rippleSpeed: 0.55,
-    rippleLifeMs: 650,
-    rippleBandWidth: 14,
-    rippleStrength: 0.6,
     lensMaxDisplacement: 7,
-    twinkleThreshold: 0.15,
-    twinkleFreq: 0.018,
-    glowThreshold: 0.45,
-    glowColor: 'rgba(235,248,255,0.18)',
     reducedMotion: false,
     speedDefault: 1.5,
     speedSteps: [1, 1.5, 2, 3],
@@ -169,12 +158,6 @@
     // FX system
     fxCanvas: null,
     fxCtx: null,
-    fxDots: null,
-    fxActiveTouches: new Map(),
-    fxTrail: [],
-    fxRipples: [],
-    fxRafId: null,
-    fxTime: 0,
     fxWidth: 0,
     fxHeight: 0,
     fxDpr: 1,
@@ -621,21 +604,38 @@
     updateSpeedButton();
   }
 
-  // ── FX System (Canvas-based dot grid with touch effects) ──────────────────
+  // ── FX: the surface of the pad ─────────────────────────────────────────────
+  // There is no vibration on the phone, so the surface itself has to answer the finger. It is a sheet of dots
+  // that behaves like something physical:
+  //   - each dot has a brightness that rises fast and fades slowly (the afterglow is the trail of the finger);
+  //   - each dot hangs on a small spring: it is pushed aside by the finger and by waves, and settles with a wobble;
+  //   - a touch presses the sheet (a soft ring, a small wave), a click sends a crisp wave through it;
+  //   - two fingers grab the sheet: it slides with a scroll (and keeps gliding with the momentum), stretches with
+  //     a pinch, turns with a rotation;
+  //   - a long press draws a ring that closes around the finger; a drag tints the light blue.
+  // Everything is drawn on one canvas; the loop sleeps as soon as the sheet is at rest.
+  const FX = {
+    sigma: CONFIG.sigma,          // reach of the light around a finger
+    rise: 30, fall: 4.6,          // brightness: per-second rates up and down
+    lens: CONFIG.lensMaxDisplacement,
+    stiffness: 380, damping: 21,  // the spring each dot hangs on (slightly bouncy)
+    waveSpeed: 0.46, waveLife: 760, waveBand: 30,
+    grabReach: 150,               // how far a pinch or a rotation pulls the sheet
+  };
+  const fxs = {
+    n: 0, cols: 0, rows: 0, x: null, y: null, e: null, ox: null, oy: null, vx: null, vy: null,
+    fingers: new Map(), waves: [], last: { x: 0, y: 0 },
+    drift: { x: 0, y: 0 }, grab: { s: 1, a: 0, ts: 1, ta: 0, x: 0, y: 0 },
+    tint: 0, tintTo: 0, hold: null, shown: 1, sprites: null, time: 0, raf: null,
+  };
+
   function initFX() {
     const canvas = state.fxCanvas;
-    const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
-    state.fxCtx = ctx;
-
-    // Check reduced motion preference
+    state.fxCtx = canvas.getContext('2d', { alpha: true, desynchronized: true });
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     CONFIG.reducedMotion = mq.matches;
     mq.addEventListener?.('change', (e) => { CONFIG.reducedMotion = e.matches; });
-
-    // Precompute dot grid
-    rebuildDotGrid();
-
-    // ResizeObserver for canvas size changes
+    fxs.sprites = [glowSprite(255, 255, 255), glowSprite(120, 184, 255)];
     if (window.ResizeObserver) {
       state.fxResizeObserver = new ResizeObserver(() => resizeFXCanvas());
       state.fxResizeObserver.observe(state.shadow.getElementById('trackpad'));
@@ -643,61 +643,48 @@
       window.addEventListener('resize', resizeFXCanvas);
       window.visualViewport?.addEventListener('resize', resizeFXCanvas);
     }
-
-    // Initial size
     resizeFXCanvas();
+  }
 
-    // Start render loop when needed
-    state.fxRafId = null;
+  /** A soft round light, drawn once and stamped under every bright dot. */
+  function glowSprite(r, g, b) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const k = c.getContext('2d'), grad = k.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, `rgba(${r},${g},${b},.9)`); grad.addColorStop(0.25, `rgba(${r},${g},${b},.42)`);
+    grad.addColorStop(0.6, `rgba(${r},${g},${b},.1)`); grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    k.fillStyle = grad; k.fillRect(0, 0, 64, 64);
+    return c;
   }
 
   function resizeFXCanvas() {
     const trackpad = state.shadow.getElementById('trackpad');
     if (!trackpad) return;
     const rect = trackpad.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    // Two device pixels per point are plenty for soft dots, and keep the fill rate low on 3× screens.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     state.fxDpr = dpr;
     state.fxWidth = rect.width;
     state.fxHeight = rect.height;
-
     const canvas = state.fxCanvas;
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
     canvas.style.width = rect.width + 'px';
     canvas.style.height = rect.height + 'px';
-
-    const ctx = state.fxCtx;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    // Rebuild dot grid for new size
+    state.fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     rebuildDotGrid();
+    drawFX(performance.now(), 0);
   }
 
   function rebuildDotGrid() {
-    const spacing = CONFIG.dotSpacing;
-    const w = state.fxWidth;
-    const h = state.fxHeight;
-    if (w <= 0 || h <= 0) { state.fxDots = []; return; }
-
-    // Center the grid
-    const cols = Math.ceil(w / spacing);
-    const rows = Math.ceil(h / spacing);
-    const startX = (w - cols * spacing) / 2 + spacing / 2;
-    const startY = (h - rows * spacing) / 2 + spacing / 2;
-
-    const dots = [];
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        dots.push({
-          x: startX + col * spacing,
-          y: startY + row * spacing,
-          baseRadius: CONFIG.dotBaseRadius,
-          baseAlpha: CONFIG.dotBaseAlpha,
-          phase: Math.random() * Math.PI * 2,
-        });
-      }
-    }
-    state.fxDots = dots;
+    const s = CONFIG.dotSpacing, w = state.fxWidth, h = state.fxHeight;
+    if (w <= 0 || h <= 0) { fxs.n = 0; return; }
+    // One spare column and row on every side: the sheet can slide by a full step without showing its edge.
+    const cols = Math.ceil(w / s) + 2, rows = Math.ceil(h / s) + 2, n = cols * rows;
+    const x0 = (w - (cols - 2) * s) / 2 - s / 2, y0 = (h - (rows - 2) * s) / 2 - s / 2;
+    fxs.cols = cols; fxs.rows = rows; fxs.n = n;
+    fxs.x = new Float32Array(n); fxs.y = new Float32Array(n); fxs.e = new Float32Array(n);
+    fxs.ox = new Float32Array(n); fxs.oy = new Float32Array(n); fxs.vx = new Float32Array(n); fxs.vy = new Float32Array(n);
+    for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) { fxs.x[i] = x0 + c * s; fxs.y[i] = y0 + r * s; }
   }
 
   // Convert client coords to trackpad-local CSS pixels
@@ -707,276 +694,247 @@
     return { x: clientX - rect.left, y: clientY - rect.top };
   }
 
-  // Public FX API called from pointer handlers
+  const fxWave = (x, y, strength, kind = 'ring') => {
+    if (CONFIG.reducedMotion) return;
+    fxs.waves.push({ x, y, t: performance.now(), strength, kind });
+    if (fxs.waves.length > 12) fxs.waves.shift();
+    ensureRenderLoop();
+  };
+
+  // Called from the pointer handlers and the gestures.
   const fx = {
     down(id, clientX, clientY) {
       const { x, y } = clientToTrackpad(clientX, clientY);
-      state.fxActiveTouches.set(id, { x, y, life: 1, isActive: true });
-      // Spawn ripple
-      if (!CONFIG.reducedMotion) {
-        state.fxRipples.push({ x, y, radius: 0, age: 0, life: CONFIG.rippleLifeMs });
-      }
+      fxs.fingers.set(id, { x, y, sx: x, sy: y, x0: x, y0: y, vx: 0, vy: 0, on: true, power: 0, press: 0, pressV: 9, t: performance.now() });
+      fxs.last.x = x; fxs.last.y = y;
+      fxWave(x, y, 0.32);                 // the sheet gives a little under the finger
       ensureRenderLoop();
     },
     move(id, clientX, clientY) {
-      const touch = state.fxActiveTouches.get(id);
-      if (!touch) return;
+      const f = fxs.fingers.get(id);
+      if (!f) return;
       const { x, y } = clientToTrackpad(clientX, clientY);
-      touch.x = x; touch.y = y;
-      // Add to trail (throttled)
-      const now = performance.now();
-      if (!touch.lastTrailTime || now - touch.lastTrailTime >= CONFIG.trailThrottleMs) {
-        state.fxTrail.push({ x, y, age: 0, life: CONFIG.trailFadeMs });
-        if (state.fxTrail.length > CONFIG.trailMaxEntries) state.fxTrail.shift();
-        touch.lastTrailTime = now;
-      }
+      f.x = x; f.y = y; fxs.last.x = x; fxs.last.y = y;
+      if (fxs.hold && fxs.hold.id === id && Math.hypot(x - f.x0, y - f.y0) > GESTURES.tap.maxDistance) fxs.hold = null;
       ensureRenderLoop();
     },
     up(id) {
-      const touch = state.fxActiveTouches.get(id);
-      if (touch) {
-        // Convert to trail entry for fade-out
-        state.fxTrail.push({ x: touch.x, y: touch.y, age: 0, life: CONFIG.trailFadeMs });
-        if (state.fxTrail.length > CONFIG.trailMaxEntries) state.fxTrail.shift();
-        state.fxActiveTouches.delete(id);
-      }
-    },
-    // Called on enable to spawn center ripple
-    spawnCenterRipple() {
-      if (CONFIG.reducedMotion) return;
-      state.fxRipples.push({
-        x: state.fxWidth / 2,
-        y: state.fxHeight / 2,
-        radius: 0,
-        age: 0,
-        life: CONFIG.rippleLifeMs
-      });
+      const f = fxs.fingers.get(id);
+      if (f) { f.on = false; f.pressV += 5; }
+      if (fxs.hold && fxs.hold.id === id) fxs.hold = null;
+      if (![...fxs.fingers.values()].some(k => k.on)) { fxs.grab.ts = 1; fxs.grab.ta = 0; }
       ensureRenderLoop();
     },
-    // Spawn ripple at specific trackpad coordinates
-    spawnRippleAt(trackpadX, trackpadY) {
-      if (CONFIG.reducedMotion) return;
-      state.fxRipples.push({
-        x: trackpadX,
-        y: trackpadY,
-        radius: 0,
-        age: 0,
-        life: CONFIG.rippleLifeMs
-      });
+    /** A click went through: a crisp wave from where the finger was. `kind`: 'click', 'right' or 'middle'. */
+    click(kind = 'click') {
+      fxWave(fxs.last.x, fxs.last.y, kind === 'click' ? 1 : 0.8);
+      if (kind !== 'click') setTimeout(() => fxWave(fxs.last.x, fxs.last.y, 0.55), 90);
+    },
+    /** A long press is armed: a ring closes around the finger in `ms`. */
+    hold(id, ms) { if (!CONFIG.reducedMotion) fxs.hold = { id, t: performance.now(), ms }; ensureRenderLoop(); },
+    holdDone() { fxs.hold = null; fxWave(fxs.last.x, fxs.last.y, 0.9); },
+    /** Two fingers slide the sheet (scroll); the momentum keeps calling this. */
+    slide(dx, dy) { fxs.drift.x += dx; fxs.drift.y += dy; ensureRenderLoop(); },
+    /** Two fingers stretch (pinch) or turn (rotation) the sheet around the point between them. */
+    grab(scale, angle, clientX, clientY) {
+      const p = clientToTrackpad(clientX, clientY);
+      fxs.grab.x = p.x; fxs.grab.y = p.y;
+      fxs.grab.ts = Math.max(0.6, Math.min(1.6, scale)); fxs.grab.ta = Math.max(-0.6, Math.min(0.6, angle));
       ensureRenderLoop();
+    },
+    /** The light turns blue while something is being dragged. */
+    tint(on) { fxs.tintTo = on ? 1 : 0; ensureRenderLoop(); },
+    /** The pad appears: the dots come up in a wave that runs down from the fold. */
+    appear() {
+      fxs.shown = CONFIG.reducedMotion ? 1 : 0;
+      fxWave(state.fxWidth / 2, 0, 0.7, 'sweep');
+      ensureRenderLoop();
+    },
+    spawnRippleAt(x, y) { fxWave(x, y, 0.9); },
+    reset() {
+      fxs.fingers.clear(); fxs.waves = []; fxs.hold = null; fxs.tint = fxs.tintTo = 0;
+      fxs.grab.s = fxs.grab.ts = 1; fxs.grab.a = fxs.grab.ta = 0;
+      if (fxs.n) { fxs.e.fill(0); fxs.ox.fill(0); fxs.oy.fill(0); fxs.vx.fill(0); fxs.vy.fill(0); }
     },
   };
 
   function ensureRenderLoop() {
-    if (state.fxRafId) return;
-    state.fxTime = performance.now();
-    state.fxRafId = requestAnimationFrame(renderFX);
+    if (fxs.raf) return;
+    fxs.time = performance.now();
+    fxs.raf = requestAnimationFrame(renderFX);
   }
 
   function renderFX(now) {
-    const dt = now - state.fxTime;
-    state.fxTime = now;
+    const dt = Math.min(0.034, Math.max(0.001, (now - fxs.time) / 1000));
+    fxs.time = now;
+    fxs.raf = drawFX(now, dt) ? requestAnimationFrame(renderFX) : null;
+  }
 
-    const ctx = state.fxCtx;
-    const w = state.fxWidth;
-    const h = state.fxHeight;
-    const dots = state.fxDots;
-    const activeTouches = state.fxActiveTouches;
-    const trail = state.fxTrail;
-    const ripples = state.fxRipples;
-    const reduced = CONFIG.reducedMotion;
+  /** One frame: moves the sheet, draws it, and says whether anything is still moving. */
+  function drawFX(now, dt) {
+    const ctx = state.fxCtx, w = state.fxWidth, h = state.fxHeight, n = fxs.n;
+    if (!ctx || !n) return false;
+    const calm = CONFIG.reducedMotion, space = CONFIG.dotSpacing;
+    let moving = false;
 
-    // Update ripples
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const r = ripples[i];
-      r.age += dt;
-      r.radius = r.age * CONFIG.rippleSpeed;
-      if (r.age >= r.life) ripples.splice(i, 1);
+    // The fingers: a touch comes on in a breath and leaves in a quarter of a second.
+    const fingers = [];
+    for (const [id, f] of fxs.fingers) {
+      const k = 1 - Math.exp(-dt * 42);
+      const px = f.sx, py = f.sy;
+      f.sx += (f.x - f.sx) * k; f.sy += (f.y - f.sy) * k;
+      if (dt > 0) { f.vx += ((f.sx - px) / dt - f.vx) * 0.3; f.vy += ((f.sy - py) / dt - f.vy) * 0.3; }
+      f.power += ((f.on ? 1 : 0) - f.power) * (1 - Math.exp(-dt * (f.on ? 20 : 7.5)));
+      // The ring around the finger sits on its own spring: it pops out on contact and lets go on release.
+      f.pressV += ((f.on ? 1 : 0) - f.press) * 300 * dt - f.pressV * 15 * dt; f.press += f.pressV * dt;
+      if (!f.on && f.power < 0.012) { fxs.fingers.delete(id); continue; }
+      fingers.push(f); moving = true;
     }
+    const pair = fingers.length === 2 && fingers[0].on && fingers[1].on ? fingers : null;
 
-    // Update trail
-    for (let i = trail.length - 1; i >= 0; i--) {
-      const t = trail[i];
-      t.age += dt;
-      if (t.age >= t.life) trail.splice(i, 1);
+    // The waves.
+    const waves = [];
+    for (let i = fxs.waves.length - 1; i >= 0; i--) {
+      const v = fxs.waves[i], age = now - v.t, life = 1 - age / FX.waveLife;
+      if (life <= 0) { fxs.waves.splice(i, 1); continue; }
+      waves.push({ x: v.x, y: v.y, r: age * FX.waveSpeed + (v.kind === 'sweep' ? 0 : 6), gain: v.strength * life * life, sweep: v.kind === 'sweep' });
+      moving = true;
     }
+    if (fxs.shown < 1) { fxs.shown = Math.min(1, fxs.shown + dt * 2.6); moving = true; }
 
-    // Check if we should continue rendering
-    const hasActive = activeTouches.size > 0 || trail.length > 0 || ripples.length > 0;
-    if (!hasActive) {
-      drawRestingFrame();
-      state.fxRafId = null;
-      return;
-    }
+    // The sheet as a whole: stretched or turned by two fingers, tinted by a drag.
+    const g = fxs.grab, gk = 1 - Math.exp(-dt * 18);
+    g.s += (g.ts - g.s) * gk; g.a += (g.ta - g.a) * gk;
+    const grabbed = Math.abs(g.s - 1) > 0.002 || Math.abs(g.a) > 0.002;
+    if (grabbed) moving = true;
+    fxs.tint += (fxs.tintTo - fxs.tint) * (1 - Math.exp(-dt * 10));
+    if (Math.abs(fxs.tintTo - fxs.tint) > 0.004) moving = true; else fxs.tint = fxs.tintTo;
+    const tint = fxs.tint;
+    const mod = v => ((v % space) + space) % space;
+    const driftX = mod(fxs.drift.x + space / 2) - space / 2, driftY = mod(fxs.drift.y + space / 2) - space / 2;
 
-    // Clear
     ctx.clearRect(0, 0, w, h);
+    // Under each finger the sheet sinks a little: a soft shadow around the touch, so that the lit dots stand out,
+    // and a pool of light in the middle. Both are stretched along the movement.
+    for (const f of fingers) {
+      const speed = Math.hypot(f.vx, f.vy), long = calm ? 1 : 1 + Math.min(0.55, speed / 2200);
+      ctx.save(); ctx.translate(f.sx, f.sy); ctx.rotate(Math.atan2(f.vy, f.vx)); ctx.scale(long, 1 / Math.sqrt(long));
+      const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 150);
+      shade.addColorStop(0, `rgba(16,18,30,${0.1 * f.power})`); shade.addColorStop(0.42, `rgba(16,18,30,${0.15 * f.power})`); shade.addColorStop(1, 'rgba(16,18,30,0)');
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      const pool = ctx.createRadialGradient(-10 * (long - 1), 0, 0, 0, 0, 78);
+      const c = `${Math.round(255 - 110 * tint)},${Math.round(255 - 62 * tint)},255`;
+      pool.addColorStop(0, `rgba(${c},${0.3 * f.power})`); pool.addColorStop(0.4, `rgba(${c},${0.12 * f.power})`); pool.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(0, 0, 78, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    // Between two fingers, a faint bridge of light: the sheet is held.
+    if (pair) {
+      ctx.strokeStyle = `rgba(255,255,255,${0.045 * Math.min(pair[0].power, pair[1].power)})`; ctx.lineWidth = 54; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(pair[0].sx, pair[0].sy); ctx.lineTo(pair[1].sx, pair[1].sy); ctx.stroke();
+    }
+    // The crest of each wave, barely visible.
+    for (const v of waves) {
+      if (v.sweep) continue;
+      ctx.strokeStyle = `rgba(255,255,255,${0.2 * v.gain})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(v.x, v.y, v.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${0.05 * v.gain})`; ctx.lineWidth = 9; ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
 
-    // Build influence points: active touches (life=1) + trail (decaying life)
-    const points = [];
-    for (const t of activeTouches.values()) {
-      if (t.isActive) points.push({ x: t.x, y: t.y, life: 1 });
-    }
-    for (const t of trail) {
-      const life = 1 - t.age / t.life;
-      if (life > 0) points.push({ x: t.x, y: t.y, life });
-    }
-
-    // Ripple influence
-    for (const r of ripples) {
-      const ringRadius = r.radius;
-      const ringInfluence = 1 - r.age / r.life;
-      if (ringInfluence <= 0) continue;
-      r._influence = ringInfluence;
-      r._radius = ringRadius;
-    }
-
-    // Fast path: if no influence points, draw resting dots
-    if (points.length === 0 && ripples.length === 0) {
-      drawRestingFrame();
-      state.fxRafId = requestAnimationFrame(renderFX);
-      return;
-    }
-
-    // Compute bounding box of all influence points expanded by 3*sigma
-    const sigma = CONFIG.sigma;
-    const margin = 3 * sigma;
-    let minX = w, minY = h, maxX = 0, maxY = 0;
-    let hasPoints = false;
-    for (const p of points) {
-      hasPoints = true;
-      minX = Math.min(minX, p.x - margin);
-      maxX = Math.max(maxX, p.x + margin);
-      minY = Math.min(minY, p.y - margin);
-      maxY = Math.max(maxY, p.y + margin);
-    }
-    for (const r of ripples) {
-      hasPoints = true;
-      const rRad = r._radius + CONFIG.rippleBandWidth;
-      minX = Math.min(minX, r.x - rRad);
-      maxX = Math.max(maxX, r.x + rRad);
-      minY = Math.min(minY, r.y - rRad);
-      maxY = Math.max(maxY, r.y + rRad);
-    }
-    if (!hasPoints) {
-      drawRestingFrame();
-      state.fxRafId = requestAnimationFrame(renderFX);
-      return;
-    }
-    minX = Math.max(0, minX);
-    minY = Math.max(0, minY);
-    maxX = Math.min(w, maxX);
-    maxY = Math.min(h, maxY);
-
-    // Draw all dots
-    const twoSigma2 = 2 * sigma * sigma;
-    const lensMax = CONFIG.lensMaxDisplacement;
-
-    for (const dot of dots) {
-      // Skip dots far from all influence points (outside bbox)
-      if (dot.x < minX || dot.x > maxX || dot.y < minY || dot.y > maxY) {
-        drawRestingDot(ctx, dot);
-        continue;
+    // The dots.
+    const twoSigma = 2 * FX.sigma * FX.sigma, reach = 9 * FX.sigma * FX.sigma, twoGrab = 2 * FX.grabReach * FX.grabReach;
+    const up = 1 - Math.exp(-dt * FX.rise), down = 1 - Math.exp(-dt * FX.fall);
+    const cosA = Math.cos(g.a) - 1, sinA = Math.sin(g.a);
+    const base = CONFIG.dotBaseAlpha * fxs.shown, r0 = CONFIG.dotBaseRadius;
+    const lit = [];
+    ctx.fillStyle = `rgba(255,255,255,${base})`; ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const X = fxs.x[i] + driftX, Y = fxs.y[i] + driftY;
+      let te = 0, tx = 0, ty = 0;
+      for (const f of fingers) {
+        const dx = X - f.sx, dy = Y - f.sy, d2 = dx * dx + dy * dy;
+        if (d2 > reach) continue;
+        const k = Math.exp(-d2 / twoSigma) * f.power;
+        if (k > te) te = k;
+        if (!calm && d2 > 0.01) { const d = Math.sqrt(d2), push = FX.lens * k * (1 - k * 0.5); tx += dx / d * push; ty += dy / d * push; }
       }
-
-      let k = 0;
-      let nearestDist = Infinity;
-      let nearestX = dot.x, nearestY = dot.y;
-
-      // Influence from touches/trail
-      for (const p of points) {
-        const dx = dot.x - p.x;
-        const dy = dot.y - p.y;
-        const d2 = dx * dx + dy * dy;
-        const dist = Math.sqrt(d2);
-        if (dist < nearestDist) { nearestDist = dist; nearestX = p.x; nearestY = p.y; }
-        // max (not sum): a long trail must not saturate the whole pad
-        const f = Math.exp(-d2 / twoSigma2) * p.life;
-        if (f > k) k = f;
-      }
-
-      // Ripple influence
-      for (const r of ripples) {
-        const dx = dot.x - r.x;
-        const dy = dot.y - r.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        const bandDist = Math.abs(dist - r._radius);
-        if (bandDist <= CONFIG.rippleBandWidth) {
-          const f = CONFIG.rippleStrength * (1 - bandDist / CONFIG.rippleBandWidth) * r._influence;
-          k += f;
+      if (pair) {
+        // The dots between two fingers light up a little: distance to the segment that joins them.
+        const ax = pair[0].sx, ay = pair[0].sy, bx = pair[1].sx - ax, by = pair[1].sy - ay, len2 = bx * bx + by * by;
+        if (len2 > 1 && len2 < 300 * 300) {
+          const t = Math.max(0, Math.min(1, ((X - ax) * bx + (Y - ay) * by) / len2)), qx = X - ax - bx * t, qy = Y - ay - by * t;
+          const k = 0.42 * Math.exp(-(qx * qx + qy * qy) / (2 * 26 * 26)) * Math.min(pair[0].power, pair[1].power);
+          if (k > te) te = k;
         }
       }
-
-      k = Math.min(1, k);
-
-      if (k <= 0) {
-        drawRestingDot(ctx, dot);
-        continue;
+      for (const v of waves) {
+        const dx = X - v.x, dy = Y - v.y, d = v.sweep ? Math.abs(dy) : Math.sqrt(dx * dx + dy * dy), off = Math.abs(d - v.r);
+        if (off > FX.waveBand) continue;
+        const k = 0.5 + 0.5 * Math.cos(Math.PI * off / FX.waveBand), amp = k * v.gain;
+        te += 0.85 * amp;
+        if (!v.sweep && d > 0.01) { tx += dx / d * 6.5 * amp; ty += dy / d * 6.5 * amp; } else if (v.sweep) ty += 4 * amp;
       }
-
-      // Compute visual properties
-      const alpha = Math.min(1, CONFIG.dotBaseAlpha + 0.7 * k);
-      const radius = CONFIG.dotBaseRadius + 1.15 * k;
-
-      // Lens displacement (away from nearest point)
-      let drawX = dot.x, drawY = dot.y;
-      if (!reduced && k > 0 && nearestDist > 0.001) {
-        const disp = lensMax * k * (1 - k * 0.5);
-        const ux = (dot.x - nearestX) / nearestDist;
-        const uy = (dot.y - nearestY) / nearestDist;
-        drawX += ux * disp;
-        drawY += uy * disp;
+      if (grabbed) {
+        const dx = X - g.x, dy = Y - g.y, fall = Math.exp(-(dx * dx + dy * dy) / twoGrab);
+        tx += (dx * (g.s - 1) + dx * cosA - dy * sinA) * fall; ty += (dy * (g.s - 1) + dx * sinA + dy * cosA) * fall;
       }
-
-      // Color shift: white -> cyan-white
-      const rColor = 255;
-      const gColor = 255;
-      const bColor = 255;
-      const rLit = 225, gLit = 245, bLit = 255;
-      const cr = Math.round(rColor + (rLit - rColor) * k);
-      const cg = Math.round(gColor + (gLit - gColor) * k);
-      const cb = Math.round(bColor + (bLit - bColor) * k);
-
-      // Twinkle
-      let finalAlpha = alpha;
-      if (!reduced && k > CONFIG.twinkleThreshold) {
-        const tw = 0.75 + 0.25 * Math.sin(now * CONFIG.twinkleFreq + dot.phase);
-        finalAlpha *= tw;
+      if (te > 1) te = 1;
+      let e = fxs.e[i]; e += (te - e) * (calm ? 1 : te > e ? up : down); if (e < 0.004 && te === 0) e = 0; fxs.e[i] = e;
+      let ox = 0, oy = 0;
+      if (!calm) {
+        let vx = fxs.vx[i], vy = fxs.vy[i]; ox = fxs.ox[i]; oy = fxs.oy[i];
+        if (tx !== 0 || ty !== 0 || ox !== 0 || oy !== 0 || vx !== 0 || vy !== 0) {
+          vx += ((tx - ox) * FX.stiffness - vx * FX.damping) * dt; vy += ((ty - oy) * FX.stiffness - vy * FX.damping) * dt;
+          ox += vx * dt; oy += vy * dt;
+          if (tx === 0 && ty === 0 && Math.abs(ox) + Math.abs(oy) < 0.03 && Math.abs(vx) + Math.abs(vy) < 0.6) { ox = oy = vx = vy = 0; }
+          fxs.vx[i] = vx; fxs.vy[i] = vy; fxs.ox[i] = ox; fxs.oy[i] = oy;
+        }
       }
-
-      // Draw main dot
-      ctx.beginPath();
-      ctx.arc(drawX, drawY, radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${cr},${cg},${cb},${finalAlpha})`;
-      ctx.fill();
-
-      // Glow for bright dots
-      if (!reduced && k > CONFIG.glowThreshold) {
-        ctx.beginPath();
-        ctx.arc(drawX, drawY, radius * 2.4, 0, Math.PI * 2);
-        ctx.fillStyle = CONFIG.glowColor.replace('0.18', String(0.32 * k));
-        ctx.fill();
-      }
+      if (e > 0 || ox !== 0 || oy !== 0) moving = true;
+      const px = X + ox, py = Y + oy;
+      if (px < -3 || py < -3 || px > w + 3 || py > h + 3) continue;
+      if (e < 0.02) { ctx.moveTo(px + r0, py); ctx.arc(px, py, r0, 0, 6.2832); } else lit.push(px, py, e);
     }
-
-    state.fxRafId = requestAnimationFrame(renderFX);
-  }
-
-  function drawRestingFrame() {
-    const ctx = state.fxCtx;
-    const w = state.fxWidth;
-    const h = state.fxHeight;
-    ctx.clearRect(0, 0, w, h);
-    for (const dot of state.fxDots) {
-      drawRestingDot(ctx, dot);
-    }
-  }
-
-  function drawRestingDot(ctx, dot) {
-    ctx.beginPath();
-    ctx.arc(dot.x, dot.y, dot.baseRadius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${dot.baseAlpha})`;
     ctx.fill();
+    const sprite = fxs.sprites[tint > 0.5 ? 1 : 0];
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < lit.length; i += 3) {
+      const e = lit[i + 2];
+      if (e < 0.16) continue;
+      const size = (7 + 17 * e) * (1 + 0.25 * tint);
+      ctx.globalAlpha = Math.min(1, 0.62 * e * e + 0.1 * e); ctx.drawImage(sprite, lit[i] - size / 2, lit[i + 1] - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < lit.length; i += 3) {
+      const e = lit[i + 2], soft = Math.pow(e, 0.8);
+      // White at the heart of the light, an icy blue on its rim.
+      const rim = 4 * e * (1 - e), cold = Math.max(rim * 0.55, tint * e);
+      ctx.fillStyle = `rgba(${Math.round(255 - 80 * cold)},${Math.round(255 - 34 * cold)},255,${Math.min(1, base + (1 - base) * Math.min(1, e * 1.5))})`;
+      ctx.beginPath(); ctx.arc(lit[i], lit[i + 1], r0 + 1.55 * soft, 0, 6.2832); ctx.fill();
+    }
+
+    // Around each finger, a fine ring: it pops out on contact, widens and fades on release.
+    for (const f of fingers) {
+      const r = 21 + 9 * f.press + (f.on ? 0 : 16 * (1 - f.power));
+      if (r < 4) continue;
+      ctx.strokeStyle = `rgba(${Math.round(255 - 110 * tint)},${Math.round(255 - 62 * tint)},255,${0.46 * f.power})`; ctx.lineWidth = 1.25;
+      ctx.beginPath(); ctx.arc(f.sx, f.sy, r, 0, Math.PI * 2); ctx.stroke();
+    }
+    // The long press: a ring that closes around the finger.
+    if (fxs.hold) {
+      const f = fxs.fingers.get(fxs.hold.id), start = 140, k = (now - fxs.hold.t - start) / Math.max(1, fxs.hold.ms - start);
+      if (!f || !f.on) fxs.hold = null;
+      else if (k > 0) {
+        ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(f.sx, f.sy, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)); ctx.stroke();
+      }
+      moving = true;
+    }
+    return moving;
   }
 
   // ── Panel Geometry ────────────────────────────────────────────────────────
@@ -1047,9 +1005,10 @@
     state.cursorElement.classList.toggle('pointer', isPointer);
   }
 
-  function triggerCursorClick() {
+  function triggerCursorClick(kind = 'click') {
     state.cursorElement.classList.add('clicking');
     showRipple();
+    fx.click(kind);
     setTimeout(() => state.cursorElement.classList.remove('clicking'), 120);
   }
 
@@ -1206,7 +1165,7 @@
       try { target.focus({ preventScroll: true }); } catch {}
     }
 
-    triggerCursorClick();
+    triggerCursorClick(isRightClick ? 'right' : isMiddleClick ? 'middle' : 'click');
   }
 
   function findFocusableAncestor(el) {
@@ -1270,6 +1229,7 @@
       }
       const el = state.momentum.targetEl;
       let scrollChanged = false;
+      fx.slide(-state.momentum.vx, -state.momentum.vy);
       const wt = state.momentum.wheelTarget;
       if (wt && wt.isConnected && dispatchWheelEvent(wt, state.momentum.vx, state.momentum.vy, state.cursorX, state.cursorY)) {
         // A page handler consumed the wheel (map, carousel…): keep decaying without native scroll
@@ -1711,6 +1671,7 @@
     state.dragIsTextSelection = false;
     state.dragIsHtml5Drag = false;
     startDrag(target, chain, view);
+    fx.tint(true);
     showGestureHint(label);
     return true;
   }
@@ -1816,7 +1777,7 @@
       } else if (n === 3) {
         if (!target) return;
         const evt = dispatchSynthetic(target, 'auxclick', { buttons: 0, button: 1, detail: 1 }, view);
-        triggerCursorClick();
+        triggerCursorClick('middle');
         showGestureHint(t('middleClick'));
         const link = target.closest && target.closest('a[href]');
         if (link && evt && !evt.defaultPrevented) {
@@ -1863,12 +1824,12 @@
         // otherwise a double tap (decided on move / lift).
         g.pendingDrag = true;
       } else {
+        fx.hold(id, GESTURES.longPress.minDuration);
         g.longPressTimer = setTimeout(() => {
           g.longPressTimer = null;
           if (state.gesture === g && !g.moved && !g.mode && state.touches.size === 1) {
             g.longPress = true;
-            const p = clientToTrackpad(g.phase.startX, g.phase.startY);
-            fx.spawnRippleAt(p.x, p.y);
+            fx.holdDone();
             showGestureHint(t('longPress'));
           }
         }, GESTURES.longPress.minDuration);
@@ -1936,7 +1897,7 @@
       g.pendingDrag = false;
       state.lastTap = null;
       state.tapHistory = [];
-      if (beginDragAtCursor('Glisser')) {
+      if (beginDragAtCursor(t('drag'))) {
         g.mode = 'drag';
         moveCursorRelative(totX, totY);
         dispatchDragMove();
@@ -1946,7 +1907,7 @@
     if (n === 1) {
       if (g.longPressTimer && touch.moved) { clearTimeout(g.longPressTimer); g.longPressTimer = null; }
       if (g.longPress && touch.moved && !g.mode) {
-        if (beginDragAtCursor('Glisser')) { g.mode = 'drag'; }
+        if (beginDragAtCursor(t('drag'))) { g.mode = 'drag'; }
       }
       moveCursorRelative(dx, dy);
       if (g.mode === 'drag') dispatchDragMove(); else updateHover();
@@ -1993,6 +1954,7 @@
         const hit = hitTest(state.cursorX, state.cursorY);
         const prevented = dispatchWheelEvent(hit.target, sx, sy, hit.x ?? state.cursorX, hit.y ?? state.cursorY);
         if (!prevented) scrollContainerBy(g.scrollEl, sx, sy);
+        fx.slide(-sx, -sy);
         const k = 16 / dt;
         state.momentum.vx = state.momentum.vx * 0.6 + sx * k * 0.4;
         state.momentum.vy = state.momentum.vy * 0.6 + sy * k * 0.4;
@@ -2002,12 +1964,14 @@
       } else if (g.mode === 'pinch') {
         const frame = ph.prevDist > 0 ? m.dist / ph.prevDist : 1;
         ph.prevDist = m.dist;
+        fx.grab(1 + ratioTotal, 0, c.x, c.y);
         if (frame === 1) return;
         const hit = hitTest(state.cursorX, state.cursorY);
         const prevented = dispatchWheelEvent(hit.target, 0, -(frame - 1) * 300, hit.x ?? state.cursorX, hit.y ?? state.cursorY, true);
         if (!prevented) applyZoom(state.zoom * frame, state.cursorX, state.cursorY);
       } else if (g.mode === 'rotate') {
         g.rotation = rotation;
+        fx.grab(1, rotation * Math.PI / 180, c.x, c.y);
         const target = hitTest(state.cursorX, state.cursorY).target;
         if (target) target.dispatchEvent(new CustomEvent('foldpad:rotate', {
           detail: { rotation }, bubbles: true, composed: true,
@@ -2023,7 +1987,7 @@
     if (n === 3) {
       if (g.mode) return;
       if (g.threeHoldReady && Math.hypot(totX, totY) > GESTURES.tap.maxDistance) {
-        if (beginDragAtCursor('Glisser 3 doigts')) { g.mode = 'drag3'; moveCursorRelative(dx, dy); dispatchDragMove(); }
+        if (beginDragAtCursor(t('drag3'))) { g.mode = 'drag3'; moveCursorRelative(dx, dy); dispatchDragMove(); }
         return;
       }
       const th = GESTURES.threeFingerSwipe.thresholdPx;
@@ -2204,6 +2168,7 @@
   }
 
   function endDrag() {
+    fx.tint(false);
     if (!state.dragElement) return;
     const view = state.dragElement.ownerDocument.defaultView || window;
     const btn = 0;
@@ -2336,8 +2301,8 @@
     const lockIcon = state.shadow.querySelector('.url-lock');
     if (lockIcon) lockIcon.style.display = location.protocol === 'https:' ? 'flex' : 'none';
 
-    // Spawn center ripple on open
-    fx.spawnCenterRipple();
+    // The dots come up in a wave from the fold
+    fx.appear();
   }
 
   function disable() {
@@ -2355,9 +2320,7 @@
         clearHoverChain();
         cancelMomentum();
         state.touches.clear();
-        state.fxActiveTouches.clear();
-        state.fxTrail = [];
-        state.fxRipples = [];
+        fx.reset();
         state.gesture = null;
         hideGestureHint();
         hideEdgeSwipeIndicators();

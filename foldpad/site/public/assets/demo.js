@@ -21,7 +21,7 @@ const onWall = (u, v) => new THREE.Vector3(u, v * SIN, -v * COS);
 // Une moitié d'écran, en points, et la barre du pavé. `S` : pixels dessinés par point.
 const W = 670, H = 476, BAR = 52, S = 2;
 // Comme dans l'extension (CONFIG, foldpad.js).
-const DOT = { gap: 15, radius: 0.85, alpha: 0.5, sigma: 50, trail: 450, rippleSpeed: 0.55, rippleLife: 650, rippleBand: 26 };
+const DOT = { gap: 15, radius: 0.85, alpha: 0.5, sigma: 50, rise: 30, fall: 4.6, lens: 7, stiffness: 380, damping: 21, waveSpeed: 0.46, waveLife: 760, waveBand: 30, reach: 150 };
 const SPEEDS = [1, 1.5, 2, 3], SPEED_LABELS = ['1×', '1.5×', '2×', '3×'];
 
 const SERIF = '"Instrument Serif", Georgia, "Times New Roman", serif';
@@ -199,7 +199,142 @@ function drawPage(g, page, st, fx, now, text) {
 }
 
 // ------------------------------------------------------------------ le pavé (moitié à plat)
-function drawPad(g, st, fx, now, text) {
+/** La feuille de points du pavé, comme dans l'extension (FX, foldpad.js) : chaque point a une lumière qui monte vite
+ *  et s'éteint lentement, et tient à un petit ressort ; un toucher enfonce la feuille, un clic y lance une onde, deux
+ *  doigts la font glisser (défilement) ou l'étirent (pincement). */
+function makeSheet() {
+  const top = BAR + 4, cols = Math.ceil(W / DOT.gap) + 2, rows = Math.ceil((H - top) / DOT.gap) + 2, n = cols * rows;
+  const x = new Float32Array(n), y = new Float32Array(n), e = new Float32Array(n), ox = new Float32Array(n), oy = new Float32Array(n), vx = new Float32Array(n), vy = new Float32Array(n);
+  for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) { x[i] = (W - (cols - 2) * DOT.gap) / 2 - DOT.gap / 2 + c * DOT.gap; y[i] = top - DOT.gap / 2 + r * DOT.gap; }
+  const glow = document.createElement('canvas'); glow.width = glow.height = 64;
+  { const k = glow.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.25, 'rgba(255,255,255,.42)'); g.addColorStop(0.6, 'rgba(255,255,255,.1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    k.fillStyle = g; k.fillRect(0, 0, 64, 64); }
+  const held = [], gone = [], waves = [], drift = { x: 0, y: 0 }, grab = { s: 1, to: 1, x: W / 2, y: H / 2 };
+  return {
+    /** Les doigts posés à cet instant. */
+    set(points) {
+      points.forEach((p, i) => {
+        if (held[i]) { held[i].x = p.x; held[i].y = p.y; }
+        else { held[i] = { x: p.x, y: p.y, sx: p.x, sy: p.y, vx: 0, vy: 0, on: true, power: 0, press: 0, pressV: 9 }; this.wave(p.x, p.y, 0.32); }
+      });
+      while (held.length > points.length) { const f = held.pop(); f.on = false; f.pressV += 5; gone.push(f); }
+      if (points.length < 2) grab.to = 1;
+    },
+    wave(px, py, strength) { waves.push({ x: px, y: py, t: performance.now(), strength }); if (waves.length > 12) waves.shift(); },
+    slide(dx, dy) { drift.x += dx; drift.y += dy; },
+    stretch(scale, px, py) { grab.to = clamp(scale, 0.6, 1.6); grab.x = px; grab.y = py; },
+    /** Une image : fait bouger la feuille, la dessine, et dit si quelque chose bouge encore. */
+    draw(g, now, dt) {
+      let moving = false;
+      const fingers = [];
+      for (const f of [...held, ...gone]) {
+        const k = 1 - Math.exp(-dt * 42), px = f.sx, py = f.sy;
+        f.sx += (f.x - f.sx) * k; f.sy += (f.y - f.sy) * k;
+        if (dt > 0) { f.vx += ((f.sx - px) / dt - f.vx) * 0.3; f.vy += ((f.sy - py) / dt - f.vy) * 0.3; }
+        f.power += ((f.on ? 1 : 0) - f.power) * (1 - Math.exp(-dt * (f.on ? 20 : 7.5)));
+        f.pressV += ((f.on ? 1 : 0) - f.press) * 300 * dt - f.pressV * 15 * dt; f.press += f.pressV * dt;
+        if (!f.on && f.power < 0.012) { gone.splice(gone.indexOf(f), 1); continue; }
+        fingers.push(f); moving = true;
+      }
+      const pair = held.length === 2 ? held : null, live = [];
+      for (let i = waves.length - 1; i >= 0; i--) {
+        const v = waves[i], age = now - v.t, life = 1 - age / DOT.waveLife;
+        if (life <= 0) { waves.splice(i, 1); continue; }
+        live.push({ x: v.x, y: v.y, r: age * DOT.waveSpeed + 6, gain: v.strength * life * life }); moving = true;
+      }
+      grab.s += (grab.to - grab.s) * (1 - Math.exp(-dt * 18));
+      const grabbed = Math.abs(grab.s - 1) > 0.002; if (grabbed) moving = true;
+      const mod = v => ((v % DOT.gap) + DOT.gap) % DOT.gap, driftX = mod(drift.x + DOT.gap / 2) - DOT.gap / 2, driftY = mod(drift.y + DOT.gap / 2) - DOT.gap / 2;
+
+      g.save(); g.beginPath(); g.rect(0, top, W, H - top); g.clip();
+      // Sous chaque doigt, la feuille s'enfonce un peu : une ombre douce, et une flaque de lumière au milieu.
+      for (const f of fingers) {
+        const speed = Math.hypot(f.vx, f.vy), long = 1 + Math.min(0.55, speed / 2200);
+        g.save(); g.translate(f.sx, f.sy); g.rotate(Math.atan2(f.vy, f.vx)); g.scale(long, 1 / Math.sqrt(long));
+        const shade = g.createRadialGradient(0, 0, 0, 0, 0, 150);
+        shade.addColorStop(0, `rgba(16,18,30,${0.1 * f.power})`); shade.addColorStop(0.42, `rgba(16,18,30,${0.15 * f.power})`); shade.addColorStop(1, 'rgba(16,18,30,0)');
+        g.fillStyle = shade; g.beginPath(); g.arc(0, 0, 150, 0, Math.PI * 2); g.fill();
+        g.globalCompositeOperation = 'lighter';
+        const pool = g.createRadialGradient(-10 * (long - 1), 0, 0, 0, 0, 78);
+        pool.addColorStop(0, `rgba(255,255,255,${0.3 * f.power})`); pool.addColorStop(0.4, `rgba(255,255,255,${0.12 * f.power})`); pool.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = pool; g.beginPath(); g.arc(0, 0, 78, 0, Math.PI * 2); g.fill();
+        g.globalCompositeOperation = 'source-over'; g.restore();
+      }
+      g.globalCompositeOperation = 'lighter';
+      if (pair) { g.strokeStyle = `rgba(255,255,255,${0.045 * Math.min(pair[0].power, pair[1].power)})`; g.lineWidth = 54; g.lineCap = 'round'; g.beginPath(); g.moveTo(pair[0].sx, pair[0].sy); g.lineTo(pair[1].sx, pair[1].sy); g.stroke(); }
+      for (const v of live) {
+        g.strokeStyle = `rgba(255,255,255,${0.2 * v.gain})`; g.lineWidth = 1.5; g.beginPath(); g.arc(v.x, v.y, v.r, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = `rgba(255,255,255,${0.05 * v.gain})`; g.lineWidth = 9; g.stroke();
+      }
+      g.globalCompositeOperation = 'source-over';
+
+      const twoSigma = 2 * DOT.sigma * DOT.sigma, far = 9 * DOT.sigma * DOT.sigma, twoGrab = 2 * DOT.reach * DOT.reach;
+      const up = 1 - Math.exp(-dt * DOT.rise), down = 1 - Math.exp(-dt * DOT.fall), lit = [];
+      g.fillStyle = `rgba(255,255,255,${DOT.alpha})`; g.beginPath();
+      for (let i = 0; i < n; i++) {
+        const X = x[i] + driftX, Y = y[i] + driftY;
+        let te = 0, tx = 0, ty = 0;
+        for (const f of fingers) {
+          const dx = X - f.sx, dy = Y - f.sy, d2 = dx * dx + dy * dy;
+          if (d2 > far) continue;
+          const k = Math.exp(-d2 / twoSigma) * f.power;
+          if (k > te) te = k;
+          if (d2 > 0.01) { const d = Math.sqrt(d2), push = DOT.lens * k * (1 - k * 0.5); tx += dx / d * push; ty += dy / d * push; }
+        }
+        if (pair) {
+          const ax = pair[0].sx, ay = pair[0].sy, bx = pair[1].sx - ax, by = pair[1].sy - ay, len2 = bx * bx + by * by;
+          if (len2 > 1 && len2 < 300 * 300) {
+            const t = clamp(((X - ax) * bx + (Y - ay) * by) / len2, 0, 1), qx = X - ax - bx * t, qy = Y - ay - by * t;
+            const k = 0.42 * Math.exp(-(qx * qx + qy * qy) / (2 * 26 * 26)) * Math.min(pair[0].power, pair[1].power);
+            if (k > te) te = k;
+          }
+        }
+        for (const v of live) {
+          const dx = X - v.x, dy = Y - v.y, d = Math.sqrt(dx * dx + dy * dy), off = Math.abs(d - v.r);
+          if (off > DOT.waveBand) continue;
+          const amp = (0.5 + 0.5 * Math.cos(Math.PI * off / DOT.waveBand)) * v.gain;
+          te += 0.85 * amp; if (d > 0.01) { tx += dx / d * 6.5 * amp; ty += dy / d * 6.5 * amp; }
+        }
+        if (grabbed) { const dx = X - grab.x, dy = Y - grab.y, fall = Math.exp(-(dx * dx + dy * dy) / twoGrab); tx += dx * (grab.s - 1) * fall; ty += dy * (grab.s - 1) * fall; }
+        if (te > 1) te = 1;
+        let en = e[i]; en += (te - en) * (te > en ? up : down); if (en < 0.004 && te === 0) en = 0; e[i] = en;
+        let px = ox[i], py = oy[i];
+        if (tx !== 0 || ty !== 0 || px !== 0 || py !== 0 || vx[i] !== 0 || vy[i] !== 0) {
+          vx[i] += ((tx - px) * DOT.stiffness - vx[i] * DOT.damping) * dt; vy[i] += ((ty - py) * DOT.stiffness - vy[i] * DOT.damping) * dt;
+          px += vx[i] * dt; py += vy[i] * dt;
+          if (tx === 0 && ty === 0 && Math.abs(px) + Math.abs(py) < 0.03 && Math.abs(vx[i]) + Math.abs(vy[i]) < 0.6) px = py = vx[i] = vy[i] = 0;
+          ox[i] = px; oy[i] = py;
+        }
+        if (en > 0 || px !== 0 || py !== 0) moving = true;
+        const dx = X + px, dy = Y + py;
+        if (en < 0.02) { g.moveTo(dx + DOT.radius, dy); g.arc(dx, dy, DOT.radius, 0, 6.2832); } else lit.push(dx, dy, en);
+      }
+      g.fill();
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < lit.length; i += 3) {
+        const en = lit[i + 2]; if (en < 0.16) continue;
+        const size = 7 + 17 * en; g.globalAlpha = Math.min(1, 0.62 * en * en + 0.1 * en); g.drawImage(glow, lit[i] - size / 2, lit[i + 1] - size / 2, size, size);
+      }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < lit.length; i += 3) {
+        // Blanc au cœur de la lumière, bleu glacé sur son bord.
+        const en = lit[i + 2], cold = 4 * en * (1 - en) * 0.55;
+        g.fillStyle = `rgba(${Math.round(255 - 80 * cold)},${Math.round(255 - 34 * cold)},255,${Math.min(1, DOT.alpha + (1 - DOT.alpha) * Math.min(1, en * 1.5))})`;
+        g.beginPath(); g.arc(lit[i], lit[i + 1], DOT.radius + 1.55 * Math.pow(en, 0.8), 0, 6.2832); g.fill();
+      }
+      // Autour de chaque doigt, un cercle fin : il sort au contact, s'élargit et s'efface quand le doigt se lève.
+      for (const f of fingers) {
+        const r = 21 + 9 * f.press + (f.on ? 0 : 16 * (1 - f.power)); if (r < 4) continue;
+        g.strokeStyle = `rgba(255,255,255,${0.5 * f.power})`; g.lineWidth = 1.25; g.beginPath(); g.arc(f.sx, f.sy, r, 0, Math.PI * 2); g.stroke();
+      }
+      g.restore();
+      return moving;
+    },
+  };
+}
+
+function drawPad(g, st, fx, now, text, sheet, dt) {
   g.setTransform(S, 0, 0, S, 0, 0);
   g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
   // Le panneau dépoli de l'extension : gris, coins du haut arrondis, plus sombre vers les bords.
@@ -209,44 +344,7 @@ function drawPad(g, st, fx, now, text) {
   const dark = g.createRadialGradient(W / 2, H * 0.52, H * 0.3, W / 2, H * 0.52, W * 0.72);
   dark.addColorStop(0, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(0,0,0,.2)');
   g.fillStyle = dark; g.fillRect(0, 0, W, H);
-
-  // Les points. Chaque doigt, et sa traîne qui s'éteint, allume ceux qui l'entourent ; un tap lance une onde.
-  const points = fx.fingers.map(f => ({ x: f.x, y: f.y, life: 1 }));
-  for (const t of fx.trail) { const life = 1 - (now - t.t) / DOT.trail; if (life > 0) points.push({ x: t.x, y: t.y, life }); }
-  const rings = fx.ripples.map(r => ({ x: r.x, y: r.y, radius: (now - r.t) * DOT.rippleSpeed, life: 1 - (now - r.t) / DOT.rippleLife })).filter(r => r.life > 0);
-  const two = 2 * DOT.sigma * DOT.sigma, lit = [];
-  g.fillStyle = `rgba(255,255,255,${DOT.alpha})`; g.beginPath();
-  for (let y = BAR + 16; y < H - 6; y += DOT.gap) {
-    for (let x = 12.5; x < W - 6; x += DOT.gap) {
-      let k = 0, nx = 0, ny = 0;
-      for (const p of points) {
-        const dx = x - p.x, dy = y - p.y, d2 = dx * dx + dy * dy;
-        if (d2 > 9 * DOT.sigma * DOT.sigma) continue;
-        const f = Math.exp(-d2 / two) * p.life;
-        if (f > k) { k = f; nx = dx; ny = dy; }
-      }
-      for (const r of rings) {
-        const off = Math.abs(Math.hypot(x - r.x, y - r.y) - r.radius);
-        if (off <= DOT.rippleBand) k += 0.6 * (1 - off / DOT.rippleBand) * r.life;
-      }
-      if (k <= 0.01) { g.moveTo(x + DOT.radius, y); g.arc(x, y, DOT.radius, 0, Math.PI * 2); continue; }
-      k = Math.min(1, k);
-      // La loupe : les points s'écartent un peu du doigt.
-      const far = Math.hypot(nx, ny) || 1, push = 7 * k * (1 - k) * 2;
-      lit.push([x + nx / far * push, y + ny / far * push, k]);
-    }
-  }
-  g.fill();
-  for (const [x, y, k] of lit) {
-    const r = DOT.radius + 1.15 * k;
-    if (k > 0.45) { g.fillStyle = `rgba(235,248,255,${0.32 * k})`; g.beginPath(); g.arc(x, y, r * 2.4, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = `rgba(255,255,255,${Math.min(1, DOT.alpha + 0.7 * k)})`; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-  }
-  // Où sont les doigts : un cercle fin. (Sur le téléphone, c'est votre doigt qu'on voit.)
-  for (const f of fx.fingers) {
-    g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(f.x, f.y, 19, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.2; g.stroke();
-  }
+  const moving = sheet.draw(g, now, dt);
 
   // La barre : précédent / suivant, l'adresse, le clavier et la vitesse, fermer.
   const pill = (x, w) => { rounded(g, x, 8, w, 36, 18); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 1; g.stroke(); };
@@ -275,6 +373,7 @@ function drawPad(g, st, fx, now, text) {
   }
   g.textBaseline = 'alphabetic';
   g.restore();
+  return moving;
 }
 
 // ------------------------------------------------------------------ le téléphone
@@ -350,7 +449,7 @@ export function createDemo(canvas, options = {}) {
   // --- l'état de la page d'exemple et du pavé.
   let page = layoutPage(text);
   const st = { cx: W * 0.56, cy: H * 0.5, scroll: 0, zoom: 1, speed: 1.5, hover: null, flash: null, flashed: 0, saved: false, selected: -1, path: '', scrolled: -1e9, glide: 0 };
-  const fx = { fingers: [], trail: [], ripples: [], clicks: [], hint: null };
+  const fx = { fingers: [], clicks: [], hint: null }, surface = makeSheet();
   const hint = s => { fx.hint = { s, t: performance.now() }; lower.dirty = true; };
   const most = () => Math.max(0, page.height - H / st.zoom);
   /** Du curseur (sur l'écran) à la page (défilée, agrandie). */
@@ -387,20 +486,18 @@ export function createDemo(canvas, options = {}) {
   const middle = p => ({ x: p.reduce((s, q) => s + q.x, 0) / p.length, y: p.reduce((s, q) => s + q.y, 0) / p.length });
   const spread = p => p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0;
   function tap(now, at) {
-    if (at) fx.ripples.push({ x: at.x, y: at.y, t: now });
+    if (at) surface.wave(at.x, at.y, 1);
     if (now - lastTap < 350) { doubleClick(); lastTap = -1e9; } else { click(); lastTap = now; }
   }
   /** `points` : les doigts posés à cet instant. `hover` : un doigt qui ne fait que survoler (la souris), sans tap. */
   function feed(points, now, hover = false) {
-    for (const f of fx.fingers) fx.trail.push({ x: f.x, y: f.y, t: now });
-    if (fx.trail.length > 90) fx.trail.splice(0, fx.trail.length - 90);
-    fx.fingers = points; lower.dirty = true;
+    fx.fingers = points; surface.set(points); lower.dirty = true;
     const n = points.length;
     if (!n) {
       if (touch && !touch.hover) {
         const quick = now - touch.t < 320 && touch.moved < 10;
         if (touch.most === 1 && quick) tap(now, touch.last[0]);
-        else if (touch.most === 2 && quick && !touch.mode) { for (const f of touch.last) fx.ripples.push({ x: f.x, y: f.y, t: now }); rightClick(); }
+        else if (touch.most === 2 && quick && !touch.mode) { for (const f of touch.last) surface.wave(f.x, f.y, 0.8); rightClick(); }
         else if (touch.mode === 'scroll') st.glide = touch.speed;
       }
       touch = null; return;
@@ -420,14 +517,16 @@ export function createDemo(canvas, options = {}) {
         if (touch.d0 > 0 && Math.abs(d / touch.d0 - 1) > 0.08) touch.mode = 'pinch';
         else if (Math.abs(c.y - touch.c0.y) > 12) { touch.mode = 'scroll'; hint(words.scroll); }
       }
-      if (touch.mode === 'scroll') { scrollBy(-dy / st.zoom); touch.speed = touch.speed * 0.6 + (-dy / dt) * 0.4; }
-      else if (touch.mode === 'pinch') { zoomTo(touch.z0 * d / touch.d0); hint(`${words.zoom} ${st.zoom.toFixed(1)}×`); }
+      if (touch.mode === 'scroll') { scrollBy(-dy / st.zoom); surface.slide(0, dy); touch.speed = touch.speed * 0.6 + (-dy / dt) * 0.4; }
+      else if (touch.mode === 'pinch') { zoomTo(touch.z0 * d / touch.d0); surface.stretch(d / touch.d0, c.x, c.y); hint(`${words.zoom} ${st.zoom.toFixed(1)}×`); }
     }
     touch.c = c; touch.last = points; touch.at = now;
   }
 
   // --- les gestes joués : de petits scénarios qui posent des doigts sur le pavé, image après image.
-  let played = [], script = null, playing = null, turn = 0, quiet = performance.now() + 900, lastInput = -1e9, finger = { x: W / 2, y: (BAR + H) / 2 };
+  // Les gestes joués ont leur propre horloge : elle avance image par image, si bien qu'un tap joué reste un tap,
+  // et un double tap un double tap, même quand l'affichage ralentit.
+  let played = [], script = null, playing = null, playedAt = 0, turn = 0, quiet = performance.now() + 900, lastInput = -1e9, finger = { x: W / 2, y: (BAR + H) / 2 };
   const AUTO = ['click', 'scroll', 'double', 'zoom', 'right'];
   function* wait(ms) { let t = 0; while (t < ms) t += yield; }
   function* home() {
@@ -471,10 +570,11 @@ export function createDemo(canvas, options = {}) {
     },
   };
   const tell = name => { if (name !== playing) { playing = name; if (options.onGesture) options.onGesture(name); } };
-  function stop() { if (script) { script = null; played = []; touch = null; feed([], performance.now(), true); tell(null); } lastInput = performance.now(); }
+  function begin(name) { touch = null; lastTap = -1e9; script = scripts[name](); tell(name); }
+  function stop() { if (script) { script = null; played = []; touch = null; lastTap = -1e9; feed([], performance.now(), true); tell(null); } lastInput = performance.now(); }
   function play(name) {
     if (!scripts[name]) return false;
-    stop(); lastInput = -1e9; quiet = 0; script = scripts[name](); tell(name); refresh();
+    stop(); lastInput = -1e9; quiet = 0; begin(name); refresh();
     return true;
   }
 
@@ -548,22 +648,20 @@ export function createDemo(canvas, options = {}) {
     camera.fov = degrees(Math.max(seen.y / (region[3] - region[1]), seen.x / ((region[2] - region[0]) * camera.aspect)) * margin); camera.updateProjectionMatrix();
 
     // Les gestes joués, quand personne ne touche au pavé.
-    if (!script && !still && !busy && now - lastInput > 4200 && now > quiet) { script = scripts[AUTO[turn++ % AUTO.length]](); tell(AUTO[(turn - 1) % AUTO.length]); }
+    if (!script && !still && !busy && now - lastInput > 4200 && now > quiet) begin(AUTO[turn++ % AUTO.length]);
     if (script) {
-      const step = script.next(dt * 1000);
-      feed(played, now);
+      const step = script.next(dt * 1000); playedAt += dt * 1000;
+      feed(played, playedAt);
       if (step.done) { script = null; tell(null); quiet = now + 1100; }
     }
     // L'élan du défilement, après le geste.
-    if (Math.abs(st.glide) > 0.02) { if (!scrollBy(st.glide * dt * 1000)) st.glide = 0; st.glide *= Math.pow(0.95, dt * 60); } else st.glide = 0;
+    if (Math.abs(st.glide) > 0.02) { if (scrollBy(st.glide * dt * 1000)) surface.slide(0, -st.glide * dt * 1000 * st.zoom); else st.glide = 0; st.glide *= Math.pow(0.95, dt * 60); } else st.glide = 0;
     if (st.flash && now - st.flashed > 600) { st.flash = null; upper.dirty = true; }
-    fx.trail = fx.trail.filter(t => now - t.t < DOT.trail);
-    fx.ripples = fx.ripples.filter(r => now - r.t < DOT.rippleLife);
     const waves = fx.clicks.length; fx.clicks = fx.clicks.filter(r => now - r.t < 420);
     const fading = now - st.scrolled < 900;
     if (upper.dirty || waves || fading) { drawPage(upper.g, page, st, fx, now, text); upper.t.needsUpdate = true; upper.dirty = false; }
-    const alive = fx.fingers.length || fx.trail.length || fx.ripples.length || (fx.hint && now - fx.hint.t < 1000);
-    if (lower.dirty || alive) { drawPad(lower.g, st, fx, now, text); lower.t.needsUpdate = true; lower.dirty = !!alive; }
+    const label = fx.hint && now - fx.hint.t < 1000;
+    if (lower.dirty || label) { lower.dirty = drawPad(lower.g, st, fx, now, text, surface, dt) || !!label; lower.t.needsUpdate = true; }
     if (fx.hint && now - fx.hint.t >= 1000) fx.hint = null;
     renderer.render(scene, camera);
     frames++;
@@ -635,7 +733,7 @@ export function createDemo(canvas, options = {}) {
   });
   const release = () => { held = false; from = null; lastTouch = performance.now(); refresh(); };
   canvas.addEventListener('pointerup', e => {
-    if (e.pointerType === 'mouse' && onPadMouse && e.button === 0) { tap(performance.now(), fx.fingers[0]); lower.dirty = true; }
+    if (e.pointerType === 'mouse' && onPadMouse && e.button === 0) { tap(e.timeStamp, fx.fingers[0]); lower.dirty = true; }
     release();
   });
   canvas.addEventListener('pointercancel', release);
@@ -647,7 +745,7 @@ export function createDemo(canvas, options = {}) {
   canvas.addEventListener('contextmenu', e => {
     if (!onPadMouse) return;
     e.preventDefault(); const now = performance.now(), f = fx.fingers[0];
-    if (f) fx.ripples.push({ x: f.x - 21, y: f.y, t: now }, { x: f.x + 21, y: f.y, t: now });
+    if (f) { surface.wave(f.x - 21, f.y, 0.8); surface.wave(f.x + 21, f.y, 0.8); lower.dirty = true; }
     rightClick(); refresh();
   });
   canvas.addEventListener('wheel', e => {
@@ -655,7 +753,7 @@ export function createDemo(canvas, options = {}) {
     if (!p || !p.inside) return;
     const dy = (e.deltaMode ? e.deltaY * 32 : e.deltaY) * 0.7;
     if (!scrollBy(dy / st.zoom)) return;   // au bout de la page d'exemple, c'est le site qui défile
-    e.preventDefault(); stop(); st.glide = 0;
+    e.preventDefault(); stop(); st.glide = 0; surface.slide(0, -dy); lower.dirty = true;
     if (!fx.hint || fx.hint.s !== words.scroll || performance.now() - fx.hint.t > 500) hint(words.scroll); else fx.hint.t = performance.now() - 200;
     refresh();
   }, { passive: false });

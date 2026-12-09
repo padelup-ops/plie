@@ -34,7 +34,8 @@ let fails = 0; const ok = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL '
   await page.screenshot({ path: out + 't-click.png' });
   // double-clic sur un mot
   await page.waitForTimeout(500);
-  await goto(200, 262); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(60); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(120);
+  // les quatre évènements partent d'un trait : le rendu logiciel est lent, et attendre chacun espacerait trop les deux clics
+  await goto(200, 262); await Promise.all([page.mouse.down(), page.mouse.up(), page.mouse.down(), page.mouse.up()]); await page.waitForTimeout(160);
   s = await S(); ok(!!s.selected && s.hint === 'Double-clic', 'double click selects a word', JSON.stringify([s.selected, s.hint]));
   // clic droit
   await page.waitForTimeout(500); await page.mouse.click((await at(335, 264)).x, (await at(335, 264)).y, { button: 'right' }); await page.waitForTimeout(100);
@@ -74,7 +75,7 @@ let fails = 0; const ok = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL '
   await touch('touchStart', [p]); for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x: p.x + (q.x - p.x) * i / 8, y: p.y + (q.y - p.y) * i / 8 }]); await touch('touchEnd', []); await m.waitForTimeout(100);
   let m1 = await M(); ok(Math.abs(m1.cursor.x - m0.cursor.x - 120) < 10, 'touch: one finger moves cursor', JSON.stringify([m1.cursor.x - m0.cursor.x, m1.cursor.y - m0.cursor.y]));
   ok(await m.evaluate(() => scrollY) === 0, 'touch on pad does not scroll the site');
-  for (let i = 0; i < 4 && (await M()).hint !== 'Click'; i++) { await m.waitForTimeout(700); await touch('touchStart', [p]); await touch('touchEnd', []); await m.waitForTimeout(150); }  // le rendu logiciel est lent : un tap peut durer plus de 320 ms ici
+  for (let i = 0; i < 4 && (await M()).hint !== 'Click'; i++) { await m.waitForTimeout(700); await Promise.all([touch('touchStart', [p]), touch('touchEnd', [])]); await m.waitForTimeout(150); }  // le rendu logiciel est lent : un tap peut durer plus de 320 ms ici
   ok((await M()).hint === 'Click', 'touch: tap clicks', (await M()).hint);
   const two = async (y0, y1) => { const a0 = await mat(300, y0), b0 = await mat(360, y0), a1 = await mat(300, y1), b1 = await mat(360, y1);
     await touch('touchStart', [a0, b0]); for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x: a0.x + (a1.x - a0.x) * i / 8, y: a0.y + (a1.y - a0.y) * i / 8 }, { x: b0.x + (b1.x - b0.x) * i / 8, y: b0.y + (b1.y - b0.y) * i / 8 }]); await touch('touchEnd', []); };
