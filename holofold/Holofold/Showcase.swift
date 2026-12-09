@@ -329,8 +329,6 @@ final class Showcase: ObservableObject {
         engine.rotate(by: dial.sweep(from: from, to: to))
     }
 
-    var showing: String { shown }
-
     /// Copie le fichier choisi dans les documents de l'app.
     func importModel(from url: URL) -> Bool {
         ModelLoader.importFile(from: url)

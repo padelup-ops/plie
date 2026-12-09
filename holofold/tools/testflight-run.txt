@@ -13,3 +13,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-09  1.0  Fold Holo : même contenu, correction de compilation.
 2026-12-09  1.0  Fold Holo : son d'apparition de l'hologramme, et le sol sort du noir (plus rien de clair sur la pliure).
 2026-12-09  1.0  Fold Holo : sapin de Noël animé et surprise des fêtes au premier toucher (vœux, carillon).
+2026-12-09  1.0  Fold Holo : sapin de Noël et surprise des fêtes, correction de compilation.
