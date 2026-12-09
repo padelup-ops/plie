@@ -349,15 +349,25 @@ du visage par une vraie caméra (les simulateurs n'en ont pas).
 **Tests automatiques.** 121 tests, 0 échec (géométrie 15, deux caméras 13, suivi 16, perspective 13, appareil
 pliable 34, moteur 11, dinosaures 10, coin à points 9).
 
-**Captures sur l'iPhone 17 Pro Max** (45 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
+**Captures sur l'iPhone 17 Pro Max** (49 écrans). Tous s'affichent : scène test, anaglyphe, côte à côte, colonnes
 entrelacées, visage simulé avec diagnostic, panneau « Relief et suivi », objets de la galerie, studio ouvert et
-plié, et les neuf écrans des dinosaures (§ 16 : T-Rex au repos, rugissant de face et de côté, en plein saut ;
-Diplodocus au repos et fouettant de la queue ; les deux dans le coin de l'écran plié ; T-Rex en anaglyphe). Les quatre écrans pliés en deux images, qui sortaient noirs, s'affichent : la correction décrite au § 15
-est confirmée. Sur cet iPhone le pli est imposé à l'app (`-fold`), et le diagnostic l'écrit : « pli supposé au
-milieu ».
+plié, les neuf écrans des dinosaures (§ 16 : T-Rex au repos, rugissant de face et de côté, en plein saut ;
+Diplodocus au repos et fouettant de la queue ; les deux dans le coin de l'écran plié ; T-Rex en anaglyphe), et les
+quatre écrans du coin à points (§ 17 : T-Rex vu d'en bas, avec les commandes, grossi, et l'ancienne pièce rappelée
+par le réglage). Les quatre écrans pliés en deux images, qui sortaient noirs, s'affichent : la correction décrite
+au § 15 est confirmée. Sur cet iPhone le pli est imposé à l'app (`-fold`), et le diagnostic l'écrit : « pli
+supposé au milieu ».
 
-**Captures sur le simulateur iPhone Duo** (26 écrans, puis une suite de transitions). Ici rien n'est imposé à
+Les écrans en fenêtre (appareil non plié) ont été comparés un à un à ceux de la version précédente : même pièce,
+même socle, même objet. Un écran, la planète en anaglyphe, est sorti noir à la première prise et correct à la
+seconde, quelques secondes plus tard : le relevé de la pile montre le simulateur occupé à compiler un programme
+de dessin, pas l'app en défaut. Ce délai n'a pas été mesuré sur un vrai appareil.
+
+**Captures sur le simulateur iPhone Duo** (31 écrans, puis une suite de transitions). Ici rien n'est imposé à
 l'app : la charnière du simulateur est déplacée de l'extérieur, et l'app lit ce que le système lui en dit.
+Dans la version qui apporte le coin à points, seuls les treize écrans où l'interface est tournée (le coin, le
+studio, le réglage, l'appareil rouvert) ont été repris ; les écrans fermé, ouvert et en livre sont ceux de la
+version précédente, dont la mise en page n'a pas changé.
 
 | Simulateur | Ce que l'app lit du système | Ce que l'app affiche |
 |---|---|---|
@@ -365,7 +375,7 @@ l'app : la charnière du simulateur est déplacée de l'extérieur, et l'app lit
 | Ouvert | Écran intérieur, fenêtre 951 × 669 points (interface en paysage), 180°, pli vertical à 476 points donné par le système, à plat | Scène en grand, panneau du studio à droite ; ou scène en plein écran |
 | À moitié plié | 87° à 95° pour 90° demandés, pli vertical actif | Scène sur la moitié gauche, panneau, commandes, réglage ou accueil sur la moitié droite ; rien sur le pli |
 | Ouvert, interface tournée | Fenêtre 669 × 951 points (interface en portrait), pli horizontal à 476 points, à plat | Scène en haut, panneau dessous |
-| À moitié plié, interface tournée | 87° et 113° (pour 90° et 110° demandés), pli horizontal actif | Panneau caché : l'objet dans le coin, à cheval sur le pli, deux fenêtres hors axe ; panneau montré : scène sur la moitié relevée, commandes sur la moitié posée ; l'anaglyphe s'affiche aussi sur l'écran plié |
+| À moitié plié, interface tournée | 87° à 93° pour 90° demandés, 113° pour 110°, 118° pour 115° ; pli horizontal actif | Panneau caché : l'objet dans le coin à points (§ 17), à cheval sur le pli, deux fenêtres hors axe, le cartouche affiche l'angle lu ; panneau montré : scène sur la moitié relevée, commandes sur la moitié posée ; l'anaglyphe s'affiche aussi sur l'écran plié |
 
 Ce que ces essais ont appris :
 
