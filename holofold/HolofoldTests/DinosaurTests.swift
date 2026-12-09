@@ -285,7 +285,7 @@ final class DinosaurTests: XCTestCase {
 
     func testEverySoundFileCanBeRead() throws {
         let board = SoundBoard.shared
-        let lengths: [SoundBoard.Cue: TimeInterval] = [.trexRoar: 1.32, .diplodocusCall: 2.30, .step: 0.29]
+        let lengths: [SoundBoard.Cue: TimeInterval] = [.trexRoar: 1.32, .diplodocusCall: 2.30, .step: 0.29, .holoRise: 1.75, .holoFall: 0.72]
         for cue in SoundBoard.Cue.allCases {
             let player = try XCTUnwrap(board.player(cue), "le son « \(cue.rawValue) » manque ou ne se lit pas")
             XCTAssertEqual(player.duration, try XCTUnwrap(lengths[cue]), accuracy: 0.12, cue.rawValue)

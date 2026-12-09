@@ -76,15 +76,26 @@ final class Room {
         m.readsFromDepthBuffer = false
         return m
     }()
-    /// Le sol, derrière la moitié à plat : le même semis sur un gris uni, sans éclairage non plus. La scène se
-    /// lit d'un coup d'œil : une table grise, un fond noir, et l'objet debout à leur rencontre.
+    /// Le sol, derrière la moitié à plat : le même semis que le mur, sur un gris qui sort du noir. Au pied du mur
+    /// le sol est noir comme lui, et il prend son gris en venant vers le spectateur : une table qui sort de
+    /// l'ombre. Rien de clair ne se dessine donc sur la pliure, d'où que l'on regarde : ni l'arête du sol et du
+    /// mur, ni le pli de la dalle lui-même, ne s'y découpent en un trait sombre. Sans éclairage non plus.
     private let floorDotSkin: SCNMaterial = {
         let m = Mat.black
-        Room.sow(m, Tex.floorDot)
+        m.diffuse.contents = Tex.floorFade
+        m.diffuse.wrapS = .repeat
+        m.diffuse.wrapT = .clamp
+        m.diffuse.mipFilter = .linear
+        m.diffuse.intensity = 0.9
+        Room.sow(m, Tex.dot)
         m.writesToDepthBuffer = false
         m.readsFromDepthBuffer = false
         return m
     }()
+    /// Où le sol sort du noir et où il a tout son gris, en parts de la distance de l'objet au mur. La pliure
+    /// montre le sol à moins d'une fois cette distance du mur (l'œil à la verticale), et à moins de la moitié
+    /// pour un œil à moins de 65° au-dessus de la table : jusque-là le sol est noir, ou presque.
+    static let floorFade: ClosedRange<Float> = 0.3...1.5
     /// L'ombre de l'objet sur la moitié à plat : une surface qui ne montre rien d'autre que l'ombre portée. Là
     /// où il n'y a pas d'ombre elle est invisible, et le noir reste le même noir que sur la moitié relevée.
     private let shadowSkin: SCNMaterial = {
@@ -341,6 +352,14 @@ final class Room {
         wall.castsShadow = false
         wall.renderingOrder = -20
         let sheet = part(Shape.quad(p(side, 0, 0), p(-side, 0, 0), p(-side, 0, F + more), p(side, 0, F + more), tiles: tiles), floorDotSkin, in: shell)
+        // Le gris du sol monte entre deux distances du mur. Les coordonnées de texture du sol comptent les
+        // carreaux du semis depuis le mur : elles sont ramenées à 0 là où le sol sort du noir, 1 là où il est gris.
+        let dark = plan.anchor.z * Room.floorFade.lowerBound
+        let lit = max(dark + 0.004, plan.anchor.z * Room.floorFade.upperBound)
+        var ramp = SCNMatrix4Identity
+        ramp.m22 = 1 / (tiles * (lit - dark))
+        ramp.m42 = -dark / (lit - dark)
+        floorDotSkin.diffuse.contentsTransform = ramp
         sheet.castsShadow = false
         sheet.renderingOrder = -19
         // L'ombre de l'objet, par-dessus les points du sol et avant l'objet.

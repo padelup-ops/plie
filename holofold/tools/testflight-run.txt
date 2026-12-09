@@ -11,3 +11,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-09  1.0  Duo-gram : l'objet est fixé sur le pli, seul le point de vue suit les yeux ; le décor défile derrière lui.
 2026-12-09  1.0  Fold Holo : nouveau nom, toucher pour faire apparaître (anneau, faisceaux), barre de commandes sur la moitié à plat, guide de position.
 2026-12-09  1.0  Fold Holo : même contenu, correction de compilation.
+2026-12-09  1.0  Fold Holo : son d'apparition de l'hologramme, et le sol sort du noir (plus rien de clair sur la pliure).

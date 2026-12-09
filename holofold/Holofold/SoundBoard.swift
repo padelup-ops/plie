@@ -2,8 +2,9 @@ import AVFoundation
 
 // MARK: - Les sons
 //
-// Les objets animés ont une voix et un pas. Les sons sont de courts fichiers embarqués, joués au moment où
-// l'animation le demande. Tout passe par le fil principal.
+// Les objets animés ont une voix et un pas, et l'anneau a deux sons : l'objet qui apparaît, l'objet qui repart.
+// Les sons sont de courts fichiers embarqués, joués au moment où l'animation le demande. Tout passe par le fil
+// principal.
 
 final class SoundBoard {
     static let shared = SoundBoard()
@@ -12,6 +13,10 @@ final class SoundBoard {
         case trexRoar = "trex-roar"
         case diplodocusCall = "diplodocus-call"
         case step = "dino-step"
+        /// L'objet appelé depuis l'anneau : une mise sous tension, un souffle qui monte, une note claire.
+        case holoRise = "holo-rise"
+        /// L'objet renvoyé : le même souffle, qui retombe.
+        case holoFall = "holo-fall"
     }
 
     /// Vrai : plus aucun son n'est joué (le réglage « Sons » est coupé).

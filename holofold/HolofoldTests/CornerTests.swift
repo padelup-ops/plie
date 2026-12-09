@@ -262,7 +262,8 @@ final class CornerTests: XCTestCase {
         XCTAssertEqual(disc.max.z - disc.min.z, 2 * plan.haloRadius, accuracy: 1e-6)
         XCTAssertEqual(parts[3].geometry?.firstMaterial?.blendMode, .add)
         XCTAssertEqual(parts[3].geometry?.firstMaterial?.writesToDepthBuffer, false)
-        // Un mur noir, un sol gris : deux matières, sans éclairage ni l'une ni l'autre, et le même semis de points.
+        // Un mur noir, un sol qui sort du noir : deux matières, sans éclairage ni l'une ni l'autre, et le même
+        // semis de points.
         let wall = parts[0].geometry?.firstMaterial, sheet = parts[1].geometry?.firstMaterial
         XCTAssertNotNil(wall)
         XCTAssertNotNil(sheet)
@@ -271,17 +272,36 @@ final class CornerTests: XCTestCase {
             XCTAssertEqual(skin?.lightingModel, .constant)
             XCTAssertEqual(skin?.writesToDepthBuffer, false)
             XCTAssertEqual(skin?.emission.wrapS, .repeat)
+            XCTAssertTrue(skin?.emission.contents as? UIImage === Tex.dot)
         }
-        XCTAssertTrue(wall?.emission.contents as? UIImage === Tex.dot)
-        XCTAssertTrue(sheet?.emission.contents as? UIImage === Tex.floorDot)
-        // Le point du semis est le même en haut et en bas ; seul le fond change, noir au mur, gris au sol.
-        XCTAssertEqual(Tex.dot.size, Tex.floorDot.size)
-        XCTAssertEqual(pixel(Tex.dot, 0.5, 0.5), pixel(Tex.floorDot, 0.5, 0.5))
         XCTAssertEqual(pixel(Tex.dot, 0.05, 0.05), [0, 0, 0])
-        let grey = pixel(Tex.floorDot, 0.05, 0.05)
+        XCTAssertGreaterThan(pixel(Tex.dot, 0.5, 0.5).first ?? 0, 200)
+        // Le fond du sol : noir du côté du mur (le haut de l'image), gris du côté du spectateur, et de plus en
+        // plus clair de l'un à l'autre.
+        XCTAssertTrue(sheet?.diffuse.contents as? UIImage === Tex.floorFade)
+        XCTAssertEqual(sheet?.diffuse.wrapT, .clamp)
+        XCTAssertEqual(pixel(Tex.floorFade, 0.5, 0), [0, 0, 0])
+        let grey = pixel(Tex.floorFade, 0.5, 1)
         XCTAssertEqual(grey.count, 3)
         for (index, shift) in [16, 8, 0].enumerated() where grey.count == 3 {
-            XCTAssertEqual(Int(grey[index]), Int((Tex.floorGrey >> UInt32(shift)) & 0xFF), accuracy: 3)
+            XCTAssertEqual(Int(grey[index]), Int((Tex.floorGrey >> UInt32(shift)) & 0xFF), accuracy: 1)
+        }
+        var last = 0
+        for step in 0...10 {
+            let level = Int(pixel(Tex.floorFade, 0.5, CGFloat(step) / 10).first ?? 0)
+            XCTAssertGreaterThanOrEqual(level, last - 1, "le gris ne redescend pas")
+            last = level
+        }
+        // Le gris monte entre 0,3 et 1,5 fois la distance de l'objet au mur : au pied du mur, et sous la pliure
+        // pour un œil qui n'est pas à la verticale, le sol est noir. Les coordonnées de texture comptent les
+        // carreaux du semis depuis le mur.
+        if let ramp = sheet?.diffuse.contentsTransform {
+            let tiles = 1 / plan.pitch
+            func shade(at depth: Float) -> Float { depth * tiles * ramp.m22 + ramp.m42 }
+            XCTAssertEqual(ramp.m11, 1, accuracy: 1e-6)
+            XCTAssertEqual(shade(at: plan.anchor.z * 0.3), 0, accuracy: 1e-3)
+            XCTAssertEqual(shade(at: plan.anchor.z * 1.5), 1, accuracy: 1e-3)
+            XCTAssertLessThan(shade(at: 0), 0, "au pied du mur : le noir du haut de l'image")
         }
         // L'anneau : du noir au bord (il n'ajoute rien), de la lumière sur son grand cercle.
         XCTAssertEqual(pixel(Tex.halo, 0.01, 0.01), [0, 0, 0])
@@ -290,9 +310,11 @@ final class CornerTests: XCTestCase {
         // sans sortir de l'anneau. Tant que l'objet n'est pas appelé de nouveau, ils ne sont pas montrés.
         XCTAssertEqual(parts[4].simdPosition.z, plan.standDepth, accuracy: 1e-6)
         XCTAssertEqual(parts[4].simdPosition.y, 0.0003, accuracy: 1e-6)
-        let rays = parts[4].boundingBox
+        // La boîte est lue sur la forme : celle d'un nœud caché est vide.
+        let rays = parts[4].geometry?.boundingBox ?? (min: SCNVector3Zero, max: SCNVector3Zero)
         XCTAssertEqual(rays.min.y, 0, accuracy: 1e-6)
         XCTAssertEqual(rays.max.y, plan.size * 1.3, accuracy: 1e-5)
+        XCTAssertGreaterThan(rays.max.x, plan.haloRadius * 0.9)
         XCTAssertLessThan(rays.max.x, plan.haloRadius)
         XCTAssertEqual(parts[4].geometry?.firstMaterial?.blendMode, .add)
         XCTAssertEqual(parts[4].geometry?.firstMaterial?.readsFromDepthBuffer, false)

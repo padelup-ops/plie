@@ -929,19 +929,53 @@ enum Tex {
     /// Le gris du sol du coin, derrière la moitié à plat. Le mur, derrière la moitié relevée, est noir.
     static let floorGrey: UInt32 = 0x353332
 
-    /// Un point du semis du mur : un petit disque blanc au milieu d'un carreau noir.
-    static let dot: UIImage = speck(on: 0x000000)
-    /// Le même point sur le gris du sol.
-    static let floorDot: UIImage = speck(on: Tex.floorGrey)
+    /// Un point du semis, celui du mur comme celui du sol : un petit disque blanc au milieu d'un carreau noir.
+    static let dot: UIImage = draw(128, 128) { c, size in
+        fill(c, 0x000000)
+        c.fill(CGRect(origin: .zero, size: size))
+        fill(c, 0xF2F2F2)
+        let r = size.width * 0.1
+        c.fillEllipse(in: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: 2 * r, height: 2 * r))
+    }
 
-    private static func speck(on ground: UInt32) -> UIImage {
-        draw(128, 128) { c, size in
-            fill(c, ground)
-            c.fill(CGRect(origin: .zero, size: size))
-            fill(c, 0xF2F2F2)
-            let r = size.width * 0.1
-            c.fillEllipse(in: CGRect(x: size.width / 2 - r, y: size.height / 2 - r, width: 2 * r, height: 2 * r))
+    /// Le fond du sol : il sort du noir, en haut de l'image (du côté du mur), pour arriver à son gris en bas (du
+    /// côté du spectateur). La montée est douce aux deux bouts, et tramée : sur une dalle qui rend le noir
+    /// parfaitement, des paliers d'un cran se verraient comme des courbes de niveau.
+    static let floorFade: UIImage = plot(64, 512) { x, y in
+        let t = Float(y) / 511
+        let rise = t * t * (3 - 2 * t)
+        var hash = UInt32(truncatingIfNeeded: (x &* 73_856_093) ^ (y &* 19_349_663))
+        hash ^= hash >> 13
+        hash = hash &* 0x5BD1_E995
+        hash ^= hash >> 15
+        let grain = Float(hash & 0xFFFF) / 65_536
+        let red = Float((Tex.floorGrey >> 16) & 0xFF), green = Float((Tex.floorGrey >> 8) & 0xFF), blue = Float(Tex.floorGrey & 0xFF)
+        return (UInt8(min(255, (red * rise + grain).rounded(.down))),
+                UInt8(min(255, (green * rise + grain).rounded(.down))),
+                UInt8(min(255, (blue * rise + grain).rounded(.down))))
+    }
+
+    /// Une image calculée point par point : `body` donne le rouge, le vert et le bleu du point (x, y), y compté
+    /// depuis le haut.
+    private static func plot(_ width: Int, _ height: Int, _ body: (Int, Int) -> (UInt8, UInt8, UInt8)) -> UIImage {
+        var bytes = [UInt8](repeating: 255, count: width * height * 4)
+        for y in 0..<height {
+            for x in 0..<width {
+                let colour = body(x, y)
+                let at = (y * width + x) * 4
+                bytes[at] = colour.0
+                bytes[at + 1] = colour.1
+                bytes[at + 2] = colour.2
+            }
         }
+        guard let provider = CGDataProvider(data: Data(bytes) as CFData),
+              let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                  provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent) else {
+            return UIImage()
+        }
+        return UIImage(cgImage: image)
     }
 
     /// L'anneau de lumière posé sous l'objet du coin : deux cercles fins, entre eux une couronne de petits traits

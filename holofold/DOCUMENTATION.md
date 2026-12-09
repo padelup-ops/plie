@@ -254,18 +254,18 @@ Aucun grossissement ni décalage d'image ne simule la profondeur.
 
 ## 10. Vérifications
 
-121 tests dans `HolofoldTests/`, sans caméra ni appareil :
+131 tests dans `HolofoldTests/`, sans caméra ni appareil :
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
 | `GeometryTests.swift` | 15 | Œil centré, à gauche, à droite, en haut, en bas, plus près, plus loin ; coins de l'écran pour plusieurs tailles et orientations ; un point du plan de l'écran ne bouge pas ; sens de la parallaxe ; matrices finies ; entrées invalides refusées ; vue = inverse de la pose ; OpenGL et Metal ; disposition des structures ; continuité au pli ; calibration |
 | `StereoTests.swift` | 13 | Symétrie gauche-droite ; indépendance des deux yeux ; disparité nulle sur l'écran ; `p = b·z/(d+z)` pour plusieurs écarts des yeux ; limite de disparité ; séparation ; vue unique ; coin ; bornes des réglages ; choix du mode |
 | `TrackingTests.swift` | 16 | Ordre des yeux ; miroir capteur-écran ; quarts de tour ; mesuré, estimé, simulé ; mesures invraisemblables ; point neutre ; tremblement et retard du filtre ; perte, reprise, interruption, source muette ; scénarios simulés |
-| `PerspectiveTests.swift` | 13 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin ; coin vu depuis la moitié relevée ; un œil à l'aplomb de l'objet ne fait pas basculer la vue de côté |
+| `PerspectiveTests.swift` | 14 | Point de vue par défaut ; la vue suit la tête ; convergence sans saut ; perspective coupée ; point de vue fixe ; œil directeur ; position absolue ; bornes ; anticipation ; inclinaison ; coin vu depuis la moitié relevée ; le coin suit la tête sans à-coup ; un œil à l'aplomb de l'objet ne fait pas basculer la vue de côté ; l'œil reste devant les deux écrans |
 | `FoldTests.swift` | 34 | Appareil pliable : pli lu dans la zone de séparation, ou supposé (et signalé) dans une fenêtre qui occupe toute la dalle, jamais dans une fenêtre partielle ; cadence d'écran transitoire non retenue ; écran en service et posture ; état par paliers, sans clignotement ; scène à cheval sur le pli ou d'un côté ; projection du coin ; zones de dessin jointes sur le pli ; mise en page de chaque configuration et rien d'interactif sur le pli ; caméra sur l'autre moitié (repère, rotation autour du pli) ; taille de l'objet identique d'un écran à l'autre ; scène conservée à chaque changement ; calibration propre à chaque écran, enregistrée et relue ; taille réelle tirée de la dalle en service ; profils ; plan, ordre et reprise des transitions ; choix de la caméra ; côté du pli qui porte l'objectif (zone du système, puis place relevée sur le modèle, puis réglage) ; place relevée de l'objectif ramenée au centre de la scène |
 | `EngineTests.swift` | 11 | Intégration : rendu piloté par des yeux simulés, suivi vers rendu par le seul protocole, quatre caméras dans le coin, intensité et convergence géométriques, mesures de performance, cadence selon la température, rapport de compatibilité, anciens réglages relus, objets existants conservés |
-| `DinosaurTests.swift` | 10 | Dinosaures animés (§ 16) : les deux fichiers se lisent, avec leur maillage, leurs os et leurs animations ; un fichier coupé ou incohérent est refusé ; la pose de repos laisse chaque sommet à sa place ; des sommets déformés par une pose connue tombent où le fichier de l'auteur les met ; le numéro boucle sans saut d'un geste à l'autre ; chaque son part une fois par tour, jamais après une pause ni quand le temps est figé ; le reflet suit le vrai animal et reste muet ; le mouvement part de l'instant où l'objet est exposé ; les trois fichiers de sons se lisent ; le réglage « Sons » est enregistré |
-| `CornerTests.swift` | 9 | Coin à points (§ 17) : l'objet remplit le coin (hauteur, largeur ou profondeur selon l'écran) ; grossissement et avance bornés, pieds sur l'écran ; le demi-cercle tient tout entier sur la moitié à plat, avec ses marges, sur un écran large, haut ou peu profond ; le doigt tourne l'objet de l'angle qu'il parcourt, un demi-tour d'un bout à l'autre, et rien hors de la moitié à plat ; le décor construit (deux moitiés, points, demi-cercle, pas de reflet) et la pièce en retrait rétablie ; le moteur montre le coin à points par défaut ; la rotation tenue par le doigt, arrêtée, reprise ; les commandes laissent la moitié à plat au demi-cercle ; réglages enregistrés et relus |
+| `DinosaurTests.swift` | 10 | Dinosaures animés (§ 16) : les deux fichiers se lisent, avec leur maillage, leurs os et leurs animations ; un fichier coupé ou incohérent est refusé ; la pose de repos laisse chaque sommet à sa place ; des sommets déformés par une pose connue tombent où le fichier de l'auteur les met ; le numéro boucle sans saut d'un geste à l'autre ; chaque son part une fois par tour, jamais après une pause ni quand le temps est figé ; le reflet suit le vrai animal et reste muet ; le mouvement part de l'instant où l'objet est exposé ; les cinq fichiers de sons se lisent (trois pour les dinosaures, deux pour l'anneau) ; le réglage « Sons » est enregistré |
+| `CornerTests.swift` | 18 | Coin à points (§ 17 et 18) : l'objet remplit le coin (hauteur, largeur ou profondeur selon l'écran) ; grossissement et avance bornés, pieds sur l'écran ; l'anneau et le semis tiennent sur la moitié à plat ; le demi-cercle (dormant) et l'angle qu'un doigt y parcourt ; un doigt qui glisse sur la moitié à plat tourne l'objet, rien hors d'elle ; le décor construit (mur, sol, ombre, anneau, faisceaux, textures) et la pièce en retrait rétablie ; le moteur montre le coin à points par défaut ; l'objet reste fixé sur le pli quel que soit l'œil ; la matérialisation ; l'objet appelé depuis l'anneau (faisceaux, révélation de bas en haut, renvoi) ; toucher l'anneau renvoie l'objet, toucher ailleurs non ; le guide de position (charnière, distance, hauteur du regard, hystérésis, aiguille de la jauge) ; la galerie, les cartes des astres, l'hologramme ; la rotation tenue par le doigt, arrêtée, reprise ; les commandes sur la moitié à plat, hors des marges et du pli ; réglages enregistrés et relus |
 
 Lancement : `xcodegen generate`, puis `xcodebuild test -scheme Holofold` sur un simulateur. Le job
 `.github/workflows/holofold-shots.yml` le fait à chaque poussée et range le résultat dans `tests.txt`.
@@ -280,7 +280,9 @@ du studio à côté de la scène), `-arrange 1` ou `2` (dispositions côte à c�
 `-orient laptop` ou `book` (demande au système de tourner l'interface pour que le pli soit horizontal ou vertical),
 `-clock <secondes>` (fige l'objet exposé tel qu'il est tant de secondes après son arrivée), `-spin <degrés>`
 (tourne l'objet de cet angle et l'y laisse), `-zoom <facteur>` (sa taille dans le coin à points), `-decor 1`
-(la pièce en retrait sur l'écran plié), `-controls 1` (les commandes restent affichées).
+(la pièce en retrait sur l'écran plié), `-controls 1` (les commandes restent affichées), `-summon idle` (l'anneau
+attend, objet rangé) ou `-summon <0 à 1>` (fige l'apparition à cette fraction), `-tray objects` ou `size` (déplie le
+tiroir des objets ou le curseur de taille).
 `-fold` impose une charnière à l'app : c'est une simulation, utile pour les captures sur un simulateur
 d'iPhone ordinaire, jamais présentée comme le comportement d'un appareil réel.
 
@@ -746,6 +748,12 @@ Ce que montre l'iPhone Duo plié en équerre, une moitié à plat sur la table, 
 caché. C'est le décor par défaut de l'écran plié depuis cette version ; la pièce en retrait des versions
 précédentes reste proposée (Réglages, « Décor de l'écran plié » : « Points » ou « Pièce »).
 
+> **Ce qui a changé depuis.** Le demi-cercle gradué, le curseur vertical, le cartouche de l'angle et les
+> commandes sur la moitié relevée décrits ci-dessous ont été remplacés le 9 décembre 2026 par l'anneau lumineux,
+> la barre flottante et le guide de position du § 18. La taille de l'objet, le semis de points dans le plan des
+> écrans et les vérifications de géométrie de cette section restent valables. Le code du demi-cercle
+> (`CornerDial.turn`, `Tex.dial`) est gardé, dormant.
+
 ### Ce que l'on voit
 
 - **Un semis de points sur les deux moitiés.** Les points sont dessinés dans le plan même de chaque moitié
@@ -805,7 +813,7 @@ pris par le doigt : il ne servirait à rien.
 | `Exhibits.swift` | `Tex.dot`, `Tex.dial`, `Shape.arc` |
 | `SpatialDepth/SceneManager.swift`, `SpatialDepthEngine.swift` | `StageLook` (décor, taille, rotation automatique), `rotate(by:)` pour le doigt, `set(heading:)` pour les captures |
 | `Showcase.swift` | `CornerDial` (du point touché à l'angle), `CornerReadout` (l'angle affiché) |
-| `ContentView.swift` | `CornerControls`, `SizeSlider`, les gestes |
+| `ContentView.swift` | `ControlsView`, `SummonHint`, `PoseLine`, `SizeSlider`, les gestes |
 
 Arguments de mise au point : `-spin <degrés>` tourne l'objet de cet angle et l'y laisse, `-zoom <facteur>` fixe
 sa taille dans le coin, `-decor 1` remet la pièce en retrait, `-controls 1` laisse les commandes affichées.
@@ -880,9 +888,9 @@ pour une charnière : l'app s'installe sur tout iPhone (`TARGETED_DEVICE_FAMILY`
   0,45 et 0,3 hauteur d'objet par défaut). Un dinosaure est plus long que haut : son milieu est à la moitié de
   sa vraie hauteur (0,245 pour le T-Rex, 0,128 pour le Diplodocus) et ses pattes sont près de son axe (0,12).
   Il est donc posé plus près de la charnière ; avec la règle des astres il tenait tout entier sur la moitié à plat.
-- **La même couleur.** Les deux moitiés portent la même matière constante (`dotSkin` : des points clairs sur du
-  noir, sans éclairage), et l'ombre de l'objet tombe sur un plan qui ne reçoit que l'ombre (`.shadowOnly`). La
-  moitié à plat ne peut donc plus paraître plus claire ou plus grise que l'autre.
+- **La même couleur sur la pliure.** Le mur est noir à points blancs. Le sol porte le même semis sur un gris qui
+  sort du noir (voir « Le décor, l'anneau et l'apparition ») : au pied du mur il est noir comme lui. L'ombre de
+  l'objet tombe sur un plan qui ne reçoit que l'ombre (`.shadowOnly`).
 
 ### L'objet fixé sur le pli (9 décembre 2026)
 
@@ -899,13 +907,107 @@ seconde avec Vision, voir le relevé du § 14).
   relevée ; ils débordent largement de l'écran (`Room.overflow`), et ce sont eux qui défilent quand le spectateur
   bouge. Vue du point de vue par défaut, l'arête sol-mur du décor se dessine sur le pli : au repos l'image est
   celle d'avant, à la taille près (l'objet est 4 à 5 cm plus loin de l'œil, donc un dixième plus petit).
-- **Le demi-cercle reste sur la vitre.** Il est dessiné sur la moitié à plat elle-même, là où le doigt le touche
-  (`CornerDial` n'a pas changé).
+- **L'anneau reste sous l'objet.** Il fait partie du décor et recule avec lui ; ce que le doigt touche sur la
+  vitre est sa projection depuis l'œil (`CornerShow.haloSeen`, voir plus bas).
 - **Le suivi est adouci dans le coin.** La vue rejoint la tête avec une constante de temps d'un douzième de
   seconde (`DynamicPerspectiveEngine.cornerPace`), sans anticipation (elle amplifiait le tremblement), et le
   tour autour de l'objet est borné à 0,9 rad de chaque côté (`cornerTurn`).
 - **Pas vérifié sur l'appareil.** Compilé, testé et capturé sur le simulateur ; le ressenti sur un iPhone Duo réel
   (stabilité, retard perçu) reste à constater.
+
+### Le décor, l'anneau et l'apparition (9 décembre 2026)
+
+La scène a pris l'allure d'un présentoir : rien que l'objet, un anneau de lumière sous lui, et le semis.
+
+- **Le décor.** `Room.buildDotted` pose cinq pièces dans `shell`, dessinées dans cet ordre : le mur noir à points
+  blancs (`dotSkin`), le sol à points (`floorDotSkin`), le plan qui ne reçoit que l'ombre,
+  l'anneau (`haloSkin`, texture `Tex.halo`, ajouté à l'image et teinté `Room.haloTint`), et les faisceaux
+  (`beamSkin`, texture `Tex.beams` sur un entonnoir `Shape.funnel`, cachés au repos). Le semis est plus serré
+  qu'avant : un point tous les 5 mm, 22 colonnes sur le Duo. Le rayon de l'anneau est `CornerShow.haloRadius`.
+- **Le sol sort du noir.** Le premier build de cette interface avait un sol gris uni : sur l'appareil, un trait
+  sombre très fin se voyait sur la pliure. Rien n'est tracé là par l'app (aucune vue, aucune bordure, et les deux
+  moitiés sont dessinées bord à bord) ; ce qui s'y trouvait, c'était l'arête entre le sol gris et le mur noir, qui
+  se dessine sur le pli ou tout près selon la hauteur de l'œil, et un aplat clair de part et d'autre du pli de la
+  dalle, là où le moindre défaut se découpe. Le fond du sol est donc une texture (`Tex.floorFade`, tramée pour
+  ne pas faire de paliers) : noir au pied du mur, il prend son gris (`Tex.floorGrey`) entre 0,3 et 1,5 fois la
+  distance de l'objet au mur (`Room.floorFade`). La pliure montre le sol à moins d'une fois cette distance du mur,
+  et à moins de la moitié pour un œil à moins de 65° au-dessus de la table : il y est noir, ou presque. Le semis,
+  lui, garde tout son éclat, du mur au bord avant. **La cause n'a pas pu être constatée d'ici** (pas d'appareil,
+  et le simulateur n'a pas de pli) : le correctif enlève tout ce qui était clair à cet endroit.
+- **Au repos, l'anneau attend.** `Showcase.summoned` est faux au lancement : l'objet est rangé, l'anneau respire, et
+  une ligne sur la moitié à plat dit « Touchez pour faire apparaître : la Terre » (`SummonHint`).
+- **Un toucher l'appelle.** `Showcase.summon(true)` → `SpatialDepthEngine.summon` → `SceneManager.summoned`. La
+  montée dure 1,25 s (`SceneManager.riseTime`), le renvoi 0,6 s (`fallTime`) ; `SceneManager.rise(from:since:up:)`
+  donne l'avancement, `beams(rise:)` l'éclat des faisceaux (ils montent sur le premier cinquième), `reveal(rise:)`
+  la part de l'objet révélée (de 0,16 à 1). Le premier dessin se fait sans transition ; un nouvel objet choisi
+  pendant que la scène est appelée repart de zéro.
+- **L'objet se dessine de bas en haut.** `Reveal` (Exhibits.swift) pose sur chaque matière de l'objet un
+  modificateur de shader SceneKit, point d'entrée `.surface` : au-dessus d'une hauteur du monde (`holoCut`) le
+  fragment est écarté, et une tranche sous la coupe (`holoBand`) s'allume en bleu clair. C'est l'API publique
+  `SCNShadable.shaderModifiers` ; les deux valeurs passent par `setValue(_:forKey:)`. Une fois l'objet entier, la
+  coupe est renvoyée très haut (`Reveal.whole`). La matérialisation d'avant (`SceneManager.presence`) est gardée
+  pour les changements d'objet.
+- **Un toucher sur l'anneau le renvoie.** `Showcase.haloGrabs` compare le point touché à l'anneau tel que l'œil le
+  voit à travers la moitié à plat (`CornerShow.haloSeen(from:)`, marge de 16 points). Le menu « ··· » propose
+  aussi « Ranger l'objet ». Renvoyer l'objet coupe son son.
+- **Deux sons.** L'objet qui apparaît (`holo-rise`, 1,75 s : une mise sous tension, un souffle qui monte pendant
+  que l'objet se dessine, une note claire quand il est entier) et l'objet qui repart (`holo-fall`, 0,7 s).
+  `tools/holo_sons.py` les calcule entièrement (aucun enregistrement, donc aucun droit à demander) ; l'app
+  embarque leur version AAC (`Holofold/Sons/`). `SoundBoard` les ouvre à l'avance et les joue dans
+  `Showcase.summon` ; un objet choisi pendant que la scène est appelée rejoue le premier, plus bas. Le réglage
+  « Sons » et le bouton silencieux de l'appareil les coupent, comme les autres.
+- **Glisser tourne l'objet.** Un glissement parti de la moitié à plat tourne l'objet de l'angle balayé autour de
+  l'anneau (`CornerDial.sweep`) et arrête la rotation automatique ; ailleurs, l'élan d'avant. Pincer règle la
+  taille.
+
+Les vidéos qui ont servi de modèle montraient un personnage et des chansons sous droits : rien n'en a été repris,
+seulement la disposition (anneau, faisceaux, légende, barre).
+
+### La barre de commandes
+
+Les commandes sont revenues sur la moitié à plat, sous l'objet (`SpatialPlan.deck` : la moitié à plat moins les
+marges et la bande du pli). `ControlsView` : une légende (le nom de l'objet et la ligne de position), puis une barre
+flottante en trois morceaux : à gauche lecture/pause de la rotation, son, recentrer ; au milieu une pastille ronde
+à l'image de l'objet, qui déplie le tiroir des objets (cadenas sans Fold Holo Pro) ; à droite la taille (curseur
+horizontal logarithmique, 0,5 à 1,8), les réglages, et « ··· » (ranger l'objet, importer un modèle, Fold Holo Pro,
+guide d'installation). Elle se cache seule après quelques secondes ; un toucher hors de l'anneau la ramène.
+
+### Le guide de position
+
+L'effet n'est juste que pour un écran plié à angle droit et un visage à la bonne place. `PoseCoach.advice` dit,
+dans cet ordre, ce qui manque : ouvrir ou refermer l'écran (charnière hors de 82°–100°), s'approcher ou reculer
+(œil hors de 27–62 cm du milieu de l'objet), regarder de plus haut ou de plus bas (élévation du regard hors de
+0,5–1,25 rad), sinon « Position idéale ». Une fois l'idéal atteint, il faut en sortir de 3°, 4 cm ou 0,07 rad pour
+le perdre (pas de clignotement au bord). `Showcase` l'évalue toutes les 0,4 s à partir de l'angle lu sur la
+charnière et du milieu des yeux que le suivi a mesuré ; sans visage vu, aucun conseil de distance ni de hauteur
+n'est inventé : la ligne dit que le visage est cherché. `PoseLine` l'affiche sous la légende et sous la ligne
+« Touchez pour faire apparaître », avec une petite jauge de charnière (`HingeGauge`) verte, orange ou grise. Le
+guide d'installation a deux étapes de plus : « La bonne position » et « Faites apparaître l'objet ».
+
+**Ces plages sont celles de la mise en scène, pas une mesure.** Elles entourent le point de vue pour lequel le coin
+est réglé (`cornerRise` 0,87 rad, `cornerDistance` 0,42 m) ; elles n'ont pas été ajustées sur un iPhone Duo réel,
+et la distance dépend de la place de l'objectif que l'app retient (§ 15).
+
+### Ce qui a été vérifié de cette interface, et ce qui ne l'a pas été
+
+Vérifié sur la CI (simulateur iPhone Duo, charnière à 87°), sur le premier build de cette interface (build 23) :
+
+- **Les tests.** 130 des 131 tests passaient ; le dernier se trompait lui-même (il lisait la boîte englobante d'un
+  nœud caché, qui est vide) et a été corrigé. Les tests du sol qui sort du noir et des deux sons ont été ajoutés
+  ensuite : leur passage est à lire dans `tests.txt` du dernier lancement du workflow de captures.
+- **Les captures.** `coin-attente` : l'anneau seul et la ligne « Touchez pour faire apparaître : Terre » avec la
+  jauge (« 87° ») ; `coin-apparition` (`-summon 0.55`) : les faisceaux debout sur l'anneau, la Terre coupée à
+  mi-hauteur avec sa tranche lumineuse, donc le modificateur de shader s'exécute et la texture des faisceaux est
+  dans le bon sens ; `coin-terre`, `coin-terre-commandes`, `coin-objets`, `coin-taille` : l'objet entier, la
+  légende, la barre en trois morceaux, les tiroirs.
+- **Le pli.** Sur ces captures, relevées rangée par rangée autour du pli : l'objet passe d'une moitié à l'autre sans
+  rangée sombre, et rien d'autre que le décor n'y est dessiné. Le trait signalé sur l'appareil ne vient donc pas
+  d'une jointure entre les deux vues.
+
+Pas vérifié : tout ce qui demande l'appareil. Le toucher (appeler, renvoyer, glisser, pincer), les sons (écoutés
+par personne d'ici ; leur durée, leur niveau et leur spectre ont été mesurés), la justesse des plages du guide de
+position, la disparition du trait sur la pliure avec le sol qui sort du noir, la lisibilité de la barre posée à
+plat sur la table.
 
 ### Les objets
 
@@ -951,6 +1053,7 @@ première rubrique de la politique de confidentialité, publiée sur https://fol
 | Outil | Rôle |
 |---|---|
 | `tools/icon.py` | l'icône et le logo |
+| `tools/holo_sons.py` | les deux sons de l'anneau |
 | `tools/listing.py`, `listing-langues.json` | la fiche App Store (15 langues) et les notes pour Apple |
 | `tools/site.py` | les pages d'assistance et de confidentialité (`holofold/site/`) |
 | `tools/listing-duo.json` | « conçue spécialement pour l'iPhone Duo » dans les autres langues (sous-titre, première phrase) |

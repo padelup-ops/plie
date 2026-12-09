@@ -249,6 +249,8 @@ final class Showcase: ObservableObject {
         tuning = wanted
         engine.set(tuning: wanted)
         SoundBoard.shared.muted = !wanted.sound
+        // Les deux sons de l'anneau sont ouverts à l'avance : le premier toucher doit sonner tout de suite.
+        SoundBoard.shared.prepare([.holoRise, .holoFall])
         tracker.smoothing = wanted.smoothing
         tracker.mapping = AxisMapping(swapped: wanted.swapAxes, signX: wanted.flipX ? -1 : 1, signY: wanted.flipY ? -1 : 1)
         tracker.interocular = max(0.05, min(0.075, wanted.ipd))
@@ -265,6 +267,8 @@ final class Showcase: ObservableObject {
         // sont ouverts à l'avance.
         SoundBoard.shared.stop()
         if let kind = Dinosaur.kinds[id] { SoundBoard.shared.prepare([kind.voice, .step]) }
+        // Un objet choisi pendant que la scène est appelée se dessine lui aussi de bas en haut : même son, plus bas.
+        if summoned && live { SoundBoard.shared.play(.holoRise, volume: 0.7) }
         let object = Gallery.build(id)
         shownSpread = object.spread
         shownStill = object.still
@@ -277,7 +281,9 @@ final class Showcase: ObservableObject {
         wake()
         guard on != summoned else { return }
         summoned = on
-        if !on { SoundBoard.shared.stop() }
+        // L'objet renvoyé se tait ; l'anneau, lui, a un son pour chaque sens.
+        SoundBoard.shared.stop()
+        SoundBoard.shared.play(on ? .holoRise : .holoFall, volume: on ? 1 : 0.8)
         engine.summon(on)
     }
 
