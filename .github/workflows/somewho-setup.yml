@@ -1,0 +1,39 @@
+# SOMEWHO : identifiant de l'app, fiche et groupe de testeurs internes (sans compiler).
+name: Somewho - préparation
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "somewho/tools/setup.py"
+      - ".github/workflows/somewho-setup.yml"
+  workflow_dispatch:
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 somewho/tools/setup.py 2>&1 | tee setup.txt
+      # Le rapport est publié sans la liste des autres apps du compte.
+      - name: Publier le rapport dans la branche ci-somewho-setup
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-somewho-setup
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          grep -v "^APP " "$GITHUB_WORKSPACE/setup.txt" > setup.txt || true
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport de préparation Somewho"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-somewho-setup || echo "::warning::Impossible de publier le rapport"

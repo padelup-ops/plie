@@ -173,7 +173,8 @@ jobs:
           git init -q -b ci-somewho-logs
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          # La fiche est publiée sans la liste des autres apps du compte.
+          [ -f "$GITHUB_WORKSPACE/fiche.txt" ] && grep -v "^APP " "$GITHUB_WORKSPACE/fiche.txt" > fiche.txt || true
           for f in prebuild.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:|Error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true
