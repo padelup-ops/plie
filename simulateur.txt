@@ -1,0 +1,3 @@
+iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-11-Pro-Max
+ipad : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro--12-9-inch---4th-generation-
+duo : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4 device=com.apple.CoreSimulator.SimDeviceType.iPhone-Duo

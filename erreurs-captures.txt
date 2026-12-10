@@ -1,0 +1,58 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-01-menu-1-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-02-paywall-1-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-03-ready-3-chocolate.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-04-play-2-honey.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-05-play-5-chocolate.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-06-play-8-oil.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-07-run-1-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-08-runwin-1-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-09-win-6-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 1C945784-0707-4754-9E9D-40A1EC5D14FD (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-10-crepe-1-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0FA7AF0A-026D-4ED9-BCC2-BF5690B485B6 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-01-menu-1-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0FA7AF0A-026D-4ED9-BCC2-BF5690B485B6 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-02-play-2-honey.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0FA7AF0A-026D-4ED9-BCC2-BF5690B485B6 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-03-runwin-1-butter.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0FA7AF0A-026D-4ED9-BCC2-BF5690B485B6 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-04-ready-1-butterW.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0FA7AF0A-026D-4ED9-BCC2-BF5690B485B6 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-05-play-5-chocolateW.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0FA7AF0A-026D-4ED9-BCC2-BF5690B485B6 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/ipad-fr-06-runwin-1-butterW.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-01-menu-1-butter.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-02-ready-1-butter.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-03-play-2-honey.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-04-runwin-1-butter.png
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/duo-fr-05-aim-1-butter.png
