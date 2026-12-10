@@ -240,7 +240,7 @@ jobs:
       - name: Captures de l'app dans le simulateur
         if: always()
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 30  # l'iPhone, puis le plus grand iPad (long à démarrer)
         run: |
           cd foldpad
           UDID=$(xcrun simctl list devices available -j | python3 -c "
