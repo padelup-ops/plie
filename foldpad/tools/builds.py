@@ -74,3 +74,28 @@ for sub in get(f"/v1/reviewSubmissions?filter[app]={cid}&limit=10").get("data", 
 # Vérification TestFlight (testeurs externes), si un build y est.
 for s_ in get(f"/v1/betaAppReviewSubmissions?filter[build]=" + ",".join(b["id"] for b in r.get("data", []))).get("data", []):
     print("vérification TestFlight externe :", s_["attributes"].get("betaReviewState"), s_["attributes"].get("submittedDate"))
+
+# La fiche de l'app et la version en préparation : ce qu'Apple peut réclamer avant d'accepter l'envoi.
+app_a = get(f"/v1/apps/{cid}?fields[apps]=name,contentRightsDeclaration,primaryLocale").get("data", {}).get("attributes", {})
+print("app :", json.dumps(app_a, ensure_ascii=False))
+for info in get(f"/v1/apps/{cid}/appInfos").get("data", []):
+    print("fiche (appInfo) :", info["attributes"].get("appStoreState") or info["attributes"].get("state"), info["attributes"].get("appStoreAgeRating"))
+for v in get(f"/v1/apps/{cid}/appStoreVersions?limit=5").get("data", []):
+    if v["attributes"]["appStoreState"] not in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"):
+        continue
+    va = v["attributes"]
+    print("version en préparation :", va["versionString"], va.get("releaseType"), "copyright", va.get("copyright"))
+    b = get(f"/v1/appStoreVersions/{v['id']}/build").get("data") or {}
+    print("  build :", json.dumps({k: b.get("attributes", {}).get(k) for k in ("version", "processingState", "minOsVersion", "usesNonExemptEncryption", "expired")}))
+    rd = get(f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail").get("data") or {}
+    print("  coordonnées pour la vérification :", "oui" if rd else "aucune", {k: bool(x) for k, x in (rd.get("attributes") or {}).items()})
+    for loc in get(f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations?limit=50").get("data", []):
+        la = loc["attributes"]
+        sets = get(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets?include=appScreenshots&limit=20")
+        shots = {d["id"]: d["attributes"] for d in sets.get("included", []) if d["type"] == "appScreenshots"}
+        kinds = []
+        for s_ in sets.get("data", []):
+            ids = [x["id"] for x in s_["relationships"]["appScreenshots"].get("data", [])]
+            bad = [shots[i].get("assetDeliveryState", {}).get("state") for i in ids if shots.get(i, {}).get("assetDeliveryState", {}).get("state") != "COMPLETE"]
+            kinds.append(f"{s_['attributes']['screenshotDisplayType']}={len(ids)}" + (f" (pas prêtes : {bad})" if bad else ""))
+        print(f"  {la['locale']} : nouveautés {len(la.get('whatsNew') or '')} · description {len(la.get('description') or '')} · mots-clés {len(la.get('keywords') or '')} · captures {', '.join(kinds)}")
