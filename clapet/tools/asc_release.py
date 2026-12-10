@@ -961,8 +961,12 @@ if SUBMIT:
         print("\nPAS ENVOYÉ : il reste des points à régler :", ", ".join(problems))
         sys.exit(1)
     time.sleep(20)   # le temps que les captures soient traitées
-    open_subs = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[state]=READY_FOR_REVIEW").get("data", [])
+    # Version refusée : on renvoie la demande d'origine (UNRESOLVED_ISSUES), qui contient déjà la version ;
+    # une nouvelle demande, elle, ne peut pas la reprendre et Apple refuse de l'envoyer sans version.
+    open_subs = (call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[state]=UNRESOLVED_ISSUES&filter[platform]=IOS").get("data", [])
+                 or call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[state]=READY_FOR_REVIEW").get("data", []))
     if open_subs:
+        print("demande de vérification reprise :", open_subs[0]["id"], open_subs[0]["attributes"].get("state"))
         sub_id = open_subs[0]["id"]
     else:
         r = step("demande de vérification créée", call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions",
