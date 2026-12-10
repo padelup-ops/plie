@@ -1,0 +1,5 @@
+BUNDLE_APP com.padelup.somewho
+ok     identifiant déjà là : com.padelup.somewho
+ok     notifications : capacité ajoutée
+FICHE  ok 6845779365
+GROUPE Somewho interne | interne
