@@ -152,15 +152,25 @@ export class GlobeSim {
   private readonly sinZ = Math.sin(ROLL);
   private out: [number, number, number] = [0, 0, 0];
 
+  private readonly startLon: number;
+  private readonly launchEvery: number;
+  private readonly maxFlights: number;
+
   /**
    * @param radius radius of the globe in pixels
    * @param intro false to skip the opening (the globe is simply there, turning)
+   * @param pace how busy the sky is and which longitude faces us first; the defaults suit a screen people look at for a while
    */
   constructor(
     private readonly radius: number,
     private readonly intro = true,
     seed = 7,
+    pace: { firstLaunch?: number; launchEvery?: number; maxFlights?: number; startLon?: number } = {},
   ) {
+    this.startLon = pace.startLon ?? START_LON;
+    this.launchEvery = pace.launchEvery ?? LAUNCH_EVERY;
+    this.maxFlights = pace.maxFlights ?? MAX_FLIGHTS;
+    this.nextLaunch = pace.firstLaunch ?? FIRST_LAUNCH;
     for (let i = 0; i < LAND.length; i++) this.land[i] = LAND[i] / 1000;
     this.random = mulberry(seed);
     this.order = new Float32Array(this.count);
@@ -225,7 +235,7 @@ export class GlobeSim {
   frame(t: number): GlobeFrame {
     const R = this.radius;
     const spin = this.intro ? INTRO_SPIN * (1 - easeOutCubic(clamp(t / INTRO_SPIN_TIME))) : 0;
-    const rotation = (-START_LON - spin + IDLE_SPEED * t) * RAD;
+    const rotation = (-this.startLon - spin + IDLE_SPEED * t) * RAD;
     this.cosR = Math.cos(rotation);
     this.sinR = Math.sin(rotation);
 
@@ -258,8 +268,8 @@ export class GlobeSim {
 
     // Messages in flight.
     if (t >= this.nextLaunch) {
-      this.nextLaunch = t + LAUNCH_EVERY;
-      if (this.flights.filter((f) => t < f.start + f.duration).length < MAX_FLIGHTS) this.launch(t);
+      this.nextLaunch = t + this.launchEvery;
+      if (this.flights.filter((f) => t < f.start + f.duration).length < this.maxFlights) this.launch(t);
     }
     this.flights = this.flights.filter((f) => t < f.start + f.duration + Math.max(BUBBLE_TIME, TAIL * f.duration) + 0.1);
 
