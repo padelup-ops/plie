@@ -1067,8 +1067,15 @@ if SUBMIT:
                 rs = call("POST", "/v1/subscriptionSubmissions", {"data": {"type": "subscriptionSubmissions",
                           "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sx["id"]}}}}})
                 print("ok     abonnement", sx["attributes"].get("productId"), "envoyé avec la version" if "error" not in rs else "— " + rs.get("detail", "")[:600])
-    r = step("ENVOI À LA VÉRIFICATION D'APPLE", call("PATCH", f"/v1/reviewSubmissions/{sub_id}", {"data": {
-         "type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}}))
+    # Juste après le choix du build, Apple répond parfois « Version is not ready to be submitted yet » : on réessaie.
+    for attempt in range(8):
+        r = call("PATCH", f"/v1/reviewSubmissions/{sub_id}", {"data": {
+                 "type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}})
+        if not (isinstance(r, dict) and "error" in r and "not ready to be submitted yet" in r.get("detail", "")):
+            break
+        print(f"       version pas encore prête chez Apple, nouvel essai dans 60 s ({attempt + 1}/8)")
+        time.sleep(60)
+    r = step("ENVOI À LA VÉRIFICATION D'APPLE", r)
     # Dernier essai : les achats envoyés juste après la version (même moment pour Apple).
     for x in late_iaps:
         step(f"achat {x['attributes'].get('productId')} envoyé juste après la version", call("POST", "/v1/inAppPurchaseSubmissions", {"data": {
