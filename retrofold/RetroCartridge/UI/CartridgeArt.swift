@@ -36,6 +36,7 @@ struct PixelArt: Equatable, Sendable {
         case .towerStack: return .towerStack
         case .gamePak: return .gamePak
         case .switchPak: return .switchPak
+        case .threeDSPak: return .threeDSPak
         }
     }
 
@@ -433,6 +434,26 @@ extension PixelArt {
         ".XXGGGGGGGGGGPP.",
         "................",
         ".....GGGGGG.....",
+        "................",
+        "................"
+    ])
+
+    /// 3DS Pak: an open clamshell, the wide top screen over the touch screen.
+    static let threeDSPak = PixelArt(rows: [
+        "................",
+        "..GGGGGGGGGGGG..",
+        "..GFFFFFFFFFFG..",
+        "..GFFFFFFFFFFG..",
+        "..GFFFHHFFFFFG..",
+        "..GFFFFFFFFFFG..",
+        "..GGGGGGGGGGGG..",
+        "...PPPPPPPPPP...",
+        "..GGGGGGGGGGGG..",
+        "..GXGFFFFFFGXG..",
+        "..XXXFFFFFFXGX..",
+        "..GXGFFFFFFGXG..",
+        "..GGGFFFFFFGGG..",
+        "..GGGGGGGGGGGG..",
         "................",
         "................"
     ])

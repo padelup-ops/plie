@@ -148,6 +148,7 @@ public struct FullScreenLayout: View {
 
             ownGamesButton
             switchGamesButton
+            threeDSGamesButton
 
             LazyVGrid(
                 columns: Array(
@@ -184,6 +185,18 @@ public struct FullScreenLayout: View {
             symbol: "rectangle.split.3x1.fill",
             ink: Color(hex: "#0B2A27"),
             accessibility: "Play your own Switch games"
+        )
+    }
+
+    /// The 3DS Pak, under it: the player's own 3DS games.
+    private var threeDSGamesButton: some View {
+        ownGamesButton(
+            .threeDSPak,
+            title: "PLAY YOUR 3DS GAMES",
+            systems: "3DS · CXI · 3DSX · NO JIT",
+            symbol: "rectangle.split.1x2.fill",
+            ink: Color(hex: "#2A0E0E"),
+            accessibility: "Play your own 3DS games"
         )
     }
 

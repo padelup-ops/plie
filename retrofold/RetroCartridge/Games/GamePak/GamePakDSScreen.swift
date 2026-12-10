@@ -143,7 +143,8 @@ struct GamePakDSScreen: View {
                 }
             }
         }
-        .aspectRatio(4 / 3, contentMode: .fit)
+        // The 3DS top screen is wider (400 x 240) than its touch screen and the DS screens (4:3).
+        .aspectRatio(top && game.currentSystem == .n3ds ? 5 / 3 : 4 / 3, contentMode: .fit)
         .overlay {
             if !top {
                 GeometryReader { g in

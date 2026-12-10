@@ -60,6 +60,11 @@ size_t lr_read_audio(int16_t *out, size_t max_frames);
 void lr_set_button(int id, int pressed);
 /// Le toucher (écran tactile de la DS), en coordonnées de l'image : x, y en pixels.
 void lr_set_pointer(int x, int y, int pressed);
+/// Un stick analogique (0 gauche, 1 droit), de -32767 à 32767 ; y vers le bas.
+void lr_set_analog(int stick, int x, int y);
+/// Les options voulues pour le prochain cœur : à vider puis donner avant lr_open (valeur ou libellé, sans casse).
+void lr_clear_options(void);
+void lr_set_option(const char *key, const char *value);
 size_t lr_sram_size(void);
 uint8_t *lr_sram(void);
 size_t lr_state_size(void);

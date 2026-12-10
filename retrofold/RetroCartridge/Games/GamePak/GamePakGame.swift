@@ -59,6 +59,8 @@ final class GamePakGame: PixelGameProtocol {
     /// Buttons held on the console (on screen) and on a game controller; the game gets both.
     private var consoleHeld = Set<PakButton>()
     private var padHeld = Set<PakButton>()
+    /// The controller's left stick (3DS circle pad), from -1 to 1, y up.
+    private var padStick = CGPoint.zero
     private var sent = Set<PakButton>()
     private var releaseAt: [PakButton: Int] = [:]
     private var frameCount = 0
@@ -73,6 +75,8 @@ final class GamePakGame: PixelGameProtocol {
 
     /// The Switch Pak: Switch games only, and their system files.
     var isSwitchPak: Bool { gameType == .switchPak }
+    /// The 3DS Pak: 3DS games only.
+    var is3DSPak: Bool { gameType == .threeDSPak }
     /// Switch Pak: what is still missing before a game can start (keys, firmware, the engine), checked on reload.
     private var switchHasKeys = false
     private var switchHasFirmware = false
@@ -82,7 +86,7 @@ final class GamePakGame: PixelGameProtocol {
 
     init(type: GameType = .gamePak) {
         gameType = type
-        palette = type == .switchPak ? .switchPak : .gamePak
+        palette = type == .switchPak ? .switchPak : type == .threeDSPak ? .threeDSPak : .gamePak
         reloadLibrary()
         // The first time, the Switch Pak opens on its guide.
         if type == .switchPak && !SwitchPakGuide.seen { guidePage = 0 }
@@ -97,6 +101,8 @@ final class GamePakGame: PixelGameProtocol {
                 // Added, but it belongs to the other cartridge.
                 self.notice = other.system == .ns
                     ? String(localized: "SWITCH GAME ADDED: PLAY IT IN THE SWITCH PAK")
+                    : other.system == .n3ds
+                    ? String(localized: "3DS GAME ADDED: PLAY IT IN THE 3DS PAK")
                     : String(localized: "GAME ADDED: PLAY IT IN THE GAME PAK")
                 if !self.games.isEmpty { self.selection = 1 }
             } else if !self.games.isEmpty {
@@ -128,12 +134,14 @@ final class GamePakGame: PixelGameProtocol {
 
     func reloadLibrary() {
         let all = RomLibrary.entries()
-        // Switch games have their own cartridge, the Switch Pak; the Game Pak keeps the rest.
-        games = isSwitchPak ? all.filter { $0.system == .ns } : all.filter { $0.system != .ns }
+        // Switch and 3DS games have their own cartridges (the Switch Pak, the 3DS Pak); the Game Pak keeps the rest.
+        games = isSwitchPak ? all.filter { $0.system == .ns }
+            : is3DSPak ? all.filter { $0.system == .n3ds }
+            : all.filter { $0.system != .ns && $0.system != .n3ds }
         switchHasKeys = SwitchSystemFiles.hasKeys
         switchHasFirmware = SwitchSystemFiles.hasFirmware
         // Without the engine built in, the Game Pak can still open games in the separate Switch app.
-        switchAvailable = !isSwitchPak && SwitchBridge.isInstalled && !SwitchMachine.isAvailable
+        switchAvailable = gameType == .gamePak && SwitchBridge.isInstalled && !SwitchMachine.isAvailable
         switchGames = switchAvailable ? SwitchBridge.games : []
         selection = min(selection, rowCount - 1)
         if selection == 0, !games.isEmpty, current == nil { selection = 1 }
@@ -271,6 +279,13 @@ final class GamePakGame: PixelGameProtocol {
         for b in held.subtracting(sent) { machine.set(b, true) }
         for b in sent.subtracting(held) { machine.set(b, false) }
         sent = held
+        // 3DS: the circle pad follows the controller's stick, or the D-Pad (most 3DS games walk with the circle pad).
+        if current?.system == .n3ds {
+            var x = Double(padStick.x), y = -Double(padStick.y)
+            if held.contains(.left) { x = -1 } else if held.contains(.right) { x = 1 }
+            if held.contains(.up) { y = -1 } else if held.contains(.down) { y = 1 }
+            machine.setStick(x, y)
+        }
     }
 
     // MARK: - Drawing
@@ -312,12 +327,13 @@ final class GamePakGame: PixelGameProtocol {
 
     private func drawLibrary(context: inout GraphicsContext, size: CGSize) {
         let u = min(size.width, size.height) / 20
-        let green = isSwitchPak ? Color(hex: "#9FE7FF") : Color(hex: "#9CFFB8")
+        let green = isSwitchPak ? Color(hex: "#9FE7FF") : is3DSPak ? Color(hex: "#FFD6DD") : Color(hex: "#9CFFB8")
         var y = u * 1.4
-        context.draw(Text(isSwitchPak ? "SWITCH PAK" : "GAME PAK").font(.pixel(u * 1.3, bold: true)).foregroundColor(green),
+        context.draw(Text(isSwitchPak ? "SWITCH PAK" : is3DSPak ? "3DS PAK" : "GAME PAK").font(.pixel(u * 1.3, bold: true)).foregroundColor(green),
                      at: CGPoint(x: size.width / 2, y: y))
         y += u * 1.6
-        let subtitle: LocalizedStringKey = isSwitchPak ? "YOUR OWN SWITCH GAMES, WITHOUT JIT" : "YOUR OWN GAMES, FROM GAME BOY TO PLAYSTATION"
+        let subtitle: LocalizedStringKey = isSwitchPak ? "YOUR OWN SWITCH GAMES, WITHOUT JIT"
+            : is3DSPak ? "YOUR OWN 3DS GAMES, WITHOUT JIT" : "YOUR OWN GAMES, FROM GAME BOY TO PLAYSTATION"
         context.draw(Text(subtitle).font(.pixel(u * 0.58)).foregroundColor(green.opacity(0.6)),
                      at: CGPoint(x: size.width / 2, y: y))
         if isSwitchPak {
@@ -332,7 +348,7 @@ final class GamePakGame: PixelGameProtocol {
         }
         y += u * 1.8
         let load = isSwitchPak ? String(localized: "+ ADD KEYS, FIRMWARE OR GAMES") : String(localized: "+ LOAD GAMES")
-        var rows = [load] + games.map { isSwitchPak ? $0.title.uppercased() : "\($0.system.badge)  \($0.title.uppercased())" }
+        var rows = [load] + games.map { isSwitchPak || is3DSPak ? $0.title.uppercased() : "\($0.system.badge)  \($0.title.uppercased())" }
         if switchAvailable {
             rows += switchGames.map { "NS  \($0.titleName.uppercased())" }
             rows.append(String(localized: "+ GET SWITCH GAMES"))
@@ -357,6 +373,10 @@ final class GamePakGame: PixelGameProtocol {
             ? String(localized: "PRESS A, THEN PICK YOUR FIRMWARE FOLDER OR .ZIP")
             : isSwitchPak && games.isEmpty
             ? String(localized: "PRESS A, THEN PICK YOUR .NSP, .XCI OR .NRO FILES")
+            : is3DSPak && !PakSystem.n3ds.isInstalled
+            ? String(localized: "THE 3DS ENGINE IS NOT IN THIS BUILD")
+            : is3DSPak && games.isEmpty
+            ? String(localized: "PRESS A, THEN PICK YOUR DECRYPTED .3DS, .CXI OR .3DSX FILES")
             : selection > games.count
             ? String(localized: "A: OPEN IN THE SWITCH APP")
             : games.isEmpty
@@ -387,7 +407,7 @@ final class GamePakGame: PixelGameProtocol {
     // MARK: - DS on the open Duo
 
     /// A DS game is running: the open Duo shows its two screens big, like a real DS.
-    var isDS: Bool { current?.system == .nds }
+    var isDS: Bool { current?.system == .nds || current?.system == .n3ds }
 
     /// A game whose console has more buttons than the Game Boy's: the open Duo shows it with a full pad.
     var usesFullPad: Bool { current?.system.needsFullPad ?? false }
@@ -399,8 +419,10 @@ final class GamePakGame: PixelGameProtocol {
     func dsScreens() -> (top: CGImage, bottom: CGImage)? {
         guard let image, image.height >= 2 else { return nil }
         let h = image.height / 2
+        // The 3DS's touch screen (320 wide) sits in the middle under its wider top screen (400).
+        let inset = current?.system == .n3ds ? image.width / 10 : 0
         guard let top = image.cropping(to: CGRect(x: 0, y: 0, width: image.width, height: h)),
-              let bottom = image.cropping(to: CGRect(x: 0, y: h, width: image.width, height: h)) else { return nil }
+              let bottom = image.cropping(to: CGRect(x: inset, y: h, width: image.width - inset * 2, height: h)) else { return nil }
         return (top, bottom)
     }
 
@@ -412,7 +434,8 @@ final class GamePakGame: PixelGameProtocol {
             machine.touch(x: 0, y: 0, pressed: false)
             return
         }
-        let x = Int(min(max(p.x, 0), 0.999) * px.width)
+        let inset = current?.system == .n3ds ? 0.1 : 0
+        let x = Int((inset + min(max(p.x, 0), 0.999) * (1 - inset * 2)) * px.width)
         let y = Int(px.height / 2 + min(max(p.y, 0), 0.999) * px.height / 2)
         machine.touch(x: x, y: y, pressed: true)
     }
@@ -546,11 +569,15 @@ final class GamePakGame: PixelGameProtocol {
     private func pollController() {
         guard let pad = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad else {
             if !padHeld.isEmpty { padHeld.removeAll() }
+            padStick = .zero
             return
         }
         var held = Set<PakButton>()
-        let dx = pad.dpad.xAxis.value + pad.leftThumbstick.xAxis.value
-        let dy = pad.dpad.yAxis.value + pad.leftThumbstick.yAxis.value
+        // 3DS in play: the left stick is the circle pad, apart from the D-Pad.
+        let stickApart = gameState == .playing && current?.system == .n3ds
+        padStick = stickApart ? CGPoint(x: CGFloat(pad.leftThumbstick.xAxis.value), y: CGFloat(pad.leftThumbstick.yAxis.value)) : .zero
+        let dx = pad.dpad.xAxis.value + (stickApart ? 0 : pad.leftThumbstick.xAxis.value)
+        let dy = pad.dpad.yAxis.value + (stickApart ? 0 : pad.leftThumbstick.yAxis.value)
         if dy > 0.5 { held.insert(.up) }
         if dy < -0.5 { held.insert(.down) }
         if dx < -0.5 { held.insert(.left) }
@@ -560,7 +587,7 @@ final class GamePakGame: PixelGameProtocol {
         if pad.buttonY.isPressed { held.insert(.x) }
         if pad.buttonX.isPressed { held.insert(.y) }
         // The PlayStation has its own L2 and R2: the triggers. Elsewhere, shoulders and triggers are L and R.
-        let triggersAreL2R2 = current?.system == .psx || current?.system == .ns
+        let triggersAreL2R2 = current?.system == .psx || current?.system == .ns || current?.system == .n3ds
         if pad.leftShoulder.isPressed || (!triggersAreL2R2 && pad.leftTrigger.isPressed) { held.insert(.l) }
         if pad.rightShoulder.isPressed || (!triggersAreL2R2 && pad.rightTrigger.isPressed) { held.insert(.r) }
         if triggersAreL2R2 && pad.leftTrigger.isPressed { held.insert(.l2) }

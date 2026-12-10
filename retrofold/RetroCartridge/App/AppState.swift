@@ -359,8 +359,8 @@ enum ShotMode {
             return
         }
         // Essai de la Game Pak (CI) : « -shot gamepak -gamepakROM chemin » importe le fichier et lance le jeu.
-        if parts.first == "gamepak" || parts.first == "switchpak" {
-            let pak: GameType = parts.first == "switchpak" ? .switchPak : .gamePak
+        if parts.first == "gamepak" || parts.first == "switchpak" || parts.first == "3dspak" {
+            let pak: GameType = parts.first == "switchpak" ? .switchPak : parts.first == "3dspak" ? .threeDSPak : .gamePak
             appState.selectedGameType = pak
             appState.startGame(type: pak)
             if let path = UserDefaults.standard.string(forKey: "gamepakROM") {

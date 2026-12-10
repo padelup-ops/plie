@@ -39,6 +39,8 @@ protocol GamePakMachine: AnyObject {
     func close()
     /// Consoles that run on their own threads (the Switch) stop and go on with the Game Pak's pause.
     func setPaused(_ paused: Bool)
+    /// The 3DS circle pad, from -1 to 1 (y down).
+    func setStick(_ x: Double, _ y: Double)
     /// Set when the game stopped by itself: why (nil while it runs, or when it ended normally).
     var failure: String? { get }
     /// The game ended by itself.
@@ -47,6 +49,7 @@ protocol GamePakMachine: AnyObject {
 
 extension GamePakMachine {
     func setPaused(_ paused: Bool) {}
+    func setStick(_ x: Double, _ y: Double) {}
     var failure: String? { nil }
     var finished: Bool { false }
 }
@@ -159,6 +162,8 @@ final class RetroCoreMachine: GamePakMachine {
     private(set) var pixelSize: CGSize
     /// The core's shape, kept for consoles whose pixels aren't square; GBA and DS keep their pixels' shape.
     private let usesCoreAspect: Bool
+    /// The 3DS's snapshot runs to well over a hundred megabytes: its games keep their own saves instead.
+    private let keepsSnapshots: Bool
     var displayAspect: CGFloat {
         let own = pixelSize.height > 0 ? pixelSize.width / pixelSize.height : 4 / 3
         guard usesCoreAspect, open else { return own }
@@ -181,6 +186,18 @@ final class RetroCoreMachine: GamePakMachine {
         try? FileManager.default.createDirectory(at: saveDir, withIntermediateDirectories: true)
         Self.lastToken += 1
         token = Self.lastToken
+        // The 3DS core (Azahar): drawn in software (the host has no Vulkan), the CPU interpreted (no JIT on iOS),
+        // the two screens stacked, the touch screen under the finger.
+        lr_clear_options()
+        if system == .n3ds {
+            for (key, value) in [("citra_graphics_api", "Software"), ("citra_use_fastinterp", "enabled"),
+                                 ("citra_use_hw_shader", "disabled"), ("citra_resolution_factor", "1x (Native 400x240)"),
+                                 ("citra_layout_option", "default"), ("citra_swap_screen", "disabled"),
+                                 ("citra_enable_touch_touchscreen", "enabled"), ("citra_enable_mouse_touchscreen", "disabled"),
+                                 ("citra_analog_function", "c_stick")] {
+                lr_set_option(key, value)
+            }
+        }
         guard lr_open(fw.path, sys.path, saveDir.path) == 0 else {
             Self.lastError = String(cString: lr_error())
             return nil
@@ -192,8 +209,9 @@ final class RetroCoreMachine: GamePakMachine {
         }
         Self.currentToken = token
         openFlag = true
-        hasTouch = system == .nds
-        usesCoreAspect = system != .nds && system != .gba
+        hasTouch = system == .nds || system == .n3ds
+        usesCoreAspect = system != .nds && system != .gba && system != .n3ds
+        keepsSnapshots = system != .n3ds
         frameTime = 1 / lr_fps()
         sampleRate = lr_sample_rate()
         pixelSize = system.startSize
@@ -234,6 +252,11 @@ final class RetroCoreMachine: GamePakMachine {
 
     func touch(x: Int, y: Int, pressed: Bool) { lr_set_pointer(Int32(x), Int32(y), pressed ? 1 : 0) }
 
+    func setStick(_ x: Double, _ y: Double) {
+        guard open else { return }
+        lr_set_analog(0, Int32(max(-1, min(1, x)) * 32767), Int32(max(-1, min(1, y)) * 32767))
+    }
+
     func readAudio(_ out: UnsafeMutablePointer<Int16>, _ maxFrames: Int) -> Int {
         open ? Int(lr_read_audio(out, maxFrames)) : 0
     }
@@ -253,7 +276,7 @@ final class RetroCoreMachine: GamePakMachine {
     }
 
     func state() -> Data? {
-        guard open else { return nil }
+        guard open, keepsSnapshots else { return nil }
         let n = lr_state_size()
         guard n > 0 else { return nil }
         var buf = Data(count: n)
@@ -262,7 +285,7 @@ final class RetroCoreMachine: GamePakMachine {
     }
 
     func loadState(_ data: Data) {
-        guard open else { return }
+        guard open, keepsSnapshots else { return }
         _ = data.withUnsafeBytes { lr_state_load($0.bindMemory(to: UInt8.self).baseAddress, data.count) }
     }
 

@@ -31,13 +31,14 @@ struct RomEntry: Codable, Identifiable, Equatable, Sendable {
         case "pce": return .pce
         case "chd", "pbp", "bin", "iso", "img": return .psx
         case "nsp", "xci", "nro": return .ns
+        case "3ds", "cci", "cxi", "3dsx": return .n3ds
         default: return .gb
         }
     }
 }
 
 enum PakSystem: String {
-    case gb, gba, nds, nes, snes, sms, gg, md, pce, psx, ns
+    case gb, gba, nds, nes, snes, sms, gg, md, pce, psx, ns, n3ds
 
     /// The short name shown in the library.
     var badge: String {
@@ -53,6 +54,7 @@ enum PakSystem: String {
         case .pce: return "PCE"
         case .psx: return "PS1"
         case .ns: return "SWITCH"
+        case .n3ds: return "3DS"
         }
     }
 
@@ -69,11 +71,19 @@ enum PakSystem: String {
         case .pce: return "PCEFastCore"
         case .psx: return "PCSXCore"
         case .ns: return nil
+        case .n3ds: return "AzaharCore"
         }
     }
 
+    /// The core is inside this build of the app.
+    var isInstalled: Bool {
+        guard let name = coreName else { return self == .gb }
+        guard let dir = Bundle.main.privateFrameworksURL else { return false }
+        return FileManager.default.fileExists(atPath: dir.appendingPathComponent("\(name).framework/\(name)").path)
+    }
+
     /// Consoles whose games use more than A, B, START and SELECT: on the open Duo they get the full pad.
-    var needsFullPad: Bool { self == .snes || self == .md || self == .psx || self == .ns }
+    var needsFullPad: Bool { self == .snes || self == .md || self == .psx || self == .ns || self == .n3ds }
 
     /// The picture's usual size before the first frame (the core gives the real one).
     var startSize: CGSize {
@@ -85,6 +95,7 @@ enum PakSystem: String {
         case .nes, .snes, .sms, .md, .pce: return CGSize(width: 256, height: 224)
         case .psx: return CGSize(width: 320, height: 240)
         case .ns: return CGSize(width: 1280, height: 720)
+        case .n3ds: return CGSize(width: 400, height: 480)
         }
     }
 
@@ -106,6 +117,9 @@ enum PakSystem: String {
         case (.ns, .start): return "+"
         case (.ns, .select): return "−"
         case (.ns, _): return b.defaultLabel
+        case (.n3ds, .l2): return "ZL"
+        case (.n3ds, .r2): return "ZR"
+        case (.n3ds, _): return b.defaultLabel
         case (.psx, .start), (.md, .start): return "START"
         case (.md, .y): return "A"
         case (.md, .b): return "B"
@@ -165,7 +179,7 @@ enum RomLibrary {
     static var contentTypes: [UTType] { [.item, .folder] }
 
     static let romExtensions: Set<String> = ["gb", "gbc", "cgb", "sgb", "dmg", "gba", "agb", "nds", "nes", "sfc", "smc", "swc", "fig",
-                                             "sms", "gg", "sg", "md", "gen", "bin", "pce", "chd", "pbp", "iso", "img"]
+                                             "sms", "gg", "sg", "md", "gen", "bin", "pce", "chd", "pbp", "iso", "img", "3dsx"]
 
     /// What an import did, for the Game Pak screen.
     struct Outcome: Sendable {
@@ -227,6 +241,12 @@ enum RomLibrary {
             if let e = try? addSwitchGame(url) { out.added.append(e) } else { out.skipped += 1 }
             return
         }
+        if ["3ds", "cci", "cxi", "3dsx"].contains(ext) {
+            do { out.added.append(try add3DSGame(url)) } catch ImportError.encrypted3DS {
+                out.notes.append(ImportError.encrypted3DS.localizedDescription)
+            } catch { out.skipped += 1 }
+            return
+        }
         if ext == "zip" {
             guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { out.skipped += 1; return }
             if SwitchSystemFiles.isFirmwareZip(data) {
@@ -279,7 +299,13 @@ enum RomLibrary {
 
     enum ImportError: LocalizedError {
         case notAGame
-        var errorDescription: String? { String(localized: "This file isn't a game RetroFold can play.") }
+        case encrypted3DS
+        var errorDescription: String? {
+            switch self {
+            case .notAGame: return String(localized: "This file isn't a game RetroFold can play.")
+            case .encrypted3DS: return String(localized: "THIS 3DS GAME IS ENCRYPTED: USE A DECRYPTED DUMP OF YOUR CARTRIDGE")
+            }
+        }
     }
 
     /// Adds a game to the library. Checks the cartridge or disc header (a console's own signature and a sane
@@ -361,6 +387,65 @@ enum RomLibrary {
         return entry
     }
 
+    /// A 3DS game: a cartridge dump (.3ds / .cci, an NCSD image), an executable (.cxi, an NCCH) or homebrew
+    /// (.3dsx). Copied as is, like Switch games (they run to gigabytes). The core can't read encrypted dumps: those
+    /// are refused with a message, by the NCCH's "no crypto" flag.
+    static func add3DSGame(_ url: URL) throws -> RomEntry {
+        guard PakSystem.n3ds.isInstalled else { throw ImportError.notAGame }
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size > 0x200, let handle = try? FileHandle(forReadingFrom: url) else { throw ImportError.notAGame }
+        defer { try? handle.close() }
+        func read(_ offset: UInt64, _ count: Int) -> Data {
+            guard (try? handle.seek(toOffset: offset)) != nil else { return Data() }
+            return (try? handle.read(upToCount: count)) ?? Data()
+        }
+        func tag(_ d: Data, _ o: Int, _ t: String) -> Bool {
+            let b = Array(t.utf8)
+            return d.count >= o + b.count && d[d.startIndex + o ..< d.startIndex + o + b.count].elementsEqual(b)
+        }
+        func u32(_ d: Data, _ o: Int) -> UInt64 {
+            guard d.count >= o + 4 else { return 0 }
+            let i = d.startIndex + o
+            return UInt64(d[i]) | UInt64(d[i + 1]) << 8 | UInt64(d[i + 2]) << 16 | UInt64(d[i + 3]) << 24
+        }
+        /// An NCCH header (0x200 bytes): flags[7] (0x18F) bit 2 is "no crypto".
+        func plain(_ ncch: Data) -> Bool { tag(ncch, 0x100, "NCCH") && ncch.count > 0x18F && ncch[ncch.startIndex + 0x18F] & 0x4 != 0 }
+        let head = read(0, 0x200)
+        let ext: String
+        if tag(head, 0, "3DSX") {
+            ext = "3dsx"
+        } else if tag(head, 0x100, "NCSD") {
+            // The first partition (the game itself), in media units of 0x200 bytes.
+            let first = read(u32(head, 0x120) * 0x200, 0x200)
+            guard tag(first, 0x100, "NCCH") else { throw ImportError.notAGame }
+            guard plain(first) else { throw ImportError.encrypted3DS }
+            ext = "3ds"
+        } else if tag(head, 0x100, "NCCH") {
+            guard plain(head) else { throw ImportError.encrypted3DS }
+            ext = "cxi"
+        } else {
+            throw ImportError.notAGame
+        }
+        let base = (url.lastPathComponent as NSString).deletingPathExtension
+        let id = "\(stableHash(Data("\(url.lastPathComponent)|\(size)".utf8))).\(ext)"
+        let dest = folder.appendingPathComponent(id)
+        if !FileManager.default.fileExists(atPath: dest.path) {
+            try FileManager.default.copyItem(at: url, to: dest)
+            var target = dest
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? target.setResourceValues(values)
+        }
+        var list = (try? JSONDecoder().decode([RomEntry].self, from: Data(contentsOf: indexURL))) ?? []
+        if let existing = list.first(where: { $0.id == id }) { return existing }
+        let title = base.replacingOccurrences(of: "\\s*[\\[(][^\\])]*[\\])]", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        let entry = RomEntry(id: id, title: title.isEmpty ? base : title, added: Date())
+        list.append(entry)
+        save(list)
+        return entry
+    }
+
     /// NES, Super Nintendo, Sega, PC Engine and PlayStation files: the extension to store the game under, and
     /// its title when the header has one.
     static func otherConsole(_ data: Data, name: String) -> (ext: String, title: String?)? {
@@ -380,6 +465,8 @@ enum RomLibrary {
                 return false
             }
         }
+        // 3DS homebrew.
+        if n >= 0x20, n <= 64 << 20, bytes(0, "3DSX"), PakSystem.n3ds.isInstalled { return ("3dsx", nil) }
         // NES: the iNES header.
         if n >= 16 + 8192, n <= 8 << 20, bytes(0, "NES\u{1A}") { return ("nes", nil) }
         // PlayStation: a compressed disc (CHD), a PSP-style package (PBP), or a raw disc whose first data

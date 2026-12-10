@@ -166,6 +166,55 @@ jobs:
           sleep 6
           xcrun simctl io "$UDID" screenshot --display=primary --mask=black out/etagere.png > /dev/null 2>&1
           true
+      - name: 3DS Pak (bibliothèque, puis un homebrew libre)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          BID=com.padelup.retrofold
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot 3dspak > /dev/null 2>&1
+          sleep 6
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/3dspak-vide.png > /dev/null 2>&1
+          # Des homebrews 3DS libres (.3dsx) : ftpd (GPL-3), le menu homebrew de devkitPro (ISC).
+          mkdir -p roms3ds
+          for spec in "mtheall/ftpd ftpd\.3dsx$" "devkitPro/3ds-hbmenu \.(3dsx|zip)$"; do
+            set -- $spec
+            u=$(curl -sSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$1/releases/latest" \
+              | python3 -c "import json,sys,re; d=json.load(sys.stdin); print(next((a['browser_download_url'] for a in d.get('assets',[]) if re.search(sys.argv[1], a['name'])), ''))" "$2")
+            echo "$1 -> $u" | tee -a out/3ds.txt
+            [ -n "$u" ] && curl -sSL -o "roms3ds/$(basename "$u")" "$u"
+          done
+          for z in roms3ds/*.zip; do [ -f "$z" ] && unzip -o -j -q "$z" '*.3dsx' -d roms3ds; done
+          ls -la roms3ds | tee -a out/3ds.txt
+          N=0
+          for ROM in roms3ds/*.3dsx; do
+            [ -f "$ROM" ] || continue
+            N=$((N+1)); NAME=$(basename "$ROM")
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
+            rm -f "$DATA/Documents/gamepak-log.txt"
+            cp "$ROM" "$DATA/Documents/$NAME"
+            xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot 3dspak -gamepakROM "$DATA/Documents/$NAME" \
+              > "out/3ds-$N-console.txt" 2>&1 &
+            LP=$!
+            sleep 20
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/3ds-$N-$NAME-20s.png" > /dev/null 2>&1
+            sleep 40
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/3ds-$N-$NAME-60s.png" > /dev/null 2>&1
+            perl -e 'alarm shift; exec @ARGV' 90 xcrun devicectl device orientation set --device "$UDID" landscapeLeft > /dev/null 2>&1
+            sleep 4
+            xcrun simctl io "$UDID" screenshot --display=primary --mask=black "out/3ds-$N-$NAME-landscape.png" > /dev/null 2>&1
+            perl -e 'alarm shift; exec @ARGV' 90 xcrun devicectl device orientation set --device "$UDID" portrait > /dev/null 2>&1
+            echo "===== 3DS $NAME" | tee -a out/3ds.txt
+            cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/3ds.txt
+            kill $LP 2>/dev/null
+            xcrun simctl spawn "$UDID" log show --last 2m --predicate 'process == "RetroCartridge"' --style compact 2>/dev/null \
+              | grep -iE "crash|fatal|error|GAMEPAK|dlopen|azahar|citra" | tail -30 >> out/3ds.txt
+          done
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
+          true
       - name: Publier
         if: always()
         env:

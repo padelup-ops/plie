@@ -17,6 +17,7 @@ Parts and their own licences:
 | clownmdemu (Mega Drive / Genesis), Clownacy | AGPL v3 — https://github.com/Clownacy/clownmdemu-libretro |
 | Beetle PCE Fast (PC Engine / TurboGrafx-16), the Mednafen and libretro teams | GPL v2 or later — https://github.com/libretro/beetle-pce-fast-libretro |
 | PCSX ReARMed (PlayStation), the PCSX teams, notaz and libretro contributors | GPL v2 or later — https://github.com/libretro/pcsx_rearmed |
+| Azahar (Nintendo 3DS, the 3DS Pak), the Azahar and Citra teams: the official libretro build 2127.1, unmodified | GPL v3 — https://github.com/azahar-emu/azahar (source of that release: tag 2127.1) |
 | libretro.h | MIT |
 | Switch engine (Nintendo Switch, without JIT), from **Texel** by IntraPixel: build tools, patches and AArch64 interpreter (`switch-core/`) | GPL v3 — https://github.com/kestrellab/switch-interp-lab (public copy of Texel's source) |
 | MeloNX (Switch system services and graphics, fork of Ryujinx), pinned at 13700519 | GPL v3 (MeloNX) / MIT (Ryujinx) |

@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -45,6 +46,7 @@ static struct {
     _Atomic size_t wpos, rpos;
     uint32_t buttons;
     int px, py, pressed;
+    int16_t analog[2][2];  // left / right stick, x / y
     char system_dir[1024], save_dir[1024];
     char error[256];
     void *rom_map;
@@ -52,6 +54,82 @@ static struct {
 } lr;
 
 const char *lr_error(void) { return lr.error; }
+
+// Core options. The core lists its options and their values (SET_VARIABLES, or the newer SET_CORE_OPTIONS_V2);
+// RetroFold sets a few by name (lr_set_option) and answers GET_VARIABLE with the core's own spelling of the value
+// whose name or label matches. Options it doesn't set keep the core's default (GET_VARIABLE answers false).
+#define LR_OPTS 128
+#define LR_VALS 48
+static struct {
+    char key[64];
+    char values[LR_VALS][64];
+    char labels[LR_VALS][64];
+    int count;
+} lr_defs[LR_OPTS];
+static int lr_def_count;
+static struct { char key[64]; char want[64]; } lr_wants[32];
+static int lr_want_count;
+
+static void def_add(const char *key, const char *value, const char *label) {
+    if (!key || !value) return;
+    int i = 0;
+    while (i < lr_def_count && strcmp(lr_defs[i].key, key) != 0) i++;
+    if (i == lr_def_count) {
+        if (lr_def_count == LR_OPTS) return;
+        lr_def_count++;
+        snprintf(lr_defs[i].key, sizeof lr_defs[i].key, "%s", key);
+        lr_defs[i].count = 0;
+    }
+    int n = lr_defs[i].count;
+    if (n == LR_VALS) return;
+    snprintf(lr_defs[i].values[n], 64, "%s", value);
+    snprintf(lr_defs[i].labels[n], 64, "%s", label ? label : value);
+    lr_defs[i].count = n + 1;
+}
+
+// "Description; value1|value2|value3"
+static void def_add_legacy(const char *key, const char *spec) {
+    const char *p = spec ? strstr(spec, "; ") : NULL;
+    if (!p) return;
+    p += 2;
+    while (*p) {
+        const char *bar = strchr(p, '|');
+        size_t len = bar ? (size_t)(bar - p) : strlen(p);
+        char v[64];
+        if (len >= sizeof v) len = sizeof v - 1;
+        memcpy(v, p, len);
+        v[len] = 0;
+        def_add(key, v, v);
+        if (!bar) break;
+        p = bar + 1;
+    }
+}
+
+static const char *option_value(const char *key) {
+    for (int w = 0; w < lr_want_count; w++) {
+        if (strcmp(lr_wants[w].key, key) != 0) continue;
+        for (int i = 0; i < lr_def_count; i++) {
+            if (strcmp(lr_defs[i].key, key) != 0) continue;
+            for (int n = 0; n < lr_defs[i].count; n++)
+                if (strcasecmp(lr_defs[i].values[n], lr_wants[w].want) == 0) return lr_defs[i].values[n];
+            for (int n = 0; n < lr_defs[i].count; n++)
+                if (strcasecmp(lr_defs[i].labels[n], lr_wants[w].want) == 0) return lr_defs[i].values[n];
+        }
+        return NULL;  // not a value this core knows: its default
+    }
+    return NULL;
+}
+
+void lr_clear_options(void) { lr_want_count = 0; }
+
+void lr_set_option(const char *key, const char *value) {
+    for (int w = 0; w < lr_want_count; w++)
+        if (strcmp(lr_wants[w].key, key) == 0) { snprintf(lr_wants[w].want, 64, "%s", value); return; }
+    if (lr_want_count == 32) return;
+    snprintf(lr_wants[lr_want_count].key, 64, "%s", key);
+    snprintf(lr_wants[lr_want_count].want, 64, "%s", value);
+    lr_want_count++;
+}
 
 static void lr_log(enum retro_log_level level, const char *fmt, ...) {
     if (level < RETRO_LOG_WARN) return;
@@ -95,7 +173,8 @@ static bool environment(unsigned cmd, void *data) {
             *(bool *)data = false;
             return true;
         case RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION:
-            *(unsigned *)data = 0;
+            // 2 when RetroFold sets options for this core (it then gives values and labels), else 0 as before.
+            *(unsigned *)data = lr_want_count > 0 ? 2 : 0;
             return true;
         case RETRO_ENVIRONMENT_SET_GEOMETRY: {
             const struct retro_game_geometry *g = data;
@@ -105,6 +184,28 @@ static bool environment(unsigned cmd, void *data) {
         case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
             const struct retro_system_av_info *av = data;
             if (av && av->geometry.aspect_ratio > 0) lr.aspect = av->geometry.aspect_ratio;
+            return true;
+        }
+        case RETRO_ENVIRONMENT_SET_VARIABLES: {
+            for (const struct retro_variable *v = data; v && v->key; v++) def_add_legacy(v->key, v->value);
+            return true;
+        }
+        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2:
+        case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL: {
+            const struct retro_core_options_v2 *o = cmd == RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2
+                ? data : (data ? ((const struct retro_core_options_v2_intl *)data)->us : NULL);
+            if (!o || !o->definitions) return false;
+            for (const struct retro_core_option_v2_definition *d = o->definitions; d->key; d++)
+                for (int n = 0; n < RETRO_NUM_CORE_OPTION_VALUES_MAX && d->values[n].value; n++)
+                    def_add(d->key, d->values[n].value, d->values[n].label);
+            return true;
+        }
+        case RETRO_ENVIRONMENT_GET_VARIABLE: {
+            struct retro_variable *v = data;
+            if (!v || !v->key) return false;
+            const char *value = option_value(v->key);
+            if (!value) return false;
+            v->value = value;
             return true;
         }
         case RETRO_ENVIRONMENT_SET_PERFORMANCE_LEVEL:
@@ -184,12 +285,12 @@ static void audio_sample(int16_t l, int16_t r) {
 static void input_poll(void) {}
 
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
-    (void)index;
     if (port != 0) return 0;
     if (device == RETRO_DEVICE_JOYPAD) {
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK) return (int16_t)lr.buttons;
         return (lr.buttons >> id) & 1;
     }
+    if (device == RETRO_DEVICE_ANALOG && index < 2 && id < 2) return lr.analog[index][id];
     if (device == RETRO_DEVICE_POINTER) {
         if (lr.width == 0 || lr.height == 0) return 0;
         switch (id) {
@@ -276,6 +377,8 @@ void lr_close(void) {
     lr.capacity = lr.width = lr.height = 0;
     lr.buttons = 0;
     lr.pressed = 0;
+    memset(lr.analog, 0, sizeof lr.analog);
+    lr_def_count = 0;
     atomic_store(&lr.wpos, 0);
     atomic_store(&lr.rpos, 0);
 }
@@ -311,6 +414,12 @@ void lr_set_button(int id, int pressed) {
 }
 
 void lr_set_pointer(int x, int y, int pressed) { lr.px = x; lr.py = y; lr.pressed = pressed; }
+
+void lr_set_analog(int stick, int x, int y) {
+    if (stick < 0 || stick > 1) return;
+    lr.analog[stick][0] = (int16_t)x;
+    lr.analog[stick][1] = (int16_t)y;
+}
 
 size_t lr_sram_size(void) { return lr.loaded ? lr.get_memory_size(RETRO_MEMORY_SAVE_RAM) : 0; }
 uint8_t *lr_sram(void) { return lr.loaded ? lr.get_memory_data(RETRO_MEMORY_SAVE_RAM) : NULL; }

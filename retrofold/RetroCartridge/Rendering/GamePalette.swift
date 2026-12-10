@@ -68,6 +68,7 @@ struct GamePalette: Equatable, Sendable {
         case .towerStack: return .towerStack
         case .gamePak: return .gamePak
         case .switchPak: return .switchPak
+        case .threeDSPak: return .threeDSPak
         }
     }
 }

@@ -332,15 +332,16 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
     case towerStack = "Tower Stack"
     case gamePak = "Game Pak"
     case switchPak = "Switch Pak"
+    case threeDSPak = "3DS Pak"
     
     var id: String { rawValue }
 
     /// The order on the shelf and in the cover carousel: the Game Pak and the Switch Pak (the player's own
     /// games) first, so nobody has to scroll to the end to find them. `allCases` keeps its order (music, saved data).
-    static var shelf: [GameType] { [.gamePak, .switchPak] + allCases.filter { !$0.playsOwnGames } }
+    static var shelf: [GameType] { [.gamePak, .switchPak, .threeDSPak] + allCases.filter { !$0.playsOwnGames } }
 
     /// The cartridges that play the player's own games (no score, no music of their own).
-    var playsOwnGames: Bool { self == .gamePak || self == .switchPak }
+    var playsOwnGames: Bool { self == .gamePak || self == .switchPak || self == .threeDSPak }
 
     /// The cartridge's metadata.
     var info: CartridgeInfo {
@@ -500,6 +501,18 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 symbolName: "rectangle.split.3x1.fill",
                 labelColorHex: "#2EC4B6",
                 shell: .black,
+                requiredProductID: ProductIdentifiers.pro,
+                scoreGoal: 1_000_000,
+                levelGoal: 1_000
+            )
+        case .threeDSPak:
+            // The player's own 3DS games (decrypted dumps), run by the built-in Azahar core without JIT.
+            return CartridgeInfo(
+                subtitle: String(localized: "Load your own 3DS games"),
+                genre: String(localized: "YOUR GAMES", comment: "Genre printed on a cartridge label"),
+                symbolName: "rectangle.split.1x2.fill",
+                labelColorHex: "#F25F5C",
+                shell: .smoke,
                 requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 1_000_000,
                 levelGoal: 1_000

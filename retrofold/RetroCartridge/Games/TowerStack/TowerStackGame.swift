@@ -305,6 +305,20 @@ extension GamePalette {
         spectrum: [Color(hex: "#2EC4B6"), Color(hex: "#FF8A5B"), Color(hex: "#3A3A44")]
     )
 
+    /// 3DS Pak's palette (the library screen; the games draw themselves).
+    static let threeDSPak = GamePalette(
+        background: Color(hex: "#1C1418"),
+        guide: Color(hex: "#3D2C33"),          // the clamshell
+        player: Color(hex: "#F25F5C"),         // the hinge
+        playerHighlight: Color(hex: "#FFE8EC"),
+        pickup: Color(hex: "#FFD6DD"),         // the screens
+        pickupAlt: Color(hex: "#FFB703"),
+        hazard: Color(hex: "#7FD8BE"),         // D-Pad and buttons
+        hazardAlt: Color(hex: "#1C1418"),
+        outline: Color(hex: "#0E0A0C"),
+        spectrum: [Color(hex: "#F25F5C"), Color(hex: "#7FD8BE"), Color(hex: "#3D2C33")]
+    )
+
     /// Tower Stack's native palette.
     static let towerStack = GamePalette(
         background: Color(hex: "#1A1423"),
