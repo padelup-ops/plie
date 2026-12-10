@@ -33,6 +33,16 @@ cd app && npm run typecheck
 3. Les messages sont relayés par le serveur aux autres membres du salon, sans être enregistrés. Dans un groupe, chacun porte un numéro (« Inconnu 2 ») visible de tous.
 4. « Passer » fait quitter le salon et relance une recherche. Un groupe continue tant qu'il reste au moins deux personnes.
 
+### Quitter l'app sans perdre la discussion
+
+Le serveur garde la place d'une personne quand sa connexion disparaît : 10 minutes si son app est passée en arrière-plan ou peut recevoir des notifications, 45 secondes pour une simple coupure réseau. Passé ce délai, elle quitte la discussion.
+
+- **Sur iPhone**, l'app prévient le serveur en passant en arrière-plan et ferme sa connexion. Chaque message reçu pendant l'absence part en notification (service d'Apple). Au retour, l'app se reconnecte et reçoit exactement ce qu'elle a manqué ; si elle a été fermée entre-temps, elle reçoit la discussion entière (les 40 derniers messages).
+- Les autres voient « est sorti de l'app » au bout de quelques secondes d'absence.
+- Quelqu'un qui attend dans la file avec les notifications actives peut être mis en relation pendant son absence : il est prévenu que la discussion commence.
+- **Sans clé de notification** (`APNS_KEY` vide), la place est gardée de la même façon mais personne n'est prévenu, et l'app ne l'annonce pas.
+- Sur le web et sur Android il n'y a pas de notifications pour l'instant.
+
 ### Modération
 
 - **Signalement** : fait quitter la discussion (dans un groupe, on choisit qui signaler), empêche les deux personnes d'être remises en relation, et enregistre les derniers messages dans `DATA_DIR/reports.jsonl`. Trois signalements par des personnes différentes en 24 h entraînent un bannissement de 24 h.
@@ -51,6 +61,12 @@ cd app && npm run typecheck
 | `ALLOW_LINKS` | `1` pour autoriser les liens | refusés |
 | `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `72` |
 | `MAX_CONNECTIONS`, `MAX_PER_IP` | Limites de connexions | `5000`, `6` |
+| `APNS_KEY` | Contenu de la clé de notifications Apple (fichier `.p8`, les retours à la ligne peuvent être écrits `\n`) | — (notifications coupées) |
+| `APNS_KEY_ID`, `APNS_TEAM_ID` | Identifiant de cette clé et identifiant de l'équipe Apple | — |
+| `APNS_TOPIC` | Identifiant de l'app | `com.padelup.somewho` |
+| `AWAY_MINUTES`, `RECONNECT_SECONDS` | Durée pendant laquelle une place est gardée (app en arrière-plan, coupure réseau) | `10`, `45` |
+
+La clé `.p8` se crée sur le compte développeur Apple (Certificates, Identifiers & Profiles → Keys, service « Apple Push Notifications service »). Elle ne va jamais dans le dépôt : uniquement dans les variables du serveur.
 
 ## Publier
 
