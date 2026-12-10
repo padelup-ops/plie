@@ -3,13 +3,15 @@
 # où la compilation de l'app vient les chercher.
 # Avec « switch » : compile à la place l'émulateur Switch libre MeloNX en .ipa non signée, pour un usage personnel
 # (jamais envoyée à Apple) ; elle se télécharge dans les fichiers joints de l'exécution.
+# Avec « switch-core » : compile le moteur Switch sans JIT (celui de Texel, GPL v3, voir retrofold/switch-core/README.md)
+# et le range dans la branche ci-retrofold-switchcore, d'où l'app RetroFold le reprend.
 name: RetroFold - cœurs de la Game Pak
 
 on:
   workflow_dispatch:
     inputs:
       only:
-        description: "cœurs à compiler parmi gba ds nes snes sms md pce psx (vide : tous) ; ou switch (l'émulateur Switch, non signé), switch-appareils (iPhone enregistrés), switch-installer (signé pour l'iPhone du champ device), switch-liens (liens d'installation)"
+        description: "cœurs à compiler parmi gba ds nes snes sms md pce psx (vide : tous) ; ou switch (l'émulateur Switch, non signé), switch-core (le moteur Switch sans JIT, pour l'app), switch-appareils (iPhone enregistrés), switch-installer (signé pour l'iPhone du champ device), switch-liens (liens d'installation)"
         required: false
       platform:
         description: "vide : iPhone ; sim : simulateur (rangés dans sim/)"
@@ -293,3 +295,92 @@ jobs:
           archive: false
           retention-days: 1
           if-no-files-found: ignore
+
+  switch-core:
+    if: inputs.only == 'switch-core'
+    runs-on: xcode-27
+    timeout-minutes: 180
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: retrofold/switch-core
+    env:
+      MELONX_TGZ: https://github.com/kestrellab/switch-interp-lab/releases/download/vendor-melonx-13700519/melonx-13700519.tar.gz
+      MELONX_SHA: 54de4581d9397f3ff793f4ec171a930560c186cbb75879c741f9d0998b4c439e
+      MOLTENVK: "1.4.1"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Outils
+        run: brew install cmake pkgconf 2>&1 | tail -2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Cache (MeloNX, paquets NuGet, Unicorn)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.nuget/packages
+            retrofold/switch-core/Vendor/MeloNX
+            retrofold/switch-core/Vendor/switch-unicorn
+            retrofold/switch-core/Vendor/build-switch/packages
+          key: rf-switch-core-v1-${{ hashFiles('retrofold/switch-core/Tools/**') }}
+      # Le serveur de MeloNX refuse les machines de GitHub : la copie fixée (13700519) vient d'une archive publiée,
+      # vérifiée par son empreinte.
+      - name: Sources de MeloNX
+        run: |
+          set -euo pipefail
+          if [[ ! -d Vendor/MeloNX/.git ]]; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/melonx.tgz" "$MELONX_TGZ"
+            echo "$MELONX_SHA  $RUNNER_TEMP/melonx.tgz" | shasum -a 256 -c -
+            mkdir -p Vendor && tar -xzf "$RUNNER_TEMP/melonx.tgz" -C Vendor
+            git -C Vendor/MeloNX config core.autocrlf false
+            git -C Vendor/MeloNX config core.symlinks true
+            git -C Vendor/MeloNX reset --hard -q HEAD
+          fi
+          echo "MeloNX $(git -C Vendor/MeloNX rev-parse HEAD)"
+      - name: Compiler le moteur (iPhone et simulateur)
+        run: |
+          set -euo pipefail
+          v=$(dotnet --list-sdks | awk '/^10\./ {print $1}' | tail -1)
+          echo "{\"sdk\": {\"version\": \"$v\", \"rollForward\": \"latestPatch\"}}" > global.json
+          dotnet workload install mobile-librarybuilder 2>&1 | tail -3 || echo "::warning::pas de charge mobile-librarybuilder"
+          JOBS=$(sysctl -n hw.ncpu) bash Tools/build_core_switch.sh > "$RUNNER_TEMP/core.log" 2>&1
+          ls Cores
+          test -f Cores/RFSwitchCore.xcframework/ios-arm64/RFSwitchCore.framework/RFSwitchCore
+      - name: Journal en cas d'échec
+        if: failure()
+        run: |
+          grep -n -B3 -A10 -E "error|Error|fatal|FAILED" "$RUNNER_TEMP/core.log" | head -400 || true
+          echo "----- fin du journal"; tail -100 "$RUNNER_TEMP/core.log" || true
+      - name: MoltenVK (Khronos, Apache 2.0)
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/mvk.tar" "https://github.com/KhronosGroup/MoltenVK/releases/download/v$MOLTENVK/MoltenVK-all.tar"
+          W="$RUNNER_TEMP/mvk" && mkdir -p "$W"
+          IN=MoltenVK/MoltenVK/dynamic/MoltenVK.xcframework
+          tar xf "$RUNNER_TEMP/mvk.tar" -C "$W" MoltenVK/LICENSE "$IN/ios-arm64" "$IN/ios-arm64_x86_64-simulator"
+          rm -rf Cores/MoltenVK.xcframework
+          xcodebuild -create-xcframework -framework "$W/$IN/ios-arm64/MoltenVK.framework" \
+            -framework "$W/$IN/ios-arm64_x86_64-simulator/MoltenVK.framework" -output Cores/MoltenVK.xcframework
+          cp "$W/MoltenVK/LICENSE" Cores/MoltenVK.xcframework/LICENSE
+      - name: Publier dans la branche ci-retrofold-switchcore
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          du -sh Cores/*
+          mkdir -p "$RUNNER_TEMP/pub" && cp -R Cores/. "$RUNNER_TEMP/pub/"
+          cp README.md LICENSE UPSTREAM "$RUNNER_TEMP/pub/"
+          echo "moteur compilé depuis ${GITHUB_SHA} le $(date -u +%F)" > "$RUNNER_TEMP/pub/BUILD"
+          cd "$RUNNER_TEMP/pub"
+          git init -q -b ci-retrofold-switchcore
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Moteur Switch sans JIT de RetroFold"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-retrofold-switchcore
+          echo "::notice::Moteur publié dans ci-retrofold-switchcore"
