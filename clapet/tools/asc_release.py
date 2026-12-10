@@ -998,6 +998,11 @@ if SUBMIT:
             print("\nPAS ENVOYÉ : la demande reprise ne contient pas cette version")
             sys.exit(1)
         print("ok     la demande reprise contient bien la version", vid)
+        # Les éléments refusés doivent être marqués résolus avant de renvoyer la demande.
+        for it in its.get("data", []):
+            if it["attributes"].get("state") == "REJECTED":
+                step(f"élément refusé {it['id'][-12:]} marqué résolu", call("PATCH", f"/v1/reviewSubmissionItems/{it['id']}", {"data": {
+                     "type": "reviewSubmissionItems", "id": it["id"], "attributes": {"resolved": True}}}))
     # Les vidéos d'en-tête et de recherche (iOS 27) placées sur cette version partent avec elle.
     # ASSETS_DIR=none : pas de vidéos cette fois (on retire celles déjà mises dans la demande).
     if os.environ.get("ASSETS_DIR") == "none":
