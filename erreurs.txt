@@ -1,0 +1,6 @@
+1254:/Users/runner/work/plie/plie/retrofold/RetroCartridge/Games/GamePak/GamePakGame.swift:95:23: warning: capture of 'self' with non-Sendable type 'GamePakGame?' in a '@Sendable' closure [#SendableClosureCaptures]
+1265:    |                       `- warning: capture of 'self' with non-Sendable type 'GamePakGame?' in a '@Sendable' closure [#SendableClosureCaptures]
+1269:/Users/runner/work/plie/plie/retrofold/RetroCartridge/Games/GamePak/GamePakGame.swift:114:23: warning: capture of 'self' with non-Sendable type 'GamePakGame?' in a '@Sendable' closure [#SendableClosureCaptures]
+1280:    |                       `- warning: capture of 'self' with non-Sendable type 'GamePakGame?' in a '@Sendable' closure [#SendableClosureCaptures]
+1284:/Users/runner/work/plie/plie/retrofold/RetroCartridge/Games/GamePak/GamePakGame.swift:123:13: warning: capture of 'self' with non-Sendable type 'GamePakGame?' in a '@Sendable' closure [#SendableClosureCaptures]
+1295:    |             `- warning: capture of 'self' with non-Sendable type 'GamePakGame?' in a '@Sendable' closure [#SendableClosureCaptures]

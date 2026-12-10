@@ -1,0 +1,9 @@
+Haptics not supported on this device.
+GAMEPAK import /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Documents/dmg-acid2.gb: added 1 skipped 0 
+GAMEPAK started gb dmg-acid2 fps 59.72750056960583 rate 48000.0
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-10 22:49:02.894 RetroCartridge[12926:42351] -canOpenURL: failed for URL: "melonx://" - error: "The operation couldn’t be completed. (OSStatus error -10814.)"
+GAMEPAK after 3 s: picture 160x144
+GAMEPAK back to the library
+GAMEPAK started gb dmg-acid2 fps 59.72750056960583 rate 48000.0
+com.padelup.retrofold: 12926

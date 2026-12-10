@@ -1,0 +1,46 @@
+Haptics not supported on this device.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-10 23:00:31.828 RetroCartridge[20709:65976] -canOpenURL: failed for URL: "melonx://" - error: "The operation couldn’t be completed. (OSStatus error -10814.)"
+GAMEPAK import /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Documents/boot.3dsx: added 1 skipped 0 
+[   0.001718] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_cpu_clock_percentage failed.
+[   0.001725] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_is_new_3ds failed.
+[   0.001727] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_region_value failed.
+[   0.001727] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_language_value failed.
+[   0.001728] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_audio_emulation failed.
+[   0.001728] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_input_type failed.
+[   0.001730] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_shaders_accurate_mul failed.
+[   0.001731] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_use_disk_shader_cache failed.
+[   0.001733] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_texture_filter failed.
+[   0.001733] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_texture_sampling failed.
+[   0.001734] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_custom_textures failed.
+[   0.001734] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_dump_textures failed.
+[   0.001735] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_render_3d failed.
+[   0.001736] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_factor_3d failed.
+[   0.001737] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_swap_screen failed.
+[   0.001738] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_swap_screen_mode failed.
+[   0.001738] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_large_screen_proportion failed.
+[   0.001740] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_use_virtual_sd failed.
+[   0.001741] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_use_libretro_save_path failed.
+[   0.002093] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_analog_deadzone failed.
+[   0.002098] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_enable_touch_pointer_timeout failed.
+[   0.002098] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_enable_motion failed.
+[   0.002099] Frontend <Error> citra_libretro/environment.cpp:FetchVariable:185: Fetching variable citra_motion_sensitivity failed.
+[   0.292471] Service.FS <Error> core/file_sys/savedata_archive.cpp:OpenFile:76: Non-existing file /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Library/Application Support/GamePak/saves/56779defe12b3ad3.3dsx/Azahar/nand/data/00000000000000000000000000000000/sysdata/00010017/00000000/config can't be open without mode create.
+[   0.292502] Service.FS <Error> core/file_sys/savedata_archive.cpp:DeleteFile:117: File not found /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Library/Application Support/GamePak/saves/56779defe12b3ad3.3dsx/Azahar/nand/data/00000000000000000000000000000000/sysdata/00010017/00000000/config
+[   0.327353] Service.FS <Error> core/file_sys/savedata_archive.cpp:OpenFile:76: Non-existing file /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8GAMEPAK started n3ds boot fps 60.0 rate 32728.0
+333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Library/Application Support/GamePak/saves/56779defe12b3ad3.3dsx/Azahar/nand/data/00000000000000000000000000000000/sysdata/00010035/00000000/news.db can't be open without mode create.
+[   0.330010] Service.NWM <Error> core/hle/service/nwm/nwm_uds.cpp:NWM_UDS:1740: Network isn't initalized
+[   0.334976] Service.HTTP <Error> core/hle/service/http/http_c.cpp:DecryptClCertA:2312: ClCertA file missing, using default
+[   0.375692] Service.FS <Warning> core/file_sys/archive_selfncch.cpp:Register:255: Could not read program id when registering with SelfNCCH, this might be a 3dsx file
+[   0.376714] Core <Error> core/core.cpp:Load:525: Failed to find title id for ROM (Error 0)
+[   0.464913] Service.SRV <Warning> core/hle/service/sm/srv.cpp:RegisterClient:64: (STUBBED) called. Caller PID=11
+[   0.467841] Service.APT <Warning> core/hle/service/apt/apt.cpp:NotifyToWait:366: (STUBBED) app_id=768
+[   0.467896] Service <Error> core/hle/service/service.cpp:ReportUnimplementedFunction:170: unknown / unimplemented function 'ConfigureNew3DSCPU': port='ptm:sysm' cmd_buf={[0]=0x8180040 (0x0818, 1, 0), [1]=0x0}
+[   0.467914] Service.APT <Warning> core/hle/service/apt/apt.cpp:AppletUtility:739: (STUBBED) called command=0X00000007, input_size=0X00000004, output_size=0X00000001
+[   0.467941] Service.APT <Warning> core/hle/service/apt/apt.cpp:AppletUtility:739: (STUBBED) called command=0X00000004, input_size=0X00000001, output_size=0X00000001
+[   0.473803] Service <Error> core/hle/service/service.cpp:ReportUnimplementedFunction:170: unknown / unimplemented function 'ConfigureNew3DSCPU': port='ptm:sysm' cmd_buf={[0]=0x8180040 (0x0818, 1, 0), [1]=0x3}
+[   0.475969] Service.FS <Error> ./core/file_sys/archive_backend.h:GetOpenDelayNs:221: Delay generator was not initalized. Using default
+[   1.014896] Service.FS <Warning> core/file_sys/archive_ncch.cpp:OpenFile:190: Shared Font file missing. Loading open source replacement from memory
+[   1.028977] Kernel.SVC <Error> ./core/hle/kernel/svc_wrapper.h:Call:298: svc=0x2D raw=0xD88007FA level=27 summary=4 module=1 description=1018
+GAMEPAK after 3 s: picture 400x480
+com.padelup.retrofold: 20709

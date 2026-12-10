@@ -1,0 +1,7 @@
+----- dmg-acid2.gb : arrêt de l'app précédente en 1 s : An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3): Simulator device failed to terminate com.padelup.retrofold. found nothing t
+===== dmg-acid2.gb
+2026-12-10 22:49:00 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Documents/dmg-acid2.gb: added 1 skipped 0 
+2026-12-10 22:49:00 +0000 started gb dmg-acid2 fps 59.72750056960583 rate 48000.0
+2026-12-10 22:49:05 +0000 after 3 s: picture 160x144
+2026-12-10 22:49:09 +0000 back to the library
+2026-12-10 22:49:09 +0000 started gb dmg-acid2 fps 59.72750056960583 rate 48000.0

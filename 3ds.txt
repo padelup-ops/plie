@@ -1,0 +1,16 @@
+mtheall/ftpd -> https://github.com/mtheall/ftpd/releases/download/v3.2.1/ftpd.3dsx
+devkitPro/3ds-hbmenu -> https://github.com/devkitPro/3ds-hbmenu/releases/download/v2.4.4/3ds-hbmenu-v2.4.4.zip
+total 4160
+drwxr-xr-x   5 runner  staff      160 Dec 10 23:00 .
+drwxr-xr-x  29 runner  staff      928 Dec 10 23:00 ..
+-rw-r--r--   1 runner  staff   323597 Dec 10 23:00 3ds-hbmenu-v2.4.4.zip
+-rw-r--r--   1 runner  staff   390912 Nov  1 15:10 boot.3dsx
+-rw-r--r--   1 runner  staff  1408252 Dec 10 23:00 ftpd.3dsx
+===== 3DS boot.3dsx
+2026-12-10 23:00:31 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Documents/boot.3dsx: added 1 skipped 0 
+2026-12-10 23:00:32 +0000 started n3ds boot fps 60.0 rate 32728.0
+2026-12-10 23:01:03 +0000 after 3 s: picture 400x480
+===== 3DS ftpd.3dsx
+2026-12-10 23:04:26 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/1DB51CED-CFD7-4892-8333-7FA19F887B5C/data/Containers/Data/Application/1724CE73-5E1A-4D51-A546-47C83EC5234F/Documents/ftpd.3dsx: added 1 skipped 0 
+2026-12-10 23:04:27 +0000 started n3ds ftpd fps 60.0 rate 32728.0
+2026-12-10 23:04:37 +0000 after 3 s: picture 400x480
