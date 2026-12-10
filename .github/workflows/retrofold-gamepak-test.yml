@@ -154,8 +154,11 @@ jobs:
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
             xcrun simctl spawn "$UDID" defaults delete "$BID" switchPakGuideSeen > /dev/null 2>&1
             xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -shot switchpak > out/switchpak-console.txt 2>&1
-            sleep 6
+            # Un lancement après l'effacement des réglages est plus lent : deux prises.
+            sleep 10
             xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/switchpak-guide-$L.png" > /dev/null 2>&1
+            sleep 10
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/switchpak-guide-$L-b.png" > /dev/null 2>&1
           done
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES > out/switchpak-console.txt 2>&1
