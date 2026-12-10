@@ -188,7 +188,7 @@ const server = http.createServer((req, res) => {
   }
   res.statusCode = url.pathname === '/' ? 200 : 404;
   res.setHeader('content-type', 'text/plain; charset=utf-8');
-  res.end(url.pathname === '/' ? 'Quidam — serveur de mise en relation.\n' : 'Not found\n');
+  res.end(url.pathname === '/' ? 'Somewho — serveur de mise en relation.\n' : 'Not found\n');
 });
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
@@ -277,9 +277,9 @@ const timers = [
 ];
 
 server.listen(config.port, () => {
-  console.log(`[quidam] listening on :${config.port}`);
+  console.log(`[somewho] listening on :${config.port}`);
   if (!config.hasStableSalt) {
-    console.warn('[quidam] HASH_SALT is not set: bans and blocks reset at each restart.');
+    console.warn('[somewho] HASH_SALT is not set: bans and blocks reset at each restart.');
   }
 });
 

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Quidam",
-    "slug": "quidam",
+    "name": "Somewho",
+    "slug": "somewho",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,13 +9,13 @@
     "backgroundColor": "#fdf6e6",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.quidam.chat",
+      "bundleIdentifier": "app.somewho.chat",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "app.quidam.chat",
+      "package": "app.somewho.chat",
       "adaptiveIcon": {
         "backgroundColor": "#f6c445",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -28,8 +28,8 @@
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
       "output": "single",
-      "name": "Quidam",
-      "shortName": "Quidam",
+      "name": "Somewho",
+      "shortName": "Somewho",
       "themeColor": "#fdf6e6",
       "backgroundColor": "#fdf6e6"
     },

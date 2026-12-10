@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 
-const DEVICE_KEY = 'quidam.device';
-const RULES_KEY = 'quidam.rules.v1';
+const DEVICE_KEY = 'somewho.device';
+const RULES_KEY = 'somewho.rules.v1';
 
 export type Boot = { device: string; rulesAccepted: boolean };
 

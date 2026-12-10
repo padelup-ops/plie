@@ -1,4 +1,4 @@
-# Quidam
+# Somewho
 
 Chat texte anonyme avec une personne tirée au hasard : pas de compte, pas de nom, pas d'historique.
 
@@ -55,7 +55,7 @@ cd app && npm run typecheck
 ## Publier
 
 - **Nom de l'app** : `app/app.json` (`name`) et `app/src/brand.ts`.
-- **Identifiant** : `app.quidam.chat` dans `app/app.json`, à remplacer par le vôtre.
+- **Identifiant** : `app.somewho.chat` dans `app/app.json`, à remplacer par le vôtre.
 - **Builds** : `npx eas-cli build --profile preview --platform ios` (compte Apple Developer requis).
 - **Web** : `EXPO_PUBLIC_SERVER_URL=https://… npm run build:web`, puis publier `app/dist/`.
 

@@ -10,7 +10,7 @@ export function legalPage(contactEmail) {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Quidam — règles et confidentialité</title>
+<title>Somewho — règles et confidentialité</title>
 <style>
   body { margin: 0; background: #fdf6e6; color: #3b2b21; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 640px; margin: 0 auto; padding: 40px 22px 80px; }
@@ -26,7 +26,7 @@ export function legalPage(contactEmail) {
 
 <h2>Règles d’utilisation</h2>
 <ul>
-  <li>Quidam est réservé aux personnes de 18 ans et plus.</li>
+  <li>Somewho est réservé aux personnes de 18 ans et plus.</li>
   <li>Aucune tolérance pour le harcèlement, les menaces, les propos haineux, les contenus sexuels non sollicités, le spam et les arnaques.</li>
   <li>Tout contenu sexualisant des mineurs entraîne un bannissement et peut être transmis aux autorités.</li>
   <li>Ne partagez pas d’informations personnelles (nom complet, adresse, coordonnées bancaires, mots de passe).</li>

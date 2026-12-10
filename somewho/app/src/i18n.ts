@@ -1,8 +1,9 @@
 import { getLocales } from 'expo-localization';
+import { APP_NAME } from './brand';
 import { COUNTRY_NAMES } from './countries';
 
 const fr = {
-  tagline: 'Parle à un quidam.',
+  tagline: 'Parle à un inconnu.',
   pitch:
     'Un appui et tu discutes par écrit avec une personne au hasard, quelque part dans le monde. Sans nom, sans compte, sans historique.',
   start: 'Lancer une discussion',
@@ -12,7 +13,7 @@ const fr = {
 
   rulesTitle: 'Avant de commencer',
   rules: [
-    'Quidam est réservé aux 18 ans et plus.',
+    `${APP_NAME} est réservé aux 18 ans et plus.`,
     'Pas de harcèlement, de propos haineux, de contenu sexuel non sollicité, de spam ni d’arnaque.',
     'Ne donne pas d’informations personnelles : nom complet, adresse, coordonnées bancaires.',
     'Tu peux signaler la personne en face à tout moment. Plusieurs signalements entraînent un bannissement.',
@@ -24,10 +25,10 @@ const fr = {
   readMore: 'Lire le détail',
 
   connecting: 'Connexion…',
-  searching: 'Recherche d’un quidam…',
-  connectedTo: (place: string) => `Connecté à un quidam · ${place}`,
+  searching: 'Recherche de quelqu’un…',
+  connectedTo: (place: string) => `Connecté à un inconnu · ${place}`,
   unknownPlace: '🏳️ Quelque part',
-  typing: 'Le quidam écrit',
+  typing: 'L’inconnu écrit',
   placeholder: 'Écris quelque chose…',
   send: 'Envoyer',
   skip: 'Passer',
@@ -36,7 +37,7 @@ const fr = {
   report: 'Signaler',
   notSent: 'Non envoyé',
 
-  sysLeft: 'Le quidam a quitté la discussion.',
+  sysLeft: 'L’inconnu a quitté la discussion.',
   sysReported: 'Signalement envoyé. Vous ne serez plus mis en relation.',
   sysLost: 'Connexion perdue.',
 
@@ -74,7 +75,7 @@ const en: typeof fr = {
 
   rulesTitle: 'Before you start',
   rules: [
-    'Quidam is for people aged 18 and over.',
+    `${APP_NAME} is for people aged 18 and over.`,
     'No harassment, hate speech, unsolicited sexual content, spam or scams.',
     'Do not share personal information: full name, address, bank details.',
     'You can report the other person at any time. Repeated reports lead to a ban.',

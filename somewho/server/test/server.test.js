@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 18787;
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'quidam-test-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'somewho-test-'));
 let proc;
 
 before(async () => {
