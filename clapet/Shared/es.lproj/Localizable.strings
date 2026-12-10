@@ -1053,3 +1053,27 @@
 "On the home screen and in the medium widget" = "En la pantalla principal y en el widget mediano";
 "in total" = "en total";
 "folds in total" = "pliegues en total";
+
+/* Certificat de pliage */
+"Fold certificate" = "Certificado de plegado";
+"iPhone Duo hinge" = "Bisagra del iPhone Duo";
+"folds on this hinge" = "pliegues en esta bisagra";
+"Counting since" = "Contando desde";
+"%lld a day" = "%lld al día";
+"Durability test" = "Prueba de resistencia";
+"%@ of %@ folds" = "%@ de %@ pliegues";
+"Last hinge check-up" = "Última revisión de la bisagra";
+"First check-up" = "Primera revisión";
+"A public durability test folded this phone 100,000 times without a failure." = "Una prueba pública de resistencia plegó este teléfono 100.000 veces sin fallos.";
+"Includes counts entered by hand." = "Incluye cifras introducidas a mano.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "Contado por la app Foldly en este teléfono. No es un documento del fabricante.";
+"Issued on %@" = "Emitido el %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "¿Vendes tu Duo? Añade este certificado a tu anuncio: el comprador ve cuánto se usó la bisagra.";
+"Share as an image" = "Compartir como imagen";
+"Share as a PDF" = "Compartir como PDF";
+"Unlock with Foldly+" = "Desbloquear con Foldly+";
+"The fold certificate is part of Foldly+." = "El certificado de plegado forma parte de Foldly+.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "¿Duo nuevo? Toca «Tengo un nuevo iPhone Duo» en Ajustes para que el certificado solo cuente su bisagra.";
+"Fold certificate for resale" = "Certificado de plegado para la venta";
+"Resale certificate" = "Certificado de venta";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "¿Vendes tu Duo? Un certificado con los pliegues de su bisagra para tu anuncio.";

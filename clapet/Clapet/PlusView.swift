@@ -49,6 +49,7 @@ struct PlusView: View {
                         perk("stethoscope", Text("Hinge check-up"), Text("Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one."))
                         perk("calendar", Text("Your full history"), Text("30 days, 12 months, the calendar of your days, your trends and records."))
                         perk("paintpalette", Text("Widget colors"), Text("Five colors for your widgets."))
+                        perk("checkmark.seal.fill", Text("Resale certificate"), Text("Selling your Duo? A certificate with the folds of its hinge, to add to your listing."))
                         perk("square.and.arrow.up", Text("Export"), Text("Your history as a spreadsheet (CSV)."))
                     }
                     .padding(18)

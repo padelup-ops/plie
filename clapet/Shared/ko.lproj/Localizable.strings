@@ -1053,3 +1053,27 @@
 "On the home screen and in the medium widget" = "홈 화면과 중간 크기 위젯에서";
 "in total" = "회 (합계)";
 "folds in total" = "총 접은 횟수";
+
+/* Certificat de pliage */
+"Fold certificate" = "접기 인증서";
+"iPhone Duo hinge" = "iPhone Duo 힌지";
+"folds on this hinge" = "이 힌지의 접은 횟수";
+"Counting since" = "집계 시작";
+"%lld a day" = "하루 %lld회";
+"Durability test" = "내구성 테스트";
+"%@ of %@ folds" = "%2$@회 중 %1$@";
+"Last hinge check-up" = "마지막 힌지 점검";
+"First check-up" = "첫 점검";
+"A public durability test folded this phone 100,000 times without a failure." = "공개 내구성 테스트에서 이 휴대폰은 10만 번 접어도 고장 나지 않았어요.";
+"Includes counts entered by hand." = "직접 입력한 숫자가 포함되어 있어요.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "이 휴대폰의 Foldly 앱이 센 기록이에요. 제조사 문서가 아니에요.";
+"Issued on %@" = "발행일: %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "Duo를 판매하나요? 판매 글에 이 인증서를 첨부하면 구매자가 힌지 사용량을 알 수 있어요.";
+"Share as an image" = "이미지로 공유";
+"Share as a PDF" = "PDF로 공유";
+"Unlock with Foldly+" = "Foldly+로 잠금 해제";
+"The fold certificate is part of Foldly+." = "접기 인증서는 Foldly+ 기능이에요.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "새 Duo인가요? 설정에서 ‘새 iPhone Duo가 생겼어요’를 탭하면 인증서가 그 힌지만 세요.";
+"Fold certificate for resale" = "판매용 접기 인증서";
+"Resale certificate" = "판매용 인증서";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "Duo를 판매하나요? 힌지의 접은 횟수를 담은 인증서를 판매 글에 첨부하세요.";

@@ -22,6 +22,7 @@ struct SettingsView: View {
     @State private var alertsDenied = false
     @State private var showAuto = false
     @State private var showCheckup = false
+    @State private var showCertificate = false
     @State private var showNews = false
     @State private var showDeskbread = false
     @AppStorage(Christmas.key) private var christmasOn = true
@@ -311,6 +312,10 @@ struct SettingsView: View {
                             Text(since, format: .dateTime.day().month().year()).foregroundStyle(.secondary)
                         }
                     }
+                    Button { showCertificate = true } label: {
+                        Label { Text("Fold certificate for resale") } icon: { SIcon("checkmark.seal.fill", .green) }
+                    }
+                    .sheet(isPresented: $showCertificate) { FoldCertificateView().environment(model).environment(store) }
                     Button { confirmNewDuo = true } label: {
                         Label { Text("I have a new iPhone Duo") } icon: { SIcon("arrow.triangle.2.circlepath", .orange) }
                     }

@@ -108,6 +108,8 @@ struct ClapetStats: Codable, Equatable {
     var duoSince: Date?
     /// Les pliages de ce Duo-ci (la charnière qu'on a en main).
     var duoCloses: Int { max(0, totalCloses - duoStart) }
+    /// Le compte de ce Duo a été corrigé à la main ou complété par un import : le certificat de pliage le dit.
+    var handEdited = false
     var firstDay: String?
     /// Les clapets d'aujourd'hui, heure par heure.
     var hourlyDay: String?
@@ -188,7 +190,7 @@ struct ClapetStats: Codable, Equatable {
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case days, eachMove, goal, totalCloses, totalOpens, duoStart, duoSince, firstDay, hourlyDay, hourly, lastClose, recordHour, plus, theme, widgetLook, widgetTotalFirst, founder, autoLast, openSince, weekHours, openFromEvent, downGoalMinutes, downCredited, goalOn, lastOpen, whyLog, sessionLog, closedLog, lifeOpen, lifeClosed, restSince, restBegan, focusSpans, nightOn, nightFrom, nightTo
+        case days, eachMove, goal, totalCloses, totalOpens, duoStart, duoSince, firstDay, hourlyDay, hourly, lastClose, recordHour, plus, theme, widgetLook, widgetTotalFirst, founder, autoLast, openSince, weekHours, openFromEvent, downGoalMinutes, downCredited, goalOn, lastOpen, whyLog, sessionLog, closedLog, lifeOpen, lifeClosed, restSince, restBegan, focusSpans, nightOn, nightFrom, nightTo, handEdited
     }
 
     /// Chaque champ est facultatif : une ancienne sauvegarde se relit toujours.
@@ -200,6 +202,7 @@ struct ClapetStats: Codable, Equatable {
         totalOpens = try c.decodeIfPresent(Int.self, forKey: .totalOpens) ?? 0
         duoStart = try c.decodeIfPresent(Int.self, forKey: .duoStart) ?? 0
         duoSince = try c.decodeIfPresent(Date.self, forKey: .duoSince)
+        handEdited = try c.decodeIfPresent(Bool.self, forKey: .handEdited) ?? false
         firstDay = try c.decodeIfPresent(String.self, forKey: .firstDay)
         hourlyDay = try c.decodeIfPresent(String.self, forKey: .hourlyDay)
         hourly = try c.decodeIfPresent([Int].self, forKey: .hourly) ?? Array(repeating: 0, count: 24)
@@ -1026,6 +1029,7 @@ extension ClapetStats {
         m.recordHour = max(recordHour, new.recordHour)
         m.plus = plus || new.plus
         m.founder = founder || new.founder
+        m.handEdited = handEdited || new.handEdited
         if let a = new.lastClose, a > (m.lastClose ?? .distantPast) { m.lastClose = a }
         if let a = new.lastOpen, a > (m.lastOpen ?? .distantPast) { m.lastOpen = a }
         if new.hourlyDay == m.hourlyDay, new.hourly.count == m.hourly.count {

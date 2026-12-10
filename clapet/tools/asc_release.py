@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.35": {
+        "en-US": "• New: the fold certificate. Selling your Duo? Share an image or a PDF with the folds of its hinge, since when, the average per day and your last hinge check-up, to add to your listing (Foldly+, in Settings › My iPhone Duo).",
+        "fr-FR": "• Nouveau : le certificat de pliage. Tu vends ton Duo ? Partage une image ou un PDF avec les plis de sa charnière, depuis quand, la moyenne par jour et ton dernier bilan de la charnière, à joindre à ton annonce (Foldly+, dans Réglages › Mon iPhone Duo).",
+        "de-DE": "• Neu: das Faltzertifikat. Du verkaufst dein Duo? Teile ein Bild oder PDF mit den Faltungen seines Scharniers, seit wann, dem Tagesdurchschnitt und deinem letzten Scharnier-Check für deine Anzeige (Foldly+, unter Einstellungen › Mein iPhone Duo).",
+        "es-ES": "• Nuevo: el certificado de plegado. ¿Vendes tu Duo? Comparte una imagen o un PDF con los pliegues de su bisagra, desde cuándo, la media diaria y tu última revisión de la bisagra para tu anuncio (Foldly+, en Ajustes › Mi iPhone Duo).",
+        "it": "• Novità: il certificato di piegatura. Vendi il tuo Duo? Condividi un'immagine o un PDF con le piegature della cerniera, da quando, la media al giorno e l'ultimo controllo della cerniera per il tuo annuncio (Foldly+, in Impostazioni › Il mio iPhone Duo).",
+        "pt-BR": "• Novo: o certificado de dobras. Vai vender seu Duo? Compartilhe uma imagem ou um PDF com as dobras da dobradiça, desde quando, a média por dia e a última verificação da dobradiça para o seu anúncio (Foldly+, em Ajustes › Meu iPhone Duo).",
+        "nl-NL": "• Nieuw: het vouwcertificaat. Verkoop je je Duo? Deel een afbeelding of pdf met de vouwen van het scharnier, sinds wanneer, het gemiddelde per dag en je laatste scharniercontrole voor je advertentie (Foldly+, in Instellingen › Mijn iPhone Duo).",
+        "ja": "• 新機能：折りたたみ証明書。Duoを売るときに、ヒンジの折りたたみ回数、計測開始日、1日の平均、最後のヒンジチェックを画像やPDFで共有して出品に添えられます（Foldly+、設定 › 私のiPhone Duo）。",
+        "ko": "• 새 기능: 접기 인증서. Duo를 판매하나요? 힌지의 접은 횟수, 집계 시작일, 하루 평균, 마지막 힌지 점검을 이미지나 PDF로 공유해 판매 글에 첨부하세요 (Foldly+, 설정 › 내 iPhone Duo).",
+        "zh-Hans": "• 新功能：折叠证书。要卖掉你的 Duo？以图片或 PDF 分享铰链的折叠次数、起始日期、日均次数和上次铰链检查，附在商品信息里（Foldly+，在设置 › 我的 iPhone Duo）。",
+        "zh-Hant": "• 新功能：摺疊證書。要賣掉你的 Duo？以圖片或 PDF 分享鉸鏈的摺疊次數、起始日期、日均次數和上次鉸鏈檢查，附在商品資訊裡（Foldly+，在設定 › 我的 iPhone Duo）。",
+        "ru": "• Новое: сертификат складываний. Продаёте Duo? Поделитесь изображением или PDF со складываниями шарнира, датой начала, средним в день и последней проверкой шарнира для объявления (Foldly+, в Настройках › Мой iPhone Duo).",
+    },
     "1.0.34": {
         "en-US": "• Foldly+ now comes in two options: for life, or a 1-year plan. Both unlock exactly the same features.\n• Already have Foldly+? Nothing changes: you keep everything, for good.\n• The widget preview on the Foldly+ screen is readable again in light appearance.\n• New: All-time total first now also works on the home screen (Settings › Appearance): your lifetime folds big, today's count underneath.\n• Automatic counting now tells you when a Shortcuts automation is set to \"Opened or Closed\" and sends both at once, and how to fix it.",
         "fr-FR": "• Foldly+ existe maintenant en deux offres : à vie, ou pour 1 an. Les deux débloquent exactement les mêmes fonctions.\n• Tu as déjà Foldly+ ? Rien ne change : tu gardes tout, pour de bon.\n• L'aperçu du widget sur l'écran Foldly+ est de nouveau lisible en apparence claire.\n• Nouveau : Total depuis toujours en premier vaut aussi pour l'accueil (Réglages › Apparence) : tes plis depuis le début en grand, ceux du jour en dessous.\n• Le comptage automatique te prévient quand une automatisation Raccourcis est réglée sur « Ouvert ou fermé » et envoie les deux à la fois, et te dit comment la corriger.",

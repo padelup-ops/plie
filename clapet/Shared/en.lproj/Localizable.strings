@@ -1053,3 +1053,27 @@
 "On the home screen and in the medium widget" = "On the home screen and in the medium widget";
 "in total" = "in total";
 "folds in total" = "folds in total";
+
+/* Certificat de pliage */
+"Fold certificate" = "Fold certificate";
+"iPhone Duo hinge" = "iPhone Duo hinge";
+"folds on this hinge" = "folds on this hinge";
+"Counting since" = "Counting since";
+"%lld a day" = "%lld a day";
+"Durability test" = "Durability test";
+"%@ of %@ folds" = "%@ of %@ folds";
+"Last hinge check-up" = "Last hinge check-up";
+"First check-up" = "First check-up";
+"A public durability test folded this phone 100,000 times without a failure." = "A public durability test folded this phone 100,000 times without a failure.";
+"Includes counts entered by hand." = "Includes counts entered by hand.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "Counted by the Foldly app on this phone. This is not a document from the manufacturer.";
+"Issued on %@" = "Issued on %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used.";
+"Share as an image" = "Share as an image";
+"Share as a PDF" = "Share as a PDF";
+"Unlock with Foldly+" = "Unlock with Foldly+";
+"The fold certificate is part of Foldly+." = "The fold certificate is part of Foldly+.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge.";
+"Fold certificate for resale" = "Fold certificate for resale";
+"Resale certificate" = "Resale certificate";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "Selling your Duo? A certificate with the folds of its hinge, to add to your listing.";

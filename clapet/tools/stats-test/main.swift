@@ -282,5 +282,32 @@ do {
           "test \(togetherTest), vrai geste rapide \(quickBoth), pas encore \(notYet), repéré \(flagged), bien réglé \(normalOK), sauvegarde \(pairsSaved)")
 }
 
+// Certificat de pliage (revente) : plis de ce Duo, depuis quand, moyenne, dernier bilan, corrections à la main.
+do {
+    var s = fresh()
+    s.eachMove = false
+    s.firstDay = ClapetStats.key(base)
+    s.totalCloses = 900
+    let now = at(24 * 9 + 12)                       // jour 10
+    let all = FoldCertificate(stats: s, checkups: [], now: now)
+    let allOK = all.folds == 900 && all.days == 10 && Int(all.perDay) == 90 && abs(all.benchmarkShare - 0.009) < 1e-9
+        && all.checkupDate == nil && !all.handEdited
+    // Un nouveau Duo au jour 6 : seulement ses plis, ses jours, ses bilans.
+    s.duoStart = 600
+    s.duoSince = at(24 * 5 + 10)
+    let old = HingeCheckup(date: at(24 * 2), closed: 1, flat: 179, jump: 4, sag: 0.5)
+    let first = HingeCheckup(date: at(24 * 6), closed: 1, flat: 179, jump: 4, sag: 0.5)
+    let worn = HingeCheckup(date: at(24 * 8), closed: 4.5, flat: 176, jump: 16, sag: 5)
+    let duo = FoldCertificate(stats: s, checkups: [worn, old, first], now: now)
+    let duoOK = duo.folds == 300 && duo.days == 5 && Int(duo.perDay) == 60 && duo.checkupDate == worn.date && duo.checkupLevel == .changed
+    let one = FoldCertificate(stats: s, checkups: [old, first], now: now).checkupLevel == .reference
+    // Corrigé à la main : le certificat le dit, même après sauvegarde et fusion.
+    var e = s; e.handEdited = true
+    let saved = (try? JSONDecoder().decode(ClapetStats.self, from: JSONEncoder().encode(e)))?.handEdited == true
+    let merged = s.merged(with: e).handEdited && FoldCertificate(stats: e, checkups: [], now: now).handEdited
+    check("certificat de pliage", allOK && duoOK && one && saved && merged,
+          "tout \(allOK) (\(all.folds), \(all.days) j), ce Duo \(duoOK) (\(duo.folds), \(duo.days) j, \(String(describing: duo.checkupLevel))), premier bilan \(one), sauvegarde \(saved), fusion \(merged)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)

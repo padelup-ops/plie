@@ -1036,3 +1036,27 @@
 "On the home screen and in the medium widget" = "Op het beginscherm en in de middelgrote widget";
 "in total" = "in totaal";
 "folds in total" = "keer dicht in totaal";
+
+/* Certificat de pliage */
+"Fold certificate" = "Vouwcertificaat";
+"iPhone Duo hinge" = "Scharnier van de iPhone Duo";
+"folds on this hinge" = "keer gevouwen met dit scharnier";
+"Counting since" = "Geteld sinds";
+"%lld a day" = "%lld per dag";
+"Durability test" = "Duurzaamheidstest";
+"%@ of %@ folds" = "%@ van %@ vouwen";
+"Last hinge check-up" = "Laatste scharniercontrole";
+"First check-up" = "Eerste controle";
+"A public durability test folded this phone 100,000 times without a failure." = "Een openbare duurzaamheidstest vouwde deze telefoon 100.000 keer zonder defect.";
+"Includes counts entered by hand." = "Bevat met de hand ingevoerde aantallen.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "Geteld door de app Foldly op deze telefoon. Dit is geen document van de fabrikant.";
+"Issued on %@" = "Uitgegeven op %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "Verkoop je je Duo? Voeg dit certificaat toe aan je advertentie: de koper ziet hoeveel het scharnier is gebruikt.";
+"Share as an image" = "Deel als afbeelding";
+"Share as a PDF" = "Deel als pdf";
+"Unlock with Foldly+" = "Ontgrendel met Foldly+";
+"The fold certificate is part of Foldly+." = "Het vouwcertificaat hoort bij Foldly+.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "Nieuwe Duo? Tik in Instellingen op ‘Ik heb een nieuwe iPhone Duo’ zodat het certificaat alleen dat scharnier telt.";
+"Fold certificate for resale" = "Vouwcertificaat voor verkoop";
+"Resale certificate" = "Verkoopcertificaat";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "Verkoop je je Duo? Een certificaat met de vouwen van het scharnier voor je advertentie.";

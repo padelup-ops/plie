@@ -1053,3 +1053,27 @@
 "On the home screen and in the medium widget" = "Auf dem Startbildschirm und im mittleren Widget";
 "in total" = "insgesamt";
 "folds in total" = "Faltungen insgesamt";
+
+/* Certificat de pliage */
+"Fold certificate" = "Faltzertifikat";
+"iPhone Duo hinge" = "Scharnier des iPhone Duo";
+"folds on this hinge" = "Faltungen dieses Scharniers";
+"Counting since" = "Gezählt seit";
+"%lld a day" = "%lld pro Tag";
+"Durability test" = "Belastungstest";
+"%@ of %@ folds" = "%@ von %@ Faltungen";
+"Last hinge check-up" = "Letzter Scharnier-Check";
+"First check-up" = "Erster Check";
+"A public durability test folded this phone 100,000 times without a failure." = "Ein öffentlicher Belastungstest hat dieses Telefon 100.000 Mal ohne Ausfall gefaltet.";
+"Includes counts entered by hand." = "Enthält von Hand eingegebene Zahlen.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "Gezählt von der App Foldly auf diesem Telefon. Kein Dokument des Herstellers.";
+"Issued on %@" = "Ausgestellt am %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "Du verkaufst dein Duo? Füge dieses Zertifikat deiner Anzeige hinzu: Käufer sehen, wie stark das Scharnier genutzt wurde.";
+"Share as an image" = "Als Bild teilen";
+"Share as a PDF" = "Als PDF teilen";
+"Unlock with Foldly+" = "Mit Foldly+ freischalten";
+"The fold certificate is part of Foldly+." = "Das Faltzertifikat gehört zu Foldly+.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "Neues Duo? Tippe in den Einstellungen auf „Ich habe ein neues iPhone Duo“, damit das Zertifikat nur sein Scharnier zählt.";
+"Fold certificate for resale" = "Faltzertifikat für den Verkauf";
+"Resale certificate" = "Verkaufszertifikat";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "Du verkaufst dein Duo? Ein Zertifikat mit den Faltungen seines Scharniers für deine Anzeige.";

@@ -1036,3 +1036,27 @@
 "On the home screen and in the medium widget" = "На главном экране и в среднем виджете";
 "in total" = "всего";
 "folds in total" = "закрытий всего";
+
+/* Certificat de pliage */
+"Fold certificate" = "Сертификат складываний";
+"iPhone Duo hinge" = "Шарнир iPhone Duo";
+"folds on this hinge" = "складываний этого шарнира";
+"Counting since" = "Подсчёт с";
+"%lld a day" = "%lld в день";
+"Durability test" = "Тест на износ";
+"%@ of %@ folds" = "%@ из %@ складываний";
+"Last hinge check-up" = "Последняя проверка шарнира";
+"First check-up" = "Первая проверка";
+"A public durability test folded this phone 100,000 times without a failure." = "В открытом тесте на износ этот телефон сложили 100 000 раз без поломок.";
+"Includes counts entered by hand." = "Включает числа, введённые вручную.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "Подсчитано приложением Foldly на этом телефоне. Это не документ производителя.";
+"Issued on %@" = "Выдан %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "Продаёте Duo? Добавьте этот сертификат в объявление: покупатель увидит, насколько использовался шарнир.";
+"Share as an image" = "Поделиться изображением";
+"Share as a PDF" = "Поделиться PDF";
+"Unlock with Foldly+" = "Открыть с Foldly+";
+"The fold certificate is part of Foldly+." = "Сертификат складываний входит в Foldly+.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "Новый Duo? Нажмите «У меня новый iPhone Duo» в настройках, чтобы сертификат считал только его шарнир.";
+"Fold certificate for resale" = "Сертификат складываний для продажи";
+"Resale certificate" = "Сертификат для продажи";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "Продаёте Duo? Сертификат со складываниями шарнира для вашего объявления.";

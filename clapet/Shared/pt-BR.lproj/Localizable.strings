@@ -1036,3 +1036,27 @@
 "On the home screen and in the medium widget" = "Na tela inicial e no widget médio";
 "in total" = "no total";
 "folds in total" = "fechamentos no total";
+
+/* Certificat de pliage */
+"Fold certificate" = "Certificado de dobras";
+"iPhone Duo hinge" = "Dobradiça do iPhone Duo";
+"folds on this hinge" = "dobras nesta dobradiça";
+"Counting since" = "Contando desde";
+"%lld a day" = "%lld por dia";
+"Durability test" = "Teste de durabilidade";
+"%@ of %@ folds" = "%@ de %@ dobras";
+"Last hinge check-up" = "Última verificação da dobradiça";
+"First check-up" = "Primeira verificação";
+"A public durability test folded this phone 100,000 times without a failure." = "Um teste público de durabilidade dobrou este telefone 100.000 vezes sem falhas.";
+"Includes counts entered by hand." = "Inclui números inseridos à mão.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "Contado pelo app Foldly neste telefone. Não é um documento do fabricante.";
+"Issued on %@" = "Emitido em %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "Vai vender seu Duo? Adicione este certificado ao anúncio: o comprador vê quanto a dobradiça foi usada.";
+"Share as an image" = "Compartilhar como imagem";
+"Share as a PDF" = "Compartilhar como PDF";
+"Unlock with Foldly+" = "Desbloquear com Foldly+";
+"The fold certificate is part of Foldly+." = "O certificado de dobras faz parte do Foldly+.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "Duo novo? Toque em “Tenho um novo iPhone Duo” nos Ajustes para o certificado contar só a dobradiça dele.";
+"Fold certificate for resale" = "Certificado de dobras para revenda";
+"Resale certificate" = "Certificado de revenda";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "Vai vender seu Duo? Um certificado com as dobras da dobradiça para o seu anúncio.";

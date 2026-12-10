@@ -1053,3 +1053,27 @@
 "On the home screen and in the medium widget" = "在主畫面和中型小工具中";
 "in total" = "次（累計）";
 "folds in total" = "累計摺疊次數";
+
+/* Certificat de pliage */
+"Fold certificate" = "摺疊證書";
+"iPhone Duo hinge" = "iPhone Duo 鉸鏈";
+"folds on this hinge" = "這個鉸鏈的摺疊次數";
+"Counting since" = "計數起始";
+"%lld a day" = "每天 %lld 次";
+"Durability test" = "耐久測試";
+"%@ of %@ folds" = "%2$@ 次中的 %1$@";
+"Last hinge check-up" = "上次鉸鏈檢查";
+"First check-up" = "首次檢查";
+"A public durability test folded this phone 100,000 times without a failure." = "一項公開的耐久測試將這款手機摺疊了 10 萬次，未出現故障。";
+"Includes counts entered by hand." = "包含手動輸入的數字。";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "由這台手機上的 Foldly App 計數，並非製造商出具的文件。";
+"Issued on %@" = "簽發日期：%@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "要賣掉你的 Duo？把這張證書加到你的商品資訊裡，買家就能看到鉸鏈用了多少。";
+"Share as an image" = "以圖片分享";
+"Share as a PDF" = "以 PDF 分享";
+"Unlock with Foldly+" = "用 Foldly+ 解鎖";
+"The fold certificate is part of Foldly+." = "摺疊證書屬於 Foldly+ 功能。";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "換了新的 Duo？在設定中點一下「我換了新的 iPhone Duo」，證書就只統計它的鉸鏈。";
+"Fold certificate for resale" = "轉售用摺疊證書";
+"Resale certificate" = "轉售證書";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "要賣掉你的 Duo？一張記錄鉸鏈摺疊次數的證書，可附在商品資訊裡。";

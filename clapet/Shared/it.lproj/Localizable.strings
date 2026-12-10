@@ -1036,3 +1036,27 @@
 "On the home screen and in the medium widget" = "Nella schermata principale e nel widget medio";
 "in total" = "in totale";
 "folds in total" = "chiusure in totale";
+
+/* Certificat de pliage */
+"Fold certificate" = "Certificato di piegatura";
+"iPhone Duo hinge" = "Cerniera dell'iPhone Duo";
+"folds on this hinge" = "piegature su questa cerniera";
+"Counting since" = "Contate dal";
+"%lld a day" = "%lld al giorno";
+"Durability test" = "Test di resistenza";
+"%@ of %@ folds" = "%@ di %@ piegature";
+"Last hinge check-up" = "Ultimo controllo della cerniera";
+"First check-up" = "Primo controllo";
+"A public durability test folded this phone 100,000 times without a failure." = "Un test pubblico di resistenza ha piegato questo telefono 100.000 volte senza guasti.";
+"Includes counts entered by hand." = "Include numeri inseriti a mano.";
+"Counted by the Foldly app on this phone. This is not a document from the manufacturer." = "Contato dall'app Foldly su questo telefono. Non è un documento del produttore.";
+"Issued on %@" = "Rilasciato il %@";
+"Selling your Duo? Add this certificate to your listing: the buyer sees how much the hinge was used." = "Vendi il tuo Duo? Aggiungi questo certificato all'annuncio: chi compra vede quanto è stata usata la cerniera.";
+"Share as an image" = "Condividi come immagine";
+"Share as a PDF" = "Condividi come PDF";
+"Unlock with Foldly+" = "Sblocca con Foldly+";
+"The fold certificate is part of Foldly+." = "Il certificato di piegatura fa parte di Foldly+.";
+"Bought a new Duo? Tap “I have a new iPhone Duo” in Settings so the certificate only counts its hinge." = "Nuovo Duo? Tocca “Ho un nuovo iPhone Duo” nelle Impostazioni perché il certificato conti solo la sua cerniera.";
+"Fold certificate for resale" = "Certificato di piegatura per la vendita";
+"Resale certificate" = "Certificato di vendita";
+"Selling your Duo? A certificate with the folds of its hinge, to add to your listing." = "Vendi il tuo Duo? Un certificato con le piegature della cerniera da aggiungere all'annuncio.";

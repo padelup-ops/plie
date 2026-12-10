@@ -249,6 +249,7 @@ final class ClapetModel {
         if let today { stats.setCloses(today) }
         if let total { stats.setTotal(total) }
         if let totalOpens { stats.setTotalOpens(totalOpens) }
+        if past != nil || today != nil || total != nil { stats.handEdited = true }
         flush()
     }
 
@@ -256,6 +257,7 @@ final class ClapetModel {
     @discardableResult
     func importHistory(_ imp: HistoryImport) -> Int {
         let n = stats.importHistory(imp)
+        if n > 0 { stats.handEdited = true }
         flush()
         return n
     }
@@ -298,6 +300,7 @@ final class ClapetModel {
     func startNewDuo() {
         stats.duoStart = stats.totalCloses
         stats.duoSince = Date()
+        stats.handEdited = false
         changed()
     }
 
