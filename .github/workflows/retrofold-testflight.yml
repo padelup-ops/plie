@@ -70,6 +70,9 @@ jobs:
           test -f retrofold/Cores/MelonDSCore.framework/MelonDSCore
           # Le moteur Switch sans JIT, MoltenVK et FFmpeg.
           bash retrofold/tools/fetch_switchcore.sh
+          # Le cœur 3DS (Azahar, publié par le projet, vérifié par son empreinte).
+          bash retrofold/tools/fetch_azaharcore.sh
+          test -f retrofold/Cores/AzaharCore.framework/AzaharCore
           test -f retrofold/Cores/RFSwitchCore.framework/RFSwitchCore
 
       - name: Vérifier que l'app compile

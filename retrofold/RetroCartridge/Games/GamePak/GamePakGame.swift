@@ -43,7 +43,10 @@ final class GamePakGame: PixelGameProtocol {
     private var switchAvailable = false
     /// 0 is "Load a game", then the games; with the Switch app, its games and "Get Switch games" follow.
     private(set) var selection = 0
-    private var rowCount: Int { 1 + games.count + (switchAvailable ? switchGames.count + 1 : 0) }
+    private var rowCount: Int { 1 + games.count + (switchAvailable ? switchGames.count + 1 : 0) + (isSwitchPak ? 1 : 0) }
+    /// Switch Pak: the step-by-step guide's page on screen (nil: the list). Its row comes after the games.
+    private(set) var guidePage: Int?
+    private var guideRow: Int { 1 + games.count }
     /// A message under the list (an import that failed).
     var notice: String?
 
@@ -81,6 +84,8 @@ final class GamePakGame: PixelGameProtocol {
         gameType = type
         palette = type == .switchPak ? .switchPak : .gamePak
         reloadLibrary()
+        // The first time, the Switch Pak opens on its guide.
+        if type == .switchPak && !SwitchPakGuide.seen { guidePage = 0 }
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: RomLibrary.imported, object: nil, queue: .main) { [weak self] n in
             guard let self else { return }
@@ -298,6 +303,10 @@ final class GamePakGame: PixelGameProtocol {
             }
             return
         }
+        if isSwitchPak, let guidePage {
+            SwitchPakGuide.draw(page: guidePage, context: &context, size: size)
+            return
+        }
         drawLibrary(context: &context, size: size)
     }
 
@@ -328,6 +337,7 @@ final class GamePakGame: PixelGameProtocol {
             rows += switchGames.map { "NS  \($0.titleName.uppercased())" }
             rows.append(String(localized: "+ GET SWITCH GAMES"))
         }
+        if isSwitchPak { rows.append(SwitchPakGuide.row.label) }
         let visible = max(1, Int((size.height - y - u * 3.2) / (u * 1.5)))
         let first = max(0, min(selection - visible / 2, rows.count - visible))
         for (i, row) in rows.enumerated().dropFirst(first).prefix(visible) {
@@ -337,7 +347,9 @@ final class GamePakGame: PixelGameProtocol {
                          at: CGPoint(x: u * 1.2, y: y), anchor: .leading)
             y += u * 1.5
         }
-        let foot = notice ?? (isSwitchPak && !SwitchMachine.isAvailable
+        let foot = notice ?? (isSwitchPak && selection == guideRow
+            ? SwitchPakGuide.row.hint
+            : isSwitchPak && !SwitchMachine.isAvailable
             ? String(localized: "THE SWITCH ENGINE IS NOT IN THIS BUILD")
             : isSwitchPak && !switchHasKeys
             ? String(localized: "PRESS A, THEN PICK YOUR PROD.KEYS AND TITLE.KEYS")
@@ -428,7 +440,15 @@ final class GamePakGame: PixelGameProtocol {
     }
 
     private func menuInput(_ action: GameInputAction) {
+        if let page = guidePage {
+            guideInput(action, page: page)
+            return
+        }
         let count = rowCount
+        if isSwitchPak, selection == guideRow, action == .buttonAPressed || action == .buttonStartPressed {
+            guidePage = 0
+            return
+        }
         switch action {
         case .dpadUpPressed: selection = (selection - 1 + count) % count
         case .dpadDownPressed: selection = (selection + 1) % count
@@ -445,6 +465,27 @@ final class GamePakGame: PixelGameProtocol {
             }
         default: break
         }
+    }
+
+    /// The guide: right, down or A turn the page; left or up go back; B closes it, and A on the last page.
+    private func guideInput(_ action: GameInputAction, page: Int) {
+        let last = SwitchPakGuide.pages.count - 1
+        switch action {
+        case .dpadRightPressed, .dpadDownPressed, .buttonAPressed, .buttonStartPressed:
+            if page >= last { closeGuide() } else { guidePage = page + 1 }
+        case .dpadLeftPressed, .dpadUpPressed:
+            guidePage = max(0, page - 1)
+        case .buttonBPressed:
+            closeGuide()
+        default: break
+        }
+    }
+
+    private func closeGuide() {
+        guidePage = nil
+        SwitchPakGuide.seen = true
+        // Back on the first thing to do: adding the files.
+        selection = 0
     }
 
     private func playInput(_ action: GameInputAction) {

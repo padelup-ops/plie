@@ -92,11 +92,13 @@
 		FC7FA955E567C75F39AE9E9D /* ShellSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62B3BC3C1A70B6689CC493AA /* ShellSurface.swift */; };
 		FCFDD0725F5BA1DE5CFBCE60 /* FrogHopGame.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCD5F70AB41D678905B27E7 /* FrogHopGame.swift */; };
 		30877432D1026706D7E805DA /* RFSwitchCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 846A32C3BB81E3C29B621792 /* RFSwitchCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A3D5A2A0C0FE3D5000000001 /* AzaharCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A3D5A2A0C0FE3D5000000002 /* AzaharCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		73C8EB5BB682575EC87A171A /* MoltenVK.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = C826A6FCE48478DCB74F2134 /* MoltenVK.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		5D2CCE8038A39D5E0853964B /* libavutil.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 50AF03B971722F244F58D669 /* libavutil.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		CBEE3772A077021721A278F6 /* libavcodec.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4F7FD633DBDDE131CA3766E4 /* libavcodec.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		D58E72E310275DFF6C15C0C8 /* libswresample.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E9DF469611A11F5125227C37 /* libswresample.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		12DA86A78C49EA20E32684B2 /* SwitchMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B95E909348334896A68F812 /* SwitchMachine.swift */; };
+		A3D5A2A0C0FE3D5000000003 /* SwitchPakGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3D5A2A0C0FE3D5000000004 /* SwitchPakGuide.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -125,6 +127,7 @@
 				4FFDBEEFBAA2BEAFAE698C00 /* PCEFastCore.framework in Embed Frameworks */,
 				C4F1623A69D72C3562FD4F0F /* PCSXCore.framework in Embed Frameworks */,
 				30877432D1026706D7E805DA /* RFSwitchCore.framework in Embed Frameworks */,
+				A3D5A2A0C0FE3D5000000001 /* AzaharCore.framework in Embed Frameworks */,
 				73C8EB5BB682575EC87A171A /* MoltenVK.framework in Embed Frameworks */,
 				5D2CCE8038A39D5E0853964B /* libavutil.framework in Embed Frameworks */,
 				CBEE3772A077021721A278F6 /* libavcodec.framework in Embed Frameworks */,
@@ -224,11 +227,13 @@
 		FF3E442A1B8BB71C6A604E74 /* ScreenSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSettingsView.swift; sourceTree = "<group>"; };
 		FFDC1F90D883742F4094239E /* ArcadeCabinetSkin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcadeCabinetSkin.swift; sourceTree = "<group>"; };
 		846A32C3BB81E3C29B621792 /* RFSwitchCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = RFSwitchCore.framework; path = Cores/RFSwitchCore.framework; sourceTree = SOURCE_ROOT; };
+		A3D5A2A0C0FE3D5000000002 /* AzaharCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AzaharCore.framework; path = Cores/AzaharCore.framework; sourceTree = SOURCE_ROOT; };
 		C826A6FCE48478DCB74F2134 /* MoltenVK.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MoltenVK.framework; path = Cores/MoltenVK.framework; sourceTree = SOURCE_ROOT; };
 		50AF03B971722F244F58D669 /* libavutil.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = libavutil.framework; path = Cores/libavutil.framework; sourceTree = SOURCE_ROOT; };
 		4F7FD633DBDDE131CA3766E4 /* libavcodec.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = libavcodec.framework; path = Cores/libavcodec.framework; sourceTree = SOURCE_ROOT; };
 		E9DF469611A11F5125227C37 /* libswresample.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = libswresample.framework; path = Cores/libswresample.framework; sourceTree = SOURCE_ROOT; };
 		7B95E909348334896A68F812 /* SwitchMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchMachine.swift; sourceTree = "<group>"; };
+		A3D5A2A0C0FE3D5000000004 /* SwitchPakGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwitchPakGuide.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -244,6 +249,7 @@
 				BCD2318C4273E2297EDE9BEC /* PCEFastCore.framework */,
 				1948FE66D245BCCBF6CC5B0D /* PCSXCore.framework */,
 				846A32C3BB81E3C29B621792 /* RFSwitchCore.framework */,
+				A3D5A2A0C0FE3D5000000002 /* AzaharCore.framework */,
 				C826A6FCE48478DCB74F2134 /* MoltenVK.framework */,
 				50AF03B971722F244F58D669 /* libavutil.framework */,
 				4F7FD633DBDDE131CA3766E4 /* libavcodec.framework */,
@@ -258,6 +264,7 @@
 				058BFB1DE9E814FE5B4744D2 /* GamePakScreens.swift */,
 				6AD4F3AEE3E171BB1C48A5F0 /* GamePakDSScreen.swift */,
 				7B95E909348334896A68F812 /* SwitchMachine.swift */,
+				A3D5A2A0C0FE3D5000000004 /* SwitchPakGuide.swift */,
 				5690663BD3A78DA3DAB4553D /* GamePakMachines.swift */,
 				742414CD884ECCD50510FDF7 /* GamePakGame.swift */,
 				E9CB72DC70A405D8F13BC88E /* RomLibrary.swift */,
@@ -661,6 +668,7 @@
 			files = (
 				F4A2619349D6ADD2D8EF23C9 /* GamePakDSScreen.swift in Sources */,
 				12DA86A78C49EA20E32684B2 /* SwitchMachine.swift in Sources */,
+				A3D5A2A0C0FE3D5000000003 /* SwitchPakGuide.swift in Sources */,
 				38C13265823709C3937BE45E /* GamePakScreens.swift in Sources */,
 				7243AFF0E315B6AB0F635DE5 /* GamePakMachines.swift in Sources */,
 				57F200A1539A54035AD49A0F /* GamePakGame.swift in Sources */,
