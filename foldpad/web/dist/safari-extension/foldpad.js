@@ -1578,23 +1578,34 @@
     return Math.round(clamp(base * size, Math.min(base, CONFIG.topBarHeight + 110), vh * 0.85));
   }
 
+  // The lower screen, measured once for each size of the page's frame. With its Viewport Segments flag on, Safari
+  // 27.1 does not keep the lower segment steady while a page scrolls: it grows with the scroll, and the pad grew
+  // with it until it covered the page. So the segments are read when the frame changes size (folding, turning the
+  // phone, a bar of Safari that comes or goes), never as the page moves, and only if they make sense.
+  const lowerScreen = { key: '', h: 0 };
   function basePanelHeight() {
-    if (window.viewport?.segments?.length === 2) {
-      const seg0 = window.viewport.segments[0];
-      const seg1 = window.viewport.segments[1];
-      if (seg1 && seg1.height > 0 && seg1.top >= seg0.bottom - 1) {
-        return seg1.height;
-      }
-    }
     const vv = window.visualViewport;
     const vh = vv ? vv.height : window.innerHeight;
-    // Safari keeps the fold to itself (its two feature flags are off): the fold is across the middle of the screen
-    // and the page runs down to the bottom of the glass, so the lower screen is half the screen's height. (Safari
-    // gives the screen's size upright whichever way the phone is held.)
+    const key = `${window.innerWidth}x${Math.round(vh)}`;
+    if (lowerScreen.key !== key || !lowerScreen.h) { lowerScreen.key = key; lowerScreen.h = measureLowerScreen(vh); }
+    return lowerScreen.h;
+  }
+
+  function measureLowerScreen(vh) {
+    // The fold is across the middle of the screen and the page runs down to the bottom of the glass, so the lower
+    // screen is about half the screen's height. (Safari gives the screen's size upright whichever way it is held.)
     const landscape = window.innerWidth > window.innerHeight;
     const sw = screen.width || 0, sh = screen.height || 0;
     const tall = landscape ? Math.min(sw, sh) : Math.max(sw, sh);
-    if (tall >= vh * 0.9 && tall <= vh * 1.6) return Math.round(clamp(tall / 2, vh * 0.4, vh * 0.62));
+    const half = tall >= vh * 0.9 && tall <= vh * 1.6 ? Math.round(clamp(tall / 2, vh * 0.4, vh * 0.62)) : 0;
+    const segs = window.viewport?.segments;
+    if (segs?.length === 2) {
+      const [a, b] = segs;
+      // Two segments that tile the frame from top to bottom, the lower one close to half the screen: the exact size.
+      const tiles = a && b && b.height > 0 && Math.abs(a.top) < 2 && b.top >= a.bottom - 1 && b.top + b.height <= vh + 2;
+      if (tiles && b.height >= vh * 0.3 && b.height <= vh * 0.7 && (!half || Math.abs(b.height - half) <= half * 0.2)) return Math.round(b.height);
+    }
+    if (half) return half;
     if (navigator.devicePosture?.type === 'folded') return vh * CONFIG.panelHeightRatio;
     return Math.max(CONFIG.panelMinHeight, Math.min(vh * CONFIG.panelHeightRatio, vh * 0.6));
   }

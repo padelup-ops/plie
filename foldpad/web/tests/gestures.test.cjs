@@ -792,6 +792,35 @@ const TICK = process.env.TICK === '1';
     await page.evaluate(() => { window.__foldpad.prefs.set({ scrollRate: 1, ownKeyboard: false }); localStorage.removeItem('foldpad:prefs'); window.__foldpad.disable(); });
   }
 
+  // Safari 27.1 with its Viewport Segments flag on: the lower segment grows as the page scrolls. The pad takes the
+  // lower segment's size once, and keeps it while the page scrolls.
+  {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.evaluate(() => {
+      const hinge = 400;
+      window.viewport = { get segments() {
+        const g = Math.round(scrollY), w = innerWidth, vh = innerHeight;
+        return [{ top: 0, bottom: hinge, height: hinge, left: 0, right: w, width: w },
+                { top: hinge + 20, bottom: vh + g, height: vh - hinge - 20 + g, left: 0, right: w, width: w }];
+      } };
+      window.scrollTo(0, 0);
+      window.__foldpad.enable();
+    });
+    await sleep(500);
+    const ph = () => page.evaluate(() => Math.round(window.__dpShadow.getElementById('panel').getBoundingClientRect().top));
+    const top0 = await ph();
+    for (const y of [150, 300, 450]) {
+      await page.evaluate(yy => { window.scrollTo(0, yy); visualViewport.dispatchEvent(new Event('scroll')); window.dispatchEvent(new Event('resize')); }, y);
+      await sleep(120);
+    }
+    const top1 = await ph();
+    check('segments: the pad takes the lower segment', top0 === 420, `top=${top0}`);
+    check('segments: the pad keeps its size while the page scrolls (Safari grows the segment)', top1 === top0, `${top0} -> ${top1}`);
+    await page.evaluate(() => { delete window.viewport; window.__foldpad.disable(); window.scrollTo(0, 0); });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await sleep(200);
+  }
+
   if (TICK) check('tick: no tap is ever cancelled (Safari would not flip the switch)', (await page.evaluate(() => window.__cancelled.length)) === 0, await page.evaluate(() => window.__cancelled.slice(0, 8).join(',')));
   if (TICK) check('tick: the page never sees the switch (no click, input or change leaks out)', (await page.evaluate(() => window.__leaks)) === 0, `leaks=${await page.evaluate(() => window.__leaks)}`);
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, process.env.STACK ? 6000 : 300));
