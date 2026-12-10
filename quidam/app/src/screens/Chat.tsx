@@ -1,0 +1,390 @@
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  BackHandler,
+  FlatList,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Logo } from '../components/Logo';
+import { ReportSheet } from '../components/ReportSheet';
+import { Screen } from '../components/Screen';
+import { ShadowButton } from '../components/ShadowButton';
+import { TypingDots } from '../components/TypingDots';
+import { Txt } from '../components/Txt';
+import { APP_NAME } from '../brand';
+import type { Message, NoticeCode } from '../chat/client';
+import { useChat } from '../chat/useChat';
+import { MAX_MESSAGE_LENGTH } from '../config';
+import { formatCount, formatDateTime, placeLabel, t } from '../i18n';
+import { colors, fonts } from '../theme';
+
+const MAX_CHAT_WIDTH = 760;
+const NOTICE_TEXT: Record<NoticeCode, string> = {
+  rate: t.noticeRate,
+  link: t.noticeLink,
+  filtered: t.noticeFiltered,
+};
+const SYSTEM_TEXT = { left: t.sysLeft, reported: t.sysReported, lost: t.sysLost };
+
+function useKeyboardVisible() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const subs = [
+      Keyboard.addListener('keyboardWillShow', () => setVisible(true)),
+      Keyboard.addListener('keyboardDidShow', () => setVisible(true)),
+      Keyboard.addListener('keyboardWillHide', () => setVisible(false)),
+      Keyboard.addListener('keyboardDidHide', () => setVisible(false)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return visible;
+}
+
+function Bubble({ message }: { message: Message }) {
+  if (message.kind === 'system') {
+    return <Txt style={styles.system}>{SYSTEM_TEXT[message.code]}</Txt>;
+  }
+  const mine = message.kind === 'me';
+  const failed = mine && message.failed;
+  return (
+    <View style={[styles.bubbleWrap, mine ? styles.right : styles.left]}>
+      <View style={[styles.bubble, mine ? styles.bubbleMe : styles.bubbleThem, failed && styles.bubbleFailed]}>
+        <Txt selectable style={styles.bubbleText}>
+          {message.text}
+        </Txt>
+      </View>
+      {failed && <Txt style={styles.failed}>{t.notSent}</Txt>}
+    </View>
+  );
+}
+
+export function Chat({ device, onHome }: { device: string; onHome: () => void }) {
+  const { client, state } = useChat(device);
+  const { phase, messages } = state;
+  const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
+
+  const [draft, setDraft] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [confirmSkip, setConfirmSkip] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [notice, setNotice] = useState<NoticeCode | null>(null);
+  const listRef = useRef<FlatList<Message>>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const live = phase === 'chatting';
+
+  // A refusal from the server is shown for a few seconds above the composer.
+  useEffect(() => {
+    if (!state.notice) return;
+    setNotice(state.notice.code);
+    const timer = setTimeout(() => setNotice(null), 3500);
+    return () => clearTimeout(timer);
+  }, [state.notice]);
+
+  // "Skip" asks for a second tap; the question times out on its own.
+  useEffect(() => {
+    if (!confirmSkip) return;
+    const timer = setTimeout(() => setConfirmSkip(false), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmSkip]);
+
+  useEffect(() => {
+    if (live) {
+      inputRef.current?.focus();
+    } else {
+      setConfirmSkip(false);
+      setDraft('');
+    }
+  }, [live]);
+
+  useEffect(() => {
+    if (!state.canReport) setReportOpen(false);
+  }, [state.canReport]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onHome();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onHome]);
+
+  const submit = () => {
+    if (client.send(draft)) setDraft('');
+  };
+
+  const onAction = () => {
+    if (live && !confirmSkip) {
+      setConfirmSkip(true);
+      return;
+    }
+    setConfirmSkip(false);
+    client.next();
+  };
+
+  const actionDisabled = phase === 'connecting' || phase === 'searching' || phase === 'full' || phase === 'banned';
+  const actionLabel = live ? (confirmSkip ? t.skipConfirm : t.skip) : t.next;
+
+  // Centre-screen status while there is no conversation to show.
+  let hint: { text: string; button?: { label: string; onPress: () => void } } | null = null;
+  if (messages.length === 0) {
+    if (phase === 'connecting') hint = { text: t.connecting };
+    else if (phase === 'searching') hint = { text: t.searching };
+    else if (phase === 'offline') hint = { text: t.offline, button: { label: t.retry, onPress: () => client.next() } };
+    else if (phase === 'full') hint = { text: t.full, button: { label: t.retry, onPress: () => client.start() } };
+    else if (phase === 'banned') {
+      hint = {
+        text: t.banned(state.bannedUntil ? formatDateTime(state.bannedUntil) : '—'),
+        button: { label: t.home, onPress: onHome },
+      };
+    }
+  }
+
+  return (
+    <Screen bottomInset={false}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <View style={styles.topbar}>
+          <View style={styles.topbarInner}>
+            <Pressable onPress={onHome} style={styles.brand} hitSlop={8} accessibilityRole="button" testID="home">
+              <Logo size={28} />
+              <Txt bold style={styles.brandName}>
+                {APP_NAME}
+              </Txt>
+            </Pressable>
+            <View style={styles.topRight}>
+              {state.online !== null && (
+                <Txt bold style={styles.online}>
+                  {t.online(formatCount(state.online))}
+                </Txt>
+              )}
+              {state.canReport && (
+                <Pressable
+                  onPress={() => setReportOpen(true)}
+                  style={styles.reportBtn}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  testID="report"
+                >
+                  <Txt bold style={styles.reportText}>
+                    {t.report}
+                  </Txt>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.bar}>
+          {(live || phase === 'ended') && (
+            <Txt bold numberOfLines={1} style={styles.peer} testID="peer">
+              {t.connectedTo(placeLabel(state.peerCountry))}
+            </Txt>
+          )}
+        </View>
+
+        <View style={styles.flex}>
+          <FlatList
+            ref={listRef}
+            data={messages}
+            keyExtractor={(m) => String(m.id)}
+            renderItem={({ item }) => <Bubble message={item} />}
+            style={styles.list}
+            contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          />
+          {hint && (
+            <View style={styles.hint} pointerEvents="box-none">
+              <Txt style={styles.hintText}>{hint.text}</Txt>
+              {hint.button && (
+                <ShadowButton size="md" label={hint.button.label} onPress={hint.button.onPress} testID="hint-action" />
+              )}
+            </View>
+          )}
+        </View>
+
+        <View style={styles.status}>
+          {notice ? (
+            <Txt bold numberOfLines={1} style={styles.notice}>
+              {NOTICE_TEXT[notice]}
+            </Txt>
+          ) : state.peerTyping ? (
+            <>
+              <Txt style={styles.typing}>{t.typing}</Txt>
+              <TypingDots />
+            </>
+          ) : null}
+        </View>
+
+        <View style={styles.composer}>
+          <View style={[styles.composerInner, { paddingBottom: 10 + (keyboardVisible ? 0 : insets.bottom) }]}>
+            <Pressable
+              onPress={onAction}
+              disabled={actionDisabled}
+              accessibilityRole="button"
+              testID="action"
+              style={({ pressed }) => [
+                styles.action,
+                confirmSkip && styles.actionConfirm,
+                actionDisabled && styles.disabled,
+                pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
+              ]}
+            >
+              <Txt bold style={[styles.actionText, confirmSkip && { color: colors.bg }]}>
+                {actionLabel}
+              </Txt>
+            </Pressable>
+            <TextInput
+              ref={inputRef}
+              value={draft}
+              onChangeText={(text) => {
+                setDraft(text);
+                client.notifyInput(text.trim().length > 0);
+              }}
+              onSubmitEditing={submit}
+              onFocus={() => setFocused(true)}
+              onBlur={() => {
+                setFocused(false);
+                client.notifyInput(false);
+              }}
+              editable={live}
+              maxLength={MAX_MESSAGE_LENGTH}
+              placeholder={t.placeholder}
+              placeholderTextColor={colors.placeholder}
+              returnKeyType="send"
+              submitBehavior="submit"
+              autoCorrect
+              testID="input"
+              style={[styles.input, focused && styles.inputFocused, !live && styles.inputDisabled]}
+            />
+            <ShadowButton
+              size="sm"
+              label={t.send}
+              onPress={submit}
+              disabled={!live}
+              style={styles.send}
+              testID="send"
+            />
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+
+      <ReportSheet
+        visible={reportOpen}
+        onCancel={() => setReportOpen(false)}
+        onSubmit={(reason) => {
+          setReportOpen(false);
+          client.report(reason);
+        }}
+      />
+    </Screen>
+  );
+}
+
+const centered = { width: '100%', maxWidth: MAX_CHAT_WIDTH, alignSelf: 'center' } as const;
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+
+  topbar: { borderBottomWidth: 1, borderBottomColor: colors.line },
+  topbarInner: {
+    ...centered,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  brandName: { fontSize: 14, letterSpacing: -0.15 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  online: { fontSize: 12.5, color: colors.muted, fontVariant: ['tabular-nums'] },
+  reportBtn: {
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  reportText: { fontSize: 12 },
+
+  bar: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 14, paddingTop: 6, paddingBottom: 2 },
+  peer: { fontSize: 13, letterSpacing: 0.1, textAlign: 'center' },
+
+  list: { flex: 1 },
+  listContent: { ...centered, flexGrow: 1, paddingHorizontal: 12, paddingVertical: 14, gap: 8 },
+  bubbleWrap: { maxWidth: '84%' },
+  left: { alignSelf: 'flex-start', alignItems: 'flex-start' },
+  right: { alignSelf: 'flex-end', alignItems: 'flex-end' },
+  bubble: { paddingVertical: 9, paddingHorizontal: 13, borderRadius: 13 },
+  bubbleMe: {
+    backgroundColor: colors.yellow,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderBottomRightRadius: 4,
+  },
+  bubbleThem: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderBottomLeftRadius: 4,
+  },
+  bubbleFailed: { opacity: 0.5 },
+  bubbleText: { fontSize: 14.5, lineHeight: 21 },
+  failed: { marginTop: 3, fontSize: 11, color: colors.danger },
+  system: { alignSelf: 'center', marginTop: 6, fontSize: 12, color: colors.muted, textAlign: 'center' },
+
+  hint: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+    padding: 24,
+  },
+  hintText: { maxWidth: 300, fontSize: 14, lineHeight: 21, color: colors.muted, textAlign: 'center' },
+
+  status: { ...centered, height: 20, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
+  typing: { fontSize: 11.5, lineHeight: 20, color: colors.muted },
+  notice: { fontSize: 11.5, lineHeight: 20, color: colors.danger },
+
+  composer: { borderTopWidth: 1, borderTopColor: colors.line },
+  composerInner: { ...centered, flexDirection: 'row', alignItems: 'stretch', gap: 6, paddingHorizontal: 12, paddingTop: 10 },
+  action: {
+    height: 44,
+    minWidth: 68,
+    paddingHorizontal: 12,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderRadius: 11,
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionConfirm: { backgroundColor: colors.ink },
+  actionText: { fontSize: 13 },
+  disabled: { opacity: 0.4 },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    height: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: 11,
+    backgroundColor: colors.card,
+    color: colors.ink,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+  },
+  inputFocused: { borderColor: colors.ink },
+  inputDisabled: { opacity: 0.55 },
+  send: { height: 46 },
+});

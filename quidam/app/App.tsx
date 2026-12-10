@@ -1,0 +1,53 @@
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Chat } from './src/screens/Chat';
+import { Home } from './src/screens/Home';
+import { Onboarding } from './src/screens/Onboarding';
+import { loadBoot, saveRulesAccepted, type Boot } from './src/storage';
+import { colors } from './src/theme';
+
+type Route = 'home' | 'chat';
+
+export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    'Satoshi-Medium': require('./assets/fonts/Satoshi-Medium.ttf'),
+    'Satoshi-Bold': require('./assets/fonts/Satoshi-Bold.ttf'),
+  });
+  const [boot, setBoot] = useState<Boot | null>(null);
+  const [route, setRoute] = useState<Route>('home');
+
+  useEffect(() => {
+    loadBoot().then(setBoot);
+  }, []);
+
+  const goHome = useCallback(() => setRoute('home'), []);
+
+  let screen = null;
+  // If the font files fail to load the app still opens, in the system typeface.
+  if (boot && (fontsLoaded || fontError)) {
+    if (!boot.rulesAccepted) {
+      screen = (
+        <Onboarding
+          onAccept={() => {
+            saveRulesAccepted();
+            setBoot({ ...boot, rulesAccepted: true });
+          }}
+        />
+      );
+    } else if (route === 'chat') {
+      screen = <Chat device={boot.device} onHome={goHome} />;
+    } else {
+      screen = <Home onStart={() => setRoute('chat')} />;
+    }
+  }
+
+  return (
+    <SafeAreaProvider>
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>{screen}</View>
+      <StatusBar style="dark" />
+    </SafeAreaProvider>
+  );
+}

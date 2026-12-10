@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Quidam",
+    "slug": "quidam",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#fdf6e6",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.quidam.chat",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "app.quidam.chat",
+      "adaptiveIcon": {
+        "backgroundColor": "#f6c445",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single",
+      "name": "Quidam",
+      "shortName": "Quidam",
+      "themeColor": "#fdf6e6",
+      "backgroundColor": "#fdf6e6"
+    },
+    "plugins": [
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "backgroundColor": "#fdf6e6"
+        }
+      ]
+    ]
+  }
+}
