@@ -28,12 +28,13 @@ func serifLine(_ text: String, size: CGFloat) -> Text {
     for (index, part) in text.components(separatedBy: "*").enumerated() where !part.isEmpty {
         line = line + Text(part).font(Look.serif(size, italic: index % 2 == 1))
     }
-    return line.foregroundStyle(Look.ink)
+    // foregroundColor, not foregroundStyle: only the first gives back a Text before iOS 17.
+    return line.foregroundColor(Look.ink)
 }
 
 /// The site's labels: mono, capitals, spaced out.
 func mono(_ text: String, _ color: Color = Look.dim, size: CGFloat = 12) -> Text {
-    Text(text.uppercased()).font(Look.mono(size)).tracking(size * 0.08).foregroundStyle(color)
+    Text(text.uppercased()).font(Look.mono(size)).tracking(size * 0.08).foregroundColor(color)
 }
 
 /// A hairline across the page.
