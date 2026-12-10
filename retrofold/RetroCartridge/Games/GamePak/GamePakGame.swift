@@ -13,6 +13,11 @@
 // shows the game full screen. On the open Duo, consoles with more buttons
 // (Super Nintendo, Mega Drive, PlayStation) get a full on-screen pad.
 // Folding pauses, as with every cartridge.
+//
+// The same class is the Switch Pak cartridge (`GamePakGame(type: .switchPak)`):
+// it lists only the player's Switch games, run by the built-in engine without
+// JIT (SwitchMachine.swift), and asks for their keys and firmware first. The
+// Game Pak then leaves Switch games out.
 
 import AVFoundation
 import GameController
@@ -63,10 +68,18 @@ final class GamePakGame: PixelGameProtocol {
     private let audio = GamePakAudio()
     private var observers: [NSObjectProtocol] = []
 
+    /// The Switch Pak: Switch games only, and their system files.
+    var isSwitchPak: Bool { gameType == .switchPak }
+    /// Switch Pak: what is still missing before a game can start (keys, firmware, the engine), checked on reload.
+    private var switchHasKeys = false
+    private var switchHasFirmware = false
+
     /// A game controller is connected: the game shows full screen.
     static var hasController: Bool { !GCController.controllers().isEmpty }
 
-    init() {
+    init(type: GameType = .gamePak) {
+        gameType = type
+        palette = type == .switchPak ? .switchPak : .gamePak
         reloadLibrary()
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: RomLibrary.imported, object: nil, queue: .main) { [weak self] n in
@@ -75,6 +88,12 @@ final class GamePakGame: PixelGameProtocol {
             // One game added: it starts. Several: the list shows them.
             if let id = n.object as? String, let e = self.games.first(where: { $0.id == id }), self.gameState == .menu {
                 self.start(e)
+            } else if let id = n.object as? String, let other = RomLibrary.entries().first(where: { $0.id == id }) {
+                // Added, but it belongs to the other cartridge.
+                self.notice = other.system == .ns
+                    ? String(localized: "SWITCH GAME ADDED: PLAY IT IN THE SWITCH PAK")
+                    : String(localized: "GAME ADDED: PLAY IT IN THE GAME PAK")
+                if !self.games.isEmpty { self.selection = 1 }
             } else if !self.games.isEmpty {
                 self.selection = 1
             }
@@ -103,9 +122,13 @@ final class GamePakGame: PixelGameProtocol {
     }
 
     func reloadLibrary() {
-        games = RomLibrary.entries()
-        // With the Switch engine built in, Switch games are in the list itself: no separate app.
-        switchAvailable = SwitchBridge.isInstalled && !SwitchMachine.isAvailable
+        let all = RomLibrary.entries()
+        // Switch games have their own cartridge, the Switch Pak; the Game Pak keeps the rest.
+        games = isSwitchPak ? all.filter { $0.system == .ns } : all.filter { $0.system != .ns }
+        switchHasKeys = SwitchSystemFiles.hasKeys
+        switchHasFirmware = SwitchSystemFiles.hasFirmware
+        // Without the engine built in, the Game Pak can still open games in the separate Switch app.
+        switchAvailable = !isSwitchPak && SwitchBridge.isInstalled && !SwitchMachine.isAvailable
         switchGames = switchAvailable ? SwitchBridge.games : []
         selection = min(selection, rowCount - 1)
         if selection == 0, !games.isEmpty, current == nil { selection = 1 }
@@ -280,15 +303,27 @@ final class GamePakGame: PixelGameProtocol {
 
     private func drawLibrary(context: inout GraphicsContext, size: CGSize) {
         let u = min(size.width, size.height) / 20
-        let green = Color(hex: "#9CFFB8")
+        let green = isSwitchPak ? Color(hex: "#9FE7FF") : Color(hex: "#9CFFB8")
         var y = u * 1.4
-        context.draw(Text("GAME PAK").font(.pixel(u * 1.3, bold: true)).foregroundColor(green),
+        context.draw(Text(isSwitchPak ? "SWITCH PAK" : "GAME PAK").font(.pixel(u * 1.3, bold: true)).foregroundColor(green),
                      at: CGPoint(x: size.width / 2, y: y))
         y += u * 1.6
-        context.draw(Text("YOUR OWN GAMES, FROM GAME BOY TO PLAYSTATION").font(.pixel(u * 0.58)).foregroundColor(green.opacity(0.6)),
+        let subtitle: LocalizedStringKey = isSwitchPak ? "YOUR OWN SWITCH GAMES, WITHOUT JIT" : "YOUR OWN GAMES, FROM GAME BOY TO PLAYSTATION"
+        context.draw(Text(subtitle).font(.pixel(u * 0.58)).foregroundColor(green.opacity(0.6)),
                      at: CGPoint(x: size.width / 2, y: y))
+        if isSwitchPak {
+            // What the engine needs, from the player's own console.
+            y += u * 1.1
+            let keys = switchHasKeys ? String(localized: "KEYS OK") : String(localized: "KEYS MISSING")
+            let firmware = switchHasFirmware ? String(localized: "FIRMWARE OK") : String(localized: "FIRMWARE MISSING")
+            let ready = switchHasKeys && switchHasFirmware
+            context.draw(Text("\(keys)  ·  \(firmware)").font(.pixel(u * 0.55, bold: !ready))
+                            .foregroundColor(ready ? green.opacity(0.6) : Color(hex: "#FFB703")),
+                         at: CGPoint(x: size.width / 2, y: y))
+        }
         y += u * 1.8
-        var rows = [String(localized: "+ LOAD GAMES")] + games.map { "\($0.system.badge)  \($0.title.uppercased())" }
+        let load = isSwitchPak ? String(localized: "+ ADD KEYS, FIRMWARE OR GAMES") : String(localized: "+ LOAD GAMES")
+        var rows = [load] + games.map { isSwitchPak ? $0.title.uppercased() : "\($0.system.badge)  \($0.title.uppercased())" }
         if switchAvailable {
             rows += switchGames.map { "NS  \($0.titleName.uppercased())" }
             rows.append(String(localized: "+ GET SWITCH GAMES"))
@@ -302,7 +337,15 @@ final class GamePakGame: PixelGameProtocol {
                          at: CGPoint(x: u * 1.2, y: y), anchor: .leading)
             y += u * 1.5
         }
-        let foot = notice ?? (selection > games.count
+        let foot = notice ?? (isSwitchPak && !SwitchMachine.isAvailable
+            ? String(localized: "THE SWITCH ENGINE IS NOT IN THIS BUILD")
+            : isSwitchPak && !switchHasKeys
+            ? String(localized: "PRESS A, THEN PICK YOUR PROD.KEYS AND TITLE.KEYS")
+            : isSwitchPak && !switchHasFirmware
+            ? String(localized: "PRESS A, THEN PICK YOUR FIRMWARE FOLDER OR .ZIP")
+            : isSwitchPak && games.isEmpty
+            ? String(localized: "PRESS A, THEN PICK YOUR .NSP, .XCI OR .NRO FILES")
+            : selection > games.count
             ? String(localized: "A: OPEN IN THE SWITCH APP")
             : games.isEmpty
             ? String(localized: "PRESS A, THEN PICK YOUR GAME FILES IN FILES")

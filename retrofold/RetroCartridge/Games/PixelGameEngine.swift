@@ -39,6 +39,8 @@ enum PixelGameEngine {
             game = TowerStackGame()
         case .gamePak:
             game = GamePakGame()
+        case .switchPak:
+            game = GamePakGame(type: .switchPak)
         }
         game.mode = mode
         game.reset()

@@ -142,6 +142,20 @@ jobs:
           done
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro | tee out/crashs.txt || true
           for f in ~/Library/Logs/DiagnosticReports/*Retro*; do [ -f "$f" ] && head -120 "$f" > "out/crash-$(basename "$f").txt"; done 2>/dev/null || true
+      - name: Switch Pak (bibliothèque, sans clés ni jeu)
+        if: always()
+        run: |
+          set +e
+          BID=com.padelup.retrofold
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot switchpak > out/switchpak-console.txt 2>&1
+          sleep 6
+          for D in primary primary-1; do xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/switchpak-$D.png" > /dev/null 2>&1; done
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" > /dev/null 2>&1
+          sleep 6
+          xcrun simctl io "$UDID" screenshot --display=primary --mask=black out/etagere.png > /dev/null 2>&1
+          true
       - name: Publier
         if: always()
         env:

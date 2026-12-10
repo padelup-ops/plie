@@ -147,6 +147,7 @@ public struct FullScreenLayout: View {
             }
 
             ownGamesButton
+            switchGamesButton
 
             LazyVGrid(
                 columns: Array(
@@ -164,18 +165,42 @@ public struct FullScreenLayout: View {
     
     /// The Game Pak, said plainly: the player's own games, one big button above the shelf.
     private var ownGamesButton: some View {
+        ownGamesButton(
+            .gamePak,
+            title: "PLAY YOUR OWN GAMES",
+            systems: "GAME BOY · COLOR · ADVANCE · DS",
+            symbol: "gamecontroller.fill",
+            ink: Color(hex: "#0F380F"),
+            accessibility: "Play your own games: Game Boy, Game Boy Color, Game Boy Advance and DS"
+        )
+    }
+
+    /// The Switch Pak, under it: the player's own Switch games.
+    private var switchGamesButton: some View {
+        ownGamesButton(
+            .switchPak,
+            title: "PLAY YOUR SWITCH GAMES",
+            systems: "NSP · XCI · NRO · NO JIT",
+            symbol: "rectangle.split.3x1.fill",
+            ink: Color(hex: "#0B2A27"),
+            accessibility: "Play your own Switch games"
+        )
+    }
+
+    private func ownGamesButton(_ pak: GameType, title: LocalizedStringKey, systems: LocalizedStringKey, symbol: String,
+                                ink: Color, accessibility: LocalizedStringKey) -> some View {
         Button {
-            insert(.gamePak)
+            insert(pak)
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: "gamecontroller.fill")
+                Image(systemName: symbol)
                     .font(.system(size: 26, weight: .bold))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("PLAY YOUR OWN GAMES")
+                    Text(title)
                         .retroFont(17, weight: .black, maxScale: 1.35, wraps: false)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text("GAME BOY · COLOR · ADVANCE · DS")
+                    Text(systems)
                         .retroFont(11, weight: .semibold, maxScale: 1.35, wraps: false)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -185,22 +210,22 @@ public struct FullScreenLayout: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 16, weight: .heavy))
             }
-            .foregroundStyle(Color(hex: "#0F380F"))
+            .foregroundStyle(ink)
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
             .frame(maxWidth: 520)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color(hex: GameType.gamePak.cartridgeColorHex).gradient)
+                    .fill(Color(hex: pak.cartridgeColorHex).gradient)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .strokeBorder(.white.opacity(0.25), lineWidth: 1)
             )
-            .shadow(color: Color(hex: GameType.gamePak.cartridgeColorHex).opacity(0.45), radius: 14, y: 6)
+            .shadow(color: Color(hex: pak.cartridgeColorHex).opacity(0.45), radius: 14, y: 6)
         }
         .buttonStyle(CartridgePressStyle())
-        .accessibilityLabel("Play your own games: Game Boy, Game Boy Color, Game Boy Advance and DS")
+        .accessibilityLabel(Text(accessibility))
     }
 
     /// How many cartridges are playable, out of all of them.

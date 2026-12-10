@@ -70,7 +70,7 @@ struct GameCanvasView: View {
                                     .aspectRatio(aspectRatio(for: activeGame), contentMode: .fit)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                                if activeGame.gameType == .gamePak {
+                                if activeGame.gameType.playsOwnGames {
                                     // The player's own games keep their own score: no strip, more picture.
                                     EmptyView()
                                 } else if let toast, timeline.date < toastUntil {
@@ -93,7 +93,7 @@ struct GameCanvasView: View {
                                 case .menu, .playing: wantsMusic = appState.isMusicOn && !appState.isEjecting
                                 case .paused, .gameOver: wantsMusic = false
                                 }
-                                audioManager.playMusic(for: wantsMusic && activeGame.gameType != .gamePak ? activeGame.gameType : nil)
+                                audioManager.playMusic(for: wantsMusic && !activeGame.gameType.playsOwnGames ? activeGame.gameType : nil)
 
                                 // Ejecting: the game stays frozen while the tube powers off
                                 if let ejectStart = appState.ejectStart {
@@ -220,7 +220,7 @@ struct GameCanvasView: View {
                     GamePakTouchLayer(game: pak)
                 }
 
-                if game.gameType != .gamePak || game.gameState == .paused {
+                if !game.gameType.playsOwnGames || game.gameState == .paused {
                 GameStatePanel(
                     title: game.gameType.rawValue,
                     gameState: game.gameState,

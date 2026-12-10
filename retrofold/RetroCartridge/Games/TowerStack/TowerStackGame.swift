@@ -291,6 +291,20 @@ extension GamePalette {
         spectrum: [Color(hex: "#9BBC0F"), Color(hex: "#8BAC0F"), Color(hex: "#306230")]
     )
 
+    /// Switch Pak's palette (the library screen; the games draw themselves).
+    static let switchPak = GamePalette(
+        background: Color(hex: "#17171C"),
+        guide: Color(hex: "#3A3A44"),          // the tablet
+        player: Color(hex: "#2EC4B6"),         // right grip
+        playerHighlight: Color(hex: "#E8FFFB"),
+        pickup: Color(hex: "#9FE7FF"),         // the screen
+        pickupAlt: Color(hex: "#FFB703"),
+        hazard: Color(hex: "#FF8A5B"),         // left grip
+        hazardAlt: Color(hex: "#17171C"),      // sticks and buttons
+        outline: Color(hex: "#0B0B0E"),
+        spectrum: [Color(hex: "#2EC4B6"), Color(hex: "#FF8A5B"), Color(hex: "#3A3A44")]
+    )
+
     /// Tower Stack's native palette.
     static let towerStack = GamePalette(
         background: Color(hex: "#1A1423"),

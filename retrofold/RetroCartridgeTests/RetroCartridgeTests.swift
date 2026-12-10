@@ -260,7 +260,7 @@ final class RetroCartridgeTests: XCTestCase {
     // MARK: - Attract mode
 
     func testAttractPilotPlaysEveryGame() {
-        for gameType in GameType.allCases {
+        for gameType in GameType.allCases where !gameType.playsOwnGames {
             let pilot = AttractPilot(type: gameType)
             var bestScore = 0
             // Thirty seconds at 60 FPS
@@ -353,7 +353,7 @@ final class RetroCartridgeTests: XCTestCase {
     /// Two daily rounds played with the same inputs stay identical in every
     /// cartridge, so everyone really gets the same round.
     func testDailyRoundsPlayOutTheSameInEveryGame() {
-        for gameType in GameType.allCases {
+        for gameType in GameType.allCases where !gameType.playsOwnGames {
             guard let daily = gameType.modes.first(where: \.isDaily) else {
                 XCTFail("\(gameType.rawValue) has no daily mode")
                 continue

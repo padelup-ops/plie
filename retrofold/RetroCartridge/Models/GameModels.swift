@@ -331,12 +331,16 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
     case astroDrift = "Astro Drift"
     case towerStack = "Tower Stack"
     case gamePak = "Game Pak"
+    case switchPak = "Switch Pak"
     
     var id: String { rawValue }
 
-    /// The order on the shelf and in the cover carousel: the Game Pak (the player's own games) first, so
-    /// nobody has to scroll to the end to find it. `allCases` keeps its order (music, saved data).
-    static var shelf: [GameType] { [.gamePak] + allCases.filter { $0 != .gamePak } }
+    /// The order on the shelf and in the cover carousel: the Game Pak and the Switch Pak (the player's own
+    /// games) first, so nobody has to scroll to the end to find them. `allCases` keeps its order (music, saved data).
+    static var shelf: [GameType] { [.gamePak, .switchPak] + allCases.filter { !$0.playsOwnGames } }
+
+    /// The cartridges that play the player's own games (no score, no music of their own).
+    var playsOwnGames: Bool { self == .gamePak || self == .switchPak }
 
     /// The cartridge's metadata.
     var info: CartridgeInfo {
@@ -484,6 +488,18 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 symbolName: "square.and.arrow.down.fill",
                 labelColorHex: "#9BBC0F",
                 shell: .grey,
+                requiredProductID: ProductIdentifiers.pro,
+                scoreGoal: 1_000_000,
+                levelGoal: 1_000
+            )
+        case .switchPak:
+            // The player's own Switch games, run by the built-in engine without JIT (keys, firmware and games are theirs).
+            return CartridgeInfo(
+                subtitle: String(localized: "Load your own Switch games"),
+                genre: String(localized: "YOUR GAMES", comment: "Genre printed on a cartridge label"),
+                symbolName: "rectangle.split.3x1.fill",
+                labelColorHex: "#2EC4B6",
+                shell: .black,
                 requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 1_000_000,
                 levelGoal: 1_000

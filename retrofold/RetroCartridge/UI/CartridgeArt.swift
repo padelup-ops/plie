@@ -35,6 +35,7 @@ struct PixelArt: Equatable, Sendable {
         case .astroDrift: return .astroDrift
         case .towerStack: return .towerStack
         case .gamePak: return .gamePak
+        case .switchPak: return .switchPak
         }
     }
 
@@ -413,6 +414,26 @@ extension PixelArt {
         "....GXGGGG1G....",
         "....GGG22GGG....",
         "....GGGGGGGG....",
+        "................"
+    ])
+
+    /// Switch Pak: a handheld tablet with a grip on each side.
+    static let switchPak = PixelArt(rows: [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".XXGGGGGGGGGGPP.",
+        "XYXGFFFFFFFFGPPP",
+        "XXXGFFFFFFFFGPYP",
+        "XXXGFFHHFFFFGYPY",
+        "YXYGFFHHFFFFGPYP",
+        "XYXGFFFFFFFFGPPP",
+        "XXXGFFFFFFFFGPYP",
+        ".XXGGGGGGGGGGPP.",
+        "................",
+        ".....GGGGGG.....",
+        "................",
         "................"
     ])
 
