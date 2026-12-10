@@ -84,6 +84,22 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee "$GITHUB_WORKSPACE/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" "$GITHUB_WORKSPACE/archive.log"
 
+      # L'archive est faite sans signature, donc sans droits. L'app reçoit ici son droit aux notifications
+      # (aps-environment, écrit par expo-notifications dans le projet généré) ; l'export le reprend quand il
+      # signe pour de bon. Rien ne touche au compte Apple à cette étape.
+      - name: Donner à l'app le droit aux notifications
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/Somewho.xcarchive/Products/Applications/*.app | head -1)
+          ENT=$(ls somewho/app/ios/*/*.entitlements | head -1)
+          echo "App $APP, droits $ENT"
+          /usr/libexec/PlistBuddy -c "Print :aps-environment" "$ENT" | grep -q production
+          for F in "$APP"/Frameworks/*.framework "$APP"/Frameworks/*.dylib; do
+            [ -e "$F" ] || continue
+            codesign -f -s - "$F"
+          done
+          codesign -f -s - --entitlements "$ENT" "$APP"
+          codesign -d --entitlements :- "$APP" 2>/dev/null | grep -A1 "aps-environment"
+
       - name: Afficher les erreurs de compilation
         if: failure()
         run: grep -n -E "error:|Error:" prebuild.log archive.log 2>/dev/null | head -80 || true
@@ -130,6 +146,14 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
           grep -q "EXPORT SUCCEEDED" export-local.log
+          # Sans ce droit dans l'app signée, l'iPhone ne donne pas d'adresse de notification : on n'envoie pas.
+          cd "$RUNNER_TEMP/local" && unzip -q -o *.ipa -d ipa
+          if codesign -d --entitlements :- ipa/Payload/*.app 2>/dev/null | grep -A1 "aps-environment" | grep -q production; then
+            echo "Droit aux notifications présent dans l'app signée (production)."
+          else
+            echo "::error::Le droit aux notifications manque dans l'app signée."
+            exit 1
+          fi
 
       - name: Envoyer sur App Store Connect (TestFlight)
         if: env.SEND == 'true' && steps.asc.outputs.record == 'true'

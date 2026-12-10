@@ -1,0 +1,154 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http2 from 'node:http2';
+
+const PRODUCTION = 'https://api.push.apple.com';
+const SANDBOX = 'https://api.sandbox.push.apple.com';
+const TOKEN_TTL_MS = 40 * 60_000; // Apple accepts a provider token for up to an hour
+
+/**
+ * Sends notifications to iPhones through Apple's push service (APNs), authenticated
+ * with a .p8 key. Without a key, `enabled` is false and `send` does nothing.
+ *
+ * With `logFile` set, notifications are appended to that file instead of being sent
+ * (used by the tests and for local development).
+ */
+export function createPusher({ key, keyId, teamId, topic, host, logFile }, log = console) {
+  if (logFile) {
+    return {
+      enabled: true,
+      async send(token, payload, options = {}) {
+        fs.appendFileSync(logFile, JSON.stringify({ token, payload, ...options }) + '\n');
+        return { ok: true };
+      },
+      close() {},
+    };
+  }
+  if (!key || !keyId || !teamId) {
+    return { enabled: false, async send() { return { ok: false, reason: 'not configured' }; }, close() {} };
+  }
+
+  const privateKey = crypto.createPrivateKey(key.replace(/\\n/g, '\n'));
+  let jwt = '';
+  let jwtAt = 0;
+  const sessions = new Map(); // origin -> http2 session
+
+  function providerToken() {
+    const now = Date.now();
+    if (jwt && now - jwtAt < TOKEN_TTL_MS) return jwt;
+    const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+    const head = `${b64({ alg: 'ES256', kid: keyId })}.${b64({ iss: teamId, iat: Math.floor(now / 1000) })}`;
+    const signature = crypto.sign('sha256', Buffer.from(head), { key: privateKey, dsaEncoding: 'ieee-p1363' });
+    jwt = `${head}.${signature.toString('base64url')}`;
+    jwtAt = now;
+    return jwt;
+  }
+
+  function connection(origin) {
+    let session = sessions.get(origin);
+    if (session && !session.closed && !session.destroyed) return session;
+    session = http2.connect(origin);
+    session.on('error', (err) => log.error('[push] connection error:', err.message));
+    session.on('close', () => sessions.get(origin) === session && sessions.delete(origin));
+    session.setTimeout(10 * 60_000, () => session.close());
+    sessions.set(origin, session);
+    return session;
+  }
+
+  function post(origin, token, payload, { collapseId } = {}) {
+    return new Promise((resolve) => {
+      let req;
+      try {
+        req = connection(origin).request({
+          ':method': 'POST',
+          ':path': `/3/device/${token}`,
+          authorization: `bearer ${providerToken()}`,
+          'apns-topic': topic,
+          'apns-push-type': 'alert',
+          'apns-priority': '10',
+          'apns-expiration': String(Math.floor(Date.now() / 1000) + 600),
+          ...(collapseId ? { 'apns-collapse-id': collapseId } : {}),
+          'content-type': 'application/json',
+        });
+      } catch (err) {
+        return resolve({ ok: false, status: 0, reason: err.message });
+      }
+      let status = 0;
+      let body = '';
+      req.setTimeout(10_000, () => req.close());
+      req.on('response', (headers) => (status = Number(headers[':status'])));
+      req.on('data', (chunk) => (body += chunk));
+      req.on('error', (err) => resolve({ ok: false, status: 0, reason: err.message }));
+      req.on('close', () => {
+        let reason = '';
+        try {
+          reason = body ? JSON.parse(body).reason : '';
+        } catch {
+          reason = body.slice(0, 100);
+        }
+        resolve({ ok: status === 200, status, reason });
+      });
+      req.end(JSON.stringify(payload));
+    });
+  }
+
+  return {
+    enabled: true,
+    /**
+     * @param {{value: string, sandbox?: boolean}} token device token; `sandbox` is remembered once discovered
+     * @returns {Promise<{ok: boolean, status?: number, reason?: string, gone?: boolean}>} `gone` when the token is dead
+     */
+    async send(token, payload, options) {
+      const first = host || (token.sandbox ? SANDBOX : PRODUCTION);
+      let result = await post(first, token.value, payload, options);
+      // A token from a development build is only known to the sandbox service.
+      if (!host && !token.sandbox && result.status === 400 && result.reason === 'BadDeviceToken') {
+        result = await post(SANDBOX, token.value, payload, options);
+        if (result.ok) token.sandbox = true;
+      }
+      if (!result.ok) {
+        result.gone = result.status === 410 || result.reason === 'BadDeviceToken' || result.reason === 'Unregistered';
+        log.error(`[push] refused (${result.status} ${result.reason})`);
+      }
+      return result;
+    },
+    close() {
+      for (const session of sessions.values()) session.close();
+    },
+  };
+}
+
+const TEXT = {
+  fr: {
+    stranger: 'Inconnu',
+    ready: 'Ta discussion est prête',
+    readyBody: 'Reviens dire bonjour avant que les autres ne partent.',
+  },
+  en: {
+    stranger: 'Stranger',
+    ready: 'Your chat is ready',
+    readyBody: 'Come back and say hi before the others leave.',
+  },
+};
+
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+/** The notification for a message received while away. In a pair the sender has no number. */
+export function messageNotification({ lang, from, group, text, badge, appName }) {
+  const t = TEXT[lang] ?? TEXT.en;
+  return {
+    aps: {
+      alert: { title: group ? `${t.stranger} ${from}` : t.stranger, body: clip(text, 140) },
+      sound: 'default',
+      badge,
+      'thread-id': 'chat',
+    },
+    app: appName,
+  };
+}
+
+/** The notification sent when a group fills up while the person is away. */
+export function readyNotification({ lang, appName }) {
+  const t = TEXT[lang] ?? TEXT.en;
+  return { aps: { alert: { title: t.ready, body: t.readyBody }, sound: 'default', 'thread-id': 'chat' }, app: appName };
+}

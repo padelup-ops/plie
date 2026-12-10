@@ -22,6 +22,24 @@ export const config = {
   blockMs: num('BLOCK_HOURS', 72) * 3600_000,
   /** Don't hand someone straight back to the person they just left. */
   rematchCooldownMs: 15_000,
+  /**
+   * How long someone who left the app keeps their place in a chat or in the queue.
+   * Meanwhile their messages are held for them and they get a notification for each one.
+   */
+  awayMs: num('AWAY_MINUTES', 10) * 60_000,
+  /** Someone whose connection drops without warning (and who cannot be notified) keeps their place this long. */
+  reconnectMs: num('RECONNECT_SECONDS', 45) * 1000,
+  /** The others are told someone is away only after this long, so a brief network blip goes unnoticed. */
+  awayNoticeMs: num('AWAY_NOTICE_SECONDS', 8) * 1000,
+  /** Apple push notifications: the .p8 key contents, its key id, the developer team id and the app's bundle id. */
+  apns: {
+    key: process.env.APNS_KEY || '',
+    keyId: process.env.APNS_KEY_ID || '',
+    teamId: process.env.APNS_TEAM_ID || '',
+    topic: process.env.APNS_TOPIC || 'com.padelup.somewho',
+    host: process.env.APNS_HOST || '',
+    logFile: process.env.PUSH_LOG || '',
+  },
   /** Optional Discord/Slack-style webhook that receives each report. */
   reportWebhookUrl: process.env.REPORT_WEBHOOK_URL || '',
   dataDir: process.env.DATA_DIR || './data',

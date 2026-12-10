@@ -43,6 +43,12 @@
           "imageWidth": 220,
           "backgroundColor": "#fdf6e6"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "mode": "production"
+        }
       ]
     ]
   }

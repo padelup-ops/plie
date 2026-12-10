@@ -3,11 +3,19 @@ import { lang, type ReportReason } from '../i18n';
 
 export type Phase = 'connecting' | 'searching' | 'chatting' | 'ended' | 'offline' | 'full' | 'banned';
 export type NoticeCode = 'rate' | 'link' | 'filtered';
-export type SystemCode = 'left' | 'alone' | 'reported' | 'lost';
+export type SystemCode = 'left' | 'alone' | 'reported' | 'lost' | 'expired';
 export type GroupSize = 2 | 3 | 4;
 
 /** Someone else in the room. `i` is their number in the room, stable for the whole chat. */
-export type Member = { i: number; country: string | null; left: boolean };
+export type Member = {
+  i: number;
+  country: string | null;
+  left: boolean;
+  /** Out of the app for now; they may come back. */
+  away: boolean;
+  /** While away, they are told about each message by notification. */
+  notified: boolean;
+};
 
 export type Message =
   | { id: number; kind: 'me'; text: string; failed?: boolean }
@@ -33,13 +41,22 @@ export type ChatState = {
   /** True while there is a current or just-ended conversation that can still be reported. */
   canReport: boolean;
   bannedUntil: number | null;
+  /** The link to the server dropped and is being restored; the chat is kept meanwhile. */
+  reconnecting: boolean;
+  /** True when leaving the app is safe: the place is kept and each message comes as a notification. */
+  canNotify: boolean;
+  /** How long the server keeps our place while we are out of the app, in minutes. */
+  keepMinutes: number;
 };
 
 const MAX_MESSAGES = 400;
 const TYPING_PING_MS = 1500;
 const TYPING_IDLE_MS = 1400;
 const PEER_TYPING_TTL_MS = 3000;
-const MAX_AUTO_RETRIES = 4;
+const MAX_AUTO_RETRIES = 6;
+const MAX_RETRY_DELAY_MS = 8000;
+/** The socket was closed by the server because the same device connected again elsewhere. */
+const CLOSE_REPLACED = 4002;
 
 const initial: ChatState = {
   phase: 'connecting',
@@ -53,12 +70,32 @@ const initial: ChatState = {
   notice: null,
   canReport: false,
   bannedUntil: null,
+  reconnecting: false,
+  canNotify: false,
+  keepMinutes: 10,
 };
+
+function parseMembers(list: unknown): Member[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((m: any) => m && typeof m.i === 'number')
+    .map((m: any) => ({
+      i: m.i,
+      country: typeof m.country === 'string' ? m.country : null,
+      left: m.left === true,
+      away: m.away === true,
+      notified: m.push === true,
+    }));
+}
 
 /**
  * One session with the matchmaking server: connects, asks for a partner and
  * relays messages. State is exposed through subscribe/getSnapshot so it plugs
  * into React's useSyncExternalStore.
+ *
+ * The server keeps our place for a while when the socket goes away. So the app can
+ * let go of the socket when it moves to the background (`sleep`), be told about new
+ * messages by notification, and pick the chat up where it was on return (`wake`).
  */
 export class ChatClient {
   private state: ChatState = initial;
@@ -72,6 +109,18 @@ export class ChatClient {
   private lastTypingAt = 0;
   private typingTimer: ReturnType<typeof setTimeout> | null = null;
   private peerTypingTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  /** The server's name for our session and the number of the last event received from it. */
+  private sid: string | null = null;
+  private seq = 0;
+  /** True while reconnecting to a session whose state we still hold. */
+  private resuming = false;
+  /** False when the person asked for someone new: a chat still held by the server is not taken back. */
+  private adopt = true;
+  /** Ignore what the server replays until our new search is acknowledged. */
+  private skipping = false;
+  private asleep = false;
+  private pushToken: string | null = null;
+  private serverPush = false;
 
   constructor(
     private readonly device: string,
@@ -96,28 +145,74 @@ export class ChatClient {
 
   // ------------------------------------------------------------ lifecycle
 
-  /** Connect and start looking for someone. */
+  /**
+   * Connect and start looking for someone. If the server still holds a chat for this
+   * device (the app was closed and reopened), that chat is shown instead.
+   */
   start() {
     this.retries = 0;
-    this.connect();
+    this.asleep = false;
+    this.adopt = true;
+    this.connect(false);
   }
 
   /** Leave for good (screen closed). */
   stop() {
     this.clearTimers();
+    this.asleep = false;
     this.sendJson({ t: 'leave' });
     this.closeSocket();
   }
 
-  private connect() {
+  /**
+   * The app is going to the background. The socket would die there anyway, silently:
+   * tell the server, which keeps our place and switches to notifications.
+   */
+  sleep() {
+    const { phase } = this.state;
+    if (this.asleep || (phase !== 'chatting' && phase !== 'searching')) return;
+    this.asleep = true;
+    this.stopTyping(true);
+    this.sendJson({ t: 'bg' });
+    this.clearTimers();
+    this.closeSocket();
+  }
+
+  /** Back in the foreground: reconnect and fetch what was missed. */
+  wake() {
+    if (!this.asleep) return;
+    this.asleep = false;
+    this.retries = 0;
+    this.connect(true);
+  }
+
+  /** The address the phone gave us for notifications; passed on to the server. */
+  setPushToken(token: string) {
+    this.pushToken = token;
+    this.sendJson({ t: 'push', token });
+    this.set({ canNotify: this.serverPush });
+  }
+
+  private connect(resume: boolean) {
     this.closeSocket();
     this.clearTimers();
-    this.set({ ...initial, size: this.size, online: this.state.online });
+    this.resuming = resume && this.sid !== null;
+    this.skipping = false;
+    if (this.resuming) {
+      this.set({ reconnecting: true, typing: [] });
+    } else {
+      this.sid = null;
+      this.seq = 0;
+      const { online, canNotify, keepMinutes } = this.state;
+      this.set({ ...initial, size: this.size, online, canNotify, keepMinutes });
+    }
 
     const ws = new WebSocket(WS_URL);
     this.ws = ws;
     ws.onopen = () => {
-      if (this.ws === ws) this.sendJson({ t: 'hello', v: 2, device: this.device, lang });
+      if (this.ws !== ws) return;
+      const where = this.resuming ? { sid: this.sid, seq: this.seq } : {};
+      this.sendJson({ t: 'hello', v: 3, device: this.device, lang, ...where });
     };
     ws.onmessage = (event) => {
       if (this.ws !== ws || typeof event.data !== 'string') return;
@@ -127,49 +222,137 @@ export class ChatClient {
         // Ignore anything that is not valid JSON.
       }
     };
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       if (this.ws !== ws) return;
       this.ws = null;
-      this.onDropped();
+      this.onDropped(event?.code);
     };
     ws.onerror = () => {};
   }
 
-  private onDropped() {
+  private onDropped(code?: number) {
     this.clearTimers();
     const { phase } = this.state;
     if (phase === 'banned' || phase === 'full') return;
+    // The chat is over already: nothing to restore. "Next" reconnects when asked.
+    if (phase === 'ended') return this.set({ canReport: false, reconnecting: false });
 
-    if (phase === 'chatting' || phase === 'ended') {
+    const inSession = this.sid !== null && (phase === 'chatting' || phase === 'searching');
+    const canRetry = code !== CLOSE_REPLACED && this.retries < MAX_AUTO_RETRIES;
+    if (canRetry) {
+      const delay = Math.min(800 * 2 ** this.retries++, MAX_RETRY_DELAY_MS);
+      if (inSession) {
+        // The server holds our place for a moment: keep the chat on screen and come back to it.
+        this.set({ reconnecting: true, typing: [] });
+        this.retryTimer = setTimeout(() => this.connect(true), delay);
+      } else {
+        this.set({ phase: 'connecting' });
+        this.retryTimer = setTimeout(() => this.connect(false), delay);
+      }
+      return;
+    }
+    if (phase === 'chatting') {
       // Keep the conversation on screen; the person decides when to move on.
       this.push({ kind: 'system', code: 'lost' });
-      this.set({ phase: 'offline', typing: [], canReport: false });
+      this.set({ phase: 'offline', typing: [], canReport: false, reconnecting: false });
       return;
     }
-    if (this.retries < MAX_AUTO_RETRIES) {
-      const delay = 800 * 2 ** this.retries++;
-      this.set({ phase: 'connecting' });
-      this.retryTimer = setTimeout(() => this.connect(), delay);
-      return;
-    }
-    this.set({ phase: 'offline', messages: [] });
+    this.set({ phase: 'offline', messages: [], reconnecting: false });
+  }
+
+  /** The chat we were in is gone (we stayed away too long, or the server restarted). */
+  private expired() {
+    this.clearPeerTyping();
+    this.push({ kind: 'system', code: 'expired' });
+    this.set({ phase: 'ended', canReport: false, reconnecting: false });
+  }
+
+  private search() {
+    this.sendJson({ t: 'find', size: this.size });
+    this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false, reconnecting: false });
   }
 
   // ------------------------------------------------------------ server → app
 
   private handle(msg: any) {
     if (!msg || typeof msg.t !== 'string') return;
+    if (typeof msg.n === 'number') this.seq = msg.n;
+    if (this.skipping && msg.t !== 'waiting' && msg.t !== 'online' && msg.t !== 'banned') return;
     switch (msg.t) {
-      case 'ready':
+      case 'ready': {
+        const wasResuming = this.resuming;
+        this.resuming = false;
         this.retries = 0;
-        if (typeof msg.online === 'number') this.set({ online: msg.online });
-        this.sendJson({ t: 'find', size: this.size });
-        this.set({ phase: 'searching' });
+        this.sid = typeof msg.sid === 'string' ? msg.sid : null;
+        this.serverPush = msg.push === true;
+        this.set({
+          online: typeof msg.online === 'number' ? msg.online : this.state.online,
+          canNotify: this.serverPush && this.pushToken !== null,
+          keepMinutes: typeof msg.keep === 'number' ? Math.max(1, Math.round(msg.keep / 60_000)) : this.state.keepMinutes,
+        });
+        if (this.pushToken) this.sendJson({ t: 'push', token: this.pushToken });
+
+        if (msg.session === 'resumed') {
+          if (wasResuming) {
+            // What we missed follows, event by event (or as a "sync" if it was too much).
+            this.set({ reconnecting: false });
+            break;
+          }
+          if (this.adopt) break; // a "sync" follows with the chat the server kept for us
+          // The person asked for someone new: let the old chat go.
+          this.skipping = true;
+          this.search();
+          break;
+        }
+        // A brand-new session: whatever we were in no longer exists.
+        this.seq = 0;
+        if (wasResuming && this.state.phase === 'chatting') this.expired();
+        else this.search();
         break;
+      }
+      case 'sync': {
+        this.adopt = true;
+        if (msg.state === 'chatting') {
+          const you = typeof msg.you === 'number' ? msg.you : null;
+          const messages: Message[] = (Array.isArray(msg.log) ? msg.log : [])
+            .filter((e: any) => e && typeof e.m === 'string' && typeof e.from === 'number')
+            .map((e: any) =>
+              e.from === you
+                ? { id: this.nextId++, kind: 'me', text: e.m }
+                : { id: this.nextId++, kind: 'them', text: e.m, from: e.from },
+            );
+          this.clearPeerTyping();
+          this.set({
+            phase: 'chatting',
+            messages,
+            members: parseMembers(msg.members),
+            you,
+            queue: null,
+            canReport: true,
+            reconnecting: false,
+          });
+        } else if (msg.state === 'waiting') {
+          const q = msg.queue;
+          this.set({
+            phase: 'searching',
+            messages: [],
+            members: [],
+            queue: q && typeof q.have === 'number' && typeof q.need === 'number' ? { have: q.have, need: q.need } : null,
+            canReport: false,
+            reconnecting: false,
+          });
+        } else if (this.state.phase === 'chatting') {
+          this.expired();
+        } else if (this.state.phase !== 'ended') {
+          this.search();
+        }
+        break;
+      }
       case 'online':
         if (typeof msg.n === 'number') this.set({ online: msg.n });
         break;
       case 'waiting':
+        this.skipping = false;
         this.clearPeerTyping();
         this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false });
         break;
@@ -179,11 +362,7 @@ export class ChatClient {
         }
         break;
       case 'matched': {
-        const members: Member[] = Array.isArray(msg.members)
-          ? msg.members
-              .filter((m: any) => m && typeof m.i === 'number')
-              .map((m: any) => ({ i: m.i, country: typeof m.country === 'string' ? m.country : null, left: false }))
-          : [];
+        const members = parseMembers(msg.members);
         this.clearPeerTyping();
         this.set({
           phase: 'chatting',
@@ -206,10 +385,20 @@ export class ChatClient {
           this.setPeerTyping(msg.from, msg.on === true);
         }
         break;
+      case 'away':
+        if (typeof msg.from === 'number') {
+          const away = msg.on === true;
+          if (away) this.setPeerTyping(msg.from, false);
+          const notified = away && msg.push === true;
+          this.set({ members: this.state.members.map((m) => (m.i === msg.from ? { ...m, away, notified } : m)) });
+        }
+        break;
       case 'left':
         if (typeof msg.from === 'number') {
           this.setPeerTyping(msg.from, false);
-          this.set({ members: this.state.members.map((m) => (m.i === msg.from ? { ...m, left: true } : m)) });
+          this.set({
+            members: this.state.members.map((m) => (m.i === msg.from ? { ...m, left: true, away: false } : m)),
+          });
           this.push({ kind: 'system', code: 'left', from: msg.from });
         }
         break;
@@ -245,6 +434,7 @@ export class ChatClient {
           phase: 'banned',
           messages: [],
           canReport: false,
+          reconnecting: false,
           bannedUntil: typeof msg.until === 'number' ? msg.until : null,
         });
         break;
@@ -285,13 +475,14 @@ export class ChatClient {
   next() {
     if (!this.isOpen()) {
       this.retries = 0;
-      this.connect();
+      this.asleep = false;
+      this.adopt = false;
+      this.connect(false);
       return;
     }
     this.stopTyping(false);
     this.clearPeerTyping();
-    this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false });
-    this.sendJson({ t: 'find', size: this.size });
+    this.search();
   }
 
   /** Report someone from the current (or just-ended) room; `target` is their room number. The server takes us out of the room. */

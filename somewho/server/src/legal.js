@@ -38,6 +38,7 @@ export function legalPage(contactEmail) {
   <li><strong>Messages</strong> : relayés par le serveur entre les deux participants, sans être enregistrés. Les derniers messages d’une conversation sont conservés en mémoire le temps de celle-ci et ne sont enregistrés que si l’un des participants la signale, afin de permettre la modération.</li>
   <li><strong>Pays</strong> : déduit de votre adresse IP et affiché à la personne en face. L’adresse IP elle-même n’est ni affichée ni enregistrée en clair.</li>
   <li><strong>Identifiant d’appareil</strong> : un identifiant aléatoire créé à l’installation, conservé sous forme hachée, qui sert uniquement à appliquer les blocages et les bannissements.</li>
+  <li><strong>Notifications</strong> : si vous les autorisez, l’adresse de notification de votre appareil est gardée en mémoire le temps de votre session. Quand vous quittez l’application en cours de discussion, votre place est gardée quelques minutes et les messages reçus vous sont envoyés en notification par le service d’Apple, texte compris.</li>
   <li>Aucun compte, aucun nom, aucun historique, aucune publicité ciblée.</li>
 </ul>
 

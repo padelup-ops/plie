@@ -5,10 +5,16 @@ import { config } from './config.js';
 import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
 import { legalPage } from './legal.js';
+import { createPusher, messageNotification, readyNotification } from './push.js';
 
-const PROTOCOL_VERSION = 2;
+const PROTOCOL_VERSION = 3;
 const GROUP_SIZES = [2, 3, 4];
 const TRANSCRIPT_SIZE = 40;
+/** Events kept per person so that a returning app can be sent exactly what it missed. */
+const REPLAY_SIZE = 200;
+/** Not worth replaying or notifying: they only describe the present moment. */
+const TRANSIENT = new Set(['typing', 'online', 'queue']);
+const PUSH_TOKEN = /^[0-9a-f]{64,200}$/i;
 const REPORT_REASONS = new Set(['harassment', 'sexual', 'spam', 'minor', 'other']);
 
 const hash = (value) =>
@@ -16,16 +22,153 @@ const hash = (value) =>
 
 const filter = createFilter({ allowLinks: config.allowLinks });
 const moderation = createModeration(config);
+const pusher = createPusher(config.apns);
 
-/** @type {Set<object>} every connected client */
-const clients = new Set();
+/**
+ * A session is one person, identified by their device. It outlives the socket: someone
+ * who leaves the app keeps their place for a while and can come back to the same chat.
+ * `ws` is null while they are away.
+ * @type {Map<string, object>} by device hash
+ */
+const sessions = new Map();
+/** @type {Set<object>} every open socket, whether or not it has said hello */
+const conns = new Set();
 /** @type {Map<number, object[]>} people waiting, by requested group size, oldest first */
 const queues = new Map(GROUP_SIZES.map((size) => [size, []]));
 /** @type {Map<string, number>} open sockets per IP hash */
 const perIp = new Map();
 
+const isOpen = (ws) => ws !== null && ws.readyState === ws.OPEN;
+const raw = (ws, payload) => isOpen(ws) && ws.send(JSON.stringify(payload));
+/** Told about new messages by notification while away. */
+const notified = (client) => pusher.enabled && client.push !== null;
+/** Reachable now, or by notification. */
+const reachable = (client) => client.ws !== null || notified(client);
+
+/**
+ * Deliver an event. Lasting events are numbered and remembered, so they can be replayed
+ * to an app that was away; someone who is away gets a notification instead.
+ */
 function send(client, payload) {
-  if (client.ws.readyState === client.ws.OPEN) client.ws.send(JSON.stringify(payload));
+  if (TRANSIENT.has(payload.t)) return raw(client.ws, payload);
+  const event = { ...payload, n: ++client.seq };
+  client.sent.push(event);
+  if (client.sent.length > REPLAY_SIZE) client.sent.shift();
+  if (isOpen(client.ws)) client.ws.send(JSON.stringify(event));
+  else notify(client, payload);
+}
+
+function notify(client, payload) {
+  if (!notified(client)) return;
+  let notification;
+  if (payload.t === 'msg') {
+    client.unread += 1;
+    if (!client.pushBucket.take()) return;
+    notification = messageNotification({
+      lang: client.lang,
+      from: payload.from,
+      group: (client.room?.size ?? 2) > 2,
+      text: payload.m,
+      badge: client.unread,
+      appName: 'Somewho',
+    });
+  } else if (payload.t === 'matched') {
+    notification = readyNotification({ lang: client.lang, appName: 'Somewho' });
+  } else {
+    return;
+  }
+  const token = client.push;
+  pusher.send(token, notification, { collapseId: payload.t === 'matched' ? 'ready' : undefined }).then((result) => {
+    if (result.gone && client.push === token) client.push = null;
+  });
+}
+
+// ---------------------------------------------------------------- presence
+
+function tellAway(client, on) {
+  client.awayAnnounced = on;
+  if (!client.room) return;
+  const payload = { t: 'away', from: client.idx, on, push: on && notified(client) };
+  for (const other of client.room.members) if (other !== client) send(other, payload);
+}
+
+/** Forget the session entirely. */
+function drop(client) {
+  clearTimeout(client.awayTimer);
+  clearTimeout(client.noticeTimer);
+  if (sessions.get(client.device) === client) sessions.delete(client.device);
+}
+
+/** The grace period ran out: the person loses their place. */
+function expire(client) {
+  leaveRoom(client);
+  unqueue(client);
+  drop(client);
+}
+
+/**
+ * The socket is gone. Someone in a chat or in the queue keeps their place: for a long
+ * while if their app said it was going to the background or can be notified, briefly
+ * otherwise (a network blip).
+ */
+function detach(client, { background = false } = {}) {
+  const conn = client.conn;
+  client.conn = null;
+  client.ws = null;
+  if (conn) {
+    conn.session = null;
+    if (background) conn.ws.close(1000, 'background');
+  }
+  if (client.state === 'idle') return drop(client);
+  const hold = background || client.push ? config.awayMs : config.reconnectMs;
+  client.awayTimer = setTimeout(() => expire(client), hold);
+  if (config.awayNoticeMs < hold) {
+    client.noticeTimer = setTimeout(() => !client.ws && !client.awayAnnounced && tellAway(client, true), config.awayNoticeMs);
+  }
+}
+
+/** Bind a socket to a session, replacing the previous socket if there was one. */
+function attach(client, conn) {
+  const previous = client.conn;
+  if (previous) {
+    previous.session = null;
+    previous.ws.close(4002, 'replaced');
+  }
+  clearTimeout(client.awayTimer);
+  clearTimeout(client.noticeTimer);
+  client.conn = conn;
+  client.ws = conn.ws;
+  client.ip = conn.ip;
+  client.country = conn.country;
+  client.unread = 0;
+  conn.session = client;
+  if (client.awayAnnounced) tellAway(client, false);
+}
+
+/** Everything a freshly opened app needs to show the chat it is still part of. */
+function snapshot(client) {
+  const room = client.room;
+  const queue = queues.get(client.size);
+  return {
+    t: 'sync',
+    n: client.seq,
+    state: client.state,
+    size: client.size,
+    you: room ? client.idx : null,
+    members: room
+      ? room.roster
+          .filter((e) => e.client !== client)
+          .map((e) => ({
+            i: e.idx,
+            country: e.country,
+            left: !room.members.includes(e.client),
+            away: room.members.includes(e.client) && e.client.awayAnnounced,
+            push: notified(e.client),
+          }))
+      : [],
+    log: room ? room.log : [],
+    queue: client.state === 'waiting' && client.size > 2 ? { have: queue.length, need: client.size } : null,
+  };
 }
 
 // ---------------------------------------------------------------- matching
@@ -52,12 +195,14 @@ function recentlyTogether(a, b) {
 
 function compatible(a, b) {
   if (a === b || a.device === b.device) return false;
+  if (!reachable(a) || !reachable(b)) return false;
   if (moderation.isBlocked(a.device, b.device)) return false;
   return !recentlyTogether(a, b) && !recentlyTogether(b, a);
 }
 
 /** A full group around `seed` taken from `queue`, or null if there are not enough compatible people. */
 function formGroup(queue, size, seed) {
+  if (!reachable(seed)) return null;
   const group = [seed];
   for (const other of queue) {
     if (other === seed || !group.every((member) => compatible(member, other))) continue;
@@ -88,11 +233,17 @@ function openRoom(group) {
     client.room = room;
     client.lastRoom = null;
     client.idx = entry.idx;
-    send(client, {
+    // Someone matched while their app is closed has been notified; the others see them as away until they are back.
+    client.awayAnnounced = client.ws === null;
+  }
+  for (const entry of room.roster) {
+    send(entry.client, {
       t: 'matched',
       size,
       you: entry.idx,
-      members: room.roster.filter((e) => e !== entry).map((e) => ({ i: e.idx, country: e.country })),
+      members: room.roster
+        .filter((e) => e !== entry)
+        .map((e) => ({ i: e.idx, country: e.country, away: e.client.awayAnnounced, push: notified(e.client) })),
     });
   }
   announceQueue(size);
@@ -133,6 +284,7 @@ function leaveRoom(client) {
   room.members = room.members.filter((m) => m !== client);
   client.room = null;
   client.state = 'idle';
+  client.awayAnnounced = false;
   client.lastRoom = room; // kept until the next search so a report can still be filed
 
   for (const [device, at] of client.lastPeers) {
@@ -148,6 +300,7 @@ function leaveRoom(client) {
     room.members = [];
     last.room = null;
     last.state = 'idle';
+    last.awayAnnounced = false;
     last.lastRoom = room;
     send(last, { t: 'ended' });
   }
@@ -155,19 +308,73 @@ function leaveRoom(client) {
 
 // ---------------------------------------------------------------- messages
 
-function onHello(client, msg) {
-  if (client.ready) return;
+function onHello(conn, msg) {
+  if (conn.session) return;
   if (typeof msg.device !== 'string' || msg.device.length < 8 || msg.device.length > 128) {
-    return client.ws.close(4000, 'bad hello');
+    return conn.ws.close(4000, 'bad hello');
   }
-  client.device = hash(`d:${msg.device}`);
-  const until = moderation.bannedUntil(client.device, client.ip);
+  const device = hash(`d:${msg.device}`);
+  const until = moderation.bannedUntil(device, conn.ip);
   if (until) {
-    send(client, { t: 'banned', until });
-    return client.ws.close(4003, 'banned');
+    raw(conn.ws, { t: 'banned', until });
+    return conn.ws.close(4003, 'banned');
   }
-  client.ready = true;
-  send(client, { t: 'ready', v: PROTOCOL_VERSION, online: clients.size, country: client.country });
+
+  let client = sessions.get(device);
+  const resumed = Boolean(client);
+  if (!client) {
+    client = {
+      id: crypto.randomBytes(8).toString('hex'),
+      device,
+      conn: null,
+      ws: null,
+      ip: conn.ip,
+      country: conn.country,
+      lang: 'en',
+      state: 'idle',
+      size: 2,
+      room: null,
+      lastRoom: null,
+      idx: 0,
+      lastPeers: new Map(),
+      seq: 0,
+      sent: [],
+      push: null,
+      unread: 0,
+      awayAnnounced: false,
+      awayTimer: null,
+      noticeTimer: null,
+      msgBucket: new Bucket(8, 1.5),
+      typingBucket: new Bucket(6, 2),
+      findBucket: new Bucket(10, 0.5),
+      pushBucket: new Bucket(6, 0.5),
+    };
+    sessions.set(device, client);
+  }
+  if (msg.lang === 'fr' || msg.lang === 'en') client.lang = msg.lang;
+  attach(client, conn);
+  raw(conn.ws, {
+    t: 'ready',
+    v: PROTOCOL_VERSION,
+    online: sessions.size,
+    country: client.country,
+    session: resumed ? 'resumed' : 'new',
+    sid: client.id,
+    // Whether this server can send notifications, and for how long a place is kept.
+    push: pusher.enabled,
+    keep: config.awayMs,
+  });
+  if (!resumed) return;
+
+  // An app that kept its state says where it stopped and gets only what it missed.
+  // One that was closed in the meantime (or missed too much) gets the whole picture.
+  const seq = msg.sid === client.id && Number.isSafeInteger(msg.seq) ? msg.seq : -1;
+  const oldest = client.sent[0]?.n ?? client.seq + 1;
+  if (seq >= 0 && seq <= client.seq && oldest <= seq + 1) {
+    for (const event of client.sent) if (event.n > seq) raw(conn.ws, event);
+  } else {
+    raw(conn.ws, snapshot(client));
+  }
 }
 
 function onFind(client, msg) {
@@ -238,12 +445,38 @@ function onReport(client, msg) {
     const reported = target.client;
     leaveRoom(reported);
     unqueue(reported);
-    send(reported, { t: 'banned', until: Date.now() + config.banMs });
-    reported.ws.close(4003, 'banned');
+    raw(reported.ws, { t: 'banned', until: Date.now() + config.banMs });
+    const conn = reported.conn;
+    if (conn) {
+      conn.session = null;
+      conn.ws.close(4003, 'banned');
+    }
+    drop(reported);
   }
 }
 
-const handlers = { find: onFind, leave: onLeave, msg: onMsg, typing: onTyping, report: onReport };
+/** The app is going to the background: keep the place and switch to notifications. */
+function onBackground(client) {
+  detach(client, { background: true });
+}
+
+/** The app registers (or withdraws) the address Apple uses to notify this device. */
+function onPushToken(client, msg) {
+  if (msg.token === null) client.push = null;
+  else if (typeof msg.token === 'string' && PUSH_TOKEN.test(msg.token)) {
+    if (client.push?.value !== msg.token) client.push = { value: msg.token, sandbox: false };
+  }
+}
+
+const handlers = {
+  find: onFind,
+  leave: onLeave,
+  msg: onMsg,
+  typing: onTyping,
+  report: onReport,
+  bg: onBackground,
+  push: onPushToken,
+};
 
 // ---------------------------------------------------------------- sockets
 
@@ -253,7 +486,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/health' || url.pathname === '/stats') {
     res.setHeader('content-type', 'application/json');
     res.setHeader('cache-control', 'no-store');
-    return res.end(JSON.stringify({ ok: true, online: clients.size }));
+    return res.end(JSON.stringify({ ok: true, online: sessions.size, push: pusher.enabled }));
   }
   if (url.pathname === '/legal') {
     res.setHeader('content-type', 'text/html; charset=utf-8');
@@ -270,35 +503,19 @@ wss.on('connection', (ws, req) => {
   const rawIp = clientIp(req);
   const ip = hash(`i:${rawIp}`);
 
-  if (clients.size >= config.maxConnections || (perIp.get(ip) ?? 0) >= config.maxPerIp) {
+  if (conns.size >= config.maxConnections || (perIp.get(ip) ?? 0) >= config.maxPerIp) {
     ws.send(JSON.stringify({ t: 'full' }));
     return ws.close(4001, 'full');
   }
 
-  const client = {
-    ws,
-    ip,
-    device: '',
-    country: countryFor(req, rawIp),
-    ready: false,
-    alive: true,
-    state: 'idle',
-    size: 2,
-    room: null,
-    lastRoom: null,
-    idx: 0,
-    lastPeers: new Map(),
-    msgBucket: new Bucket(8, 1.5),
-    typingBucket: new Bucket(6, 2),
-    findBucket: new Bucket(10, 0.5),
-  };
-  clients.add(client);
+  const conn = { ws, ip, country: countryFor(req, rawIp), alive: true, session: null };
+  conns.add(conn);
   perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
 
-  // A client that never says hello is dropped.
-  const helloTimer = setTimeout(() => !client.ready && ws.close(4000, 'no hello'), 10_000);
+  // A socket that never says hello is dropped.
+  const helloTimer = setTimeout(() => !conn.session && ws.close(4000, 'no hello'), 10_000);
 
-  ws.on('pong', () => (client.alive = true));
+  ws.on('pong', () => (conn.alive = true));
 
   ws.on('message', (data, isBinary) => {
     if (isBinary) return;
@@ -309,16 +526,16 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (!msg || typeof msg.t !== 'string') return;
-    if (msg.t === 'hello') return onHello(client, msg);
-    if (!client.ready) return;
-    handlers[msg.t]?.(client, msg);
+    if (msg.t === 'hello') return onHello(conn, msg);
+    if (!conn.session) return;
+    handlers[msg.t]?.(conn.session, msg);
   });
 
   ws.on('close', () => {
     clearTimeout(helloTimer);
-    leaveRoom(client);
-    unqueue(client);
-    clients.delete(client);
+    // `session` is already null when the socket was replaced, sent to the background or banned.
+    if (conn.session) detach(conn.session);
+    conns.delete(conn);
     const n = (perIp.get(ip) ?? 1) - 1;
     if (n <= 0) perIp.delete(ip);
     else perIp.set(ip, n);
@@ -333,25 +550,26 @@ let lastOnline = -1;
 const timers = [
   setInterval(sweepQueues, 2_000),
   setInterval(() => {
-    if (clients.size === lastOnline) return;
-    lastOnline = clients.size;
-    for (const c of clients) if (c.ready) send(c, { t: 'online', n: lastOnline });
+    if (sessions.size === lastOnline) return;
+    lastOnline = sessions.size;
+    for (const c of sessions.values()) send(c, { t: 'online', n: lastOnline });
   }, 4_000),
   setInterval(() => {
-    for (const c of clients) {
-      if (!c.alive) {
-        c.ws.terminate();
+    for (const conn of conns) {
+      if (!conn.alive) {
+        conn.ws.terminate();
         continue;
       }
-      c.alive = false;
-      c.ws.ping();
+      conn.alive = false;
+      conn.ws.ping();
     }
-  }, 30_000),
+  }, 20_000),
   setInterval(() => moderation.sweep(), 10 * 60_000),
 ];
 
 server.listen(config.port, () => {
   console.log(`[somewho] listening on :${config.port}`);
+  if (!pusher.enabled) console.warn('[somewho] APNS_KEY is not set: notifications are off.');
   if (!config.hasStableSalt) {
     console.warn('[somewho] HASH_SALT is not set: bans and blocks reset at each restart.');
   }
@@ -359,7 +577,8 @@ server.listen(config.port, () => {
 
 function shutdown() {
   for (const t of timers) clearInterval(t);
-  for (const c of clients) c.ws.close(1001, 'server restarting');
+  for (const conn of conns) conn.ws.close(1001, 'server restarting');
+  pusher.close();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3_000).unref();
 }

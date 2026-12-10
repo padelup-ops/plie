@@ -51,6 +51,15 @@ const fr = {
   sysAlone: 'Tout le monde est parti.',
   sysReported: 'Signalement envoyé. Vous ne serez plus mis en relation.',
   sysLost: 'Connexion perdue.',
+  sysExpired: 'La discussion s’est terminée pendant ton absence.',
+  reconnecting: 'Reconnexion…',
+  awayOne: 'L’inconnu est sorti de l’app · il peut revenir',
+  awayOneNotified: 'L’inconnu est sorti de l’app · prévenu à chaque message',
+  awayMember: (name: string) => `${name} est sorti de l’app`,
+  awayMany: (n: number) => `${n} personnes sont sorties de l’app`,
+  keepChat: 'Tu peux quitter l’app : tu es prévenu à chaque message.',
+  keepSearch: (minutes: number) =>
+    `Tu peux quitter l’app : ta place est gardée ${minutes} min et tu es prévenu dès que la discussion commence.`,
 
   offline: 'Connexion au serveur impossible.',
   full: 'Le serveur est complet pour le moment.',
@@ -126,6 +135,15 @@ const en: typeof fr = {
   sysAlone: 'Everyone has left.',
   sysReported: 'Report sent. You will not be matched again.',
   sysLost: 'Connection lost.',
+  sysExpired: 'The chat ended while you were away.',
+  reconnecting: 'Reconnecting…',
+  awayOne: 'The stranger left the app · they may come back',
+  awayOneNotified: 'The stranger left the app · notified of each message',
+  awayMember: (name) => `${name} left the app`,
+  awayMany: (n) => `${n} people left the app`,
+  keepChat: 'You can leave the app: you are notified of every message.',
+  keepSearch: (minutes) =>
+    `You can leave the app: your place is kept for ${minutes} min and you are notified as soon as the chat starts.`,
 
   offline: 'Could not reach the server.',
   full: 'The server is full right now.',

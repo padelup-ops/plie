@@ -60,6 +60,7 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
       text = group && message.from !== undefined ? t.sysMemberLeft(t.member(message.from)) : t.sysLeft;
     } else if (message.code === 'alone') text = t.sysAlone;
     else if (message.code === 'reported') text = t.sysReported;
+    else if (message.code === 'expired') text = t.sysExpired;
     else text = t.sysLost;
     return <Txt style={styles.system}>{text}</Txt>;
   }
@@ -106,6 +107,13 @@ export function Chat({ device, size, onHome }: { device: string; size: GroupSize
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   const live = phase === 'chatting';
+  /** The chat is open and the link to the server is up: messages can be sent. */
+  const canWrite = live && !state.reconnecting;
+  const away = live ? members.filter((m) => m.away && !m.left) : [];
+  let awayText: string | null = null;
+  if (away.length === 1) {
+    awayText = group ? t.awayMember(t.member(away[0].i)) : away[0].notified ? t.awayOneNotified : t.awayOne;
+  } else if (away.length > 1) awayText = t.awayMany(away.length);
 
   // A refusal from the server is shown for a few seconds above the composer.
   useEffect(() => {
@@ -160,12 +168,13 @@ export function Chat({ device, size, onHome }: { device: string; size: GroupSize
   const actionLabel = live ? (confirmSkip ? t.skipConfirm : t.skip) : t.next;
 
   // Centre-screen status while there is no conversation to show.
-  let hint: { text: string; sub?: string; button?: { label: string; onPress: () => void } } | null = null;
+  let hint: { text: string; sub?: string; note?: string; button?: { label: string; onPress: () => void } } | null = null;
   if (messages.length === 0) {
     if (phase === 'connecting') hint = { text: t.connecting };
     else if (phase === 'searching') {
       hint = { text: size === 2 ? t.searching : t.searchingGroup(size - 1) };
       if (state.queue && state.queue.need > 2) hint.sub = t.queueProgress(state.queue.have, state.queue.need);
+      if (state.canNotify) hint.note = t.keepSearch(state.keepMinutes);
     }
     else if (phase === 'offline') hint = { text: t.offline, button: { label: t.retry, onPress: () => client.next() } };
     else if (phase === 'full') hint = { text: t.full, button: { label: t.retry, onPress: () => client.start() } };
@@ -245,6 +254,11 @@ export function Chat({ device, size, onHome }: { device: string; size: GroupSize
                   {hint.sub}
                 </Txt>
               )}
+              {hint.note && (
+                <Txt style={styles.hintNote} testID="keep">
+                  {hint.note}
+                </Txt>
+              )}
               {hint.button && (
                 <ShadowButton size="md" label={hint.button.label} onPress={hint.button.onPress} testID="hint-action" />
               )}
@@ -257,6 +271,10 @@ export function Chat({ device, size, onHome }: { device: string; size: GroupSize
             <Txt bold numberOfLines={1} style={styles.notice}>
               {NOTICE_TEXT[notice]}
             </Txt>
+          ) : state.reconnecting ? (
+            <Txt bold numberOfLines={1} style={styles.typing} testID="reconnecting">
+              {t.reconnecting}
+            </Txt>
           ) : state.typing.length > 0 ? (
             <>
               <Txt style={styles.typing}>
@@ -264,6 +282,14 @@ export function Chat({ device, size, onHome }: { device: string; size: GroupSize
               </Txt>
               <TypingDots />
             </>
+          ) : awayText ? (
+            <Txt numberOfLines={1} style={styles.typing} testID="away">
+              {awayText}
+            </Txt>
+          ) : live && state.canNotify ? (
+            <Txt numberOfLines={1} style={styles.typing} testID="keep">
+              {t.keepChat}
+            </Txt>
           ) : null}
         </View>
 
@@ -298,7 +324,7 @@ export function Chat({ device, size, onHome }: { device: string; size: GroupSize
                 setFocused(false);
                 client.notifyInput(false);
               }}
-              editable={live}
+              editable={canWrite}
               maxLength={MAX_MESSAGE_LENGTH}
               placeholder={t.placeholder}
               placeholderTextColor={colors.placeholder}
@@ -306,13 +332,13 @@ export function Chat({ device, size, onHome }: { device: string; size: GroupSize
               submitBehavior="submit"
               autoCorrect
               testID="input"
-              style={[styles.input, focused && styles.inputFocused, !live && styles.inputDisabled]}
+              style={[styles.input, focused && styles.inputFocused, !canWrite && styles.inputDisabled]}
             />
             <ShadowButton
               size="sm"
               label={t.send}
               onPress={submit}
-              disabled={!live}
+              disabled={!canWrite}
               style={styles.send}
               testID="send"
             />
@@ -395,6 +421,7 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 24,
   },
+  hintNote: { maxWidth: 300, fontSize: 12, lineHeight: 18, color: colors.inkSoft, textAlign: 'center' },
   hintSub: { marginTop: -6, fontSize: 12.5, color: colors.ink },
   hintText: { maxWidth: 300, fontSize: 14, lineHeight: 21, color: colors.muted, textAlign: 'center' },
 

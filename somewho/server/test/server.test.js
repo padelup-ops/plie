@@ -10,12 +10,32 @@ import WebSocket from 'ws';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 18787;
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'somewho-test-'));
+const pushLog = path.join(dataDir, 'push.jsonl');
 let proc;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Notifications the server would have sent (PUSH_LOG writes them to a file instead). */
+const pushes = () =>
+  fs.existsSync(pushLog) ? fs.readFileSync(pushLog, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse) : [];
+const TOKEN_A = 'a1'.repeat(32);
+const TOKEN_B = 'b2'.repeat(32);
 
 before(async () => {
   proc = spawn('node', ['src/index.js'], {
     cwd: root,
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, MAX_PER_IP: '50', REPORT_BAN_THRESHOLD: '2' },
+    env: {
+      ...process.env,
+      PORT: String(PORT),
+      DATA_DIR: dataDir,
+      MAX_PER_IP: '50',
+      REPORT_BAN_THRESHOLD: '2',
+      // Short delays so the tests do not wait: a dropped connection keeps its place 0.2 s,
+      // an app in the background 1.8 s, and the others are told after 0.3 s.
+      RECONNECT_SECONDS: '0.2',
+      AWAY_MINUTES: '0.03',
+      AWAY_NOTICE_SECONDS: '0.3',
+      PUSH_LOG: pushLog,
+    },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((resolve) => proc.stdout.on('data', (d) => String(d).includes('listening') && resolve()));
@@ -27,18 +47,21 @@ after(() => {
 });
 
 /** A test client that records what it receives and lets a test await a message type. */
-function connect(device) {
+function connect(device, hello = {}) {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
   const inbox = [];
   const waiters = [];
   ws.on('message', (d) => {
     const msg = JSON.parse(String(d));
+    if (typeof msg.n === 'number') c.seq = msg.n;
     const i = waiters.findIndex((w) => w.t === msg.t);
     if (i !== -1) waiters.splice(i, 1)[0].resolve(msg);
     else inbox.push(msg);
   });
   const c = {
     ws,
+    seq: 0,
+    closed: new Promise((resolve) => ws.on('close', resolve)),
     send: (o) => ws.send(JSON.stringify(o)),
     next: (t, ms = 3000) =>
       new Promise((resolve, reject) => {
@@ -55,8 +78,8 @@ function connect(device) {
   };
   return new Promise((resolve) =>
     ws.on('open', async () => {
-      c.send({ t: 'hello', device, v: 1 });
-      await c.next('ready');
+      c.send({ t: 'hello', device, v: 3, ...hello });
+      c.ready = await c.next('ready');
       resolve(c);
     }),
   );
@@ -191,6 +214,131 @@ test('in a group a report names its target and only the reporter leaves', async 
   for (const x of [a, b, bad]) x.close();
 });
 
+test('someone who leaves the app keeps their place, is notified, and gets what they missed on return', async () => {
+  const [a, b] = await matchedPair('device-alpha-9', 'device-bravo-9');
+  assert.equal(b.ready.session, 'new');
+  b.send({ t: 'push', token: TOKEN_B });
+  b.send({ t: 'bg' });
+  await b.closed;
+
+  const before = pushes().length;
+  a.send({ t: 'msg', m: 'tu es la ?' });
+  a.send({ t: 'msg', m: 'reviens' });
+  await a.none('left', 500);
+  assert.deepEqual([(await a.next('away')).from, true], [b.me, true]);
+
+  const sent = pushes().slice(before);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].token.value, TOKEN_B);
+  assert.equal(sent[0].payload.aps.alert.body, 'tu es la ?');
+  assert.deepEqual([sent[0].payload.aps.badge, sent[1].payload.aps.badge], [1, 2]);
+
+  // Back in the app: same session, only the missed events are sent again.
+  const back = await connect('device-bravo-9', { sid: b.ready.sid, seq: b.seq });
+  assert.equal(back.ready.session, 'resumed');
+  assert.equal((await back.next('msg')).m, 'tu es la ?');
+  assert.equal((await back.next('msg')).m, 'reviens');
+  await back.none('matched', 100);
+  assert.equal((await a.next('away')).on, false);
+
+  back.send({ t: 'msg', m: 'me revoila' });
+  assert.equal((await a.next('msg')).m, 'me revoila');
+  // Present again: no notification.
+  const count = pushes().length;
+  a.send({ t: 'msg', m: 'top' });
+  assert.equal((await back.next('msg')).m, 'top');
+  assert.equal(pushes().length, count);
+  back.send({ t: 'leave' });
+  await a.next('ended');
+  a.close();
+  back.close();
+});
+
+test('an app that was closed in the meantime gets the whole chat back', async () => {
+  const [a, b, c] = await matchedGroup('device-alpha-10', 'device-bravo-10', 'device-charlie-10');
+  a.send({ t: 'msg', m: 'un' });
+  await b.next('msg');
+  b.send({ t: 'msg', m: 'deux' });
+  await a.next('msg');
+  b.send({ t: 'bg' });
+  await b.closed;
+  c.send({ t: 'leave' });
+  a.send({ t: 'msg', m: 'trois' });
+
+  const back = await connect('device-bravo-10'); // no sid, no seq: a cold start
+  assert.equal(back.ready.session, 'resumed');
+  const sync = await back.next('sync');
+  assert.deepEqual([sync.state, sync.size, sync.you], ['chatting', 3, b.me]);
+  assert.deepEqual(sync.log.map((e) => [e.from, e.m]), [[a.me, 'un'], [b.me, 'deux'], [a.me, 'trois']]);
+  assert.deepEqual(
+    sync.members.map((m) => [m.i, m.left]).sort(),
+    [[a.me, false], [c.me, true]].sort(),
+  );
+  back.send({ t: 'leave' });
+  for (const x of [a, c, back]) x.close();
+});
+
+test('the place is given up when the person does not come back in time', async () => {
+  const [a, b] = await matchedPair('device-alpha-11', 'device-bravo-11');
+  b.send({ t: 'bg' });
+  await b.closed;
+  assert.equal((await a.next('away')).on, true);
+  assert.equal((await a.next('left', 4000)).from, b.me);
+  await a.next('ended');
+  const back = await connect('device-bravo-11', { sid: b.ready.sid, seq: b.seq });
+  assert.equal(back.ready.session, 'new');
+  await back.none('sync', 150);
+  a.close();
+  back.close();
+});
+
+test('someone waiting with the app closed is matched and notified; without notifications they are skipped', async () => {
+  const quiet = await connect('device-quiet-12');
+  quiet.send({ t: 'find', size: 2 });
+  await quiet.next('waiting');
+  quiet.send({ t: 'bg' });
+  await quiet.closed;
+
+  const x = await connect('device-alpha-12');
+  x.send({ t: 'find', size: 2 });
+  await x.next('waiting');
+  await x.none('matched', 300); // "quiet" cannot be told, so is not picked
+  await sleep(1700); // "quiet" has lost their place by now
+  x.send({ t: 'push', token: TOKEN_A });
+  x.send({ t: 'bg' });
+  await x.closed;
+
+  const before = pushes().length;
+  const y = await connect('device-bravo-12');
+  y.send({ t: 'find', size: 2 });
+  const match = await y.next('matched');
+  assert.deepEqual(match.members.map((m) => m.away), [true]);
+  // The server is another process: give it a moment to write the notification down.
+  for (let i = 0; i < 20 && pushes().length === before; i++) await sleep(25);
+  const sent = pushes().slice(before);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].payload.aps.alert.title, 'Your chat is ready');
+
+  const x3 = await connect('device-alpha-12', { sid: x.ready.sid, seq: x.seq });
+  await x3.next('matched');
+  assert.equal((await y.next('away')).on, false);
+  x3.send({ t: 'leave' });
+  y.close();
+  x3.close();
+});
+
+test('opening the app on a second socket replaces the first one', async () => {
+  const first = await connect('device-alpha-13');
+  first.send({ t: 'find', size: 3 });
+  await first.next('waiting');
+  const second = await connect('device-alpha-13');
+  const code = await first.closed;
+  assert.equal(code, 4002);
+  assert.equal((await second.next('sync')).state, 'waiting');
+  second.send({ t: 'leave' });
+  second.close();
+});
+
 // Kept last among the chat tests: the ban also covers the IP address, which every test client shares.
 test('a report ends the chat, is logged with the transcript, and repeated reports ban', async () => {
   const [a, bad] = await matchedPair('device-alpha-5', 'device-bad-5');
@@ -225,7 +373,7 @@ test('a report ends the chat, is logged with the transcript, and repeated report
   // The banned device is refused on reconnect.
   const again = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
   const first = await new Promise((resolve) => {
-    again.on('open', () => again.send(JSON.stringify({ t: 'hello', device: 'device-bad-5', v: 1 })));
+    again.on('open', () => again.send(JSON.stringify({ t: 'hello', device: 'device-bad-5', v: 3 })));
     again.on('message', (d) => resolve(JSON.parse(String(d))));
   });
   assert.equal(first.t, 'banned');

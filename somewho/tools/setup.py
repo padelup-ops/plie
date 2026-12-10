@@ -41,6 +41,19 @@ for ident, name in [(app_id, "Somewho")]:
         continue
     r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", ident, "" if "data" in r else r)
+    if "data" in r:
+        existing[ident] = r["data"]["id"]
+
+# Les notifications : la capacité doit être sur l'identifiant, sinon le profil de signature ne l'a pas.
+bid = existing.get(app_id)
+if bid:
+    caps = call("GET", f"/v1/bundleIds/{bid}/bundleIdCapabilities").get("data", [])
+    if any(c["attributes"].get("capabilityType") == "PUSH_NOTIFICATIONS" for c in caps):
+        print("ok     notifications : capacité déjà là")
+    else:
+        r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": "PUSH_NOTIFICATIONS"},
+                 "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
+        print("ok     notifications : capacité ajoutée" if "data" in r else "ÉCHEC  notifications : " + json.dumps(r)[:400])
 
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 for a in apps:

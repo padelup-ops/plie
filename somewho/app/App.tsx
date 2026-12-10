@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Chat } from './src/screens/Chat';
 import { Home } from './src/screens/Home';
 import { Onboarding } from './src/screens/Onboarding';
+import { onNotificationOpened } from './src/notifications';
 import { loadBoot, saveRulesAccepted, saveSize, type Boot } from './src/storage';
 import { colors } from './src/theme';
 
@@ -24,6 +25,9 @@ export default function App() {
   }, []);
 
   const goHome = useCallback(() => setRoute('home'), []);
+
+  // Tapping a notification goes straight back to the chat it is about.
+  useEffect(() => onNotificationOpened(() => setRoute('chat')), []);
 
   let screen = null;
   // If the font files fail to load the app still opens, in the system typeface.
