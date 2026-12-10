@@ -1,0 +1,38 @@
+== app
+Executable=/Users/runner/work/_temp/ipa/Payload/Foldpad.app/Foldpad
+[Dict]
+	[Key] application-identifier
+	[Value]
+		[String] QG3HZ6Q7VT.com.padelup.foldpad
+	[Key] beta-reports-active
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.team-identifier
+	[Value]
+		[String] QG3HZ6Q7VT
+	[Key] get-task-allow
+	[Value]
+		[Bool] false
+	[Key] keychain-access-groups
+	[Value]
+		[Array]
+			[String] QG3HZ6Q7VT.com.padelup.foldpad.shared
+== extension
+Executable=/Users/runner/work/_temp/ipa/Payload/Foldpad.app/PlugIns/FoldpadExtension.appex/FoldpadExtension
+[Dict]
+	[Key] application-identifier
+	[Value]
+		[String] QG3HZ6Q7VT.com.padelup.foldpad.extension
+	[Key] beta-reports-active
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.team-identifier
+	[Value]
+		[String] QG3HZ6Q7VT
+	[Key] get-task-allow
+	[Value]
+		[Bool] false
+	[Key] keychain-access-groups
+	[Value]
+		[Array]
+			[String] QG3HZ6Q7VT.com.padelup.foldpad.shared

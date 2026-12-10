@@ -1,0 +1,7 @@
+ok     identifiant déjà là : com.padelup.foldpad
+ok     identifiant déjà là : com.padelup.foldpad.extension
+FICHE  ok 6844929220
+GROUPE Foldpad interne | interne
+       rôles ['ACCOUNT_HOLDER', 'ADMIN'] | toutes les apps True
+ÉCHEC  testeur padelup.app@gmail.com Tester(s) cannot be assigned
+ok     testeur interne déjà là : hfreecsapple@gmail.com
