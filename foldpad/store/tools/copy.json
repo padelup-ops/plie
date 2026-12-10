@@ -2,6 +2,16 @@
  "langs": {
   "en": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "A trackpad",
+      "right in <i>Safari.</i>"
+     ],
+     "sub": "On iPad, the page stays on top and the trackpad takes the lower half, under your thumbs."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -91,6 +101,16 @@
   },
   "fr": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "Un pavé tactile",
+      "dans <i>Safari.</i>"
+     ],
+     "sub": "Sur iPad, la page reste en haut et le pavé tactile prend la moitié du bas, sous vos pouces."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -180,6 +200,16 @@
   },
   "de": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "Ein Trackpad",
+      "direkt in <i>Safari.</i>"
+     ],
+     "sub": "Auf dem iPad bleibt die Seite oben, das Trackpad liegt in der unteren Hälfte, unter deinen Daumen."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -269,6 +299,16 @@
   },
   "es": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "Un trackpad",
+      "dentro de <i>Safari.</i>"
+     ],
+     "sub": "En el iPad, la página se queda arriba y el trackpad ocupa la mitad de abajo, bajo tus pulgares."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -358,6 +398,16 @@
   },
   "it": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "Un trackpad",
+      "dentro <i>Safari.</i>"
+     ],
+     "sub": "Su iPad la pagina resta in alto e il trackpad occupa la metà in basso, sotto i tuoi pollici."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -447,6 +497,16 @@
   },
   "nl": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "Een trackpad",
+      "gewoon in <i>Safari.</i>"
+     ],
+     "sub": "Op de iPad blijft de pagina boven en ligt het trackpad in de onderste helft, onder je duimen."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -536,6 +596,16 @@
   },
   "pt": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "Um trackpad",
+      "dentro do <i>Safari.</i>"
+     ],
+     "sub": "No iPad, a página fica em cima e o trackpad ocupa a metade de baixo, sob os seus polegares."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -625,6 +695,16 @@
   },
   "ja": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "<i>Safari</i> に、",
+      "トラックパッドを。"
+     ],
+     "sub": "iPad では、ページは上に、トラックパッドは下半分の親指の届くところに。"
+    }
+   },
    "shots": [
     {
      "title": [
@@ -716,6 +796,16 @@
   },
   "ko": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "<i>Safari</i> 안에",
+      "트랙패드를."
+     ],
+     "sub": "iPad에서는 페이지가 위에, 트랙패드는 아래쪽 절반 엄지 아래에 있습니다."
+    }
+   },
    "shots": [
     {
      "title": [
@@ -806,6 +896,16 @@
   },
   "zh-Hans": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "<i>Safari</i> 里，",
+      "多了一块触控板"
+     ],
+     "sub": "在 iPad 上，网页留在上方，触控板占据下半部分，就在拇指下方。"
+    }
+   },
    "shots": [
     {
      "title": [
@@ -898,6 +998,16 @@
   },
   "zh-Hant": {
    "tag": "Safari · iPhone Duo",
+   "ipad": {
+    "tag": "Safari · iPad",
+    "first": {
+     "title": [
+      "<i>Safari</i> 裡，",
+      "多了一塊觸控板"
+     ],
+     "sub": "在 iPad 上，網頁留在上方，觸控板佔據下半部，就在拇指下方。"
+    }
+   },
    "shots": [
     {
      "title": [

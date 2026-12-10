@@ -1,0 +1,97 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Foldpad : la scène des captures iPad de l'App Store.
+     Un iPad vu de face, dessiné ici (pas de modèle 3D) : en haut la page de la démonstration du site
+     (site/public/assets/demo.js) et son curseur, en bas le pavé de Foldpad, comme l'extension le pose dans Safari sur
+     iPad. Le titre et la légende ont la mise en page des captures de l'iPhone (les styles de stage.html, glissés
+     par lib.cjs à la place de STAGE). ipad.cjs sert cette page et photographie. -->
+<style>/*FONTS*/</style>
+<style>/*STAGE*/</style>
+<style>
+#device{position:absolute;box-sizing:border-box;border-radius:calc(var(--dw)*.064);padding:calc(var(--dw)*.0045);
+  background:linear-gradient(160deg,#d9dbdf 0%,#9c9fa5 38%,#c9cbd0 62%,#8d9096 100%)}
+#glass{width:100%;height:100%;box-sizing:border-box;border-radius:calc(var(--dw)*.06);background:#050506;padding:calc(var(--dw)*.0245)}
+#scr{display:block;width:100%;height:100%;border-radius:calc(var(--dw)*.036)}
+</style>
+<script type="importmap">{"imports":{"three":"/assets/three.module.js"}}</script></head><body>
+<div id="stage"><div id="device"><div id="glass"><canvas id="scr"></canvas></div></div><div id="copy"><div id="eyebrow"><span id="e1"></span><span id="e2"></span></div><h1 id="title"></h1><div id="btag"></div></div><div id="rule"></div><div id="sub"><p id="s1"></p><span id="s2"></span></div></div><canvas id="hidden"></canvas>
+<script type="module">
+import { createDemo } from '/assets/demo.js';
+const Q = new URLSearchParams(location.search);
+let W = +Q.get('w') || 2048, H = +Q.get('h') || 2732;
+const stage = document.getElementById('stage'), $ = id => document.getElementById(id);
+const sized = () => { stage.style.width = W + 'px'; stage.style.height = H + 'px'; stage.style.setProperty('--w', W + 'px'); stage.style.setProperty('--k', 1); };
+sized();
+// Les polices d'abord (la démonstration dessine son texte dans une toile). En japonais, coréen et chinois, la police
+// Noto de la langue sous le nom des polices du site, comme dans stage.html.
+const LANG = window.LANG || 'en', CJK = { ja: 'JP', ko: 'KR', 'zh-Hans': 'SC', 'zh-Hant': 'TC' }[LANG];
+document.documentElement.lang = LANG; stage.classList.toggle('cjk', !!CJK);
+const SAMPLE = 'Aあ가中' + JSON.stringify(window.PAGE || '') + JSON.stringify(window.HINTS || '');
+if (CJK) {
+  const range = 'U+2E80-2FDF,U+3000-30FF,U+3130-318F,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+AC00-D7AF,U+F900-FAFF,U+FE30-FE4F,U+FF00-FFEF';
+  const face = (family, weight, style, local) => `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};src:${local.map(n => `local("${n}")`).join(',')};unicode-range:${range}}`;
+  const st = document.createElement('style');
+  st.textContent = [
+    face('Instrument Serif', 400, 'normal', [`Noto Serif CJK ${CJK} Medium`, `Noto Serif CJK ${CJK}`, `Noto Sans CJK ${CJK} Medium`, `Noto Sans CJK ${CJK}`]),
+    face('Instrument Serif', 400, 'italic', [`Noto Serif CJK ${CJK} Medium`, `Noto Serif CJK ${CJK}`, `Noto Sans CJK ${CJK} Medium`, `Noto Sans CJK ${CJK}`]),
+    face('Instrument Sans', 400, 'normal', [`Noto Sans CJK ${CJK}`]), face('Instrument Sans', 500, 'normal', [`Noto Sans CJK ${CJK} Medium`, `Noto Sans CJK ${CJK}`]),
+    face('JetBrains Mono', 400, 'normal', [`Noto Sans CJK ${CJK}`]),
+  ].join('\n');
+  document.head.appendChild(st);
+}
+await Promise.all(['400 20px "Instrument Serif"', 'italic 400 20px "Instrument Serif"', '400 20px "Instrument Sans"', '500 20px "Instrument Sans"', '400 20px "JetBrains Mono"'].map(f => document.fonts.load(f, SAMPLE)));
+
+// La démonstration du site, hors champ : on ne lui prend que ses deux moitiés d'écran.
+const demo = createDemo($('hidden'), { page: window.PAGE, hints: window.HINTS, ratio: 1 });
+demo.start();
+
+// L'iPad Pro 13 pouces de face : 215,5 × 281,6 mm, un écran de 2064 × 2752 pixels. Il tient dans `region` (fractions
+// de l'image), centré.
+const view = { region: [0.08, 0.292, 0.92, 0.858] };
+const RATIO = 215.5 / 281.6;
+function place() {
+  const r = view.region, rw = (r[2] - r[0]) * W, rh = (r[3] - r[1]) * H;
+  const dh = Math.min(rh, rw / RATIO), dw = dh * RATIO, d = $('device');
+  d.style.width = dw + 'px'; d.style.height = dh + 'px';
+  d.style.left = (r[0] * W + (rw - dw) / 2) + 'px'; d.style.top = (r[1] * H + (rh - dh) / 2) + 'px';
+  stage.style.setProperty('--dw', dw + 'px');
+  const c = $('scr'), b = c.getBoundingClientRect();
+  if (c.width !== Math.round(b.width) || c.height !== Math.round(b.height)) { c.width = Math.round(b.width); c.height = Math.round(b.height); }
+}
+// L'écran : la barre d'état d'iPadOS, la page jusqu'à la moitié, le pavé dessous. Chaque moitié de la démonstration
+// remplit sa largeur ; ce qui dépasse en bas est coupé (la page continue, le pavé n'a là que ses points).
+function paint() {
+  // k : pixels par point pour la barre d'état, à l'échelle de la page dessinée (un peu plus grande que nature).
+  const c = $('scr'), g = c.getContext('2d'), w = c.width, h = c.height, mid = Math.round(h / 2), k = w / 820;
+  const page = demo.screens.page, pad = demo.screens.pad, bar = Math.round(24 * k);
+  g.fillStyle = '#F3F0E8'; g.fillRect(0, 0, w, mid);
+  g.drawImage(page, 0, bar, w, w * page.height / page.width);
+  g.fillStyle = '#F3F0E8'; g.fillRect(0, 0, w, bar);
+  g.fillStyle = '#15140F'; g.font = `600 ${Math.round(12 * k)}px -apple-system, "Instrument Sans", sans-serif`; g.textBaseline = 'middle';
+  g.fillText('9:41', Math.round(22 * k), bar / 2 + k);
+  // La batterie, pleine.
+  const bw = 22 * k, bh = 10.5 * k, bx = w - 22 * k - bw - 2 * k, by = bar / 2 - bh / 2 + k;
+  g.lineWidth = Math.max(1, k); g.strokeStyle = 'rgba(21,20,15,.45)'; roundRect(g, bx, by, bw, bh, 3 * k); g.stroke();
+  g.fillStyle = '#15140F'; roundRect(g, bx + 2 * k, by + 2 * k, bw - 4 * k, bh - 4 * k, 1.6 * k); g.fill();
+  g.fillStyle = 'rgba(21,20,15,.45)'; roundRect(g, bx + bw + 1 * k, by + bh * 0.32, 1.6 * k, bh * 0.36, 0.8 * k); g.fill();
+  g.save(); g.beginPath(); g.rect(0, mid, w, h - mid); g.clip();
+  g.drawImage(pad, 0, mid, w, w * pad.height / pad.width);
+  g.restore();
+  // Le trait de la barre d'accueil, en bas de l'écran.
+  g.fillStyle = 'rgba(255,255,255,.6)'; roundRect(g, w * 0.4, h - 11 * k, w * 0.2, 4.5 * k, 2.25 * k); g.fill();
+}
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function render() { place(); paint(); }
+function copy(c) {
+  $('e1').textContent = c.eyebrow || ''; $('e2').textContent = c.count || '';
+  $('title').innerHTML = (c.title || []).map(l => '<span class="l">' + l + '</span>').join('');
+  $('s1').textContent = c.sub || ''; $('s2').textContent = c.tag || '';
+  stage.style.setProperty('--size', c.size || '');
+  const t = $('title'); t.style.fontSize = '';
+  const wide = Math.max(...[...t.children].map(l => l.getBoundingClientRect().width)), room = $('copy').getBoundingClientRect().width;
+  if (wide > room) t.style.fontSize = parseFloat(getComputedStyle(t).fontSize) * room / wide * 0.995 + 'px';
+}
+window.stage = { demo, view, render, copy, resize(w, h) { W = w; H = h; sized(); } };
+render(); window.ready = true;
+</script></body></html>
