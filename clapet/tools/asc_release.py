@@ -911,9 +911,10 @@ if os.environ.get("SUBMIT") == "1":
 
 # ---------------------------------------------------------------- envoi à Apple
 if SUBMIT:
-    # Sur une mise à jour d'une app déjà en ligne, la fiche (catégories, âge, confidentialité) est figée et déjà remplie.
+    # Sur une mise à jour d'une app déjà en ligne, la fiche (catégories, âge, confidentialité, droits sur le contenu)
+    # est figée et déjà remplie : un refus d'Apple de la réécrire ne retient pas la version.
     if NEW_VERSION:
-        problems = [x for x in problems if not x.startswith(("catégories", "classification", "confidentialité", "nom "))]
+        problems = [x for x in problems if not x.startswith(("catégories", "classification", "confidentialité", "nom ", "droits sur le contenu"))]
     if problems:
         print("\nPAS ENVOYÉ : il reste des points à régler :", ", ".join(problems))
         sys.exit(1)
