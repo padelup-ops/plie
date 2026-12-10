@@ -187,8 +187,14 @@ if age:
         print("       attributs envoyés :", json.dumps(attrs)[:800])
 
 RIGHTS = os.environ.get("CONTENT_RIGHTS") or "DOES_NOT_USE_THIRD_PARTY_CONTENT"
-step(f"droits sur le contenu ({RIGHTS})", call("PATCH", f"/v1/apps/{app_id}", {"data": {"type": "apps", "id": app_id,
-     "attributes": {"contentRightsDeclaration": RIGHTS}}}))
+# Déjà déclarée à l'identique : on n'y touche pas (Apple répond parfois 500 à une réécriture sur une app refusée).
+current_rights = ((call("GET", f"/v1/apps/{app_id}?fields[apps]=contentRightsDeclaration").get("data") or {})
+                  .get("attributes") or {}).get("contentRightsDeclaration")
+if current_rights == RIGHTS:
+    print(f"ok     droits sur le contenu déjà déclarés ({RIGHTS})")
+else:
+    step(f"droits sur le contenu ({RIGHTS})", call("PATCH", f"/v1/apps/{app_id}", {"data": {"type": "apps", "id": app_id,
+         "attributes": {"contentRightsDeclaration": RIGHTS}}}))
 
 # ---------------------------------------------------------------- disponibilité
 avail = call("GET", f"/v1/apps/{app_id}/appAvailabilityV2")
