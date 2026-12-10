@@ -99,6 +99,8 @@ struct GamePakDSScreen: View {
                 game.render(context: &context, size: size)
             }
         }
+        // The Switch's touch screen: fingers on the picture.
+        .overlay { if game.acceptsTouch && !game.isDS { GamePakTouchLayer(game: game) } }
         .accessibilityLabel("Game Pak screen")
     }
 

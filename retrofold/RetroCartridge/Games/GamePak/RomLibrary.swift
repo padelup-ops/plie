@@ -10,7 +10,7 @@ import Foundation
 import UIKit
 import UniformTypeIdentifiers
 
-struct RomEntry: Codable, Identifiable, Equatable {
+struct RomEntry: Codable, Identifiable, Equatable, Sendable {
     /// The file name in the library folder.
     let id: String
     /// The title from the cartridge header, or the file name.
@@ -30,13 +30,14 @@ struct RomEntry: Codable, Identifiable, Equatable {
         case "md": return .md
         case "pce": return .pce
         case "chd", "pbp", "bin", "iso", "img": return .psx
+        case "nsp", "xci", "nro": return .ns
         default: return .gb
         }
     }
 }
 
 enum PakSystem: String {
-    case gb, gba, nds, nes, snes, sms, gg, md, pce, psx
+    case gb, gba, nds, nes, snes, sms, gg, md, pce, psx, ns
 
     /// The short name shown in the library.
     var badge: String {
@@ -51,6 +52,7 @@ enum PakSystem: String {
         case .md: return "MD"
         case .pce: return "PCE"
         case .psx: return "PS1"
+        case .ns: return "SWITCH"
         }
     }
 
@@ -66,11 +68,12 @@ enum PakSystem: String {
         case .md: return "ClownMDCore"
         case .pce: return "PCEFastCore"
         case .psx: return "PCSXCore"
+        case .ns: return nil
         }
     }
 
     /// Consoles whose games use more than A, B, START and SELECT: on the open Duo they get the full pad.
-    var needsFullPad: Bool { self == .snes || self == .md || self == .psx }
+    var needsFullPad: Bool { self == .snes || self == .md || self == .psx || self == .ns }
 
     /// The picture's usual size before the first frame (the core gives the real one).
     var startSize: CGSize {
@@ -81,6 +84,7 @@ enum PakSystem: String {
         case .gg: return CGSize(width: 160, height: 144)
         case .nes, .snes, .sms, .md, .pce: return CGSize(width: 256, height: 224)
         case .psx: return CGSize(width: 320, height: 240)
+        case .ns: return CGSize(width: 1280, height: 720)
         }
     }
 
@@ -97,6 +101,11 @@ enum PakSystem: String {
         case (.psx, .l2): return "L2"
         case (.psx, .r2): return "R2"
         case (.psx, .select): return "SELECT"
+        case (.ns, .l2): return "ZL"
+        case (.ns, .r2): return "ZR"
+        case (.ns, .start): return "+"
+        case (.ns, .select): return "−"
+        case (.ns, _): return b.defaultLabel
         case (.psx, .start), (.md, .start): return "START"
         case (.md, .y): return "A"
         case (.md, .b): return "B"
@@ -159,10 +168,13 @@ enum RomLibrary {
                                              "sms", "gg", "sg", "md", "gen", "bin", "pce", "chd", "pbp", "iso", "img"]
 
     /// What an import did, for the Game Pak screen.
-    struct Outcome {
+    struct Outcome: Sendable {
         var added: [RomEntry] = []
         var skipped = 0
+        /// Switch system files added (keys, firmware), or why they weren't.
+        var notes: [String] = []
         var message: String? {
+            if added.isEmpty, !notes.isEmpty { return notes.joined(separator: " · ") }
             if added.isEmpty {
                 return String(localized: "NO GAME FOUND IN THESE FILES")
             }
@@ -179,6 +191,14 @@ enum RomLibrary {
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             var isDir: ObjCBool = false
             if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
+                // A Switch firmware dump (a folder of .nca files) goes in whole.
+                if SwitchSystemFiles.isFirmwareFolder(url) {
+                    do {
+                        try SwitchSystemFiles.installFirmware(folder: url)
+                        out.notes.append(String(localized: "SWITCH FIRMWARE ADDED"))
+                    } catch { out.notes.append(error.localizedDescription) }
+                    continue
+                }
                 let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.isRegularFileKey],
                                                            options: [.skipsHiddenFiles])
                 var seen = 0
@@ -195,8 +215,27 @@ enum RomLibrary {
 
     private static func importOne(_ url: URL, into out: inout Outcome) {
         let ext = url.pathExtension.lowercased()
+        // Switch: the keys and firmware from the player's own console, and their games.
+        if SwitchSystemFiles.isKeysFile(url) {
+            do {
+                try SwitchSystemFiles.installKeys(url)
+                out.notes.append(String(localized: "SWITCH KEYS ADDED"))
+            } catch { out.notes.append(error.localizedDescription) }
+            return
+        }
+        if ["nsp", "xci", "nro"].contains(ext) {
+            if let e = try? addSwitchGame(url) { out.added.append(e) } else { out.skipped += 1 }
+            return
+        }
         if ext == "zip" {
             guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { out.skipped += 1; return }
+            if SwitchSystemFiles.isFirmwareZip(data) {
+                do {
+                    try SwitchSystemFiles.installFirmware(zip: data)
+                    out.notes.append(String(localized: "SWITCH FIRMWARE ADDED"))
+                } catch { out.notes.append(error.localizedDescription) }
+                return
+            }
             let games = ZipReader.files(in: data) { romExtensions.contains(($0 as NSString).pathExtension.lowercased()) }
             if games.isEmpty { out.skipped += 1 }
             for (name, bytes) in games {
@@ -280,6 +319,43 @@ enum RomLibrary {
         if let existing = list.first(where: { $0.id == id }) { return existing }
         // A file name usually says more than the 11-16 letters of the header.
         let entry = RomEntry(id: id, title: base.count > 2 ? base : title2, added: Date())
+        list.append(entry)
+        save(list)
+        return entry
+    }
+
+    /// A Switch game (NSP, XCI or homebrew NRO): copied as is (they run to gigabytes, so without reading them
+    /// into memory), checked only by its first bytes, filed under its name and size.
+    static func addSwitchGame(_ url: URL) throws -> RomEntry {
+        guard SwitchMachine.isAvailable else { throw ImportError.notAGame }
+        let ext = url.pathExtension.lowercased()
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard let handle = try? FileHandle(forReadingFrom: url) else { throw ImportError.notAGame }
+        let head = (try? handle.read(upToCount: 0x200)) ?? Data()
+        try? handle.close()
+        func tag(_ o: Int, _ t: String) -> Bool {
+            let b = Array(t.utf8)
+            return head.count >= o + b.count && head[o..<(o + b.count)].elementsEqual(b)
+        }
+        // NSP: a "PFS0" partition. XCI: "HEAD" at 0x100. NRO: "NRO0" at 0x10.
+        let ok = ext == "nsp" ? tag(0, "PFS0") : ext == "xci" ? tag(0x100, "HEAD") : tag(0x10, "NRO0")
+        guard ok, size > 0x200 else { throw ImportError.notAGame }
+        let base = (url.lastPathComponent as NSString).deletingPathExtension
+        let id = "\(stableHash(Data("\(url.lastPathComponent)|\(size)".utf8))).\(ext)"
+        let dest = folder.appendingPathComponent(id)
+        if !FileManager.default.fileExists(atPath: dest.path) {
+            try FileManager.default.copyItem(at: url, to: dest)
+            var target = dest
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? target.setResourceValues(values)
+        }
+        var list = (try? JSONDecoder().decode([RomEntry].self, from: Data(contentsOf: indexURL))) ?? []
+        if let existing = list.first(where: { $0.id == id }) { return existing }
+        // "Title [0100…][v0].nsp": the name without the bracketed ids.
+        let title = base.replacingOccurrences(of: "\\s*\\[[^\\]]*\\]", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        let entry = RomEntry(id: id, title: title.isEmpty ? base : title, added: Date())
         list.append(entry)
         save(list)
         return entry

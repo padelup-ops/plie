@@ -18,6 +18,12 @@ Parts and their own licences:
 | Beetle PCE Fast (PC Engine / TurboGrafx-16), the Mednafen and libretro teams | GPL v2 or later — https://github.com/libretro/beetle-pce-fast-libretro |
 | PCSX ReARMed (PlayStation), the PCSX teams, notaz and libretro contributors | GPL v2 or later — https://github.com/libretro/pcsx_rearmed |
 | libretro.h | MIT |
+| Switch engine (Nintendo Switch, without JIT), from **Texel** by IntraPixel: build tools, patches and AArch64 interpreter (`switch-core/`) | GPL v3 — https://github.com/kestrellab/switch-interp-lab (public copy of Texel's source) |
+| MeloNX (Switch system services and graphics, fork of Ryujinx), pinned at 13700519 | GPL v3 (MeloNX) / MIT (Ryujinx) |
+| Unicorn (fallback CPU interpreter for the Switch engine) | GPL v2 (with LGPL parts) — https://github.com/unicorn-engine/unicorn |
+| FFmpeg (Switch game videos), from ffmpeg-kit | LGPL v3 or later |
+| MoltenVK (Vulkan on Metal, for the Switch engine), Khronos Group | Apache 2.0 |
+| .NET runtime (the Switch engine is compiled ahead of time with NativeAOT) | MIT |
 
 The exact versions are pinned in `tools/fetch_sameboy.sh` and `tools/build_cores.sh`.
 clownmdemu's AGPL v3 is combined with RetroFold's GPL v3 as section 13 of both licences allows; its own terms still
@@ -25,3 +31,7 @@ apply to that core. Snes9x, Genesis Plus GX and PicoDrive are not used: their li
 
 RetroFold ships no games, BIOS or firmware from Nintendo, Sega, NEC or Sony: players load their own game files.
 None of the cores needs a JIT; the PlayStation core runs as an interpreter with its built-in replacement BIOS.
+The Switch engine doesn't need a JIT either: MeloNX is compiled ahead of time and the game's code runs in an
+interpreter, so no code is generated while a game runs. RetroFold's Switch support is based on Texel; it is not made,
+endorsed or supported by Texel's authors and doesn't use Texel's name or logo. Players add their own prod.keys,
+firmware and games, dumped from their own console; RetroFold contains and downloads none of them.

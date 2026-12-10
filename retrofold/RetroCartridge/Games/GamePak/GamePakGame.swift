@@ -104,7 +104,8 @@ final class GamePakGame: PixelGameProtocol {
 
     func reloadLibrary() {
         games = RomLibrary.entries()
-        switchAvailable = SwitchBridge.isInstalled
+        // With the Switch engine built in, Switch games are in the list itself: no separate app.
+        switchAvailable = SwitchBridge.isInstalled && !SwitchMachine.isAvailable
         switchGames = switchAvailable ? SwitchBridge.games : []
         selection = min(selection, rowCount - 1)
         if selection == 0, !games.isEmpty, current == nil { selection = 1 }
@@ -125,6 +126,7 @@ final class GamePakGame: PixelGameProtocol {
         gameState = .paused
         persist()
         audio.pause()
+        machine?.setPaused(true)
         releaseAll()
     }
 
@@ -143,6 +145,7 @@ final class GamePakGame: PixelGameProtocol {
         guard gameState == .paused else { return }
         gameState = .playing
         accumulator = 0
+        machine?.setPaused(false)
         audio.resume()
     }
 
@@ -152,9 +155,14 @@ final class GamePakGame: PixelGameProtocol {
         let m: GamePakMachine?
         switch entry.system {
         case .gb: m = SameBoyMachine(rom: rom)
+        case .ns: m = SwitchMachine(game: rom)
         default: m = RetroCoreMachine(system: entry.system, rom: rom, saveDir: RomLibrary.saveFolder(entry))
         }
         guard let m else {
+            if entry.system == .ns {
+                notice = SwitchMachine.lastError ?? String(localized: "THIS GAME CAN'T BE OPENED")
+                return
+            }
             notice = String(localized: "THIS GAME CAN'T BE OPENED") + (RetroCoreMachine.lastError.map { " (\($0))" } ?? "")
             GamePakLog.write("start failed \(entry.system.rawValue): \(notice ?? "")")
             return
@@ -195,6 +203,13 @@ final class GamePakGame: PixelGameProtocol {
     func update(deltaTime: TimeInterval) {
         pollController()
         guard gameState == .playing, let machine else { return }
+        // A Switch game ends by itself (quit from its menu) or stops on an error: back to the list, saying why.
+        if machine.finished || machine.failure != nil {
+            let why = machine.failure
+            returnToLibrary()
+            notice = why
+            return
+        }
         if let at = pendingSelect, Date() >= at {
             pendingSelect = nil
             tap(.select)
@@ -250,7 +265,8 @@ final class GamePakGame: PixelGameProtocol {
         if gameState != .menu, let image {
             let rect = pictureRect(in: size)
             context.withCGContext { cg in
-                cg.interpolationQuality = .none
+                // Switch pictures are larger than the screen: smoothed. Older consoles: sharp pixels.
+                cg.interpolationQuality = current?.system == .ns ? .medium : .none
                 cg.saveGState()
                 cg.translateBy(x: 0, y: rect.minY * 2 + rect.height)
                 cg.scaleBy(x: 1, y: -1)
@@ -460,7 +476,7 @@ final class GamePakGame: PixelGameProtocol {
         if pad.buttonY.isPressed { held.insert(.x) }
         if pad.buttonX.isPressed { held.insert(.y) }
         // The PlayStation has its own L2 and R2: the triggers. Elsewhere, shoulders and triggers are L and R.
-        let triggersAreL2R2 = current?.system == .psx
+        let triggersAreL2R2 = current?.system == .psx || current?.system == .ns
         if pad.leftShoulder.isPressed || (!triggersAreL2R2 && pad.leftTrigger.isPressed) { held.insert(.l) }
         if pad.rightShoulder.isPressed || (!triggersAreL2R2 && pad.rightTrigger.isPressed) { held.insert(.r) }
         if triggersAreL2R2 && pad.leftTrigger.isPressed { held.insert(.l2) }

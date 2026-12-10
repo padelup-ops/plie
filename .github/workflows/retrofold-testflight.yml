@@ -68,6 +68,9 @@ jobs:
           ls retrofold/Cores
           test -f retrofold/Cores/MGBACore.framework/MGBACore
           test -f retrofold/Cores/MelonDSCore.framework/MelonDSCore
+          # Le moteur Switch sans JIT, MoltenVK et FFmpeg.
+          bash retrofold/tools/fetch_switchcore.sh
+          test -f retrofold/Cores/RFSwitchCore.framework/RFSwitchCore
 
       - name: Vérifier que l'app compile
         run: |

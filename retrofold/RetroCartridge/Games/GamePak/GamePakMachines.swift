@@ -37,6 +37,18 @@ protocol GamePakMachine: AnyObject {
     func state() -> Data?
     func loadState(_ data: Data)
     func close()
+    /// Consoles that run on their own threads (the Switch) stop and go on with the Game Pak's pause.
+    func setPaused(_ paused: Bool)
+    /// Set when the game stopped by itself: why (nil while it runs, or when it ended normally).
+    var failure: String? { get }
+    /// The game ended by itself.
+    var finished: Bool { get }
+}
+
+extension GamePakMachine {
+    func setPaused(_ paused: Bool) {}
+    var failure: String? { nil }
+    var finished: Bool { false }
 }
 
 private func rgbxImage(_ px: UnsafePointer<UInt32>, width: Int, height: Int) -> CGImage? {

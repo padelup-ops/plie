@@ -34,6 +34,7 @@ jobs:
           mkdir -p retrofold/Cores
           git archive FETCH_HEAD sim | tar -x -C "$RUNNER_TEMP"
           cp -R "$RUNNER_TEMP"/sim/*.framework retrofold/Cores/
+          bash retrofold/tools/fetch_switchcore.sh sim
           ls retrofold/Cores
       - name: Jeux de test
         env:

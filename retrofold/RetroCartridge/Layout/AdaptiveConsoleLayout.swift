@@ -75,12 +75,16 @@ public struct AdaptiveConsoleLayout: View {
             let pak = appState.activeGame as? GamePakGame
             switch result {
             case .success(let urls):
-                let outcome = RomLibrary.importAll(urls)
-                pak?.notice = outcome.message
-                if let first = outcome.added.first {
-                    NotificationCenter.default.post(name: RomLibrary.imported, object: outcome.added.count == 1 ? first.id : nil)
-                } else {
-                    pak?.reloadLibrary()
+                // Off the main thread: a Switch game or firmware runs to gigabytes.
+                pak?.notice = String(localized: "ADDING…")
+                Task { @MainActor in
+                    let outcome = await Task.detached(priority: .userInitiated) { RomLibrary.importAll(urls) }.value
+                    pak?.notice = outcome.message
+                    if let first = outcome.added.first {
+                        NotificationCenter.default.post(name: RomLibrary.imported, object: outcome.added.count == 1 ? first.id : nil)
+                    } else {
+                        pak?.reloadLibrary()
+                    }
                 }
             case .failure(let error):
                 pak?.notice = error.localizedDescription
