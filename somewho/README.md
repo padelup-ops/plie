@@ -55,8 +55,8 @@ cd app && npm run typecheck
 ## Publier
 
 - **Nom de l'app** : `app/app.json` (`name`) et `app/src/brand.ts`.
-- **Identifiant** : `app.somewho.chat` dans `app/app.json`, à remplacer par le vôtre.
-- **Builds** : `npx eas-cli build --profile preview --platform ios` (compte Apple Developer requis).
+- **Identifiant** : `com.padelup.somewho` dans `app/app.json`.
+- **TestFlight** : le workflow `.github/workflows/somewho-testflight.yml` compile l'app sur un Mac de GitHub. Sur `main`, il la signe et l'envoie sur TestFlight dès que la fiche `com.padelup.somewho` existe sur App Store Connect ; sur une branche `claude/**`, il vérifie seulement qu'elle compile.
 - **Web** : `EXPO_PUBLIC_SERVER_URL=https://… npm run build:web`, puis publier `app/dist/`.
 
 Avant une mise en ligne publique : faire relire la page `/legal`, renseigner `CONTACT_EMAIL`, brancher `REPORT_WEBHOOK_URL` pour traiter les signalements sous 24 h (exigence d'Apple), et placer `DATA_DIR` sur un volume persistant.

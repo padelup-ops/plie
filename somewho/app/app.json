@@ -9,13 +9,13 @@
     "backgroundColor": "#fdf6e6",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.somewho.chat",
+      "bundleIdentifier": "com.padelup.somewho",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "app.somewho.chat",
+      "package": "com.padelup.somewho",
       "adaptiveIcon": {
         "backgroundColor": "#f6c445",
         "foregroundImage": "./assets/android-icon-foreground.png",
