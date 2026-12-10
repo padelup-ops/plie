@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Logo } from '../components/Logo';
+import { Rise } from '../components/Rise';
 import { RulesList } from '../components/RulesList';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
@@ -8,15 +9,52 @@ import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
 import { LEGAL_URL } from '../config';
 import { t } from '../i18n';
+import { Globe } from '../globe/Globe';
 import { colors, MAX_WIDTH } from '../theme';
 
-/** First launch: the rules, and the confirmation that the person is an adult. */
+/** The very first screen: the globe comes alive, then the words, then the way in. */
+function Welcome({ onNext }: { onNext: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const globe = Math.round(Math.max(170, Math.min(width - 110, height * 0.36, 330)));
+  return (
+    <Screen>
+      <View style={styles.welcome}>
+        <Rise style={styles.brand}>
+          <Logo size={30} />
+          <Txt bold style={styles.brandName}>
+            {APP_NAME}
+          </Txt>
+        </Rise>
+        <View style={styles.stage}>
+          <Globe size={globe} />
+        </View>
+        <View style={styles.words}>
+          <Rise delay={1.15}>
+            <Txt bold style={styles.welcomeTitle} testID="welcome-title">
+              {t.welcomeTitle}
+            </Txt>
+          </Rise>
+          <Rise delay={1.4}>
+            <Txt style={styles.welcomeText}>{t.welcomeText}</Txt>
+          </Rise>
+          <Rise delay={1.75} style={styles.welcomeCta}>
+            <ShadowButton label={t.welcomeCta} onPress={onNext} testID="welcome-next" />
+          </Rise>
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+/** First launch: a welcome, then the rules and the confirmation that the person is an adult. */
 export function Onboarding({ onAccept }: { onAccept: () => void }) {
+  const [step, setStep] = useState<'welcome' | 'rules'>('welcome');
   const [checked, setChecked] = useState(false);
+  if (step === 'welcome') return <Welcome onNext={() => setStep('rules')} />;
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.inner}>
+        <Rise style={styles.inner}>
           <View style={styles.brand}>
             <Logo size={34} />
             <Txt bold style={styles.brandName}>
@@ -52,13 +90,28 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
             </Txt>
           </Pressable>
           <ShadowButton label={t.continue} onPress={onAccept} disabled={!checked} testID="continue" />
-        </View>
+        </Rise>
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  welcome: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MAX_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: 26,
+    paddingTop: 18,
+    paddingBottom: 22,
+  },
+  stage: { flex: 1, minHeight: 230, alignItems: 'center', justifyContent: 'center' },
+  words: { alignItems: 'center' },
+  welcomeTitle: { fontSize: 40, lineHeight: 42, letterSpacing: -1.6, textAlign: 'center' },
+  welcomeText: { maxWidth: 340, marginTop: 14, fontSize: 15, lineHeight: 24, textAlign: 'center', color: colors.muted },
+  welcomeCta: { alignSelf: 'stretch', maxWidth: 340, width: '100%', marginTop: 26, marginHorizontal: 'auto' },
+
   scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 22, paddingVertical: 28 },
   inner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 26 },

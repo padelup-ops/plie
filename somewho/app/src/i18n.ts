@@ -6,6 +6,9 @@ const fr = {
   tagline: 'Parle à un inconnu.',
   pitch:
     'Un appui et tu discutes par écrit avec des personnes au hasard, partout dans le monde. Sans nom, sans compte, sans historique.',
+  welcomeTitle: 'Parle au\nmonde entier.',
+  welcomeText: 'Des inconnus de tous les pays, à un message de toi. Sans nom, sans compte, sans historique.',
+  welcomeCta: 'Commencer',
   start: 'Lancer une discussion',
   sizeLabel: 'Vous serez combien ?',
   sizeHint: (n: number) => (n === 2 ? 'Toi et une autre personne' : `Toi et ${n - 1} autres personnes`),
@@ -90,6 +93,9 @@ const en: typeof fr = {
   tagline: 'Meet a stranger.',
   pitch:
     'One tap and you are chatting in writing with random people from all over the world. No name, no account, no history.',
+  welcomeTitle: 'Talk to the\nwhole world.',
+  welcomeText: 'Strangers from every country, one message away. No name, no account, no history.',
+  welcomeCta: 'Get started',
   start: 'Start a chat',
   sizeLabel: 'How many of you?',
   sizeHint: (n) => (n === 2 ? 'You and one other person' : `You and ${n - 1} other people`),
