@@ -1,0 +1,1 @@
+iphone : runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPhone-11-Pro-Max

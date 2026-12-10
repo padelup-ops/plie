@@ -1,0 +1,24 @@
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-01-menu-0-8-n1-foot.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-02-tuto-0-8-n1-foot.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-03-ready-0-8-n1-foot.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-04-play-0-6-n1-foot.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-05-play-0-19-n1-foot.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-06-aim-0-8-n1-foot.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-07-play-2-30-n1-foot.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 27E11697-A256-479F-90A7-7555505D1027 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-08-over-0-40-n1-foot.png
