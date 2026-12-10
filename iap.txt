@@ -1,0 +1,26 @@
+APP_ID 6844929220
+
+== com.padelup.foldpad.pro
+ok     achat déjà créé, état APPROVED
+ÉCHEC  textes fr-FR -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes fr-CA -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes en-US -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes en-GB -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes en-AU -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes en-CA -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes de-DE -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes es-ES -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes es-MX -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes it -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes nl-NL -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes pt-BR -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes ja -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes ko -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes zh-Hans -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ÉCHEC  textes zh-Hant -> HTTP 409 ENTITY_ERROR.ATTRIBUTE.INVALID.UNMODIFIABLE: Cannot edit InAppPurchaseLocalization when it is in ACTIVE state
+ok     prix 4.99 € (base France)
+ok     disponibilité (175 pays)
+ok     capture déjà envoyée
+achat com.padelup.foldpad.pro | Foldpad Pro | état APPROVED
+
+PROBLÈMES : textes fr-FR, textes fr-CA, textes en-US, textes en-GB, textes en-AU, textes en-CA, textes de-DE, textes es-ES, textes es-MX, textes it, textes nl-NL, textes pt-BR, textes ja, textes ko, textes zh-Hans, textes zh-Hant

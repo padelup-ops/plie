@@ -1,0 +1,102 @@
+APP 6844929220 Foldpad: Trackpad for Safari
+ok     catégories UTILITIES / PRODUCTIVITY
+ok     prix 0 € (base France)
+ok     classification par âge (aucun contenu sensible)
+ok     droits sur le contenu (DOES_NOT_USE_THIRD_PARTY_CONTENT)
+ok     disponibilité déjà définie
+ok     version 1.0.2 déjà créée (PREPARE_FOR_SUBMISSION)
+VERSION 1.0.2 PREPARE_FOR_SUBMISSION
+ok     copyright « 2026 PadelUp » et sortie dès l'accord d'Apple
+ok     coordonnées et notes pour la vérification
+       https://foldpad.netlify.app/fr/ -> 200
+       https://foldpad.netlify.app/en/ -> 200
+       https://foldpad.netlify.app/fr/privacy.html -> 200
+       https://foldpad.netlify.app/en/privacy.html -> 200
+ok     confidentialité en-GB
+ok     confidentialité zh-Hant
+ok     confidentialité en-US
+ok     confidentialité zh-Hans
+ok     confidentialité es-MX
+ok     confidentialité nl-NL
+ok     confidentialité de-DE
+ok     confidentialité it
+ok     confidentialité pt-BR
+ok     confidentialité es-ES
+ok     confidentialité en-CA
+ok     confidentialité fr-FR
+ok     confidentialité en-AU
+ok     confidentialité fr-CA
+ok     confidentialité ja
+ok     confidentialité ko
+ok     assistance it
+ok     assistance es-ES
+ok     assistance es-MX
+ok     assistance fr-FR
+ok     assistance fr-CA
+ok     assistance en-AU
+ok     assistance zh-Hant
+ok     assistance nl-NL
+ok     assistance zh-Hans
+ok     assistance en-US
+ok     assistance de-DE
+ok     assistance ko
+ok     assistance en-GB
+ok     assistance en-CA
+ok     assistance pt-BR
+ok     assistance ja
+ok     5 capture(s) it (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) it (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) it (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) es-ES (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) es-ES (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) es-ES (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) es-MX (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) es-MX (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) es-MX (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) fr-FR (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) fr-FR (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) fr-FR (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) fr-CA (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) fr-CA (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) fr-CA (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) en-AU (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) en-AU (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) en-AU (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) zh-Hant (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) zh-Hant (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) zh-Hant (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) nl-NL (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) nl-NL (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) nl-NL (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) zh-Hans (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) zh-Hans (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) zh-Hans (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) en-US (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) en-US (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) en-US (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) de-DE (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) de-DE (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) de-DE (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) ko (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) ko (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) ko (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) en-GB (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) en-GB (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) en-GB (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) en-CA (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) en-CA (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) en-CA (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) pt-BR (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) pt-BR (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) pt-BR (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     5 capture(s) ja (APP_IPHONE_67) déjà à jour
+ok     5 capture(s) ja (APP_IPHONE_DUO) déjà à jour
+ok     5 capture(s) ja (APP_IPAD_PRO_3GEN_129) déjà à jour
+ok     build 18 choisi pour la version 1.0
+ok     captures traitées par Apple
+ok     version ajoutée à la demande
+       achat com.padelup.foldpad.pro APPROVED
+ok     ENVOI À LA VÉRIFICATION D'APPLE
+état de la version : WAITING_FOR_REVIEW
+
+PRÊT
