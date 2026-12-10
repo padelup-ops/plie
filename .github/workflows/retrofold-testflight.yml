@@ -101,6 +101,19 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" 2>&1 | tee ../archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" ../archive.log
 
+      # L'archive n'est pas signée : sans signature, l'export perdrait les droits du moteur Switch (RetroFold.entitlements).
+      # Signature ad hoc, de l'intérieur vers l'extérieur ; l'export re-signe ensuite pour l'App Store en gardant ces droits.
+      - name: Poser les droits du moteur Switch sur l'archive
+        run: |
+          set -euo pipefail
+          APP=$(ls -d "$RUNNER_TEMP"/RetroFold.xcarchive/Products/Applications/*.app | head -1)
+          for F in "$APP"/Frameworks/*.framework "$APP"/Frameworks/*.dylib; do
+            [ -e "$F" ] && codesign -f -s - --timestamp=none "$F"
+          done
+          codesign -f -s - --timestamp=none --entitlements retrofold/RetroCartridge/RetroFold.entitlements "$APP"
+          codesign -d --entitlements - "$APP" 2>&1 | tee entitlements-archive.txt
+          grep -q increased-memory-limit entitlements-archive.txt
+
       - name: Signer pour l'App Store (sans envoyer)
         run: |
           set -o pipefail
@@ -126,6 +139,11 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee export-local.log
           grep -q "EXPORT SUCCEEDED" export-local.log
+          # Les droits du moteur Switch sont-ils dans l'app signée pour l'App Store ?
+          IPA=$(ls "$RUNNER_TEMP"/local/*.ipa | head -1)
+          mkdir -p "$RUNNER_TEMP/ipa" && unzip -q -o "$IPA" -d "$RUNNER_TEMP/ipa"
+          codesign -d --entitlements - "$RUNNER_TEMP"/ipa/Payload/*.app 2>&1 | tee entitlements-export.txt
+          grep -q increased-memory-limit entitlements-export.txt || echo "::warning::Droit increased-memory-limit absent de l'app exportée"
 
       - name: Envoyer sur App Store Connect (TestFlight)
         if: steps.asc.outputs.record == 'true'
@@ -169,7 +187,7 @@ jobs:
           git init -q -b ci-retrofold-logs
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for f in fiche.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
+          for f in fiche.txt entitlements-archive.txt entitlements-export.txt; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" .; done
           for f in build.log archive.log export-local.log export.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A6 -E "error:" "$GITHUB_WORKSPACE/$f" | head -1500 > "erreurs-${f%.log}.txt" || true

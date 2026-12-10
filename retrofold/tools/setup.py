@@ -41,6 +41,20 @@ for ident, name in [(app_id, "RetroFold")]:
         continue
     r = call("POST", "/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
     print("ok     identifiant créé :" if "data" in r else "ÉCHEC  identifiant :", ident, "" if "data" in r else r)
+    if "data" in r:
+        existing[ident] = r["data"]["id"]
+
+# Les capacités du moteur Switch (RetroFold.entitlements) : plus de mémoire et un espace d'adresses étendu.
+if app_id in existing:
+    bid = existing[app_id]
+    have = {c["attributes"].get("capabilityType") for c in call("GET", f"/v1/bundleIds/{bid}/bundleIdCapabilities").get("data", [])}
+    for cap in ("INCREASED_MEMORY_LIMIT", "EXTENDED_VIRTUAL_ADDRESSING"):
+        if cap in have:
+            print("ok     capacité déjà là :", cap)
+            continue
+        r = call("POST", "/v1/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": cap},
+                                                               "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
+        print("ok     capacité ajoutée :" if "data" in r else "ÉCHEC  capacité :", cap, "" if "data" in r else r)
 
 apps = call("GET", "/v1/apps?limit=200").get("data", [])
 for a in apps:
