@@ -17,11 +17,11 @@ import { ShadowButton } from '../components/ShadowButton';
 import { TypingDots } from '../components/TypingDots';
 import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
-import type { Message, NoticeCode } from '../chat/client';
+import type { GroupSize, Member, Message, NoticeCode } from '../chat/client';
 import { useChat } from '../chat/useChat';
 import { MAX_MESSAGE_LENGTH } from '../config';
-import { formatCount, formatDateTime, placeLabel, t } from '../i18n';
-import { colors, fonts } from '../theme';
+import { flagOf, formatCount, formatDateTime, placeLabel, t } from '../i18n';
+import { colors, fonts, tintOf } from '../theme';
 
 const MAX_CHAT_WIDTH = 760;
 const NOTICE_TEXT: Record<NoticeCode, string> = {
@@ -29,7 +29,6 @@ const NOTICE_TEXT: Record<NoticeCode, string> = {
   link: t.noticeLink,
   filtered: t.noticeFiltered,
 };
-const SYSTEM_TEXT = { left: t.sysLeft, reported: t.sysReported, lost: t.sysLost };
 
 function useKeyboardVisible() {
   const [visible, setVisible] = useState(false);
@@ -45,15 +44,43 @@ function useKeyboardVisible() {
   return visible;
 }
 
-function Bubble({ message }: { message: Message }) {
+type BubbleProps = {
+  message: Message;
+  /** More than one other person: bubbles are tinted and signed so people can be told apart. */
+  group: boolean;
+  members: Member[];
+  /** False when the previous bubble is from the same person: the signature is not repeated. */
+  showAuthor: boolean;
+};
+
+function Bubble({ message, group, members, showAuthor }: BubbleProps) {
   if (message.kind === 'system') {
-    return <Txt style={styles.system}>{SYSTEM_TEXT[message.code]}</Txt>;
+    let text: string;
+    if (message.code === 'left') {
+      text = group && message.from !== undefined ? t.sysMemberLeft(t.member(message.from)) : t.sysLeft;
+    } else if (message.code === 'alone') text = t.sysAlone;
+    else if (message.code === 'reported') text = t.sysReported;
+    else text = t.sysLost;
+    return <Txt style={styles.system}>{text}</Txt>;
   }
   const mine = message.kind === 'me';
   const failed = mine && message.failed;
+  const author = !mine && group ? message.from : null;
   return (
     <View style={[styles.bubbleWrap, mine ? styles.right : styles.left]}>
-      <View style={[styles.bubble, mine ? styles.bubbleMe : styles.bubbleThem, failed && styles.bubbleFailed]}>
+      {author !== null && showAuthor && (
+        <Txt bold style={styles.author}>
+          {t.member(author)} {flagOf(members.find((m) => m.i === author)?.country ?? null)}
+        </Txt>
+      )}
+      <View
+        style={[
+          styles.bubble,
+          mine ? styles.bubbleMe : styles.bubbleThem,
+          author !== null && { backgroundColor: tintOf(author), borderColor: 'transparent' },
+          failed && styles.bubbleFailed,
+        ]}
+      >
         <Txt selectable style={styles.bubbleText}>
           {message.text}
         </Txt>
@@ -63,9 +90,10 @@ function Bubble({ message }: { message: Message }) {
   );
 }
 
-export function Chat({ device, onHome }: { device: string; onHome: () => void }) {
-  const { client, state } = useChat(device);
-  const { phase, messages } = state;
+export function Chat({ device, size, onHome }: { device: string; size: GroupSize; onHome: () => void }) {
+  const { client, state } = useChat(device, size);
+  const { phase, messages, members } = state;
+  const group = members.length > 1;
   const insets = useSafeAreaInsets();
   const keyboardVisible = useKeyboardVisible();
 
@@ -132,10 +160,13 @@ export function Chat({ device, onHome }: { device: string; onHome: () => void })
   const actionLabel = live ? (confirmSkip ? t.skipConfirm : t.skip) : t.next;
 
   // Centre-screen status while there is no conversation to show.
-  let hint: { text: string; button?: { label: string; onPress: () => void } } | null = null;
+  let hint: { text: string; sub?: string; button?: { label: string; onPress: () => void } } | null = null;
   if (messages.length === 0) {
     if (phase === 'connecting') hint = { text: t.connecting };
-    else if (phase === 'searching') hint = { text: t.searching };
+    else if (phase === 'searching') {
+      hint = { text: size === 2 ? t.searching : t.searchingGroup(size - 1) };
+      if (state.queue && state.queue.need > 2) hint.sub = t.queueProgress(state.queue.have, state.queue.need);
+    }
     else if (phase === 'offline') hint = { text: t.offline, button: { label: t.retry, onPress: () => client.next() } };
     else if (phase === 'full') hint = { text: t.full, button: { label: t.retry, onPress: () => client.start() } };
     else if (phase === 'banned') {
@@ -183,7 +214,10 @@ export function Chat({ device, onHome }: { device: string; onHome: () => void })
         <View style={styles.bar}>
           {(live || phase === 'ended') && (
             <Txt bold numberOfLines={1} style={styles.peer} testID="peer">
-              {t.connectedTo(placeLabel(state.peerCountry))}
+              {group
+                ? t.groupOf(members.length + 1, members.map((m) => flagOf(m.country)).join(' ')) +
+                  (state.you !== null ? ` · ${t.youAre(t.member(state.you))}` : '')
+                : t.connectedTo(placeLabel(members[0]?.country ?? null))}
             </Txt>
           )}
         </View>
@@ -193,7 +227,11 @@ export function Chat({ device, onHome }: { device: string; onHome: () => void })
             ref={listRef}
             data={messages}
             keyExtractor={(m) => String(m.id)}
-            renderItem={({ item }) => <Bubble message={item} />}
+            renderItem={({ item, index }) => {
+              const before = messages[index - 1];
+              const sameAuthor = item.kind === 'them' && before?.kind === 'them' && before.from === item.from;
+              return <Bubble message={item} group={group} members={members} showAuthor={!sameAuthor} />;
+            }}
             style={styles.list}
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
@@ -202,6 +240,11 @@ export function Chat({ device, onHome }: { device: string; onHome: () => void })
           {hint && (
             <View style={styles.hint} pointerEvents="box-none">
               <Txt style={styles.hintText}>{hint.text}</Txt>
+              {hint.sub && (
+                <Txt bold style={styles.hintSub} testID="queue">
+                  {hint.sub}
+                </Txt>
+              )}
               {hint.button && (
                 <ShadowButton size="md" label={hint.button.label} onPress={hint.button.onPress} testID="hint-action" />
               )}
@@ -214,9 +257,11 @@ export function Chat({ device, onHome }: { device: string; onHome: () => void })
             <Txt bold numberOfLines={1} style={styles.notice}>
               {NOTICE_TEXT[notice]}
             </Txt>
-          ) : state.peerTyping ? (
+          ) : state.typing.length > 0 ? (
             <>
-              <Txt style={styles.typing}>{t.typing}</Txt>
+              <Txt style={styles.typing}>
+                {!group ? t.typing : state.typing.length === 1 ? t.typingOne(t.member(state.typing[0])) : t.typingMany}
+              </Txt>
               <TypingDots />
             </>
           ) : null}
@@ -278,9 +323,10 @@ export function Chat({ device, onHome }: { device: string; onHome: () => void })
       <ReportSheet
         visible={reportOpen}
         onCancel={() => setReportOpen(false)}
-        onSubmit={(reason) => {
+        targets={members.map((m) => ({ i: m.i, label: `${t.member(m.i)} ${flagOf(m.country)}` }))}
+        onSubmit={(reason, target) => {
           setReportOpen(false);
-          client.report(reason);
+          client.report(reason, target);
         }}
       />
     </Screen>
@@ -337,6 +383,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 4,
   },
   bubbleFailed: { opacity: 0.5 },
+  author: { marginBottom: 3, marginLeft: 4, fontSize: 11.5, color: colors.muted },
   bubbleText: { fontSize: 14.5, lineHeight: 21 },
   failed: { marginTop: 3, fontSize: 11, color: colors.danger },
   system: { alignSelf: 'center', marginTop: 6, fontSize: 12, color: colors.muted, textAlign: 'center' },
@@ -348,6 +395,7 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 24,
   },
+  hintSub: { marginTop: -6, fontSize: 12.5, color: colors.ink },
   hintText: { maxWidth: 300, fontSize: 14, lineHeight: 21, color: colors.muted, textAlign: 'center' },
 
   status: { ...centered, height: 20, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },

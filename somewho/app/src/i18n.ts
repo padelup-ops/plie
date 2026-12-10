@@ -5,8 +5,10 @@ import { COUNTRY_NAMES } from './countries';
 const fr = {
   tagline: 'Parle à un inconnu.',
   pitch:
-    'Un appui et tu discutes par écrit avec une personne au hasard, quelque part dans le monde. Sans nom, sans compte, sans historique.',
+    'Un appui et tu discutes par écrit avec des personnes au hasard, partout dans le monde. Sans nom, sans compte, sans historique.',
   start: 'Lancer une discussion',
+  sizeLabel: 'Vous serez combien ?',
+  sizeHint: (n: number) => (n === 2 ? 'Toi et une autre personne' : `Toi et ${n - 1} autres personnes`),
   online: (n: string) => `${n} en ligne`,
   rulesLink: 'Règles et confidentialité',
   footer: 'Sois sympa avec la personne en face.',
@@ -26,9 +28,16 @@ const fr = {
 
   connecting: 'Connexion…',
   searching: 'Recherche de quelqu’un…',
+  searchingGroup: (others: number) => `Recherche de ${others} autres personnes…`,
+  queueProgress: (have: number, need: number) => `${have} sur ${need} dans la salle d’attente`,
   connectedTo: (place: string) => `Connecté à un inconnu · ${place}`,
+  groupOf: (n: number, flags: string) => `Groupe de ${n} · ${flags}`,
+  youAre: (name: string) => `tu es ${name}`,
   unknownPlace: '🏳️ Quelque part',
+  member: (i: number) => `Inconnu ${i}`,
   typing: 'L’inconnu écrit',
+  typingOne: (name: string) => `${name} écrit`,
+  typingMany: 'Plusieurs personnes écrivent',
   placeholder: 'Écris quelque chose…',
   send: 'Envoyer',
   skip: 'Passer',
@@ -38,6 +47,8 @@ const fr = {
   notSent: 'Non envoyé',
 
   sysLeft: 'L’inconnu a quitté la discussion.',
+  sysMemberLeft: (name: string) => `${name} a quitté la discussion.`,
+  sysAlone: 'Tout le monde est parti.',
   sysReported: 'Signalement envoyé. Vous ne serez plus mis en relation.',
   sysLost: 'Connexion perdue.',
 
@@ -52,7 +63,9 @@ const fr = {
   noticeFiltered: 'Ce message n’a pas été envoyé : il enfreint les règles.',
 
   reportTitle: 'Signaler cette personne',
-  reportText: 'La discussion s’arrête et vous ne serez plus mis en relation. Les derniers messages sont transmis à la modération.',
+  reportTitleGroup: 'Signaler quelqu’un',
+  reportWho: 'Qui ?',
+  reportText: 'Tu quittes la discussion et vous ne serez plus mis en relation. Les derniers messages sont transmis à la modération.',
   reasons: {
     harassment: 'Harcèlement ou propos haineux',
     sexual: 'Contenu sexuel non sollicité',
@@ -67,8 +80,10 @@ const fr = {
 const en: typeof fr = {
   tagline: 'Meet a stranger.',
   pitch:
-    'One tap and you are chatting in writing with a random person somewhere in the world. No name, no account, no history.',
+    'One tap and you are chatting in writing with random people from all over the world. No name, no account, no history.',
   start: 'Start a chat',
+  sizeLabel: 'How many of you?',
+  sizeHint: (n) => (n === 2 ? 'You and one other person' : `You and ${n - 1} other people`),
   online: (n) => `${n} online`,
   rulesLink: 'Rules and privacy',
   footer: 'Be kind to the person on the other side.',
@@ -88,9 +103,16 @@ const en: typeof fr = {
 
   connecting: 'Connecting…',
   searching: 'Looking for a stranger…',
+  searchingGroup: (others) => `Looking for ${others} other people…`,
+  queueProgress: (have, need) => `${have} of ${need} in the waiting room`,
   connectedTo: (place) => `Connected to a stranger · ${place}`,
+  groupOf: (n, flags) => `Group of ${n} · ${flags}`,
+  youAre: (name) => `you are ${name}`,
   unknownPlace: '🏳️ Somewhere',
+  member: (i) => `Stranger ${i}`,
   typing: 'Stranger is typing',
+  typingOne: (name) => `${name} is typing`,
+  typingMany: 'Several people are typing',
   placeholder: 'Write something…',
   send: 'Send',
   skip: 'Skip',
@@ -100,6 +122,8 @@ const en: typeof fr = {
   notSent: 'Not sent',
 
   sysLeft: 'The stranger left the chat.',
+  sysMemberLeft: (name) => `${name} left the chat.`,
+  sysAlone: 'Everyone has left.',
   sysReported: 'Report sent. You will not be matched again.',
   sysLost: 'Connection lost.',
 
@@ -114,7 +138,9 @@ const en: typeof fr = {
   noticeFiltered: 'This message was not sent: it breaks the rules.',
 
   reportTitle: 'Report this person',
-  reportText: 'The chat ends and you will not be matched again. The last messages are sent to moderation.',
+  reportTitleGroup: 'Report someone',
+  reportWho: 'Who?',
+  reportText: 'You leave the chat and you will not be matched again. The last messages are sent to moderation.',
   reasons: {
     harassment: 'Harassment or hate speech',
     sexual: 'Unsolicited sexual content',
@@ -145,9 +171,14 @@ export function formatDateTime(ts: number): string {
   return `${month} ${d.getDate()}, ${time}`;
 }
 
+/** The flag emoji for a country code, or a white flag when it is unknown. */
+export function flagOf(code: string | null): string {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return '🏳️';
+  return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
+
 /** "🇫🇷 France" for a country code, or a neutral label when it is unknown. */
 export function placeLabel(code: string | null): string {
   if (!code || !/^[A-Z]{2}$/.test(code)) return t.unknownPlace;
-  const flag = String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-  return `${flag} ${COUNTRY_NAMES[lang][code] ?? code}`;
+  return `${flagOf(code)} ${COUNTRY_NAMES[lang][code] ?? code}`;
 }

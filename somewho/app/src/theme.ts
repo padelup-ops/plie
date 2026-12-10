@@ -12,6 +12,10 @@ export const colors = {
   danger: '#9f2d20',
 };
 
+/** Bubble tints that tell people apart in a group chat, by room number. */
+export const memberTints = ['#fbdde4', '#dcefd9', '#d9e8f6', '#e8ddf4'];
+export const tintOf = (i: number) => memberTints[(i - 1) % memberTints.length];
+
 export const fonts = {
   medium: 'Satoshi-Medium',
   bold: 'Satoshi-Bold',

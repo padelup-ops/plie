@@ -62,15 +62,21 @@ function connect(device) {
   );
 }
 
-async function matchedPair(nameA, nameB) {
-  const a = await connect(nameA);
-  const b = await connect(nameB);
-  a.send({ t: 'find' });
-  await a.next('waiting');
-  b.send({ t: 'find' });
-  await Promise.all([a.next('matched'), b.next('matched')]);
-  return [a, b];
+/** Connect the named devices and put them in one room of that size. */
+async function matchedGroup(...names) {
+  const size = names.length;
+  const group = [];
+  for (const name of names) group.push(await connect(name));
+  for (const c of group) {
+    c.send({ t: 'find', size });
+    if (c !== group.at(-1)) await c.next('waiting');
+  }
+  const matches = await Promise.all(group.map((c) => c.next('matched')));
+  group.forEach((c, i) => (c.me = matches[i].you));
+  return group;
 }
+
+const matchedPair = (a, b) => matchedGroup(a, b);
 
 test('two people are matched and can talk', async () => {
   const [a, b] = await matchedPair('device-alpha-1', 'device-bravo-1');
@@ -81,7 +87,8 @@ test('two people are matched and can talk', async () => {
   b.send({ t: 'msg', m: 'salut' });
   assert.equal((await a.next('msg')).m, 'salut');
   a.close();
-  assert.equal((await b.next('ended')).why, 'left');
+  assert.equal((await b.next('left')).from, a.me);
+  await b.next('ended');
   b.close();
 });
 
@@ -121,6 +128,70 @@ test('message flooding is rate limited', async () => {
   b.close();
 });
 
+test('a group of three talks together and carries on when one person leaves', async () => {
+  const [a, b, c] = await matchedGroup('device-alpha-6', 'device-bravo-6', 'device-charlie-6');
+  assert.deepEqual(new Set([a.me, b.me, c.me]), new Set([1, 2, 3]));
+
+  a.send({ t: 'msg', m: 'bonjour a tous' });
+  for (const other of [b, c]) {
+    const got = await other.next('msg');
+    assert.deepEqual([got.m, got.from], ['bonjour a tous', a.me]);
+  }
+  await a.none('msg', 150);
+
+  b.send({ t: 'typing', on: true });
+  assert.equal((await c.next('typing')).from, b.me);
+
+  // One person leaves: the two others stay together.
+  a.send({ t: 'leave' });
+  assert.equal((await b.next('left')).from, a.me);
+  assert.equal((await c.next('left')).from, a.me);
+  await b.none('ended', 150);
+  c.send({ t: 'msg', m: 'encore la' });
+  assert.equal((await b.next('msg')).m, 'encore la');
+
+  // The second departure leaves the last person alone: the room ends.
+  b.close();
+  await c.next('left');
+  await c.next('ended');
+  a.close();
+  c.close();
+});
+
+test('people asking for different group sizes are not mixed, and the queue reports progress', async () => {
+  const two = await connect('device-alpha-7');
+  const three = await connect('device-bravo-7');
+  two.send({ t: 'find', size: 2 });
+  three.send({ t: 'find', size: 3 });
+  assert.deepEqual((await three.next('queue')).need, 3);
+  await two.none('matched');
+  await three.none('matched', 100);
+
+  const second = await connect('device-charlie-7');
+  second.send({ t: 'find', size: 3 });
+  const progress = await second.next('queue');
+  assert.deepEqual([progress.have, progress.need], [2, 3]);
+  await three.none('matched', 200);
+  for (const x of [two, three, second]) x.close();
+});
+
+test('in a group a report names its target and only the reporter leaves', async () => {
+  const [a, b, bad] = await matchedGroup('device-alpha-8', 'device-bravo-8', 'device-bad-8');
+  bad.send({ t: 'msg', m: 'insulte' });
+  await a.next('msg');
+  a.send({ t: 'report', reason: 'harassment' }); // no target: ignored in a group
+  await a.none('reported', 200);
+  a.send({ t: 'report', reason: 'harassment', target: bad.me });
+  await a.next('reported');
+  assert.equal((await b.next('left')).from, a.me);
+  await b.none('ended', 150);
+
+  const log = fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(log.at(-1).transcript, [{ from: 'reported', m: 'insulte' }]);
+  for (const x of [a, b, bad]) x.close();
+});
+
+// Kept last among the chat tests: the ban also covers the IP address, which every test client shares.
 test('a report ends the chat, is logged with the transcript, and repeated reports ban', async () => {
   const [a, bad] = await matchedPair('device-alpha-5', 'device-bad-5');
   bad.send({ t: 'msg', m: 'message deplace' });
@@ -128,11 +199,11 @@ test('a report ends the chat, is logged with the transcript, and repeated report
   a.send({ t: 'report', reason: 'harassment' });
   await a.next('reported');
   await bad.next('ended');
+  await a.none('ended', 100);
 
   const log = fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
-  assert.equal(log.length, 1);
-  assert.equal(log[0].reason, 'harassment');
-  assert.deepEqual(log[0].transcript, [{ from: 'reported', m: 'message deplace' }]);
+  assert.equal(log.at(-1).reason, 'harassment');
+  assert.deepEqual(log.at(-1).transcript, [{ from: 'reported', m: 'message deplace' }]);
 
   // The pair is never matched again.
   a.send({ t: 'find' });

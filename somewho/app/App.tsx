@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Chat } from './src/screens/Chat';
 import { Home } from './src/screens/Home';
 import { Onboarding } from './src/screens/Onboarding';
-import { loadBoot, saveRulesAccepted, type Boot } from './src/storage';
+import { loadBoot, saveRulesAccepted, saveSize, type Boot } from './src/storage';
 import { colors } from './src/theme';
 
 type Route = 'home' | 'chat';
@@ -38,9 +38,18 @@ export default function App() {
         />
       );
     } else if (route === 'chat') {
-      screen = <Chat device={boot.device} onHome={goHome} />;
+      screen = <Chat device={boot.device} size={boot.size} onHome={goHome} />;
     } else {
-      screen = <Home onStart={() => setRoute('chat')} />;
+      screen = (
+        <Home
+          size={boot.size}
+          onSizeChange={(size) => {
+            saveSize(size);
+            setBoot({ ...boot, size });
+          }}
+          onStart={() => setRoute('chat')}
+        />
+      );
     }
   }
 

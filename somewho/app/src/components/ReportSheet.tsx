@@ -8,15 +8,29 @@ import { Txt } from './Txt';
 
 const REASONS = Object.keys(t.reasons) as ReportReason[];
 
-type Props = { visible: boolean; onCancel: () => void; onSubmit: (reason: ReportReason) => void };
+type Props = {
+  visible: boolean;
+  /** People who can be reported, by room number. With a single one, the sheet does not ask who. */
+  targets: { i: number; label: string }[];
+  onCancel: () => void;
+  onSubmit: (reason: ReportReason, target: number) => void;
+};
 
 /** Bottom sheet asking why the person is being reported. */
-export function ReportSheet({ visible, onCancel, onSubmit }: Props) {
+export function ReportSheet({ visible, targets, onCancel, onSubmit }: Props) {
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState<ReportReason | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
 
-  const close = () => {
+  const group = targets.length > 1;
+  const target = group ? picked : (targets[0]?.i ?? null);
+
+  const reset = () => {
     setReason(null);
+    setPicked(null);
+  };
+  const close = () => {
+    reset();
     onCancel();
   };
 
@@ -26,9 +40,36 @@ export function ReportSheet({ visible, onCancel, onSubmit }: Props) {
       <View style={styles.anchor} pointerEvents="box-none">
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 6 }]}>
           <Txt bold style={styles.title}>
-            {t.reportTitle}
+            {group ? t.reportTitleGroup : t.reportTitle}
           </Txt>
           <Txt style={styles.text}>{t.reportText}</Txt>
+
+          {group && (
+            <View style={styles.who}>
+              <Txt bold style={styles.whoLabel}>
+                {t.reportWho}
+              </Txt>
+              <View style={styles.chips} accessibilityRole="radiogroup">
+                {targets.map(({ i, label }) => {
+                  const selected = picked === i;
+                  return (
+                    <Pressable
+                      key={i}
+                      onPress={() => setPicked(i)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      testID={`target-${i}`}
+                      style={[styles.chip, selected && styles.chipOn]}
+                    >
+                      <Txt bold style={styles.chipText}>
+                        {label}
+                      </Txt>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
 
           <View style={styles.list} accessibilityRole="radiogroup">
             {REASONS.map((key, i) => {
@@ -60,12 +101,12 @@ export function ReportSheet({ visible, onCancel, onSubmit }: Props) {
             <ShadowButton
               label={t.reportConfirm}
               size="md"
-              disabled={!reason}
+              disabled={!reason || target === null}
               testID="report-submit"
               onPress={() => {
-                if (!reason) return;
-                setReason(null);
-                onSubmit(reason);
+                if (!reason || target === null) return;
+                reset();
+                onSubmit(reason, target);
               }}
             />
           </View>
@@ -92,6 +133,19 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 19, letterSpacing: -0.4 },
   text: { marginTop: 6, fontSize: 13, lineHeight: 19, color: colors.muted },
+  who: { marginTop: 16, gap: 8 },
+  whoLabel: { fontSize: 13 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+  },
+  chipOn: { borderColor: colors.ink, backgroundColor: colors.yellow },
+  chipText: { fontSize: 13 },
   list: {
     marginTop: 16,
     borderWidth: 1.5,

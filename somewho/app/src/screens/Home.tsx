@@ -3,8 +3,10 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Logo } from '../components/Logo';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
+import { SizePicker } from '../components/SizePicker';
 import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
+import type { GroupSize } from '../chat/client';
 import { HTTP_URL, LEGAL_URL } from '../config';
 import { formatCount, t } from '../i18n';
 import { colors, MAX_WIDTH } from '../theme';
@@ -29,7 +31,9 @@ function useOnlineCount() {
   return online;
 }
 
-export function Home({ onStart }: { onStart: () => void }) {
+type Props = { size: GroupSize; onSizeChange: (size: GroupSize) => void; onStart: () => void };
+
+export function Home({ size, onSizeChange, onStart }: Props) {
   const online = useOnlineCount();
   return (
     <Screen>
@@ -43,6 +47,7 @@ export function Home({ onStart }: { onStart: () => void }) {
             {t.tagline}
           </Txt>
           <Txt style={styles.pitch}>{t.pitch}</Txt>
+          <SizePicker value={size} onChange={onSizeChange} />
           <ShadowButton label={t.start} onPress={onStart} style={styles.cta} testID="start" />
           <View style={styles.onlineRow}>
             {online !== null && online > 0 && (
@@ -74,7 +79,7 @@ const styles = StyleSheet.create({
   brand: { marginTop: 14, marginBottom: 24, fontSize: 15, letterSpacing: -0.2 },
   title: { fontSize: 38, lineHeight: 41, letterSpacing: -1.4, textAlign: 'center', marginBottom: 20 },
   pitch: { maxWidth: 400, fontSize: 15, lineHeight: 25, textAlign: 'center', color: colors.muted },
-  cta: { alignSelf: 'stretch', maxWidth: 320, width: '100%', marginTop: 36, marginHorizontal: 'auto' },
+  cta: { alignSelf: 'stretch', maxWidth: 320, width: '100%', marginTop: 26, marginHorizontal: 'auto' },
   onlineRow: { height: 20, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 7 },
   onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4f9d57' },
   online: { fontSize: 12.5, color: colors.muted, fontVariant: ['tabular-nums'] },
