@@ -39,6 +39,12 @@ def check():
     s = session()
     edit = call(s.post(f"{API}/edits"), "Ouverture d'une modification")
     print("Accès à", PACKAGE, ": oui (modification", edit["id"] + ")")
+    for l in call(s.get(f"{API}/edits/{edit['id']}/listings"), "Lecture de la fiche").get("listings", []):
+        print("Fiche", l["language"], ":", json.dumps({k: l.get(k) for k in ("title", "shortDescription", "fullDescription")},
+                                                      ensure_ascii=False))
+        for kind in ("icon", "featureGraphic", "phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots"):
+            imgs = s.get(f"{API}/edits/{edit['id']}/listings/{l['language']}/{kind}").json().get("images", [])
+            print("  ", kind, len(imgs), [i.get("sha256", "")[:12] for i in imgs])
     tracks = call(s.get(f"{API}/edits/{edit['id']}/tracks"), "Lecture des canaux")
     for t in tracks.get("tracks", []):
         print("Canal", t["track"], ":", [(r.get("status"), r.get("versionCodes")) for r in t.get("releases", [])])

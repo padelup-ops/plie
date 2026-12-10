@@ -20,6 +20,8 @@ adb shell settings put global animator_duration_scale 0
 adb shell input keyevent 82 || true
 # Le bandeau « Affichage en plein écran » du système couvrirait les captures.
 adb shell settings put secure immersive_mode_confirmations confirmed || true
+# L'émulateur, lent en rendu logiciel, fait « ne pas répondre » son propre lanceur : la boîte couvrirait les captures.
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r "$APK"
 adb shell pm grant com.padelup.foldholo android.permission.CAMERA || true
@@ -83,8 +85,7 @@ adb exec-out screencap -p > "$OUT/jupiter-pendant-apparition.png"
 
 # Images de la fiche Google Play : sans le texte de diagnostic, en anglais puis en français.
 mkdir -p "$OUT/fiche"
-[ "${BOOK:-0}" = 1 ] && LANGS="fr-FR" || LANGS="en-US fr-FR"
-for lang in $LANGS; do
+for lang in en-US fr-FR; do
   adb shell cmd locale set-app-locales com.padelup.foldholo --locales "$lang" || true
   for d in earth planet trex jupiter diplodocus mars; do
     adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit $d --ez summon true --ez festive false --ez clean true
