@@ -123,6 +123,8 @@ final class Shop: ObservableObject {
 struct ProView: View {
     @EnvironmentObject private var shop: Shop
     @Environment(\.dismiss) private var dismiss
+    /// Vrai si l'appareil n'a pas d'écran pliable : on le dit avant tout achat, Fold Holo n'y affiche pas de scène.
+    var unsupported = false
 
     private var buyTitle: String {
         if let price = shop.pro?.displayPrice { return TF("Débloquer · %@", "Unlock · %@", price) }
@@ -147,6 +149,10 @@ struct ProView: View {
                                        "The hologram, the Moon, Saturn, Jupiter, Mars, the dinosaurs and every other object"))
                     line("square.and.arrow.down", T("Importez vos propres modèles 3D (fichiers USDZ)", "Import your own 3D models (USDZ files)"))
                     line("infinity", T("Payé une fois, valable pour toujours", "Pay once, keep it forever"))
+                    if unsupported {
+                        line("exclamationmark.triangle", T("Cet appareil n'a pas d'écran pliable : Fold Holo n'y affiche pas la scène. L'achat sert sur un iPhone Duo avec le même compte.",
+                                                           "This device has no folding screen: Fold Holo cannot show its scene here. The purchase is for an iPhone Duo signed in with the same account."))
+                    }
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)

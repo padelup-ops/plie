@@ -94,7 +94,7 @@ struct RootView: View {
             case .guide:
                 NavigationStack { GuideView(done: { sheet = nil }) }
             case .pro:
-                ProView()
+                ProView(unsupported: gate == .noHinge)
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: ModelLoader.types) { result in
@@ -128,7 +128,7 @@ struct RootView: View {
             } else if plan.gate == .noHinge || plan.gate == .closed {
                 // Pas un iPhone Duo, ou l'écran extérieur : il n'y a rien d'autre à dire.
                 Color.black
-                GateView(gate: plan.gate)
+                GateView(gate: plan.gate, pro: { sheet = .pro })
                     .placed(in: plan.notice)
             } else if !settings.tuning.welcomed {
                 // Le premier lancement, sur l'écran intérieur, plié ou non.
@@ -137,7 +137,7 @@ struct RootView: View {
                     .placed(in: plan.gate == .none ? plan.controls : plan.notice)
             } else if plan.gate != .none {
                 Color.black
-                GateView(gate: plan.gate)
+                GateView(gate: plan.gate, pro: { sheet = .pro })
                     .placed(in: plan.notice)
             } else {
                 Color.clear
@@ -429,6 +429,8 @@ struct RootView: View {
 /// Ce qui remplace la scène tant que l'appareil n'est pas plié en équerre : le logo, et quoi faire.
 private struct GateView: View {
     let gate: FoldGate
+    /// Ouvre la carte Fold Holo Pro : l'achat et sa restauration restent accessibles quand la scène ne l'est pas.
+    let pro: () -> Void
 
     private var title: String {
         switch gate {
@@ -468,12 +470,21 @@ private struct GateView: View {
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
+            Button(action: pro) {
+                Label("Fold Holo Pro", systemImage: "sparkles")
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 10)
+                    .background(Color.white.opacity(0.12), in: Capsule())
+            }
+            .padding(.top, 8)
+            .accessibilityIdentifier("gate.pro")
         }
         .foregroundStyle(.white)
         .padding(24)
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 
