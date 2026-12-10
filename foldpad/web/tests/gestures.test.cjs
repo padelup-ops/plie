@@ -46,7 +46,9 @@ const TICK = process.env.TICK === '1';
   const check = (name, ok, extra = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${name} ${extra}`); };
 
   // The pad's own tests first: a chosen text field would bring the keyboard over the pad (tested further down).
-  await page.evaluate(() => { window.__foldpad.prefs.set({ ownKeyboard: false }); window.__foldpad.enable(); });
+  check('scrolling: 0.6× the fingers by default', await page.evaluate(() => window.__foldpad.prefs.get().scrollRate === 0.6));
+  // The measures below compare the page with the fingers: one to one.
+  await page.evaluate(() => { window.__foldpad.prefs.set({ ownKeyboard: false, scrollRate: 1 }); window.__foldpad.enable(); });
   await sleep(400);
   const panel = await page.evaluate(() => { const p = window.__dpShadow.getElementById('trackpad') || window.__dpShadow.getElementById('panel'); const r = p.getBoundingClientRect(); return { top: r.top, left: r.left, w: r.width, h: r.height }; });
   check('panel visible in bottom area', panel.top > 300 && panel.h > 150, JSON.stringify(panel));
@@ -95,6 +97,8 @@ const TICK = process.env.TICK === '1';
   await tap();
   const count = await page.evaluate(() => document.querySelector('#btn-count').textContent);
   check('tap = exactly one click', count.trim() === '1', `count=${count}`);
+  // Safari rings every element a script focuses: a clicked button must not be focused (no ring on it, page after page).
+  check('a clicked button is not focused (no focus ring)', await page.evaluate(() => !document.querySelector('#btn').matches(':focus') && !document.querySelector(':focus-visible')));
   if (TICK) {
     check('tick: a tap flips the switch once', (await flips()) === 1, `flips=${await flips()}`);
     const y0 = await page.evaluate(() => scrollY);
@@ -136,6 +140,9 @@ const TICK = process.env.TICK === '1';
   await tap();
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
   check('tap focuses input', focused === 'txt', `active=${focused}`);
+  // Then a click on a button leaves the field, as a real click would, without focusing the button.
+  await ensureVisible('#btn'); r = await rectOf('#btn'); await moveCursorTo(r.x, r.y); await tap();
+  check('a click on a button leaves the text field, the button is not focused', await page.evaluate(() => document.activeElement === document.body));
 
   // Range drag (double tap + hold + move)
   await ensureVisible('#rng');
@@ -740,9 +747,10 @@ const TICK = process.env.TICK === '1';
   await sleep(400);
   {
     const hintText = () => page.evaluate(() => window.__dpShadow.getElementById('gesture-hint').textContent);
-    await page.evaluate(() => window.__foldpad.prefs.set({ scrollSpeed: 2.5, ownKeyboard: true }));
+    await page.evaluate(() => window.__foldpad.prefs.set({ scrollRate: 2.5, ownKeyboard: true }));
     const p = await page.evaluate(() => window.__foldpad.prefs.get());
-    check('free: the Pro settings keep their usual values', p.scrollSpeed === 1 && p.ownKeyboard === false, JSON.stringify(p));
+    check('free: the Pro settings keep their usual values', p.ownKeyboard === false, JSON.stringify(p));
+    check('free: the scrolling speed is free', p.scrollRate === 2.5, JSON.stringify(p));
 
     await resetTaps(); await ensureVisible('#rng'); r = await rectOf('#rng');
     await moveCursorTo(r.l + r.w * 0.1, r.y); await resetTaps();
@@ -780,8 +788,8 @@ const TICK = process.env.TICK === '1';
     // Bought: what was chosen applies at once.
     await page.evaluate(() => { document.activeElement.blur(); window.__foldpadForcePro = true; window.__foldpad.refreshPro(); });
     const p2 = await page.evaluate(() => window.__foldpad.prefs.get());
-    check('Pro: the chosen settings apply at once', p2.scrollSpeed === 2.5 && p2.ownKeyboard === true, JSON.stringify(p2));
-    await page.evaluate(() => { window.__foldpad.prefs.set({ scrollSpeed: 1, ownKeyboard: false }); localStorage.removeItem('foldpad:prefs'); window.__foldpad.disable(); });
+    check('Pro: the chosen settings apply at once', p2.scrollRate === 2.5 && p2.ownKeyboard === true, JSON.stringify(p2));
+    await page.evaluate(() => { window.__foldpad.prefs.set({ scrollRate: 1, ownKeyboard: false }); localStorage.removeItem('foldpad:prefs'); window.__foldpad.disable(); });
   }
 
   if (TICK) check('tick: no tap is ever cancelled (Safari would not flip the switch)', (await page.evaluate(() => window.__cancelled.length)) === 0, await page.evaluate(() => window.__cancelled.slice(0, 8).join(',')));

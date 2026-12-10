@@ -235,7 +235,7 @@ struct Copy {
     static let en = Copy(
         lead: "Half-fold your phone like a small laptop: the web page stays on top, and the lower half becomes a trackpad with a real cursor.",
         enableTitle: "Turn on the extension",
-        steps: ["Open Settings › Apps › Safari › Extensions.", "Tap Foldpad and turn it on.", "Choose Allow for All Websites."],
+        steps: ["Open Settings › Apps › Safari › Extensions.", "Tap Foldpad and turn it on.", "Choose Allow for All Websites.", "Then in Settings › Apps › Safari › Advanced › Feature Flags, turn on Device Posture API and Viewport Segments API: the trackpad then opens by itself when you fold, at the exact size of the lower screen."],
         settings: "Open Settings",
         useTitle: "Use it",
         use: "In Safari, tap the Extensions button, then Foldpad, then show the trackpad. A round Foldpad button is also drawn on the page.",
@@ -249,7 +249,7 @@ struct Copy {
     static let fr = Copy(
         lead: "Pliez le téléphone à moitié, comme un petit ordinateur : la page web reste en haut, et la moitié du bas devient un pavé tactile avec un vrai curseur.",
         enableTitle: "Activer l’extension",
-        steps: ["Ouvrez Réglages › Apps › Safari › Extensions.", "Touchez Foldpad et activez l’extension.", "Choisissez Autoriser pour Tous les sites web."],
+        steps: ["Ouvrez Réglages › Apps › Safari › Extensions.", "Touchez Foldpad et activez l’extension.", "Choisissez Autoriser pour Tous les sites web.", "Puis, dans Réglages › Apps › Safari › Avancé › Feature Flags, activez Device Posture API et Viewport Segments API : le pavé s’ouvre alors tout seul au pliage, à la taille exacte de l’écran du bas."],
         settings: "Ouvrir Réglages",
         useTitle: "Utiliser",
         use: "Dans Safari, touchez le bouton Extensions, puis Foldpad, puis affichez le pavé. Un bouton rond Foldpad est aussi dessiné sur la page.",
@@ -264,7 +264,7 @@ struct Copy {
     static let de = Copy(
         lead: "Klappe das Telefon halb zu wie einen kleinen Laptop: Die Webseite bleibt oben, die untere Hälfte wird zum Trackpad mit einem echten Zeiger.",
         enableTitle: "Erweiterung einschalten",
-        steps: ["Öffne Einstellungen › Apps › Safari › Erweiterungen.", "Tippe auf Foldpad und schalte die Erweiterung ein.", "Wähle Erlauben für Alle Websites."],
+        steps: ["Öffne Einstellungen › Apps › Safari › Erweiterungen.", "Tippe auf Foldpad und schalte die Erweiterung ein.", "Wähle Erlauben für Alle Websites.", "Dann unter Einstellungen › Apps › Safari › Erweitert › Feature Flags „Device Posture API“ und „Viewport Segments API“ einschalten: Das Trackpad erscheint dann beim Falten von selbst, genau so groß wie der untere Bildschirm."],
         settings: "Einstellungen öffnen",
         useTitle: "Benutzen",
         use: "Tippe in Safari auf die Erweiterungen-Taste, dann auf Foldpad, dann das Trackpad einblenden. Auf der Seite erscheint auch eine runde Foldpad-Taste.",
@@ -278,7 +278,7 @@ struct Copy {
     static let es = Copy(
         lead: "Dobla el teléfono a medias, como un pequeño portátil: la página web queda arriba y la mitad de abajo se convierte en un trackpad con un cursor de verdad.",
         enableTitle: "Activar la extensión",
-        steps: ["Abre Ajustes › Apps › Safari › Extensiones.", "Toca Foldpad y actívala.", "Elige Permitir para Todos los sitios web."],
+        steps: ["Abre Ajustes › Apps › Safari › Extensiones.", "Toca Foldpad y actívala.", "Elige Permitir para Todos los sitios web.", "Después, en Ajustes › Apps › Safari › Avanzado › Feature Flags, activa Device Posture API y Viewport Segments API: el trackpad se abrirá solo al plegar el teléfono, del tamaño exacto de la pantalla inferior."],
         settings: "Abrir Ajustes",
         useTitle: "Usarlo",
         use: "En Safari, toca el botón de extensiones, luego Foldpad y muestra el trackpad. También se dibuja un botón redondo de Foldpad en la página.",
@@ -292,7 +292,7 @@ struct Copy {
     static let it = Copy(
         lead: "Piega il telefono a metà, come un piccolo portatile: la pagina web resta in alto e la metà in basso diventa un trackpad con un vero cursore.",
         enableTitle: "Attivare l’estensione",
-        steps: ["Apri Impostazioni › App › Safari › Estensioni.", "Tocca Foldpad e attivala.", "Scegli Consenti per Tutti i siti web."],
+        steps: ["Apri Impostazioni › App › Safari › Estensioni.", "Tocca Foldpad e attivala.", "Scegli Consenti per Tutti i siti web.", "Poi, in Impostazioni › App › Safari › Avanzate › Feature Flags, attiva Device Posture API e Viewport Segments API: il trackpad si aprirà da solo quando pieghi il telefono, grande esattamente come lo schermo inferiore."],
         settings: "Apri Impostazioni",
         useTitle: "Come si usa",
         use: "In Safari, tocca il pulsante delle estensioni, poi Foldpad, poi mostra il trackpad. Sulla pagina compare anche un pulsante rotondo di Foldpad.",
@@ -306,7 +306,7 @@ struct Copy {
     static let nl = Copy(
         lead: "Vouw je telefoon half dicht als een kleine laptop: de webpagina blijft boven en de onderste helft wordt een trackpad met een echte cursor.",
         enableTitle: "De extensie aanzetten",
-        steps: ["Open Instellingen › Apps › Safari › Extensies.", "Tik op Foldpad en zet de extensie aan.", "Kies Sta toe voor Alle websites."],
+        steps: ["Open Instellingen › Apps › Safari › Extensies.", "Tik op Foldpad en zet de extensie aan.", "Kies Sta toe voor Alle websites.", "Zet daarna in Instellingen › Apps › Safari › Geavanceerd › Feature Flags Device Posture API en Viewport Segments API aan: het trackpad opent dan vanzelf als je de telefoon vouwt, precies zo groot als het onderste scherm."],
         settings: "Open Instellingen",
         useTitle: "Gebruiken",
         use: "Tik in Safari op de extensieknop, dan op Foldpad en toon de trackpad. Op de pagina staat ook een ronde Foldpad-knop.",
@@ -320,7 +320,7 @@ struct Copy {
     static let pt = Copy(
         lead: "Dobre o telefone pela metade, como um pequeno notebook: a página fica em cima e a metade de baixo vira um trackpad com um cursor de verdade.",
         enableTitle: "Ativar a extensão",
-        steps: ["Abra Ajustes › Apps › Safari › Extensões.", "Toque em Foldpad e ative.", "Escolha Permitir para Todos os sites."],
+        steps: ["Abra Ajustes › Apps › Safari › Extensões.", "Toque em Foldpad e ative.", "Escolha Permitir para Todos os sites.", "Depois, em Ajustes › Apps › Safari › Avançado › Feature Flags, ative Device Posture API e Viewport Segments API: o trackpad abre sozinho quando você dobra o telefone, do tamanho exato da tela de baixo."],
         settings: "Abrir Ajustes",
         useTitle: "Como usar",
         use: "No Safari, toque no botão de extensões, depois em Foldpad e mostre o trackpad. Um botão redondo do Foldpad também aparece na página.",
@@ -334,7 +334,7 @@ struct Copy {
     static let ja = Copy(
         lead: "小さなノートパソコンのように半分だけ折ると、Webページは上に残り、下半分が本物のカーソル付きトラックパッドになります。",
         enableTitle: "機能拡張をオンにする",
-        steps: ["設定 › アプリ › Safari › 機能拡張 を開きます。", "Foldpad をタップしてオンにします。", "「すべてのWebサイト」で「許可」を選びます。"],
+        steps: ["設定 › アプリ › Safari › 機能拡張 を開きます。", "Foldpad をタップしてオンにします。", "「すべてのWebサイト」で「許可」を選びます。", "次に 設定 › アプリ › Safari › 詳細 › Feature Flags で「Device Posture API」と「Viewport Segments API」をオンにします。折りたたむとトラックパッドが自動で開き、下の画面にぴったり合います。"],
         settings: "設定を開く",
         useTitle: "使い方",
         use: "Safariで機能拡張ボタン、Foldpad の順にタップし、トラックパッドを表示します。ページ上にも丸い Foldpad ボタンが表示されます。",
@@ -348,7 +348,7 @@ struct Copy {
     static let ko = Copy(
         lead: "작은 노트북처럼 반만 접으면 웹 페이지는 위에 그대로 있고, 아래쪽 절반은 진짜 커서가 있는 트랙패드가 됩니다.",
         enableTitle: "확장 프로그램 켜기",
-        steps: ["설정 › 앱 › Safari › 확장 프로그램을 엽니다.", "Foldpad를 탭하고 켭니다.", "‘모든 웹 사이트’에서 ‘허용’을 선택합니다."],
+        steps: ["설정 › 앱 › Safari › 확장 프로그램을 엽니다.", "Foldpad를 탭하고 켭니다.", "‘모든 웹 사이트’에서 ‘허용’을 선택합니다.", "그런 다음 설정 › 앱 › Safari › 고급 › Feature Flags에서 Device Posture API와 Viewport Segments API를 켭니다. 접으면 트랙패드가 저절로 열리고 아래 화면 크기에 꼭 맞습니다."],
         settings: "설정 열기",
         useTitle: "사용하기",
         use: "Safari에서 확장 프로그램 버튼, Foldpad를 차례로 탭한 다음 트랙패드를 표시하세요. 페이지에도 둥근 Foldpad 버튼이 나타납니다.",
@@ -362,7 +362,7 @@ struct Copy {
     static let zhHans = Copy(
         lead: "像小笔记本电脑一样把手机半折：网页留在上半屏，下半屏变成一块带真正光标的触控板。",
         enableTitle: "开启扩展",
-        steps: ["打开 设置 › App › Safari 浏览器 › 扩展。", "轻点 Foldpad 并将其打开。", "为“所有网站”选择“允许”。"],
+        steps: ["打开 设置 › App › Safari 浏览器 › 扩展。", "轻点 Foldpad 并将其打开。", "为“所有网站”选择“允许”。", "然后在 设置 › App › Safari 浏览器 › 高级 › Feature Flags 中打开 Device Posture API 和 Viewport Segments API：折叠手机时触控板会自动打开，大小正好是下方屏幕。"],
         settings: "打开设置",
         useTitle: "使用方法",
         use: "在 Safari 浏览器中轻点扩展按钮，再轻点 Foldpad，然后显示触控板。网页上也会出现一个圆形的 Foldpad 按钮。",
@@ -376,7 +376,7 @@ struct Copy {
     static let zhHant = Copy(
         lead: "像小筆電一樣把手機半摺：網頁留在上半部，下半部變成一塊帶有真正游標的觸控式軌跡板。",
         enableTitle: "開啟延伸功能",
-        steps: ["打開 設定 › App › Safari › 延伸功能。", "點一下 Foldpad 並將其開啟。", "為「所有網站」選擇「允許」。"],
+        steps: ["打開 設定 › App › Safari › 延伸功能。", "點一下 Foldpad 並將其開啟。", "為「所有網站」選擇「允許」。", "接著在 設定 › App › Safari › 進階 › Feature Flags 中開啟 Device Posture API 與 Viewport Segments API：摺疊手機時觸控板會自動開啟，大小剛好是下方螢幕。"],
         settings: "打開設定",
         useTitle: "使用方式",
         use: "在 Safari 中點一下延伸功能按鈕，再點一下 Foldpad，然後顯示軌跡板。網頁上也會出現一個圓形的 Foldpad 按鈕。",

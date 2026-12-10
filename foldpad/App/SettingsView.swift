@@ -6,7 +6,7 @@ import SwiftUI
 final class PrefsModel: ObservableObject {
     /// As in the pad (foldpad.js, PREF_DEFAULTS).
     static let defaults: [String: Any] = [
-        "speed": 1.5, "scrollSpeed": 1.0, "naturalScroll": true, "momentum": true, "pinchZoom": true,
+        "speed": 1.5, "scrollRate": 0.6, "naturalScroll": true, "momentum": true, "pinchZoom": true,
         "doubleClickMs": 300, "longPressMs": 450, "effects": true, "stayOpen": true, "ownKeyboard": true,
         "cursorSize": 1.0, "cursorColor": "blue", "searchEngine": "google", "padSize": 1.0,
     ]
@@ -99,7 +99,7 @@ struct SettingsView: View {
 
             group(words.touch) {
                 slider("speed", words.cursor, 0.5...4, step: 0.25, locked: false) { String(format: "%g×", $0) }
-                slider("scrollSpeed", words.scroll, 0.4...3, step: 0.1, locked: !pro) { String(format: "%.1f×", $0) }
+                slider("scrollRate", words.scroll, 0.2...3, step: 0.1, locked: false) { String(format: "%.1f×", $0) }
                 toggle("naturalScroll", words.natural, locked: !pro)
                 toggle("momentum", words.momentum, locked: !pro)
                 toggle("pinchZoom", words.pinch, locked: false)

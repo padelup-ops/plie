@@ -54,8 +54,8 @@
     edgeScrollMaxPxPerFrame: 12,
     // The glide after a flick, timed in milliseconds (the same at 60 and 120 frames a second): the speed falls by
     // e every momentumTauMs, so the page travels speed × momentumTauMs after the fingers leave (iOS: about 500).
-    momentumTauMs: 280,
-    momentumMaxSpeed: 3.5,        // px per ms
+    momentumTauMs: 250,
+    momentumMaxSpeed: 2.5,        // px per ms
     momentumMinSpeed: 0.12,       // px per ms: slower than this on release, no glide
     momentumStopSpeed: 0.02,      // px per ms: the glide ends here
     // Fingers that stopped before leaving the glass mean "stay here": no glide if the last movement is older than this.
@@ -198,7 +198,9 @@
   // every open page follows at once.
   const PREF_DEFAULTS = {
     speed: CONFIG.speedDefault, // cursor speed
-    scrollSpeed: 1,             // two-finger scrolling, × the movement of the fingers
+    // Two-finger scrolling, × the movement of the fingers. At 1 the page ran as far as the fingers, which felt far too
+    // fast on a trackpad below the page; the old setting (scrollSpeed, 1 for nearly everyone) is set aside.
+    scrollRate: 0.6,
     naturalScroll: true,        // the content follows the fingers, as on iPhone and Mac
     momentum: true,             // the page glides on after a flick
     pinchZoom: true,            // two fingers apart / together zoom the page
@@ -212,7 +214,7 @@
     searchEngine: 'google',     // where the pad's address field searches (SEARCH)
     padSize: 1,                 // × the height of the pad (folded: the lower screen)
   };
-  const PREF_RANGES = { speed: [0.5, 4], scrollSpeed: [0.4, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200], cursorSize: [0.75, 2], padSize: [0.6, 1.6] };
+  const PREF_RANGES = { speed: [0.5, 4], scrollRate: [0.2, 3], doubleClickMs: [180, 800], longPressMs: [250, 1200], cursorSize: [0.75, 2], padSize: [0.6, 1.6] };
   // The pointer: its fill and its outline.
   const CURSOR_COLORS = { blue: ['#0a84ff', '#ffffff'], white: ['#ffffff', '#1c1c1e'], black: ['#1c1c1e', '#ffffff'], orange: ['#ff9f0a', '#ffffff'], pink: ['#ff375f', '#ffffff'], green: ['#30d158', '#ffffff'] };
   const SEARCH = {
@@ -224,7 +226,7 @@
   // below and the advanced gestures (dragging, three-finger drag, middle click). The extension's background script
   // asks the app and keeps the answer in the extension's storage, under `pro`. Without Pro these settings work as
   // on a new install, whatever was chosen; the choices are kept for the day Pro comes.
-  const PRO_PREFS = { scrollSpeed: 1, naturalScroll: true, momentum: true, doubleClickMs: 300, longPressMs: 450, ownKeyboard: false, cursorSize: 1, cursorColor: 'blue', searchEngine: 'google' };
+  const PRO_PREFS = { naturalScroll: true, momentum: true, doubleClickMs: 300, longPressMs: 450, ownKeyboard: false, cursorSize: 1, cursorColor: 'blue', searchEngine: 'google' };
   const isPro = () => state.pro === true || globalThis.__foldpadForcePro === true;
   const chosen = { ...PREF_DEFAULTS }; // what the person chose
   const prefs = { ...PREF_DEFAULTS };  // what the pad does: the choices, less what needs Pro
@@ -526,7 +528,7 @@
         inset 0 1px 0 rgba(255,255,255,.85),
         inset 0 -1px 0 rgba(0,0,0,.06),
         0 4px 14px rgba(0,0,0,.12);
-      cursor: pointer;
+      cursor: pointer; transition: opacity .25s ease;
       -webkit-tap-highlight-color: transparent;
     }
     #toggle-btn:active { background: rgba(0,0,0,.1); transform: scale(0.96); }
@@ -542,6 +544,8 @@
       #toggle-btn:active { background: rgba(255,255,255,.12); }
     }
     #toggle-btn.hidden { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.8); transition: all 0.2s; }
+    /* While the page scrolls, Safari slides its bars and a fixed button shakes with them: it steps aside. */
+    #toggle-btn.scrolling { opacity: 0; pointer-events: none; transition: opacity .12s; }
 
     /* Keyboard: in place of the trackpad while a text field is chosen */
     #kbd {
@@ -852,6 +856,14 @@
     state.toggleBtn.innerHTML = Icons.toggle;
     state.toggleBtn.title = t('enable');
     state.shadow.appendChild(state.toggleBtn);
+    // The round button steps aside while the page scrolls, and comes back once it is still.
+    let stillTimer = 0;
+    window.addEventListener('scroll', () => {
+      if (state.enabled || !state.toggleBtn) return;
+      state.toggleBtn.classList.add('scrolling');
+      clearTimeout(stillTimer);
+      stillTimer = setTimeout(() => state.toggleBtn.classList.remove('scrolling'), 650);
+    }, { passive: true, capture: true });
 
     document.documentElement.appendChild(state.host);
 
@@ -1206,7 +1218,7 @@
     sw.addEventListener('focus', (e) => {
       const back = e.relatedTarget;
       sw.blur();
-      if (back && typeof back.focus === 'function') try { back.focus({ preventScroll: true }); } catch {}
+      if (back && typeof back.focus === 'function' && isTypeable(back)) try { back.focus({ preventScroll: true }); } catch {}
     });
     label.appendChild(sw);
     return label;
@@ -1584,13 +1596,17 @@
         return seg1.height;
       }
     }
-    if (navigator.devicePosture?.type === 'folded') {
-      const vv = window.visualViewport;
-      return vv ? vv.height * CONFIG.panelHeightRatio : window.innerHeight * CONFIG.panelHeightRatio;
-    }
     const vv = window.visualViewport;
-    const h = (vv ? vv.height : window.innerHeight) * CONFIG.panelHeightRatio;
-    return Math.max(CONFIG.panelMinHeight, Math.min(h, (vv ? vv.height : window.innerHeight) * 0.6));
+    const vh = vv ? vv.height : window.innerHeight;
+    // Safari keeps the fold to itself (its two feature flags are off): the fold is across the middle of the screen
+    // and the page runs down to the bottom of the glass, so the lower screen is half the screen's height. (Safari
+    // gives the screen's size upright whichever way the phone is held.)
+    const landscape = window.innerWidth > window.innerHeight;
+    const sw = screen.width || 0, sh = screen.height || 0;
+    const tall = landscape ? Math.min(sw, sh) : Math.max(sw, sh);
+    if (tall >= vh * 0.9 && tall <= vh * 1.6) return Math.round(clamp(tall / 2, vh * 0.4, vh * 0.62));
+    if (navigator.devicePosture?.type === 'folded') return vh * CONFIG.panelHeightRatio;
+    return Math.max(CONFIG.panelMinHeight, Math.min(vh * CONFIG.panelHeightRatio, vh * 0.6));
   }
 
   function updatePanelGeometry(animate = true) {
@@ -1783,13 +1799,7 @@
     dispatchSynthetic(target, 'pointerdown', { buttons, button: btn }, view);
     dispatchSynthetic(target, 'mousedown', { buttons, button: btn }, view);
 
-    if (!isRightClick && !isMiddleClick) {
-      const focusable = findFocusableAncestor(target);
-      if (focusable) {
-        if (state.enabled && prefs.ownKeyboard && isTypeable(focusable) && focusable !== KB.ios) quietIosKeyboard(focusable);
-        try { focusable.focus({ preventScroll: true }); } catch {}
-      }
-    }
+    if (!isRightClick && !isMiddleClick) clickFocus(target);
 
     dispatchSynthetic(target, 'pointerup', { buttons: 0, button: btn }, view);
     dispatchSynthetic(target, 'mouseup', { buttons: 0, button: btn }, view);
@@ -1822,12 +1832,33 @@
     const tag = target.tagName.toLowerCase();
     if (tag === 'select') {
       try { target.showPicker(); } catch {}
-    } else if (tag === 'input' || tag === 'textarea' || target.isContentEditable) {
-      if (state.enabled && prefs.ownKeyboard && isTypeable(target) && target !== KB.ios) quietIosKeyboard(target);
-      try { target.focus({ preventScroll: true }); } catch {}
+    } else if (isTypeable(target)) {
+      if (state.enabled && prefs.ownKeyboard && target !== KB.ios) quietIosKeyboard(target);
+      try { target.focus({ preventScroll: true, focusVisible: false }); } catch {}
     }
 
     triggerCursorClick(isRightClick ? 'right' : isMiddleClick ? 'middle' : 'click');
+  }
+
+  // Safari draws its focus ring around every element a script focuses, which a click with a mouse never does: each
+  // link and button clicked with the pad came out ringed, page after page. So the pad focuses as Safari on a Mac
+  // does on a click: a text field (or a list) takes the focus; a link, a button, a box to tick do not, and the text
+  // field being typed in is left, as a real click there would leave it; any other element that takes the focus
+  // (tabindex: menus, custom widgets) gets it without the ring.
+  function clickFocus(target) {
+    const focusable = findFocusableAncestor(target);
+    if (!focusable) return;
+    if (isTypeable(focusable) || focusable.localName === 'select') {
+      if (state.enabled && prefs.ownKeyboard && isTypeable(focusable) && focusable !== KB.ios) quietIosKeyboard(focusable);
+      try { focusable.focus({ preventScroll: true, focusVisible: false }); } catch {}
+      return;
+    }
+    if (/^(a|button|input|summary|label)$/.test(focusable.localName) || focusable.getAttribute('role') === 'button' || focusable.getAttribute('role') === 'link') {
+      const a = deepActive();
+      if (a && a !== focusable && isTypeable(a) && !focusable.contains(a)) try { a.blur(); } catch {}
+      return;
+    }
+    try { focusable.focus({ preventScroll: true, focusVisible: false }); } catch {}
   }
 
   // ── Context menu ──────────────────────────────────────────────────────────
@@ -2062,21 +2093,22 @@
 
   function showKeyboard() {
     const { target } = hitTest(state.cursorX, state.cursorY);
+    // Only a text field: a link or a button under the cursor would only come out ringed (see clickFocus).
     const focusable = findFocusableAncestor(target);
     const quiet = (el) => { if (state.enabled && prefs.ownKeyboard && isTypeable(el)) quietIosKeyboard(el); };
-    if (focusable) {
+    if (focusable && isTypeable(focusable)) {
       quiet(focusable);
-      try { focusable.focus({ preventScroll: true }); } catch {}
+      try { focusable.focus({ preventScroll: true, focusVisible: false }); } catch {}
     } else {
-      const inputs = document.querySelectorAll('input, textarea, select, [contenteditable]');
+      const inputs = document.querySelectorAll('input, textarea, [contenteditable]');
       for (const input of inputs) {
         const rect = input.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0 &&
+        if (isTypeable(input) && rect.width > 0 && rect.height > 0 &&
             rect.top >= 0 && rect.left >= 0 &&
             rect.bottom <= window.innerHeight &&
             rect.right <= window.innerWidth) {
           quiet(input);
-          try { input.focus({ preventScroll: true }); } catch {}
+          try { input.focus({ preventScroll: true, focusVisible: false }); } catch {}
           break;
         }
       }
@@ -2734,7 +2766,7 @@
       const sx = Math.trunc(restX), sy = Math.trunc(restY);
       restX -= sx; restY -= sy;
       if (sx || sy) {
-        { const k = (prefs.naturalScroll ? 1 : -1) / prefs.scrollSpeed; fx.slide(-sx * k, -sy * k); }
+        { const k = (prefs.naturalScroll ? 1 : -1) / prefs.scrollRate; fx.slide(-sx * k, -sy * k); }
         const wt = m.wheelTarget && m.wheelTarget.isConnected ? m.wheelTarget : null;
         const moved = scrollPage(m.targetEl, wt, sx, sy, state.cursorX, state.cursorY);
         if (!moved) { m.targetEl = null; m.vx = m.vy = 0; return; } // at the end of the page
@@ -3537,7 +3569,7 @@
         if (g.catchUp) { g.catchUp = false; mx = totX; my = totY; }
         const fdx = g.axis === 'y' ? 0 : mx, fdy = g.axis === 'x' ? 0 : my;
         // Natural scrolling (the default): the content follows the fingers. The person sets the speed and the way.
-        const way = prefs.scrollSpeed * (prefs.naturalScroll ? -1 : 1);
+        const way = prefs.scrollRate * (prefs.naturalScroll ? -1 : 1);
         // Whole pixels, the rest kept for the next step: no drift between the fingers and the page.
         g.restX = (g.restX || 0) + fdx * way; g.restY = (g.restY || 0) + fdy * way;
         const sx = Math.trunc(g.restX), sy = Math.trunc(g.restY);
@@ -4118,7 +4150,8 @@
     else if (msg.type === 'haptics') haptics.set(msg.value);
     else if (msg.type === 'prefs') savePrefs(msg.value);
     else if (msg.type !== 'status') return;
-    const reply = { enabled: state.enabled, speed: state.speed, haptics: haptics.on, hapticsAvailable: haptics.available, prefs: { ...chosen }, pro: isPro() };
+    const reply = { enabled: state.enabled, speed: state.speed, haptics: haptics.on, hapticsAvailable: haptics.available, prefs: { ...chosen }, pro: isPro(),
+      foldApi: !!(navigator.devicePosture || window.viewport || matchMedia('(device-posture: continuous), (device-posture: folded)').matches) };
     if (sendResponse) sendResponse(reply);
     return Promise.resolve(reply); // Safari/Firefox promise-style replies
   }

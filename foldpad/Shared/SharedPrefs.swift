@@ -6,7 +6,7 @@ import Security
 /// and change them. Each side stamps what it writes with the time, and the latest wins: the extension's background
 /// script brings the two together whenever a page opens or comes back (see background.js, `sync`).
 ///
-/// `values`: { prefs: { speed, scrollSpeed, … }, haptics, wide } as the extension stores them.
+/// `values`: { prefs: { speed, scrollRate, … }, haptics, wide } as the extension stores them.
 enum SharedPrefs {
     struct Saved {
         var values: [String: Any]
