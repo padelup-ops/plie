@@ -54,6 +54,8 @@
 "Layout" = "布局";
 "Position" = "位置";
 "Follows your hand" = "跟随你的手";
+"Layout switcher only when the Duo is open" = "仅在 Duo 展开时显示布局切换";
+"Choose how the keyboard sits on each screen of your Duo. Picking a position from the keyboard's position button also sets it for that screen only. The three buttons on the keyboard (follows your hand, full width, split) stay hidden while the Duo is folded when this is on." = "选择键盘在 Duo 每个屏幕上的位置。从键盘的位置按钮选择只作用于当前屏幕。开启后，三个按钮（跟随你的手、全宽、分体）在 Duo 合上时会隐藏。";
 "One hand, left" = "单手，左";
 "One hand, right" = "单手，右";
 "Full width" = "全宽";
@@ -112,6 +114,14 @@
 "Double space adds a period" = "连按两次空格输入句号";
 "Hold a letter for its accents (é, è, à, ç…). Hold delete to erase word by word." = "按住字母可输入重音字母（é、è、à、ç…）。按住删除键可逐词删除。";
 "Switch side" = "切换左右";
+"Settings button" = "设置按钮";
+"Mic button" = "麦克风按钮";
+"Clipboard button" = "剪贴板按钮";
+"Position button" = "位置按钮";
+"Layout menu" = "布局菜单";
+"Layout switcher" = "布局切换";
+"Toolbar buttons" = "工具栏按钮";
+"Turn off for a cleaner bar with more room for suggestions. To move or resize the keyboard, turn them back on or use this screen. If the … button is hidden, its menu comes back from here. Learning messages are the short notes shown when Foldboard learns your grip: it keeps learning when they're off." = "关闭后顶栏更干净，联想词有更多空间。要移动或调整键盘大小，在这里重新打开。如果隐藏了 … 按钮，可以在这个屏幕把它的菜单找回来。学习提示是 Foldboard 记住握持方式时的短通知，关闭后仍会继续学习。";
 "Keyboard in the middle" = "键盘居中";
 "The keyboard buttons" = "键盘按钮";
 "The bar above the keys, from left to right." = "按键上方的栏，从左到右。";
@@ -632,3 +642,33 @@
 "Delete %lld" = "删除 %lld 个";
 "Delete all your words?" = "删除你的所有词语？";
 "Remind me when I just tap the mic" = "只是轻点麦克风时提醒我";
+
+"Open Foldboard settings" = "打开 Foldboard 设置";
+
+"Layout switcher on the left" = "布局切换显示在左侧";
+"Position button only when the Duo is open" = "仅在 Duo 展开时显示位置按钮";
+"Order of the positions" = "位置的顺序";
+"Drag the positions into the order you want. The keyboard's position menu and the lists in this app follow it." = "将各个位置拖动到你想要的顺序。键盘的位置菜单和本 App 中的列表都会按此顺序显示。";
+"Back to the default order" = "恢复默认顺序";
+"Show emoji next to the keys" = "在按键旁显示表情符号";
+"Tips and learning messages" = "小贴士与学习提示";
+"The short tips and notes the keyboard shows in its top bar. Errors and the confirmations you ask for still show." = "键盘在顶部栏中显示的简短提示和说明。错误信息以及你主动要求的确认仍会显示。";
+"Back up or share your settings" = "备份或分享设置";
+"One file with everything, to keep or to send" = "一个文件包含全部设置，可保存或发送";
+"Export my settings" = "导出我的设置";
+"One file with everything: positions, sizes, colors, buttons, your phrases, your words and what the keyboard learned from your thumbs. Save it in Files, send it to yourself or to a friend." = "一个文件包含全部内容：位置、大小、颜色、按钮、你的短语、你的词语，以及键盘从你的拇指学到的习惯。可存入“文件”，发给自己或朋友。";
+"Import settings" = "导入设置";
+"Choose a Foldboard settings file. It replaces all the settings on this iPhone." = "选择一个 Foldboard 设置文件。它会替换这台 iPhone 上的全部设置。";
+"Backup" = "备份";
+"This file isn’t a Foldboard settings file." = "这不是 Foldboard 设置文件。";
+"Replace all your settings with this file?" = "用此文件替换全部设置？";
+"Replace my settings" = "替换我的设置";
+"Settings imported." = "设置已导入。";
+"Test version: Pro stays unlocked." = "测试版：Pro 保持解锁。";
+"With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s." = "键盘靠一侧时，开启“将地球键显示为笑脸”后，笑脸按钮会打开 Apple 的表情键盘，而不是 Foldboard 的。";
+"Split when half folded" = "半折时分开";
+"Clear all" = "全部清除";
+"Different space bar row when open" = "展开时使用不同的空格行";
+"Space bar row, Duo open" = "空格行（Duo 展开）";
+"Different key height when split" = "分开时使用不同的按键高度";
+"Key height, split keyboard" = "按键高度（分开键盘）";

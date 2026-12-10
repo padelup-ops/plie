@@ -1,0 +1,387 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<!-- Foldly : la vidéo de présentation (36 s, 1200×1200), version japonaise. Même découpage et même musique que la vidéo presse. -->
+<style>
+:root{--ink:#101418;--mute:#5b636d;--soft:#8a929c;--teal:#10b3a3;--blue:#2f6bff;--violet:#7a4dff;--orange:#ff7a1a}
+html,body{margin:0;background:#f4f5f7;overflow:hidden}
+#stage{position:relative;width:1200px;height:1200px;overflow:hidden;font-family:"Inter Display","Noto Sans CJK JP",sans-serif;color:var(--ink)}
+#bg{position:absolute;inset:0;background:
+  radial-gradient(620px 520px at 8% 96%,rgba(255,168,92,.30),rgba(255,168,92,0) 70%),
+  radial-gradient(700px 600px at 96% 4%,rgba(120,160,255,.16),rgba(120,160,255,0) 70%),#f4f5f7}
+canvas{position:absolute;inset:0}
+.t{position:absolute;left:0;right:0;text-align:center;opacity:0;will-change:opacity,transform}
+#eyebrow{top:46px;font-size:22px;font-weight:600;color:var(--soft);letter-spacing:.04em}
+#title{top:80px;font-size:66px;font-weight:900;letter-spacing:-.01em;line-height:1.12}
+#title em{font-style:normal;color:var(--teal)}
+#title em.b{background:linear-gradient(90deg,var(--blue),var(--violet));-webkit-background-clip:text;color:transparent}
+#title em.o{color:var(--orange)}
+#logo{top:92px;display:flex;justify-content:center;align-items:center;gap:20px}
+#logo img{width:86px;height:86px;border-radius:21px;box-shadow:0 12px 30px rgba(16,20,24,.18)}
+#logo b{font-size:76px;font-weight:800;letter-spacing:-.02em}
+#logosub{top:192px;font-size:30px;font-weight:600;color:var(--mute)}
+#cap{top:auto;bottom:96px;font-size:30px;font-weight:600;color:var(--mute)}
+#cap em{font-style:normal;color:var(--teal)}
+#foot{left:36px;right:auto;bottom:30px;top:auto;display:flex;align-items:center;gap:10px;font:600 17px "Inter",sans-serif;color:var(--soft);opacity:1}
+#foot img{width:26px;height:26px;border-radius:7px}
+.card{position:absolute;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:34px;box-shadow:0 30px 80px rgba(16,20,24,.16);opacity:0}
+.pill{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:999px;padding:12px 26px;font-size:24px;font-weight:700}
+#chips{top:196px;display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding:0 120px}
+.chip{background:#fff;border-radius:999px;padding:10px 22px;font-size:24px;font-weight:700;box-shadow:0 8px 24px rgba(16,20,24,.10);display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(16px)}
+.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+#watch{position:absolute;left:50%;top:330px;width:404px;height:486px;margin-left:-202px;border-radius:118px;background:linear-gradient(145deg,#3a3d42,#121315 55%,#2a2c30);box-shadow:0 40px 90px rgba(0,0,0,.35),inset 0 0 0 3px #55595f;opacity:0}
+#watch:before{content:"";position:absolute;right:-26px;top:150px;width:26px;height:86px;border-radius:0 14px 14px 0;background:linear-gradient(90deg,#2b2d31,#6b6f76)}
+#watch:after{content:"";position:absolute;right:-14px;top:270px;width:14px;height:70px;border-radius:0 8px 8px 0;background:#2b2d31}
+#wscreen{position:absolute;inset:34px;border-radius:86px;background:#000;overflow:hidden;color:#fff;font-family:"Inter","Noto Sans CJK JP",sans-serif}
+.wp{position:absolute;inset:0;opacity:0}
+#free{top:300px;width:820px;padding:56px 0 60px;text-align:center}
+#free .pill{font-size:26px}
+#board{top:250px;width:760px;padding:34px 34px 30px}
+.tabs{display:flex;justify-content:center;gap:10px;margin-bottom:26px}
+.tabs span{padding:9px 22px;border-radius:999px;background:#eef0f3;font-size:22px;font-weight:700;color:var(--mute)}
+.tabs span.on{background:var(--ink);color:#fff}
+.row{display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:20px;font-size:28px;font-weight:700;opacity:0;transform:translateY(14px)}
+.row.me{background:rgba(16,179,163,.10);box-shadow:inset 0 0 0 2px var(--teal)}
+.row .n{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+.row .v{margin-left:auto;color:var(--mute);font-weight:600}
+#board .pill{margin-top:24px;font-size:22px}
+#count{top:300px;width:700px;padding:50px 0 46px;text-align:center}
+#num{font:900 170px/1 "Inter Display",sans-serif;letter-spacing:-.03em;background:linear-gradient(90deg,var(--teal),var(--blue));-webkit-background-clip:text;color:transparent}
+#numsub{font-size:34px;font-weight:700;color:var(--mute);margin-top:8px}
+#count .pill{margin-top:30px;font-size:24px}
+#store{top:300px;width:760px;padding:22px 30px}
+.step{display:flex;align-items:center;gap:20px;padding:20px 10px;font-size:32px;font-weight:700;border-bottom:2px solid #eef0f3;opacity:0}
+.step:last-child{border-bottom:0}
+.step .k{width:46px;height:46px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font:800 24px "Inter",sans-serif}
+.step .r{margin-left:auto;color:var(--blue);font-weight:800}
+.step .ok{margin-left:auto;width:42px;height:42px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;opacity:0}
+#tnames div{position:absolute;top:905px;transform:translateX(-50%);background:#fff;border-radius:999px;padding:8px 18px;font-size:22px;font-weight:700;box-shadow:0 8px 24px rgba(16,20,24,.10);opacity:0;white-space:nowrap}
+#collab{top:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding-top:110px}
+#collab .logos{display:flex;align-items:center;gap:22px;font-size:58px;font-weight:800;letter-spacing:-.02em}
+#collab .logos img{width:96px;height:96px;border-radius:22px;box-shadow:0 12px 30px rgba(16,20,24,.18)}
+#collab .logos .x{color:var(--soft);font-weight:500;font-size:52px}
+#collab h2{margin:26px 0 0;font-size:64px;font-weight:900;letter-spacing:-.01em}
+#collab .who{margin-top:16px;background:rgba(47,107,255,.12);color:#1f4fd1;border-radius:999px;padding:10px 26px;font-size:26px;font-weight:700}
+#collab .gift{margin-top:34px;background:rgba(255,255,255,.94);border-radius:34px;box-shadow:0 30px 80px rgba(16,20,24,.16);padding:34px 50px 30px;text-align:center}
+#collab .gift b{display:block;font-size:52px;font-weight:900;line-height:1.25}
+#collab .gift b em{font-style:normal;font-size:76px;color:var(--teal)}
+#collab .gift span{display:block;margin-top:14px;font-size:25px;font-weight:600;color:var(--mute)}
+#collab .dates{margin-top:30px}
+#collab .how{margin-top:18px;font-size:24px;font-weight:700;color:var(--mute)}
+#plus1{left:50%;right:auto;top:250px;width:150px;height:150px;margin-left:-75px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font:900 64px "Inter Display",sans-serif;box-shadow:0 20px 50px rgba(16,179,163,.45)}
+#end{top:0;bottom:0;display:flex;flex-direction:column;align-items:center;padding-top:60px;gap:6px}
+#end img{width:120px;height:120px;border-radius:28px;box-shadow:0 18px 40px rgba(16,20,24,.2)}
+#end b{font-size:84px;font-weight:800;letter-spacing:-.02em;margin-top:8px}
+#end p{margin:0;font-size:30px;font-weight:600;color:var(--mute)}
+#end .pill{margin-top:16px}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head><body>
+<div id="stage"><div id="bg"></div>
+<div class="t" id="eyebrow"></div>
+<div class="t" id="logo"><img src="shots-ja/icon.png"><b>Foldly</b></div>
+<div class="t" id="logosub">iPhone Duo用</div>
+<div class="t" id="title"></div>
+<div class="t" id="chips">
+  <div class="chip"><i style="background:#ff4d4d"></i>Apple Watch</div>
+  <div class="chip"><i style="background:#2f6bff"></i>ウィジェット</div>
+  <div class="chip"><i style="background:#10b3a3"></i>ライブアクティビティ</div>
+  <div class="chip"><i style="background:#ff7a1a"></i>コントロールセンター</div>
+</div>
+<div id="watch"><div id="wscreen">
+  <div class="wp" id="w1">
+    <svg width="336" height="418" viewBox="0 0 336 418" style="position:absolute;inset:0">
+      <circle cx="168" cy="176" r="118" fill="none" stroke="#2c2c2e" stroke-width="26"/>
+      <circle cx="168" cy="176" r="118" fill="none" stroke="#6fd6a8" stroke-width="26" stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="150" transform="rotate(-90 168 176)"/>
+    </svg>
+    <div style="position:absolute;left:0;right:0;top:118px;text-align:center;font:800 86px/1 Inter,sans-serif">47</div>
+    <div style="position:absolute;left:0;right:0;top:214px;text-align:center;font-size:22px;color:#9a9a9f">回（今日）</div>
+    <div style="position:absolute;left:0;right:0;top:330px;text-align:center;font-size:21px;font-weight:700;color:#6fd6a8">1日平均56回より9回少ない</div>
+  </div>
+  <div class="wp" id="w2">
+    <div style="position:absolute;left:30px;top:44px;font-size:30px;font-weight:800">今週</div>
+    <div id="bars" style="position:absolute;left:24px;right:24px;top:100px;height:210px;display:flex;align-items:flex-end;gap:9px"></div>
+    <div style="position:absolute;left:30px;top:360px;font-size:22px;color:#9a9a9f">今週318回</div>
+  </div>
+  <div class="wp" id="w3">
+    <svg width="110" height="110" viewBox="0 0 110 110" style="position:absolute;left:113px;top:22px">
+      <circle cx="55" cy="55" r="42" fill="none" stroke="#2c2c2e" stroke-width="9"/>
+      <circle cx="55" cy="55" r="42" fill="none" stroke="#6fd6a8" stroke-width="9" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="54" transform="rotate(-90 55 55)"/>
+    </svg>
+    <div style="position:absolute;left:113px;width:110px;top:54px;text-align:center;font:800 36px/1 Inter,sans-serif">47</div>
+    <div style="position:absolute;left:0;right:0;top:132px;text-align:center;font:800 118px/1 Inter,sans-serif;letter-spacing:-.02em">10:09</div>
+    <div style="position:absolute;left:30px;top:270px;font:800 20px Inter,sans-serif;color:#6fd6a8;letter-spacing:.06em">FOLDLY</div>
+    <div style="position:absolute;left:30px;top:298px;font-size:30px;font-weight:800">47回</div>
+    <div style="position:absolute;left:30px;top:344px;font-size:19px;color:#9a9a9f">1日平均56回より9回少ない</div>
+  </div>
+</div></div>
+<div class="card" id="free"><div class="pill">アカウント不要 · 広告なし · データはiPhoneの中だけ</div></div>
+<div class="card" id="board">
+  <div class="tabs"><span class="on">今日</span><span>今週</span><span>すべて</span></div>
+  <div class="row me"><span class="n" style="background:#f5b301">1</span>あなた<span class="v">248回</span></div>
+  <div class="row"><span class="n" style="background:#a7adb5">2</span>DuoFan<span class="v">231回</span></div>
+  <div class="row"><span class="n" style="background:#d08a4a">3</span>Fold.Master<span class="v">219回</span></div>
+  <div class="row"><span class="n" style="background:#c9ced5">4</span>hinge_hero<span class="v">204回</span></div>
+  <div style="text-align:center"><div class="pill">🏆 毎月のコンテスト · 優勝者にFoldly+</div></div>
+</div>
+<div class="card" id="count"><div id="num">0</div><div id="numsub">ダウンロード突破</div><div class="pill">❤️ Duoユーザーのみなさん、ありがとう</div></div>
+<div class="card" id="store">
+  <div class="step"><span class="k">1</span>App Storeを開く</div>
+  <div class="step"><span class="k">2</span>検索<span class="r">Foldly</span></div>
+  <div class="step"><span class="k">3</span>「入手」をタップ<span class="ok">✓</span></div>
+</div>
+<div class="t" id="collab">
+  <div class="logos"><img src="shots-ja/icon.png">Foldly<span class="x">×</span><img src="shots-ja/parail.png">Parail</div>
+  <h2>コラボキャンペーン</h2>
+  <div class="who">iPhone Duo ユーザー向け</div>
+  <div class="gift"><b>抽選で<em>10</em>名様に</b><b>2つのアプリの無料コードをプレゼント！</b><span>FoldlyでDuoの使い方を分析。Parailで大画面をもっと活用。</span></div>
+  <div class="pill dates">🎁 12月4日〜12月10日</div>
+  <div class="how">応募方法：両アカウントをフォロー ＋ この投稿をリポスト</div>
+</div>
+<div class="t" id="end"><img src="shots-ja/icon.png"><b>Foldly</b><p>iPhone Duo用</p><div class="pill">App Storeで配信中</div></div>
+<div id="tnames"></div>
+<div class="t" id="plus1">+1</div>
+<div class="t" id="cap"></div>
+<div class="t" id="foot"><img src="shots-ja/icon.png">foldly.netlify.app</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from './lib/loaders/FBXLoader.js';
+import { RoomEnvironment } from './lib/RoomEnvironment.js';
+const W = 1200, H = 1200;
+const $ = id => document.getElementById(id);
+// Les barres de la semaine sur la montre
+const week = [['火',39],['水',43],['木',58],['金',39],['土',49],['日',43],['月',47]];
+$('bars').innerHTML = week.map(([d, v], i) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px">
+  <div style="font:700 15px Inter;color:${i === 6 ? '#6fd6a8' : '#9a9a9f'}">${v}</div>
+  <div style="width:100%;height:${Math.round(v / 58 * 150)}px;border-radius:16px;background:${i === 6 ? '#6fd6a8' : '#2c2c2e'}"></div>
+  <div style="font-size:16px;color:#9a9a9f">${d}</div></div>`).join('');
+
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+r.setSize(W, H); r.setPixelRatio(1);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+$('stage').insertBefore(r.domElement, $('eyebrow'));
+const canvas = r.domElement;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.3); key.position.set(10, 20, 25); scene.add(key);
+const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 1000);
+const tl = new THREE.TextureLoader();
+const tex = (u) => new Promise(res => tl.load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }));
+// Les écrans japonais de l'app, filmés sur le simulateur (écran extérieur du Duo, 1398×2034)
+const T = {};
+for (const k of ['h47', 'h48', 'h49', 'hours', 'week', 'history', 'modern', 'aurora', 'bento', 'atelier']) T[k] = await tex('shots-ja/' + k + '.png');
+async function load(name) {
+  const o = await new FBXLoader().loadAsync('models/' + name);
+  const box = new THREE.Box3().setFromObject(o); o.position.sub(box.getCenter(new THREE.Vector3()));
+  o.traverse(m => { if (m.isMesh && m.name.includes('glass')) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.12; } });
+  const g = new THREE.Group(); g.add(o); g.userData.obj = o; scene.add(g); return g;
+}
+function screen(g, kind, texture) {
+  g.userData.obj.traverse(m => {
+    if (!m.isMesh) return;
+    const isCover = /screen_(xm|sm)/.test(m.name), isInner = /screen_lg/.test(m.name);
+    if ((kind === 'cover' && isCover) || (kind === 'inner' && isInner)) {
+      if (!m.userData.mat) { m.userData.mat = new THREE.MeshBasicMaterial({ toneMapped: false }); m.material = m.userData.mat; }
+      m.userData.mat.map = texture; m.userData.mat.needsUpdate = true;
+    }
+  });
+}
+const folded = await load('iphone_duo_static_folded.fbx');
+
+// Le Duo qui se plie : le modèle ouvert, sa moitié droite (avec l'écran extérieur au dos) tourne autour de la charnière.
+// L'écran intérieur et le cadre du milieu traversent la charnière : deux copies, coupées à la charnière (plans de coupe).
+r.localClippingEnabled = true;
+const duoOpen = await load('iphone_duo_static_opened.fbx');
+const dObj = duoOpen.userData.obj;
+duoOpen.updateMatrixWorld(true);
+const hingeX = dObj.position.x;
+let zFront = -1e9;
+dObj.traverse(m => { if (m.isMesh && /screen_lg/.test(m.name)) zFront = new THREE.Box3().setFromObject(m).max.z; });
+const fold = new THREE.Group(); fold.position.set(hingeX, 0, zFront + 0.03); duoOpen.add(fold); duoOpen.updateMatrixWorld(true);
+const wallC = document.createElement('canvas'); wallC.width = 1436; wallC.height = 1000;
+{ const c = wallC.getContext('2d'); const g = c.createLinearGradient(0, 0, 1436, 1000);
+  g.addColorStop(0, '#16324f'); g.addColorStop(0.55, '#2f8f95'); g.addColorStop(1, '#f0c48c'); c.fillStyle = g; c.fillRect(0, 0, 1436, 1000);
+  for (const [x, y, rr, col] of [[300, 760, 420, 'rgba(255,214,150,.35)'], [1150, 220, 380, 'rgba(120,200,255,.25)']]) {
+    const rg = c.createRadialGradient(x, y, 0, x, y, rr); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rg; c.fillRect(0, 0, 1436, 1000); }
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '600 44px "Noto Sans CJK JP"'; c.fillText('12月4日 木曜日', 718, 190);
+  c.font = '700 230px "Inter Display"'; c.fillText('9:41', 718, 410); }
+const wallT = new THREE.CanvasTexture(wallC); wallT.colorSpace = THREE.SRGBColorSpace;
+const planeL = new THREE.Plane(), planeR = new THREE.Plane();
+const coverMat = new THREE.MeshBasicMaterial({ map: T.h48, toneMapped: false });
+const clipMats = (m, plane) => (Array.isArray(m) ? m : [m]).map(x => { const y = x.clone(); y.clippingPlanes = [plane]; return y; });
+const meshes = []; dObj.traverse(m => { if (m.isMesh) meshes.push(m); });
+for (const m of meshes) {
+  const n = m.name;
+  if (/^screen_sm/.test(n)) { m.material = coverMat; fold.attach(m); }
+  else if (/^right/.test(n)) fold.attach(m);
+  else if (/^screen_lg|^middle/.test(n)) {
+    const isScreen = /^screen_lg/.test(n);
+    const b = m.clone(); b.material = isScreen ? new THREE.MeshBasicMaterial({ map: wallT, toneMapped: false, clippingPlanes: [planeR] }) : clipMats(m.material, planeR);
+    if (Array.isArray(b.material) && b.material.length === 1) b.material = b.material[0];
+    m.parent.add(b); fold.attach(b);
+    m.material = isScreen ? new THREE.MeshBasicMaterial({ map: wallT, toneMapped: false, clippingPlanes: [planeL] }) : clipMats(m.material, planeL);
+    if (Array.isArray(m.material) && m.material.length === 1) m.material = m.material[0];
+  }
+}
+duoOpen.visible = false;
+// phi : 0 ouvert → π fermé. La moitié droite vient vers la caméra et se pose sur la gauche, l'écran extérieur devant.
+function poseFold(x, y, z, yaw, pitch, s, phi) {
+  fold.rotation.set(0, phi, 0);
+  const k = phi / Math.PI;
+  duoOpen.position.set(x - 4.1 * s * k * Math.cos(yaw), y, z); duoOpen.rotation.set(pitch, yaw, 0); duoOpen.scale.setScalar(s);
+  duoOpen.updateMatrixWorld(true);
+  planeL.set(new THREE.Vector3(1, 0, 0), -hingeX).applyMatrix4(duoOpen.matrixWorld);
+  planeR.set(new THREE.Vector3(-1, 0, 0), 0).applyMatrix4(fold.matrixWorld);
+  duoOpen.visible = true;
+}
+const opened = { visible: false, position: new THREE.Vector3(), rotation: new THREE.Euler(), scale: new THREE.Vector3() };
+let coverNow = null;
+function cover(k) { if (coverNow !== k) { screen(folded, 'cover', T[k]); coverNow = k; } }
+const inner = cover;
+cover('h49');
+const THEMES = [['h49', 'クラシック'], ['modern', 'モダン'], ['bento', 'Bento'], ['aurora', 'オーロラ'], ['atelier', 'Atelier']];
+const duos = [];
+for (const [k] of THEMES) { const g = await load('iphone_duo_static_folded.fbx'); screen(g, 'cover', T[k]); g.visible = false; duos.push(g); }
+document.getElementById('tnames').innerHTML = THEMES.map(([, n]) => `<div>${n}</div>`).join('');
+
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+const span = (t, a, b) => ease((t - a) / (b - a));
+const win = (t, a, b, f = 0.4) => span(t, a, a + f) * (1 - span(t, b - f, b));
+function show(id, o, dy = 26) { const e = $(id); e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * dy}px)`; }
+function card(id, o) { const e = $(id); e.style.opacity = o; e.style.transform = `translateX(-50%) translateY(${(1 - o) * 30}px) scale(${0.96 + 0.04 * o})`; }
+function html(id, h) { const e = $(id); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; } }
+const poseO = (x, y, z, yaw, pitch, roll, s) => { folded.visible = true; poseF(x, y, z, yaw, pitch, s * 1.14); };
+const poseF = (x, y, z, spin, tilt, s) => { folded.position.set(x, y, z); folded.rotation.set(tilt, Math.PI / 2 + spin, 0); folded.scale.setScalar(s); };
+const fmt = n => n.toLocaleString('en-US');
+
+// Les temps suivent la vidéo presse (même musique) : 3,8 · 8,0 · 12,5 · 17,6 · 20,3 · 24,4 · 28,0 · 32,8 · 36,1 s,
+// avec les thèmes insérés à 24,4 s (la mesure de la ranking rejouée, 4,1 s) et la campagne Foldly × Parail à 36,9 s
+// (la mesure de l'App Store rejouée, 4,8 s) : total 45 s.
+window.frame = (t) => {
+  cam.position.set(0, 0, 100); cam.lookAt(0, 0, 0);
+  opened.visible = folded.visible = false;
+  canvas.style.filter = 'none';
+  for (const id of ['eyebrow', 'logo', 'logosub', 'title', 'cap', 'chips', 'end', 'collab']) show(id, 0);
+  for (const id of ['free', 'board', 'count', 'store']) card(id, 0);
+  $('watch').style.opacity = 0;
+  const cap = (h, o) => { html('cap', h); show('cap', o, 14); };
+  duos.forEach(g => g.visible = false); duoOpen.visible = false; $('plus1').style.opacity = 0;
+  [...document.querySelectorAll('#tnames div')].forEach(e => e.style.opacity = 0);
+  if (t >= 24.4 && t < 28.5) {                           // Nouveau : les thèmes
+    html('eyebrow', '新機能'); show('eyebrow', win(t, 24.45, 28.45));
+    html('title', '好きな<em class="b">テーマ</em>で。');
+    show('title', win(t, 24.5, 28.45));
+    cap('Bento、Atelier、オーロラ。<em>見た目を自由に。</em>', win(t, 24.8, 28.4));
+    const k = span(t, 24.4, 28.5), names = [...document.querySelectorAll('#tnames div')];
+    duos.forEach((g, i) => {
+      const c = i - 2, aIn = span(t, 24.45 + i * 0.12, 25.1 + i * 0.12), out = 1 - span(t, 28.05, 28.45), a = aIn * out;
+      g.visible = a > 0.02;
+      const x = c * 7.3 + (c === 0 ? 0 : 0.4 * Math.sign(c)), z = -Math.abs(c) * 4;
+      poseF(x, -0.6 - 18 * (1 - aIn) + 0.4 * Math.sin(k * 3 + i) + 2 * (1 - out), z, -0.32 * c + 0.12 * (k - 0.5), -0.05, (c === 0 ? 1.5 : 1.3) * (0.7 + 0.3 * out));
+      g.position.copy(folded.position); g.rotation.copy(folded.rotation); g.scale.copy(folded.scale);
+      const e = names[i]; e.style.opacity = a; e.style.left = (600 + x * 28.2 * (100 / (100 - z))) + 'px';
+      e.style.transform = `translateX(-50%) translateY(${(1 - a) * 16}px)`;
+    });
+    folded.visible = false;
+    r.render(scene, cam);
+    return;
+  }
+  if (t >= 36.9 && t < 41.7) {                           // Foldly × Parail : la campagne
+    show('collab', win(t, 36.95, 41.65), 30);
+    [...document.querySelectorAll('#collab > *')].forEach((e, i) => {
+      const o = span(t, 37.0 + i * 0.16, 37.4 + i * 0.16); e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * 18}px)`;
+    });
+    cap('<em>Parail</em>とのコラボキャンペーン実施中！', win(t, 37.4, 41.6));
+    cover('h49'); folded.visible = true; canvas.style.filter = 'blur(18px)';
+    poseF(0, -2, -10, -0.3 + 0.2 * span(t, 36.9, 41.7), 0.2, 2.0);
+    r.render(scene, cam);
+    return;
+  }
+  if (t >= 41.7) t -= 8.9; else if (t >= 28.5) t -= 4.1;
+
+  if (t < 3.8) {                                         // ついに登場
+    html('eyebrow', 'ついに登場'); cover('h47');
+    show('eyebrow', win(t, 0.2, 3.7)); show('logo', win(t, 0.3, 3.7)); show('logosub', win(t, 1.6, 3.7));
+    if (t < 1.9) cap('<em>Foldly</em>が、ついに登場。', win(t, 0.4, 1.9)); else cap('<em>iPhone Duo</em>のために。', win(t, 1.9, 3.7));
+    inner('h47');
+    const k = span(t, 0, 3.8);
+    poseO(0, -1.2 + 0.8 * k - 22 * (1 - span(t, 0, 0.9)), 0, -0.22 + 0.3 * k, 0.16, 0.02, 1.93);
+  } else if (t < 8.0) {                                  // 折るたび、カウント。
+    html('title', '折るたび、<em>カウント。</em>');
+    show('title', win(t, 3.9, 7.95));
+    if (t < 6.2) cap('閉じた瞬間、<em>自動でカウント。</em>', win(t, 4.1, 6.2)); else cap('毎回、<em>ひとつ残らず。</em>', win(t, 6.2, 7.9));
+    // Ouvert, on s'en sert ; on le referme → Foldly compte le pli (+1, 48 → 49) ; on le rouvre, on le referme encore.
+    // fermé (47) → on l'ouvre → on le referme : +1 (48) → on l'ouvre → on le referme : +1 (49)
+    const o0 = span(t, 3.85, 4.35), c1 = span(t, 4.55, 5.25), o1 = span(t, 6.3, 6.85), c2 = span(t, 7.0, 7.7);
+    const phi = Math.PI * Math.max(0, Math.min(1, 1 - o0 + c1 - o1 + c2));
+    coverMat.map = t < 5.3 ? T.h47 : t < 7.75 ? T.h48 : T.h49;
+    const k = span(t, 3.8, 8.0);
+    poseFold(0, -1.0, 0, -0.35 + 0.25 * k, 0.12, 1.75, phi);
+    const second = t >= 7.6, ps = second ? 7.7 : 5.25;
+    const pop = span(t, ps, ps + 0.2) * (1 - span(t, ps + 0.75, ps + 1.05));
+    const pe = $('plus1'); pe.style.opacity = pop; pe.style.transform = `translateY(${(1 - pop) * 30 - 40 * span(t, ps + 0.05, ps + 1.05)}px) scale(${0.6 + 0.4 * Math.min(1, pop * 1.3)})`;
+  } else if (t < 12.5) {                                 // 時間帯が、ひと目で。
+    html('title', '時間帯が、<em class="b">ひと目で。</em>');
+    show('title', win(t, 8.05, 12.45));
+    if (t < 10.4) cap('開いている時間と、<em>閉じている時間。</em>', win(t, 8.3, 10.4)); else cap('いちばん折る時間帯も、<em>ひと目で。</em>', win(t, 10.4, 12.4));
+    inner(t < 10.4 ? 'hours' : 'week');
+    const k = span(t, 8.0, 12.5);
+    poseO(0, -1.2 + 0.6 * k, 0, 0.16 - 0.26 * k, 0.08, 0, 1.95);
+  } else if (t < 17.6) {                                 // どこでも、すぐ見られる。
+    html('title', 'どこでも、<em>すぐ見られる。</em>');
+    show('title', win(t, 12.55, 17.55));
+    show('chips', 1, 0);
+    [...document.querySelectorAll('.chip')].forEach((c, i) => {
+      const o = win(t, 12.9 + i * 0.35, 17.5); c.style.opacity = o; c.style.transform = `translateY(${(1 - o) * 16}px)`;
+    });
+    const wo = win(t, 12.6, 17.55);
+    $('watch').style.opacity = wo; $('watch').style.transform = `translateY(${(1 - wo) * 40}px) scale(${0.94 + 0.06 * wo})`;
+    $('w1').style.opacity = t < 14.3 ? 1 : 1 - span(t, 14.3, 14.6);
+    $('w2').style.opacity = span(t, 14.3, 14.6) * (1 - span(t, 15.9, 16.2));
+    $('w3').style.opacity = span(t, 15.9, 16.2);
+    if (t < 15.6) cap('<em>Apple Watch</em>、ウィジェット、ライブアクティビティに対応。', win(t, 12.8, 15.6)); else cap('設定は<em>数タップ</em>で。', win(t, 15.6, 17.5));
+    inner('week'); canvas.style.filter = 'blur(16px)';
+    poseO(0, -1, -10, -0.5, 0.3, 0.2, 1.75);
+  } else if (t < 20.3) {                                 // 無料。プライベート。
+    html('title', '無料。<em>プライベート。</em>');
+    show('title', win(t, 17.65, 20.25)); card('free', win(t, 17.8, 20.25));
+    if (t < 19.0) cap('アカウント不要。<em>広告なし。</em>', win(t, 17.9, 19.0)); else cap('すべてが<em>あなたのiPhoneの中</em>に。', win(t, 19.0, 20.2));
+    inner('h49'); canvas.style.filter = 'blur(16px)';
+    poseO(0, -1, -10, 0.3, 0.25, -0.1, 1.75);
+  } else if (t < 24.4) {                                 // ランキングに挑戦。
+    html('eyebrow', 'Foldlyの新機能'); show('eyebrow', win(t, 20.35, 24.35));
+    html('title', '<em class="o">ランキング</em>に挑戦。');
+    show('title', win(t, 20.4, 24.35)); card('board', win(t, 20.5, 24.35));
+    [...document.querySelectorAll('.row')].forEach((e, i) => {
+      const o = span(t, 20.9 + i * 0.25, 21.3 + i * 0.25); e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * 14}px)`;
+    });
+    cap('誰でも無料のランキングと、<em>毎月のコンテスト。</em>', win(t, 20.8, 24.3));
+    inner('week'); canvas.style.filter = 'blur(16px)';
+    poseO(0, 0, -10, -0.2, 0.3, 0.1, 1.75);
+  } else if (t < 28.0) {                                 // 5,000ダウンロード
+    html('eyebrow', 'ありがとう'); show('eyebrow', win(t, 24.45, 27.95));
+    html('title', 'たくさんの人に、<em class="b">愛されて。</em>');
+    show('title', win(t, 24.5, 27.95)); card('count', win(t, 24.6, 27.95));
+    const n = Math.round(5000 * (1 - Math.pow(1 - span(t, 24.8, 26.6), 3)) / 10) * 10;
+    $('num').textContent = fmt(t > 26.6 ? 5000 : n);
+    cap('<em>5,000ダウンロード</em>を突破しました。ありがとう！', win(t, 25.0, 27.9));
+    inner('h49'); canvas.style.filter = 'blur(16px)';
+    poseO(0, -1, -10, 0.25, 0.2, -0.05, 1.75);
+  } else if (t < 32.8) {                                 // App Storeで配信中。
+    html('eyebrow', '配信中'); show('eyebrow', win(t, 28.05, 32.75));
+    html('title', '<em class="b">App Store</em>で配信中。');
+    show('title', win(t, 28.1, 32.75)); card('store', win(t, 28.2, 32.75));
+    [...document.querySelectorAll('.step')].forEach((e, i) => { e.style.opacity = span(t, 28.5 + i * 0.5, 28.9 + i * 0.5); });
+    document.querySelector('.ok').style.opacity = span(t, 30.2, 30.5);
+    if (t < 30.4) cap('Foldlyは<em>App Store</em>で配信中。', win(t, 28.4, 30.4)); else cap('「Foldly」で検索して、<em>無料で入手。</em>', win(t, 30.4, 32.7));
+    inner('h49'); canvas.style.filter = 'blur(16px)';
+    poseO(0, -1, -10, -0.25, 0.22, 0.05, 1.75);
+  } else {                                               // Fin : Foldly
+    show('end', span(t, 32.85, 33.4));
+    cap('Foldly。<em>App Storeで配信中。</em>', span(t, 33.2, 33.7));
+    folded.visible = true;
+    const k = span(t, 32.8, 36.1);
+    poseF(0, -6.3 - 16 * (1 - span(t, 32.8, 33.7)) + 0.5 * k, 0, 0.35 - 0.3 * k, -0.08, 1.28);
+  }
+  r.render(scene, cam);
+};
+window.__ready = true;
+</script></body></html>

@@ -59,6 +59,7 @@ struct HomeView: View {
     @State private var showPro = false
     /// Le clavier a demandé la dictée (foldboard://dictate).
     @State private var showDictation = false
+    @State private var showKeyboardSettings = false
 
     var body: some View {
         NavigationStack {
@@ -66,10 +67,15 @@ struct HomeView: View {
             AtelierHome(showPro: $showPro)
             .sheet(isPresented: $showPro) { ProView().environment(store).fullScreenDuo() }
             .sheet(isPresented: $showDictation) { DictationView() }
+            .navigationDestination(isPresented: $showKeyboardSettings) { PositionView().fullScreenDuo() }
             .onOpenURL { url in
-                guard url.scheme == "foldboard", url.host == "dictate" else { return }
-                DictationService.shared.startSession()
-                showDictation = true
+                guard url.scheme == "foldboard" else { return }
+                if url.host == "dictate" {
+                    DictationService.shared.startSession()
+                    showDictation = true
+                } else if url.host == "settings" {
+                    showKeyboardSettings = true
+                }
             }
             .sheet(isPresented: $showButtonsGuide) {
                 NavigationStack { ButtonsGuide { showButtonsGuide = false } }
@@ -134,6 +140,7 @@ struct ProStatusRow: View {
 
     private var detail: String {
         if store.access.purchased { return NSLocalizedString("Thank you!", comment: "") }
+        if store.access.endlessTrial { return NSLocalizedString("Test version: Pro stays unlocked.", comment: "") }
         if store.isPro, let end = store.access.trialEnd {
             return String(format: NSLocalizedString("Until %@", comment: ""), end.formatted(date: .abbreviated, time: .shortened))
         }

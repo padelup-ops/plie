@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "Peekaclaw";
+"NSCameraUsageDescription" = "前置摄像头会跟随你头部的位置，以 3D 方式绘制机器。不会录制或发送任何画面。";

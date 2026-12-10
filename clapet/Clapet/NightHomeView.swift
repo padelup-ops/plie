@@ -424,10 +424,10 @@ struct NightHomeView: View {
                     }
                 }
             }
-            if !thanksHidden && Thanks3000.shouldShow {
+            if !thanksHidden && Thanks5000.shouldShow {
                 Card(filled: true) {
-                    Thanks3000Card(hasPlus: store.hasPlus) { plusReason = .offer } onHide: {
-                        Thanks3000.hide()
+                    Thanks5000Card(hasPlus: store.hasPlus) { plusReason = .offer } onHide: {
+                        Thanks5000.hide()
                         withAnimation { thanksHidden = true }
                     }
                 }
@@ -844,6 +844,20 @@ struct NightHomeView: View {
                             Text("per day, 7 days").font(.footnote).foregroundStyle(.secondary)
                         }
                         .padding(.leading, 14)
+                    }
+                    // Le temps passé ouvert pendant les heures de repos (ou en mode Repos) n'est pas compté : on le dit,
+                    // sinon « 0 min » Duo ouvert ne se comprend pas (question d'un utilisateur).
+                    if s.restTime(now, now: now) >= 60 {
+                        Text("Not counted: \(Self.duration(s.restTime(now, now: now))) at rest today")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    // Le mode Repos (raccourci) est allumé : on le dit, et on peut l'arrêter d'ici. S'il reste allumé par
+                    // erreur (le raccourci « Foldly utilisé » n'est pas passé), tout le temps ouvert tombe à 0.
+                    if s.isResting(now) {
+                        Button { model.setRest(false) } label: {
+                            Text("Rest mode is on. Tap to end it.").font(.footnote.weight(.medium))
+                        }
                     }
                     Chart {
                         ForEach(0..<week.count, id: \.self) { i in

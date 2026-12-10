@@ -1,0 +1,24 @@
+# LUCARNE : où en sont les builds sur TestFlight (lecture seule, ne change rien chez Apple).
+# Le résultat s'affiche dans le journal du job.
+name: Lucarne - état TestFlight
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "lucarne/tools/status.py"
+      - ".github/workflows/lucarne-status.yml"
+  workflow_dispatch:
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m pip install --quiet pyjwt cryptography && python3 lucarne/tools/status.py

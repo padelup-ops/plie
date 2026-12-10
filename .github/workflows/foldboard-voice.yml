@@ -1,0 +1,91 @@
+# FOLDBOARD : la voix de la vidéo de présentation (Kokoro, Apache 2.0), une phrase par scène, en anglais (af_heart)
+# et en français (ff_siwis), puis leur transcription (faster-whisper) pour vérifier la prononciation sans écouter.
+# En français, les noms anglais sont aussi écrits comme ils se prononcent (fr-09 et fr-10 : les mêmes phrases
+# écrites normalement, pour comparer). Les fichiers vont dans la branche ci-foldboard-voice.
+name: Foldboard - voix de la vidéo
+
+on:
+  workflow_dispatch:
+    inputs:
+      speed:
+        description: "Vitesse (1 = normale)"
+        required: false
+        default: "1.0"
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer
+        run: |
+          sudo apt-get install -y -qq espeak-ng > /dev/null 2>&1 || true
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu kokoro soundfile "misaki[en]" faster-whisper 2>&1 | tail -3
+      - name: Voix
+        env:
+          SPEED: ${{ inputs.speed }}
+        run: |
+          mkdir -p out
+          cat > v.py <<'PY'
+          import os, numpy as np, soundfile as sf
+          from kokoro import KPipeline
+          LINES = {
+              "en": ("a", "af_heart", [
+                  "Foldboard. The keyboard made for iPhone Duo.",
+                  "Knock the side, and the keyboard jumps to that side.",
+                  "Or just tap the empty space next to it.",
+                  "Left hand, right hand, or both. It stays where you put it.",
+                  "Speak French. Get English.",
+                  "Smarter autocorrect, and a bar that's all yours.",
+                  "Every feature, free for three days. No subscription.",
+                  "Search Foldboard on the App Store.",
+              ]),
+              "fr": ("f", "ff_siwis", [
+                  "Fold-bord, le clavier fait pour l'aïe-faune Duo.",
+                  "Tape le bord du téléphone : le clavier passe de ce côté.",
+                  "Ou touche simplement la place vide à côté.",
+                  "Main gauche, main droite, ou les deux : il reste où tu le mets.",
+                  "Parle français, écris anglais.",
+                  "Une correction plus fine, et une barre à ton goût.",
+                  "Trois jours d'essai gratuit. Sans abonnement.",
+                  "Cherche Fold-bord sur l'App Store.",
+                  "Foldboard, le clavier fait pour l'iPhone Duo.",
+                  "Cherche Foldboard sur l'App Store.",
+              ]),
+          }
+          sp = float(os.environ.get("SPEED") or 1.0)
+          for lang, (code, voice, lines) in LINES.items():
+              p = KPipeline(lang_code=code)
+              for i, text in enumerate(lines, 1):
+                  parts = [a for _, _, a in p(text, voice=voice, speed=sp)]
+                  y = np.concatenate([x.numpy() if hasattr(x, "numpy") else x for x in parts]).astype(np.float32)
+                  sf.write(f"out/{lang}-{i:02d}.wav", y, 24000)
+                  print(lang, i, f"{len(y)/24000:.2f} s", flush=True)
+          PY
+          python v.py 2>&1 | grep -v -i warn | tail -40
+      - name: Transcrire (contrôle de la prononciation)
+        run: |
+          cat > t.py <<'PY'
+          import glob
+          from faster_whisper import WhisperModel
+          m = WhisperModel("small", device="cpu", compute_type="int8")
+          for f in sorted(glob.glob("out/*.wav")):
+              lang = f.split("/")[-1][:2]
+              segs, _ = m.transcribe(f, language=lang, beam_size=5)
+              print(f.split("/")[-1], "|", " ".join(s.text.strip() for s in segs), flush=True)
+          PY
+          python t.py 2>&1 | grep -v -i warn | tee out/transcriptions.txt | tail -40
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out && cd out
+          git init -q -b ci-foldboard-voice
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Voix de la vidéo Foldboard" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldboard-voice

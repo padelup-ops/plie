@@ -1,6 +1,19 @@
 name: App Store Connect - sonde
 on:
   workflow_dispatch:
+    inputs:
+      tool:
+        description: "Outil à lancer (asc_probe.py, asc_crashes.py, asc_state.py)"
+        required: false
+        default: "asc_probe.py"
+      bundle:
+        description: "Bundle de l'app (asc_crashes.py, asc_state.py, asc_forms.py)"
+        required: false
+        default: ""
+      fix:
+        description: "asc_forms.py, 1 : supprime les jeux de captures vides"
+        required: false
+        default: ""
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -10,7 +23,11 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       ORIGAMO: ${{ secrets.BUNDLE_ID }}
+      TOOL: ${{ inputs.tool || 'asc_probe.py' }}
+      BUNDLE: ${{ inputs.bundle }}
+      FIX_EMPTY_SETS: ${{ inputs.fix }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 -m pip install --quiet pyjwt cryptography
-      - run: python3 tools/asc_probe.py
+      - run: |
+          case "$TOOL" in asc_probe.py|asc_crashes.py|asc_state.py|asc_forms.py) python3 "tools/$TOOL" ;; *) echo "outil inconnu"; exit 1 ;; esac

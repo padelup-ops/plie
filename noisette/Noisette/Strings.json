@@ -1,0 +1,557 @@
+{
+ " · Pass": {
+  "ja": " · パス",
+  "zh-Hans": " · 通行证",
+  "zh-Hant": " · 通行證"
+ },
+ " · best %@ s": {
+  "ja": " · ベスト %@ 秒",
+  "zh-Hans": " · 最佳 %@ 秒",
+  "zh-Hant": " · 最佳 %@ 秒"
+ },
+ "%@ of 3 stars": {
+  "ja": "星3個中%@個",
+  "zh-Hans": "3 颗星中的 %@ 颗",
+  "zh-Hant": "3 顆星中的 %@ 顆"
+ },
+ "%@ pans in a row": {
+  "ja": "フライパン%@枚を連続で",
+  "zh-Hans": "连续 %@ 口锅",
+  "zh-Hant": "連續 %@ 口鍋"
+ },
+ "%@ pans in a row, one clock. No break between pans!": {
+  "ja": "フライパン%@枚を連続で、タイマーはひとつ。途中で休めません！",
+  "zh-Hans": "连续 %@ 口锅，只计一个时间。中途不停！",
+  "zh-Hant": "連續 %@ 口鍋，只計一個時間。中途不停！"
+ },
+ "%@ points": {
+  "ja": "%@ポイント",
+  "zh-Hans": "%@ 分",
+  "zh-Hant": "%@ 分"
+ },
+ "%@ stars to earn": {
+  "ja": "集められる星は%@個",
+  "zh-Hans": "共 %@ 颗星等你来拿",
+  "zh-Hant": "共 %@ 顆星等你來拿"
+ },
+ "%@, %@ stars": {
+  "ja": "%1$@、星%2$@個",
+  "zh-Hans": "%1$@，%2$@ 颗星",
+  "zh-Hant": "%1$@，%2$@ 顆星"
+ },
+ "%@, in the Pass": {
+  "ja": "%@（パスで解放）",
+  "zh-Hans": "%@，包含在通行证中",
+  "zh-Hant": "%@，包含在通行證中"
+ },
+ "%@: done!": {
+  "ja": "%@：クリア！",
+  "zh-Hans": "%@：完成！",
+  "zh-Hant": "%@：完成！"
+ },
+ "A cherry tomato rolls around the pan and shoves your butter.": {
+  "ja": "ミニトマトがフライパンの中を転がって、バターを押しのけます。",
+  "zh-Hans": "一颗小番茄在锅里滚来滚去，把你的黄油撞开。",
+  "zh-Hant": "一顆小番茄在鍋裡滾來滾去，把你的奶油撞開。"
+ },
+ "A flick of the wrist upwards flips it. Then tilt the device to bring it back over the pan. A big flick: double flip.": {
+  "ja": "手首を上にさっと振るとクレープが跳ねます。そのあと端末を傾けて、フライパンの上に戻しましょう。大きく振ると2回転。",
+  "zh-Hans": "手腕向上一抖，可丽饼就会翻起来。然后倾斜设备，让它落回锅里。用力一抖：连翻两圈。",
+  "zh-Hant": "手腕向上一抖，可麗餅就會翻起來。然後傾斜裝置，讓它落回鍋裡。用力一抖：連翻兩圈。"
+ },
+ "A flick of the wrist upwards, then catch it": {
+  "ja": "手首を上に振って、キャッチしよう",
+  "zh-Hans": "手腕向上一抖，再把它接住",
+  "zh-Hant": "手腕向上一抖，再把它接住"
+ },
+ "A flick of the wrist · best %@": {
+  "ja": "手首をひと振り · ベスト %@",
+  "zh-Hans": "手腕一抖 · 最佳 %@",
+  "zh-Hant": "手腕一抖 · 最佳 %@"
+ },
+ "A hole in the middle: go around it.": {
+  "ja": "真ん中に穴があります。ぐるっと回ろう。",
+  "zh-Hans": "中间有个洞：绕着它走。",
+  "zh-Hant": "中間有個洞：繞著它走。"
+ },
+ "Again": {
+  "ja": "もう一度",
+  "zh-Hans": "再来一次",
+  "zh-Hant": "再來一次"
+ },
+ "All %@ pans: wok, grill, ring mould, wobbly stove…": {
+  "ja": "全%@枚のフライパン：中華鍋、グリル、リング型、ぐらつくコンロ…",
+  "zh-Hans": "全部 %@ 口锅：炒锅、条纹煎锅、环形模具、歪斜的炉子……",
+  "zh-Hant": "全部 %@ 口鍋：炒鍋、條紋煎鍋、環形模具、歪斜的爐子……"
+ },
+ "Back to menu": {
+  "ja": "メニューに戻る",
+  "zh-Hans": "返回菜单",
+  "zh-Hant": "返回選單"
+ },
+ "Best: %@": {
+  "ja": "ベスト：%@",
+  "zh-Hans": "最佳：%@",
+  "zh-Hant": "最佳：%@"
+ },
+ "Best: %@ s": {
+  "ja": "ベスト：%@秒",
+  "zh-Hans": "最佳：%@ 秒",
+  "zh-Hant": "最佳：%@ 秒"
+ },
+ "Bonus: crêpe flip": {
+  "ja": "ボーナス：クレープ返し",
+  "zh-Hans": "奖励关：抛可丽饼",
+  "zh-Hant": "獎勵關：拋可麗餅"
+ },
+ "Butter": {
+  "ja": "バター",
+  "zh-Hans": "黄油",
+  "zh-Hant": "奶油"
+ },
+ "Butter going the wrong way? Fix the direction": {
+  "ja": "バターが変な方向に動く？向きを直す",
+  "zh-Hans": "黄油滑的方向不对？校正方向",
+  "zh-Hant": "奶油滑的方向不對？校正方向"
+ },
+ "Challenges": {
+  "ja": "チャレンジ",
+  "zh-Hans": "挑战",
+  "zh-Hant": "挑戰"
+ },
+ "Chocolate": {
+  "ja": "チョコレート",
+  "zh-Hans": "巧克力",
+  "zh-Hant": "巧克力"
+ },
+ "Chocolate sets as soon as it stops: a sharp tilt gets it moving again.": {
+  "ja": "チョコレートは止まるとすぐ固まります。ぐいっと傾ければまた動きます。",
+  "zh-Hans": "巧克力一停下就凝固：用力一斜才能让它再动起来。",
+  "zh-Hant": "巧克力一停下就凝固：用力一斜才能讓它再動起來。"
+ },
+ "Chocolate, which sets as soon as it stops": {
+  "ja": "チョコレート：止まるとすぐ固まる",
+  "zh-Hans": "巧克力：一停下就凝固",
+  "zh-Hant": "巧克力：一停下就凝固"
+ },
+ "Close": {
+  "ja": "閉じる",
+  "zh-Hans": "关闭",
+  "zh-Hant": "關閉"
+ },
+ "Coated.": {
+  "ja": "塗り終わり。",
+  "zh-Hans": "抹好了。",
+  "zh-Hant": "抹好了。"
+ },
+ "Corners take care: hug the edges.": {
+  "ja": "角はていねいに。ふちに沿って進もう。",
+  "zh-Hans": "角落要用心：贴着边走。",
+  "zh-Hant": "角落要用心：貼著邊走。"
+ },
+ "Crêpe flip": {
+  "ja": "クレープ返し",
+  "zh-Hans": "抛可丽饼",
+  "zh-Hant": "拋可麗餅"
+ },
+ "Crêpe flip ranking": {
+  "ja": "クレープ返しのランキング",
+  "zh-Hans": "抛可丽饼排行榜",
+  "zh-Hant": "拋可麗餅排行榜"
+ },
+ "Dead centre! +%@": {
+  "ja": "ど真ん中！+%@",
+  "zh-Hans": "正中央！+%@",
+  "zh-Hant": "正中央！+%@"
+ },
+ "Double flip! +%@": {
+  "ja": "2回転！+%@",
+  "zh-Hans": "连翻两圈！+%@",
+  "zh-Hant": "連翻兩圈！+%@"
+ },
+ "Everything at once. Good luck, chef!": {
+  "ja": "ぜんぶ一度に。シェフ、がんばって！",
+  "zh-Hans": "所有机关一起上。祝你好运，主厨！",
+  "zh-Hant": "所有機關一起上。祝你好運，主廚！"
+ },
+ "First try": {
+  "ja": "初挑戦",
+  "zh-Hans": "首次挑战",
+  "zh-Hant": "首次挑戰"
+ },
+ "Flip the crêpe!": {
+  "ja": "クレープをひっくり返そう！",
+  "zh-Hans": "把可丽饼抛起来！",
+  "zh-Hant": "把可麗餅拋起來！"
+ },
+ "Hold your device firmly, with both hands if needed.": {
+  "ja": "端末をしっかり持ってください。必要なら両手で。",
+  "zh-Hans": "请拿稳设备，必要时用双手。",
+  "zh-Hant": "請拿穩裝置，必要時用雙手。"
+ },
+ "Hold your phone the way you want to play: this position becomes “pan held flat”.": {
+  "ja": "遊びたい姿勢でスマホを持ってください。その角度が「フライパンが水平」になります。",
+  "zh-Hans": "按你想玩的姿势拿好手机：这个姿势就算作“锅端平了”。",
+  "zh-Hant": "按你想玩的姿勢拿好手機：這個姿勢就算作「鍋端平了」。"
+ },
+ "Honey": {
+  "ja": "はちみつ",
+  "zh-Hans": "蜂蜜",
+  "zh-Hant": "蜂蜜"
+ },
+ "Honey is slow and sticky: it barely bounces and spreads wide.": {
+  "ja": "はちみつはゆっくりでねっとり。ほとんど跳ねず、広く伸びます。",
+  "zh-Hans": "蜂蜜又慢又黏：几乎不弹，摊得很开。",
+  "zh-Hant": "蜂蜜又慢又黏：幾乎不彈，攤得很開。"
+ },
+ "Honey, slow and sticky": {
+  "ja": "はちみつ：ゆっくり、ねっとり",
+  "zh-Hans": "蜂蜜：又慢又黏",
+  "zh-Hant": "蜂蜜：又慢又黏"
+ },
+ "Later": {
+  "ja": "あとで",
+  "zh-Hans": "以后再说",
+  "zh-Hant": "稍後再說"
+ },
+ "Lemon slices split the pan in two. Slip through the middle.": {
+  "ja": "レモンの輪切りがフライパンを2つに分けています。真ん中を通り抜けよう。",
+  "zh-Hans": "柠檬片把锅分成两半。从中间穿过去。",
+  "zh-Hant": "檸檬片把鍋分成兩半。從中間穿過去。"
+ },
+ "Let's go!": {
+  "ja": "スタート！",
+  "zh-Hans": "开始！",
+  "zh-Hant": "開始！"
+ },
+ "Menu": {
+  "ja": "メニュー",
+  "zh-Hans": "菜单",
+  "zh-Hant": "選單"
+ },
+ "Missed!": {
+  "ja": "落とした！",
+  "zh-Hans": "没接住！",
+  "zh-Hant": "沒接住！"
+ },
+ "New best!": {
+  "ja": "新記録！",
+  "zh-Hans": "新纪录！",
+  "zh-Hant": "新紀錄！"
+ },
+ "Next": {
+  "ja": "次へ",
+  "zh-Hans": "下一口",
+  "zh-Hant": "下一口"
+ },
+ "Nicely buttered!": {
+  "ja": "いい塗り具合！",
+  "zh-Hans": "抹得不错！",
+  "zh-Hant": "抹得不錯！"
+ },
+ "No motion sensor here: drag your finger on the pan to tilt it.": {
+  "ja": "モーションセンサーがありません。フライパンを指でドラッグして傾けてください。",
+  "zh-Hans": "这里没有运动传感器：用手指在锅上拖动来倾斜它。",
+  "zh-Hant": "這裡沒有動作感測器：用手指在鍋上拖動來傾斜它。"
+ },
+ "No purchase to restore.": {
+  "ja": "復元できる購入はありません。",
+  "zh-Hans": "没有可恢复的购买。",
+  "zh-Hant": "沒有可恢復的購買。"
+ },
+ "Oil": {
+  "ja": "オイル",
+  "zh-Hans": "油",
+  "zh-Hant": "油"
+ },
+ "Oil shoots off and bounces everywhere: tiny moves only.": {
+  "ja": "オイルは勢いよく走って跳ね回ります。動きはほんの少しだけ。",
+  "zh-Hans": "油到处飞窜弹跳：动作一定要很小。",
+  "zh-Hant": "油到處飛竄彈跳：動作一定要很小。"
+ },
+ "Oil, which shoots off and bounces everywhere": {
+  "ja": "オイル：勢いよく走って跳ね回る",
+  "zh-Hans": "油：到处飞窜弹跳",
+  "zh-Hant": "油：到處飛竄彈跳"
+ },
+ "One moment…": {
+  "ja": "少々お待ちください…",
+  "zh-Hans": "请稍候……",
+  "zh-Hant": "請稍候……"
+ },
+ "One purchase, forever. No subscription, no ads.": {
+  "ja": "一度の購入で、ずっと。サブスクなし、広告なし。",
+  "zh-Hans": "一次购买，永久拥有。无订阅，无广告。",
+  "zh-Hant": "一次購買，永久擁有。無訂閱，無廣告。"
+ },
+ "Open-screen setup": {
+  "ja": "開いた画面の設定",
+  "zh-Hans": "展开屏幕设置",
+  "zh-Hant": "展開螢幕設定"
+ },
+ "Pan %@ % coated": {
+  "ja": "フライパンの%@%を塗りました",
+  "zh-Hans": "锅底已抹 %@%",
+  "zh-Hant": "鍋底已抹 %@%"
+ },
+ "Pan %@ of %@… ready?": {
+  "ja": "フライパン %1$@／%2$@… 準備はいい？",
+  "zh-Hans": "第 %1$@ 口锅，共 %2$@ 口……准备好了吗？",
+  "zh-Hant": "第 %1$@ 口鍋，共 %2$@ 口……準備好了嗎？"
+ },
+ "Pan %@, locked: finish the previous one": {
+  "ja": "フライパン%@はロック中：前のフライパンをクリアしよう",
+  "zh-Hans": "第 %@ 口锅未解锁：先完成上一口",
+  "zh-Hant": "第 %@ 口鍋未解鎖：先完成上一口"
+ },
+ "Pan %@: %@": {
+  "ja": "フライパン%1$@：%2$@",
+  "zh-Hans": "第 %1$@ 口锅：%2$@",
+  "zh-Hant": "第 %1$@ 口鍋：%2$@"
+ },
+ "Pan %@: %@, in the Pass": {
+  "ja": "フライパン%1$@：%2$@（パスで解放）",
+  "zh-Hans": "第 %1$@ 口锅：%2$@，包含在通行证中",
+  "zh-Hant": "第 %1$@ 口鍋：%2$@，包含在通行證中"
+ },
+ "Perfect coat!": {
+  "ja": "完ぺきな仕上がり！",
+  "zh-Hans": "抹得完美！",
+  "zh-Hant": "抹得完美！"
+ },
+ "Purchase waiting for approval.": {
+  "ja": "購入は承認待ちです。",
+  "zh-Hans": "购买正在等待批准。",
+  "zh-Hant": "購買正在等待核准。"
+ },
+ "Ranking": {
+  "ja": "ランキング",
+  "zh-Hans": "排行榜",
+  "zh-Hant": "排行榜"
+ },
+ "Ranking: %@": {
+  "ja": "ランキング：%@",
+  "zh-Hans": "排行榜：%@",
+  "zh-Hant": "排行榜：%@"
+ },
+ "Recentre": {
+  "ja": "位置をリセット",
+  "zh-Hans": "重新校准",
+  "zh-Hant": "重新校準"
+ },
+ "Restart": {
+  "ja": "やり直す",
+  "zh-Hans": "重新开始",
+  "zh-Hant": "重新開始"
+ },
+ "Restore purchase": {
+  "ja": "購入を復元",
+  "zh-Hans": "恢复购买",
+  "zh-Hant": "恢復購買"
+ },
+ "Set! Give it a sharp tilt.": {
+  "ja": "固まった！ぐいっと傾けよう。",
+  "zh-Hans": "凝固了！用力一斜把它震开。",
+  "zh-Hant": "凝固了！用力一斜把它震開。"
+ },
+ "Sign in to Game Center in the Settings app to see the ranking.": {
+  "ja": "ランキングを見るには、「設定」アプリでGame Centerにサインインしてください。",
+  "zh-Hans": "请在“设置”App 中登录 Game Center 以查看排行榜。",
+  "zh-Hant": "請在「設定」App 中登入 Game Center 以查看排行榜。"
+ },
+ "Swipe up on the screen to flip it, then drag your finger to tilt the pan.": {
+  "ja": "画面を上にスワイプして跳ね上げ、指でドラッグしてフライパンを傾けます。",
+  "zh-Hans": "在屏幕上向上轻扫把它抛起，再用手指拖动来倾斜平底锅。",
+  "zh-Hant": "在螢幕上向上滑動把它拋起，再用手指拖動來傾斜平底鍋。"
+ },
+ "The App Store isn't answering. Try again in a moment.": {
+  "ja": "App Storeに接続できません。しばらくしてからもう一度お試しください。",
+  "zh-Hans": "App Store 没有响应，请稍后再试。",
+  "zh-Hant": "App Store 沒有回應，請稍後再試。"
+ },
+ "The ButterPanic Pass": {
+  "ja": "ButterPanic パス",
+  "zh-Hans": "ButterPanic 通行证",
+  "zh-Hant": "ButterPanic 通行證"
+ },
+ "The Pass: unlock everything": {
+  "ja": "パス：すべてを解放",
+  "zh-Hans": "通行证：解锁全部内容",
+  "zh-Hant": "通行證：解鎖全部內容"
+ },
+ "The big mess": {
+  "ja": "大さわぎ",
+  "zh-Hans": "大乱炖",
+  "zh-Hant": "大亂燉"
+ },
+ "The bottom is curved: the butter always slides back to the centre.": {
+  "ja": "底が丸いので、バターはいつも真ん中に戻ってきます。",
+  "zh-Hans": "锅底是凹的：黄油总会滑回中间。",
+  "zh-Hant": "鍋底是凹的：奶油總會滑回中間。"
+ },
+ "The butter shrinks as it melts: do the wide areas first.": {
+  "ja": "バターは溶けるほど小さくなります。広いところから先に。",
+  "zh-Hans": "黄油越融越小：先抹大片的地方。",
+  "zh-Hant": "奶油越融越小：先抹大片的地方。"
+ },
+ "The cherry tomato": {
+  "ja": "ミニトマト",
+  "zh-Hans": "小番茄",
+  "zh-Hant": "小番茄"
+ },
+ "The crêpe pan": {
+  "ja": "クレープパン",
+  "zh-Hans": "可丽饼锅",
+  "zh-Hant": "可麗餅鍋"
+ },
+ "The fish pan": {
+  "ja": "魚用フライパン",
+  "zh-Hans": "煎鱼锅",
+  "zh-Hant": "煎魚鍋"
+ },
+ "The full service": {
+  "ja": "フルコース",
+  "zh-Hans": "全套出餐",
+  "zh-Hant": "全套出餐"
+ },
+ "The full service: all %@ pans in a row, with a world ranking": {
+  "ja": "フルコース：全%@枚を連続で、世界ランキング付き",
+  "zh-Hans": "全套出餐：连续 %@ 口锅，附带世界排行榜",
+  "zh-Hant": "全套出餐：連續 %@ 口鍋，附帶世界排行榜"
+ },
+ "The griddle": {
+  "ja": "鉄板",
+  "zh-Hans": "铁板",
+  "zh-Hant": "鐵板"
+ },
+ "The grill pan": {
+  "ja": "グリルパン",
+  "zh-Hans": "条纹煎锅",
+  "zh-Hant": "條紋煎鍋"
+ },
+ "The hatch": {
+  "ja": "通り抜け",
+  "zh-Hans": "狭缝",
+  "zh-Hant": "狹縫"
+ },
+ "The pan": {
+  "ja": "フライパン",
+  "zh-Hans": "平底锅",
+  "zh-Hant": "平底鍋"
+ },
+ "The pan and its crêpe": {
+  "ja": "フライパンとクレープ",
+  "zh-Hans": "平底锅和可丽饼",
+  "zh-Hant": "平底鍋和可麗餅"
+ },
+ "The ridges slow the butter crosswise. Follow them!": {
+  "ja": "溝を横切るとバターが遅くなります。溝に沿って進もう！",
+  "zh-Hans": "横着过凸纹，黄油会变慢。顺着纹路走！",
+  "zh-Hant": "橫著過凸紋，奶油會變慢。順著紋路走！"
+ },
+ "The ring mould": {
+  "ja": "リング型",
+  "zh-Hans": "环形模具",
+  "zh-Hant": "環形模具"
+ },
+ "The rush": {
+  "ja": "ラッシュアワー",
+  "zh-Hans": "高峰时刻",
+  "zh-Hant": "尖峰時刻"
+ },
+ "The stove leans: keep correcting.": {
+  "ja": "コンロが傾いています。ずっと調整し続けよう。",
+  "zh-Hans": "炉子是歪的：要一直修正方向。",
+  "zh-Hant": "爐子是歪的：要一直修正方向。"
+ },
+ "The warped pan": {
+  "ja": "ゆがんだフライパン",
+  "zh-Hans": "鼓起的平底锅",
+  "zh-Hant": "鼓起的平底鍋"
+ },
+ "The wobbly stove": {
+  "ja": "ぐらつくコンロ",
+  "zh-Hans": "歪斜的炉子",
+  "zh-Hant": "歪斜的爐子"
+ },
+ "The wok": {
+  "ja": "中華鍋",
+  "zh-Hans": "炒锅",
+  "zh-Hant": "炒鍋"
+ },
+ "This pan got too hot: the middle bulges and the butter runs to the edges.": {
+  "ja": "熱しすぎたフライパン。真ん中がふくらんで、バターはふちへ流れます。",
+  "zh-Hans": "这口锅烧得太热：中间鼓了起来，黄油会往边上跑。",
+  "zh-Hant": "這口鍋燒得太熱：中間鼓了起來，奶油會往邊上跑。"
+ },
+ "Three garlic cloves": {
+  "ja": "にんにく3かけ",
+  "zh-Hans": "三瓣大蒜",
+  "zh-Hant": "三瓣大蒜"
+ },
+ "Three garlic cloves bounce the butter around.": {
+  "ja": "にんにく3かけがバターをはじき返します。",
+  "zh-Hans": "三瓣大蒜会把黄油弹来弹去。",
+  "zh-Hant": "三瓣大蒜會把奶油彈來彈去。"
+ },
+ "Tilt your phone like a pan. The ingredient slides, melts and coats the bottom. The faster you coat it all, the more stars you earn.": {
+  "ja": "スマホをフライパンのように傾けよう。食材がすべって溶け、底に広がります。早くぜんぶ塗るほど、星がたくさんもらえます。",
+  "zh-Hans": "把手机当平底锅来倾斜。食材会滑动、融化并抹满锅底。抹得越快，星星越多。",
+  "zh-Hant": "把手機當平底鍋來傾斜。食材會滑動、融化並抹滿鍋底。抹得越快，星星越多。"
+ },
+ "Tilt your phone to the right, as if to slide the butter that way.": {
+  "ja": "スマホを右に傾けてください。バターを右にすべらせるように。",
+  "zh-Hans": "把手机向右倾斜，就像要让黄油滑向右边一样。",
+  "zh-Hant": "把手機向右傾斜，就像要讓奶油滑向右邊一樣。"
+ },
+ "Tilt your phone: the butter slides and melts. Coat the whole pan!": {
+  "ja": "スマホを傾けると、バターがすべって溶けます。フライパン全体に塗ろう！",
+  "zh-Hans": "倾斜手机：黄油会滑动并融化。把整个锅抹满！",
+  "zh-Hant": "傾斜手機：奶油會滑動並融化。把整個鍋抹滿！"
+ },
+ "Tilt. Melt. Coat it all.": {
+  "ja": "傾けて、溶かして、ぜんぶ塗ろう。",
+  "zh-Hans": "倾斜、融化、抹满整个锅。",
+  "zh-Hant": "傾斜、融化、抹滿整個鍋。"
+ },
+ "Time attack: %@, %@": {
+  "ja": "タイムアタック：%@、%@",
+  "zh-Hans": "计时赛：%@，%@",
+  "zh-Hant": "計時賽：%@，%@"
+ },
+ "Time: %@ seconds": {
+  "ja": "タイム：%@秒",
+  "zh-Hans": "用时：%@ 秒",
+  "zh-Hant": "用時：%@ 秒"
+ },
+ "Unlock everything": {
+  "ja": "すべてを解放",
+  "zh-Hans": "解锁全部内容",
+  "zh-Hant": "解鎖全部內容"
+ },
+ "Unlock everything · %@": {
+  "ja": "すべてを解放 · %@",
+  "zh-Hans": "解锁全部内容 · %@",
+  "zh-Hant": "解鎖全部內容 · %@"
+ },
+ "World ranking": {
+  "ja": "世界ランキング",
+  "zh-Hans": "世界排行榜",
+  "zh-Hant": "世界排行榜"
+ },
+ "You only do this once: the game then knows which way to read your moves on this screen.": {
+  "ja": "一度だけでOK。この画面での動きの向きをゲームが覚えます。",
+  "zh-Hans": "只需设置一次：之后游戏就知道在这块屏幕上如何读取你的动作方向。",
+  "zh-Hant": "只需設定一次：之後遊戲就知道在這塊螢幕上如何讀取你的動作方向。"
+ },
+ "Your best ranks #%@ worldwide": {
+  "ja": "あなたのベストは世界%@位",
+  "zh-Hans": "你的最佳成绩排名世界第 %@",
+  "zh-Hant": "你的最佳成績排名世界第 %@"
+ },
+ "Your best time ranks #%@ worldwide": {
+  "ja": "あなたのベストタイムは世界%@位",
+  "zh-Hans": "你的最佳时间排名世界第 %@",
+  "zh-Hant": "你的最佳時間排名世界第 %@"
+ }
+}

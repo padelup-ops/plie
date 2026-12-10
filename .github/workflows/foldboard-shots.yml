@@ -16,6 +16,10 @@ on:
         description: "Apparence : dark ou light"
         required: false
         default: "dark"
+      kinds:
+        description: "Simulateurs : duo, ipad (iPad Pro 13 pouces)"
+        required: false
+        default: "duo"
 
 jobs:
   shots:
@@ -62,11 +66,22 @@ jobs:
           d = [x for x in json.load(sys.stdin)['devicetypes'] if want in x['name']]
           print(d[-1]['identifier'] if d else '')" "$1"
           }
-          for KIND in duo; do
-            if [ $KIND = duo ]; then DT=$(pick Duo); else DT=$(pick "Pro Max"); fi
-            echo "$KIND runtime=$RUNTIME device=$DT" | tee -a shots/simulateur.txt
+          for KIND in ${{ inputs.kinds || 'duo' }}; do
+            if [ $KIND = duo ]; then DT=$(pick Duo); elif [ $KIND = ipad ]; then DT=$(pick "iPad Pro 13"); else DT=$(pick "Pro Max"); fi
+            RT="$RUNTIME"
+            if [ $KIND != duo ]; then
+              # Le système du Duo ne fait tourner que le Duo : un autre appareil prend un système iOS qui le connaît.
+              RT=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          want = sys.argv[1]
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('platform') == 'iOS' and r.get('isAvailable')
+                and any(d.get('identifier') == want for d in r.get('supportedDeviceTypes', []))]
+          print(rs[-1]['identifier'] if rs else '')" "$DT")
+            fi
+            echo "$KIND runtime=$RT device=$DT" | tee -a shots/simulateur.txt
+            [ -n "$RT" ] || continue
             [ -n "$DT" ] || continue
-            UDID=$(xcrun simctl create "Foldboard $KIND" "$DT" "$RUNTIME")
+            UDID=$(xcrun simctl create "Foldboard $KIND" "$DT" "$RT" 2>>shots/erreurs-captures.txt) || continue
             xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
             xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
             xcrun simctl install "$UDID" "$APP"

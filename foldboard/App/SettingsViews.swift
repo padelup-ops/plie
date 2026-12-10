@@ -70,6 +70,9 @@ struct PreviewDock: View {
     /// Replié au départ (premier lancement : les réglages d'abord).
     var startClosed = false
     @State private var width: CGFloat = 0
+    /// Le vrai clavier est à l'écran (on écrit dans un champ des réglages, une phrase par exemple) : l'aperçu lui
+    /// laisse la place, sinon deux claviers se chevauchent.
+    @State private var typing = false
 
     /// Assez de hauteur pour l'aperçu (pas en paysage sur le Duo ni sur l'iPhone).
     private var roomy: Bool {
@@ -85,6 +88,7 @@ struct PreviewDock: View {
 
     var body: some View {
         VStack(spacing: 0) {
+          if !typing {
             HStack {
                 Text(text.isEmpty ? NSLocalizedString("Preview: try the keys", comment: "") : text)
                     .lineLimit(1)
@@ -110,11 +114,15 @@ struct PreviewDock: View {
                     .ignoresSafeArea(.container, edges: .horizontal)
                     .transition(.move(edge: .bottom))
             }
+          }
         }
         .background(Color(.systemBackground))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
-            if w != width { width = w; open = nil }
+            // Largeur nulle : l'aperçu s'est effacé devant le vrai clavier, ce n'est pas un changement d'écran.
+            if w != width, w > 0 { width = w; open = nil }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     }
 }
 
@@ -217,9 +225,11 @@ extension KeyboardPreview {
         let side: String = open ? "open-" : "closed-"
         let ctx: String = side + (landscape ? "landscape" : "portrait")
         if open, b.width >= 560, s.mode(for: ctx) == .full { k *= 1.24 }
+        if s.mode(for: ctx) == .split, s.keyHeightSplit > 0 { k = s.keyHeightSplit }
         let rows: Double = s.numberRow ? 5 : 4
         let keys: Double = rows * k
-        let spaceExtra: Double = (k * (s.spaceRowScale - 1)).rounded()
+        let space: Double = open && s.spaceRowScaleOpen > 0 ? s.spaceRowScaleOpen : s.spaceRowScale
+        let spaceExtra: Double = (k * (space - 1)).rounded()
         let gaps: Double = (rows - 1) * 11
         let total: Double = keys + spaceExtra + gaps + 14
         return KeyboardCanvas.topBarHeight + CGFloat(total)
@@ -261,7 +271,8 @@ struct PositionView: View {
             }
 
             Section {
-                ForEach(KBMode.allCases) { mode in
+                // Dans l'ordre choisi (« Ordre des positions ») : le même que dans le menu du clavier.
+                ForEach(m.settings.orderedModes) { mode in
                     Button {
                         m.settings.mode = mode
                         // Choisi ici : partout. Les choix faits écran par écran depuis le clavier ne l'emportent plus
@@ -279,6 +290,11 @@ struct PositionView: View {
                             if m.settings.mode == mode { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
                         }
                     }
+                }
+                NavigationLink {
+                    PositionOrderView()
+                } label: {
+                    Label("Order of the positions", systemImage: "arrow.up.arrow.down")
                 }
                 if m.settings.mode == .auto {
                     Button(role: .destructive) { confirmForget = true } label: {
@@ -338,13 +354,14 @@ struct PositionView: View {
                         get: { m.settings.screenModes[ctx] },
                         set: { m.settings.screenModes[ctx] = $0 })) {
                         Text("Same as above").tag(KBMode?.none)
-                        ForEach(KBMode.allCases) { mode in Text(modeTitle(mode)).tag(KBMode?.some(mode)) }
+                        ForEach(m.settings.orderedModes) { mode in Text(modeTitle(mode)).tag(KBMode?.some(mode)) }
                     }
                 }
+                Toggle("Layout switcher only when the Duo is open", isOn: $m.settings.layoutSwitchOpenOnly)
             } header: {
                 Text("For each screen")
             } footer: {
-                Text("Choose how the keyboard sits on each screen of your Duo. Picking a position from the keyboard's position button also sets it for that screen only.")
+                Text("Choose how the keyboard sits on each screen of your Duo. Picking a position from the keyboard's position button also sets it for that screen only. The three buttons on the keyboard (follows your hand, full width, split) stay hidden while the Duo is folded when this is on.")
             }
 
             if m.settings.mode == .auto {
@@ -361,6 +378,12 @@ struct PositionView: View {
                 if m.settings.keyHeightOpen > 0 {
                     slider("Key height, Duo open", value: $m.settings.keyHeightOpen, in: 34...60, format: { "\(Int($0)) pt" })
                 }
+                Toggle("Different key height when split", isOn: Binding(
+                    get: { m.settings.keyHeightSplit > 0 },
+                    set: { m.settings.keyHeightSplit = $0 ? (m.settings.keyHeightOpen > 0 ? m.settings.keyHeightOpen : m.settings.keyHeight) * 1.24 : 0 }))
+                if m.settings.keyHeightSplit > 0 {
+                    slider("Key height, split keyboard", value: $m.settings.keyHeightSplit, in: 34...75, format: { "\(Int($0)) pt" })
+                }
                 Toggle("Number row", isOn: $m.settings.numberRow)
                 Toggle(isOn: $m.settings.roundAllCorners) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -370,6 +393,12 @@ struct PositionView: View {
                     }
                 }
                 slider("Space bar row height", value: $m.settings.spaceRowScale, in: 0.8...1.5, format: { "\(Int(($0 * 100).rounded())) %" })
+                Toggle("Different space bar row when open", isOn: Binding(
+                    get: { m.settings.spaceRowScaleOpen > 0 },
+                    set: { m.settings.spaceRowScaleOpen = $0 ? m.settings.spaceRowScale : 0 }))
+                if m.settings.spaceRowScaleOpen > 0 {
+                    slider("Space bar row, Duo open", value: $m.settings.spaceRowScaleOpen, in: 0.8...1.5, format: { "\(Int(($0 * 100).rounded())) %" })
+                }
             } header: {
                 Text("Keys")
             } footer: {
@@ -394,11 +423,13 @@ struct PositionView: View {
                             let d = KBSettings()
                             m.settings.keyHeight = d.keyHeight
                             m.settings.keyHeightOpen = d.keyHeightOpen
+                            m.settings.keyHeightSplit = d.keyHeightSplit
                             m.settings.oneHandWidth = d.oneHandWidth
                             m.settings.oneHandWidthOpen = d.oneHandWidthOpen
                             m.settings.splitWidth = d.splitWidth
                             m.settings.edgeMargin = d.edgeMargin
                             m.settings.spaceRowScale = d.spaceRowScale
+                            m.settings.spaceRowScaleOpen = d.spaceRowScaleOpen
                         }
                     } message: {
                         Text("Key height and widths go back to their original values. Your positions and everything Foldboard learned stay.")
@@ -406,8 +437,22 @@ struct PositionView: View {
             }
 
             Section {
-                Toggle("Position and settings buttons", isOn: $m.settings.barButtons)
+                Toggle("Position button", isOn: $m.settings.showHandButton)
+                if m.settings.showHandButton {
+                    Toggle("Position button only when the Duo is open", isOn: $m.settings.handButtonOpenOnly)
+                }
+                Toggle("Settings button", isOn: $m.settings.showSettingsButton)
+                Toggle("Mic button", isOn: $m.settings.showMicButton)
+                Toggle("Clipboard button", isOn: $m.settings.showClipboardButton)
                 Toggle("Hide keyboard button", isOn: $m.settings.hideKeyButton)
+                Toggle("Switch side", isOn: $m.settings.showSwapButton)
+                Toggle("Keyboard in the middle", isOn: $m.settings.showCenterButton)
+                Toggle("Layout menu", isOn: $m.settings.showLayoutMenu)
+                Toggle("Layout switcher", isOn: $m.settings.showLayoutSwitch)
+                if m.settings.showLayoutSwitch {
+                    Toggle("Layout switcher on the left", isOn: $m.settings.layoutSwitchLeft)
+                }
+                Toggle("More", isOn: $m.settings.showMoreButton)
                 Toggle("✨ Fix button", isOn: $m.settings.wandButton)
                 Picker("Buttons", selection: $m.settings.barLayout) {
                     Text("On the right").tag("right")
@@ -415,26 +460,26 @@ struct PositionView: View {
                     Text("On both sides").tag("split")
                 }
                 Toggle("Square keys", isOn: $m.settings.squareKeys)
-                Toggle("Learning messages", isOn: $m.settings.learningTips)
+                // Tous les conseils du clavier (pas seulement ceux de l'apprentissage) : coupé, il ne dit plus que les
+                // erreurs et les confirmations demandées.
+                Toggle(isOn: $m.settings.learningTips) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tips and learning messages")
+                        Text("The short tips and notes the keyboard shows in its top bar. Errors and the confirmations you ask for still show.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
             } header: {
                 Text("Top bar")
             } footer: {
-                Text("Turn off for a cleaner bar with more room for suggestions. To move or resize the keyboard, turn them back on or use this screen. Learning messages are the short notes shown when Foldboard learns your grip: it keeps learning when they're off.")
+                Text("Turn off for a cleaner bar with more room for suggestions. To move or resize the keyboard, turn them back on or use this screen. If the … button is hidden, its menu comes back from here. Learning messages are the short notes shown when Foldboard learns your grip: it keeps learning when they're off.")
             }
         }
         .navigationTitle("Position and size")
         .safeAreaInset(edge: .bottom, spacing: 0) { PreviewDock() }
     }
 
-    private func modeTitle(_ m: KBMode) -> LocalizedStringKey {
-        switch m {
-        case .auto: return "Follows your hand"
-        case .left: return "One hand, left"
-        case .right: return "One hand, right"
-        case .full: return "Full width"
-        case .split: return "Two hands"
-        }
-    }
+    private func modeTitle(_ m: KBMode) -> LocalizedStringKey { m.titleKey }
 
     private func modeDetail(_ m: KBMode) -> LocalizedStringKey {
         switch m {
@@ -444,6 +489,50 @@ struct PositionView: View {
         case .full: return "The classic keyboard, edge to edge."
         case .split: return "Two halves at both edges of the open Duo."
         }
+    }
+}
+
+extension KBMode {
+    /// Le nom affiché dans l'app (clé de traduction, la même que dans le menu du clavier).
+    var titleKey: LocalizedStringKey {
+        switch self {
+        case .auto: return "Follows your hand"
+        case .left: return "One hand, left"
+        case .right: return "One hand, right"
+        case .full: return "Full width"
+        case .split: return "Two hands"
+        }
+    }
+}
+
+/// L'ordre des positions : celui du menu du bouton de position dans le clavier, et des listes de l'app.
+/// Les poignées sont toujours là (liste en mode édition) : on fait glisser une ligne pour la déplacer.
+struct PositionOrderView: View {
+    @Environment(SettingsModel.self) private var model
+
+    var body: some View {
+        @Bindable var m = model
+        List {
+            Section {
+                ForEach(m.settings.orderedModes) { mode in
+                    Label(mode.titleKey, systemImage: mode.symbol)
+                }
+                .onMove { from, to in
+                    var order = m.settings.orderedModes
+                    order.move(fromOffsets: from, toOffset: to)
+                    m.settings.positionOrder = order.map(\.rawValue)
+                }
+            } footer: {
+                Text("Drag the positions into the order you want. The keyboard's position menu and the lists in this app follow it.")
+            }
+            Section {
+                Button("Back to the default order") { m.settings.positionOrder = [] }
+                    .buttonStyle(.borderless)
+                    .disabled(m.settings.orderedModes == KBMode.allCases)
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle("Order of the positions")
     }
 }
 
@@ -617,6 +706,8 @@ struct PhrasesView: View {
             }
 
             Section {
+                // Coupé : plus d'emojis à côté du clavier à une main, la place libre ne sert qu'à le déplacer.
+                Toggle("Show emoji next to the keys", isOn: $m.settings.sideEmojis)
                 TextField("Emoji", text: $emojiText)
                     .font(.title2)
                     .onChange(of: emojiText) { _, t in
@@ -631,14 +722,6 @@ struct PhrasesView: View {
                 HStack { Text("Emoji next to the keys"); ProBadge() }
             } footer: {
                 Text("In one-hand mode, the free space next to the keyboard shows these emoji (up to 24).")
-            }
-
-            Section {
-                Picker("Next to the keyboard", selection: $m.settings.sidePanel) {
-                    Text("Emoji").tag(KBSidePanel.emoji)
-                    Text("Phrases").tag(KBSidePanel.phrases)
-                    Text("Nothing").tag(KBSidePanel.none)
-                }
             }
         }
         .navigationTitle("Phrases and emoji")
@@ -763,7 +846,10 @@ struct TypingView: View {
             } header: {
                 Text("Emoji")
             } footer: {
-                Text("Prefer Apple’s emoji keyboard with stickers and Genmoji? Hide the Foldboard emoji key, then in Settings › General › Keyboard › Keyboards tap Edit and drag Emoji right below Foldboard: the globe key opens it in one tap.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Prefer Apple’s emoji keyboard with stickers and Genmoji? Hide the Foldboard emoji key, then in Settings › General › Keyboard › Keyboards tap Edit and drag Emoji right below Foldboard: the globe key opens it in one tap.")
+                    Text("With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s.")
+                }
             }
             Section {
                 Toggle("Save everything I copy", isOn: $m.settings.clipAutoSave)
@@ -824,6 +910,9 @@ struct ProView: View {
                                 .padding(.vertical, 6)
                             }
                             .buttonStyle(.borderedProminent)
+                        } else if store.access.endlessTrial {
+                            Text("Test version: Pro stays unlocked.")
+                                .font(.subheadline.weight(.semibold))
                         } else if let end = store.access.trialEnd, store.isPro {
                             Text(String(format: NSLocalizedString("Free trial until %@", comment: ""), end.formatted(date: .abbreviated, time: .shortened)))
                                 .font(.subheadline.weight(.semibold))

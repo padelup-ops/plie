@@ -15,6 +15,14 @@ on:
         description: "Rôle App Store Connect"
         required: false
         default: "MARKETING"
+      first:
+        description: "Prénom affiché dans l'invitation"
+        required: false
+        default: "Tester"
+      last:
+        description: "Nom affiché dans l'invitation"
+        required: false
+        default: "Foldboard"
 jobs:
   invite:
     runs-on: ubuntu-latest
@@ -29,6 +37,8 @@ jobs:
       EMAIL_SHA256: ${{ inputs.email_sha256 }}
       APP_ID: ${{ inputs.app_id }}
       ROLE: ${{ inputs.role }}
+      FIRST: ${{ inputs.first }}
+      LAST: ${{ inputs.last }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 -m pip install --quiet pyjwt cryptography

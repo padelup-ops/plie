@@ -55,6 +55,17 @@ NOMS = [
      "Game Center leaderboards. Origamo uses the inner and the outer screen, has no ads, and is available in 7 languages."),
 ]
 
+# Décembre 2026 : 5 000 téléchargements, l'article de BGR, et la 1.0.30 (les fêtes approchent).
+NOMS.append((FOLDLY, "Foldly 1.0.30: 5,000 downloads and featured by BGR", "APP_ENHANCEMENTS",
+     "Foldly counts how many times you fold and unfold your iPhone Duo, like a step counter for the device's signature gesture, "
+     "so people notice how often they reach for their phone and keep it under a daily limit they choose. "
+     "It just passed 5,000 downloads with no advertising, and BGR wrote about it: \"This free app tells you how many times you've "
+     "unfolded your iPhone Duo in a day.\" Version 1.0.30, shaped by user feedback, makes counting more accurate when the Duo is handled "
+     "half open and lets people show their all-time total first in the medium widget. Recent updates added Traditional Chinese, "
+     "history import from other counters and a rest mode. Foldly reads the hinge live, works on the inner and outer screens, and offers "
+     "Home and Lock Screen widgets, an Apple Watch app, Live Activities and Game Center leaderboards. No ads, no account, data stays on "
+     "the device, 12 languages. A great pick for new iPhone Duo owners this holiday season."))
+
 if MODE != "create":
     sys.exit(0)
 

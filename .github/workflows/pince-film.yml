@@ -1,0 +1,131 @@
+# PEEKACLAW : tourne le film de présentation (l'aperçu de l'App Store) sur le simulateur.
+# L'app se joue toute seule (`-shot film`) : le point de vue tourne autour de la machine, la pince attrape un doudou.
+# Les rushes partent dans la branche ci-pince-film ; le montage (format App Store, musique) se fait ensuite.
+name: Peekaclaw - film
+
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: "Langues (fr en), ou « header search » pour les deux vidéos de la fiche"
+        required: false
+        default: "fr en"
+      device:
+        description: "Simulateur (début du nom, expression régulière)"
+        required: false
+        default: "^iPhone [0-9]+ Pro Max [|]"
+      seconds:
+        description: "Durée filmée, en secondes"
+        required: false
+        default: "21"
+      shot:
+        description: "Mise en scène (film, poster)"
+        required: false
+        default: "film"
+      args:
+        description: "Arguments de lancement en plus"
+        required: false
+        default: ""
+      zooms:
+        description: "Recul de l'affiche : en-tête puis recherche"
+        required: false
+        default: "2.2 1.7"
+
+jobs:
+  film:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Choisir Xcode 27.1
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27.1*.app 2>/dev/null | grep -v beta | head -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+      - name: Générer et compiler pour le simulateur
+        run: |
+          mkdir -p rushes
+          command -v xcodegen >/dev/null || brew install xcodegen >/dev/null 2>&1
+          cd pince && xcodegen generate && cd ..
+          set -o pipefail
+          xcodebuild build -project pince/Pince.xcodeproj -scheme Pince -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -n -B2 -A8 -E "error:" build.log | cut -c1-400 | head -300 > rushes/erreurs.txt || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Tourner
+        run: |
+          BID=com.padelup.pince
+          APP=$(find build -name "Pince.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          for r in json.load(sys.stdin)['runtimes']:
+              if r.get('platform') == 'iOS' and r.get('isAvailable'):
+                  for d in r.get('supportedDeviceTypes', []):
+                      print(d['name'] + ' | ' + d['identifier'] + ' | ' + r['identifier'])" > rushes/appareils.txt
+          LINE=$(grep -E "${{ inputs.device }}" rushes/appareils.txt | tail -1)
+          echo "$LINE" > rushes/simulateur.txt
+          DT=$(echo "$LINE" | awk -F' [|] ' '{print $2}')
+          RT=$(echo "$LINE" | awk -F' [|] ' '{print $3}')
+          UDID=$(xcrun simctl create "Pince film" "$DT" "$RT")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b || true
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$APP"
+          # Un premier lancement à blanc : le suivant démarre plus vite et sans à-coup.
+          xcrun simctl launch "$UDID" "$BID" -shot game > /dev/null 2>&1 || true
+          sleep 8
+          for L in ${{ inputs.langs }}; do
+            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            sleep 1
+            # « header » et « search » ne sont pas des langues : ce sont les deux vidéos de la fiche (iOS 27), tournées
+            # en mode affiche sur un iPad debout, le jeu dessiné couché à la bonne proportion (21:9 puis 3:2).
+            ZOOMS="${{ inputs.zooms || '2.2 1.7' }}"
+            case "$L" in
+              header) SHOT=poster; TONGUE=en; EXTRA="-previewSize 1376x590 -previewTurn YES -posterZoom ${ZOOMS%% *}" ;;
+              search) SHOT=poster; TONGUE=en; EXTRA="-previewSize 1376x917 -previewTurn YES -posterZoom ${ZOOMS##* }" ;;
+              *) SHOT="${{ inputs.shot || 'film' }}"; TONGUE=$L; EXTRA="" ;;
+            esac
+            OUT="rushes/film-$L.mov"
+            if [ "$SHOT" = poster ]; then
+              # L'affiche boucle toute seule : on lance le jeu, on le laisse se poser, puis on ne filme qu'un tour
+              # et demi de boucle (un rush plus long ne passe pas dans un push).
+              xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($TONGUE)" -shot $SHOT $EXTRA ${{ inputs.args }} > /dev/null 2>&1 || true
+              sleep 40
+              xcrun simctl io "$UDID" recordVideo --codec=hevc --mask=black --force "$OUT" 2> "rushes/film-$L.rec.log" &
+              REC=$!
+              for i in $(seq 1 50); do grep -q "Recording started" "rushes/film-$L.rec.log" && break; sleep 0.2; done
+              sleep 17
+              kill -INT $REC
+              wait $REC || true
+              continue
+            fi
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --mask=black --force "$OUT" 2> "rushes/film-$L.rec.log" &
+            REC=$!
+            for i in $(seq 1 50); do grep -q "Recording started" "rushes/film-$L.rec.log" && break; sleep 0.2; done
+            python3 -c "import time; print('%.3f' % time.time())" > "rushes/film-$L.debut"
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($TONGUE)" -shot $SHOT $EXTRA ${{ inputs.args }} > /dev/null 2>&1 || true
+            python3 -c "import time; print('%.3f' % time.time())" > "rushes/film-$L.lancement"
+            sleep ${{ inputs.seconds }}
+            kill -INT $REC
+            wait $REC || true
+          done
+          ls -la rushes
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p rushes && cd rushes
+          echo "commit ${{ github.sha }} - $(date -u)" > commit.txt
+          # Un fichier trop lourd fait échouer le push : les gros rushes partent en morceaux (à recoller avec cat).
+          for F in *.mov; do
+            [ -f "$F" ] || continue
+            if [ "$(stat -f%z "$F")" -gt 45000000 ]; then split -b 40m "$F" "$F.part-" && rm "$F"; fi
+          done
+          ls -la
+          git init -q -b ci-pince-film
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Rushes Peekaclaw"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-pince-film

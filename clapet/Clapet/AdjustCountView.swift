@@ -25,6 +25,10 @@ struct AdjustCountView: View {
     @State private var picking = false
     @State private var found: HistoryImport?
     @State private var importNote: String?
+    /// Le début d'un fichier que Foldly n'a pas su lire, à envoyer au développeur si la personne le veut.
+    @State private var unreadExcerpt: String?
+    /// Le total depuis toujours donné par le fichier importé, s'il dépasse celui de Foldly : proposé d'un toucher.
+    @State private var fileTotal: Int?
     @State private var loaded = false
     @FocusState private var focus: Field?
 
@@ -97,6 +101,21 @@ struct AdjustCountView: View {
                     }
                     if let importNote {
                         Text(importNote).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if let fileTotal {
+                        Button {
+                            totalText = String(fileTotal)
+                            totalEdited = true
+                            importNote = String(localized: "All-time folds set to \(fileTotal). Tap Save to keep it.")
+                            self.fileTotal = nil
+                        } label: {
+                            Label { Text("Use the file's all-time total: \(fileTotal) folds") } icon: { Image(systemName: "sum") }
+                        }
+                    }
+                    if let unreadExcerpt {
+                        Link(destination: BugReport.importHelp(excerpt: unreadExcerpt)) {
+                            Label { Text("Email the start of this file to the developer") } icon: { Image(systemName: "envelope") }
+                        }
                     }
                 } header: {
                     Text("Import your history")
@@ -208,6 +227,8 @@ struct AdjustCountView: View {
 
     private func readFile(_ result: Result<URL, Error>) {
         found = nil
+        unreadExcerpt = nil
+        fileTotal = nil
         guard case .success(let url) = result else { return }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -217,8 +238,12 @@ struct AdjustCountView: View {
             return
         }
         let r = HistoryImport.parse(text)
-        if r.isEmpty {
+        if r.isEmpty, ["js", "scriptable"].contains(url.pathExtension.lowercased()) {
+            // Le script lui-même au lieu du fichier où il range ses chiffres (arrivé à un utilisateur de Duo Folds).
+            importNote = String(localized: "This file is the script itself, not its data. Choose the data file the script saves instead (for Duo Folds: duo_folds.json).")
+        } else if r.isEmpty {
             importNote = String(localized: "No dates found in this file. Its format isn't supported yet.")
+            unreadExcerpt = String(text.prefix(1200))
         } else {
             importNote = nil
             found = r
@@ -234,6 +259,8 @@ struct AdjustCountView: View {
         if !totalEdited { totalText = String(followingTotal) }
         if !opensEdited { opensText = String(followingOpens) }
         loadPast()
+        // L'autre outil comptait depuis plus longtemps que les jours qu'il garde : son total est proposé.
+        if let lifetime = r.lifetime, lifetime > model.stats.totalCloses { fileTotal = lifetime }
     }
 
     private func save() {

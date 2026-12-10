@@ -1,0 +1,65 @@
+# FOLDLY : la voix japonaise de la vidéo de présentation (Kokoro, Apache 2.0). Une phrase par scène, deux voix
+# (jf_alpha, femme ; jm_kumo, homme). Les fichiers vont dans la branche ci-foldly-voice-ja.
+name: Foldly - voix japonaise
+
+on:
+  workflow_dispatch:
+    inputs:
+      speed:
+        description: "Vitesse (1 = normale)"
+        required: false
+        default: "1.05"
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer
+        run: |
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu kokoro soundfile "misaki[ja]" 2>&1 | tail -3
+          python -m unidic download 2>&1 | tail -1 || true
+      - name: Voix
+        env:
+          SPEED: ${{ inputs.speed }}
+        run: |
+          mkdir -p out
+          cat > v.py <<'PY'
+          import os, numpy as np, soundfile as sf
+          from kokoro import KPipeline
+          LINES = [
+              "アイフォーン デュオのためのアプリ、フォールドリー。",
+              "スマホを折った瞬間、自動でカウントします。",
+              "よく開く時間帯も、ひと目でわかります。",
+              "アップルウォッチや、ウィジェットにも対応。",
+              "アカウント不要。広告もありません。",
+              "無料のランキングと、毎月のコンテストも。",
+              "新しいテーマで、見た目も自由に。",
+              "おかげさまで、五千ダウンロードを突破しました！",
+              "アップストアで、フォールドリーを検索。無料です。",
+              "いま、コラボキャンペーン実施中！抽選で十名様に、無料コードをプレゼント！",
+          ]
+          p = KPipeline(lang_code="j")
+          sp = float(os.environ.get("SPEED") or 1.0)
+          for voice in ("jf_alpha", "jm_kumo"):
+              for i, text in enumerate(LINES, 1):
+                  parts = [a for _, _, a in p(text, voice=voice, speed=sp)]
+                  y = np.concatenate([x.numpy() if hasattr(x, "numpy") else x for x in parts]).astype(np.float32)
+                  sf.write(f"out/{voice}-{i:02d}.wav", y, 24000)
+                  print(voice, i, f"{len(y)/24000:.2f} s", flush=True)
+          PY
+          python v.py 2>&1 | grep -v -i warn | tail -30
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out && cd out
+          git init -q -b ci-foldly-voice-ja
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Voix japonaise" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-foldly-voice-ja

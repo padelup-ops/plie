@@ -184,6 +184,7 @@ final class ClipboardList: UIView {
     /// Une glissière sur le bord, comme sur une page web : on la fait glisser pour aller tout de suite en bas d'un
     /// long presse-papier.
     private let rail = UIView()
+    private let scrubProxy = ClipScrubProxy()
     private let thumb = UIView()
     private var observation: NSKeyValueObservation?
     private static let railW: CGFloat = 22
@@ -199,8 +200,9 @@ final class ClipboardList: UIView {
         thumb.isUserInteractionEnabled = false
         rail.addSubview(thumb)
         addSubview(rail)
-        rail.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(scrub(_:))))
-        rail.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(scrub(_:))))
+        scrubProxy.list = self
+        rail.addGestureRecognizer(UIPanGestureRecognizer(target: scrubProxy, action: #selector(ClipScrubProxy.scrub(_:))))
+        rail.addGestureRecognizer(UITapGestureRecognizer(target: scrubProxy, action: #selector(ClipScrubProxy.scrub(_:))))
         observation = scroll.observe(\.contentOffset, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { self?.placeThumb() }
         }
@@ -229,7 +231,7 @@ final class ClipboardList: UIView {
         thumb.frame = CGRect(x: (Self.railW - 6) / 2, y: 4 + (h - th) * frac, width: 6, height: th)
     }
 
-    @objc private func scrub(_ g: UIGestureRecognizer) {
+    @objc fileprivate func scrub(_ g: UIGestureRecognizer) {
         guard scrollable else { return }
         let y = g.location(in: rail).y
         let frac = min(1, max(0, (y - 22) / max(1, rail.bounds.height - 44)))
@@ -256,12 +258,25 @@ final class ClipboardList: UIView {
         var y: CGFloat = 4
         // En tête : tout effacer (les épinglés restent).
         if items.contains(where: { !$0.pinned }) {
+            // « Tout effacer », bien visible (Brett ne trouvait pas le petit « Effacer »). Les épinglés restent.
             let clear = UIButton(type: .system)
-            clear.setTitle(L("Clear"), for: .normal)
-            clear.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
-            clear.tintColor = textColor.withAlphaComponent(0.7)
+            var cfg = UIButton.Configuration.plain()
+            cfg.title = L("Clear all")
+            cfg.image = UIImage(systemName: "trash", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+            cfg.imagePadding = 5
+            cfg.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 10)
+            cfg.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { a in
+                var a = a
+                a.font = .systemFont(ofSize: 13, weight: .semibold)
+                return a
+            }
+            clear.configuration = cfg
+            clear.tintColor = textColor
+            clear.backgroundColor = keyColor
+            clear.layer.cornerRadius = 12
+            clear.layer.cornerCurve = .continuous
             clear.sizeToFit()
-            clear.frame = CGRect(x: w - clear.bounds.width - 16, y: y, width: clear.bounds.width + 8, height: 24)
+            clear.frame = CGRect(x: w - clear.bounds.width - 8, y: y, width: clear.bounds.width, height: 24)
             clear.addAction(UIAction { [weak self] _ in KBClipboard.shared.clearUnpinned(); self?.reload() }, for: .touchUpInside)
             scroll.addSubview(clear)
             let title = UILabel(frame: CGRect(x: 8, y: y, width: w - 100, height: 24))
@@ -335,6 +350,12 @@ final class ClipboardList: UIView {
         scroll.addSubview(l)
         scroll.contentSize = bounds.size
     }
+}
+
+/// Le geste retient sa cible : ce relais ne retient pas la liste.
+private final class ClipScrubProxy: NSObject {
+    weak var list: ClipboardList?
+    @objc func scrub(_ g: UIGestureRecognizer) { list?.scrub(g) }
 }
 
 /// Une liste qui défile même quand le doigt part d'un bouton (sinon, partir d'un élément bloquait le défilement).

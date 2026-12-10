@@ -54,6 +54,8 @@
 "Layout" = "Indeling";
 "Position" = "Positie";
 "Follows your hand" = "Volgt je hand";
+"Layout switcher only when the Duo is open" = "Indelingsschakelaar alleen als de Duo open is";
+"Choose how the keyboard sits on each screen of your Duo. Picking a position from the keyboard's position button also sets it for that screen only. The three buttons on the keyboard (follows your hand, full width, split) stay hidden while the Duo is folded when this is on." = "Kies hoe het toetsenbord op elk scherm van je Duo staat. Een keuze via de positieknop geldt alleen voor dat scherm. De drie knoppen (volgt je hand, volle breedte, gesplitst) blijven verborgen als de Duo dicht is en deze optie aan staat.";
 "One hand, left" = "Eén hand, links";
 "One hand, right" = "Eén hand, rechts";
 "Full width" = "Volle breedte";
@@ -112,6 +114,14 @@
 "Double space adds a period" = "Dubbele spatie voegt een punt toe";
 "Hold a letter for its accents (é, è, à, ç…). Hold delete to erase word by word." = "Houd een letter ingedrukt voor accenten (é, è, à, ç…). Houd wissen ingedrukt om woord voor woord te wissen.";
 "Switch side" = "Wissel van kant";
+"Settings button" = "Instellingenknop";
+"Mic button" = "Microfoonknop";
+"Clipboard button" = "Klembordknop";
+"Position button" = "Positieknop";
+"Layout menu" = "Indelingsmenu";
+"Layout switcher" = "Indelingsschakelaar";
+"Toolbar buttons" = "Knoppen van de balk";
+"Turn off for a cleaner bar with more room for suggestions. To move or resize the keyboard, turn them back on or use this screen. If the … button is hidden, its menu comes back from here. Learning messages are the short notes shown when Foldboard learns your grip: it keeps learning when they're off." = "Zet ze uit voor een rustigere balk met meer ruimte voor suggesties. Om het toetsenbord te verplaatsen of te vergroten, zet je ze hier weer aan. Als de …-knop verborgen is, komt het menu via dit scherm terug. Leermeldingen zijn korte notities als Foldboard je greep leert: het blijft leren als ze uit staan.";
 "Keyboard in the middle" = "Toetsenbord in het midden";
 "The keyboard buttons" = "De knoppen van het toetsenbord";
 "The bar above the keys, from left to right." = "De balk boven de toetsen, van links naar rechts.";
@@ -632,3 +642,33 @@
 "Delete %lld" = "%lld verwijderen";
 "Delete all your words?" = "Al je woorden verwijderen?";
 "Remind me when I just tap the mic" = "Herinner me als ik de microfoon alleen aantik";
+
+"Open Foldboard settings" = "Foldboard-instellingen openen";
+
+"Layout switcher on the left" = "Indelingsschakelaar links";
+"Position button only when the Duo is open" = "Positieknop alleen als de Duo open is";
+"Order of the positions" = "Volgorde van de posities";
+"Drag the positions into the order you want. The keyboard's position menu and the lists in this app follow it." = "Sleep de posities in de volgorde die je wilt. Het positiemenu van het toetsenbord en de lijsten in deze app volgen die.";
+"Back to the default order" = "Terug naar de standaardvolgorde";
+"Show emoji next to the keys" = "Emoji naast de toetsen tonen";
+"Tips and learning messages" = "Tips en leermeldingen";
+"The short tips and notes the keyboard shows in its top bar. Errors and the confirmations you ask for still show." = "De korte tips en meldingen die het toetsenbord in de bovenste balk toont. Fouten en bevestigingen waar je om vraagt, blijven verschijnen.";
+"Back up or share your settings" = "Instellingen bewaren of delen";
+"One file with everything, to keep or to send" = "Eén bestand met alles, om te bewaren of te versturen";
+"Export my settings" = "Mijn instellingen exporteren";
+"One file with everything: positions, sizes, colors, buttons, your phrases, your words and what the keyboard learned from your thumbs. Save it in Files, send it to yourself or to a friend." = "Eén bestand met alles: posities, formaten, kleuren, knoppen, je zinnen, je woorden en wat het toetsenbord van je duimen heeft geleerd. Bewaar het in Bestanden, stuur het naar jezelf of naar een vriend.";
+"Import settings" = "Instellingen importeren";
+"Choose a Foldboard settings file. It replaces all the settings on this iPhone." = "Kies een Foldboard-instellingenbestand. Het vervangt alle instellingen op deze iPhone.";
+"Backup" = "Reservekopie";
+"This file isn’t a Foldboard settings file." = "Dit bestand is geen Foldboard-instellingenbestand.";
+"Replace all your settings with this file?" = "Alle instellingen vervangen door dit bestand?";
+"Replace my settings" = "Mijn instellingen vervangen";
+"Settings imported." = "Instellingen geïmporteerd.";
+"Test version: Pro stays unlocked." = "Testversie: Pro blijft ontgrendeld.";
+"With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s." = "Met het toetsenbord aan één kant laat ‘Wereldbol als smiley tonen’ de smileyknop het emoji-toetsenbord van Apple openen in plaats van dat van Foldboard.";
+"Split when half folded" = "Gesplitst als hij half gevouwen is";
+"Clear all" = "Alles wissen";
+"Different space bar row when open" = "Andere spatiebalkrij als hij open is";
+"Space bar row, Duo open" = "Spatiebalkrij, Duo open";
+"Different key height when split" = "Andere toetshoogte gesplitst";
+"Key height, split keyboard" = "Toetshoogte, gesplitst toetsenbord";

@@ -54,6 +54,8 @@
 "Layout" = "配列";
 "Position" = "位置";
 "Follows your hand" = "手に追従";
+"Layout switcher only when the Duo is open" = "レイアウト切替はDuoを開いたときだけ";
+"Choose how the keyboard sits on each screen of your Duo. Picking a position from the keyboard's position button also sets it for that screen only. The three buttons on the keyboard (follows your hand, full width, split) stay hidden while the Duo is folded when this is on." = "Duoの各画面でのキーボードの置き方を選びます。キーボードの位置ボタンからの選択はその画面だけに適用されます。この設定がオンのとき、3つのボタン（手についてくる、全幅、分割）はDuoを閉じている間は表示されません。";
 "One hand, left" = "片手（左）";
 "One hand, right" = "片手（右）";
 "Full width" = "全幅";
@@ -112,6 +114,14 @@
 "Double space adds a period" = "スペース2回でピリオド";
 "Hold a letter for its accents (é, è, à, ç…). Hold delete to erase word by word." = "文字を長押しでアクセント（é、è、à、ç…）。削除キー長押しで単語ごとに削除。";
 "Switch side" = "左右を切り替え";
+"Settings button" = "設定ボタン";
+"Mic button" = "マイクボタン";
+"Clipboard button" = "クリップボードボタン";
+"Position button" = "位置ボタン";
+"Layout menu" = "レイアウトメニュー";
+"Layout switcher" = "レイアウト切替";
+"Toolbar buttons" = "バーのボタン";
+"Turn off for a cleaner bar with more room for suggestions. To move or resize the keyboard, turn them back on or use this screen. If the … button is hidden, its menu comes back from here. Learning messages are the short notes shown when Foldboard learns your grip: it keeps learning when they're off." = "オフにするとバーがすっきりし、候補の場所が広がります。キーボードの移動やサイズ変更は、ここでオンに戻すかこの画面から。…ボタンを隠した場合も、メニューはここから戻せます。学習メッセージは持ち方を覚えたときの短い表示で、オフでも学習は続きます。";
 "Keyboard in the middle" = "キーボードを中央に";
 "The keyboard buttons" = "キーボードのボタン";
 "The bar above the keys, from left to right." = "キーの上のバー、左から順に。";
@@ -632,3 +642,33 @@
 "Delete %lld" = "%lld件を削除";
 "Delete all your words?" = "すべての単語を削除しますか？";
 "Remind me when I just tap the mic" = "マイクをタップしただけのときに知らせる";
+
+"Open Foldboard settings" = "Foldboardの設定を開く";
+
+"Layout switcher on the left" = "レイアウト切替を左に表示";
+"Position button only when the Duo is open" = "位置ボタンはDuoを開いたときだけ";
+"Order of the positions" = "位置の並び順";
+"Drag the positions into the order you want. The keyboard's position menu and the lists in this app follow it." = "位置を好きな順番にドラッグしてください。キーボードの位置メニューとこのアプリのリストがその順番になります。";
+"Back to the default order" = "デフォルトの順番に戻す";
+"Show emoji next to the keys" = "キーの横に絵文字を表示";
+"Tips and learning messages" = "ヒントと学習メッセージ";
+"The short tips and notes the keyboard shows in its top bar. Errors and the confirmations you ask for still show." = "キーボードが上部バーに表示する短いヒントやメモです。エラーと、自分で求めた確認は引き続き表示されます。";
+"Back up or share your settings" = "設定をバックアップ・共有";
+"One file with everything, to keep or to send" = "すべてを 1 つのファイルに。保存も送信もできます";
+"Export my settings" = "設定を書き出す";
+"One file with everything: positions, sizes, colors, buttons, your phrases, your words and what the keyboard learned from your thumbs. Save it in Files, send it to yourself or to a friend." = "位置、サイズ、色、ボタン、定型文、単語、親指から学習した内容まで、すべてを 1 つのファイルにまとめます。「ファイル」に保存したり、自分や友だちに送ったりできます。";
+"Import settings" = "設定を読み込む";
+"Choose a Foldboard settings file. It replaces all the settings on this iPhone." = "Foldboard の設定ファイルを選んでください。この iPhone の設定がすべて置き換わります。";
+"Backup" = "バックアップ";
+"This file isn’t a Foldboard settings file." = "このファイルは Foldboard の設定ファイルではありません。";
+"Replace all your settings with this file?" = "すべての設定をこのファイルで置き換えますか？";
+"Replace my settings" = "設定を置き換える";
+"Settings imported." = "設定を読み込みました。";
+"Test version: Pro stays unlocked." = "テスト版：Pro は解除されたままです。";
+"With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s." = "キーボードを片側に寄せているとき、「地球儀キーを笑顔で表示」をオンにすると、笑顔ボタンで Foldboard ではなく Apple の絵文字キーボードが開きます。";
+"Split when half folded" = "半分折りで分割";
+"Clear all" = "すべて消去";
+"Different space bar row when open" = "開いたときは別のスペース行";
+"Space bar row, Duo open" = "スペース行（Duo を開いたとき）";
+"Different key height when split" = "分割時は別のキーの高さ";
+"Key height, split keyboard" = "キーの高さ（分割キーボード）";

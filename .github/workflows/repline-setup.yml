@@ -1,0 +1,19 @@
+# REPLINE : identifiants (app, widgets, Apple Watch), capacités, groupe interne et testeurs internes (sans compiler).
+name: Repline - préparation
+on:
+  workflow_dispatch:
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      REPLINE_TESTERS: ${{ vars.REPLINE_TESTERS }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 repline/tools/setup.py 2>&1 | tee setup.txt

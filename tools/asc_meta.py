@@ -9,7 +9,7 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 MODE = os.environ.get("MODE", "probe")
 APP = os.environ.get("APP", "")
-BUNDLES = {"foldly": "com.padelup.clapet", "origamo": os.environ.get("ORIGAMO_BUNDLE", ""), "waffle": "com.padelup.waffle", "foldboard": "com.padelup.foldboard", "retrofold": "com.padelup.retrofold", "twinfold": "com.padelup.twinfold", "vicefold": "com.padelup.vicefold", "noel": "com.padelup.allonoel"}
+BUNDLES = {"foldly": "com.padelup.clapet", "origamo": os.environ.get("ORIGAMO_BUNDLE", ""), "waffle": "com.padelup.waffle", "foldboard": "com.padelup.foldboard", "retrofold": "com.padelup.retrofold", "twinfold": "com.padelup.twinfold", "vicefold": "com.padelup.vicefold", "noel": "com.padelup.allonoel", "peekaclaw": "com.padelup.pince", "butterpanic": "com.padelup.noisette", "lucarne": "com.padelup.lucarne"}
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
                     "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
                    headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
@@ -64,6 +64,34 @@ if MODE == "probe":
                     print(f"--- {a['locale']} description:\n{a.get('description')}\n")
     sys.exit(0)
 
+# ---------------- press : une citation de presse (tools/meta/<app>-press.json) en texte promotionnel partout
+# (modifiable à tout moment, même sur la version en vente) et en tête de la description des versions modifiables.
+if MODE == "press":
+    quotes = json.load(open(f"tools/meta/{APP}-press.json"))
+    def quote(loc):
+        return quotes.get(loc) or quotes.get(loc.split("-")[0]) or quotes.get("en")
+    app = app_of(APP)
+    for v in versions(app["id"])[:3]:
+        st = v["attributes"].get("appStoreState")
+        if st in ("REPLACED_WITH_NEW_VERSION", "REMOVED_FROM_SALE", "DEVELOPER_REMOVED_FROM_SALE"):
+            continue
+        can_desc = st in EDITABLE - {"WAITING_FOR_REVIEW"}
+        print(f"\nversion {v['attributes']['versionString']} {st} · description {'oui' if can_desc else 'non (pas modifiable)'}")
+        for l in call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations?limit=50").get("data", []):
+            a, loc = l["attributes"], l["attributes"]["locale"]
+            q = quote(loc)
+            attrs = {}
+            if (a.get("promotionalText") or "") != q:
+                attrs["promotionalText"] = q
+            if can_desc and q not in (a.get("description") or ""):
+                attrs["description"] = (q + "\n\n" + (a.get("description") or ""))[:4000]
+            if not attrs:
+                print(f"ok     {loc} déjà à jour")
+                continue
+            r = call("PATCH", f"/v1/appStoreVersionLocalizations/{l['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": l["id"], "attributes": attrs}})
+            print(("ok    " if "data" in r else "RATÉ  "), loc, "+".join(attrs), "" if "data" in r else r.get("detail", "")[:200])
+    sys.exit(0)
+
 # ---------------- apply
 data = json.load(open(f"tools/meta/{APP}.json"))
 app = app_of(APP)
@@ -84,6 +112,9 @@ for loc, m in data["locales"].items():
     if loc in data.get("skip", []):
         continue
     attrs_i = {"name": m["name"][:30], "subtitle": m["subtitle"][:30]}
+    if loc in have_i and os.environ.get("KEEP_NAME") == "1":
+        # Le nom déjà saisi sur la fiche reste tel quel : on ne met à jour que le sous-titre.
+        attrs_i.pop("name")
     if loc in have_i:
         r = call("PATCH", f"/v1/appInfoLocalizations/{have_i[loc]['id']}", {"data": {"type": "appInfoLocalizations", "id": have_i[loc]["id"], "attributes": attrs_i}})
     else:

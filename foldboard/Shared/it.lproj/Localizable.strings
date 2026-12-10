@@ -54,6 +54,8 @@
 "Layout" = "Layout";
 "Position" = "Posizione";
 "Follows your hand" = "Segue la tua mano";
+"Layout switcher only when the Duo is open" = "Il selettore di layout solo con il Duo aperto";
+"Choose how the keyboard sits on each screen of your Duo. Picking a position from the keyboard's position button also sets it for that screen only. The three buttons on the keyboard (follows your hand, full width, split) stay hidden while the Duo is folded when this is on." = "Scegli come sta la tastiera su ogni schermo del Duo. Una scelta dal pulsante di posizione vale solo per quello schermo. I tre pulsanti (segue la mano, larghezza intera, divisa) restano nascosti a Duo chiuso se l'opzione è attiva.";
 "One hand, left" = "Una mano, sinistra";
 "One hand, right" = "Una mano, destra";
 "Full width" = "Larghezza piena";
@@ -112,6 +114,14 @@
 "Double space adds a period" = "Doppio spazio aggiunge un punto";
 "Hold a letter for its accents (é, è, à, ç…). Hold delete to erase word by word." = "Tieni premuta una lettera per i suoi accenti (é, è, à, ç…). Tieni premuto cancella per cancellare parola per parola.";
 "Switch side" = "Cambia lato";
+"Settings button" = "Pulsante impostazioni";
+"Mic button" = "Pulsante del microfono";
+"Clipboard button" = "Pulsante degli appunti";
+"Position button" = "Pulsante di posizione";
+"Layout menu" = "Menu del layout";
+"Layout switcher" = "Selettore di layout";
+"Toolbar buttons" = "Pulsanti della barra";
+"Turn off for a cleaner bar with more room for suggestions. To move or resize the keyboard, turn them back on or use this screen. If the … button is hidden, its menu comes back from here. Learning messages are the short notes shown when Foldboard learns your grip: it keeps learning when they're off." = "Disattivali per una barra più pulita e più spazio per i suggerimenti. Per spostare o ridimensionare la tastiera, riattivali o usa questa schermata. Se il pulsante … è nascosto, il suo menu si ritrova qui. I messaggi di apprendimento sono note brevi quando Foldboard impara la presa: continua a imparare anche se sono spenti.";
 "Keyboard in the middle" = "Tastiera al centro";
 "The keyboard buttons" = "I pulsanti della tastiera";
 "The bar above the keys, from left to right." = "La barra sopra i tasti, da sinistra a destra.";
@@ -632,3 +642,33 @@
 "Delete %lld" = "Elimina %lld";
 "Delete all your words?" = "Eliminare tutte le tue parole?";
 "Remind me when I just tap the mic" = "Avvisami quando tocco solo il microfono";
+
+"Open Foldboard settings" = "Apri le impostazioni di Foldboard";
+
+"Layout switcher on the left" = "Selettore di layout a sinistra";
+"Position button only when the Duo is open" = "Pulsante di posizione solo con il Duo aperto";
+"Order of the positions" = "Ordine delle posizioni";
+"Drag the positions into the order you want. The keyboard's position menu and the lists in this app follow it." = "Trascina le posizioni nell’ordine che preferisci. Il menu di posizione della tastiera e gli elenchi di questa app lo seguono.";
+"Back to the default order" = "Torna all’ordine predefinito";
+"Show emoji next to the keys" = "Mostra le emoji accanto ai tasti";
+"Tips and learning messages" = "Suggerimenti e messaggi di apprendimento";
+"The short tips and notes the keyboard shows in its top bar. Errors and the confirmations you ask for still show." = "I brevi suggerimenti e le note che la tastiera mostra nella barra superiore. Gli errori e le conferme che richiedi continuano a comparire.";
+"Back up or share your settings" = "Salva o condividi le impostazioni";
+"One file with everything, to keep or to send" = "Un solo file con tutto, da conservare o inviare";
+"Export my settings" = "Esporta le mie impostazioni";
+"One file with everything: positions, sizes, colors, buttons, your phrases, your words and what the keyboard learned from your thumbs. Save it in Files, send it to yourself or to a friend." = "Un solo file con tutto: posizioni, dimensioni, colori, pulsanti, le tue frasi, le tue parole e ciò che la tastiera ha imparato dai tuoi pollici. Salvalo in File, invialo a te o a un amico.";
+"Import settings" = "Importa impostazioni";
+"Choose a Foldboard settings file. It replaces all the settings on this iPhone." = "Scegli un file di impostazioni di Foldboard. Sostituisce tutte le impostazioni di questo iPhone.";
+"Backup" = "Backup";
+"This file isn’t a Foldboard settings file." = "Questo file non è un file di impostazioni di Foldboard.";
+"Replace all your settings with this file?" = "Sostituire tutte le impostazioni con questo file?";
+"Replace my settings" = "Sostituisci le mie impostazioni";
+"Settings imported." = "Impostazioni importate.";
+"Test version: Pro stays unlocked." = "Versione di prova: Pro resta sbloccato.";
+"With the keyboard on one side, “Show the globe as a smiley” makes the smiley button open Apple’s emoji keyboard instead of Foldboard’s." = "Con la tastiera su un lato, «Mostra il globo come emoji» fa aprire al pulsante con la faccina la tastiera emoji di Apple invece di quella di Foldboard.";
+"Split when half folded" = "Diviso quando è piegato a metà";
+"Clear all" = "Cancella tutto";
+"Different space bar row when open" = "Riga spazio diversa da aperto";
+"Space bar row, Duo open" = "Riga spazio, Duo aperto";
+"Different key height when split" = "Altezza diversa da diviso";
+"Key height, split keyboard" = "Altezza tasti, tastiera divisa";
