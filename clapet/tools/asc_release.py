@@ -984,9 +984,17 @@ if SUBMIT:
         print("\nPAS ENVOYÉ : la version n'a pas pu être ajoutée")
         sys.exit(1)
     if "error" in r_ and "does not allow adding more items" in r_.get("detail", ""):
-        held = [call("GET", f"/v1/reviewSubmissionItems/{it['id']}/relationships/appStoreVersion").get("data")
-                for it in call("GET", f"/v1/reviewSubmissions/{sub_id}/items?limit=50").get("data", [])]
+        its = call("GET", f"/v1/reviewSubmissions/{sub_id}/items?include=appStoreVersion&limit=50")
+        held = []
+        for it in its.get("data", []) if isinstance(its, dict) else []:
+            rel = ((it.get("relationships") or {}).get("appStoreVersion") or {}).get("data")
+            if rel is None:
+                rr = call("GET", f"/v1/reviewSubmissionItems/{it['id']}/relationships/appStoreVersion")
+                rel = rr.get("data") if isinstance(rr, dict) else None
+            print("       élément", it["id"], it["attributes"].get("state"), "->", rel)
+            held.append(rel)
         if not any(h and h.get("id") == vid for h in held):
+            print("       réponse brute :", str(its)[:1500])
             print("\nPAS ENVOYÉ : la demande reprise ne contient pas cette version")
             sys.exit(1)
         print("ok     la demande reprise contient bien la version", vid)
