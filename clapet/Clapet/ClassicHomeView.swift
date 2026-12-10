@@ -54,6 +54,7 @@ struct ClassicHomeView: View {
     @State private var showAuto = false
     @State private var showAdjust = false
     @State private var showShare = false
+    @State private var showCertificate = false
     @State private var showWeek = false
     @State private var weekHidden = false
     @State private var showMonth = false
@@ -77,6 +78,17 @@ struct ClassicHomeView: View {
     @State private var bump = false
     @State private var tapOpen = 0.62
 
+
+    /// La carte d'annonce : le certificat s'ouvre dans l'app (et l'annonce s'en va), les autres sur l'App Store ou le site.
+    private func openPromo() {
+        if PromoSlot.current == .certificate {
+            PromoSlot.hide()
+            foldboardPromoHidden = true
+            showCertificate = true
+        } else {
+            openURL(PromoSlot.url)
+        }
+    }
     private var openness: Double {
         if let d = model.degrees { return min(1, max(0, d / 180)) }
         return tapOpen
@@ -93,7 +105,7 @@ struct ClassicHomeView: View {
                     today
                     if !foldboardPromoHidden && PromoSlot.shouldShow {
                         ClassicCard {
-                            PromoSlotCard { openURL(PromoSlot.url) } onHide: {
+                            PromoSlotCard { openPromo() } onHide: {
                                 PromoSlot.hide()
                                 withAnimation { foldboardPromoHidden = true }
                             }
@@ -237,6 +249,7 @@ struct ClassicHomeView: View {
             if store.hasPlus { HoursSheet().environment(model) } else { PlusView(reason: Text("Your hours are part of Foldly+.")).environment(model).environment(store) }
         }
         .onAppear { widgets.refresh() }
+        .sheet(isPresented: $showCertificate) { FoldCertificateView().environment(model).environment(store) }
         .sheet(isPresented: $showShare) {
             ShareDaySheet().environment(model)
         }
@@ -255,6 +268,7 @@ struct ClassicHomeView: View {
         }
         .task { await runDemo() }
         .onOpenURL { url in
+            if url.host == "certificate" { showCertificate = true }
             if url.host == "plus" && !store.hasPlus { plusReason = .widget }
             if url.host == "offer" && !store.hasPlus { plusReason = .offer }
             if url.host == "week" { showWeek = true }

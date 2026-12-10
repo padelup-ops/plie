@@ -27,10 +27,18 @@ enum DeskbreadRule {
     static func hide() { UserDefaults.standard.set(true, forKey: key) }
 }
 
+/// La nouveauté de la 1.0.35 : le certificat de pliage pour la revente. En premier, jusqu'à ce qu'on l'ouvre ou la ferme.
+enum CertificatePromoRule {
+    static let key = "certificatePromoHidden"
+    static var shouldShow: Bool { !UserDefaults.standard.bool(forKey: key) }
+    static func hide() { UserDefaults.standard.set(true, forKey: key) }
+}
+
 enum PromoSlot {
-    case deskbread, foldboard, retrofold
+    case certificate, deskbread, foldboard, retrofold
 
     static var current: PromoSlot? {
+        if CertificatePromoRule.shouldShow { return .certificate }
         // Deskbread d'abord (les précommandes), puis RetroFold, puis Foldboard pour ceux qui ne l'ont pas encore fermée.
         if DeskbreadRule.shouldShow { return .deskbread }
         if RetroFoldPromoRule.shouldShow { return .retrofold }
@@ -47,6 +55,7 @@ enum PromoSlot {
     }
     static func hide() {
         switch current {
+        case .certificate?: CertificatePromoRule.hide()
         case .deskbread?: DeskbreadRule.hide()
         case .foldboard?: FoldboardPromoRule.hide()
         case .retrofold?: RetroFoldPromoRule.hide()
@@ -56,6 +65,7 @@ enum PromoSlot {
     /// Le titre court (thème Minimal).
     static var title: Text {
         switch current {
+        case .certificate?: return Text("New: the fold certificate")
         case .deskbread?: return Text("Deskbread: your Duo, finally steady")
         case .retrofold?: return Text("New: RetroFold")
         default: return FoldboardPromoRule.pack ? Text("Duo Pack: Foldboard Pro for €1.99") : Text("New: Foldboard")
@@ -69,12 +79,57 @@ struct PromoSlotCard: View {
 
     var body: some View {
         switch PromoSlot.current {
+        case .certificate?:
+            CertificatePromo(onOpen: onOpen, onHide: onHide)
         case .deskbread?:
             DeskbreadPromo(onOpen: onOpen, onHide: onHide)
         case .retrofold?:
             RetroFoldPromo(onOpen: onOpen, onHide: onHide)
         default:
             FoldboardPromo(onOpen: onOpen, onHide: onHide)
+        }
+    }
+}
+
+struct CertificatePromo: View {
+    var onOpen: () -> Void
+    var onHide: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.title2)
+                    .foregroundStyle(Color.dfAccent)
+                    .frame(width: 34)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("New: the fold certificate")
+                        .font(.headline)
+                    Text("Selling your Duo one day? Show the buyer how little its hinge was used: an image or a PDF with your folds, to add to your listing. A well-kept Duo sells for more.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Button(action: onHide) {
+                    Image(systemName: "xmark")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(Color.dfFill))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Not now"))
+            }
+            Button(action: onOpen) {
+                Label { Text("See my certificate") } icon: { Image(systemName: "checkmark.seal") }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.dfAccent)
+            .foregroundStyle(Color.dfOnAccent)
         }
     }
 }

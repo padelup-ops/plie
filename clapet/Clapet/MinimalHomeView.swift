@@ -18,6 +18,7 @@ struct MinimalHomeView: View {
     @State private var showAuto = false
     @State private var showAdjust = false
     @State private var showShare = false
+    @State private var showCertificate = false
     @State private var showWidgets = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var plusReason: PlusReason?
@@ -82,6 +83,7 @@ struct MinimalHomeView: View {
             WeekRecapView().environment(model)
         }
         .sheet(isPresented: $showShare) { ShareDaySheet().environment(model) }
+        .sheet(isPresented: $showCertificate) { FoldCertificateView().environment(model).environment(store) }
         .sheet(isPresented: $showMonth, onDismiss: { monthHidden = !MonthRecapRule.shouldShowCard(model.stats) }) {
             if store.hasPlus { MonthRecapView().environment(model) } else { PlusView(reason: Text("The monthly recap is part of Foldly+.")).environment(model).environment(store) }
         }
@@ -103,6 +105,7 @@ struct MinimalHomeView: View {
             if url.host == "hours" { showHours = true }
             if url.host == "boards" { showBoards = true }
             if url.host == "share" { showShare = true }
+            if url.host == "certificate" { showCertificate = true }
             if url.host == "settings" { showSettings = true }
             if url.host == "repos" { model.setRest(true) }
             if url.host == "utilise" { model.setRest(false) }
@@ -351,7 +354,11 @@ struct MinimalHomeView: View {
                 notice(Text("Unlock your trends")) { plusReason = .menu }
             }
             if !foldboardPromoHidden && PromoSlot.shouldShow {
-                notice(PromoSlot.title) { let u = PromoSlot.url; PromoSlot.hide(); foldboardPromoHidden = true; openURL(u) }
+                notice(PromoSlot.title) {
+                    let cert = PromoSlot.current == .certificate, u = PromoSlot.url
+                    PromoSlot.hide(); foldboardPromoHidden = true
+                    if cert { showCertificate = true } else { openURL(u) }
+                }
             }
             if !restPromoHidden && RestPromoRule.shouldShow {
                 notice(Text("New: time at rest")) { RestPromoRule.hide(); restPromoHidden = true; showSettings = true }

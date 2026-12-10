@@ -72,6 +72,7 @@ struct BentoHomeView: View {
     @State private var showAuto = false
     @State private var showAdjust = false
     @State private var showShare = false
+    @State private var showCertificate = false
     @State private var showWidgets = false
     @State private var showMonth = false
     @State private var showHours = false
@@ -123,6 +124,17 @@ struct BentoHomeView: View {
     }
 
     /// Duo à plat (ouvert ou fermé) : une seule grille.
+
+    /// La carte d'annonce : le certificat s'ouvre dans l'app (et l'annonce s'en va), les autres sur l'App Store ou le site.
+    private func openPromo() {
+        if PromoSlot.current == .certificate {
+            PromoSlot.hide()
+            foldboardPromoHidden = true
+            showCertificate = true
+        } else {
+            openURL(PromoSlot.url)
+        }
+    }
     private var flat: some View {
         GeometryReader { g in
             let wide = g.size.width >= 520
@@ -210,6 +222,7 @@ struct BentoHomeView: View {
         .sheet(isPresented: $showBoards) { LeaderboardView().environment(model).environment(store) }
         .sheet(isPresented: $showAuto) { AutoCountView().environment(model) }
         .sheet(isPresented: $showWeek) { WeekRecapView().environment(model) }
+        .sheet(isPresented: $showCertificate) { FoldCertificateView().environment(model).environment(store) }
         .sheet(isPresented: $showShare) { ShareDaySheet().environment(model) }
         .sheet(isPresented: $showMonth) {
             if store.hasPlus { MonthRecapView().environment(model) } else { PlusView(reason: Text("The monthly recap is part of Foldly+.")).environment(model).environment(store) }
@@ -220,6 +233,7 @@ struct BentoHomeView: View {
         .sheet(isPresented: $showHistory) { HistoryView().environment(model) }
         .sheet(item: $plusReason) { reason in PlusView(reason: reason.text(model.stats)).environment(model).environment(store) }
         .onOpenURL { url in
+            if url.host == "certificate" { showCertificate = true }
             if url.host == "plus" && !store.hasPlus { plusReason = .widget }
             if url.host == "offer" && !store.hasPlus { plusReason = .offer }
             if url.host == "week" { showWeek = true }
@@ -619,7 +633,7 @@ struct BentoHomeView: View {
 
     private var promo: some View {
         white {
-            PromoSlotCard { openURL(PromoSlot.url) } onHide: {
+            PromoSlotCard { openPromo() } onHide: {
                 PromoSlot.hide()
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { foldboardPromoHidden = true }
             }

@@ -62,6 +62,7 @@ struct NightHomeView: View {
     @State private var showAuto = false
     @State private var showAdjust = false
     @State private var showShare = false
+    @State private var showCertificate = false
     @State private var showWeek = false
     @State private var weekHidden = false
     @State private var showMonth = false
@@ -125,6 +126,7 @@ struct NightHomeView: View {
         .sheet(isPresented: $showWeek, onDismiss: { weekHidden = !WeekRecapRule.shouldShowCard(model.stats) }) {
             WeekRecapView().environment(model)
         }
+        .sheet(isPresented: $showCertificate) { FoldCertificateView().environment(model).environment(store) }
         .sheet(isPresented: $showShare) {
             ShareDaySheet().environment(model)
         }
@@ -152,6 +154,7 @@ struct NightHomeView: View {
         }
         .task { await runDemo() }
         .onOpenURL { url in
+            if url.host == "certificate" { showCertificate = true }
             if url.host == "plus" && !store.hasPlus { plusReason = .widget }
             if url.host == "offer" && !store.hasPlus { plusReason = .offer }
             if url.host == "week" { showWeek = true }
@@ -262,6 +265,17 @@ struct NightHomeView: View {
         .accessibilityLabel(Text("More"))
     }
 
+
+    /// La carte d'annonce : le certificat s'ouvre dans l'app (et l'annonce s'en va), les autres sur l'App Store ou le site.
+    private func openPromo() {
+        if PromoSlot.current == .certificate {
+            PromoSlot.hide()
+            foldboardPromoHidden = true
+            showCertificate = true
+        } else {
+            openURL(PromoSlot.url)
+        }
+    }
     private var topBar: some View {
         ViewThatFits(in: .horizontal) {
             bar(compact: false)
@@ -371,7 +385,7 @@ struct NightHomeView: View {
             if model.autoSilent || model.autoTogether { AutoSilentBanner(openOnly: !model.autoHealth.closeSilent, together: model.autoTogether, action: { showAuto = true }, onHide: { model.muteAutoAlert() }) }
             if !foldboardPromoHidden && PromoSlot.shouldShow {
                 Card(filled: true) {
-                    PromoSlotCard { openURL(PromoSlot.url) } onHide: {
+                    PromoSlotCard { openPromo() } onHide: {
                         PromoSlot.hide()
                         withAnimation { foldboardPromoHidden = true }
                     }
