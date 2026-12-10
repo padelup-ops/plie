@@ -8,15 +8,17 @@ name: Foldpad
 options:
   bundleIdPrefix: com.padelup
   developmentLanguage: en
+  # iOS 16.4 : la version de Safari la plus ancienne qui charge l'extension (strict_min_version de web/build.mjs).
+  # Soit tous les iPhone depuis l'iPhone 8 et l'iPhone X, et tous les iPad qui ont iPadOS 16.4.
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "16.4"
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.0.1"
+    MARKETING_VERSION: "1.0.2"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     LOCALIZATION_PREFERS_STRING_CATALOGS: NO
 targets:
   Foldpad:
@@ -42,6 +44,8 @@ targets:
         CFBundleAllowMixedLocalizations: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # Sur iPad, les quatre sens : c'est ce que demande le partage d'écran (Split View, Stage Manager).
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         # The site's typefaces (App/Fonts, SIL Open Font License): the app is set like foldpad.netlify.app.
         UIAppFonts: [InstrumentSerif-Regular.ttf, InstrumentSerif-Italic.ttf, InstrumentSans-Regular.ttf, InstrumentSans-Medium.ttf, JetBrainsMono-Regular.ttf]
@@ -52,7 +56,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldpad
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     dependencies:
@@ -104,6 +108,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldpad.extension
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES

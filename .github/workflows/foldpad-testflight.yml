@@ -270,6 +270,31 @@ jobs:
               N=$((N + 1))
             done
           done
+          # The same app on the largest iPad (ipad-app-*.png): the page must hold together on a wide screen too.
+          PAD=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          pads = [x for k, v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPad Pro')]
+          big = [x for x in pads if '13' in x['name'] or '12.9' in x['name']]
+          print(((big or pads) or [{'udid': ''}])[-1]['udid'])")
+          if [ -n "$PAD" ]; then
+            echo "iPad $PAD"
+            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl boot "$PAD" || true
+            xcrun simctl bootstatus "$PAD" -b
+            xcrun simctl status_bar "$PAD" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl install "$PAD" "$APP"
+            for L in fr en; do
+              N=1
+              for PART in top settings pro use; do
+                xcrun simctl terminate "$PAD" com.padelup.foldpad || true
+                xcrun simctl launch "$PAD" com.padelup.foldpad -AppleLanguages "($L)" -AppleLocale "$L" -FoldpadPart "$PART"
+                sleep 6
+                xcrun simctl io "$PAD" screenshot "$GITHUB_WORKSPACE/shots/ipad-app-$L-$N.png"
+                N=$((N + 1))
+              done
+            done
+          fi
           ls -la "$GITHUB_WORKSPACE/shots"
 
       - name: Afficher les erreurs de signature ou d'envoi

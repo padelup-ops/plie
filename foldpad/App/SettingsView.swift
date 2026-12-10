@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The settings of the pad, the same as in Foldpad's menu in Safari: they are shared with the extension through the
 /// keychain (SharedPrefs), and the extension takes them as soon as Safari comes back to the screen.
@@ -73,7 +74,6 @@ struct SettingsView: View {
     let showPro: () -> Void
     @StateObject private var model = PrefsModel()
     @EnvironmentObject private var store: ProStore
-    @Environment(\.scenePhase) private var scenePhase
     private let words = PrefWords.current
 
     private static let colors: [(String, Color)] = [
@@ -139,8 +139,9 @@ struct SettingsView: View {
                 .padding(.top, 32)
         }
         .tint(Look.accent)
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.load() }
+        // Back in the app: the settings may have been changed in Safari meanwhile.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            model.load()
         }
     }
 
