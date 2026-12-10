@@ -45,7 +45,11 @@ if [ "${BOOK:-0}" = 1 ]; then
   shoot livre-portrait-100
   adb shell am force-stop com.padelup.foldholo
   adb shell settings put system user_rotation 1
+  adb shell wm user-rotation lock 1 || true
   sleep 3
+  adb shell wm user-rotation > "$OUT/rotation.txt" 2>&1 || true
+  adb shell dumpsys window displays | grep -iE "rotation|cur=|app=" | head -20 >> "$OUT/rotation.txt" 2>&1 || true
+  adb shell wm size >> "$OUT/rotation.txt" 2>&1 || true
 fi
 
 hinge 180
