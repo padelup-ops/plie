@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var surface: GLSurfaceView
     private lateinit var renderer: CornerRenderer
     private lateinit var status: TextView
+    /** La consigne de position, au centre de l'écran, tant que le coin n'est pas possible. */
+    private lateinit var guide: TextView
     private lateinit var name: TextView
     private lateinit var hint: TextView
     private lateinit var sounds: SoundBoard
@@ -99,6 +101,14 @@ class MainActivity : ComponentActivity() {
             val pad = (14 * resources.displayMetrics.density).roundToInt()
             setPadding(pad, pad, pad, pad)
         }
+        guide = TextView(this).apply {
+            setTextColor(Color.argb(235, 236, 232, 223))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            gravity = Gravity.CENTER
+            val pad = (36 * resources.displayMetrics.density).roundToInt()
+            setPadding(pad, pad, pad, pad)
+            visibility = android.view.View.GONE
+        }
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
         root.addView(surface, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -106,6 +116,7 @@ class MainActivity : ComponentActivity() {
             status,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP),
         )
+        root.addView(guide, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         greeting = greetingView()
         root.addView(greeting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         root.addView(galleryBar(), FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
@@ -363,8 +374,18 @@ class MainActivity : ComponentActivity() {
             ticker.removeCallbacks(this)
             val r = reading
             val layout = r?.layout()
+            // Le coin n'est pas possible : on dit quoi faire, en grand. Un pliable « livre » (Galaxy Z Fold, Pixel
+            // Fold…) tenu en mode livre a un pli vertical : il faut le tourner à l'horizontale.
+            val advice = when {
+                layout != null -> null
+                r?.fold == null -> getString(R.string.open_phone)
+                !r.fold.horizontal -> getString(R.string.turn_landscape)
+                else -> getString(R.string.fold_halfway)
+            }
+            guide.text = advice ?: ""
+            guide.visibility = if (advice == null) android.view.View.GONE else android.view.View.VISIBLE
             status.text = if (r == null || layout == null) {
-                getString(R.string.fold_halfway)
+                ""
             } else {
                 val angle = r.hingeDegrees?.let { getString(R.string.hinge_measured, it.roundToInt()) }
                     ?: getString(R.string.hinge_supposed)

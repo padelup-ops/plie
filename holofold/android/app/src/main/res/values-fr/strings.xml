@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fold_halfway">Pliez le téléphone à moitié et posez-le sur une table, comme un petit ordinateur portable (mode Flex).</string>
+    <string name="fold_halfway">Pliez le téléphone à moitié et posez la moitié du bas à plat sur une table : celle du haut devient le mur.</string>
     <string name="hinge_measured">Charnière %1$d° (mesurée)</string>
     <string name="hinge_supposed">Charnière 90° (supposée : pas de capteur de charnière)</string>
     <string name="size_announced">%1$s × %2$s + %3$s cm (densité annoncée par le système, non vérifiée)</string>
@@ -25,4 +25,6 @@
     <string name="exhibit_festive">Sapin de Noël</string>
     <string name="festive_title">Joyeuses fêtes de fin d\'année !</string>
     <string name="festive_line">Un petit cadeau de lumière, rien que pour vous.</string>
+    <string name="open_phone">Ouvrez le téléphone, pliez-le à moitié, pli horizontal, et posez la moitié du bas à plat sur une table.</string>
+    <string name="turn_landscape">Tournez le téléphone à l\'horizontale : le pli doit être horizontal, la moitié du bas posée à plat sur la table, celle du haut relevée comme un écran d\'ordinateur portable.</string>
 </resources>

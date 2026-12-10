@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fold Holo</string>
-    <string name="fold_halfway">Fold the phone halfway and stand it on a table, like a small laptop (Flex mode).</string>
+    <string name="fold_halfway">Fold the phone halfway and lay the bottom half flat on a table: the top half becomes the wall.</string>
     <string name="hinge_measured">Hinge %1$d° (measured)</string>
     <string name="hinge_supposed">Hinge 90° (assumed: no hinge sensor)</string>
     <string name="size_announced">%1$s × %2$s + %3$s cm (density reported by the system, not verified)</string>
@@ -26,4 +26,6 @@
     <string name="exhibit_festive">Christmas tree</string>
     <string name="festive_title">Happy holidays!</string>
     <string name="festive_line">A little gift of light, just for you.</string>
+    <string name="open_phone">Open the phone, fold it halfway with the fold horizontal, and lay the bottom half flat on a table.</string>
+    <string name="turn_landscape">Turn the phone sideways: the fold must be horizontal, with the bottom half flat on the table and the top half raised like a laptop screen.</string>
 </resources>

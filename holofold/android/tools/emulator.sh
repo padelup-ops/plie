@@ -35,6 +35,19 @@ hinge() { # degrés
   adb emu sensor set hinge-angle0 "$1" || true
 }
 
+# Pliable livre : d'abord en mode livre (pli vertical, portrait), où l'app doit dire de tourner le téléphone ;
+# puis tourné à l'horizontale (pli horizontal), où le coin doit s'afficher. La rotation est imposée à l'émulateur.
+if [ "${BOOK:-0}" = 1 ]; then
+  hinge 100
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation 0
+  adb shell am start -W -n com.padelup.foldholo/.MainActivity
+  shoot livre-portrait-100
+  adb shell am force-stop com.padelup.foldholo
+  adb shell settings put system user_rotation 1
+  sleep 3
+fi
+
 hinge 180
 adb shell am start -W -n com.padelup.foldholo/.MainActivity
 shoot ouvert-180
@@ -66,7 +79,8 @@ adb exec-out screencap -p > "$OUT/jupiter-pendant-apparition.png"
 
 # Images de la fiche Google Play : sans le texte de diagnostic, en anglais puis en français.
 mkdir -p "$OUT/fiche"
-for lang in en-US fr-FR; do
+[ "${BOOK:-0}" = 1 ] && LANGS="fr-FR" || LANGS="en-US fr-FR"
+for lang in $LANGS; do
   adb shell cmd locale set-app-locales com.padelup.foldholo --locales "$lang" || true
   for d in earth planet trex jupiter diplodocus mars; do
     adb shell am start -W -S -n com.padelup.foldholo/.MainActivity --es exhibit $d --ez summon true --ez festive false --ez clean true

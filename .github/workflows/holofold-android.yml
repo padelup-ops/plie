@@ -17,6 +17,20 @@ concurrency:
 
 jobs:
   android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pliable à clapet (Galaxy Z Flip…) : écran 1080 × 2636, pli horizontal.
+          - kind: flip
+            device: "6.7in Foldable"
+            hinge: "0-1318-1080-0"
+            book: "0"
+          # Pliable livre (Galaxy Z Fold, Pixel Fold…) : écran intérieur 1768 × 2208, pli vertical en mode livre.
+          - kind: fold
+            device: "7.6in Foldable"
+            hinge: "884-0-0-2208"
+            book: "1"
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -48,10 +62,10 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           IMG="system-images;android-34;google_apis;x86_64"
           yes | $SDK/cmdline-tools/latest/bin/sdkmanager --install emulator platform-tools "$IMG" > /dev/null
-          echo no | $SDK/cmdline-tools/latest/bin/avdmanager create avd -n flip -k "$IMG" -d "6.7in Foldable" --force
+          echo no | $SDK/cmdline-tools/latest/bin/avdmanager create avd -n flip -k "$IMG" -d "${{ matrix.device }}" --force
           $SDK/cmdline-tools/latest/bin/avdmanager list avd
           CFG=$ANDROID_AVD_HOME/flip.avd/config.ini
-          # La charnière de l'émulateur : un seul pli, horizontal, au milieu de l'écran (1080 × 2636).
+          # La charnière de l'émulateur : un seul pli, au milieu de l'écran.
           cat >> "$CFG" <<'CFG'
           hw.sensor.hinge=yes
           hw.sensor.hinge.count=1
@@ -59,7 +73,7 @@ jobs:
           hw.sensor.hinge.sub_type=1
           hw.sensor.hinge.ranges=0-180
           hw.sensor.hinge.defaults=180
-          hw.sensor.hinge.areas=0-1318-1080-0
+          hw.sensor.hinge.areas=${{ matrix.hinge }}
           hw.sensor.posture_list=1, 2, 3
           hw.sensor.hinge_angles_posture_definitions=0-30, 30-150, 150-180
           hw.sensor.hinge.fold_to_displayRegion.0.1_at_posture=1
@@ -70,13 +84,13 @@ jobs:
           cat "$CFG"
           nohup $SDK/emulator/emulator -avd flip -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-front emulated > emulator.txt 2>&1 &
-          OUT=shots ./tools/emulator.sh
+          BOOK=${{ matrix.book }} OUT=shots ./tools/emulator.sh
 
       - name: Artefact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: holofold-android
+          name: holofold-android-${{ matrix.kind }}
           path: |
             holofold/android/build.txt
             holofold/android/emulator.txt
