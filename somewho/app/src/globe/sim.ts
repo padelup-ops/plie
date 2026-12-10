@@ -37,6 +37,14 @@ export const CITIES: readonly City[] = [
   { lon: -99.13, lat: 19.43, hello: '¿Qué tal?' },
   { lon: -46.63, lat: -23.55, hello: 'Olá' },
   { lon: -58.38, lat: -34.6, hello: 'Che, hola' },
+  { lon: -77.04, lat: -12.05, hello: 'Hola' },
+  { lon: -123.12, lat: 49.28, hello: 'Hey there' },
+  // The Pacific is half of what we see at times: it has its voices too.
+  { lon: -157.86, lat: 21.31, hello: 'Aloha' },
+  { lon: -149.57, lat: -17.54, hello: 'Ia ora na' },
+  { lon: 178.44, lat: -18.14, hello: 'Bula' },
+  { lon: 174.76, lat: -36.85, hello: 'Kia ora' },
+  { lon: 120.98, lat: 14.6, hello: 'Kumusta' },
 ];
 
 export type Bubble = {
