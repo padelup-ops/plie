@@ -976,12 +976,20 @@ if SUBMIT:
         sub_id = r["data"]["id"]
     r_ = step("version ajoutée à la demande", call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
          "relationships": {"reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
-                           "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}), tolerate=("already",))
-    if "error" in r_ and "already" not in r_.get("detail", ""):
+                           "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}), tolerate=("already", "does not allow adding more items"))
+    # Demande refusée reprise : la version y est déjà, Apple n'accepte plus d'y ajouter quoi que ce soit.
+    if "error" in r_ and "already" not in r_.get("detail", "") and "does not allow adding more items" not in r_.get("detail", ""):
         # Jamais d'envoi sans la version (sinon les vidéos partent seules).
         print(r_.get("detail", "")[:4000])
         print("\nPAS ENVOYÉ : la version n'a pas pu être ajoutée")
         sys.exit(1)
+    if "error" in r_ and "does not allow adding more items" in r_.get("detail", ""):
+        held = [call("GET", f"/v1/reviewSubmissionItems/{it['id']}/relationships/appStoreVersion").get("data")
+                for it in call("GET", f"/v1/reviewSubmissions/{sub_id}/items?limit=50").get("data", [])]
+        if not any(h and h.get("id") == vid for h in held):
+            print("\nPAS ENVOYÉ : la demande reprise ne contient pas cette version")
+            sys.exit(1)
+        print("ok     la demande reprise contient bien la version", vid)
     # Les vidéos d'en-tête et de recherche (iOS 27) placées sur cette version partent avec elle.
     # ASSETS_DIR=none : pas de vidéos cette fois (on retire celles déjà mises dans la demande).
     if os.environ.get("ASSETS_DIR") == "none":
