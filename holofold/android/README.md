@@ -1,6 +1,8 @@
-# Fold Holo pour Android (pliables à clapet)
+# Fold Holo pour Android (pliables livre et à clapet)
 
-Le portage Android de Fold Holo, d'abord pour les pliables à pli horizontal (type Galaxy Z Flip) posés en mode Flex :
+Le portage Android de Fold Holo, pour les pliables posés à moitié pliés avec le pli horizontal : un pliable livre
+(Galaxy Z Fold, Pixel Fold…) tourné à l'horizontale, ou un pliable à clapet (Galaxy Z Flip…). En mode livre (pli
+vertical), l'app affiche au centre la consigne de tourner le téléphone.
 la moitié du haut est le mur, la moitié du bas le sol, et l'objet est fixé sur le pli. Kotlin, OpenGL ES 3.0 écrit à
 la main, Jetpack WindowManager, CameraX et ML Kit. Android 11 minimum (le capteur d'angle de charnière y apparaît).
 
@@ -39,8 +41,9 @@ suit la tête et de la continuité du décor d'une moitié à l'autre ; ce n'est
 
 - **Vérifié** : la compilation ; 29 tests unitaires (géométrie, projection, découpe au pli, posture, calcul de
   l'œil, filtre, apparition, lecture des vrais fichiers `.dino`, déformation du squelette dans les limites du
-  modèle) ; l'affichage sur l'émulateur Android « 6,7 pouces à pli horizontal » à plusieurs angles imposés
-  (120°, 100°, 90°, 75°), avec captures.
+  modèle) ; l'affichage sur deux émulateurs Android : « 6,7 pouces à pli horizontal » (clapet) et « 7,6 pouces » (livre,
+  1768 × 2208), ce dernier en mode livre (la consigne s'affiche) puis tourné à l'horizontale (le coin s'affiche), à
+  plusieurs angles imposés (120°, 100°, 90°, 75°), avec captures.
 - **Pas encore vérifié** : rien n'a tourné sur un vrai téléphone pliable. Le suivi du visage n'a été essayé sur aucun
   visage (la caméra de l'émulateur n'en montre pas). Les images par seconde mesurées sur l'émulateur (rendu
   logiciel, environ 2 à 12 images/s) ne disent rien des performances sur un téléphone.
