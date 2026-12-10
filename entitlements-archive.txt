@@ -1,0 +1,8 @@
+Executable=/Users/runner/work/_temp/RetroFold.xcarchive/Products/Applications/RetroCartridge.app/RetroCartridge
+[Dict]
+	[Key] com.apple.developer.kernel.extended-virtual-addressing
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.kernel.increased-memory-limit
+	[Value]
+		[Bool] true

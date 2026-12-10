@@ -1,0 +1,20 @@
+Executable=/Users/runner/work/_temp/ipa/Payload/RetroCartridge.app/RetroCartridge
+[Dict]
+	[Key] application-identifier
+	[Value]
+		[String] QG3HZ6Q7VT.com.padelup.retrofold
+	[Key] beta-reports-active
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.kernel.extended-virtual-addressing
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.kernel.increased-memory-limit
+	[Value]
+		[Bool] true
+	[Key] com.apple.developer.team-identifier
+	[Value]
+		[String] QG3HZ6Q7VT
+	[Key] get-task-allow
+	[Value]
+		[Bool] false
