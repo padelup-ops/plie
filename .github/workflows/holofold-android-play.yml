@@ -28,6 +28,7 @@ jobs:
       UPLOAD_KEYSTORE_BASE64: ${{ secrets.FOLDHOLO_UPLOAD_KEYSTORE_BASE64 }}
       FOLDHOLO_UPLOAD_PASSWORD: ${{ secrets.FOLDHOLO_UPLOAD_PASSWORD }}
       SEND: ${{ contains(github.event.head_commit.message, '[play]') }}
+      LISTING: ${{ contains(github.event.head_commit.message, '[fiche]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +44,10 @@ jobs:
 
       - name: Accès à l'app dans la Play Console
         run: python3 tools/play.py check
+
+      - name: Fiche Google Play (textes, icône, bannière, captures)
+        if: env.LISTING == 'true'
+        run: python3 tools/play.py listing play/listing
 
       - uses: actions/setup-java@v4
         if: env.SEND == 'true'

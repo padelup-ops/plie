@@ -1,0 +1,5 @@
+{
+ "title": "Fold Holo",
+ "shortDescription": "3D holograms in the corner of your foldable phone.",
+ "fullDescription": "Stand your foldable phone half-folded, like a tiny corner of a room: the top half becomes the wall, the bottom half the floor. Tap the screen and a 3D object appears, standing on the fold, inside a dotted set that carries on from one half to the other.\n\nThe front camera finds where your eyes are, and the picture is redrawn from your point of view: move your head to look around the object.\n\n• The Earth and the Moon, Saturn and its rings, Jupiter, Mars, the Moon\n• An animated T-Rex and diplodocus, with their calls\n• An animated Christmas tree during the holidays\n• Swipe to turn the object, tap to send it away\n\nFor flip-style foldables (horizontal fold) running Android 11 or later. The hinge angle is read from the phone's sensor.\n\nGood to know: the depth comes from a perspective that follows your head, not from a different picture for each eye. The effect works for one person at a time.\n\nThe camera is only used to find your eyes: frames are analysed on the phone, never saved or sent."
+}

@@ -2,6 +2,7 @@
 
   python3 play.py check            vérifie que le compte de service voit l'app (ouvre puis supprime une modification)
   python3 play.py upload app.aab   envoie le paquet et prépare une version de production en brouillon
+  python3 play.py listing dossier  envoie la fiche : <langue>/texte.json, icon.png, featureGraphic.png, phoneScreenshots/*.png
 
 La clé du compte de service est lue dans la variable PLAY_SERVICE_ACCOUNT_JSON ; elle n'est jamais affichée.
 Tant que l'app n'a jamais été publiée, Google n'accepte que des versions en brouillon (« draft ») : on la lance
@@ -60,9 +61,41 @@ def upload(path, notes):
     print("Version de production", code, "en brouillon dans la Play Console.")
 
 
+CONTACT = {"contactEmail": "hfreecsapple@gmail.com", "contactWebsite": "https://fold-holo.netlify.app/"}
+
+
+def listing(folder):
+    s = session()
+    edit = call(s.post(f"{API}/edits"), "Ouverture d'une modification")["id"]
+    details = call(s.get(f"{API}/edits/{edit}/details"), "Lecture des coordonnées")
+    print("Langue par défaut :", details.get("defaultLanguage"))
+    missing = {k: v for k, v in CONTACT.items() if not details.get(k)}
+    if missing:
+        call(s.patch(f"{API}/edits/{edit}/details", json=missing), "Coordonnées")
+        print("Coordonnées ajoutées :", ", ".join(missing))
+    for lang in sorted(os.listdir(folder)):
+        base = os.path.join(folder, lang)
+        text = json.load(open(os.path.join(base, "texte.json")))
+        call(s.put(f"{API}/edits/{edit}/listings/{lang}", json={"language": lang, **text}), f"Textes {lang}")
+        print(lang, ": textes envoyés")
+        for kind in ("icon", "featureGraphic", "phoneScreenshots"):
+            files = sorted(os.path.join(base, kind, f) for f in os.listdir(os.path.join(base, kind))) \
+                if kind == "phoneScreenshots" else [os.path.join(base, kind + ".png")]
+            call(s.delete(f"{API}/edits/{edit}/listings/{lang}/{kind}"), f"Effacement {kind} {lang}")
+            for f in files:
+                with open(f, "rb") as data:
+                    call(s.post(f"{UPLOAD}/edits/{edit}/listings/{lang}/{kind}", params={"uploadType": "media"},
+                                data=data, headers={"Content-Type": "image/png"}, timeout=300), f"{kind} {lang}")
+            print(lang, ":", kind, len(files), "image(s)")
+    call(s.post(f"{API}/edits/{edit}:commit"), "Validation de la modification")
+    print("Fiche enregistrée dans la Play Console.")
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "check":
         check()
+    elif sys.argv[1] == "listing":
+        listing(sys.argv[2])
     else:
         upload(sys.argv[2], {
             "fr": "Première version : des hologrammes dans le coin de ton pliable, posé à moitié plié.",
