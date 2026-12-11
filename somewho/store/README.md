@@ -5,8 +5,8 @@ Tout ce qui sert à préparer la sortie sur l'App Store. L'envoi à la vérifica
 | Fichier | Rôle |
 | --- | --- |
 | `listing.json` | Textes de la fiche dans 15 langues de l'App Store (nom, sous-titre, texte promotionnel, description, mots-clés, liens), catégories, prix, notes pour la vérification |
-| `shots/` | Captures d'écran : `iphone-<langue>-<1..5>.jpg` (1290 × 2796) et `ipad-<langue>-<1..5>.jpg` (2048 × 2732) |
-| `shots.json` | Titres des captures et répliques des discussions mises en scène, par langue |
+| `shots/` | Captures d'écran : `iphone-<langue>-<1..6>.jpg` (1290 × 2796) et `ipad-<langue>-<1..6>.jpg` (2048 × 2732) ; la troisième montre une lettre reçue |
+| `shots.json` | Titres des captures, répliques des discussions et lettre mises en scène, par langue |
 | `make-shots.js` | Refait les captures à partir de la vraie app (version web) et d'un serveur local |
 | `purchases.json` | Les deux achats de Somewho Plus : abonnement mensuel et pass de 24 h (identifiants, prix dans le pays de référence, textes en 15 langues, notes pour la vérification) |
 | `purchases/plus.png` | Capture de l'écran d'achat, montrée seulement à l'équipe de vérification d'Apple |

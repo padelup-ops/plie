@@ -1,9 +1,10 @@
-// Makes the App Store screenshots: real screens of the app (web build), with staged chats on a local server.
+// Makes the App Store screenshots: real screens of the app (web build), with staged chats and a staged letter on a local server.
 //
 //   1. server:   cd server && PORT=8787 MAX_PER_IP=200 AWAY_NOTICE_SECONDS=1 PUSH_LOG=/tmp/push.log node src/index.js
 //   2. web app:  cd app && EXPO_PUBLIC_SERVER_URL=http://localhost:8787 npx expo export --platform web
 //                then serve app/dist on port 8090 (python3 -m http.server 8090)
-//   3. node store/make-shots.js [lang ...]        -> store/shots/<iphone|ipad>-<lang>-<1..5>.jpg
+//   3. node store/make-shots.js [lang ...]        -> store/shots/<iphone|ipad>-<lang>-<1..6>.jpg
+//      SHOTS=3 makes only the third one (1 opening, 2 one to one, 3 letter, 4 group, 5 place kept, 6 report).
 //
 // Needs Playwright, and fonts for every script (Noto CJK, Arabic, Devanagari) on the machine.
 const fs = require('fs');
@@ -14,6 +15,9 @@ const WebSocket = require(path.join(__dirname, '..', 'server', 'node_modules', '
 
 const APP = process.env.APP_URL || 'http://localhost:8090';
 const WS = process.env.WS_URL || 'ws://localhost:8787/ws';
+const API = process.env.API_URL || 'http://localhost:8787/v1';
+const ONLY = (process.env.SHOTS || '').split(',').filter(Boolean).map(Number);
+const want = (...n) => !ONLY.length || n.some((x) => ONLY.includes(x));
 const OUT = path.join(__dirname, 'shots');
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'shots.json'), 'utf8'));
 const font = fs.readFileSync(path.join(__dirname, '..', 'app', 'assets', 'fonts', 'Satoshi-Bold.ttf')).toString('base64');
@@ -24,7 +28,7 @@ const DEVICES = {
   iphone: { w: 430, h: 932, scale: 3, bar: 54, foot: 30, radius: 54, border: 9, caption: 196, title: 35 }, // 1290 x 2796
   ipad: { w: 1024, h: 1366, scale: 2, bar: 28, foot: 22, radius: 34, border: 12, caption: 250, title: 58 }, // 2048 x 2732
 };
-const BACKGROUNDS = ['#f6c445', '#fbdde4', '#d9e8f6', '#f6c445', '#dcefd9'];
+const BACKGROUNDS = ['#f6c445', '#fbdde4', '#e6ddf7', '#d9e8f6', '#f6c445', '#dcefd9'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Someone else in the chat: a plain client of the server, seen as coming from `country`. */
@@ -118,68 +122,98 @@ async function run(browser, lang, device) {
   // 1. The opening screen, once the globe is busy.
   await page.goto(APP, { waitUntil: 'networkidle' });
   await tid(page, 'welcome-next').waitFor();
-  await sleep(6200);
-  await snap(0);
+  if (want(1)) {
+    await sleep(6200);
+    await snap(0);
+  }
   await tid(page, 'welcome-next').click();
   await tid(page, 'accept-rules').click();
   await tid(page, 'continue').click();
   await tid(page, 'start').waitFor();
 
-  // 2. One to one.
-  const plan = data.pair[lang] || data.pair.default;
-  const other = stranger(plan.country);
-  await other.ready;
-  other.find(2);
-  await tid(page, 'start').click();
-  await tid(page, 'peer').waitFor();
-  await say(lines[0]);
-  await hear(other, plan.lines[0]);
-  await say(lines[1]);
-  await hear(other, plan.lines[1]);
-  await say(lines[2]);
-  await sleep(500);
-  await snap(1);
+  if (want(2, 5, 6)) {
+    // 2. One to one.
+    const plan = data.pair[lang] || data.pair.default;
+    const other = stranger(plan.country);
+    await other.ready;
+    other.find(2);
+    await tid(page, 'start').click();
+    await tid(page, 'peer').waitFor();
+    await say(lines[0]);
+    await hear(other, plan.lines[0]);
+    await say(lines[1]);
+    await hear(other, plan.lines[1]);
+    await say(lines[2]);
+    await sleep(500);
+    await snap(1);
 
-  // 5. The report sheet.
-  await tid(page, 'report').click();
-  await tid(page, 'report-submit').waitFor();
-  await tid(page, 'reason-spam').click();
-  await sleep(600);
-  await snap(4);
-  await tid(page, 'report-cancel').click();
-  await sleep(400);
+    // 6. The report sheet.
+    await tid(page, 'report').click();
+    await tid(page, 'report-submit').waitFor();
+    await tid(page, 'reason-spam').click();
+    await sleep(600);
+    await snap(5);
+    await tid(page, 'report-cancel').click();
+    await sleep(400);
 
-  // 4. The other person leaves the app: their place is kept and they are notified.
-  other.leaveApp();
-  await tid(page, 'away').waitFor();
-  await sleep(400);
-  await snap(3);
-  await tid(page, 'home').click();
-  await tid(page, 'start').waitFor();
-  other.close();
+    // 5. The other person leaves the app: their place is kept and they are notified.
+    other.leaveApp();
+    await tid(page, 'away').waitFor();
+    await sleep(400);
+    await snap(4);
+    await tid(page, 'home').click();
+    await tid(page, 'start').waitFor();
+    other.close();
+  }
 
-  // 3. A group of four.
-  const group = data.group.map((g) => ({ ...g, who: stranger(g.country) }));
-  await Promise.all(group.map((g) => g.who.ready));
-  await tid(page, 'size-4').click();
-  group[0].who.find(4);
-  group[1].who.find(4);
-  await tid(page, 'start').click();
-  await tid(page, 'queue').waitFor();
-  group[2].who.find(4);
-  await tid(page, 'peer').waitFor();
-  await hear(group[0].who, group[0].line);
-  await hear(group[1].who, group[1].line);
-  await say(lines[3]);
-  await hear(group[2].who, group[2].line);
-  await say(lines[4]);
-  await sleep(500);
-  await snap(2);
-  await tid(page, 'home').click();
-  group.forEach((g) => g.who.close());
+  if (want(4)) {
+    // 4. A group of four.
+    const group = data.group.map((g) => ({ ...g, who: stranger(g.country) }));
+    await Promise.all(group.map((g) => g.who.ready));
+    await tid(page, 'size-4').click();
+    group[0].who.find(4);
+    group[1].who.find(4);
+    await tid(page, 'start').click();
+    await tid(page, 'queue').waitFor();
+    group[2].who.find(4);
+    await tid(page, 'peer').waitFor();
+    await hear(group[0].who, group[0].line);
+    await hear(group[1].who, group[1].line);
+    await say(lines[3]);
+    await hear(group[2].who, group[2].line);
+    await say(lines[4]);
+    await sleep(500);
+    await snap(3);
+    await tid(page, 'home').click();
+    group.forEach((g) => g.who.close());
+    await tid(page, 'start').waitFor();
+  }
+
+  if (want(3)) {
+    // 3. A letter from a stranger: this person writes one, so the next letter that arrives is theirs.
+    await tid(page, 'letters-open').click();
+    await tid(page, 'write').click();
+    await tid(page, 'letter-input').fill(data.letter.mine);
+    await tid(page, 'send').click();
+    await tid(page, 'on-its-way').waitFor();
+    const from = (data.letter[lang] || data.letter.default).country;
+    const sent = await fetch(`${API}/letters`, {
+      method: 'POST',
+      headers: { 'x-device': crypto.randomUUID(), 'x-country-code': from, 'x-lang': lang, 'content-type': 'application/json' },
+      body: JSON.stringify({ text: data.letter.text[lang], share: true }),
+    }).then((r) => r.json());
+    if (!sent.ok) throw new Error(`the staged letter was refused: ${JSON.stringify(sent).slice(0, 200)}`);
+    // The mailbox looks again by itself; the newest letter is on top.
+    await page.locator('[data-testid^="received-"]').nth(1).waitFor({ timeout: 40000 });
+    await page.locator('[data-testid^="received-"]').first().click();
+    await page.getByText(data.letter.text[lang], { exact: true }).waitFor();
+    await sleep(500);
+    await snap(2);
+  }
 
   // Each screen goes into its frame, under its caption.
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
+    if (!shots[i]) continue;
     const sheet = await ctx.newPage();
     await sheet.setViewportSize({ width: d.w, height: d.h });
     // The colour at the top of the screen continues behind the status bar (dimmed when a sheet is open).
