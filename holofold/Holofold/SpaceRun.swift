@@ -256,6 +256,13 @@ final class SpaceBoard: ObservableObject {
 
     static let bestKey = "spacerun.best"
 
+    /// Pour les captures de mise au point : l'état réel de la partie dessinée.
+    @Published private(set) var diagnostic = ""
+
+    func note(_ text: String) {
+        if text != diagnostic { diagnostic = text }
+    }
+
     func apply(score: Int, lives: Int, best: Int, over: Bool) {
         if score != self.score { self.score = score }
         if lives != self.lives { self.lives = lives }
@@ -270,6 +277,12 @@ final class SpaceBoard: ObservableObject {
 extension SpaceRun {
     static let input = SpaceInput()
     static let board = SpaceBoard()
+    #if DEBUG
+    /// Le nombre de parties construites (chaque exposition du jeu en construit une).
+    static var built = 0
+    /// Vrai pour les captures d'écran : le tableau de bord montre l'état réel de la partie.
+    static let diagnose = UserDefaults.standard.string(forKey: "shot") != nil
+    #endif
 
     // MARK: - La scène du jeu
 
@@ -286,6 +299,11 @@ extension SpaceRun {
 
         let world = SCNNode()
         e.node.addChildNode(world)
+        #if DEBUG
+        SpaceRun.built += 1
+        let instance = SpaceRun.built
+        var noted = ""
+        #endif
 
         // Les étoiles qui filent vers le spectateur : elles donnent la vitesse.
         let streak = SCNBox(width: 0.004, height: 0.004, length: 0.06, chamferRadius: 0)
@@ -441,6 +459,24 @@ extension SpaceRun {
                 node.opacity = CGFloat(max(0, 1 - x))
             }
 
+            #if DEBUG
+            if SpaceRun.diagnose {
+                // Pour les captures : ce que contient vraiment la partie dessinée, et l'état des nœuds à l'écran.
+                let live = run.foes.indices.filter { run.foes[$0].live }
+                let first = live.first.map { foes[$0].node }
+                let note = String(format: "#%d/%d âge %.2f drones %d tirs %d éclats %d | drone éch %.3f→%.3f y %.2f | vaisseau x %.2f→%.2f | caché %d opac %.2f",
+                                  instance, SpaceRun.built, age, live.count, run.bolts.filter { $0.live }.count,
+                                  run.bursts.filter { $0.live }.count,
+                                  first?.simdScale.x ?? -1, first?.presentation.simdScale.x ?? -1,
+                                  first?.simdWorldPosition.y ?? -9,
+                                  ship.simdPosition.x, ship.presentation.simdPosition.x,
+                                  e.node.isHidden ? 1 : 0, e.node.opacity)
+                if note != noted {
+                    noted = note
+                    DispatchQueue.main.async { SpaceRun.board.note(note) }
+                }
+            }
+            #endif
             let now = (score: run.score, lives: run.lives, over: lost)
             let changed = posted.map { $0 != now } ?? true
             guard changed || !events.isEmpty else { return }
@@ -512,6 +548,15 @@ struct SpaceHUD: View {
                     .foregroundStyle(Color.white.opacity(0.6))
                 Spacer()
             }
+            #if DEBUG
+            if SpaceRun.diagnose {
+                Text(board.diagnostic)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Color.yellow)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            #endif
             if board.over {
                 Text(T("Partie terminée", "Game over"))
                     .font(.system(size: 28, weight: .heavy, design: .rounded))
