@@ -161,13 +161,13 @@ final class SpaceRunTests: XCTestCase {
             return out
         }
         XCTAssertEqual(shown(a), shown(b))
-        // Et cette partie rejouée montre des drones : leurs anneaux sont sortis de leur rangement, sous le sol.
+        // Et cette partie rejouée montre des drones : leurs anneaux sont sortis de leur rangement (à leur vraie taille).
         var rings = 0
         a.node.enumerateHierarchy { node, _ in
             var visible = !node.isHidden
             var up = node.parent
             while visible, let p = up { visible = !p.isHidden; up = p.parent }
-            if visible, node.geometry is SCNTorus, node.simdWorldPosition.y > -1 { rings += 1 }
+            if visible, node.geometry is SCNTorus, simd_length(node.simdWorldTransform.columns.0) > 0.5 { rings += 1 }
         }
         XCTAssertGreaterThan(rings, 0, "des drones à l'écran sur la capture")
     }

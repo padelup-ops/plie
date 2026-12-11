@@ -454,14 +454,17 @@ extension SpaceRun {
         return e
     }
 
-    /// Là où attend un élément qui ne sert pas : loin sous le sol, minuscule. Les éléments du jeu ne sont pas cachés
-    /// avec `isHidden` : tant qu'ils l'étaient, les drones et les tirs manquaient sur les captures du simulateur alors
-    /// que la partie les comptait. Rangés ainsi, ils ne font que bouger, comme le vaisseau qui, lui, s'affichait.
-    static let parking = SIMD3<Float>(0, -40, 0)
+    /// Là où attend un élément qui ne sert pas : au milieu de la scène, mais si petit qu'il ne couvre aucun pixel.
+    /// Il reste ainsi dans le champ et SceneKit le dessine dès l'arrivée du jeu, ce qui prépare ses matières en
+    /// même temps que celles du vaisseau. Caché (`isHidden`) ou rangé hors du champ, un drone n'était préparé qu'à
+    /// sa première apparition : sur les captures du simulateur, drones et tirs manquaient le plus souvent alors que
+    /// la partie les comptait (le vaisseau, lui, toujours dessiné, s'affichait).
+    static let parking = SIMD3<Float>(0, 0.35, -0.6)
+    static let parkedScale: Float = 0.0001
 
     static func park(_ node: SCNNode) {
         if node.simdPosition != parking { node.simdPosition = parking }
-        if node.simdScale.x != 0.001 { node.simdScale = SIMD3<Float>(repeating: 0.001) }
+        if node.simdScale.x != parkedScale { node.simdScale = SIMD3<Float>(repeating: parkedScale) }
     }
 
     /// Les sons et les vibrations, sur le fil principal.
