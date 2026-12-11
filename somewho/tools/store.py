@@ -765,8 +765,8 @@ elif SUBMIT:
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
         # Les achats partent dans le même envoi que la version : sans eux, Apple testerait une app dont les achats n'existent pas.
         for label, vtype, version_id, state in purchase_versions if "error" not in r else []:
-            if vtype == "subscriptionGroupVersions" or state not in DRAFT:
-                continue  # le groupe part avec son abonnement ; READY_FOR_REVIEW = déjà dans un envoi
+            if state not in DRAFT:
+                continue  # READY_FOR_REVIEW = déjà dans un envoi
             one = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
                 "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
                 vtype[:-1]: {"data": {"type": vtype, "id": version_id}}}}})
