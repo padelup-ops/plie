@@ -13,6 +13,7 @@ export default {
 <h2>Kullanım kuralları</h2>
 <ul>
   <li>Somewho 18 yaş ve üzerindeki kişiler içindir.</li>
+  <li>Her sohbetten önce karşınızdaki kişinin kartını (takma ad, ülke, ilgi alanları) görür, kabul eder ya da geçersiniz. Sohbet yalnızca herkes kabul ederse başlar.</li>
   <li>Tacize, tehditlere, nefret söylemine, istenmeyen cinsel içeriğe, spama veya dolandırıcılığa tolerans gösterilmez.</li>
   <li>Reşit olmayanları cinselleştiren her içerik yasaklamaya yol açar ve yetkili makamlara bildirilebilir.</li>
   <li>Kişisel bilgileri (tam ad, adres, banka bilgileri, parolalar) paylaşma; ne kendininkileri ne de başkasınınkileri.</li>
@@ -25,6 +26,7 @@ export default {
 <ul>
   <li><strong>Mesajlar</strong>: sunucu tarafından sohbetteki diğer kişilere iletilir, saklanmaz. Bir sohbetin son 40 mesajı, geri dönen bir uygulamanın kaçırdıklarını alabilmesi için sohbet sürdüğü sürece bellekte tutulur. Diske yalnızca sohbetteki biri o sohbeti bildirirse, şikâyetin incelenebilmesi için yazılır.</li>
   <li><strong>Şikâyetler</strong>: neden, sohbetin son mesajları, şikâyet edilen kişinin ülkesi ve iki kişinin karıştırılmış tanımlayıcıları. ${days} gün saklanır, sonra silinir.</li>
+  <li><strong>Kart</strong>: seçtiğiniz takma ad ve ilgi alanları. Ülkenizle birlikte, size önerilen ve sohbet ettiğiniz kişilere gösterilir. Bunlar cihazınızda kalır; sunucu bunları yalnızca bağlı olduğunuz sürece bellekte tutar. Şikâyet edilen kişinin takma adı şikâyetle birlikte saklanır.</li>
   <li><strong>Ülke</strong>: IP adresinden belirlenir ve konuştuğun kişilere gösterilir. IP adresinin kendisi asla gösterilmez ve yalnızca karıştırılmış biçimde, bellekte, yasaklamaları uygulamak için tutulur.</li>
   <li><strong>Cihaz tanımlayıcısı</strong>: uygulama yüklendiğinde oluşturulan, karıştırılmış biçimde saklanan ve yalnızca engellemeleri ve yasaklamaları uygulamak için kullanılan rastgele bir tanımlayıcı. Bir reklam tanımlayıcısı değildir ve adınla ya da herhangi bir hesapla ilişkilendirilmez.</li>
   <li><strong>Bildirimler</strong>: izin verirsen, Apple’ın bildirimler için cihazına verdiği adres oturumun boyunca bellekte tutulur. Bir sohbet sırasında uygulamadan çıktığında yerin birkaç dakika korunur ve aldığın mesajlar, metinleri dahil, Apple’ın hizmeti üzerinden sana bildirim olarak gönderilir.</li>

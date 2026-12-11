@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import { parseCard, type Card } from './card';
 
 const DEVICE_KEY = 'somewho.device';
 const RULES_KEY = 'somewho.rules.v1';
@@ -9,10 +10,13 @@ const PLUS_LANG_KEY = 'somewho.plus.lang';
 const PLUS_COUNTRY_KEY = 'somewho.plus.country';
 const DRAFT_KEY = 'somewho.letters.draft';
 const SHARE_KEY = 'somewho.letters.share';
+const CARD_KEY = 'somewho.card';
 
 export type Boot = {
   device: string;
   rulesAccepted: boolean;
+  /** The card others see before a chat; null until the person has filled it in. */
+  card: Card | null;
   size: 2 | 3 | 4;
   /** Meet only people of one language lounge, rather than the whole world. */
   ownLounge: boolean;
@@ -35,8 +39,9 @@ export async function loadBoot(): Promise<Boot> {
   let plusCountry: string | null = null;
   let draft = '';
   let shareLetters = false;
+  let card: Card | null = null;
   try {
-    [device, rulesAccepted, size, ownLounge, plusLang, plusCountry, draft, shareLetters] = await Promise.all([
+    [device, rulesAccepted, size, ownLounge, plusLang, plusCountry, draft, shareLetters, card] = await Promise.all([
       AsyncStorage.getItem(DEVICE_KEY),
       AsyncStorage.getItem(RULES_KEY).then((v) => v === '1'),
       AsyncStorage.getItem(SIZE_KEY).then((v): Boot['size'] => (v === '3' ? 3 : v === '4' ? 4 : 2)),
@@ -45,6 +50,7 @@ export async function loadBoot(): Promise<Boot> {
       AsyncStorage.getItem(PLUS_COUNTRY_KEY),
       AsyncStorage.getItem(DRAFT_KEY).then((v) => v ?? ''),
       AsyncStorage.getItem(SHARE_KEY).then((v) => v === '1'),
+      AsyncStorage.getItem(CARD_KEY).then(readCard),
     ]);
   } catch {
     // Storage unavailable: carry on with a device id for this launch only.
@@ -53,7 +59,20 @@ export async function loadBoot(): Promise<Boot> {
     device = Crypto.randomUUID();
     AsyncStorage.setItem(DEVICE_KEY, device).catch(() => {});
   }
-  return { device, rulesAccepted, size, ownLounge, plusLang, plusCountry, draft, shareLetters };
+  return { device, rulesAccepted, card, size, ownLounge, plusLang, plusCountry, draft, shareLetters };
+}
+
+function readCard(stored: string | null): Card | null {
+  try {
+    return stored ? parseCard(JSON.parse(stored)) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keep the card on the phone: the server only holds it while the app is connected. */
+export function saveCard(card: Card) {
+  AsyncStorage.setItem(CARD_KEY, JSON.stringify(card)).catch(() => {});
 }
 
 export function saveRulesAccepted() {

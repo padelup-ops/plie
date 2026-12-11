@@ -13,6 +13,7 @@ export default {
 <h2>Aturan penggunaan</h2>
 <ul>
   <li>Somewho ditujukan bagi orang berusia 18 tahun ke atas.</li>
+  <li>Sebelum setiap obrolan, Anda melihat kartu orang lain (nama panggilan, negara, minat) lalu menyetujui atau melewati. Obrolan baru dibuka jika semua setuju.</li>
   <li>Tidak ada toleransi terhadap pelecehan, ancaman, ujaran kebencian, konten seksual yang tidak diminta, spam, atau penipuan.</li>
   <li>Konten apa pun yang menyeksualisasi anak di bawah umur berujung pada larangan penggunaan dan dapat dilaporkan kepada pihak berwenang.</li>
   <li>Jangan bagikan informasi pribadi (nama lengkap, alamat, data perbankan, kata sandi), baik milik Anda maupun milik orang lain.</li>
@@ -25,6 +26,7 @@ export default {
 <ul>
   <li><strong>Pesan</strong>: diteruskan oleh server kepada orang lain dalam obrolan, tanpa disimpan. Sebanyak 40 pesan terakhir dari sebuah obrolan ditahan dalam memori selama obrolan berlangsung, agar aplikasi yang kembali dapat mengejar ketertinggalannya. Pesan tersebut ditulis ke disk hanya jika seseorang dalam obrolan melaporkan obrolan itu, agar laporan tersebut dapat ditinjau.</li>
   <li><strong>Laporan</strong>: alasan, pesan-pesan terakhir dalam obrolan, negara orang yang dilaporkan, dan pengenal tersamar dari kedua orang tersebut. Disimpan selama ${days} hari, lalu dihapus.</li>
+  <li><strong>Kartu</strong>: nama panggilan dan minat yang Anda pilih. Bersama negara Anda, keduanya ditampilkan kepada orang yang ditawari mengobrol dengan Anda dan yang mengobrol dengan Anda. Keduanya disimpan di perangkat Anda; server hanya menyimpannya di memori selama Anda terhubung. Nama panggilan orang yang dilaporkan disimpan bersama laporannya.</li>
   <li><strong>Negara</strong>: ditentukan dari alamat IP Anda dan ditampilkan kepada orang yang berbicara dengan Anda. Alamat IP itu sendiri tidak pernah ditampilkan, dan hanya disimpan dalam bentuk tersamar, dalam memori, untuk menerapkan larangan penggunaan.</li>
   <li><strong>Pengenal perangkat</strong>: pengenal acak yang dibuat saat aplikasi diinstal, disimpan dalam bentuk tersamar, dan hanya digunakan untuk menerapkan pemblokiran dan larangan penggunaan. Pengenal ini bukan pengenal iklan dan tidak dikaitkan dengan nama Anda atau dengan akun apa pun.</li>
   <li><strong>Pemberitahuan</strong>: jika Anda mengizinkannya, alamat yang diberikan Apple kepada perangkat Anda untuk pemberitahuan ditahan dalam memori selama sesi Anda berlangsung. Saat Anda meninggalkan aplikasi di tengah obrolan, tempat Anda dipertahankan selama beberapa menit dan pesan yang Anda terima dikirimkan kepada Anda sebagai pemberitahuan melalui layanan Apple, termasuk teksnya.</li>

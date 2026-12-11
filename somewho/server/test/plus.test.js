@@ -78,6 +78,9 @@ function connect(device, { lang = 'en', country } = {}) {
   const waiters = [];
   ws.on('message', (d) => {
     const msg = JSON.parse(String(d));
+    // Everyone is shown the others' cards before a chat: these clients accept at once.
+    if (msg.t === 'proposal') return c.send({ t: 'answer', ok: true });
+    if (msg.t === 'passed' || msg.t === 'accepted') return;
     const i = waiters.findIndex((w) => w.t === msg.t);
     if (i !== -1) waiters.splice(i, 1)[0].resolve(msg);
     else inbox.push(msg);
@@ -104,7 +107,7 @@ function connect(device, { lang = 'en', country } = {}) {
   };
   return new Promise((resolve) =>
     ws.on('open', async () => {
-      c.send({ t: 'hello', device, v: 3, lang });
+      c.send({ t: 'hello', device, v: 4, lang, card: { name: device.slice(-12), tags: [] } });
       c.ready = await c.next('ready');
       resolve(c);
     }),

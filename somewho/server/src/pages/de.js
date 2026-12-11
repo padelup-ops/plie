@@ -13,6 +13,7 @@ export default {
 <h2>Nutzungsregeln</h2>
 <ul>
   <li>Somewho ist für Personen ab 18 Jahren.</li>
+  <li>Vor jedem Chat sehen Sie die Karte der anderen Person (Spitzname, Land, Interessen) und sagen zu oder gehen weiter. Der Chat beginnt erst, wenn alle zusagen.</li>
   <li>Es gibt keine Toleranz für Belästigung, Drohungen, Hassrede, unaufgeforderte sexuelle Inhalte, Spam oder Betrug.</li>
   <li>Jeder Inhalt, der Minderjährige sexualisiert, führt zu einer Sperre und kann den Behörden gemeldet werden.</li>
   <li>Teile keine persönlichen Informationen (vollständiger Name, Adresse, Bankdaten, Passwörter), weder deine eigenen noch die anderer.</li>
@@ -25,6 +26,7 @@ export default {
 <ul>
   <li><strong>Nachrichten</strong>: werden vom Server an die anderen Personen im Chat weitergeleitet, ohne gespeichert zu werden. Die letzten 40 Nachrichten eines Chats werden für dessen Dauer im Arbeitsspeicher gehalten, damit eine App, die zurückkehrt, das Verpasste nachholen kann. Auf einen Datenträger geschrieben werden sie nur, wenn jemand im Chat ihn meldet, damit die Meldung geprüft werden kann.</li>
   <li><strong>Meldungen</strong>: der Grund, die letzten Nachrichten des Chats, das Land der gemeldeten Person und verschleierte Kennungen der beiden Personen. Sie werden ${days} Tage aufbewahrt und dann gelöscht.</li>
+  <li><strong>Karte</strong>: der Spitzname und die Interessen, die Sie wählen. Zusammen mit Ihrem Land werden sie den Personen gezeigt, denen Sie vorgeschlagen werden und mit denen Sie chatten. Sie bleiben auf Ihrem Gerät; der Server hält sie nur im Arbeitsspeicher, solange Sie verbunden sind. Der Spitzname einer gemeldeten Person wird mit der Meldung aufbewahrt.</li>
   <li><strong>Land</strong>: wird aus deiner IP-Adresse ermittelt und den Personen angezeigt, mit denen du dich unterhältst. Die IP-Adresse selbst wird nie angezeigt und nur in verschleierter Form im Arbeitsspeicher gehalten, um Sperren durchzusetzen.</li>
   <li><strong>Gerätekennung</strong>: eine zufällige Kennung, die bei der Installation der App erstellt, in verschleierter Form aufbewahrt und ausschließlich dazu verwendet wird, Blockierungen und Sperren durchzusetzen. Sie ist keine Werbekennung und weder mit deinem Namen noch mit einem Konto verknüpft.</li>
   <li><strong>Mitteilungen</strong>: Wenn du sie erlaubst, wird die Adresse, die Apple deinem Gerät für Mitteilungen zuweist, für die Dauer deiner Sitzung im Arbeitsspeicher gehalten. Wenn du die App während eines Chats verlässt, bleibt dein Platz einige Minuten lang erhalten, und die Nachrichten, die du erhältst, werden dir über den Dienst von Apple als Mitteilungen gesendet, einschließlich des Textes.</li>

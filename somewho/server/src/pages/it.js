@@ -13,6 +13,7 @@ export default {
 <h2>Regole d’uso</h2>
 <ul>
   <li>Somewho è per persone dai 18 anni in su.</li>
+  <li>Prima di ogni chat vede la scheda dell’altra persona (soprannome, paese, interessi) e accetta o passa. La chat si apre solo se tutti accettano.</li>
   <li>Non c’è alcuna tolleranza per molestie, minacce, incitamento all’odio, contenuti sessuali non richiesti, spam o truffe.</li>
   <li>Qualsiasi contenuto che sessualizzi minori comporta un ban e può essere segnalato alle autorità.</li>
   <li>Non condividere informazioni personali (nome completo, indirizzo, coordinate bancarie, password), né tue né di altri.</li>
@@ -25,6 +26,7 @@ export default {
 <ul>
   <li><strong>Messaggi</strong>: inoltrati dal server alle altre persone della chat, senza essere salvati. Gli ultimi 40 messaggi di una chat sono tenuti in memoria finché dura, in modo che un’app che ritorna possa rimettersi in pari. Vengono scritti su disco solo se qualcuno nella chat la segnala, in modo che la segnalazione possa essere esaminata.</li>
   <li><strong>Segnalazioni</strong>: il motivo, gli ultimi messaggi della chat, il paese della persona segnalata e identificativi offuscati delle due persone. Conservate per ${days} giorni, poi eliminate.</li>
+  <li><strong>Scheda</strong>: il soprannome e gli interessi che sceglie. Insieme al suo paese, sono mostrati alle persone a cui viene proposto e con cui chatta. Restano sul suo dispositivo; il server li tiene solo in memoria finché è connesso. Il soprannome di una persona segnalata è conservato con la segnalazione.</li>
   <li><strong>Paese</strong>: ricavato dal tuo indirizzo IP e mostrato alle persone con cui parli. L’indirizzo IP in sé non viene mai mostrato, ed è tenuto solo in forma offuscata, in memoria, per applicare i ban.</li>
   <li><strong>Identificativo del dispositivo</strong>: un identificativo casuale creato quando l’app viene installata, conservato in forma offuscata, usato solo per applicare blocchi e ban. Non è un identificativo pubblicitario e non è collegato al tuo nome né ad alcun account.</li>
   <li><strong>Notifiche</strong>: se le consenti, l’indirizzo che Apple assegna al tuo dispositivo per le notifiche è tenuto in memoria per la durata della tua sessione. Quando esci dall’app durante una chat, il tuo posto viene mantenuto per qualche minuto e i messaggi che ricevi ti vengono inviati come notifiche tramite il servizio di Apple, testo compreso.</li>

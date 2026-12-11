@@ -13,6 +13,7 @@ export default {
 <h2>Rules of use</h2>
 <ul>
   <li>Somewho is for people aged 18 and over.</li>
+  <li>Before every chat you see the other person’s card (nickname, country, interests) and you accept or pass. The chat only opens when everyone accepts.</li>
   <li>There is no tolerance for harassment, threats, hate speech, unsolicited sexual content, spam or scams.</li>
   <li>Any content that sexualises minors leads to a ban and may be reported to the authorities.</li>
   <li>Do not share personal information (full name, address, bank details, passwords), yours or anyone else’s.</li>
@@ -25,6 +26,7 @@ export default {
 <ul>
   <li><strong>Messages</strong>: relayed by the server to the other people in the chat, without being stored. The last 40 messages of a chat are held in memory while it lasts, so that an app that comes back can catch up. They are written to disk only if someone in the chat reports it, so that the report can be reviewed.</li>
   <li><strong>Reports</strong>: the reason, the last messages of the chat, the country of the person reported, and scrambled identifiers of the two people. Kept for ${days} days, then deleted.</li>
+  <li><strong>Card</strong>: the nickname and interests you choose. With your country, they are shown to the people you are proposed to and chat with. They stay on your device; the server only holds them in memory while you are connected. The nickname of a reported person is kept with the report.</li>
   <li><strong>Country</strong>: worked out from your IP address and shown to the people you talk to. The IP address itself is never shown, and is only kept in scrambled form, in memory, to apply bans.</li>
   <li><strong>Device identifier</strong>: a random identifier created when the app is installed, kept in scrambled form, used only to apply blocks and bans. It is not an advertising identifier and is not linked to your name or to any account.</li>
   <li><strong>Notifications</strong>: if you allow them, the address Apple gives your device for notifications is held in memory for the length of your session. When you leave the app during a chat, your place is kept for a few minutes and the messages you receive are sent to you as notifications through Apple’s service, text included.</li>

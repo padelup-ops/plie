@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Toast } from './src/components/Toast';
+import { CardScreen } from './src/screens/CardScreen';
 import { Chat } from './src/screens/Chat';
 import { Home } from './src/screens/Home';
 import { Onboarding } from './src/screens/Onboarding';
@@ -15,12 +16,14 @@ import { onNotificationOpened, type Opened } from './src/notifications';
 import { lang, t } from './src/i18n';
 import { loadProofs, usePlusUntil } from './src/plus/proofs';
 import { refresh as refreshPurchases } from './src/plus/purchases';
-import { loadBoot, saveLounge, savePlusChoices, saveRulesAccepted, saveSize, type Boot } from './src/storage';
+import type { Card } from './src/card';
+import { loadBoot, saveCard, saveLounge, savePlusChoices, saveRulesAccepted, saveSize, type Boot } from './src/storage';
 import { colors } from './src/theme';
 
 type Route =
   | { name: 'home' }
   | { name: 'chat' }
+  | { name: 'card'; refused: boolean }
   | { name: 'letters' }
   | { name: 'write' }
   | { name: 'received'; id: string }
@@ -31,7 +34,7 @@ const CHAT: Route = { name: 'chat' };
 const LETTERS: Route = { name: 'letters' };
 
 /** The app once the rules are accepted: the chat on one side, the mailbox on the other. */
-function Main({ boot, setBoot }: { boot: Boot; setBoot: (boot: Boot) => void }) {
+function Main({ boot, card, setBoot }: { boot: Boot; card: Card; setBoot: (boot: Boot) => void }) {
   const plusOn = usePlusUntil() > 0;
   const mailbox = useBox(boot.device);
   const [route, setRoute] = useState<Route>(HOME);
@@ -89,10 +92,25 @@ function Main({ boot, setBoot }: { boot: Boot; setBoot: (boot: Boot) => void }) 
     screen = (
       <Chat
         device={boot.device}
+        card={card}
         size={boot.size}
         lounge={boot.ownLounge ? loungeLang : 'world'}
         country={plusOn ? boot.plusCountry : null}
         onHome={goHome}
+        onEditCard={() => setRoute({ name: 'card', refused: true })}
+      />
+    );
+  } else if (route.name === 'card') {
+    screen = (
+      <CardScreen
+        card={card}
+        refused={route.refused}
+        onBack={goHome}
+        onSave={(next) => {
+          saveCard(next);
+          setBoot({ ...boot, card: next });
+          goHome();
+        }}
       />
     );
   } else if (route.name === 'write') {
@@ -137,6 +155,8 @@ function Main({ boot, setBoot }: { boot: Boot; setBoot: (boot: Boot) => void }) 
           setBoot({ ...boot, size });
         }}
         onStart={() => setRoute(CHAT)}
+        cardName={card.name}
+        onCard={() => setRoute({ name: 'card', refused: false })}
         unread={unread}
         onLetters={goLetters}
       />
@@ -184,7 +204,18 @@ export default function App() {
   // If the font files fail to load the app still opens, in the system typeface.
   if (boot && (fontsLoaded || fontError)) {
     screen = boot.rulesAccepted ? (
-      <Main boot={boot} setBoot={setBoot} />
+      boot.card ? (
+        <Main boot={boot} card={boot.card} setBoot={setBoot} />
+      ) : (
+        // Nobody is shown to others without a card: it is asked for once, before the first chat.
+        <CardScreen
+          card={null}
+          onSave={(card) => {
+            saveCard(card);
+            setBoot({ ...boot, card });
+          }}
+        />
+      )
     ) : (
       <Onboarding
         onAccept={() => {

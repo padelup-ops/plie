@@ -55,12 +55,15 @@ type Props = {
   plusCountry: string | null;
   onPlusChange: (lang: string | null, country: string | null) => void;
   onStart: () => void;
+  /** The name on the person's card, and the way to change the card. */
+  cardName: string;
+  onCard: () => void;
   /** Letters and replies waiting to be read, shown on the way to the mailbox. */
   unread: number;
   onLetters: () => void;
 };
 
-export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, plusCountry, onPlusChange, onStart, unread, onLetters }: Props) {
+export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, plusCountry, onPlusChange, onStart, cardName, onCard, unread, onLetters }: Props) {
   const plusOn = usePlusUntil() > 0;
   const [plusOpen, setPlusOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -156,6 +159,17 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
           ✦ Plus{countryLabel ? ` · ${flagOf(country)}` : ''}
         </Txt>
       </Pressable>
+      <Pressable
+        onPress={onCard}
+        accessibilityRole="button"
+        accessibilityLabel={t.card.edit}
+        testID="card-open"
+        style={[styles.plus, styles.me, { top: insets.top + 12, maxWidth: Math.max(84, Math.min(150, width / 2 - 76)) }]}
+      >
+        <Txt bold numberOfLines={1} style={styles.plusText}>
+          👤 {cardName}
+        </Txt>
+      </Pressable>
       <PlusSheet
         visible={plusOpen}
         onClose={() => setPlusOpen(false)}
@@ -232,6 +246,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   plusOn: { backgroundColor: colors.yellow },
+  me: { right: 'auto', left: 14 },
   plusText: { fontSize: 12.5 },
   footer: {
     borderTopWidth: 1,

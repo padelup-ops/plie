@@ -34,6 +34,8 @@ before(async () => {
       RECONNECT_SECONDS: '0.2',
       AWAY_MINUTES: '0.03',
       AWAY_NOTICE_SECONDS: '0.3',
+      // Someone who does not answer a proposal loses it after 1 s.
+      PROPOSAL_SECONDS: '1',
       PUSH_LOG: pushLog,
       ADMIN_KEY: 'test-moderation-key',
     },
@@ -48,19 +50,27 @@ after(() => {
 });
 
 /** A test client that records what it receives and lets a test await a message type. */
-function connect(device, hello = {}) {
+/**
+ * The server shows everyone the others' cards before a chat: a test client carries a card named after
+ * its device and accepts every proposal at once, unless `manual` (the test then answers itself).
+ */
+function connect(device, hello = {}, { manual = false } = {}) {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
   const inbox = [];
   const waiters = [];
   ws.on('message', (d) => {
     const msg = JSON.parse(String(d));
     if (typeof msg.n === 'number') c.seq = msg.n;
+    if (!manual && msg.t === 'proposal') return c.send({ t: 'answer', ok: true });
+    if (!manual && (msg.t === 'passed' || msg.t === 'accepted')) return;
     const i = waiters.findIndex((w) => w.t === msg.t);
     if (i !== -1) waiters.splice(i, 1)[0].resolve(msg);
     else inbox.push(msg);
   });
   const c = {
     ws,
+    // The name on this client's card, as the others see it.
+    name: hello.card ? hello.card.name : device.slice(-12),
     seq: 0,
     closed: new Promise((resolve) => ws.on('close', resolve)),
     send: (o) => ws.send(JSON.stringify(o)),
@@ -79,7 +89,7 @@ function connect(device, hello = {}) {
   };
   return new Promise((resolve) =>
     ws.on('open', async () => {
-      c.send({ t: 'hello', device, v: 3, ...hello });
+      c.send({ t: 'hello', device, v: 4, card: { name: device.slice(-12), tags: ['music'] }, ...hello });
       c.ready = await c.next('ready');
       resolve(c);
     }),
@@ -339,7 +349,7 @@ test('the place is given up when the person does not come back in time', async (
   back.close();
 });
 
-test('someone waiting with the app closed is matched and notified; without notifications they are skipped', async () => {
+test('someone waiting with the app closed is called back by a notification to accept; without notifications they are skipped', async () => {
   const quiet = await connect('device-quiet-12');
   quiet.send({ t: 'find', size: 2 });
   await quiet.next('waiting');
@@ -358,17 +368,16 @@ test('someone waiting with the app closed is matched and notified; without notif
   const before = pushes().length;
   const y = await connect('device-bravo-12');
   y.send({ t: 'find', size: 2 });
-  const match = await y.next('matched');
-  assert.deepEqual(match.members.map((m) => m.away), [true]);
-  // The server is another process: give it a moment to write the notification down.
-  for (let i = 0; i < 20 && pushes().length === before; i++) await sleep(25);
+  // "x" is shown the proposal by notification: the chat waits for them to come back and accept.
+  for (let i = 0; i < 40 && pushes().length === before; i++) await sleep(25);
   const sent = pushes().slice(before);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].payload.aps.alert.title, 'Your chat is ready');
+  await y.none('matched', 100);
 
   const x3 = await connect('device-alpha-12', { sid: x.ready.sid, seq: x.seq });
   await x3.next('matched');
-  assert.equal((await y.next('away')).on, false);
+  assert.deepEqual((await y.next('matched')).members.map((m) => m.away), [false]);
   x3.send({ t: 'leave' });
   y.close();
   x3.close();
@@ -442,6 +451,169 @@ test('the contact address is given to the app', async () => {
 });
 
 // Kept last among the chat tests: the ban also covers the IP address, which every test client shares.
+// ---------------------------------------------------------------- cards and proposals
+
+const manual = (device, card) => connect(device, card === undefined ? {} : { card }, { manual: true });
+
+test('nobody chats before seeing the other card and accepting; both have to accept', async () => {
+  const a = await manual('device-card-a1', { name: '  Léa  ', tags: ['music', 'travel', 'nope', 'books', 'art'] });
+  const b = await manual('device-card-b1', { name: 'Kenji', tags: [] });
+  a.send({ t: 'find', size: 2 });
+  await a.next('waiting');
+  b.send({ t: 'find', size: 2 });
+  const [pa, pb] = [await a.next('proposal'), await b.next('proposal')];
+  // Each sees the other: a name, a country, interests (at most three, only known ones).
+  assert.deepEqual(pa.members.map((m) => [m.name, m.tags]), [['Kenji', []]]);
+  assert.deepEqual(pb.members.map((m) => [m.name, m.tags]), [['Léa', ['music', 'travel', 'books']]]);
+  assert.ok('country' in pa.members[0]);
+  assert.equal(pa.size, 2);
+  assert.ok(pa.ms > 0 && pa.ms <= 1000);
+  // Nothing can be said yet.
+  a.send({ t: 'msg', m: 'too early' });
+  await b.none('msg', 150);
+  await a.none('matched', 50);
+
+  a.send({ t: 'answer', ok: true });
+  assert.deepEqual([(await b.next('accepted')).have, 2], [1, 2]);
+  await a.none('matched', 100);
+  b.send({ t: 'answer', ok: true });
+  const [ma, mb] = [await a.next('matched'), await b.next('matched')];
+  assert.equal(ma.members[0].name, 'Kenji');
+  assert.equal(mb.members[0].name, 'Léa');
+  a.send({ t: 'msg', m: 'bonjour' });
+  assert.equal((await b.next('msg')).m, 'bonjour');
+  a.close();
+  await b.next('ended');
+  b.close();
+});
+
+test('passing sends both back to the line, and the two are not shown to each other again', async () => {
+  const a = await manual('device-card-a2');
+  const b = await manual('device-card-b2');
+  a.send({ t: 'find', size: 2 });
+  await a.next('waiting');
+  b.send({ t: 'find', size: 2 });
+  await a.next('proposal');
+  await b.next('proposal');
+  a.send({ t: 'answer', ok: true });
+  b.send({ t: 'answer', ok: false });
+  assert.equal((await b.next('passed')).by, 'you');
+  assert.equal((await a.next('passed')).by, 'other');
+  await a.none('proposal', 2300); // the queue is swept every 2 s: they are still not offered each other
+  // Someone new is offered to the one who was passed on, who kept the head of the line.
+  const c = await manual('device-card-c2');
+  c.send({ t: 'find', size: 2 });
+  assert.equal((await c.next('proposal')).members[0].name, a.name);
+  await a.next('proposal');
+  await b.none('proposal', 100);
+  for (const one of [a, b, c]) one.send({ t: 'leave' });
+  for (const one of [a, b, c]) one.close();
+});
+
+test('a proposal left unanswered runs out: whoever accepted goes on looking, the other stops', async () => {
+  const a = await manual('device-card-a3');
+  const b = await manual('device-card-b3');
+  a.send({ t: 'find', size: 2 });
+  await a.next('waiting');
+  b.send({ t: 'find', size: 2 });
+  await a.next('proposal');
+  await b.next('proposal');
+  a.send({ t: 'answer', ok: true });
+  assert.equal((await b.next('passed', 2000)).by, 'time');
+  assert.equal((await a.next('passed')).by, 'other');
+  // "a" still waits; "b" is out of the line, and a new socket of theirs is told so.
+  const a2 = await manual('device-card-a3');
+  assert.equal((await a2.next('sync')).state, 'waiting');
+  const b2 = await manual('device-card-b3');
+  assert.equal((await b2.next('sync')).state, 'idle');
+  a2.send({ t: 'leave' });
+  a2.close();
+  b2.close();
+});
+
+test('without a card that can be shown there is no search', async () => {
+  for (const card of [null, { name: 'x' }, { name: 'call 0612345678' }, { name: 'me@mail' }, { name: 'a'.repeat(17) }, { name: 'see http://x.io' }]) {
+    const c = await manual(`device-card-bad-${String(card?.name).length}`, card);
+    c.send({ t: 'find', size: 2 });
+    assert.equal((await c.next('card')).error, 'name');
+    await c.none('waiting', 100);
+    c.close();
+  }
+});
+
+test('in a group everyone sees everyone and all have to accept; one pass sends the others back to the head of the line', async () => {
+  const [a, b, c] = [await manual('device-card-a5'), await manual('device-card-b5'), await manual('device-card-c5')];
+  for (const one of [a, b, c]) one.send({ t: 'find', size: 3 });
+  const pa = await a.next('proposal');
+  await b.next('proposal');
+  await c.next('proposal');
+  assert.deepEqual(pa.members.map((m) => m.name).sort(), [b.name, c.name].sort());
+  a.send({ t: 'answer', ok: true });
+  b.send({ t: 'answer', ok: true });
+  c.send({ t: 'answer', ok: false });
+  assert.equal((await a.next('passed')).by, 'other');
+  assert.equal((await b.next('passed')).by, 'other');
+  // A fourth person completes the group again, without the one who passed.
+  const d = await manual('device-card-d5');
+  d.send({ t: 'find', size: 3 });
+  assert.deepEqual((await d.next('proposal')).members.map((m) => m.name).sort(), [a.name, b.name].sort());
+  for (const one of [a, b, d]) one.send({ t: 'answer', ok: true });
+  assert.equal((await a.next('matched')).members.length, 2);
+  await c.none('matched', 100);
+  for (const one of [a, b, c, d]) one.send({ t: 'leave' });
+  for (const one of [a, b, c, d]) one.close();
+});
+
+test('a card can be reported or blocked from the proposal, before any chat', async () => {
+  const a = await manual('device-card-a6');
+  const bad = await manual('device-card-b6', { name: 'Rude name', tags: [] });
+  a.send({ t: 'find', size: 2 });
+  await a.next('waiting');
+  bad.send({ t: 'find', size: 2 });
+  await a.next('proposal');
+  await bad.next('proposal');
+  a.send({ t: 'report', reason: 'harassment' });
+  await a.next('reported');
+  assert.equal((await bad.next('passed')).by, 'other');
+  const log = fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(log.at(-1).reportedName, 'Rude name');
+  assert.deepEqual(log.at(-1).transcript, []);
+  const page = await (await fetch(`http://127.0.0.1:${PORT}/moderation?key=test-moderation-key`)).text();
+  assert.ok(page.includes('Rude name'));
+
+  const c = await manual('device-card-c6');
+  c.send({ t: 'find', size: 2 });
+  await c.next('proposal');
+  await bad.next('proposal');
+  c.send({ t: 'block' });
+  assert.equal((await c.next('blocked')).target, undefined);
+  assert.equal((await bad.next('passed')).by, 'other');
+  for (const one of [a, bad, c]) one.send({ t: 'leave' });
+  for (const one of [a, bad, c]) one.close();
+});
+
+test('an app that opens during a proposal is shown it again', async () => {
+  const a = await manual('device-card-a7');
+  const b = await manual('device-card-b7');
+  a.send({ t: 'find', size: 2 });
+  await a.next('waiting');
+  b.send({ t: 'find', size: 2 });
+  await a.next('proposal');
+  a.send({ t: 'answer', ok: true });
+  const a2 = await manual('device-card-a7');
+  const sync = await a2.next('sync');
+  assert.equal(sync.state, 'proposed');
+  assert.equal(sync.proposal.members[0].name, b.name);
+  assert.equal(sync.proposal.accepted, true);
+  b.send({ t: 'answer', ok: true });
+  await a2.next('matched');
+  a2.send({ t: 'leave' });
+  a2.close();
+  b.close();
+});
+
+// ---------------------------------------------------------------- reports (the ban that ends this part also covers the test machine's address)
+
 test('a report ends the chat, is logged with the transcript, and repeated reports ban', async () => {
   const [a, bad] = await matchedPair('device-alpha-5', 'device-bad-5');
   bad.send({ t: 'msg', m: 'message deplace' });

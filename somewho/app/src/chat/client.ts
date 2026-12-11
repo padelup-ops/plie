@@ -1,8 +1,14 @@
+import { parseTags, type Card, type Tag } from '../card';
 import { WS_URL, MAX_MESSAGE_LENGTH } from '../config';
 import { lang, type ReportReason } from '../i18n';
 import { currentProofs } from '../plus/proofs';
 
-export type Phase = 'connecting' | 'searching' | 'chatting' | 'ended' | 'offline' | 'full' | 'banned';
+/**
+ * 'proposal': people were found and their cards are on screen; the chat opens once everyone accepts.
+ * 'missed': we did not answer a proposal in time and are no longer looking. 'card': the server would
+ * not show our card (the name), so nothing was searched.
+ */
+export type Phase = 'connecting' | 'searching' | 'proposal' | 'chatting' | 'ended' | 'missed' | 'card' | 'offline' | 'full' | 'banned';
 /** 'plus': the person asked for something that needs the paid options. */
 export type NoticeCode = 'rate' | 'link' | 'filtered' | 'plus';
 /**
@@ -16,6 +22,9 @@ export type GroupSize = 2 | 3 | 4;
 /** Someone else in the room. `i` is their number in the room, stable for the whole chat. */
 export type Member = {
   i: number;
+  /** What their card says: the name they chose and what they are into. */
+  name: string;
+  tags: Tag[];
   country: string | null;
   left: boolean;
   /** Out of the app for now; they may come back. */
@@ -36,8 +45,12 @@ export type ChatState = {
   messages: Message[];
   /** Group size asked for: 2 is a one-to-one chat. */
   size: GroupSize;
-  /** Everyone else in the current (or just-ended) room. */
+  /** Everyone else in the current (or just-ended) room, or in the proposal on screen. */
   members: Member[];
+  /** The proposal on screen: when it runs out, out of how long, whether we accepted and how many did. */
+  proposal: { until: number; total: number; accepted: boolean; have: number } | null;
+  /** The last proposal fell through because of someone else: we are looking again. */
+  passed: boolean;
   /** Our own number in the room, as the others see it. */
   you: number | null;
   /** Room numbers of the people typing right now. */
@@ -73,6 +86,8 @@ const initial: ChatState = {
   messages: [],
   size: 2,
   members: [],
+  proposal: null,
+  passed: false,
   you: null,
   typing: [],
   queue: null,
@@ -92,6 +107,8 @@ function parseMembers(list: unknown): Member[] {
     .filter((m: any) => m && typeof m.i === 'number')
     .map((m: any) => ({
       i: m.i,
+      name: typeof m.name === 'string' ? m.name : '',
+      tags: parseTags(m.tags),
       country: typeof m.country === 'string' ? m.country : null,
       left: m.left === true,
       away: m.away === true,
@@ -136,6 +153,8 @@ export class ChatClient {
 
   constructor(
     private readonly device: string,
+    /** What the others are shown about us before they accept a chat. */
+    private readonly card: Card,
     private readonly size: GroupSize,
     /** Where to look for people: 'world', or the code of the app's language for the lounge of that language. */
     private readonly lounge: string = 'world',
@@ -186,7 +205,7 @@ export class ChatClient {
    */
   sleep() {
     const { phase } = this.state;
-    if (this.asleep || (phase !== 'chatting' && phase !== 'searching')) return;
+    if (this.asleep || (phase !== 'chatting' && phase !== 'searching' && phase !== 'proposal')) return;
     this.asleep = true;
     this.stopTyping(true);
     this.sendJson({ t: 'bg' });
@@ -228,7 +247,7 @@ export class ChatClient {
     ws.onopen = () => {
       if (this.ws !== ws) return;
       const where = this.resuming ? { sid: this.sid, seq: this.seq } : {};
-      this.sendJson({ t: 'hello', v: 3, device: this.device, lang, ...where });
+      this.sendJson({ t: 'hello', v: 4, device: this.device, lang, card: this.card, ...where });
     };
     ws.onmessage = (event) => {
       if (this.ws !== ws || typeof event.data !== 'string') return;
@@ -253,7 +272,7 @@ export class ChatClient {
     // The chat is over already: nothing to restore. "Next" reconnects when asked.
     if (phase === 'ended') return this.set({ canReport: false, reconnecting: false, again: null });
 
-    const inSession = this.sid !== null && (phase === 'chatting' || phase === 'searching');
+    const inSession = this.sid !== null && (phase === 'chatting' || phase === 'searching' || phase === 'proposal');
     const canRetry = code !== CLOSE_REPLACED && this.retries < MAX_AUTO_RETRIES;
     if (canRetry) {
       const delay = Math.min(800 * 2 ** this.retries++, MAX_RETRY_DELAY_MS);
@@ -285,7 +304,17 @@ export class ChatClient {
 
   private search() {
     this.sendJson({ t: 'find', size: this.size, lounge: this.lounge, ...(this.country ? { country: this.country } : {}) });
-    this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false, reconnecting: false, again: this.keptInvite() });
+    this.set({
+      phase: 'searching',
+      messages: [],
+      members: [],
+      proposal: null,
+      passed: false,
+      queue: null,
+      canReport: false,
+      reconnecting: false,
+      again: this.keptInvite(),
+    });
   }
 
   // ------------------------------------------------------------ server → app
@@ -293,7 +322,7 @@ export class ChatClient {
   private handle(msg: any) {
     if (!msg || typeof msg.t !== 'string') return;
     if (typeof msg.n === 'number') this.seq = msg.n;
-    if (this.skipping && msg.t !== 'waiting' && msg.t !== 'online' && msg.t !== 'banned') return;
+    if (this.skipping && msg.t !== 'waiting' && msg.t !== 'card' && msg.t !== 'online' && msg.t !== 'banned') return;
     switch (msg.t) {
       case 'ready': {
         const wasResuming = this.resuming;
@@ -349,19 +378,25 @@ export class ChatClient {
             canReport: true,
             reconnecting: false,
           });
+        } else if (msg.state === 'proposed' && msg.proposal) {
+          this.showProposal(msg.proposal);
+          this.set({ reconnecting: false });
         } else if (msg.state === 'waiting') {
           const q = msg.queue;
           this.set({
             phase: 'searching',
             messages: [],
             members: [],
+            proposal: null,
             queue: q && typeof q.have === 'number' && typeof q.need === 'number' ? { have: q.have, need: q.need } : null,
             canReport: false,
             reconnecting: false,
           });
         } else if (this.state.phase === 'chatting') {
           this.expired();
-        } else if (this.state.phase !== 'ended') {
+        } else if (this.state.phase === 'proposal') {
+          this.set({ phase: 'missed', members: [], proposal: null, canReport: false, reconnecting: false });
+        } else if (this.state.phase !== 'ended' && this.state.phase !== 'missed') {
           this.search();
         }
         break;
@@ -378,12 +413,38 @@ export class ChatClient {
       case 'waiting':
         this.skipping = false;
         this.clearPeerTyping();
-        this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false, again: this.keptInvite() });
+        this.set({
+          phase: 'searching',
+          messages: [],
+          members: [],
+          proposal: null,
+          passed: false,
+          queue: null,
+          canReport: false,
+          again: this.keptInvite(),
+        });
         break;
       case 'queue':
         if (this.state.phase === 'searching' && typeof msg.have === 'number' && typeof msg.need === 'number') {
           this.set({ queue: { have: msg.have, need: msg.need } });
         }
+        break;
+      case 'proposal':
+        this.showProposal(msg);
+        break;
+      case 'accepted':
+        if (this.state.proposal && typeof msg.have === 'number') this.set({ proposal: { ...this.state.proposal, have: msg.have } });
+        break;
+      case 'passed':
+        // The proposal fell through. We passed: we are looking again already. Someone else did: we kept
+        // our place and look again. We let the time run out: we are out of the line.
+        if (msg.by === 'time') this.set({ phase: 'missed', members: [], proposal: null, canReport: false, queue: null });
+        else this.set({ phase: 'searching', messages: [], members: [], proposal: null, passed: msg.by === 'other', queue: null, canReport: false });
+        break;
+      case 'card':
+        // The server will not show our card: nothing is searched until it is changed.
+        this.skipping = false;
+        this.set({ phase: 'card', messages: [], members: [], proposal: null, canReport: false, reconnecting: false });
         break;
       case 'matched': {
         const members = parseMembers(msg.members);
@@ -391,6 +452,8 @@ export class ChatClient {
         this.set({
           phase: 'chatting',
           messages: [],
+          proposal: null,
+          passed: false,
           members,
           you: typeof msg.you === 'number' ? msg.you : null,
           queue: null,
@@ -439,7 +502,7 @@ export class ChatClient {
         this.stopTyping(false);
         this.clearPeerTyping();
         this.push({ kind: 'system', code: 'reported' });
-        this.set({ phase: 'ended', canReport: false });
+        this.set({ phase: 'ended', proposal: null, canReport: false });
         break;
       case 'blocked':
         if (typeof msg.target === 'number') {
@@ -454,7 +517,7 @@ export class ChatClient {
           this.stopTyping(false);
           this.clearPeerTyping();
           this.push({ kind: 'system', code: 'blocked' });
-          this.set({ phase: 'ended', canReport: false, again: null });
+          this.set({ phase: 'ended', proposal: null, canReport: false, again: null });
         }
         break;
       case 'notice':
@@ -527,6 +590,21 @@ export class ChatClient {
     this.search();
   }
 
+  /** Accept the proposal on screen: the chat opens once everyone has. */
+  accept() {
+    const { proposal } = this.state;
+    if (!proposal || proposal.accepted || !this.isOpen()) return;
+    this.sendJson({ t: 'answer', ok: true });
+    this.set({ proposal: { ...proposal, accepted: true, have: proposal.have + 1 } });
+  }
+
+  /** Pass on the proposal on screen and go on looking. */
+  pass() {
+    if (this.state.phase !== 'proposal' || !this.isOpen()) return;
+    this.sendJson({ t: 'answer', ok: false });
+    this.set({ phase: 'searching', messages: [], members: [], proposal: null, passed: false, queue: null, canReport: false });
+  }
+
   /** Ask to find the previous person again, or agree when they asked first. */
   again() {
     if (this.isOpen()) this.sendJson({ t: 'again' });
@@ -551,6 +629,24 @@ export class ChatClient {
   }
 
   // ------------------------------------------------------------ helpers
+
+  /** Put a proposal from the server on screen: the others' cards, and the time left to answer. */
+  private showProposal(msg: any) {
+    const ms = typeof msg.ms === 'number' && msg.ms > 0 ? msg.ms : 0;
+    const kept = this.state.proposal;
+    this.clearPeerTyping();
+    this.set({
+      phase: 'proposal',
+      messages: [],
+      members: parseMembers(msg.members),
+      you: typeof msg.you === 'number' ? msg.you : null,
+      // A proposal shown again (the app came back) keeps the length it started with.
+      proposal: { until: Date.now() + ms, total: Math.max(kept?.total ?? 0, ms), accepted: msg.accepted === true, have: typeof msg.have === 'number' ? msg.have : 0 },
+      passed: false,
+      queue: null,
+      canReport: true,
+    });
+  }
 
   /** An invitation from the previous person stays on screen while we look for someone else. */
   private keptInvite(): Again | null {

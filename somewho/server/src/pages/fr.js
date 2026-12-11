@@ -13,6 +13,7 @@ export default {
 <h2>Règles d’utilisation</h2>
 <ul>
   <li>Somewho est réservé aux personnes de 18 ans et plus.</li>
+  <li>Avant chaque discussion, vous voyez la fiche de l’autre personne (pseudo, pays, centres d’intérêt) et vous acceptez ou vous passez. La discussion ne s’ouvre que si chacun accepte.</li>
   <li>Aucune tolérance pour le harcèlement, les menaces, les propos haineux, les contenus sexuels non sollicités, le spam et les arnaques.</li>
   <li>Tout contenu sexualisant des mineurs entraîne un bannissement et peut être signalé aux autorités.</li>
   <li>Ne partagez pas d’informations personnelles (nom complet, adresse, coordonnées bancaires, mots de passe), les vôtres comme celles des autres.</li>
@@ -25,6 +26,7 @@ export default {
 <ul>
   <li><strong>Messages</strong> : relayés par le serveur aux autres personnes de la discussion, sans être enregistrés. Les 40 derniers messages d’une discussion sont gardés en mémoire le temps de celle-ci, pour qu’une application qui revient puisse rattraper ce qu’elle a manqué. Ils ne sont écrits sur disque que si l’un des participants signale la discussion, afin que le signalement puisse être examiné.</li>
   <li><strong>Signalements</strong> : le motif, les derniers messages de la discussion, le pays de la personne signalée et des identifiants brouillés des deux personnes. Conservés ${days} jours, puis supprimés.</li>
+  <li><strong>Fiche</strong> : le pseudo et les centres d’intérêt que vous choisissez. Avec votre pays, ils sont montrés aux personnes à qui vous êtes proposé et avec qui vous discutez. Ils restent sur votre appareil ; le serveur ne les garde qu’en mémoire, le temps de votre connexion. Le pseudo d’une personne signalée est conservé avec le signalement.</li>
   <li><strong>Pays</strong> : déduit de votre adresse IP et affiché aux personnes avec qui vous discutez. L’adresse IP elle-même n’est jamais affichée et n’est gardée que sous forme brouillée, en mémoire, pour appliquer les bannissements.</li>
   <li><strong>Identifiant d’appareil</strong> : un identifiant aléatoire créé à l’installation, conservé sous forme brouillée, qui sert uniquement à appliquer les blocages et les bannissements. Ce n’est pas un identifiant publicitaire et il n’est lié ni à votre nom ni à un compte.</li>
   <li><strong>Notifications</strong> : si vous les autorisez, l’adresse que donne Apple à votre appareil pour les notifications est gardée en mémoire le temps de votre session. Quand vous quittez l’application en cours de discussion, votre place est gardée quelques minutes et les messages reçus vous sont envoyés en notification par le service d’Apple, texte compris.</li>

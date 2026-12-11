@@ -1,6 +1,6 @@
 # Somewho
 
-Chat texte anonyme avec des personnes tirées au hasard, à 2, 3 ou 4 : pas de compte, pas de nom, pas d'historique. Et, à côté, des lettres : on écrit à un inconnu, on reçoit la lettre de quelqu'un d'autre.
+Chat texte entre adultes de pays différents, à 2, 3 ou 4 : avant chaque discussion on voit la fiche de l'autre (prénom ou pseudo, pays, centres d'intérêt) et on choisit de discuter ou de passer. Pas de compte, pas d'historique. Et, à côté, des lettres : on écrit à un inconnu, on reçoit la lettre de quelqu'un d'autre.
 
 - `app/` — application Expo (iOS, Android, web), React Native + TypeScript.
 - `server/` — serveur de mise en relation, Node.js + WebSocket ; les lettres sont une API HTTP (`/v1`) sur une base SQLite (`node:sqlite`, Node 22.13 ou plus).
@@ -29,10 +29,12 @@ cd app && npm run typecheck
 
 ## Fonctionnement
 
-1. L'app ouvre un WebSocket sur `/ws` et s'annonce avec un identifiant d'appareil aléatoire.
-2. La personne choisit un salon d'attente (« Monde », ouvert à tous, ou celui de la langue de son app, réservé aux personnes dont l'app est dans cette langue : le serveur refuse le salon d'une autre langue) et la taille de la discussion (2, 3 ou 4). Le serveur la place dans la file d'attente de ce salon et de cette taille et ouvre une discussion dès qu'assez de personnes compatibles attendent.
-3. Les messages sont relayés par le serveur aux autres membres du salon, sans être enregistrés. Dans un groupe, chacun porte un numéro (« Inconnu 2 ») visible de tous.
-4. « Passer » fait quitter le salon et relance une recherche. Un groupe continue tant qu'il reste au moins deux personnes.
+1. Au premier lancement, après les règles, chacun remplit sa **fiche** : un prénom ou pseudo (2 à 16 caractères, passé par les mêmes filtres que les messages) et un à trois centres d'intérêt parmi douze. Elle reste sur le téléphone et se modifie depuis l'accueil.
+2. L'app ouvre un WebSocket sur `/ws` et s'annonce avec un identifiant d'appareil créé par l'app et sa fiche (protocole 4 ; sans fiche valable, le serveur refuse la recherche).
+3. La personne choisit un salon d'attente (« Monde », ouvert à tous, ou celui de la langue de son app, réservé aux personnes dont l'app est dans cette langue : le serveur refuse le salon d'une autre langue) et la taille de la discussion (2, 3 ou 4). Le serveur la place dans la file d'attente de ce salon et de cette taille.
+4. Dès qu'assez de personnes compatibles attendent, le serveur leur envoie une **proposition** : la fiche de chacun (nom, pays, centres d'intérêt), avec « Discuter » et « Passer ». Personne ne peut écrire à ce stade. La discussion ne s'ouvre que si tout le monde accepte, dans les 30 secondes (90 si l'app est en arrière-plan : une notification prévient). Si quelqu'un passe, les autres retournent en tête de file et ces deux personnes ne sont plus proposées l'une à l'autre pendant 30 minutes ; qui ne répond pas sort de la file. On peut signaler ou bloquer quelqu'un dès sa fiche.
+5. Les messages sont relayés par le serveur aux autres membres du salon, sans être enregistrés. Chacun apparaît sous le nom de sa fiche.
+6. « Passer », pendant une discussion, la fait quitter et relance une recherche. Un groupe continue tant qu'il reste au moins deux personnes.
 
 ### Quitter l'app sans perdre la discussion
 
@@ -59,7 +61,7 @@ Si `node:sqlite` n'est pas disponible, le serveur démarre sans les lettres (`/v
 
 ### Modération
 
-- **Signalement** : fait quitter la discussion (dans un groupe, on choisit qui signaler), empêche les deux personnes d'être remises en relation pendant un an, et enregistre les derniers messages dans `DATA_DIR/reports.jsonl` (effacés au bout de 90 jours). Trois signalements par des personnes différentes en 24 h entraînent un bannissement de 24 h.
+- **Signalement** : fait quitter la discussion (dans un groupe, on choisit qui signaler), empêche les deux personnes d'être remises en relation pendant un an, et enregistre les derniers messages et le nom de la fiche signalée dans `DATA_DIR/reports.jsonl` (effacés au bout de 90 jours). Trois signalements par des personnes différentes en 24 h entraînent un bannissement de 24 h.
 - **Blocage** : le même écran (« Signaler ou bloquer ») permet de bloquer sans signaler. En tête-à-tête la discussion se termine ; dans un groupe, les messages de la personne bloquée disparaissent de l'écran et aucun des deux ne voit plus ceux de l'autre. Dans les lettres, « Bloquer cette personne » retire la lettre de la boîte. Un blocage n'expire pas, ne transmet rien à la modération et empêche toute nouvelle mise en relation, en discussion comme par lettre.
 - **Contact dans l'app** : « Aide et contact » (écran des règles, accueil, écran de signalement, menu des lettres) affiche l'adresse `CONTACT_EMAIL`, que l'app lit sur `/about`.
 - **Filtres** : liens refusés, termes de `server/blocklist.txt` refusés (liste en français et en anglais : elle ne couvre pas les autres langues de l'app), 1000 caractères maximum, débit limité.
@@ -91,6 +93,8 @@ L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par 
 | `APNS_KEY_ID`, `APNS_TEAM_ID` | Identifiant de cette clé et identifiant de l'équipe Apple | — |
 | `APNS_TOPIC` | Identifiant de l'app | `com.padelup.somewho` |
 | `AWAY_MINUTES`, `RECONNECT_SECONDS` | Durée pendant laquelle une place est gardée (app en arrière-plan, coupure réseau) | `10`, `45` |
+| `PROPOSAL_SECONDS`, `PROPOSAL_AWAY_SECONDS` | Temps laissé pour répondre à une proposition (app ouverte, app en arrière-plan) | `30`, `90` |
+| `PASS_MINUTES` | Durée pendant laquelle deux personnes ne sont plus proposées l'une à l'autre après un « Passer » | `30` |
 
 La clé `.p8` se crée sur le compte développeur Apple (Certificates, Identifiers & Profiles → Keys, service « Apple Push Notifications service »). Elle ne va jamais dans le dépôt : uniquement dans les variables du serveur.
 

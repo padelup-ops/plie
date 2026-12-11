@@ -13,12 +13,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
 import { ContactSheet } from '../components/ContactSheet';
 import { PlusSheet } from '../components/PlusSheet';
+import { Proposal } from '../components/Proposal';
 import { ReportSheet } from '../components/ReportSheet';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
 import { TypingDots } from '../components/TypingDots';
 import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
+import type { Card } from '../card';
 import type { GroupSize, Member, Message, NoticeCode } from '../chat/client';
 import { useChat } from '../chat/useChat';
 import { MAX_MESSAGE_LENGTH } from '../config';
@@ -56,15 +58,18 @@ type BubbleProps = {
   showAuthor: boolean;
 };
 
+/** The name on someone's card, by their number in the chat. */
+const nameOf = (members: Member[], i: number) => members.find((m) => m.i === i)?.name || t.member(i);
+
 function Bubble({ message, group, members, showAuthor }: BubbleProps) {
   if (message.kind === 'system') {
     let text: string;
     if (message.code === 'left') {
-      text = group && message.from !== undefined ? t.sysMemberLeft(t.member(message.from)) : t.sysLeft;
+      text = t.sysMemberLeft(nameOf(members, message.from ?? members[0]?.i ?? 0));
     } else if (message.code === 'alone') text = t.sysAlone;
     else if (message.code === 'reported') text = t.sysReported;
     else if (message.code === 'blocked') text = t.sysBlocked;
-    else if (message.code === 'blockedMember') text = t.sysMemberBlocked(t.member(message.from ?? 0));
+    else if (message.code === 'blockedMember') text = t.sysMemberBlocked(nameOf(members, message.from ?? 0));
     else if (message.code === 'expired') text = t.sysExpired;
     else text = t.sysLost;
     return <Txt style={styles.system}>{text}</Txt>;
@@ -76,7 +81,7 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
     <View style={[styles.bubbleWrap, mine ? styles.right : styles.left]}>
       {author !== null && showAuthor && (
         <Txt bold style={styles.author}>
-          {t.member(author)} {flagOf(members.find((m) => m.i === author)?.country ?? null)}
+          {nameOf(members, author)} {flagOf(members.find((m) => m.i === author)?.country ?? null)}
         </Txt>
       )}
       <View
@@ -98,16 +103,20 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
 
 type Props = {
   device: string;
+  /** What the others are shown about this person before they accept a chat. */
+  card: Card;
   size: GroupSize;
   /** 'world' or the language whose lounge was chosen. */
   lounge: string;
   /** The only country to meet (a paid option), or null for anyone. */
   country: string | null;
   onHome: () => void;
+  /** Go and change the card (the server would not show the name). */
+  onEditCard: () => void;
 };
 
-export function Chat({ device, size, lounge, country, onHome }: Props) {
-  const { client, state } = useChat(device, size, lounge, country);
+export function Chat({ device, card, size, lounge, country, onHome, onEditCard }: Props) {
+  const { client, state } = useChat(device, card, size, lounge, country);
   const plusUntil = usePlusUntil();
   const [plusOpen, setPlusOpen] = useState(false);
   const { phase, messages, members } = state;
@@ -129,9 +138,7 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
   const canWrite = live && !state.reconnecting;
   const away = live ? members.filter((m) => m.away && !m.left) : [];
   let awayText: string | null = null;
-  if (away.length === 1) {
-    awayText = group ? t.awayMember(t.member(away[0].i)) : away[0].notified ? t.awayOneNotified : t.awayOne;
-  } else if (away.length > 1) awayText = t.awayMany(away.length);
+  if (away.length === 1) awayText = t.awayMember(nameOf(members, away[0].i)); else if (away.length > 1) awayText = t.awayMany(away.length);
 
   // A refusal from the server is shown for a few seconds above the composer.
   useEffect(() => {
@@ -184,7 +191,7 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
     client.next();
   };
 
-  const actionDisabled = phase === 'connecting' || phase === 'searching' || phase === 'full' || phase === 'banned';
+  const actionDisabled = phase === 'connecting' || phase === 'searching' || phase === 'proposal' || phase === 'card' || phase === 'full' || phase === 'banned';
   const actionLabel = live ? (confirmSkip ? t.skipConfirm : t.skip) : t.next;
 
   // Centre-screen status while there is no conversation to show.
@@ -192,10 +199,13 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
   if (messages.length === 0) {
     if (phase === 'connecting') hint = { text: t.connecting };
     else if (phase === 'searching') {
-      hint = { text: size === 2 ? t.searching : t.searchingGroup(size - 1) };
+      // After a proposal that fell through because of someone else, say so: the search goes on.
+      hint = { text: state.passed ? t.proposal.passedOther : size === 2 ? t.searching : t.searchingGroup(size - 1) };
       if (state.queue && state.queue.need > 2) hint.sub = t.queueProgress(state.queue.have, state.queue.need);
       if (state.canNotify) hint.note = t.keepSearch(state.keepMinutes);
     }
+    else if (phase === 'missed') hint = { text: t.proposal.missed, button: { label: t.proposal.searchAgain, onPress: () => client.next() } };
+    else if (phase === 'card') hint = { text: t.card.refused, button: { label: t.card.edit, onPress: onEditCard } };
     else if (phase === 'offline') hint = { text: t.offline, button: { label: t.retry, onPress: () => client.next() } };
     else if (phase === 'full') hint = { text: t.full, button: { label: t.retry, onPress: () => client.start() } };
     else if (phase === 'banned') {
@@ -244,47 +254,52 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
           {(live || phase === 'ended') && (
             <Txt bold numberOfLines={1} style={styles.peer} testID="peer">
               {group
-                ? t.groupOf(members.length + 1, members.map((m) => flagOf(m.country)).join(' ')) +
-                  (state.you !== null ? ` · ${t.youAre(t.member(state.you))}` : '')
-                : t.connectedTo(placeLabel(members[0]?.country ?? null))}
+                ? t.groupOf(members.length + 1, members.map((m) => flagOf(m.country)).join(' '))
+                : t.chattingWith(members[0]?.name ?? '', placeLabel(members[0]?.country ?? null))}
             </Txt>
           )}
         </View>
 
-        <View style={styles.flex}>
-          <FlatList
-            ref={listRef}
-            data={messages}
-            keyExtractor={(m) => String(m.id)}
-            renderItem={({ item, index }) => {
-              const before = messages[index - 1];
-              const sameAuthor = item.kind === 'them' && before?.kind === 'them' && before.from === item.from;
-              return <Bubble message={item} group={group} members={members} showAuthor={!sameAuthor} />;
-            }}
-            style={styles.list}
-            contentContainerStyle={styles.listContent}
-            keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
-          />
-          {hint && (
-            <View style={styles.hint} pointerEvents="box-none">
-              <Txt style={styles.hintText}>{hint.text}</Txt>
-              {hint.sub && (
-                <Txt bold style={styles.hintSub} testID="queue">
-                  {hint.sub}
-                </Txt>
-              )}
-              {hint.note && (
-                <Txt style={styles.hintNote} testID="keep">
-                  {hint.note}
-                </Txt>
-              )}
-              {hint.button && (
-                <ShadowButton size="md" label={hint.button.label} onPress={hint.button.onPress} testID="hint-action" />
-              )}
-            </View>
-          )}
-        </View>
+        {phase === 'proposal' && state.proposal ? (
+          <View style={styles.flex}>
+            <Proposal members={members} proposal={state.proposal} onAccept={() => client.accept()} onPass={() => client.pass()} />
+          </View>
+        ) : (
+          <View style={styles.flex}>
+            <FlatList
+              ref={listRef}
+              data={messages}
+              keyExtractor={(m) => String(m.id)}
+              renderItem={({ item, index }) => {
+                const before = messages[index - 1];
+                const sameAuthor = item.kind === 'them' && before?.kind === 'them' && before.from === item.from;
+                return <Bubble message={item} group={group} members={members} showAuthor={!sameAuthor} />;
+              }}
+              style={styles.list}
+              contentContainerStyle={styles.listContent}
+              keyboardShouldPersistTaps="handled"
+              onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+            />
+            {hint && (
+              <View style={styles.hint} pointerEvents="box-none">
+                <Txt style={styles.hintText}>{hint.text}</Txt>
+                {hint.sub && (
+                  <Txt bold style={styles.hintSub} testID="queue">
+                    {hint.sub}
+                  </Txt>
+                )}
+                {hint.note && (
+                  <Txt style={styles.hintNote} testID="keep">
+                    {hint.note}
+                  </Txt>
+                )}
+                {hint.button && (
+                  <ShadowButton size="md" label={hint.button.label} onPress={hint.button.onPress} testID="hint-action" />
+                )}
+              </View>
+            )}
+          </View>
+        )}
 
         {state.again && (
           <View style={styles.again} testID="again">
@@ -316,84 +331,89 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
           </View>
         )}
 
-        <View style={styles.status}>
-          {notice ? (
-            <Txt bold numberOfLines={1} style={styles.notice}>
-              {NOTICE_TEXT[notice]}
-            </Txt>
-          ) : state.reconnecting ? (
-            <Txt bold numberOfLines={1} style={styles.typing} testID="reconnecting">
-              {t.reconnecting}
-            </Txt>
-          ) : state.typing.length > 0 ? (
-            <>
-              <Txt style={styles.typing}>
-                {!group ? t.typing : state.typing.length === 1 ? t.typingOne(t.member(state.typing[0])) : t.typingMany}
-              </Txt>
-              <TypingDots />
-            </>
-          ) : awayText ? (
-            <Txt numberOfLines={1} style={styles.typing} testID="away">
-              {awayText}
-            </Txt>
-          ) : live && state.canNotify ? (
-            <Txt numberOfLines={1} style={styles.typing} testID="keep">
-              {t.keepChat}
-            </Txt>
-          ) : null}
-        </View>
+        {/* While cards are on screen there is nothing to write yet: the choice has the screen to itself. */}
+        {phase !== 'proposal' && (
+          <>
+            <View style={styles.status}>
+              {notice ? (
+                <Txt bold numberOfLines={1} style={styles.notice}>
+                  {NOTICE_TEXT[notice]}
+                </Txt>
+              ) : state.reconnecting ? (
+                <Txt bold numberOfLines={1} style={styles.typing} testID="reconnecting">
+                  {t.reconnecting}
+                </Txt>
+              ) : state.typing.length > 0 ? (
+                <>
+                  <Txt style={styles.typing}>
+                    {state.typing.length === 1 ? t.typingOne(nameOf(members, state.typing[0])) : t.typingMany}
+                  </Txt>
+                  <TypingDots />
+                </>
+              ) : awayText ? (
+                <Txt numberOfLines={1} style={styles.typing} testID="away">
+                  {awayText}
+                </Txt>
+              ) : live && state.canNotify ? (
+                <Txt numberOfLines={1} style={styles.typing} testID="keep">
+                  {t.keepChat}
+                </Txt>
+              ) : null}
+            </View>
 
-        <View style={styles.composer}>
-          <View style={[styles.composerInner, { paddingBottom: 10 + (keyboardVisible ? 0 : insets.bottom) }]}>
-            <Pressable
-              onPress={onAction}
-              disabled={actionDisabled}
-              accessibilityRole="button"
-              testID="action"
-              style={({ pressed }) => [
-                styles.action,
-                confirmSkip && styles.actionConfirm,
-                actionDisabled && styles.disabled,
-                pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
-              ]}
-            >
-              <Txt bold style={[styles.actionText, confirmSkip && { color: colors.bg }]}>
-                {actionLabel}
-              </Txt>
-            </Pressable>
-            <TextInput
-              ref={inputRef}
-              value={draft}
-              onChangeText={(text) => {
-                setDraft(text);
-                client.notifyInput(text.trim().length > 0);
-              }}
-              onSubmitEditing={submit}
-              onFocus={() => setFocused(true)}
-              onBlur={() => {
-                setFocused(false);
-                client.notifyInput(false);
-              }}
-              editable={canWrite}
-              maxLength={MAX_MESSAGE_LENGTH}
-              placeholder={t.placeholder}
-              placeholderTextColor={colors.placeholder}
-              returnKeyType="send"
-              submitBehavior="submit"
-              autoCorrect
-              testID="input"
-              style={[styles.input, focused && styles.inputFocused, !canWrite && styles.inputDisabled]}
-            />
-            <ShadowButton
-              size="sm"
-              label={t.send}
-              onPress={submit}
-              disabled={!canWrite}
-              style={styles.send}
-              testID="send"
-            />
-          </View>
-        </View>
+            <View style={styles.composer}>
+              <View style={[styles.composerInner, { paddingBottom: 10 + (keyboardVisible ? 0 : insets.bottom) }]}>
+                <Pressable
+                  onPress={onAction}
+                  disabled={actionDisabled}
+                  accessibilityRole="button"
+                  testID="action"
+                  style={({ pressed }) => [
+                    styles.action,
+                    confirmSkip && styles.actionConfirm,
+                    actionDisabled && styles.disabled,
+                    pressed && { transform: [{ translateX: 1 }, { translateY: 1 }] },
+                  ]}
+                >
+                  <Txt bold style={[styles.actionText, confirmSkip && { color: colors.bg }]}>
+                    {actionLabel}
+                  </Txt>
+                </Pressable>
+                <TextInput
+                  ref={inputRef}
+                  value={draft}
+                  onChangeText={(text) => {
+                    setDraft(text);
+                    client.notifyInput(text.trim().length > 0);
+                  }}
+                  onSubmitEditing={submit}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => {
+                    setFocused(false);
+                    client.notifyInput(false);
+                  }}
+                  editable={canWrite}
+                  maxLength={MAX_MESSAGE_LENGTH}
+                  placeholder={t.placeholder}
+                  placeholderTextColor={colors.placeholder}
+                  returnKeyType="send"
+                  submitBehavior="submit"
+                  autoCorrect
+                  testID="input"
+                  style={[styles.input, focused && styles.inputFocused, !canWrite && styles.inputDisabled]}
+                />
+                <ShadowButton
+                  size="sm"
+                  label={t.send}
+                  onPress={submit}
+                  disabled={!canWrite}
+                  style={styles.send}
+                  testID="send"
+                />
+              </View>
+            </View>
+          </>
+        )}
       </KeyboardAvoidingView>
 
       <PlusSheet
@@ -408,7 +428,7 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
       <ReportSheet
         visible={reportOpen}
         onCancel={() => setReportOpen(false)}
-        targets={members.filter((m) => !m.blocked).map((m) => ({ i: m.i, label: `${t.member(m.i)} ${flagOf(m.country)}` }))}
+        targets={members.filter((m) => !m.blocked).map((m) => ({ i: m.i, label: `${nameOf(members, m.i)} ${flagOf(m.country)}` }))}
         onSubmit={(reason, target) => {
           setReportOpen(false);
           client.report(reason, target);

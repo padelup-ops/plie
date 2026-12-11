@@ -23,6 +23,14 @@ export const config = {
   /** Don't hand someone straight back to the person they just left. */
   rematchCooldownMs: 15_000,
   /**
+   * Before a chat opens, everyone found for each other is shown the others' cards and has this long
+   * to accept or pass. Longer when one of them is out of the app and has to be called back by a notification.
+   */
+  proposalMs: num('PROPOSAL_SECONDS', 30) * 1000,
+  proposalAwayMs: num('PROPOSAL_AWAY_SECONDS', 90) * 1000,
+  /** Two people are not shown to each other again for this long once one of them passed. */
+  passMs: num('PASS_MINUTES', 30) * 60_000,
+  /**
    * How long someone who left the app keeps their place in a chat or in the queue.
    * Meanwhile their messages are held for them and they get a notification for each one.
    */

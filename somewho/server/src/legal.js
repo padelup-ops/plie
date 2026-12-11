@@ -143,7 +143,7 @@ export function moderationPage(reports, { retentionDays, banThreshold, windowHou
         .join('');
       return `<article>
 <header><b>${esc(REASONS[r.reason] ?? r.reason)}</b><time>${esc(date(r.at))}</time></header>
-<p>Personne signalée : <code>${esc(String(r.reported).slice(0, 12))}</code> · pays ${esc(r.reportedCountry ?? 'inconnu')} · ${esc(r.strikes)} signalement(s) sur ${banThreshold}${r.banned ? ' · <strong>suspendue automatiquement</strong>' : ''}</p>
+<p>Personne signalée : ${r.reportedName ? `<b>${esc(r.reportedName)}</b> · ` : ''}<code>${esc(String(r.reported).slice(0, 12))}</code> · pays ${esc(r.reportedCountry ?? 'inconnu')} · ${esc(r.strikes)} signalement(s) sur ${banThreshold}${r.banned ? ' · <strong>suspendue automatiquement</strong>' : ''}</p>
 <ol>${lines || '<li class="other">Aucun message dans cette discussion.</li>'}</ol>
 </article>`;
     })

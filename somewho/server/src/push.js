@@ -144,12 +144,12 @@ export const LANGUAGES = Object.keys(TEXT);
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
-/** The notification for a message received while away. In a pair the sender has no number. */
-export function messageNotification({ lang, from, group, text, badge, appName }) {
+/** The notification for a message received while away, under the name on the sender's card. */
+export function messageNotification({ lang, from, name, group, text, badge, appName }) {
   const t = TEXT[lang] ?? TEXT.en;
   return {
     aps: {
-      alert: { title: group ? `${t.member ?? t.stranger} ${from}` : t.stranger, body: clip(text, 140) },
+      alert: { title: name || (group ? `${t.member ?? t.stranger} ${from}` : t.stranger), body: clip(text, 140) },
       sound: 'default',
       badge,
       'thread-id': 'chat',

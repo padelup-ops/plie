@@ -1,11 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { clearNotifications, registerForPush } from '../notifications';
+import type { Card } from '../card';
 import { ChatClient, type GroupSize } from './client';
 
 /** A chat session that lives as long as the component using it. */
-export function useChat(device: string, size: GroupSize, lounge: string, country: string | null) {
-  const [client] = useState(() => new ChatClient(device, size, lounge, country));
+export function useChat(device: string, card: Card, size: GroupSize, lounge: string, country: string | null) {
+  const [client] = useState(() => new ChatClient(device, card, size, lounge, country));
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
 
   useEffect(() => {

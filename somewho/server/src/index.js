@@ -9,15 +9,20 @@ import { lettersConfig } from './letters/config.js';
 import { createPlus } from './plus.js';
 import { createPusher, LANGUAGES, messageNotification, readyNotification } from './push.js';
 
-const PROTOCOL_VERSION = 3;
+const PROTOCOL_VERSION = 4;
 const GROUP_SIZES = [2, 3, 4];
 const TRANSCRIPT_SIZE = 40;
 /** Events kept per person so that a returning app can be sent exactly what it missed. */
 const REPLAY_SIZE = 200;
 /** Not worth replaying or notifying: they only describe the present moment. */
-const TRANSIENT = new Set(['typing', 'online', 'queue', 'plus', 'again']);
+const TRANSIENT = new Set(['typing', 'online', 'queue', 'plus', 'again', 'accepted']);
 const PUSH_TOKEN = /^[0-9a-f]{64,200}$/i;
 const REPORT_REASONS = new Set(['harassment', 'sexual', 'spam', 'minor', 'other']);
+/** What someone may say they are interested in on their card (the app has the words for each). */
+const CARD_TAGS = new Set(['music', 'films', 'books', 'games', 'sport', 'travel', 'food', 'art', 'tech', 'nature', 'languages', 'humor']);
+const CARD_NAME_MIN = 2;
+const CARD_NAME_MAX = 16;
+const CARD_MAX_TAGS = 3;
 
 const hash = (value) =>
   crypto.createHmac('sha256', config.hashSalt).update(String(value)).digest('hex').slice(0, 32);
@@ -94,18 +99,19 @@ function notify(client, payload) {
     notification = messageNotification({
       lang: client.lang,
       from: payload.from,
+      name: client.room?.roster.find((e) => e.idx === payload.from)?.name,
       group: (client.room?.size ?? 2) > 2,
       text: payload.m,
       badge: client.unread,
       appName: 'Somewho',
     });
-  } else if (payload.t === 'matched') {
+  } else if (payload.t === 'matched' || payload.t === 'proposal') {
     notification = readyNotification({ lang: client.lang, appName: 'Somewho' });
   } else {
     return;
   }
   const token = client.push;
-  pusher.send(token, notification, { collapseId: payload.t === 'matched' ? 'ready' : undefined }).then((result) => {
+  pusher.send(token, notification, { collapseId: payload.t === 'msg' ? undefined : 'ready' }).then((result) => {
     if (result.gone && client.push === token) client.push = null;
   });
 }
@@ -128,6 +134,7 @@ function drop(client) {
 
 /** The grace period ran out: the person loses their place. */
 function expire(client) {
+  withdraw(client);
   leaveRoom(client);
   unqueue(client);
   drop(client);
@@ -195,6 +202,8 @@ function snapshot(client) {
           .filter((e) => e.client !== client)
           .map((e) => ({
             i: e.idx,
+            name: e.name,
+            tags: e.tags,
             country: e.country,
             left: !room.members.includes(e.client),
             away: room.members.includes(e.client) && e.client.awayAnnounced,
@@ -204,6 +213,7 @@ function snapshot(client) {
       : [],
     log: room ? room.log.filter((e) => e.from === client.idx || !hidden(room, client.idx, e.from)) : [],
     queue: client.state === 'waiting' && client.size > 2 ? { have: queue.length, need: client.size } : null,
+    proposal: client.proposal ? proposalFor(client.proposal, client) : null,
   };
 }
 
@@ -235,7 +245,14 @@ function compatible(a, b) {
   // Someone who asked for one country (a paid option) only meets people seen in that country.
   if (a.wantCountry && b.country !== a.wantCountry) return false;
   if (b.wantCountry && a.country !== b.wantCountry) return false;
+  if (passedOn(a, b) || passedOn(b, a)) return false;
   return !recentlyTogether(a, b) && !recentlyTogether(b, a);
+}
+
+/** True when `a` passed on `b` (or let the offer run out) not long ago: they are not shown to each other again yet. */
+function passedOn(a, b) {
+  const at = a.passed.get(b.device);
+  return at !== undefined && Date.now() - at < config.passMs;
 }
 
 /** A full group around `seed` taken from `queue`, or null if there are not enough compatible people. */
@@ -261,7 +278,7 @@ function openRoom(group) {
   const room = {
     size,
     members: [...group],
-    roster: group.map((client, i) => ({ idx: i + 1, client, device: client.device, ip: client.ip, country: client.country })),
+    roster: group.map((client, i) => ({ idx: i + 1, client, device: client.device, ip: client.ip, country: client.country, ...client.card })),
     log: [],
     reports: new Set(),
     // Who blocked whom in this room ("2>3"): the two no longer see each other's messages.
@@ -285,7 +302,7 @@ function openRoom(group) {
       you: entry.idx,
       members: room.roster
         .filter((e) => e !== entry)
-        .map((e) => ({ i: e.idx, country: e.country, away: e.client.awayAnnounced, push: notified(e.client) })),
+        .map((e) => ({ i: e.idx, name: e.name, tags: e.tags, country: e.country, away: e.client.awayAnnounced, push: notified(e.client) })),
     });
   }
   announceQueue(queue, size);
@@ -294,7 +311,7 @@ function openRoom(group) {
 function findGroup(client) {
   const queue = queueOf(client);
   const group = formGroup(queue, client.size, client);
-  if (group) return openRoom(group);
+  if (group) return propose(group);
   if (!queue.includes(client)) {
     // People with the paid options wait ahead of the others, in their order of arrival.
     const behind = isPlus(client) ? queue.findIndex((other) => !isPlus(other)) : -1;
@@ -304,24 +321,123 @@ function findGroup(client) {
   announceQueue(queue, client.size);
 }
 
-/** People who could not be grouped earlier (rematch cooldown) get another go. */
-function sweepQueues() {
-  for (const queue of queues.values()) {
-    if (queue.length < 2) continue;
-    const size = queue[0].size;
-    let formed = true;
-    while (formed) {
-      formed = false;
-      for (const seed of queue) {
-        const group = formGroup(queue, size, seed);
-        if (group) {
-          openRoom(group);
-          formed = true;
-          break;
-        }
+/** Put together everyone in this queue who can be: each group found is shown its proposal. */
+function matchQueue(queue) {
+  if (queue.length < 2) return;
+  const size = queue[0].size;
+  let formed = true;
+  while (formed) {
+    formed = false;
+    for (const seed of queue) {
+      const group = formGroup(queue, size, seed);
+      if (group) {
+        propose(group);
+        formed = true;
+        break;
       }
     }
   }
+}
+
+/** People who could not be grouped earlier (rematch cooldown) get another go. */
+function sweepQueues() {
+  for (const queue of queues.values()) matchQueue(queue);
+}
+
+// ---------------------------------------------------------------- proposals
+
+/** What one member of a proposal is shown: the others' cards, and how the answers stand. */
+function proposalFor(proposal, client) {
+  return {
+    size: proposal.members.length,
+    you: proposal.members.indexOf(client) + 1,
+    ms: Math.max(0, proposal.until - Date.now()),
+    accepted: proposal.yes.has(client),
+    have: proposal.yes.size,
+    members: proposal.members
+      .map((member, i) => ({ i: i + 1, name: member.card.name, tags: member.card.tags, country: member.country }))
+      .filter((_, i) => proposal.members[i] !== client),
+  };
+}
+
+/**
+ * Nobody is put straight into a chat. The people found for each other are first shown each other's
+ * cards (name, country, interests), and the chat only opens once every one of them has accepted.
+ */
+function propose(group) {
+  const queue = queueOf(group[0]);
+  for (const member of group) {
+    const i = queue.indexOf(member);
+    if (i !== -1) queue.splice(i, 1);
+  }
+  const ms = group.some((member) => member.ws === null) ? config.proposalAwayMs : config.proposalMs;
+  const proposal = { members: [...group], yes: new Set(), until: Date.now() + ms, timer: null };
+  proposal.timer = setTimeout(() => endProposal(proposal, null), ms);
+  for (const member of group) {
+    member.state = 'proposed';
+    member.proposal = proposal;
+  }
+  for (const member of group) send(member, { t: 'proposal', ...proposalFor(proposal, member) });
+  announceQueue(queue, group.length);
+}
+
+/**
+ * A proposal ends without a chat. `leaver` passed (`requeue`: they go on looking) or went away;
+ * with no leaver the time ran out, and whoever had not answered stops looking. The others get their
+ * place back at the head of the line, and none of them is shown the leaver again for a while.
+ */
+function endProposal(proposal, leaver, { requeue = false } = {}) {
+  clearTimeout(proposal.timer);
+  const now = Date.now();
+  const silent = leaver ? [leaver] : proposal.members.filter((member) => !proposal.yes.has(member));
+  const staying = proposal.members.filter((member) => !silent.includes(member));
+  for (const member of proposal.members) {
+    member.proposal = null;
+    member.state = 'idle';
+  }
+  for (const gone of silent) {
+    for (const other of proposal.members) {
+      if (other === gone) continue;
+      gone.passed.set(other.device, now);
+      for (const [device, at] of gone.passed) if (now - at > config.passMs) gone.passed.delete(device);
+    }
+    if (!leaver) send(gone, { t: 'passed', by: 'time' });
+  }
+  if (!staying.length && !requeue) return;
+  const queue = queueOf(proposal.members[0]);
+  for (const member of staying) {
+    member.state = 'waiting';
+    send(member, { t: 'passed', by: 'other' });
+  }
+  queue.unshift(...staying);
+  if (leaver && requeue) {
+    leaver.state = 'waiting';
+    send(leaver, { t: 'passed', by: 'you' });
+    queue.push(leaver);
+  }
+  announceQueue(queue, proposal.members.length);
+  matchQueue(queue);
+}
+
+/** Take someone out of the proposal they are looking at, if any, without putting them back in line. */
+function withdraw(client) {
+  if (client.proposal) endProposal(client.proposal, client);
+}
+
+/** The answer to a proposal: accept, or pass and go on looking. */
+function onAnswer(client, msg) {
+  const proposal = client.proposal;
+  if (!proposal) return;
+  if (msg.ok !== true) return endProposal(proposal, client, { requeue: true });
+  if (proposal.yes.has(client)) return;
+  proposal.yes.add(client);
+  if (proposal.yes.size < proposal.members.length) {
+    for (const member of proposal.members) send(member, { t: 'accepted', have: proposal.yes.size, need: proposal.members.length });
+    return;
+  }
+  clearTimeout(proposal.timer);
+  for (const member of proposal.members) member.proposal = null;
+  openRoom(proposal.members);
 }
 
 /** Take the client out of its room. The room carries on until one person is left. */
@@ -361,6 +477,20 @@ function leaveRoom(client) {
 
 // ---------------------------------------------------------------- messages
 
+/**
+ * The card someone shows before a chat: a name they chose and up to three interests. Returns null when
+ * the name cannot be shown (too short or long, a link, contact details, a refused term).
+ */
+function cleanCard(card) {
+  if (!card || typeof card.name !== 'string') return null;
+  const name = card.name.replace(/\s+/g, ' ').trim();
+  const length = [...name].length;
+  if (length < CARD_NAME_MIN || length > CARD_NAME_MAX) return null;
+  if (/[@<>\/\\]|\d{4}/.test(name) || filter(name)) return null;
+  const tags = Array.isArray(card.tags) ? [...new Set(card.tags.filter((tag) => CARD_TAGS.has(tag)))].slice(0, CARD_MAX_TAGS) : [];
+  return { name, tags };
+}
+
 function onHello(conn, msg) {
   if (conn.session) return;
   if (typeof msg.device !== 'string' || msg.device.length < 8 || msg.device.length > 128) {
@@ -395,6 +525,10 @@ function onHello(conn, msg) {
       lastRoom: null,
       idx: 0,
       lastPeers: new Map(),
+      // The card shown to others before a chat, the proposal being looked at, and who was passed on lately.
+      card: null,
+      proposal: null,
+      passed: new Map(),
       seq: 0,
       sent: [],
       push: null,
@@ -411,6 +545,7 @@ function onHello(conn, msg) {
     sessions.set(device, client);
   }
   if (LANGUAGES.includes(msg.lang)) client.lang = msg.lang;
+  if (msg.card !== undefined) client.card = cleanCard(msg.card);
   attach(client, conn);
   raw(conn.ws, {
     t: 'ready',
@@ -439,9 +574,15 @@ function onHello(conn, msg) {
 
 function onFind(client, msg) {
   if (!client.findBucket.take()) return send(client, { t: 'notice', code: 'rate' });
+  withdraw(client);
   leaveRoom(client);
   unqueue(client);
   client.lastRoom = null;
+  // Nobody is shown to others without a card: the app asks for it before the first search.
+  if (!client.card) {
+    client.state = 'idle';
+    return raw(client.ws, { t: 'card', error: 'name' });
+  }
   client.size = GROUP_SIZES.includes(msg.size) ? msg.size : 2;
   // Without the paid options the only language lounge open to someone is their own, and there is
   // no choice of country. An app from before the lounges names none: it meets the whole world.
@@ -453,6 +594,7 @@ function onFind(client, msg) {
 }
 
 function onLeave(client) {
+  withdraw(client);
   leaveRoom(client);
   unqueue(client);
   client.state = 'idle';
@@ -483,7 +625,50 @@ function onTyping(client, msg) {
   for (const other of room.members) if (other !== client && !hidden(room, client.idx, other.idx)) send(other, payload);
 }
 
+/**
+ * A card can be reported or blocked before any chat, from the proposal that shows it. The person who
+ * does so leaves the proposal; the others get their place back.
+ */
+function onProposalFlag(client, msg, report) {
+  const proposal = client.proposal;
+  const others = proposal.members.filter((member) => member !== client);
+  const target = others.length === 1 ? others[0] : proposal.members[msg.target - 1];
+  if (!target || target === client) return;
+  let banned = false;
+  if (report) {
+    banned = moderation.report({
+      reporter: client.device,
+      reported: target.device,
+      reportedIp: target.ip,
+      reportedCountry: target.country,
+      reportedName: target.card.name,
+      reason: REPORT_REASONS.has(msg.reason) ? msg.reason : 'other',
+      transcript: [],
+    });
+  } else {
+    moderation.block(client.device, target.device, true);
+  }
+  endProposal(proposal, client);
+  send(client, { t: report ? 'reported' : 'blocked' });
+  if (banned) ban(target);
+}
+
+/** Someone who has just been suspended is taken out of everything and their app is told. */
+function ban(reported) {
+  withdraw(reported);
+  leaveRoom(reported);
+  unqueue(reported);
+  raw(reported.ws, { t: 'banned', until: Date.now() + config.banMs });
+  const conn = reported.conn;
+  if (conn) {
+    conn.session = null;
+    conn.ws.close(4003, 'banned');
+  }
+  drop(reported);
+}
+
 function onReport(client, msg) {
+  if (client.proposal) return onProposalFlag(client, msg, true);
   const room = client.room ?? client.lastRoom;
   if (!room) return;
   const others = room.roster.filter((e) => e.client !== client);
@@ -498,6 +683,7 @@ function onReport(client, msg) {
     reported: target.device,
     reportedIp: target.ip,
     reportedCountry: target.country,
+    reportedName: target.name,
     reason: REPORT_REASONS.has(msg.reason) ? msg.reason : 'other',
     transcript: room.log.map((e) => ({
       from: e.from === target.idx ? 'reported' : e.from === client.idx ? 'reporter' : 'other',
@@ -508,18 +694,7 @@ function onReport(client, msg) {
   leaveRoom(client);
   send(client, { t: 'reported' });
 
-  if (banned) {
-    const reported = target.client;
-    leaveRoom(reported);
-    unqueue(reported);
-    raw(reported.ws, { t: 'banned', until: Date.now() + config.banMs });
-    const conn = reported.conn;
-    if (conn) {
-      conn.session = null;
-      conn.ws.close(4003, 'banned');
-    }
-    drop(reported);
-  }
+  if (banned) ban(target.client);
 }
 
 /**
@@ -528,6 +703,7 @@ function onReport(client, msg) {
  * each other's messages: the app takes the blocked person's messages off the screen.
  */
 function onBlock(client, msg) {
+  if (client.proposal) return onProposalFlag(client, msg, false);
   const room = client.room ?? client.lastRoom;
   if (!room) return;
   const others = room.roster.filter((e) => e.client !== client);
@@ -584,6 +760,7 @@ function onAgain(client) {
     return send(other, { t: 'again', state: 'invited' });
   }
   for (const one of [client, other]) {
+    withdraw(one);
     leaveRoom(one);
     unqueue(one);
     one.lastRoom = null;
@@ -599,6 +776,7 @@ const handlers = {
   plus: onPlus,
   again: onAgain,
   find: onFind,
+  answer: onAnswer,
   leave: onLeave,
   msg: onMsg,
   typing: onTyping,

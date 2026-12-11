@@ -13,6 +13,7 @@ export default {
 <h2>Regras de uso</h2>
 <ul>
   <li>O Somewho é para pessoas com 18 anos ou mais.</li>
+  <li>Antes de cada conversa você vê o cartão da outra pessoa (apelido, país, interesses) e aceita ou passa. A conversa só começa se todos aceitarem.</li>
   <li>Não há tolerância para assédio, ameaças, discurso de ódio, conteúdo sexual não solicitado, spam ou golpes.</li>
   <li>Qualquer conteúdo que sexualize menores leva a um banimento e pode ser denunciado às autoridades.</li>
   <li>Não compartilhe informações pessoais (nome completo, endereço, dados bancários, senhas), suas ou de outras pessoas.</li>
@@ -25,6 +26,7 @@ export default {
 <ul>
   <li><strong>Mensagens</strong>: retransmitidas pelo servidor às outras pessoas da conversa, sem serem armazenadas. As últimas 40 mensagens de uma conversa ficam guardadas na memória enquanto ela durar, para que um app que volta possa se atualizar. Elas só são gravadas em disco se alguém da conversa a denunciar, para que a denúncia possa ser analisada.</li>
   <li><strong>Denúncias</strong>: o motivo, as últimas mensagens da conversa, o país da pessoa denunciada e identificadores embaralhados das duas pessoas. Guardadas por ${days} dias e depois excluídas.</li>
+  <li><strong>Cartão</strong>: o apelido e os interesses que você escolhe. Com o seu país, são mostrados às pessoas a quem você é proposto e com quem conversa. Ficam no seu aparelho; o servidor só os mantém em memória enquanto você está conectado. O apelido de uma pessoa denunciada é guardado com a denúncia.</li>
   <li><strong>País</strong>: deduzido do seu endereço IP e mostrado às pessoas com quem você conversa. O endereço IP em si nunca é mostrado, e só é guardado de forma embaralhada, na memória, para aplicar banimentos.</li>
   <li><strong>Identificador do dispositivo</strong>: um identificador aleatório criado quando o app é instalado, guardado de forma embaralhada, usado apenas para aplicar bloqueios e banimentos. Não é um identificador de publicidade e não está vinculado ao seu nome nem a nenhuma conta.</li>
   <li><strong>Notificações</strong>: se você as permitir, o endereço que a Apple atribui ao seu dispositivo para as notificações fica guardado na memória durante a sua sessão. Quando você sai do app durante uma conversa, seu lugar é mantido por alguns minutos e as mensagens que você recebe são enviadas a você como notificações pelo serviço da Apple, com o texto incluído.</li>

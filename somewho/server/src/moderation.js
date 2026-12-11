@@ -184,7 +184,7 @@ export function createModeration(config, log = console) {
    * Record a report. Returns true when it pushed the reported person over the
    * ban threshold.
    */
-  function report({ reporter, reported, reportedIp, reportedCountry, reason, transcript }) {
+  function report({ reporter, reported, reportedIp, reportedCountry, reportedName, reason, transcript }) {
     const now = Date.now();
     block(reporter, reported);
 
@@ -209,6 +209,7 @@ export function createModeration(config, log = console) {
       reporter,
       reported,
       reportedCountry,
+      reportedName,
       strikes: banned ? config.reportBanThreshold : byReporter.size,
       banned,
       transcript,
