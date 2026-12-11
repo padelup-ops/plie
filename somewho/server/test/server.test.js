@@ -116,6 +116,52 @@ test('two people are matched and can talk', async () => {
   b.close();
 });
 
+test('a language lounge only holds people of that language, and they only meet each other', async () => {
+  // Someone left waiting by the test above keeps their place for up to 1.8 s: let them go first.
+  await sleep(2200);
+  const fr1 = await connect('device-lounge-fr1', { lang: 'fr' });
+  const en1 = await connect('device-lounge-en1', { lang: 'en' });
+  const old = await connect('device-lounge-old', { lang: 'fr' });
+  fr1.send({ t: 'find', size: 2, lounge: 'fr' });
+  assert.equal((await fr1.next('waiting')).lounge, 'fr');
+  en1.send({ t: 'find', size: 2, lounge: 'en' });
+  assert.equal((await en1.next('waiting')).lounge, 'en');
+  // An app from before the lounges does not name one: it meets the whole world.
+  old.send({ t: 'find', size: 2 });
+  assert.equal((await old.next('waiting')).lounge, 'world');
+  await fr1.none('matched');
+  await en1.none('matched', 50);
+  await old.none('matched', 50);
+
+  const stats = await (await fetch(`http://127.0.0.1:${PORT}/stats`)).json();
+  assert.deepEqual(stats.lounges, { fr: 1, en: 1, world: 1 });
+
+  const fr2 = await connect('device-lounge-fr2', { lang: 'fr' });
+  fr2.send({ t: 'find', size: 2, lounge: 'fr' });
+  await Promise.all([fr1.next('matched'), fr2.next('matched')]);
+  fr1.send({ t: 'msg', m: 'salut' });
+  assert.equal((await fr2.next('msg')).m, 'salut');
+  await en1.none('matched', 200);
+
+  // Someone whose app is in English cannot enter the French lounge: they are sent to the world.
+  en1.send({ t: 'find', size: 2, lounge: 'fr' });
+  assert.equal((await en1.next('waiting')).lounge, 'world');
+  await Promise.all([en1.next('matched'), old.next('matched')]);
+
+  // A group fills up within its lounge only.
+  const es = [];
+  for (const name of ['es1', 'es2', 'es3']) es.push(await connect(`device-lounge-${name}`, { lang: 'es' }));
+  es[0].send({ t: 'find', size: 3, lounge: 'es' });
+  es[1].send({ t: 'find', size: 3, lounge: 'es' });
+  es[2].send({ t: 'find', size: 3 });
+  assert.equal((await es[2].next('waiting')).lounge, 'world');
+  await es[0].none('matched', 300);
+  es[2].send({ t: 'find', size: 3, lounge: 'es' });
+  const matched = await Promise.all(es.map((c) => c.next('matched')));
+  assert.deepEqual(matched.map((m) => m.size), [3, 3, 3]);
+  for (const c of [fr1, fr2, en1, old, ...es]) c.close();
+});
+
 test('skipping ends the chat for the other side and does not rematch the same pair at once', async () => {
   const [a, b] = await matchedPair('device-alpha-2', 'device-bravo-2');
   a.send({ t: 'find' });

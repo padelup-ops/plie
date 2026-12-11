@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
+import { LoungePicker } from '../components/LoungePicker';
 import { Rise } from '../components/Rise';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
@@ -13,15 +15,20 @@ import { formatCount, lang, t } from '../i18n';
 import { Globe } from '../globe/Globe';
 import { colors, MAX_WIDTH } from '../theme';
 
-/** Number of people connected right now, refreshed while the screen is shown. */
-function useOnlineCount() {
-  const [online, setOnline] = useState<number | null>(null);
+type Presence = { online: number | null; lounges: Record<string, number> };
+
+/** People connected right now, in all and in each lounge, refreshed while the screen is shown. */
+function usePresence(): Presence {
+  const [presence, setPresence] = useState<Presence>({ online: null, lounges: {} });
   useEffect(() => {
     let alive = true;
     const load = () =>
       fetch(`${HTTP_URL}/stats`)
         .then((r) => r.json())
-        .then((body) => alive && typeof body.online === 'number' && setOnline(body.online))
+        .then((body) => {
+          if (!alive || typeof body.online !== 'number') return;
+          setPresence({ online: body.online, lounges: body.lounges && typeof body.lounges === 'object' ? body.lounges : {} });
+        })
         .catch(() => {});
     load();
     const timer = setInterval(load, 15_000);
@@ -30,19 +37,32 @@ function useOnlineCount() {
       clearInterval(timer);
     };
   }, []);
-  return online;
+  return presence;
 }
 
-type Props = { size: GroupSize; onSizeChange: (size: GroupSize) => void; onStart: () => void };
+type Props = {
+  size: GroupSize;
+  onSizeChange: (size: GroupSize) => void;
+  /** Whether the lounge of the app's language is chosen, rather than the whole world. */
+  ownLounge: boolean;
+  onLoungeChange: (own: boolean) => void;
+  onStart: () => void;
+};
 
-export function Home({ size, onSizeChange, onStart }: Props) {
-  const online = useOnlineCount();
+export function Home({ size, onSizeChange, ownLounge, onLoungeChange, onStart }: Props) {
+  const { online, lounges } = usePresence();
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // What is left between the notch and the home bar decides how much is shown: the two choices and the
+  // button always, the pitch and the captions only where there is room for them.
+  const usable = height - insets.top - insets.bottom;
+  const roomy = usable >= 880 || (width >= 600 && usable >= 760);
+  const tight = usable < 720;
   // The globe takes what the screen can spare: generous on a tall phone, discreet on a small one.
-  const globe = Math.round(Math.max(100, Math.min(width - 150, height * 0.42 - 170, 250)));
+  const globe = Math.round(Math.max(tight ? 76 : 96, Math.min(width - 150, usable * 0.42 - 215, 250)));
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, !roomy && styles.scrollSnug]} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={styles.brandRow}>
             <Logo size={28} />
@@ -52,13 +72,14 @@ export function Home({ size, onSizeChange, onStart }: Props) {
           </View>
           <Globe size={globe} style={{ marginVertical: Math.round(globe * 0.17) }} />
           <Rise delay={0.55} style={styles.block}>
-            <Txt bold style={styles.title}>
+            <Txt bold style={[styles.title, tight && styles.titleTight, !roomy && styles.titleAlone]}>
               {t.tagline}
             </Txt>
-            <Txt style={styles.pitch}>{t.pitch}</Txt>
+            {roomy && <Txt style={styles.pitch}>{t.pitch}</Txt>}
           </Rise>
           <Rise delay={0.8} style={styles.block}>
-            <SizePicker value={size} onChange={onSizeChange} />
+            <LoungePicker own={ownLounge} onChange={onLoungeChange} counts={{ world: lounges.world ?? 0, own: lounges[lang] ?? 0 }} compact={tight} />
+            <SizePicker value={size} onChange={onSizeChange} compact={tight} />
             <ShadowButton label={t.start} onPress={onStart} style={styles.cta} testID="start" />
           </Rise>
           <View style={styles.onlineRow}>
@@ -91,7 +112,10 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brand: { fontSize: 15, letterSpacing: -0.2 },
   block: { alignSelf: 'stretch', alignItems: 'center' },
+  scrollSnug: { paddingVertical: 14 },
   title: { fontSize: 36, lineHeight: 39, letterSpacing: -1.4, textAlign: 'center', marginBottom: 14 },
+  titleTight: { fontSize: 30, lineHeight: 33, letterSpacing: -1.1 },
+  titleAlone: { marginBottom: 0 },
   pitch: { maxWidth: 400, fontSize: 14.5, lineHeight: 23, textAlign: 'center', color: colors.muted },
   cta: { alignSelf: 'stretch', maxWidth: 320, width: '100%', marginTop: 26, marginHorizontal: 'auto' },
   onlineRow: { height: 20, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 7 },

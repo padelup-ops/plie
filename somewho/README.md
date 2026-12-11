@@ -30,7 +30,7 @@ cd app && npm run typecheck
 ## Fonctionnement
 
 1. L'app ouvre un WebSocket sur `/ws` et s'annonce avec un identifiant d'appareil aléatoire.
-2. La personne choisit la taille de la discussion (2, 3 ou 4). Le serveur la place dans la file d'attente de cette taille et ouvre un salon dès qu'assez de personnes compatibles attendent.
+2. La personne choisit un salon d'attente (« Monde », ouvert à tous, ou celui de la langue de son app, réservé aux personnes dont l'app est dans cette langue : le serveur refuse le salon d'une autre langue) et la taille de la discussion (2, 3 ou 4). Le serveur la place dans la file d'attente de ce salon et de cette taille et ouvre une discussion dès qu'assez de personnes compatibles attendent.
 3. Les messages sont relayés par le serveur aux autres membres du salon, sans être enregistrés. Dans un groupe, chacun porte un numéro (« Inconnu 2 ») visible de tous.
 4. « Passer » fait quitter le salon et relance une recherche. Un groupe continue tant qu'il reste au moins deux personnes.
 

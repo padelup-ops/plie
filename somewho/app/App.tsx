@@ -7,7 +7,8 @@ import { Chat } from './src/screens/Chat';
 import { Home } from './src/screens/Home';
 import { Onboarding } from './src/screens/Onboarding';
 import { onNotificationOpened } from './src/notifications';
-import { loadBoot, saveRulesAccepted, saveSize, type Boot } from './src/storage';
+import { lang } from './src/i18n';
+import { loadBoot, saveLounge, saveRulesAccepted, saveSize, type Boot } from './src/storage';
 import { colors } from './src/theme';
 
 type Route = 'home' | 'chat';
@@ -42,11 +43,16 @@ export default function App() {
         />
       );
     } else if (route === 'chat') {
-      screen = <Chat device={boot.device} size={boot.size} onHome={goHome} />;
+      screen = <Chat device={boot.device} size={boot.size} lounge={boot.ownLounge ? lang : 'world'} onHome={goHome} />;
     } else {
       screen = (
         <Home
           size={boot.size}
+          ownLounge={boot.ownLounge}
+          onLoungeChange={(ownLounge) => {
+            saveLounge(ownLounge);
+            setBoot({ ...boot, ownLounge });
+          }}
           onSizeChange={(size) => {
             saveSize(size);
             setBoot({ ...boot, size });

@@ -125,6 +125,8 @@ export class ChatClient {
   constructor(
     private readonly device: string,
     private readonly size: GroupSize,
+    /** Where to look for people: 'world', or the code of the app's language for the lounge of that language. */
+    private readonly lounge: string = 'world',
   ) {
     this.state = { ...initial, size };
   }
@@ -268,7 +270,7 @@ export class ChatClient {
   }
 
   private search() {
-    this.sendJson({ t: 'find', size: this.size });
+    this.sendJson({ t: 'find', size: this.size, lounge: this.lounge });
     this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false, reconnecting: false });
   }
 

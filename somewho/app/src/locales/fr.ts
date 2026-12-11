@@ -11,6 +11,12 @@ export const fr = {
   start: 'Lancer une discussion',
   sizeLabel: 'Vous serez combien ?',
   sizeHint: (n: number) => (n === 2 ? 'Toi et une autre personne' : `Toi et ${n - 1} autres personnes`),
+  loungeLabel: 'Dans quel salon ?',
+  loungeWorld: 'Monde',
+  /** The lounge of this language, under the language's own name. */
+  loungeOwn: 'Français',
+  loungeHintWorld: 'Des inconnus de tous les pays, toutes langues confondues',
+  loungeHintOwn: 'Uniquement des personnes dont l’app est en français',
   online: (n: string) => `${n} en ligne`,
   rulesLink: 'Règles et confidentialité',
   footer: 'Sois sympa avec la personne en face.',

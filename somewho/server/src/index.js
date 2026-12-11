@@ -33,8 +33,15 @@ const pusher = createPusher(config.apns);
 const sessions = new Map();
 /** @type {Set<object>} every open socket, whether or not it has said hello */
 const conns = new Set();
-/** @type {Map<number, object[]>} people waiting, by requested group size, oldest first */
-const queues = new Map(GROUP_SIZES.map((size) => [size, []]));
+/**
+ * Lounges people choose to meet in: the whole world, or the lounge of their own language
+ * (the language their app runs in). Only people of the same lounge are put together, so a
+ * language lounge only ever holds people of that language. (A "room" in this file is one chat.)
+ */
+const LOUNGES = ['world', ...LANGUAGES];
+/** @type {Map<string, object[]>} people waiting, by lounge and requested group size, oldest first */
+const queues = new Map(LOUNGES.flatMap((lounge) => GROUP_SIZES.map((size) => [`${lounge}:${size}`, []])));
+const queueOf = (client) => queues.get(`${client.lounge}:${client.size}`);
 /** @type {Map<string, number>} open sockets per IP hash */
 const perIp = new Map();
 
@@ -148,12 +155,13 @@ function attach(client, conn) {
 /** Everything a freshly opened app needs to show the chat it is still part of. */
 function snapshot(client) {
   const room = client.room;
-  const queue = queues.get(client.size);
+  const queue = queueOf(client);
   return {
     t: 'sync',
     n: client.seq,
     state: client.state,
     size: client.size,
+    lounge: client.lounge,
     you: room ? client.idx : null,
     members: room
       ? room.roster
@@ -173,19 +181,18 @@ function snapshot(client) {
 
 // ---------------------------------------------------------------- matching
 
-/** Tell everyone waiting for a group of this size how many are ready. */
-function announceQueue(size) {
+/** Tell everyone waiting in this queue (a lounge and a group size) how many are ready. */
+function announceQueue(queue, size) {
   if (size <= 2) return;
-  const queue = queues.get(size);
   for (const c of queue) send(c, { t: 'queue', have: queue.length, need: size });
 }
 
 function unqueue(client) {
-  const queue = queues.get(client.size);
+  const queue = queueOf(client);
   const i = queue ? queue.indexOf(client) : -1;
   if (i === -1) return;
   queue.splice(i, 1);
-  announceQueue(client.size);
+  announceQueue(queue, client.size);
 }
 
 function recentlyTogether(a, b) {
@@ -214,7 +221,7 @@ function formGroup(queue, size, seed) {
 
 function openRoom(group) {
   const size = group.length;
-  const queue = queues.get(size);
+  const queue = queueOf(group[0]);
   for (const member of group) {
     const i = queue.indexOf(member);
     if (i !== -1) queue.splice(i, 1);
@@ -246,21 +253,23 @@ function openRoom(group) {
         .map((e) => ({ i: e.idx, country: e.country, away: e.client.awayAnnounced, push: notified(e.client) })),
     });
   }
-  announceQueue(size);
+  announceQueue(queue, size);
 }
 
 function findGroup(client) {
-  const queue = queues.get(client.size);
+  const queue = queueOf(client);
   const group = formGroup(queue, client.size, client);
   if (group) return openRoom(group);
   if (!queue.includes(client)) queue.push(client);
   client.state = 'waiting';
-  announceQueue(client.size);
+  announceQueue(queue, client.size);
 }
 
 /** People who could not be grouped earlier (rematch cooldown) get another go. */
 function sweepQueues() {
-  for (const [size, queue] of queues) {
+  for (const queue of queues.values()) {
+    if (queue.length < 2) continue;
+    const size = queue[0].size;
     let formed = true;
     while (formed) {
       formed = false;
@@ -333,6 +342,7 @@ function onHello(conn, msg) {
       lang: 'en',
       state: 'idle',
       size: 2,
+      lounge: 'world',
       room: null,
       lastRoom: null,
       idx: 0,
@@ -383,7 +393,10 @@ function onFind(client, msg) {
   unqueue(client);
   client.lastRoom = null;
   client.size = GROUP_SIZES.includes(msg.size) ? msg.size : 2;
-  send(client, { t: 'waiting', size: client.size });
+  // The only language lounge open to someone is their own. An app from before the lounges
+  // does not name one: it meets the whole world.
+  client.lounge = msg.lounge === client.lang ? client.lang : 'world';
+  send(client, { t: 'waiting', size: client.size, lounge: client.lounge });
   findGroup(client);
 }
 
@@ -478,6 +491,16 @@ const handlers = {
   push: onPushToken,
 };
 
+/** How many people are waiting or chatting in each lounge right now; empty lounges are left out. */
+function loungeCounts() {
+  const counts = {};
+  for (const client of sessions.values()) {
+    if (client.state === 'idle') continue;
+    counts[client.lounge] = (counts[client.lounge] ?? 0) + 1;
+  }
+  return counts;
+}
+
 // ---------------------------------------------------------------- sockets
 
 const server = http.createServer((req, res) => {
@@ -486,7 +509,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/health' || url.pathname === '/stats') {
     res.setHeader('content-type', 'application/json');
     res.setHeader('cache-control', 'no-store');
-    return res.end(JSON.stringify({ ok: true, online: sessions.size, push: pusher.enabled }));
+    return res.end(JSON.stringify({ ok: true, online: sessions.size, push: pusher.enabled, lounges: loungeCounts() }));
   }
   if (url.pathname === '/legal' || url.pathname === '/support') {
     const lang = pageLanguage(url, req.headers['accept-language']);

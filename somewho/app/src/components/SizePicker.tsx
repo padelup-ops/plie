@@ -7,9 +7,11 @@ import { Txt } from './Txt';
 const SIZES: GroupSize[] = [2, 3, 4];
 
 /** Choice of how many people take part in the chat, the person included. */
-export function SizePicker({ value, onChange }: { value: GroupSize; onChange: (size: GroupSize) => void }) {
+type Props = { value: GroupSize; onChange: (size: GroupSize) => void; /** Small screen: no caption, less air. */ compact?: boolean };
+
+export function SizePicker({ value, onChange, compact = false }: Props) {
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, compact && styles.rootCompact]}>
       <Txt bold style={styles.label}>
         {t.sizeLabel}
       </Txt>
@@ -33,13 +35,14 @@ export function SizePicker({ value, onChange }: { value: GroupSize; onChange: (s
           );
         })}
       </View>
-      <Txt style={styles.hint}>{t.sizeHint(value)}</Txt>
+      {!compact && <Txt style={styles.hint}>{t.sizeHint(value)}</Txt>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { alignSelf: 'stretch', alignItems: 'center', marginTop: 30 },
+  root: { alignSelf: 'stretch', alignItems: 'center', marginTop: 20 },
+  rootCompact: { marginTop: 14 },
   label: { fontSize: 13, letterSpacing: 0.1, marginBottom: 10 },
   row: { flexDirection: 'row', gap: 10 },
   option: {

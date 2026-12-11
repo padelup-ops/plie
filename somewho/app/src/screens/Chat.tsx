@@ -91,8 +91,10 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
   );
 }
 
-export function Chat({ device, size, onHome }: { device: string; size: GroupSize; onHome: () => void }) {
-  const { client, state } = useChat(device, size);
+type Props = { device: string; size: GroupSize; /** 'world' or the language whose lounge was chosen. */ lounge: string; onHome: () => void };
+
+export function Chat({ device, size, lounge, onHome }: Props) {
+  const { client, state } = useChat(device, size, lounge);
   const { phase, messages, members } = state;
   const group = members.length > 1;
   const insets = useSafeAreaInsets();
