@@ -292,6 +292,10 @@ if info:
                     problems.pop()  # le reste est passé : il ne manque que l'âge minimum, noté dans ce qui reste à faire
         else:
             print("ok      classification par âge (18 ans et plus)")
+        # Ce qu'Apple affiche vraiment : l'âge calculé à partir des réponses, et l'âge minimum imposé s'il y en a un.
+        shown = {k: v for k, v in info["attributes"].items() if "ageRating" in k or "AgeRating" in k}
+        forced = {k: v for k, v in age["attributes"].items() if "verride" in k}
+        print("ÂGE    ", "affiché :", shown or "inconnu", "| imposé :", forced or "aucun champ")
         unknown = [k for k in age["attributes"] if k not in want and age["attributes"][k] is None and k not in ("kidsAgeBand", "ageRatingOverride", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber")]
         if unknown:
             todo.append("questions de classification par âge sans réponse : " + ", ".join(unknown))
