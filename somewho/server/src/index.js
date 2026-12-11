@@ -4,7 +4,7 @@ import { WebSocketServer } from 'ws';
 import { config } from './config.js';
 import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
-import { legalPage, pageLanguage, supportPage } from './legal.js';
+import { isModerator, legalPage, moderationPage, pageLanguage, supportPage } from './legal.js';
 import { createPusher, LANGUAGES, messageNotification, readyNotification } from './push.js';
 
 const PROTOCOL_VERSION = 3;
@@ -495,6 +495,19 @@ const server = http.createServer((req, res) => {
       url.pathname === '/legal'
         ? legalPage(config.contactEmail, lang, config.reportRetentionDays)
         : supportPage(config.contactEmail, lang),
+    );
+  }
+  if (url.pathname === '/moderation' && isModerator(url.searchParams.get('key'), config.adminKey)) {
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('x-robots-tag', 'noindex');
+    return res.end(
+      moderationPage(moderation.listReports(), {
+        retentionDays: config.reportRetentionDays,
+        banThreshold: config.reportBanThreshold,
+        windowHours: Math.round(config.reportWindowMs / 3600_000),
+        banHours: Math.round(config.banMs / 3600_000),
+      }),
     );
   }
   res.statusCode = url.pathname === '/' ? 200 : 404;

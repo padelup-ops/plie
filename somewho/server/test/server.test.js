@@ -35,6 +35,7 @@ before(async () => {
       AWAY_MINUTES: '0.03',
       AWAY_NOTICE_SECONDS: '0.3',
       PUSH_LOG: pushLog,
+      ADMIN_KEY: 'test-moderation-key',
     },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -381,14 +382,45 @@ test('a report ends the chat, is logged with the transcript, and repeated report
   c.close();
 });
 
-test('the legal and support pages are served in French and in English', async () => {
+test('the legal and support pages are served in the 14 languages of the app', async () => {
   const get = async (path, headers = {}) => (await fetch(`http://127.0.0.1:${PORT}${path}`, { headers })).text();
   assert.match(await get('/legal?lang=fr'), /Règles et confidentialité/);
   assert.match(await get('/legal?lang=en'), /Rules and privacy/);
   assert.match(await get('/legal', { 'accept-language': 'fr-FR,fr;q=0.9' }), /Conservés 90 jours/);
-  assert.match(await get('/legal', { 'accept-language': 'de-DE' }), /Kept for 90 days/);
+  assert.match(await get('/legal', { 'accept-language': 'nl-NL,sv;q=0.8' }), /Kept for 90 days/);
+  assert.match(await get('/legal', { 'accept-language': 'nl-NL,de-DE;q=0.8' }), /<html lang="de"/);
   assert.match(await get('/support?lang=en'), /Help and contact/);
   assert.match(await get('/support?lang=fr'), /Aide et contact/);
+  assert.match(await get('/legal?lang=zh-Hans'), /<html lang="zh-Hans" dir="ltr"/);
+  assert.match(await get('/legal?lang=ar'), /<html lang="ar" dir="rtl"/);
+
+  const english = { legal: await get('/legal?lang=en'), support: await get('/support?lang=en') };
+  const count = (html, tag) => html.split(`<${tag}>`).length;
+  for (const lang of ['fr', 'es', 'pt', 'de', 'it', 'ru', 'ar', 'hi', 'zh', 'ja', 'ko', 'id', 'tr']) {
+    for (const page of ['legal', 'support']) {
+      const html = await get(`/${page}?lang=${lang}`);
+      assert.match(html, new RegExp(`<html lang="${lang === 'zh' ? 'zh-Hans' : lang}"`), `${page} ${lang}`);
+      assert.equal(count(html, 'h2'), count(english[page], 'h2'), `${page} ${lang}: sections`);
+      assert.equal(count(html, 'li'), count(english[page], 'li'), `${page} ${lang}: list items`);
+      assert.ok(!html.includes('${'), `${page} ${lang}: a placeholder was left unfilled`);
+    }
+    assert.match(await get(`/legal?lang=${lang}`), /90/, `legal ${lang}: retention period`);
+    assert.ok((await get(`/support?lang=${lang}`)).includes(`href="/legal?lang=${lang}"`), `support ${lang}: link to the rules`);
+  }
+});
+
+test('the moderation page needs its key and shows the reports on file', async () => {
+  const get = (path) => fetch(`http://127.0.0.1:${PORT}${path}`);
+  assert.equal((await get('/moderation')).status, 404);
+  assert.equal((await get('/moderation?key=wrong')).status, 404);
+  const res = await get('/moderation?key=test-moderation-key');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const html = await res.text();
+  // Earlier tests filed reports: they are listed with the messages that came with them.
+  assert.match(html, /signalement\(s\) en mémoire/);
+  assert.match(html, /<article>/);
+  assert.match(html, /Personne signalée/);
 });
 
 test('health endpoint reports the online count', async () => {

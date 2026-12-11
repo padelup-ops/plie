@@ -44,6 +44,13 @@ export const config = {
   reportRetentionDays: num('REPORT_RETENTION_DAYS', 90),
   /** Optional Discord/Slack-style webhook that receives each report. */
   reportWebhookUrl: process.env.REPORT_WEBHOOK_URL || '',
+  /**
+   * Optional address that is sent one line of plain text for each report, without any message
+   * from the chat (an ntfy topic, for instance), so the moderator is told on their phone.
+   */
+  reportAlertUrl: process.env.REPORT_ALERT_URL || '',
+  /** Opens the moderation page at /moderation?key=…; without it the page does not exist. */
+  adminKey: process.env.ADMIN_KEY || '',
   dataDir: process.env.DATA_DIR || './data',
   contactEmail: process.env.CONTACT_EMAIL || '',
   /**

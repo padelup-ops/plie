@@ -48,7 +48,8 @@ Le serveur garde la place d'une personne quand sa connexion disparaît : 10 minu
 
 - **Signalement** : fait quitter la discussion (dans un groupe, on choisit qui signaler), empêche les deux personnes d'être remises en relation pendant un an, et enregistre les derniers messages dans `DATA_DIR/reports.jsonl` (effacés au bout de 90 jours). Trois signalements par des personnes différentes en 24 h entraînent un bannissement de 24 h.
 - **Filtres** : liens refusés, termes de `server/blocklist.txt` refusés (liste en français et en anglais : elle ne couvre pas les autres langues de l'app), 1000 caractères maximum, débit limité.
-- **Règles** : écran d'acceptation (18+) au premier lancement, pages `/legal` et `/support` servies par le serveur, en français et en anglais.
+- **Règles** : écran d'acceptation (18+) au premier lancement, pages `/legal` et `/support` servies par le serveur dans les 14 langues de l'app (`server/src/pages`, un fichier par langue sur le modèle de `en.js`).
+- **Modération** : la page `/moderation?key=…` (clé `ADMIN_KEY`) liste les signalements avec leurs messages. `REPORT_ALERT_URL` reçoit une ligne par signalement, sans aucun message de la discussion, pour prévenir le modérateur sur son téléphone.
 
 ### Langues
 
@@ -62,7 +63,9 @@ L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par 
 | `HASH_SALT` | Sel de hachage des identifiants ; à fixer en production pour que les bannissements survivent à un redémarrage | aléatoire |
 | `DATA_DIR` | Dossier du journal des signalements, des blocages et des bannissements | `./data` |
 | `REPORT_RETENTION_DAYS` | Durée de conservation des signalements ; la page `/legal` affiche ce chiffre | `90` |
-| `REPORT_WEBHOOK_URL` | Webhook (Discord, Slack) qui reçoit chaque signalement | — |
+| `REPORT_WEBHOOK_URL` | Webhook (Discord, Slack) qui reçoit chaque signalement, messages compris | — |
+| `REPORT_ALERT_URL` | Adresse qui reçoit une ligne de texte par signalement, sans les messages (un sujet ntfy par exemple) | — |
+| `ADMIN_KEY` | Clé de la page `/moderation` ; sans elle la page n'existe pas | — |
 | `CONTACT_EMAIL` | Adresse affichée sur les pages `/legal` et `/support` | — |
 | `ALLOW_LINKS` | `1` pour autoriser les liens | refusés |
 | `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `8760` |
@@ -82,4 +85,4 @@ La clé `.p8` se crée sur le compte développeur Apple (Certificates, Identifie
 - **App Store** : `store/README.md` et le workflow `.github/workflows/somewho-store.yml`, qui remplit le brouillon de la fiche sans jamais l'envoyer à Apple.
 - **Web** : `EXPO_PUBLIC_SERVER_URL=https://… npm run build:web`, puis publier `app/dist/`.
 
-Avant une mise en ligne publique : faire relire la page `/legal`, renseigner `CONTACT_EMAIL`, brancher `REPORT_WEBHOOK_URL` pour traiter les signalements sous 24 h (exigence d'Apple), et placer `DATA_DIR` sur un volume persistant.
+Avant une mise en ligne publique : faire relire la page `/legal`, renseigner `CONTACT_EMAIL`, pouvoir lire les signalements (`ADMIN_KEY`, et `REPORT_ALERT_URL` ou `REPORT_WEBHOOK_URL` pour être prévenu) afin de les traiter sous 24 h (exigence d'Apple), et placer `DATA_DIR` sur un volume persistant.

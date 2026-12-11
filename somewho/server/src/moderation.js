@@ -144,6 +144,32 @@ export function createModeration(config, log = console) {
         body: JSON.stringify({ content, text: content }),
       }).catch((err) => log.error('[report] webhook failed:', err.message));
     }
+    // The alert says that a report came in, never what was written: the messages stay on this server.
+    if (config.reportAlertUrl) {
+      fetch(config.reportAlertUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain; charset=utf-8', title: 'Somewho', tags: 'warning' },
+        body: `Nouveau signalement (${entry.reason})${entry.banned ? ' : personne suspendue' : ''}. Le détail est sur la page de modération.`,
+      }).catch((err) => log.error('[report] alert failed:', err.message));
+    }
+  }
+
+  /** The reports on file, newest first, for the moderation page. */
+  function listReports(limit = 200) {
+    try {
+      const lines = fs.readFileSync(path.join(config.dataDir, 'reports.jsonl'), 'utf8').split('\n').filter(Boolean);
+      const reports = [];
+      for (const line of lines.slice(-limit).reverse()) {
+        try {
+          reports.push(JSON.parse(line));
+        } catch {
+          // A damaged line is skipped.
+        }
+      }
+      return reports;
+    } catch {
+      return [];
+    }
   }
 
   /**
@@ -214,5 +240,5 @@ export function createModeration(config, log = console) {
     }
   }
 
-  return { bannedUntil, isBlocked, block, report, sweep, purgeReports };
+  return { bannedUntil, isBlocked, block, report, sweep, purgeReports, listReports };
 }
