@@ -327,7 +327,7 @@ extension SpaceRun {
         let ringSkin = Mat.glow(UIColor(hex: 0xFF6FC4), power: 2)
         let foes: [(node: SCNNode, spin: SCNNode)] = (0..<SpaceRun.foeSlots).map { _ in
             let node = SCNNode()
-            node.isHidden = true
+            SpaceRun.park(node)
             world.addChildNode(node)
             let spin = SCNNode()
             node.addChildNode(spin)
@@ -349,7 +349,7 @@ extension SpaceRun {
         let bolts: [SCNNode] = (0..<SpaceRun.boltSlots).map { _ in
             let node = SCNNode(geometry: bolt)
             node.eulerAngles.x = .pi / 2
-            node.isHidden = true
+            SpaceRun.park(node)
             node.castsShadow = false
             world.addChildNode(node)
             return node
@@ -361,7 +361,7 @@ extension SpaceRun {
         fire.materials = [Mat.glow(UIColor(hex: 0xFFB040), power: 3)]
         let bursts: [SCNNode] = (0..<SpaceRun.burstSlots).map { _ in
             let node = SCNNode(geometry: fire)
-            node.isHidden = true
+            SpaceRun.park(node)
             node.castsShadow = false
             world.addChildNode(node)
             return node
@@ -405,8 +405,12 @@ extension SpaceRun {
             }
 
             let lost = run.overFor != nil
-            ship.isHidden = lost
-            ship.simdPosition = run.ship
+            if lost {
+                SpaceRun.park(ship)
+            } else {
+                ship.simdScale = SIMD3<Float>(repeating: 1)
+                ship.simdPosition = run.ship
+            }
             ship.eulerAngles.z = max(-0.6, min(0.6, (run.ship.x - run.target.x) * 4))
             ship.eulerAngles.x = max(-0.3, min(0.3, (run.target.y - run.ship.y) * 2))
             ship.opacity = run.shielded > 0 && sin(age * 40) > 0 ? 0.25 : 1
@@ -414,20 +418,23 @@ extension SpaceRun {
 
             for (i, foe) in run.foes.enumerated() {
                 let node = foes[i].node
-                if node.isHidden == foe.live { node.isHidden = !foe.live }
-                guard foe.live else { continue }
+                guard foe.live else { SpaceRun.park(node); continue }
+                node.simdScale = SIMD3<Float>(repeating: 1)
                 node.simdPosition = foe.pos
                 foes[i].spin.eulerAngles.y = age * 2.4 + foe.phase
                 foes[i].spin.eulerAngles.z = 0.25 * sin(age * 1.3 + foe.phase)
             }
             for (i, b) in run.bolts.enumerated() {
-                if bolts[i].isHidden == b.live { bolts[i].isHidden = !b.live }
-                if b.live { bolts[i].simdPosition = b.pos }
+                if b.live {
+                    bolts[i].simdScale = SIMD3<Float>(repeating: 1)
+                    bolts[i].simdPosition = b.pos
+                } else {
+                    SpaceRun.park(bolts[i])
+                }
             }
             for (i, burst) in run.bursts.enumerated() {
                 let node = bursts[i]
-                if node.isHidden == burst.live { node.isHidden = !burst.live }
-                guard burst.live else { continue }
+                guard burst.live else { SpaceRun.park(node); continue }
                 let x = burst.age / SpaceRun.burstLife
                 node.simdPosition = burst.pos
                 node.simdScale = SIMD3<Float>(repeating: 0.4 + 1.8 * x)
@@ -445,6 +452,16 @@ extension SpaceRun {
             }
         }
         return e
+    }
+
+    /// Là où attend un élément qui ne sert pas : loin sous le sol, minuscule. Les éléments du jeu ne sont pas cachés
+    /// avec `isHidden` : tant qu'ils l'étaient, les drones et les tirs manquaient sur les captures du simulateur alors
+    /// que la partie les comptait. Rangés ainsi, ils ne font que bouger, comme le vaisseau qui, lui, s'affichait.
+    static let parking = SIMD3<Float>(0, -40, 0)
+
+    static func park(_ node: SCNNode) {
+        if node.simdPosition != parking { node.simdPosition = parking }
+        if node.simdScale.x != 0.001 { node.simdScale = SIMD3<Float>(repeating: 0.001) }
     }
 
     /// Les sons et les vibrations, sur le fil principal.

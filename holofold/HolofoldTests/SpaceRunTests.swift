@@ -1,5 +1,6 @@
 import XCTest
 import SceneKit
+import Metal
 import simd
 @testable import Holofold
 
@@ -160,14 +161,67 @@ final class SpaceRunTests: XCTestCase {
             return out
         }
         XCTAssertEqual(shown(a), shown(b))
-        // Et cette partie rejouée montre des drones : leurs anneaux sont visibles.
+        // Et cette partie rejouée montre des drones : leurs anneaux sont sortis de leur rangement, sous le sol.
         var rings = 0
         a.node.enumerateHierarchy { node, _ in
             var visible = !node.isHidden
             var up = node.parent
             while visible, let p = up { visible = !p.isHidden; up = p.parent }
-            if visible, node.geometry is SCNTorus { rings += 1 }
+            if visible, node.geometry is SCNTorus, node.simdWorldPosition.y > -1 { rings += 1 }
         }
         XCTAssertGreaterThan(rings, 0, "des drones à l'écran sur la capture")
+    }
+
+    /// La partie rejouée, dessinée pour de vrai (hors écran, par SceneKit et Metal) : les drones roses et les tirs
+    /// sont à l'image, en plus de ce que montre le vaisseau seul au début de la partie.
+    func testTheReplayedGameDrawsDronesAndBolts() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { throw XCTSkip("pas de Metal ici") }
+        /// Les pixels roses (le cœur des drones, les feux des ailes) et tous les pixels vifs (vaisseau, drones, tirs).
+        func picture(_ age: Float) -> (pink: Int, bright: Int) {
+            let game = Gallery.build(SpaceRun.id)
+            _ = Reveal.install(on: game.node)
+            let scene = SCNScene()
+            scene.background.contents = UIColor.black
+            scene.rootNode.addChildNode(game.node)
+            let eye = SCNNode()
+            eye.camera = SCNCamera()
+            eye.camera?.fieldOfView = 60
+            eye.camera?.zNear = 0.01
+            eye.simdPosition = SIMD3<Float>(0, 0.9, 1.5)
+            eye.simdLook(at: SIMD3<Float>(0, 0.35, -0.4))
+            scene.rootNode.addChildNode(eye)
+            game.animate?(age)
+            game.animate?(age)
+            let renderer = SCNRenderer(device: device, options: nil)
+            renderer.scene = scene
+            renderer.pointOfView = eye
+            let image = renderer.snapshot(atTime: 0, with: CGSize(width: 240, height: 320), antialiasingMode: .none)
+            guard let cg = image.cgImage else { return (0, 0) }
+            let w = cg.width, h = cg.height
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            let drawn = bytes.withUnsafeMutableBytes { raw -> Bool in
+                guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+                ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+                return true
+            }
+            guard drawn else { return (0, 0) }
+            var pink = 0, bright = 0
+            for i in stride(from: 0, to: bytes.count, by: 4) {
+                let r = Int(bytes[i]), g = Int(bytes[i + 1]), b = Int(bytes[i + 2])
+                if r > 180, b > 120, r - g > 60 { pink += 1 }
+                if max(r, g, b) > 200 { bright += 1 }
+            }
+            return (pink, bright)
+        }
+        // Au tout début (temps réel, pas de rejeu) : ni drone ni tir, seulement le vaisseau et ses feux.
+        let start = picture(0.01)
+        let battle = picture(9)
+        print("bataille dessinée : début \(start), à 9 s \(battle)")
+        XCTAssertGreaterThan(start.bright, 0, "le vaisseau est dessiné")
+        XCTAssertGreaterThan(battle.pink, start.pink + 40, "des drones à l'image (rose : \(battle.pink) contre \(start.pink))")
+        XCTAssertGreaterThan(battle.bright, start.bright + 150,
+                             "des drones et des tirs à l'image (vif : \(battle.bright) contre \(start.bright))")
     }
 }
