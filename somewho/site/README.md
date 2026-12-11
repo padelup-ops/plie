@@ -5,7 +5,7 @@ Une page, en 14 langues, publiée sur https://somewho.netlify.app. Elle reprend 
 | Fichier | Rôle |
 | --- | --- |
 | `page.html` | Le gabarit de la page (mise en forme et script) |
-| `build.py` | Fabrique `dist/` : textes de `../store/listing.json`, titres de `../store/shots.json`, captures iPhone allégées |
+| `build.py` | Fabrique `dist/` : textes de `../store/listing.json`, titres de `../store/shots.json`, textes des lettres repris de l'app (`../app/src/locales`), captures iPhone allégées |
 | `make-og.js` | Refait `og.jpg`, l'image affichée quand on partage le lien |
 
 ## Le lien vers l'App Store

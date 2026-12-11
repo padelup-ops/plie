@@ -2,12 +2,13 @@
 
     python3 site/build.py          (needs ffmpeg, to make the screenshots lighter)
 
-Texts come from store/listing.json (subtitle and promotional text) and store/shots.json (captions, used as
-descriptions of the pictures); the pictures are the iPhone screenshots of store/shots. The few words that only
-exist here are in WORDS below. The page shows « coming soon » until Apple lists the app, then links to it.
+Texts come from store/listing.json (subtitle and promotional text), store/shots.json (captions, used as
+descriptions of the pictures) and, for the letters, from the app's own words in app/src/locales; the pictures are
+the iPhone screenshots of store/shots. The few words that only exist here are in WORDS below. The page shows « coming soon » until Apple lists the app, then links to it.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 
@@ -46,13 +47,30 @@ WORDS = {
 listing = json.load(open(os.path.join(ROOT, "store", "listing.json"), encoding="utf-8"))["locales"]
 captions = json.load(open(os.path.join(ROOT, "store", "shots.json"), encoding="utf-8"))["captions"]
 
+
+
+def app_words(lang, *keys):
+    """Texts of the letters as the app says them: `key: '...'` lines of the `letters` block of a locale file."""
+    source = open(os.path.join(ROOT, "app", "src", "locales", f"{lang}.ts"), encoding="utf-8").read()
+    block = source[source.index("\n  letters: {"):]
+    found = []
+    for key in keys:
+        m = re.search(r"\n    %s:\s*(['\"`])((?:\\.|(?!\1).)*)\1,\n" % key, block)
+        if not m or "${" in m.group(2):
+            raise SystemExit(f"{lang}.ts: letters.{key} not found as a plain text")
+        found.append(re.sub(r"\\(.)", r"\1", m.group(2)))
+    return found
+
+
 text = {}
 for lang, (locale, _) in LANGS.items():
     soon, get, free, privacy, help_ = WORDS[lang]
+    tagline, pitch, one_reader, one_reply = app_words(lang, "tagline", "pitch", "writeHint", "replyHint")
     text[lang] = {
         "h1": listing[locale]["subtitle"], "lead": listing[locale]["promotionalText"],
         "soon": soon, "get": get, "free": free, "privacy": privacy, "help": help_,
         "shots": [c.replace("\n", " ") for c in captions[lang]],
+        "letters": {"title": tagline, "pitch": pitch, "points": [one_reader, one_reply]},
     }
 
 shutil.rmtree(OUT, ignore_errors=True)
@@ -65,9 +83,10 @@ page = (page.replace("__APP_ID__", APP_ID).replace("__SERVER__", SERVER).replace
         .replace("__TEXT__", json.dumps(text, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")))
 # What a visitor without scripts, a search engine or a link preview reads: the English words.
 en = text["en"]
+about = f"{en['lead']} {en['letters']['title']} {en['letters']['pitch']}"
 page = (page.replace("<title>Somewho</title>", f"<title>Somewho · {en['h1']}</title>")
-        .replace('name="description" content=""', f'name="description" content="{en["lead"]}"')
-        .replace('property="og:description" content=""', f'property="og:description" content="{en["lead"]}"')
+        .replace('name="description" content=""', f'name="description" content="{about}"')
+        .replace('property="og:description" content=""', f'property="og:description" content="{about}"')
         .replace('property="og:title" content="Somewho"', f'property="og:title" content="Somewho · {en["h1"]}"')
         .replace('property="og:image" content="og.jpg"', f'property="og:image" content="{SITE}/og.jpg">\n<meta property="og:url" content="{SITE}/"'))
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(page)
