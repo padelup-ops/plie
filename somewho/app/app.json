@@ -11,7 +11,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.padelup.somewho",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "To save the picture of a letter to your photos."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -138,6 +139,22 @@
           "mode": "production"
         }
       ]
-    ]
+    ],
+    "locales": {
+      "en": "./assets/infoplist/en.json",
+      "fr": "./assets/infoplist/fr.json",
+      "es": "./assets/infoplist/es.json",
+      "pt": "./assets/infoplist/pt.json",
+      "de": "./assets/infoplist/de.json",
+      "it": "./assets/infoplist/it.json",
+      "ru": "./assets/infoplist/ru.json",
+      "ar": "./assets/infoplist/ar.json",
+      "hi": "./assets/infoplist/hi.json",
+      "zh-Hans": "./assets/infoplist/zh.json",
+      "ja": "./assets/infoplist/ja.json",
+      "ko": "./assets/infoplist/ko.json",
+      "id": "./assets/infoplist/id.json",
+      "tr": "./assets/infoplist/tr.json"
+    }
   }
 }

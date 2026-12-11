@@ -7,7 +7,7 @@ export default {
   contactFallback: "l’adresse indiquée sur la fiche App Store de l’application",
   legalTitle: "règles et confidentialité",
   supportTitle: "aide et contact",
-  legal: ({ contact, days }) => `<h1>Règles et confidentialité</h1>
+  legal: ({ contact, days, letters }) => `<h1>Règles et confidentialité</h1>
 <p class="updated">Dernière mise à jour : décembre 2026</p>
 
 <h2>Règles d’utilisation</h2>
@@ -38,6 +38,8 @@ export default {
   <li>Nous ne vendons rien et ne partageons rien avec des annonceurs. Nous pouvons transmettre des informations aux autorités lorsque la loi l’exige.</li>
 </ul>
 
+${letters}
+
 <h2>Somewho Plus</h2>
 <p>Somewho Plus regroupe des options payantes vendues dans l'app iPhone : un abonnement mensuel renouvelé automatiquement, ou un pass de 24 heures payé une seule fois. Le prix est affiché dans l'app avant l'achat. Tout le reste de l'app reste gratuit.</p>
 <p>Le paiement passe par votre compte Apple ; nous ne voyons jamais vos coordonnées de paiement. L'abonnement se renouvelle au même prix tant qu'il n'est pas annulé, au moins 24 heures avant la fin de la période, dans les réglages de votre compte Apple. Un pass ne se renouvelle pas. Les remboursements se demandent à Apple.</p>
@@ -48,7 +50,7 @@ export default {
 
 <h2>Contact</h2>
 <p>Questions, signalements ou demandes concernant vos données : ${contact}.</p>`,
-  support: ({ contact, legalHref }) => `<h1>Aide et contact</h1>
+  support: ({ contact, legalHref, letters }) => `<h1>Aide et contact</h1>
 <h2>Nous écrire</h2>
 <p>Écrivez à ${contact}. Nous répondons aux signalements d’abus sous 24 heures.</p>
 
@@ -65,5 +67,7 @@ export default {
 <p>Plusieurs personnes différentes vous ont signalé en peu de temps. La suspension se lève d’elle-même à l’heure indiquée dans l’application. Si vous pensez qu’il s’agit d’une erreur, écrivez-nous.</p>
 
 <h2>Que gardez-vous sur moi ?</h2>
-<p>Ni compte, ni nom, ni historique. Le détail est sur la page <a href="${legalHref}">règles et confidentialité</a>.</p>`,
+<p>Ni compte, ni nom, ni historique. Le détail est sur la page <a href="${legalHref}">règles et confidentialité</a>.</p>
+
+${letters}`,
 };

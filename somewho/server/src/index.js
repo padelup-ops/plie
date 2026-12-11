@@ -4,7 +4,8 @@ import { WebSocketServer } from 'ws';
 import { config } from './config.js';
 import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
-import { isModerator, legalPage, moderationPage, pageLanguage, supportPage } from './legal.js';
+import { isModerator, legalPage, lettersModerationPage, moderationPage, pageLanguage, supportPage } from './legal.js';
+import { lettersConfig } from './letters/config.js';
 import { createPlus } from './plus.js';
 import { createPusher, LANGUAGES, messageNotification, readyNotification } from './push.js';
 
@@ -25,6 +26,21 @@ const filter = createFilter({ allowLinks: config.allowLinks });
 const moderation = createModeration(config);
 const pusher = createPusher(config.apns);
 const plus = createPlus(config.plus);
+/**
+ * The letters (see letters/app.js) are an addition to the chat: if they cannot start, on a Node
+ * without SQLite for instance, the chat runs without them.
+ */
+let letters = null;
+try {
+  const { createLetters } = await import('./letters/app.js');
+  const lettersSettings = lettersConfig();
+  letters = Object.assign(
+    createLetters(lettersSettings, { pusher, chatBan: (deviceId) => moderation.bannedUntil(hash(`d:${deviceId}`)) }),
+    { settings: lettersSettings },
+  );
+} catch (err) {
+  console.error('[somewho] letters are off:', err.message);
+}
 /** Whether this person has the paid options right now (a subscription or a pass that has not run out). */
 const isPlus = (client) => client.plusUntil > Date.now();
 
@@ -581,15 +597,33 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/health' || url.pathname === '/stats') {
     res.setHeader('content-type', 'application/json');
     res.setHeader('cache-control', 'no-store');
-    return res.end(JSON.stringify({ ok: true, online: sessions.size, push: pusher.enabled, lounges: loungeCounts() }));
+    return res.end(
+      JSON.stringify({
+        ok: true,
+        online: sessions.size,
+        push: pusher.enabled,
+        lounges: loungeCounts(),
+        letters: letters ? letters.post.stats() : null,
+      }),
+    );
+  }
+  if (url.pathname.startsWith('/v1/')) {
+    if (letters) return letters.handle(req, res, url);
+    res.statusCode = 503;
+    res.setHeader('content-type', 'application/json');
+    return res.end(JSON.stringify({ error: 'server' }));
   }
   if (url.pathname === '/legal' || url.pathname === '/support') {
+    // The pages state how long letters are kept: the figures come from the settings in force.
+    const letterDays = letters
+      ? { days: letters.settings.letterRetentionDays, reportDays: letters.settings.reportRetentionDays }
+      : undefined;
     const lang = pageLanguage(url, req.headers['accept-language']);
     res.setHeader('content-type', 'text/html; charset=utf-8');
     return res.end(
       url.pathname === '/legal'
-        ? legalPage(config.contactEmail, lang, config.reportRetentionDays)
-        : supportPage(config.contactEmail, lang),
+        ? legalPage(config.contactEmail, lang, config.reportRetentionDays, letterDays)
+        : supportPage(config.contactEmail, lang, letterDays),
     );
   }
   if (url.pathname === '/moderation' && isModerator(url.searchParams.get('key'), config.adminKey)) {
@@ -602,6 +636,19 @@ const server = http.createServer((req, res) => {
         banThreshold: config.reportBanThreshold,
         windowHours: Math.round(config.reportWindowMs / 3600_000),
         banHours: Math.round(config.banMs / 3600_000),
+      }),
+    );
+  }
+  if (letters && url.pathname === '/moderation/letters' && isModerator(url.searchParams.get('key'), config.adminKey)) {
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('x-robots-tag', 'noindex');
+    return res.end(
+      lettersModerationPage(letters.post.reports(), {
+        retentionDays: letters.settings.reportRetentionDays,
+        banThreshold: letters.settings.reportBanThreshold,
+        windowDays: Math.round(letters.settings.reportWindowMs / 86_400_000),
+        banDays: Math.round(letters.settings.banMs / 86_400_000),
       }),
     );
   }
@@ -686,6 +733,7 @@ moderation.purgeReports();
 server.listen(config.port, () => {
   console.log(`[somewho] listening on :${config.port}`);
   if (!pusher.enabled) console.warn('[somewho] APNS_KEY is not set: notifications are off.');
+  if (letters) console.log(`[somewho] letters kept in ${letters.settings.dataDir}`);
   if (!config.hasStableSalt) {
     console.warn('[somewho] HASH_SALT is not set: bans and blocks reset at each restart.');
   }
@@ -695,6 +743,7 @@ function shutdown() {
   for (const t of timers) clearInterval(t);
   for (const conn of conns) conn.ws.close(1001, 'server restarting');
   pusher.close();
+  letters?.close();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3_000).unref();
 }

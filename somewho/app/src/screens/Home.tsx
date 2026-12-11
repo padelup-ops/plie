@@ -54,9 +54,12 @@ type Props = {
   plusCountry: string | null;
   onPlusChange: (lang: string | null, country: string | null) => void;
   onStart: () => void;
+  /** Letters and replies waiting to be read, shown on the way to the mailbox. */
+  unread: number;
+  onLetters: () => void;
 };
 
-export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, plusCountry, onPlusChange, onStart }: Props) {
+export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, plusCountry, onPlusChange, onStart, unread, onLetters }: Props) {
   const plusOn = usePlusUntil() > 0;
   const [plusOpen, setPlusOpen] = useState(false);
   // Without the options the choices they opened no longer apply.
@@ -70,10 +73,10 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
   // What is left between the notch and the home bar decides how much is shown: the two choices and the
   // button always, the pitch and the captions only where there is room for them.
   const usable = height - insets.top - insets.bottom;
-  const roomy = usable >= 880 || (width >= 600 && usable >= 760);
+  const roomy = usable >= 880 || (width >= 600 && usable >= 820);
   const tight = usable < 720;
   // The globe takes what the screen can spare: generous on a tall phone, discreet on a small one.
-  const globe = Math.round(Math.max(tight ? 76 : 96, Math.min(width - 150, usable * 0.42 - 215, 250)));
+  const globe = Math.round(Math.max(tight ? 76 : 80, Math.min(width - 150, usable * 0.42 - 235, 250)));
   return (
     <Screen>
       <ScrollView contentContainerStyle={[styles.scroll, !roomy && styles.scrollSnug]} showsVerticalScrollIndicator={false}>
@@ -99,6 +102,35 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
             />
             <SizePicker value={size} onChange={onSizeChange} compact={tight} />
             <ShadowButton label={t.start} onPress={onStart} style={styles.cta} testID="start" />
+            <Pressable
+              onPress={onLetters}
+              accessibilityRole="button"
+              testID="letters-open"
+              style={({ pressed }) => [styles.letters, tight && styles.lettersTight, pressed && styles.lettersPressed]}
+            >
+              <Txt style={styles.lettersMark}>✉️</Txt>
+              <View style={styles.lettersWords}>
+                <Txt bold style={styles.lettersLabel}>
+                  {t.letters.entry}
+                </Txt>
+                {roomy && (
+                  <Txt numberOfLines={1} style={styles.lettersHint}>
+                    {t.letters.entryHint}
+                  </Txt>
+                )}
+              </View>
+              {unread > 0 ? (
+                <View style={styles.lettersBadge} testID="letters-unread">
+                  <Txt bold style={styles.lettersBadgeText}>
+                    {unread}
+                  </Txt>
+                </View>
+              ) : (
+                <Txt bold style={styles.lettersArrow}>
+                  ›
+                </Txt>
+              )}
+            </Pressable>
           </Rise>
           <View style={styles.onlineRow}>
             {online !== null && online > 0 && (
@@ -151,6 +183,31 @@ const styles = StyleSheet.create({
   titleAlone: { marginBottom: 0 },
   pitch: { maxWidth: 400, fontSize: 14.5, lineHeight: 23, textAlign: 'center', color: colors.muted },
   cta: { alignSelf: 'stretch', maxWidth: 320, width: '100%', marginTop: 26, marginHorizontal: 'auto' },
+  letters: {
+    alignSelf: 'stretch',
+    maxWidth: 320,
+    width: '100%',
+    marginTop: 12,
+    marginHorizontal: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    paddingVertical: 8,
+    paddingHorizontal: 13,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.card,
+  },
+  lettersTight: { marginTop: 10, paddingVertical: 5 },
+  lettersPressed: { backgroundColor: colors.line },
+  lettersMark: { fontSize: 18, lineHeight: 23 },
+  lettersWords: { flex: 1 },
+  lettersLabel: { fontSize: 14, lineHeight: 19 },
+  lettersHint: { fontSize: 12, lineHeight: 17, color: colors.muted },
+  lettersArrow: { fontSize: 17, lineHeight: 21, color: colors.inkSoft },
+  lettersBadge: { minWidth: 21, height: 21, paddingHorizontal: 6, borderRadius: 11, backgroundColor: colors.yellow, borderWidth: 1.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  lettersBadgeText: { fontSize: 11.5, lineHeight: 15, fontVariant: ['tabular-nums'] },
   onlineRow: { height: 20, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 7 },
   onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4f9d57' },
   online: { fontSize: 12.5, color: colors.muted, fontVariant: ['tabular-nums'] },

@@ -7,7 +7,7 @@ export default {
   contactFallback: "the address shown on the app’s App Store page",
   legalTitle: "rules and privacy",
   supportTitle: "help and contact",
-  legal: ({ contact, days }) => `<h1>Rules and privacy</h1>
+  legal: ({ contact, days, letters }) => `<h1>Rules and privacy</h1>
 <p class="updated">Last updated: December 2026</p>
 
 <h2>Rules of use</h2>
@@ -38,6 +38,8 @@ export default {
   <li>We sell nothing and share nothing with advertisers. We may pass information on to the authorities where the law requires it.</li>
 </ul>
 
+${letters}
+
 <h2>Somewho Plus</h2>
 <p>Somewho Plus is a set of paid options sold in the iPhone app: a monthly subscription that renews automatically, or a 24-hour pass paid once. The price is shown in the app before you buy. Everything else in the app stays free.</p>
 <p>Payment goes through your Apple account; we never see your payment details. The subscription renews at the same price until you cancel it, at least 24 hours before the end of the period, in the settings of your Apple account. A pass does not renew. Refunds are requested from Apple.</p>
@@ -48,7 +50,7 @@ export default {
 
 <h2>Contact</h2>
 <p>Questions, reports or requests about your data: ${contact}.</p>`,
-  support: ({ contact, legalHref }) => `<h1>Help and contact</h1>
+  support: ({ contact, legalHref, letters }) => `<h1>Help and contact</h1>
 <h2>Contact us</h2>
 <p>Write to ${contact}. We answer reports of abuse within 24 hours.</p>
 
@@ -65,5 +67,7 @@ export default {
 <p>Several different people reported you within a short time. The suspension lifts on its own at the time shown in the app. If you think it is a mistake, write to us.</p>
 
 <h2>What do you keep about me?</h2>
-<p>No account, no name, no history. The details are on the <a href="${legalHref}">rules and privacy</a> page.</p>`,
+<p>No account, no name, no history. The details are on the <a href="${legalHref}">rules and privacy</a> page.</p>
+
+${letters}`,
 };

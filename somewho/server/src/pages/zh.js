@@ -7,7 +7,7 @@ export default {
   contactFallback: "本应用 App Store 页面上显示的地址",
   legalTitle: "规则与隐私",
   supportTitle: "帮助与联系",
-  legal: ({ contact, days }) => `<h1>规则与隐私</h1>
+  legal: ({ contact, days, letters }) => `<h1>规则与隐私</h1>
 <p class="updated">最后更新：2026年12月</p>
 
 <h2>使用规则</h2>
@@ -38,6 +38,8 @@ export default {
   <li>我们不出售任何信息，也不与广告商分享任何信息。在法律要求的情况下，我们可能会向有关部门提供信息。</li>
 </ul>
 
+${letters}
+
 <h2>Somewho Plus</h2>
 <p>Somewho Plus 是在 iPhone 应用中出售的一组付费选项：自动续期的按月订阅，或一次性付款的 24 小时通行证。价格会在您购买之前显示在应用中。应用中的其他一切仍然免费。</p>
 <p>付款通过您的 Apple 账户进行；我们绝不会看到您的付款信息。除非您在当前周期结束前至少 24 小时在 Apple 账户的设置中取消，否则订阅会按相同价格续期。通行证不会续期。退款请向 Apple 申请。</p>
@@ -48,7 +50,7 @@ export default {
 
 <h2>联系方式</h2>
 <p>疑问、举报或与您的数据有关的请求：${contact}。</p>`,
-  support: ({ contact, legalHref }) => `<h1>帮助与联系</h1>
+  support: ({ contact, legalHref, letters }) => `<h1>帮助与联系</h1>
 <h2>联系我们</h2>
 <p>请写信至 ${contact}。我们会在 24 小时内回复有关滥用行为的举报。</p>
 
@@ -65,5 +67,7 @@ export default {
 <p>在短时间内有多位不同的人举报了您。暂停会在应用中显示的时间自动解除。如果您认为这是一个错误，请写信给我们。</p>
 
 <h2>你们保留了哪些关于我的信息？</h2>
-<p>没有账户，没有姓名，没有历史记录。详情请见<a href="${legalHref}">规则与隐私</a>页面。</p>`,
+<p>没有账户，没有姓名，没有历史记录。详情请见<a href="${legalHref}">规则与隐私</a>页面。</p>
+
+${letters}`,
 };

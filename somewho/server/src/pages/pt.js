@@ -7,7 +7,7 @@ export default {
   contactFallback: "o endereço indicado na página do app na App Store",
   legalTitle: "regras e privacidade",
   supportTitle: "ajuda e contato",
-  legal: ({ contact, days }) => `<h1>Regras e privacidade</h1>
+  legal: ({ contact, days, letters }) => `<h1>Regras e privacidade</h1>
 <p class="updated">Última atualização: dezembro de 2026</p>
 
 <h2>Regras de uso</h2>
@@ -38,6 +38,8 @@ export default {
   <li>Não vendemos nada e não compartilhamos nada com anunciantes. Podemos repassar informações às autoridades quando a lei exigir.</li>
 </ul>
 
+${letters}
+
 <h2>Somewho Plus</h2>
 <p>O Somewho Plus é um conjunto de opções pagas vendidas no app para iPhone: uma assinatura mensal renovada automaticamente, ou um passe de 24 horas pago uma única vez. O preço é mostrado no app antes da compra. Todo o resto do app continua gratuito.</p>
 <p>O pagamento é feito pela sua conta Apple; nunca vemos seus dados de pagamento. A assinatura é renovada pelo mesmo preço até que você a cancele, pelo menos 24 horas antes do fim do período, nos ajustes da sua conta Apple. Um passe não é renovado. Os reembolsos são solicitados à Apple.</p>
@@ -48,7 +50,7 @@ export default {
 
 <h2>Contato</h2>
 <p>Perguntas, denúncias ou solicitações sobre seus dados: ${contact}.</p>`,
-  support: ({ contact, legalHref }) => `<h1>Ajuda e contato</h1>
+  support: ({ contact, legalHref, letters }) => `<h1>Ajuda e contato</h1>
 <h2>Fale conosco</h2>
 <p>Escreva para ${contact}. Respondemos às denúncias de abuso em até 24 horas.</p>
 
@@ -65,5 +67,7 @@ export default {
 <p>Várias pessoas diferentes denunciaram você em pouco tempo. A suspensão termina sozinha no horário mostrado no app. Se você acha que é um engano, escreva para nós.</p>
 
 <h2>O que vocês guardam sobre mim?</h2>
-<p>Sem conta, sem nome, sem histórico. Os detalhes estão na página de <a href="${legalHref}">regras e privacidade</a>.</p>`,
+<p>Sem conta, sem nome, sem histórico. Os detalhes estão na página de <a href="${legalHref}">regras e privacidade</a>.</p>
+
+${letters}`,
 };

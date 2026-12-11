@@ -7,7 +7,7 @@ export default {
   contactFallback: "uygulamanın App Store sayfasında belirtilen adres",
   legalTitle: "kurallar ve gizlilik",
   supportTitle: "yardım ve iletişim",
-  legal: ({ contact, days }) => `<h1>Kurallar ve gizlilik</h1>
+  legal: ({ contact, days, letters }) => `<h1>Kurallar ve gizlilik</h1>
 <p class="updated">Son güncelleme: Aralık 2026</p>
 
 <h2>Kullanım kuralları</h2>
@@ -38,6 +38,8 @@ export default {
   <li>Hiçbir şey satmayız ve reklamverenlerle hiçbir şey paylaşmayız. Yasanın gerektirdiği durumlarda bilgileri yetkili makamlara iletebiliriz.</li>
 </ul>
 
+${letters}
+
 <h2>Somewho Plus</h2>
 <p>Somewho Plus, iPhone uygulamasında satılan ücretli seçeneklerden oluşur: otomatik yenilenen aylık bir abonelik ya da bir kez ödenen 24 saatlik bir geçiş. Fiyat, satın almadan önce uygulamada gösterilir. Uygulamadaki diğer her şey ücretsiz kalır.</p>
 <p>Ödeme Apple hesabın üzerinden yapılır; ödeme bilgilerini asla görmeyiz. Abonelik, sen iptal edene kadar aynı fiyatla yenilenir; iptali dönemin bitiminden en az 24 saat önce, Apple hesabının ayarlarından yapman gerekir. Geçiş yenilenmez. Para iadeleri Apple’dan talep edilir.</p>
@@ -48,7 +50,7 @@ export default {
 
 <h2>İletişim</h2>
 <p>Verilerinle ilgili sorular, şikâyetler veya talepler: ${contact}.</p>`,
-  support: ({ contact, legalHref }) => `<h1>Yardım ve iletişim</h1>
+  support: ({ contact, legalHref, letters }) => `<h1>Yardım ve iletişim</h1>
 <h2>Bize ulaş</h2>
 <p>Bize yaz: ${contact}. Kötüye kullanım şikâyetlerini 24 saat içinde yanıtlarız.</p>
 
@@ -65,5 +67,7 @@ export default {
 <p>Kısa süre içinde birkaç farklı kişi seni bildirdi. Askıya alma, uygulamada gösterilen saatte kendiliğinden kalkar. Bunun bir hata olduğunu düşünüyorsan bize yaz.</p>
 
 <h2>Hakkımda neleri saklıyorsunuz?</h2>
-<p>Hesap yok, ad yok, geçmiş yok. Ayrıntılar <a href="${legalHref}">kurallar ve gizlilik</a> sayfasında.</p>`,
+<p>Hesap yok, ad yok, geçmiş yok. Ayrıntılar <a href="${legalHref}">kurallar ve gizlilik</a> sayfasında.</p>
+
+${letters}`,
 };

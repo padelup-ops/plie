@@ -13,3 +13,12 @@ export const MAX_MESSAGE_LENGTH = 1000;
 
 /** Apple's standard licence agreement, which covers the purchases made in the app. */
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+
+/** Help page, written by the server in the languages of the app. */
+export const supportUrl = (lang: string) => `${HTTP_URL}/support?lang=${lang}`;
+/** A directory of free helplines by country, shown to someone whose letter suggests they are in distress. */
+export const HELPLINES_URL = 'https://findahelpline.com';
+/** How often the mailbox is checked while the app is on screen. */
+export const REFRESH_MS = 20_000;
+/** Where a shared letter sends the people who see it. */
+export const SHARE_URL = 'https://apps.apple.com/app/id6845779365';

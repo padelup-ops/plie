@@ -441,6 +441,10 @@ test('the legal and support pages are served in the 14 languages of the app', as
   assert.match(await get('/legal?lang=ar'), /<html lang="ar" dir="rtl"/);
 
   const english = { legal: await get('/legal?lang=en'), support: await get('/support?lang=en') };
+  // Letters are stored, unlike the chat: the pages say so, with the app's own words for the share permission.
+  assert.match(english.legal, /<h2>Letters<\/h2>[\s\S]*“It may be shared”[\s\S]*deleted 90 days after/);
+  assert.match(english.support, /How do letters work\?/);
+  assert.match(await get('/legal?lang=fr'), /« Elle peut être partagée »/);
   const count = (html, tag) => html.split(`<${tag}>`).length;
   for (const lang of ['fr', 'es', 'pt', 'de', 'it', 'ru', 'ar', 'hi', 'zh', 'ja', 'ko', 'id', 'tr']) {
     for (const page of ['legal', 'support']) {
@@ -449,6 +453,7 @@ test('the legal and support pages are served in the 14 languages of the app', as
       assert.equal(count(html, 'h2'), count(english[page], 'h2'), `${page} ${lang}: sections`);
       assert.equal(count(html, 'li'), count(english[page], 'li'), `${page} ${lang}: list items`);
       assert.ok(!html.includes('${'), `${page} ${lang}: a placeholder was left unfilled`);
+      assert.ok(!html.includes('undefined'), `${page} ${lang}: a value is missing`);
     }
     assert.match(await get(`/legal?lang=${lang}`), /90/, `legal ${lang}: retention period`);
     assert.ok((await get(`/support?lang=${lang}`)).includes(`href="/legal?lang=${lang}"`), `support ${lang}: link to the rules`);
@@ -474,4 +479,17 @@ test('health endpoint reports the online count', async () => {
   const body = await res.json();
   assert.equal(body.ok, true);
   assert.equal(typeof body.online, 'number');
+});
+
+test('letters are served next to the chat, under /v1', async () => {
+  const headers = { 'x-device': 'device-letters-0001', 'x-lang': 'fr', 'content-type': 'application/json' };
+  const hello = await (await fetch(`http://127.0.0.1:${PORT}/v1/hello`, { method: 'POST', headers, body: '{}' })).json();
+  assert.equal(hello.ok, true);
+  assert.equal(hello.box.received.length, 1, 'the welcome letter');
+  const sent = await (await fetch(`http://127.0.0.1:${PORT}/v1/letters`, { method: 'POST', headers, body: JSON.stringify({ text: 'Bonjour à toi qui lis cette lettre, où que tu sois.', share: true }) })).json();
+  assert.equal(sent.ok, true);
+  assert.equal(sent.box.sent[0].share, true);
+  const stats = await (await fetch(`http://127.0.0.1:${PORT}/stats`)).json();
+  assert.deepEqual(stats.letters, { delivered: 0, waiting: 1 });
+  assert.equal((await fetch(`http://127.0.0.1:${PORT}/moderation/letters`)).status, 404);
 });

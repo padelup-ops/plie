@@ -58,8 +58,26 @@ export function flagOf(code: string | null): string {
   return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }
 
+/** "France" for a country code, or a neutral label when it is unknown. */
+export function placeName(code: string | null): string {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return t.unknownPlace.replace(/^\S+\s/, '');
+  return COUNTRY_NAMES[lang][code] ?? code;
+}
+
 /** "🇫🇷 France" for a country code, or a neutral label when it is unknown. */
 export function placeLabel(code: string | null): string {
   if (!code || !/^[A-Z]{2}$/.test(code)) return t.unknownPlace;
   return `${flagOf(code)} ${COUNTRY_NAMES[lang][code] ?? code}`;
+}
+
+/** "11 déc." this year, "11 déc. 2025" otherwise. */
+export function formatDay(ts: number): string {
+  const d = new Date(ts);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  try {
+    return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(d);
+  } catch {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}${sameYear ? '' : `/${d.getFullYear()}`}`;
+  }
 }

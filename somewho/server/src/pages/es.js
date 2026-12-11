@@ -7,7 +7,7 @@ export default {
   contactFallback: "la dirección indicada en la página de la app en el App Store",
   legalTitle: "normas y privacidad",
   supportTitle: "ayuda y contacto",
-  legal: ({ contact, days }) => `<h1>Normas y privacidad</h1>
+  legal: ({ contact, days, letters }) => `<h1>Normas y privacidad</h1>
 <p class="updated">Última actualización: diciembre de 2026</p>
 
 <h2>Normas de uso</h2>
@@ -38,6 +38,8 @@ export default {
   <li>No vendemos nada ni compartimos nada con anunciantes. Podemos transmitir información a las autoridades cuando la ley lo exija.</li>
 </ul>
 
+${letters}
+
 <h2>Somewho Plus</h2>
 <p>Somewho Plus es un conjunto de opciones de pago que se venden en la app para iPhone: una suscripción mensual que se renueva automáticamente, o un pase de 24 horas que se paga una sola vez. El precio se muestra en la app antes de la compra. Todo lo demás en la app sigue siendo gratuito.</p>
 <p>El pago se realiza a través de tu cuenta de Apple; nunca vemos tus datos de pago. La suscripción se renueva al mismo precio hasta que la canceles, al menos 24 horas antes del final del periodo, en los ajustes de tu cuenta de Apple. Un pase no se renueva. Los reembolsos se solicitan a Apple.</p>
@@ -48,7 +50,7 @@ export default {
 
 <h2>Contacto</h2>
 <p>Preguntas, reportes o solicitudes sobre tus datos: ${contact}.</p>`,
-  support: ({ contact, legalHref }) => `<h1>Ayuda y contacto</h1>
+  support: ({ contact, legalHref, letters }) => `<h1>Ayuda y contacto</h1>
 <h2>Contáctanos</h2>
 <p>Escribe a ${contact}. Respondemos a los reportes de abuso en un plazo de 24 horas.</p>
 
@@ -65,5 +67,7 @@ export default {
 <p>Varias personas distintas te reportaron en poco tiempo. La suspensión se levanta sola a la hora que se muestra en la app. Si crees que es un error, escríbenos.</p>
 
 <h2>¿Qué se guarda sobre mí?</h2>
-<p>Sin cuenta, sin nombre, sin historial. Los detalles están en la página de <a href="${legalHref}">normas y privacidad</a>.</p>`,
+<p>Sin cuenta, sin nombre, sin historial. Los detalles están en la página de <a href="${legalHref}">normas y privacidad</a>.</p>
+
+${letters}`,
 };

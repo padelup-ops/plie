@@ -163,3 +163,43 @@ export function readyNotification({ lang, appName }) {
   const t = TEXT[lang] ?? TEXT.en;
   return { aps: { alert: { title: t.ready, body: t.readyBody }, sound: 'default', 'thread-id': 'chat' }, app: appName };
 }
+
+/** Titles of the notifications about letters, in the same languages. */
+const LETTER_TEXT = {
+  fr: { letter: 'Une lettre est arrivée', reply: 'Quelqu’un a répondu à ta lettre' },
+  en: { letter: 'A letter has arrived', reply: 'Someone replied to your letter' },
+  es: { letter: 'Ha llegado una carta', reply: 'Alguien respondió a tu carta' },
+  pt: { letter: 'Chegou uma carta', reply: 'Alguém respondeu à sua carta' },
+  de: { letter: 'Ein Brief ist angekommen', reply: 'Jemand hat auf deinen Brief geantwortet' },
+  it: { letter: 'È arrivata una lettera', reply: 'Qualcuno ha risposto alla tua lettera' },
+  ru: { letter: 'Вам пришло письмо', reply: 'На ваше письмо ответили' },
+  ar: { letter: 'وصلتك رسالة', reply: 'ردّ أحدهم على رسالتك' },
+  hi: { letter: 'एक चिट्ठी आई है', reply: 'किसी ने आपकी चिट्ठी का जवाब दिया' },
+  zh: { letter: '你收到了一封信', reply: '有人回复了你的信' },
+  ja: { letter: '手紙が届きました', reply: 'あなたの手紙に返事が届きました' },
+  ko: { letter: '편지가 도착했어요', reply: '누군가 내 편지에 답장했어요' },
+  id: { letter: 'Ada surat untukmu', reply: 'Seseorang membalas suratmu' },
+  tr: { letter: 'Bir mektup geldi', reply: 'Biri mektubuna cevap yazdı' },
+};
+
+const flag = (code) =>
+  code && /^[A-Z]{2}$/.test(code) ? `${String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))} ` : '';
+
+/**
+ * The notification for a letter (`kind` "letter") or a reply (`kind` "reply") that has just arrived.
+ * `country` is where it was written; `badge` is how many things wait to be read.
+ */
+export function arrivalNotification({ kind, lang, country, text, badge, id }) {
+  const t = LETTER_TEXT[lang] ?? LETTER_TEXT.en;
+  return {
+    aps: {
+      alert: { title: t[kind], body: `${flag(country)}${clip(text, 140)}` },
+      sound: 'default',
+      badge,
+      'thread-id': 'letters',
+    },
+    app: 'Somewho',
+    kind,
+    id,
+  };
+}

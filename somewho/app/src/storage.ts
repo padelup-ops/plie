@@ -7,6 +7,8 @@ const SIZE_KEY = 'somewho.size';
 const LOUNGE_KEY = 'somewho.lounge';
 const PLUS_LANG_KEY = 'somewho.plus.lang';
 const PLUS_COUNTRY_KEY = 'somewho.plus.country';
+const DRAFT_KEY = 'somewho.letters.draft';
+const SHARE_KEY = 'somewho.letters.share';
 
 export type Boot = {
   device: string;
@@ -17,6 +19,10 @@ export type Boot = {
   /** Paid options: the language lounge chosen instead of one's own, and the only country to meet. */
   plusLang: string | null;
   plusCountry: string | null;
+  /** The letter being written, kept until it is sent. */
+  draft: string;
+  /** Whether the last letter was written with the permission to share it. */
+  shareLetters: boolean;
 };
 
 /** Read what the app needs at launch, creating the anonymous device id on first run. */
@@ -27,14 +33,18 @@ export async function loadBoot(): Promise<Boot> {
   let ownLounge = false;
   let plusLang: string | null = null;
   let plusCountry: string | null = null;
+  let draft = '';
+  let shareLetters = false;
   try {
-    [device, rulesAccepted, size, ownLounge, plusLang, plusCountry] = await Promise.all([
+    [device, rulesAccepted, size, ownLounge, plusLang, plusCountry, draft, shareLetters] = await Promise.all([
       AsyncStorage.getItem(DEVICE_KEY),
       AsyncStorage.getItem(RULES_KEY).then((v) => v === '1'),
       AsyncStorage.getItem(SIZE_KEY).then((v): Boot['size'] => (v === '3' ? 3 : v === '4' ? 4 : 2)),
       AsyncStorage.getItem(LOUNGE_KEY).then((v) => v === 'own'),
       AsyncStorage.getItem(PLUS_LANG_KEY),
       AsyncStorage.getItem(PLUS_COUNTRY_KEY),
+      AsyncStorage.getItem(DRAFT_KEY).then((v) => v ?? ''),
+      AsyncStorage.getItem(SHARE_KEY).then((v) => v === '1'),
     ]);
   } catch {
     // Storage unavailable: carry on with a device id for this launch only.
@@ -43,7 +53,7 @@ export async function loadBoot(): Promise<Boot> {
     device = Crypto.randomUUID();
     AsyncStorage.setItem(DEVICE_KEY, device).catch(() => {});
   }
-  return { device, rulesAccepted, size, ownLounge, plusLang, plusCountry };
+  return { device, rulesAccepted, size, ownLounge, plusLang, plusCountry, draft, shareLetters };
 }
 
 export function saveRulesAccepted() {
@@ -65,4 +75,14 @@ export function savePlusChoices(plusLang: string | null, plusCountry: string | n
   for (const [key, value] of [[PLUS_LANG_KEY, plusLang], [PLUS_COUNTRY_KEY, plusCountry]] as const) {
     (value ? AsyncStorage.setItem(key, value) : AsyncStorage.removeItem(key)).catch(() => {});
   }
+}
+
+/** Keep the letter being written; an empty text forgets it. */
+export function saveDraft(text: string) {
+  (text ? AsyncStorage.setItem(DRAFT_KEY, text) : AsyncStorage.removeItem(DRAFT_KEY)).catch(() => {});
+}
+
+/** Remember whether letters are written with the permission to share them. */
+export function saveShareLetters(share: boolean) {
+  AsyncStorage.setItem(SHARE_KEY, share ? '1' : '0').catch(() => {});
 }

@@ -1,9 +1,9 @@
 # Somewho
 
-Chat texte anonyme avec des personnes tirées au hasard, à 2, 3 ou 4 : pas de compte, pas de nom, pas d'historique.
+Chat texte anonyme avec des personnes tirées au hasard, à 2, 3 ou 4 : pas de compte, pas de nom, pas d'historique. Et, à côté, des lettres : on écrit à un inconnu, on reçoit la lettre de quelqu'un d'autre.
 
 - `app/` — application Expo (iOS, Android, web), React Native + TypeScript.
-- `server/` — serveur de mise en relation, Node.js + WebSocket.
+- `server/` — serveur de mise en relation, Node.js + WebSocket ; les lettres sont une API HTTP (`/v1`) sur une base SQLite (`node:sqlite`, Node 22.13 ou plus).
 - `store/` — fiche App Store : textes, captures d'écran, marche à suivre (`store/README.md`).
 
 ## Lancer en local
@@ -23,7 +23,7 @@ Sur un vrai téléphone, remplacer `localhost` dans `.env.local` par l'adresse I
 ## Tests
 
 ```bash
-cd server && npm test             # mise en relation, filtres, signalements, bannissement
+cd server && npm test             # mise en relation, filtres, signalements, bannissement, lettres
 cd app && npm run typecheck
 ```
 
@@ -43,6 +43,19 @@ Le serveur garde la place d'une personne quand sa connexion disparaît : 10 minu
 - Quelqu'un qui attend dans la file avec les notifications actives peut être mis en relation pendant son absence : il est prévenu que la discussion commence.
 - **Sans clé de notification** (`APNS_KEY` vide), la place est gardée de la même façon mais personne n'est prévenu, et l'app ne l'annonce pas.
 - Sur le web et sur Android il n'y a pas de notifications pour l'instant.
+
+### Lettres
+
+Deuxième façon de rencontrer quelqu'un, depuis le bouton « Lettres » de l'accueil (`app/src/letters`, `server/src/letters`).
+
+1. Une lettre (20 à 300 caractères) est remise à **une seule** personne, de préférence dans la même langue ; au bout de 6 heures d'attente, à n'importe qui. Elle ne voit que le texte et le pays.
+2. Qui écrit une lettre en reçoit une : la prochaine écrite par quelqu'un d'autre. La personne qui reçoit peut répondre **une fois**, puis la lettre est close.
+3. **Partage** : chacun peut partager sa propre lettre ; une lettre reçue n'est proposée au partage que si son auteur a coché « Elle peut être partagée » en l'écrivant (`shareable` en base). Une réponse n'est jamais proposée. Sur iPhone le partage est une image 1080 × 1920 (`ShareCard`), sur le web le texte seul.
+4. Les lettres sont **enregistrées** (contrairement aux messages du chat) dans `DATA_DIR/letters.db` et supprimées au bout de 90 jours. « Effacer mes lettres » supprime tout de suite tout ce qu'une personne a écrit, y compris chez ses lecteurs.
+5. Modération propre aux lettres : liens, coordonnées et noms de réseaux refusés ; un texte qui évoque une détresse (`server/care.txt`) n'est pas envoyé et l'app propose une ligne d'écoute ; trois signalements en 30 jours suspendent l'écriture 30 jours ; une personne bannie du chat ne peut pas écrire non plus. Page `/moderation/letters?key=…`.
+6. Une notification annonce une lettre ou une réponse (même clé Apple que le chat). L'adresse de notification est gardée en base pour cela.
+
+Si `node:sqlite` n'est pas disponible, le serveur démarre sans les lettres (`/v1` répond 503) et le chat n'est pas touché.
 
 ### Modération
 
@@ -70,6 +83,8 @@ L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par 
 | `ALLOW_LINKS` | `1` pour autoriser les liens | refusés |
 | `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `8760` |
 | `MAX_CONNECTIONS`, `MAX_PER_IP` | Limites de connexions | `5000`, `6` |
+| `LETTER_RETENTION_DAYS` | Durée de conservation des lettres ; la page `/legal` affiche ce chiffre | `90` |
+| `LETTER_REPORT_BAN_THRESHOLD`, `LETTER_REPORT_WINDOW_DAYS`, `LETTER_BAN_DAYS` | Suspension de l'écriture de lettres après des signalements | `3`, `30`, `30` |
 | `APNS_KEY` | Contenu de la clé de notifications Apple (fichier `.p8`, les retours à la ligne peuvent être écrits `\n`) | — (notifications coupées) |
 | `APNS_KEY_ID`, `APNS_TEAM_ID` | Identifiant de cette clé et identifiant de l'équipe Apple | — |
 | `APNS_TOPIC` | Identifiant de l'app | `com.padelup.somewho` |

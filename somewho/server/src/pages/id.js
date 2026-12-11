@@ -7,7 +7,7 @@ export default {
   contactFallback: "alamat yang tertera di halaman App Store aplikasi ini",
   legalTitle: "aturan dan privasi",
   supportTitle: "bantuan dan kontak",
-  legal: ({ contact, days }) => `<h1>Aturan dan privasi</h1>
+  legal: ({ contact, days, letters }) => `<h1>Aturan dan privasi</h1>
 <p class="updated">Terakhir diperbarui: Desember 2026</p>
 
 <h2>Aturan penggunaan</h2>
@@ -38,6 +38,8 @@ export default {
   <li>Kami tidak menjual apa pun dan tidak membagikan apa pun kepada pengiklan. Kami dapat meneruskan informasi kepada pihak berwenang apabila diwajibkan oleh hukum.</li>
 </ul>
 
+${letters}
+
 <h2>Somewho Plus</h2>
 <p>Somewho Plus adalah sekumpulan opsi berbayar yang dijual di aplikasi iPhone: langganan bulanan yang diperpanjang secara otomatis, atau pass 24 jam yang dibayar satu kali. Harganya ditampilkan di aplikasi sebelum Anda membeli. Semua hal lain di aplikasi tetap gratis.</p>
 <p>Pembayaran dilakukan melalui akun Apple Anda; kami tidak pernah melihat data pembayaran Anda. Langganan diperpanjang dengan harga yang sama sampai Anda membatalkannya, setidaknya 24 jam sebelum periode berakhir, di pengaturan akun Apple Anda. Pass tidak diperpanjang. Pengembalian dana diminta kepada Apple.</p>
@@ -48,7 +50,7 @@ export default {
 
 <h2>Kontak</h2>
 <p>Pertanyaan, laporan, atau permintaan terkait data Anda: ${contact}.</p>`,
-  support: ({ contact, legalHref }) => `<h1>Bantuan dan kontak</h1>
+  support: ({ contact, legalHref, letters }) => `<h1>Bantuan dan kontak</h1>
 <h2>Hubungi kami</h2>
 <p>Tulis ke ${contact}. Kami menjawab laporan penyalahgunaan dalam waktu 24 jam.</p>
 
@@ -65,5 +67,7 @@ export default {
 <p>Beberapa orang yang berbeda melaporkan Anda dalam waktu singkat. Penangguhan berakhir dengan sendirinya pada waktu yang ditampilkan di aplikasi. Jika menurut Anda ini sebuah kekeliruan, tulis kepada kami.</p>
 
 <h2>Apa yang Anda simpan tentang saya?</h2>
-<p>Tanpa akun, tanpa nama, tanpa riwayat. Rinciannya ada di halaman <a href="${legalHref}">aturan dan privasi</a>.</p>`,
+<p>Tanpa akun, tanpa nama, tanpa riwayat. Rinciannya ada di halaman <a href="${legalHref}">aturan dan privasi</a>.</p>
+
+${letters}`,
 };

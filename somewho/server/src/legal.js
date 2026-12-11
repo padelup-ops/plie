@@ -13,6 +13,7 @@ import ja from './pages/ja.js';
 import ko from './pages/ko.js';
 import id from './pages/id.js';
 import tr from './pages/tr.js';
+import LETTERS from './pages/letters.js';
 
 /**
  * The rules, privacy and help pages, in the languages of the app (app/src/locales).
@@ -79,25 +80,36 @@ ${body}
 
 const contactLink = (email, fallback) => (email ? `<a href="mailto:${esc(email)}">${esc(email)}</a>` : esc(fallback));
 
+/** How long letters, and the reports about them, are kept when the caller does not say. */
+const LETTER_DAYS = { days: 90, reportDays: 90 };
+
 /** Rules of use and privacy notice, linked from the app and from its App Store page. */
-export function legalPage(contactEmail, lang = 'en', retentionDays = 90) {
+export function legalPage(contactEmail, lang = 'en', retentionDays = 90, letters = LETTER_DAYS) {
   const text = PAGES[lang] ?? PAGES.en;
   return page({
     lang,
     title: text.legalTitle,
     path: '/legal',
-    body: text.legal({ contact: contactLink(contactEmail, text.contactFallback), days: retentionDays }),
+    body: text.legal({
+      contact: contactLink(contactEmail, text.contactFallback),
+      days: retentionDays,
+      letters: (LETTERS[lang] ?? LETTERS.en).legal(letters),
+    }),
   });
 }
 
 /** Help and contact page: the support address Apple asks every app to publish. */
-export function supportPage(contactEmail, lang = 'en') {
+export function supportPage(contactEmail, lang = 'en', letters = LETTER_DAYS) {
   const text = PAGES[lang] ?? PAGES.en;
   return page({
     lang,
     title: text.supportTitle,
     path: '/support',
-    body: text.support({ contact: contactLink(contactEmail, text.contactFallback), legalHref: `/legal?lang=${lang}` }),
+    body: text.support({
+      contact: contactLink(contactEmail, text.contactFallback),
+      legalHref: `/legal?lang=${lang}`,
+      letters: (LETTERS[lang] ?? LETTERS.en).support(letters),
+    }),
   });
 }
 
@@ -160,6 +172,64 @@ export function moderationPage(reports, { retentionDays, banThreshold, windowHou
 <nav><b>Somewho</b><span>Signalements</span></nav>
 <h1>Signalements</h1>
 <p class="updated">${reports.length} signalement(s) en mémoire, du plus récent au plus ancien. Chacun est effacé au bout de ${retentionDays} jours. ${banThreshold} signalements par des personnes différentes en ${windowHours} heures suspendent la personne automatiquement pendant ${banHours} heures.</p>
+${cards || '<p>Aucun signalement pour le moment.</p>'}
+</main>
+</body>
+</html>`;
+}
+
+const LETTER_REASONS = {
+  harassment: 'Harcèlement ou propos haineux',
+  sexual: 'Contenu sexuel',
+  spam: 'Spam, arnaque ou coordonnées',
+  minor: 'Mineur ou mise en danger',
+  distress: 'Personne en détresse',
+  other: 'Autre',
+};
+
+/**
+ * The moderator's page for letters: the reports still on file, newest first, each with what was written.
+ * Only served with the moderation key (see index.js).
+ */
+export function lettersModerationPage(reports, { retentionDays, banThreshold, windowDays, banDays }) {
+  const date = (ms) => `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  const cards = reports
+    .map((r) => {
+      const reply = r.kind === 'reply';
+      return `<article>
+<header><b>${esc(LETTER_REASONS[r.reason] ?? r.reason)}</b><time>${esc(date(r.at))}</time></header>
+<p>${reply ? 'Réponse signalée par l’auteur de la lettre' : 'Lettre signalée par la personne qui l’a reçue'} · personne signalée : <code>${esc(String(r.reported).slice(0, 12))}</code> · pays ${esc(r.reported_country ?? 'inconnu')} · ${esc(r.strikes)} signalement(s) sur ${banThreshold}${r.banned ? ' · <strong>suspendue automatiquement</strong>' : ''}</p>
+<ol>
+<li class="${reply ? 'other' : 'reported'}"><span>La lettre</span>${esc(r.letter)}</li>
+${r.reply ? `<li class="reported"><span>La réponse</span>${esc(r.reply)}</li>` : ''}
+</ol>
+</article>`;
+    })
+    .join('\n');
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<title>Somewho — lettres signalées</title>
+<style>${STYLE}
+  article { margin-top: 22px; padding: 14px 16px; border: 1.5px solid #e8dcc4; border-radius: 12px; background: #fffdf7; }
+  article header { display: flex; justify-content: space-between; gap: 12px; }
+  time { font-size: 0.85rem; color: #a3927f; }
+  article p { margin: 6px 0 10px; font-size: 0.9rem; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  ol li { margin: 0; padding: 6px 0; border-top: 1px solid #f1e8d5; color: #3b2b21; overflow-wrap: anywhere; white-space: pre-wrap; }
+  ol li span { display: block; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: #a3927f; }
+  ol li.reported span { color: #9f2d20; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+<nav><b>Somewho</b><span>Lettres signalées</span></nav>
+<h1>Lettres signalées</h1>
+<p class="updated">${reports.length} signalement(s) en mémoire, du plus récent au plus ancien. Chacun est effacé au bout de ${retentionDays} jours. ${banThreshold} signalements par des personnes différentes en ${windowDays} jours suspendent la personne automatiquement pendant ${banDays} jours.</p>
 ${cards || '<p>Aucun signalement pour le moment.</p>'}
 </main>
 </body>

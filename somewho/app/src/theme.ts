@@ -8,6 +8,9 @@ export const colors = {
   muted: '#7b6a5b',
   line: '#e8dcc4',
   yellow: '#f6c445',
+  /** The two colours of an airmail envelope's border. */
+  airRed: '#e2604c',
+  airBlue: '#4f7ec4',
   placeholder: '#b7a68e',
   danger: '#9f2d20',
 };
