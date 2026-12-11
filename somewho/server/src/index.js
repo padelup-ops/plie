@@ -174,6 +174,11 @@ function attach(client, conn) {
 }
 
 /** Everything a freshly opened app needs to show the chat it is still part of. */
+/** True when one of these two people of a room blocked the other: neither sees what the other writes. */
+function hidden(room, a, b) {
+  return room.blocks.has(`${a}>${b}`) || room.blocks.has(`${b}>${a}`);
+}
+
 function snapshot(client) {
   const room = client.room;
   const queue = queueOf(client);
@@ -194,9 +199,10 @@ function snapshot(client) {
             left: !room.members.includes(e.client),
             away: room.members.includes(e.client) && e.client.awayAnnounced,
             push: notified(e.client),
+            blocked: room.blocks.has(`${client.idx}>${e.idx}`),
           }))
       : [],
-    log: room ? room.log : [],
+    log: room ? room.log.filter((e) => e.from === client.idx || !hidden(room, client.idx, e.from)) : [],
     queue: client.state === 'waiting' && client.size > 2 ? { have: queue.length, need: client.size } : null,
   };
 }
@@ -258,6 +264,8 @@ function openRoom(group) {
     roster: group.map((client, i) => ({ idx: i + 1, client, device: client.device, ip: client.ip, country: client.country })),
     log: [],
     reports: new Set(),
+    // Who blocked whom in this room ("2>3"): the two no longer see each other's messages.
+    blocks: new Set(),
   };
   for (const entry of room.roster) {
     const { client } = entry;
@@ -463,14 +471,16 @@ function onMsg(client, msg) {
 
   room.log.push({ from: client.idx, m: text });
   if (room.log.length > TRANSCRIPT_SIZE) room.log.shift();
-  for (const other of room.members) if (other !== client) send(other, { t: 'msg', m: text, from: client.idx });
+  for (const other of room.members) {
+    if (other !== client && !hidden(room, client.idx, other.idx)) send(other, { t: 'msg', m: text, from: client.idx });
+  }
 }
 
 function onTyping(client, msg) {
   const room = client.room;
   if (!room || !client.typingBucket.take()) return;
   const payload = { t: 'typing', on: msg.on === true, from: client.idx };
-  for (const other of room.members) if (other !== client) send(other, payload);
+  for (const other of room.members) if (other !== client && !hidden(room, client.idx, other.idx)) send(other, payload);
 }
 
 function onReport(client, msg) {
@@ -510,6 +520,24 @@ function onReport(client, msg) {
     }
     drop(reported);
   }
+}
+
+/**
+ * Block someone without reporting them: the two are never matched again, and nothing goes to moderation.
+ * In a pair the chat ends for the person who blocks. In a group they stay, and the two stop seeing
+ * each other's messages: the app takes the blocked person's messages off the screen.
+ */
+function onBlock(client, msg) {
+  const room = client.room ?? client.lastRoom;
+  if (!room) return;
+  const others = room.roster.filter((e) => e.client !== client);
+  const target = others.length === 1 ? others[0] : others.find((e) => e.idx === msg.target);
+  if (!target || room.blocks.has(`${client.idx}>${target.idx}`)) return;
+  room.blocks.add(`${client.idx}>${target.idx}`);
+  moderation.block(client.device, target.device, true);
+  if (client.room === room && room.size > 2) return send(client, { t: 'blocked', target: target.idx });
+  leaveRoom(client);
+  send(client, { t: 'blocked' });
 }
 
 /** The app is going to the background: keep the place and switch to notifications. */
@@ -575,6 +603,7 @@ const handlers = {
   msg: onMsg,
   typing: onTyping,
   report: onReport,
+  block: onBlock,
   bg: onBackground,
   push: onPushToken,
 };
@@ -606,6 +635,12 @@ const server = http.createServer((req, res) => {
         letters: letters ? letters.post.stats() : null,
       }),
     );
+  }
+  if (url.pathname === '/about') {
+    // The address people write to, shown inside the app (contact sheet).
+    res.setHeader('content-type', 'application/json');
+    res.setHeader('cache-control', 'max-age=300');
+    return res.end(JSON.stringify({ contact: config.contactEmail || null }));
   }
   if (url.pathname.startsWith('/v1/')) {
     if (letters) return letters.handle(req, res, url);

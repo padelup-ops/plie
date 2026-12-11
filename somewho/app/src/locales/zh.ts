@@ -22,12 +22,12 @@ export const zh: Strings = {
   rulesTitle: '开始之前',
   rules: [
     `${APP_NAME} 仅限 18 岁及以上人士使用。`,
-    '禁止骚扰、仇恨言论、未经请求的色情内容、垃圾信息和诈骗。',
+    '对不良内容和滥用者零容忍：禁止骚扰、仇恨言论、未经请求的色情内容、垃圾信息和诈骗。',
     '不要透露个人信息：全名、地址、银行信息。',
-    '你可以随时举报对方。多次被举报将被封禁。',
+    '你可以随时举报或屏蔽任何人。举报会在 24 小时内处理：相关内容将被删除，发布者将被封禁。',
     '消息不会被保存；只有被举报的聊天内容会保留，用于审核。',
   ],
-  accept: '我已年满 18 岁并接受这些规则',
+  accept: '我已年满 18 岁，并接受使用条款和这些规则',
   continue: '继续',
   close: '关闭',
   readMore: '查看详情',
@@ -131,6 +131,15 @@ export const zh: Strings = {
   },
   reportConfirm: '举报并离开',
   cancel: '取消',
+  reportOrBlock: '举报或屏蔽',
+  block: '屏蔽',
+  blockText:
+    '仅屏蔽：你不会再与此人匹配，对方的消息会从你的屏幕上消失。不会向审核人员提交任何内容。',
+  sysBlocked: '已屏蔽。你们不会再被匹配。',
+  sysMemberBlocked: (name) => `已屏蔽${name}，其消息已隐藏。`,
+  contactText:
+    '遇到问题、有人滥用，或有疑问？请写信给我们。滥用举报会在 24 小时内得到回复。',
+  contactWrite: '发送邮件',
 
   letters: {
     tagline: '给陌生人写封信。',
@@ -195,6 +204,8 @@ export const zh: Strings = {
     reportConfirm: '举报',
     reportedToast: '举报已提交，谢谢。',
     reportedLetterToast: '举报已提交。另一封信正在路上。',
+    block: '屏蔽此人',
+    blockedToast: '已屏蔽。你们不会再互通信件。',
     removedToast: '已从你的信箱移除。',
 
     errors: {

@@ -22,12 +22,12 @@ export const de: Strings = {
   rulesTitle: 'Bevor es losgeht',
   rules: [
     `${APP_NAME} ist für Personen ab 18 Jahren.`,
-    'Keine Belästigung, keine Hassrede, keine unerwünschten sexuellen Inhalte, kein Spam, kein Betrug.',
+    'Null Toleranz für anstößige Inhalte und übergriffige Personen: keine Belästigung, keine Hassrede, keine unerwünschten sexuellen Inhalte, kein Spam, kein Betrug.',
     'Gib keine persönlichen Daten weiter: vollständiger Name, Adresse, Bankdaten.',
-    'Du kannst dein Gegenüber jederzeit melden. Mehrere Meldungen führen zu einer Sperre.',
+    'Du kannst jederzeit jemanden melden oder blockieren. Meldungen werden innerhalb von 24 Stunden geprüft: Der Inhalt wird entfernt und sein Verfasser gesperrt.',
     'Nachrichten werden nicht gespeichert, außer die eines gemeldeten Chats, für die Moderation.',
   ],
-  accept: 'Ich bin 18 oder älter und akzeptiere diese Regeln',
+  accept: 'Ich bin 18 oder älter und akzeptiere die Nutzungsbedingungen und diese Regeln',
   continue: 'Weiter',
   close: 'Schließen',
   readMore: 'Details lesen',
@@ -132,6 +132,15 @@ export const de: Strings = {
   },
   reportConfirm: 'Melden und verlassen',
   cancel: 'Abbrechen',
+  reportOrBlock: 'Melden oder blockieren',
+  block: 'Blockieren',
+  blockText:
+    'Nur blockieren: Du wirst nie wieder mit dieser Person verbunden und ihre Nachrichten verschwinden von deinem Bildschirm. An die Moderation wird nichts gesendet.',
+  sysBlocked: 'Blockiert. Ihr werdet nicht mehr verbunden.',
+  sysMemberBlocked: (name) => `${name} ist blockiert. Die Nachrichten sind ausgeblendet.`,
+  contactText:
+    'Ein Problem, eine übergriffige Person, eine Frage? Schreib uns. Meldungen von Missbrauch beantworten wir innerhalb von 24 Stunden.',
+  contactWrite: 'E-Mail schreiben',
 
   letters: {
     tagline: 'Schreib jemand Unbekanntem.',
@@ -196,6 +205,8 @@ export const de: Strings = {
     reportConfirm: 'Melden',
     reportedToast: 'Meldung gesendet. Danke.',
     reportedLetterToast: 'Meldung gesendet. Ein anderer Brief ist unterwegs.',
+    block: 'Diese Person blockieren',
+    blockedToast: 'Blockiert. Ihr tauscht nie wieder Briefe aus.',
     removedToast: 'Aus deinem Briefkasten entfernt.',
 
     errors: {

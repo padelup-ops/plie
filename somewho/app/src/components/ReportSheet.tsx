@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t, type ReportReason } from '../i18n';
 import { colors, MAX_WIDTH } from '../theme';
@@ -14,11 +14,16 @@ type Props = {
   targets: { i: number; label: string }[];
   onCancel: () => void;
   onSubmit: (reason: ReportReason, target: number) => void;
+  /** Block without reporting: nothing goes to moderation. */
+  onBlock: (target: number) => void;
+  /** Open the sheet that says who to write to. */
+  onContact: () => void;
 };
 
-/** Bottom sheet asking why the person is being reported. */
-export function ReportSheet({ visible, targets, onCancel, onSubmit }: Props) {
+/** Bottom sheet to block someone, or to report them and say why. */
+export function ReportSheet({ visible, targets, onCancel, onSubmit, onBlock, onContact }: Props) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
 
@@ -38,11 +43,15 @@ export function ReportSheet({ visible, targets, onCancel, onSubmit }: Props) {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={close} accessibilityLabel={t.cancel} />
       <View style={styles.anchor} pointerEvents="box-none">
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 6 }]}>
+        <ScrollView
+          style={[styles.sheet, { maxHeight: height - insets.top - 24 }]}
+          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 6 }}
+          bounces={false}
+          showsVerticalScrollIndicator={false}
+        >
           <Txt bold style={styles.title}>
-            {group ? t.reportTitleGroup : t.reportTitle}
+            {t.reportOrBlock}
           </Txt>
-          <Txt style={styles.text}>{t.reportText}</Txt>
 
           {group && (
             <View style={styles.who}>
@@ -71,6 +80,30 @@ export function ReportSheet({ visible, targets, onCancel, onSubmit }: Props) {
             </View>
           )}
 
+          <View style={styles.blockCard}>
+            <Txt style={styles.blockText}>{t.blockText}</Txt>
+            <Pressable
+              disabled={target === null}
+              onPress={() => {
+                if (target === null) return;
+                reset();
+                onBlock(target);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: target === null }}
+              testID="block-submit"
+              style={({ pressed }) => [styles.blockBtn, target === null && styles.blockBtnOff, pressed && styles.blockBtnPressed]}
+            >
+              <Txt bold style={styles.blockBtnText}>
+                {t.block}
+              </Txt>
+            </Pressable>
+          </View>
+
+          <Txt bold style={styles.section}>
+            {group ? t.reportTitleGroup : t.reportTitle}
+          </Txt>
+          <Txt style={styles.text}>{t.reportText}</Txt>
           <View style={styles.list} accessibilityRole="radiogroup">
             {REASONS.map((key, i) => {
               const selected = reason === key;
@@ -110,7 +143,20 @@ export function ReportSheet({ visible, targets, onCancel, onSubmit }: Props) {
               }}
             />
           </View>
-        </View>
+          <Pressable
+            onPress={() => {
+              reset();
+              onContact();
+            }}
+            hitSlop={8}
+            style={styles.contact}
+            testID="report-contact"
+          >
+            <Txt bold style={styles.contactText}>
+              {t.letters.menuHelp}
+            </Txt>
+          </Pressable>
+        </ScrollView>
       </View>
     </Modal>
   );
@@ -170,4 +216,30 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 18, marginTop: 18 },
   cancel: { paddingVertical: 8 },
   cancelText: { fontSize: 13.5, color: colors.muted },
+  section: { marginTop: 18, fontSize: 15, letterSpacing: -0.2 },
+  blockCard: {
+    marginTop: 14,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: 12,
+    backgroundColor: colors.card,
+    padding: 14,
+    gap: 12,
+  },
+  blockText: { fontSize: 13, lineHeight: 19, color: colors.muted },
+  blockBtn: {
+    alignSelf: 'flex-start',
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    backgroundColor: colors.bg,
+  },
+  blockBtnOff: { opacity: 0.4 },
+  blockBtnPressed: { backgroundColor: colors.line },
+  blockBtnText: { fontSize: 14 },
+  contact: { alignSelf: 'center', marginTop: 16 },
+  contactText: { fontSize: 12.5, color: colors.muted, textDecorationLine: 'underline' },
 });

@@ -147,6 +147,17 @@ export function ReceivedLetter({ letter, mailbox, onBack, onNews }: Common & { l
                 onBack();
               }}
             />
+            {!letter.team && (
+              <ConfirmLink
+                label={t.letters.block}
+                testID="block"
+                onConfirm={async () => {
+                  const result = await mailbox.block(letter.id);
+                  if (result.ok) onNews(t.letters.blockedToast);
+                  onBack();
+                }}
+              />
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -230,6 +241,17 @@ export function SentLetter({ letter, mailbox, onBack, onNews }: Common & { lette
               onBack();
             }}
           />
+          {letter.reply && (
+            <ConfirmLink
+              label={t.letters.block}
+              testID="block"
+              onConfirm={async () => {
+                const result = await mailbox.block(letter.id);
+                if (result.ok) onNews(t.letters.blockedToast);
+                onBack();
+              }}
+            />
+          )}
         </View>
       </ScrollView>
       <LetterReportSheet visible={reporting} kind="reply" onCancel={() => setReporting(false)} onSubmit={report} />

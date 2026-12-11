@@ -22,12 +22,12 @@ export const tr: Strings = {
   rulesTitle: 'Başlamadan önce',
   rules: [
     `${APP_NAME} yalnızca 18 yaş ve üzeri içindir.`,
-    'Taciz, nefret söylemi, istenmeyen cinsel içerik, spam ve dolandırıcılık yasaktır.',
+    'Sakıncalı içeriğe ve kötü niyetli kullanıcılara sıfır tolerans: taciz, nefret söylemi, istenmeyen cinsel içerik, spam ve dolandırıcılık yasaktır.',
     'Kişisel bilgilerini paylaşma: tam ad, adres, banka bilgileri.',
-    'Karşındaki kişiyi istediğin zaman şikâyet edebilirsin. Birden fazla şikâyet engellenmeye yol açar.',
+    'İstediğin zaman herhangi birini şikâyet edebilir veya engelleyebilirsin. Şikâyetler 24 saat içinde incelenir: içerik kaldırılır ve yazan kişi uzaklaştırılır.',
     'Mesajlar kaydedilmez; yalnızca şikâyet edilen sohbetin mesajları moderasyon için saklanır.',
   ],
-  accept: '18 yaşında veya daha büyüğüm ve bu kuralları kabul ediyorum',
+  accept: '18 yaşında veya daha büyüğüm; kullanım koşullarını ve bu kuralları kabul ediyorum',
   continue: 'Devam',
   close: 'Kapat',
   readMore: 'Ayrıntıları oku',
@@ -132,6 +132,15 @@ export const tr: Strings = {
   },
   reportConfirm: 'Şikâyet et ve ayrıl',
   cancel: 'İptal',
+  reportOrBlock: 'Şikâyet et veya engelle',
+  block: 'Engelle',
+  blockText:
+    'Yalnızca engelle: bu kişiyle bir daha asla eşleştirilmezsin ve mesajları ekranından kaybolur. Moderasyona hiçbir şey iletilmez.',
+  sysBlocked: 'Engellendi. Bir daha eşleştirilmeyeceksiniz.',
+  sysMemberBlocked: (name) => `${name} engellendi. Mesajları gizlendi.`,
+  contactText:
+    'Bir sorun, kötü niyetli biri ya da bir soru mu var? Bize yaz. Kötüye kullanım bildirimleri 24 saat içinde yanıtlanır.',
+  contactWrite: 'E-posta yaz',
 
   letters: {
     tagline: 'Bir yabancıya yaz.',
@@ -196,6 +205,8 @@ export const tr: Strings = {
     reportConfirm: 'Şikâyet et',
     reportedToast: 'Şikâyet gönderildi. Teşekkürler.',
     reportedLetterToast: 'Şikâyet gönderildi. Başka bir mektup yolda.',
+    block: 'Bu kişiyi engelle',
+    blockedToast: 'Engellendi. Bir daha asla mektuplaşmayacaksınız.',
     removedToast: 'Posta kutundan kaldırıldı.',
 
     errors: {

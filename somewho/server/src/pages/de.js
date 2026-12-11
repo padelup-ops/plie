@@ -17,6 +17,7 @@ export default {
   <li>Jeder Inhalt, der Minderjährige sexualisiert, führt zu einer Sperre und kann den Behörden gemeldet werden.</li>
   <li>Teile keine persönlichen Informationen (vollständiger Name, Adresse, Bankdaten, Passwörter), weder deine eigenen noch die anderer.</li>
   <li>Du kannst jede Person, mit der du dich unterhältst, jederzeit aus dem Chat heraus melden. Du verlässt den Chat und wirst nicht wieder mit dieser Person zusammengebracht. Meldungen werden innerhalb von 24 Stunden geprüft; mehrere Meldungen führen zu einer vorübergehenden Sperre, schwere Verstöße zum Ausschluss vom Dienst.</li>
+  <li><strong>Blockieren</strong>. Nur blockieren: Du wirst nie wieder mit dieser Person verbunden und ihre Nachrichten verschwinden von deinem Bildschirm. An die Moderation wird nichts gesendet.</li>
   <li>Mit der Nutzung von Somewho akzeptierst du diese Regeln. Wir können den Zugang jeder Person aussetzen, die gegen sie verstößt.</li>
 </ul>
 

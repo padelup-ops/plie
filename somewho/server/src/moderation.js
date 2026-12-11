@@ -64,6 +64,9 @@ export class Bucket {
   }
 }
 
+/** How long a block asked for by a person lasts: a century, in other words for good. */
+export const FOR_GOOD_MS = 100 * 365 * 24 * 3600 * 1000;
+
 /**
  * Reports, bans and blocks. The report log is appended to `<dataDir>/reports.jsonl`
  * so a moderator can review it; blocks and bans are kept in `<dataDir>/state.json`
@@ -119,8 +122,13 @@ export function createModeration(config, log = console) {
     return true;
   }
 
-  function block(a, b) {
-    blocks.set(pairKey(a, b), Date.now() + config.blockMs);
+  /**
+   * Keeps two devices apart. After a report it lasts `blockMs`. A block someone asked for themselves
+   * (`forGood`) does not expire, and is written to disk at once (a report saves the state itself).
+   */
+  function block(a, b, forGood = false) {
+    blocks.set(pairKey(a, b), Date.now() + (forGood ? FOR_GOOD_MS : config.blockMs));
+    if (forGood) saveState();
   }
 
   function persist(entry) {

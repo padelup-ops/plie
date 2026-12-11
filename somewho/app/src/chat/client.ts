@@ -10,7 +10,7 @@ export type NoticeCode = 'rate' | 'link' | 'filtered' | 'plus';
  * and wait for the other, 'invited' the other asked and waits for us, 'gone' the other is no longer there.
  */
 export type Again = 'offer' | 'asked' | 'invited' | 'gone';
-export type SystemCode = 'left' | 'alone' | 'reported' | 'lost' | 'expired';
+export type SystemCode = 'left' | 'alone' | 'reported' | 'blocked' | 'blockedMember' | 'lost' | 'expired';
 export type GroupSize = 2 | 3 | 4;
 
 /** Someone else in the room. `i` is their number in the room, stable for the whole chat. */
@@ -22,6 +22,8 @@ export type Member = {
   away: boolean;
   /** While away, they are told about each message by notification. */
   notified: boolean;
+  /** We blocked them in this room: their messages are off our screen and none will come. */
+  blocked: boolean;
 };
 
 export type Message =
@@ -94,6 +96,7 @@ function parseMembers(list: unknown): Member[] {
       left: m.left === true,
       away: m.away === true,
       notified: m.push === true,
+      blocked: m.blocked === true,
     }));
 }
 
@@ -438,6 +441,22 @@ export class ChatClient {
         this.push({ kind: 'system', code: 'reported' });
         this.set({ phase: 'ended', canReport: false });
         break;
+      case 'blocked':
+        if (typeof msg.target === 'number') {
+          // In a group we stay: everything that person wrote leaves the screen at once.
+          this.setPeerTyping(msg.target, false);
+          this.set({
+            messages: this.state.messages.filter((m) => !((m.kind === 'them' || m.kind === 'system') && m.from === msg.target)),
+            members: this.state.members.map((m) => (m.i === msg.target ? { ...m, blocked: true } : m)),
+          });
+          this.push({ kind: 'system', code: 'blockedMember', from: msg.target });
+        } else {
+          this.stopTyping(false);
+          this.clearPeerTyping();
+          this.push({ kind: 'system', code: 'blocked' });
+          this.set({ phase: 'ended', canReport: false, again: null });
+        }
+        break;
       case 'notice':
         if (msg.code === 'rate' || msg.code === 'link' || msg.code === 'filtered' || msg.code === 'plus') {
           const patch: Partial<ChatState> = { notice: { code: msg.code, n: ++this.noticeCount } };
@@ -523,6 +542,12 @@ export class ChatClient {
     if (!this.state.canReport || !this.isOpen()) return;
     this.set({ canReport: false });
     this.sendJson({ t: 'report', reason, target });
+  }
+
+  /** Block someone from the current (or just-ended) room without reporting them; `target` is their room number. */
+  block(target: number) {
+    if (!this.state.canReport || !this.isOpen()) return;
+    this.sendJson({ t: 'block', target });
   }
 
   // ------------------------------------------------------------ helpers

@@ -17,6 +17,7 @@ export default {
   <li>Qualquer conteúdo que sexualize menores leva a um banimento e pode ser denunciado às autoridades.</li>
   <li>Não compartilhe informações pessoais (nome completo, endereço, dados bancários, senhas), suas ou de outras pessoas.</li>
   <li>Você pode denunciar qualquer pessoa com quem esteja conversando, a qualquer momento, pela conversa. Você sai da conversa e não é mais colocado em contato com essa pessoa. As denúncias são analisadas em até 24 horas; várias denúncias levam a um banimento temporário, e as violações graves, à exclusão do serviço.</li>
+  <li><strong>Bloquear</strong>. Só bloquear: você nunca mais será conectado a essa pessoa e as mensagens dela somem da sua tela. Nada é enviado à moderação.</li>
   <li>Ao usar o Somewho, você aceita estas regras. Podemos suspender o acesso de qualquer pessoa que as descumpra.</li>
 </ul>
 

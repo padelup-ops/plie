@@ -22,12 +22,12 @@ export const es: Strings = {
   rulesTitle: 'Antes de empezar',
   rules: [
     `${APP_NAME} es para mayores de 18 años.`,
-    'Nada de acoso, discurso de odio, contenido sexual no solicitado, spam ni estafas.',
+    'Tolerancia cero con el contenido ofensivo y las personas abusivas: nada de acoso, discurso de odio, contenido sexual no solicitado, spam ni estafas.',
     'No compartas datos personales: nombre completo, dirección, datos bancarios.',
-    'Puedes denunciar a la otra persona en cualquier momento. Varias denuncias conllevan un bloqueo.',
+    'Puedes denunciar o bloquear a cualquiera en todo momento. Las denuncias se revisan en 24 horas: el contenido se retira y su autor queda expulsado.',
     'Los mensajes no se guardan, salvo los de un chat denunciado, para la moderación.',
   ],
-  accept: 'Tengo 18 años o más y acepto estas normas',
+  accept: 'Tengo 18 años o más y acepto los términos de uso y estas normas',
   continue: 'Continuar',
   close: 'Cerrar',
   readMore: 'Leer el detalle',
@@ -132,6 +132,15 @@ export const es: Strings = {
   },
   reportConfirm: 'Denunciar y salir',
   cancel: 'Cancelar',
+  reportOrBlock: 'Denunciar o bloquear',
+  block: 'Bloquear',
+  blockText:
+    'Solo bloquear: no volverás a coincidir con esta persona y sus mensajes desaparecen de tu pantalla. No se envía nada a moderación.',
+  sysBlocked: 'Persona bloqueada. No volverán a coincidir.',
+  sysMemberBlocked: (name) => `${name} está bloqueado. Sus mensajes están ocultos.`,
+  contactText:
+    '¿Un problema, una persona abusiva, una pregunta? Escríbenos. Las denuncias de abuso se responden en 24 horas.',
+  contactWrite: 'Escribir un correo',
 
   letters: {
     tagline: 'Escribe a un desconocido.',
@@ -196,6 +205,8 @@ export const es: Strings = {
     reportConfirm: 'Denunciar',
     reportedToast: 'Denuncia enviada. Gracias.',
     reportedLetterToast: 'Denuncia enviada. Otra carta está en camino.',
+    block: 'Bloquear a esta persona',
+    blockedToast: 'Persona bloqueada. No volverán a intercambiar cartas.',
     removedToast: 'Quitada de tu buzón.',
 
     errors: {

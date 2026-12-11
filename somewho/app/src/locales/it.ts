@@ -22,12 +22,12 @@ export const it: Strings = {
   rulesTitle: 'Prima di iniziare',
   rules: [
     `${APP_NAME} è riservato ai maggiori di 18 anni.`,
-    'Niente molestie, discorsi d’odio, contenuti sessuali non richiesti, spam o truffe.',
+    'Tolleranza zero per i contenuti offensivi e le persone moleste: niente molestie, discorsi d’odio, contenuti sessuali non richiesti, spam o truffe.',
     'Non condividere dati personali: nome completo, indirizzo, dati bancari.',
-    'Puoi segnalare l’altra persona in qualsiasi momento. Più segnalazioni portano a un blocco.',
+    'Puoi segnalare o bloccare chiunque in qualsiasi momento. Le segnalazioni vengono esaminate entro 24 ore: il contenuto viene rimosso e il suo autore escluso.',
     'I messaggi non vengono salvati, tranne quelli di una chat segnalata, per la moderazione.',
   ],
-  accept: 'Ho 18 anni o più e accetto queste regole',
+  accept: 'Ho 18 anni o più e accetto i termini di utilizzo e queste regole',
   continue: 'Continua',
   close: 'Chiudi',
   readMore: 'Leggi i dettagli',
@@ -132,6 +132,15 @@ export const it: Strings = {
   },
   reportConfirm: 'Segnala ed esci',
   cancel: 'Annulla',
+  reportOrBlock: 'Segnala o blocca',
+  block: 'Blocca',
+  blockText:
+    'Solo bloccare: non verrai mai più messo in contatto con questa persona e i suoi messaggi spariscono dal tuo schermo. Nulla viene inviato alla moderazione.',
+  sysBlocked: 'Persona bloccata. Non verrete più messi in contatto.',
+  sysMemberBlocked: (name) => `${name} è bloccato. I suoi messaggi sono nascosti.`,
+  contactText:
+    'Un problema, una persona molesta, una domanda? Scrivici. Alle segnalazioni di abusi rispondiamo entro 24 ore.',
+  contactWrite: 'Scrivi un’e-mail',
 
   letters: {
     tagline: 'Scrivi a uno sconosciuto.',
@@ -196,6 +205,8 @@ export const it: Strings = {
     reportConfirm: 'Segnala',
     reportedToast: 'Segnalazione inviata. Grazie.',
     reportedLetterToast: 'Segnalazione inviata. Un’altra lettera è in viaggio.',
+    block: 'Blocca questa persona',
+    blockedToast: 'Persona bloccata. Non vi scambierete più lettere.',
     removedToast: 'Tolta dalla tua cassetta delle lettere.',
 
     errors: {

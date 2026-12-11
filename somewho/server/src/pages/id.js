@@ -17,6 +17,7 @@ export default {
   <li>Konten apa pun yang menyeksualisasi anak di bawah umur berujung pada larangan penggunaan dan dapat dilaporkan kepada pihak berwenang.</li>
   <li>Jangan bagikan informasi pribadi (nama lengkap, alamat, data perbankan, kata sandi), baik milik Anda maupun milik orang lain.</li>
   <li>Anda dapat melaporkan siapa pun yang sedang berbicara dengan Anda, kapan saja, dari obrolan. Anda keluar dari obrolan tersebut dan tidak dipasangkan lagi dengan orang itu. Laporan ditinjau dalam waktu 24 jam; beberapa laporan berujung pada larangan penggunaan sementara, dan pelanggaran berat pada pengeluaran dari layanan.</li>
+  <li><strong>Blokir</strong>. Blokir saja: Anda tidak akan pernah dipertemukan lagi dengan orang ini dan pesannya hilang dari layar Anda. Tidak ada yang dikirim ke moderasi.</li>
   <li>Dengan menggunakan Somewho, Anda menerima aturan ini. Kami dapat menangguhkan akses siapa pun yang melanggarnya.</li>
 </ul>
 

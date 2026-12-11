@@ -22,12 +22,12 @@ export const pt: Strings = {
   rulesTitle: 'Antes de começar',
   rules: [
     `${APP_NAME} é para maiores de 18 anos.`,
-    'Nada de assédio, discurso de ódio, conteúdo sexual não solicitado, spam ou golpes.',
+    'Tolerância zero com conteúdo ofensivo e pessoas abusivas: nada de assédio, discurso de ódio, conteúdo sexual não solicitado, spam ou golpes.',
     'Não compartilhe dados pessoais: nome completo, endereço, dados bancários.',
-    'Você pode denunciar a outra pessoa a qualquer momento. Várias denúncias levam a um banimento.',
+    'Você pode denunciar ou bloquear qualquer pessoa a qualquer momento. As denúncias são analisadas em até 24 horas: o conteúdo é removido e o autor é banido.',
     'As mensagens não são guardadas, exceto as de uma conversa denunciada, para a moderação.',
   ],
-  accept: 'Tenho 18 anos ou mais e aceito estas regras',
+  accept: 'Tenho 18 anos ou mais e aceito os termos de uso e estas regras',
   continue: 'Continuar',
   close: 'Fechar',
   readMore: 'Ler os detalhes',
@@ -132,6 +132,15 @@ export const pt: Strings = {
   },
   reportConfirm: 'Denunciar e sair',
   cancel: 'Cancelar',
+  reportOrBlock: 'Denunciar ou bloquear',
+  block: 'Bloquear',
+  blockText:
+    'Só bloquear: você nunca mais será conectado a essa pessoa e as mensagens dela somem da sua tela. Nada é enviado à moderação.',
+  sysBlocked: 'Pessoa bloqueada. Vocês não serão mais conectados.',
+  sysMemberBlocked: (name) => `${name} foi bloqueado. As mensagens dele estão ocultas.`,
+  contactText:
+    'Um problema, uma pessoa abusiva, uma dúvida? Escreva para nós. Denúncias de abuso são respondidas em até 24 horas.',
+  contactWrite: 'Escrever um e-mail',
 
   letters: {
     tagline: 'Escreva para um desconhecido.',
@@ -196,6 +205,8 @@ export const pt: Strings = {
     reportConfirm: 'Denunciar',
     reportedToast: 'Denúncia enviada. Obrigado.',
     reportedLetterToast: 'Denúncia enviada. Outra carta está a caminho.',
+    block: 'Bloquear esta pessoa',
+    blockedToast: 'Pessoa bloqueada. Vocês nunca mais trocarão cartas.',
     removedToast: 'Removida da sua caixa de correio.',
 
     errors: {

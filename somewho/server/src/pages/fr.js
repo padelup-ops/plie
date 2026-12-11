@@ -17,6 +17,7 @@ export default {
   <li>Tout contenu sexualisant des mineurs entraîne un bannissement et peut être signalé aux autorités.</li>
   <li>Ne partagez pas d’informations personnelles (nom complet, adresse, coordonnées bancaires, mots de passe), les vôtres comme celles des autres.</li>
   <li>Vous pouvez signaler toute personne avec qui vous discutez, à tout moment, depuis la discussion. Vous quittez la discussion et n’êtes plus mis en relation avec elle. Les signalements sont examinés sous 24 heures ; plusieurs signalements entraînent un bannissement temporaire, et les manquements graves l’exclusion du service.</li>
+  <li><strong>Bloquer</strong>. Bloquer seulement : vous ne serez plus jamais mis en relation avec cette personne et ses messages disparaissent de votre écran. Rien n’est transmis à la modération.</li>
   <li>En utilisant Somewho, vous acceptez ces règles. Nous pouvons suspendre l’accès de toute personne qui les enfreint.</li>
 </ul>
 

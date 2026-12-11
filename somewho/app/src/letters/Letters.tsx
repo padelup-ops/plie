@@ -3,9 +3,10 @@ import { Animated, Easing, Linking, Platform, Pressable, ScrollView, StyleSheet,
 import { Paper } from '../components/Paper';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
+import { ContactSheet } from '../components/ContactSheet';
 import { Sheet, SheetActions } from '../components/Sheet';
 import { Txt } from '../components/Txt';
-import { HTTP_URL, legalUrl, supportUrl } from '../config';
+import { HTTP_URL, legalUrl } from '../config';
 import { flagOf, formatCount, formatDateTime, formatDay, lang, placeName, t } from '../i18n';
 import { colors, MAX_WIDTH } from '../theme';
 import type { Received, Sent } from './api';
@@ -138,7 +139,7 @@ export function Letters({ mailbox, onHome, onWrite, onOpenReceived, onOpenSent, 
   const { box, offline } = mailbox;
   const delivered = useDeliveredCount();
   const [tab, setTab] = useState<'received' | 'sent'>('received');
-  const [menu, setMenu] = useState<'closed' | 'menu' | 'erase'>('closed');
+  const [menu, setMenu] = useState<'closed' | 'menu' | 'erase' | 'contact'>('closed');
 
   const received = box?.received ?? [];
   const sent = box?.sent ?? [];
@@ -248,7 +249,7 @@ export function Letters({ mailbox, onHome, onWrite, onOpenReceived, onOpenSent, 
               {t.letters.menuRules}
             </Txt>
           </Pressable>
-          <Pressable onPress={() => Linking.openURL(supportUrl(lang))} style={[styles.menuRow, styles.menuDivider]} testID="menu-help">
+          <Pressable onPress={() => setMenu('contact')} style={[styles.menuRow, styles.menuDivider]} testID="menu-help">
             <Txt bold style={styles.menuText}>
               {t.letters.menuHelp}
             </Txt>
@@ -261,6 +262,7 @@ export function Letters({ mailbox, onHome, onWrite, onOpenReceived, onOpenSent, 
         </View>
         <SheetActions onCancel={() => setMenu('closed')} cancelLabel={t.close} />
       </Sheet>
+      <ContactSheet visible={menu === 'contact'} onClose={() => setMenu('closed')} />
       <Sheet visible={menu === 'erase'} title={t.letters.menuErase} text={t.letters.eraseText} onClose={() => setMenu('closed')}>
         <SheetActions onCancel={() => setMenu('closed')}>
           <ShadowButton

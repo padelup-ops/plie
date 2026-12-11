@@ -66,6 +66,7 @@ export function useBox(device: string) {
     open: (id: string) => api.open(id).then(apply),
     reply: (id: string, text: string) => api.reply(id, text).then(apply),
     report: (id: string, reason: ReportReason) => api.report(id, reason).then(apply),
+    block: (id: string) => api.block(id).then(apply),
     remove: (id: string) => api.remove(id).then(apply),
     erase: () => api.erase().then(apply),
   };

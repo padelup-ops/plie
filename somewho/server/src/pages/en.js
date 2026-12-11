@@ -17,6 +17,7 @@ export default {
   <li>Any content that sexualises minors leads to a ban and may be reported to the authorities.</li>
   <li>Do not share personal information (full name, address, bank details, passwords), yours or anyone else’s.</li>
   <li>You can report anyone you are talking to, at any time, from the chat. You leave the chat and are not matched with that person again. Reports are reviewed within 24 hours; several reports lead to a temporary ban, and serious breaches to removal from the service.</li>
+  <li><strong>Block</strong>. Block only: you will never be matched with this person again and their messages disappear from your screen. Nothing is sent to moderation.</li>
   <li>By using Somewho you accept these rules. We may suspend access for anyone who breaks them.</li>
 </ul>
 

@@ -81,6 +81,7 @@ export function createApi(device: string) {
     open: (id: string) => call('POST', `/letters/${id}/open`),
     reply: (id: string, text: string) => call('POST', `/letters/${id}/reply`, { text }),
     report: (id: string, reason: ReportReason) => call('POST', `/letters/${id}/report`, { reason }),
+    block: (id: string) => call('POST', `/letters/${id}/block`),
     remove: (id: string) => call('DELETE', `/letters/${id}`),
     /** Erase everything this person wrote, then start again from an empty mailbox. */
     erase: async (): Promise<Result> => {

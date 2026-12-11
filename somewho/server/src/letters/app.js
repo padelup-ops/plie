@@ -89,13 +89,14 @@ export function createLetters(config, { pusher, chatBan = () => 0, log = console
     if (route === 'POST /letters') return writing(() => post.send(device, body.text, { share: body.share === true }));
     if (route === 'DELETE /me') return json(res, 200, post.erase(device));
 
-    const match = /^\/letters\/([\w-]{6,24})(?:\/(open|reply|report))?$/.exec(url.pathname.slice(3));
+    const match = /^\/letters\/([\w-]{6,24})(?:\/(open|reply|report|block))?$/.exec(url.pathname.slice(3));
     if (match) {
       const [, id, action] = match;
       if (req.method === 'DELETE' && !action) return done(post.remove(device, id));
       if (req.method === 'POST' && action === 'open') return done(post.open(device, id));
       if (req.method === 'POST' && action === 'reply') return writing(() => post.reply(device, id, body.text));
       if (req.method === 'POST' && action === 'report') return done(post.report(device, id, body.reason));
+      if (req.method === 'POST' && action === 'block') return done(post.block(device, id));
     }
     return json(res, 404, { error: 'route' });
   }

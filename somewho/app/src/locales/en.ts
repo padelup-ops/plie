@@ -23,12 +23,12 @@ export const en: Strings = {
   rulesTitle: 'Before you start',
   rules: [
     `${APP_NAME} is for people aged 18 and over.`,
-    'No harassment, hate speech, unsolicited sexual content, spam or scams.',
+    'Zero tolerance for objectionable content and abusive users: no harassment, hate speech, unsolicited sexual content, spam or scams.',
     'Do not share personal information: full name, address, bank details.',
-    'You can report the other person at any time. Repeated reports lead to a ban.',
+    'You can report or block anyone at any time. Reports are reviewed within 24 hours: the content is removed and its author is banned.',
     'Messages are not stored, except those of a reported chat, for moderation.',
   ],
-  accept: 'I am 18 or older and I accept these rules',
+  accept: 'I am 18 or older and I accept the Terms of Use and these rules',
   continue: 'Continue',
   close: 'Close',
   readMore: 'Read the details',
@@ -133,6 +133,15 @@ export const en: Strings = {
   },
   reportConfirm: 'Report and leave',
   cancel: 'Cancel',
+  reportOrBlock: 'Report or block',
+  block: 'Block',
+  blockText:
+    'Block only: you will never be matched with this person again and their messages disappear from your screen. Nothing is sent to moderation.',
+  sysBlocked: 'Blocked. You will not be matched again.',
+  sysMemberBlocked: (name) => `${name} is blocked. Their messages are hidden.`,
+  contactText:
+    'A problem, an abusive person, a question? Write to us. Reports of abuse are answered within 24 hours.',
+  contactWrite: 'Write an email',
 
   letters: {
     tagline: 'Write to a stranger.',
@@ -197,6 +206,8 @@ export const en: Strings = {
     reportConfirm: 'Report',
     reportedToast: 'Report sent. Thank you.',
     reportedLetterToast: 'Report sent. Another letter is on its way.',
+    block: 'Block this person',
+    blockedToast: 'Blocked. You will never exchange letters again.',
     removedToast: 'Removed from your mailbox.',
 
     errors: {

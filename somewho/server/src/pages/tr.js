@@ -17,6 +17,7 @@ export default {
   <li>Reşit olmayanları cinselleştiren her içerik yasaklamaya yol açar ve yetkili makamlara bildirilebilir.</li>
   <li>Kişisel bilgileri (tam ad, adres, banka bilgileri, parolalar) paylaşma; ne kendininkileri ne de başkasınınkileri.</li>
   <li>Konuştuğun herhangi birini, istediğin zaman, sohbetin içinden bildirebilirsin. Sohbetten ayrılırsın ve o kişiyle bir daha eşleştirilmezsin. Şikâyetler 24 saat içinde incelenir; birkaç şikâyet geçici yasaklamaya, ciddi ihlaller ise hizmetten çıkarılmaya yol açar.</li>
+  <li><strong>Engelle</strong>. Yalnızca engelle: bu kişiyle bir daha asla eşleştirilmezsin ve mesajları ekranından kaybolur. Moderasyona hiçbir şey iletilmez.</li>
   <li>Somewho’yu kullanarak bu kuralları kabul etmiş olursun. Kuralları çiğneyen herkesin erişimini askıya alabiliriz.</li>
 </ul>
 

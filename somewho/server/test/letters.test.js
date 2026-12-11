@@ -54,6 +54,7 @@ function person(name, country = 'FR', lang = 'fr', at = base) {
     open: (id) => call('POST', `/letters/${id}/open`),
     reply: (id, text) => call('POST', `/letters/${id}/reply`, { text }),
     report: (id, reason) => call('POST', `/letters/${id}/report`, { reason }),
+    block: (id) => call('POST', `/letters/${id}/block`),
     remove: (id) => call('DELETE', `/letters/${id}`),
     erase: () => call('DELETE', '/me'),
   };
@@ -205,6 +206,38 @@ test('no more than three letters wait at once, and withdrawing one gives back th
   assert.equal((await a.send(`${LETTER} Sixième.`)).error, 'rate');
   clock += DAY + 1000;
   assert.equal((await a.send(`${LETTER} Le lendemain.`)).ok, true);
+});
+
+test('a block takes the letter out of the mailbox and keeps the two apart, without a report', async () => {
+  const office = await start();
+  const writer = office.person('writer', 'DE', 'de');
+  const reader = office.person('reader', 'ES', 'es');
+  await writer.hello();
+  await reader.hello();
+
+  const first = await writer.send('Das ist ein Brief, den jemand lieber nicht mehr sehen möchte.');
+  clock += 1000;
+  const got = fromPeople((await reader.send('Hola, escribo desde Sevilla, donde hace mucho calor hoy.')).box)[0];
+  assert.equal(got.id, first.id);
+  const blocked = await reader.block(got.id);
+  assert.equal(blocked.ok, true);
+  assert.equal(fromPeople(blocked.box).length, 0, 'gone from the mailbox');
+  assert.equal(blocked.box.owed, 0, 'a block does not earn another letter');
+  assert.equal((await reader.reply(got.id, 'no')).error, 'gone');
+  assert.equal(office.app.post.reports().length, 0, 'nothing went to moderation');
+  // The writer is not told.
+  assert.equal((await writer.box()).sent.find((l) => l.id === first.id).state, 'delivered');
+
+  // The writer's next letter never goes to the person who blocked them.
+  clock += 1000;
+  const second = await writer.send('Noch ein Brief von mir, diesmal über das Wetter in Hamburg.');
+  clock += 1000;
+  const next = await reader.send('Otra carta desde Sevilla: hoy por fin ha llovido un poco.');
+  assert.equal(fromPeople(next.box).some((l) => l.id === second.id), false);
+
+  // The welcome letter cannot be blocked.
+  const team = (await reader.box()).received.find((l) => l.team);
+  assert.equal((await reader.block(team.id)).error, 'gone');
 });
 
 test('a report hides the letter, keeps the two apart and suspends after several reporters', async () => {

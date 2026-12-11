@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ContactSheet } from '../components/ContactSheet';
 import { Logo } from '../components/Logo';
 import { Rise } from '../components/Rise';
 import { RulesList } from '../components/RulesList';
@@ -7,7 +8,7 @@ import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
 import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
-import { legalUrl } from '../config';
+import { legalUrl, TERMS_URL } from '../config';
 import { lang, t } from '../i18n';
 import { Globe } from '../globe/Globe';
 import { colors, MAX_WIDTH } from '../theme';
@@ -50,6 +51,7 @@ function Welcome({ onNext }: { onNext: () => void }) {
 export function Onboarding({ onAccept }: { onAccept: () => void }) {
   const [step, setStep] = useState<'welcome' | 'rules'>('welcome');
   const [checked, setChecked] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   if (step === 'welcome') return <Welcome onNext={() => setStep('rules')} />;
   return (
     <Screen>
@@ -65,11 +67,23 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
             {t.rulesTitle}
           </Txt>
           <RulesList />
-          <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={8} style={styles.more}>
-            <Txt bold style={styles.moreText}>
-              {t.readMore}
-            </Txt>
-          </Pressable>
+          <View style={styles.links}>
+            <Pressable onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8} testID="terms">
+              <Txt bold style={styles.moreText}>
+                {t.plus.terms}
+              </Txt>
+            </Pressable>
+            <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={8} testID="rules-details">
+              <Txt bold style={styles.moreText}>
+                {t.rulesLink}
+              </Txt>
+            </Pressable>
+            <Pressable onPress={() => setContactOpen(true)} hitSlop={8} testID="contact-open">
+              <Txt bold style={styles.moreText}>
+                {t.letters.menuHelp}
+              </Txt>
+            </Pressable>
+          </View>
 
           <Pressable
             onPress={() => setChecked((v) => !v)}
@@ -92,6 +106,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
           <ShadowButton label={t.continue} onPress={onAccept} disabled={!checked} testID="continue" />
         </Rise>
       </ScrollView>
+      <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
     </Screen>
   );
 }
@@ -117,7 +132,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 26 },
   brandName: { fontSize: 15, letterSpacing: -0.2 },
   title: { fontSize: 30, lineHeight: 33, letterSpacing: -1, marginBottom: 18 },
-  more: { alignSelf: 'flex-start', marginTop: 12 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 10, marginTop: 12 },
   moreText: { fontSize: 12.5, textDecorationLine: 'underline', color: colors.ink },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 26, marginBottom: 20 },
   box: {

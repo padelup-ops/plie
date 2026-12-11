@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
 import { LoungePicker } from '../components/LoungePicker';
+import { ContactSheet } from '../components/ContactSheet';
 import { PlusSheet } from '../components/PlusSheet';
 import { Rise } from '../components/Rise';
 import { Screen } from '../components/Screen';
@@ -62,6 +63,7 @@ type Props = {
 export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, plusCountry, onPlusChange, onStart, unread, onLetters }: Props) {
   const plusOn = usePlusUntil() > 0;
   const [plusOpen, setPlusOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   // Without the options the choices they opened no longer apply.
   const loungeLang = (plusOn && plusLang && plusLang in LANGUAGE_NAMES ? plusLang : lang) as Lang;
   const country = plusOn ? plusCountry : null;
@@ -160,13 +162,21 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
         choices={{ lang: plusLang, country: plusCountry, onChange: onPlusChange }}
       />
       <View style={styles.footer}>
-        <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={10}>
-          <Txt bold style={styles.link}>
-            {t.rulesLink}
-          </Txt>
-        </Pressable>
+        <View style={styles.links}>
+          <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={8}>
+            <Txt bold style={styles.link}>
+              {t.rulesLink}
+            </Txt>
+          </Pressable>
+          <Pressable onPress={() => setContactOpen(true)} hitSlop={8} testID="contact-open">
+            <Txt bold style={styles.link}>
+              {t.letters.menuHelp}
+            </Txt>
+          </Pressable>
+        </View>
         <Txt style={styles.footText}>{t.footer}</Txt>
       </View>
+      <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
     </Screen>
   );
 }
@@ -231,6 +241,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, rowGap: 4 },
   link: { fontSize: 12.5, textDecorationLine: 'underline' },
   footText: { fontSize: 11.5, letterSpacing: 0.2, color: colors.inkSoft },
 });

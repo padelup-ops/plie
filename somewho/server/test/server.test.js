@@ -386,6 +386,61 @@ test('opening the app on a second socket replaces the first one', async () => {
   second.close();
 });
 
+test('a block ends a one-to-one chat, is remembered, and files no report', async () => {
+  const reportsBefore = fs.existsSync(path.join(dataDir, 'reports.jsonl')) ? fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8') : '';
+  const [a, b] = await matchedPair('device-alpha-20', 'device-bravo-20');
+  b.send({ t: 'msg', m: 'pas sympa' });
+  await a.next('msg');
+  a.send({ t: 'block' });
+  assert.equal((await a.next('blocked')).target, undefined);
+  await b.next('ended');
+  a.send({ t: 'block' }); // once is enough
+  await a.none('blocked', 150);
+
+  const state = JSON.parse(fs.readFileSync(path.join(dataDir, 'state.json'), 'utf8'));
+  assert.ok(state.blocks.length >= 1, 'the block is written to disk');
+  assert.ok(state.blocks.some(([, until]) => until > Date.now() + 50 * 365 * 24 * 3600 * 1000), 'a block someone asked for does not expire');
+  const reportsAfter = fs.existsSync(path.join(dataDir, 'reports.jsonl')) ? fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8') : '';
+  assert.equal(reportsAfter, reportsBefore, 'nothing went to moderation');
+  for (const x of [a, b]) x.close();
+});
+
+test('in a group a block hides two people from each other and nobody leaves', async () => {
+  const [a, b, bad] = await matchedGroup('device-alpha-21', 'device-bravo-21', 'device-bad-21');
+  bad.send({ t: 'msg', m: 'avant' });
+  await a.next('msg');
+  await b.next('msg');
+  a.send({ t: 'block' }); // no target: ignored in a group
+  await a.none('blocked', 150);
+  a.send({ t: 'block', target: bad.me });
+  assert.equal((await a.next('blocked')).target, bad.me);
+  await b.none('left', 150);
+
+  // From now on the two do not see what the other writes; the third person sees everyone.
+  bad.send({ t: 'msg', m: 'apres' });
+  assert.equal((await b.next('msg')).m, 'apres');
+  await a.none('msg', 200);
+  a.send({ t: 'msg', m: 'coucou' });
+  assert.equal((await b.next('msg')).m, 'coucou');
+  await bad.none('msg', 200);
+
+  // An app that comes back gets the room without the blocked person's messages, and knows who is blocked.
+  a.close();
+  await a.closed;
+  const back = await connect('device-alpha-21', { sid: 'none' });
+  const sync = await back.next('sync');
+  assert.deepEqual(sync.log.map((e) => e.m), ['coucou']);
+  assert.equal(sync.members.find((m) => m.i === bad.me).blocked, true);
+  assert.equal(sync.members.find((m) => m.i === b.me).blocked, false);
+  for (const x of [back, b, bad]) x.close();
+});
+
+test('the contact address is given to the app', async () => {
+  const res = await fetch(`http://127.0.0.1:${PORT}/about`);
+  assert.equal(res.status, 200);
+  assert.ok('contact' in (await res.json()));
+});
+
 // Kept last among the chat tests: the ban also covers the IP address, which every test client shares.
 test('a report ends the chat, is logged with the transcript, and repeated reports ban', async () => {
   const [a, bad] = await matchedPair('device-alpha-5', 'device-bad-5');

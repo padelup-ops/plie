@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { FOR_GOOD_MS } from '../moderation.js';
 import { arrivalNotification, LANGUAGES } from '../push.js';
 
 /** "Author" of the welcome letter every new mailbox starts with. The app writes its text. */
@@ -332,6 +333,8 @@ export function createPostOffice({ config, filter, pusher, log = console, now = 
     if (!letter || letter.recipient !== device || letter.author === TEAM || letter.reported_at !== null) {
       return { error: 'gone' };
     }
+    // A letter taken out of the mailbox, or whose writer was blocked, can no longer be answered.
+    if (letter.recipient_hidden || isBlocked(letter.author, device)) return { error: 'gone' };
     if (letter.reply !== null) return { error: 'replied' };
     const text = clean(raw);
     if (text.length < 1) return { error: 'short' };
@@ -411,6 +414,27 @@ export function createPostOffice({ config, filter, pusher, log = console, now = 
     return { ok: true };
   }
 
+  /**
+   * Block the other person of a letter without reporting them: the reader blocks the writer, or the
+   * writer blocks whoever replied. The letter leaves the mailbox of the person who blocks and the two
+   * never get each other's letters again: this block does not expire. Nothing goes to moderation and nobody is told.
+   */
+  function block(device, id) {
+    const letter = sql.letter.get(id);
+    if (!letter || letter.author === TEAM) return { error: 'gone' };
+    const t = now();
+    if (letter.recipient === device) {
+      sql.block.run(...pair(device, letter.author), t + FOR_GOOD_MS);
+      sql.hideForRecipient.run(id);
+    } else if (letter.author === device && letter.reply !== null) {
+      sql.block.run(...pair(device, letter.recipient), t + FOR_GOOD_MS);
+      sql.hideForAuthor.run(id);
+    } else {
+      return { error: 'gone' };
+    }
+    return { ok: true };
+  }
+
   /** Take a letter out of one's own mailbox. A letter nobody has read yet is withdrawn for good. */
   function remove(device, id) {
     const letter = sql.letter.get(id);
@@ -464,5 +488,5 @@ export function createPostOffice({ config, filter, pusher, log = console, now = 
 
   const reports = (limit = 200) => sql.reports.all(limit);
 
-  return { visit, setPush, box, send, open, reply, report, remove, erase, deliver, purge, stats, reports, close: () => db.close() };
+  return { visit, setPush, box, send, open, reply, report, block, remove, erase, deliver, purge, stats, reports, close: () => db.close() };
 }

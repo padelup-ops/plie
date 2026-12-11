@@ -24,12 +24,12 @@ export const fr = {
   rulesTitle: 'Avant de commencer',
   rules: [
     `${APP_NAME} est réservé aux 18 ans et plus.`,
-    'Pas de harcèlement, de propos haineux, de contenu sexuel non sollicité, de spam ni d’arnaque.',
+    'Tolérance zéro pour les contenus choquants et les personnes abusives : pas de harcèlement, de propos haineux, de contenu sexuel non sollicité, de spam ni d’arnaque.',
     'Ne donne pas d’informations personnelles : nom complet, adresse, coordonnées bancaires.',
-    'Tu peux signaler la personne en face à tout moment. Plusieurs signalements entraînent un bannissement.',
+    'Tu peux signaler ou bloquer quelqu’un à tout moment. Les signalements sont examinés sous 24 heures : le contenu est retiré et son auteur exclu.',
     'Les messages ne sont pas enregistrés, sauf ceux d’une conversation signalée, pour la modération.',
   ],
-  accept: 'J’ai 18 ans ou plus et j’accepte ces règles',
+  accept: 'J’ai 18 ans ou plus et j’accepte les conditions d’utilisation et ces règles',
   continue: 'Continuer',
   close: 'Fermer',
   readMore: 'Lire le détail',
@@ -134,6 +134,15 @@ export const fr = {
   },
   reportConfirm: 'Signaler et quitter',
   cancel: 'Annuler',
+  reportOrBlock: 'Signaler ou bloquer',
+  block: 'Bloquer',
+  blockText:
+    'Bloquer seulement : tu ne seras plus jamais mis en relation avec cette personne et ses messages disparaissent de ton écran. Rien n’est transmis à la modération.',
+  sysBlocked: 'Personne bloquée. Vous ne serez plus mis en relation.',
+  sysMemberBlocked: (name: string) => `${name} est bloqué. Ses messages sont masqués.`,
+  contactText:
+    'Un problème, une personne abusive, une question ? Écris-nous. Les signalements d’abus reçoivent une réponse sous 24 heures.',
+  contactWrite: 'Écrire un e-mail',
 
   /** Letters to a stranger: the second way to meet someone, next to the chat. */
   letters: {
@@ -199,6 +208,8 @@ export const fr = {
     reportConfirm: 'Signaler',
     reportedToast: 'Signalement envoyé. Merci.',
     reportedLetterToast: 'Signalement envoyé. Une autre lettre est en route.',
+    block: 'Bloquer cette personne',
+    blockedToast: 'Personne bloquée. Vous n’échangerez plus jamais de lettres.',
     removedToast: 'Retirée de ta boîte.',
 
     errors: {

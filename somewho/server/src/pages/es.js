@@ -17,6 +17,7 @@ export default {
   <li>Cualquier contenido que sexualice a menores conlleva una expulsión y puede ser reportado a las autoridades.</li>
   <li>No compartas información personal (nombre completo, dirección, datos bancarios, contraseñas), ni tuya ni de otras personas.</li>
   <li>Puedes reportar a cualquier persona con la que estés hablando, en cualquier momento, desde el chat. Sales del chat y no se te vuelve a emparejar con esa persona. Los reportes se revisan en un plazo de 24 horas; varios reportes conllevan una expulsión temporal, y las infracciones graves, la exclusión del servicio.</li>
+  <li><strong>Bloquear</strong>. Solo bloquear: no volverás a coincidir con esta persona y sus mensajes desaparecen de tu pantalla. No se envía nada a moderación.</li>
   <li>Al usar Somewho aceptas estas normas. Podemos suspender el acceso de cualquier persona que las incumpla.</li>
 </ul>
 

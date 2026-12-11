@@ -22,12 +22,12 @@ export const id: Strings = {
   rulesTitle: 'Sebelum mulai',
   rules: [
     `${APP_NAME} hanya untuk usia 18 tahun ke atas.`,
-    'Dilarang melecehkan, menyebar ujaran kebencian, mengirim konten seksual yang tidak diminta, spam, atau penipuan.',
+    'Tidak ada toleransi untuk konten yang tidak pantas dan pengguna yang kasar: dilarang melecehkan, ujaran kebencian, konten seksual yang tidak diminta, spam, atau penipuan.',
     'Jangan bagikan data pribadi: nama lengkap, alamat, data rekening bank.',
-    'Kamu bisa melaporkan lawan bicara kapan saja. Laporan berulang berujung pada pemblokiran.',
+    'Kamu bisa melaporkan atau memblokir siapa pun kapan saja. Laporan ditinjau dalam 24 jam: kontennya dihapus dan pengirimnya diblokir.',
     'Pesan tidak disimpan, kecuali pesan dari obrolan yang dilaporkan, untuk moderasi.',
   ],
-  accept: 'Saya berusia 18 tahun atau lebih dan menyetujui aturan ini',
+  accept: 'Saya berusia 18 tahun atau lebih dan menyetujui ketentuan penggunaan serta aturan ini',
   continue: 'Lanjut',
   close: 'Tutup',
   readMore: 'Baca selengkapnya',
@@ -132,6 +132,15 @@ export const id: Strings = {
   },
   reportConfirm: 'Laporkan dan keluar',
   cancel: 'Batal',
+  reportOrBlock: 'Laporkan atau blokir',
+  block: 'Blokir',
+  blockText:
+    'Blokir saja: kamu tidak akan pernah dipertemukan lagi dengan orang ini dan pesannya hilang dari layarmu. Tidak ada yang dikirim ke moderasi.',
+  sysBlocked: 'Diblokir. Kalian tidak akan dipertemukan lagi.',
+  sysMemberBlocked: (name) => `${name} diblokir. Pesannya disembunyikan.`,
+  contactText:
+    'Ada masalah, orang yang kasar, atau pertanyaan? Tulis kepada kami. Laporan penyalahgunaan dijawab dalam 24 jam.',
+  contactWrite: 'Tulis email',
 
   letters: {
     tagline: 'Tulis surat untuk orang asing.',
@@ -196,6 +205,8 @@ export const id: Strings = {
     reportConfirm: 'Laporkan',
     reportedToast: 'Laporan terkirim. Terima kasih.',
     reportedLetterToast: 'Laporan terkirim. Surat lain sedang menuju kepadamu.',
+    block: 'Blokir orang ini',
+    blockedToast: 'Diblokir. Kalian tidak akan pernah bertukar surat lagi.',
     removedToast: 'Dihapus dari kotak suratmu.',
 
     errors: {

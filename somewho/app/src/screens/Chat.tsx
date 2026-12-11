@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
+import { ContactSheet } from '../components/ContactSheet';
 import { PlusSheet } from '../components/PlusSheet';
 import { ReportSheet } from '../components/ReportSheet';
 import { Screen } from '../components/Screen';
@@ -62,6 +63,8 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
       text = group && message.from !== undefined ? t.sysMemberLeft(t.member(message.from)) : t.sysLeft;
     } else if (message.code === 'alone') text = t.sysAlone;
     else if (message.code === 'reported') text = t.sysReported;
+    else if (message.code === 'blocked') text = t.sysBlocked;
+    else if (message.code === 'blockedMember') text = t.sysMemberBlocked(t.member(message.from ?? 0));
     else if (message.code === 'expired') text = t.sysExpired;
     else text = t.sysLost;
     return <Txt style={styles.system}>{text}</Txt>;
@@ -116,6 +119,7 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
   const [focused, setFocused] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [notice, setNotice] = useState<Exclude<NoticeCode, 'plus'> | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -404,12 +408,21 @@ export function Chat({ device, size, lounge, country, onHome }: Props) {
       <ReportSheet
         visible={reportOpen}
         onCancel={() => setReportOpen(false)}
-        targets={members.map((m) => ({ i: m.i, label: `${t.member(m.i)} ${flagOf(m.country)}` }))}
+        targets={members.filter((m) => !m.blocked).map((m) => ({ i: m.i, label: `${t.member(m.i)} ${flagOf(m.country)}` }))}
         onSubmit={(reason, target) => {
           setReportOpen(false);
           client.report(reason, target);
         }}
+        onBlock={(target) => {
+          setReportOpen(false);
+          client.block(target);
+        }}
+        onContact={() => {
+          setReportOpen(false);
+          setContactOpen(true);
+        }}
       />
+      <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
     </Screen>
   );
 }

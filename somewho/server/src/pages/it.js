@@ -17,6 +17,7 @@ export default {
   <li>Qualsiasi contenuto che sessualizzi minori comporta un ban e può essere segnalato alle autorità.</li>
   <li>Non condividere informazioni personali (nome completo, indirizzo, coordinate bancarie, password), né tue né di altri.</li>
   <li>Puoi segnalare qualsiasi persona con cui stai parlando, in qualsiasi momento, dalla chat. Esci dalla chat e non vieni più abbinato a quella persona. Le segnalazioni vengono esaminate entro 24 ore; più segnalazioni comportano un ban temporaneo, e le violazioni gravi l’esclusione dal servizio.</li>
+  <li><strong>Blocca</strong>. Solo bloccare: non verrai mai più messo in contatto con questa persona e i suoi messaggi spariscono dal tuo schermo. Nulla viene inviato alla moderazione.</li>
   <li>Usando Somewho accetti queste regole. Possiamo sospendere l’accesso a chiunque le violi.</li>
 </ul>
 

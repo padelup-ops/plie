@@ -60,6 +60,8 @@ Si `node:sqlite` n'est pas disponible, le serveur démarre sans les lettres (`/v
 ### Modération
 
 - **Signalement** : fait quitter la discussion (dans un groupe, on choisit qui signaler), empêche les deux personnes d'être remises en relation pendant un an, et enregistre les derniers messages dans `DATA_DIR/reports.jsonl` (effacés au bout de 90 jours). Trois signalements par des personnes différentes en 24 h entraînent un bannissement de 24 h.
+- **Blocage** : le même écran (« Signaler ou bloquer ») permet de bloquer sans signaler. En tête-à-tête la discussion se termine ; dans un groupe, les messages de la personne bloquée disparaissent de l'écran et aucun des deux ne voit plus ceux de l'autre. Dans les lettres, « Bloquer cette personne » retire la lettre de la boîte. Un blocage n'expire pas, ne transmet rien à la modération et empêche toute nouvelle mise en relation, en discussion comme par lettre.
+- **Contact dans l'app** : « Aide et contact » (écran des règles, accueil, écran de signalement, menu des lettres) affiche l'adresse `CONTACT_EMAIL`, que l'app lit sur `/about`.
 - **Filtres** : liens refusés, termes de `server/blocklist.txt` refusés (liste en français et en anglais : elle ne couvre pas les autres langues de l'app), 1000 caractères maximum, débit limité.
 - **Règles** : écran d'acceptation (18+) au premier lancement, pages `/legal` et `/support` servies par le serveur dans les 14 langues de l'app (`server/src/pages`, un fichier par langue sur le modèle de `en.js`).
 - **Modération** : la page `/moderation?key=…` (clé `ADMIN_KEY`) liste les signalements avec leurs messages. `REPORT_ALERT_URL` reçoit une ligne par signalement, sans aucun message de la discussion, pour prévenir le modérateur sur son téléphone.
@@ -79,7 +81,7 @@ L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par 
 | `REPORT_WEBHOOK_URL` | Webhook (Discord, Slack) qui reçoit chaque signalement, messages compris | — |
 | `REPORT_ALERT_URL` | Adresse qui reçoit une ligne de texte par signalement, sans les messages (un sujet ntfy par exemple) | — |
 | `ADMIN_KEY` | Clé de la page `/moderation` ; sans elle la page n'existe pas | — |
-| `CONTACT_EMAIL` | Adresse affichée sur les pages `/legal` et `/support` | — |
+| `CONTACT_EMAIL` | Adresse affichée sur les pages `/legal` et `/support`, et dans l'app (« Aide et contact », via `/about`) | — |
 | `ALLOW_LINKS` | `1` pour autoriser les liens | refusés |
 | `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `8760` |
 | `MAX_CONNECTIONS`, `MAX_PER_IP` | Limites de connexions | `5000`, `6` |
