@@ -1,0 +1,193 @@
+{
+  "baseTerritory": "FRA",
+  "group": {
+    "referenceName": "Somewho Plus",
+    "localizations": {
+      "en-US": {
+        "name": "Somewho Plus"
+      },
+      "fr-FR": {
+        "name": "Somewho Plus"
+      },
+      "es-ES": {
+        "name": "Somewho Plus"
+      },
+      "es-MX": {
+        "name": "Somewho Plus"
+      },
+      "pt-BR": {
+        "name": "Somewho Plus"
+      },
+      "de-DE": {
+        "name": "Somewho Plus"
+      },
+      "it": {
+        "name": "Somewho Plus"
+      },
+      "ru": {
+        "name": "Somewho Plus"
+      },
+      "ar-SA": {
+        "name": "Somewho Plus"
+      },
+      "hi": {
+        "name": "Somewho Plus"
+      },
+      "zh-Hans": {
+        "name": "Somewho Plus"
+      },
+      "ja": {
+        "name": "Somewho Plus"
+      },
+      "ko": {
+        "name": "Somewho Plus"
+      },
+      "id": {
+        "name": "Somewho Plus"
+      },
+      "tr": {
+        "name": "Somewho Plus"
+      }
+    }
+  },
+  "subscription": {
+    "productId": "com.padelup.somewho.plus.monthly",
+    "name": "Somewho Plus - monthly",
+    "period": "ONE_MONTH",
+    "price": "3.99",
+    "reviewNote": "Somewho Plus (monthly). Open the app, tap the \"Plus\" pill at the top right of the home screen: the sheet lists the options and both purchases. After buying, the same sheet shows the language room and country choices. No account is needed: the purchase is tied to the Apple Account and \"Restore purchases\" is in the same sheet.",
+    "screenshot": "purchases/plus.png",
+    "localizations": {
+      "en-US": {
+        "name": "Somewho Plus",
+        "description": "Any language room, country filter and more"
+      },
+      "fr-FR": {
+        "name": "Somewho Plus",
+        "description": "Tous les salons, filtre par pays et plus"
+      },
+      "es-ES": {
+        "name": "Somewho Plus",
+        "description": "Todas las salas, filtro por país y más"
+      },
+      "es-MX": {
+        "name": "Somewho Plus",
+        "description": "Todas las salas, filtro por país y más"
+      },
+      "pt-BR": {
+        "name": "Somewho Plus",
+        "description": "Todas as salas, filtro por país e mais"
+      },
+      "de-DE": {
+        "name": "Somewho Plus",
+        "description": "Alle Sprachräume, Länderfilter und mehr"
+      },
+      "it": {
+        "name": "Somewho Plus",
+        "description": "Tutte le stanze, filtro per paese e altro"
+      },
+      "ru": {
+        "name": "Somewho Plus",
+        "description": "Любая языковая комната и фильтр по стране"
+      },
+      "ar-SA": {
+        "name": "Somewho Plus",
+        "description": "كل غرف اللغات، اختيار البلد والمزيد"
+      },
+      "hi": {
+        "name": "Somewho Plus",
+        "description": "हर भाषा का कमरा, देश फ़िल्टर और भी बहुत कुछ"
+      },
+      "zh-Hans": {
+        "name": "Somewho Plus",
+        "description": "任意语言房间、国家筛选等更多功能"
+      },
+      "ja": {
+        "name": "Somewho Plus",
+        "description": "全言語のルーム、国フィルターなど"
+      },
+      "ko": {
+        "name": "Somewho Plus",
+        "description": "모든 언어 방, 국가 필터 등"
+      },
+      "id": {
+        "name": "Somewho Plus",
+        "description": "Semua ruang bahasa, filter negara, dll."
+      },
+      "tr": {
+        "name": "Somewho Plus",
+        "description": "Tüm dil odaları, ülke filtresi ve fazlası"
+      }
+    }
+  },
+  "pass": {
+    "productId": "com.padelup.somewho.plus.pass24",
+    "name": "Somewho Plus - 24 h pass",
+    "type": "CONSUMABLE",
+    "price": "0.99",
+    "reviewNote": "24-hour pass (consumable): gives every Somewho Plus option for 24 hours from the purchase, with no renewal. Home screen > \"Plus\" pill at the top right > second button of the sheet.",
+    "screenshot": "purchases/plus.png",
+    "localizations": {
+      "en-US": {
+        "name": "24-hour pass",
+        "description": "Every Somewho Plus option for 24 hours"
+      },
+      "fr-FR": {
+        "name": "Pass 24 h",
+        "description": "Toutes les options Somewho Plus pendant 24 h"
+      },
+      "es-ES": {
+        "name": "Pase de 24 h",
+        "description": "Todas las opciones de Somewho Plus por 24 h"
+      },
+      "es-MX": {
+        "name": "Pase de 24 h",
+        "description": "Todas las opciones de Somewho Plus por 24 h"
+      },
+      "pt-BR": {
+        "name": "Passe de 24 h",
+        "description": "Todas as opções do Somewho Plus por 24 h"
+      },
+      "de-DE": {
+        "name": "24-Stunden-Pass",
+        "description": "Alle Optionen von Somewho Plus für 24 Std."
+      },
+      "it": {
+        "name": "Pass 24 ore",
+        "description": "Tutte le opzioni di Somewho Plus per 24 ore"
+      },
+      "ru": {
+        "name": "Пропуск на 24 часа",
+        "description": "Все возможности Somewho Plus на 24 часа"
+      },
+      "ar-SA": {
+        "name": "تذكرة 24 ساعة",
+        "description": "كل مزايا Somewho Plus لمدة 24 ساعة"
+      },
+      "hi": {
+        "name": "24 घंटे का पास",
+        "description": "24 घंटे के लिए Somewho Plus के सभी विकल्प"
+      },
+      "zh-Hans": {
+        "name": "24 小时通行证",
+        "description": "24 小时内使用 Somewho Plus 的全部功能"
+      },
+      "ja": {
+        "name": "24時間パス",
+        "description": "Somewho Plus の全機能を24時間"
+      },
+      "ko": {
+        "name": "24시간 이용권",
+        "description": "24시간 동안 Somewho Plus의 모든 기능"
+      },
+      "id": {
+        "name": "Pass 24 jam",
+        "description": "Semua opsi Somewho Plus selama 24 jam"
+      },
+      "tr": {
+        "name": "24 saatlik geçiş",
+        "description": "24 saat boyunca tüm Somewho Plus seçenekleri"
+      }
+    }
+  }
+}

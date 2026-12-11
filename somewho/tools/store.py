@@ -1,11 +1,12 @@
-"""SOMEWHO : remplit le brouillon de la fiche App Store (textes, catégories, âge, captures, build).
+"""SOMEWHO : remplit le brouillon de la fiche App Store (textes, catégories, âge, captures, build)
+et crée les achats intégrés de Somewho Plus (abonnement mensuel et pass de 24 h, décrits dans store/purchases.json).
 
 N'envoie la version à la vérification d'Apple qu'en mode submit, demandé à la main (jamais sur un simple push).
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
   MODE   check (par défaut : lit et rapporte, ne change rien), apply (remplit le brouillon)
          ou submit (remplit le brouillon, ouvre la vente dans tous les pays sauf la Chine continentale si aucun
-         pays n'est choisi, puis envoie la version à la vérification d'Apple ; BUILD est alors obligatoire)
+         pays n'est choisi, puis envoie la version et les deux achats à la vérification d'Apple ; BUILD est alors obligatoire)
   FORCE  1 = remplace aussi les textes déjà saisis à la main (sinon ils sont laissés tels quels)
   BUILD  numéro du build à rattacher à la version (vide = le plus récent déjà traité par Apple)
 
@@ -429,6 +430,303 @@ else:
     change(f"build {builds[0]['attributes'].get('version')} rattaché à la version", "PATCH", f"/v1/appStoreVersions/{vid}/relationships/build",
            {"data": {"type": "builds", "id": builds[0]["id"]}})
 
+# ---------------------------------------------------------------- achats intégrés (Somewho Plus)
+# Décrits dans store/purchases.json : un abonnement mensuel et un pass de 24 h. Chaque passage ne crée que ce qui manque.
+# Les textes montrés à l'acheteur vivent dans une « version » de l'achat, celle qu'Apple vérifie.
+DRAFT = ("PREPARE_FOR_SUBMISSION", "REJECTED", "DEVELOPER_REJECTED")
+purchase_versions = []  # (libellé, type de la version, identifiant, état) : à joindre à l'envoi en vérification
+purchases_ready = True
+_territories = []
+
+
+def all_territories():
+    if not _territories:
+        url = "/v1/territories?limit=200"
+        while url:
+            page = call("GET", url)
+            _territories.extend(t["id"] for t in page.get("data", []))
+            url = page.get("links", {}).get("next")
+    return _territories
+
+
+def pages(url):
+    """Toutes les pages d'une liste."""
+    out = []
+    while url:
+        page = call("GET", url)
+        if "error" in page:
+            print("ÉCHEC  ", url.split("?")[0], "->", page["error"], page["detail"])
+            break
+        out += page.get("data", [])
+        url = page.get("links", {}).get("next")
+    return out
+
+
+def not_ready(label):
+    global purchases_ready
+    purchases_ready = False
+    problems.append(label)
+
+
+def texts(label, parent, parent_id, versions_path, vtype, vrel, ltype, legacy_list, legacy_rel, wanted):
+    """Noms et descriptions par langue, dans la version brouillon de l'achat (créée si besoin).
+    Si Apple ne propose pas de version pour cet achat, les textes sont posés sur l'achat lui-même (ancienne façon)."""
+    listed = call("GET", versions_path)
+    found = listed.get("data", []) if "error" not in listed else []
+    version = next((v for v in found if v["attributes"].get("state") in DRAFT), None)
+    if not version and found:
+        v = found[0]
+        print("ok     ", f"{label} : textes déjà chez Apple ({v['attributes'].get('state')}), laissés tels quels")
+        purchase_versions.append((label, vtype, v["id"], v["attributes"].get("state")))
+        return
+    by_version = "error" not in listed
+    if by_version and not version:
+        r = change(f"{label} : version des textes créée", "POST", f"/v1/{vtype}", {"data": {"type": vtype, "relationships": {
+            vrel: {"data": {"type": parent, "id": parent_id}}}}})
+        version = r.get("data")
+        if APPLY and not version:
+            problems.pop()
+            by_version = False
+            print("info   ", f"{label} : pas de version possible, textes posés directement sur l'achat")
+    if by_version and version:
+        purchase_versions.append((label, vtype, version["id"], version["attributes"].get("state")))
+        have = pages(f"/v1/{vtype}/{version['id']}/localizations?limit=200")
+        api, rel = "/v2", {"version": {"data": {"type": vtype, "id": version["id"]}}}
+    elif by_version:
+        have, api, rel = [], "/v2", None  # mode check : la version n'existe pas encore
+    else:
+        have = pages(legacy_list)
+        api, rel = "/v1", {legacy_rel: {"data": {"type": parent, "id": parent_id}}}
+    have = {l["attributes"]["locale"]: l for l in have}
+    same, written, refused = 0, [], []
+    for locale, text in wanted.items():
+        if locale not in have:
+            method, path, body = "POST", f"{api}/{ltype}", {"data": {"type": ltype, "attributes": {"locale": locale, **text}, "relationships": rel}}
+        elif any((have[locale]["attributes"].get(k) or "") != v for k, v in text.items()):
+            method, path, body = "PATCH", f"{api}/{ltype}/{have[locale]['id']}", {"data": {"type": ltype, "id": have[locale]["id"], "attributes": text}}
+        else:
+            same += 1
+            continue
+        r = call(method, path, body) if APPLY else {}
+        if "error" in r:
+            refused.append(locale)
+            if len(refused) <= 2:
+                print("ÉCHEC  ", f"{label} : textes {locale} ->", r["error"], r["detail"])
+        else:
+            written.append(locale)
+    if refused:
+        not_ready(f"{label} : textes ({', '.join(refused)})")
+    if written:
+        print("ok     " if APPLY else "à faire", f"{label} : textes dans {len(written)} langues")
+    elif not refused:
+        print("ok     ", f"{label} : textes dans {same} langues (déjà à jour)")
+
+
+def review_shot(label, read_path, kind, rel, file):
+    """La capture que l'équipe d'Apple regarde pour comprendre l'achat (jamais montrée au public)."""
+    path = os.path.join(STORE, file)
+    if not os.path.exists(path):
+        todo.append(f"{label} : capture pour la vérification absente du dépôt ({file})")
+        return
+    data = open(path, "rb").read()
+    have = call("GET", read_path).get("data")
+    if have and have["attributes"].get("sourceFileChecksum") == hashlib.md5(data).hexdigest():
+        print("ok     ", f"{label} : capture pour la vérification (déjà envoyée)")
+        return
+    if not APPLY:
+        print("à faire", f"{label} : capture pour la vérification")
+        return
+    if have:
+        call("DELETE", f"/v1/{kind}/{have['id']}")
+    r = call("POST", f"/v1/{kind}", {"data": {"type": kind, "attributes": {"fileName": os.path.basename(path), "fileSize": len(data)},
+                                              "relationships": rel}})
+    if "error" not in r:
+        sid = r["data"]["id"]
+        try:
+            for op in r["data"]["attributes"].get("uploadOperations", []):
+                req = urllib.request.Request(op["url"], data=data[op["offset"]:op["offset"] + op["length"]], method=op["method"],
+                                             headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})
+                urllib.request.urlopen(req, timeout=120).read()
+            r = call("PATCH", f"/v1/{kind}/{sid}", {"data": {"type": kind, "id": sid,
+                     "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+        except Exception as e:
+            r = {"error": "envoi du fichier", "detail": str(e)[:120]}
+    if "error" in r:
+        not_ready(f"{label} : capture pour la vérification")
+        print("ÉCHEC  ", f"{label} : capture pour la vérification ->", r["error"], r["detail"])
+    else:
+        print("ok     ", f"{label} : capture pour la vérification envoyée")
+
+
+def price_point(url, price):
+    """Le palier de prix d'Apple qui vaut exactement ce prix dans le pays de référence."""
+    for p in pages(url):
+        if abs(float(p["attributes"].get("customerPrice") or -1) - float(price)) < 0.001:
+            return p
+    return None
+
+
+def territory_of(point):
+    t = ((point.get("relationships") or {}).get("territory") or {}).get("data")
+    if t:
+        return t["id"]
+    try:  # l'identifiant d'un palier contient son pays
+        import base64
+        raw = point["id"] + "=" * (-len(point["id"]) % 4)
+        return json.loads(base64.urlsafe_b64decode(raw)).get("t")
+    except Exception:
+        return None
+
+
+purchases_file = os.path.join(STORE, "purchases.json")
+if os.path.exists(purchases_file):
+    shop = json.load(open(purchases_file, encoding="utf8"))
+    base = shop["baseTerritory"]
+
+    # ------------------------------------------------------------ abonnement
+    wanted_group, wanted_sub = shop["group"], shop["subscription"]
+    groups = pages(f"/v1/apps/{app_id}/subscriptionGroups?limit=50")
+    group = next((g for g in groups if g["attributes"].get("referenceName") == wanted_group["referenceName"]), None)
+    if not group:
+        group = change(f"groupe d'abonnements « {wanted_group['referenceName']} » créé", "POST", "/v1/subscriptionGroups", {"data": {
+            "type": "subscriptionGroups", "attributes": {"referenceName": wanted_group["referenceName"]},
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}).get("data")
+    else:
+        print("ok      groupe d'abonnements", wanted_group["referenceName"])
+    sub = None
+    if group:
+        gid = group["id"]
+        texts("groupe d'abonnements", "subscriptionGroups", gid, f"/v1/subscriptionGroups/{gid}/versions?limit=20",
+              "subscriptionGroupVersions", "subscriptionGroup", "subscriptionGroupLocalizations",
+              f"/v1/subscriptionGroups/{gid}/subscriptionGroupLocalizations?limit=200", "subscriptionGroup", wanted_group["localizations"])
+        subs = pages(f"/v1/subscriptionGroups/{gid}/subscriptions?limit=50")
+        sub = next((x for x in subs if x["attributes"].get("productId") == wanted_sub["productId"]), None)
+        if not sub:
+            sub = change(f"abonnement {wanted_sub['productId']} créé", "POST", "/v1/subscriptions", {"data": {
+                "type": "subscriptions", "attributes": {
+                    "name": wanted_sub["name"], "productId": wanted_sub["productId"], "subscriptionPeriod": wanted_sub["period"],
+                    "groupLevel": 1, "familySharable": False, "reviewNote": wanted_sub["reviewNote"]},
+                "relationships": {"group": {"data": {"type": "subscriptionGroups", "id": gid}}}}}).get("data")
+        else:
+            print("ok      abonnement", wanted_sub["productId"], "|", sub["attributes"].get("state"))
+    if sub:
+        sid = sub["id"]
+        label = "abonnement"
+        texts(label, "subscriptions", sid, f"/v1/subscriptions/{sid}/versions?limit=20", "subscriptionVersions", "subscription",
+              "subscriptionLocalizations", f"/v1/subscriptions/{sid}/subscriptionLocalizations?limit=200", "subscription",
+              wanted_sub["localizations"])
+        if call("GET", f"/v1/subscriptions/{sid}/subscriptionAvailability").get("data"):
+            print("ok      abonnement : pays déjà choisis")
+        else:
+            r = change(f"abonnement : vendu dans les {len(all_territories())} pays, nouveaux pays inclus", "POST", "/v1/subscriptionAvailabilities", {"data": {
+                "type": "subscriptionAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
+                    "subscription": {"data": {"type": "subscriptions", "id": sid}},
+                    "availableTerritories": {"data": [{"type": "territories", "id": t} for t in all_territories()]}}}})
+            if "error" in r:
+                not_ready(problems.pop())
+        if pages(f"/v1/subscriptions/{sid}/prices?limit=200"):
+            print("ok      abonnement : prix déjà défini")
+        else:
+            point = price_point(f"/v1/subscriptions/{sid}/pricePoints?filter[territory]={base}&limit=200", wanted_sub["price"])
+            if not point:
+                not_ready("abonnement : prix")
+                print("ÉCHEC   abonnement : aucun palier de prix à", wanted_sub["price"], "pour", base)
+            else:
+                # Le même prix converti par Apple dans la monnaie de chaque pays.
+                points = {base: point["id"]}
+                for q in pages(f"/v1/subscriptionPricePoints/{point['id']}/equalizations?include=territory&limit=200"):
+                    if territory_of(q):
+                        points.setdefault(territory_of(q), q["id"])
+
+                def price(t, rid=None):
+                    return {"type": "subscriptionPrices", **({"id": rid} if rid else {}), "attributes": {"startDate": None}, "relationships": {
+                        "subscription": {"data": {"type": "subscriptions", "id": sid}},
+                        "territory": {"data": {"type": "territories", "id": t}},
+                        "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": points[t]}}}}
+
+                title = f"abonnement : prix {wanted_sub['price']} ({base}) et son équivalent dans {len(points) - 1} autres pays"
+                if not APPLY:
+                    print("à faire", title)
+                else:
+                    r = call("PATCH", f"/v1/subscriptions/{sid}", {
+                        "data": {"type": "subscriptions", "id": sid, "relationships": {"prices": {"data": [
+                            {"type": "subscriptionPrices", "id": "${" + t + "}"} for t in points]}}},
+                        "included": [price(t, "${" + t + "}") for t in points]})
+                    failed = 0
+                    if "error" in r:
+                        # Refus de l'envoi groupé : un pays à la fois.
+                        print("info    abonnement : prix groupés refusés (", r["error"], r["detail"][:160], ") : envoi pays par pays")
+                        for t in points:
+                            one = call("POST", "/v1/subscriptionPrices", {"data": price(t)})
+                            if "error" in one:
+                                failed += 1
+                                if failed <= 3:
+                                    print("ÉCHEC   prix", t, "->", one["error"], one["detail"][:200])
+                    if failed:
+                        not_ready("abonnement : prix")
+                        print("ÉCHEC  ", title, f"({failed} pays refusés)")
+                    else:
+                        print("ok     ", title)
+        review_shot(label, f"/v1/subscriptions/{sid}/appStoreReviewScreenshot", "subscriptionAppStoreReviewScreenshots",
+                    {"subscription": {"data": {"type": "subscriptions", "id": sid}}}, wanted_sub["screenshot"])
+
+    # ------------------------------------------------------------ pass de 24 h (achat à l'unité)
+    wanted_pass = shop["pass"]
+    iaps = pages(f"/v1/apps/{app_id}/inAppPurchasesV2?limit=200")
+    iap = next((x for x in iaps if x["attributes"].get("productId") == wanted_pass["productId"]), None)
+    if not iap:
+        iap = change(f"achat à l'unité {wanted_pass['productId']} créé", "POST", "/v2/inAppPurchases", {"data": {
+            "type": "inAppPurchases", "attributes": {"name": wanted_pass["name"], "productId": wanted_pass["productId"],
+                                                     "inAppPurchaseType": wanted_pass["type"], "reviewNote": wanted_pass["reviewNote"]},
+            "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}).get("data")
+    else:
+        print("ok      achat à l'unité", wanted_pass["productId"], "|", iap["attributes"].get("state"))
+    if iap:
+        pid = iap["id"]
+        label = "pass 24 h"
+        me = {"data": {"type": "inAppPurchases", "id": pid}}
+        texts(label, "inAppPurchases", pid, f"/v2/inAppPurchases/{pid}/versions?limit=20", "inAppPurchaseVersions", "inAppPurchase",
+              "inAppPurchaseLocalizations", f"/v2/inAppPurchases/{pid}/inAppPurchaseLocalizations?limit=200", "inAppPurchaseV2",
+              wanted_pass["localizations"])
+        if call("GET", f"/v2/inAppPurchases/{pid}/inAppPurchaseAvailability").get("data"):
+            print("ok      pass 24 h : pays déjà choisis")
+        else:
+            r = change(f"pass 24 h : vendu dans les {len(all_territories())} pays, nouveaux pays inclus", "POST", "/v1/inAppPurchaseAvailabilities", {"data": {
+                "type": "inAppPurchaseAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
+                    "inAppPurchase": me,
+                    "availableTerritories": {"data": [{"type": "territories", "id": t} for t in all_territories()]}}}})
+            if "error" in r:
+                not_ready(problems.pop())
+        prices = call("GET", f"/v2/inAppPurchases/{pid}/iapPriceSchedule?include=manualPrices")
+        if [x for x in prices.get("included", []) if x["type"] == "inAppPurchasePrices"]:
+            print("ok      pass 24 h : prix déjà défini")
+        else:
+            point = price_point(f"/v2/inAppPurchases/{pid}/pricePoints?filter[territory]={base}&limit=200", wanted_pass["price"])
+            if not point:
+                not_ready("pass 24 h : prix")
+                print("ÉCHEC   pass 24 h : aucun palier de prix à", wanted_pass["price"], "pour", base)
+            else:
+                # Apple convertit lui-même ce prix dans la monnaie des autres pays.
+                r = change(f"pass 24 h : prix {wanted_pass['price']} ({base}), converti par Apple ailleurs", "POST", "/v1/inAppPurchasePriceSchedules", {
+                    "data": {"type": "inAppPurchasePriceSchedules", "relationships": {
+                        "inAppPurchase": me, "baseTerritory": {"data": {"type": "territories", "id": base}},
+                        "manualPrices": {"data": [{"type": "inAppPurchasePrices", "id": "${prix}"}]}}},
+                    "included": [{"type": "inAppPurchasePrices", "id": "${prix}", "attributes": {"startDate": None}, "relationships": {
+                        "inAppPurchaseV2": me,
+                        "inAppPurchasePricePoint": {"data": {"type": "inAppPurchasePricePoints", "id": point["id"]}}}}]})
+                if "error" in r:
+                    not_ready(problems.pop())
+        review_shot(label, f"/v2/inAppPurchases/{pid}/appStoreReviewScreenshot", "inAppPurchaseAppStoreReviewScreenshots",
+                    {"inAppPurchaseV2": me}, wanted_pass["screenshot"])
+
+    # ------------------------------------------------------------ où en sont les deux achats
+    if APPLY:
+        for what, path in (("abonnement", f"/v1/subscriptions/{sub['id']}" if sub else None), ("pass 24 h", f"/v2/inAppPurchases/{iap['id']}" if iap else None)):
+            state = call("GET", path).get("data", {}).get("attributes", {}).get("state") if path else None
+            print("ÉTAT   ", what, ":", state or "absent")
+            if state == "MISSING_METADATA":
+                todo.append(f"{what} : Apple le dit encore incomplet (voir sa page dans « Abonnements » ou « Achats intégrés »)")
+
 # ---------------------------------------------------------------- envoi à la vérification (mode submit seulement)
 def explain(r):
     """Ce qu'Apple reproche à un envoi, ligne par ligne : ses messages nomment les champs manquants."""
@@ -440,6 +738,8 @@ def explain(r):
 
 
 sent = False
+if SUBMIT and os.path.exists(purchases_file) and not (purchases_ready and len(purchase_versions) >= 3):
+    problems.append("achats intégrés incomplets")
 if SUBMIT and problems:
     print("ÉCHEC   envoi à la vérification annulé : le brouillon n'a pas pu être rempli en entier")
 elif SUBMIT and not builds:
@@ -463,6 +763,20 @@ elif SUBMIT:
         r = {} if items else call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+        # Les achats partent dans le même envoi que la version : sans eux, Apple testerait une app dont les achats n'existent pas.
+        for label, vtype, version_id, state in purchase_versions if "error" not in r else []:
+            if vtype == "subscriptionGroupVersions" or state not in DRAFT:
+                continue  # le groupe part avec son abonnement ; READY_FOR_REVIEW = déjà dans un envoi
+            one = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+                "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
+                vtype[:-1]: {"data": {"type": vtype, "id": version_id}}}}})
+            if "error" in one:
+                print("ÉCHEC  ", label, ": pas pu être joint à l'envoi ->", one["error"])
+                explain(one)
+                todo.append("joindre l'abonnement et le pass à la version : page de la version > « Achats intégrés et abonnements » > les cocher, puis « Ajouter pour vérification »")
+                r = one
+                break
+            print("ok     ", label, "joint à l'envoi")
         if "error" not in r:
             r = call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {
                 "type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})
@@ -480,6 +794,8 @@ if sent:
     todo.append("après l'accord d'Apple : appuyer sur « Publier cette version » (la sortie est réglée sur manuelle)")
 else:
     todo.append("questionnaire « Confidentialité de l'app » à remplir sur App Store Connect (réponses dans somewho/store/README.md)")
+    if os.path.exists(purchases_file):
+        todo.append("contrat « Apps payantes », coordonnées bancaires et formulaires fiscaux actifs (Accords, informations fiscales et bancaires) : sans eux les achats ne s'affichent pas dans l'app")
     todo.append("envoi à la vérification : relancer ce script en mode submit, ou le faire à la main")
 
 print("\nRESTE À FAIRE À LA MAIN")

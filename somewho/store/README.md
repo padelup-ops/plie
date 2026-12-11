@@ -8,7 +8,9 @@ Tout ce qui sert à préparer la sortie sur l'App Store. L'envoi à la vérifica
 | `shots/` | Captures d'écran : `iphone-<langue>-<1..5>.jpg` (1290 × 2796) et `ipad-<langue>-<1..5>.jpg` (2048 × 2732) |
 | `shots.json` | Titres des captures et répliques des discussions mises en scène, par langue |
 | `make-shots.js` | Refait les captures à partir de la vraie app (version web) et d'un serveur local |
-| `../tools/store.py` | Remplit le brouillon sur App Store Connect (workflow « Somewho - fiche App Store ») |
+| `purchases.json` | Les deux achats de Somewho Plus : abonnement mensuel et pass de 24 h (identifiants, prix dans le pays de référence, textes en 15 langues, notes pour la vérification) |
+| `purchases/plus.png` | Capture de l'écran d'achat, montrée seulement à l'équipe de vérification d'Apple |
+| `../tools/store.py` | Remplit le brouillon et crée les achats sur App Store Connect (workflow « Somewho - fiche App Store ») |
 
 ## Remplir le brouillon
 
@@ -23,10 +25,19 @@ Le script reprend les coordonnées du contact et le titulaire du copyright d'une
    - **Contenu utilisateur > E-mails ou messages texte** : les messages d'une discussion signalée sont conservés 90 jours pour la modération. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Identifiants > Identifiant de l'appareil** : identifiant aléatoire créé par l'app et adresse de notification, gardés sous forme brouillée. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Position > Position approximative** : le pays, déduit de l'adresse IP. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
+   - **Achats > Historique des achats** : la preuve d'achat de Somewho Plus est vérifiée par le serveur, sans être conservée. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - Rien d'autre : pas de publicité, pas d'outil de mesure, pas de compte.
 2. **Pays de vente** (Tarifs et disponibilité) : choisis en mode submit si rien ne l'était (tous les pays sauf la Chine continentale) ; à modifier à la main au besoin.
-3. **Relire** la fiche, les notes pour la vérification et les pages `/legal` et `/support`.
-4. **Envoyer à la vérification.**
+3. **Contrat « Apps payantes »** (Accords, informations fiscales et bancaires) : il doit être actif, avec coordonnées bancaires et formulaires fiscaux. Sans lui, l'app ne peut afficher ni l'abonnement ni le pass, et Apple les refuse.
+4. **Joindre les achats à la version** si le script n'y arrive pas (Apple demande parfois que le tout premier achat d'une app soit joint depuis le site) : page de la version > « Achats intégrés et abonnements » > cocher l'abonnement et le pass.
+5. **Relire** la fiche, les notes pour la vérification et les pages `/legal` et `/support`.
+6. **Envoyer à la vérification.**
+
+## Somewho Plus
+
+Le script crée, s'ils manquent : le groupe d'abonnements « Somewho Plus », l'abonnement `com.padelup.somewho.plus.monthly` et l'achat à l'unité `com.padelup.somewho.plus.pass24` (consommable, 24 h d'options), avec leurs textes, leurs pays, leur prix et la capture pour la vérification. Le prix est fixé une seule fois, à la création : ensuite il se change sur App Store Connect. En mode submit, les deux achats partent dans le même envoi que la version.
+
+Côté serveur : `PLUS_BUNDLE_ID`, `PLUS_SUBSCRIPTIONS`, `PLUS_PASS` et `PLUS_PASS_HOURS` ont déjà les bonnes valeurs par défaut ; rien n'est à régler.
 
 ## Avant d'envoyer
 
