@@ -16,13 +16,15 @@ const PICTURE = { width: 1080, height: 1920 };
 export async function shareLetter(card: CardRef, words: string): Promise<Shared> {
   try {
     const scale = PixelRatio.get();
-    const uri = await captureRef(card, {
+    const file = await captureRef(card, {
       format: 'png',
       quality: 1,
       result: 'tmpfile',
       width: PICTURE.width / scale,
       height: PICTURE.height / scale,
     });
+    // The picture comes back as a plain path on iPhone; the share sheet wants the address of a file.
+    const uri = file.startsWith('/') ? `file://${file}` : file;
     await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png' });
     return 'shared';
   } catch {
