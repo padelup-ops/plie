@@ -1,0 +1,26 @@
+# Fold Holo : bêta externe TestFlight avec lien public (holofold/tools/beta_externe.py).
+# Depuis une branche de travail : écrire [beta-externe] dans le message du commit.
+name: Fold Holo - bêta externe
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["holofold/tools/beta_externe.py", "holofold/tools/beta-run.txt"]
+  workflow_dispatch:
+    inputs:
+      build: { description: "Numéro du build (vide = le plus récent valide)", required: false, default: "" }
+jobs:
+  beta:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[beta-externe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      BUILD_NUMBER: ${{ inputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m pip install --quiet pyjwt cryptography
+      - run: python3 holofold/tools/beta_externe.py
