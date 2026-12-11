@@ -121,7 +121,8 @@ print("APP    ", app_id, "|", app["attributes"]["name"], "| langue principale", 
 versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
 for v in versions:
     print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"))
-version = next((v for v in versions if v["attributes"].get("appStoreState") in EDITABLE), None)
+# READY_FOR_REVIEW : la version est déjà dans un envoi ouvert, pas encore validé ; le mode submit le termine.
+version = next((v for v in versions if v["attributes"].get("appStoreState") in EDITABLE + (("READY_FOR_REVIEW",) if SUBMIT else ())), None)
 if not version:
     if versions:
         print("aucune version modifiable : rien n'est changé")
