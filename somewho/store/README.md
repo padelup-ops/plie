@@ -5,7 +5,7 @@ Tout ce qui sert à préparer la sortie sur l'App Store. L'envoi à la vérifica
 | Fichier | Rôle |
 | --- | --- |
 | `listing.json` | Textes de la fiche dans 15 langues de l'App Store (nom, sous-titre, texte promotionnel, description, mots-clés, liens), catégories, prix, notes pour la vérification |
-| `shots/` | Captures d'écran : `iphone-<langue>-<1..6>.jpg` (1290 × 2796) et `ipad-<langue>-<1..6>.jpg` (2048 × 2732) ; la troisième montre une lettre reçue |
+| `shots/` | Captures d'écran : `iphone-<langue>-<1..6>.jpg` (1290 × 2796) et `ipad-<langue>-<1..6>.jpg` (2048 × 2732) ; la deuxième montre la fiche de l'autre et le choix « Passer / Discuter », la troisième une lettre reçue |
 | `shots.json` | Titres des captures, répliques des discussions et lettre mises en scène, par langue |
 | `make-shots.js` | Refait les captures à partir de la vraie app (version web) et d'un serveur local |
 | `purchases.json` | Les deux achats de Somewho Plus : abonnement mensuel et pass de 24 h (identifiants, prix dans le pays de référence, textes en 15 langues, notes pour la vérification) |
@@ -23,6 +23,8 @@ Le script reprend les coordonnées du contact et le titulaire du copyright d'une
 1. **Confidentialité de l'app** (App Store Connect > Confidentialité de l'app). L'API d'Apple ne permet pas de le remplir. Réponses qui correspondent à ce que fait le serveur :
    - Collecte de données : **oui**.
    - **Contenu utilisateur > E-mails ou messages texte** : les messages d'une discussion signalée sont conservés 90 jours pour la modération, et les lettres sont enregistrées 90 jours pour être remises et lues. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
+   - **Coordonnées > Nom** : le prénom ou pseudo de la fiche, montré aux personnes à qui l'on est proposé ; il n'est gardé par le serveur que le temps de la connexion, et avec un signalement (90 jours). Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
+   - **Autres données** : les centres d'intérêt de la fiche, dans les mêmes conditions. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Identifiants > Identifiant de l'appareil** : identifiant aléatoire créé par l'app et adresse de notification, gardés sous forme brouillée. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Position > Position approximative** : le pays, déduit de l'adresse IP. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Achats > Historique des achats** : la preuve d'achat de Somewho Plus est vérifiée par le serveur, sans être conservée. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.

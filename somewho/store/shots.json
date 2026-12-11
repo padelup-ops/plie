@@ -1,19 +1,19 @@
 {
   "captions": {
-    "fr": ["Le monde,\nà un message de toi.", "Un appui, et tu parles\nà l’autre bout du monde.", "Ou écris une lettre\nà un inconnu.", "À deux, à trois\nou à quatre.", "Quitte l’app,\nla discussion t’attend.", "Sans compte, sans nom.\nSignalement en quelques secondes."],
-    "en": ["The world,\none message away.", "One tap, and you’re talking\nacross the world.", "Or write a letter\nto one stranger.", "Two, three\nor four of you.", "Leave the app.\nYour chat waits.", "No account, no name.\nReport anyone in seconds."],
-    "es": ["El mundo,\na un mensaje de ti.", "Un toque y hablas\ncon el otro lado del mundo.", "O escribe una carta\na un desconocido.", "De dos, de tres\no de cuatro.", "Sal de la app.\nTu chat te espera.", "Sin cuenta, sin nombre.\nDenuncia en segundos."],
-    "pt": ["O mundo,\na uma mensagem de você.", "Um toque e você fala\ncom o outro lado do mundo.", "Ou escreva uma carta\na um desconhecido.", "Em dois, em três\nou em quatro.", "Saia do app.\nA conversa espera por você.", "Sem conta, sem nome.\nDenuncie em segundos."],
-    "de": ["Die Welt,\nnur eine Nachricht entfernt.", "Ein Tipp, und du schreibst\nmit dem anderen Ende der Welt.", "Oder schreib einen Brief\nan einen Fremden.", "Zu zweit, zu dritt\noder zu viert.", "Verlass die App.\nDein Chat wartet.", "Kein Konto, kein Name.\nMelden in Sekunden."],
-    "it": ["Il mondo,\na un messaggio da te.", "Un tocco e parli\ncon l’altra parte del mondo.", "Oppure scrivi una lettera\na uno sconosciuto.", "In due, in tre\no in quattro.", "Esci dall’app.\nLa chat ti aspetta.", "Niente account, niente nome.\nSegnala in pochi secondi."],
-    "ru": ["Весь мир —\nв одном сообщении от тебя.", "Одно нажатие — и ты говоришь\nс другим концом света.", "Или напиши письмо\nнезнакомцу.", "Вдвоём, втроём\nили вчетвером.", "Выйди из приложения.\nЧат подождёт.", "Без аккаунта, без имени.\nЖалоба за пару секунд."],
-    "ar": ["العالم\nعلى بُعد رسالة منك.", "ضغطة واحدة وتتحدّث\nمع الطرف الآخر من العالم.", "أو اكتب رسالة\nإلى شخص غريب.", "اثنان أو ثلاثة\nأو أربعة.", "اخرج من التطبيق.\nمحادثتك بانتظارك.", "بلا حساب، بلا اسم.\nإبلاغ في ثوانٍ."],
-    "hi": ["पूरी दुनिया,\nबस एक संदेश दूर।", "एक टैप, और आप दुनिया के\nदूसरे छोर से बात करते हैं।", "या किसी अजनबी को\nएक चिट्ठी लिखें।", "दो, तीन\nया चार लोग।", "ऐप छोड़ दें।\nआपकी चैट इंतज़ार करेगी।", "न खाता, न नाम।\nकुछ ही सेकंड में रिपोर्ट।"],
-    "zh": ["世界，\n只隔一条消息。", "轻点一下，\n和世界另一端聊天。", "或者，给陌生人\n写一封信。", "两人、三人\n或四人。", "离开应用，\n聊天等你回来。", "无需账号，无需姓名。\n几秒即可举报。"],
-    "ja": ["世界は、\nメッセージひとつ先に。", "タップひとつで、\n世界の向こう側と話そう。", "それとも、知らない誰かに\n手紙を書こう。", "2人でも、3人でも、\n4人でも。", "アプリを閉じても、\nチャットは待っています。", "アカウントも名前も不要。\n通報は数秒で。"],
-    "ko": ["세상이\n메시지 하나 거리에.", "한 번의 탭으로\n지구 반대편과 대화해요.", "아니면 낯선 사람에게\n편지를 써 보세요.", "둘이서, 셋이서,\n또는 넷이서.", "앱을 나가도\n대화는 기다려요.", "계정도 이름도 필요 없어요.\n신고는 몇 초면 돼요."],
-    "id": ["Dunia,\nhanya sejauh satu pesan.", "Sekali ketuk, kamu ngobrol\ndengan belahan dunia lain.", "Atau tulis surat\nuntuk orang asing.", "Berdua, bertiga,\natau berempat.", "Tinggalkan aplikasi.\nObrolanmu menunggu.", "Tanpa akun, tanpa nama.\nLaporkan dalam hitungan detik."],
-    "tr": ["Dünya,\nbir mesaj uzağında.", "Tek dokunuşla dünyanın\nöbür ucuyla konuş.", "Ya da bir yabancıya\nmektup yaz.", "İki, üç\nveya dört kişi.", "Uygulamadan çık.\nSohbetin seni bekler.", "Hesap yok, isim yok.\nSaniyeler içinde şikâyet et."]
+    "fr": ["Le monde,\nà un message de toi.", "Tu vois qui c’est,\npuis tu choisis.", "Ou écris une lettre\nà un inconnu.", "À deux, à trois\nou à quatre.", "Quitte l’app,\nla discussion t’attend.", "Signale ou bloque\nen quelques secondes."],
+    "en": ["The world,\none message away.", "See who it is first.\nChat or skip.", "Or write a letter\nto one stranger.", "Two, three\nor four of you.", "Leave the app.\nYour chat waits.", "Report or block\nin seconds."],
+    "es": ["El mundo,\na un mensaje de ti.", "Primero ves quién es.\nLuego eliges.", "O escribe una carta\na un desconocido.", "De dos, de tres\no de cuatro.", "Sal de la app.\nTu chat te espera.", "Denuncia o bloquea\nen segundos."],
+    "pt": ["O mundo,\na uma mensagem de você.", "Primeiro você vê quem é.\nDepois escolhe.", "Ou escreva uma carta\na um desconhecido.", "Em dois, em três\nou em quatro.", "Saia do app.\nA conversa espera por você.", "Denuncie ou bloqueie\nem segundos."],
+    "de": ["Die Welt,\nnur eine Nachricht entfernt.", "Erst sehen, wer es ist.\nDann entscheiden.", "Oder schreib einen Brief\nan einen Fremden.", "Zu zweit, zu dritt\noder zu viert.", "Verlass die App.\nDein Chat wartet.", "Melden oder blockieren\nin Sekunden."],
+    "it": ["Il mondo,\na un messaggio da te.", "Prima vedi chi è.\nPoi scegli tu.", "Oppure scrivi una lettera\na uno sconosciuto.", "In due, in tre\no in quattro.", "Esci dall’app.\nLa chat ti aspetta.", "Segnala o blocca\nin pochi secondi."],
+    "ru": ["Весь мир —\nв одном сообщении от тебя.", "Сначала видишь, кто это.\nПотом решаешь.", "Или напиши письмо\nнезнакомцу.", "Вдвоём, втроём\nили вчетвером.", "Выйди из приложения.\nЧат подождёт.", "Жалоба или блокировка\nза пару секунд."],
+    "ar": ["العالم\nعلى بُعد رسالة منك.", "ترى مَن هو أولًا،\nثم تختار.", "أو اكتب رسالة\nإلى شخص غريب.", "اثنان أو ثلاثة\nأو أربعة.", "اخرج من التطبيق.\nمحادثتك بانتظارك.", "إبلاغ أو حظر\nفي ثوانٍ."],
+    "hi": ["पूरी दुनिया,\nबस एक संदेश दूर।", "पहले देखें कि कौन है,\nफिर चुनें।", "या किसी अजनबी को\nएक चिट्ठी लिखें।", "दो, तीन\nया चार लोग।", "ऐप छोड़ दें।\nआपकी चैट इंतज़ार करेगी।", "कुछ ही सेकंड में\nरिपोर्ट या ब्लॉक।"],
+    "zh": ["世界，\n只隔一条消息。", "先看看对方是谁，\n再决定聊不聊。", "或者，给陌生人\n写一封信。", "两人、三人\n或四人。", "离开应用，\n聊天等你回来。", "几秒即可\n举报或屏蔽。"],
+    "ja": ["世界は、\nメッセージひとつ先に。", "まず相手を見て、\n話すかどうか決める。", "それとも、知らない誰かに\n手紙を書こう。", "2人でも、3人でも、\n4人でも。", "アプリを閉じても、\nチャットは待っています。", "通報もブロックも\n数秒で。"],
+    "ko": ["세상이\n메시지 하나 거리에.", "누구인지 먼저 보고\n직접 골라요.", "아니면 낯선 사람에게\n편지를 써 보세요.", "둘이서, 셋이서,\n또는 넷이서.", "앱을 나가도\n대화는 기다려요.", "신고와 차단은\n몇 초면 돼요."],
+    "id": ["Dunia,\nhanya sejauh satu pesan.", "Lihat dulu siapa dia,\nlalu kamu yang pilih.", "Atau tulis surat\nuntuk orang asing.", "Berdua, bertiga,\natau berempat.", "Tinggalkan aplikasi.\nObrolanmu menunggu.", "Laporkan atau blokir\ndalam hitungan detik."],
+    "tr": ["Dünya,\nbir mesaj uzağında.", "Önce kim olduğunu gör,\nsonra sen seç.", "Ya da bir yabancıya\nmektup yaz.", "İki, üç\nveya dört kişi.", "Uygulamadan çık.\nSohbetin seni bekler.", "Saniyeler içinde\nşikâyet et ya da engelle."]
   },
   "lines": {
     "fr": ["Salut ! Tu viens d’où ?", "Ici c’est le matin ☀️ C’est comment, ta ville la nuit ?", "Maintenant j’ai faim 😄", "Salut tout le monde !", "Quatre pays dans une discussion, j’adore"],
@@ -31,14 +31,15 @@
     "id": ["Hai! Kamu dari mana?", "Di sini pagi ☀️ Kotamu seperti apa kalau malam?", "Sekarang aku jadi lapar 😄", "Halo semuanya!", "Empat negara dalam satu obrolan, suka banget"],
     "tr": ["Selam! Nerelisin?", "Burada sabah ☀️ Senin şehrin gece nasıl?", "Şimdi acıktım 😄", "Herkese merhaba!", "Tek sohbette dört ülke, bayıldım"]
   },
+  "me": { "tags": ["travel", "music", "languages"], "name": { "fr": "Léa", "en": "Sam", "es": "Lucía", "pt": "Bia", "de": "Lena", "it": "Giulia", "ru": "Аня", "ar": "ليلى", "hi": "आरव", "zh": "小雨", "ja": "ゆい", "ko": "지우", "id": "Dewi", "tr": "Elif" } },
   "pair": {
-    "default": { "country": "JP", "lines": ["Osaka 🇯🇵 It’s 2am here and I can’t sleep", "Quiet. Neon lights, and the ramen shops are still open 🍜"] },
-    "ja": { "country": "BR", "lines": ["São Paulo 🇧🇷 It’s 2am here and I can’t sleep", "Never quiet! Music everywhere, and the bakeries are still open 🥐"] }
+    "default": { "country": "JP", "name": "Haruka", "tags": ["food", "music", "travel"], "lines": ["Osaka 🇯🇵 It’s 2am here and I can’t sleep", "Quiet. Neon lights, and the ramen shops are still open 🍜"] },
+    "ja": { "country": "BR", "name": "Lucas", "tags": ["music", "food", "sport"], "lines": ["São Paulo 🇧🇷 It’s 2am here and I can’t sleep", "Never quiet! Music everywhere, and the bakeries are still open 🥐"] }
   },
   "group": [
-    { "country": "BR", "line": "Olá! Boa noite from São Paulo 🌙" },
-    { "country": "DE", "line": "Hallo zusammen 👋 Berlin here" },
-    { "country": "IN", "line": "Namaste 🙏 It’s tea time in Mumbai" }
+    { "country": "BR", "name": "Mariana", "tags": ["music", "travel"], "line": "Olá! Boa noite from São Paulo 🌙" },
+    { "country": "DE", "name": "Jonas", "tags": ["tech", "games"], "line": "Hallo zusammen 👋 Berlin here" },
+    { "country": "IN", "name": "Priya", "tags": ["food", "books"], "line": "Namaste 🙏 It’s tea time in Mumbai" }
   ],
   "letter": {
     "mine": "It is raining on the roofs this morning. I am having my coffee by the window. What is the weather like where you are?",

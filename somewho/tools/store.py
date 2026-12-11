@@ -352,7 +352,9 @@ detail = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail").get("da
 have = (detail or {}).get("attributes", {})
 attrs = {}
 # Des notes qui commencent comme celles du dépôt ont été écrites par ce script : elles suivent le dépôt.
-written_here = (have.get("notes") or "")[:80] == listing["reviewNotes"][:80]
+# Notes written by this script are recognised by how they begin: like the notes of the repository, or like
+# an earlier version of them listed in "replace" (its first 80 characters).
+written_here = (have.get("notes") or "")[:80] in [listing["reviewNotes"][:80], *listing.get("replace", {}).get("reviewNotes", [])]
 if have.get("notes") != listing["reviewNotes"] and (FORCE or written_here or not have.get("notes")):
     attrs["notes"] = listing["reviewNotes"]
 if have.get("demoAccountRequired") is not False:

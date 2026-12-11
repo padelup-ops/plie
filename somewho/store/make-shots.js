@@ -4,7 +4,7 @@
 //   2. web app:  cd app && EXPO_PUBLIC_SERVER_URL=http://localhost:8787 npx expo export --platform web
 //                then serve app/dist on port 8090 (python3 -m http.server 8090)
 //   3. node store/make-shots.js [lang ...]        -> store/shots/<iphone|ipad>-<lang>-<1..6>.jpg
-//      SHOTS=3 makes only the third one (1 opening, 2 one to one, 3 letter, 4 group, 5 place kept, 6 report).
+//      SHOTS=3 makes only the third one (1 opening, 2 the card before a chat, 3 letter, 4 group, 5 place kept, 6 report).
 //
 // Needs Playwright, and fonts for every script (Noto CJK, Arabic, Devanagari) on the machine.
 const fs = require('fs');
@@ -31,19 +31,24 @@ const DEVICES = {
 const BACKGROUNDS = ['#f6c445', '#fbdde4', '#e6ddf7', '#d9e8f6', '#f6c445', '#dcefd9'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Someone else in the chat: a plain client of the server, seen as coming from `country`. */
+/** Someone else in the chat: a plain client of the server, with a card, seen as coming from `country`. */
 const strangers = [];
-function stranger(country) {
+function stranger({ country, name, tags }, { accepts = true } = {}) {
   const ws = new WebSocket(WS, { headers: { 'x-country-code': country } });
   const say = (o) => ws.send(JSON.stringify(o));
   const ready = new Promise((resolve, reject) => {
     ws.on('error', reject);
-    ws.on('open', () => say({ t: 'hello', v: 3, device: crypto.randomUUID(), lang: 'en' }));
-    ws.on('message', (raw) => JSON.parse(raw).t === 'ready' && resolve());
+    ws.on('open', () => say({ t: 'hello', v: 4, device: crypto.randomUUID(), lang: 'en', card: { name, tags } }));
+    ws.on('message', (raw) => {
+      const msg = JSON.parse(raw);
+      if (msg.t === 'ready') resolve();
+      if (msg.t === 'proposal' && accepts && !msg.accepted) say({ t: 'answer', ok: true });
+    });
   });
   const me = {
     ready,
     find: (size) => say({ t: 'find', size }),
+    accept: () => say({ t: 'answer', ok: true }),
     send: (m) => say({ t: 'msg', m, id: Date.now() }),
     leaveApp: () => {
       say({ t: 'push', token: crypto.randomBytes(32).toString('hex') });
@@ -129,15 +134,24 @@ async function run(browser, lang, device) {
   await tid(page, 'welcome-next').click();
   await tid(page, 'accept-rules').click();
   await tid(page, 'continue').click();
+  // The card everyone fills in once: a name and a few interests.
+  await tid(page, 'card-name').fill(data.me.name[lang]);
+  for (const tag of data.me.tags) await tid(page, `tag-${tag}`).click();
+  await tid(page, 'card-save').click();
   await tid(page, 'start').waitFor();
 
   if (want(2, 5, 6)) {
-    // 2. One to one.
+    // 2. One to one: first the other person's card, and the choice to chat or to skip.
     const plan = data.pair[lang] || data.pair.default;
-    const other = stranger(plan.country);
+    const other = stranger(plan, { accepts: false });
     await other.ready;
     other.find(2);
     await tid(page, 'start').click();
+    await tid(page, 'proposal-accept').waitFor();
+    await sleep(700);
+    await snap(1);
+    other.accept();
+    await tid(page, 'proposal-accept').click();
     await tid(page, 'peer').waitFor();
     await say(lines[0]);
     await hear(other, plan.lines[0]);
@@ -145,7 +159,6 @@ async function run(browser, lang, device) {
     await hear(other, plan.lines[1]);
     await say(lines[2]);
     await sleep(500);
-    await snap(1);
 
     // 6. The report sheet.
     await tid(page, 'report').click();
@@ -168,7 +181,7 @@ async function run(browser, lang, device) {
 
   if (want(4)) {
     // 4. A group of four.
-    const group = data.group.map((g) => ({ ...g, who: stranger(g.country) }));
+    const group = data.group.map((g) => ({ ...g, who: stranger(g) }));
     await Promise.all(group.map((g) => g.who.ready));
     await tid(page, 'size-4').click();
     group[0].who.find(4);
@@ -176,6 +189,7 @@ async function run(browser, lang, device) {
     await tid(page, 'start').click();
     await tid(page, 'queue').waitFor();
     group[2].who.find(4);
+    await tid(page, 'proposal-accept').click();
     await tid(page, 'peer').waitFor();
     await hear(group[0].who, group[0].line);
     await hear(group[1].who, group[1].line);
