@@ -201,7 +201,7 @@ if info:
     if age:
         yes = {"messagingAndChat", "userGeneratedContent"}
         no = {"advertising", "gambling", "healthOrWellnessTopics", "lootBox", "parentalControls", "ageAssurance",
-              "unrestrictedWebAccess", "socialMedia", "socialMediaAgeRestricted", "seventeenPlus"}
+              "unrestrictedWebAccess", "socialMedia", "socialMediaAgeRestricted", "seventeenPlus", "datingAndRelationships"}
         mild = {"profanityOrCrudeHumor", "matureOrSuggestiveThemes", "sexualContentOrNudity"}
         none = {"alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
                 "medicalOrTreatmentInformation", "sexualContentGraphicAndNudity", "horrorOrFearThemes", "violenceCartoonOrFantasy",
@@ -234,7 +234,7 @@ if info:
                     problems.pop()  # le reste est passé : il ne manque que l'âge minimum, noté dans ce qui reste à faire
         else:
             print("ok      classification par âge (18 ans et plus)")
-        unknown = [k for k in age["attributes"] if k not in want and age["attributes"][k] is None and k not in ("kidsAgeBand", "ageRatingOverride", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl")]
+        unknown = [k for k in age["attributes"] if k not in want and age["attributes"][k] is None and k not in ("kidsAgeBand", "ageRatingOverride", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber")]
         if unknown:
             todo.append("questions de classification par âge sans réponse : " + ", ".join(unknown))
 
@@ -320,7 +320,14 @@ for locale, loc in locs.items():
         shots = call("GET", f"/v1/appScreenshotSets/{s['id']}/appScreenshots").get("data", []) if s else []
         wanted = sorted(hashlib.md5(open(f, "rb").read()).hexdigest() for f in files)
         if wanted == sorted((x["attributes"].get("sourceFileChecksum") or "") for x in shots):
-            print("ok     ", f"{len(files)} captures {prefix} {locale} (déjà à jour)")
+            # Apple traite chaque image après l'envoi : on dit où elle en est.
+            states = [(x["attributes"].get("assetDeliveryState") or {}).get("state") for x in shots]
+            refused = states.count("FAILED")
+            waiting = len([x for x in states if x not in ("COMPLETE", "FAILED")])
+            if refused:
+                problems.append(f"captures {prefix} {locale} refusées par Apple")
+            print("ÉCHEC  " if refused else "ok     ", f"{len(files)} captures {prefix} {locale} (déjà envoyées"
+                  + (f", {refused} refusées par Apple" if refused else "") + (f", {waiting} encore en traitement" if waiting else "") + ")")
             continue
         if shots and not FORCE and not all((x["attributes"].get("fileName") or "").startswith(prefix + "-") for x in shots):
             print("laissé ", f"captures {prefix} {locale} : d'autres images ont été déposées à la main")
