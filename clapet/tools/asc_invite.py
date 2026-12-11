@@ -122,6 +122,9 @@ def sealed_email():
     for _ in range(90):
         time.sleep(10)
         f = gh_call("GET", f"/repos/{repo}/contents/invite/{run}.sealed?ref=ci-invite-box")
+        if "content" not in f and os.environ.get("GITHUB_REF_NAME"):
+            # Ou sur la branche d'où le job a été lancé (le bloc chiffré y est poussé avec git).
+            f = gh_call("GET", f"/repos/{repo}/contents/invite/{run}.sealed?ref=" + urllib.parse.quote(os.environ["GITHUB_REF_NAME"], safe=""))
         if "content" in f:
             blob = base64.b64decode(base64.b64decode(f["content"]).strip())
             e = key.decrypt(blob, padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(),
