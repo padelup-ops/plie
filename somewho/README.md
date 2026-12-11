@@ -4,6 +4,7 @@ Chat texte anonyme avec des personnes tirées au hasard, à 2, 3 ou 4 : pas de c
 
 - `app/` — application Expo (iOS, Android, web), React Native + TypeScript.
 - `server/` — serveur de mise en relation, Node.js + WebSocket.
+- `store/` — fiche App Store : textes, captures d'écran, marche à suivre (`store/README.md`).
 
 ## Lancer en local
 
@@ -45,9 +46,13 @@ Le serveur garde la place d'une personne quand sa connexion disparaît : 10 minu
 
 ### Modération
 
-- **Signalement** : fait quitter la discussion (dans un groupe, on choisit qui signaler), empêche les deux personnes d'être remises en relation, et enregistre les derniers messages dans `DATA_DIR/reports.jsonl`. Trois signalements par des personnes différentes en 24 h entraînent un bannissement de 24 h.
-- **Filtres** : liens refusés, termes de `server/blocklist.txt` refusés, 1000 caractères maximum, débit limité.
-- **Règles** : écran d'acceptation (18+) au premier lancement, page `/legal` servie par le serveur.
+- **Signalement** : fait quitter la discussion (dans un groupe, on choisit qui signaler), empêche les deux personnes d'être remises en relation pendant un an, et enregistre les derniers messages dans `DATA_DIR/reports.jsonl` (effacés au bout de 90 jours). Trois signalements par des personnes différentes en 24 h entraînent un bannissement de 24 h.
+- **Filtres** : liens refusés, termes de `server/blocklist.txt` refusés (liste en français et en anglais : elle ne couvre pas les autres langues de l'app), 1000 caractères maximum, débit limité.
+- **Règles** : écran d'acceptation (18+) au premier lancement, pages `/legal` et `/support` servies par le serveur, en français et en anglais.
+
+### Langues
+
+L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par langue, tous sur le modèle de `fr.ts`) et retombe sur l'anglais. Les noms de pays viennent de `scripts/gen-countries.mjs`. Les notifications sont écrites dans la langue de la personne (`server/src/push.js`). En arabe le texte s'écrit de droite à gauche mais la disposition des écrans n'est pas inversée.
 
 ## Configuration du serveur
 
@@ -55,11 +60,12 @@ Le serveur garde la place d'une personne quand sa connexion disparaît : 10 minu
 |---|---|---|
 | `PORT` | Port d'écoute | `8787` |
 | `HASH_SALT` | Sel de hachage des identifiants ; à fixer en production pour que les bannissements survivent à un redémarrage | aléatoire |
-| `DATA_DIR` | Dossier du journal des signalements | `./data` |
+| `DATA_DIR` | Dossier du journal des signalements, des blocages et des bannissements | `./data` |
+| `REPORT_RETENTION_DAYS` | Durée de conservation des signalements ; la page `/legal` affiche ce chiffre | `90` |
 | `REPORT_WEBHOOK_URL` | Webhook (Discord, Slack) qui reçoit chaque signalement | — |
-| `CONTACT_EMAIL` | Adresse affichée sur la page `/legal` | — |
+| `CONTACT_EMAIL` | Adresse affichée sur les pages `/legal` et `/support` | — |
 | `ALLOW_LINKS` | `1` pour autoriser les liens | refusés |
-| `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `72` |
+| `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `8760` |
 | `MAX_CONNECTIONS`, `MAX_PER_IP` | Limites de connexions | `5000`, `6` |
 | `APNS_KEY` | Contenu de la clé de notifications Apple (fichier `.p8`, les retours à la ligne peuvent être écrits `\n`) | — (notifications coupées) |
 | `APNS_KEY_ID`, `APNS_TEAM_ID` | Identifiant de cette clé et identifiant de l'équipe Apple | — |
@@ -73,6 +79,7 @@ La clé `.p8` se crée sur le compte développeur Apple (Certificates, Identifie
 - **Nom de l'app** : `app/app.json` (`name`) et `app/src/brand.ts`.
 - **Identifiant** : `com.padelup.somewho` dans `app/app.json`.
 - **TestFlight** : le workflow `.github/workflows/somewho-testflight.yml` compile l'app sur un Mac de GitHub. Sur `main`, il la signe et l'envoie sur TestFlight dès que la fiche `com.padelup.somewho` existe sur App Store Connect ; sur une branche `claude/**`, il vérifie seulement qu'elle compile.
+- **App Store** : `store/README.md` et le workflow `.github/workflows/somewho-store.yml`, qui remplit le brouillon de la fiche sans jamais l'envoyer à Apple.
 - **Web** : `EXPO_PUBLIC_SERVER_URL=https://… npm run build:web`, puis publier `app/dist/`.
 
 Avant une mise en ligne publique : faire relire la page `/legal`, renseigner `CONTACT_EMAIL`, brancher `REPORT_WEBHOOK_URL` pour traiter les signalements sous 24 h (exigence d'Apple), et placer `DATA_DIR` sur un volume persistant.

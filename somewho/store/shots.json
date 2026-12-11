@@ -1,0 +1,43 @@
+{
+  "captions": {
+    "fr": ["Le monde,\nà un message de toi.", "Un appui, et tu parles\nà l’autre bout du monde.", "À deux, à trois\nou à quatre.", "Quitte l’app,\nla discussion t’attend.", "Sans compte, sans nom.\nSignalement en quelques secondes."],
+    "en": ["The world,\none message away.", "One tap, and you’re talking\nacross the world.", "Two, three\nor four of you.", "Leave the app.\nYour chat waits.", "No account, no name.\nReport anyone in seconds."],
+    "es": ["El mundo,\na un mensaje de ti.", "Un toque y hablas\ncon el otro lado del mundo.", "De dos, de tres\no de cuatro.", "Sal de la app.\nTu chat te espera.", "Sin cuenta, sin nombre.\nDenuncia en segundos."],
+    "pt": ["O mundo,\na uma mensagem de você.", "Um toque e você fala\ncom o outro lado do mundo.", "Em dois, em três\nou em quatro.", "Saia do app.\nA conversa espera por você.", "Sem conta, sem nome.\nDenuncie em segundos."],
+    "de": ["Die Welt,\nnur eine Nachricht entfernt.", "Ein Tipp, und du schreibst\nmit dem anderen Ende der Welt.", "Zu zweit, zu dritt\noder zu viert.", "Verlass die App.\nDein Chat wartet.", "Kein Konto, kein Name.\nMelden in Sekunden."],
+    "it": ["Il mondo,\na un messaggio da te.", "Un tocco e parli\ncon l’altra parte del mondo.", "In due, in tre\no in quattro.", "Esci dall’app.\nLa chat ti aspetta.", "Niente account, niente nome.\nSegnala in pochi secondi."],
+    "ru": ["Весь мир —\nв одном сообщении от тебя.", "Одно нажатие — и ты говоришь\nс другим концом света.", "Вдвоём, втроём\nили вчетвером.", "Выйди из приложения.\nЧат подождёт.", "Без аккаунта, без имени.\nЖалоба за пару секунд."],
+    "ar": ["العالم\nعلى بُعد رسالة منك.", "ضغطة واحدة وتتحدّث\nمع الطرف الآخر من العالم.", "اثنان أو ثلاثة\nأو أربعة.", "اخرج من التطبيق.\nمحادثتك بانتظارك.", "بلا حساب، بلا اسم.\nإبلاغ في ثوانٍ."],
+    "hi": ["पूरी दुनिया,\nबस एक संदेश दूर।", "एक टैप, और आप दुनिया के\nदूसरे छोर से बात करते हैं।", "दो, तीन\nया चार लोग।", "ऐप छोड़ दें।\nआपकी चैट इंतज़ार करेगी।", "न खाता, न नाम।\nकुछ ही सेकंड में रिपोर्ट।"],
+    "zh": ["世界，\n只隔一条消息。", "轻点一下，\n和世界另一端聊天。", "两人、三人\n或四人。", "离开应用，\n聊天等你回来。", "无需账号，无需姓名。\n几秒即可举报。"],
+    "ja": ["世界は、\nメッセージひとつ先に。", "タップひとつで、\n世界の向こう側と話そう。", "2人でも、3人でも、\n4人でも。", "アプリを閉じても、\nチャットは待っています。", "アカウントも名前も不要。\n通報は数秒で。"],
+    "ko": ["세상이\n메시지 하나 거리에.", "한 번의 탭으로\n지구 반대편과 대화해요.", "둘이서, 셋이서,\n또는 넷이서.", "앱을 나가도\n대화는 기다려요.", "계정도 이름도 필요 없어요.\n신고는 몇 초면 돼요."],
+    "id": ["Dunia,\nhanya sejauh satu pesan.", "Sekali ketuk, kamu ngobrol\ndengan belahan dunia lain.", "Berdua, bertiga,\natau berempat.", "Tinggalkan aplikasi.\nObrolanmu menunggu.", "Tanpa akun, tanpa nama.\nLaporkan dalam hitungan detik."],
+    "tr": ["Dünya,\nbir mesaj uzağında.", "Tek dokunuşla dünyanın\nöbür ucuyla konuş.", "İki, üç\nveya dört kişi.", "Uygulamadan çık.\nSohbetin seni bekler.", "Hesap yok, isim yok.\nSaniyeler içinde şikâyet et."]
+  },
+  "lines": {
+    "fr": ["Salut ! Tu viens d’où ?", "Ici c’est le matin ☀️ C’est comment, ta ville la nuit ?", "Maintenant j’ai faim 😄", "Salut tout le monde !", "Quatre pays dans une discussion, j’adore"],
+    "en": ["Hi! Where are you from?", "It’s morning here ☀️ What is your city like at night?", "Now I’m hungry 😄", "Hello everyone!", "Four countries in one chat, I love it"],
+    "es": ["¡Hola! ¿De dónde eres?", "Aquí es de mañana ☀️ ¿Cómo es tu ciudad de noche?", "Ahora tengo hambre 😄", "¡Hola a todos!", "Cuatro países en un chat, me encanta"],
+    "pt": ["Oi! De onde você é?", "Aqui é de manhã ☀️ Como é a sua cidade à noite?", "Agora fiquei com fome 😄", "Oi, pessoal!", "Quatro países em uma conversa, adorei"],
+    "de": ["Hi! Woher kommst du?", "Hier ist es Morgen ☀️ Wie ist deine Stadt bei Nacht?", "Jetzt habe ich Hunger 😄", "Hallo zusammen!", "Vier Länder in einem Chat, ich liebe es"],
+    "it": ["Ciao! Di dove sei?", "Qui è mattina ☀️ Com’è la tua città di notte?", "Adesso ho fame 😄", "Ciao a tutti!", "Quattro paesi in una chat, adoro"],
+    "ru": ["Привет! Ты откуда?", "У меня утро ☀️ Какой твой город ночью?", "Теперь я хочу есть 😄", "Всем привет!", "Четыре страны в одном чате, обожаю"],
+    "ar": ["مرحبًا! من أين أنت؟", "الوقت صباح هنا ☀️ كيف تبدو مدينتك ليلًا؟", "الآن أشعر بالجوع 😄", "مرحبًا بالجميع!", "أربع دول في محادثة واحدة، رائع"],
+    "hi": ["नमस्ते! आप कहाँ से हैं?", "यहाँ सुबह है ☀️ रात में आपका शहर कैसा लगता है?", "अब मुझे भूख लग गई 😄", "सबको नमस्ते!", "एक चैट में चार देश, मज़ा आ गया"],
+    "zh": ["你好！你来自哪里？", "我这边是早上 ☀️ 你的城市晚上是什么样的？", "现在我饿了 😄", "大家好！", "一个聊天里有四个国家，太棒了"],
+    "ja": ["こんにちは！どこからですか？", "こちらは朝です ☀️ そちらの街の夜はどんな感じですか？", "お腹がすいてきました 😄", "みなさん、こんにちは！", "ひとつのチャットに4つの国、最高です"],
+    "ko": ["안녕하세요! 어디에서 오셨어요?", "여기는 아침이에요 ☀️ 그쪽 도시의 밤은 어때요?", "이제 배고파졌어요 😄", "모두 안녕하세요!", "한 채팅에 네 나라라니, 너무 좋아요"],
+    "id": ["Hai! Kamu dari mana?", "Di sini pagi ☀️ Kotamu seperti apa kalau malam?", "Sekarang aku jadi lapar 😄", "Halo semuanya!", "Empat negara dalam satu obrolan, suka banget"],
+    "tr": ["Selam! Nerelisin?", "Burada sabah ☀️ Senin şehrin gece nasıl?", "Şimdi acıktım 😄", "Herkese merhaba!", "Tek sohbette dört ülke, bayıldım"]
+  },
+  "pair": {
+    "default": { "country": "JP", "lines": ["Osaka 🇯🇵 It’s 2am here and I can’t sleep", "Quiet. Neon lights, and the ramen shops are still open 🍜"] },
+    "ja": { "country": "BR", "lines": ["São Paulo 🇧🇷 It’s 2am here and I can’t sleep", "Never quiet! Music everywhere, and the bakeries are still open 🥐"] }
+  },
+  "group": [
+    { "country": "BR", "line": "Olá! Boa noite from São Paulo 🌙" },
+    { "country": "DE", "line": "Hallo zusammen 👋 Berlin here" },
+    { "country": "IN", "line": "Namaste 🙏 It’s tea time in Mumbai" }
+  ]
+}

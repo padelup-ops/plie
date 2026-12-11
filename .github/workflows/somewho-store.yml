@@ -1,0 +1,58 @@
+# SOMEWHO : remplit le brouillon de la fiche App Store (textes, catégories, âge, captures, build).
+# Ne soumet jamais rien à la vérification d'Apple.
+name: Somewho - fiche App Store
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "somewho/store/**"
+      - "somewho/tools/store.py"
+      - ".github/workflows/somewho-store.yml"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check = lire sans rien changer, apply = remplir le brouillon"
+        required: true
+        default: "check"
+      force:
+        description: "1 = remplacer aussi les textes déjà saisis à la main"
+        required: false
+        default: "0"
+      build:
+        description: "Numéro du build à rattacher (vide = le plus récent)"
+        required: false
+        default: ""
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      # Un push sur la branche de travail remplit le brouillon sans écraser ce qui a été saisi à la main.
+      MODE: ${{ github.event_name == 'push' && 'apply' || inputs.mode }}
+      FORCE: ${{ inputs.force }}
+      BUILD: ${{ inputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          python3 somewho/tools/store.py 2>&1 | tee store.txt
+      # Le rapport ne contient ni coordonnée ni nom de personne (voir store.py).
+      - name: Publier le rapport dans la branche ci-somewho-store
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-somewho-store
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/store.txt" store.txt || true
+          echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git add -A
+          git commit -qm "Rapport fiche App Store Somewho"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-somewho-store || echo "::warning::Impossible de publier le rapport"
