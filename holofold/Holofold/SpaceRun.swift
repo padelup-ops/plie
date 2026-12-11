@@ -345,7 +345,6 @@ extension SpaceRun {
         let ringSkin = Mat.glow(UIColor(hex: 0xFF6FC4), power: 2)
         let foes: [(node: SCNNode, spin: SCNNode)] = (0..<SpaceRun.foeSlots).map { _ in
             let node = SCNNode()
-            SpaceRun.park(node)
             world.addChildNode(node)
             let spin = SCNNode()
             node.addChildNode(spin)
@@ -367,7 +366,6 @@ extension SpaceRun {
         let bolts: [SCNNode] = (0..<SpaceRun.boltSlots).map { _ in
             let node = SCNNode(geometry: bolt)
             node.eulerAngles.x = .pi / 2
-            SpaceRun.park(node)
             node.castsShadow = false
             world.addChildNode(node)
             return node
@@ -379,7 +377,6 @@ extension SpaceRun {
         fire.materials = [Mat.glow(UIColor(hex: 0xFFB040), power: 3)]
         let bursts: [SCNNode] = (0..<SpaceRun.burstSlots).map { _ in
             let node = SCNNode(geometry: fire)
-            SpaceRun.park(node)
             node.castsShadow = false
             world.addChildNode(node)
             return node
@@ -485,9 +482,10 @@ extension SpaceRun {
     }
 
     /// Là où attend un élément qui ne sert pas : très loin sous la scène, hors de toute vue, à sa taille normale.
-    /// Seule sa position change quand il entre en jeu ou en sort, comme pour le vaisseau. Caché (`isHidden`) ou
-    /// réduit à presque rien, un drone remis en jeu restait caché ou minuscule dans ce que SceneKit dessinait
-    /// (relevé des captures : échelle 1 dans la scène, 0 à l'image) alors que la partie le comptait.
+    /// Seule sa position change quand il entre en jeu ou en sort, et toujours depuis le fil qui dessine (dans
+    /// `animate`), jamais à la construction : un rangement fait sur le fil principal était appliqué à l'image
+    /// après coup, par-dessus la partie, et y restait (relevé des captures : drone à 0,52 dans la scène, à -500
+    /// à l'image). Le vaisseau, jamais touché à la construction, s'affichait toujours.
     static let parking = SIMD3<Float>(0, -500, 0)
 
     static func park(_ node: SCNNode) {
