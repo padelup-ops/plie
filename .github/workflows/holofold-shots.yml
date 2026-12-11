@@ -100,6 +100,8 @@ jobs:
           terre|-shot earth -fold 95
           terre-gauche|-shot earth -fold 95 -view 335,45,42
           terre-commandes|-shot controls -fold 95
+          bataille|-shot spacerun -clock 9 -fold 95
+          bataille-cote|-shot spacerun -clock 14 -fold 95 -view 335,45,42
           terre-commandes-pro|-shot controls -fold 95 -unlock 1
           verrou|-shot trex -fold 95
           pro|-shot pro -fold 95

@@ -77,7 +77,7 @@ enum Gallery {
     /// Le sapin des fêtes : c'est lui que projette la surprise de fin d'année (voir `Festive`).
     static let festive = "festive"
     /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Fold Holo Pro (voir Shop.swift).
-    static let free: Set<String> = [first, festive]
+    static let free: Set<String> = [first, festive, SpaceRun.id]
 
     /// Cet objet est-il offert ? La mire de réglage n'est pas un objet à vendre.
     static func isFree(_ id: String) -> Bool { free.contains(id) || id == grid }
@@ -87,6 +87,7 @@ enum Gallery {
     static var all: [ExhibitInfo] {
         [
             ExhibitInfo(id: "earth", symbol: "globe.europe.africa.fill", name: T("Terre", "Earth")),
+            ExhibitInfo(id: SpaceRun.id, symbol: "scope", name: T("Bataille spatiale", "Space battle")),
             ExhibitInfo(id: festive, symbol: "gift.fill", name: T("Sapin de Noël", "Christmas tree")),
             ExhibitInfo(id: "holo", symbol: "sparkles", name: T("Hologramme", "Hologram")),
             ExhibitInfo(id: "moon", symbol: "moon.fill", name: T("Lune", "Moon")),
@@ -121,6 +122,7 @@ enum Gallery {
         case "rocket": return rocket()
         case "bonsai": return bonsai()
         case festive: return festiveTree()
+        case SpaceRun.id: return SpaceRun.exhibit()
         case "trex", "diplodocus": return Dinosaur.exhibit(id) ?? planet()
         case grid: return testGrid()
         case DepthScene.id: return DepthScene.build()

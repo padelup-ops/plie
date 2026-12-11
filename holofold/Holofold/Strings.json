@@ -282,7 +282,11 @@
   "Christmas tree": "شجرة عيد الميلاد",
   "Happy holidays!": "أعياد سعيدة!",
   "A little gift of light, just for you.": "هدية صغيرة من الضوء، لك وحدك.",
-  "Tap to open your surprise": "اضغط لفتح مفاجأتك"
+  "Tap to open your surprise": "اضغط لفتح مفاجأتك",
+  "Space battle": "معركة فضائية",
+  "Best %@": "أفضل نتيجة %@",
+  "Game over": "انتهت اللعبة",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "مرّر إصبعك على النصف المسطح للتوجيه. المركبة تطلق النار وحدها."
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -567,7 +571,11 @@
   "Christmas tree": "Weihnachtsbaum",
   "Happy holidays!": "Frohe Feiertage!",
   "A little gift of light, just for you.": "Ein kleines Lichtgeschenk, nur für Sie.",
-  "Tap to open your surprise": "Tippen Sie, um Ihre Überraschung zu öffnen"
+  "Tap to open your surprise": "Tippen Sie, um Ihre Überraschung zu öffnen",
+  "Space battle": "Weltraumschlacht",
+  "Best %@": "Rekord %@",
+  "Game over": "Spiel vorbei",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Fahre mit dem Finger über die flache Hälfte, um zu steuern. Das Schiff feuert von selbst."
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -852,7 +860,11 @@
   "Christmas tree": "Árbol de Navidad",
   "Happy holidays!": "¡Felices fiestas!",
   "A little gift of light, just for you.": "Un pequeño regalo de luz, solo para ti.",
-  "Tap to open your surprise": "Toca para abrir tu sorpresa"
+  "Tap to open your surprise": "Toca para abrir tu sorpresa",
+  "Space battle": "Batalla espacial",
+  "Best %@": "Récord %@",
+  "Game over": "Fin de la partida",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Desliza un dedo por la mitad plana para pilotar. La nave dispara sola."
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1137,7 +1149,11 @@
   "Christmas tree": "क्रिसमस ट्री",
   "Happy holidays!": "छुट्टियों की शुभकामनाएं!",
   "A little gift of light, just for you.": "रोशनी का एक छोटा उपहार, सिर्फ आपके लिए।",
-  "Tap to open your surprise": "अपना सरप्राइज़ खोलने के लिए टैप करें"
+  "Tap to open your surprise": "अपना सरप्राइज़ खोलने के लिए टैप करें",
+  "Space battle": "अंतरिक्ष युद्ध",
+  "Best %@": "सर्वश्रेष्ठ %@",
+  "Game over": "खेल खत्म",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "चलाने के लिए सपाट आधे हिस्से पर उंगली सरकाएँ। यान अपने आप गोली चलाता है।"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1422,7 +1438,11 @@
   "Christmas tree": "Pohon Natal",
   "Happy holidays!": "Selamat hari libur!",
   "A little gift of light, just for you.": "Sebuah hadiah kecil berupa cahaya, khusus untukmu.",
-  "Tap to open your surprise": "Sentuh untuk membuka kejutanmu"
+  "Tap to open your surprise": "Sentuh untuk membuka kejutanmu",
+  "Space battle": "Pertempuran luar angkasa",
+  "Best %@": "Rekor %@",
+  "Game over": "Permainan selesai",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Geser jari di bagian datar untuk mengemudi. Pesawat menembak sendiri."
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1707,7 +1727,11 @@
   "Christmas tree": "Albero di Natale",
   "Happy holidays!": "Buone feste!",
   "A little gift of light, just for you.": "Un piccolo dono di luce, solo per te.",
-  "Tap to open your surprise": "Tocca per aprire la tua sorpresa"
+  "Tap to open your surprise": "Tocca per aprire la tua sorpresa",
+  "Space battle": "Battaglia spaziale",
+  "Best %@": "Record %@",
+  "Game over": "Partita finita",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Fai scorrere un dito sulla metà piatta per pilotare. La nave spara da sola."
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -1992,7 +2016,11 @@
   "Christmas tree": "クリスマスツリー",
   "Happy holidays!": "ハッピーホリデー！",
   "A little gift of light, just for you.": "あなただけの、小さな光の贈り物。",
-  "Tap to open your surprise": "タップしてサプライズを開く"
+  "Tap to open your surprise": "タップしてサプライズを開く",
+  "Space battle": "宇宙バトル",
+  "Best %@": "ベスト %@",
+  "Game over": "ゲームオーバー",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "平らな側で指をすべらせて操縦します。宇宙船は自動で撃ちます。"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2277,7 +2305,11 @@
   "Christmas tree": "크리스마스 트리",
   "Happy holidays!": "즐거운 연말 되세요!",
   "A little gift of light, just for you.": "당신만을 위한 작은 빛의 선물.",
-  "Tap to open your surprise": "눌러서 깜짝 선물 열기"
+  "Tap to open your surprise": "눌러서 깜짝 선물 열기",
+  "Space battle": "우주 전투",
+  "Best %@": "최고 %@",
+  "Game over": "게임 오버",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "평평한 쪽에서 손가락을 밀어 조종하세요. 우주선은 자동으로 발사합니다."
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2562,7 +2594,11 @@
   "Christmas tree": "Árvore de Natal",
   "Happy holidays!": "Boas festas!",
   "A little gift of light, just for you.": "Um pequeno presente de luz, só para você.",
-  "Tap to open your surprise": "Toque para abrir sua surpresa"
+  "Tap to open your surprise": "Toque para abrir sua surpresa",
+  "Space battle": "Batalha espacial",
+  "Best %@": "Recorde %@",
+  "Game over": "Fim de jogo",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Deslize um dedo na metade plana para pilotar. A nave dispara sozinha."
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -2847,7 +2883,11 @@
   "Christmas tree": "Ёлка",
   "Happy holidays!": "С праздниками!",
   "A little gift of light, just for you.": "Небольшой подарок света — специально для вас.",
-  "Tap to open your surprise": "Нажмите, чтобы открыть сюрприз"
+  "Tap to open your surprise": "Нажмите, чтобы открыть сюрприз",
+  "Space battle": "Космическая битва",
+  "Best %@": "Рекорд %@",
+  "Game over": "Игра окончена",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Ведите пальцем по плоской половине, чтобы управлять. Корабль стреляет сам."
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3132,7 +3172,11 @@
   "Christmas tree": "Noel Ağacı",
   "Happy holidays!": "Mutlu bayramlar!",
   "A little gift of light, just for you.": "Sadece senin için, ışığın küçük bir hediyesi.",
-  "Tap to open your surprise": "Sürprizini açmak için dokun"
+  "Tap to open your surprise": "Sürprizini açmak için dokun",
+  "Space battle": "Uzay savaşı",
+  "Best %@": "Rekor %@",
+  "Game over": "Oyun bitti",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Yönlendirmek için parmağınızı düz yarıda kaydırın. Gemi kendi kendine ateş eder."
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3417,7 +3461,11 @@
   "Christmas tree": "圣诞树",
   "Happy holidays!": "节日快乐！",
   "A little gift of light, just for you.": "一份小小的光之礼物，只为你准备。",
-  "Tap to open your surprise": "点击打开你的惊喜"
+  "Tap to open your surprise": "点击打开你的惊喜",
+  "Space battle": "太空大战",
+  "Best %@": "最高分 %@",
+  "Game over": "游戏结束",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑动手指来驾驶。飞船会自动开火。"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -3702,6 +3750,10 @@
   "Christmas tree": "聖誕樹",
   "Happy holidays!": "節日快樂！",
   "A little gift of light, just for you.": "一份小小的光之禮物，只為你準備。",
-  "Tap to open your surprise": "點擊打開你的驚喜"
+  "Tap to open your surprise": "點擊打開你的驚喜",
+  "Space battle": "太空大戰",
+  "Best %@": "最高分 %@",
+  "Game over": "遊戲結束",
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑動手指來駕駛。飛船會自動開火。"
  }
 }

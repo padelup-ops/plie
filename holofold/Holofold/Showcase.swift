@@ -269,6 +269,7 @@ final class Showcase: ObservableObject {
         // sont ouverts à l'avance.
         SoundBoard.shared.stop()
         if let kind = Dinosaur.kinds[id] { SoundBoard.shared.prepare([kind.voice, .step]) }
+        if id == SpaceRun.id { SoundBoard.shared.prepare([.spaceShot, .spaceBoom, .spaceHurt]) }
         // Un objet choisi pendant que la scène est appelée se dessine lui aussi de bas en haut : même son, plus bas.
         if summoned && live { SoundBoard.shared.play(.holoRise, volume: 0.7) }
         let object = Gallery.build(id)
@@ -327,6 +328,16 @@ final class Showcase: ObservableObject {
         wake()
         guard let dial = cornerDial() else { return }
         engine.rotate(by: dial.sweep(from: from, to: to))
+    }
+
+    /// La bataille spatiale : le doigt pilote le vaisseau. Le point est ramené à la moitié à plat (de gauche à
+    /// droite, et du pli au bord avant) ; au-dessus du pli, le vaisseau reste en haut.
+    func steer(_ point: CGPoint) {
+        wake()
+        guard corner, let view, view.bounds.width > 1, view.bounds.height > 1 else { return }
+        let foldY = view.bounds.height * cornerSplit
+        let floor = max(1, view.bounds.height - foldY)
+        SpaceRun.input.set(SpaceRun.aim(u: Float(point.x / view.bounds.width - 0.5), v: Float((point.y - foldY) / floor)))
     }
 
     /// Copie le fichier choisi dans les documents de l'app.

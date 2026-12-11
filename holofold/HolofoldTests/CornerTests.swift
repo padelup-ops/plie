@@ -694,7 +694,8 @@ final class CornerTests: XCTestCase {
         for item in Gallery.all {
             let object = Gallery.build(item.id)
             XCTAssertFalse(object.node.childNodes.isEmpty, item.id)
-            XCTAssertFalse(object.still, item.id)
+            // Seul le jeu ne tourne pas sur lui-même : tout le champ de bataille tournerait avec lui.
+            XCTAssertEqual(object.still, item.id == SpaceRun.id, item.id)
             XCTAssertFalse(item.name.isEmpty, item.id)
             // Son mouvement ne dépend que du temps, et ne fait rien sortir de la scène.
             object.animate?(0)

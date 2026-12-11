@@ -19,6 +19,10 @@ final class SoundBoard {
         case holoFall = "holo-fall"
         /// La surprise des fêtes : des grelots, puis quelques clochettes.
         case festive = "holo-fete"
+        /// La bataille spatiale : un tir, une explosion, le vaisseau touché (sons synthétisés pour l'app).
+        case spaceShot = "space-shot"
+        case spaceBoom = "space-boom"
+        case spaceHurt = "space-hurt"
     }
 
     /// Vrai : plus aucun son n'est joué (le réglage « Sons » est coupé).

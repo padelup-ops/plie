@@ -164,6 +164,11 @@ struct RootView: View {
                         .placed(in: plan.deck)
                         .transition(.opacity)
                 }
+                if playing {
+                    SpaceHUD(board: SpaceRun.board)
+                        .placed(in: plan.controls)
+                        .transition(.opacity)
+                }
                 if greeting, !calibrating {
                     // Les vœux, sur la moitié relevée, au-dessus du sapin.
                     FestiveGreeting()
@@ -194,9 +199,19 @@ struct RootView: View {
 
     // MARK: Gestes
 
+    /// La bataille spatiale est en cours : elle est choisie et appelée sur le plateau.
+    private var playing: Bool {
+        settings.tuning.exhibit == SpaceRun.id && show.summoned && !calibrating
+    }
+
     private var drag: some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { value in
+                // La bataille spatiale : le doigt pilote le vaisseau, où qu'il soit.
+                if playing {
+                    show.steer(value.location)
+                    return
+                }
                 // Un glissement parti de la moitié à plat tient l'objet : il tourne avec le doigt, et la rotation
                 // automatique s'arrête, l'objet reste comme on l'a mis. Sur la moitié relevée, le glissement lui
                 // donne de l'élan.
