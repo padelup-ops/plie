@@ -4,7 +4,8 @@ et crée les achats intégrés de Somewho Plus (abonnement mensuel et pass de 24
 N'envoie la version à la vérification d'Apple qu'en mode submit, demandé à la main (jamais sur un simple push).
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
-  MODE   check (par défaut : lit et rapporte, ne change rien), apply (remplit le brouillon)
+  MODE   check (par défaut : lit et rapporte, ne change rien), apply (remplit le brouillon),
+         withdraw (retire de la vérification d'Apple la version en attente, pour pouvoir en envoyer une autre)
          ou submit (remplit le brouillon, ouvre la vente dans tous les pays sauf la Chine continentale si aucun
          pays n'est choisi, puis envoie la version et les deux achats à la vérification d'Apple ; BUILD est alors obligatoire)
   FORCE  1 = remplace aussi les textes déjà saisis à la main (sinon ils sont laissés tels quels)
@@ -28,6 +29,7 @@ STORE = os.path.join(HERE, "..", "store")
 BUNDLE = "com.padelup.somewho"
 SUBMIT = os.environ.get("MODE", "check") == "submit"
 APPLY = SUBMIT or os.environ.get("MODE", "check") == "apply"
+WITHDRAW = os.environ.get("MODE", "check") == "withdraw"
 FORCE = os.environ.get("FORCE") == "1"
 BUILD = os.environ.get("BUILD", "").strip()
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
@@ -105,7 +107,7 @@ def fill(kind, rid, current, wanted, label):
     change(f"{label} : {', '.join(attrs)}", "PATCH", f"/v1/{kind}/{rid}", {"data": {"type": kind, "id": rid, "attributes": attrs}})
 
 
-print("MODE", "submit" if SUBMIT else "apply" if APPLY else "check", "| FORCE" if FORCE else "")
+print("MODE", "withdraw" if WITHDRAW else "submit" if SUBMIT else "apply" if APPLY else "check", "| FORCE" if FORCE else "")
 if SUBMIT and not BUILD:
     print("ÉCHEC   le mode submit demande le numéro du build à envoyer (BUILD)")
     sys.exit(1)
@@ -121,6 +123,34 @@ print("APP    ", app_id, "|", app["attributes"]["name"], "| langue principale", 
 versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
 for v in versions:
     print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"))
+# ---------------------------------------------------------------- retrait de la vérification (mode withdraw seulement)
+if WITHDRAW:
+    # Un envoi en attente ou en cours d'examen est annulé : la version et ses achats redeviennent modifiables.
+    waiting = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES").get("data", [])
+    if not waiting:
+        print("rien à retirer : aucune version n'est en attente chez Apple")
+        sys.exit(0)
+    failed = False
+    for sub in waiting:
+        r = call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {
+            "type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}})
+        if "error" in r:
+            failed = True
+            print("ÉCHEC   retrait de la vérification refusé par Apple ->", r["error"], r["detail"])
+        else:
+            print("ok      envoi retiré de la vérification :", sub["attributes"].get("state"), "->", r.get("data", {}).get("attributes", {}).get("state"))
+    # Apple met quelques instants à rendre la version modifiable.
+    for _ in range(18):
+        if failed:
+            break
+        states = [v["attributes"].get("appStoreState") for v in call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])]
+        if any(x in EDITABLE for x in states):
+            break
+        time.sleep(10)
+    print("VERSION après retrait :", ", ".join(str(x) for x in states) if not failed else "inchangée")
+    print("\nBILAN  ", "à revoir : retrait de la vérification" if failed else "retirée de la vérification ; relancer en mode submit avec le nouveau build")
+    sys.exit(1 if failed else 0)
+
 # READY_FOR_REVIEW : la version est déjà dans un envoi ouvert, pas encore validé ; le mode submit le termine.
 version = next((v for v in versions if v["attributes"].get("appStoreState") in EDITABLE + (("READY_FOR_REVIEW",) if SUBMIT else ())), None)
 if not version:
@@ -766,8 +796,8 @@ elif SUBMIT:
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
         # Les achats partent dans le même envoi que la version : sans eux, Apple testerait une app dont les achats n'existent pas.
         for label, vtype, version_id, state in purchase_versions if "error" not in r else []:
-            if state not in DRAFT:
-                continue  # READY_FOR_REVIEW = déjà dans un envoi
+            if state in ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW", "ACCEPTED", "APPROVED"):
+                continue  # déjà dans un envoi, ou déjà accepté
             one = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
                 "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
                 vtype[:-1]: {"data": {"type": vtype, "id": version_id}}}}})

@@ -22,7 +22,7 @@ Le script reprend les coordonnées du contact et le titulaire du copyright d'une
 
 1. **Confidentialité de l'app** (App Store Connect > Confidentialité de l'app). L'API d'Apple ne permet pas de le remplir. Réponses qui correspondent à ce que fait le serveur :
    - Collecte de données : **oui**.
-   - **Contenu utilisateur > E-mails ou messages texte** : les messages d'une discussion signalée sont conservés 90 jours pour la modération. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
+   - **Contenu utilisateur > E-mails ou messages texte** : les messages d'une discussion signalée sont conservés 90 jours pour la modération, et les lettres sont enregistrées 90 jours pour être remises et lues. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Identifiants > Identifiant de l'appareil** : identifiant aléatoire créé par l'app et adresse de notification, gardés sous forme brouillée. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Position > Position approximative** : le pays, déduit de l'adresse IP. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Achats > Historique des achats** : la preuve d'achat de Somewho Plus est vérifiée par le serveur, sans être conservée. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
@@ -32,6 +32,8 @@ Le script reprend les coordonnées du contact et le titulaire du copyright d'une
 4. **Joindre les achats à la version** si le script n'y arrive pas (Apple demande parfois que le tout premier achat d'une app soit joint depuis le site) : page de la version > « Achats intégrés et abonnements » > cocher l'abonnement et le pass.
 5. **Relire** la fiche, les notes pour la vérification et les pages `/legal` et `/support`.
 6. **Envoyer à la vérification.**
+
+Pour remplacer une version déjà envoyée (nouveau build avant l'accord d'Apple) : lancer le workflow en mode `withdraw`, qui la retire de la vérification, puis en mode `submit` avec le numéro du nouveau build.
 
 ## Somewho Plus
 
