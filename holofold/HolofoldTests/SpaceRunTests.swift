@@ -217,11 +217,13 @@ final class SpaceRunTests: XCTestCase {
         }
         // Au tout début (temps réel, pas de rejeu) : ni drone ni tir, seulement le vaisseau et ses feux.
         let start = picture(0.01)
-        let battle = picture(9)
-        print("bataille dessinée : début \(start), à 9 s \(battle)")
         XCTAssertGreaterThan(start.bright, 0, "le vaisseau est dessiné")
-        XCTAssertGreaterThan(battle.pink, start.pink + 40, "des drones à l'image (rose : \(battle.pink) contre \(start.pink))")
-        XCTAssertGreaterThan(battle.bright, start.bright + 150,
-                             "des drones et des tirs à l'image (vif : \(battle.bright) contre \(start.bright))")
+        for age: Float in [6, 9, 14, 20] {
+            let battle = picture(age)
+            XCTAssertGreaterThan(battle.pink, start.pink + 40,
+                                 "à \(age) s, des drones à l'image (rose : \(battle.pink) contre \(start.pink))")
+            XCTAssertGreaterThan(battle.bright, start.bright + 150,
+                                 "à \(age) s, des drones et des tirs à l'image (vif : \(battle.bright) contre \(start.bright))")
+        }
     }
 }
