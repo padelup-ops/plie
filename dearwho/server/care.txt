@@ -1,0 +1,44 @@
+# Expressions that suggest the writer may be thinking of ending their life or hurting
+# themselves. A letter that contains one is not sent to a stranger: the writer is shown
+# where to find trained listeners instead. One expression per line, matched without
+# accents or case. A short list on purpose, in the languages we could check; extend it
+# with what moderation sees.
+suicide
+suicidal
+kill myself
+killing myself
+end my life
+take my own life
+want to die
+wanna die
+hurt myself
+harm myself
+cut myself
+me suicider
+suicidaire
+me tuer
+mettre fin a mes jours
+en finir avec la vie
+envie de mourir
+veux mourir
+me faire du mal
+me scarifier
+suicidio
+suicidarme
+matarme
+quitarme la vida
+quiero morir
+hacerme dano
+suicidar
+me matar
+tirar minha vida
+quero morrer
+selbstmord
+suizid
+mich umbringen
+will sterben
+mich verletzen
+uccidermi
+togliermi la vita
+voglio morire
+farmi del male
