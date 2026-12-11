@@ -301,12 +301,12 @@ elif SUBMIT:
         page = call("GET", url)
         territories += [t["id"] for t in page.get("data", [])]
         url = page.get("links", {}).get("next")
-    territories = [t for t in territories if t != "CHN"]
-    change(f"pays de vente : {len(territories)} pays (tous sauf la Chine continentale), nouveaux pays inclus", "POST", "/v2/appAvailabilities", {
+    # Apple veut la liste complète : la Chine continentale y figure, marquée indisponible.
+    change(f"pays de vente : {len(territories) - 1} pays (tous sauf la Chine continentale), nouveaux pays inclus", "POST", "/v2/appAvailabilities", {
         "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
             "app": {"data": {"type": "apps", "id": app_id}},
             "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${" + t + "}"} for t in territories]}}},
-        "included": [{"type": "territoryAvailabilities", "id": "${" + t + "}", "attributes": {"available": True},
+        "included": [{"type": "territoryAvailabilities", "id": "${" + t + "}", "attributes": {"available": t != "CHN"},
                       "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in territories]})
 else:
     todo.append("pays de vente à choisir (Tarifs et disponibilité)")
