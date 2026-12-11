@@ -288,8 +288,8 @@ extension SpaceRun {
         e.node.addChildNode(world)
 
         // Les étoiles qui filent vers le spectateur : elles donnent la vitesse.
-        let streak = SCNBox(width: 0.006, height: 0.006, length: 0.07, chamferRadius: 0)
-        streak.materials = [Mat.glow(UIColor(hex: 0xBFE6FF), power: 1.2)]
+        let streak = SCNBox(width: 0.004, height: 0.004, length: 0.06, chamferRadius: 0)
+        streak.materials = [Mat.glow(UIColor(hex: 0x8FA6BF), power: 0.7)]
         var starDice = Dice(seed: 41)
         let stars: [(node: SCNNode, home: SIMD3<Float>)] = (0..<36).map { _ in
             let node = SCNNode(geometry: streak)
@@ -344,8 +344,8 @@ extension SpaceRun {
         }
 
         // Les tirs : de courts traits de lumière.
-        let bolt = SCNCapsule(capRadius: 0.012, height: 0.11)
-        bolt.materials = [Mat.glow(UIColor(hex: 0x7AF0FF), power: 3)]
+        let bolt = SCNCapsule(capRadius: 0.018, height: 0.13)
+        bolt.materials = [Mat.glow(UIColor(hex: 0x3DF5FF), power: 3.5)]
         let bolts: [SCNNode] = (0..<SpaceRun.boltSlots).map { _ in
             let node = SCNNode(geometry: bolt)
             node.eulerAngles.x = .pi / 2
@@ -378,9 +378,10 @@ extension SpaceRun {
                 var fresh = SpaceRun(seed: replay ? 7 : UInt64(Date().timeIntervalSince1970 * 1000) | 1,
                                      best: UserDefaults.standard.integer(forKey: SpaceBoard.bestKey))
                 if replay {
+                    // Le vaisseau reste sur le côté droit : les drones qui arrivent ailleurs sont encore à l'écran.
                     var t: Float = 0
                     while t < min(age, 30) {
-                        let aim = SpaceRun.aim(u: 0.32 * sin(t * 0.9), v: 0.5 + 0.3 * sin(t * 0.6))
+                        let aim = SpaceRun.aim(u: 0.42 - 0.06 * sin(t * 0.7), v: 0.55)
                         fresh.target = aim
                         _ = fresh.step(dt: 1 / 60)
                         t += 1 / 60

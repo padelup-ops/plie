@@ -148,6 +148,8 @@ jobs:
           coin-terre-commandes-pro|-shot controls -unlock 1 -orient laptop|half
           coin-pro|-shot pro -orient laptop|half
           coin-hologramme|-shot holo -unlock 1 -orient laptop|half
+          coin-bataille|-shot spacerun -clock 9 -orient laptop|half
+          coin-bataille-cote|-shot spacerun -clock 14 -view 340,40,42 -orient laptop|half
           coin-hologramme-commandes|-shot holo -unlock 1 -controls 1 -spin 30 -orient laptop|half
           coin-sapin|-shot festive -festive 1 -clock 4 -orient laptop|half
           coin-sapin-attente|-shot earth -summon idle -festive 1 -orient laptop|half

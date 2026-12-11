@@ -1,4 +1,5 @@
 import XCTest
+import SceneKit
 import simd
 @testable import Holofold
 
@@ -159,5 +160,14 @@ final class SpaceRunTests: XCTestCase {
             return out
         }
         XCTAssertEqual(shown(a), shown(b))
+        // Et cette partie rejouée montre des drones : leurs anneaux sont visibles.
+        var rings = 0
+        a.node.enumerateHierarchy { node, _ in
+            var visible = !node.isHidden
+            var up = node.parent
+            while visible, let p = up { visible = !p.isHidden; up = p.parent }
+            if visible, node.geometry is SCNTorus { rings += 1 }
+        }
+        XCTAssertGreaterThan(rings, 0, "des drones à l'écran sur la capture")
     }
 }
