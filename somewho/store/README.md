@@ -24,7 +24,7 @@ Le script reprend les coordonnées du contact et le titulaire du copyright d'une
    - **Identifiants > Identifiant de l'appareil** : identifiant aléatoire créé par l'app et adresse de notification, gardés sous forme brouillée. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - **Position > Position approximative** : le pays, déduit de l'adresse IP. Usage : fonctionnement de l'app. Lié à l'identité : non. Suivi : non.
    - Rien d'autre : pas de publicité, pas d'outil de mesure, pas de compte.
-2. **Pays de vente** (Tarifs et disponibilité) : le script ne les choisit pas.
+2. **Pays de vente** (Tarifs et disponibilité) : choisis en mode submit si rien ne l'était (tous les pays sauf la Chine continentale) ; à modifier à la main au besoin.
 3. **Relire** la fiche, les notes pour la vérification et les pages `/legal` et `/support`.
 4. **Envoyer à la vérification.**
 
