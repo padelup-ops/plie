@@ -381,6 +381,16 @@ test('a report ends the chat, is logged with the transcript, and repeated report
   c.close();
 });
 
+test('the legal and support pages are served in French and in English', async () => {
+  const get = async (path, headers = {}) => (await fetch(`http://127.0.0.1:${PORT}${path}`, { headers })).text();
+  assert.match(await get('/legal?lang=fr'), /Règles et confidentialité/);
+  assert.match(await get('/legal?lang=en'), /Rules and privacy/);
+  assert.match(await get('/legal', { 'accept-language': 'fr-FR,fr;q=0.9' }), /Conservés 90 jours/);
+  assert.match(await get('/legal', { 'accept-language': 'de-DE' }), /Kept for 90 days/);
+  assert.match(await get('/support?lang=en'), /Help and contact/);
+  assert.match(await get('/support?lang=fr'), /Aide et contact/);
+});
+
 test('health endpoint reports the online count', async () => {
   const res = await fetch(`http://127.0.0.1:${PORT}/health`);
   const body = await res.json();

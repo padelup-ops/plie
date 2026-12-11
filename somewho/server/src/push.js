@@ -118,18 +118,29 @@ export function createPusher({ key, keyId, teamId, topic, host, logFile }, log =
   };
 }
 
+/**
+ * Notification texts, in the languages of the app (app/src/locales).
+ * `stranger` titles a message in a pair, `member` (when it differs) a numbered person in a group.
+ */
 const TEXT = {
-  fr: {
-    stranger: 'Inconnu',
-    ready: 'Ta discussion est prête',
-    readyBody: 'Reviens dire bonjour avant que les autres ne partent.',
-  },
-  en: {
-    stranger: 'Stranger',
-    ready: 'Your chat is ready',
-    readyBody: 'Come back and say hi before the others leave.',
-  },
+  fr: { stranger: 'Inconnu', ready: 'Ta discussion est prête', readyBody: 'Reviens dire bonjour avant que les autres ne partent.' },
+  en: { stranger: 'Stranger', ready: 'Your chat is ready', readyBody: 'Come back and say hi before the others leave.' },
+  es: { stranger: 'Desconocido', ready: 'Tu chat está listo', readyBody: 'Vuelve a saludar antes de que los demás se vayan.' },
+  pt: { stranger: 'Desconhecido', ready: 'Sua conversa está pronta', readyBody: 'Volte para dizer oi antes que os outros saiam.' },
+  de: { stranger: 'Dein Gegenüber', member: 'Person', ready: 'Dein Chat ist bereit', readyBody: 'Komm zurück und sag Hallo, bevor die anderen gehen.' },
+  it: { stranger: 'Sconosciuto', ready: 'La tua chat è pronta', readyBody: 'Torna a salutare prima che gli altri se ne vadano.' },
+  ru: { stranger: 'Собеседник', member: 'Незнакомец', ready: 'Чат готов', readyBody: 'Вернись и поздоровайся, пока остальные не ушли.' },
+  ar: { stranger: 'شخص غريب', member: 'غريب', ready: 'محادثتك جاهزة', readyBody: 'عُد وألقِ التحية قبل أن يغادر الآخرون.' },
+  hi: { stranger: 'अजनबी', ready: 'आपकी चैट तैयार है', readyBody: 'दूसरों के जाने से पहले वापस आकर नमस्ते कहें।' },
+  zh: { stranger: '陌生人', ready: '聊天已准备好', readyBody: '趁大家还没离开，回来打个招呼吧。' },
+  ja: { stranger: 'チャット相手', member: 'メンバー', ready: 'チャットの準備ができました', readyBody: 'みんなが退出する前に、戻ってあいさつしましょう。' },
+  ko: { stranger: '낯선 사람', member: '참가자', ready: '대화가 준비됐어요', readyBody: '다른 사람들이 떠나기 전에 돌아와 인사해 보세요.' },
+  id: { stranger: 'Lawan bicara', member: 'Orang', ready: 'Obrolanmu sudah siap', readyBody: 'Kembali dan sapa sebelum yang lain pergi.' },
+  tr: { stranger: 'Yabancı', ready: 'Sohbetin hazır', readyBody: 'Diğerleri ayrılmadan geri dön ve merhaba de.' },
 };
+
+/** The languages a client may ask for; anything else is served in English. */
+export const LANGUAGES = Object.keys(TEXT);
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
@@ -138,7 +149,7 @@ export function messageNotification({ lang, from, group, text, badge, appName })
   const t = TEXT[lang] ?? TEXT.en;
   return {
     aps: {
-      alert: { title: group ? `${t.stranger} ${from}` : t.stranger, body: clip(text, 140) },
+      alert: { title: group ? `${t.member ?? t.stranger} ${from}` : t.stranger, body: clip(text, 140) },
       sound: 'default',
       badge,
       'thread-id': 'chat',

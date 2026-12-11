@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import http2 from 'node:http2';
-import { createPusher, messageNotification } from '../src/push.js';
+import { createPusher, LANGUAGES, messageNotification, readyNotification } from '../src/push.js';
 
 /** A stand-in for Apple's push service: records each request and answers as told. */
 function fakeApns(answer) {
@@ -79,4 +79,16 @@ test('without a key nothing is sent', async () => {
   const pusher = createPusher({ key: '', keyId: '', teamId: '', topic: 'x' }, quiet);
   assert.equal(pusher.enabled, false);
   assert.equal((await pusher.send({ value: 'ab' }, {})).ok, false);
+});
+
+test('notifications are written in each language of the app, English for any other', () => {
+  const title = (lang, group) => messageNotification({ lang, from: 3, group, text: 'hi', badge: 1, appName: 'Somewho' }).aps.alert.title;
+  assert.equal(LANGUAGES.length, 14);
+  assert.equal(title('es', false), 'Desconocido');
+  assert.equal(title('ja', true), 'メンバー 3');
+  assert.equal(title('de', false), 'Dein Gegenüber');
+  assert.equal(title('de', true), 'Person 3');
+  assert.equal(title('xx', true), 'Stranger 3');
+  assert.equal(readyNotification({ lang: 'tr', appName: 'Somewho' }).aps.alert.title, 'Sohbetin hazır');
+  for (const lang of LANGUAGES) assert.ok(readyNotification({ lang, appName: 'Somewho' }).aps.alert.body.length > 10, lang);
 });

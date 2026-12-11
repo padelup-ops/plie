@@ -65,8 +65,9 @@ export class Bucket {
 }
 
 /**
- * Reports, bans and blocks. Everything lives in memory except the report log,
- * which is appended to `<dataDir>/reports.jsonl` so a moderator can review it.
+ * Reports, bans and blocks. The report log is appended to `<dataDir>/reports.jsonl`
+ * so a moderator can review it; blocks and bans are kept in `<dataDir>/state.json`
+ * so they survive a restart (they only mean something across restarts with a fixed HASH_SALT).
  */
 export function createModeration(config, log = console) {
   const bans = new Map(); // subject hash -> expiry timestamp
@@ -74,6 +75,26 @@ export function createModeration(config, log = console) {
   const blocks = new Map(); // "a|b" -> expiry timestamp
 
   const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const stateFile = path.join(config.dataDir, 'state.json');
+
+  try {
+    const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    const now = Date.now();
+    for (const [key, until] of saved.blocks ?? []) if (until > now) blocks.set(key, until);
+    for (const [key, until] of saved.bans ?? []) if (until > now) bans.set(key, until);
+  } catch {
+    // No saved state yet.
+  }
+
+  /** Reports are rare: the file is simply rewritten each time a block or a ban is added. */
+  function saveState() {
+    try {
+      fs.mkdirSync(config.dataDir, { recursive: true });
+      fs.writeFileSync(stateFile, JSON.stringify({ blocks: [...blocks], bans: [...bans] }));
+    } catch (err) {
+      log.error('[report] could not save blocks and bans:', err.message);
+    }
+  }
 
   function bannedUntil(...hashes) {
     const now = Date.now();
@@ -146,6 +167,7 @@ export function createModeration(config, log = console) {
       if (reportedIp) bans.set(reportedIp, now + Math.min(config.banMs, 3600_000));
       strikes.delete(reported);
     }
+    saveState();
 
     persist({
       at: new Date(now).toISOString(),
@@ -160,6 +182,28 @@ export function createModeration(config, log = console) {
     return banned;
   }
 
+  /** Drop reports older than the retention period from the log. */
+  function purgeReports(now = Date.now()) {
+    const file = path.join(config.dataDir, 'reports.jsonl');
+    try {
+      if (!fs.existsSync(file)) return 0;
+      const limit = now - config.reportRetentionDays * 24 * 3600_000;
+      const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+      const kept = lines.filter((line) => {
+        try {
+          return Date.parse(JSON.parse(line).at) >= limit;
+        } catch {
+          return false;
+        }
+      });
+      if (kept.length !== lines.length) fs.writeFileSync(file, kept.length ? kept.join('\n') + '\n' : '');
+      return lines.length - kept.length;
+    } catch (err) {
+      log.error('[report] could not purge the report log:', err.message);
+      return 0;
+    }
+  }
+
   function sweep() {
     const now = Date.now();
     for (const [k, t] of bans) if (t <= now) bans.delete(k);
@@ -170,5 +214,5 @@ export function createModeration(config, log = console) {
     }
   }
 
-  return { bannedUntil, isBlocked, block, report, sweep };
+  return { bannedUntil, isBlocked, block, report, sweep, purgeReports };
 }

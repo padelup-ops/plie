@@ -18,8 +18,8 @@ export const config = {
   reportBanThreshold: num('REPORT_BAN_THRESHOLD', 3),
   reportWindowMs: num('REPORT_WINDOW_HOURS', 24) * 3600_000,
   banMs: num('BAN_HOURS', 24) * 3600_000,
-  /** A reporter and the person they reported are kept apart for this long. */
-  blockMs: num('BLOCK_HOURS', 72) * 3600_000,
+  /** A reporter and the person they reported are kept apart for this long (a year by default). */
+  blockMs: num('BLOCK_HOURS', 8760) * 3600_000,
   /** Don't hand someone straight back to the person they just left. */
   rematchCooldownMs: 15_000,
   /**
@@ -40,6 +40,8 @@ export const config = {
     host: process.env.APNS_HOST || '',
     logFile: process.env.PUSH_LOG || '',
   },
+  /** Reports older than this are deleted from the report log. The privacy page states this figure. */
+  reportRetentionDays: num('REPORT_RETENTION_DAYS', 90),
   /** Optional Discord/Slack-style webhook that receives each report. */
   reportWebhookUrl: process.env.REPORT_WEBHOOK_URL || '',
   dataDir: process.env.DATA_DIR || './data',

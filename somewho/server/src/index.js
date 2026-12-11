@@ -4,8 +4,8 @@ import { WebSocketServer } from 'ws';
 import { config } from './config.js';
 import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
-import { legalPage } from './legal.js';
-import { createPusher, messageNotification, readyNotification } from './push.js';
+import { legalPage, pageLanguage, supportPage } from './legal.js';
+import { createPusher, LANGUAGES, messageNotification, readyNotification } from './push.js';
 
 const PROTOCOL_VERSION = 3;
 const GROUP_SIZES = [2, 3, 4];
@@ -351,7 +351,7 @@ function onHello(conn, msg) {
     };
     sessions.set(device, client);
   }
-  if (msg.lang === 'fr' || msg.lang === 'en') client.lang = msg.lang;
+  if (LANGUAGES.includes(msg.lang)) client.lang = msg.lang;
   attach(client, conn);
   raw(conn.ws, {
     t: 'ready',
@@ -488,9 +488,14 @@ const server = http.createServer((req, res) => {
     res.setHeader('cache-control', 'no-store');
     return res.end(JSON.stringify({ ok: true, online: sessions.size, push: pusher.enabled }));
   }
-  if (url.pathname === '/legal') {
+  if (url.pathname === '/legal' || url.pathname === '/support') {
+    const lang = pageLanguage(url, req.headers['accept-language']);
     res.setHeader('content-type', 'text/html; charset=utf-8');
-    return res.end(legalPage(config.contactEmail));
+    return res.end(
+      url.pathname === '/legal'
+        ? legalPage(config.contactEmail, lang, config.reportRetentionDays)
+        : supportPage(config.contactEmail, lang),
+    );
   }
   res.statusCode = url.pathname === '/' ? 200 : 404;
   res.setHeader('content-type', 'text/plain; charset=utf-8');
@@ -565,7 +570,9 @@ const timers = [
     }
   }, 20_000),
   setInterval(() => moderation.sweep(), 10 * 60_000),
+  setInterval(() => moderation.purgeReports(), 6 * 3600_000),
 ];
+moderation.purgeReports();
 
 server.listen(config.port, () => {
   console.log(`[somewho] listening on :${config.port}`);
