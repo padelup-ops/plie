@@ -6,6 +6,7 @@ const raw = process.env.EXPO_PUBLIC_SERVER_URL || 'http://localhost:8787';
 
 export const HTTP_URL = raw.replace(/\/+$/, '');
 export const WS_URL = `${HTTP_URL.replace(/^http/, 'ws')}/ws`;
-export const LEGAL_URL = `${HTTP_URL}/legal`;
+/** Rules and privacy page. The server writes it in French or in English, English for any other language. */
+export const legalUrl = (lang: string) => `${HTTP_URL}/legal?lang=${lang}`;
 
 export const MAX_MESSAGE_LENGTH = 1000;

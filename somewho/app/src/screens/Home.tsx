@@ -8,8 +8,8 @@ import { SizePicker } from '../components/SizePicker';
 import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
 import type { GroupSize } from '../chat/client';
-import { HTTP_URL, LEGAL_URL } from '../config';
-import { formatCount, t } from '../i18n';
+import { HTTP_URL, legalUrl } from '../config';
+import { formatCount, lang, t } from '../i18n';
 import { Globe } from '../globe/Globe';
 import { colors, MAX_WIDTH } from '../theme';
 
@@ -74,7 +74,7 @@ export function Home({ size, onSizeChange, onStart }: Props) {
         </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Pressable onPress={() => Linking.openURL(LEGAL_URL)} hitSlop={10}>
+        <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={10}>
           <Txt bold style={styles.link}>
             {t.rulesLink}
           </Txt>

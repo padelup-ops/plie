@@ -2,11 +2,13 @@
 // Run: node scripts/gen-countries.mjs
 import fs from 'node:fs';
 
-const langs = ['fr', 'en'];
+const langs = ['fr', 'en', 'es', 'pt', 'de', 'it', 'ru', 'ar', 'hi', 'zh', 'ja', 'ko', 'id', 'tr'];
+// Simplified Chinese is the app's Chinese.
+const icu = { zh: 'zh-Hans' };
 const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const out = {};
 for (const lang of langs) {
-  const names = new Intl.DisplayNames([lang], { type: 'region', fallback: 'none' });
+  const names = new Intl.DisplayNames([icu[lang] ?? lang], { type: 'region', fallback: 'none' });
   out[lang] = {};
   for (const a of A) for (const b of A) {
     const code = a + b;

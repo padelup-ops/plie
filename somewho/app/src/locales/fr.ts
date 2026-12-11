@@ -1,0 +1,91 @@
+import { APP_NAME } from '../brand';
+
+/** The source texts: every other language follows this shape. */
+export const fr = {
+  tagline: 'Parle à un inconnu.',
+  pitch:
+    'Un appui et tu discutes par écrit avec des personnes au hasard, partout dans le monde. Sans nom, sans compte, sans historique.',
+  welcomeTitle: 'Parle au\nmonde entier.',
+  welcomeText: 'Des inconnus de tous les pays, à un message de toi. Sans nom, sans compte, sans historique.',
+  welcomeCta: 'Commencer',
+  start: 'Lancer une discussion',
+  sizeLabel: 'Vous serez combien ?',
+  sizeHint: (n: number) => (n === 2 ? 'Toi et une autre personne' : `Toi et ${n - 1} autres personnes`),
+  online: (n: string) => `${n} en ligne`,
+  rulesLink: 'Règles et confidentialité',
+  footer: 'Sois sympa avec la personne en face.',
+
+  rulesTitle: 'Avant de commencer',
+  rules: [
+    `${APP_NAME} est réservé aux 18 ans et plus.`,
+    'Pas de harcèlement, de propos haineux, de contenu sexuel non sollicité, de spam ni d’arnaque.',
+    'Ne donne pas d’informations personnelles : nom complet, adresse, coordonnées bancaires.',
+    'Tu peux signaler la personne en face à tout moment. Plusieurs signalements entraînent un bannissement.',
+    'Les messages ne sont pas enregistrés, sauf ceux d’une conversation signalée, pour la modération.',
+  ],
+  accept: 'J’ai 18 ans ou plus et j’accepte ces règles',
+  continue: 'Continuer',
+  close: 'Fermer',
+  readMore: 'Lire le détail',
+
+  connecting: 'Connexion…',
+  searching: 'Recherche de quelqu’un…',
+  searchingGroup: (others: number) => `Recherche de ${others} autres personnes…`,
+  queueProgress: (have: number, need: number) => `${have} sur ${need} dans la salle d’attente`,
+  connectedTo: (place: string) => `Connecté à un inconnu · ${place}`,
+  groupOf: (n: number, flags: string) => `Groupe de ${n} · ${flags}`,
+  youAre: (name: string) => `tu es ${name}`,
+  unknownPlace: '🏳️ Quelque part',
+  member: (i: number) => `Inconnu ${i}`,
+  typing: 'L’inconnu écrit',
+  typingOne: (name: string) => `${name} écrit`,
+  typingMany: 'Plusieurs personnes écrivent',
+  placeholder: 'Écris quelque chose…',
+  send: 'Envoyer',
+  skip: 'Passer',
+  skipConfirm: 'Sûr ?',
+  next: 'Suivant',
+  report: 'Signaler',
+  notSent: 'Non envoyé',
+
+  sysLeft: 'L’inconnu a quitté la discussion.',
+  sysMemberLeft: (name: string) => `${name} a quitté la discussion.`,
+  sysAlone: 'Tout le monde est parti.',
+  sysReported: 'Signalement envoyé. Vous ne serez plus mis en relation.',
+  sysLost: 'Connexion perdue.',
+  sysExpired: 'La discussion s’est terminée pendant ton absence.',
+  reconnecting: 'Reconnexion…',
+  awayOne: 'L’inconnu est sorti de l’app · il peut revenir',
+  awayOneNotified: 'L’inconnu est sorti de l’app · prévenu à chaque message',
+  awayMember: (name: string) => `${name} est sorti de l’app`,
+  awayMany: (n: number) => `${n} personnes sont sorties de l’app`,
+  keepChat: 'Tu peux quitter l’app : tu es prévenu à chaque message.',
+  keepSearch: (minutes: number) =>
+    `Tu peux quitter l’app : ta place est gardée ${minutes} min et tu es prévenu dès que la discussion commence.`,
+
+  offline: 'Connexion au serveur impossible.',
+  full: 'Le serveur est complet pour le moment.',
+  banned: (when: string) => `Ton accès est suspendu jusqu’au ${when} à la suite de signalements.`,
+  retry: 'Réessayer',
+  home: 'Accueil',
+
+  noticeRate: 'Doucement, tu envoies trop de messages.',
+  noticeLink: 'Les liens ne sont pas autorisés.',
+  noticeFiltered: 'Ce message n’a pas été envoyé : il enfreint les règles.',
+
+  reportTitle: 'Signaler cette personne',
+  reportTitleGroup: 'Signaler quelqu’un',
+  reportWho: 'Qui ?',
+  reportText: 'Tu quittes la discussion et vous ne serez plus mis en relation. Les derniers messages sont transmis à la modération.',
+  reasons: {
+    harassment: 'Harcèlement ou propos haineux',
+    sexual: 'Contenu sexuel non sollicité',
+    spam: 'Spam ou arnaque',
+    minor: 'Mineur ou mise en danger',
+    other: 'Autre',
+  },
+  reportConfirm: 'Signaler et quitter',
+  cancel: 'Annuler',
+};
+
+export type Strings = typeof fr;

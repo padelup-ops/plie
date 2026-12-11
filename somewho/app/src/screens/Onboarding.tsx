@@ -7,8 +7,8 @@ import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
 import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
-import { LEGAL_URL } from '../config';
-import { t } from '../i18n';
+import { legalUrl } from '../config';
+import { lang, t } from '../i18n';
 import { Globe } from '../globe/Globe';
 import { colors, MAX_WIDTH } from '../theme';
 
@@ -65,7 +65,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
             {t.rulesTitle}
           </Txt>
           <RulesList />
-          <Pressable onPress={() => Linking.openURL(LEGAL_URL)} hitSlop={8} style={styles.more}>
+          <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={8} style={styles.more}>
             <Txt bold style={styles.moreText}>
               {t.readMore}
             </Txt>
