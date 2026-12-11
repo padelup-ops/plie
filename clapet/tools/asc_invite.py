@@ -91,6 +91,20 @@ for t in (t for a_ in APPS for t in pages(f"/v1/betaTesters?filter[apps]={a_}&li
         FIRST = t["attributes"].get("firstName") or FIRST
         LAST = t["attributes"].get("lastName") or LAST
 
+# Annulation d'une invitation encore en attente (adresse erronée) : rien d'autre n'est fait.
+if os.environ.get("CANCEL", "").strip().lower() in ("1", "oui", "yes", "true"):
+    if invite:
+        r = call("DELETE", f"/v1/userInvitations/{invite['id']}")
+        if "error" in r:
+            print("ÉCHEC annulation", r["error"], r["detail"].replace(email, masked(email))[:300])
+            raise SystemExit(1)
+        print("INVITATION ANNULÉE pour", masked(email))
+    elif user:
+        print("déjà utilisateur App Store Connect : rien n'est annulé (à retirer à la main dans Utilisateurs et accès)")
+    else:
+        print("aucune invitation en attente pour cette empreinte")
+    raise SystemExit(0)
+
 def sealed_email():
     """L'adresse inconnue d'App Store Connect : remise chiffrée. Le job crée une clé jetable, publie sa clé publique
     sur la branche ci-invite-box, et attend l'adresse chiffrée avec elle (seule sa clé privée, qui ne quitte jamais

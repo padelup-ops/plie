@@ -23,6 +23,10 @@ on:
         description: "Nom affiché dans l'invitation"
         required: false
         default: "Foldboard"
+      cancel:
+        description: "1 : annule l'invitation en attente au lieu d'inviter"
+        required: false
+        default: "0"
 jobs:
   invite:
     runs-on: ubuntu-latest
@@ -39,6 +43,7 @@ jobs:
       ROLE: ${{ inputs.role }}
       FIRST: ${{ inputs.first }}
       LAST: ${{ inputs.last }}
+      CANCEL: ${{ inputs.cancel }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 -m pip install --quiet pyjwt cryptography
