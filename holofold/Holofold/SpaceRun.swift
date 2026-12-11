@@ -423,12 +423,7 @@ extension SpaceRun {
             }
 
             let lost = run.overFor != nil
-            if lost {
-                SpaceRun.park(ship)
-            } else {
-                ship.simdScale = SIMD3<Float>(repeating: 1)
-                ship.simdPosition = run.ship
-            }
+            ship.simdPosition = lost ? SpaceRun.parking : run.ship
             ship.eulerAngles.z = max(-0.6, min(0.6, (run.ship.x - run.target.x) * 4))
             ship.eulerAngles.x = max(-0.3, min(0.3, (run.target.y - run.ship.y) * 2))
             ship.opacity = run.shielded > 0 && sin(age * 40) > 0 ? 0.25 : 1
@@ -437,14 +432,12 @@ extension SpaceRun {
             for (i, foe) in run.foes.enumerated() {
                 let node = foes[i].node
                 guard foe.live else { SpaceRun.park(node); continue }
-                node.simdScale = SIMD3<Float>(repeating: 1)
                 node.simdPosition = foe.pos
                 foes[i].spin.eulerAngles.y = age * 2.4 + foe.phase
                 foes[i].spin.eulerAngles.z = 0.25 * sin(age * 1.3 + foe.phase)
             }
             for (i, b) in run.bolts.enumerated() {
                 if b.live {
-                    bolts[i].simdScale = SIMD3<Float>(repeating: 1)
                     bolts[i].simdPosition = b.pos
                 } else {
                     SpaceRun.park(bolts[i])
@@ -464,13 +457,14 @@ extension SpaceRun {
                 // Pour les captures : ce que contient vraiment la partie dessinée, et l'état des nœuds à l'écran.
                 let live = run.foes.indices.filter { run.foes[$0].live }
                 let first = live.first.map { foes[$0].node }
-                let note = String(format: "#%d/%d âge %.2f drones %d tirs %d éclats %d | drone éch %.3f→%.3f y %.2f | vaisseau x %.2f→%.2f | caché %d opac %.2f",
+                let shot = run.bolts.indices.first { run.bolts[$0].live }.map { bolts[$0] }
+                let note = String(format: "#%d/%d âge %.2f drones %d tirs %d éclats %d | drone y %.2f→%.2f éch %.2f→%.2f | tir y %.2f→%.2f | vaisseau x %.2f→%.2f",
                                   instance, SpaceRun.built, age, live.count, run.bolts.filter { $0.live }.count,
                                   run.bursts.filter { $0.live }.count,
+                                  first?.simdPosition.y ?? -9, first?.presentation.simdPosition.y ?? -9,
                                   first?.simdScale.x ?? -1, first?.presentation.simdScale.x ?? -1,
-                                  first?.simdWorldPosition.y ?? -9,
-                                  ship.simdPosition.x, ship.presentation.simdPosition.x,
-                                  e.node.isHidden ? 1 : 0, e.node.opacity)
+                                  shot?.simdPosition.y ?? -9, shot?.presentation.simdPosition.y ?? -9,
+                                  ship.simdPosition.x, ship.presentation.simdPosition.x)
                 if note != noted {
                     noted = note
                     DispatchQueue.main.async { SpaceRun.board.note(note) }
@@ -490,17 +484,14 @@ extension SpaceRun {
         return e
     }
 
-    /// Là où attend un élément qui ne sert pas : au milieu de la scène, mais si petit qu'il ne couvre aucun pixel.
-    /// Il reste ainsi dans le champ et SceneKit le dessine dès l'arrivée du jeu, ce qui prépare ses matières en
-    /// même temps que celles du vaisseau. Caché (`isHidden`) ou rangé hors du champ, un drone n'était préparé qu'à
-    /// sa première apparition : sur les captures du simulateur, drones et tirs manquaient le plus souvent alors que
-    /// la partie les comptait (le vaisseau, lui, toujours dessiné, s'affichait).
-    static let parking = SIMD3<Float>(0, 0.35, -0.6)
-    static let parkedScale: Float = 0.0001
+    /// Là où attend un élément qui ne sert pas : très loin sous la scène, hors de toute vue, à sa taille normale.
+    /// Seule sa position change quand il entre en jeu ou en sort, comme pour le vaisseau. Caché (`isHidden`) ou
+    /// réduit à presque rien, un drone remis en jeu restait caché ou minuscule dans ce que SceneKit dessinait
+    /// (relevé des captures : échelle 1 dans la scène, 0 à l'image) alors que la partie le comptait.
+    static let parking = SIMD3<Float>(0, -500, 0)
 
     static func park(_ node: SCNNode) {
         if node.simdPosition != parking { node.simdPosition = parking }
-        if node.simdScale.x != parkedScale { node.simdScale = SIMD3<Float>(repeating: parkedScale) }
     }
 
     /// Les sons et les vibrations, sur le fil principal.
