@@ -1,9 +1,11 @@
 """SOMEWHO : remplit le brouillon de la fiche App Store (textes, catégories, âge, captures, build).
 
-Ne soumet jamais rien à la vérification d'Apple : l'envoi reste un geste fait à la main sur App Store Connect.
+N'envoie la version à la vérification d'Apple qu'en mode submit, demandé à la main (jamais sur un simple push).
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
-  MODE   check (par défaut : lit et rapporte, ne change rien) ou apply (remplit le brouillon)
+  MODE   check (par défaut : lit et rapporte, ne change rien), apply (remplit le brouillon)
+         ou submit (remplit le brouillon, ouvre la vente dans tous les pays sauf la Chine continentale si aucun
+         pays n'est choisi, puis envoie la version à la vérification d'Apple ; BUILD est alors obligatoire)
   FORCE  1 = remplace aussi les textes déjà saisis à la main (sinon ils sont laissés tels quels)
   BUILD  numéro du build à rattacher à la version (vide = le plus récent déjà traité par Apple)
 
@@ -23,7 +25,8 @@ API = "https://api.appstoreconnect.apple.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.join(HERE, "..", "store")
 BUNDLE = "com.padelup.somewho"
-APPLY = os.environ.get("MODE", "check") == "apply"
+SUBMIT = os.environ.get("MODE", "check") == "submit"
+APPLY = SUBMIT or os.environ.get("MODE", "check") == "apply"
 FORCE = os.environ.get("FORCE") == "1"
 BUILD = os.environ.get("BUILD", "").strip()
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
@@ -54,8 +57,8 @@ def call(method, path, body=None):
             errors = json.loads(e.read().decode()).get("errors", [])
             detail = " | ".join(f"{x.get('code')}: {x.get('detail')}" for x in errors)[:500]
         except Exception:
-            detail = ""
-        return {"error": e.code, "detail": detail}
+            errors, detail = [], ""
+        return {"error": e.code, "detail": detail, "errors": errors}
     except Exception as e:  # réseau
         return {"error": "réseau", "detail": str(e)[:200]}
 
@@ -101,7 +104,10 @@ def fill(kind, rid, current, wanted, label):
     change(f"{label} : {', '.join(attrs)}", "PATCH", f"/v1/{kind}/{rid}", {"data": {"type": kind, "id": rid, "attributes": attrs}})
 
 
-print("MODE", "apply" if APPLY else "check", "| FORCE" if FORCE else "")
+print("MODE", "submit" if SUBMIT else "apply" if APPLY else "check", "| FORCE" if FORCE else "")
+if SUBMIT and not BUILD:
+    print("ÉCHEC   le mode submit demande le numéro du build à envoyer (BUILD)")
+    sys.exit(1)
 apps = call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}").get("data", [])
 if not apps:
     print("ÉCHEC   fiche introuvable pour", BUNDLE)
@@ -285,9 +291,23 @@ else:
     else:
         todo.append("prix à choisir sur la fiche")
 
-# Les pays de vente sont une décision du propriétaire : ce script ne les choisit pas.
+# Les pays de vente sont une décision du propriétaire : ce script ne les choisit qu'en mode submit, et seulement
+# si rien n'est choisi. Tous les pays sauf la Chine continentale, où une app doit d'abord être déclarée aux autorités.
 if call("GET", f"/v1/apps/{app_id}/appAvailabilityV2").get("data"):
     print("ok      pays de vente déjà choisis")
+elif SUBMIT:
+    territories, url = [], "/v1/territories?limit=200"
+    while url:
+        page = call("GET", url)
+        territories += [t["id"] for t in page.get("data", [])]
+        url = page.get("links", {}).get("next")
+    territories = [t for t in territories if t != "CHN"]
+    change(f"pays de vente : {len(territories)} pays (tous sauf la Chine continentale), nouveaux pays inclus", "POST", "/v2/appAvailabilities", {
+        "data": {"type": "appAvailabilities", "attributes": {"availableInNewTerritories": True}, "relationships": {
+            "app": {"data": {"type": "apps", "id": app_id}},
+            "territoryAvailabilities": {"data": [{"type": "territoryAvailabilities", "id": "${" + t + "}"} for t in territories]}}},
+        "included": [{"type": "territoryAvailabilities", "id": "${" + t + "}", "attributes": {"available": True},
+                      "relationships": {"territory": {"data": {"type": "territories", "id": t}}}} for t in territories]})
 else:
     todo.append("pays de vente à choisir (Tarifs et disponibilité)")
 
@@ -409,12 +429,61 @@ else:
     change(f"build {builds[0]['attributes'].get('version')} rattaché à la version", "PATCH", f"/v1/appStoreVersions/{vid}/relationships/build",
            {"data": {"type": "builds", "id": builds[0]["id"]}})
 
+# ---------------------------------------------------------------- envoi à la vérification (mode submit seulement)
+def explain(r):
+    """Ce qu'Apple reproche à un envoi, ligne par ligne : ses messages nomment les champs manquants."""
+    for e in r.get("errors", []):
+        print("        ", e.get("code"), "-", e.get("detail"))
+        for group in ((e.get("meta") or {}).get("associatedErrors") or {}).values():
+            for x in group:
+                print("           ·", x.get("code"), "-", x.get("detail"))
+
+
+sent = False
+if SUBMIT and problems:
+    print("ÉCHEC   envoi à la vérification annulé : le brouillon n'a pas pu être rempli en entier")
+elif SUBMIT and not builds:
+    problems.append("envoi à la vérification")
+    print(f"ÉCHEC   envoi à la vérification annulé : le build {BUILD} n'est pas encore disponible chez Apple")
+elif SUBMIT:
+    if builds[0]["attributes"].get("usesNonExemptEncryption") is None:
+        # Seulement HTTPS et WebSocket chiffré : aucun chiffrement soumis à déclaration (comme dans app.json).
+        change("build : pas de chiffrement soumis à déclaration", "PATCH", f"/v1/builds/{builds[0]['id']}",
+               {"data": {"type": "builds", "id": builds[0]["id"], "attributes": {"usesNonExemptEncryption": False}}})
+    # Un envoi resté ouvert d'un essai précédent est repris plutôt que doublé.
+    opened = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW").get("data", [])
+    sub = opened[0] if opened else call("POST", "/v1/reviewSubmissions", {"data": {
+        "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}).get("data")
+    if not sub:
+        problems.append("envoi à la vérification")
+        print("ÉCHEC   envoi à la vérification : la demande n'a pas pu être ouverte")
+    else:
+        items = call("GET", f"/v1/reviewSubmissions/{sub['id']}/items").get("data", [])
+        r = {} if items else call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+        if "error" not in r:
+            r = call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {
+                "type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})
+        if "error" in r:
+            problems.append("envoi à la vérification")
+            print("ÉCHEC   envoi à la vérification refusé par Apple ->", r["error"])
+            explain(r)
+        else:
+            sent = True
+            print("ok      version", app_version, "build", builds[0]["attributes"].get("version"), "envoyée à la vérification d'Apple :",
+                  r.get("data", {}).get("attributes", {}).get("state"))
+
 # ---------------------------------------------------------------- ce que l'API d'Apple ne permet pas
-todo.append("questionnaire « Confidentialité de l'app » à remplir sur App Store Connect (réponses dans somewho/store/README.md)")
-todo.append("envoi à la vérification : à faire à la main, ce script ne le fait jamais")
+if sent:
+    todo.append("après l'accord d'Apple : appuyer sur « Publier cette version » (la sortie est réglée sur manuelle)")
+else:
+    todo.append("questionnaire « Confidentialité de l'app » à remplir sur App Store Connect (réponses dans somewho/store/README.md)")
+    todo.append("envoi à la vérification : relancer ce script en mode submit, ou le faire à la main")
 
 print("\nRESTE À FAIRE À LA MAIN")
 for t in todo:
     print(" -", t)
-print("\nBILAN  ", "à revoir : " + ", ".join(problems) if problems else ("brouillon rempli" if APPLY else "lecture seule, rien n'a été changé"))
+print("\nBILAN  ", "à revoir : " + ", ".join(problems) if problems else ("envoyée à la vérification" if sent else "brouillon rempli" if APPLY else "lecture seule, rien n'a été changé"))
 sys.exit(1 if problems else 0)

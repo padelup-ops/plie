@@ -1,5 +1,5 @@
 # SOMEWHO : remplit le brouillon de la fiche App Store (textes, catégories, âge, captures, build).
-# Ne soumet jamais rien à la vérification d'Apple.
+# N'envoie à la vérification d'Apple que lancé à la main avec mode = submit.
 name: Somewho - fiche App Store
 on:
   push:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lire sans rien changer, apply = remplir le brouillon"
+        description: "check = lire sans rien changer, apply = remplir le brouillon, submit = remplir puis envoyer à la vérification d'Apple (build obligatoire)"
         required: true
         default: "check"
       force:

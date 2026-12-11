@@ -1,6 +1,6 @@
 # Somewho : la fiche App Store
 
-Tout ce qui sert à préparer la sortie sur l'App Store. Rien ici n'envoie l'app à la vérification d'Apple : ce geste se fait à la main sur App Store Connect.
+Tout ce qui sert à préparer la sortie sur l'App Store. L'envoi à la vérification d'Apple ne part que sur demande : workflow « Somewho - fiche App Store » lancé à la main avec `mode = submit` et le numéro du build (il ouvre aussi la vente dans tous les pays sauf la Chine continentale si aucun pays n'est choisi), ou à la main sur App Store Connect.
 
 | Fichier | Rôle |
 | --- | --- |
