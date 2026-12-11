@@ -1,0 +1,85 @@
+APP 6844929220 Foldpad: Trackpad for Safari
+build 18 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-10T14:15
+build 17 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-10T10:50
+build 15 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-09T19:25
+build 14 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-09T18:05
+build 13 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-09T14:25
+build 12 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-09T13:21
+build 11 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-09T12:59
+build 10 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-09T11:28
+envoi 9 1.0 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 18 1.0.2 | COMPLETE | {"errors": [], "warnings": [], "infos": [], "state": "COMPLETE"}
+envoi 17 1.0.2 | COMPLETE | {"errors": [], "warnings": [], "infos": [], "state": "COMPLETE"}
+envoi 15 1.0.1 | COMPLETE | {"errors": [], "warnings": [], "infos": [], "state": "COMPLETE"}
+envoi 14 1.0.1 | COMPLETE | {"errors": [], "warnings": [], "infos": [], "state": "COMPLETE"}
+envoi 13 1.0 | COMPLETE | {"errors": [], "warnings": [], "infos": [], "state": "COMPLETE"}
+version App Store 1.0.2 | READY_FOR_SALE
+version App Store 1.0.1 | READY_FOR_SALE
+version App Store 1.0 | READY_FOR_SALE
+captures 1.0.2 it ['APP_IPAD_PRO_3GEN_129:5', 'APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.2 es-ES ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 es-MX ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 fr-FR ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 fr-CA ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 ja ['APP_IPAD_PRO_3GEN_129:5', 'APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.2 en-AU ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 zh-Hant ['APP_IPAD_PRO_3GEN_129:5', 'APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0.2 nl-NL ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 zh-Hans ['APP_IPAD_PRO_3GEN_129:5', 'APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.2 en-US ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 de-DE ['APP_IPAD_PRO_3GEN_129:5', 'APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.2 ko ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 en-GB ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5', 'APP_IPAD_PRO_3GEN_129:5']
+captures 1.0.2 en-CA ['APP_IPAD_PRO_3GEN_129:5', 'APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.2 pt-BR ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5', 'APP_IPAD_PRO_3GEN_129:5']
+build choisi 1.0.2 18
+captures 1.0.1 zh-Hant ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 en-GB ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 zh-Hans ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 en-US ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 en-CA ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0.1 it ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0.1 es-ES ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0.1 fr-FR ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 ko ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 de-DE ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 nl-NL ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 es-MX ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0.1 pt-BR ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0.1 ja ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 fr-CA ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0.1 en-AU ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+build choisi 1.0.1 15
+captures 1.0 en-GB ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0 ko ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 ja ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 de-DE ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 zh-Hans ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 es-MX ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0 it ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 nl-NL ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 pt-BR ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 fr-FR ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0 en-US ['APP_IPHONE_DUO:5', 'APP_IPHONE_67:5']
+captures 1.0 en-CA ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0 zh-Hant ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0 en-AU ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0 fr-CA ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+captures 1.0 es-ES ['APP_IPHONE_67:5', 'APP_IPHONE_DUO:5']
+build choisi 1.0 13
+prix : ['']
+catégories READY_FOR_DISTRIBUTION {'primaryCategory': 'UTILITIES', 'secondaryCategory': 'PRODUCTIVITY', 'primarySubcategoryOne': None, 'primarySubcategoryTwo': None}
+Game Center : non
+disponibilité : oui
+achats intégrés : [('com.padelup.foldpad.pro', 'APPROVED')]
+demande COMPLETE 2026-12-10T23:22:36.886Z | éléments 1 ['?:APPROVED']
+demande COMPLETE 2026-12-10T03:29:16.485Z | éléments 1 ['?:APPROVED']
+demande COMPLETE 2026-12-10T02:11:32.076Z | éléments 1 ['?:REMOVED']
+demande COMPLETE 2026-12-09T22:34:18.426Z | éléments 2 ['?:APPROVED', '?:APPROVED']
+demande COMPLETE 2026-12-09T21:43:57.503Z | éléments 2 ['?:REMOVED', '?:REMOVED']
+usage build 18 : {'installCount': 0, 'crashCount': 0, 'sessionCount': 0, 'inviteCount': 2, 'feedbackCount': 0}
+usage build 17 : {'installCount': 1, 'crashCount': 0, 'sessionCount': 11, 'inviteCount': 2, 'feedbackCount': 0}
+usage build 15 : {'installCount': 3, 'crashCount': 0, 'sessionCount': 66, 'inviteCount': 2, 'feedbackCount': 0}
+usage build 14 : {'installCount': 2, 'crashCount': 0, 'sessionCount': 33, 'inviteCount': 2, 'feedbackCount': 0}
+testeurs groupe « Foldpad interne » (interne) : 2 · invitation {'EMAIL': 2} · état {'INSTALLED': 2}
+testeurs au total : 2 · état {'INSTALLED': 2} · invitation {'EMAIL': 2}
