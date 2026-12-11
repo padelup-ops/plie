@@ -14,9 +14,12 @@ const NAME = 'Foldpad';
 const T = {
   fr: {
     other: 'en', otherName: 'English', otherShort: 'EN',
-    title: 'Foldpad — un pavé tactile et un curseur, pour l\'iPhone Duo',
-    description: 'Foldpad transforme la moitié basse de l\'iPhone Duo plié en pavé tactile, avec un curseur sur les pages web de Safari : clic, défilement, sélection, zoom.',
-    forDevice: 'Pour iPhone Duo', support: 'Assistance', privacy: 'Confidentialité',
+    title: 'Foldpad — un pavé tactile et un curseur pour Safari, sur iPhone et iPad',
+    description: 'Foldpad ajoute à Safari un pavé tactile et un curseur : clic, défilement, sélection, zoom. Pensé pour l\'iPhone Duo plié, il marche aussi sur tout iPhone et tout iPad sous iOS 16.4 ou plus récent.',
+    forDevice: 'Pour iPhone Duo, iPhone et iPad', support: 'Assistance', privacy: 'Confidentialité',
+    nav: [['devices', 'Appareils'], ['gestures', 'Gestes'], ['price', 'Prix']],
+    store: 'https://apps.apple.com/fr/app/id6844929220', get: 'Télécharger sur l\'App Store', getShort: 'App Store',
+    getNote: 'Gratuit · iPhone, iPad et iPhone Duo',
     canvas: 'Démonstration : un iPhone Duo plié à angle droit. Une page web sur la moitié relevée, le pavé tactile de Foldpad sur la moitié à plat. Les flèches du clavier déplacent le curseur, Entrée clique.',
     stillAlt: 'Un iPhone Duo plié à angle droit : une page web et un curseur bleu sur la moitié relevée, un pavé tactile gris semé de points sur la moitié à plat.',
     figMouse: 'Fig. 1 — Passez la souris sur la moitié à plat : c\'est votre doigt',
@@ -28,20 +31,30 @@ const T = {
     noteOn: 'Simulation. Sur l\'iPhone Duo, vous posez les doigts sur la moitié à plat ; ici, la souris fait le doigt. Sans vous, les gestes se jouent tout seuls.',
     noteFlat: 'Image de synthèse. La démonstration animée demande WebGL.',
     read: 'X %x · Y %y', speed: 'Vitesse du curseur :', decimal: ',',
-    s1: '01 — Le geste',
-    big1: 'Pliez l\'iPhone Duo à angle droit et posez-le comme un petit ordinateur. La moitié du bas devient un pavé tactile, et un <em>curseur</em> apparaît sur la page, en haut. Glissez un doigt : il suit.',
-    soon: 'Bientôt sur l\'App Store', terms: 'Gratuit · Foldpad Pro 4,99 € · pour Safari, sur l\'iPhone Duo',
-    plate: 'Pl. 1 — Foldpad sur un iPhone Duo. Image de synthèse.',
-    notTitle: 'Ce que ce n\'est pas',
-    not: ['Ce n\'est pas un navigateur. Foldpad est une extension pour Safari : elle s\'ajoute aux pages que vous y ouvrez. Elle ne fonctionne ni dans les autres navigateurs, ni dans les autres apps.',
-      'Ce n\'est pas non plus la souris d\'un ordinateur. Foldpad envoie à la page les mêmes signaux qu\'une souris. Presque tout y répond ; quelques éléments dessinés par le système, comme certaines listes déroulantes, attendent encore votre doigt.'],
-    s2: '02 — Le principe',
+    s1: '01 — Le principe',
+    h1s: 'Le doigt en bas, <em>le curseur en haut</em>.',
+    lead1: 'Foldpad ajoute à Safari un pavé tactile et un curseur, comme sur un ordinateur portable. Le pavé prend le bas de l\'écran, la page reste au-dessus. Glissez un doigt sur le pavé : le curseur suit, clique, fait défiler et sélectionne.',
     diagram: 'Schéma de face : la page et son curseur sur la moitié relevée, le pavé et le doigt sur la moitié à plat. Le curseur suit le même chemin que le doigt, en plus long.',
     labels: { upper: 'Moitié relevée', page: 'Page web', fold: 'Pli · 90°', bar: 'Barre', lower: 'Moitié à plat', cursor: 'Curseur', finger: 'Doigt' },
-    fig2: 'Fig. 2 — L\'écran, vu de face. En bas, le chemin du doigt sur le pavé. En lavande, celui du curseur sur la page : le même, une fois et demie plus long. Cette vitesse se règle, de 1× à 3×.',
-    steps: ['Le téléphone est plié à angle droit : une moitié à plat, l\'autre debout.', 'La moitié à plat devient le pavé. Elle suit vos doigts, d\'un à quatre à la fois.', 'Sur la moitié debout, le curseur clique, fait défiler et sélectionne.'],
+    fig2: 'Fig. 2 — L\'écran de l\'iPhone Duo, vu de face. En bas, le chemin du doigt sur le pavé ; en lavande, celui du curseur sur la page : le même, une fois et demie plus long. Cette vitesse se règle de 1× à 3×.',
+    steps: ['Le pavé s\'ouvre en bas de l\'écran : tout seul quand vous pliez l\'iPhone Duo, d\'un geste sur un autre iPhone ou sur l\'iPad.', 'Il suit vos doigts, d\'un à quatre à la fois.', 'Sur la page, au-dessus, le curseur clique, fait défiler et sélectionne.'],
+    notTitle: 'Ce que ce n\'est pas',
+    not: [['Pas un navigateur', 'Foldpad est une extension pour Safari : il s\'ajoute aux pages que vous y ouvrez. Il ne marche ni dans les autres navigateurs, ni dans les autres apps.'],
+      ['Pas tout à fait une souris', 'Foldpad envoie à la page les mêmes signaux qu\'une souris. Presque tout y répond ; quelques éléments dessinés par le système, comme certaines listes déroulantes, attendent encore votre doigt.']],
+    s2: '02 — Les appareils',
+    devicesTitle: 'Sur l\'iPhone Duo, sur l\'iPhone, <em>sur l\'iPad</em>.',
+    devicesLead: 'Foldpad est né pour l\'iPhone Duo plié, mais il marche dans Safari sur tout iPhone et tout iPad sous iOS 16.4 ou plus récent. Partout, le pavé prend la moitié du bas de l\'écran et la page reste au-dessus.',
+    devicesCanvas: 'Animation : un iPad et un iPhone debout. Sur chacun, une page web en haut de l\'écran et le pavé de Foldpad en bas ; les gestes se jouent tout seuls.',
+    devicesAlt: 'Un iPad et un iPhone debout. Sur chacun, une page web en haut de l\'écran et le pavé de Foldpad en bas.',
+    fig3: 'Fig. 3 — Foldpad sur un iPad et sur un iPhone. Image de synthèse ; les gestes se jouent tout seuls.',
+    devices: [
+      ['iPhone Duo', 'Pliez-le à angle droit : la moitié du bas devient le pavé, toute seule. Avec Foldpad Pro, les pages prennent toute la largeur de l\'écran avant.', 'L\'appareil pour lequel Foldpad est fait'],
+      ['iPhone', 'Ouvrez le pavé depuis le bouton de page de Safari. Il prend le bas de l\'écran ; la page reste au-dessus, et le curseur s\'y promène.', 'Depuis l\'iPhone 8 · iOS 16.4 ou plus récent'],
+      ['iPad', 'Le même pavé et le même curseur, avec plus de place. Ouvrez-le depuis le bouton de page de Safari : il prend le bas de l\'écran.', 'Tous les iPad sous iPadOS 16.4 ou plus récent'],
+    ],
     s3: '03 — Les gestes',
     gesturesTitle: 'Dix-huit gestes, <em>d\'un à quatre doigts</em>.',
+    gesturesLead: 'Les plus courants sont ceux d\'un pavé d\'ordinateur. Touchez un geste souligné pour le voir joué en haut de la page.',
     see: 'Voir ↑', fingers: n => n === 1 ? '1 doigt' : n + ' doigts',
     gestures: [
       [1, 'Glisser', 'le curseur suit'], [1, 'Tap', 'clic', 'click'], [1, 'Double tap', 'double-clic ; sélectionne le mot', 'double'],
@@ -51,27 +64,41 @@ const T = {
       [3, 'Tap', 'clic milieu <b class="pro">Pro</b>'], [3, 'Balayer de côté', 'page précédente ou suivante'], [3, 'Balayer en hauteur', 'haut ou bas de la page'],
       [3, 'Maintenir, puis glisser', 'glisser à trois doigts <b class="pro">Pro</b>'], [4, 'Tap', 'affiche ou masque le clavier'], [4, 'Balayer vers le bas', 'masque le pavé'],
     ],
-    s4: '04 — Le prix',
+    s4: '04 — L\'installation',
+    installTitle: 'Prêt en <em>une minute</em>.',
+    install: [
+      ['Téléchargez Foldpad', 'Il est gratuit sur l\'App Store, pour iPhone et iPad.'],
+      ['Allumez l\'extension', 'Réglages › Apps › Safari › Extensions (avant iOS 18 : Réglages › Safari › Extensions). Allumez Foldpad et autorisez-le sur tous les sites web.'],
+      ['Ouvrez le pavé', 'Dans Safari, touchez le bouton de page, près de l\'adresse, puis Foldpad, puis « Activer le pavé ». Sur l\'iPhone Duo, il peut aussi s\'ouvrir tout seul au pliage.'],
+    ],
+    s5: '05 — Le prix',
     priceBig: 'Le pavé est <em>gratuit</em>. Foldpad Pro : 4,99 €, <em>une seule fois</em>.',
-    priceList: ['Gratuit : le pavé, le curseur, le clic droit, le défilement, le zoom', 'Foldpad Pro, d\'abord : la pleine largeur sur l\'écran avant, les pages jusqu\'au bord de la vitre, sous les boutons de Safari', 'Et aussi : les onglets et la recherche dans le pavé, le clavier pleine largeur, les réglages fins, la taille et la couleur du curseur, le glisser, le clic milieu', 'Un seul achat dans l\'app : pas d\'abonnement, pas de publicité, pas de compte', 'Prix des États-Unis ; il varie selon le pays'],
-    s5: '05 — Vos pages',
+    plans: [
+      ['Gratuit', '0 €', ['Le pavé et le curseur, sur tous les appareils', 'Clic, double-clic, clic droit', 'Défilement avec élan, zoom', 'Page précédente ou suivante, haut ou bas de la page', 'La vitesse du curseur']],
+      ['Foldpad Pro', '4,99 €, une fois', ['Sur l\'iPhone Duo : la pleine largeur de l\'écran avant, les pages jusqu\'au bord de la vitre', 'Les onglets et la recherche dans le pavé', 'Le clavier pleine largeur', 'Le glisser-déposer, la sélection de texte, le glisser à trois doigts, le clic milieu', 'Les réglages fins, la taille et la couleur du curseur']],
+    ],
+    priceNote: 'Un seul achat dans l\'app : pas d\'abonnement, pas de publicité, pas de compte. Prix en euros ; il varie selon le pays.',
+    s6: '06 — Vos données',
     pagesTitle: 'Rien ne sort de <em>l\'appareil</em>.',
     pagesText: 'Foldpad travaille dans la page que vous regardez, sur votre appareil. Il n\'envoie rien, n\'enregistre pas vos gestes et ne collecte aucune donnée.',
+    facts: ['Pas de compte', 'Aucune donnée collectée', 'Marche hors ligne'],
     pagesLink: 'Lire la page de confidentialité',
-    s6: '06 — Assistance',
+    s7: '07 — Assistance',
+    faqTitle: 'Questions <em>fréquentes</em>.',
     faq: [
-      ['Sur quels appareils et dans quels navigateurs ?', 'Sur l\'iPhone Duo, dans Safari. Foldpad est une extension pour Safari : elle ne s\'installe pas dans Chrome, Firefox ou Edge. Sur un iPhone qui ne se plie pas, elle s\'installe aussi et s\'allume à la main, mais elle est pensée pour l\'écran plié.'],
-      ['Comment activer l\'extension ?', 'Ouvrez Réglages › Apps › Safari › Extensions, allumez Foldpad et autorisez-le sur tous les sites web. Vous pouvez aussi passer par le bouton de page de Safari, près de l\'adresse, puis « Gérer les extensions ».'],
+      ['Sur quels appareils et dans quels navigateurs ?', 'Dans Safari, sur tout iPhone et tout iPad sous iOS 16.4 ou plus récent, c\'est-à-dire depuis l\'iPhone 8. Foldpad est pensé pour l\'iPhone Duo plié, mais marche partout ; seule la pleine largeur de Foldpad Pro est propre à l\'écran avant de l\'iPhone Duo. Foldpad est une extension pour Safari : il ne s\'installe pas dans Chrome, Firefox ou Edge.'],
+      ['Comment activer l\'extension ?', 'Ouvrez Réglages › Apps › Safari › Extensions (avant iOS 18 : Réglages › Safari › Extensions), allumez Foldpad et autorisez-le sur tous les sites web. Vous pouvez aussi passer par le bouton de page de Safari, près de l\'adresse, puis « Gérer les extensions ».'],
+      ['Comment ouvrir le pavé sur un iPhone ou un iPad ?', 'Dans Safari, touchez le bouton de page, puis Foldpad, puis « Activer le pavé ». Il prend le bas de l\'écran ; la croix de sa barre le referme.'],
       ['Je plie le téléphone et le pavé n\'apparaît pas.', 'Dans Safari, touchez le bouton de page, puis Foldpad, puis « Activer le pavé ». Pour qu\'il apparaisse tout seul au pliage, Safari doit signaler le pli aux pages : dans Réglages › Apps › Safari › Avancé › Feature Flags, allumez « Device Posture API » et « Viewport Segments API ».'],
       ['Le curseur va trop vite, ou trop lentement.', 'Touchez le bouton « 1.5× » dans la barre du pavé : la vitesse passe à 2×, 3×, puis 1×.'],
       ['Comment écrire dans un champ ?', 'Amenez le curseur sur le champ et tapez une fois. Le bouton clavier de la barre, ou un tap à quatre doigts, affiche et masque le clavier. Avec Foldpad Pro, un clavier pleine largeur prend la place du pavé.'],
-      ['Un bouton ou un menu ne réagit pas.', 'Foldpad envoie à la page les signaux d\'une souris. Quelques éléments dessinés par le système, comme certaines listes déroulantes ou les commandes d\'une vidéo, n\'y répondent pas. Touchez-les directement sur la moitié du haut : elle reste tactile.'],
+      ['Un bouton ou un menu ne réagit pas.', 'Foldpad envoie à la page les signaux d\'une souris. Quelques éléments dessinés par le système, comme certaines listes déroulantes ou les commandes d\'une vidéo, n\'y répondent pas. Touchez-les directement sur la page : elle reste tactile.'],
       ['Comment savoir quel geste a été reconnu ?', 'Une étiquette s\'affiche en haut du pavé à chaque geste : « Clic », « Défilement », « Zoom 1.6× »… La liste des gestes est <a href="./#gestures">plus haut sur cette page</a>.'],
       ['Comment masquer le pavé ?', 'Touchez la croix de la barre, ou balayez vers le bas avec quatre doigts. Si le pavé s\'est allumé tout seul au pliage, il disparaît quand vous dépliez le téléphone.'],
-      ['Comment retrouver mon achat ?', 'Foldpad est gratuit ; Foldpad Pro s\'achète une fois, dans l\'app. Sur un nouvel iPhone, ou après avoir réinstallé Foldpad, ouvrez l\'app et touchez « Restaurer mes achats », avec le même compte Apple.'],
+      ['Comment retrouver mon achat ?', 'Foldpad est gratuit ; Foldpad Pro s\'achète une fois, dans l\'app. Sur un nouvel appareil, ou après avoir réinstallé Foldpad, ouvrez l\'app et touchez « Restaurer mes achats », avec le même compte Apple.'],
     ],
     contact: 'Une question, un problème ? Écrivez-nous :',
-    credits: ['Extension pour Safari', 'iPhone et Safari sont des marques d\'Apple Inc.'], fonts: 'Caractères : Instrument Serif, Instrument Sans, JetBrains Mono (OFL)', three: '3D : three.js (MIT)',
+    credits: ['Extension pour Safari', 'iPhone, iPad et Safari sont des marques d\'Apple Inc.'], fonts: 'Caractères : Instrument Serif, Instrument Sans, JetBrains Mono (OFL)', three: '3D : three.js (MIT)',
     demo: {
       hints: { click: 'Clic', doubleClick: 'Double-clic', rightClick: 'Clic droit', scroll: 'Défilement', zoom: 'Zoom' },
       page: {
@@ -98,9 +125,12 @@ const T = {
   },
   en: {
     other: 'fr', otherName: 'Français', otherShort: 'FR',
-    title: 'Foldpad — a trackpad and a cursor, for iPhone Duo',
-    description: 'Foldpad turns the lower half of a folded iPhone Duo into a trackpad, with a cursor on web pages in Safari: click, scroll, select, zoom.',
-    forDevice: 'For iPhone Duo', support: 'Support', privacy: 'Privacy',
+    title: 'Foldpad — a trackpad and a cursor for Safari, on iPhone and iPad',
+    description: 'Foldpad adds a trackpad and a cursor to Safari: click, scroll, select, zoom. Designed for a folded iPhone Duo, it also works on any iPhone and any iPad running iOS 16.4 or later.',
+    forDevice: 'For iPhone Duo, iPhone and iPad', support: 'Support', privacy: 'Privacy',
+    nav: [['devices', 'Devices'], ['gestures', 'Gestures'], ['price', 'Price']],
+    store: 'https://apps.apple.com/us/app/id6844929220', get: 'Download on the App Store', getShort: 'App Store',
+    getNote: 'Free · iPhone, iPad and iPhone Duo',
     canvas: 'Demo: an iPhone Duo folded at a right angle. A web page on the raised half, the Foldpad trackpad on the flat half. Arrow keys move the cursor, Enter clicks.',
     stillAlt: 'An iPhone Duo folded at a right angle: a web page and a blue cursor on the raised half, a grey trackpad covered in dots on the flat half.',
     figMouse: 'Fig. 1 — Move the mouse over the flat half: it is your finger',
@@ -112,20 +142,30 @@ const T = {
     noteOn: 'Simulation. On iPhone Duo, your fingers rest on the flat half; here, the mouse is the finger. Left alone, the gestures play by themselves.',
     noteFlat: 'Computer-generated image. The animated demo needs WebGL.',
     read: 'X %x · Y %y', speed: 'Cursor speed:', decimal: '.',
-    s1: '01 — The gesture',
-    big1: 'Fold iPhone Duo at a right angle and set it down like a small laptop. The lower half becomes a trackpad, and a <em>cursor</em> appears on the page above. Slide a finger: it follows.',
-    soon: 'Coming soon to the App Store', terms: 'Free · Foldpad Pro $3.99 · for Safari, on iPhone Duo',
-    plate: 'Pl. 1 — Foldpad on an iPhone Duo. Computer-generated image.',
-    notTitle: 'What it is not',
-    not: ['It is not a browser. Foldpad is an extension for Safari: it is added to the pages you open there. It does not work in other browsers, or in other apps.',
-      'It is not a computer mouse either. Foldpad sends the page the same signals a mouse does. Almost everything responds; a few elements drawn by the system, such as some drop-down lists, still wait for your finger.'],
-    s2: '02 — The principle',
+    s1: '01 — The principle',
+    h1s: 'Your finger below, <em>the cursor above</em>.',
+    lead1: 'Foldpad adds a trackpad and a cursor to Safari, as on a laptop. The trackpad takes the bottom of the screen and the page stays above it. Slide a finger on the trackpad: the cursor follows, clicks, scrolls and selects.',
     diagram: 'Front view: the page and its cursor on the raised half, the trackpad and the finger on the flat half. The cursor follows the same path as the finger, only longer.',
     labels: { upper: 'Raised half', page: 'Web page', fold: 'Fold · 90°', bar: 'Bar', lower: 'Flat half', cursor: 'Cursor', finger: 'Finger' },
-    fig2: 'Fig. 2 — The screen, seen from the front. Below, the path of the finger on the trackpad. In lavender, the path of the cursor on the page: the same one, one and a half times longer. That speed can be set from 1× to 3×.',
-    steps: ['The phone is folded at a right angle: one half flat, the other upright.', 'The flat half becomes the trackpad. It follows your fingers, one to four at a time.', 'On the upright half, the cursor clicks, scrolls and selects.'],
+    fig2: 'Fig. 2 — The screen of iPhone Duo, seen from the front. Below, the path of the finger on the trackpad; in lavender, the path of the cursor on the page: the same one, one and a half times longer. That speed can be set from 1× to 3×.',
+    steps: ['The trackpad opens at the bottom of the screen: by itself when you fold iPhone Duo, with a tap on another iPhone or on iPad.', 'It follows your fingers, one to four at a time.', 'On the page above, the cursor clicks, scrolls and selects.'],
+    notTitle: 'What it is not',
+    not: [['Not a browser', 'Foldpad is an extension for Safari: it is added to the pages you open there. It does not work in other browsers, or in other apps.'],
+      ['Not quite a mouse', 'Foldpad sends the page the same signals a mouse does. Almost everything responds; a few elements drawn by the system, such as some drop-down lists, still wait for your finger.']],
+    s2: '02 — The devices',
+    devicesTitle: 'On iPhone Duo, on iPhone, <em>on iPad</em>.',
+    devicesLead: 'Foldpad was made for a folded iPhone Duo, but it works in Safari on any iPhone and any iPad running iOS 16.4 or later. Everywhere, the trackpad takes the lower half of the screen and the page stays above it.',
+    devicesCanvas: 'Animation: an iPad and an iPhone standing up. On each, a web page at the top of the screen and the Foldpad trackpad at the bottom; the gestures play by themselves.',
+    devicesAlt: 'An iPad and an iPhone standing up. On each, a web page at the top of the screen and the Foldpad trackpad at the bottom.',
+    fig3: 'Fig. 3 — Foldpad on an iPad and on an iPhone. Computer-generated; the gestures play by themselves.',
+    devices: [
+      ['iPhone Duo', 'Fold it at a right angle: the lower half becomes the trackpad, by itself. With Foldpad Pro, pages take the full width of the front screen.', 'The device Foldpad was made for'],
+      ['iPhone', 'Open the trackpad from Safari’s page button. It takes the bottom of the screen; the page stays above, and the cursor moves around it.', 'iPhone 8 or later · iOS 16.4 or later'],
+      ['iPad', 'The same trackpad and the same cursor, with more room. Open it from Safari’s page button: it takes the bottom of the screen.', 'Any iPad running iPadOS 16.4 or later'],
+    ],
     s3: '03 — The gestures',
     gesturesTitle: 'Eighteen gestures, <em>one to four fingers</em>.',
+    gesturesLead: 'The most common ones are those of a laptop trackpad. Tap an underlined gesture to see it played at the top of the page.',
     see: 'See ↑', fingers: n => n === 1 ? '1 finger' : n + ' fingers',
     gestures: [
       [1, 'Slide', 'the cursor follows'], [1, 'Tap', 'click', 'click'], [1, 'Double tap', 'double-click; selects the word', 'double'],
@@ -135,27 +175,41 @@ const T = {
       [3, 'Tap', 'middle click <b class="pro">Pro</b>'], [3, 'Swipe sideways', 'previous or next page'], [3, 'Swipe up or down', 'top or bottom of the page'],
       [3, 'Hold, then slide', 'three-finger drag <b class="pro">Pro</b>'], [4, 'Tap', 'shows or hides the keyboard'], [4, 'Swipe down', 'hides the trackpad'],
     ],
-    s4: '04 — The price',
+    s4: '04 — Setting up',
+    installTitle: 'Ready in <em>a minute</em>.',
+    install: [
+      ['Download Foldpad', 'It is free on the App Store, for iPhone and iPad.'],
+      ['Turn on the extension', 'Settings › Apps › Safari › Extensions (before iOS 18: Settings › Safari › Extensions). Turn on Foldpad and allow it on all websites.'],
+      ['Open the trackpad', 'In Safari, tap the page button next to the address, then Foldpad, then the button that turns the trackpad on. On iPhone Duo, it can also open by itself when you fold.'],
+    ],
+    s5: '05 — The price',
     priceBig: 'The trackpad is <em>free</em>. Foldpad Pro: $3.99, <em>once</em>.',
-    priceList: ['Free: the trackpad, the cursor, right-click, scrolling, zoom', 'Foldpad Pro, first: full width on the front screen, pages to the edge of the glass, under Safari’s buttons', 'Also: tabs and search in the trackpad, the full-width keyboard, fine settings, the pointer’s size and color, dragging, middle click', 'One in-app purchase: no subscription, no ads, no account', 'United States price; it varies by country'],
-    s5: '05 — Your pages',
+    plans: [
+      ['Free', '$0', ['The trackpad and the cursor, on every device', 'Click, double-click, right-click', 'Scrolling with momentum, zoom', 'Previous or next page, top or bottom of the page', 'Cursor speed']],
+      ['Foldpad Pro', '$3.99, once', ['On iPhone Duo: the full width of the front screen, pages to the edge of the glass', 'Tabs and search in the trackpad', 'The full-width keyboard', 'Drag and drop, text selection, three-finger drag, middle click', 'Fine settings, the pointer’s size and color']],
+    ],
+    priceNote: 'One in-app purchase: no subscription, no ads, no account. United States price; it varies by country.',
+    s6: '06 — Your data',
     pagesTitle: 'Nothing leaves <em>the device</em>.',
     pagesText: 'Foldpad works inside the page you are looking at, on your device. It sends nothing, does not record your gestures and collects no data.',
+    facts: ['No account', 'No data collected', 'Works offline'],
     pagesLink: 'Read the privacy page',
-    s6: '06 — Support',
+    s7: '07 — Support',
+    faqTitle: 'Common <em>questions</em>.',
     faq: [
-      ['Which devices and which browsers?', 'iPhone Duo, in Safari. Foldpad is an extension for Safari: it cannot be installed in Chrome, Firefox or Edge. On an iPhone that does not fold, it installs too and can be turned on by hand, but it is designed for the folded screen.'],
-      ['How do I turn the extension on?', 'Open Settings › Apps › Safari › Extensions, turn on Foldpad and allow it on all websites. You can also use Safari\'s page button, next to the address, then "Manage Extensions".'],
+      ['Which devices and which browsers?', 'Safari, on any iPhone and any iPad running iOS 16.4 or later, which means iPhone 8 or later. Foldpad is designed for a folded iPhone Duo but works everywhere; only Foldpad Pro’s full width is specific to the front screen of iPhone Duo. Foldpad is an extension for Safari: it cannot be installed in Chrome, Firefox or Edge.'],
+      ['How do I turn the extension on?', 'Open Settings › Apps › Safari › Extensions (before iOS 18: Settings › Safari › Extensions), turn on Foldpad and allow it on all websites. You can also use Safari\'s page button, next to the address, then "Manage Extensions".'],
+      ['How do I open the trackpad on an iPhone or an iPad?', 'In Safari, tap the page button, then Foldpad, then the button that turns the trackpad on. It takes the bottom of the screen; the cross in its bar closes it.'],
       ['I fold the phone and the trackpad does not appear.', 'In Safari, tap the page button, then Foldpad, then the button that turns the trackpad on. For it to appear by itself when you fold, Safari has to tell pages about the fold: in Settings › Apps › Safari › Advanced › Feature Flags, turn on "Device Posture API" and "Viewport Segments API".'],
       ['The cursor is too fast, or too slow.', 'Tap the "1.5×" button in the trackpad bar: the speed goes to 2×, 3×, then 1×.'],
       ['How do I type in a field?', 'Bring the cursor over the field and tap once. The keyboard button in the bar, or a four-finger tap, shows and hides the keyboard. With Foldpad Pro, a full-width keyboard takes the place of the trackpad.'],
-      ['A button or a menu does not respond.', 'Foldpad sends the page the signals of a mouse. A few elements drawn by the system, such as some drop-down lists or video controls, do not respond to them. Touch them directly on the upper half: it still responds to touch.'],
+      ['A button or a menu does not respond.', 'Foldpad sends the page the signals of a mouse. A few elements drawn by the system, such as some drop-down lists or video controls, do not respond to them. Touch them directly on the page: it still responds to touch.'],
       ['How do I know which gesture was recognized?', 'A label appears at the top of the trackpad with each gesture: "Click", "Scroll", "Zoom 1.6×"… The list of gestures is <a href="./#gestures">higher up on this page</a>.'],
       ['How do I hide the trackpad?', 'Tap the cross in the bar, or swipe down with four fingers. If the trackpad came on by itself when you folded the phone, it goes away when you unfold it.'],
-      ['How do I get my purchase back?', 'Foldpad is free; Foldpad Pro is bought once, in the app. On a new iPhone, or after reinstalling Foldpad, open the app and tap "Restore purchases", with the same Apple Account.'],
+      ['How do I get my purchase back?', 'Foldpad is free; Foldpad Pro is bought once, in the app. On a new device, or after reinstalling Foldpad, open the app and tap "Restore purchases", with the same Apple Account.'],
     ],
     contact: 'A question, a problem? Write to us:',
-    credits: ['Extension for Safari', 'iPhone and Safari are trademarks of Apple Inc.'], fonts: 'Typefaces: Instrument Serif, Instrument Sans, JetBrains Mono (OFL)', three: '3D: three.js (MIT)',
+    credits: ['Extension for Safari', 'iPhone, iPad and Safari are trademarks of Apple Inc.'], fonts: 'Typefaces: Instrument Serif, Instrument Sans, JetBrains Mono (OFL)', three: '3D: three.js (MIT)',
     demo: {
       hints: { click: 'Click', doubleClick: 'Double-click', rightClick: 'Right-click', scroll: 'Scroll', zoom: 'Zoom' },
       page: {
@@ -182,6 +236,16 @@ const T = {
   },
 };
 
+// En français, une espace insécable devant « ? : ; ! » et à l'intérieur des guillemets : la ponctuation ne part
+// jamais seule à la ligne. La page d'exemple de la démonstration (dessinée dans un canvas) n'est pas touchée.
+(function tie(o) {
+  for (const k in o) {
+    if (k === 'demo') continue;
+    if (typeof o[k] === 'string') o[k] = o[k].replace(/ ([?:;!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+    else if (o[k] && typeof o[k] === 'object') tie(o[k]);
+  }
+})(T.fr);
+
 // ------------------------------------------------------------------ la mise en page (celle de Fold Holo)
 const css = up => `
 @font-face{font-family:"Instrument Serif";src:url(${up}assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
@@ -189,10 +253,10 @@ const css = up => `
 @font-face{font-family:"Instrument Sans";src:url(${up}assets/fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Sans";src:url(${up}assets/fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(${up}assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-:root{--ink:#ECE8DF;--dim:#8A8A85;--line:#232323;--accent:#9FB2FF;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--m:clamp(18px,3.9vw,56px);--gap:clamp(12px,1.7vw,24px)}
+:root{--ink:#ECE8DF;--dim:#A3A29B;--line:#2B2B29;--card:#0C0C0B;--accent:#9FB2FF;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--m:clamp(18px,3.9vw,56px);--gap:clamp(12px,1.7vw,24px)}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#000;color:var(--ink);font:400 17px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:64px}
+body{margin:0;background:#000;color:var(--ink);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.24em}
 a:hover,button:hover{color:var(--accent)}
 button{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;text-align:inherit;background:none;border:0;border-radius:0;padding:0;margin:0;cursor:pointer}
@@ -201,21 +265,29 @@ h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400}
 em{font-style:italic}
 .mono{font:400 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .dim{color:var(--dim)}
+.cap{margin:14px 0 0;max-width:46em;font-size:14px;line-height:1.5;color:var(--dim)}
 
-.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 var(--m)}
-.top .name{text-decoration:none}
-.top nav{justify-self:end;display:flex;gap:clamp(14px,2vw,30px)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(14px,2vw,30px);height:52px;padding:0 var(--m);background:rgba(0,0,0,.84);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.top .name{text-decoration:none;color:var(--ink)}
+.top .for{flex:1}
+.top nav{display:flex;align-items:center;gap:clamp(14px,1.8vw,28px)}
+.top nav a{text-decoration:none}
+.top nav a:hover{text-decoration:underline}
+.top .get{padding:7px 12px 6px;border:1px solid var(--ink)}
+.top .get:hover{background:var(--ink);color:#000;text-decoration:none}
 
-.stage{position:relative;height:calc(100vh - 48px);height:calc(100svh - 48px);min-height:520px;overflow:hidden}
+.stage{position:relative;height:calc(100vh - 52px);height:calc(100svh - 52px);min-height:560px;overflow:hidden}
 .stage canvas,.stage .still{position:absolute;top:0;left:0;width:100%;height:100%}
 .stage canvas{display:block;outline:none;opacity:0;transition:opacity .8s;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 .stage.on canvas{opacity:1}
 .stage .still{display:none;object-fit:contain;padding:9vh var(--m) 17vh 42%}
-.stage h1{position:absolute;left:var(--m);bottom:clamp(18px,4.4vh,44px);font-size:clamp(56px,min(9.4vw,15.4vh),172px);line-height:.94;letter-spacing:-.012em;pointer-events:none}
-.fig{position:absolute;top:8px;left:var(--m);margin:0;max-width:44vw;pointer-events:none}
+.lede{position:absolute;left:var(--m);bottom:clamp(18px,4.4vh,44px);max-width:calc(50vw - 2 * var(--m));pointer-events:none}
+.stage h1{font-size:clamp(52px,min(8.6vw,13.4vh),160px);line-height:.94;letter-spacing:-.012em}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:clamp(22px,3.4vh,36px) 0 0;pointer-events:auto}
+.fig{position:absolute;top:10px;left:var(--m);margin:0;max-width:44vw;pointer-events:none}
 .fig .touch,.fig .flat{display:none}
 @media (hover:none){.fig .mouse{display:none}.fig .touch{display:inline}}
-.read{position:absolute;top:8px;right:var(--m);margin:0;text-align:right}
+.read{position:absolute;top:10px;right:var(--m);margin:0;text-align:right}
 .read>span{display:block}
 .panel{position:absolute;right:var(--m);bottom:clamp(18px,4.4vh,44px);width:min(40em,48vw);text-align:right;pointer-events:none}
 .panel button{pointer-events:auto}
@@ -223,28 +295,24 @@ em{font-style:italic}
 .index i{margin:0 .7em;font-style:normal;color:var(--dim)}
 .index button,#speed{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
 .index button[aria-pressed=true]{color:var(--accent)}
-.note{margin:12px 0 0 auto;max-width:35em;min-height:2.9em;font-size:13px;line-height:1.45;color:var(--dim)}
+.note{margin:12px 0 0 auto;max-width:35em;min-height:2.9em;font-size:13.5px;line-height:1.45;color:var(--dim)}
 .note .flat{display:none}
 .flat canvas,.flat .read,.flat .index,.flat .note .on,.flat .fig .mouse,.flat .fig .touch{display:none}
 .flat .still{display:block}
 .flat .note .flat,.flat .fig .flat{display:inline}
 
-.sec{margin-top:clamp(84px,11vw,168px);padding:0 var(--m)}
-.num{margin:0;padding-top:13px;border-top:1px solid var(--line)}
-.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(30px,4.4vw,64px)}
-.big{margin:0;font:400 clamp(31px,4.1vw,64px)/1.05 var(--serif);letter-spacing:-.006em}
-.store{display:inline-block;padding:15px 22px 14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none}
-a.store:hover{background:var(--ink);color:#000}
-.store+.mono{margin:14px 0 0}
+.store{display:inline-block;padding:15px 22px 14px;background:var(--ink);color:#000;font:500 15px/1.2 var(--sans);text-decoration:none;border:1px solid var(--ink)}
+a.store:hover{background:#000;color:var(--ink)}
 
-.e-big{grid-column:1/10}
-.e-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
-.e-not{grid-column:7/12;margin-top:clamp(44px,5.4vw,84px)}
-.e-not h2{font-size:clamp(28px,2.7vw,40px);line-height:1.05;margin-bottom:18px}
-.e-not p{margin:0 0 14px;max-width:34em}
-.plate{margin:clamp(40px,5vw,72px) 0 0}
-.plate img{display:block;width:100%;max-width:330px;height:auto}
-.plate figcaption,.diagram figcaption{margin-top:14px;max-width:44em}
+.sec{margin-top:clamp(96px,11vw,164px);padding:0 var(--m)}
+.num{margin:0;padding-top:13px;border-top:1px solid var(--line)}
+.h{margin-top:clamp(26px,3.4vw,48px);max-width:15em;font-size:clamp(38px,5.6vw,88px);line-height:1;letter-spacing:-.01em}
+.lead{margin:clamp(20px,2.4vw,32px) 0 0;max-width:33em;font-size:clamp(18px,1.5vw,21px);line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);margin-top:clamp(40px,5vw,76px)}
+.card{padding:24px 0 0;border-top:1px solid var(--line)}
+.card h3{font-size:clamp(28px,2.5vw,36px);line-height:1.05}
+.card p{margin:12px 0 0;max-width:30em}
+.card .req{margin-top:14px;font-size:14px;color:var(--dim)}
 
 .diagram{grid-column:1/8;margin:0}
 .diagram svg{display:block;width:100%;height:auto;overflow:visible}
@@ -255,37 +323,64 @@ a.store:hover{background:var(--ink);color:#000}
 .diagram .full{fill:var(--ink);stroke:none}
 .diagram .lit{fill:var(--accent);stroke:none}
 .diagram text{font:400 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;fill:var(--dim)}
-.steps{grid-column:9/13;margin:0;padding:0;list-style:none}
-.steps li{display:grid;grid-template-columns:1.9em 1fr;padding:18px 0 22px;border-top:1px solid var(--line);font:400 clamp(23px,2.1vw,31px)/1.14 var(--serif)}
+.steps{grid-column:9/13;align-self:center;margin:0;padding:0;list-style:none;counter-reset:step}
+.steps li{display:grid;grid-template-columns:2.6em 1fr;align-items:baseline;padding:20px 0 22px;border-top:1px solid var(--line);font-size:clamp(18px,1.4vw,20px);line-height:1.45}
 .steps li:last-child{border-bottom:1px solid var(--line)}
-.steps b{font-weight:400;font-style:italic;color:var(--dim)}
+.steps b{font:italic 400 1.5em/1 var(--serif);color:var(--dim)}
+.nots{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:calc(var(--gap)*2);margin-top:clamp(56px,6vw,96px)}
+.nots>p{grid-column:1/-1;margin:0 0 18px}
 
-.o-title{grid-column:1/10;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
-.o-list{grid-column:1/13;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(9,auto);grid-auto-flow:column;column-gap:calc(var(--gap)*3);margin:clamp(34px,4.4vw,64px) 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.o-list li{display:grid;grid-template-columns:2.7em auto 1fr auto;align-items:baseline;column-gap:14px;padding:12px 0 13px;border-bottom:1px solid var(--line)}
-.o-name{font:400 27px/1.1 var(--serif)}
+.devices{position:relative;grid-column:1/-1;margin:0}
+.devices canvas,.devices .still{display:block;width:100%;height:clamp(380px,46vw,700px)}
+.devices canvas{opacity:0;transition:opacity .8s;touch-action:pan-y}
+.devices.on canvas{opacity:1}
+.devices .still{display:none;object-fit:contain}
+.devices.flat canvas{display:none}
+.devices.flat .still{display:block}
+.trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:calc(var(--gap)*2);margin-top:clamp(40px,4.4vw,64px)}
+
+.groups{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:calc(var(--gap)*1.6);row-gap:48px}
+.group h3{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px;border-bottom:1px solid var(--ink);font:400 12px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.dots{display:flex;gap:4px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.group ol{margin:0;padding:0;list-style:none}
+.group li{padding:14px 0 15px;border-bottom:1px solid var(--line)}
+.o-name{display:inline-block;font:400 25px/1.1 var(--serif)}
 button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
-.o-cap{font-size:14.5px;line-height:1.35;color:var(--dim)}
-.o-cap .pro{margin-left:.5em;font:400 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.o-list li>:last-child{white-space:nowrap}
+.o-cap{display:block;margin-top:4px;font-size:15px;line-height:1.4;color:var(--dim)}
+.pro{margin-left:.5em;font:400 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 
-.x-big{grid-column:1/12;font-size:clamp(38px,6.2vw,96px);line-height:.98;letter-spacing:-.01em}
-.x-left{grid-column:1/5;margin-top:clamp(44px,5.4vw,84px)}
-.x-list{grid-column:7/13;margin:clamp(44px,5.4vw,84px) 0 0;padding:0;list-style:none}
-.x-list li{padding:11px 0;border-top:1px solid var(--line)}
-.x-list li:last-child{border-bottom:1px solid var(--line)}
-.c-h{grid-column:5/13}
-.c-p{grid-column:5/11;margin:24px 0 0;max-width:34em}
-.c-p+.c-p{margin-top:16px}
+.install{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:calc(var(--gap)*2);margin:0;padding:0;list-style:none}
+.install b{display:block;margin-bottom:18px;font:italic 400 clamp(54px,5vw,76px)/.8 var(--serif);color:var(--dim)}
 
-.qa{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);padding:22px 0 26px;border-top:1px solid var(--line)}
-.qa:first-of-type{margin-top:clamp(30px,4.4vw,64px)}
-.qa h3{grid-column:1/6;font-size:clamp(23px,2.1vw,29px);line-height:1.14}
-.qa p{grid-column:7/13;margin:0;max-width:36em}
-.contact{margin:0;padding:22px 0 0;border-top:1px solid var(--line)}
-.contact a{text-transform:none;letter-spacing:.02em}
+.plans{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:calc(var(--gap)*2)}
+.plan{padding:24px clamp(20px,2.4vw,36px) 30px;background:var(--card);border:1px solid var(--line)}
+.plan.pro-plan{border-color:#3A3F55;border-top:2px solid var(--accent)}
+.plan .price{margin-top:8px;font:400 clamp(38px,3.6vw,54px)/1 var(--serif)}
+.plan ul{margin:22px 0 0;padding:0;list-style:none}
+.plan li{position:relative;padding:11px 0 11px 22px;border-top:1px solid var(--line)}
+.plan li::before{content:"";position:absolute;left:2px;top:1.15em;width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.plan.pro-plan li::before{background:var(--accent)}
+.buy{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:clamp(28px,3vw,44px)}
+.buy .cap{margin:0;max-width:40em}
 
-.colophon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;margin-top:clamp(84px,11vw,168px);padding:14px var(--m) 44px;border-top:1px solid var(--line);color:var(--dim)}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 0;padding:0;list-style:none}
+.facts li{padding:8px 14px 7px;border:1px solid var(--line)}
+.more{margin:26px 0 0}
+
+.qa{border-top:1px solid var(--line)}
+.qa:last-of-type{border-bottom:1px solid var(--line)}
+.qa summary{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:20px;padding:20px 0 21px;list-style:none;cursor:pointer;font:400 clamp(23px,2vw,29px)/1.15 var(--serif)}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";font:400 22px/1 var(--mono);color:var(--dim);transition:transform .2s}
+.qa[open] summary::after{transform:rotate(45deg)}
+.qa summary:hover{color:var(--accent)}
+.qa p{margin:0;padding:0 0 26px;max-width:40em;font-size:17px}
+.faq{grid-column:1/11}
+.contact{margin:28px 0 0}
+.contact a{white-space:nowrap}
+
+.colophon{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gap);row-gap:22px;margin-top:clamp(96px,11vw,164px);padding:14px var(--m) 44px;border-top:1px solid var(--line);color:var(--dim)}
 .colophon p{grid-column:span 3;margin:0}
 .colophon span{display:block}
 .colophon a{text-transform:none;letter-spacing:.02em}
@@ -299,31 +394,39 @@ button.o-name{text-decoration:underline;text-decoration-thickness:1px;text-under
 .page h2{font-size:clamp(26px,2.4vw,34px);line-height:1.1;margin-bottom:12px}
 .page .text p{margin:0;max-width:36em}
 
+@media (max-width:1180px){
+.top .for{visibility:hidden}
+.groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+.steps{grid-column:8/13}
+}
 @media (max-width:759px){
-.top{grid-template-columns:1fr auto;grid-template-rows:auto auto;height:auto;padding:12px var(--m) 8px;row-gap:2px}
-.top .for{grid-row:2;grid-column:1/3}
-.top nav{gap:14px}
+html{scroll-padding-top:56px}
+.top{height:48px;gap:14px}
+.top .for,.top .wide{display:none}
+.top .name{flex:1}
+.top nav{gap:12px}
+.top .get{padding:6px 9px 5px}
 .mono{font-size:11px}
 .stage{display:flex;flex-direction:column;height:auto;min-height:0;overflow:visible}
 .stage canvas,.stage .still{position:relative;height:min(62vh,126vw);height:min(62svh,126vw)}
 .stage .still{padding:8% 6% 12%}
-.stage h1{position:relative;left:auto;bottom:auto;margin:-.9em var(--m) 0;font-size:clamp(46px,14.4vw,104px)}
+.lede{position:relative;left:auto;bottom:auto;max-width:none;margin:-.9em var(--m) 0}
+.stage h1{font-size:clamp(46px,14.4vw,104px)}
+.cta{margin-top:24px}
 .fig{max-width:none}
 .panel{display:contents}
 .index,.read,.note{position:static;margin:0 var(--m);text-align:left;width:auto}
-.index{order:3;margin-top:26px;line-height:2.1}
+.index{order:3;margin-top:30px;line-height:2.1}
 .read{order:4;margin-top:14px}
 .note{order:5;margin-top:14px;max-width:none;min-height:4.35em}
-.sec{margin-top:88px}
-.grid>*,.qa h3,.qa p,.page .text>div{grid-column:1/-1}
-.e-not,.x-list,.steps{margin-top:44px}
-.o-list{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
-.o-list li{grid-template-columns:2.4em 1fr auto}
-.o-cap{grid-column:2/4;grid-row:2}
-.o-list li>:last-child{grid-column:3;grid-row:1}
-.o-name{font-size:25px}
+.sec{margin-top:96px}
+.grid>*,.page .text>div{grid-column:1/-1}
+.steps{margin-top:40px}
+.nots,.trio,.install,.plans{grid-template-columns:1fr;row-gap:34px}
+.plans{row-gap:18px}
+.devices canvas,.devices .still{height:min(94vw,520px)}
+.groups{grid-template-columns:1fr;row-gap:40px}
 .diagram text{font-size:17px}
-.qa h3{margin-bottom:10px}
 .colophon p{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -370,7 +473,7 @@ const top = (t, home, swap) => `
 <header class="top mono">
 <a class="name" href="${home}">${NAME}</a>
 <span class="for dim">${t.forDevice}</span>
-<nav><a href="${home}#support">${t.support}</a><a href="${home}privacy/">${t.privacy}</a><a href="${swap}" lang="${t.other}" aria-label="${t.otherName}">${t.otherShort}</a></nav>
+<nav>${t.nav.map(([id, s]) => `<a class="wide" href="${home}#${id}">${s}</a>`).join('')}<a href="${home}#support">${t.support}</a><a class="wide" href="${home}privacy/">${t.privacy}</a><a href="${swap}" lang="${t.other}" aria-label="${t.otherName}">${t.otherShort}</a><a class="get" href="${t.store}">${t.getShort}</a></nav>
 </header>`;
 
 const foot = (t, home, swap) => `
@@ -416,16 +519,21 @@ function home(lang) {
   const t = T[lang], up = '../';
   const preload = `<link rel="modulepreload" href="${up}assets/demo.js">\n<link rel="modulepreload" href="${up}assets/three.module.js">\n`;
   const index = t.index.map(([id, s]) => `<button type="button" data-gesture="${id}" aria-pressed="false">${s}</button>`).join('<i>·</i>');
-  const gestures = t.gestures.map(([n, name, cap, id], i) => `<li><span class="mono dim">${String(i + 1).padStart(2, '0')}</span>${id ? `<button type="button" class="o-name" data-gesture="${id}" title="${t.see}">${name}</button>` : `<span class="o-name">${name}</span>`}<span class="o-cap">${cap}</span><span class="mono dim">${t.fingers(n)}</span></li>`).join('');
+  // Les gestes, rangés par nombre de doigts.
+  const groups = [1, 2, 3, 4].map(n => `<div class="group"><h3><span>${t.fingers(n)}</span><span class="dots" aria-hidden="true">${'<i></i>'.repeat(n)}</span></h3><ol>${t.gestures.filter(g => g[0] === n).map(([, name, cap, id]) => `<li>${id ? `<button type="button" class="o-name" data-gesture="${id}" title="${t.see}">${name}</button>` : `<span class="o-name">${name}</span>`}<span class="o-cap">${cap}</span></li>`).join('')}</ol></div>`).join('');
   const still = `<img class="still" src="${up}assets/duo-foldpad-${lang}.webp" width="1100" height="1031" loading="lazy" alt="${esc(t.stillAlt)}">`;
-  const store = `<span class="store mono">${t.soon}</span><p class="mono dim">${t.terms}</p>`;
+  const store = `<a class="store" href="${t.store}">${t.get}</a>`;
+  const head2 = (n, title, lead) => `<p class="num mono dim">${n}</p><h2 class="h">${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ''}`;
   return `${head(t, lang, up, '', preload)}${top(t, './', `../${t.other}/`)}
 <main>
 <section class="stage" id="demo" data-read="${t.read}" data-decimal="${t.decimal}">
 <canvas id="scene" tabindex="0" role="img" aria-label="${esc(t.canvas)}"></canvas>
 ${still}
 <p class="fig mono dim"><span class="mouse">${t.figMouse}</span><span class="touch">${t.figTouch}</span><span class="flat">${t.figFlat}</span></p>
+<div class="lede">
 <h1>${t.h1}</h1>
+<p class="cta">${store}<span class="mono dim">${t.getNote}</span></p>
+</div>
 <div class="panel">
 <p class="index mono" role="group" aria-label="${t.indexLabel}">${index}</p>
 <p class="note"><span class="on">${t.noteOn}</span><span class="flat">${t.noteFlat}</span></p>
@@ -433,73 +541,75 @@ ${still}
 <p class="read mono"><span id="read" class="dim" aria-hidden="true">${t.read.replace('%x', '375').replace('%y', '238')}</span><button type="button" id="speed">${t.speed} <span>1${t.decimal}5×</span></button></p>
 </section>
 
-<section class="sec" id="effect">
-<p class="num mono dim">${t.s1}</p>
+<section class="sec" id="principle">
+${head2(t.s1, t.h1s, t.lead1)}
 <div class="grid">
-<p class="big e-big">${t.big1}</p>
-<div class="e-left">
-${store}
-<figure class="plate"><img src="${up}assets/duo-foldpad-${lang}.webp" width="1100" height="1031" loading="lazy" alt="${esc(t.stillAlt)}"><figcaption class="mono dim">${t.plate}</figcaption></figure>
-</div>
-<div class="e-not"><h2>${t.notTitle}</h2>${t.not.map(p => `<p>${p}</p>`).join('')}</div>
+<figure class="diagram">${diagram(t)}<figcaption class="cap">${t.fig2}</figcaption></figure>
+<ol class="steps">${t.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol>
+<div class="nots"><p class="mono dim">${t.notTitle}</p>${t.not.map(([h, p]) => `<div class="card"><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>
 </div>
 </section>
 
-<section class="sec" id="principle">
-<p class="num mono dim">${t.s2}</p>
+<section class="sec" id="devices">
+${head2(t.s2, t.devicesTitle, t.devicesLead)}
 <div class="grid">
-<figure class="diagram">${diagram(t)}<figcaption class="mono dim">${t.fig2}</figcaption></figure>
-<ol class="steps">${t.steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('')}</ol>
+<figure class="devices" id="pair">
+<canvas id="devices-scene" role="img" aria-label="${esc(t.devicesCanvas)}"></canvas>
+<img class="still" src="${up}assets/devices-${lang}.webp" width="1400" height="761" loading="lazy" alt="${esc(t.devicesAlt)}">
+<figcaption class="cap">${t.fig3}</figcaption>
+</figure>
+<div class="trio">${t.devices.map(([h, p, r]) => `<div class="card"><h3>${h}</h3><p>${p}</p><p class="req">${r}</p></div>`).join('')}</div>
 </div>
 </section>
 
 <section class="sec" id="gestures">
-<p class="num mono dim">${t.s3}</p>
-<div class="grid">
-<h2 class="o-title">${t.gesturesTitle}</h2>
-<ol class="o-list">${gestures}</ol>
-</div>
+${head2(t.s3, t.gesturesTitle, t.gesturesLead)}
+<div class="grid"><div class="groups">${groups}</div></div>
+</section>
+
+<section class="sec" id="install">
+${head2(t.s4, t.installTitle)}
+<div class="grid"><ol class="install">${t.install.map(([h, p], i) => `<li class="card"><b aria-hidden="true">${i + 1}</b><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol></div>
 </section>
 
 <section class="sec" id="price">
-<p class="num mono dim">${t.s4}</p>
+${head2(t.s5, t.priceBig)}
 <div class="grid">
-<p class="big x-big">${t.priceBig}</p>
-<div class="x-left">${store}</div>
-<ul class="x-list mono">${t.priceList.map(s => `<li>${s}</li>`).join('')}</ul>
+<div class="plans">${t.plans.map(([name, price, items], i) => `<div class="plan${i ? ' pro-plan' : ''}"><p class="mono dim">${name}</p><p class="price">${price}</p><ul>${items.map(s => `<li>${s}</li>`).join('')}</ul></div>`).join('')}</div>
+<div class="buy">${store}<p class="cap">${t.priceNote}</p></div>
 </div>
 </section>
 
 <section class="sec" id="pages">
-<p class="num mono dim">${t.s5}</p>
-<div class="grid">
-<h2 class="big c-h">${t.pagesTitle}</h2>
-<p class="c-p">${t.pagesText}</p>
-<p class="c-p mono"><a href="privacy/">${t.pagesLink}</a></p>
-</div>
+${head2(t.s6, t.pagesTitle, t.pagesText)}
+<ul class="facts mono">${t.facts.map(s => `<li>${s}</li>`).join('')}</ul>
+<p class="more"><a href="privacy/">${t.pagesLink}</a></p>
 </section>
 
 <section class="sec" id="support">
-<p class="num mono dim">${t.s6}</p>
-${t.faq.map(([q, a]) => `<div class="qa"><h3>${q}</h3><p>${a}</p></div>`).join('')}
-<p class="contact mono dim">${t.contact} <a href="mailto:${MAIL}">${MAIL}</a></p>
+${head2(t.s7, t.faqTitle)}
+<div class="grid"><div class="faq">
+${t.faq.map(([q, a], i) => `<details class="qa"${i ? '' : ' open'}><summary>${q}</summary><p>${a}</p></details>`).join('')}
+<p class="contact">${t.contact} <a href="mailto:${MAIL}">${MAIL}</a></p>
+</div></div>
 </section>
 </main>
-<noscript><style>.stage canvas,.stage .read,.stage .index,.stage .note .on,.stage .fig .mouse,.stage .fig .touch{display:none}.stage .still{display:block}.stage .note .flat,.stage .fig .flat{display:inline}</style></noscript>
-<script nomodule>document.getElementById('demo').classList.add('flat')</script>
+<noscript><style>.stage canvas,.stage .read,.stage .index,.stage .note .on,.stage .fig .mouse,.stage .fig .touch,.devices canvas{display:none}.stage .still,.devices .still{display:block}.stage .note .flat,.stage .fig .flat{display:inline}</style></noscript>
+<script nomodule>document.getElementById('demo').classList.add('flat');document.getElementById('pair').classList.add('flat')</script>
 <script type="module">
-const demo = document.getElementById('demo'), words = demo.dataset;
+const demo = document.getElementById('demo'), pair = document.getElementById('pair'), words = demo.dataset;
+const page = ${JSON.stringify(t.demo.page)}, hints = ${JSON.stringify(t.demo.hints)};
+const gl = !!document.createElement('canvas').getContext('webgl2');
 (async () => {
   try {
-    if (!document.createElement('canvas').getContext('webgl2')) throw new Error('WebGL 2');
+    if (!gl) throw new Error('WebGL 2');
     const { createDemo } = await import('${up}assets/demo.js');
     const wide = matchMedia('(min-width: 760px)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
     const read = document.getElementById('read'), speed = document.getElementById('speed');
     const picks = [...document.querySelectorAll('[data-gesture]')];
     let shown = '';
     const scene = createDemo(document.getElementById('scene'), {
-      page: ${JSON.stringify(t.demo.page)},
-      hints: ${JSON.stringify(t.demo.hints)},
+      page, hints,
       // Où le téléphone doit tenir dans l'image : à droite du titre sur un grand écran, toute la largeur sur un petit.
       region: () => wide.matches ? [0.41, 0.075, 0.985, 0.845] : [0.03, 0.06, 0.97, 0.86],
       onCursor(x, y) {
@@ -520,6 +630,24 @@ const demo = document.getElementById('demo'), words = demo.dataset;
   } catch (error) {
     demo.classList.add('flat');
   }
+})();
+// L'iPad et l'iPhone : chargés quand la section approche de l'écran.
+(() => {
+  if (!gl || !('IntersectionObserver' in window)) { pair.classList.add('flat'); return; }
+  const seen = new IntersectionObserver(async entries => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    seen.disconnect();
+    try {
+      const { createDevices } = await import('${up}assets/devices.js');
+      const devices = createDevices(document.getElementById('devices-scene'), { page, hints });
+      window.foldpadDevices = devices;
+      devices.start();
+      pair.classList.add('on');
+    } catch (error) {
+      pair.classList.add('flat');
+    }
+  }, { rootMargin: '600px 0px' });
+  seen.observe(pair);
 })();
 </script>${foot(t, './', `../${t.other}/`)}`;
 }

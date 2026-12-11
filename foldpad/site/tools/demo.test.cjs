@@ -89,6 +89,20 @@ let fails = 0; const ok = (c, m, x = '') => { console.log((c ? 'PASS ' : 'FAIL '
   await m.evaluate(() => window.foldpadDemo.play('click')); await m.waitForTimeout(1500);
   await m.screenshot({ path: out + 't-mobile-full.png', fullPage: true });
   ok(errors.filter(e => !/404/.test(e)).length === 0, 'no errors (mobile)', JSON.stringify(errors));
+
+  // L'iPad et l'iPhone de la section « Les appareils » : chargés à l'approche, ils dessinent et jouent leurs gestes.
+  const d = await browser.newPage({ viewport: { width: 1280, height: 800 } }); d.on('pageerror', e => errors.push(String(e)));
+  await d.goto('http://localhost:8765/fr/', { waitUntil: 'networkidle' });
+  ok(await d.evaluate(() => !window.foldpadDevices), 'devices: not loaded before the section comes near');
+  await d.evaluate(() => document.getElementById('devices').scrollIntoView());
+  await d.waitForFunction(() => window.foldpadDevices && window.foldpadDevices.state.frames > 10, null, { timeout: 30000 });
+  const seenPlaying = { phone: new Set(), pad: new Set() };
+  for (let i = 0; i < 24; i++) { const s = await d.evaluate(() => [window.foldpadDevices.state.phone.playing, window.foldpadDevices.state.pad.playing]); if (s[0]) seenPlaying.phone.add(s[0]); if (s[1]) seenPlaying.pad.add(s[1]); await d.waitForTimeout(300); }
+  const ds = await d.evaluate(() => { const s = window.foldpadDevices.state; return { frames: s.frames, phone: s.phone.frames, pad: s.pad.frames, on: document.getElementById('pair').classList.contains('on') }; });
+  ok(ds.on && ds.phone > 5 && ds.pad > 5, 'devices: iPad and iPhone draw their screens', JSON.stringify(ds));
+  ok(seenPlaying.phone.size > 0 && seenPlaying.pad.size > 0, 'devices: both play gestures', JSON.stringify([[...seenPlaying.phone], [...seenPlaying.pad]]));
+  await d.locator('#pair').screenshot({ path: out + 't-devices.png' });
+  ok(errors.filter(e => !/404/.test(e)).length === 0, 'no errors (devices)', JSON.stringify(errors));
   await browser.close();
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');
 })();

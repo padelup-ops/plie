@@ -19,7 +19,10 @@ const SIN = Math.sin(LIFT), COS = Math.cos(LIFT);
 const onWall = (u, v) => new THREE.Vector3(u, v * SIN, -v * COS);
 
 // Une moitié d'écran, en points, et la barre du pavé. `S` : pixels dessinés par point.
-const W = 670, H = 476, BAR = 52, S = 2;
+// W × H est la taille de la démonstration en train de dessiner ou d'agir : 670 × 476 pour le Duo, une autre pour un
+// iPhone ou un iPad (options.size). Chaque démonstration la remet (use()) avant de dessiner ou de répondre à un geste.
+let W = 670, H = 476;
+const BAR = 52, S = 2;
 // Comme dans l'extension (CONFIG, foldpad.js).
 const DOT = { gap: 15, radius: 0.85, alpha: 0.5, sigma: 50, rise: 30, fall: 4.6, lens: 7, stiffness: 380, damping: 21, waveSpeed: 0.46, waveLife: 760, waveBand: 30, reach: 150 };
 const SPEEDS = [1, 1.5, 2, 3], SPEED_LABELS = ['1×', '1.5×', '2×', '3×'];
@@ -62,8 +65,10 @@ function layoutPage(text) {
     right -= w + 24;
   });
   rules.push(54);
+  // Sur un écran étroit (iPhone), la page passe sur une colonne : titre plus petit, carte sous le texte.
+  const narrow = W < 560;
   put(`400 10.5px ${MONO}`, text.kicker.toUpperCase(), 28, 86, 'dim');
-  text.title.forEach((s, i) => put(`400 41px ${SERIF}`, s, 27, 131 + i * 43));
+  text.title.forEach((s, i) => narrow ? put(`400 34px ${SERIF}`, s, 27, 124 + i * 36) : put(`400 41px ${SERIF}`, s, 27, 131 + i * 43));
 
   // Le texte : mot par mot, pour que le double-clic en sélectionne un. Dans une langue qui s'écrit sans espaces
   // (`segment` : japonais, chinois), les mots sont ceux que trouve le navigateur, la ponctuation collée au mot d'avant.
@@ -93,7 +98,7 @@ function layoutPage(text) {
     });
     return cy;
   };
-  const end = paragraph(text.para, 28, 212, 400, 24, 15.5);
+  const end = narrow ? paragraph(text.para, 28, 196, W - 56, 23, 15) : paragraph(text.para, 28, 212, 400, 24, 15.5);
 
   // Le bouton et le lien de partage.
   m.font = `500 13px ${SANS}`;
@@ -103,22 +108,23 @@ function layoutPage(text) {
   const sw = put(`500 13px ${SANS}`, text.share, button.x + wide + 22, top + 24, 'link', 'share');
   area('share', button.x + wide + 15, top + 4, sw + 14, 30, '/' + text.share.toLowerCase());
 
-  // La carte, à droite du texte.
-  const figure = { x: 462, y: 78, w: 180, h: 186 };
+  // La carte, à droite du texte (sous le bouton, sur un écran étroit).
+  const figure = narrow ? { x: 28, y: top + 64, w: W - 56, h: 150 } : { x: 462, y: 78, w: 180, h: 186 };
   put(`400 10px ${MONO}`, text.caption.toUpperCase(), figure.x, figure.y + figure.h + 17, 'dim');
 
   // Plus bas, sous le pli de la page : d'autres articles.
-  rules.push(398);
-  put(`400 10.5px ${MONO}`, text.more.toUpperCase(), 28, 425, 'dim');
+  const below = narrow ? figure.y + figure.h + 52 : 398;
+  rules.push(below);
+  put(`400 10.5px ${MONO}`, text.more.toUpperCase(), 28, below + 27, 'dim');
   const rows = text.rows.map((s, i) => {
-    const y = 442 + i * 58;
+    const y = below + 44 + i * 58;
     put(`400 10.5px ${MONO}`, String(i + 1).padStart(2, '0'), 28, y + 36, 'dim');
-    put(`400 25px ${SERIF}`, s, 74, y + 39, 'row', 'row' + i);
+    put(`400 ${narrow ? 22 : 25}px ${SERIF}`, s, 74, y + 39, 'row', 'row' + i);
     area('row' + i, 28, y, W - 56, 58, '/' + (i + 1));
     rules.push(y + 58);
     return { y };
   });
-  const after = paragraph(text.para2, 28, rows[rows.length - 1].y + 58 + 44, 470, 24, 15.5);
+  const after = paragraph(text.para2, 28, rows[rows.length - 1].y + 58 + 44, Math.min(470, W - 56), 24, 15.5);
   rules.push(after + 40);
   put(`400 10.5px ${MONO}`, text.foot.toUpperCase(), 28, after + 66, 'dim');
   const pick = Math.max(0, words.findIndex(w => w.s.replace(/[,.;:、。，]/g, '') === text.pick));
@@ -358,16 +364,19 @@ function drawPad(g, st, fx, now, text, sheet, dt) {
   const pill = (x, w) => { rounded(g, x, 8, w, 36, 18); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 1; g.stroke(); };
   const icon = (d, x, y, wide = 2.1) => { g.save(); g.translate(x - 9, y - 9); g.strokeStyle = '#1c1c1e'; g.lineWidth = wide; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(new Path2D(d)); g.restore(); };
   pill(14, 96); icon('M11 16L6 9L11 2', 40, 26); icon('M7 16L12 9L7 2', 84, 26);
-  const urlWide = W - 122 - 252; pill(122, urlWide);
+  // Sur un pavé étroit (iPhone), pas de bouton clavier et vitesse : l'adresse va jusqu'au bouton Fermer.
+  const narrow = W < 560, urlWide = W - 122 - (narrow ? 92 : 252); pill(122, urlWide);
   g.fillStyle = '#1c1c1e'; g.font = `500 14px ${UI}`; g.textBaseline = 'middle';
   g.save(); g.beginPath(); g.rect(122, 8, urlWide - 44, 36); g.clip(); g.fillText(text.url + st.path, 140, 26.5); g.restore();
   g.save(); g.translate(122 + urlWide - 34, 18); g.strokeStyle = '#1c1c1e'; g.lineWidth = 2; g.lineCap = 'round'; g.lineJoin = 'round';
   g.stroke(new Path2D('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8')); g.stroke(new Path2D('M3 3v5h5')); g.restore();
+  if (!narrow) {
   pill(W - 240, 150);
   g.save(); g.translate(W - 222, 17); g.strokeStyle = '#1c1c1e'; g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
   rounded(g, 1, 4, 16, 12, 2); g.stroke(); g.stroke(new Path2D('M3 10h12M3 14h12M7 6h4')); g.restore();
   g.fillStyle = '#1c1c1e'; g.font = `500 15px ${UI}`; g.textAlign = 'center';
   g.fillText(SPEED_LABELS[SPEEDS.indexOf(st.speed)] || st.speed + '×', W - 134, 26.5); g.textAlign = 'left';
+  }
   pill(W - 78, 64); icon('M4 4L14 14M14 4L4 14', W - 46, 26);
 
   // L'étiquette du geste reconnu.
@@ -427,16 +436,23 @@ function buildPhone(wallMaterial, floorMaterial) {
 // ------------------------------------------------------------------ la démonstration
 export function createDemo(canvas, options = {}) {
   const text = options.page, words = options.hints;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.setClearColor(0x000000, 0);
+  // Sans téléphone (headless) : la démonstration ne dessine que ses deux moitiés d'écran (screens, textures), pour
+  // qu'une autre scène les pose sur un autre appareil ; `canvas` ne sert alors qu'à savoir si elle est à l'écran.
+  const headless = !!options.headless, size = options.size || [670, 476];
+  const use = () => { W = size[0]; H = size[1]; };
+  use();
+  const renderer = headless ? null : new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  if (renderer) {
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.setClearColor(0x000000, 0);
+  }
   const still = options.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // --- les deux moitiés d'écran : deux images dessinées à la main, posées sur le téléphone.
   const sheet = () => {
     const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
     return { g: c.getContext('2d'), t, dirty: true };
   };
   const upper = sheet(), lower = sheet();
@@ -444,7 +460,7 @@ export function createDemo(canvas, options = {}) {
 
   const scene = new THREE.Scene();
   // Le reflet du métal : un studio gris, une lampe au-dessus, une autre sur le côté. Aucune couleur.
-  scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(canvasTexture(256, 128, (g, w, h) => {
+  if (renderer) scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(canvasTexture(256, 128, (g, w, h) => {
     const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#6a6a68'); k.addColorStop(0.5, '#1c1c1b'); k.addColorStop(1, '#050505');
     g.fillStyle = k; g.fillRect(0, 0, w, h);
     for (const [x, y, r, c] of [[64, 22, 36, 'rgba(255,253,246,.95)'], [196, 30, 26, 'rgba(236,232,223,.6)'], [128, 10, 22, 'rgba(255,255,255,.8)']]) {
@@ -452,7 +468,7 @@ export function createDemo(canvas, options = {}) {
     }
   })).texture;
   const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(-0.3, 0.9, 0.5); scene.add(sun);
-  scene.add(buildPhone(lit(upper.t), lit(lower.t)));
+  if (renderer) scene.add(buildPhone(lit(upper.t), lit(lower.t)));
 
   // --- l'état de la page d'exemple et du pavé.
   let page = layoutPage(text);
@@ -537,7 +553,7 @@ export function createDemo(canvas, options = {}) {
   // --- les gestes joués : de petits scénarios qui posent des doigts sur le pavé, image après image.
   // Les gestes joués ont leur propre horloge : elle avance image par image, si bien qu'un tap joué reste un tap,
   // et un double tap un double tap, même quand l'affichage ralentit.
-  let played = [], script = null, playing = null, playedAt = 0, turn = 0, quiet = performance.now() + 900, lastInput = -1e9, finger = { x: W / 2, y: (BAR + H) / 2 };
+  let played = [], script = null, playing = null, playedAt = 0, turn = options.turn || 0, quiet = performance.now() + 900 + (options.delay || 0), lastInput = -1e9, finger = { x: W / 2, y: (BAR + H) / 2 };
   const AUTO = ['click', 'scroll', 'double', 'zoom', 'right'];
   function* wait(ms) { let t = 0; while (t < ms) t += yield; }
   function* home() {
@@ -588,6 +604,7 @@ export function createDemo(canvas, options = {}) {
   function begin(name) { touch = null; lastTap = -1e9; script = scripts[name](); tell(name); }
   function stop() { if (script) { script = null; played = []; touch = null; lastTap = -1e9; feed([], performance.now(), true); tell(null); } lastInput = performance.now(); }
   function play(name) {
+    use();
     if (!scripts[name]) return false;
     stop(); lastInput = -1e9; quiet = 0; begin(name); refresh();
     return true;
@@ -623,6 +640,7 @@ export function createDemo(canvas, options = {}) {
     camera.setViewOffset(width, height, -dx, -dy, width, height);
   }
   function resize() {
+    if (headless) { width = height = 1; return; }
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     ratio = Math.min(options.ratio || window.devicePixelRatio || 1, 2);
@@ -646,21 +664,25 @@ export function createDemo(canvas, options = {}) {
   }
   /** L'inverse, pour les vérifications : où un point du pavé se trouve dans la fenêtre. */
   function fromPad(x, y) {
+    use();
     const box = canvas.getBoundingClientRect(), p = new THREE.Vector3((x - W / 2) / W * WIDTH, 0, y / H * DEPTH).project(camera);
     return { x: box.left + (p.x + 1) / 2 * box.width, y: box.top + (1 - p.y) / 2 * box.height };
   }
 
   function frame(dt) {
+    use();
     clock += dt;
     const now = performance.now(), busy = onPadMouse || padTouch;
-    // Sans geste depuis un moment, le point de vue se balance tout seul, doucement.
-    const idle = !held && !busy && now - lastTouch > 2600;
-    if (idle && !still) { goal.turn = 0.3 * Math.sin(clock * 0.42); goal.rise = RISE - 0.05 + 0.09 * Math.sin(clock * 0.31 + 0.85); }
-    const k = still ? 1 : 1 - Math.exp(-dt * (idle ? 2.2 : 5.5));
-    view.turn += (goal.turn - view.turn) * k; view.rise += (goal.rise - view.rise) * k;
-    eyeAt(view.turn, view.rise, camera.position); camera.lookAt(aim); camera.updateMatrixWorld(true);
-    const seen = extent(camera.position), margin = options.margin || 1.1;
-    camera.fov = degrees(Math.max(seen.y / (region[3] - region[1]), seen.x / ((region[2] - region[0]) * camera.aspect)) * margin); camera.updateProjectionMatrix();
+    if (renderer) {
+      // Sans geste depuis un moment, le point de vue se balance tout seul, doucement.
+      const idle = !held && !busy && now - lastTouch > 2600;
+      if (idle && !still) { goal.turn = 0.3 * Math.sin(clock * 0.42); goal.rise = RISE - 0.05 + 0.09 * Math.sin(clock * 0.31 + 0.85); }
+      const k = still ? 1 : 1 - Math.exp(-dt * (idle ? 2.2 : 5.5));
+      view.turn += (goal.turn - view.turn) * k; view.rise += (goal.rise - view.rise) * k;
+      eyeAt(view.turn, view.rise, camera.position); camera.lookAt(aim); camera.updateMatrixWorld(true);
+      const seen = extent(camera.position), margin = options.margin || 1.1;
+      camera.fov = degrees(Math.max(seen.y / (region[3] - region[1]), seen.x / ((region[2] - region[0]) * camera.aspect)) * margin); camera.updateProjectionMatrix();
+    }
 
     // Les gestes joués, quand personne ne touche au pavé.
     if (!script && !still && !busy && now - lastInput > 4200 && now > quiet) begin(AUTO[turn++ % AUTO.length]);
@@ -678,7 +700,7 @@ export function createDemo(canvas, options = {}) {
     const label = fx.hint && now - fx.hint.t < 1000;
     if (lower.dirty || label) { lower.dirty = drawPad(lower.g, st, fx, now, text, surface, dt) || !!label; lower.t.needsUpdate = true; }
     if (fx.hint && now - fx.hint.t >= 1000) fx.hint = null;
-    renderer.render(scene, camera);
+    if (renderer) renderer.render(scene, camera);
     frames++;
     if (options.onCursor) options.onCursor(Math.round(st.cx), Math.round(st.cy));
   }
@@ -704,13 +726,15 @@ export function createDemo(canvas, options = {}) {
   window.addEventListener('resize', refresh);
   // Les caractères de la page d'exemple arrivent après coup : on la remet en place avec eux.
   if (document.fonts && document.fonts.load) {
-    Promise.all([`400 25px ${SERIF}`, `400 15px ${SANS}`, `500 13px ${SANS}`, `400 10px ${MONO}`].map(f => document.fonts.load(f))).then(() => { page = layoutPage(text); upper.dirty = lower.dirty = true; look(); refresh(); }).catch(() => {});
+    Promise.all([`400 25px ${SERIF}`, `400 15px ${SANS}`, `500 13px ${SANS}`, `400 10px ${MONO}`].map(f => document.fonts.load(f))).then(() => { use(); page = layoutPage(text); upper.dirty = lower.dirty = true; look(); refresh(); }).catch(() => {});
   }
 
   // --- les gestes de la personne.
   // À la souris : sur la moitié à plat, le pointeur est un doigt posé sur le pavé ; ailleurs, c'est votre tête, et
   // vous tournez autour du téléphone. Au doigt : sur la moitié à plat, ce sont les doigts du pavé ; ailleurs, on
   // fait glisser pour tourner le téléphone (le défilement vertical de la page reste libre).
+  // Les écoutes du pavé : seulement autour d'un téléphone dessiné, et avec la taille de cette démonstration.
+  const on = (type, fn, opts) => { if (!headless) canvas.addEventListener(type, e => { use(); fn(e); }, opts); };
   let from = null;
   const bound = () => { goal.turn = clamp(goal.turn, -LIMIT.turn, LIMIT.turn); goal.rise = clamp(goal.rise, LIMIT.low, LIMIT.high); };
   const head = e => {
@@ -728,7 +752,7 @@ export function createDemo(canvas, options = {}) {
     if (onPadMouse) { onPadMouse = false; canvas.style.cursor = ''; feed([], now, true); lastInput = now; }
     return false;
   }
-  canvas.addEventListener('pointerdown', e => {
+  on('pointerdown', e => {
     if (e.pointerType === 'mouse') {
       if (mouse(e)) { refresh(); return; }
       held = true; lastTouch = performance.now(); from = null; head(e);
@@ -740,30 +764,30 @@ export function createDemo(canvas, options = {}) {
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     bound(); refresh();
   });
-  canvas.addEventListener('pointermove', e => {
+  on('pointermove', e => {
     if (e.pointerType === 'mouse') { if (mouse(e)) { refresh(); return; } head(e); }
     else if (held && from && !padTouch) goal.turn = from.turn - (e.clientX - from.x) / Math.max(240, Math.min(width, 700)) * 1.7;
     else return;
     lastTouch = performance.now(); bound(); refresh();
   });
   const release = () => { held = false; from = null; lastTouch = performance.now(); refresh(); };
-  canvas.addEventListener('pointerup', e => {
+  on('pointerup', e => {
     if (e.pointerType === 'mouse' && onPadMouse && e.button === 0) { tap(e.timeStamp, fx.fingers[0]); lower.dirty = true; }
     release();
   });
-  canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('pointerleave', e => {
+  on('pointercancel', release);
+  on('pointerleave', e => {
     if (e.pointerType !== 'mouse') return;
     if (onPadMouse) { onPadMouse = false; canvas.style.cursor = ''; feed([], performance.now(), true); }
     if (!held) lastTouch = performance.now() - 1600;
   });
-  canvas.addEventListener('contextmenu', e => {
+  on('contextmenu', e => {
     if (!onPadMouse) return;
     e.preventDefault(); const now = performance.now(), f = fx.fingers[0];
     if (f) { surface.wave(f.x - 21, f.y, 0.8); surface.wave(f.x + 21, f.y, 0.8); lower.dirty = true; }
     rightClick(); refresh();
   });
-  canvas.addEventListener('wheel', e => {
+  on('wheel', e => {
     const p = toPad(e.clientX, e.clientY);
     if (!p || !p.inside) return;
     const dy = (e.deltaMode ? e.deltaY * 32 : e.deltaY) * 0.7;
@@ -773,13 +797,13 @@ export function createDemo(canvas, options = {}) {
     refresh();
   }, { passive: false });
   const fingers = e => [...e.touches].map(t => toPad(t.clientX, t.clientY)).filter(Boolean);
-  canvas.addEventListener('touchstart', e => {
+  on('touchstart', e => {
     const pts = fingers(e);
     if (!padTouch && !(pts.length === e.touches.length && pts.every(p => p.inside))) return;
     if (!padTouch) { padTouch = true; stop(); goal.turn = view.turn; goal.rise = view.rise; held = false; from = null; }
     e.preventDefault(); lastInput = lastTouch = performance.now(); feed(pts.map(inPad), e.timeStamp); refresh();
   }, { passive: false });
-  canvas.addEventListener('touchmove', e => {
+  on('touchmove', e => {
     if (!padTouch) return;
     e.preventDefault(); lastInput = lastTouch = performance.now(); feed(fingers(e).map(inPad), e.timeStamp); refresh();
   }, { passive: false });
@@ -790,9 +814,9 @@ export function createDemo(canvas, options = {}) {
     feed(fingers(e).map(inPad), e.timeStamp); if (!e.touches.length) padTouch = false;
     refresh();
   };
-  canvas.addEventListener('touchend', lift, { passive: false }); canvas.addEventListener('touchcancel', lift, { passive: false });
+  on('touchend', lift, { passive: false }); on('touchcancel', lift, { passive: false });
   // Au clavier : les flèches déplacent le curseur, Entrée clique.
-  canvas.addEventListener('keydown', e => {
+  on('keydown', e => {
     const step = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key];
     if (step) { e.preventDefault(); stop(); moveCursor(step[0], step[1]); refresh(); }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop(); tap(performance.now(), null); refresh(); }
@@ -803,7 +827,9 @@ export function createDemo(canvas, options = {}) {
     /** Les deux moitiés d'écran telles qu'elles sont dessinées (la page, le pavé) : pour les poser sur un autre téléphone. */
     screens: { page: upper.g.canvas, pad: lower.g.canvas },
     /** Où se trouve un lien de la page, à l'écran (le centre de sa première boîte) : pour y amener le curseur. */
-    spot(id) { return page.links[id] ? centre(id) : null; },
+    spot(id) { use(); return page.links[id] ? centre(id) : null; },
+    /** Les deux moitiés d'écran en textures three.js, tenues à jour à chaque image dessinée. */
+    textures: { page: upper.t, pad: lower.t },
     /** La vitesse du curseur : 1, 1,5, 2 ou 3 fois le chemin du doigt. */
     setSpeed(v) { if (SPEEDS.includes(v)) { st.speed = v; lower.dirty = true; refresh(); } return st.speed; },
     nextSpeed() { return this.setSpeed(SPEEDS[(SPEEDS.indexOf(st.speed) + 1) % SPEEDS.length]); },
