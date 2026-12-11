@@ -31,6 +31,23 @@ export const config = {
   reconnectMs: num('RECONNECT_SECONDS', 45) * 1000,
   /** The others are told someone is away only after this long, so a brief network blip goes unnoticed. */
   awayNoticeMs: num('AWAY_NOTICE_SECONDS', 8) * 1000,
+  /**
+   * Somewho Plus, the paid options (see plus.js): the app the purchases come from, the product ids of
+   * the subscriptions and of the passes with how long each pass lasts, and what the options give.
+   */
+  plus: {
+    bundleId: process.env.PLUS_BUNDLE_ID || 'com.padelup.somewho',
+    subscriptions: (process.env.PLUS_SUBSCRIPTIONS || 'com.padelup.somewho.plus.monthly').split(',').filter(Boolean),
+    passes: { [process.env.PLUS_PASS || 'com.padelup.somewho.plus.pass24']: num('PLUS_PASS_HOURS', 24) * 3600_000 },
+    /** Fingerprints (SHA-256) of the roots that may sign a purchase: Apple's, unless a test says otherwise. */
+    roots: (process.env.PLUS_ROOTS || '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179').toLowerCase().split(',').filter(Boolean),
+    /** Devices that may use the same purchase (the iPhone and iPad of one person). */
+    maxDevices: num('PLUS_MAX_DEVICES', 3),
+    /** How long a place is kept for someone with the options who left the app. */
+    awayMs: num('PLUS_AWAY_MINUTES', 60) * 60_000,
+    /** How long after a one-to-one chat the two people can still ask to find each other again. */
+    againMs: num('PLUS_AGAIN_MINUTES', 30) * 60_000,
+  },
   /** Apple push notifications: the .p8 key contents, its key id, the developer team id and the app's bundle id. */
   apns: {
     key: process.env.APNS_KEY || '',

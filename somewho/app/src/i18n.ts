@@ -19,6 +19,11 @@ import type { Strings } from './locales/fr';
 /** Every language the app is written in. Anything else falls back to English. */
 const LANGUAGES = { fr, en, es, pt, de, it, ru, ar, hi, zh, ja, ko, id, tr } satisfies Record<string, Strings>;
 export type Lang = keyof typeof LANGUAGES;
+/** Each language under its own name, as shown on its lounge. */
+export const LANGUAGE_NAMES: Record<Lang, string> = {
+  fr: 'Français', en: 'English', es: 'Español', pt: 'Português', de: 'Deutsch', it: 'Italiano', ru: 'Русский',
+  ar: 'العربية', hi: 'हिन्दी', zh: '中文', ja: '日本語', ko: '한국어', id: 'Indonesia', tr: 'Türkçe',
+};
 
 const locale = getLocales()[0];
 const code = locale?.languageCode ?? 'en';

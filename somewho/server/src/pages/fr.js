@@ -38,6 +38,11 @@ export default {
   <li>Nous ne vendons rien et ne partageons rien avec des annonceurs. Nous pouvons transmettre des informations aux autorités lorsque la loi l’exige.</li>
 </ul>
 
+<h2>Somewho Plus</h2>
+<p>Somewho Plus regroupe des options payantes vendues dans l'app iPhone : un abonnement mensuel renouvelé automatiquement, ou un pass de 24 heures payé une seule fois. Le prix est affiché dans l'app avant l'achat. Tout le reste de l'app reste gratuit.</p>
+<p>Le paiement passe par votre compte Apple ; nous ne voyons jamais vos coordonnées de paiement. L'abonnement se renouvelle au même prix tant qu'il n'est pas annulé, au moins 24 heures avant la fin de la période, dans les réglages de votre compte Apple. Un pass ne se renouvelle pas. Les remboursements se demandent à Apple.</p>
+<p>Pour activer les options, l'app envoie à notre serveur la preuve d'achat délivrée par Apple (un reçu signé qui indique le produit et ses dates, sans votre nom ni vos coordonnées de paiement). Le serveur la vérifie et ne la conserve pas.</p>
+<p>Les achats sont couverts par le contrat de licence standard d'Apple : <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Conditions d'utilisation (EULA)</a>. Les règles d'utilisation s'appliquent de la même façon avec ou sans les options.</p>
 <h2>Vos droits</h2>
 <p>Vous pouvez demander ce que nous détenons au sujet de votre appareil, et en demander la suppression, en écrivant à ${contact}. Comme il n’y a pas de compte, indiquez la date et l’heure approximative de la discussion concernée. Supprimer l’application efface l’identifiant de votre appareil.</p>
 

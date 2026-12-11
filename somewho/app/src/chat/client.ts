@@ -1,8 +1,15 @@
 import { WS_URL, MAX_MESSAGE_LENGTH } from '../config';
 import { lang, type ReportReason } from '../i18n';
+import { currentProofs } from '../plus/proofs';
 
 export type Phase = 'connecting' | 'searching' | 'chatting' | 'ended' | 'offline' | 'full' | 'banned';
-export type NoticeCode = 'rate' | 'link' | 'filtered';
+/** 'plus': the person asked for something that needs the paid options. */
+export type NoticeCode = 'rate' | 'link' | 'filtered' | 'plus';
+/**
+ * Finding the previous person again after a one-to-one chat: 'offer' it can be asked, 'asked' we asked
+ * and wait for the other, 'invited' the other asked and waits for us, 'gone' the other is no longer there.
+ */
+export type Again = 'offer' | 'asked' | 'invited' | 'gone';
 export type SystemCode = 'left' | 'alone' | 'reported' | 'lost' | 'expired';
 export type GroupSize = 2 | 3 | 4;
 
@@ -47,6 +54,7 @@ export type ChatState = {
   canNotify: boolean;
   /** How long the server keeps our place while we are out of the app, in minutes. */
   keepMinutes: number;
+  again: Again | null;
 };
 
 const MAX_MESSAGES = 400;
@@ -73,6 +81,7 @@ const initial: ChatState = {
   reconnecting: false,
   canNotify: false,
   keepMinutes: 10,
+  again: null,
 };
 
 function parseMembers(list: unknown): Member[] {
@@ -127,6 +136,8 @@ export class ChatClient {
     private readonly size: GroupSize,
     /** Where to look for people: 'world', or the code of the app's language for the lounge of that language. */
     private readonly lounge: string = 'world',
+    /** Only meet people from this country (a paid option), or anyone. */
+    private readonly country: string | null = null,
   ) {
     this.state = { ...initial, size };
   }
@@ -237,7 +248,7 @@ export class ChatClient {
     const { phase } = this.state;
     if (phase === 'banned' || phase === 'full') return;
     // The chat is over already: nothing to restore. "Next" reconnects when asked.
-    if (phase === 'ended') return this.set({ canReport: false, reconnecting: false });
+    if (phase === 'ended') return this.set({ canReport: false, reconnecting: false, again: null });
 
     const inSession = this.sid !== null && (phase === 'chatting' || phase === 'searching');
     const canRetry = code !== CLOSE_REPLACED && this.retries < MAX_AUTO_RETRIES;
@@ -270,8 +281,8 @@ export class ChatClient {
   }
 
   private search() {
-    this.sendJson({ t: 'find', size: this.size, lounge: this.lounge });
-    this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false, reconnecting: false });
+    this.sendJson({ t: 'find', size: this.size, lounge: this.lounge, ...(this.country ? { country: this.country } : {}) });
+    this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false, reconnecting: false, again: this.keptInvite() });
   }
 
   // ------------------------------------------------------------ server → app
@@ -293,6 +304,8 @@ export class ChatClient {
           keepMinutes: typeof msg.keep === 'number' ? Math.max(1, Math.round(msg.keep / 60_000)) : this.state.keepMinutes,
         });
         if (this.pushToken) this.sendJson({ t: 'push', token: this.pushToken });
+        // Purchases are shown before anything is asked, so the search that follows already counts them.
+        this.showProofs();
 
         if (msg.session === 'resumed') {
           if (wasResuming) {
@@ -353,10 +366,16 @@ export class ChatClient {
       case 'online':
         if (typeof msg.n === 'number') this.set({ online: msg.n });
         break;
+      case 'plus':
+        if (typeof msg.keep === 'number') this.set({ keepMinutes: Math.max(1, Math.round(msg.keep / 60_000)) });
+        break;
+      case 'again':
+        if (msg.state === 'asked' || msg.state === 'invited' || msg.state === 'gone') this.set({ again: msg.state });
+        break;
       case 'waiting':
         this.skipping = false;
         this.clearPeerTyping();
-        this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false });
+        this.set({ phase: 'searching', messages: [], members: [], queue: null, canReport: false, again: this.keptInvite() });
         break;
       case 'queue':
         if (this.state.phase === 'searching' && typeof msg.have === 'number' && typeof msg.need === 'number') {
@@ -373,6 +392,7 @@ export class ChatClient {
           you: typeof msg.you === 'number' ? msg.you : null,
           queue: null,
           canReport: true,
+          again: null,
         });
         break;
       }
@@ -409,7 +429,8 @@ export class ChatClient {
         this.stopTyping(false);
         this.clearPeerTyping();
         if (this.state.members.length > 1) this.push({ kind: 'system', code: 'alone' });
-        this.set({ phase: 'ended' });
+        // After a one-to-one chat the two can ask to find each other again.
+        this.set({ phase: 'ended', again: this.state.members.length === 1 ? (this.keptInvite() ?? 'offer') : null });
         break;
       case 'reported':
         this.stopTyping(false);
@@ -418,7 +439,7 @@ export class ChatClient {
         this.set({ phase: 'ended', canReport: false });
         break;
       case 'notice':
-        if (msg.code === 'rate' || msg.code === 'link' || msg.code === 'filtered') {
+        if (msg.code === 'rate' || msg.code === 'link' || msg.code === 'filtered' || msg.code === 'plus') {
           const patch: Partial<ChatState> = { notice: { code: msg.code, n: ++this.noticeCount } };
           if (typeof msg.id === 'number') {
             patch.messages = this.state.messages.map((m) =>
@@ -487,6 +508,16 @@ export class ChatClient {
     this.search();
   }
 
+  /** Ask to find the previous person again, or agree when they asked first. */
+  again() {
+    if (this.isOpen()) this.sendJson({ t: 'again' });
+  }
+
+  /** Show the server the purchases kept on the phone (at each connection, and right after a purchase). */
+  showProofs() {
+    for (const jws of currentProofs()) this.sendJson({ t: 'plus', jws });
+  }
+
   /** Report someone from the current (or just-ended) room; `target` is their room number. The server takes us out of the room. */
   report(reason: ReportReason, target: number) {
     if (!this.state.canReport || !this.isOpen()) return;
@@ -495,6 +526,11 @@ export class ChatClient {
   }
 
   // ------------------------------------------------------------ helpers
+
+  /** An invitation from the previous person stays on screen while we look for someone else. */
+  private keptInvite(): Again | null {
+    return this.state.again === 'invited' ? 'invited' : null;
+  }
 
   private push(
     message:

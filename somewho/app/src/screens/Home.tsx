@@ -3,6 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
 import { LoungePicker } from '../components/LoungePicker';
+import { PlusSheet } from '../components/PlusSheet';
 import { Rise } from '../components/Rise';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
@@ -11,7 +12,9 @@ import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
 import type { GroupSize } from '../chat/client';
 import { HTTP_URL, legalUrl } from '../config';
-import { formatCount, lang, t } from '../i18n';
+import { flagOf, formatCount, lang, LANGUAGE_NAMES, t, type Lang } from '../i18n';
+import { COUNTRY_NAMES } from '../countries';
+import { usePlusUntil } from '../plus/proofs';
 import { Globe } from '../globe/Globe';
 import { colors, MAX_WIDTH } from '../theme';
 
@@ -46,10 +49,21 @@ type Props = {
   /** Whether the lounge of the app's language is chosen, rather than the whole world. */
   ownLounge: boolean;
   onLoungeChange: (own: boolean) => void;
+  /** Choices of the paid options: another language lounge than one's own, and a single country. */
+  plusLang: string | null;
+  plusCountry: string | null;
+  onPlusChange: (lang: string | null, country: string | null) => void;
   onStart: () => void;
 };
 
-export function Home({ size, onSizeChange, ownLounge, onLoungeChange, onStart }: Props) {
+export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, plusCountry, onPlusChange, onStart }: Props) {
+  const plusOn = usePlusUntil() > 0;
+  const [plusOpen, setPlusOpen] = useState(false);
+  // Without the options the choices they opened no longer apply.
+  const loungeLang = (plusOn && plusLang && plusLang in LANGUAGE_NAMES ? plusLang : lang) as Lang;
+  const country = plusOn ? plusCountry : null;
+  const countryLabel = country ? `${flagOf(country)} ${COUNTRY_NAMES[lang]?.[country] ?? country}` : null;
+  const ownHint = [loungeLang === lang ? t.loungeHintOwn : `${t.plus.language} · ${LANGUAGE_NAMES[loungeLang]}`, countryLabel].filter(Boolean).join(' · ');
   const { online, lounges } = usePresence();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -78,7 +92,11 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, onStart }:
             {roomy && <Txt style={styles.pitch}>{t.pitch}</Txt>}
           </Rise>
           <Rise delay={0.8} style={styles.block}>
-            <LoungePicker own={ownLounge} onChange={onLoungeChange} counts={{ world: lounges.world ?? 0, own: lounges[lang] ?? 0 }} compact={tight} />
+            <LoungePicker own={ownLounge} onChange={onLoungeChange} counts={{ world: lounges.world ?? 0, own: lounges[loungeLang] ?? 0 }}
+              compact={tight}
+              ownLabel={LANGUAGE_NAMES[loungeLang]}
+              ownHint={ownHint}
+            />
             <SizePicker value={size} onChange={onSizeChange} compact={tight} />
             <ShadowButton label={t.start} onPress={onStart} style={styles.cta} testID="start" />
           </Rise>
@@ -94,6 +112,21 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, onStart }:
           </View>
         </View>
       </ScrollView>
+      <Pressable
+        onPress={() => setPlusOpen(true)}
+        accessibilityRole="button"
+        testID="plus-open"
+        style={[styles.plus, plusOn && styles.plusOn, { top: insets.top + 12 }]}
+      >
+        <Txt bold style={styles.plusText}>
+          ✦ Plus{countryLabel ? ` · ${flagOf(country)}` : ''}
+        </Txt>
+      </Pressable>
+      <PlusSheet
+        visible={plusOpen}
+        onClose={() => setPlusOpen(false)}
+        choices={{ lang: plusLang, country: plusCountry, onChange: onPlusChange }}
+      />
       <View style={styles.footer}>
         <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={10}>
           <Txt bold style={styles.link}>
@@ -121,6 +154,18 @@ const styles = StyleSheet.create({
   onlineRow: { height: 20, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 7 },
   onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4f9d57' },
   online: { fontSize: 12.5, color: colors.muted, fontVariant: ['tabular-nums'] },
+  plus: {
+    position: 'absolute',
+    right: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.card,
+  },
+  plusOn: { backgroundColor: colors.yellow },
+  plusText: { fontSize: 12.5 },
   footer: {
     borderTopWidth: 1,
     borderTopColor: colors.line,

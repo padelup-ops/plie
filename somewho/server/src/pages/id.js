@@ -38,6 +38,11 @@ export default {
   <li>Kami tidak menjual apa pun dan tidak membagikan apa pun kepada pengiklan. Kami dapat meneruskan informasi kepada pihak berwenang apabila diwajibkan oleh hukum.</li>
 </ul>
 
+<h2>Somewho Plus</h2>
+<p>Somewho Plus adalah sekumpulan opsi berbayar yang dijual di aplikasi iPhone: langganan bulanan yang diperpanjang secara otomatis, atau pass 24 jam yang dibayar satu kali. Harganya ditampilkan di aplikasi sebelum Anda membeli. Semua hal lain di aplikasi tetap gratis.</p>
+<p>Pembayaran dilakukan melalui akun Apple Anda; kami tidak pernah melihat data pembayaran Anda. Langganan diperpanjang dengan harga yang sama sampai Anda membatalkannya, setidaknya 24 jam sebelum periode berakhir, di pengaturan akun Apple Anda. Pass tidak diperpanjang. Pengembalian dana diminta kepada Apple.</p>
+<p>Untuk mengaktifkan opsi tersebut, aplikasi mengirimkan kepada server kami bukti pembelian yang diterbitkan Apple (tanda terima bertanda tangan yang menyebutkan produk dan tanggal-tanggalnya, tanpa nama atau data pembayaran Anda). Server memeriksanya dan tidak menyimpannya.</p>
+<p>Pembelian tunduk pada perjanjian lisensi standar Apple: <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Ketentuan Penggunaan (EULA)</a>. Aturan penggunaan berlaku dengan cara yang sama, dengan atau tanpa opsi tersebut.</p>
 <h2>Hak Anda</h2>
 <p>Anda dapat menanyakan apa yang kami miliki tentang perangkat Anda, dan meminta agar data itu dihapus, dengan menulis ke ${contact}. Karena tidak ada akun, beri tahu kami tanggal dan perkiraan waktu obrolan yang dimaksud. Menghapus aplikasi akan menghapus pengenal tersebut dari perangkat Anda.</p>
 

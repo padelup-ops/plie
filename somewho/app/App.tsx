@@ -8,7 +8,9 @@ import { Home } from './src/screens/Home';
 import { Onboarding } from './src/screens/Onboarding';
 import { onNotificationOpened } from './src/notifications';
 import { lang } from './src/i18n';
-import { loadBoot, saveLounge, saveRulesAccepted, saveSize, type Boot } from './src/storage';
+import { loadProofs, usePlusUntil } from './src/plus/proofs';
+import { refresh as refreshPurchases } from './src/plus/purchases';
+import { loadBoot, saveLounge, savePlusChoices, saveRulesAccepted, saveSize, type Boot } from './src/storage';
 import { colors } from './src/theme';
 
 type Route = 'home' | 'chat';
@@ -21,8 +23,15 @@ export default function App() {
   const [boot, setBoot] = useState<Boot | null>(null);
   const [route, setRoute] = useState<Route>('home');
 
+  const plusOn = usePlusUntil() > 0;
+
   useEffect(() => {
-    loadBoot().then(setBoot);
+    // The purchases kept on the phone are read before the first screen, so it opens with the right options;
+    // Apple is then asked, without waiting, whether anything changed (a renewal, a purchase made elsewhere).
+    Promise.all([loadBoot(), loadProofs()]).then(([loaded]) => {
+      setBoot(loaded);
+      refreshPurchases();
+    });
   }, []);
 
   const goHome = useCallback(() => setRoute('home'), []);
@@ -43,7 +52,17 @@ export default function App() {
         />
       );
     } else if (route === 'chat') {
-      screen = <Chat device={boot.device} size={boot.size} lounge={boot.ownLounge ? lang : 'world'} onHome={goHome} />;
+      // The choices of the paid options only count while the options are on.
+      const loungeLang = plusOn && boot.plusLang ? boot.plusLang : lang;
+      screen = (
+        <Chat
+          device={boot.device}
+          size={boot.size}
+          lounge={boot.ownLounge ? loungeLang : 'world'}
+          country={plusOn ? boot.plusCountry : null}
+          onHome={goHome}
+        />
+      );
     } else {
       screen = (
         <Home
@@ -52,6 +71,15 @@ export default function App() {
           onLoungeChange={(ownLounge) => {
             saveLounge(ownLounge);
             setBoot({ ...boot, ownLounge });
+          }}
+          plusLang={boot.plusLang}
+          plusCountry={boot.plusCountry}
+          onPlusChange={(plusLang, plusCountry) => {
+            savePlusChoices(plusLang, plusCountry);
+            // Picking a language means wanting its lounge.
+            const ownLounge = boot.ownLounge || plusLang !== boot.plusLang;
+            if (ownLounge !== boot.ownLounge) saveLounge(ownLounge);
+            setBoot({ ...boot, plusLang, plusCountry, ownLounge });
           }}
           onSizeChange={(size) => {
             saveSize(size);

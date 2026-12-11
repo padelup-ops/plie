@@ -4,8 +4,8 @@ import { clearNotifications, registerForPush } from '../notifications';
 import { ChatClient, type GroupSize } from './client';
 
 /** A chat session that lives as long as the component using it. */
-export function useChat(device: string, size: GroupSize, lounge: string) {
-  const [client] = useState(() => new ChatClient(device, size, lounge));
+export function useChat(device: string, size: GroupSize, lounge: string, country: string | null) {
+  const [client] = useState(() => new ChatClient(device, size, lounge, country));
   const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
 
   useEffect(() => {

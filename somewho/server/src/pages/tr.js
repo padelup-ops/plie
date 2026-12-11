@@ -38,6 +38,11 @@ export default {
   <li>Hiçbir şey satmayız ve reklamverenlerle hiçbir şey paylaşmayız. Yasanın gerektirdiği durumlarda bilgileri yetkili makamlara iletebiliriz.</li>
 </ul>
 
+<h2>Somewho Plus</h2>
+<p>Somewho Plus, iPhone uygulamasında satılan ücretli seçeneklerden oluşur: otomatik yenilenen aylık bir abonelik ya da bir kez ödenen 24 saatlik bir geçiş. Fiyat, satın almadan önce uygulamada gösterilir. Uygulamadaki diğer her şey ücretsiz kalır.</p>
+<p>Ödeme Apple hesabın üzerinden yapılır; ödeme bilgilerini asla görmeyiz. Abonelik, sen iptal edene kadar aynı fiyatla yenilenir; iptali dönemin bitiminden en az 24 saat önce, Apple hesabının ayarlarından yapman gerekir. Geçiş yenilenmez. Para iadeleri Apple’dan talep edilir.</p>
+<p>Seçenekleri etkinleştirmek için uygulama, Apple’ın düzenlediği satın alma kanıtını sunucumuza gönderir (ürünü ve tarihlerini belirten, adını ve ödeme bilgilerini içermeyen imzalı bir makbuz). Sunucu bunu doğrular ve saklamaz.</p>
+<p>Satın alımlar Apple’ın standart lisans sözleşmesi kapsamındadır: <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Kullanım Koşulları (EULA)</a>. Kullanım kuralları, seçeneklerle de seçenekler olmadan da aynı şekilde geçerlidir.</p>
 <h2>Hakların</h2>
 <p>Cihazın hakkında elimizde ne olduğunu sorabilir ve bunun silinmesini isteyebilirsin; bunun için şuraya yaz: ${contact}. Hesap olmadığı için, ilgili sohbetin tarihini ve yaklaşık saatini bize söyle. Uygulamayı silmek, tanımlayıcıyı cihazından kaldırır.</p>
 

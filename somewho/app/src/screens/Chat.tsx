@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
+import { PlusSheet } from '../components/PlusSheet';
 import { ReportSheet } from '../components/ReportSheet';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
@@ -20,11 +21,12 @@ import { APP_NAME } from '../brand';
 import type { GroupSize, Member, Message, NoticeCode } from '../chat/client';
 import { useChat } from '../chat/useChat';
 import { MAX_MESSAGE_LENGTH } from '../config';
+import { usePlusUntil } from '../plus/proofs';
 import { flagOf, formatCount, formatDateTime, placeLabel, t } from '../i18n';
 import { colors, fonts, tintOf } from '../theme';
 
 const MAX_CHAT_WIDTH = 760;
-const NOTICE_TEXT: Record<NoticeCode, string> = {
+const NOTICE_TEXT: Record<Exclude<NoticeCode, 'plus'>, string> = {
   rate: t.noticeRate,
   link: t.noticeLink,
   filtered: t.noticeFiltered,
@@ -91,10 +93,20 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
   );
 }
 
-type Props = { device: string; size: GroupSize; /** 'world' or the language whose lounge was chosen. */ lounge: string; onHome: () => void };
+type Props = {
+  device: string;
+  size: GroupSize;
+  /** 'world' or the language whose lounge was chosen. */
+  lounge: string;
+  /** The only country to meet (a paid option), or null for anyone. */
+  country: string | null;
+  onHome: () => void;
+};
 
-export function Chat({ device, size, lounge, onHome }: Props) {
-  const { client, state } = useChat(device, size, lounge);
+export function Chat({ device, size, lounge, country, onHome }: Props) {
+  const { client, state } = useChat(device, size, lounge, country);
+  const plusUntil = usePlusUntil();
+  const [plusOpen, setPlusOpen] = useState(false);
   const { phase, messages, members } = state;
   const group = members.length > 1;
   const insets = useSafeAreaInsets();
@@ -104,7 +116,7 @@ export function Chat({ device, size, lounge, onHome }: Props) {
   const [focused, setFocused] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
-  const [notice, setNotice] = useState<NoticeCode | null>(null);
+  const [notice, setNotice] = useState<Exclude<NoticeCode, 'plus'> | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -120,6 +132,8 @@ export function Chat({ device, size, lounge, onHome }: Props) {
   // A refusal from the server is shown for a few seconds above the composer.
   useEffect(() => {
     if (!state.notice) return;
+    // Something that needs the paid options was asked: show what they are instead of a refusal.
+    if (state.notice.code === 'plus') return setPlusOpen(true);
     setNotice(state.notice.code);
     const timer = setTimeout(() => setNotice(null), 3500);
     return () => clearTimeout(timer);
@@ -268,6 +282,36 @@ export function Chat({ device, size, lounge, onHome }: Props) {
           )}
         </View>
 
+        {state.again && (
+          <View style={styles.again} testID="again">
+            {state.again === 'offer' ? (
+              <Pressable
+                onPress={() => (plusUntil ? client.again() : setPlusOpen(true))}
+                accessibilityRole="button"
+                testID="again-ask"
+                style={styles.againButton}
+              >
+                <Txt bold style={styles.againButtonText}>
+                  ✦ {t.plus.again}
+                </Txt>
+              </Pressable>
+            ) : state.again === 'invited' ? (
+              <>
+                <Txt bold style={styles.againText}>
+                  {t.plus.againInvited}
+                </Txt>
+                <Pressable onPress={() => client.again()} accessibilityRole="button" testID="again-accept" style={styles.againButton}>
+                  <Txt bold style={styles.againButtonText}>
+                    {t.plus.againAccept}
+                  </Txt>
+                </Pressable>
+              </>
+            ) : (
+              <Txt style={styles.againText}>{state.again === 'asked' ? t.plus.againAsked : t.plus.againGone}</Txt>
+            )}
+          </View>
+        )}
+
         <View style={styles.status}>
           {notice ? (
             <Txt bold numberOfLines={1} style={styles.notice}>
@@ -348,6 +392,15 @@ export function Chat({ device, size, lounge, onHome }: Props) {
         </View>
       </KeyboardAvoidingView>
 
+      <PlusSheet
+        visible={plusOpen}
+        onClose={() => setPlusOpen(false)}
+        onBought={() => {
+          setPlusOpen(false);
+          client.showProofs();
+          if (state.again === 'offer') client.again();
+        }}
+      />
       <ReportSheet
         visible={reportOpen}
         onCancel={() => setReportOpen(false)}
@@ -427,6 +480,27 @@ const styles = StyleSheet.create({
   hintSub: { marginTop: -6, fontSize: 12.5, color: colors.ink },
   hintText: { maxWidth: 300, fontSize: 14, lineHeight: 21, color: colors.muted, textAlign: 'center' },
 
+  again: {
+    ...centered,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: 12,
+    rowGap: 6,
+    paddingHorizontal: 14,
+    paddingBottom: 6,
+  },
+  againText: { fontSize: 12.5, lineHeight: 18, color: colors.muted, textAlign: 'center' },
+  againButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.yellow,
+  },
+  againButtonText: { fontSize: 12.5 },
   status: { ...centered, height: 20, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
   typing: { fontSize: 11.5, lineHeight: 20, color: colors.muted },
   notice: { fontSize: 11.5, lineHeight: 20, color: colors.danger },

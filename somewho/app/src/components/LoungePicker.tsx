@@ -11,13 +11,16 @@ type Props = {
   counts: { world: number; own: number };
   /** Small screen: no caption, less air. */
   compact?: boolean;
+  /** Name and caption of the language lounge when it is not the app's own (a paid option). */
+  ownLabel?: string;
+  ownHint?: string;
 };
 
 /** Choice of who to meet: the whole world, or only people whose app is in the same language. */
-export function LoungePicker({ own, onChange, counts, compact = false }: Props) {
+export function LoungePicker({ own, onChange, counts, compact = false, ownLabel = t.loungeOwn, ownHint = t.loungeHintOwn }: Props) {
   const options = [
     { key: false, label: `🌍 ${t.loungeWorld}`, count: counts.world, hint: t.loungeHintWorld, testID: 'lounge-world' },
-    { key: true, label: t.loungeOwn, count: counts.own, hint: t.loungeHintOwn, testID: 'lounge-own' },
+    { key: true, label: ownLabel, count: counts.own, hint: ownHint, testID: 'lounge-own' },
   ];
   return (
     <View style={[styles.root, compact && styles.rootCompact]}>
@@ -52,7 +55,7 @@ export function LoungePicker({ own, onChange, counts, compact = false }: Props) 
           );
         })}
       </View>
-      {!compact && <Txt style={styles.hint}>{own ? t.loungeHintOwn : t.loungeHintWorld}</Txt>}
+      {!compact && <Txt style={styles.hint}>{own ? ownHint : t.loungeHintWorld}</Txt>}
     </View>
   );
 }

@@ -10,3 +10,6 @@ export const WS_URL = `${HTTP_URL.replace(/^http/, 'ws')}/ws`;
 export const legalUrl = (lang: string) => `${HTTP_URL}/legal?lang=${lang}`;
 
 export const MAX_MESSAGE_LENGTH = 1000;
+
+/** Apple's standard licence agreement, which covers the purchases made in the app. */
+export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';

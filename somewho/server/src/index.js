@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
 import { isModerator, legalPage, moderationPage, pageLanguage, supportPage } from './legal.js';
+import { createPlus } from './plus.js';
 import { createPusher, LANGUAGES, messageNotification, readyNotification } from './push.js';
 
 const PROTOCOL_VERSION = 3;
@@ -13,7 +14,7 @@ const TRANSCRIPT_SIZE = 40;
 /** Events kept per person so that a returning app can be sent exactly what it missed. */
 const REPLAY_SIZE = 200;
 /** Not worth replaying or notifying: they only describe the present moment. */
-const TRANSIENT = new Set(['typing', 'online', 'queue']);
+const TRANSIENT = new Set(['typing', 'online', 'queue', 'plus', 'again']);
 const PUSH_TOKEN = /^[0-9a-f]{64,200}$/i;
 const REPORT_REASONS = new Set(['harassment', 'sexual', 'spam', 'minor', 'other']);
 
@@ -23,6 +24,9 @@ const hash = (value) =>
 const filter = createFilter({ allowLinks: config.allowLinks });
 const moderation = createModeration(config);
 const pusher = createPusher(config.apns);
+const plus = createPlus(config.plus);
+/** Whether this person has the paid options right now (a subscription or a pass that has not run out). */
+const isPlus = (client) => client.plusUntil > Date.now();
 
 /**
  * A session is one person, identified by their device. It outlives the socket: someone
@@ -34,9 +38,9 @@ const sessions = new Map();
 /** @type {Set<object>} every open socket, whether or not it has said hello */
 const conns = new Set();
 /**
- * Lounges people choose to meet in: the whole world, or the lounge of their own language
- * (the language their app runs in). Only people of the same lounge are put together, so a
- * language lounge only ever holds people of that language. (A "room" in this file is one chat.)
+ * Lounges people choose to meet in: the whole world, or the lounge of a language. Without the
+ * paid options the only language lounge open to someone is the one of their own app's language;
+ * with them, any. Only people of the same lounge are put together. (A "room" in this file is one chat.)
  */
 const LOUNGES = ['world', ...LANGUAGES];
 /** @type {Map<string, object[]>} people waiting, by lounge and requested group size, oldest first */
@@ -127,7 +131,8 @@ function detach(client, { background = false } = {}) {
     if (background) conn.ws.close(1000, 'background');
   }
   if (client.state === 'idle') return drop(client);
-  const hold = background || client.push ? config.awayMs : config.reconnectMs;
+  // The paid options keep the place longer.
+  const hold = background || client.push ? (isPlus(client) ? config.plus.awayMs : config.awayMs) : config.reconnectMs;
   client.awayTimer = setTimeout(() => expire(client), hold);
   if (config.awayNoticeMs < hold) {
     client.noticeTimer = setTimeout(() => !client.ws && !client.awayAnnounced && tellAway(client, true), config.awayNoticeMs);
@@ -162,6 +167,7 @@ function snapshot(client) {
     state: client.state,
     size: client.size,
     lounge: client.lounge,
+    country: client.wantCountry,
     you: room ? client.idx : null,
     members: room
       ? room.roster
@@ -204,6 +210,9 @@ function compatible(a, b) {
   if (a === b || a.device === b.device) return false;
   if (!reachable(a) || !reachable(b)) return false;
   if (moderation.isBlocked(a.device, b.device)) return false;
+  // Someone who asked for one country (a paid option) only meets people seen in that country.
+  if (a.wantCountry && b.country !== a.wantCountry) return false;
+  if (b.wantCountry && a.country !== b.wantCountry) return false;
   return !recentlyTogether(a, b) && !recentlyTogether(b, a);
 }
 
@@ -240,6 +249,8 @@ function openRoom(group) {
     client.room = room;
     client.lastRoom = null;
     client.idx = entry.idx;
+    // A new chat closes any pending wish to find the previous person again.
+    client.againWith = null;
     // Someone matched while their app is closed has been notified; the others see them as away until they are back.
     client.awayAnnounced = client.ws === null;
   }
@@ -260,7 +271,11 @@ function findGroup(client) {
   const queue = queueOf(client);
   const group = formGroup(queue, client.size, client);
   if (group) return openRoom(group);
-  if (!queue.includes(client)) queue.push(client);
+  if (!queue.includes(client)) {
+    // People with the paid options wait ahead of the others, in their order of arrival.
+    const behind = isPlus(client) ? queue.findIndex((other) => !isPlus(other)) : -1;
+    queue.splice(behind === -1 ? queue.length : behind, 0, client);
+  }
   client.state = 'waiting';
   announceQueue(queue, client.size);
 }
@@ -306,6 +321,11 @@ function leaveRoom(client) {
   }
   if (room.members.length === 1) {
     const last = room.members[0];
+    if (room.size === 2) {
+      // The two of a one-to-one chat may ask to find each other again for a while (a paid option).
+      client.lastPair = { device: last.device, at: now };
+      last.lastPair = { device: client.device, at: now };
+    }
     room.members = [];
     last.room = null;
     last.state = 'idle';
@@ -343,6 +363,10 @@ function onHello(conn, msg) {
       state: 'idle',
       size: 2,
       lounge: 'world',
+      wantCountry: null,
+      plusUntil: 0,
+      lastPair: null,
+      againWith: null,
       room: null,
       lastRoom: null,
       idx: 0,
@@ -358,6 +382,7 @@ function onHello(conn, msg) {
       typingBucket: new Bucket(6, 2),
       findBucket: new Bucket(10, 0.5),
       pushBucket: new Bucket(6, 0.5),
+      plusBucket: new Bucket(6, 0.2),
     };
     sessions.set(device, client);
   }
@@ -372,7 +397,8 @@ function onHello(conn, msg) {
     sid: client.id,
     // Whether this server can send notifications, and for how long a place is kept.
     push: pusher.enabled,
-    keep: config.awayMs,
+    keep: isPlus(client) ? config.plus.awayMs : config.awayMs,
+    plus: isPlus(client) ? client.plusUntil : 0,
   });
   if (!resumed) return;
 
@@ -393,10 +419,12 @@ function onFind(client, msg) {
   unqueue(client);
   client.lastRoom = null;
   client.size = GROUP_SIZES.includes(msg.size) ? msg.size : 2;
-  // The only language lounge open to someone is their own. An app from before the lounges
-  // does not name one: it meets the whole world.
-  client.lounge = msg.lounge === client.lang ? client.lang : 'world';
-  send(client, { t: 'waiting', size: client.size, lounge: client.lounge });
+  // Without the paid options the only language lounge open to someone is their own, and there is
+  // no choice of country. An app from before the lounges names none: it meets the whole world.
+  const paid = isPlus(client);
+  client.lounge = LANGUAGES.includes(msg.lounge) && (paid || msg.lounge === client.lang) ? msg.lounge : 'world';
+  client.wantCountry = paid && typeof msg.country === 'string' && /^[A-Z]{2}$/.test(msg.country) ? msg.country : null;
+  send(client, { t: 'waiting', size: client.size, lounge: client.lounge, country: client.wantCountry });
   findGroup(client);
 }
 
@@ -481,7 +509,51 @@ function onPushToken(client, msg) {
   }
 }
 
+/**
+ * The app shows a purchase made from Apple (a subscription or a pass). The answer says until when
+ * the paid options are on for this person (0: not at all) and how long their place is now kept.
+ */
+function onPlus(client, msg) {
+  if (!client.plusBucket.take()) return;
+  const until = plus.grant(client.device, msg.jws);
+  if (until > client.plusUntil) client.plusUntil = until;
+  send(client, { t: 'plus', until: isPlus(client) ? client.plusUntil : 0, keep: isPlus(client) ? config.plus.awayMs : config.awayMs });
+}
+
+/**
+ * Find the previous person again, after a one-to-one chat. The first to ask needs the paid options;
+ * the other is told and only has to agree. Once both have asked, they are put back together,
+ * whatever each was doing meanwhile.
+ */
+function onAgain(client) {
+  if (!client.findBucket.take()) return send(client, { t: 'notice', code: 'rate' });
+  const pair = client.lastPair;
+  const other = pair && Date.now() - pair.at < config.plus.againMs ? sessions.get(pair.device) : null;
+  if (!other || other.ws === null || other.lastPair?.device !== client.device || moderation.isBlocked(client.device, other.device)) {
+    client.lastPair = null;
+    return send(client, { t: 'again', state: 'gone' });
+  }
+  if (other.againWith !== client.device) {
+    if (!isPlus(client)) return send(client, { t: 'notice', code: 'plus' });
+    client.againWith = other.device;
+    send(client, { t: 'again', state: 'asked' });
+    return send(other, { t: 'again', state: 'invited' });
+  }
+  for (const one of [client, other]) {
+    leaveRoom(one);
+    unqueue(one);
+    one.lastRoom = null;
+    one.lastPair = null;
+    one.size = 2;
+    one.wantCountry = null;
+    one.lounge = client.lounge;
+  }
+  openRoom([client, other]);
+}
+
 const handlers = {
+  plus: onPlus,
+  again: onAgain,
   find: onFind,
   leave: onLeave,
   msg: onMsg,
@@ -538,7 +610,8 @@ const server = http.createServer((req, res) => {
   res.end(url.pathname === '/' ? 'Somewho — serveur de mise en relation.\n' : 'Not found\n');
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
+// Room for a purchase signed by Apple, which is a few thousand characters long.
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 24 * 1024 });
 
 wss.on('connection', (ws, req) => {
   const rawIp = clientIp(req);
