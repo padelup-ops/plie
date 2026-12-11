@@ -2,10 +2,15 @@
   "primaryCategory": "SOCIAL_NETWORKING",
   "secondaryCategory": "LIFESTYLE",
   "price": "0",
-  "reviewNotes": "Somewho is an anonymous one-to-one or small-group TEXT chat (2, 3 or 4 people). No account or login is needed: open the app, accept the rules (18+ gate), choose a size and tap the yellow button.\n\nHOW TO GET MATCHED DURING REVIEW\nA chat needs a second person. The same service runs in a browser at https://somewho-test.netlify.app : open it on any other device or computer, accept the rules, tap the start button there and in the app, with the same group size. The two are matched within a second. For a group of 3 or 4, open more browser windows.\n\nUSER-GENERATED CONTENT SAFEGUARDS (guideline 1.2)\n- Age gate and rules that must be accepted before the first chat.\n- Filter: links are blocked and sending is rate-limited in every language; a blocklist refuses abusive messages before they are delivered (French and English terms today).\n- Report: the Report button at the top right of every chat. The reporter picks a reason (and the person, in a group), leaves the chat at once, and the last messages are sent to moderation.\n- Block: a reported person is not matched with the reporter again (the block lasts one year).\n- Enforcement: reports are reviewed within 24 hours; several reports from different people suspend the account's device automatically; serious abuse leads to removal.\n- Contact details are published on the support page linked from the App Store page and from the app (Rules and privacy).\n- Text only: no photos, no video, no voice, no profiles, no usernames, no way to exchange files.\n\nNOTIFICATIONS\nWhen the app goes to the background during a chat, the place is kept for 10 minutes and each incoming message is delivered as a push notification. Opening the app again restores the chat. Notifications are only sent for a chat in progress or a chat about to start, never for marketing.\n\nPRIVACY\nNo account, no advertising, no tracking, no analytics SDK. The country shown next to each person is derived from the IP address on the server; the IP address is never shown.\n\nLANGUAGES\nThe app is written in 14 languages and follows the language of the device. The rules, privacy and support pages are in French and English.",
+  "reviewNotes": "Somewho is an anonymous one-to-one or small-group TEXT chat (2, 3 or 4 people). No account or login is needed: open the app, accept the rules (18+ gate), choose a size and tap the yellow button.\n\nHOW TO GET MATCHED DURING REVIEW\nA chat needs a second person. The same service runs in a browser at https://somewho-test.netlify.app : open it on any other device or computer, accept the rules, tap the start button there and in the app, with the same group size. The two are matched within a second. For a group of 3 or 4, open more browser windows.\n\nUSER-GENERATED CONTENT SAFEGUARDS (guideline 1.2)\n- Age gate and rules that must be accepted before the first chat.\n- Filter: links are blocked and sending is rate-limited in every language; a blocklist refuses abusive messages before they are delivered (French and English terms today).\n- Report: the Report button at the top right of every chat. The reporter picks a reason (and the person, in a group), leaves the chat at once, and the last messages are sent to moderation.\n- Block: a reported person is not matched with the reporter again (the block lasts one year).\n- Enforcement: reports are reviewed within 24 hours; several reports from different people suspend the account's device automatically; serious abuse leads to removal.\n- Contact details are published on the support page linked from the App Store page and from the app (Rules and privacy).\n- Text only: no photos, no video, no voice, no profiles, no usernames, no way to exchange files.\n\nNOTIFICATIONS\nWhen the app goes to the background during a chat, the place is kept for 10 minutes and each incoming message is delivered as a push notification. Opening the app again restores the chat. Notifications are only sent for a chat in progress or a chat about to start, never for marketing.\n\nPRIVACY\nNo account, no advertising, no tracking, no analytics SDK. The country shown next to each person is derived from the IP address on the server; the IP address is never shown.\n\nLANGUAGES\nThe app is written in 14 languages and follows the language of the device. The rules, privacy and support pages are written in the same 14 languages.",
+  "replace": {
+    "name": [
+      "Somewho : strangers meets"
+    ]
+  },
   "locales": {
     "fr-FR": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Discute avec le monde entier",
       "promotionalText": "Un appui et tu discutes par écrit avec un inconnu, quelque part dans le monde. À deux, à trois ou à quatre. Sans compte, sans nom, sans historique.",
       "description": "Somewho te met en relation, par écrit, avec une personne au hasard quelque part dans le monde. Tu appuies, tu discutes. Pas de compte, pas de nom, pas d’historique.\n\nÀ DEUX, À TROIS OU À QUATRE\nChoisis un tête-à-tête ou un petit groupe de 3 ou 4 inconnus.\n\nD’OÙ VIENT L’AUTRE\nLe pays de chaque personne s’affiche avec son drapeau. Rien d’autre : ni nom, ni photo, ni profil.\n\nTA DISCUSSION T’ATTEND\nTu peux quitter l’app en pleine discussion : ta place est gardée 10 minutes et chaque message t’arrive en notification. Tu reviens, tout est là.\n\nUN CADRE CLAIR\n• Réservé aux 18 ans et plus.\n• Signalement à tout moment, en quelques secondes : tu n’es plus mis en relation avec la personne signalée.\n• Les messages qui enfreignent les règles sont filtrés, les liens sont bloqués.\n• Signalements examinés sous 24 heures, bannissement en cas d’abus.\n\nRIEN N’EST GARDÉ\nLes messages ne sont pas enregistrés, sauf ceux d’une discussion signalée, pour la modération. Pas de publicité, pas de traceur.\n\nUniquement du texte : pas de photo, pas de vidéo, pas d’appel.",
@@ -15,7 +20,7 @@
       "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=fr"
     },
     "en-US": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Talk to the whole world",
       "promotionalText": "One tap and you are in a text chat with a stranger somewhere in the world. Two, three or four people. No account, no name, no history.",
       "description": "Somewho puts you in a text chat with a random person somewhere in the world. Tap, and you are talking. No account, no name, no history.\n\nTWO, THREE OR FOUR\nPick a one-to-one chat or a small group of 3 or 4 strangers.\n\nWHERE THEY ARE FROM\nEach person’s country shows with its flag. Nothing else: no name, no photo, no profile.\n\nYOUR CHAT WAITS FOR YOU\nYou can leave the app in the middle of a chat: your place is kept for 10 minutes and each message reaches you as a notification. Come back and it is all there.\n\nCLEAR RULES\n• For people aged 18 and over.\n• Report anyone in seconds, at any time: you are not matched with that person again.\n• Messages that break the rules are filtered, links are blocked.\n• Reports reviewed within 24 hours, bans for abuse.\n\nNOTHING IS KEPT\nMessages are not stored, except those of a reported chat, for moderation. No ads, no trackers.\n\nText only: no photos, no video, no calls.",
@@ -25,134 +30,134 @@
       "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
     },
     "es-ES": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Habla con el mundo entero",
       "promotionalText": "Un toque y chateas por escrito con un desconocido en algún lugar del mundo. De dos, de tres o de cuatro. Sin cuenta, sin nombre, sin historial.",
       "description": "Somewho te conecta por escrito con una persona al azar en algún lugar del mundo. Tocas y ya estás hablando. Sin cuenta, sin nombre, sin historial.\n\nDE DOS, DE TRES O DE CUATRO\nElige un chat a solas o un pequeño grupo de 3 o 4 desconocidos.\n\nDE DÓNDE ES LA OTRA PERSONA\nEl país de cada persona aparece con su bandera. Nada más: ni nombre, ni foto, ni perfil.\n\nTU CHAT TE ESPERA\nPuedes salir de la app en mitad de un chat: guardamos tu lugar 10 minutos y cada mensaje te llega como notificación. Vuelves y todo sigue ahí.\n\nNORMAS CLARAS\n• Solo para mayores de 18 años.\n• Denuncia a cualquiera en segundos, en cualquier momento: no volverán a coincidir.\n• Los enlaces están bloqueados.\n• Denuncias revisadas en 24 horas, bloqueo en caso de abuso.\n\nNO SE GUARDA NADA\nLos mensajes no se guardan, salvo los de un chat denunciado, para la moderación. Sin publicidad, sin rastreadores.\n\nSolo texto: sin fotos, sin vídeo, sin llamadas.",
       "keywords": "chat,desconocido,anónimo,aleatorio,hablar,texto,mundo,grupo,amigos,idiomas,conversar,gente",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=es",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=es"
     },
     "es-MX": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Habla con el mundo entero",
       "promotionalText": "Un toque y chateas por escrito con un desconocido en algún lugar del mundo. De dos, de tres o de cuatro. Sin cuenta, sin nombre, sin historial.",
       "description": "Somewho te conecta por escrito con una persona al azar en algún lugar del mundo. Tocas y ya estás hablando. Sin cuenta, sin nombre, sin historial.\n\nDE DOS, DE TRES O DE CUATRO\nElige un chat a solas o un pequeño grupo de 3 o 4 desconocidos.\n\nDE DÓNDE ES LA OTRA PERSONA\nEl país de cada persona aparece con su bandera. Nada más: ni nombre, ni foto, ni perfil.\n\nTU CHAT TE ESPERA\nPuedes salir de la app en mitad de un chat: guardamos tu lugar 10 minutos y cada mensaje te llega como notificación. Vuelves y todo sigue ahí.\n\nNORMAS CLARAS\n• Solo para mayores de 18 años.\n• Denuncia a cualquiera en segundos, en cualquier momento: no volverán a coincidir.\n• Los enlaces están bloqueados.\n• Denuncias revisadas en 24 horas, bloqueo en caso de abuso.\n\nNO SE GUARDA NADA\nLos mensajes no se guardan, salvo los de un chat denunciado, para la moderación. Sin publicidad, sin rastreadores.\n\nSolo texto: sin fotos, sin vídeo, sin llamadas.",
       "keywords": "chat,desconocido,anónimo,aleatorio,hablar,texto,mundo,grupo,amigos,idiomas,conversar,gente",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=es",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=es"
     },
     "pt-BR": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Converse com o mundo inteiro",
       "promotionalText": "Um toque e você conversa por escrito com um desconhecido em algum lugar do mundo. Em dois, em três ou em quatro. Sem conta, sem nome, sem histórico.",
       "description": "O Somewho conecta você por escrito a uma pessoa aleatória em algum lugar do mundo. Um toque e a conversa começa. Sem conta, sem nome, sem histórico.\n\nEM DOIS, EM TRÊS OU EM QUATRO\nEscolha uma conversa a dois ou um pequeno grupo de 3 ou 4 desconhecidos.\n\nDE ONDE É A OUTRA PESSOA\nO país de cada pessoa aparece com a bandeira. Nada mais: sem nome, sem foto, sem perfil.\n\nSUA CONVERSA ESPERA POR VOCÊ\nVocê pode sair do app no meio de uma conversa: seu lugar fica guardado por 10 minutos e cada mensagem chega como notificação. Ao voltar, está tudo lá.\n\nREGRAS CLARAS\n• Apenas para maiores de 18 anos.\n• Denuncie qualquer pessoa em segundos, a qualquer momento: vocês não serão mais conectados.\n• Links são bloqueados.\n• Denúncias analisadas em até 24 horas, banimento em caso de abuso.\n\nNADA FICA GUARDADO\nAs mensagens não são guardadas, exceto as de uma conversa denunciada, para a moderação. Sem anúncios, sem rastreadores.\n\nSomente texto: sem fotos, sem vídeo, sem chamadas.",
       "keywords": "chat,desconhecido,anônimo,aleatório,conversar,texto,mundo,grupo,amigos,idiomas,bate-papo,pessoas",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=pt",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=pt"
     },
     "de-DE": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Sprich mit der ganzen Welt",
       "promotionalText": "Ein Tipp, und du schreibst mit einem unbekannten Menschen irgendwo auf der Welt. Zu zweit, zu dritt oder zu viert. Kein Konto, kein Name, kein Verlauf.",
       "description": "Somewho verbindet dich per Textchat mit einem zufälligen Menschen irgendwo auf der Welt. Ein Tipp, und ihr schreibt. Kein Konto, kein Name, kein Verlauf.\n\nZU ZWEIT, ZU DRITT ODER ZU VIERT\nWähle einen Chat zu zweit oder eine kleine Gruppe mit 3 oder 4 Unbekannten.\n\nWOHER DIE ANDEREN KOMMEN\nDas Land jeder Person wird mit Flagge angezeigt. Sonst nichts: kein Name, kein Foto, kein Profil.\n\nDEIN CHAT WARTET AUF DICH\nDu kannst die App mitten im Chat verlassen: Dein Platz bleibt 10 Minuten reserviert und jede Nachricht kommt als Mitteilung. Du kommst zurück, und alles ist noch da.\n\nKLARE REGELN\n• Nur für Personen ab 18 Jahren.\n• Melde jede Person jederzeit in Sekunden: Ihr werdet nicht mehr verbunden.\n• Links sind gesperrt.\n• Meldungen werden innerhalb von 24 Stunden geprüft, bei Missbrauch folgt eine Sperre.\n\nNICHTS WIRD GESPEICHERT\nNachrichten werden nicht gespeichert, außer die eines gemeldeten Chats, für die Moderation. Keine Werbung, keine Tracker.\n\nNur Text: keine Fotos, keine Videos, keine Anrufe.",
       "keywords": "chat,fremde,anonym,zufall,schreiben,text,welt,gruppe,freunde,sprachen,brieffreund,leute,reden",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=de",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=de"
     },
     "it": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Parla con il mondo intero",
       "promotionalText": "Un tocco e chatti per iscritto con uno sconosciuto da qualche parte nel mondo. In due, in tre o in quattro. Senza account, senza nome, senza cronologia.",
       "description": "Somewho ti mette in contatto, per iscritto, con una persona a caso da qualche parte nel mondo. Un tocco e stai già parlando. Senza account, senza nome, senza cronologia.\n\nIN DUE, IN TRE O IN QUATTRO\nScegli una chat a due o un piccolo gruppo di 3 o 4 sconosciuti.\n\nDA DOVE VIENE L’ALTRA PERSONA\nIl paese di ogni persona appare con la sua bandiera. Nient’altro: niente nome, niente foto, niente profilo.\n\nLA TUA CHAT TI ASPETTA\nPuoi uscire dall’app nel mezzo di una chat: il tuo posto resta riservato per 10 minuti e ogni messaggio ti arriva come notifica. Torni e trovi tutto lì.\n\nREGOLE CHIARE\n• Riservato ai maggiori di 18 anni.\n• Segnala chiunque in pochi secondi, in qualsiasi momento: non verrete più messi in contatto.\n• I link sono bloccati.\n• Segnalazioni esaminate entro 24 ore, blocco in caso di abuso.\n\nNON RESTA NIENTE\nI messaggi non vengono salvati, tranne quelli di una chat segnalata, per la moderazione. Niente pubblicità, niente tracker.\n\nSolo testo: niente foto, niente video, niente chiamate.",
       "keywords": "chat,sconosciuto,anonimo,casuale,parlare,testo,mondo,gruppo,amici,lingue,conversare,persone",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=it",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=it"
     },
     "ru": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Говори со всем миром",
       "promotionalText": "Одно нажатие — и ты переписываешься с незнакомцем из любой точки мира. Вдвоём, втроём или вчетвером. Без аккаунта, без имени, без истории.",
       "description": "Somewho соединяет тебя в текстовом чате со случайным человеком из любой точки мира. Одно нажатие — и вы уже общаетесь. Без аккаунта, без имени, без истории.\n\nВДВОЁМ, ВТРОЁМ ИЛИ ВЧЕТВЕРОМ\nВыбери чат один на один или небольшую группу из 3–4 незнакомцев.\n\nОТКУДА СОБЕСЕДНИК\nСтрана каждого участника показана флагом. И больше ничего: ни имени, ни фото, ни профиля.\n\nЧАТ ТЕБЯ ПОДОЖДЁТ\nМожно выйти из приложения прямо посреди разговора: место сохраняется 10 минут, а каждое сообщение приходит уведомлением. Вернёшься — всё на месте.\n\nПОНЯТНЫЕ ПРАВИЛА\n• Только для лиц от 18 лет.\n• Пожаловаться на любого можно за пару секунд в любой момент: вас больше не соединят.\n• Ссылки заблокированы.\n• Жалобы рассматриваются в течение 24 часов, за нарушения — блокировка.\n\nНИЧЕГО НЕ ХРАНИТСЯ\nСообщения не сохраняются, кроме сообщений из чата, на который пожаловались, — для модерации. Без рекламы, без трекеров.\n\nТолько текст: без фото, без видео, без звонков.",
       "keywords": "чат,незнакомец,анонимно,случайный,общение,текст,мир,группа,друзья,языки,переписка,люди",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=ru",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=ru"
     },
     "ar-SA": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "تحدّث مع العالم كلّه",
       "promotionalText": "ضغطة واحدة وتتحدّث كتابةً مع شخص غريب في مكان ما من العالم. اثنان أو ثلاثة أو أربعة. بلا حساب، بلا اسم، بلا سجلّ.",
       "description": "يجمعك Somewho في محادثة نصية مع شخص عشوائي في مكان ما من العالم. ضغطة واحدة وتبدأ المحادثة. بلا حساب، بلا اسم، بلا سجلّ.\n\nاثنان أو ثلاثة أو أربعة\nاختر محادثة ثنائية أو مجموعة صغيرة من 3 أو 4 غرباء.\n\nمن أين الطرف الآخر\nيظهر بلد كل شخص مع علمه. لا شيء غير ذلك: لا اسم، لا صورة، لا ملف شخصي.\n\nمحادثتك بانتظارك\nيمكنك الخروج من التطبيق أثناء المحادثة: يُحفظ مكانك لمدة 10 دقائق وتصلك كل رسالة كإشعار. تعود فتجد كل شيء كما هو.\n\nقواعد واضحة\n• لمن هم في سنّ 18 عامًا فأكثر فقط.\n• أبلِغ عن أي شخص في ثوانٍ وفي أي وقت: لن تُجمعا مرة أخرى.\n• الروابط محظورة.\n• تُراجَع البلاغات خلال 24 ساعة، ويُحظر المسيئون.\n\nلا شيء يُحفظ\nلا تُحفظ الرسائل، باستثناء رسائل المحادثة المُبلَّغ عنها، لأغراض الإشراف. بلا إعلانات، بلا أدوات تتبّع.\n\nنص فقط: لا صور، لا فيديو، لا مكالمات.",
       "keywords": "دردشة,غرباء,مجهول,عشوائي,محادثة,نص,العالم,مجموعة,أصدقاء,لغات,ناس,شات",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=ar",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=ar"
     },
     "hi": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "पूरी दुनिया से बात करें",
       "promotionalText": "एक टैप और आप दुनिया में कहीं भी मौजूद किसी अजनबी से लिखकर बात करते हैं। दो, तीन या चार लोग। न खाता, न नाम, न कोई इतिहास।",
       "description": "Somewho आपको दुनिया में कहीं भी मौजूद किसी अनजान व्यक्ति से टेक्स्ट चैट में जोड़ता है। एक टैप, और बातचीत शुरू। न खाता, न नाम, न कोई इतिहास।\n\nदो, तीन या चार लोग\nआमने-सामने की चैट चुनें या 3 या 4 अजनबियों का छोटा समूह।\n\nसामने वाला कहाँ से है\nहर व्यक्ति का देश उसके झंडे के साथ दिखता है। और कुछ नहीं: न नाम, न फ़ोटो, न प्रोफ़ाइल।\n\nआपकी चैट आपका इंतज़ार करती है\nआप चैट के बीच में ऐप छोड़ सकते हैं: आपकी जगह 10 मिनट तक सुरक्षित रहती है और हर संदेश सूचना के रूप में आप तक पहुँचता है। वापस आइए, सब कुछ वहीं मिलेगा।\n\nसाफ़ नियम\n• केवल 18 वर्ष या उससे अधिक आयु के लोगों के लिए।\n• किसी की भी रिपोर्ट कुछ ही सेकंड में, किसी भी समय करें: आप दोनों को दोबारा नहीं जोड़ा जाएगा।\n• लिंक ब्लॉक हैं।\n• रिपोर्ट 24 घंटे के भीतर जाँची जाती हैं, दुर्व्यवहार पर प्रतिबंध लगता है।\n\nकुछ भी सहेजा नहीं जाता\nसंदेश सहेजे नहीं जाते, सिवाय रिपोर्ट की गई चैट के संदेशों के, जो मॉडरेशन के लिए रखे जाते हैं। न विज्ञापन, न ट्रैकर।\n\nकेवल टेक्स्ट: न फ़ोटो, न वीडियो, न कॉल।",
       "keywords": "चैट,अजनबी,गुमनाम,रैंडम,बातचीत,टेक्स्ट,दुनिया,समूह,दोस्त,भाषा,chat,stranger,random",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=hi",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=hi"
     },
     "zh-Hans": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "与全世界聊天",
       "promotionalText": "轻点一下，就能和世界某处的陌生人文字聊天。两人、三人或四人。无需账号，无需姓名，不留记录。",
       "description": "Somewho 让你与世界某处的一位随机陌生人文字聊天。轻点一下，立即开聊。无需账号，无需姓名，不留记录。\n\n两人、三人或四人\n选择一对一聊天，或 3 到 4 位陌生人的小群聊。\n\n对方来自哪里\n每个人的国家会以国旗显示。除此之外什么都没有：没有姓名，没有照片，没有个人资料。\n\n聊天会等你回来\n聊到一半也可以离开应用：你的位置会保留 10 分钟，每条消息都会以通知送达。回来时，一切都在。\n\n规则清晰\n• 仅限 18 岁及以上人士使用。\n• 随时可在几秒内举报任何人：之后不会再与对方匹配。\n• 链接会被拦截。\n• 举报会在 24 小时内审核，违规者将被封禁。\n\n不留任何内容\n消息不会被保存；只有被举报的聊天内容会保留，用于审核。没有广告，没有追踪器。\n\n仅限文字：没有照片，没有视频，没有通话。",
       "keywords": "聊天,陌生人,匿名,随机,交流,文字,世界,群聊,朋友,语言,笔友,对话,外语",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=zh",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=zh"
     },
     "ja": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "世界中と話そう",
       "promotionalText": "タップひとつで、世界のどこかにいる知らない誰かと文字でチャット。2人でも、3人でも、4人でも。アカウントなし、名前なし、履歴なし。",
       "description": "Somewhoは、世界のどこかにいるランダムな相手と文字でチャットできるアプリです。タップひとつで会話が始まります。アカウントなし、名前なし、履歴なし。\n\n2人でも、3人でも、4人でも\n1対1のチャットか、知らない人3〜4人の小さなグループを選べます。\n\n相手はどこから？\nそれぞれの人の国が国旗で表示されます。それ以外は何もありません。名前も、写真も、プロフィールも。\n\nチャットは待っています\nチャットの途中でアプリを閉じても大丈夫です。順番は10分間保持され、メッセージが届くたびに通知されます。戻れば、すべてそのままです。\n\n明確なルール\n• 18歳以上の方専用です。\n• いつでも数秒で相手を通報できます。通報した相手とは今後マッチしません。\n• リンクはブロックされます。\n• 通報は24時間以内に確認され、悪質な利用は利用停止になります。\n\n何も残りません\nメッセージは保存されません。通報されたチャットのメッセージのみ、モデレーションのために保存されます。広告なし、トラッカーなし。\n\nテキストのみ：写真なし、動画なし、通話なし。",
       "keywords": "チャット,匿名,ランダム,トーク,テキスト,世界,グループ,友達,言語,ペンパル,会話,外国人,暇つぶし",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=ja",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=ja"
     },
     "ko": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "전 세계와 이야기하세요",
       "promotionalText": "한 번만 누르면 세계 어딘가의 낯선 사람과 글로 대화해요. 둘이서, 셋이서, 또는 넷이서. 계정도, 이름도, 기록도 없어요.",
       "description": "Somewho는 세계 어딘가에 있는 무작위 상대와 글로 대화할 수 있게 해 줘요. 한 번만 누르면 바로 대화가 시작돼요. 계정도, 이름도, 기록도 없어요.\n\n둘이서, 셋이서, 또는 넷이서\n1:1 대화나 낯선 사람 3~4명의 작은 그룹을 선택하세요.\n\n상대는 어디에서 왔을까요\n각 사람의 나라가 국기와 함께 표시돼요. 그 밖에는 아무것도 없어요. 이름도, 사진도, 프로필도요.\n\n대화가 기다려요\n대화 중에 앱을 나가도 괜찮아요. 자리가 10분 동안 유지되고 메시지가 올 때마다 알림으로 알려 드려요. 돌아오면 모두 그대로 있어요.\n\n분명한 규칙\n• 만 18세 이상만 이용할 수 있어요.\n• 언제든지 몇 초 만에 누구든 신고할 수 있어요. 신고한 사람과는 다시 연결되지 않아요.\n• 링크는 차단돼요.\n• 신고는 24시간 이내에 검토되며, 악용 시 이용이 정지돼요.\n\n아무것도 남지 않아요\n메시지는 저장되지 않아요. 신고된 대화의 메시지만 검토를 위해 보관돼요. 광고도, 추적기도 없어요.\n\n텍스트 전용: 사진도, 영상도, 통화도 없어요.",
       "keywords": "채팅,낯선사람,익명,랜덤,대화,텍스트,세계,그룹,친구,언어,펜팔,외국인,랜덤채팅",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=ko",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=ko"
     },
     "id": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Ngobrol dengan seluruh dunia",
       "promotionalText": "Sekali ketuk dan kamu mengobrol lewat tulisan dengan orang asing di suatu tempat di dunia. Berdua, bertiga, atau berempat. Tanpa akun, tanpa nama, tanpa riwayat.",
       "description": "Somewho menghubungkanmu lewat obrolan teks dengan orang acak di suatu tempat di dunia. Sekali ketuk, kalian langsung mengobrol. Tanpa akun, tanpa nama, tanpa riwayat.\n\nBERDUA, BERTIGA, ATAU BEREMPAT\nPilih obrolan berdua atau grup kecil berisi 3 atau 4 orang asing.\n\nDARI MANA LAWAN BICARAMU\nNegara setiap orang ditampilkan dengan benderanya. Tidak ada yang lain: tanpa nama, tanpa foto, tanpa profil.\n\nOBROLANMU MENUNGGU\nKamu boleh keluar dari aplikasi di tengah obrolan: tempatmu disimpan selama 10 menit dan setiap pesan sampai kepadamu sebagai notifikasi. Saat kembali, semuanya masih ada.\n\nATURAN YANG JELAS\n• Hanya untuk usia 18 tahun ke atas.\n• Laporkan siapa pun dalam hitungan detik, kapan saja: kalian tidak akan dipertemukan lagi.\n• Tautan diblokir.\n• Laporan ditinjau dalam 24 jam, penyalahgunaan berujung pada pemblokiran.\n\nTIDAK ADA YANG DISIMPAN\nPesan tidak disimpan, kecuali pesan dari obrolan yang dilaporkan, untuk moderasi. Tanpa iklan, tanpa pelacak.\n\nHanya teks: tanpa foto, tanpa video, tanpa panggilan.",
       "keywords": "chat,orang asing,anonim,acak,ngobrol,teks,dunia,grup,teman,bahasa,sahabat pena,obrolan",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=id",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=id"
     },
     "tr": {
-      "name": "Somewho",
+      "name": "Somewho: Meet Strangers",
       "subtitle": "Tüm dünyayla konuş",
       "promotionalText": "Tek dokunuşla dünyanın herhangi bir yerinden bir yabancıyla yazışırsın. İki, üç veya dört kişi. Hesap yok, isim yok, geçmiş yok.",
       "description": "Somewho seni dünyanın herhangi bir yerinden rastgele biriyle yazılı sohbette buluşturur. Tek dokunuş, ve konuşmaya başlarsınız. Hesap yok, isim yok, geçmiş yok.\n\nİKİ, ÜÇ VEYA DÖRT KİŞİ\nBire bir sohbeti ya da 3–4 yabancıdan oluşan küçük bir grubu seç.\n\nKARŞINDAKİ NERELİ\nHer kişinin ülkesi bayrağıyla görünür. Başka hiçbir şey yok: isim yok, fotoğraf yok, profil yok.\n\nSOHBETİN SENİ BEKLER\nSohbetin ortasında uygulamadan çıkabilirsin: yerin 10 dakika tutulur ve her mesaj sana bildirim olarak gelir. Döndüğünde her şey yerinde.\n\nNET KURALLAR\n• Yalnızca 18 yaş ve üzeri içindir.\n• İstediğin zaman, saniyeler içinde herkesi şikâyet edebilirsin: bir daha eşleştirilmezsiniz.\n• Bağlantılar engellenir.\n• Şikâyetler 24 saat içinde incelenir, kötüye kullanım engellenmeyle sonuçlanır.\n\nHİÇBİR ŞEY SAKLANMAZ\nMesajlar kaydedilmez; yalnızca şikâyet edilen sohbetin mesajları moderasyon için saklanır. Reklam yok, izleyici yok.\n\nYalnızca metin: fotoğraf yok, video yok, arama yok.",
       "keywords": "sohbet,yabancı,anonim,rastgele,konuş,yazış,dünya,grup,arkadaş,dil,mektup arkadaşı,chat,insanlar",
-      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=en",
+      "supportUrl": "https://server-production-7c66f09c.up.railway.app/support?lang=tr",
       "marketingUrl": "",
-      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=en"
+      "privacyPolicyUrl": "https://server-production-7c66f09c.up.railway.app/legal?lang=tr"
     }
   }
 }

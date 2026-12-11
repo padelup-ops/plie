@@ -74,14 +74,24 @@ def change(label, method, path, body):
     return r
 
 
+def ours(key, have, value):
+    """Vrai si la valeur en place vient de ce script ou figure dans les valeurs à remplacer du dépôt
+    (listing.json, "replace") : elle peut alors être mise à jour sans FORCE."""
+    if have in listing.get("replace", {}).get(key, []):
+        return True
+    if key.endswith("Url"):
+        return have.split("/")[:3] == value.split("/")[:3]
+    return False
+
+
 def fill(kind, rid, current, wanted, label):
-    """Remplit les champs vides ; un champ déjà saisi et différent n'est remplacé qu'avec FORCE=1."""
+    """Remplit les champs vides ; un champ saisi à la main et différent n'est remplacé qu'avec FORCE=1."""
     attrs = {}
     for key, value in wanted.items():
         have = current.get(key) or ""
         if not value or have == value:
             continue
-        if have and not FORCE:
+        if have and not FORCE and not ours(key, have, value):
             print("laissé ", f"{label} · {key} : déjà saisi à la main, différent du dépôt")
             continue
         attrs[key] = value
@@ -199,7 +209,8 @@ if info:
     # Discussions entre inconnus, non filtrées à 100 % : 18 ans et plus, et les contenus que des inconnus peuvent écrire.
     age = call("GET", f"/v1/appInfos/{info_id}/ageRatingDeclaration").get("data")
     if age:
-        yes = {"messagingAndChat", "userGeneratedContent"}
+        # sharedLocation : le pays de chaque personne (déduit de son adresse IP) est montré aux autres.
+        yes = {"messagingAndChat", "userGeneratedContent", "sharedLocation"}
         no = {"advertising", "gambling", "healthOrWellnessTopics", "lootBox", "parentalControls", "ageAssurance",
               "unrestrictedWebAccess", "socialMedia", "socialMediaAgeRestricted", "seventeenPlus", "datingAndRelationships"}
         mild = {"profanityOrCrudeHumor", "matureOrSuggestiveThemes", "sexualContentOrNudity"}
@@ -224,13 +235,22 @@ if info:
         if diff:
             r = change("classification par âge : 18 ans et plus, messagerie entre inconnus", "PATCH", f"/v1/ageRatingDeclarations/{age['id']}",
                        {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": want}})
+            if "error" in r and "sharedLocation" in want:
+                # Question récente : si Apple refuse notre réponse, le reste passe quand même.
+                rest = {k: v for k, v in want.items() if k != "sharedLocation"}
+                r = change("classification par âge, sans la question sur la position", "PATCH", f"/v1/ageRatingDeclarations/{age['id']}",
+                           {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": rest}})
+                todo.append("classification par âge : répondre à la main à la question sur le partage de position (oui : le pays est montré aux autres)")
+                if "error" not in r and problems and problems[-1].startswith("classification par âge : 18"):
+                    problems.pop()
+                want = rest
             if "error" in r:
                 # L'âge minimum imposé change de nom d'une version de l'API à l'autre : on envoie au moins le reste.
                 rest = {k: v for k, v in want.items() if not k.startswith("ageRatingOverride")}
                 r = change("classification par âge, sans l'âge minimum imposé", "PATCH", f"/v1/ageRatingDeclarations/{age['id']}",
                            {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": rest}})
                 todo.append("classification par âge : choisir « 18+ » à la main (Informations sur l'app > Classification par âge)")
-                if "error" not in r and problems and problems[-1].startswith("classification par âge : 18"):
+                if "error" not in r and problems and problems[-1].startswith("classification par âge"):
                     problems.pop()  # le reste est passé : il ne manque que l'âge minimum, noté dans ce qui reste à faire
         else:
             print("ok      classification par âge (18 ans et plus)")
@@ -275,7 +295,9 @@ else:
 detail = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail").get("data")
 have = (detail or {}).get("attributes", {})
 attrs = {}
-if have.get("notes") != listing["reviewNotes"] and (FORCE or not have.get("notes")):
+# Des notes qui commencent comme celles du dépôt ont été écrites par ce script : elles suivent le dépôt.
+written_here = (have.get("notes") or "")[:80] == listing["reviewNotes"][:80]
+if have.get("notes") != listing["reviewNotes"] and (FORCE or written_here or not have.get("notes")):
     attrs["notes"] = listing["reviewNotes"]
 if have.get("demoAccountRequired") is not False:
     attrs["demoAccountRequired"] = False

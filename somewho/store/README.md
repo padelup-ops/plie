@@ -31,7 +31,7 @@ Le script reprend les coordonnées du contact et le titulaire du copyright d'une
 ## Avant d'envoyer
 
 - `CONTACT_EMAIL` doit être renseigné sur le serveur : les pages `/legal` et `/support` l'affichent, et Apple exige des coordonnées publiées pour une app de discussion entre inconnus.
-- Les signalements doivent arriver à quelqu'un : `REPORT_WEBHOOK_URL`, et `DATA_DIR` sur un volume persistant. La fiche et la page de règles promettent un examen sous 24 heures.
+- Les signalements doivent arriver à quelqu'un : la page `/moderation` (`ADMIN_KEY`), une alerte (`REPORT_ALERT_URL` ou `REPORT_WEBHOOK_URL`), et `DATA_DIR` sur un volume persistant. La fiche et la page de règles promettent un examen sous 24 heures.
 - `HASH_SALT` doit être fixé, sinon les blocages et les bannissements ne survivent pas à un redémarrage.
 - Pendant la vérification, quelqu'un doit pouvoir répondre : Apple essaie l'app seul. Les notes expliquent comment ouvrir une seconde personne dans un navigateur.
 
@@ -41,4 +41,4 @@ Voir l'en-tête de `make-shots.js`. Il faut Playwright et des polices pour toute
 
 ## Langues
 
-L'app est écrite en 14 langues (`app/src/locales`) : français, anglais, espagnol, portugais, allemand, italien, russe, arabe, hindi, chinois simplifié, japonais, coréen, indonésien, turc. Les pages `/legal` et `/support` existent en français et en anglais. Les traductions n'ont pas été relues par des personnes dont c'est la langue maternelle.
+L'app est écrite en 14 langues (`app/src/locales`) : français, anglais, espagnol, portugais, allemand, italien, russe, arabe, hindi, chinois simplifié, japonais, coréen, indonésien, turc. Les pages `/legal` et `/support` existent dans les mêmes 14 langues. Les traductions n'ont pas été relues par des personnes dont c'est la langue maternelle.
