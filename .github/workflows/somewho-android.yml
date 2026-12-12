@@ -13,12 +13,25 @@ on:
     paths:
       - ".github/workflows/somewho-android.yml"
       - "somewho/tools/android/**"
+      - "somewho/tools/play.py"
   workflow_dispatch:
     inputs:
       reuse_run:
         description: "Numéro d'un run précédent dont l'APK est repris tel quel (l'essai seul, sans recompiler)"
         required: false
         default: ""
+      play:
+        description: "Google Play : check = vérifier l'accès sans rien changer, upload = envoyer le fichier signé et remplir la fiche"
+        required: false
+        default: "check"
+      track:
+        description: "Piste Google Play pour upload : internal (test interne) ou production"
+        required: false
+        default: "internal"
+      emulator:
+        description: "0 = ne pas essayer l'app sur un émulateur"
+        required: false
+        default: "1"
 
 concurrency:
   group: somewho-android-${{ github.ref }}
@@ -35,6 +48,11 @@ jobs:
       # Numéro d'un run précédent dont l'APK est repris tel quel (l'essai seul, sans recompiler) ; vide = compiler.
       REUSE_RUN: ${{ inputs.reuse_run || '' }}
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      PLAY_MODE: ${{ inputs.play || 'check' }}
+      TRACK: ${{ inputs.track || 'internal' }}
+      EMULATOR: ${{ inputs.emulator || '1' }}
       VERSION_CODE: ${{ github.run_number }}
       EXPO_PUBLIC_SERVER_URL: ${{ vars.SOMEWHO_SERVER_URL || 'https://server-production-7c66f09c.up.railway.app' }}
       CI: "1"
@@ -42,6 +60,12 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v5
+
+      - name: Secrets présents
+        run: |
+          echo "ANDROID_KEYSTORE_BASE64 : $HAS_KEY" | tee secrets.txt
+          echo "ANDROID_KEYSTORE_PASSWORD : $HAS_KEY_PASSWORD" | tee -a secrets.txt
+          echo "PLAY_SERVICE_ACCOUNT_JSON : $HAS_PLAY" | tee -a secrets.txt
 
       - name: Installer Node
         uses: actions/setup-node@v4
@@ -117,6 +141,17 @@ jobs:
           path: somewho/app/android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
 
+      - name: Google Play (accès, puis envoi si demandé)
+        if: env.HAS_PLAY == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          export MODE="$PLAY_MODE"
+          export AAB=$(ls somewho/app/android/app/build/outputs/bundle/release/*.aab 2>/dev/null | head -1)
+          python3 somewho/tools/play.py 2>&1 | tee play.txt
+          exit ${PIPESTATUS[0]}
+
       - name: Reprendre l'APK d'un run précédent
         if: env.REUSE_RUN != ''
         uses: actions/download-artifact@v4
@@ -127,17 +162,20 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Autoriser l'émulateur (KVM)
+        if: env.EMULATOR == '1'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: Installer Maestro
+        if: env.EMULATOR == '1'
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
       - name: Essayer l'app sur un émulateur
+        if: env.EMULATOR == '1'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -157,6 +195,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           cp -r "$GITHUB_WORKSPACE"/try/* . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/secrets.txt "$GITHUB_WORKSPACE"/play.txt . 2>/dev/null || true
           for f in prebuild.log gradle.log bundle.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A8 -E "error:|e: |FAILED|What went wrong" "$GITHUB_WORKSPACE/$f" | head -800 > "erreurs-${f%.log}.txt" || true
