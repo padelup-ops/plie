@@ -1,6 +1,10 @@
 appId: com.padelup.somewho
 ---
 - launchApp
+# If the emulator's own "isn't responding" dialog still shows up, wait it out.
+- tapOn:
+    text: "Wait"
+    optional: true
 - extendedWaitUntil:
     visible:
       id: "welcome-next"

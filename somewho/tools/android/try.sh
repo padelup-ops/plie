@@ -7,6 +7,11 @@ OUT="$ROOT/try"
 mkdir -p "$OUT"
 APK=$(ls "$ROOT"/somewho/app/android/app/build/outputs/apk/release/*.apk | head -1)
 adb install -r "$APK" > "$OUT/install.txt" 2>&1
+# A slow CI emulator sometimes shows "Pixel Launcher isn't responding" over the app: that system
+# dialog is the emulator's, not the app's, and it hides the screen from Maestro. Keep it away.
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure anr_show_background 0
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1
 adb logcat -c
 node "$ROOT/somewho/tools/android/stranger.mjs" > "$OUT/stranger.txt" 2>&1 &
 STRANGER=$!
