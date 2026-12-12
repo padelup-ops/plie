@@ -1,0 +1,112 @@
+# SOMEWHO : compile l'app Android (APK) sur une machine de GitHub, puis l'essaie sur un émulateur :
+# règles, fiche, proposition, discussion avec un figurant. Captures et journaux dans la branche ci-somewho-android.
+# Projet Android généré par `expo prebuild` depuis somewho/app/app.json. Rien n'est envoyé à Google Play ici.
+
+name: Somewho - Android
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/somewho-android.yml"
+      - "somewho/tools/android/**"
+  workflow_dispatch:
+
+concurrency:
+  group: somewho-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write
+    env:
+      EXPO_PUBLIC_SERVER_URL: ${{ vars.SOMEWHO_SERVER_URL || 'https://server-production-7c66f09c.up.railway.app' }}
+      CI: "1"
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Installer Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: somewho/app/package-lock.json
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Installer les dépendances (et la police)
+        run: |
+          cd somewho/app
+          npm ci
+
+      - name: Générer le projet Android
+        run: |
+          set -o pipefail
+          cd somewho/app
+          npx expo prebuild --platform android --clean 2>&1 | tee ../../prebuild.log
+
+      - name: Compiler l'APK
+        run: |
+          set -o pipefail
+          cd somewho/app/android
+          ./gradlew assembleRelease --no-daemon --console=plain 2>&1 | tee ../../../gradle.log | grep -E "^> Task :app|BUILD|FAILED|error:|e: |What went wrong" || true
+          ls -la app/build/outputs/apk/release/
+
+      - name: Garder l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: somewho-android-apk
+          path: somewho/app/android/app/build/outputs/apk/release/*.apk
+          retention-days: 14
+
+      - name: Autoriser l'émulateur (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Installer Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Essayer l'app sur un émulateur
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: bash somewho/tools/android/try.sh
+
+      - name: Publier captures et journaux dans la branche ci-somewho-android
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-somewho-android
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE"/try/* . 2>/dev/null || true
+          for f in prebuild.log gradle.log; do
+            if [ -f "$GITHUB_WORKSPACE/$f" ]; then
+              grep -n -B2 -A8 -E "error:|e: |FAILED|What went wrong" "$GITHUB_WORKSPACE/$f" | head -800 > "erreurs-${f%.log}.txt" || true
+              tail -n 120 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt"
+            fi
+          done
+          ls -la "$GITHUB_WORKSPACE"/somewho/app/android/app/build/outputs/apk/release/ > apk.txt 2>&1 || true
+          echo "run ${{ github.run_number }} - branche ${{ github.ref_name }} - commit ${{ github.sha }} - $(date -u)" > build.txt
+          git add -A
+          git commit -qm "Somewho Android run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-somewho-android || echo "::warning::Impossible de publier"

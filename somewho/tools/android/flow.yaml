@@ -1,0 +1,63 @@
+appId: com.padelup.somewho
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "welcome-next"
+    timeout: 90000
+- takeScreenshot: 1-welcome
+- tapOn:
+    id: "welcome-next"
+- extendedWaitUntil:
+    visible:
+      id: "accept-rules"
+    timeout: 15000
+- takeScreenshot: 2-rules
+- tapOn:
+    id: "accept-rules"
+- tapOn:
+    id: "continue"
+- extendedWaitUntil:
+    visible:
+      id: "card-name"
+    timeout: 15000
+- tapOn:
+    id: "card-name"
+- inputText: "Maya"
+- hideKeyboard
+- tapOn:
+    id: "tag-music"
+- tapOn:
+    id: "tag-travel"
+- takeScreenshot: 3-card
+- tapOn:
+    id: "card-save"
+- extendedWaitUntil:
+    visible:
+      id: "start"
+    timeout: 15000
+- takeScreenshot: 4-home
+- tapOn:
+    id: "start"
+- extendedWaitUntil:
+    visible:
+      id: "proposal-accept"
+    timeout: 40000
+- takeScreenshot: 5-proposal
+- tapOn:
+    id: "proposal-accept"
+- extendedWaitUntil:
+    visible:
+      id: "input"
+    timeout: 30000
+- tapOn:
+    id: "input"
+- inputText: "Hello from Android"
+- takeScreenshot: 6-chat-keyboard
+- tapOn:
+    id: "send"
+- hideKeyboard
+- takeScreenshot: 7-chat
+- tapOn:
+    id: "report"
+- takeScreenshot: 8-report
