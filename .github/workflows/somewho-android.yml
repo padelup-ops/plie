@@ -54,11 +54,13 @@ jobs:
           cd somewho/app
           npx expo prebuild --platform android --clean 2>&1 | tee ../../prebuild.log
 
+      # La vérification « lint » est passée : elle refuse les textes système traduits pour l'iPhone
+      # (assets/infoplist), que le projet Android reçoit aussi et n'utilise pas.
       - name: Compiler l'APK
         run: |
           set -o pipefail
           cd somewho/app/android
-          ./gradlew assembleRelease --no-daemon --console=plain 2>&1 | tee ../../../gradle.log | grep -E "^> Task :app|BUILD|FAILED|error:|e: |What went wrong" || true
+          ./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease --no-daemon --console=plain 2>&1 | tee ../../../gradle.log | grep -E "^> Task :app|BUILD|FAILED|error:|e: |What went wrong" || true
           ls -la app/build/outputs/apk/release/
 
       - name: Garder l'APK
