@@ -11,10 +11,13 @@ adb logcat -c
 node "$ROOT/somewho/tools/android/stranger.mjs" > "$OUT/stranger.txt" 2>&1 &
 STRANGER=$!
 cd "$OUT"
-maestro test "$ROOT/somewho/tools/android/flow.yaml" > "$OUT/maestro.txt" 2>&1
+maestro test --debug-output "$OUT/debug" --flatten-debug-output "$ROOT/somewho/tools/android/flow.yaml" > "$OUT/maestro.txt" 2>&1
 STATUS=$?
 adb exec-out screencap -p > "$OUT/9-last-screen.png"
-adb logcat -d -t 4000 | grep -E "ReactNativeJS|AndroidRuntime|FATAL|com.padelup.somewho" | tail -300 > "$OUT/logcat.txt"
+echo "pid of the app at the end: $(adb shell pidof com.padelup.somewho)" > "$OUT/state.txt"
+adb logcat -d -b crash > "$OUT/crash.txt" 2>&1
+adb logcat -d -t 8000 | grep -E "ReactNativeJS|AndroidRuntime|FATAL|somewho|ReactNative|SoLoader| E " | tail -400 > "$OUT/logcat.txt"
+rm -f "$OUT"/debug/*.log.gz 2>/dev/null
 kill $STRANGER 2>/dev/null
 echo "maestro exit $STATUS" >> "$OUT/maestro.txt"
 exit $STATUS

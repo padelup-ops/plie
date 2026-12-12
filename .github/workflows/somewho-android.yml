@@ -22,7 +22,10 @@ jobs:
     timeout-minutes: 75
     permissions:
       contents: write
+      actions: read
     env:
+      # Numéro d'un run précédent dont l'APK est repris tel quel (l'essai seul, sans recompiler) ; vide = compiler.
+      REUSE_RUN: "48911428596"
       EXPO_PUBLIC_SERVER_URL: ${{ vars.SOMEWHO_SERVER_URL || 'https://server-production-7c66f09c.up.railway.app' }}
       CI: "1"
 
@@ -38,17 +41,20 @@ jobs:
           cache-dependency-path: somewho/app/package-lock.json
 
       - name: Installer Java 17
+        if: env.REUSE_RUN == ''
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
       - name: Installer les dépendances (et la police)
+        if: env.REUSE_RUN == ''
         run: |
           cd somewho/app
           npm ci
 
       - name: Générer le projet Android
+        if: env.REUSE_RUN == ''
         run: |
           set -o pipefail
           cd somewho/app
@@ -57,6 +63,7 @@ jobs:
       # La vérification « lint » est passée : elle refuse les textes système traduits pour l'iPhone
       # (assets/infoplist), que le projet Android reçoit aussi et n'utilise pas.
       - name: Compiler l'APK
+        if: env.REUSE_RUN == ''
         run: |
           set -o pipefail
           cd somewho/app/android
@@ -64,11 +71,21 @@ jobs:
           ls -la app/build/outputs/apk/release/
 
       - name: Garder l'APK
+        if: env.REUSE_RUN == ''
         uses: actions/upload-artifact@v4
         with:
           name: somewho-android-apk
           path: somewho/app/android/app/build/outputs/apk/release/*.apk
           retention-days: 14
+
+      - name: Reprendre l'APK d'un run précédent
+        if: env.REUSE_RUN != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: somewho-android-apk
+          path: somewho/app/android/app/build/outputs/apk/release
+          run-id: ${{ env.REUSE_RUN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Autoriser l'émulateur (KVM)
         run: |
@@ -100,7 +117,7 @@ jobs:
           git init -q -b ci-somewho-android
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          cp "$GITHUB_WORKSPACE"/try/* . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/try/* . 2>/dev/null || true
           for f in prebuild.log gradle.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A8 -E "error:|e: |FAILED|What went wrong" "$GITHUB_WORKSPACE/$f" | head -800 > "erreurs-${f%.log}.txt" || true
