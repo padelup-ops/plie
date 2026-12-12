@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "Чтобы сохранить картинку письма в твои фото."
+  "NSPhotoLibraryAddUsageDescription": "Чтобы сохранить картинку письма в твои фото.",
+  "NSMicrophoneUsageDescription": "Чтобы записывать голосовые сообщения, которые ты решаешь отправить."
 }

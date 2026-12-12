@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "لحفظ صورة الرسالة في صورك."
+  "NSPhotoLibraryAddUsageDescription": "لحفظ صورة الرسالة في صورك.",
+  "NSMicrophoneUsageDescription": "لتسجيل الرسائل الصوتية التي تختار إرسالها."
 }

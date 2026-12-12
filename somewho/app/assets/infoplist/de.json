@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "Um das Bild eines Briefs in deinen Fotos zu sichern."
+  "NSPhotoLibraryAddUsageDescription": "Um das Bild eines Briefs in deinen Fotos zu sichern.",
+  "NSMicrophoneUsageDescription": "Um die Sprachnachrichten aufzunehmen, die du senden möchtest."
 }

@@ -98,15 +98,20 @@ function connect(device, hello = {}, { manual = false } = {}) {
 
 /** Connect the named devices and put them in one room of that size. */
 async function matchedGroup(...names) {
-  const size = names.length;
   const group = [];
   for (const name of names) group.push(await connect(name));
+  return matchUp(group);
+}
+
+/** Put people who are already connected in one room. Each keeps its "matched" message as `matched`. */
+async function matchUp(group) {
+  const size = group.length;
   for (const c of group) {
     c.send({ t: 'find', size });
     if (c !== group.at(-1)) await c.next('waiting');
   }
   const matches = await Promise.all(group.map((c) => c.next('matched')));
-  group.forEach((c, i) => (c.me = matches[i].you));
+  group.forEach((c, i) => ((c.me = matches[i].you), (c.matched = matches[i])));
   return group;
 }
 
@@ -643,6 +648,130 @@ test('stickers count against the same limit as messages', async () => {
   const [a, b] = await matchedPair('device-sticker-3', 'device-sticker-4');
   for (let i = 0; i < 12; i++) a.send({ t: 'sticker', s: 'laugh', id: i });
   assert.equal((await a.next('notice')).code, 'rate');
+  a.close();
+  b.close();
+});
+
+const clipFile = (name) => fs.readFileSync(path.join(root, 'test', 'fixtures', name));
+const http = (pathAndQuery, init) => fetch(`http://127.0.0.1:${PORT}${pathAndQuery}`, init);
+
+test('a voice message only goes between people who both switched them on; it is listened to from the server', async () => {
+  const a = await connect('device-voice-1', { voice: true });
+  const b = await connect('device-voice-2');
+  await matchUp([a, b]);
+  assert.equal(a.matched.members[0].voice, false);
+  assert.equal(b.matched.members[0].voice, true);
+  const m4a = clipFile('clip.m4a');
+  const d = m4a.toString('base64');
+
+  // The other person has not switched voice messages on: nothing is passed on.
+  a.send({ t: 'voice', d, ms: 2000, id: 5 });
+  assert.deepEqual(await a.next('notice'), { t: 'notice', code: 'voiceoff', id: 5, n: a.seq });
+  await b.none('msg', 300);
+  // They are told once that someone would like to, and decide for themselves.
+  a.send({ t: 'vask' });
+  assert.deepEqual(await b.next('vask'), { t: 'vask', from: a.me, n: b.seq });
+  a.send({ t: 'vask' });
+  await b.none('vask', 300);
+  // Someone who has not switched them on cannot send one either.
+  b.send({ t: 'voice', d, ms: 2000, id: 6 });
+  assert.equal((await b.next('notice')).code, 'voiceoff');
+
+  b.send({ t: 'vopt', on: true });
+  assert.deepEqual(await a.next('vopt'), { t: 'vopt', from: b.me, on: true, n: a.seq });
+  a.send({ t: 'voice', d, ms: 2000, id: 7 });
+  const got = await b.next('msg');
+  assert.equal(got.m, '🎤');
+  assert.equal(got.from, a.me);
+  assert.match(got.v.k, /^[0-9a-f]{32}$/);
+  assert.deepEqual({ x: got.v.x, ms: got.v.ms }, { x: 'm4a', ms: 2000 });
+
+  // The sound itself is fetched by its name: whole, or in pieces as phones ask for it.
+  const whole = await http(`/voice/${got.v.k}.m4a`);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get('content-type'), 'audio/mp4');
+  assert.equal(whole.headers.get('accept-ranges'), 'bytes');
+  assert.deepEqual(Buffer.from(await whole.arrayBuffer()), m4a);
+  const piece = await http(`/voice/${got.v.k}.m4a`, { headers: { range: 'bytes=10-109' } });
+  assert.equal(piece.status, 206);
+  assert.equal(piece.headers.get('content-range'), `bytes 10-109/${m4a.length}`);
+  assert.deepEqual(Buffer.from(await piece.arrayBuffer()), m4a.subarray(10, 110));
+  const tail = await http(`/voice/${got.v.k}.m4a`, { headers: { range: 'bytes=-50' } });
+  assert.deepEqual(Buffer.from(await tail.arrayBuffer()), m4a.subarray(m4a.length - 50));
+  assert.equal((await http(`/voice/${got.v.k}.m4a`, { headers: { range: `bytes=${m4a.length}-` } })).status, 416);
+  assert.equal((await http(`/voice/${got.v.k}.webm`)).status, 404);
+  assert.equal((await http(`/voice/${'0'.repeat(32)}.m4a`)).status, 404);
+
+  // What is not a sound file, or claims an impossible length, is refused.
+  a.send({ t: 'voice', d: Buffer.from('<script>alert(1)</script> is not a sound').toString('base64'), ms: 2000, id: 8 });
+  assert.deepEqual(await a.next('notice'), { t: 'notice', code: 'voicebad', id: 8, n: a.seq });
+  a.send({ t: 'voice', d, ms: 90_000, id: 9 });
+  assert.equal((await a.next('notice')).code, 'voicebad');
+  await b.none('msg', 300);
+
+  // A browser's recording (Opus in WebM) is taken too.
+  b.send({ t: 'voice', d: clipFile('clip.webm').toString('base64'), ms: 1900 });
+  const answer = await a.next('msg');
+  assert.equal(answer.v.x, 'webm');
+  assert.equal((await http(`/voice/${answer.v.k}.webm`)).headers.get('content-type'), 'audio/webm');
+
+  // An app that reopens gets the voice messages back with the rest of the chat.
+  a.close();
+  const back = await connect('device-voice-1', { sid: 'none', voice: true });
+  const sync = await back.next('sync');
+  assert.deepEqual(sync.log, [{ from: a.me, m: '🎤', v: got.v }, { from: b.me, m: '🎤', v: answer.v }]);
+  assert.equal(sync.members[0].voice, true);
+
+  // A report carries the recordings to the moderator, who can listen to them; nobody else can.
+  b.send({ t: 'report', reason: 'harassment' });
+  await b.next('reported');
+  const report = fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse).at(-1);
+  assert.deepEqual(report.transcript.map((line) => [line.from, line.m, line.v.x, line.v.ms]), [['reported', '🎤', 'm4a', 2000], ['reporter', '🎤', 'webm', 1900]]);
+  const file = report.transcript[0].v.f;
+  assert.match(file, new RegExp(`^${report.id}-0\\.m4a$`));
+  assert.deepEqual(fs.readFileSync(path.join(dataDir, 'voices', file)), m4a);
+  assert.equal(JSON.stringify(report).includes(d.slice(0, 40)), false, 'the report log holds no sound, only the name of its file');
+  const page = await (await http('/moderation?key=test-moderation-key')).text();
+  assert.ok(page.includes(`<audio controls preload="none" src="/moderation/voice?key=test-moderation-key&amp;f=${file}">`));
+  const kept = await http(`/moderation/voice?key=test-moderation-key&f=${file}`);
+  assert.equal(kept.status, 200);
+  assert.deepEqual(Buffer.from(await kept.arrayBuffer()), m4a);
+  assert.equal((await http(`/moderation/voice?f=${file}`)).status, 404);
+  assert.equal((await http(`/moderation/voice?key=wrong&f=${file}`)).status, 404);
+  assert.equal((await http('/moderation/voice?key=test-moderation-key&f=../state.json')).status, 404);
+  back.close();
+  b.close();
+});
+
+test('in a group a voice message reaches those who take them and nobody else', async () => {
+  const a = await connect('device-voice-3', { voice: true });
+  const b = await connect('device-voice-4', { voice: true });
+  const c = await connect('device-voice-5');
+  await matchUp([a, b, c]);
+  a.send({ t: 'voice', d: clipFile('clip.m4a').toString('base64'), ms: 1200 });
+  assert.equal((await b.next('msg')).v.ms, 1200);
+  await c.none('msg', 300);
+  c.send({ t: 'msg', m: 'what are you two up to?' });
+  await a.next('msg');
+  // Reopening the app does not show them to the person who does not take them.
+  c.close();
+  const back = await connect('device-voice-5', { sid: 'none' });
+  assert.deepEqual((await back.next('sync')).log, [{ from: c.me, m: 'what are you two up to?' }]);
+  // Switching them off again stops them coming.
+  b.send({ t: 'vopt', on: false });
+  assert.deepEqual(await a.next('vopt'), { t: 'vopt', from: b.me, on: false, n: a.seq });
+  a.send({ t: 'voice', d: clipFile('clip.m4a').toString('base64'), ms: 1200, id: 3 });
+  assert.equal((await a.next('notice')).code, 'voiceoff');
+  for (const one of [a, b, back]) one.close();
+});
+
+test('voice messages are limited: a handful in a row, then one every few seconds', async () => {
+  const a = await connect('device-voice-6', { voice: true });
+  const b = await connect('device-voice-7', { voice: true });
+  await matchUp([a, b]);
+  const d = clipFile('clip.m4a').toString('base64');
+  for (let i = 0; i < 6; i++) a.send({ t: 'voice', d, ms: 1000, id: i });
+  assert.deepEqual(await a.next('notice'), { t: 'notice', code: 'rate', id: 4, n: a.seq });
   a.close();
   b.close();
 });

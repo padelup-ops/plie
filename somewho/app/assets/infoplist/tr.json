@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "Bir mektubun görselini fotoğraflarına kaydetmek için."
+  "NSPhotoLibraryAddUsageDescription": "Bir mektubun görselini fotoğraflarına kaydetmek için.",
+  "NSMicrophoneUsageDescription": "Göndermeyi seçtiğin sesli mesajları kaydetmek için."
 }

@@ -25,6 +25,7 @@ export default {
 <h2>What we process</h2>
 <ul>
   <li><strong>Messages</strong>: relayed by the server to the other people in the chat, without being stored. The last 40 messages of a chat are held in memory while it lasts, so that an app that comes back can catch up. They are written to disk only if someone in the chat reports it, so that the report can be reviewed.</li>
+  <li><strong>Voice messages</strong>: optional, and only exchanged between people who have both switched them on. A voice message lasts 30 seconds at most. The server holds it in memory while the chat lasts, so that it can be listened to, then erases it. It is written to disk only if someone in the chat reports it, so that the report can be reviewed, and is deleted with the report. The app uses the microphone only while you record.</li>
   <li><strong>Reports</strong>: the reason, the last messages of the chat, the country of the person reported, and scrambled identifiers of the two people. Kept for ${days} days, then deleted.</li>
   <li><strong>Card</strong>: the nickname and interests you choose. With your country, they are shown to the people you are proposed to and chat with. They stay on your device; the server only holds them in memory while you are connected. The nickname of a reported person is kept with the report.</li>
   <li><strong>Country</strong>: worked out from your IP address and shown to the people you talk to. The IP address itself is never shown, and is only kept in scrambled form, in memory, to apply bans.</li>

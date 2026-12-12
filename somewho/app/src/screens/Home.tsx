@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
 import { LoungePicker } from '../components/LoungePicker';
 import { ContactSheet } from '../components/ContactSheet';
+import { VoiceSheet } from '../voice/VoiceSheet';
 import { PlusSheet } from '../components/PlusSheet';
 import { Rise } from '../components/Rise';
 import { Screen } from '../components/Screen';
@@ -67,6 +68,7 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
   const plusOn = usePlusUntil() > 0;
   const [plusOpen, setPlusOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   // Without the options the choices they opened no longer apply.
   const loungeLang = (plusOn && plusLang && plusLang in LANGUAGE_NAMES ? plusLang : lang) as Lang;
   const country = plusOn ? plusCountry : null;
@@ -187,10 +189,17 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
               {t.letters.menuHelp}
             </Txt>
           </Pressable>
+          <Pressable onPress={() => setVoiceOpen(true)} hitSlop={8} testID="voice-open">
+            <Txt bold style={styles.link}>
+              {t.voice.title}
+            </Txt>
+          </Pressable>
         </View>
         <Txt style={styles.footText}>{t.footer}</Txt>
       </View>
       <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
+      {/* The choice about voice messages can be made, or taken back, from here at any time. */}
+      <VoiceSheet visible={voiceOpen} onClose={() => setVoiceOpen(false)} />
     </Screen>
   );
 }

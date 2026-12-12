@@ -7,6 +7,7 @@ import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
 import { asksToMoveElsewhere, statedMinorAge } from './safety.js';
 import { STICKERS } from './stickers.js';
+import { createVoices } from './voice.js';
 import { isModerator, legalPage, lettersModerationPage, moderationPage, pageLanguage, safetyPage, supportPage } from './legal.js';
 import { lettersConfig } from './letters/config.js';
 import { createPlus } from './plus.js';
@@ -19,6 +20,8 @@ const TRANSCRIPT_SIZE = 40;
 const REPLAY_SIZE = 200;
 /** Not worth replaying or notifying: they only describe the present moment. */
 const TRANSIENT = new Set(['typing', 'online', 'queue', 'plus', 'again', 'accepted']);
+/** What stands for a voice message where only text can go: a notification, the written part of a report. */
+const VOICE_MARK = '🎤';
 const PUSH_TOKEN = /^[0-9a-f]{64,200}$/i;
 const REPORT_REASONS = new Set(['harassment', 'sexual', 'spam', 'minor', 'other']);
 /** What someone may say they are interested in on their card (the app has the words for each). */
@@ -34,6 +37,7 @@ const filter = createFilter({ allowLinks: config.allowLinks });
 const moderation = createModeration(config);
 const pusher = createPusher(config.apns);
 const plus = createPlus(config.plus);
+const voices = createVoices(config.voice);
 /**
  * The letters (see letters/app.js) are an addition to the chat: if they cannot start, on a Node
  * without SQLite for instance, the chat runs without them.
@@ -221,9 +225,11 @@ function snapshot(client) {
             away: room.members.includes(e.client) && e.client.awayAnnounced,
             push: notified(e.client),
             blocked: room.blocks.has(`${client.idx}>${e.idx}`),
+            voice: e.client.voice,
           }))
       : [],
-    log: room ? room.log.filter((e) => e.from === client.idx || !hidden(room, client.idx, e.from)) : [],
+    // Someone who has not switched voice messages on is not shown the ones of the others.
+    log: room ? room.log.filter((e) => e.from === client.idx || (!hidden(room, client.idx, e.from) && (!e.v || client.voice))) : [],
     queue: client.state === 'waiting' && client.size > 2 ? { have: queue.length, need: client.size } : null,
     proposal: client.proposal ? proposalFor(client.proposal, client) : null,
   };
@@ -297,6 +303,8 @@ function openRoom(group) {
     blocks: new Set(),
     // Who was already shown the safety reminder in this room.
     warned: new Set(),
+    // Who was already invited to switch voice messages on, and by whom ("2>3").
+    invited: new Set(),
   };
   for (const entry of room.roster) {
     const { client } = entry;
@@ -316,7 +324,7 @@ function openRoom(group) {
       you: entry.idx,
       members: room.roster
         .filter((e) => e !== entry)
-        .map((e) => ({ i: e.idx, name: e.name, tags: e.tags, country: e.country, away: e.client.awayAnnounced, push: notified(e.client) })),
+        .map((e) => ({ i: e.idx, name: e.name, tags: e.tags, country: e.country, away: e.client.awayAnnounced, push: notified(e.client), voice: e.client.voice })),
     });
   }
   announceQueue(queue, size);
@@ -468,6 +476,7 @@ function leaveRoom(client) {
   for (const [device, at] of client.lastPeers) {
     if (now - at > config.rematchCooldownMs) client.lastPeers.delete(device);
   }
+  if (!room.members.length) voices.close(room);
   for (const other of room.members) {
     client.lastPeers.set(other.device, now);
     other.lastPeers.set(client.device, now);
@@ -481,6 +490,7 @@ function leaveRoom(client) {
       last.lastPair = { device: client.device, at: now };
     }
     room.members = [];
+    voices.close(room);
     last.room = null;
     last.state = 'idle';
     last.awayAnnounced = false;
@@ -543,6 +553,8 @@ function onHello(conn, msg) {
       card: null,
       proposal: null,
       passed: new Map(),
+      // Voice messages are only exchanged between people who have each switched them on in their app.
+      voice: false,
       seq: 0,
       sent: [],
       push: null,
@@ -555,11 +567,13 @@ function onHello(conn, msg) {
       findBucket: new Bucket(10, 0.5),
       pushBucket: new Bucket(6, 0.5),
       plusBucket: new Bucket(6, 0.2),
+      voiceBucket: new Bucket(4, 0.1),
     };
     sessions.set(device, client);
   }
   if (LANGUAGES.includes(msg.lang)) client.lang = msg.lang;
   if (msg.card !== undefined) client.card = cleanCard(msg.card);
+  if (typeof msg.voice === 'boolean') setVoice(client, msg.voice);
   attach(client, conn);
   raw(conn.ws, {
     t: 'ready',
@@ -665,6 +679,59 @@ function onSticker(client, msg) {
   }
 }
 
+/** Record whether this person takes voice messages, and tell the people they are chatting with when it changes. */
+function setVoice(client, on) {
+  if (client.voice === on) return;
+  client.voice = on;
+  const room = client.room;
+  if (!room) return;
+  for (const other of room.members) if (other !== client) send(other, { t: 'vopt', from: client.idx, on });
+}
+
+function onVoiceOpt(client, msg) {
+  if (typeof msg.on === 'boolean') setVoice(client, msg.on);
+}
+
+/**
+ * Someone who takes voice messages would like to send one to people who have not switched them on:
+ * those are told, once per chat and per person asking, and decide for themselves.
+ */
+function onVoiceAsk(client) {
+  const room = client.room;
+  if (!room || !client.voice) return;
+  for (const other of room.members) {
+    const key = `${client.idx}>${other.idx}`;
+    if (other === client || other.voice || room.invited.has(key) || hidden(room, client.idx, other.idx)) continue;
+    room.invited.add(key);
+    send(other, { t: 'vask', from: client.idx });
+  }
+}
+
+/**
+ * A voice message: a short recording, sent whole. It only goes to the people of the chat who switched
+ * voice messages on, as a message that names the clip; their apps fetch the sound when they listen.
+ * No filter can read a voice: what protects here is that both sides chose to take them, the length
+ * limit, and the report, which carries the recordings to the moderator.
+ */
+function onVoice(client, msg) {
+  const room = client.room;
+  if (!room || typeof msg.d !== 'string') return;
+  const id = Number.isSafeInteger(msg.id) ? msg.id : undefined;
+  const refuse = (code) => send(client, { t: 'notice', code, id });
+  if (!client.voice) return refuse('voiceoff');
+  const to = room.members.filter((other) => other !== client && other.voice && !hidden(room, client.idx, other.idx));
+  if (!to.length) return refuse('voiceoff');
+  if (!client.voiceBucket.take() || !client.msgBucket.take()) return refuse('rate');
+  const ms = Number.isFinite(msg.ms) ? Math.round(msg.ms) : 0;
+  if (ms < 300 || ms > config.voice.maxMs + 1500 || msg.d.length > Math.ceil(config.voice.maxBytes / 3) * 4) return refuse('voicebad');
+  const data = Buffer.from(msg.d, 'base64');
+  const clip = data.length <= config.voice.maxBytes ? voices.put(room, data, Math.min(ms, config.voice.maxMs)) : null;
+  if (!clip) return refuse('voicebad');
+  room.log.push({ from: client.idx, m: VOICE_MARK, v: clip });
+  if (room.log.length > TRANSCRIPT_SIZE) room.log.shift();
+  for (const other of to) send(other, { t: 'msg', m: VOICE_MARK, v: clip, from: client.idx });
+}
+
 function onTyping(client, msg) {
   const room = client.room;
   if (!room || !client.typingBucket.take()) return;
@@ -739,6 +806,8 @@ function onReport(client, msg) {
       from: e.from === target.idx ? 'reported' : e.from === client.idx ? 'reporter' : 'other',
       m: e.m,
       ...(e.s ? { s: e.s } : {}),
+      // A voice message goes to the moderator as its recording, when the server still has it.
+      ...(e.v ? { v: { ms: e.v.ms, x: e.v.x, data: voices.get(e.v.k)?.data ?? null } } : {}),
     })),
   });
 
@@ -834,6 +903,9 @@ const handlers = {
   report: onReport,
   block: onBlock,
   sticker: onSticker,
+  voice: onVoice,
+  vopt: onVoiceOpt,
+  vask: onVoiceAsk,
   bg: onBackground,
   push: onPushToken,
 };
@@ -864,6 +936,8 @@ const server = http.createServer((req, res) => {
         sockets: { open: conns.size, max: config.maxConnections, system: FILE_LIMIT },
         push: pusher.enabled,
         lounges: loungeCounts(),
+        // Voice messages held in memory right now (see voice.js); the field also tells that this server takes them.
+        voice: voices.stats(),
         letters: letters ? letters.post.stats() : null,
       }),
     );
@@ -927,6 +1001,26 @@ const server = http.createServer((req, res) => {
     });
     return undefined;
   }
+  // A voice message of a chat in progress, by the name the server gave it (only the people of the chat know it).
+  const clipName = /^\/voice\/([0-9a-f]{32})\.(m4a|webm)$/.exec(url.pathname);
+  if (clipName) {
+    const clip = voices.get(clipName[1]);
+    if (!clip || clip.ext !== clipName[2]) {
+      res.statusCode = 404;
+      return res.end();
+    }
+    return sendBytes(req, res, clip.data, clip.type);
+  }
+  // A recording kept with a report, for the moderator to listen to.
+  if (url.pathname === '/moderation/voice' && isModerator(url.searchParams.get('key'), config.adminKey)) {
+    const kept = moderation.voiceFile(url.searchParams.get('f') ?? '');
+    if (!kept) {
+      res.statusCode = 404;
+      return res.end();
+    }
+    res.setHeader('x-robots-tag', 'noindex');
+    return sendBytes(req, res, kept.data, kept.type);
+  }
   if (url.pathname === '/safety') {
     res.setHeader('content-type', 'text/html; charset=utf-8');
     return res.end(safetyPage(config.contactEmail, pageLanguage(url, req.headers['accept-language']), { holdHours: Math.round(config.minorHoldMs / 3600_000) }));
@@ -949,8 +1043,38 @@ const server = http.createServer((req, res) => {
   res.end(url.pathname === '/' ? 'Somewho — serveur de mise en relation.\n' : 'Not found\n');
 });
 
-// Room for a purchase signed by Apple, which is a few thousand characters long.
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 24 * 1024 });
+/**
+ * Send a sound file. Players, the iPhone's above all, ask for a file in pieces (`Range`) and will
+ * not play from a server that cannot answer that way.
+ */
+function sendBytes(req, res, data, type) {
+  res.setHeader('content-type', type);
+  res.setHeader('accept-ranges', 'bytes');
+  res.setHeader('cache-control', 'private, no-store');
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  let start = 0;
+  let end = data.length - 1;
+  if (range && (range[1] || range[2])) {
+    if (range[1]) {
+      start = Number(range[1]);
+      if (range[2]) end = Math.min(Number(range[2]), end);
+    } else {
+      start = Math.max(0, data.length - Number(range[2]));
+    }
+    if (start > end || start >= data.length) {
+      res.statusCode = 416;
+      res.setHeader('content-range', `bytes */${data.length}`);
+      return res.end();
+    }
+    res.statusCode = 206;
+    res.setHeader('content-range', `bytes ${start}-${end}/${data.length}`);
+  }
+  res.setHeader('content-length', end - start + 1);
+  return res.end(req.method === 'HEAD' ? undefined : data.subarray(start, end + 1));
+}
+
+// Room for a voice message (its file, written in base64), by far the largest thing an app sends.
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: Math.ceil(config.voice.maxBytes / 3) * 4 + 4096 });
 
 wss.on('connection', (ws, req) => {
   const rawIp = clientIp(req);
@@ -1018,6 +1142,7 @@ const timers = [
     }
   }, 20_000),
   setInterval(() => moderation.sweep(), 10 * 60_000),
+  setInterval(() => voices.sweep(), 60_000),
   setInterval(() => moderation.purgeReports(), 6 * 3600_000),
 ];
 moderation.purgeReports();

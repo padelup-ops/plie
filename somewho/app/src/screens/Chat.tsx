@@ -28,6 +28,13 @@ import { usePlusUntil } from '../plus/proofs';
 import { flagOf, formatCount, formatDateTime, placeLabel, t } from '../i18n';
 import { Sticker } from '../stickers/Sticker';
 import { StickerPicker } from '../stickers/StickerPicker';
+import { requestRecordingPermissionsAsync } from 'expo-audio';
+import { useVoiceConsent } from '../voice/consent';
+import { Mic } from '../voice/Mic';
+import { stopVoice } from '../voice/player';
+import { VoiceBubble } from '../voice/VoiceBubble';
+import { VoiceRecorder } from '../voice/VoiceRecorder';
+import { VoiceSheet } from '../voice/VoiceSheet';
 import { colors, fonts, tintOf } from '../theme';
 
 const MAX_CHAT_WIDTH = 760;
@@ -35,7 +42,12 @@ const NOTICE_TEXT: Record<Exclude<NoticeCode, 'plus'>, string> = {
   rate: t.noticeRate,
   link: t.noticeLink,
   filtered: t.noticeFiltered,
+  voiceoff: t.voice.otherOff,
+  voicebad: t.voice.notSent,
 };
+/** What can be said above the writing line: a refusal from the server, or something the app itself noticed. */
+type Hint = Exclude<NoticeCode, 'plus'> | 'micDenied' | 'tooShort' | 'voiceError';
+const HINT_TEXT: Record<Hint, string> = { ...NOTICE_TEXT, micDenied: t.voice.micDenied, tooShort: t.voice.tooShort, voiceError: t.voice.notSent };
 
 function useKeyboardVisible() {
   const [visible, setVisible] = useState(false);
@@ -58,13 +70,34 @@ type BubbleProps = {
   members: Member[];
   /** False when the previous bubble is from the same person: the signature is not repeated. */
   showAuthor: boolean;
+  /** Open the choice about voice messages (someone would like to exchange them). */
+  onVoiceChoice: () => void;
+  /** We take voice messages: there is nothing left to choose. */
+  voiceOn: boolean;
 };
 
 /** The name on someone's card, by their number in the chat. */
 const nameOf = (members: Member[], i: number) => members.find((m) => m.i === i)?.name || t.member(i);
 
-function Bubble({ message, group, members, showAuthor }: BubbleProps) {
+function Bubble({ message, group, members, showAuthor, onVoiceChoice, voiceOn }: BubbleProps) {
   if (message.kind === 'system') {
+    if (message.code === 'voiceAsk') {
+      // Someone would like to exchange voice messages: the choice is one tap away, and stays ours.
+      return (
+        <View style={styles.ask} testID="voice-ask">
+          <Txt style={styles.askText}>{t.voice.asked(nameOf(members, message.from ?? 0))}</Txt>
+          {voiceOn ? (
+            <Txt style={styles.askText}>{t.voice.isOn}</Txt>
+          ) : (
+            <Pressable onPress={onVoiceChoice} accessibilityRole="button" testID="voice-ask-open" style={styles.againButton}>
+              <Txt bold style={styles.againButtonText}>
+                {t.voice.title}
+              </Txt>
+            </Pressable>
+          )}
+        </View>
+      );
+    }
     let text: string;
     if (message.code === 'left') {
       text = t.sysMemberLeft(nameOf(members, message.from ?? members[0]?.i ?? 0));
@@ -74,6 +107,8 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
     else if (message.code === 'blockedMember') text = t.sysMemberBlocked(nameOf(members, message.from ?? 0));
     else if (message.code === 'expired') text = t.sysExpired;
     else if (message.code === 'safety') text = t.sysSafety;
+    else if (message.code === 'voiceOn') text = t.voice.nowOn(nameOf(members, message.from ?? 0));
+    else if (message.code === 'voiceNobody') text = members.length > 1 ? t.voice.nobodyGroup : t.voice.nobodyOne(nameOf(members, members[0]?.i ?? 0));
     else text = t.sysLost;
     return <Txt style={styles.system}>{text}</Txt>;
   }
@@ -87,7 +122,11 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
           {nameOf(members, author)} {flagOf(members.find((m) => m.i === author)?.country ?? null)}
         </Txt>
       )}
-      {message.sticker ? (
+      {message.voice ? (
+        <View style={failed && styles.bubbleFailed}>
+          <VoiceBubble id={message.id} uri={message.voice.uri} ms={message.voice.ms} mine={mine} tint={author !== null ? tintOf(author) : undefined} />
+        </View>
+      ) : message.sticker ? (
         // A sticker stands on its own, without a bubble around it.
         <View style={[styles.sticker, failed && styles.bubbleFailed]} testID={`msg-sticker-${message.sticker}`}>
           <Sticker id={message.sticker} size={100} />
@@ -140,7 +179,12 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
   const [reportOpen, setReportOpen] = useState(false);
   const [stickersOpen, setStickersOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  const [notice, setNotice] = useState<Exclude<NoticeCode, 'plus'> | null>(null);
+  const [notice, setNotice] = useState<Hint | null>(null);
+  const voiceOn = useVoiceConsent() === true;
+  const [voiceSheet, setVoiceSheet] = useState(false);
+  const [recording, setRecording] = useState(false);
+  /** The choice about voice messages was opened from the microphone: saying yes goes on to recording. */
+  const recordAfterChoice = useRef(false);
   const listRef = useRef<FlatList<Message>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -157,9 +201,41 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
     // Something that needs the paid options was asked: show what they are instead of a refusal.
     if (state.notice.code === 'plus') return setPlusOpen(true);
     setNotice(state.notice.code);
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
   }, [state.notice]);
+
+  // Whatever is said above the writing line goes away on its own.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), notice === 'micDenied' ? 6000 : 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Nothing goes on playing or recording once the chat is over or the screen is left.
+  useEffect(() => {
+    if (!live) {
+      setRecording(false);
+      stopVoice();
+    }
+  }, [live]);
+  useEffect(() => stopVoice, []);
+
+  /**
+   * The microphone button. Voice messages are a choice on both sides: someone who has not made it is
+   * asked first; when nobody else here takes them, they are told we would like to; otherwise the
+   * phone is asked for its microphone and the recording starts.
+   */
+  const startVoice = async (allowed = voiceOn) => {
+    if (!allowed) {
+      recordAfterChoice.current = true;
+      return setVoiceSheet(true);
+    }
+    if (!client.canVoice()) return client.askVoice();
+    const permission = await requestRecordingPermissionsAsync().catch(() => null);
+    if (!permission?.granted) return setNotice('micDenied');
+    Keyboard.dismiss();
+    setStickersOpen(false);
+    setRecording(true);
+  };
 
   // "Skip" asks for a second tap; the question times out on its own.
   useEffect(() => {
@@ -288,11 +364,24 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
             <FlatList
               ref={listRef}
               data={messages}
+              extraData={voiceOn}
               keyExtractor={(m) => String(m.id)}
               renderItem={({ item, index }) => {
                 const before = messages[index - 1];
                 const sameAuthor = item.kind === 'them' && before?.kind === 'them' && before.from === item.from;
-                return <Bubble message={item} group={group} members={members} showAuthor={!sameAuthor} />;
+                return (
+                  <Bubble
+                    message={item}
+                    group={group}
+                    members={members}
+                    showAuthor={!sameAuthor}
+                    voiceOn={voiceOn}
+                    onVoiceChoice={() => {
+                      recordAfterChoice.current = false;
+                      setVoiceSheet(true);
+                    }}
+                  />
+                );
               }}
               style={styles.list}
               contentContainerStyle={styles.listContent}
@@ -355,8 +444,8 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
           <>
             <View style={styles.status}>
               {notice ? (
-                <Txt bold numberOfLines={1} style={styles.notice}>
-                  {NOTICE_TEXT[notice]}
+                <Txt bold numberOfLines={2} style={styles.notice} testID="notice">
+                  {HINT_TEXT[notice]}
                 </Txt>
               ) : state.reconnecting ? (
                 <Txt bold numberOfLines={1} style={styles.typing} testID="reconnecting">
@@ -380,7 +469,7 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
               ) : null}
             </View>
 
-            {stickersOpen && canWrite && (
+            {stickersOpen && canWrite && !recording && (
               <StickerPicker
                 onPick={(id) => {
                   client.sendSticker(id);
@@ -391,6 +480,19 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
 
             <View style={styles.composer}>
               <View style={[styles.composerInner, { paddingBottom: 10 + (keyboardVisible ? 0 : insets.bottom) }]}>
+                {recording && canWrite ? (
+                  <VoiceRecorder
+                    onSend={(uri, ms) => {
+                      setRecording(false);
+                      if (!client.sendVoice(uri, ms)) setNotice('voiceError');
+                    }}
+                    onCancel={(why) => {
+                      setRecording(false);
+                      if (why) setNotice(why === 'short' ? 'tooShort' : 'voiceError');
+                    }}
+                  />
+                ) : (
+                  <>
                 <Pressable
                   onPress={onAction}
                   disabled={actionDisabled}
@@ -450,14 +552,23 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
                     <Sticker id="hello" size={30} />
                   </Pressable>
                 )}
-                <ShadowButton
-                  size="sm"
-                  label={t.send}
-                  onPress={submit}
-                  disabled={!canWrite}
-                  style={styles.send}
-                  testID="send"
-                />
+                {/* An empty line offers the microphone where "Send" goes as soon as something is typed. */}
+                {draft.length === 0 ? (
+                  <Pressable
+                    onPress={() => startVoice()}
+                    disabled={!canWrite}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.voice.record}
+                    testID="voice"
+                    style={[styles.stickerBtn, !canWrite && styles.disabled]}
+                  >
+                    <Mic />
+                  </Pressable>
+                ) : (
+                  <ShadowButton size="sm" label={t.send} onPress={submit} disabled={!canWrite} style={styles.send} testID="send" />
+                )}
+                  </>
+                )}
               </View>
             </View>
           </>
@@ -491,6 +602,16 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
         }}
       />
       <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
+      <VoiceSheet
+        visible={voiceSheet}
+        onClose={() => setVoiceSheet(false)}
+        onChange={(on) => {
+          client.setVoice(on);
+          const record = on && recordAfterChoice.current;
+          recordAfterChoice.current = false;
+          if (record) startVoice(true);
+        }}
+      />
     </Screen>
   );
 }
@@ -582,9 +703,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.yellow,
   },
   againButtonText: { fontSize: 12.5 },
-  status: { ...centered, height: 20, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
+  status: { ...centered, minHeight: 20, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
   typing: { fontSize: 11.5, lineHeight: 20, color: colors.muted },
-  notice: { fontSize: 11.5, lineHeight: 20, color: colors.danger },
+  notice: { flex: 1, fontSize: 11.5, lineHeight: 17, paddingVertical: 1.5, color: colors.danger },
+  ask: { alignSelf: 'center', alignItems: 'center', gap: 8, marginTop: 6, maxWidth: 300 },
+  askText: { fontSize: 12.5, lineHeight: 18, color: colors.muted, textAlign: 'center' },
 
   composer: { borderTopWidth: 1, borderTopColor: colors.line },
   composerInner: { ...centered, flexDirection: 'row', alignItems: 'stretch', gap: 6, paddingHorizontal: 12, paddingTop: 10 },

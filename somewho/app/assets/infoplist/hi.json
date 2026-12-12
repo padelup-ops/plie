@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "चिट्ठी की तस्वीर आपकी फ़ोटो में सहेजने के लिए।"
+  "NSPhotoLibraryAddUsageDescription": "चिट्ठी की तस्वीर आपकी फ़ोटो में सहेजने के लिए।",
+  "NSMicrophoneUsageDescription": "वे वॉइस मैसेज रिकॉर्ड करने के लिए जिन्हें आप भेजना चुनते हैं।"
 }

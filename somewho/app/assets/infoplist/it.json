@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "Per salvare l’immagine di una lettera nelle tue foto."
+  "NSPhotoLibraryAddUsageDescription": "Per salvare l’immagine di una lettera nelle tue foto.",
+  "NSMicrophoneUsageDescription": "Per registrare i messaggi vocali che scegli di inviare."
 }

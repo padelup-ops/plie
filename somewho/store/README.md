@@ -71,6 +71,6 @@ Google demande cette déclaration aux apps de réseau social. Réponses, appuyé
 |---|---|
 | Normes publiées (URL) | `https://<serveur>/safety?lang=en` |
 | Moyen de signaler dans l'app | Oui : bouton « Signaler » de chaque discussion et de chaque carte, motif « Mineur ou mise en danger » |
-| Traitement des contenus pédocriminels | Oui : texte seul (ni image ni lien), bannissement définitif, signalement aux autorités |
+| Traitement des contenus pédocriminels | Oui : ni image ni lien ; vocaux de 30 s seulement entre personnes qui les ont activés, transmis au modérateur en cas de signalement ; bannissement définitif, signalement aux autorités |
 | Respect des lois sur la sécurité des enfants | Oui : à confirmer par l'éditeur, c'est lui qui signale aux autorités (PHAROS en France, NCMEC) |
 | Contact sécurité des enfants | L'adresse `CONTACT_EMAIL`, celle affichée sur la page |

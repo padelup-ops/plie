@@ -25,6 +25,7 @@ export default {
 <h2>Neleri işliyoruz</h2>
 <ul>
   <li><strong>Mesajlar</strong>: sunucu tarafından sohbetteki diğer kişilere iletilir, saklanmaz. Bir sohbetin son 40 mesajı, geri dönen bir uygulamanın kaçırdıklarını alabilmesi için sohbet sürdüğü sürece bellekte tutulur. Diske yalnızca sohbetteki biri o sohbeti bildirirse, şikâyetin incelenebilmesi için yazılır.</li>
+  <li><strong>Sesli mesajlar</strong>: isteğe bağlıdır ve yalnızca ikisi de açmış olan kişiler arasında gönderilir. Bir sesli mesaj en fazla 30 saniye sürer. Sunucu, dinlenebilmesi için sohbet sürdüğü sürece bellekte tutar, sonra siler. Yalnızca sohbetteki biri şikâyet ederse, şikâyetin incelenebilmesi için diske yazılır ve şikâyetle birlikte silinir. Uygulama mikrofonu yalnızca sen kayıt yaparken kullanır.</li>
   <li><strong>Şikâyetler</strong>: neden, sohbetin son mesajları, şikâyet edilen kişinin ülkesi ve iki kişinin karıştırılmış tanımlayıcıları. ${days} gün saklanır, sonra silinir.</li>
   <li><strong>Kart</strong>: seçtiğiniz takma ad ve ilgi alanları. Ülkenizle birlikte, size önerilen ve sohbet ettiğiniz kişilere gösterilir. Bunlar cihazınızda kalır; sunucu bunları yalnızca bağlı olduğunuz sürece bellekte tutar. Şikâyet edilen kişinin takma adı şikâyetle birlikte saklanır.</li>
   <li><strong>Ülke</strong>: IP adresinden belirlenir ve konuştuğun kişilere gösterilir. IP adresinin kendisi asla gösterilmez ve yalnızca karıştırılmış biçimde, bellekte, yasaklamaları uygulamak için tutulur.</li>

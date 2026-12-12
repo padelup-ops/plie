@@ -3,6 +3,8 @@ import { parseTags, type Card, type Tag } from '../card';
 import { WS_URL, MAX_MESSAGE_LENGTH } from '../config';
 import { lang, type ReportReason } from '../i18n';
 import { currentProofs } from '../plus/proofs';
+import { clipUrl, readClip, VOICE_MAX_MS } from '../voice/audio';
+import { voiceConsent } from '../voice/consent';
 
 /**
  * 'proposal': people were found and their cards are on screen; the chat opens once everyone accepts.
@@ -11,13 +13,17 @@ import { currentProofs } from '../plus/proofs';
  */
 export type Phase = 'connecting' | 'searching' | 'proposal' | 'chatting' | 'ended' | 'missed' | 'card' | 'offline' | 'full' | 'banned';
 /** 'plus': the person asked for something that needs the paid options. */
-export type NoticeCode = 'rate' | 'link' | 'filtered' | 'plus';
+export type NoticeCode = 'rate' | 'link' | 'filtered' | 'plus' | 'voiceoff' | 'voicebad';
 /**
  * Finding the previous person again after a one-to-one chat: 'offer' it can be asked, 'asked' we asked
  * and wait for the other, 'invited' the other asked and waits for us, 'gone' the other is no longer there.
  */
 export type Again = 'offer' | 'asked' | 'invited' | 'gone';
-export type SystemCode = 'left' | 'alone' | 'reported' | 'blocked' | 'blockedMember' | 'lost' | 'expired' | 'safety';
+/**
+ * 'voiceAsk': someone would like to exchange voice messages with us, who have not switched them on.
+ * 'voiceOn': someone switched them on. 'voiceNobody': we wanted to send one and nobody here takes them.
+ */
+export type SystemCode = 'left' | 'alone' | 'reported' | 'blocked' | 'blockedMember' | 'lost' | 'expired' | 'safety' | 'voiceAsk' | 'voiceOn' | 'voiceNobody';
 /** Why the server keeps this device out: reports, a report being reviewed, an age under 18, or the moderator. */
 export type BanReason = 'reports' | 'review' | 'age' | 'mod';
 export type GroupSize = 2 | 3 | 4;
@@ -36,11 +42,16 @@ export type Member = {
   notified: boolean;
   /** We blocked them in this room: their messages are off our screen and none will come. */
   blocked: boolean;
+  /** They switched voice messages on: one can be sent to them. */
+  voice: boolean;
 };
 
+/** A voice message: where its sound is (a file of this phone for our own, the server for the others') and its length. */
+export type Voice = { uri: string; ms: number };
+
 export type Message =
-  | { id: number; kind: 'me'; text: string; sticker?: StickerId; failed?: boolean }
-  | { id: number; kind: 'them'; text: string; sticker?: StickerId; from: number }
+  | { id: number; kind: 'me'; text: string; sticker?: StickerId; voice?: Voice; failed?: boolean }
+  | { id: number; kind: 'them'; text: string; sticker?: StickerId; voice?: Voice; from: number }
   | { id: number; kind: 'system'; code: SystemCode; from?: number };
 
 export type ChatState = {
@@ -119,6 +130,7 @@ function parseMembers(list: unknown): Member[] {
       away: m.away === true,
       notified: m.push === true,
       blocked: m.blocked === true,
+      voice: m.voice === true,
     }));
 }
 
@@ -134,6 +146,12 @@ function parseMembers(list: unknown): Member[] {
 /** The sticker a message names, when this app has it. */
 const stickerOf = (s: unknown): StickerId | undefined =>
   typeof s === 'string' && (STICKER_IDS as readonly string[]).includes(s) ? (s as StickerId) : undefined;
+
+/** The voice message a server message names, when it names one. */
+const voiceOf = (v: any): Voice | undefined =>
+  v && typeof v.k === 'string' && /^[0-9a-f]{32}$/.test(v.k) && (v.x === 'm4a' || v.x === 'webm') && typeof v.ms === 'number'
+    ? { uri: clipUrl(v.k, v.x), ms: Math.min(Math.max(0, v.ms), VOICE_MAX_MS) }
+    : undefined;
 
 export class ChatClient {
   private state: ChatState = initial;
@@ -256,7 +274,7 @@ export class ChatClient {
     ws.onopen = () => {
       if (this.ws !== ws) return;
       const where = this.resuming ? { sid: this.sid, seq: this.seq } : {};
-      this.sendJson({ t: 'hello', v: 4, device: this.device, lang, card: this.card, ...where });
+      this.sendJson({ t: 'hello', v: 4, device: this.device, lang, card: this.card, voice: voiceConsent() === true, ...where });
     };
     ws.onmessage = (event) => {
       if (this.ws !== ws || typeof event.data !== 'string') return;
@@ -374,8 +392,8 @@ export class ChatClient {
             .filter((e: any) => e && typeof e.m === 'string' && typeof e.from === 'number')
             .map((e: any) =>
               e.from === you
-                ? { id: this.nextId++, kind: 'me', text: e.m, sticker: stickerOf(e.s) }
-                : { id: this.nextId++, kind: 'them', text: e.m, sticker: stickerOf(e.s), from: e.from },
+                ? { id: this.nextId++, kind: 'me', text: e.m, sticker: stickerOf(e.s), voice: voiceOf(e.v) }
+                : { id: this.nextId++, kind: 'them', text: e.m, sticker: stickerOf(e.s), voice: voiceOf(e.v), from: e.from },
             );
           this.clearPeerTyping();
           this.set({
@@ -475,7 +493,22 @@ export class ChatClient {
         if (typeof msg.m === 'string' && typeof msg.from === 'number') {
           this.setPeerTyping(msg.from, false);
           // A sticker comes as a message whose text is an emoji (what an older app shows) and whose `s` names the drawing.
-          this.push({ kind: 'them', text: msg.m, sticker: stickerOf(msg.s), from: msg.from });
+          // A voice message names a recording (`v`) that is fetched from the server when it is listened to.
+          this.push({ kind: 'them', text: msg.m, sticker: stickerOf(msg.s), voice: voiceOf(msg.v), from: msg.from });
+        }
+        break;
+      case 'vopt':
+        // Someone switched voice messages on or off: said in the thread when it opens the way for ours.
+        if (typeof msg.from === 'number') {
+          const on = msg.on === true;
+          this.set({ members: this.state.members.map((m) => (m.i === msg.from ? { ...m, voice: on } : m)) });
+          if (on && voiceConsent() === true && this.state.phase === 'chatting') this.push({ kind: 'system', code: 'voiceOn', from: msg.from });
+        }
+        break;
+      case 'vask':
+        // Someone would like to send us a voice message. Whoever already said no is not asked again.
+        if (typeof msg.from === 'number' && voiceConsent() === null && this.state.phase === 'chatting') {
+          this.push({ kind: 'system', code: 'voiceAsk', from: msg.from });
         }
         break;
       case 'typing':
@@ -533,7 +566,7 @@ export class ChatClient {
       case 'notice':
         // Someone named another app or gave a number: a reminder in the thread, once per chat.
         if (msg.code === 'safety') this.push({ kind: 'system', code: 'safety' });
-        if (msg.code === 'rate' || msg.code === 'link' || msg.code === 'filtered' || msg.code === 'plus') {
+        if (msg.code === 'rate' || msg.code === 'link' || msg.code === 'filtered' || msg.code === 'plus' || msg.code === 'voiceoff' || msg.code === 'voicebad') {
           const patch: Partial<ChatState> = { notice: { code: msg.code, n: ++this.noticeCount } };
           if (typeof msg.id === 'number') {
             patch.messages = this.state.messages.map((m) =>
@@ -578,6 +611,40 @@ export class ChatClient {
     const id = this.nextId++;
     this.sendJson({ t: 'sticker', s: sticker, id });
     this.push({ kind: 'me', text: STICKER_EMOJI[sticker], sticker }, id);
+    return true;
+  }
+
+  /** Tell the server whether we take voice messages (the choice was just made, or changed). */
+  setVoice(on: boolean) {
+    this.sendJson({ t: 'vopt', on });
+  }
+
+  /** True when a voice message would reach someone: at least one other person here takes them. */
+  canVoice(): boolean {
+    return this.state.members.some((m) => m.voice && !m.left && !m.blocked);
+  }
+
+  /** We would like to send a voice message and nobody here takes them: they are told, and so are we. */
+  askVoice() {
+    if (this.state.phase !== 'chatting' || !this.isOpen()) return;
+    this.sendJson({ t: 'vask' });
+    const last = this.state.messages.at(-1);
+    if (!(last?.kind === 'system' && last.code === 'voiceNobody')) this.push({ kind: 'system', code: 'voiceNobody' });
+  }
+
+  /**
+   * Send a recording made on this phone. It shows in the thread at once, played from its own file;
+   * reading the file takes a moment, and the message is marked as not sent if that fails.
+   */
+  sendVoice(uri: string, ms: number): boolean {
+    if (this.state.phase !== 'chatting' || !this.isOpen()) return false;
+    const id = this.nextId++;
+    this.push({ kind: 'me', text: '🎤', voice: { uri, ms } }, id);
+    const failed = () => this.set({ messages: this.state.messages.map((m) => (m.kind === 'me' && m.id === id ? { ...m, failed: true } : m)) });
+    readClip(uri).then((d) => {
+      if (!d || this.state.phase !== 'chatting' || !this.isOpen()) return failed();
+      this.sendJson({ t: 'voice', d, ms: Math.round(ms), id });
+    }, failed);
     return true;
   }
 
@@ -677,8 +744,8 @@ export class ChatClient {
 
   private push(
     message:
-      | { kind: 'me'; text: string; sticker?: StickerId }
-      | { kind: 'them'; text: string; sticker?: StickerId; from: number }
+      | { kind: 'me'; text: string; sticker?: StickerId; voice?: Voice }
+      | { kind: 'them'; text: string; sticker?: StickerId; voice?: Voice; from: number }
       | { kind: 'system'; code: SystemCode; from?: number },
     id?: number,
   ) {

@@ -90,6 +90,57 @@ appId: com.padelup.somewho
 - assertVisible:
     id: "msg-sticker-hello"
 - takeScreenshot: 7c-sticker-sent
+# Voice messages, once the server takes them (try.sh looks and sets VOICE): the choice, a short
+# recording, and the other person's answer, which is listened to.
+- runFlow:
+    when:
+      true: ${VOICE == '1'}
+    commands:
+      - tapOn:
+          id: "voice"
+      - assertVisible:
+          id: "voice-accept"
+      - takeScreenshot: 7d-voice-choice
+      - tapOn:
+          id: "voice-accept"
+      # The phone asks for the microphone the first time, unless the test already allowed it.
+      - tapOn:
+          text: "While using the app"
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: "voice-recorder"
+          timeout: 15000
+      # Three seconds of recording.
+      - extendedWaitUntil:
+          visible:
+            id: "never-on-screen"
+          timeout: 3000
+          optional: true
+      - takeScreenshot: 7e-voice-recording
+      - tapOn:
+          id: "voice-send"
+      - extendedWaitUntil:
+          visible:
+            id: "msg-voice-me"
+          timeout: 10000
+      - extendedWaitUntil:
+          visible:
+            id: "msg-voice-them"
+          timeout: 30000
+      - tapOn:
+          id: "voice-play"
+          index: 1
+      - takeScreenshot: 7f-voice-listening
+      # The answer lasts two seconds: let it play to its end.
+      - extendedWaitUntil:
+          visible:
+            id: "never-on-screen"
+          timeout: 4000
+          optional: true
+      - assertNotVisible:
+          id: "voice-failed"
+      - takeScreenshot: 7g-voice-listened
 - tapOn:
     id: "report"
 - takeScreenshot: 8-report

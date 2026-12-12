@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "Para salvar a imagem de uma carta nas suas fotos."
+  "NSPhotoLibraryAddUsageDescription": "Para salvar a imagem de uma carta nas suas fotos.",
+  "NSMicrophoneUsageDescription": "Para gravar as mensagens de voz que você decide enviar."
 }

@@ -1,3 +1,4 @@
 {
-  "NSPhotoLibraryAddUsageDescription": "手紙の画像を写真に保存するために使用します。"
+  "NSPhotoLibraryAddUsageDescription": "手紙の画像を写真に保存するために使用します。",
+  "NSMicrophoneUsageDescription": "送信するボイスメッセージを録音するために使用します。"
 }
