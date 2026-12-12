@@ -1,0 +1,54 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on test
+ > Flow flow
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/home/runner/.maestro/lib/protobuf-java-3.21.9.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+Launch app "com.padelup.somewho"... COMPLETED
+Tap on (Optional) "Wait"... WARNED
+
+
+ Warning: Element not found: Text matching regex: Wait
+Assert that id: welcome-next is visible... COMPLETED
+Assert that (Optional) id: never-on-screen is visible... WARNED
+
+
+ Warning: Assertion is false: id: never-on-screen is visible
+Assert that id: welcome-next is visible... COMPLETED
+Take screenshot 1-welcome... COMPLETED
+Tap on id: welcome-next... COMPLETED
+Assert that id: accept-rules is visible... COMPLETED
+Take screenshot 2-rules... COMPLETED
+Tap on id: accept-rules... COMPLETED
+Tap on id: continue... COMPLETED
+Assert that id: card-name is visible... COMPLETED
+Tap on id: card-name... COMPLETED
+Input text Maya... COMPLETED
+Hide Keyboard... COMPLETED
+Tap on id: tag-music... COMPLETED
+Tap on id: tag-travel... COMPLETED
+Take screenshot 3-card... COMPLETED
+Tap on id: card-save... COMPLETED
+Assert that id: start is visible... COMPLETED
+Assert that (Optional) id: never-on-screen is visible... WARNED
+
+
+ Warning: Assertion is false: id: never-on-screen is visible
+Assert that id: start is visible... COMPLETED
+Take screenshot 4-home... COMPLETED
+Tap on id: start... COMPLETED
+Assert that id: proposal-accept is visible... COMPLETED
+Take screenshot 5-proposal... COMPLETED
+Tap on id: proposal-accept... COMPLETED
+Assert that id: input is visible... COMPLETED
+Tap on id: input... COMPLETED
+Input text Hello from Android... COMPLETED
+Take screenshot 6-chat-keyboard... COMPLETED
+Tap on id: send... COMPLETED
+Hide Keyboard... COMPLETED
+Take screenshot 7-chat... COMPLETED
+Tap on id: report... COMPLETED
+Take screenshot 8-report... COMPLETED
+maestro exit 0

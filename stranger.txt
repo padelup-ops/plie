@@ -1,0 +1,9 @@
+2026-12-12T04:36:05.570Z {"t":"ready","v":4,"online":1,"country":"US","session":"new","sid":"154c97157566ff39","push":true,"keep":600000,"plus":0}
+2026-12-12T04:36:05.662Z {"t":"waiting","size":2,"lounge":"world","country":null,"n":1}
+2026-12-12T04:39:55.365Z {"t":"proposal","size":2,"you":2,"ms":30000,"accepted":false,"have":0,"members":[{"i":1,"name":"Maya","tags":["music","travel"],"country":"US"}],"n":2}
+2026-12-12T04:39:58.466Z {"t":"accepted","have":1,"need":2}
+2026-12-12T04:40:02.089Z {"t":"matched","size":2,"you":2,"members":[{"i":1,"name":"Maya","tags":["music","travel"],"country":"US","away":false,"push":false}],"n":3}
+2026-12-12T04:40:07.416Z {"t":"typing","on":true,"from":1}
+2026-12-12T04:40:08.995Z {"t":"typing","on":true,"from":1}
+2026-12-12T04:40:11.810Z {"t":"typing","on":false,"from":1}
+2026-12-12T04:40:14.625Z {"t":"msg","m":"Hello from Android","from":1,"n":4}

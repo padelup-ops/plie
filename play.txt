@@ -1,0 +1,7 @@
+ok      clé du compte de service acceptée par Google
+MODE check | piste internal
+ok      accès à l'app com.padelup.somewho
+PISTE   internal | draft | versions 14 | 1.0.0 (14)
+FICHE   15 langue(s) : ar, de-DE, en-US, es-419, es-ES, fr-FR, hi-IN, id, it-IT, ja-JP, ko-KR, pt-BR, ru-RU, tr-TR, zh-CN
+
+BILAN   accès vérifié, rien n'est changé
