@@ -5,7 +5,8 @@ N'envoie la version à la vérification d'Apple qu'en mode submit, demandé à l
 
 Variables : ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY.
   MODE   check (par défaut : lit et rapporte, ne change rien), apply (remplit le brouillon),
-         withdraw (retire de la vérification d'Apple la version en attente, pour pouvoir en envoyer une autre)
+         withdraw (retire de la vérification d'Apple la version en attente, pour pouvoir en envoyer une autre),
+         release (publie sur l'App Store la version qu'Apple a acceptée et qui attend la sortie manuelle ; ne fait rien sinon)
          ou submit (remplit le brouillon, ouvre la vente dans tous les pays sauf la Chine continentale si aucun
          pays n'est choisi, puis envoie la version et les deux achats à la vérification d'Apple ; BUILD est alors obligatoire)
   FORCE  1 = remplace aussi les textes déjà saisis à la main (sinon ils sont laissés tels quels)
@@ -30,6 +31,7 @@ BUNDLE = "com.padelup.somewho"
 SUBMIT = os.environ.get("MODE", "check") == "submit"
 APPLY = SUBMIT or os.environ.get("MODE", "check") == "apply"
 WITHDRAW = os.environ.get("MODE", "check") == "withdraw"
+RELEASE = os.environ.get("MODE", "check") == "release"
 FORCE = os.environ.get("FORCE") == "1"
 BUILD = os.environ.get("BUILD", "").strip()
 EDITABLE = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
@@ -107,7 +109,7 @@ def fill(kind, rid, current, wanted, label):
     change(f"{label} : {', '.join(attrs)}", "PATCH", f"/v1/{kind}/{rid}", {"data": {"type": kind, "id": rid, "attributes": attrs}})
 
 
-print("MODE", "withdraw" if WITHDRAW else "submit" if SUBMIT else "apply" if APPLY else "check", "| FORCE" if FORCE else "")
+print("MODE", "release" if RELEASE else "withdraw" if WITHDRAW else "submit" if SUBMIT else "apply" if APPLY else "check", "| FORCE" if FORCE else "")
 if SUBMIT and not BUILD:
     print("ÉCHEC   le mode submit demande le numéro du build à envoyer (BUILD)")
     sys.exit(1)
@@ -123,6 +125,27 @@ print("APP    ", app_id, "|", app["attributes"]["name"], "| langue principale", 
 versions = call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
 for v in versions:
     print("VERSION", v["attributes"].get("versionString"), v["attributes"].get("appStoreState"))
+# ---------------------------------------------------------------- sortie sur l'App Store (mode release seulement)
+if RELEASE:
+    # Seule une version acceptée par Apple et en attente de sortie manuelle peut être publiée.
+    accepted = next((v for v in versions if v["attributes"].get("appStoreState") == "PENDING_DEVELOPER_RELEASE"), None)
+    if not accepted:
+        print("rien à publier : aucune version acceptée par Apple n'attend sa sortie")
+        print("\nBILAN   rien n'est changé")
+        sys.exit(0)
+    r = call("POST", "/v1/appStoreVersionReleaseRequests", {"data": {
+        "type": "appStoreVersionReleaseRequests",
+        "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": accepted["id"]}}}}})
+    if "error" in r:
+        print("ÉCHEC   publication refusée par Apple ->", r["error"], r["detail"])
+        print("\nBILAN   à revoir : publication")
+        sys.exit(1)
+    time.sleep(20)
+    after = call("GET", f"/v1/appStoreVersions/{accepted['id']}").get("data", {}).get("attributes", {}).get("appStoreState")
+    print("ok      version", accepted["attributes"].get("versionString"), "publiée sur l'App Store :", after)
+    print("\nBILAN   publiée (l'app met jusqu'à quelques heures à apparaître dans tous les pays)")
+    sys.exit(0)
+
 # ---------------------------------------------------------------- retrait de la vérification (mode withdraw seulement)
 if WITHDRAW:
     # Un envoi en attente ou en cours d'examen est annulé : la version et ses achats redeviennent modifiables.
