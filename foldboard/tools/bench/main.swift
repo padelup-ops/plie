@@ -673,6 +673,7 @@ let numberTintOK = KeyboardCanvas.verifyNumberRowTint()
 let properOK = KeyboardCanvas.verifyProperNouns()
 let cleanOK = KeyboardCanvas.verifySuggestable()
 let learnedOK = KeyboardCanvas.verifyLearnedWords()
+let edgeOK = KeyboardCanvas.verifyEdgePinned()
 let ctxOK: Bool = {
     let a = KBSettings.contextChecked("closed-landscape", keyboardWidth: 801, screen: CGSize(width: 678, height: 466), closed: nil)
     let b = KBSettings.contextChecked("closed-landscape", keyboardWidth: 678, screen: CGSize(width: 678, height: 466), closed: nil)
@@ -697,7 +698,7 @@ let emojiOK: Bool = {
     return ok
 }()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK || !learnedOK || !ctxOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK || !learnedOK || !edgeOK || !ctxOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }

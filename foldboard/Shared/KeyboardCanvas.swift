@@ -4816,7 +4816,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         func avg(_ a: [Double]) -> Int { a.isEmpty ? 0 : Int(a.reduce(0, +) / Double(a.count)) }
         let text = String(format: "Appui %d ms (max %d) · traitement %d ms · blocages %d · annulés %d · à côté %d",
                           avg(perfDelay), Int(perfDelay.max() ?? 0), avg(perfWork), perfStalls, perfCancelled, perfMissed)
-            + " · L\(Int(bounds.width)) · " + lastHits.joined(separator: " ")
+            + " · L\(Int(bounds.width))" + (edgeHits > 0 ? " · bord \(edgeHits)" : "") + " · " + lastHits.joined(separator: " ")
             + String(format: " · mémoire %.0f Mo (max %.0f)", Self.footprintMB(), Self.memoryPeak)
         // Le rapport mémoire : ce qu'iOS laisse encore, la limite de cet iPhone, et les dernières apparitions du
         // clavier (départ → plus haut ; une ligne qui s'arrête haut, c'est un clavier fermé par iOS).
@@ -4869,6 +4869,65 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// au même x au centième près vient d'iOS, pas d'un doigt.
     private var ghostX: CGFloat?
     private var ghostXAt: TimeInterval = 0
+
+    // MARK: Bord de l'écran extérieur (Duo déplié)
+
+    /// Duo déplié en paysage, après un passage par l'écran extérieur : iOS garde la place de la fenêtre de l'écran fermé
+    /// pour les touchers. Tout ce qui est à droite de x 678 (la largeur de l'écran extérieur couché ; 466 debout) arrive
+    /// collé à ce bord, au même x exact, et une rangée trop haut. Trois rapports de Brett : effacer écrivait « k »,
+    /// retour écrivait « m », toujours à x 678 pile. Un tel appui est pour la touche juste après le bord, une rangée
+    /// plus bas, et iOS refait la fenêtre du clavier.
+    static let outerEdges: [CGFloat] = [678, 466]
+
+    /// Le bord de l'écran extérieur où ce x est collé, si le clavier est plus large que lui. `seenX` : le x exact d'un
+    /// appui collé précédent ; sans lui, seul un x à moins de 0,05 pt du bord compte (un doigt n'y tombe presque jamais).
+    static func pinnedEdge(x: CGFloat, windowWidth: CGFloat, seenX: CGFloat?) -> CGFloat? {
+        for e in outerEdges where windowWidth > e + 30 && abs(x - e) < 0.7 {
+            if abs(x - e) < 0.05 { return e }
+            if let s = seenX, abs(x - s) < 0.02 { return e }
+        }
+        return nil
+    }
+
+    /// La touche visée par un appui collé au bord `edge` à la hauteur `y` : parmi les touches qui dépassent le bord, celle
+    /// de la rangée d'en dessous (iOS remonte ces appuis d'une rangée).
+    static func edgeKey(frames: [CGRect], edge: CGFloat, y: CGFloat, rowPitch: CGFloat) -> Int? {
+        let right = frames.indices.filter { frames[$0].maxX > edge + 4 }
+        guard !right.isEmpty else { return nil }
+        let ty = y + rowPitch
+        func dy(_ i: Int) -> CGFloat { max(frames[i].minY - ty, 0, ty - frames[i].maxY) }
+        let best = right.map(dy).min() ?? 0
+        let row = right.filter { dy($0) <= best + 1 }
+        // Le doigt est quelque part après le bord : la touche qui en occupe le plus (une lettre à cheval sur le bord
+        // n'en couvre qu'un bout).
+        func beyond(_ i: Int) -> CGFloat { frames[i].maxX - max(frames[i].minX, edge) }
+        return row.max { beyond($0) < beyond($1) }
+    }
+
+    private var edgeSeenX: CGFloat?
+    private var edgeSeenAt: TimeInterval = 0
+    private var edgeHits = 0
+
+    /// L'appui est-il collé au bord de l'écran extérieur ? Rend la touche visée.
+    private func edgePinnedKey(_ t: UITouch) -> Int? {
+        guard let w = window, !showEmoji, !cells.isEmpty else { return nil }
+        let q = t.preciseLocation(in: nil)
+        let seen = t.timestamp - edgeSeenAt < 600 ? edgeSeenX : nil
+        guard let e = Self.pinnedEdge(x: q.x, windowWidth: w.bounds.width, seenX: seen) else {
+            // Près du bord sans y être pile : retenu, un deuxième appui au même x exact le confirmera.
+            if Self.outerEdges.contains(where: { abs(q.x - $0) < 0.7 && w.bounds.width > $0 + 30 }) { edgeSeenX = q.x; edgeSeenAt = t.timestamp }
+            return nil
+        }
+        edgeSeenX = q.x
+        edgeSeenAt = t.timestamp
+        let edge = convert(CGPoint(x: e, y: 0), from: nil).x
+        let p = t.location(in: self)
+        guard let i = Self.edgeKey(frames: cells.map(\.frame), edge: edge, y: p.y - 4, rowPitch: keyH) else { return nil }
+        edgeHits += 1
+        hitPath = "bord"
+        resyncWindow()
+        return i
+    }
 
     private func ghostTouch(_ t: UITouch) -> Bool {
         if let gx = ghostX, t.timestamp - ghostXAt < 5, abs(t.location(in: self).x - gx) < 0.05 {
@@ -4941,15 +5000,17 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             // Appuis fantômes (Brett, Duo déplié en portrait) : iOS envoyait des appuis tous au même x à la fraction près,
             // sur des rangées différentes, avec la trace du glisser, jusqu'à masquer le clavier. Un doigt ne tombe jamais
             // trois fois au même x exact sur trois rangées : on ignore ces appuis et on remet le clavier à zéro.
-            if ghostTouch(t) { continue }
+            // Collé au bord de l'écran extérieur : la touche juste après le bord, pas la lettre d'avant (retour écrivait « m »).
+            let pinned = edgePinnedKey(t)
+            if pinned == nil, ghostTouch(t) { continue }
             // Un toucher dans la place libre : on attend de voir si c'est un vrai toucher (voir touchesEnded).
             // Près du bord des touches, c'est une touche visée de peu, pas la place libre.
             let nearKeys = blocks.contains { $0.insetBy(dx: -18, dy: 0).contains(p) }
-            if !adjusting, !showEmoji, panelRect.width > 0, panelRect.contains(p), !nearKeys {
+            if pinned == nil, !adjusting, !showEmoji, panelRect.width > 0, panelRect.contains(p), !nearKeys {
                 placeTouches[t] = (p, t.timestamp)
                 continue
             }
-            guard p.y > Self.topBarHeight, let i = cellIndex(at: p) else {
+            guard let i = pinned ?? (p.y > Self.topBarHeight ? cellIndex(at: p) : nil) else {
                 if p.y > Self.topBarHeight { perfMissed += 1 }
                 continue
             }
@@ -6581,6 +6642,31 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let refused = good.filter { !s.suggestable($0) }
         let ok = passed.count * 10 <= bad.count && refused.isEmpty
         print("RESULT suggestions propres : \(bad.count - passed.count)/\(bad.count) refusés, encore proposés \(passed), mots courants refusés \(refused) \(ok ? "yes" : "no")")
+        return ok
+    }
+
+    /// Duo déplié en paysage (rapports de Brett) : un appui collé à x 678 pile, une rangée trop haut, est pour la touche
+    /// juste après le bord, une rangée plus bas (retour au lieu de « m », effacer au lieu de « k »). Un doigt près du bord
+    /// sans y être pile, ou un clavier pas plus large que l'écran extérieur, ne change rien.
+    static func verifyEdgePinned() -> Bool {
+        // Clavier de 801 pt : rangées 70-112, 112-154, 154-196, 196-251 ; « m » 601-675, effacer 708-794, retour 700-794.
+        let frames = [CGRect(x: 601, y: 112, width: 74, height: 42),  // 0 k
+                      CGRect(x: 681, y: 112, width: 74, height: 42),  // 1 l
+                      CGRect(x: 601, y: 154, width: 74, height: 42),  // 2 m
+                      CGRect(x: 708, y: 154, width: 86, height: 42),  // 3 effacer
+                      CGRect(x: 160, y: 196, width: 520, height: 55), // 4 espace
+                      CGRect(x: 700, y: 196, width: 94, height: 55),  // 5 retour
+                      CGRect(x: 721, y: 70, width: 74, height: 42)]   // 6 p
+        let ret = edgeKey(frames: frames, edge: 678, y: 173, rowPitch: 42) == 5
+        let del = edgeKey(frames: frames, edge: 678, y: 118, rowPitch: 42) == 3
+        let bottom = edgeKey(frames: frames, edge: 678, y: 230, rowPitch: 42) == 5
+        let exact = pinnedEdge(x: 678.0, windowWidth: 801, seenX: nil) == 678
+        let near = pinnedEdge(x: 678.33, windowWidth: 801, seenX: nil) == nil
+        let again = pinnedEdge(x: 678.33, windowWidth: 801, seenX: 678.33) == 678
+        let closed = pinnedEdge(x: 678.0, windowWidth: 678, seenX: nil) == nil
+        let portrait = pinnedEdge(x: 466.0, windowWidth: 669, seenX: nil) == 466
+        let ok = ret && del && bottom && exact && near && again && closed && portrait
+        print("RESULT bord_ecran_exterieur \(ok ? "yes" : "no") (retour \(ret) effacer \(del) bas \(bottom) pile \(exact) près \(near) revu \(again) fermé \(closed) debout \(portrait))")
         return ok
     }
 
