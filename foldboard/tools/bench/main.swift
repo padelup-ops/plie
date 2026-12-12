@@ -674,6 +674,42 @@ let properOK = KeyboardCanvas.verifyProperNouns()
 let cleanOK = KeyboardCanvas.verifySuggestable()
 let learnedOK = KeyboardCanvas.verifyLearnedWords()
 let edgeOK = KeyboardCanvas.verifyEdgePinned()
+// La dictée qui repart de zéro après une pause (Brett, 12/12) : ce qui a été dit avant la pause reste.
+let dictMergeOK: Bool = {
+    let t0 = Date(timeIntervalSince1970: 1_000_000)
+    func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
+    var m = KBTranscriptMerger()
+    _ = m.merge("Hey", at: at(0))
+    _ = m.merge("Hey so I noticed", at: at(0.3))
+    _ = m.merge("Hey so I noticed when using dictation", at: at(0.6))
+    // Pause de 3 s, puis une phrase plus longue qui commence autrement : avant, tout le début disparaissait.
+    let longer = m.merge("if I say something and then I pause for a couple seconds", at: at(3.6))
+    let a = longer == "Hey so I noticed when using dictation if I say something and then I pause for a couple seconds"
+    let grown = m.merge("if I say something and then I pause for a couple seconds it deletes everything", at: at(3.9))
+    let b = grown.hasPrefix("Hey so I noticed when using dictation if I say")
+    // Même premier mot après la pause.
+    var n = KBTranscriptMerger()
+    _ = n.merge("I said this first", at: at(0))
+    let same = n.merge("I think something else entirely now", at: at(2.5))
+    let c = same == "I said this first I think something else entirely now"
+    // Sans pause, une correction des derniers mots ne duplique rien.
+    var o = KBTranscriptMerger()
+    _ = o.merge("I want to", at: at(0))
+    let fix = o.merge("I wanted to go", at: at(0.2))
+    let d = fix == "I wanted to go"
+    // Après une pause, le moteur reprend toute la phrase avec un point : pas de doublon.
+    var q = KBTranscriptMerger()
+    _ = q.merge("hello there my friend", at: at(0))
+    let e = q.merge("Hello there, my friend.", at: at(2)) == "Hello there, my friend."
+    // Le moteur rend tout le texte depuis le début après une reprise : il fait foi.
+    var r = KBTranscriptMerger()
+    _ = r.merge("one two three four", at: at(0))
+    _ = r.merge("five six seven", at: at(2))
+    let f = r.merge("One two three four five six seven eight", at: at(2.3)) == "One two three four five six seven eight"
+    let ok = a && b && c && d && e && f
+    print("RESULT dictee_pause \(ok ? "yes" : "no") (plus longue \(a), suite \(b), même mot \(c), correction \(d), reprise \(e), texte entier \(f))")
+    return ok
+}()
 let ctxOK: Bool = {
     let a = KBSettings.contextChecked("closed-landscape", keyboardWidth: 801, screen: CGSize(width: 678, height: 466), closed: nil)
     let b = KBSettings.contextChecked("closed-landscape", keyboardWidth: 678, screen: CGSize(width: 678, height: 466), closed: nil)
@@ -698,7 +734,7 @@ let emojiOK: Bool = {
     return ok
 }()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK || !learnedOK || !edgeOK || !ctxOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK || !learnedOK || !edgeOK || !dictMergeOK || !ctxOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }

@@ -82,20 +82,53 @@ enum KBDictation {
 struct KBTranscriptMerger {
     private var committed = ""
     private var lastPartial = ""
+    private var lastAt: Date?
 
-    mutating func merge(_ raw: String) -> String {
+    /// Les mots, sans majuscules ni ponctuation (le moteur ajoute un point ou une majuscule en reprenant la phrase).
+    static func words(_ s: String) -> [String] {
+        s.lowercased().split(whereSeparator: { $0.isWhitespace })
+            .map { String($0.filter { $0.isLetter || $0.isNumber }) }.filter { !$0.isEmpty }
+    }
+
+    static func commonPrefix(_ a: [String], _ b: [String]) -> Int {
+        var n = 0
+        while n < a.count, n < b.count, a[n] == b[n] { n += 1 }
+        return n
+    }
+
+    /// `now` : l'heure du résultat. Après un silence (plus d'une seconde sans résultat), un texte qui ne reprend pas
+    /// l'essentiel du précédent est une nouvelle phrase : la précédente est gardée. Avant (Brett, 12/12), il fallait
+    /// en plus que le nouveau texte soit nettement plus court et commence par un autre mot : en reprenant après une
+    /// pause par une phrase plus longue, tout ce qui avait été dit avant disparaissait.
+    mutating func merge(_ raw: String, at now: Date = Date()) -> String {
         let t = raw.trimmingCharacters(in: .whitespaces)
-        let head = String(committed.lowercased().prefix(14))
+        let gap = lastAt.map { now.timeIntervalSince($0) } ?? 0
+        lastAt = now
+        let cw = Self.words(committed), tw = Self.words(t)
         // Le moteur a rendu tout le texte depuis le début : il fait foi.
-        if !committed.isEmpty, !t.isEmpty, t.lowercased().hasPrefix(head) { committed = ""; lastPartial = t; return t }
-        let prev = lastPartial.lowercased()
-        let first = t.lowercased().split(separator: " ").first.map(String.init) ?? ""
-        let restarted = !prev.isEmpty && (t.isEmpty || (t.count + 3 < prev.count && !prev.hasPrefix(first)))
+        if !cw.isEmpty, Self.commonPrefix(cw, tw) >= min(3, cw.count) {
+            committed = ""
+            lastPartial = t
+            return t
+        }
+        let pw = Self.words(lastPartial)
+        let common = Self.commonPrefix(pw, tw)
+        let restarted: Bool
+        if pw.isEmpty {
+            restarted = false
+        } else if tw.isEmpty {
+            restarted = true
+        } else if gap >= 1.0 {
+            restarted = common * 2 < pw.count
+        } else {
+            // Sans pause, le moteur corrige les derniers mots : seul un texte bien plus court, sans rien en commun,
+            // est une reprise à zéro.
+            restarted = common == 0 && tw.count + 1 < pw.count
+        }
         if restarted { committed = Self.join(committed, lastPartial) }
         lastPartial = t
         return Self.join(committed, t)
     }
-
     static func join(_ a: String, _ b: String) -> String {
         let a = a.trimmingCharacters(in: .whitespaces), b = b.trimmingCharacters(in: .whitespaces)
         if a.isEmpty { return b }
