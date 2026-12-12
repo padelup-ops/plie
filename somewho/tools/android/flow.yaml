@@ -5,9 +5,12 @@ appId: com.padelup.somewho
     visible:
       id: "welcome-next"
     timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 8000
 - takeScreenshot: 1-welcome
 - tapOn:
     id: "welcome-next"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:
       id: "accept-rules"

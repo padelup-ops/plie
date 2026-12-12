@@ -1,6 +1,9 @@
 # SOMEWHO : compile l'app Android (APK) sur une machine de GitHub, puis l'essaie sur un émulateur :
 # règles, fiche, proposition, discussion avec un figurant. Captures et journaux dans la branche ci-somewho-android.
 # Projet Android généré par `expo prebuild` depuis somewho/app/app.json. Rien n'est envoyé à Google Play ici.
+#
+# Quand les secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD existent (clé d'envoi, alias « upload »),
+# le fichier pour Google Play (AAB) est aussi compilé et signé, et gardé avec le run.
 
 name: Somewho - Android
 
@@ -11,6 +14,11 @@ on:
       - ".github/workflows/somewho-android.yml"
       - "somewho/tools/android/**"
   workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: "Numéro d'un run précédent dont l'APK est repris tel quel (l'essai seul, sans recompiler)"
+        required: false
+        default: ""
 
 concurrency:
   group: somewho-android-${{ github.ref }}
@@ -25,7 +33,9 @@ jobs:
       actions: read
     env:
       # Numéro d'un run précédent dont l'APK est repris tel quel (l'essai seul, sans recompiler) ; vide = compiler.
-      REUSE_RUN: "48911428596"
+      REUSE_RUN: ${{ inputs.reuse_run || '' }}
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      VERSION_CODE: ${{ github.run_number }}
       EXPO_PUBLIC_SERVER_URL: ${{ vars.SOMEWHO_SERVER_URL || 'https://server-production-7c66f09c.up.railway.app' }}
       CI: "1"
 
@@ -59,6 +69,9 @@ jobs:
           set -o pipefail
           cd somewho/app
           npx expo prebuild --platform android --clean 2>&1 | tee ../../prebuild.log
+          # Google Play demande un numéro de version qui augmente à chaque envoi : celui du run.
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
 
       # La vérification « lint » est passée : elle refuse les textes système traduits pour l'iPhone
       # (assets/infoplist), que le projet Android reçoit aussi et n'utilise pas.
@@ -77,6 +90,32 @@ jobs:
           name: somewho-android-apk
           path: somewho/app/android/app/build/outputs/apk/release/*.apk
           retention-days: 14
+
+      - name: Compiler et signer le fichier pour Google Play (AAB)
+        if: env.REUSE_RUN == '' && env.HAS_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/upload.keystore"
+          cd somewho/app/android
+          ./gradlew bundleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease --no-daemon --console=plain \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/keys/upload.keystore" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=upload \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD" 2>&1 | tee ../../../bundle.log | grep -E "^> Task :app|BUILD|FAILED|error:|e: |What went wrong" || true
+          rm -rf "$RUNNER_TEMP/keys"
+          ls -la app/build/outputs/bundle/release/
+
+      - name: Garder le fichier pour Google Play
+        if: env.REUSE_RUN == '' && env.HAS_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: somewho-android-aab
+          path: somewho/app/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
 
       - name: Reprendre l'APK d'un run précédent
         if: env.REUSE_RUN != ''
@@ -118,7 +157,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           cp -r "$GITHUB_WORKSPACE"/try/* . 2>/dev/null || true
-          for f in prebuild.log gradle.log; do
+          for f in prebuild.log gradle.log bundle.log; do
             if [ -f "$GITHUB_WORKSPACE/$f" ]; then
               grep -n -B2 -A8 -E "error:|e: |FAILED|What went wrong" "$GITHUB_WORKSPACE/$f" | head -800 > "erreurs-${f%.log}.txt" || true
               tail -n 120 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt"

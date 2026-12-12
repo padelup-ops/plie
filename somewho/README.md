@@ -80,6 +80,10 @@ Si `node:sqlite` n'est pas disponible, le serveur démarre sans les lettres (`/v
 
 L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par langue, tous sur le modèle de `fr.ts`) et retombe sur l'anglais. Les noms de pays viennent de `scripts/gen-countries.mjs`. Les notifications sont écrites dans la langue de la personne (`server/src/push.js`). En arabe le texte s'écrit de droite à gauche mais la disposition des écrans n'est pas inversée.
 
+## Android
+
+`.github/workflows/somewho-android.yml` compile l'APK depuis le projet Expo, l'installe sur un émulateur et parcourt l'app avec Maestro (`tools/android/flow.yaml`) pendant qu'un figurant (`tools/android/stranger.mjs`) attend sur le serveur : règles, fiche, proposition, discussion, écran de signalement. Captures et journaux sont publiés dans la branche `ci-somewho-android`. Sur Android comme sur le web, il n'y a pour l'instant ni notifications ni Somewho Plus (`notifications.ts`, `plus/purchases.ts`). Avec les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, le fichier signé pour Google Play (AAB) est aussi produit.
+
 ## Configuration du serveur
 
 | Variable | Rôle | Défaut |
