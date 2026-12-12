@@ -93,6 +93,7 @@ export const ko: Strings = {
   sysReported: '신고가 접수됐어요. 다시 연결되지 않아요.',
   sysLost: '연결이 끊겼어요.',
   sysExpired: '자리를 비운 사이 대화가 종료됐어요.',
+  sysSafety: '알림: 방금 만난 사람에게 Snapchat, Instagram이나 전화번호를 알려 주기 전에 다시 한번 생각해 보세요. Somewho 밖에서는 더 이상 보호해 드릴 수 없어요.',
   reconnecting: '다시 연결하는 중…',
   awayMember: (name) => `${name} 님이 앱을 나갔어요`,
   awayMany: (n) => `${n}명이 앱을 나갔어요`,
@@ -102,6 +103,9 @@ export const ko: Strings = {
   offline: '서버에 연결할 수 없어요.',
   full: '지금은 서버가 가득 찼어요.',
   banned: (when) => `신고로 인해 ${when}까지 이용이 정지됐어요.`,
+  bannedAge: 'Somewho는 만 18세 이상만 이용할 수 있어요. 이용이 종료됐어요.',
+  bannedReview: (when) => `신고를 검토하는 동안 이용이 정지됐어요. 늦어도 ${when}까지예요.`,
+  bannedForGood: '신고 검토 결과 이용이 영구적으로 종료됐어요.',
   retry: '다시 시도',
   home: '홈',
 

@@ -614,6 +614,108 @@ test('an app that opens during a proposal is shown it again', async () => {
 
 // ---------------------------------------------------------------- reports (the ban that ends this part also covers the test machine's address)
 
+test('someone who writes they are under 18 is taken out at once and kept out', async () => {
+  const [kid, adult] = await matchedPair('device-kid-age-1', 'device-adult-age-1');
+  adult.send({ t: 'msg', m: 'how old are you?' });
+  await kid.next('msg');
+  kid.send({ t: 'msg', m: '15' });
+  const banned = await kid.next('banned');
+  assert.equal(banned.why, 'age');
+  assert.ok(banned.until > Date.now() + 300 * 24 * 3600_000);
+  await kid.closed;
+  // The message is not passed on; the chat ends for the other person.
+  assert.equal((await adult.next('left')).from, kid.me);
+  await adult.none('msg', 200);
+
+  // The device is refused when it comes back, and told why.
+  const again = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
+  const first = await new Promise((resolve) => {
+    again.on('open', () => again.send(JSON.stringify({ t: 'hello', device: 'device-kid-age-1', v: 4 })));
+    again.on('message', (d) => resolve(JSON.parse(String(d))));
+  });
+  assert.equal(first.t, 'banned');
+  assert.equal(first.why, 'age');
+
+  // The moderator sees the one message that says so, nothing else from the chat.
+  const log = fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(log.at(-1).reason, 'age');
+  assert.deepEqual(log.at(-1).transcript, [{ from: 'reported', m: '15' }]);
+  adult.close();
+});
+
+test('an adult saying their age, or a number that is not an age, changes nothing', async () => {
+  const [a, b] = await matchedPair('device-adult-age-2', 'device-adult-age-3');
+  a.send({ t: 'msg', m: "I'm 25, and I'm 15 minutes late" });
+  assert.equal((await b.next('msg')).m, "I'm 25, and I'm 15 minutes late");
+  b.send({ t: 'msg', m: '15' });
+  assert.equal((await a.next('msg')).m, '15');
+  a.close();
+  b.close();
+});
+
+test('when someone names another app or gives a number, the others get a safety reminder once per chat', async () => {
+  const [a, b] = await matchedPair('device-elsewhere-1', 'device-elsewhere-2');
+  a.send({ t: 'msg', m: 'hello' });
+  await b.next('msg');
+  await b.none('notice', 150);
+  a.send({ t: 'msg', m: "t'as snap ?" });
+  // The message goes through, then the reminder.
+  assert.equal((await b.next('msg')).m, "t'as snap ?");
+  assert.equal((await b.next('notice')).code, 'safety');
+  await a.none('notice', 150);
+  a.send({ t: 'msg', m: 'ou ton numéro, 06 12 34 56 78' });
+  await b.next('msg');
+  await b.none('notice', 200);
+  // The other way round, the first person is reminded too.
+  b.send({ t: 'msg', m: 'my insta is b.b' });
+  await a.next('msg');
+  assert.equal((await a.next('notice')).code, 'safety');
+  a.close();
+  b.close();
+});
+
+test('one report about a minor suspends the person at once; the moderator then bans or lifts', async () => {
+  const [reporter, suspect] = await matchedPair('device-minor-rep-1', 'device-minor-sus-1');
+  suspect.send({ t: 'msg', m: 'tu es en quelle classe' });
+  await reporter.next('msg');
+  reporter.send({ t: 'report', reason: 'minor' });
+  await reporter.next('reported');
+  const banned = await suspect.next('banned');
+  assert.equal(banned.why, 'review');
+  assert.ok(banned.until > Date.now() + 71 * 3600_000 && banned.until <= Date.now() + 72 * 3600_000);
+  await suspect.closed;
+
+  const page = async () => (await fetch(`http://127.0.0.1:${PORT}/moderation?key=test-moderation-key`)).text();
+  const html = await page();
+  assert.match(html, /class="urgent"/);
+  assert.match(html, /suspendue en attendant ta décision/);
+  const id = /<article id="r([0-9a-f]{16})" class="urgent">\s*<header><b>Mineur ou mise en danger/.exec(html)[1];
+  const decide = (action, key = 'test-moderation-key') =>
+    fetch(`http://127.0.0.1:${PORT}/moderation/decide?key=${key}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ id, action }),
+      redirect: 'manual',
+    });
+  // Without the key there is no such page, and nothing changes.
+  assert.equal((await decide('lift', 'wrong')).status, 404);
+  assert.match(await page(), /suspendue en attendant ta décision/);
+
+  // Lifted: the person is let back in.
+  assert.equal((await decide('lift')).status, 303);
+  assert.match(await page(), /classé sans suite, suspension levée/);
+  const back = await connect('device-minor-sus-1');
+  assert.equal(back.ready.t, 'ready');
+
+  // Banned while in the app: taken out right away, for good.
+  assert.equal((await decide('ban')).status, 303);
+  const out = await back.next('banned');
+  assert.equal(out.why, 'mod');
+  assert.ok(out.until > Date.now() + 50 * 365 * 24 * 3600_000);
+  assert.match(await page(), /bannie définitivement par toi/);
+  reporter.close();
+});
+
 test('a report ends the chat, is logged with the transcript, and repeated reports ban', async () => {
   const [a, bad] = await matchedPair('device-alpha-5', 'device-bad-5');
   bad.send({ t: 'msg', m: 'message deplace' });
@@ -697,8 +799,19 @@ test('the moderation page needs its key and shows the reports on file', async ()
   const html = await res.text();
   // Earlier tests filed reports: they are listed with the messages that came with them.
   assert.match(html, /signalement\(s\) en mémoire/);
-  assert.match(html, /<article>/);
+  assert.match(html, /<article id="r[0-9a-f]{16}"/);
   assert.match(html, /Personne signalée/);
+});
+
+test('the child safety standards are published, with the contact', async () => {
+  const get = async (path) => (await fetch(`http://127.0.0.1:${PORT}${path}`)).text();
+  const en = await get('/safety?lang=en');
+  assert.match(en, /Child safety standards/);
+  assert.match(en, /com\.padelup\.somewho/);
+  assert.match(en, /72 hours at most/);
+  assert.match(await get('/safety?lang=fr'), /Normes de sécurité des enfants/);
+  // A language without its own text gets the English one.
+  assert.match(await get('/safety?lang=ja'), /Child safety standards/);
 });
 
 test('health endpoint reports the online count', async () => {

@@ -95,6 +95,7 @@ export const id: Strings = {
   sysReported: 'Laporan terkirim. Kalian tidak akan dipertemukan lagi.',
   sysLost: 'Koneksi terputus.',
   sysExpired: 'Obrolan berakhir saat kamu pergi.',
+  sysSafety: 'Pengingat: pikirkan baik-baik sebelum memberikan Snapchat, Instagram, atau nomormu kepada orang yang baru kamu kenal. Di luar Somewho, kami tidak bisa lagi melindungimu.',
   reconnecting: 'Menghubungkan ulang…',
   awayMember: (name) => `${name} keluar dari aplikasi`,
   awayMany: (n) => `${n} orang keluar dari aplikasi`,
@@ -105,6 +106,9 @@ export const id: Strings = {
   offline: 'Tidak dapat terhubung ke server.',
   full: 'Server sedang penuh.',
   banned: (when) => `Aksesmu ditangguhkan sampai ${when} karena laporan.`,
+  bannedAge: 'Somewho hanya untuk usia 18 tahun ke atas. Aksesmu ditutup.',
+  bannedReview: (when) => `Aksesmu ditangguhkan selama sebuah laporan diperiksa, paling lambat sampai ${when}.`,
+  bannedForGood: 'Aksesmu ditutup secara permanen setelah laporan diperiksa.',
   retry: 'Coba lagi',
   home: 'Beranda',
 

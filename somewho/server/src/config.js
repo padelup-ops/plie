@@ -24,6 +24,14 @@ export const config = {
   reportBanThreshold: num('REPORT_BAN_THRESHOLD', 3),
   reportWindowMs: num('REPORT_WINDOW_HOURS', 24) * 3600_000,
   banMs: num('BAN_HOURS', 24) * 3600_000,
+  /**
+   * Child safety (see safety.js and moderation.js). One report "minor or danger to a minor" takes the
+   * reported person out until the moderator decides, this long at most; each reporter can do so a few
+   * times a day. Someone who writes that they are under 18 is kept out for `minorBanMs`.
+   */
+  minorHoldMs: num('MINOR_HOLD_HOURS', 72) * 3600_000,
+  minorHoldsPerReporter: num('MINOR_HOLDS_PER_REPORTER', 2),
+  minorBanMs: num('MINOR_BAN_DAYS', 365) * 24 * 3600_000,
   /** A reporter and the person they reported are kept apart for this long (a year by default). */
   blockMs: num('BLOCK_HOURS', 8760) * 3600_000,
   /** Don't hand someone straight back to the person they just left. */

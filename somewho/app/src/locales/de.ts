@@ -94,6 +94,7 @@ export const de: Strings = {
   sysReported: 'Meldung gesendet. Ihr werdet nicht mehr verbunden.',
   sysLost: 'Verbindung verloren.',
   sysExpired: 'Der Chat wurde beendet, während du weg warst.',
+  sysSafety: 'Zur Erinnerung: Überleg es dir gut, bevor du jemandem, den du gerade erst kennengelernt hast, dein Snapchat, dein Instagram oder deine Nummer gibst. Außerhalb von Somewho können wir dich nicht mehr schützen.',
   reconnecting: 'Verbindung wird wiederhergestellt…',
   awayMember: (name) => `${name} hat die App verlassen`,
   awayMany: (n) => `${n} Personen haben die App verlassen`,
@@ -104,6 +105,9 @@ export const de: Strings = {
   offline: 'Der Server ist nicht erreichbar.',
   full: 'Der Server ist gerade voll.',
   banned: (when) => `Dein Zugang ist nach Meldungen bis ${when} gesperrt.`,
+  bannedAge: 'Somewho ist nur für Personen ab 18 Jahren. Dein Zugang ist geschlossen.',
+  bannedReview: (when) => `Dein Zugang ist gesperrt, während eine Meldung geprüft wird, längstens bis ${when}.`,
+  bannedForGood: 'Dein Zugang wurde nach Prüfung der Meldungen dauerhaft geschlossen.',
   retry: 'Erneut versuchen',
   home: 'Start',
 

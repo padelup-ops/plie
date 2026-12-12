@@ -93,6 +93,7 @@ export const en: Strings = {
   sysReported: 'Report sent. You will not be matched again.',
   sysLost: 'Connection lost.',
   sysExpired: 'The chat ended while you were away.',
+  sysSafety: 'Reminder: think twice before giving your Snapchat, Instagram or number to someone you just met. Outside Somewho, we can no longer protect you.',
   reconnecting: 'Reconnecting…',
   awayMember: (name) => `${name} left the app`,
   awayMany: (n) => `${n} people left the app`,
@@ -103,6 +104,9 @@ export const en: Strings = {
   offline: 'Could not reach the server.',
   full: 'The server is full right now.',
   banned: (when) => `Your access is suspended until ${when} following reports.`,
+  bannedAge: 'Somewho is for people aged 18 and over. Your access is closed.',
+  bannedReview: (when) => `Your access is suspended while a report is reviewed, until ${when} at the latest.`,
+  bannedForGood: 'Your access is closed for good after a review of reports.',
   retry: 'Try again',
   home: 'Home',
 

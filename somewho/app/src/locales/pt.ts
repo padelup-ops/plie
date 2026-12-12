@@ -95,6 +95,7 @@ export const pt: Strings = {
   sysReported: 'Denúncia enviada. Vocês não serão mais conectados.',
   sysLost: 'Conexão perdida.',
   sysExpired: 'A conversa terminou enquanto você estava fora.',
+  sysSafety: 'Lembrete: pense bem antes de passar seu Snapchat, seu Instagram ou seu número para alguém que você acabou de conhecer. Fora do Somewho, não podemos mais proteger você.',
   reconnecting: 'Reconectando…',
   awayMember: (name) => `${name} saiu do app`,
   awayMany: (n) => `${n} pessoas saíram do app`,
@@ -105,6 +106,9 @@ export const pt: Strings = {
   offline: 'Não foi possível conectar ao servidor.',
   full: 'O servidor está cheio no momento.',
   banned: (when) => `Seu acesso está suspenso até ${when} por causa de denúncias.`,
+  bannedAge: 'O Somewho é só para maiores de 18 anos. Seu acesso está fechado.',
+  bannedReview: (when) => `Seu acesso está suspenso enquanto uma denúncia é analisada, até ${when} no máximo.`,
+  bannedForGood: 'Seu acesso foi fechado definitivamente após a análise das denúncias.',
   retry: 'Tentar de novo',
   home: 'Início',
 

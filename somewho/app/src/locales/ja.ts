@@ -93,6 +93,7 @@ export const ja: Strings = {
   sysReported: '通報を送信しました。今後この相手とはマッチしません。',
   sysLost: '接続が切れました。',
   sysExpired: '不在の間にチャットが終了しました。',
+  sysSafety: 'ご注意：知り合ったばかりの相手にSnapchatやInstagram、電話番号を教える前に、よく考えてください。Somewhoの外では、あなたを守ることができません。',
   reconnecting: '再接続中…',
   awayMember: (name) => `${name}はアプリを離れています`,
   awayMany: (n) => `${n}人がアプリを離れています`,
@@ -102,6 +103,9 @@ export const ja: Strings = {
   offline: 'サーバーに接続できませんでした。',
   full: '現在サーバーが満員です。',
   banned: (when) => `通報により、${when}までご利用を停止しています。`,
+  bannedAge: 'Somewhoは18歳以上の方専用です。ご利用を終了しました。',
+  bannedReview: (when) => `通報の確認中のため、最長で${when}までご利用を停止しています。`,
+  bannedForGood: '通報を確認した結果、ご利用を永久に停止しました。',
   retry: '再試行',
   home: 'ホーム',
 

@@ -71,6 +71,7 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
     else if (message.code === 'blocked') text = t.sysBlocked;
     else if (message.code === 'blockedMember') text = t.sysMemberBlocked(nameOf(members, message.from ?? 0));
     else if (message.code === 'expired') text = t.sysExpired;
+    else if (message.code === 'safety') text = t.sysSafety;
     else text = t.sysLost;
     return <Txt style={styles.system}>{text}</Txt>;
   }
@@ -209,8 +210,16 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
     else if (phase === 'offline') hint = { text: t.offline, button: { label: t.retry, onPress: () => client.next() } };
     else if (phase === 'full') hint = { text: t.full, button: { label: t.retry, onPress: () => client.start() } };
     else if (phase === 'banned') {
+      const when = state.bannedUntil ? formatDateTime(state.bannedUntil) : '—';
       hint = {
-        text: t.banned(state.bannedUntil ? formatDateTime(state.bannedUntil) : '—'),
+        text:
+          state.bannedWhy === 'age'
+            ? t.bannedAge
+            : state.bannedWhy === 'mod'
+              ? t.bannedForGood
+              : state.bannedWhy === 'review'
+                ? t.bannedReview(when)
+                : t.banned(when),
         button: { label: t.home, onPress: onHome },
       };
     }

@@ -97,6 +97,7 @@ export const fr = {
   sysReported: 'Signalement envoyé. Vous ne serez plus mis en relation.',
   sysLost: 'Connexion perdue.',
   sysExpired: 'La discussion s’est terminée pendant ton absence.',
+  sysSafety: 'Rappel : réfléchis avant de donner ton Snapchat, ton Instagram ou ton numéro à quelqu’un que tu viens de rencontrer. Hors de Somewho, on ne peut plus te protéger.',
   reconnecting: 'Reconnexion…',
   awayMember: (name: string) => `${name} est sorti de l’app`,
   awayMany: (n: number) => `${n} personnes sont sorties de l’app`,
@@ -107,6 +108,9 @@ export const fr = {
   offline: 'Connexion au serveur impossible.',
   full: 'Le serveur est complet pour le moment.',
   banned: (when: string) => `Ton accès est suspendu jusqu’au ${when} à la suite de signalements.`,
+  bannedAge: 'Somewho est réservé aux 18 ans et plus. Ton accès est fermé.',
+  bannedReview: (when: string) => `Ton accès est suspendu le temps d’examiner un signalement, jusqu’au ${when} au plus tard.`,
+  bannedForGood: 'Ton accès est fermé définitivement après examen des signalements.',
   retry: 'Réessayer',
   home: 'Accueil',
 

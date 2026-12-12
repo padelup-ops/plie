@@ -93,6 +93,7 @@ export const tr: Strings = {
   sysReported: 'Şikâyet gönderildi. Bir daha eşleştirilmeyeceksiniz.',
   sysLost: 'Bağlantı koptu.',
   sysExpired: 'Sen yokken sohbet sona erdi.',
+  sysSafety: 'Hatırlatma: Yeni tanıştığın birine Snapchat’ini, Instagram’ını veya numaranı vermeden önce iyi düşün. Somewho dışında seni artık koruyamayız.',
   reconnecting: 'Yeniden bağlanıyor…',
   awayMember: (name) => `${name} uygulamadan çıktı`,
   awayMany: (n) => `${n} kişi uygulamadan çıktı`,
@@ -103,6 +104,9 @@ export const tr: Strings = {
   offline: 'Sunucuya bağlanılamadı.',
   full: 'Sunucu şu anda dolu.',
   banned: (when) => `Şikâyetler nedeniyle erişimin ${when} tarihine kadar askıya alındı.`,
+  bannedAge: 'Somewho yalnızca 18 yaş ve üzeri içindir. Erişimin kapatıldı.',
+  bannedReview: (when) => `Bir şikâyet incelenirken erişimin askıya alındı, en geç ${when} tarihine kadar.`,
+  bannedForGood: 'Şikâyetler incelendikten sonra erişimin kalıcı olarak kapatıldı.',
   retry: 'Tekrar dene',
   home: 'Ana sayfa',
 

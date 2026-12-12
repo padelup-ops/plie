@@ -62,3 +62,15 @@ L'app est écrite en 14 langues (`app/src/locales`) : français, anglais, espagn
 ## Google Play
 
 `tools/play.py`, lancé par le workflow « Somewho - Android » (entrée `play` : `check`, `listing` ou `upload`), utilise le compte de service du secret `PLAY_SERVICE_ACCOUNT_JSON`. Il reprend les textes de la fiche App Store sans ce qui n'existe pas sur Android (notifications, Somewho Plus, conditions d'Apple). Google n'ouvre l'API qu'après la création de l'app dans la console et le dépôt à la main d'un premier fichier AAB ; les déclarations (classification du contenu, public visé, sécurité des données, sécurité des enfants) se remplissent dans la console.
+
+### Normes de sécurité des enfants (console Play)
+
+Google demande cette déclaration aux apps de réseau social. Réponses, appuyées sur ce que fait le serveur :
+
+| Question | Réponse |
+|---|---|
+| Normes publiées (URL) | `https://<serveur>/safety?lang=en` |
+| Moyen de signaler dans l'app | Oui : bouton « Signaler » de chaque discussion et de chaque carte, motif « Mineur ou mise en danger » |
+| Traitement des contenus pédocriminels | Oui : texte seul (ni image ni lien), bannissement définitif, signalement aux autorités |
+| Respect des lois sur la sécurité des enfants | Oui : à confirmer par l'éditeur, c'est lui qui signale aux autorités (PHAROS en France, NCMEC) |
+| Contact sécurité des enfants | L'adresse `CONTACT_EMAIL`, celle affichée sur la page |

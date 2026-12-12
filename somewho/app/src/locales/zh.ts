@@ -93,6 +93,7 @@ export const zh: Strings = {
   sysReported: '举报已提交。你们不会再被匹配。',
   sysLost: '连接已断开。',
   sysExpired: '你离开期间，聊天已结束。',
+  sysSafety: '提醒：把你的 Snapchat、Instagram 或电话号码告诉刚认识的人之前，请三思。离开 Somewho 后，我们就无法再保护你。',
   reconnecting: '正在重新连接…',
   awayMember: (name) => `${name} 已离开应用`,
   awayMany: (n) => `${n} 人已离开应用`,
@@ -102,6 +103,9 @@ export const zh: Strings = {
   offline: '无法连接到服务器。',
   full: '服务器目前已满。',
   banned: (when) => `由于被举报，你的访问已暂停至 ${when}。`,
+  bannedAge: 'Somewho 仅面向 18 岁及以上的用户。你的访问已关闭。',
+  bannedReview: (when) => `在审核举报期间，你的访问已暂停，最迟至 ${when}。`,
+  bannedForGood: '经审核举报，你的访问已被永久关闭。',
   retry: '重试',
   home: '首页',
 

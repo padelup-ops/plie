@@ -16,7 +16,9 @@ export type NoticeCode = 'rate' | 'link' | 'filtered' | 'plus';
  * and wait for the other, 'invited' the other asked and waits for us, 'gone' the other is no longer there.
  */
 export type Again = 'offer' | 'asked' | 'invited' | 'gone';
-export type SystemCode = 'left' | 'alone' | 'reported' | 'blocked' | 'blockedMember' | 'lost' | 'expired';
+export type SystemCode = 'left' | 'alone' | 'reported' | 'blocked' | 'blockedMember' | 'lost' | 'expired' | 'safety';
+/** Why the server keeps this device out: reports, a report being reviewed, an age under 18, or the moderator. */
+export type BanReason = 'reports' | 'review' | 'age' | 'mod';
 export type GroupSize = 2 | 3 | 4;
 
 /** Someone else in the room. `i` is their number in the room, stable for the whole chat. */
@@ -63,6 +65,7 @@ export type ChatState = {
   /** True while there is a current or just-ended conversation that can still be reported. */
   canReport: boolean;
   bannedUntil: number | null;
+  bannedWhy: BanReason;
   /** The link to the server dropped and is being restored; the chat is kept meanwhile. */
   reconnecting: boolean;
   /** True when leaving the app is safe: the place is kept and each message comes as a notification. */
@@ -95,6 +98,7 @@ const initial: ChatState = {
   notice: null,
   canReport: false,
   bannedUntil: null,
+  bannedWhy: 'reports',
   reconnecting: false,
   canNotify: false,
   keepMinutes: 10,
@@ -521,6 +525,8 @@ export class ChatClient {
         }
         break;
       case 'notice':
+        // Someone named another app or gave a number: a reminder in the thread, once per chat.
+        if (msg.code === 'safety') this.push({ kind: 'system', code: 'safety' });
         if (msg.code === 'rate' || msg.code === 'link' || msg.code === 'filtered' || msg.code === 'plus') {
           const patch: Partial<ChatState> = { notice: { code: msg.code, n: ++this.noticeCount } };
           if (typeof msg.id === 'number') {
@@ -541,6 +547,7 @@ export class ChatClient {
           canReport: false,
           reconnecting: false,
           bannedUntil: typeof msg.until === 'number' ? msg.until : null,
+          bannedWhy: msg.why === 'review' || msg.why === 'age' || msg.why === 'mod' ? msg.why : 'reports',
         });
         break;
     }
