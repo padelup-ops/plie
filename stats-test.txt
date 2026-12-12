@@ -1,0 +1,16 @@
+ok     nuit normale : jour 1 60 min, jour 2 60 min (attendu 60 et 60)
+ok     repos resté allumé, l'après-midi : jour 2 60 min (attendu 60), repos fini : true
+ok     repos resté allumé, matin puis après-midi : matin 0 min compté, 60 min au repos, journée 60 min (attendu 0, 60, 60)
+ok     repos d'une ancienne version : journée 60 min (attendu 60), début retrouvé : true
+ok     en direct, repos de la veille : 30 min (attendu 30)
+ok     pendant le repos : 0 min compté, 120 min au repos depuis minuit (attendu 0 et 120), repos annoncé : true
+ok     nouveau repos le lendemain soir : début le lendemain 23 h, fini 12 h après : true
+ok     enregistrement : début du repos relu : true
+ok     charnière à moitié ouverte : 2 plis, 2 ouvertures (attendu 2 et 2)
+ok     bilan de la charnière : référence true, pareil true, usé true, peu de lectures acceptées true, mesure true, historique true, rappel true
+ok     automatisation : suivi : jamais installée true, répond true, 2 ratés true, 3 ratés true, masquée true, revenue true, ratés isolés true, ouvert facultatif true, ouvert perdu true, départ true, sauvegarde true
+ok     automatisation : test en direct : attente true, fermé true, vérification true, aucune true, fermé seul true, les deux true, ouvert seul true, sans geste true, vu par l'automatisation true
+ok     automatisation : fermé et ouvert ensemble : test true, vrai geste rapide true, pas encore true, repéré true, bien réglé true, sauvegarde true
+ok     certificat de pliage : tout true (900, 10 j), ce Duo true (300, 5 j, Optional(main.HingeCheckup.Level.changed)), premier bilan true, sauvegarde true, fusion true
+ok     alerte automatisation muette : journée true, soir true, nuit true
+RESULT stats yes (0 raté)
