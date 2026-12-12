@@ -14,6 +14,7 @@ on:
       - ".github/workflows/somewho-android.yml"
       - "somewho/tools/android/**"
       - "somewho/tools/play.py"
+      - "somewho/store/play/**"
   workflow_dispatch:
     inputs:
       reuse_run:
@@ -21,7 +22,7 @@ on:
         required: false
         default: ""
       play:
-        description: "Google Play : check = vérifier l'accès sans rien changer, upload = envoyer le fichier signé et remplir la fiche"
+        description: "Google Play : check = vérifier l'accès sans rien changer, listing = remplir la fiche, upload = remplir la fiche et envoyer le fichier signé"
         required: false
         default: "check"
       track:
@@ -141,8 +142,10 @@ jobs:
           path: somewho/app/android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
 
+      # Une simple vérification qui échoue (app pas encore créée dans la console) n'empêche pas l'essai sur émulateur.
       - name: Google Play (accès, puis envoi si demandé)
         if: env.HAS_PLAY == 'true'
+        continue-on-error: ${{ env.PLAY_MODE == 'check' }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |

@@ -1,7 +1,12 @@
 """SOMEWHO : fiche et envoi sur Google Play, avec le compte de service du secret PLAY_SERVICE_ACCOUNT_JSON.
 
   MODE   check (par défaut : vérifie l'accès et lit l'état, ne change rien)
-         upload (envoie le fichier AAB sur la piste TRACK et remplit la fiche dans toutes les langues)
+         listing (remplit la fiche dans toutes les langues : textes, captures, icône, bannière)
+         upload (remplit la fiche, puis envoie le fichier AAB sur la piste TRACK)
+
+Les textes viennent de la fiche App Store (store/listing.json), sans ce qui n'existe pas sur Android
+(notifications, Somewho Plus, conditions d'Apple) ; le titre et la description courte de store/play/listing.json ;
+les captures de store/shots/android-<langue>-<1..6>.jpg ; l'icône et la bannière de store/play.
   TRACK  internal (test interne, par défaut) ou production
   AAB    chemin du fichier à envoyer (mode upload)
 
@@ -101,7 +106,7 @@ if not tracks:
 listings = call("GET", f"{API}/edits/{eid}/listings").get("listings", [])
 print("FICHE  ", len(listings), "langue(s) :", ", ".join(sorted(x.get("language", "") for x in listings)) or "-")
 
-if MODE != "upload":
+if MODE not in ("upload", "listing"):
     call("DELETE", f"{API}/edits/{eid}")
     print("\nBILAN   accès vérifié, rien n'est changé")
     sys.exit(0)
@@ -109,22 +114,61 @@ if MODE != "upload":
 # ---------------------------------------------------------------- fiche
 problems = []
 listing = json.load(open(os.path.join(STORE, "listing.json"), encoding="utf-8"))
+play = json.load(open(os.path.join(STORE, "play", "listing.json"), encoding="utf-8"))
+# Langue de l'app (nom des captures) pour chaque langue de la fiche.
+SHOT_LANG = {"es-419": "es", "zh-CN": "zh"}
+
+
+def description(text):
+    """La description de l'App Store, sans le paragraphe des notifications (5e), sans celui de Somewho Plus
+    (avant-dernier) et sans le lien vers les conditions d'Apple : rien de cela n'existe sur Android."""
+    blocks = text.split("\n\n")
+    if len(blocks) != 11:
+        raise SystemExit("description inattendue : %d paragraphes au lieu de 11" % len(blocks))
+    last = "\n".join(line for line in blocks[-1].split("\n") if "apple.com" not in line)
+    return "\n\n".join(blocks[:4] + blocks[5:-2] + [last])[:4000]
+
+
+def images(lang, kind, files):
+    """Remplace les images d'un type par celles données."""
+    call("DELETE", f"{API}/edits/{eid}/listings/{lang}/{kind}")
+    for f in files:
+        mime = "image/png" if f.endswith(".png") else "image/jpeg"
+        r = call("POST", f"{UPLOAD}/edits/{eid}/listings/{lang}/{kind}?uploadType=media", raw=open(f, "rb").read(), content_type=mime)
+        if "error" in r:
+            problems.append(f"{kind} {lang}")
+            print("ÉCHEC  ", kind, lang, os.path.basename(f), "->", r["error"], r["detail"])
+            return
+    print("ok     ", len(files), kind, lang)
+
+
+call("PATCH", f"{API}/edits/{eid}/details", {"defaultLanguage": play["defaultLanguage"]})
 for locale, texts in listing["locales"].items():
     lang = LOCALES.get(locale)
     if not lang:
         continue
     # Titre : 30 caractères au plus ; description courte : 80 ; description : 4000.
-    title = (texts.get("name") or listing.get("name") or "Somewho")[:30]
-    short = (texts.get("playShort") or texts.get("subtitle") or "")[:80]
-    r = call("PUT", f"{API}/edits/{eid}/listings/{lang}", {"language": lang, "title": title, "shortDescription": short, "fullDescription": texts["description"][:4000]})
+    r = call("PUT", f"{API}/edits/{eid}/listings/{lang}", {
+        "language": lang, "title": play["title"][:30], "shortDescription": play["shortDescription"][lang][:80], "fullDescription": description(texts["description"])})
     if "error" in r:
         problems.append(f"fiche {lang}")
         print("ÉCHEC   fiche", lang, "->", r["error"], r["detail"])
+        continue
+    print("ok      fiche", lang)
+    code = SHOT_LANG.get(lang, lang.split("-")[0])
+    shots = [os.path.join(STORE, "shots", f"android-{code}-{i}.jpg") for i in range(1, 7)]
+    if all(os.path.exists(f) for f in shots):
+        images(lang, "phoneScreenshots", shots)
     else:
-        print("ok      fiche", lang)
+        problems.append(f"captures {lang}")
+        print("ÉCHEC   captures manquantes pour", lang)
+    images(lang, "icon", [os.path.join(STORE, "play", "icon.png")])
+    images(lang, "featureGraphic", [os.path.join(STORE, "play", "feature.png")])
 
 # ---------------------------------------------------------------- fichier de l'app
-if not AAB or not os.path.exists(AAB):
+if MODE == "listing":
+    pass
+elif not AAB or not os.path.exists(AAB):
     print("ÉCHEC   fichier AAB introuvable :", AAB or "(AAB non donné)")
     problems.append("fichier AAB")
 else:
@@ -153,4 +197,4 @@ if "error" in r:
     print("ÉCHEC   enregistrement refusé par Google ->", r["error"], r["detail"])
     print("\nBILAN   à revoir : enregistrement")
     sys.exit(1)
-print("\nBILAN   enregistré sur Google Play (piste", TRACK + ")")
+print("\nBILAN   enregistré sur Google Play", "(fiche)" if MODE == "listing" else "(fiche et piste " + TRACK + ")")

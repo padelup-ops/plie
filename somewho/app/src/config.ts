@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 /**
  * Address of the matchmaking server. Set EXPO_PUBLIC_SERVER_URL at build time
  * (see .env.example); the default targets a server running on this machine.
@@ -11,8 +13,11 @@ export const legalUrl = (lang: string) => `${HTTP_URL}/legal?lang=${lang}`;
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
-/** Apple's standard licence agreement, which covers the purchases made in the app. */
-export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+/**
+ * Terms of use. On the iPhone, Apple's standard licence agreement, which covers the purchases made in the app;
+ * on Android, where it does not apply, the rules and privacy page of the server.
+ */
+export const TERMS_URL = Platform.OS === 'android' ? `${HTTP_URL}/legal` : 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 /** Help page, written by the server in the languages of the app. */
 export const supportUrl = (lang: string) => `${HTTP_URL}/support?lang=${lang}`;
@@ -21,4 +26,4 @@ export const HELPLINES_URL = 'https://findahelpline.com';
 /** How often the mailbox is checked while the app is on screen. */
 export const REFRESH_MS = 20_000;
 /** Where a shared letter sends the people who see it. */
-export const SHARE_URL = 'https://apps.apple.com/app/id6845779365';
+export const SHARE_URL = Platform.OS === 'android' ? 'https://play.google.com/store/apps/details?id=com.padelup.somewho' : 'https://apps.apple.com/app/id6845779365';
