@@ -11,7 +11,7 @@
 import * as THREE from './three.module.js';
 import { createDemo } from './demo.js';
 
-const MODELS = {
+export const MODELS = {
   // w, h, d : le boîtier ; r : son coin ; sx, sy : les bords autour de l'écran ; sr : le coin de l'écran ;
   // pt : l'écran en points ; bar : la barre d'état ; half : la taille de chaque moitié dessinée par la démonstration.
   phone: { w: 0.0716, h: 0.1476, d: 0.0078, r: 0.0118, sx: 0.0035, sy: 0.0039, sr: 0.0088, pt: [390, 844], bar: 47, half: [390, 398], home: 134, metal: 0xbdbab2, rough: 0.3 },
@@ -74,7 +74,7 @@ function statusBar(kind, m) {
 }
 
 // ------------------------------------------------------------------ un appareil
-function buildDevice(kind, demo, env) {
+export function buildDevice(kind, demo, env) {
   const m = MODELS[kind], device = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({ color: m.metal, metalness: 0.9, roughness: m.rough, envMapIntensity: 1.4 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x050608, metalness: 0.35, roughness: 0.14, envMapIntensity: 1.1 });

@@ -1,0 +1,351 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Foldpad : la scène de la vidéo des réseaux (promo.cjs).
+     Trois appareils sur un sol noir qui les reflète un peu : le vrai modèle 3D de l'iPhone Duo (duo.glb, acheté : il
+     n'est ni dans ce dépôt ni sur le site), et l'iPhone et l'iPad du site (site/public/assets/devices.js), dessinés
+     par le code. Chacun porte sa propre démonstration du site (demo.js) : la page en haut, le pavé en bas.
+     Rien ne bouge tout seul ici : promo.cjs donne le déroulé (les plans, les légendes, les gestes) à init(), puis
+     demande l'image de chaque instant à at(t). -->
+<style>/*FONTS*/</style>
+<style>
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#0B0B0C;color:#ECE8DF;width:var(--w);height:var(--h);--m:calc(var(--w)*.075)}
+#gl{position:absolute;left:0;top:0;width:100%;height:100%}
+#hidden{position:absolute;left:0;top:0;width:8px;height:8px;z-index:-1}
+#veil{position:absolute;inset:0;background:#0B0B0C;opacity:0}
+#head{position:absolute;left:var(--m);right:var(--m);top:var(--top);display:flex;justify-content:space-between;
+  font:400 calc(var(--w)*.0205)/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8A8A85}
+/* Une légende : un titre dont chaque ligne monte de derrière son bord, puis une phrase. */
+.cap{position:absolute;left:var(--m);right:var(--m);top:calc(var(--top) + var(--w)*.066);display:none}
+.cap h1{margin:0;font:400 calc(var(--w)*.128)/1.03 "Instrument Serif",Georgia,serif;letter-spacing:-.014em}
+.cap h1 i{font-style:italic;color:#fff}
+.cap .l{display:block;overflow:hidden;padding:.05em .1em .17em 0;margin:-.05em -.1em -.17em 0}
+.cap .l>span{display:block;width:max-content;white-space:nowrap}
+.cap p{margin:calc(var(--w)*.036) 0 0;font:400 calc(var(--w)*.0315)/1.36 "Instrument Sans","Helvetica Neue",Arial,sans-serif;color:#B9B6AE;max-width:88%}
+/* La carte de fin : l'icône, le nom, ce que c'est, où le trouver. */
+#end{position:absolute;left:0;right:0;top:var(--endtop);display:none;flex-direction:column;align-items:center;text-align:center}
+#end img{width:calc(var(--w)*.168);height:calc(var(--w)*.168);border-radius:22.5%;box-shadow:0 0 0 1px #2E2E2E}
+#end .l{display:block;overflow:hidden;padding:.05em .1em .17em;margin:calc(var(--w)*.03) 0 -.17em}
+#end b{display:block;font:400 calc(var(--w)*.165)/1 "Instrument Serif",Georgia,serif;letter-spacing:-.014em}
+#end p{margin:calc(var(--w)*.03) 0 0;font:400 calc(var(--w)*.036)/1.3 "Instrument Sans","Helvetica Neue",Arial,sans-serif;color:#B9B6AE}
+#cta{margin-top:calc(var(--w)*.04);padding:calc(var(--w)*.021) calc(var(--w)*.042) calc(var(--w)*.02);border-radius:999px;background:#ECE8DF;color:#0B0B0C;
+  font:500 calc(var(--w)*.034)/1 "Instrument Sans","Helvetica Neue",Arial,sans-serif}
+#endtag{margin-top:calc(var(--w)*.034);font:400 calc(var(--w)*.0205)/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#8A8A85}
+</style>
+<script type="importmap">{"imports":{"three":"/assets/three.module.js"}}</script></head><body>
+<div id="stage"><canvas id="gl"></canvas><div id="veil"></div><div id="head"><span>Foldpad</span><span id="tag"></span></div><div id="caps"></div>
+<div id="end"><img id="endicon" alt=""><span class="l"><b id="endname">Foldpad</b></span><p id="endline"></p><div id="cta"></div><span id="endtag"></span></div></div>
+<canvas id="hidden"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '/lib/loaders/GLTFLoader.js';
+import { RoomEnvironment } from '/lib/addons/RoomEnvironment.js';
+import { createDemo } from '/assets/demo.js';
+import { buildDevice, MODELS } from '/assets/devices.js';
+
+const Q = new URLSearchParams(location.search);
+const W = +Q.get('w') || 1080, H = +Q.get('h') || 1920, SS = +Q.get('ss') || 2;
+const stage = document.getElementById('stage'), canvas = document.getElementById('gl'), $ = id => document.getElementById(id);
+stage.style.setProperty('--w', W + 'px'); stage.style.setProperty('--h', H + 'px');
+const clamp01 = t => Math.max(0, Math.min(1, t));
+const EASE = { lin: t => t, io: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: t => 1 - Math.pow(1 - t, 3), expo: t => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t), in: t => t * t * t,
+  back: t => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); } };
+
+// Les polices d'abord : la démonstration dessine son texte dans une toile, qui ne se redessine pas quand une police arrive.
+const LANG = window.LANG || 'en';
+document.documentElement.lang = LANG;
+const SAMPLE = 'Aé?' + JSON.stringify(window.PAGE || '') + JSON.stringify(window.HINTS || '');
+await Promise.all(['400 20px "Instrument Serif"', 'italic 400 20px "Instrument Serif"', '400 20px "Instrument Sans"', '500 20px "Instrument Sans"', '400 20px "JetBrains Mono"'].map(f => document.fonts.load(f, SAMPLE)));
+
+// ------------------------------------------------------------------ les démonstrations du site, sans téléphone
+// Une par appareil, et une de plus pour le Duo ouvert à plat : la page seule sur tout l'écran, sans pavé ni curseur.
+// Aucune ne joue de geste d'elle-même (look() les fait attendre) : c'est le déroulé qui les lance.
+// La page d'exemple a ici deux articles de plus dans sa liste, pour remplir l'écran du Duo ouvert jusqu'en bas.
+const MORE = { en: ['A night at the Izoard pass', 'What to pack for a long climb'], fr: ['Une nuit au col de l\u2019Izoard', 'Quoi emporter pour une longue montée'] };
+const PAGE = { ...window.PAGE, rows: [...window.PAGE.rows, ...(MORE[LANG] || MORE.en)] };
+const demo = (size, extra) => { const d = createDemo($('hidden'), { page: PAGE, hints: window.HINTS, headless: true, size, touches: true, ...extra }); d.look(0, 0.87); d.start(); return d; };
+const demos = { duo: demo([670, 476]), open: demo([670, 952], { bare: true, touches: false }), phone: demo(MODELS.phone.half), pad: demo(MODELS.pad.half) };
+
+// ------------------------------------------------------------------ la scène
+const BG = 0x0B0B0C;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.has('aa') ? Q.get('aa') === '1' : SS < 2, alpha: false, preserveDrawingBuffer: !Q.has('pdb') });
+renderer.setPixelRatio(SS); renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = env;
+const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(-0.5, 0.9, 0.6); scene.add(key);
+const camera = new THREE.PerspectiveCamera(24, W / H, 0.02, 30);
+// Tout ce qui se reflète dans le sol est dans `world` : pour le reflet, on le retourne (y devient −y).
+const world = new THREE.Group(); scene.add(world);
+
+// ---------- l'iPhone Duo : le modèle, plié à l'angle voulu, la moitié du pavé à plat sur le sol.
+// Son écran intérieur est une seule image de 2048 × 1441, la charnière au milieu ; chaque moitié de la démonstration
+// y est posée couchée (un quart de tour).
+const inner = document.createElement('canvas'); inner.width = 2048; inner.height = 1441;
+const ig = inner.getContext('2d');
+const innerTex = new THREE.CanvasTexture(inner); innerTex.flipY = false; innerTex.colorSpace = THREE.SRGBColorSpace; innerTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const FLAT = 'A', UP = 'B', TURN = Math.PI / 2;
+/** Le pavé sorti de `out` (0 : pas de pavé, la page seule sur tout l'écran ouvert ; 1 : la page en haut, le pavé en bas). */
+function paint(out) {
+  const place = (side, draw) => { ig.save(); ig.translate(side === 'A' ? 512 : side === 'B' ? 1536 : 1024, 720.5); ig.rotate(TURN); draw(); ig.restore(); };
+  if (out < 1) place('all', () => ig.drawImage(demos.open.screens.page, -720.5, -1024, 1441, 2048));
+  if (out > 0) {
+    place(UP, () => { ig.globalAlpha = clamp01(out * 2); ig.drawImage(demos.duo.screens.page, -720.5, -512, 1441, 1024); });
+    // Le pavé monte du bord du bas, comme dans Safari.
+    place(FLAT, () => { ig.beginPath(); ig.rect(-720.5, -512, 1441, 1024); ig.clip(); ig.drawImage(demos.duo.screens.pad, -720.5, -512 + (1 - out) * 1024, 1441, 1024); });
+  }
+  innerTex.needsUpdate = true;
+}
+
+const gltf = await new Promise((res, rej) => new GLTFLoader().load('/model/duo.glb', res, undefined, rej));
+['Armature', 'Armature_off'].forEach(n => { const o = gltf.scene.getObjectByName(n); if (o) o.parent.remove(o); });
+let screenMesh;
+gltf.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; for (const m of [].concat(o.material)) {
+  if (m.name === 'duo') { m.map = null; m.color = new THREE.Color(0xc4c7cd); m.metalness = 0.82; m.roughness = 0.3; }
+  if (m.name === 'screen_lg_screen') { m.emissiveMap = innerTex; m.map = null; m.color = new THREE.Color(0); m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 0.98; m.toneMapped = false; screenMesh = o; }
+  if (m.name === 'screen_screen ') { m.emissiveMap = null; m.map = null; m.color = new THREE.Color(0x050505); m.emissive = new THREE.Color(0); }
+} });
+// rig (où il est posé, tourné, à l'échelle du mètre) > centre (la charnière à l'origine) > duo (posé à plat par setFold) > le modèle.
+const root = gltf.scene, duo = new THREE.Group(), centre = new THREE.Group(), rig = new THREE.Group();
+duo.add(root); centre.add(duo); rig.add(centre); world.add(rig);
+const mixer = new THREE.AnimationMixer(root); mixer.clipAction(gltf.animations.find(c => c.name === 'ArmatureAction_screen')).play();
+const v = new THREE.Vector3();
+function halves() {
+  scene.updateMatrixWorld(true);
+  const pos = screenMesh.geometry.attributes.position, uv = screenMesh.geometry.attributes.uv, out = { A: [], B: [] };
+  for (let i = 0; i < pos.count; i++) { const u = uv.getX(i); if (u > 0.4 && u < 0.6) continue; screenMesh.getVertexPosition(i, v); out[u < 0.5 ? 'A' : 'B'].push({ p: v.clone().applyMatrix4(screenMesh.matrixWorld), u, w: uv.getY(i) }); }
+  const plane = pts => {
+    const c = new THREE.Vector3(); let um = 0, wm = 0; pts.forEach(q => { c.add(q.p); um += q.u; wm += q.w; }); c.multiplyScalar(1 / pts.length); um /= pts.length; wm /= pts.length;
+    let suu = 0, suw = 0, sww = 0; const su = new THREE.Vector3(), sw = new THREE.Vector3();
+    for (const q of pts) { const du = q.u - um, dw = q.w - wm, d = q.p.clone().sub(c); suu += du * du; suw += du * dw; sww += dw * dw; su.add(d.clone().multiplyScalar(du)); sw.add(d.multiplyScalar(dw)); }
+    const det = suu * sww - suw * suw;
+    const du = su.clone().multiplyScalar(sww / det).sub(sw.clone().multiplyScalar(suw / det)), dw = sw.clone().multiplyScalar(suu / det).sub(su.clone().multiplyScalar(suw / det));
+    return { c, n: new THREE.Vector3().crossVectors(du, dw).normalize() };
+  };
+  return { A: plane(out.A), B: plane(out.B) };
+}
+// Le pli : on cherche le moment de l'animation du modèle où les deux moitiés font l'angle voulu, puis on couche une
+// moitié sur le sol, la charnière le long de X, l'autre moitié relevée vers le fond. Les mesures se font le modèle
+// à l'origine, sans échelle : on défait le rig le temps du calcul.
+let hingeZ = 0, inward = 1, folded = null;
+function setFold(degrees, anchored) {
+  if (anchored && folded === degrees) return;
+  const keep = { p: rig.position.clone(), r: rig.rotation.y, s: rig.scale.x, z: centre.position.z };
+  rig.position.set(0, 0, 0); rig.rotation.y = 0; rig.scale.setScalar(1); centre.position.z = 0;
+  duo.position.set(0, 0, 0); duo.quaternion.identity();
+  let lo = 0, hi = 2.25, h;
+  for (let i = 0; i < 22; i++) { const t = (lo + hi) / 2; mixer.setTime(t); h = halves(); const open = 180 - Math.acos(Math.max(-1, Math.min(1, h.A.n.dot(h.B.n)))) * 180 / Math.PI; if (open > degrees) lo = t; else hi = t; }
+  const flat = h[FLAT], up = h[UP];
+  if (degrees < 170) inward = flat.n.dot(v.subVectors(up.c, flat.c)) < 0 ? -1 : 1;
+  const y = flat.n.clone().multiplyScalar(inward);
+  const x = new THREE.Vector3(0, 1, 0); x.sub(y.clone().multiplyScalar(x.dot(y))).normalize();
+  const z = new THREE.Vector3().crossVectors(x, y);
+  if (v.subVectors(up.c, flat.c).dot(z) > 0) { x.negate(); z.negate(); }
+  duo.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z).invert());
+  duo.updateMatrixWorld(true); root.traverse(o => { if (o.isSkinnedMesh) { o.computeBoundingBox(); o.computeBoundingSphere(); } });
+  const b = new THREE.Box3().setFromObject(root, true);
+  const pos = screenMesh.geometry.attributes.position, uv = screenMesh.geometry.attributes.uv; let fold = 0, n = 0;
+  for (let i = 0; i < pos.count; i++) { if (Math.abs(uv.getX(i) - 0.5) > 0.03) continue; screenMesh.getVertexPosition(i, v); fold += v.applyMatrix4(screenMesh.matrixWorld).z; n++; }
+  fold = n ? fold / n : 0;
+  const dz = anchored ? hingeZ - fold : -(b.min.z + b.max.z) / 2;
+  if (!anchored) hingeZ = fold + dz;
+  duo.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, dz);
+  rig.position.copy(keep.p); rig.rotation.y = keep.r; rig.scale.setScalar(keep.s); centre.position.z = keep.z;
+  folded = degrees;
+  return b;
+}
+// À l'équerre d'abord : on y lit le sens du pli, la place de la charnière et la largeur du modèle (110,8 mm en vrai).
+const UNIT = 0.1108 / setFold(95, false).getSize(new THREE.Vector3()).x;
+rig.scale.setScalar(UNIT); centre.position.z = -hingeZ;
+
+// ---------- l'iPhone et l'iPad du site, debout.
+const phone = buildDevice('phone', demos.phone, env), pad = buildDevice('pad', demos.pad, env);
+world.add(phone, pad);
+const DEVICES = { duo: { o: rig, foot: 0.068, ahead: 0.036 }, phone: { o: phone, foot: 0.03, h: MODELS.phone.h }, pad: { o: pad, foot: 0.075, h: MODELS.pad.h } };
+
+// ---------- le sol : noir, il renvoie un peu de ce qui est posé dessus (net au pied des appareils, flou et éteint plus
+// loin) et une tache de lumière autour d'eux. Trois dessins par image : la scène retournée, sans le sol (le reflet,
+// dans `mirror`) ; le sol seul, qui lit ce reflet point par point et le floute (`glow`, à demi-taille : c'est le
+// dessin le plus cher, et il est flou) ; puis la scène, où le sol n'a plus qu'à ajouter `glow`.
+const half = () => new THREE.WebGLRenderTarget(Math.round(W * SS / 2), Math.round(H * SS / 2), { type: THREE.HalfFloatType });
+const mirror = half(), glow = half();
+const floorLight = new THREE.ShaderMaterial({
+  uniforms: { tMirror: { value: mirror.texture }, uRes: { value: new THREE.Vector2(mirror.width, mirror.height) }, uFoot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uEye: { value: new THREE.Vector3() }, uGain: { value: 1 } },
+  vertexShader: 'varying vec3 vW;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform sampler2D tMirror; uniform vec2 uRes; uniform vec4 uFoot[3]; uniform vec3 uEye; uniform float uGain;
+varying vec3 vW;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float near = 9.0;
+  for (int i = 0; i < 3; i++) if (uFoot[i].w > 0.0) near = min(near, max(0.0, distance(vW.xz, uFoot[i].xy) - uFoot[i].z));
+  // Plus on s'éloigne du pied des appareils, plus le reflet est flou.
+  float spread = (0.6 + 30.0 * smoothstep(0.0, 0.3, near)) / 3840.0;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 16; i++) {
+    float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 16.0);
+    sum += texture2D(tMirror, uv + vec2(cos(a) * uRes.y / uRes.x, sin(a)) * r * spread).rgb;
+  }
+  vec3 seen = pow(clamp(sum / 16.0, 0.0, 1.0), vec3(1.0 / 2.2));
+  // Un sol brillant renvoie davantage quand on le regarde de biais.
+  float graze = pow(1.0 - clamp(normalize(uEye - vW).y, 0.0, 1.0), 1.6);
+  vec3 c = seen * mix(0.07, 0.42, graze) * exp(-near * near / 0.02) * uGain;
+  c += vec3(0.925, 0.91, 0.875) * 0.05 * exp(-near * near / 0.03);
+  gl_FragColor = vec4(c, 1.0);
+}`, toneMapped: false });
+// Un grain très fin s'ajoute au sol : sans lui, ses dégradés sombres feraient des bandes.
+const floorAdd = new THREE.ShaderMaterial({
+  uniforms: { tGlow: { value: glow.texture }, uRes: { value: new THREE.Vector2(W * SS, H * SS) } },
+  vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tGlow; uniform vec2 uRes;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() { gl_FragColor = vec4(texture2D(tGlow, gl_FragCoord.xy / uRes).rgb + hash(gl_FragCoord.xy) / 255.0, 1.0); }`,
+  blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), floorAdd);
+ground.rotation.x = -Math.PI / 2; ground.renderOrder = 5; scene.add(ground);
+
+// ------------------------------------------------------------------ le déroulé
+// Une piste : des clés [instant, valeur, façon d'y arriver]. Entre deux clés, la valeur glisse de l'une à l'autre.
+function track(keys, t) {
+  if (!keys || !keys.length) return 0;
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const a = keys[i - 1], b = keys[i]; return a[1] + (b[1] - a[1]) * EASE[b[2] || 'io']((t - a[0]) / (b[0] - a[0])); }
+  return keys[keys.length - 1][1];
+}
+// Le point de vue : des clés { t, x, y, z (le point regardé), az, el (d'où), dist, ox, oy (où le poser dans l'image) }.
+// Entre deux coupes (cut), il passe par les clés sans s'arrêter (une courbe qui garde sa vitesse d'une clé à
+// l'autre) ; `stop` l'y arrête. Juste après une coupe, il est déjà en mouvement.
+const CAM = ['x', 'y', 'z', 'az', 'el', 'dist', 'ox', 'oy', 'fov'];
+function view(keys, t) {
+  let i = 0; while (i < keys.length - 1 && keys[i + 1].t <= t) i++;
+  const a = keys[i], b = keys[i + 1];
+  if (!b || b.cut) { const out = {}; for (const k of CAM) out[k] = a[k]; return out; }
+  const prev = i > 0 && !a.cut ? keys[i - 1] : null, next = keys[i + 2] && !keys[i + 2].cut ? keys[i + 2] : null;
+  const h = b.t - a.t, s = (t - a.t) / h, s2 = s * s, s3 = s2 * s, out = {};
+  for (const k of CAM) {
+    const d = (b[k] - a[k]) / h;
+    const ma = a.stop ? 0 : prev ? (d + (a[k] - prev[k]) / (a.t - prev.t)) / 2 : d, mb = b.stop ? 0 : next ? (d + (next[k] - b[k]) / (next.t - b.t)) / 2 : d;
+    out[k] = (2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * h * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * h * mb;
+  }
+  return out;
+}
+
+let TL = null, last = -1;
+const target = new THREE.Vector3();
+/** Le décor de l'instant t : quels appareils, où, et le Duo plié comme il faut. */
+function pose(t) {
+  let set = TL.sets[0]; for (const s of TL.sets) if (s.t <= t) set = s;
+  const feet = floorLight.uniforms.uFoot.value; let n = 0;
+  for (const k in DEVICES) {
+    const d = DEVICES[k], at = set.place[k]; d.o.visible = !!at;
+    if (!at) continue;
+    // [x, z, tourné de] ; avec un quatrième nombre, l'appareil arrive tourné de celui-là et se pose en une seconde.
+    const turn = at.length > 3 ? at[3] + (at[2] - at[3]) * EASE.expo(clamp01((t - set.t) / 1.1)) : at[2];
+    d.o.position.set(at[0], d.h ? d.h / 2 + 0.0004 : 0, at[1]); d.o.rotation.y = turn;
+    feet[n++].set(at[0] + Math.sin(turn) * (d.ahead || 0), at[1] + Math.cos(turn) * (d.ahead || 0), d.foot, 1);
+  }
+  while (n < 3) feet[n++].set(0, 0, 0, 0);
+  if (set.place.duo) setFold(track(TL.fold, t), true);
+  return set;
+}
+function aim(c) {
+  target.set(c.x, c.y, c.z);
+  camera.position.set(Math.sin(c.az) * Math.cos(c.el), Math.sin(c.el), Math.cos(c.az) * Math.cos(c.el)).multiplyScalar(c.dist).add(target);
+  camera.fov = c.fov; camera.lookAt(target);
+  camera.setViewOffset(W, H, -c.ox * W, -c.oy * H, W, H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+}
+/** Le rectangle de l'image où tiennent les appareils visibles (en fractions de l'image), vus par ce point de vue. */
+function bounds(c) {
+  aim(c); scene.updateMatrixWorld(true);
+  let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+  const see = p => { p.project(camera); const x = (p.x + 1) / 2, y = (1 - p.y) / 2; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  if (rig.visible) root.traverse(o => { if (!o.isMesh) return; const pos = o.geometry.attributes.position; for (let i = 0; i < pos.count; i += 5) { o.getVertexPosition(i, v); see(v.applyMatrix4(o.matrixWorld)); } });
+  for (const k of ['phone', 'pad']) { const d = DEVICES[k], m = MODELS[k]; if (d.o.visible) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) see(v.set(sx * m.w / 2, sy * m.h / 2, sz * m.d / 2).applyMatrix4(d.o.matrixWorld)); }
+  return [x0, y0, x1, y1];
+}
+/** Chaque clé du point de vue dit d'où l'on regarde (az, el) et dans quel rectangle de l'image les appareils doivent
+ *  tenir (fit) : on en tire la distance et le décalage dans l'image. */
+function solve(keys) {
+  keys.forEach((k, i) => {
+    if (!k.fit) return;
+    pose(i === 0 || k.cut ? k.t : k.t - 1e-4);
+    k.dist = k.dist || 0.8; k.ox = k.oy = 0;
+    const [rx0, ry0, rx1, ry1] = k.fit;
+    for (let n = 0; n < 6; n++) {
+      let b = bounds(k);
+      k.dist *= Math.max((b[2] - b[0]) / (rx1 - rx0), (b[3] - b[1]) / (ry1 - ry0));
+      b = bounds(k);
+      k.ox += (rx0 + rx1) / 2 - (b[0] + b[2]) / 2; k.oy += (ry0 + ry1) / 2 - (b[1] + b[3]) / 2;
+    }
+  });
+  return keys.map(k => ({ t: k.t, dist: +k.dist.toFixed(3), ox: +k.ox.toFixed(3), oy: +k.oy.toFixed(3) }));
+}
+function init(tl) {
+  TL = tl; last = -1;
+  stage.style.setProperty('--top', tl.top * H + 'px'); stage.style.setProperty('--endtop', tl.endTop * H + 'px');
+  // Les légendes : une boîte chacune, prête d'avance ; un titre trop large est réduit jusqu'à tenir.
+  $('caps').innerHTML = '';
+  for (const c of tl.captions) {
+    const el = document.createElement('div'); el.className = 'cap';
+    el.innerHTML = '<h1>' + c.lines.map(l => `<span class="l"><span>${l}</span></span>`).join('') + '</h1>' + (c.sub ? `<p>${c.sub}</p>` : '');
+    $('caps').appendChild(el); el.style.display = 'block';
+    const h1 = el.firstChild, room = el.getBoundingClientRect().width, wide = Math.max(...[...h1.querySelectorAll('.l>span')].map(s => s.getBoundingClientRect().width));
+    if (wide > room) h1.style.fontSize = parseFloat(getComputedStyle(h1).fontSize) * room / wide * 0.995 + 'px';
+    c.shrunk = wide > room ? +(room / wide).toFixed(3) : 1;
+    el.style.display = ''; c.el = el;
+  }
+  $('endicon').src = tl.end.icon; $('endline').textContent = tl.end.line; $('cta').textContent = tl.end.cta; $('endtag').textContent = tl.end.tag;
+  return { titles: tl.captions.map(c => c.shrunk), camera: solve(tl.camera) };
+}
+
+/** L'image de l'instant t (en secondes). Les gestes dont l'heure vient de passer sont lancés ; sans `draw`, rien n'est dessiné. */
+function at(t, draw = true) {
+  for (const c of TL.cues) if (c.t > last && c.t <= t) demos[c.dev].play(c.play);
+  last = t;
+  // Une démonstration qui a fini son geste attend le suivant, sans en jouer d'elle-même.
+  for (const k in demos) if (!demos[k].state.playing) demos[k].look(0, 0.87);
+  if (!draw) return;
+
+  const set = pose(t);
+  if (set.place.duo) paint(track(TL.out, t));
+  aim(view(TL.camera, t));
+  floorLight.uniforms.uEye.value.copy(camera.position);
+  floorLight.uniforms.uGain.value = track(TL.gain, t);
+
+  // Le reflet (la scène retournée, sans le sol), la lumière du sol (le sol seul), puis l'image.
+  world.scale.y = -1; ground.visible = false;
+  renderer.setRenderTarget(mirror); renderer.setClearColor(0x000000, 0); renderer.render(scene, camera);
+  world.scale.y = 1; world.visible = false; ground.visible = true; ground.material = floorLight;
+  renderer.setRenderTarget(glow); renderer.render(scene, camera);
+  world.visible = true; ground.material = floorAdd;
+  renderer.setRenderTarget(null); renderer.setClearColor(BG, 1); renderer.render(scene, camera);
+
+  // Le texte.
+  $('veil').style.opacity = track(TL.veil, t);
+  $('head').style.opacity = track(TL.head, t);
+  let tag = TL.tags[0]; for (const g of TL.tags) if (g.t <= t) tag = g;
+  if ($('tag').textContent !== tag.s) $('tag').textContent = tag.s;
+  for (const cap of TL.captions) {
+    const el = cap.el, on = t >= cap.t0 && t < cap.t1 + 0.24;
+    el.style.display = on ? 'block' : 'none';
+    if (!on) continue;
+    const gone = clamp01((t - cap.t1) / 0.24);
+    el.style.opacity = 1 - EASE.io(gone); el.style.transform = `translateY(${-gone * W * 0.012}px)`;
+    el.querySelectorAll('.l>span').forEach((s, i) => { s.style.transform = `translateY(${(1 - EASE.expo(clamp01((t - cap.t0 - i * 0.075) / 0.62))) * 108}%)`; });
+    const p = el.querySelector('p'); if (p) { const k = EASE.out(clamp01((t - cap.t0 - 0.28) / 0.45)); p.style.opacity = k; p.style.transform = `translateY(${(1 - k) * W * 0.012}px)`; }
+  }
+  // La carte de fin : l'icône, puis le nom, puis les deux lignes et le bouton.
+  const e = t - TL.end.t, end = $('end');
+  end.style.display = e >= 0 ? 'flex' : 'none';
+  if (e >= 0) {
+    const pop = EASE.back(clamp01(e / 0.6)), show = (id, from, dur = 0.5) => { const k = EASE.out(clamp01((e - from) / dur)); $(id).style.opacity = k; $(id).style.transform = `translateY(${(1 - k) * W * 0.014}px)`; };
+    $('endicon').style.opacity = clamp01(e / 0.25); $('endicon').style.transform = `scale(${0.8 + 0.2 * pop})`;
+    $('endname').style.transform = `translateY(${(1 - EASE.expo(clamp01((e - 0.14) / 0.7))) * 108}%)`;
+    show('endline', 0.42); show('cta', 0.62); show('endtag', 0.8);
+  }
+}
+
+// Pour régler les plans : où sont les choses, en mètres (le sol est y = 0, la charnière du Duo passe par l'origine du rig).
+window.stage = { demo: demos.duo };
+window.promo = { init, at, demos, MODELS, scene, camera, renderer, THREE };
+window.ready = true;
+</script></body></html>

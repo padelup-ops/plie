@@ -13,8 +13,9 @@ const COPY = JSON.parse(fs.readFileSync(path.join(__dirname, 'copy.json'), 'utf8
 const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 /** Ouvre la scène dans une langue. L'horloge de la page est arrêtée : elle n'avance que par page.clock.runFor().
- *  `file` : stage.html (le Duo en 3D, avec le modèle) ou ipad.html (un iPad dessiné à plat, sans modèle). */
-async function open(browser, model, lang, width, height, file = 'stage.html') {
+ *  `file` : stage.html (le Duo en 3D, avec le modèle), ipad.html (un iPad dessiné à plat, sans modèle) ou promo.html
+ *  (la vidéo des réseaux) ; `query` : d'autres réglages à passer à la page (« &ss=2 »). */
+async function open(browser, model, lang, width, height, file = 'stage.html', query = '') {
   const L = COPY.langs[lang], page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error('page :', e.message));
   await page.route('http://foldpad.test/**', r => {
@@ -26,7 +27,7 @@ async function open(browser, model, lang, width, height, file = 'stage.html') {
   });
   await page.addInitScript(`window.LANG=${JSON.stringify(lang)};window.PAGE=${JSON.stringify(L.page)};window.HINTS=${JSON.stringify(L.hints)};`);
   await page.clock.install({ time: new Date('2026-01-01T10:00:00') });
-  await page.goto(`http://foldpad.test/${file}?w=${width}&h=${height}`);
+  await page.goto(`http://foldpad.test/${file}?w=${width}&h=${height}${query}`);
   await page.waitForFunction(() => window.ready, null, { timeout: 180000 });
   await page.clock.pauseAt(new Date('2026-01-01T10:01:00'));
   await page.evaluate(() => window.stage.demo.look(0, 0.87));

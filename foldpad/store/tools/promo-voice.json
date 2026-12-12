@@ -1,0 +1,18 @@
+{
+  "en": {
+    "voice": "af_heart",
+    "speed": 1.0,
+    "lines": {
+      "ask": "What if Safari had a trackpad?",
+      "does": "Now it does.",
+      "meet": "Meet [Foldpad](/fˈOldpˌæd/).",
+      "click": "Tap to click.",
+      "scroll": "Two fingers to scroll.",
+      "zoom": "Pinch to zoom.",
+      "all": "Every gesture of a trackpad.",
+      "phone": "Also on iPhone.",
+      "pad": "And on iPad.",
+      "end": "[Foldpad](/fˈOldpˌæd/). A trackpad for Safari. Free, on the App Store."
+    }
+  }
+}

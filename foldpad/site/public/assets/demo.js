@@ -204,6 +204,7 @@ function drawPage(g, page, st, fx, now, text) {
     if (r.twice) { g.beginPath(); g.arc(r.x, r.y, 5 + 11 * k, 0, Math.PI * 2); g.stroke(); }
   }
   // Le curseur de Foldpad : la flèche bleue de l'extension.
+  if (st.bare) return;
   g.save(); g.translate(st.cx - 1.15, st.cy - 1.15); g.scale(1.15, 1.15);
   const arrow = new Path2D(ARROW);
   g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 5 * S; g.shadowOffsetY = 1.5 * S;
@@ -359,6 +360,14 @@ function drawPad(g, st, fx, now, text, sheet, dt) {
   dark.addColorStop(0, 'rgba(0,0,0,0)'); dark.addColorStop(1, 'rgba(0,0,0,.2)');
   g.fillStyle = dark; g.fillRect(0, 0, W, H);
   const moving = sheet.draw(g, now, dt);
+  // Les doigts, montrés par un disque clair (options.touches) : il grandit et s'efface quand le doigt se lève.
+  if (fx.marks) for (const m of fx.marks) {
+    if (m.a <= 0) continue;
+    const r = m.on ? 13 + 5 * m.a : 18 + 9 * (1 - m.a);
+    g.beginPath(); g.arc(m.x, m.y, r, 0, Math.PI * 2);
+    g.fillStyle = `rgba(255,255,255,${0.3 * m.a})`; g.fill();
+    g.strokeStyle = `rgba(255,255,255,${0.85 * m.a})`; g.lineWidth = 1.5; g.stroke();
+  }
 
   // La barre : précédent / suivant, l'adresse, le clavier et la vitesse, fermer.
   const pill = (x, w) => { rounded(g, x, 8, w, 36, 18); g.fillStyle = 'rgba(255,255,255,.3)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 1; g.stroke(); };
@@ -472,8 +481,10 @@ export function createDemo(canvas, options = {}) {
 
   // --- l'état de la page d'exemple et du pavé.
   let page = layoutPage(text);
-  const st = { cx: W * 0.56, cy: H * 0.5, scroll: 0, zoom: 1, speed: 1.5, hover: null, flash: null, flashed: 0, saved: false, selected: -1, path: '', scrolled: -1e9, glide: 0 };
-  const fx = { fingers: [], clicks: [], hint: null }, surface = makeSheet();
+  // Pour les vidéos : `bare` (une page sans curseur, comme Safari sans le pavé) et `touches` (un disque sous chaque
+  // doigt posé, puisqu'on n'y voit pas de main).
+  const st = { cx: W * 0.56, cy: H * 0.5, scroll: 0, zoom: 1, speed: 1.5, hover: null, flash: null, flashed: 0, saved: false, selected: -1, path: '', scrolled: -1e9, glide: 0, bare: !!options.bare };
+  const fx = { fingers: [], clicks: [], hint: null, marks: options.touches ? [] : null }, surface = makeSheet();
   const hint = s => { fx.hint = { s, t: performance.now() }; lower.dirty = true; };
   const most = () => Math.max(0, page.height - H / st.zoom);
   /** Du curseur (sur l'écran) à la page (défilée, agrandie). */
@@ -481,6 +492,7 @@ export function createDemo(canvas, options = {}) {
   /** D'un endroit de la page à l'écran. */
   const onScreen = (x, y) => ({ x: (x - W / 2) * st.zoom + W / 2, y: (y - st.scroll) * st.zoom });
   function under() {
+    if (st.bare) return null;
     const p = onPage();
     for (const id in page.links) for (const r of page.links[id].rects) if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return id;
     return null;
@@ -594,6 +606,8 @@ export function createDemo(canvas, options = {}) {
     // son point de départ. Ils servent aux vidéos en boucle, qui doivent finir comme elles ont commencé.
     *hover() { yield* home(); yield* reach(centre('save')); yield* wait(300); },
     *rest() { yield* home(); yield* reach({ x: W * 0.56, y: H * 0.5 }); },
+    // Pour la vidéo des réseaux : le curseur se promène d'un lien à l'autre (ils réagissent au survol), sans cliquer.
+    *tour() { yield* home(); yield* reach(centre('nav1'), 640); yield* wait(120); yield* reach(centre('p0'), 640); yield* wait(200); },
     *zoom() {
       const x = W / 2, y = (BAR + H) / 2;
       yield* home(); yield* pair(two(x, y, 40), two(x, y, 64), 700); yield* wait(1100);
@@ -698,6 +712,11 @@ export function createDemo(canvas, options = {}) {
     const fading = now - st.scrolled < 900;
     if (upper.dirty || waves || fading) { drawPage(upper.g, page, st, fx, now, text); upper.t.needsUpdate = true; upper.dirty = false; }
     const label = fx.hint && now - fx.hint.t < 1000;
+    if (fx.marks) {
+      fx.fingers.forEach((f, i) => { const m = fx.marks[i] || (fx.marks[i] = { a: 0 }); m.x = f.x; m.y = f.y; m.on = true; });
+      for (let i = fx.fingers.length; i < fx.marks.length; i++) fx.marks[i].on = false;
+      for (const m of fx.marks) { const to = m.on ? 1 : 0; if (m.a !== to) { m.a = m.on ? Math.min(1, m.a + dt * 16) : Math.max(0, m.a - dt * 3.4); lower.dirty = true; } }
+    }
     if (lower.dirty || label) { lower.dirty = drawPad(lower.g, st, fx, now, text, surface, dt) || !!label; lower.t.needsUpdate = true; }
     if (fx.hint && now - fx.hint.t >= 1000) fx.hint = null;
     if (renderer) renderer.render(scene, camera);
