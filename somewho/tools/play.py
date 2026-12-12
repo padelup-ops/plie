@@ -17,6 +17,7 @@ Le rapport est public (branche ci-somewho-android) : ni adresse du compte de ser
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -142,7 +143,34 @@ def images(lang, kind, files):
     print("ok     ", len(files), kind, lang)
 
 
-call("PATCH", f"{API}/edits/{eid}/details", {"defaultLanguage": play["defaultLanguage"]})
+def contact_email():
+    """L'adresse de contact publique de l'app : celle de la page légale du serveur (ou CONTACT_EMAIL).
+    Elle n'est jamais écrite dans le rapport."""
+    if os.environ.get("CONTACT_EMAIL"):
+        return os.environ["CONTACT_EMAIL"].strip()
+    server = (os.environ.get("EXPO_PUBLIC_SERVER_URL") or "https://server-production-7c66f09c.up.railway.app").rstrip("/")
+    try:
+        with urllib.request.urlopen(server + "/legal?lang=en", timeout=30) as r:
+            found = re.findall(r"mailto:([^\"'?<>\s]+@[^\"'?<>\s]+)", r.read().decode("utf-8", "replace"))
+    except Exception:
+        return ""
+    return found[0] if len(set(found)) == 1 else ""
+
+
+# Google refuse d'enregistrer une fiche sans adresse de contact.
+details = {"defaultLanguage": play["defaultLanguage"]}
+current = call("GET", f"{API}/edits/{eid}/details")
+if not current.get("contactEmail"):
+    email = contact_email()
+    if email:
+        details["contactEmail"] = email
+        print("ok      adresse de contact : celle de la page légale")
+    else:
+        print("note    pas d'adresse de contact sur la fiche : à saisir dans la console Play (Paramètres de la fiche)")
+r = call("PATCH", f"{API}/edits/{eid}/details", details)
+if "error" in r:
+    problems.append("coordonnées")
+    print("ÉCHEC   coordonnées de la fiche ->", r["error"], r["detail"])
 for locale, texts in listing["locales"].items():
     lang = LOCALES.get(locale)
     if not lang:
