@@ -5,8 +5,14 @@ appId: com.padelup.somewho
     visible:
       id: "welcome-next"
     timeout: 90000
-- waitForAnimationToEnd:
-    timeout: 8000
+# A minute on the opening screen: the animated globe must not bring the app down.
+- extendedWaitUntil:
+    visible:
+      id: "never-on-screen"
+    timeout: 60000
+    optional: true
+- assertVisible:
+    id: "welcome-next"
 - takeScreenshot: 1-welcome
 - tapOn:
     id: "welcome-next"
@@ -39,6 +45,14 @@ appId: com.padelup.somewho
     visible:
       id: "start"
     timeout: 15000
+# And half a minute on the home screen, which has a globe too.
+- extendedWaitUntil:
+    visible:
+      id: "never-on-screen"
+    timeout: 30000
+    optional: true
+- assertVisible:
+    id: "start"
 - takeScreenshot: 4-home
 - tapOn:
     id: "start"
