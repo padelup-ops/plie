@@ -35,7 +35,15 @@ export function VoiceRecorder({ onSend, onCancel }: Props) {
       length.current = startedAt.current ? Math.min(Date.now() - startedAt.current, VOICE_MAX_MS) : 0;
       setElapsed(length.current);
       setStopped(true);
-      stopping.current = startedAt.current ? recorder.stop().catch(() => {}) : Promise.resolve();
+      let finished: Promise<void> = Promise.resolve();
+      if (startedAt.current) {
+        try {
+          finished = recorder.stop().catch(() => {});
+        } catch {
+          // The recorder was already let go of (the bar is closing).
+        }
+      }
+      stopping.current = finished;
     }
     return stopping.current;
   };
@@ -88,6 +96,8 @@ export function VoiceRecorder({ onSend, onCancel }: Props) {
   const cancel = () => {
     if (done.current) return;
     done.current = true;
+    // Stop while the recorder is still ours: once the bar closes it is let go of.
+    stop();
     onCancel();
   };
 
