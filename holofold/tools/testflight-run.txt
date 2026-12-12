@@ -16,3 +16,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-09  1.0  Fold Holo : sapin de Noël et surprise des fêtes, correction de compilation.
 2026-12-10  1.0  Fold Holo : bouton Fold Holo Pro sur les écrans de consigne (achat accessible sans la scène), avertissement sans écran pliable.
 2026-12-11  1.0  Fold Holo : bataille spatiale (jeu de tir), drones et tirs visibles, pour les testeurs internes.
+2026-12-12  1.0  Fold Holo : suivi du visage plus fiable (Center Stage coupé, caméra à 30 im/s minimum, bonds écartés, message caméra refusée), pour les testeurs internes.
