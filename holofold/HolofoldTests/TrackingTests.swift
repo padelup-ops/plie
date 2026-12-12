@@ -159,6 +159,33 @@ final class TrackingTests: XCTestCase {
         XCTAssertNotNil(estimator.estimate(face(center: SIMD3<Float>(0, 0, 0.4), at: 4)))
     }
 
+    /// Un bond de 25 cm d'une image à la suivante est écarté : la vue reste où elle était. S'il se confirme sur
+    /// trois images de suite, la tête est vraiment là et la mesure repart de cette position, sans glisser.
+    func testIsolatedJumpsAreRejectedAndConfirmedOnesAccepted() {
+        var estimator = EyePositionEstimator()
+        var t: TimeInterval = 1
+        func next() -> TimeInterval {
+            t += 1.0 / 30
+            return t
+        }
+        let here = SIMD3<Float>(0, 0, 0.4)
+        let there = SIMD3<Float>(0.25, 0, 0.4)
+        for _ in 0..<12 { XCTAssertNotNil(estimator.estimate(face(center: here, at: next()))) }
+
+        XCTAssertNil(estimator.estimate(face(center: there, at: next())), "bond isolé accepté")
+        let back = estimator.estimate(face(center: here, at: next()))
+        XCTAssertEqual(back?.offset.x ?? 1, 0, accuracy: 0.005)
+
+        XCTAssertNil(estimator.estimate(face(center: there, at: next())))
+        XCTAssertNil(estimator.estimate(face(center: there, at: next())))
+        guard let moved = estimator.estimate(face(center: there, at: next())) else { return XCTFail("bond confirmé refusé") }
+        XCTAssertEqual(abs(moved.offset.x), 0.25, accuracy: 0.01)
+
+        // Après une absence, la tête peut réapparaître n'importe où : rien à confirmer.
+        t += 1
+        XCTAssertNotNil(estimator.estimate(face(center: here, at: next())))
+    }
+
     /// Le point neutre : les dix premières mesures disent où est « bien en face ». « Recentrer » le refait.
     func testNeutralPointAndRecentre() {
         var estimator = EyePositionEstimator()

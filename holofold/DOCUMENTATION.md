@@ -197,6 +197,23 @@ yeux bougent d'un bloc. Anticipation au moment du dessin : `position + vitesse �
 réel de la mesure (horodatage de l'image de la caméra) plus 12 ms, borné à 20–60 ms et à 2 cm ; aucune
 anticipation sous 1 cm/s ni sur une mesure de plus de 0,25 s.
 
+Corrections du 12 décembre 2026, d'après une comparaison avec le projet libre Ghostlight (Nyllon LLC, licence
+MIT ; aucun code n'en est copié, seules les idées sont reprises et réécrites ici) :
+
+- **Center Stage coupé** pour l'app (`AVCaptureDevice.centerStageControlMode = .app`, `isCenterStageEnabled =
+  false`) : il recadre l'image pour garder le visage au milieu, ce qui annule le déplacement que l'on mesure.
+- **Cadence de la caméra tenue entre 30 et 60 images par seconde** (Vision) quand le format en service le permet
+  (`activeVideoMin/MaxFrameDuration`, appliqué après le lancement de la session) ; sinon rien n'est changé. Le
+  premier relevé sur un vrai Duo donnait 15 mesures par seconde : l'effet de ce réglage n'est pas encore mesuré.
+- **Bonds écartés** : d'une image à la suivante (moins de 0,25 s), un déplacement de plus de 14 cm du milieu des
+  yeux est ignoré ; s'il se confirme sur 3 images de suite au même endroit, il est accepté et le filtre repart de
+  là. Essai : `testIsolatedJumpsAreRejectedAndConfirmedOnesAccepted`.
+- **Caméra refusée** : la ligne d'état dit « Caméra refusée : touchez ici pour l'autoriser » et ouvre les réglages
+  de l'app (`UIApplication.openSettingsURLString`), au lieu du seul « inclinez l'appareil ».
+
+Restent à essayer : ARKit sur la caméra intérieure du Duo, l'anticipation dans la posture pliée, l'origine du
+trait noir au pli.
+
 ## 8. Les modes de rendu
 
 | Mode | Images | Matériel nécessaire | Remarques |

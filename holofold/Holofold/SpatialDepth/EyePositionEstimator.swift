@@ -73,6 +73,17 @@ struct EyePositionEstimator {
     private var gathered = SIMD2<Float>(0, 0)
     private var count = 0
     private var lastStamp: TimeInterval = 0
+    /// Le milieu des yeux de la dernière mesure retenue, avant lissage.
+    private var anchor: SIMD3<Float>?
+    /// Les mesures qui viennent de s'écarter d'un bond de `anchor`, en attente de confirmation.
+    private var jumps: [SIMD3<Float>] = []
+
+    /// D'une image à la suivante (moins d'un quart de seconde), une tête ne se déplace pas de 14 cm : un tel bond
+    /// vient d'un autre visage pris un instant pour le bon, ou d'un repère mal placé. Il n'est cru que s'il se
+    /// confirme sur `confirmations` images de suite au même endroit ; alors la tête est vraiment là, et le filtre
+    /// repart de cette position au lieu de glisser lentement depuis l'ancienne.
+    static let jump: Float = 0.14
+    static let confirmations = 3
 
     var neutralReady: Bool { neutral != nil }
 
@@ -82,11 +93,15 @@ struct EyePositionEstimator {
         gathered = SIMD2<Float>(0, 0)
         count = 0
         filter.reset()
+        anchor = nil
+        jumps.removeAll()
     }
 
     /// Le visage a disparu : le filtre repartira de la prochaine mesure, sans traîner l'ancienne.
     mutating func drop() {
         filter.reset()
+        anchor = nil
+        jumps.removeAll()
     }
 
     /// Les yeux d'après un visage vu par une source. `nil` : la mesure est hors de toute vraisemblance.
@@ -94,6 +109,15 @@ struct EyePositionEstimator {
         let aligned = converter.align(face)
         let center = (aligned.left + aligned.right) * 0.5
         guard center.x.isFinite, center.y.isFinite, center.z > 0.1, center.z < 1.5 else { return nil }
+        if let previous = anchor, face.timestamp - lastStamp < 0.25, simd_distance(center, previous) > Self.jump {
+            if let first = jumps.first, simd_distance(center, first) > Self.jump { jumps.removeAll() }
+            jumps.append(center)
+            // Un bond isolé est écarté : la vue reste où elle était.
+            if jumps.count < Self.confirmations { return nil }
+            filter.reset()
+        }
+        jumps.removeAll()
+        anchor = center
         var half = (aligned.right - aligned.left) * 0.5
         let raw = simd_length(half) * 2
         var source: EyeSource = face.upright ? .simulated : (face.measuredDepth ? .measured : .estimated)

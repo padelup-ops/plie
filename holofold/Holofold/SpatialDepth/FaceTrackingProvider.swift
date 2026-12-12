@@ -210,6 +210,9 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
             }
             self.keepRaw()
             if !self.capture.isRunning { self.capture.startRunning() }
+            // Après le lancement : la session applique son préréglage au démarrage, ce qui remettrait la cadence
+            // par défaut.
+            if let lensDevice = self.lensDevice { VisionFaceProvider.pinFrameRate(lensDevice) }
         }
     }
 
@@ -243,6 +246,7 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
 
     /// Sur la file de la caméra.
     private func configure() -> Bool {
+        VisionFaceProvider.holdCenterStage()
         // La caméra désignée pour l'écran en service, sinon la caméra avant par défaut.
         let wanted = cameraID.flatMap { AVCaptureDevice(uniqueID: $0) }
         guard let camera = wanted ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front),
@@ -265,6 +269,29 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
         lensDevice = camera
         fieldRead = false
         return true
+    }
+
+    /// Center Stage recadre l'image pour garder le visage au milieu : la tête paraît alors immobile quand elle
+    /// bouge, et c'est le décor qui se déplace. Le suivi a besoin de l'image brute, Center Stage est donc coupé
+    /// pour cette app (le réglage ne vaut que pour elle).
+    static func holdCenterStage() {
+        AVCaptureDevice.centerStageControlMode = .app
+        AVCaptureDevice.isCenterStageEnabled = false
+    }
+
+    /// Dans la pénombre, la caméra allonge sa pose et tombe à 15 images par seconde : la vue suit alors la tête
+    /// avec un retard visible. On lui demande de rester entre 30 et 60 images par seconde, si le format en
+    /// service le permet ; sinon on ne touche à rien. Une image un peu plus sombre gêne moins la détection du
+    /// visage qu'une image trop rare.
+    static func pinFrameRate(_ device: AVCaptureDevice) {
+        guard let range = device.activeFormat.videoSupportedFrameRateRanges
+            .filter({ $0.minFrameRate <= 30 && $0.maxFrameRate >= 30 })
+            .max(by: { $0.maxFrameRate < $1.maxFrameRate }) else { return }
+        let fastest = Int32(min(range.maxFrameRate, 60).rounded(.down))
+        guard fastest >= 30, (try? device.lockForConfiguration()) != nil else { return }
+        device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: fastest)
+        device.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 30)
+        device.unlockForConfiguration()
     }
 
     /// La focale d'après le champ annoncé pour le format en service. Une caméra très grand-angle redresse son

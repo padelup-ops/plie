@@ -286,7 +286,9 @@
   "Space battle": "معركة فضائية",
   "Best %@": "أفضل نتيجة %@",
   "Game over": "انتهت اللعبة",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "مرّر إصبعك على النصف المسطح للتوجيه. المركبة تطلق النار وحدها."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "مرّر إصبعك على النصف المسطح للتوجيه. المركبة تطلق النار وحدها.",
+  "Camera access denied: tap here to allow it": "تم رفض الوصول إلى الكاميرا: المس هنا للسماح به",
+  "Opens the app's settings": "يفتح إعدادات التطبيق"
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -575,7 +577,9 @@
   "Space battle": "Weltraumschlacht",
   "Best %@": "Rekord %@",
   "Game over": "Spiel vorbei",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "Fahre mit dem Finger über die flache Hälfte, um zu steuern. Das Schiff feuert von selbst."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Fahre mit dem Finger über die flache Hälfte, um zu steuern. Das Schiff feuert von selbst.",
+  "Camera access denied: tap here to allow it": "Kamerazugriff verweigert: hier tippen, um ihn zu erlauben",
+  "Opens the app's settings": "Öffnet die Einstellungen der App"
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -864,7 +868,9 @@
   "Space battle": "Batalla espacial",
   "Best %@": "Récord %@",
   "Game over": "Fin de la partida",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "Desliza un dedo por la mitad plana para pilotar. La nave dispara sola."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Desliza un dedo por la mitad plana para pilotar. La nave dispara sola.",
+  "Camera access denied: tap here to allow it": "Acceso a la cámara denegado: toca aquí para permitirlo",
+  "Opens the app's settings": "Abre los ajustes de la app"
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1153,7 +1159,9 @@
   "Space battle": "अंतरिक्ष युद्ध",
   "Best %@": "सर्वश्रेष्ठ %@",
   "Game over": "खेल खत्म",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "चलाने के लिए सपाट आधे हिस्से पर उंगली सरकाएँ। यान अपने आप गोली चलाता है।"
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "चलाने के लिए सपाट आधे हिस्से पर उंगली सरकाएँ। यान अपने आप गोली चलाता है।",
+  "Camera access denied: tap here to allow it": "कैमरा की अनुमति नहीं दी गई: अनुमति देने के लिए यहाँ टैप करें",
+  "Opens the app's settings": "ऐप की सेटिंग्स खोलता है"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1442,7 +1450,9 @@
   "Space battle": "Pertempuran luar angkasa",
   "Best %@": "Rekor %@",
   "Game over": "Permainan selesai",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "Geser jari di bagian datar untuk mengemudi. Pesawat menembak sendiri."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Geser jari di bagian datar untuk mengemudi. Pesawat menembak sendiri.",
+  "Camera access denied: tap here to allow it": "Akses kamera ditolak: ketuk di sini untuk mengizinkannya",
+  "Opens the app's settings": "Membuka pengaturan aplikasi"
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1731,7 +1741,9 @@
   "Space battle": "Battaglia spaziale",
   "Best %@": "Record %@",
   "Game over": "Partita finita",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "Fai scorrere un dito sulla metà piatta per pilotare. La nave spara da sola."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Fai scorrere un dito sulla metà piatta per pilotare. La nave spara da sola.",
+  "Camera access denied: tap here to allow it": "Accesso alla fotocamera negato: tocca qui per consentirlo",
+  "Opens the app's settings": "Apre le impostazioni dell'app"
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2020,7 +2032,9 @@
   "Space battle": "宇宙バトル",
   "Best %@": "ベスト %@",
   "Game over": "ゲームオーバー",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "平らな側で指をすべらせて操縦します。宇宙船は自動で撃ちます。"
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "平らな側で指をすべらせて操縦します。宇宙船は自動で撃ちます。",
+  "Camera access denied: tap here to allow it": "カメラへのアクセスが拒否されています：ここをタップして許可",
+  "Opens the app's settings": "アプリの設定を開きます"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2309,7 +2323,9 @@
   "Space battle": "우주 전투",
   "Best %@": "최고 %@",
   "Game over": "게임 오버",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "평평한 쪽에서 손가락을 밀어 조종하세요. 우주선은 자동으로 발사합니다."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "평평한 쪽에서 손가락을 밀어 조종하세요. 우주선은 자동으로 발사합니다.",
+  "Camera access denied: tap here to allow it": "카메라 접근이 거부됨: 여기를 눌러 허용하세요",
+  "Opens the app's settings": "앱 설정을 엽니다"
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2598,7 +2614,9 @@
   "Space battle": "Batalha espacial",
   "Best %@": "Recorde %@",
   "Game over": "Fim de jogo",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "Deslize um dedo na metade plana para pilotar. A nave dispara sozinha."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Deslize um dedo na metade plana para pilotar. A nave dispara sozinha.",
+  "Camera access denied: tap here to allow it": "Acesso à câmera negado: toque aqui para permitir",
+  "Opens the app's settings": "Abre os ajustes do app"
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -2887,7 +2905,9 @@
   "Space battle": "Космическая битва",
   "Best %@": "Рекорд %@",
   "Game over": "Игра окончена",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "Ведите пальцем по плоской половине, чтобы управлять. Корабль стреляет сам."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Ведите пальцем по плоской половине, чтобы управлять. Корабль стреляет сам.",
+  "Camera access denied: tap here to allow it": "Доступ к камере запрещён: нажмите здесь, чтобы разрешить",
+  "Opens the app's settings": "Открывает настройки приложения"
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3176,7 +3196,9 @@
   "Space battle": "Uzay savaşı",
   "Best %@": "Rekor %@",
   "Game over": "Oyun bitti",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "Yönlendirmek için parmağınızı düz yarıda kaydırın. Gemi kendi kendine ateş eder."
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "Yönlendirmek için parmağınızı düz yarıda kaydırın. Gemi kendi kendine ateş eder.",
+  "Camera access denied: tap here to allow it": "Kamera erişimi reddedildi: izin vermek için buraya dokunun",
+  "Opens the app's settings": "Uygulamanın ayarlarını açar"
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3465,7 +3487,9 @@
   "Space battle": "太空大战",
   "Best %@": "最高分 %@",
   "Game over": "游戏结束",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑动手指来驾驶。飞船会自动开火。"
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑动手指来驾驶。飞船会自动开火。",
+  "Camera access denied: tap here to allow it": "相机访问被拒绝：轻点此处以允许",
+  "Opens the app's settings": "打开此 App 的设置"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -3754,6 +3778,8 @@
   "Space battle": "太空大戰",
   "Best %@": "最高分 %@",
   "Game over": "遊戲結束",
-  "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑動手指來駕駛。飛船會自動開火。"
+  "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑動手指來駕駛。飛船會自動開火。",
+  "Camera access denied: tap here to allow it": "相機存取遭拒：點一下這裡以允許",
+  "Opens the app's settings": "打開此 App 的設定"
  }
 }

@@ -1,4 +1,6 @@
+import AVFoundation
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 // MARK: - L'écran principal
@@ -614,8 +616,32 @@ private struct PoseLine: View {
     }
 
     var body: some View {
+        // Accès à la caméra refusé : la ligne devient un bouton vers les réglages de l'app, seul endroit où on
+        // peut le rendre. Sans caméra, le point de vue ne suit plus les yeux.
+        if refused {
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            } label: {
+                row
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(T("Ouvre les réglages de l'app", "Opens the app's settings"))
+        } else {
+            row
+        }
+    }
+
+    /// Le suivi se rabat sur l'inclinaison parce que l'accès à la caméra a été refusé (ou interdit par un contrôle
+    /// parental), et non parce que l'appareil n'a pas de caméra utilisable.
+    private var refused: Bool {
+        guard show.mode == .tilt else { return false }
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        return status == .denied || status == .restricted
+    }
+
+    private var row: some View {
         let (words, mood) = verdict
-        HStack(spacing: 7) {
+        return HStack(spacing: 7) {
             if let degrees = readout.degrees {
                 HingeGauge(degrees: degrees)
                     .stroke(tint(mood), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
@@ -650,9 +676,11 @@ private struct PoseLine: View {
         }
     }
 
-    /// Ce qu'il y a à dire, dans l'ordre : l'écran ou le spectateur mal placé, le visage que la caméra ne trouve
-    /// pas, puis ce que fait le suivi.
+    /// Ce qu'il y a à dire, dans l'ordre : la caméra refusée, l'écran ou le spectateur mal placé, le visage que la
+    /// caméra ne trouve pas, puis ce que fait le suivi.
     private var verdict: (String?, Mood) {
+        // Sans accès à la caméra rien ne suit les yeux : c'est la première chose à dire, et la ligne mène aux réglages.
+        if refused { return (T("Caméra refusée : touchez ici pour l'autoriser", "Camera access denied: tap here to allow it"), .fix) }
         if let advice = pose.advice, advice != .ideal { return (advice.text, .fix) }
         switch show.mode {
         case .face, .camera:
