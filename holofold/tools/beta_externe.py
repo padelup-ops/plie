@@ -26,10 +26,14 @@ DESCRIPTION = {
 }
 WHATS_NEW = {
     "fr-FR": "Bêta de Fold Holo. Pliez l'iPhone Duo à angle droit et regardez le coin.\n"
+             "Nouveau : suivi du visage plus fiable. Si l'accès à la caméra a été refusé, touchez le message sous "
+             "l'objet pour l'autoriser.\n"
              "1. L'objet tient-il bien dans le coin quand vous bougez la tête ?\n"
              "2. Quelque chose vous a-t-il bloqué ?\n"
              "Si quelque chose cloche, faites une capture d'écran dans l'app : elle part avec votre remarque.",
     "en-US": "Fold Holo beta. Fold your iPhone Duo at a right angle and look at the corner.\n"
+             "New: more reliable face tracking. If camera access was denied, tap the message under the object to "
+             "allow it.\n"
              "1. Does the object stay in the corner when you move your head?\n"
              "2. Did anything get in your way?\n"
              "If something looks wrong, take a screenshot in the app: it is sent with your comment.",
