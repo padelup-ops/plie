@@ -7,10 +7,16 @@ const num = (name, fallback) => {
 
 export const config = {
   port: num('PORT', 8787),
-  /** Hard cap on simultaneous sockets; beyond it new clients get "full". */
-  maxConnections: num('MAX_CONNECTIONS', 5000),
-  /** Simultaneous sockets allowed from one IP address. */
-  maxPerIp: num('MAX_PER_IP', 6),
+  /**
+   * Hard cap on simultaneous sockets; beyond it new clients get "full". The load test (tools/load.js)
+   * held this many people chatting on one processor core with room to spare; it was not run higher.
+   */
+  maxConnections: num('MAX_CONNECTIONS', 20000),
+  /**
+   * Simultaneous sockets allowed from one IP address. Phone networks, schools and offices put many
+   * people behind one address, so this cannot be very low.
+   */
+  maxPerIp: num('MAX_PER_IP', 20),
   maxMessageLength: 1000,
   /** Links are refused by default: they are the main vector for spam and scams. */
   allowLinks: process.env.ALLOW_LINKS === '1',

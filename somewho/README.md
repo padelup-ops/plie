@@ -27,6 +27,14 @@ cd server && npm test             # mise en relation, filtres, signalements, ban
 cd app && npm run typecheck
 ```
 
+### Charge
+
+`server/tools/load.js` simule des milliers de personnes qui se comportent comme l'app (fiche, recherche, réponse aux propositions, un message toutes les quelques secondes, départ au bout d'une minute ou deux) et mesure le délai entre l'envoi et la réception d'un message. Il se lance contre un serveur à part, jamais contre la production : voir l'en-tête du fichier.
+
+Mesuré sur une machine de développement (un cœur pour le serveur) : 19 500 personnes en même temps, 3 000 messages par seconde, 95 % des messages remis en 1 ms, 20 % d'un cœur et moins de 400 Mo de mémoire ; même résultat quand elles arrivent toutes en quatre secondes. Le test n'est pas allé plus haut (limite de fichiers ouverts de la machine), d'où `MAX_CONNECTIONS` à 20 000. `/health` indique les connexions ouvertes, ce plafond et la limite de fichiers du système (`sockets`).
+
+Le serveur garde les files d'attente et les discussions en mémoire : il tourne en un seul exemplaire. Deux exemplaires ne se verraient pas l'un l'autre.
+
 ## Fonctionnement
 
 1. Au premier lancement, après les règles, chacun remplit sa **fiche** : un prénom ou pseudo (2 à 16 caractères, passé par les mêmes filtres que les messages) et un à trois centres d'intérêt parmi douze. Elle reste sur le téléphone et se modifie depuis l'accueil.
@@ -86,7 +94,7 @@ L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par 
 | `CONTACT_EMAIL` | Adresse affichée sur les pages `/legal` et `/support`, et dans l'app (« Aide et contact », via `/about`) | — |
 | `ALLOW_LINKS` | `1` pour autoriser les liens | refusés |
 | `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `8760` |
-| `MAX_CONNECTIONS`, `MAX_PER_IP` | Limites de connexions | `5000`, `6` |
+| `MAX_CONNECTIONS`, `MAX_PER_IP` | Connexions simultanées acceptées en tout, et depuis une même adresse IP ; au-delà l'app affiche que le serveur est plein | `20000`, `20` |
 | `LETTER_RETENTION_DAYS` | Durée de conservation des lettres ; la page `/legal` affiche ce chiffre | `90` |
 | `LETTER_REPORT_BAN_THRESHOLD`, `LETTER_REPORT_WINDOW_DAYS`, `LETTER_BAN_DAYS` | Suspension de l'écriture de lettres après des signalements | `3`, `30`, `30` |
 | `APNS_KEY` | Contenu de la clé de notifications Apple (fichier `.p8`, les retours à la ligne peuvent être écrits `\n`) | — (notifications coupées) |

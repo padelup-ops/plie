@@ -1,4 +1,5 @@
 import http from 'node:http';
+import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { config } from './config.js';
@@ -58,6 +59,15 @@ const isPlus = (client) => client.plusUntil > Date.now();
 const sessions = new Map();
 /** @type {Set<object>} every open socket, whether or not it has said hello */
 const conns = new Set();
+/** How many files, sockets included, the system lets this process open (Linux); null when unknown. */
+const FILE_LIMIT = (() => {
+  try {
+    const soft = /Max open files\s+(\S+)/.exec(fs.readFileSync('/proc/self/limits', 'utf8'))?.[1];
+    return soft === 'unlimited' ? Infinity : Number(soft) || null;
+  } catch {
+    return null;
+  }
+})();
 /**
  * Lounges people choose to meet in: the whole world, or the lounge of a language. Without the
  * paid options the only language lounge open to someone is the one of their own app's language;
@@ -808,6 +818,8 @@ const server = http.createServer((req, res) => {
       JSON.stringify({
         ok: true,
         online: sessions.size,
+        // Open sockets, the most this server accepts, and how many files (sockets) the system lets it open.
+        sockets: { open: conns.size, max: config.maxConnections, system: FILE_LIMIT },
         push: pusher.enabled,
         lounges: loungeCounts(),
         letters: letters ? letters.post.stats() : null,
