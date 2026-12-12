@@ -3,12 +3,17 @@
   MODE   check (par défaut : vérifie l'accès et lit l'état, ne change rien)
          listing (remplit la fiche dans toutes les langues : textes, captures, icône, bannière)
          upload (remplit la fiche, puis envoie le fichier AAB sur la piste TRACK)
+         promote (place sur la piste TRACK la dernière version déjà déposée sur la piste FROM_TRACK, sans la
+                  renvoyer : c'est le fichier qui a été essayé qui part en production)
 
 Les textes viennent de la fiche App Store (store/listing.json), sans ce qui n'existe pas sur Android
 (notifications, Somewho Plus, conditions d'Apple) ; le titre et la description courte de store/play/listing.json ;
 les captures de store/shots/android-<langue>-<1..6>.jpg ; l'icône et la bannière de store/play.
   TRACK  internal (test interne, par défaut) ou production
   AAB    chemin du fichier à envoyer (mode upload)
+  FROM_TRACK      piste d'où vient la version à promouvoir (internal par défaut)
+  RELEASE_STATUS  état demandé pour la version ; par défaut « completed » en mode promote, avec repli sur
+                  « draft » si Google ne l'accepte pas encore, et « draft » en mode upload
 
 Tant que l'app n'a jamais été publiée, Google n'accepte par l'API que des versions à l'état « brouillon » :
 la mise en ligne se termine dans la console Play, une fois les déclarations remplies.
@@ -106,6 +111,41 @@ if not tracks:
     print("PISTE   aucune version déposée pour l'instant")
 listings = call("GET", f"{API}/edits/{eid}/listings").get("listings", [])
 print("FICHE  ", len(listings), "langue(s) :", ", ".join(sorted(x.get("language", "") for x in listings)) or "-")
+
+if MODE == "promote":
+    source = os.environ.get("FROM_TRACK") or "internal"
+    codes = sorted({int(c) for t in tracks if t.get("track") == source for rel in t.get("releases", []) for c in rel.get("versionCodes", [])})
+    call("DELETE", f"{API}/edits/{eid}")
+    if not codes or source == TRACK:
+        print("ÉCHEC   aucune version à promouvoir depuis la piste", source, "vers", TRACK)
+        print("\nBILAN   à revoir : promotion")
+        sys.exit(1)
+    code = codes[-1]
+    # « completed » met la version en ligne (après l'examen de Google) ; une app jamais publiée n'accepte
+    # que « draft », et la mise en ligne se termine alors dans la console.
+    wanted = [os.environ["RELEASE_STATUS"]] if os.environ.get("RELEASE_STATUS") else ["completed", "draft"]
+    for status in wanted:
+        eid = call("POST", f"{API}/edits", {}).get("id")
+        r = call("PUT", f"{API}/edits/{eid}/tracks/{TRACK}", {"track": TRACK, "releases": [{"name": f"1.0.0 ({code})", "versionCodes": [str(code)], "status": status}]})
+        sent = True
+        if "error" not in r:
+            r = call("POST", f"{API}/edits/{eid}:commit")
+            if "error" in r and "changesNotSentForReview" in r["detail"]:
+                # Google garde le changement mais veut que l'envoi à l'examen soit fait à la main dans la console.
+                r = call("POST", f"{API}/edits/{eid}:commit?changesNotSentForReview=true")
+                sent = False
+        if "error" not in r:
+            print("ok      version", code, "placée sur la piste", TRACK, "à l'état", status)
+            if status == "draft":
+                print("note    c'est un brouillon : la mise en ligne se termine dans la console Play (Production > la release > Examiner > Déployer)")
+            elif not sent:
+                print("note    Google demande d'envoyer la modification à l'examen à la main : console Play > Vue d'ensemble de la publication")
+            print("\nBILAN   enregistré sur Google Play (piste " + TRACK + ", " + status + ")")
+            sys.exit(0)
+        print("refus  ", status, "->", r["error"], r["detail"])
+        call("DELETE", f"{API}/edits/{eid}")
+    print("\nBILAN   à revoir : promotion vers", TRACK)
+    sys.exit(1)
 
 if MODE not in ("upload", "listing"):
     call("DELETE", f"{API}/edits/{eid}")

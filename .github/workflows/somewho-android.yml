@@ -22,11 +22,11 @@ on:
         required: false
         default: ""
       play:
-        description: "Google Play : check = vérifier l'accès sans rien changer, listing = remplir la fiche, upload = remplir la fiche et envoyer le fichier signé"
+        description: "Google Play : check = vérifier l'accès sans rien changer, listing = remplir la fiche, upload = remplir la fiche et envoyer le fichier signé, promote = placer sur la piste choisie la dernière version du test interne"
         required: false
         default: "check"
       track:
-        description: "Piste Google Play pour upload : internal (test interne) ou production"
+        description: "Piste Google Play pour upload et promote : internal (test interne) ou production"
         required: false
         default: "internal"
       emulator:
