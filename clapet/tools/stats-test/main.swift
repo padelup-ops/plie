@@ -309,5 +309,15 @@ do {
           "tout \(allOK) (\(all.folds), \(all.days) j), ce Duo \(duoOK) (\(duo.folds), \(duo.days) j, \(String(describing: duo.checkupLevel))), premier bilan \(one), sauvegarde \(saved), fusion \(merged)")
 }
 
+// L'automatisation « iPhone fermé » muette (rapport du 12/12) : l'alerte part un jour après le dernier appel, jamais la nuit.
+do {
+    var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Paris")!
+    func d(_ day: Int, _ h: Int, _ m: Int = 0) -> Date { cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: h, minute: m))! }
+    let day = AutoHealth.quietAlertDate(after: d(8, 18, 47), calendar: cal) == d(9, 18, 47)
+    let late = AutoHealth.quietAlertDate(after: d(8, 23, 10), calendar: cal) == d(10, 10)
+    let early = AutoHealth.quietAlertDate(after: d(8, 3, 0), calendar: cal) == d(9, 10)
+    check("alerte automatisation muette", day && late && early, "journée \(day), soir \(late), nuit \(early)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)

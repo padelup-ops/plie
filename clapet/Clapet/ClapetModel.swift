@@ -59,6 +59,7 @@ final class ClapetModel {
         if Demo.seeded { Demo.seed(&stats) }
         autoHealth = Demo.seeded ? Demo.autoHealth : AutoHealth.load(seed: stats.autoLast)
         ClapetModel.current = self
+        if !Demo.seeded { WhyRule.settleDefault(answered: !stats.whyLog.isEmpty) }
         // Fondateur : ouvert avant le 1er décembre 2026 (gardé pour toujours).
         if FounderRule.open && !stats.founder && !Demo.seeded { stats.founder = true; ClapetVault.save(stats) }
         // Lancée avant le premier déverrouillage (après un redémarrage) : dès que l'iPhone est déverrouillé, on

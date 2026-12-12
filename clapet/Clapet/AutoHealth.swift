@@ -146,6 +146,17 @@ struct AutoHealth: Codable, Equatable {
         paired.count >= 4 && Double(paired.filter { $0 }.count) / Double(paired.count) >= 0.75
     }
 
+    /// L'alerte « plus de nouvelles de l'automatisation » (AutoQuietAlert) : un jour après le dernier appel, repoussée
+    /// à 10 h si elle tombe la nuit (22 h – 9 h).
+    static let quietDelay: TimeInterval = 24 * 3600
+    static func quietAlertDate(after last: Date, calendar cal: Calendar = .current) -> Date {
+        let at = last.addingTimeInterval(quietDelay)
+        let h = cal.component(.hour, from: at)
+        guard h >= 22 || h < 9 else { return at }
+        let day = h >= 22 ? (cal.date(byAdding: .day, value: 1, to: at) ?? at) : at
+        return cal.date(bySettingHour: 10, minute: 0, second: 0, of: day) ?? at
+    }
+
     // MARK: Sauvegarde (réglages de l'app)
 
     private static let key = "autoHealth"

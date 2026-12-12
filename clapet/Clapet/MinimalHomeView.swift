@@ -106,6 +106,7 @@ struct MinimalHomeView: View {
             if url.host == "boards" { showBoards = true }
             if url.host == "share" { showShare = true }
             if url.host == "certificate" { showCertificate = true }
+            if url.host == "automation" { showAuto = true }
             if url.host == "settings" { showSettings = true }
             if url.host == "repos" { model.setRest(true) }
             if url.host == "utilise" { model.setRest(false) }

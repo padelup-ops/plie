@@ -1063,3 +1063,7 @@
 "New: the fold certificate" = "Novità: il certificato di piegatura";
 "Selling your Duo one day? Show the buyer how little its hinge was used: an image or a PDF with your folds, to add to your listing. A well-kept Duo sells for more." = "Un giorno venderai il tuo Duo? Mostra a chi compra quanto poco è stata usata la cerniera: un'immagine o un PDF con le tue piegature per l'annuncio. Un Duo tenuto bene si vende a più.";
 "See my certificate" = "Vedi il mio certificato";
+
+/* Automatisation « iPhone fermé » silencieuse depuis un jour */
+"Foldly may have stopped counting" = "Foldly potrebbe aver smesso di contare";
+"No fold counted since yesterday. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "Nessuna chiusura contata da ieri. Se da allora hai chiuso l'iPhone, l'automazione “Quando l'iPhone viene chiuso” è disattivata. Tocca per controllarla.";

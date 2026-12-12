@@ -1063,3 +1063,7 @@
 "New: the fold certificate" = "Новое: сертификат складываний";
 "Selling your Duo one day? Show the buyer how little its hinge was used: an image or a PDF with your folds, to add to your listing. A well-kept Duo sells for more." = "Когда-нибудь продадите Duo? Покажите покупателю, как мало использовался шарнир: изображение или PDF со складываниями для объявления. Ухоженный Duo продаётся дороже.";
 "See my certificate" = "Мой сертификат";
+
+/* Automatisation « iPhone fermé » silencieuse depuis un jour */
+"Foldly may have stopped counting" = "Возможно, Foldly перестал считать";
+"No fold counted since yesterday. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "Со вчерашнего дня не засчитано ни одного складывания. Если вы складывали iPhone с тех пор, автоматизация «Когда iPhone закрыт» выключена. Коснитесь, чтобы проверить.";

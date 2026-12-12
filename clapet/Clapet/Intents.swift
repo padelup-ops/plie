@@ -20,6 +20,8 @@ enum AutomaticCounter {
     /// Un pli. Passe par le compteur de l'app s'il tourne (pour ne pas compter deux fois), sinon par le coffre.
     static func close() -> Int {
         let screen = activeScreen
+        // L'automatisation répond : l'alerte « plus de nouvelles » repart d'ici.
+        AutoQuietAlert.schedule()
         if let model = ClapetModel.current {
             model.automationClose(screen: screen)
             return model.stats.today

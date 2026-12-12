@@ -35,7 +35,7 @@ struct SettingsView: View {
     @State private var weekOn = WeekRecapNotice.isOn
     @State private var notificationsDenied = false
     @State private var liveDenied = false
-    @AppStorage(WhyRule.key) private var whyOn = true
+    @AppStorage(WhyRule.key) private var whyOn = false
     @AppStorage(WhyRule.closedKey) private var whyClosedOn = false
 
     var body: some View {

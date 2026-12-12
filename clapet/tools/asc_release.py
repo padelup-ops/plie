@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.36": {
+        "en-US": "• If your “iPhone is Closed” automation stops running, Foldly now tells you by notification the next day, so no folds go uncounted for days.\n• The “Why did you open it?” question is now off unless you turn it on in Settings.",
+        "fr-FR": "• Si ton automatisation « iPhone fermé » ne tourne plus, Foldly te prévient par notification le lendemain : plus de plis oubliés pendant des jours.\n• La question « Pourquoi tu l'ouvres ? » est désormais désactivée, sauf si tu l'actives dans les Réglages.",
+        "de-DE": "• Läuft deine Automation „Wenn iPhone geschlossen wird“ nicht mehr, sagt dir Foldly am nächsten Tag per Mitteilung Bescheid: keine tagelang ungezählten Faltungen mehr.\n• Die Frage „Warum hast du es geöffnet?“ ist jetzt aus, außer du schaltest sie in den Einstellungen ein.",
+        "es-ES": "• Si tu automatización «Cuando el iPhone se cierra» deja de funcionar, Foldly te avisa con una notificación al día siguiente: no más pliegues sin contar durante días.\n• La pregunta «¿Por qué lo abriste?» ahora está desactivada, salvo que la actives en Ajustes.",
+        "it": "• Se l'automazione “Quando l'iPhone viene chiuso” smette di funzionare, Foldly te lo dice con una notifica il giorno dopo: niente più chiusure non contate per giorni.\n• La domanda “Perché l'hai aperto?” ora è disattivata, a meno che tu non la attivi in Impostazioni.",
+        "pt-BR": "• Se a sua automação “Quando o iPhone é fechado” parar de funcionar, o Foldly avisa por notificação no dia seguinte: nada de dobras sem contar por dias.\n• A pergunta “Por que você abriu?” agora vem desativada, a menos que você a ative em Ajustes.",
+        "nl-NL": "• Als je automatisering “Als iPhone wordt gesloten” niet meer werkt, meldt Foldly dat de volgende dag met een melding: geen dagen meer zonder telling.\n• De vraag “Waarom open je hem?” staat nu uit, tenzij je hem aanzet in Instellingen.",
+        "ja": "• オートメーション「iPhoneを閉じたとき」が動かなくなったら、翌日Foldlyが通知でお知らせします。何日もカウント漏れが続くことはもうありません。\n• 「なぜ開いたの？」の質問は、設定でオンにしない限り表示されなくなりました。",
+        "ko": "• 'iPhone을 닫을 때' 자동화가 멈추면 다음 날 Foldly가 알림으로 알려 줍니다. 며칠씩 세지 못하는 일이 없어집니다.\n• '왜 열었나요?' 질문은 이제 설정에서 켜지 않으면 나타나지 않습니다.",
+        "zh-Hans": "• 如果你的“iPhone 合上时”自动化停止运行，Foldly 会在第二天通过通知提醒你，不再有好几天漏计的折叠。\n• “为什么打开它？”的提问现在默认关闭，可在设置中开启。",
+        "zh-Hant": "• 如果你的“iPhone 合上時”自動化停止執行，Foldly 會在隔天以通知提醒你，不再有好幾天漏計的摺疊。\n• “為什麼打開它？”的提問現在預設關閉，可在設定中開啟。",
+        "ru": "• Если автоматизация «Когда iPhone закрыт» перестанет срабатывать, Foldly сообщит об этом уведомлением на следующий день: больше никаких дней без подсчёта.\n• Вопрос «Зачем вы его открыли?» теперь выключен, пока вы не включите его в Настройках.",
+    },
     "1.0.35": {
         "en-US": "• New: the fold certificate. Selling your Duo? Share an image or a PDF with the folds of its hinge, since when, the average per day and your last hinge check-up, to add to your listing (Foldly+, in Settings › My iPhone Duo).",
         "fr-FR": "• Nouveau : le certificat de pliage. Tu vends ton Duo ? Partage une image ou un PDF avec les plis de sa charnière, depuis quand, la moyenne par jour et ton dernier bilan de la charnière, à joindre à ton annonce (Foldly+, dans Réglages › Mon iPhone Duo).",

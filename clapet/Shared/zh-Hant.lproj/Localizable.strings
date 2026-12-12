@@ -1080,3 +1080,7 @@
 "New: the fold certificate" = "新功能：摺疊證書";
 "Selling your Duo one day? Show the buyer how little its hinge was used: an image or a PDF with your folds, to add to your listing. A well-kept Duo sells for more." = "哪天要賣掉你的 Duo？向買家證明鉸鏈用得很少：把摺疊次數做成圖片或 PDF，附在商品資訊裡。保養得好的 Duo 能賣更高的價。";
 "See my certificate" = "查看我的證書";
+
+/* Automatisation « iPhone fermé » silencieuse depuis un jour */
+"Foldly may have stopped counting" = "Foldly 可能已停止計數";
+"No fold counted since yesterday. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "從昨天起沒有計入任何折疊。如果之後你合上過 iPhone，你的“iPhone 合上時”自動化已關閉。輕點檢查。";

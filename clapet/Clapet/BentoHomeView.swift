@@ -234,6 +234,7 @@ struct BentoHomeView: View {
         .sheet(item: $plusReason) { reason in PlusView(reason: reason.text(model.stats)).environment(model).environment(store) }
         .onOpenURL { url in
             if url.host == "certificate" { showCertificate = true }
+            if url.host == "automation" { showAuto = true }
             if url.host == "plus" && !store.hasPlus { plusReason = .widget }
             if url.host == "offer" && !store.hasPlus { plusReason = .offer }
             if url.host == "week" { showWeek = true }

@@ -15,7 +15,16 @@ enum WhyRule {
     static let gap: TimeInterval = 120
     static let category = "FOLDLY_WHY"
 
-    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    /// Désactivée par défaut (un utilisateur : « qui veut savoir pourquoi il a ouvert son téléphone ? ») ; à activer dans les
+    /// réglages. Ceux qui y ont déjà répondu la gardent (voir `settleDefault`).
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? false }
+
+    /// Une seule fois : avant la 1.0.36, la question était posée d'office. Qui y a déjà répondu la garde ; les autres
+    /// ne la voient plus tant qu'ils ne l'activent pas.
+    static func settleDefault(answered: Bool) {
+        guard UserDefaults.standard.object(forKey: key) == nil else { return }
+        UserDefaults.standard.set(answered, forKey: key)
+    }
     static var closedOn: Bool { UserDefaults.standard.bool(forKey: closedKey) }
 
     /// On peut poser la question maintenant ? (et on note l'heure)
