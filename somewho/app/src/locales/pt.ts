@@ -84,6 +84,7 @@ export const pt: Strings = {
   typingMany: 'Várias pessoas estão digitando',
   placeholder: 'Escreva algo…',
   send: 'Enviar',
+  stickers: 'Figurinhas',
   skip: 'Pular',
   skipConfirm: 'Certeza?',
   next: 'Próximo',

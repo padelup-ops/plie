@@ -84,6 +84,7 @@ export const id: Strings = {
   typingMany: 'Beberapa orang sedang mengetik',
   placeholder: 'Tulis sesuatu…',
   send: 'Kirim',
+  stickers: 'Stiker',
   skip: 'Lewati',
   skipConfirm: 'Yakin?',
   next: 'Berikutnya',

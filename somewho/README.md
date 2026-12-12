@@ -76,6 +76,12 @@ Si `node:sqlite` n'est pas disponible, le serveur démarre sans les lettres (`/v
 - **Règles** : écran d'acceptation (18+) au premier lancement, pages `/legal` et `/support` servies par le serveur dans les 14 langues de l'app (`server/src/pages`, un fichier par langue sur le modèle de `en.js`).
 - **Modération** : la page `/moderation?key=…` (clé `ADMIN_KEY`) liste les signalements avec leurs messages, dit où en est chaque personne signalée, et propose deux boutons : « Bannir définitivement » (la personne est sortie de l'app sur-le-champ) et « Classer sans suite » (lève la suspension). `REPORT_ALERT_URL` reçoit une ligne par signalement, sans aucun message de la discussion, pour prévenir le modérateur sur son téléphone.
 
+### Stickers
+
+Seize dessins de l'app (un personnage « bulle »), envoyés d'un geste depuis le bouton à côté du champ de texte. Ils sont dessinés une fois en SVG dans `tools/stickers/art.mjs` ; `node tools/stickers/make.mjs` écrit ce que lisent l'app (`app/src/stickers/art.ts`, affiché avec react-native-svg) et le serveur (`server/src/stickers.js`). Ce sont des dessins du projet : ne pas y copier un autre jeu de stickers.
+
+L'app envoie `{ t: 'sticker', s: '<nom>' }` ; le serveur n'accepte que les noms de sa liste et transmet un message ordinaire dont le texte est un emoji et dont `s` nomme le dessin. Une app d'avant les stickers affiche donc l'emoji, et les notifications comme les signalements n'ont rien de nouveau à connaître. Un sticker compte dans la même limite de débit qu'un message. Rien de la personne n'y est attaché : il n'y a rien à y filtrer.
+
 ### Protection des mineurs
 
 L'app est réservée aux adultes. Quatre protections, toutes côté serveur (`server/src/safety.js`, `moderation.js`), donc valables pour l'iPhone, Android et le web :

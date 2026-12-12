@@ -82,6 +82,7 @@ export const ko: Strings = {
   typingMany: '여러 명이 입력 중',
   placeholder: '메시지를 입력하세요…',
   send: '보내기',
+  stickers: '스티커',
   skip: '넘기기',
   skipConfirm: '정말요?',
   next: '다음',

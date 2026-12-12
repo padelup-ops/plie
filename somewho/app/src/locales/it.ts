@@ -83,6 +83,7 @@ export const it: Strings = {
   typingMany: 'Più persone stanno scrivendo',
   placeholder: 'Scrivi qualcosa…',
   send: 'Invia',
+  stickers: 'Sticker',
   skip: 'Salta',
   skipConfirm: 'Sicuro?',
   next: 'Avanti',

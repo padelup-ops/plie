@@ -83,6 +83,7 @@ export const de: Strings = {
   typingMany: 'Mehrere Personen schreiben',
   placeholder: 'Schreib etwas…',
   send: 'Senden',
+  stickers: 'Sticker',
   skip: 'Weiter',
   skipConfirm: 'Sicher?',
   next: 'Neuer Chat',

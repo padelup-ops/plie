@@ -79,6 +79,17 @@ appId: com.padelup.somewho
     id: "send"
 - hideKeyboard
 - takeScreenshot: 7-chat
+# Stickers: the panel opens, one is sent and shows in the thread.
+- tapOn:
+    id: "stickers"
+- assertVisible:
+    id: "sticker-panel"
+- takeScreenshot: 7b-sticker-panel
+- tapOn:
+    id: "sticker-hello"
+- assertVisible:
+    id: "msg-sticker-hello"
+- takeScreenshot: 7c-sticker-sent
 - tapOn:
     id: "report"
 - takeScreenshot: 8-report

@@ -235,7 +235,7 @@ export function moderationPage(reports, { key = '', retentionDays, banThreshold,
   const cards = reports
     .map((r) => {
       const lines = (r.transcript ?? [])
-        .map((m) => `<li class="${esc(m.from)}"><span>${esc(WHO[m.from] ?? m.from)}</span>${esc(m.m)}</li>`)
+        .map((m) => `<li class="${esc(m.from)}"><span>${esc(WHO[m.from] ?? m.from)}</span>${esc(m.m)}${m.s ? ` (sticker « ${esc(m.s)} »)` : ''}</li>`)
         .join('');
       const urgent = (r.reason === 'minor' || r.reason === 'age') && !r.decision;
       // Where the person stands right now, then what was decided, then what can still be done.

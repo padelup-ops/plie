@@ -86,6 +86,7 @@ export const fr = {
   typingMany: 'Plusieurs personnes écrivent',
   placeholder: 'Écris quelque chose…',
   send: 'Envoyer',
+  stickers: 'Stickers',
   skip: 'Passer',
   skipConfirm: 'Sûr ?',
   next: 'Suivant',

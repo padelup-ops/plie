@@ -83,6 +83,7 @@ export const ru: Strings = {
   typingMany: 'Несколько человек печатают',
   placeholder: 'Напиши что-нибудь…',
   send: 'Отправить',
+  stickers: 'Стикеры',
   skip: 'Дальше',
   skipConfirm: 'Точно?',
   next: 'Следующий',

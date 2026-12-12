@@ -82,6 +82,7 @@ export const ar: Strings = {
   typingMany: 'عدة أشخاص يكتبون',
   placeholder: 'اكتب شيئًا…',
   send: 'إرسال',
+  stickers: 'ملصقات',
   skip: 'تخطّي',
   skipConfirm: 'متأكد؟',
   next: 'التالي',

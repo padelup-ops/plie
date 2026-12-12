@@ -82,6 +82,7 @@ export const en: Strings = {
   typingMany: 'Several people are typing',
   placeholder: 'Write something…',
   send: 'Send',
+  stickers: 'Stickers',
   skip: 'Skip',
   skipConfirm: 'Sure?',
   next: 'Next',

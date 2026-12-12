@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
 import { asksToMoveElsewhere, statedMinorAge } from './safety.js';
+import { STICKERS } from './stickers.js';
 import { isModerator, legalPage, lettersModerationPage, moderationPage, pageLanguage, safetyPage, supportPage } from './legal.js';
 import { lettersConfig } from './letters/config.js';
 import { createPlus } from './plus.js';
@@ -647,6 +648,23 @@ function onMsg(client, msg) {
   }
 }
 
+/**
+ * A sticker is one of the app's own drawings, named by `s`. It travels as a message whose text is an
+ * emoji, so an app from before the stickers shows that emoji, and notifications and reports need nothing new.
+ */
+function onSticker(client, msg) {
+  const room = client.room;
+  const emoji = STICKERS.get(msg.s);
+  if (!room || !emoji) return;
+  const id = Number.isSafeInteger(msg.id) ? msg.id : undefined;
+  if (!client.msgBucket.take()) return send(client, { t: 'notice', code: 'rate', id });
+  room.log.push({ from: client.idx, m: emoji, s: msg.s });
+  if (room.log.length > TRANSCRIPT_SIZE) room.log.shift();
+  for (const other of room.members) {
+    if (other !== client && !hidden(room, client.idx, other.idx)) send(other, { t: 'msg', m: emoji, s: msg.s, from: client.idx });
+  }
+}
+
 function onTyping(client, msg) {
   const room = client.room;
   if (!room || !client.typingBucket.take()) return;
@@ -720,6 +738,7 @@ function onReport(client, msg) {
     transcript: room.log.map((e) => ({
       from: e.from === target.idx ? 'reported' : e.from === client.idx ? 'reporter' : 'other',
       m: e.m,
+      ...(e.s ? { s: e.s } : {}),
     })),
   });
 
@@ -814,6 +833,7 @@ const handlers = {
   typing: onTyping,
   report: onReport,
   block: onBlock,
+  sticker: onSticker,
   bg: onBackground,
   push: onPushToken,
 };

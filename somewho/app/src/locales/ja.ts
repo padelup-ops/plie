@@ -82,6 +82,7 @@ export const ja: Strings = {
   typingMany: '複数の人が入力中',
   placeholder: 'メッセージを入力…',
   send: '送信',
+  stickers: 'スタンプ',
   skip: 'スキップ',
   skipConfirm: '本当に？',
   next: '次へ',

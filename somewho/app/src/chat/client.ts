@@ -1,3 +1,4 @@
+import { STICKER_EMOJI, STICKER_IDS, type StickerId } from '../stickers/art';
 import { parseTags, type Card, type Tag } from '../card';
 import { WS_URL, MAX_MESSAGE_LENGTH } from '../config';
 import { lang, type ReportReason } from '../i18n';
@@ -38,8 +39,8 @@ export type Member = {
 };
 
 export type Message =
-  | { id: number; kind: 'me'; text: string; failed?: boolean }
-  | { id: number; kind: 'them'; text: string; from: number }
+  | { id: number; kind: 'me'; text: string; sticker?: StickerId; failed?: boolean }
+  | { id: number; kind: 'them'; text: string; sticker?: StickerId; from: number }
   | { id: number; kind: 'system'; code: SystemCode; from?: number };
 
 export type ChatState = {
@@ -130,6 +131,10 @@ function parseMembers(list: unknown): Member[] {
  * let go of the socket when it moves to the background (`sleep`), be told about new
  * messages by notification, and pick the chat up where it was on return (`wake`).
  */
+/** The sticker a message names, when this app has it. */
+const stickerOf = (s: unknown): StickerId | undefined =>
+  typeof s === 'string' && (STICKER_IDS as readonly string[]).includes(s) ? (s as StickerId) : undefined;
+
 export class ChatClient {
   private state: ChatState = initial;
   private listeners = new Set<() => void>();
@@ -369,8 +374,8 @@ export class ChatClient {
             .filter((e: any) => e && typeof e.m === 'string' && typeof e.from === 'number')
             .map((e: any) =>
               e.from === you
-                ? { id: this.nextId++, kind: 'me', text: e.m }
-                : { id: this.nextId++, kind: 'them', text: e.m, from: e.from },
+                ? { id: this.nextId++, kind: 'me', text: e.m, sticker: stickerOf(e.s) }
+                : { id: this.nextId++, kind: 'them', text: e.m, sticker: stickerOf(e.s), from: e.from },
             );
           this.clearPeerTyping();
           this.set({
@@ -469,7 +474,8 @@ export class ChatClient {
       case 'msg':
         if (typeof msg.m === 'string' && typeof msg.from === 'number') {
           this.setPeerTyping(msg.from, false);
-          this.push({ kind: 'them', text: msg.m, from: msg.from });
+          // A sticker comes as a message whose text is an emoji (what an older app shows) and whose `s` names the drawing.
+          this.push({ kind: 'them', text: msg.m, sticker: stickerOf(msg.s), from: msg.from });
         }
         break;
       case 'typing':
@@ -563,6 +569,15 @@ export class ChatClient {
     this.sendJson({ t: 'msg', m: body, id });
     this.push({ kind: 'me', text: body }, id);
     this.stopTyping(true);
+    return true;
+  }
+
+  /** Send one of the app's stickers. Returns false when nothing was sent. */
+  sendSticker(sticker: StickerId): boolean {
+    if (this.state.phase !== 'chatting' || !this.isOpen()) return false;
+    const id = this.nextId++;
+    this.sendJson({ t: 'sticker', s: sticker, id });
+    this.push({ kind: 'me', text: STICKER_EMOJI[sticker], sticker }, id);
     return true;
   }
 
@@ -662,8 +677,8 @@ export class ChatClient {
 
   private push(
     message:
-      | { kind: 'me'; text: string }
-      | { kind: 'them'; text: string; from: number }
+      | { kind: 'me'; text: string; sticker?: StickerId }
+      | { kind: 'them'; text: string; sticker?: StickerId; from: number }
       | { kind: 'system'; code: SystemCode; from?: number },
     id?: number,
   ) {

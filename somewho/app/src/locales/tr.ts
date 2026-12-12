@@ -82,6 +82,7 @@ export const tr: Strings = {
   typingMany: 'Birkaç kişi yazıyor',
   placeholder: 'Bir şeyler yaz…',
   send: 'Gönder',
+  stickers: 'Çıkartmalar',
   skip: 'Geç',
   skipConfirm: 'Emin misin?',
   next: 'Sonraki',

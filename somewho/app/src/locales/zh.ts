@@ -82,6 +82,7 @@ export const zh: Strings = {
   typingMany: '多人正在输入',
   placeholder: '说点什么…',
   send: '发送',
+  stickers: '贴纸',
   skip: '跳过',
   skipConfirm: '确定？',
   next: '下一个',

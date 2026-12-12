@@ -82,6 +82,7 @@ export const hi: Strings = {
   typingMany: 'कई लोग लिख रहे हैं',
   placeholder: 'कुछ लिखें…',
   send: 'भेजें',
+  stickers: 'स्टिकर',
   skip: 'छोड़ें',
   skipConfirm: 'पक्का?',
   next: 'अगला',

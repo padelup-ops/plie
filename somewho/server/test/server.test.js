@@ -614,6 +614,39 @@ test('an app that opens during a proposal is shown it again', async () => {
 
 // ---------------------------------------------------------------- reports (the ban that ends this part also covers the test machine's address)
 
+test('a sticker reaches the others by name, with an emoji for an app that does not know stickers', async () => {
+  const [a, b] = await matchedPair('device-sticker-1', 'device-sticker-2');
+  a.send({ t: 'sticker', s: 'hello' });
+  assert.deepEqual(await b.next('msg'), { t: 'msg', m: '👋', s: 'hello', from: a.me, n: b.seq });
+  // Anything that is not one of the app's stickers goes nowhere.
+  a.send({ t: 'sticker', s: 'not-a-sticker' });
+  a.send({ t: 'sticker', s: '<svg onload=alert(1)>' });
+  a.send({ t: 'sticker' });
+  await b.none('msg', 300);
+
+  // An app that reopens gets the sticker back with the rest of the chat, and a report shows it.
+  b.send({ t: 'msg', m: 'nice one' });
+  await a.next('msg');
+  a.close();
+  const back = await connect('device-sticker-1', { sid: 'none' });
+  const sync = await back.next('sync');
+  assert.deepEqual(sync.log, [{ from: a.me, m: '👋', s: 'hello' }, { from: 3 - a.me, m: 'nice one' }]);
+  b.send({ t: 'report', reason: 'other' });
+  await b.next('reported');
+  const log = fs.readFileSync(path.join(dataDir, 'reports.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(log.at(-1).transcript, [{ from: 'reported', m: '👋', s: 'hello' }, { from: 'reporter', m: 'nice one' }]);
+  back.close();
+  b.close();
+});
+
+test('stickers count against the same limit as messages', async () => {
+  const [a, b] = await matchedPair('device-sticker-3', 'device-sticker-4');
+  for (let i = 0; i < 12; i++) a.send({ t: 'sticker', s: 'laugh', id: i });
+  assert.equal((await a.next('notice')).code, 'rate');
+  a.close();
+  b.close();
+});
+
 test('someone who writes they are under 18 is taken out at once and kept out', async () => {
   const [kid, adult] = await matchedPair('device-kid-age-1', 'device-adult-age-1');
   adult.send({ t: 'msg', m: 'how old are you?' });
