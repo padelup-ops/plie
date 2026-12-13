@@ -1,0 +1,50 @@
+# PadelUp : fichiers des clubs embarqués dans l'app (assets/data), fabriqués comme à la compilation iPhone
+# (padelup-prod-ios.yml) : clubs de la zone à jour + sources ouvertes françaises, liste des clubs Anybuddy.
+# Résultat dans la branche ci-padelup-clubs-data (à copier dans assets/data de l'app, par exemple pour Android).
+name: PadelUp - fichiers des clubs (assets/data)
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/padelup-clubs-data.yml"
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: padelup-ops/padelup-mobile-v2
+          ref: feature/carte-resa-auto
+          path: app
+          fetch-depth: 1
+      - name: Clubs de la zone et liste Anybuddy
+        run: |
+          mkdir -p out
+          if git fetch -q --depth 1 origin ci-padelup-clubs 2>/dev/null && git show FETCH_HEAD:clubs-zone.json > /tmp/clubs.json 2>/dev/null && [ -s /tmp/clubs.json ]; then
+            cp /tmp/clubs.json app/assets/data/clubs-zone.json
+          fi
+          python3 padelup/tools/fr_clubs_merge.py app/assets/data/clubs-zone.json | tee out/sources-fr.txt || true
+          UA="padelup-build/1.0 (+https://github.com/padelup-ops/plie)"
+          curl -s -A "$UA" --max-time 30 https://www.anybuddyapp.com/sitemap.xml | grep -oE '<loc>[^<]*sitemap-clubs[^<]*</loc>' | sed -E 's#</?loc>##g' > /tmp/maps.txt || true
+          : > /tmp/slugs.txt
+          while read -r m; do
+            curl -s -A "$UA" --max-time 40 "$m" | grep -oE '<loc>[^<]+/club/[^<]+</loc>' | sed -E 's|.*/club/([^<?/]+).*|\1|' >> /tmp/slugs.txt || true
+          done < /tmp/maps.txt
+          sort -u /tmp/slugs.txt > out/anybuddy-clubs.txt
+          cp app/assets/data/clubs-zone.json out/
+          echo "clubs de la zone : $(du -h out/clubs-zone.json | cut -f1) · clubs Anybuddy : $(wc -l < out/anybuddy-clubs.txt)" | tee out/clubs.txt
+          [ -s out/anybuddy-clubs.txt ]
+      - name: Publier
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out && echo "commit ${{ github.sha }} - $(date -u)" > run.txt
+          git init -q -b ci-padelup-clubs-data && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "PadelUp : fichiers des clubs"
+          git push -fq "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${{ github.repository }}" ci-padelup-clubs-data
