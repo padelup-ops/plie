@@ -267,7 +267,7 @@ final class RetroCoreMachine: GamePakMachine {
     func touch(x: Int, y: Int, pressed: Bool) { lr_set_pointer(Int32(x), Int32(y), pressed ? 1 : 0) }
 
     /// Consoles whose snapshot is a few megabytes at most (not the DS, PlayStation or 3DS).
-    var rewindable: Bool { open && keepsSnapshots && lr_state_size() in 1...(3 << 20) }
+    var rewindable: Bool { open && keepsSnapshots && (1...(3 << 20)).contains(lr_state_size()) }
 
     func setCheats(_ lines: [String]) -> Bool {
         guard open else { return false }
