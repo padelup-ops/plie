@@ -69,6 +69,13 @@ enum KBCrashNote {
         step("démarrage")
     }
 
+    /// La fin du carnet de ce démarrage-ci (le clavier qui ne s'affiche pas sans avoir redémarré, Brett 12/12).
+    static func recent(_ n: Int = 18) -> String {
+        guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return "" }
+        let text = String(decoding: data.suffix(2600), as: UTF8.self)
+        return text.split(separator: "\n").suffix(n).map { String($0.prefix(170)) }.joined(separator: "\n")
+    }
+
     /// Un repère, écrit tout de suite. Le carnet repart de zéro quand il devient long (un seul démarrage peut durer
     /// des jours).
     static func step(_ what: String) {

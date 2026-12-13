@@ -149,8 +149,22 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        KBCrashNote.step("est apparu \(Int(view.bounds.width))×\(Int(view.bounds.height))")
+        let cs = canvas.map { "\(Int($0.bounds.width))×\(Int($0.bounds.height))\($0.superview === view ? "" : " ailleurs")" } ?? "aucun"
+        KBCrashNote.step("est apparu \(Int(view.bounds.width))×\(Int(view.bounds.height)) · clavier \(cs)")
         undelayTouches()
+        // Le clavier qui ne s'affiche pas (Brett, 12/12 : il fallait le baisser puis le remonter) : à l'écran sans
+        // les touches, ou les touches sans taille, ce contrôleur les reprend.
+        for delay in [0.3, 1.2] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.onScreen else { return }
+                let empty = !self.ownsCanvas || (self.canvas?.bounds.height ?? 0) < 50 || self.canvas?.isHidden == true
+                guard empty else { return }
+                KBCrashNote.step("à l'écran sans clavier (\(self.ownsCanvas ? "touches sans taille" : "pas porteur")) : repris")
+                self.takeCanvas()
+                self.canvas?.setNeedsLayout()
+                self.view.setNeedsLayout()
+            }
+        }
         // Certains gestes du système s'installent un peu après l'apparition.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.undelayTouches() }
         if !showTrialOver() { showUpdateNotice() }

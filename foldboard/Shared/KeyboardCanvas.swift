@@ -4852,6 +4852,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         if !mis.isEmpty { report += "\nlettres effacées aussitôt (\(mis.count) dernières) :\n" + mis.joined(separator: "\n") }
         // Ce que le clavier faisait juste avant son dernier redémarrage (et le plantage, s'il y en a eu un).
         if !KBCrashNote.previous.isEmpty { report += "\navant le dernier redémarrage du clavier :\n" + KBCrashNote.previous }
+        let now = KBCrashNote.recent()
+        if !now.isEmpty { report += "\ndepuis ce démarrage :\n" + now }
         if input?.kbFullAccess == true {
             UIPasteboard.general.string = report
             flash(String(format: "Mémoire %.0f Mo, marge %.0f Mo. Rapport copié : colle-le dans un message.", mb, room), hold: 5)
