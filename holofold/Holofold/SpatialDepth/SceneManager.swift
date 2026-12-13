@@ -111,7 +111,7 @@ final class SceneManager {
         // Le grossissement est arrondi au centième : glisser le curseur ne refait pas la pièce à chaque image.
         let key = Room.Key(layout: layout, depth: roomDepth, frame: frame, advance: controls.convergenceShift, spread: spread,
                            zoom: (look.zoom * 100).rounded() / 100, middle: subject?.middle ?? Layout.cornerPivot,
-                           stance: subject?.stance ?? Layout.cornerStance)
+                           stance: subject?.stance ?? Layout.cornerStance, tunnel: subject?.tunnel ?? false)
         if key != built {
             room.build(key)
             room.settle()
@@ -196,6 +196,7 @@ final class SceneManager {
             cut = level
             Reveal.set(skins, cut: level, band: room.size * 0.045)
         }
+        room.revealScenery(revealed)
         // L'anneau respire doucement tant qu'il attend ; il brille quand l'objet est là. Les faisceaux montent
         // d'abord, à plein éclat, puis s'adoucissent une fois l'objet révélé.
         let waiting = 0.62 + 0.2 * sin(t * 2.4)

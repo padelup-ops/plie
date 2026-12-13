@@ -665,6 +665,46 @@ final class CornerTests: XCTestCase {
         }
     }
 
+    // MARK: Le tunnel lumineux
+
+    /// Le tunnel est creusé derrière la moitié relevée : son ouverture est exactement le bord de cette moitié, il
+    /// s'enfonce derrière elle, et la dalle couvre la moitié à plat. Il apparaît de bas en haut, comme un objet.
+    func testTheLightTunnelOpensExactlyOnTheRaisedHalf() {
+        let room = Room()
+        let layout = corner(lift: 85)
+        room.build(Room.Key(layout: layout, depth: 0.22, frame: 0.003))
+        XCTAssertNil(room.scenery, "pas de tunnel pour un objet ordinaire")
+        room.build(Room.Key(layout: layout, depth: 0.22, frame: 0.003, tunnel: true))
+        guard let tunnel = room.scenery else { return XCTFail("tunnel absent") }
+        // Construit dans le repère du monde : la pièce recule, le tunnel revient exactement à sa place.
+        XCTAssertEqual(simd_length(tunnel.simdWorldPosition), 0, accuracy: 1e-6)
+
+        let s = sin(layout.lift), c = cos(layout.lift)
+        let box = tunnel.boundingBox
+        XCTAssertEqual(box.min.x, -layout.width / 2, accuracy: 1e-5)
+        XCTAssertEqual(box.max.x, layout.width / 2, accuracy: 1e-5)
+        // Le plus haut : le bord haut de la moitié relevée, ou le fond du tunnel s'il remonte (moitié penchée).
+        XCTAssertEqual(box.max.y, max(layout.wallHeight * s, layout.wallHeight * s - c * Tunnel.depth), accuracy: 1e-4)
+        // Le plus en avant : le bord avant de la dalle ; le plus au fond : le fond du tunnel, derrière l'écran.
+        XCTAssertEqual(box.max.z, layout.floorDepth, accuracy: 1e-5)
+        XCTAssertLessThan(box.min.z, -Tunnel.depth * s * 0.99)
+
+        // L'apparition : rien tant que l'objet n'est pas appelé, tout une fois révélé.
+        room.revealScenery(0)
+        XCTAssertTrue(tunnel.isHidden)
+        room.revealScenery(0.5)
+        XCTAssertFalse(tunnel.isHidden)
+        room.revealScenery(1)
+        XCTAssertFalse(tunnel.isHidden)
+
+        // Les cadres s'éteignent vers le fond : l'ouverture est claire, le fond presque noir.
+        let front = Tunnel.tint(0), back = Tunnel.tint(1)
+        XCTAssertGreaterThan(front.x + front.y + front.z, 3 * (back.x + back.y + back.z))
+        XCTAssertTrue(Gallery.isFree(Tunnel.id))
+        XCTAssertTrue(Gallery.build(Tunnel.id).tunnel)
+        XCTAssertFalse(Gallery.build("earth").tunnel)
+    }
+
     // MARK: Les objets
 
     func testTheGalleryListsTheStarsTheHologramAndTheRest() {

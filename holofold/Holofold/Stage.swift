@@ -26,6 +26,8 @@ final class Room {
         /// Dans le coin : la hauteur du milieu de l'objet et le rayon de ses appuis, en hauteurs d'objet.
         var middle: Float = Layout.cornerPivot
         var stance: Float = Layout.cornerStance
+        /// Dans le coin : le tunnel lumineux remplace l'objet (voir Tunnel.swift).
+        var tunnel = false
     }
 
     let node = SCNNode()
@@ -203,10 +205,20 @@ final class Room {
     private var halo: SCNNode?
     private var beams: SCNNode?
 
+    /// Le tunnel lumineux, quand il est construit, ses matières (pour l'apparition), ses hauteurs extrêmes dans le
+    /// monde et la dernière coupe réglée.
+    private(set) var scenery: SCNNode?
+    private var scenerySkins: [SCNMaterial] = []
+    private var sceneryHeights: ClosedRange<Float> = 0...0
+    private var sceneryCut: Float = .nan
+
     func build(_ k: Key) {
         shell.childNodes.forEach { $0.removeFromParentNode() }
         halo = nil
         beams = nil
+        scenery = nil
+        scenerySkins = []
+        sceneryCut = .nan
         dotted = k.layout.corner
         // Dans le coin, pas de reflet (il n'y a pas de sol brillant) ni de poussières (elles se confondraient
         // avec les points).
@@ -393,6 +405,18 @@ final class Room {
         rays.isHidden = true
         beams = rays
 
+        // Le tunnel lumineux : construit dans le repère du monde (l'origine au milieu de la charnière), il est
+        // ramené dans celui de la pièce, qui est reculée de `plan.anchor`. Son ouverture est donc exactement le
+        // bord de la moitié relevée. Il cache le semis de points et l'anneau, dessinés avant lui sans profondeur.
+        if k.tunnel {
+            let built = Tunnel.build(width: W, height: H, floor: F, lift: k.layout.lift)
+            built.node.simdPosition = plan.anchor
+            shell.addChildNode(built.node)
+            scenery = built.node
+            sceneryHeights = built.heights
+            scenerySkins = Reveal.install(on: built.node)
+        }
+
         // Le projecteur, au-dessus et un peu devant : sa flaque couvre tout ce que l'objet balaie en tournant.
         let height = max(size * 4.5, 0.2)
         let from = stand.simdPosition + p(size * 0.5, height, size * 0.9)
@@ -410,6 +434,18 @@ final class Room {
             spot.zNear = Double(height * 0.3)
             spot.zFar = Double(height * 1.8)
         }
+    }
+
+    /// L'apparition du tunnel, de bas en haut comme celle d'un objet : `revealed`, de 0 (rien) à 1 (tout).
+    func revealScenery(_ revealed: Float) {
+        guard let scenery else { return }
+        let gone = !(revealed > 0)
+        if scenery.isHidden != gone { scenery.isHidden = gone }
+        let low = sceneryHeights.lowerBound - 0.001, span = sceneryHeights.upperBound + 0.002 - low
+        let level = revealed >= 1 ? Reveal.whole : low + span * max(0, revealed)
+        guard level != sceneryCut else { return }
+        sceneryCut = level
+        Reveal.set(scenerySkins, cut: level, band: 0.004)
     }
 
     /// L'anneau de lumière tourne avec l'objet. Il n'est pas montré quand l'objet ne tourne pas (la mire de

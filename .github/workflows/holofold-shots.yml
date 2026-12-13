@@ -104,6 +104,9 @@ jobs:
           bataille-cote|-shot spacerun -clock 14 -fold 95 -view 335,45,42
           bataille-14|-shot spacerun -clock 14 -fold 95
           bataille-vue9|-shot spacerun -clock 9 -fold 95 -view 335,45,42
+          tunnel|-shot tunnel -fold 95
+          tunnel-gauche|-shot tunnel -fold 95 -view 335,45,42
+          tunnel-droite-haut|-shot tunnel -fold 95 -view 25,60,40
           terre-commandes-pro|-shot controls -fold 95 -unlock 1
           verrou|-shot trex -fold 95
           pro|-shot pro -fold 95
@@ -152,6 +155,8 @@ jobs:
           coin-hologramme|-shot holo -unlock 1 -orient laptop|half
           coin-bataille|-shot spacerun -clock 9 -orient laptop|half
           coin-bataille-cote|-shot spacerun -clock 14 -view 340,40,42 -orient laptop|half
+          coin-tunnel|-shot tunnel -orient laptop|half
+          coin-tunnel-cote|-shot tunnel -view 340,40,42 -orient laptop|half
           coin-hologramme-commandes|-shot holo -unlock 1 -controls 1 -spin 30 -orient laptop|half
           coin-sapin|-shot festive -festive 1 -clock 4 -orient laptop|half
           coin-sapin-attente|-shot earth -summon idle -festive 1 -orient laptop|half
