@@ -75,7 +75,7 @@ enum GamePakButtonLayout: String, CaseIterable, Sendable {
 
 /// The player's settings, the same for every game.
 enum GamePakSettings {
-    private static let defaults = UserDefaults.standard
+    private static var defaults: UserDefaults { .standard }
 
     static var scale: GamePakScale {
         get { GamePakScale(rawValue: defaults.string(forKey: "gamePak.scale") ?? "") ?? .fit }
