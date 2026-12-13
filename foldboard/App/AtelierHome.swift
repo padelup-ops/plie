@@ -67,6 +67,13 @@ struct AtelierHome: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     settingsGrid
+                    // Le pavé pour Safari (le moteur de Foldpad), livré avec Foldboard.
+                    VStack(spacing: 0) {
+                        link("rectangle.bottomhalf.inset.filled", "Trackpad for Safari", "New: half-fold your Duo, the lower half moves a cursor on web pages") {
+                            PadView(showPro: $showPro).fullScreenDuo()
+                        }
+                    }
+                    .atelierCard()
                     help
                     hand
                     tryField

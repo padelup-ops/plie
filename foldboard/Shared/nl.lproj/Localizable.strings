@@ -695,3 +695,22 @@
 "Suggestions start fresh. Your removed suggestions stay removed." = "De suggesties beginnen opnieuw. Verwijderde suggesties blijven verwijderd.";
 "Photo copied" = "Foto gekopieerd";
 "Keyboards can't paste photos: touch and hold the text box, then tap Paste." = "Toetsenborden kunnen geen foto's plakken: houd het tekstveld ingedrukt en tik op Plak.";
+
+/* Le pavé pour Safari (PadView) */
+"Trackpad for Safari" = "Trackpad voor Safari";
+"New: half-fold your Duo, the lower half moves a cursor on web pages" = "Nieuw: vouw je Duo half dicht, de onderste helft beweegt een aanwijzer op webpagina's";
+"Half-fold your iPhone Duo in Safari: the page stays on the upper half with a cursor, and the lower half becomes a trackpad." = "Vouw je iPhone Duo half dicht in Safari: de pagina blijft op de bovenste helft met een aanwijzer en de onderste helft wordt een trackpad.";
+"Turn it on" = "Zet het aan";
+"Open Settings, then Apps › Safari › Extensions." = "Open Instellingen en ga naar Apps › Safari › Extensies.";
+"Choose “Foldpad for Foldboard” and turn it on." = "Kies ‘Foldpad for Foldboard’ en zet het aan.";
+"Under Permissions, choose Allow for All Websites." = "Kies onder Bevoegdheden ‘Sta toe’ voor alle websites.";
+"Use it" = "Gebruik het";
+"On a web page, tap the round button at the bottom right, or half-fold the phone." = "Tik op een webpagina op de ronde knop rechtsonder of vouw de telefoon half dicht.";
+"One finger moves the cursor, a tap clicks." = "Eén vinger beweegt de aanwijzer, een tik klikt.";
+"Two fingers scroll, a two-finger tap is a right-click, a pinch zooms." = "Twee vingers scrollen, een tik met twee vingers is een rechtsklik, knijpen zoomt.";
+"Speed, size and the other settings are in Safari: tap the extensions button in the address bar, then Foldpad." = "Snelheid, grootte en de andere instellingen staan in Safari: tik op de extensieknop in de adresbalk en dan op Foldpad.";
+"Foldboard Pro adds tabs and search in the pad, the full-width keyboard, dragging, middle click, the pointer’s size and color, and full width on the front screen." = "Foldboard Pro voegt tabbladen en zoeken in het trackpad toe, het toetsenbord over de volle breedte, slepen, middelklik, grootte en kleur van de aanwijzer en de volle breedte op het voorscherm.";
+"Included in your Foldboard Pro" = "Inbegrepen in je Foldboard Pro";
+"See Foldboard Pro" = "Bekijk Foldboard Pro";
+"The trackpad works inside the page, in Safari only. Nothing leaves your iPhone." = "Het trackpad werkt in de pagina, alleen in Safari. Niets verlaat je iPhone.";
+"You also have the Foldpad app? Its trackpad takes over and this one steps aside." = "Heb je ook de Foldpad-app? Die trackpad neemt het over en deze doet een stap opzij.";

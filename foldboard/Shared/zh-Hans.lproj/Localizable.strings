@@ -695,3 +695,22 @@
 "Suggestions start fresh. Your removed suggestions stay removed." = "建议将重新开始。已移除的建议仍保持移除。";
 "Photo copied" = "已拷贝照片";
 "Keyboards can't paste photos: touch and hold the text box, then tap Paste." = "键盘无法粘贴照片：请长按文本框，然后轻点“粘贴”。";
+
+/* Le pavé pour Safari (PadView) */
+"Trackpad for Safari" = "Safari 触控板";
+"New: half-fold your Duo, the lower half moves a cursor on web pages" = "新功能：将 Duo 半折，下半屏即可在网页上移动指针";
+"Half-fold your iPhone Duo in Safari: the page stays on the upper half with a cursor, and the lower half becomes a trackpad." = "在 Safari 中将 iPhone Duo 半折：网页留在上半屏并显示指针，下半屏变成触控板。";
+"Turn it on" = "打开它";
+"Open Settings, then Apps › Safari › Extensions." = "打开“设置”，然后前往 App › Safari 浏览器 › 扩展。";
+"Choose “Foldpad for Foldboard” and turn it on." = "选择“Foldpad for Foldboard”并打开。";
+"Under Permissions, choose Allow for All Websites." = "在“权限”下，为所有网站选择“允许”。";
+"Use it" = "使用它";
+"On a web page, tap the round button at the bottom right, or half-fold the phone." = "在网页上轻点右下角的圆形按钮，或将手机半折。";
+"One finger moves the cursor, a tap clicks." = "单指移动指针，轻点即点按。";
+"Two fingers scroll, a two-finger tap is a right-click, a pinch zooms." = "双指滚动，双指轻点为右键点按，捏合可缩放。";
+"Speed, size and the other settings are in Safari: tap the extensions button in the address bar, then Foldpad." = "速度、大小等其他设置在 Safari 中：轻点地址栏里的扩展按钮，然后选择 Foldpad。";
+"Foldboard Pro adds tabs and search in the pad, the full-width keyboard, dragging, middle click, the pointer’s size and color, and full width on the front screen." = "Foldboard Pro 增加触控板中的标签页与搜索、全宽键盘、拖移、中键点按、指针大小与颜色，以及外屏全宽显示。";
+"Included in your Foldboard Pro" = "已包含在你的 Foldboard Pro 中";
+"See Foldboard Pro" = "查看 Foldboard Pro";
+"The trackpad works inside the page, in Safari only. Nothing leaves your iPhone." = "触控板只在 Safari 的网页内工作。任何内容都不会离开你的 iPhone。";
+"You also have the Foldpad app? Its trackpad takes over and this one steps aside." = "你也装了 Foldpad App？那就由它的触控板接手，这一个会自动让开。";

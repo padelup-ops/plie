@@ -1,4 +1,5 @@
-# FOLDBOARD : le clavier pour l'iPhone Duo. Une app (installation, réglages, essai) et une extension clavier.
+# FOLDBOARD : le clavier pour l'iPhone Duo. Une app (installation, réglages, essai), une extension clavier, et le
+# pavé pour Safari (FoldboardPad : l'extension web de Foldpad, adaptée par tools/pad_import.py dans Pad/web).
 # Projet généré par XcodeGen : `xcodegen generate` dans ce dossier.
 # Réglages et accès Pro : trousseau partagé, et groupe d'app group.com.padelup.foldboard (lu à chaque apparition du clavier).
 # Le groupe d'app a été créé à la main dans le portail développeur (27/11) : la signature automatique ne sait pas le créer.
@@ -11,7 +12,7 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.0.36"
+    MARKETING_VERSION: "1.0.37"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -69,6 +70,8 @@ targets:
     dependencies:
       - target: FoldboardKeyboard
         embed: true
+      - target: FoldboardPad
+        embed: true
       - package: FluidAudio
         product: FluidAudio
     scheme: {}
@@ -109,3 +112,58 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Keyboard/FoldboardKeyboard.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
+  # Le pavé pour Safari : le moteur de Foldpad (Pad/web, produit par tools/pad_import.py), et un petit programme qui
+  # dit à l'extension si Foldboard Pro est là (trousseau partagé avec l'app).
+  FoldboardPad:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Pad
+        excludes:
+          - "web/**"
+          - "*.entitlements"
+      # Les fichiers de l'extension web, à la racine de l'extension (Safari y cherche manifest.json).
+      - path: Pad/web/manifest.json
+        buildPhase: resources
+      - path: Pad/web/foldpad.js
+        buildPhase: resources
+      - path: Pad/web/shield.js
+        buildPhase: resources
+      - path: Pad/web/wide.js
+        buildPhase: resources
+      - path: Pad/web/popup.html
+        buildPhase: resources
+      - path: Pad/web/popup.js
+        buildPhase: resources
+      - path: Pad/web/background.js
+        buildPhase: resources
+      - path: Pad/web/fonts
+        type: folder
+        buildPhase: resources
+      - path: Pad/web/images
+        type: folder
+        buildPhase: resources
+    info:
+      path: Pad/Info.plist
+      properties:
+        CFBundleDisplayName: Foldpad for Foldboard
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleDevelopmentRegion: en
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PadExtensionHandler
+        FoldboardKeychainGroup: $(DEVELOPMENT_TEAM).com.padelup.foldboard.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.padelup.foldboard.pad
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS: Pad/FoldboardPad.entitlements
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        # Rien du glisser neuronal (ExecuTorch, réglé pour tout le projet) ici : l'extension ne contient que ce petit
+        # programme, elle ne doit pas embarquer ces bibliothèques.
+        "OTHER_SWIFT_FLAGS[sdk=iphoneos*]": ""
+        "OTHER_SWIFT_FLAGS[sdk=iphonesimulator*]": ""
+        "OTHER_LDFLAGS[sdk=iphoneos*]": ""
+        "OTHER_LDFLAGS[sdk=iphonesimulator*]": ""

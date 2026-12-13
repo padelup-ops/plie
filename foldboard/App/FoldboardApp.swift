@@ -75,6 +75,9 @@ struct HomeView: View {
                     showDictation = true
                 } else if url.host == "settings" {
                     showKeyboardSettings = true
+                } else if url.host == "pro" {
+                    // Le pavé pour Safari (son menu, bouton « Débloquer Foldboard Pro ») ouvre l'app ici.
+                    showPro = true
                 }
             }
             .sheet(isPresented: $showButtonsGuide) {

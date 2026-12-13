@@ -31,7 +31,7 @@ def call(method, path, body=None):
 
 APP = "com.padelup.foldboard"
 existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
-for ident, name in [(APP, "Foldboard"), (APP + ".keyboard", "Foldboard Keyboard")]:
+for ident, name in [(APP, "Foldboard"), (APP + ".keyboard", "Foldboard Keyboard"), (APP + ".pad", "Foldboard Pad")]:
     if ident in existing:
         print("ok     identifiant déjà là :", ident)
         continue

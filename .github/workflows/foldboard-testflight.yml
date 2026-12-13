@@ -9,6 +9,7 @@ on:
     paths:
       - "foldboard/App/**"
       - "foldboard/Keyboard/**"
+      - "foldboard/Pad/**"
       - "foldboard/Shared/**"
       - "foldboard/project.yml"
   workflow_dispatch:
@@ -129,6 +130,24 @@ jobs:
           EOF
           /usr/libexec/PlistBuddy -c "Print" "$RUNNER_TEMP/shared.entitlements" >/dev/null
           codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$KB"
+          # Le pavé pour Safari lit l'accès Pro dans le même trousseau (pas le groupe d'app : il n'en a pas besoin).
+          PAD="$APP/PlugIns/FoldboardPad.appex"
+          cat > "$RUNNER_TEMP/pad.entitlements" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>keychain-access-groups</key>
+            <array>
+              <string>${APPLE_TEAM_ID}.com.padelup.foldboard.shared</string>
+            </array>
+          </dict>
+          </plist>
+          EOF
+          ls "$PAD" && du -sh "$PAD"
+          test -f "$PAD/manifest.json" && test -f "$PAD/foldpad.js" && test -d "$PAD/fonts" && test -d "$PAD/images"
+          codesign -f -s - --entitlements "$RUNNER_TEMP/pad.entitlements" "$PAD"
+          /usr/libexec/PlistBuddy -c "Print :NSExtension" "$PAD/Info.plist"
           codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$APP"
           /usr/libexec/PlistBuddy -c "Print :FoldboardKeychainGroup" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :NSExtension" "$KB/Info.plist"

@@ -695,3 +695,22 @@
 "Suggestions start fresh. Your removed suggestions stay removed." = "候補が最初からになります。削除した候補は削除されたままです。";
 "Photo copied" = "写真をコピーしました";
 "Keyboards can't paste photos: touch and hold the text box, then tap Paste." = "キーボードは写真をペーストできません。テキスト欄を長押しして「ペースト」をタップしてください。";
+
+/* Le pavé pour Safari (PadView) */
+"Trackpad for Safari" = "Safari用トラックパッド";
+"New: half-fold your Duo, the lower half moves a cursor on web pages" = "新機能：Duoを半分に折ると、下半分でウェブページのポインタを動かせます";
+"Half-fold your iPhone Duo in Safari: the page stays on the upper half with a cursor, and the lower half becomes a trackpad." = "SafariでiPhone Duoを半分に折ると、ページはポインタ付きで上半分に残り、下半分がトラックパッドになります。";
+"Turn it on" = "オンにする";
+"Open Settings, then Apps › Safari › Extensions." = "「設定」を開き、アプリ › Safari › 機能拡張へ進みます。";
+"Choose “Foldpad for Foldboard” and turn it on." = "「Foldpad for Foldboard」を選んでオンにします。";
+"Under Permissions, choose Allow for All Websites." = "「アクセス権」で、すべてのWebサイトを「許可」にします。";
+"Use it" = "使い方";
+"On a web page, tap the round button at the bottom right, or half-fold the phone." = "ウェブページで右下の丸いボタンをタップするか、電話を半分に折ります。";
+"One finger moves the cursor, a tap clicks." = "1本指でポインタを動かし、タップでクリックします。";
+"Two fingers scroll, a two-finger tap is a right-click, a pinch zooms." = "2本指でスクロール、2本指タップで右クリック、ピンチでズームします。";
+"Speed, size and the other settings are in Safari: tap the extensions button in the address bar, then Foldpad." = "速度、サイズなどの設定はSafariにあります。アドレスバーの機能拡張ボタンをタップし、Foldpadを選びます。";
+"Foldboard Pro adds tabs and search in the pad, the full-width keyboard, dragging, middle click, the pointer’s size and color, and full width on the front screen." = "Foldboard Proでは、トラックパッド内のタブと検索、全幅キーボード、ドラッグ、中クリック、ポインタのサイズとカラー、前面ディスプレイの全幅表示が使えます。";
+"Included in your Foldboard Pro" = "Foldboard Proに含まれています";
+"See Foldboard Pro" = "Foldboard Proを見る";
+"The trackpad works inside the page, in Safari only. Nothing leaves your iPhone." = "トラックパッドはSafariのページ内だけで動作します。iPhoneの外には何も送信されません。";
+"You also have the Foldpad app? Its trackpad takes over and this one steps aside." = "Foldpadアプリもお持ちですか？その場合はFoldpadのトラックパッドが使われ、こちらは表示されません。";

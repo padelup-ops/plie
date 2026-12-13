@@ -695,3 +695,22 @@
 "Suggestions start fresh. Your removed suggestions stay removed." = "추천이 처음부터 다시 시작돼요. 삭제한 추천은 그대로 삭제된 상태로 남아요.";
 "Photo copied" = "사진 복사됨";
 "Keyboards can't paste photos: touch and hold the text box, then tap Paste." = "키보드는 사진을 붙여넣을 수 없어요. 텍스트 칸을 길게 누른 뒤 붙여넣기를 탭하세요.";
+
+/* Le pavé pour Safari (PadView) */
+"Trackpad for Safari" = "Safari용 트랙패드";
+"New: half-fold your Duo, the lower half moves a cursor on web pages" = "새 기능: Duo를 반쯤 접으면 아래쪽 절반으로 웹 페이지의 포인터를 움직입니다";
+"Half-fold your iPhone Duo in Safari: the page stays on the upper half with a cursor, and the lower half becomes a trackpad." = "Safari에서 iPhone Duo를 반쯤 접으세요. 페이지는 포인터와 함께 위쪽 절반에 남고 아래쪽 절반은 트랙패드가 됩니다.";
+"Turn it on" = "켜기";
+"Open Settings, then Apps › Safari › Extensions." = "설정을 열고 앱 › Safari › 확장 프로그램으로 이동하세요.";
+"Choose “Foldpad for Foldboard” and turn it on." = "'Foldpad for Foldboard'를 선택하고 켜세요.";
+"Under Permissions, choose Allow for All Websites." = "권한에서 모든 웹사이트를 '허용'으로 선택하세요.";
+"Use it" = "사용하기";
+"On a web page, tap the round button at the bottom right, or half-fold the phone." = "웹 페이지에서 오른쪽 아래의 둥근 버튼을 탭하거나 전화기를 반쯤 접으세요.";
+"One finger moves the cursor, a tap clicks." = "한 손가락으로 포인터를 움직이고 탭하면 클릭합니다.";
+"Two fingers scroll, a two-finger tap is a right-click, a pinch zooms." = "두 손가락으로 스크롤하고, 두 손가락 탭은 오른쪽 클릭이며, 핀치하면 확대/축소합니다.";
+"Speed, size and the other settings are in Safari: tap the extensions button in the address bar, then Foldpad." = "속도, 크기 등 다른 설정은 Safari에 있습니다. 주소 표시줄의 확장 프로그램 버튼을 탭한 다음 Foldpad를 선택하세요.";
+"Foldboard Pro adds tabs and search in the pad, the full-width keyboard, dragging, middle click, the pointer’s size and color, and full width on the front screen." = "Foldboard Pro는 트랙패드 안의 탭과 검색, 전체 너비 키보드, 드래그, 가운데 클릭, 포인터 크기와 색상, 전면 디스플레이 전체 너비를 추가합니다.";
+"Included in your Foldboard Pro" = "Foldboard Pro에 포함됨";
+"See Foldboard Pro" = "Foldboard Pro 보기";
+"The trackpad works inside the page, in Safari only. Nothing leaves your iPhone." = "트랙패드는 Safari의 페이지 안에서만 작동합니다. 아무것도 iPhone 밖으로 나가지 않습니다.";
+"You also have the Foldpad app? Its trackpad takes over and this one steps aside." = "Foldpad 앱도 있나요? 그 앱의 트랙패드가 사용되고 이 트랙패드는 물러납니다.";

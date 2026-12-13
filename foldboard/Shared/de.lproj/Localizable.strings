@@ -696,3 +696,22 @@
 "Suggestions start fresh. Your removed suggestions stay removed." = "Die Vorschläge fangen neu an. Entfernte Vorschläge bleiben entfernt.";
 "Photo copied" = "Foto kopiert";
 "Keyboards can't paste photos: touch and hold the text box, then tap Paste." = "Tastaturen können keine Fotos einsetzen: Halte das Textfeld gedrückt und tippe auf „Einsetzen“.";
+
+/* Le pavé pour Safari (PadView) */
+"Trackpad for Safari" = "Trackpad für Safari";
+"New: half-fold your Duo, the lower half moves a cursor on web pages" = "Neu: Klapp dein Duo halb zu, die untere Hälfte bewegt einen Zeiger auf Webseiten";
+"Half-fold your iPhone Duo in Safari: the page stays on the upper half with a cursor, and the lower half becomes a trackpad." = "Klapp dein iPhone Duo in Safari halb zu: Die Seite bleibt mit einem Zeiger auf der oberen Hälfte, die untere Hälfte wird zum Trackpad.";
+"Turn it on" = "Einschalten";
+"Open Settings, then Apps › Safari › Extensions." = "Öffne Einstellungen, dann Apps › Safari › Erweiterungen.";
+"Choose “Foldpad for Foldboard” and turn it on." = "Wähle „Foldpad for Foldboard“ und schalte es ein.";
+"Under Permissions, choose Allow for All Websites." = "Wähle unter Berechtigungen „Erlauben“ für alle Websites.";
+"Use it" = "Benutzen";
+"On a web page, tap the round button at the bottom right, or half-fold the phone." = "Tippe auf einer Webseite auf die runde Taste unten rechts oder klapp das Telefon halb zu.";
+"One finger moves the cursor, a tap clicks." = "Ein Finger bewegt den Zeiger, ein Tippen klickt.";
+"Two fingers scroll, a two-finger tap is a right-click, a pinch zooms." = "Zwei Finger scrollen, ein Tippen mit zwei Fingern ist ein Rechtsklick, Auseinanderziehen zoomt.";
+"Speed, size and the other settings are in Safari: tap the extensions button in the address bar, then Foldpad." = "Tempo, Größe und die anderen Einstellungen sind in Safari: Tippe in der Adressleiste auf die Erweiterungen-Taste, dann auf Foldpad.";
+"Foldboard Pro adds tabs and search in the pad, the full-width keyboard, dragging, middle click, the pointer’s size and color, and full width on the front screen." = "Foldboard Pro bringt Tabs und Suche im Trackpad, die Tastatur in voller Breite, das Ziehen, den Mittelklick, Größe und Farbe des Zeigers und die volle Breite auf dem Frontdisplay.";
+"Included in your Foldboard Pro" = "In deinem Foldboard Pro enthalten";
+"See Foldboard Pro" = "Foldboard Pro ansehen";
+"The trackpad works inside the page, in Safari only. Nothing leaves your iPhone." = "Das Trackpad arbeitet in der Seite, nur in Safari. Nichts verlässt dein iPhone.";
+"You also have the Foldpad app? Its trackpad takes over and this one steps aside." = "Du hast auch die Foldpad-App? Ihr Trackpad übernimmt, und dieses zieht sich zurück.";
