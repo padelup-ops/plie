@@ -41,6 +41,10 @@ protocol GamePakMachine: AnyObject {
     func setPaused(_ paused: Bool)
     /// The 3DS circle pad, from -1 to 1 (y down).
     func setStick(_ x: Double, _ y: Double)
+    /// The player's cheat codes, one per line (replaces the previous ones). False: this console takes none.
+    func setCheats(_ lines: [String]) -> Bool
+    /// Snapshots are small and quick enough to take every few frames, for rewinding.
+    var rewindable: Bool { get }
     /// Set when the game stopped by itself: why (nil while it runs, or when it ended normally).
     var failure: String? { get }
     /// The game ended by itself.
@@ -50,6 +54,8 @@ protocol GamePakMachine: AnyObject {
 extension GamePakMachine {
     func setPaused(_ paused: Bool) {}
     func setStick(_ x: Double, _ y: Double) {}
+    func setCheats(_ lines: [String]) -> Bool { false }
+    var rewindable: Bool { false }
     var failure: String? { nil }
     var finished: Bool { false }
 }
@@ -106,6 +112,14 @@ final class SameBoyMachine: GamePakMachine {
     }
 
     func touch(x: Int, y: Int, pressed: Bool) {}
+
+    var rewindable: Bool { core != nil }
+
+    func setCheats(_ lines: [String]) -> Bool {
+        guard let core else { return false }
+        _ = gbk_set_cheats(core, lines.joined(separator: "\n"))
+        return true
+    }
 
     func readAudio(_ out: UnsafeMutablePointer<Int16>, _ maxFrames: Int) -> Int {
         guard let core else { return 0 }
@@ -251,6 +265,14 @@ final class RetroCoreMachine: GamePakMachine {
     }
 
     func touch(x: Int, y: Int, pressed: Bool) { lr_set_pointer(Int32(x), Int32(y), pressed ? 1 : 0) }
+
+    /// Consoles whose snapshot is a few megabytes at most (not the DS, PlayStation or 3DS).
+    var rewindable: Bool { open && keepsSnapshots && lr_state_size() in 1...(3 << 20) }
+
+    func setCheats(_ lines: [String]) -> Bool {
+        guard open else { return false }
+        return lr_set_cheats(lines.joined(separator: "\n")) >= 0
+    }
 
     func setStick(_ x: Double, _ y: Double) {
         guard open else { return }

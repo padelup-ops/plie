@@ -12,6 +12,12 @@ import SwiftUI
 
 // MARK: - Items
 
+/// The pause menu's pages: every cartridge has the main one; a Game Pak game adds GAME OPTIONS.
+enum PauseMenuPage: Sendable {
+    case main
+    case game
+}
+
 /// A row of the pause menu.
 enum PauseMenuItem: Int, CaseIterable, Sendable {
     case resume
@@ -20,9 +26,33 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case music
     case sound
     case eject
+    // The Game Pak's GAME OPTIONS page (and the row that opens it).
+    case gameOptions
+    case saveState
+    case loadState
+    case speed
+    case rewind
+    case scale
+    case smooth
+    case buttons
+    case cheats
+    case back
+
+    /// The main page's rows, without the Game Pak's.
+    static let mainPage: [PauseMenuItem] = [.resume, .screen, .palette, .music, .sound, .eject]
 
     var title: String {
         switch self {
+        case .gameOptions: return String(localized: "GAME OPTIONS", comment: "Pause menu row: the Game Pak's own options")
+        case .saveState: return String(localized: "SAVE STATE", comment: "Pause menu row")
+        case .loadState: return String(localized: "LOAD STATE", comment: "Pause menu row")
+        case .speed: return String(localized: "FAST FORWARD", comment: "Pause menu row")
+        case .rewind: return String(localized: "REWIND", comment: "Pause menu row")
+        case .scale: return String(localized: "PICTURE", comment: "Pause menu row: how the picture is scaled")
+        case .smooth: return String(localized: "PIXELS", comment: "Pause menu row: sharp or smooth pixels")
+        case .buttons: return String(localized: "CONTROLLER", comment: "Pause menu row: controller button layout")
+        case .cheats: return String(localized: "CHEATS", comment: "Pause menu row")
+        case .back: return String(localized: "BACK", comment: "Pause menu row")
         case .resume: return String(localized: "RESUME", comment: "Pause menu row")
         case .screen: return String(localized: "SCREEN", comment: "Pause menu row")
         case .palette: return String(localized: "PALETTE", comment: "Pause menu row")
@@ -62,14 +92,44 @@ enum PauseMenu {
         screenModes: [ScreenMode],
         currentScreen: ScreenMode
     ) -> Outcome {
-        let items = PauseMenuItem.allCases
-        let selection = appState.pauseMenuSelection
+        let items = Self.items(appState)
+        let selection = items.contains(appState.pauseMenuSelection) ? appState.pauseMenuSelection : items[0]
+        let pak = appState.activeGame as? GamePakGame
+
+        // GAME OPTIONS page: the Game Pak handles its rows; B or BACK return to the main page.
+        if appState.pauseMenuPage == .game, let pak {
+            switch action {
+            case .dpadUpPressed, .dpadDownPressed:
+                break
+            case .buttonBPressed:
+                appState.pauseMenuPage = .main
+                appState.pauseMenuSelection = .gameOptions
+                return .moved
+            case .buttonAPressed where selection == .back:
+                appState.pauseMenuPage = .main
+                appState.pauseMenuSelection = .gameOptions
+                return .confirmed
+            case .buttonAPressed where selection == .cheats:
+                appState.cheatsGame = pak.current
+                return .confirmed
+            case .buttonAPressed where selection == .loadState:
+                guard pak.loadSlot() else { return .ignored }
+                appState.pauseMenuPage = .main
+                resume(appState)
+                return .confirmed
+            case .buttonAPressed, .dpadLeftPressed, .dpadRightPressed:
+                let step = action == .dpadLeftPressed ? -1 : 1
+                return pak.changeOption(selection, by: step, confirm: action == .buttonAPressed) ? .changed : .ignored
+            default:
+                return .ignored
+            }
+        }
 
         switch action {
         case .dpadUpPressed, .dpadDownPressed:
             let step = action == .dpadUpPressed ? -1 : 1
-            let index = (selection.rawValue + step + items.count) % items.count
-            appState.pauseMenuSelection = items[index]
+            let current = items.firstIndex(of: selection) ?? 0
+            appState.pauseMenuSelection = items[(current + step + items.count) % items.count]
             return .moved
 
         case .dpadLeftPressed, .dpadRightPressed:
@@ -85,12 +145,17 @@ enum PauseMenu {
             case .sound:
                 appState.isSoundOn.toggle()
                 return .changed
-            case .resume, .eject:
+            default:
                 return .ignored
             }
 
         case .buttonAPressed:
             switch selection {
+            case .gameOptions:
+                guard let pak else { return .ignored }
+                appState.pauseMenuPage = .game
+                appState.pauseMenuSelection = pak.optionItems.first ?? .back
+                return .confirmed
             case .resume:
                 resume(appState)
                 return .confirmed
@@ -107,6 +172,8 @@ enum PauseMenu {
             case .eject:
                 appState.ejectCartridge()
                 return .confirmed
+            default:
+                return .ignored
             }
 
         case .buttonBPressed:
@@ -118,7 +185,17 @@ enum PauseMenu {
         }
     }
 
+    /// The rows on screen now: the main page (with GAME OPTIONS while a Game Pak game runs), or that page.
+    static func items(_ appState: AppState) -> [PauseMenuItem] {
+        let pak = (appState.activeGame as? GamePakGame).flatMap { $0.current == nil ? nil : $0 }
+        if appState.pauseMenuPage == .game, let pak { return pak.optionItems }
+        var rows = PauseMenuItem.mainPage
+        if pak != nil { rows.insert(.gameOptions, at: 1) }
+        return rows
+    }
+
     private static func resume(_ appState: AppState) {
+        appState.pauseMenuPage = .main
         appState.pauseMenuSelection = .resume
         appState.activeGame?.resume()
     }
@@ -143,6 +220,10 @@ enum PauseMenu {
 /// The pause menu as drawn inside the tube, in the phosphor style of the
 /// other in-tube messages.
 struct PauseMenuPanel: View {
+    /// The rows on screen (see PauseMenu.items).
+    let items: [PauseMenuItem]
+    /// The Game Pak's values for its rows ("SLOT 2", "3X"…).
+    let gameValues: [PauseMenuItem: String]
     let selection: PauseMenuItem
     let screenMode: ScreenMode
     let canChangeScreen: Bool
@@ -154,21 +235,23 @@ struct PauseMenuPanel: View {
     let u: CGFloat
 
     private let phosphor = Color(hex: "#9CFFB8")
+    /// The longer GAME OPTIONS page, drawn smaller to fit the tube.
+    private var compact: Bool { items.count > 7 || items.contains(.back) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: u * 0.55) {
-            Text("PAUSED")
-                .font(.pixel(u * 1.4))
+        VStack(alignment: .leading, spacing: u * (compact ? 0.3 : 0.55)) {
+            Text(compact ? "GAME OPTIONS" : "PAUSED")
+                .font(.pixel(u * (compact ? 1.0 : 1.4)))
                 .foregroundStyle(.white)
                 .shadow(color: phosphor.opacity(0.8), radius: 6)
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, u * 0.3)
 
-            ForEach(PauseMenuItem.allCases, id: \.self) { item in
+            ForEach(items, id: \.self) { item in
                 row(item)
             }
 
-            Text("START RESUMES")
+            Text(compact ? "B: BACK   START RESUMES" : "START RESUMES")
                 .font(.pixel(u * 0.65))
                 .foregroundStyle(phosphor.opacity(0.6))
                 .frame(maxWidth: .infinity)
@@ -201,6 +284,8 @@ struct PauseMenuPanel: View {
             return "< \(isSoundOn ? String(localized: "ON") : String(localized: "OFF")) >"
         case .resume, .eject:
             return nil
+        default:
+            return gameValues[item]
         }
     }
 
@@ -221,7 +306,7 @@ struct PauseMenuPanel: View {
                     .foregroundStyle(phosphor.opacity(isSelected ? 1 : 0.6))
             }
         }
-        .font(.pixel(u * 0.85))
+        .font(.pixel(u * (compact ? 0.68 : 0.85)))
         .foregroundStyle(isSelected ? Color.white : phosphor.opacity(0.75))
     }
 }

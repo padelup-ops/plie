@@ -134,6 +134,10 @@ struct RootView: View {
             .onAppear {
                 setupOnLaunch()
             }
+            // A Game Pak game's cheat codes, from the pause menu's GAME OPTIONS.
+            .sheet(isPresented: Binding(get: { appState.cheatsGame != nil }, set: { if !$0 { appState.cheatsGame = nil } })) {
+                if let game = appState.cheatsGame { GamePakCheatsView(game: game) }
+            }
             // Play the chosen sound pack once it's unlocked
             .onChange(of: storeManager.effectiveSoundPack(appState.soundPack), initial: true) { _, pack in
                 audioManager.soundPack = pack

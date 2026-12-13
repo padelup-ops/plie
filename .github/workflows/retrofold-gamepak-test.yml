@@ -169,6 +169,29 @@ jobs:
           sleep 6
           xcrun simctl io "$UDID" screenshot --display=primary --mask=black out/etagere.png > /dev/null 2>&1
           true
+      - name: Options de la Game Pak (emplacements, avance rapide, triche, page GAME OPTIONS)
+        if: always()
+        run: |
+          set +e
+          BID=com.padelup.retrofold
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
+          rm -f "$DATA/Documents/gamepak-log.txt"
+          cp roms/dmg-acid2.gb "$DATA/Documents/options.gb"
+          xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/options.gb" \
+            -gamepakOptions YES > out/options-console.txt 2>&1 &
+          LP=$!
+          sleep 7
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-avance.png > /dev/null 2>&1
+          sleep 5
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-menu.png > /dev/null 2>&1
+          sleep 5
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-charge.png > /dev/null 2>&1
+          echo "===== options" | tee -a out/journal.txt
+          cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/journal.txt
+          ls -la "$DATA/Library/Application Support/GamePak/slots" "$DATA/Library/Application Support/GamePak/cheats" 2>&1 | tee -a out/journal.txt
+          kill $LP 2>/dev/null
+          true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)
         if: always()
         env:

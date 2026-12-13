@@ -37,6 +37,8 @@ static struct {
     bool (*unserialize)(const void *, size_t);
     void *(*get_memory_data)(unsigned);
     size_t (*get_memory_size)(unsigned);
+    void (*cheat_reset)(void);
+    void (*cheat_set)(unsigned, bool, const char *);
     bool loaded;
     int format;  // RETRO_PIXEL_FORMAT_*
     double fps, rate, aspect;
@@ -322,6 +324,9 @@ int lr_open(const char *core_path, const char *system_dir, const char *save_dir)
     SYM(run, "retro_run"); SYM(load_game, "retro_load_game"); SYM(unload_game, "retro_unload_game");
     SYM(serialize_size, "retro_serialize_size"); SYM(serialize, "retro_serialize"); SYM(unserialize, "retro_unserialize");
     SYM(get_memory_data, "retro_get_memory_data"); SYM(get_memory_size, "retro_get_memory_size");
+    // Optional: not every core takes cheat codes.
+    *(void **)&lr.cheat_reset = dlsym(lr.lib, "retro_cheat_reset");
+    *(void **)&lr.cheat_set = dlsym(lr.lib, "retro_cheat_set");
     snprintf(lr.system_dir, sizeof lr.system_dir, "%s", system_dir);
     snprintf(lr.save_dir, sizeof lr.save_dir, "%s", save_dir);
     lr.format = RETRO_PIXEL_FORMAT_0RGB1555;
@@ -414,6 +419,26 @@ void lr_set_button(int id, int pressed) {
 }
 
 void lr_set_pointer(int x, int y, int pressed) { lr.px = x; lr.py = y; lr.pressed = pressed; }
+
+int lr_set_cheats(const char *codes) {
+    if (!lr.lib || !lr.loaded || !lr.cheat_reset || !lr.cheat_set) return -1;
+    lr.cheat_reset();
+    int index = 0;
+    const char *p = codes ? codes : "";
+    while (*p) {
+        const char *end = strchr(p, '\n');
+        size_t len = end ? (size_t)(end - p) : strlen(p);
+        char line[256];
+        if (len > 0 && len < sizeof line) {
+            memcpy(line, p, len);
+            line[len] = 0;
+            lr.cheat_set((unsigned)index++, true, line);
+        }
+        if (!end) break;
+        p = end + 1;
+    }
+    return index;
+}
 
 void lr_set_analog(int stick, int x, int y) {
     if (stick < 0 || stick > 1) return;

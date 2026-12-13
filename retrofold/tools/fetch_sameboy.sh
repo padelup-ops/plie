@@ -12,8 +12,9 @@ rm -rf "$DEST/Core"
 mkdir -p "$DEST/Core"
 cp -R "$TMP/sb/Core/." "$DEST/Core/"
 cp "$TMP/sb/LICENSE" "$DEST/Core/LICENSE"
-# Pas compilés (désactivés) : débogueur, triche, retour en arrière.
-rm -f "$DEST"/Core/{debugger.c,sm83_disassembler.c,symbol_hash.c,cheats.c,cheat_search.c,rewind.c}
+# Pas compilés (désactivés) : débogueur, recherche de triche, retour en arrière (RetroFold a le sien).
+# Les codes de triche (Game Genie, GameShark) sont gardés : le joueur entre les siens.
+rm -f "$DEST"/Core/{debugger.c,sm83_disassembler.c,symbol_hash.c,cheat_search.c,rewind.c}
 command -v rgbasm >/dev/null || brew install rgbds >/dev/null
 make -C "$TMP/sb" "build/bin/BootROMs/dmg_boot.bin" "build/bin/BootROMs/cgb_boot.bin" >/dev/null
 python3 - "$TMP/sb/build/bin/BootROMs" "$DEST/bootroms.h" <<'PY'

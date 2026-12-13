@@ -69,6 +69,10 @@ public struct ControllerView: View {
                     .accessibilityHidden(true)
             }
         }
+        // A game controller drives the pause menu too, while a Game Pak game is paused.
+        .onReceive(NotificationCenter.default.publisher(for: GamePakGame.pauseMenuInput)) { note in
+            if let action = note.object as? GameInputAction, appState.isPauseMenuActive { press(action) }
+        }
     }
 
     // MARK: - Input
@@ -178,6 +182,11 @@ public struct ControllerView: View {
 
     private func startSelectButtons(theme: SkinTheme, unit: CGFloat) -> some View {
         HStack(spacing: unit * 0.45) {
+            // The player's own games: rewind and fast-forward, held.
+            if let pak = appState.activeGame as? GamePakGame {
+                HoldPill(title: "REW", unit: unit, theme: theme) { pak.holdRewinding($0) }
+                    .accessibilityLabel("Rewind")
+            }
             ConsoleButton {
                 select()
             } label: { isPressed in
@@ -194,6 +203,10 @@ public struct ControllerView: View {
             }
             .consoleControl("Start", hint: "Pauses or resumes the game.") {
                 press(.buttonStartPressed)
+            }
+            if let pak = appState.activeGame as? GamePakGame {
+                HoldPill(title: "FF", unit: unit, theme: theme) { pak.holdFastForward($0) }
+                    .accessibilityLabel("Fast forward")
             }
         }
     }
@@ -526,5 +539,32 @@ extension Color {
             blue:  Double(b) / 255,
             opacity: Double(a) / 255
         )
+    }
+}
+
+/// A console pill held while the finger stays on it (the Game Pak's rewind and fast-forward).
+private struct HoldPill: View {
+    let title: String
+    let unit: CGFloat
+    let theme: SkinTheme
+    let onChange: (Bool) -> Void
+    @State private var down = false
+
+    var body: some View {
+        PillButton(title: title, unit: unit, theme: theme, isPressed: down)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        guard !down else { return }
+                        down = true
+                        onChange(true)
+                    }
+                    .onEnded { _ in
+                        down = false
+                        onChange(false)
+                    }
+            )
+            .accessibilityAddTraits(.isButton)
     }
 }

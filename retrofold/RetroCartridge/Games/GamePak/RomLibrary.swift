@@ -517,6 +517,8 @@ enum RomLibrary {
 
     static func delete(_ e: RomEntry) {
         for u in [romURL(e), batteryURL(e), stateURL(e), saveFolder(e)] { try? FileManager.default.removeItem(at: u) }
+        GamePakSlots.deleteAll(e)
+        GamePakCheats.delete(e.id)
         var list = (try? JSONDecoder().decode([RomEntry].self, from: Data(contentsOf: indexURL))) ?? []
         list.removeAll { $0.id == e.id }
         save(list)

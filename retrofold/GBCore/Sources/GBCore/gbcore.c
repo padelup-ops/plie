@@ -127,3 +127,23 @@ size_t gbk_read_audio(gbk_t *k, int16_t *out, size_t max_frames) {
     atomic_store_explicit(&k->read_pos, r + n, memory_order_release);
     return n;
 }
+
+int gbk_set_cheats(gbk_t *k, const char *codes) {
+    GB_remove_all_cheats(k->gb);
+    int added = 0;
+    const char *p = codes ? codes : "";
+    while (*p) {
+        const char *end = strchr(p, '\n');
+        size_t len = end ? (size_t)(end - p) : strlen(p);
+        char line[64];
+        if (len > 0 && len < sizeof line) {
+            memcpy(line, p, len);
+            line[len] = 0;
+            if (GB_import_cheat(k->gb, line, "", true)) added++;
+        }
+        if (!end) break;
+        p = end + 1;
+    }
+    GB_set_cheats_enabled(k->gb, added > 0);
+    return added;
+}

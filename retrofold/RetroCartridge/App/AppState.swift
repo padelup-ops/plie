@@ -251,6 +251,7 @@ final class AppState {
         activeGame = game
         ejectStart = nil
         pauseMenuSelection = .resume
+        pauseMenuPage = .main
         // Library overlays shouldn't reappear when the cartridge is ejected.
         isStoreVisible = false
         isSkinSelectorVisible = false
@@ -307,6 +308,10 @@ final class AppState {
 
     /// The highlighted row of the in-tube pause menu.
     var pauseMenuSelection: PauseMenuItem = .resume
+    /// The pause menu's page: the main one, or the Game Pak's GAME OPTIONS.
+    var pauseMenuPage: PauseMenuPage = .main
+    /// The Game Pak game whose cheat codes are being edited (nil: the cheats sheet is closed).
+    var cheatsGame: RomEntry?
 
     /// Whether controller input drives the pause menu instead of the game.
     var isPauseMenuActive: Bool {
@@ -369,6 +374,32 @@ enum ShotMode {
                     GamePakLog.write("import \(path): added \(outcome.added.count) skipped \(outcome.skipped) \(outcome.message ?? "")")
                     if let first = outcome.added.first {
                         NotificationCenter.default.post(name: RomLibrary.imported, object: first.id)
+                    }
+                }
+                // « -gamepakOptions YES » : au bout de 5 s, sauvegarde dans l'emplacement 1, avance rapide 4x 3 s, un code de
+                // triche, puis pause sur la page GAME OPTIONS (photo), et enfin chargement de l'emplacement.
+                if UserDefaults.standard.bool(forKey: "gamepakOptions") {
+                    nonisolated(unsafe) let app = appState
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                        guard let pak = app.activeGame as? GamePakGame, let entry = pak.current else { return }
+                        GamePakLog.write("options: save slot 1 -> \(pak.saveSlot())")
+                        GamePakCheats.save([GamePakCheat(name: "Test", code: "010138CD")], for: entry.id)
+                        _ = pak.changeOption(.speed, by: 1, confirm: false)
+                        _ = pak.changeOption(.speed, by: 1, confirm: false)
+                        _ = pak.changeOption(.speed, by: 1, confirm: false)
+                        GamePakLog.write("options: speed \(pak.speed) cheats \(pak.cheatsSupported) rows \(pak.optionItems.map(\.title))")
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                        guard let pak = app.activeGame as? GamePakGame else { return }
+                        _ = pak.changeOption(.speed, by: 1, confirm: false)
+                        pak.pause()
+                        app.pauseMenuPage = .game
+                        app.pauseMenuSelection = .loadState
+                        GamePakLog.write("options: paused on GAME OPTIONS, values \(pak.optionValues.sorted { $0.key.rawValue < $1.key.rawValue }.map(\.value))")
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 14) {
+                        guard let pak = app.activeGame as? GamePakGame else { return }
+                        GamePakLog.write("options: load slot 1 -> \(pak.loadSlot())")
                     }
                 }
                 // « -gamepakNext chemin » : au bout de 10 s, retour à la bibliothèque (le cœur se ferme et l'état

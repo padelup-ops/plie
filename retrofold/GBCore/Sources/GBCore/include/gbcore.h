@@ -26,6 +26,8 @@ void gbk_battery_load(gbk_t *k, const uint8_t *data, size_t size);
 size_t gbk_state_size(gbk_t *k);
 void gbk_state_save(gbk_t *k, uint8_t *out);
 int gbk_state_load(gbk_t *k, const uint8_t *data, size_t size);
+/// Codes de triche du joueur (Game Genie, GameShark), un par ligne ; remplace les précédents. Rend le nombre de codes reconnus.
+int gbk_set_cheats(gbk_t *k, const char *codes);
 
 void gbk_set_key(gbk_t *k, int key, int pressed);
 /// Fait tourner la console jusqu'à l'image suivante (environ 1/60 s de jeu).
@@ -62,6 +64,8 @@ void lr_set_button(int id, int pressed);
 void lr_set_pointer(int x, int y, int pressed);
 /// Un stick analogique (0 gauche, 1 droit), de -32767 à 32767 ; y vers le bas.
 void lr_set_analog(int stick, int x, int y);
+/// Codes de triche du joueur, un par ligne, donnés tels quels au cœur ; remplace les précédents. Rend le nombre donné (-1 : le cœur n'en prend pas).
+int lr_set_cheats(const char *codes);
 /// Les options voulues pour le prochain cœur : à vider puis donner avant lr_open (valeur ou libellé, sans casse).
 void lr_clear_options(void);
 void lr_set_option(const char *key, const char *value);

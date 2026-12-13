@@ -228,6 +228,8 @@ struct GameCanvasView: View {
                     blinkOn: Int(date.timeIntervalSinceReferenceDate * 2.5) % 2 == 0,
                     mode: game.mode,
                     hasModes: game.gameType.modes.count > 1,
+                    menuItems: PauseMenu.items(appState),
+                    gameValues: (game as? GamePakGame)?.optionValues ?? [:],
                     menuSelection: appState.pauseMenuSelection,
                     screenMode: screenSettings.mode,
                     canChangeScreen: PauseMenu.availableScreenModes(store: storeManager).count > 1,
@@ -355,6 +357,8 @@ private struct GameStatePanel: View {
     let mode: GameMode
     /// Whether the D-Pad can switch modes on the title and game-over screens.
     let hasModes: Bool
+    let menuItems: [PauseMenuItem]
+    let gameValues: [PauseMenuItem: String]
     let menuSelection: PauseMenuItem
     let screenMode: ScreenMode
     let canChangeScreen: Bool
@@ -380,6 +384,8 @@ private struct GameStatePanel: View {
                     )
                 case .paused:
                     PauseMenuPanel(
+                        items: menuItems,
+                        gameValues: gameValues,
                         selection: menuSelection,
                         screenMode: screenMode,
                         canChangeScreen: canChangeScreen,

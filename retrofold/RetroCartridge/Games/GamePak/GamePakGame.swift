@@ -73,6 +73,29 @@ final class GamePakGame: PixelGameProtocol {
     private let audio = GamePakAudio()
     private var observers: [NSObjectProtocol] = []
 
+    // MARK: - Player options (pause menu, GAME OPTIONS)
+
+    /// Sent by a game controller's buttons while paused, for the pause menu (object: the GameInputAction).
+    static let pauseMenuInput = Notification.Name("RetroFold.gamePakPauseMenuInput")
+    /// Fast-forward switched on from the menu.
+    private(set) var fastForward = false
+    /// The fast-forward / rewind buttons held (controller sticks pressed, or the on-screen buttons).
+    private var holdFast = false
+    private var holdRewind = false
+    /// The save slot the menu's SAVE / LOAD STATE rows use (1 to 4).
+    private(set) var slot = 1
+    /// The last seconds of play, a snapshot every few frames, for rewinding.
+    private var rewindBuffer: [Data] = []
+    private var rewindTick = 0
+    private static let rewindEvery = 10
+    /// The running console takes cheat codes.
+    private(set) var cheatsSupported = false
+    /// A short message over the picture ("SAVED TO SLOT 2"), and until when.
+    private var toast: (text: String, until: Date)?
+
+    /// Frames run per frame of real time.
+    var speed: Int { fastForward || holdFast ? GamePakSettings.fastSpeed : 1 }
+
     /// The Switch Pak: Switch games only, and their system files.
     var isSwitchPak: Bool { gameType == .switchPak }
     /// The 3DS Pak: 3DS games only.
@@ -118,6 +141,11 @@ final class GamePakGame: PixelGameProtocol {
                 if count > 0 { self.selection = 1 + self.games.count }
             }
         })
+        // Cheat codes edited from the pause menu: on at once.
+        observers.append(nc.addObserver(forName: GamePakCheats.changed, object: nil, queue: .main) { [weak self] n in
+            guard let self, let id = n.object as? String, id == self.current?.id, let machine = self.machine else { return }
+            _ = machine.setCheats(GamePakCheats.activeLines(id))
+        })
         // Leaving the app saves the game, in case iOS closes it later.
         observers.append(nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.persist()
@@ -160,6 +188,8 @@ final class GamePakGame: PixelGameProtocol {
     func pause() {
         guard gameState == .playing else { return }
         gameState = .paused
+        holdFast = false
+        holdRewind = false
         persist()
         audio.pause()
         machine?.setPaused(true)
@@ -209,6 +239,11 @@ final class GamePakGame: PixelGameProtocol {
         // Pick up exactly where the player left off.
         if let state = try? Data(contentsOf: RomLibrary.stateURL(entry)) { m.loadState(state) }
         current = entry
+        rewindBuffer.removeAll()
+        fastForward = false
+        holdFast = false
+        holdRewind = false
+        cheatsSupported = m.setCheats(GamePakCheats.activeLines(entry.id))
         RomLibrary.markPlayed(entry)
         notice = nil
         accumulator = 0
@@ -250,9 +285,16 @@ final class GamePakGame: PixelGameProtocol {
             pendingSelect = nil
             tap(.select)
         }
-        accumulator += deltaTime
+        if holdRewind {
+            stepBack(machine)
+            return
+        }
+        let speed = self.speed
+        accumulator += deltaTime * Double(speed)
         var frames = 0
-        while accumulator >= machine.frameTime, frames < 3 {
+        let cap = 3 * speed
+        let keepsRewind = GamePakSettings.rewind && machine.rewindable
+        while accumulator >= machine.frameTime, frames < cap {
             accumulator -= machine.frameTime
             frames += 1
             frameCount += 1
@@ -262,8 +304,14 @@ final class GamePakGame: PixelGameProtocol {
             }
             sync()
             machine.runFrame()
+            if keepsRewind, frameCount % Self.rewindEvery == 0, let s = machine.state() {
+                rewindBuffer.append(s)
+                // About 30 seconds, within some 48 MB.
+                let limit = max(20, min(180, (48 << 20) / max(s.count, 1)))
+                if rewindBuffer.count > limit { rewindBuffer.removeFirst(rewindBuffer.count - limit) }
+            }
         }
-        if accumulator > machine.frameTime * 3 { accumulator = 0 }
+        if accumulator > machine.frameTime * Double(cap) { accumulator = 0 }
         if frames > 0 { image = machine.makeImage() }
         if !loggedFrame, frameCount > 180 {
             loggedFrame = true
@@ -271,6 +319,112 @@ final class GamePakGame: PixelGameProtocol {
         }
         if Date().timeIntervalSince(lastSave) > 20 { persist() }
     }
+
+    /// Rewinding: back one snapshot every other frame (about five times faster than play); the game stays on the
+    /// oldest moment kept once the buffer runs out.
+    private func stepBack(_ machine: GamePakMachine) {
+        accumulator = 0
+        rewindTick += 1
+        guard rewindTick % 2 == 0, let s = rewindBuffer.popLast() else { return }
+        machine.loadState(s)
+        machine.runFrame()
+        image = machine.makeImage()
+    }
+
+    // MARK: - Player options
+
+    /// The console can take snapshots (not the Switch or the 3DS, whose games keep their own saves).
+    var canSnapshot: Bool { current.map { $0.system != .ns && $0.system != .n3ds } ?? false }
+
+    /// The GAME OPTIONS rows for the running game.
+    var optionItems: [PauseMenuItem] {
+        var rows: [PauseMenuItem] = []
+        if canSnapshot { rows += [.saveState, .loadState] }
+        if current?.system != .ns { rows.append(.speed) }
+        if machine?.rewindable ?? false { rows.append(.rewind) }
+        rows += [.scale, .smooth, .buttons]
+        if cheatsSupported { rows.append(.cheats) }
+        rows.append(.back)
+        return rows
+    }
+
+    /// What each GAME OPTIONS row shows at its end.
+    var optionValues: [PauseMenuItem: String] {
+        let on = String(localized: "ON"), off = String(localized: "OFF")
+        let cheats = current.map { GamePakCheats.list($0.id) } ?? []
+        return [
+            .saveState: "< " + String(localized: "SLOT \(slot)", comment: "Game Pak save slot") + " >",
+            .loadState: "< \(GamePakSlots.label(current, slot)) >",
+            .speed: "< \(fastForward ? "\(GamePakSettings.fastSpeed)X" : off) >",
+            .rewind: "< \(GamePakSettings.rewind ? on : off) >",
+            .scale: "< \(GamePakSettings.scale.title) >",
+            .smooth: "< \(GamePakSettings.smooth ? String(localized: "SMOOTH") : String(localized: "SHARP")) >",
+            .buttons: "< \(GamePakSettings.buttonLayout.title) >",
+            .cheats: cheats.isEmpty ? String(localized: "ADD")
+                : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all"),
+        ]
+    }
+
+    /// Left / right (step) or A (confirm) on a GAME OPTIONS row. True when something changed.
+    func changeOption(_ item: PauseMenuItem, by step: Int, confirm: Bool) -> Bool {
+        switch item {
+        case .saveState:
+            if confirm { return saveSlot() }
+            slot = (slot - 1 + step + GamePakSlots.count) % GamePakSlots.count + 1
+        case .loadState:
+            if confirm { return loadSlot() }
+            slot = (slot - 1 + step + GamePakSlots.count) % GamePakSlots.count + 1
+        case .speed:
+            // OFF, 2X, 3X, 4X.
+            let steps = [1, 2, 3, 4]
+            let now = fastForward ? GamePakSettings.fastSpeed : 1
+            let next = steps[((steps.firstIndex(of: now) ?? 0) + (confirm ? 1 : step) + steps.count) % steps.count]
+            fastForward = next > 1
+            if next > 1 { GamePakSettings.fastSpeed = next }
+        case .rewind:
+            GamePakSettings.rewind.toggle()
+            if !GamePakSettings.rewind { rewindBuffer.removeAll() }
+        case .scale:
+            let all = GamePakScale.allCases
+            let i = all.firstIndex(of: GamePakSettings.scale) ?? 0
+            GamePakSettings.scale = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+        case .smooth:
+            GamePakSettings.smooth.toggle()
+        case .buttons:
+            GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// Saves the console into the chosen slot, with a picture of the moment.
+    @discardableResult
+    func saveSlot() -> Bool {
+        guard canSnapshot, let machine, let current, let s = machine.state() else { return false }
+        do { try GamePakSlots.save(s, picture: image, for: current, slot: slot) } catch { return false }
+        toast = (String(localized: "SAVED TO SLOT \(slot)", comment: "Game Pak save slot"), Date().addingTimeInterval(1.6))
+        return true
+    }
+
+    /// Puts the console back where the chosen slot was saved.
+    @discardableResult
+    func loadSlot() -> Bool {
+        guard canSnapshot, let machine, let current, let s = GamePakSlots.load(current, slot) else { return false }
+        machine.loadState(s)
+        rewindBuffer.removeAll()
+        image = machine.makeImage()
+        toast = (String(localized: "LOADED SLOT \(slot)", comment: "Game Pak save slot"), Date().addingTimeInterval(1.6))
+        return true
+    }
+
+    /// The on-screen fast-forward and rewind buttons (held).
+    func holdFastForward(_ down: Bool) { holdFast = down && gameState == .playing && current?.system != .ns }
+    func holdRewinding(_ down: Bool) {
+        holdRewind = down && gameState == .playing && (machine?.rewindable ?? false) && GamePakSettings.rewind
+    }
+    /// Rewinding is possible for the running game (for the on-screen button).
+    var canRewind: Bool { (machine?.rewindable ?? false) && GamePakSettings.rewind }
 
     /// Sends the game the buttons held on the console and on the controller.
     private func sync() {
@@ -299,7 +453,20 @@ final class GamePakGame: PixelGameProtocol {
     /// Where the picture goes in a canvas of the given size (centered, as large as fits, at the console's shape).
     func pictureRect(in size: CGSize) -> CGRect {
         let aspect = machine.map { $0.displayAspect > 0 ? $0.displayAspect : 160 / 144 } ?? 160 / 144
-        let w = min(size.width, size.height * aspect), h = w / aspect
+        var w = min(size.width, size.height * aspect), h = w / aspect
+        switch GamePakSettings.scale {
+        case .stretch where gameState != .menu:
+            return CGRect(origin: .zero, size: size)
+        case .integer where gameState != .menu:
+            // The largest whole multiple of the console's lines that fits.
+            let lines = machine?.pixelSize.height ?? 144
+            if lines > 0 {
+                let k = (min(size.height, size.width / aspect) / lines).rounded(.down)
+                if k >= 1 { h = lines * k; w = h * aspect }
+            }
+        default:
+            break
+        }
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }
 
@@ -309,13 +476,14 @@ final class GamePakGame: PixelGameProtocol {
             let rect = pictureRect(in: size)
             context.withCGContext { cg in
                 // Switch pictures are larger than the screen: smoothed. Older consoles: sharp pixels.
-                cg.interpolationQuality = current?.system == .ns ? .medium : .none
+                cg.interpolationQuality = current?.system == .ns || GamePakSettings.smooth ? .medium : .none
                 cg.saveGState()
                 cg.translateBy(x: 0, y: rect.minY * 2 + rect.height)
                 cg.scaleBy(x: 1, y: -1)
                 cg.draw(image, in: rect)
                 cg.restoreGState()
             }
+            drawOverlay(context: &context, size: size)
             return
         }
         if isSwitchPak, let guidePage {
@@ -323,6 +491,24 @@ final class GamePakGame: PixelGameProtocol {
             return
         }
         drawLibrary(context: &context, size: size)
+    }
+
+    /// Over the picture while playing: fast-forward / rewind marks and the last save message.
+    private func drawOverlay(context: inout GraphicsContext, size: CGSize) {
+        guard gameState == .playing else { return }
+        let u = min(size.width, size.height) / 20
+        var mark: String?
+        if holdRewind { mark = "◀◀" } else if speed > 1 { mark = "▶▶ \(speed)X" }
+        if let mark {
+            context.draw(Text(mark).font(.pixel(u * 0.8, bold: true)).foregroundColor(.white.opacity(0.85)),
+                         at: CGPoint(x: size.width - u * 0.6, y: u * 0.9), anchor: .trailing)
+        }
+        if let toast, toast.until > Date() {
+            let text = Text(toast.text).font(.pixel(u * 0.75, bold: true)).foregroundColor(.white)
+            let box = CGRect(x: size.width * 0.15, y: size.height - u * 2.6, width: size.width * 0.7, height: u * 1.6)
+            context.fill(Path(roundedRect: box, cornerRadius: u * 0.3), with: .color(.black.opacity(0.7)))
+            context.draw(text, at: CGPoint(x: box.midX, y: box.midY))
+        }
     }
 
     private func drawLibrary(context: inout GraphicsContext, size: CGSize) {
@@ -582,10 +768,22 @@ final class GamePakGame: PixelGameProtocol {
         if dy < -0.5 { held.insert(.down) }
         if dx < -0.5 { held.insert(.left) }
         if dx > 0.5 { held.insert(.right) }
-        if pad.buttonB.isPressed { held.insert(.a) }
-        if pad.buttonA.isPressed { held.insert(.b) }
-        if pad.buttonY.isPressed { held.insert(.x) }
-        if pad.buttonX.isPressed { held.insert(.y) }
+        if GamePakSettings.buttonLayout == .xbox {
+            // By the letters printed on the controller.
+            if pad.buttonA.isPressed { held.insert(.a) }
+            if pad.buttonB.isPressed { held.insert(.b) }
+            if pad.buttonX.isPressed { held.insert(.x) }
+            if pad.buttonY.isPressed { held.insert(.y) }
+        } else {
+            // By position, as on Nintendo hardware.
+            if pad.buttonB.isPressed { held.insert(.a) }
+            if pad.buttonA.isPressed { held.insert(.b) }
+            if pad.buttonY.isPressed { held.insert(.x) }
+            if pad.buttonX.isPressed { held.insert(.y) }
+        }
+        // Pressing the sticks: the right one fast-forwards, the left one rewinds, while held.
+        let r3 = pad.rightThumbstickButton?.isPressed ?? false
+        let l3 = pad.leftThumbstickButton?.isPressed ?? false
         // The PlayStation has its own L2 and R2: the triggers. Elsewhere, shoulders and triggers are L and R.
         let triggersAreL2R2 = current?.system == .psx || current?.system == .ns || current?.system == .n3ds
         if pad.leftShoulder.isPressed || (!triggersAreL2R2 && pad.leftTrigger.isPressed) { held.insert(.l) }
@@ -599,9 +797,19 @@ final class GamePakGame: PixelGameProtocol {
         case .playing:
             if options && !padMenuHeld.contains(.select) { selectTapped() }
             padHeld = held
+            holdFastForward(r3)
+            holdRewinding(l3)
         case .paused:
             if held.contains(.start) && !padMenuHeld.contains(.start) { resume() }
             padHeld.removeAll()
+            // The pause menu, from the controller.
+            let pressed = held.subtracting(padMenuHeld)
+            let moves: [(PakButton, GameInputAction)] = [(.up, .dpadUpPressed), (.down, .dpadDownPressed),
+                                                         (.left, .dpadLeftPressed), (.right, .dpadRightPressed),
+                                                         (.a, .buttonAPressed), (.b, .buttonBPressed)]
+            for (b, action) in moves where pressed.contains(b) {
+                NotificationCenter.default.post(name: Self.pauseMenuInput, object: action)
+            }
         case .menu:
             let pressed = held.subtracting(padMenuHeld)
             if pressed.contains(.up) { menuInput(.dpadUpPressed) }

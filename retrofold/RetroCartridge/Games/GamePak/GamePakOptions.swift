@@ -1,0 +1,169 @@
+// GamePakOptions.swift
+// RetroCartridge
+//
+// What the player can change while a Game Pak game is paused (the pause menu's
+// GAME OPTIONS page): four save slots, fast-forward, rewind, how the picture is
+// scaled and smoothed, how a game controller's face buttons map, and cheat
+// codes. Settings are kept for every game; save slots and cheats per game.
+
+import CoreGraphics
+import Foundation
+import UIKit
+
+/// How the picture fills the screen.
+enum GamePakScale: String, CaseIterable, Sendable {
+    /// As large as fits, at the console's shape.
+    case fit
+    /// The largest whole multiple of the console's pixels: every pixel the same size.
+    case integer
+    /// The whole screen, whatever the shape.
+    case stretch
+
+    var title: String {
+        switch self {
+        case .fit: return String(localized: "FIT", comment: "Game Pak picture scaling")
+        case .integer: return String(localized: "PIXEL PERFECT", comment: "Game Pak picture scaling: whole multiples")
+        case .stretch: return String(localized: "STRETCH", comment: "Game Pak picture scaling")
+        }
+    }
+}
+
+/// How a game controller's face buttons reach the game.
+enum GamePakButtonLayout: String, CaseIterable, Sendable {
+    /// By position, as on Nintendo hardware: the right button is A, the bottom one B.
+    case nintendo
+    /// By the letter printed on the controller (Xbox, most iOS controllers): the button marked A is A.
+    case xbox
+
+    var title: String {
+        switch self {
+        case .nintendo: return String(localized: "NINTENDO", comment: "Controller layout: buttons by position")
+        case .xbox: return String(localized: "XBOX", comment: "Controller layout: buttons by their letter")
+        }
+    }
+}
+
+/// The player's settings, the same for every game.
+enum GamePakSettings {
+    private static let defaults = UserDefaults.standard
+
+    static var scale: GamePakScale {
+        get { GamePakScale(rawValue: defaults.string(forKey: "gamePak.scale") ?? "") ?? .fit }
+        set { defaults.set(newValue.rawValue, forKey: "gamePak.scale") }
+    }
+
+    /// Smoothed pixels instead of sharp ones.
+    static var smooth: Bool {
+        get { defaults.bool(forKey: "gamePak.smooth") }
+        set { defaults.set(newValue, forKey: "gamePak.smooth") }
+    }
+
+    static var buttonLayout: GamePakButtonLayout {
+        get { GamePakButtonLayout(rawValue: defaults.string(forKey: "gamePak.buttons") ?? "") ?? .nintendo }
+        set { defaults.set(newValue.rawValue, forKey: "gamePak.buttons") }
+    }
+
+    /// Fast-forward speed when it's switched on from the menu (2 to 4); holding the fast-forward button uses it too.
+    static var fastSpeed: Int {
+        get { min(max(defaults.integer(forKey: "gamePak.fastSpeed"), 2), 4) }
+        set { defaults.set(min(max(newValue, 2), 4), forKey: "gamePak.fastSpeed") }
+    }
+
+    /// Keeps the last seconds of play so the player can rewind (on by default; off saves a little battery).
+    static var rewind: Bool {
+        get { defaults.object(forKey: "gamePak.rewind") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "gamePak.rewind") }
+    }
+}
+
+/// The four save slots of a game: a snapshot of the console and a small picture of the moment.
+enum GamePakSlots {
+    static let count = 4
+
+    static func stateURL(_ e: RomEntry, _ slot: Int) -> URL {
+        RomLibrary.folder.appendingPathComponent("slots/\(e.id).\(slot).state")
+    }
+
+    static func pictureURL(_ e: RomEntry, _ slot: Int) -> URL {
+        RomLibrary.folder.appendingPathComponent("slots/\(e.id).\(slot).png")
+    }
+
+    /// When the slot was saved (nil: empty).
+    static func date(_ e: RomEntry, _ slot: Int) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: stateURL(e, slot).path))?[.modificationDate] as? Date
+    }
+
+    static func save(_ state: Data, picture: CGImage?, for e: RomEntry, slot: Int) throws {
+        let url = stateURL(e, slot)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try state.write(to: url, options: .atomic)
+        if let picture, let png = UIImage(cgImage: picture).pngData() {
+            try? png.write(to: pictureURL(e, slot), options: .atomic)
+        }
+    }
+
+    static func load(_ e: RomEntry, _ slot: Int) -> Data? { try? Data(contentsOf: stateURL(e, slot)) }
+
+    static func picture(_ e: RomEntry, _ slot: Int) -> CGImage? {
+        guard let data = try? Data(contentsOf: pictureURL(e, slot)) else { return nil }
+        return UIImage(data: data)?.cgImage
+    }
+
+    static func deleteAll(_ e: RomEntry) {
+        for s in 1...count {
+            try? FileManager.default.removeItem(at: stateURL(e, s))
+            try? FileManager.default.removeItem(at: pictureURL(e, s))
+        }
+    }
+
+    /// "SLOT 2 · 14:05" or "SLOT 2 · EMPTY".
+    static func label(_ e: RomEntry?, _ slot: Int) -> String {
+        let name = String(localized: "SLOT \(slot)", comment: "Game Pak save slot")
+        guard let e, let date = date(e, slot) else {
+            return "\(name) · " + String(localized: "EMPTY", comment: "Game Pak save slot with nothing in it")
+        }
+        let f = DateFormatter()
+        f.dateFormat = Calendar.current.isDateInToday(date) ? "HH:mm" : "dd/MM"
+        return "\(name) · \(f.string(from: date))"
+    }
+}
+
+/// A cheat code the player typed (Game Genie, GameShark, Action Replay, Code Breaker…), kept per game.
+struct GamePakCheat: Codable, Identifiable, Equatable, Sendable {
+    var id = UUID()
+    var name: String
+    var code: String
+    var enabled: Bool = true
+
+    /// The code as the cores want it: one code per line, without spaces inside.
+    var lines: [String] {
+        code.uppercased()
+            .split(whereSeparator: { $0 == "\n" || $0 == "," || $0 == ";" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+}
+
+enum GamePakCheats {
+    /// Sent when a game's cheats changed (object: the game's id).
+    static let changed = Notification.Name("RetroFold.gamePakCheatsChanged")
+
+    private static func url(_ id: String) -> URL { RomLibrary.folder.appendingPathComponent("cheats/\(id).json") }
+
+    static func list(_ id: String) -> [GamePakCheat] {
+        guard let data = try? Data(contentsOf: url(id)) else { return [] }
+        return (try? JSONDecoder().decode([GamePakCheat].self, from: data)) ?? []
+    }
+
+    static func save(_ cheats: [GamePakCheat], for id: String) {
+        let u = url(id)
+        try? FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(cheats) { try? data.write(to: u, options: .atomic) }
+        NotificationCenter.default.post(name: changed, object: id)
+    }
+
+    static func delete(_ id: String) { try? FileManager.default.removeItem(at: url(id)) }
+
+    /// The codes that are switched on, one per line.
+    static func activeLines(_ id: String) -> [String] { list(id).filter(\.enabled).flatMap(\.lines) }
+}

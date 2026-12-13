@@ -203,6 +203,10 @@ struct GamePakDSScreen: View {
                     pill(name(.l2), .l2, unit: unit)
                 }
                 Spacer()
+                if game.canRewind {
+                    PakHoldIcon(symbol: "backward.fill", unit: unit) { game.holdRewinding($0) }
+                        .accessibilityLabel("Rewind")
+                }
                 Button {
                     game.pause()
                 } label: {
@@ -224,6 +228,10 @@ struct GamePakDSScreen: View {
     private func rightButtons(unit: CGFloat) -> some View {
         VStack(spacing: unit * 0.35) {
             HStack {
+                if game.currentSystem != .ns {
+                    PakHoldIcon(symbol: "forward.fill", unit: unit) { game.holdFastForward($0) }
+                        .accessibilityLabel("Fast forward")
+                }
                 Spacer()
                 if game.currentSystem != .md {
                     pill(name(.r2), .r2, unit: unit)
@@ -302,6 +310,38 @@ struct GamePakDSScreen: View {
             }
             .accessibilityLabel(title)
         }
+    }
+}
+
+/// A small round button held while the finger stays on it (rewind, fast-forward).
+private struct PakHoldIcon: View {
+    let symbol: String
+    let unit: CGFloat
+    let onChange: (Bool) -> Void
+    @State private var down = false
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: unit * 0.3, weight: .bold))
+            .foregroundStyle(.white.opacity(down ? 1 : 0.7))
+            .frame(width: unit * 0.8, height: unit * 0.8)
+            .background(Circle().fill(Color.white.opacity(down ? 0.35 : 0.1)))
+            .scaleEffect(down ? 0.9 : 1)
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { _ in
+                        guard !down else { return }
+                        down = true
+                        onChange(true)
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    }
+                    .onEnded { _ in
+                        down = false
+                        onChange(false)
+                    }
+            )
+            .accessibilityAddTraits(.isButton)
     }
 }
 
