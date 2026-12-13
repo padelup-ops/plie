@@ -342,7 +342,9 @@ final class GamePakGame: PixelGameProtocol {
         if canSnapshot { rows += [.saveState, .loadState] }
         if current?.system != .ns { rows.append(.speed) }
         if machine?.rewindable ?? false { rows.append(.rewind) }
-        rows += [.scale, .smooth, .buttons]
+        rows += [.scale, .size]
+        if isDS { rows.append(.screens) }
+        rows += [.smooth, .buttons]
         if cheatsSupported { rows.append(.cheats) }
         rows.append(.back)
         return rows
@@ -358,6 +360,8 @@ final class GamePakGame: PixelGameProtocol {
             .speed: "< \(fastForward ? "\(GamePakSettings.fastSpeed)X" : off) >",
             .rewind: "< \(GamePakSettings.rewind ? on : off) >",
             .scale: "< \(GamePakSettings.scale.title) >",
+            .size: "< \(GamePakSettings.size)% >",
+            .screens: "< \(GamePakSettings.screens.title) >",
             .smooth: "< \(GamePakSettings.smooth ? String(localized: "SMOOTH") : String(localized: "SHARP")) >",
             .buttons: "< \(GamePakSettings.buttonLayout.title) >",
             .cheats: cheats.isEmpty ? String(localized: "ADD")
@@ -388,6 +392,14 @@ final class GamePakGame: PixelGameProtocol {
             let all = GamePakScale.allCases
             let i = all.firstIndex(of: GamePakSettings.scale) ?? 0
             GamePakSettings.scale = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+        case .size:
+            let all = [100, 90, 80, 70]
+            let i = all.firstIndex(of: GamePakSettings.size) ?? 0
+            GamePakSettings.size = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+        case .screens:
+            let all = GamePakScreens.allCases
+            let i = all.firstIndex(of: GamePakSettings.screens) ?? 0
+            GamePakSettings.screens = all[(i + (confirm ? 1 : step) + all.count) % all.count]
         case .smooth:
             GamePakSettings.smooth.toggle()
         case .buttons:
@@ -456,7 +468,8 @@ final class GamePakGame: PixelGameProtocol {
         var w = min(size.width, size.height * aspect), h = w / aspect
         switch GamePakSettings.scale {
         case .stretch where gameState != .menu:
-            return CGRect(origin: .zero, size: size)
+            w = size.width
+            h = size.height
         case .integer where gameState != .menu:
             // The largest whole multiple of the console's lines that fits.
             let lines = machine?.pixelSize.height ?? 144
@@ -466,6 +479,11 @@ final class GamePakGame: PixelGameProtocol {
             }
         default:
             break
+        }
+        if gameState != .menu, GamePakSettings.size < 100 {
+            let k = CGFloat(GamePakSettings.size) / 100
+            w *= k
+            h *= k
         }
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }

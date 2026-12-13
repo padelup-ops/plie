@@ -33,6 +33,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case speed
     case rewind
     case scale
+    case size
+    case screens
     case smooth
     case buttons
     case cheats
@@ -50,6 +52,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .rewind: return String(localized: "REWIND", comment: "Pause menu row")
         case .scale: return String(localized: "PICTURE", comment: "Pause menu row: how the picture is scaled")
         case .smooth: return String(localized: "PIXELS", comment: "Pause menu row: sharp or smooth pixels")
+        case .size: return String(localized: "SIZE", comment: "Pause menu row: how large the picture is")
+        case .screens: return String(localized: "SCREENS", comment: "Pause menu row: how the DS screens share the display")
         case .buttons: return String(localized: "CONTROLLER", comment: "Pause menu row: controller button layout")
         case .cheats: return String(localized: "CHEATS", comment: "Pause menu row")
         case .back: return String(localized: "BACK", comment: "Pause menu row")

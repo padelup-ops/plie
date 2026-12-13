@@ -27,19 +27,26 @@ struct GamePakDSScreen: View {
     var body: some View {
         GeometryReader { geo in
             let wide = geo.size.width > geo.size.height
+            // How the player shares the display between the two screens (pause menu, GAME OPTIONS, SCREENS).
+            let layout = GamePakSettings.screens
+            let share = layout.topShare
             ZStack {
                 Color.black
                 if !game.isDS {
                     single(size: geo.size, wide: wide)
+                } else if layout == .topOnly || layout == .bottomOnly {
+                    oneScreen(top: layout == .topOnly, size: geo.size, wide: wide)
                 } else if wide {
                     HStack(spacing: 0) {
-                        half(top: true, size: CGSize(width: geo.size.width / 2, height: geo.size.height))
-                        half(top: false, size: CGSize(width: geo.size.width / 2, height: geo.size.height))
+                        half(top: true, size: CGSize(width: geo.size.width * share, height: geo.size.height))
+                        half(top: false, size: CGSize(width: geo.size.width * (1 - share), height: geo.size.height))
                     }
                 } else {
                     VStack(spacing: 0) {
                         screen(top: true)
+                            .frame(maxHeight: layout == .equal ? .infinity : geo.size.height * share)
                         screen(top: false)
+                            .frame(maxHeight: layout == .equal ? .infinity : geo.size.height * (1 - share))
                     }
                     .overlay(alignment: .bottom) {
                         if showsButtons {
@@ -76,6 +83,36 @@ struct GamePakDSScreen: View {
             let unit = size.width / 9
             VStack(spacing: 0) {
                 gameScreen
+                    .frame(maxHeight: showsButtons ? size.height * 0.55 : .infinity)
+                if showsButtons {
+                    Spacer(minLength: unit * 0.3)
+                    HStack(alignment: .bottom) {
+                        leftButtons(unit: unit)
+                        Spacer()
+                        rightButtons(unit: unit)
+                    }
+                    .padding(16)
+                    Spacer(minLength: unit * 0.3)
+                }
+            }
+        }
+    }
+
+    /// One DS screen alone (the player chose TOP ONLY or TOUCH ONLY), with every button around it.
+    @ViewBuilder
+    private func oneScreen(top: Bool, size: CGSize, wide: Bool) -> some View {
+        if wide {
+            let unit = min(size.width / 17, size.height / 6.8)
+            HStack(spacing: unit * 0.4) {
+                if showsButtons { leftButtons(unit: unit).frame(width: unit * 4.4) }
+                screen(top: top).frame(maxWidth: .infinity, maxHeight: .infinity)
+                if showsButtons { rightButtons(unit: unit).frame(width: unit * 4.4) }
+            }
+            .padding(.horizontal, unit * 0.4)
+        } else {
+            let unit = size.width / 9
+            VStack(spacing: 0) {
+                screen(top: top)
                     .frame(maxHeight: showsButtons ? size.height * 0.55 : .infinity)
                 if showsButtons {
                     Spacer(minLength: unit * 0.3)
@@ -136,7 +173,7 @@ struct GamePakDSScreen: View {
                 guard let screens = game.dsScreens() else { return }
                 let image = top ? screens.top : screens.bottom
                 context.withCGContext { cg in
-                    cg.interpolationQuality = .none
+                    cg.interpolationQuality = GamePakSettings.smooth ? .medium : .none
                     cg.translateBy(x: 0, y: size.height)
                     cg.scaleBy(x: 1, y: -1)
                     cg.draw(image, in: CGRect(origin: .zero, size: size))

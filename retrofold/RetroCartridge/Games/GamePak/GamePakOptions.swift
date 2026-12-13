@@ -28,6 +28,36 @@ enum GamePakScale: String, CaseIterable, Sendable {
     }
 }
 
+/// How the DS and 3DS screens share the display.
+enum GamePakScreens: String, CaseIterable, Sendable {
+    case equal
+    case bigTop
+    case bigBottom
+    case topOnly
+    case bottomOnly
+
+    var title: String {
+        switch self {
+        case .equal: return String(localized: "EQUAL", comment: "DS screens: same size")
+        case .bigTop: return String(localized: "BIG TOP", comment: "DS screens: top one larger")
+        case .bigBottom: return String(localized: "BIG BOTTOM", comment: "DS screens: touch screen larger")
+        case .topOnly: return String(localized: "TOP ONLY", comment: "DS screens: only the top one")
+        case .bottomOnly: return String(localized: "TOUCH ONLY", comment: "DS screens: only the touch screen")
+        }
+    }
+
+    /// The top screen's share of the display when both show.
+    var topShare: CGFloat {
+        switch self {
+        case .bigTop: return 0.64
+        case .bigBottom: return 0.36
+        case .topOnly: return 1
+        case .bottomOnly: return 0
+        case .equal: return 0.5
+        }
+    }
+}
+
 /// How a game controller's face buttons reach the game.
 enum GamePakButtonLayout: String, CaseIterable, Sendable {
     /// By position, as on Nintendo hardware: the right button is A, the bottom one B.
@@ -50,6 +80,17 @@ enum GamePakSettings {
     static var scale: GamePakScale {
         get { GamePakScale(rawValue: defaults.string(forKey: "gamePak.scale") ?? "") ?? .fit }
         set { defaults.set(newValue.rawValue, forKey: "gamePak.scale") }
+    }
+
+    /// How large the picture is within its place: 100, 90, 80 or 70 percent.
+    static var size: Int {
+        get { [100, 90, 80, 70].contains(defaults.integer(forKey: "gamePak.size")) ? defaults.integer(forKey: "gamePak.size") : 100 }
+        set { defaults.set(newValue, forKey: "gamePak.size") }
+    }
+
+    static var screens: GamePakScreens {
+        get { GamePakScreens(rawValue: defaults.string(forKey: "gamePak.screens") ?? "") ?? .equal }
+        set { defaults.set(newValue.rawValue, forKey: "gamePak.screens") }
     }
 
     /// Smoothed pixels instead of sharp ones.
