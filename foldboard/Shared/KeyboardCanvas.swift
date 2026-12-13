@@ -1738,6 +1738,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         // Le réglage au doigt en cours est gardé tel qu'il est (pas de poignées encore affichées au retour).
         if adjusting { endAdjust(keep: true) }
         resetGestures()
+        // Masquer le clavier remet les touchers d'iOS en ordre : au retour, toute la largeur.
+        dropEdgeLimit()
         saveTaps()
         if dictState != .idle {
             KBDictation.post(KBDictation.stop)
@@ -2938,7 +2940,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private func placeByTap(at p: CGPoint) {
         guard eff.tapSideToMove else { return }
-        let W = bounds.width
+        let W = layW
         // Écran intérieur : le clavier est coupé en deux (ou entier), il n'y a rien à placer.
         guard W > 0, !(settings.mode(for: gripContext) == .auto && !followsHand) else { return }
         let center = abs(p.x - W / 2) < W * 0.17 && layoutMode.isOneHand
@@ -3192,13 +3194,15 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         super.layoutSubviews()
         defer { placeGlobeOverlay() }
         if let sheet = barSheet, !sheet.isHidden {
-            sheet.frame = bounds
+            sheet.frame = CGRect(x: 0, y: 0, width: layW, height: bounds.height)
             bringSubviewToFront(sheet)
         }
         roundForHost()
         // Même taille, mais iOS vient de donner le bon écran (il annonçait encore l'autre écran du Duo) : on refait
         // aussi le clavier, sinon il gardait la situation devinée sur le mauvais écran.
         let seenScreen = screenSize
+        // Resserré à gauche du bord de l'écran extérieur, puis une autre largeur (pli, rotation) : on repart de tout.
+        if edgeLimit != nil, abs(bounds.width - edgeLimitWidth) > 0.5 { dropEdgeLimit() }
         guard bounds.size != builtFor || seenScreen != builtScreen, bounds.width > 50 else { return }
         // La charnière envoie plusieurs tailles pendant le pliage. On attend la dernière.
         guard !hingeSettling else { return }
@@ -3349,7 +3353,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         guard adjusting else { return }
         adjust.frame = bounds
         bringSubviewToFront(adjust)
-        let W = bounds.width
+        let W = layW
         let text: String
         if adjustingHeight {
             text = String(format: L("Key height %lld pt"), Int(screenKeyHeight.rounded()))
@@ -3365,7 +3369,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     private func adjustBy(_ g: AdjustOverlay.Grab, _ dx: CGFloat, _ dy: CGFloat) {
-        let W = bounds.width
+        let W = layW
         guard W > 0 else { return }
         var s = settings
         if dy != 0 {
@@ -3578,7 +3582,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             reportedHeight = wanted
             DispatchQueue.main.async { [weak self] in self?.onPreferredHeightChange?() }
         }
-        let W = bounds.width
+        let W = layW
         // Certaines apps (Reddit…) donnent au clavier plus de hauteur que demandé : les touches restent en bas, sous
         // le pouce, au lieu de laisser un grand vide sous la barre d'espace.
         let top = barTop + Self.topBarHeight + 6
@@ -3812,13 +3816,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     private func layoutTopBar() {
-        topBar.frame = CGRect(x: 0, y: barTop, width: bounds.width, height: Self.topBarHeight)
+        topBar.frame = CGRect(x: 0, y: barTop, width: layW, height: Self.topBarHeight)
         let h = Self.topBarHeight
         // Clavier d'un côté : la barre (boutons et suggestions) reste au-dessus des touches, à portée du pouce,
         // au lieu de traverser tout l'écran (Duo ouvert).
         let confine = layoutMode.isOneHand && panelRect.width > 0 && !blocks.isEmpty
         let x0 = confine ? (blocks.map { $0.minX }.min() ?? 0) : 0
-        let x1 = confine ? (blocks.map { $0.maxX }.max() ?? bounds.width) : bounds.width
+        let x1 = confine ? (blocks.map { $0.maxX }.max() ?? layW) : layW
         let showPosition = handButtonShown
         modeButton.isHidden = !showPosition
         modeButton.frame = CGRect(x: x0 + 6, y: 0, width: showPosition ? 40 : 0, height: h)
@@ -3896,7 +3900,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         // position y vont, contre le clavier. La barre au-dessus des touches garde toute sa largeur pour les
         // suggestions et les outils.
         // (Trop juste à trois : le bouton du milieu passe derrière « ⋯ ».)
-        let roomLeft = x0, roomRight = bounds.width - x1
+        let roomLeft = x0, roomRight = layW - x1
         func leadWidth() -> CGFloat { lead.reduce(0) { $0 + $1.frame.width } }
         var middleTucked = false
         if confine, sideButtonsGrid == nil, max(roomLeft, roomRight) < leadWidth() + 8,
@@ -4259,7 +4263,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         guard layoutSwitchWanted else { return false }
         // La largeur de la barre (pas celle des suggestions, qui change à chaque mot) : il ne clignote pas.
         let confine = layoutMode.isOneHand && panelRect.width > 0 && !blocks.isEmpty
-        let span = confine ? (blocks.map(\.maxX).max() ?? bounds.width) - (blocks.map(\.minX).min() ?? 0) : bounds.width
+        let span = confine ? (blocks.map(\.maxX).max() ?? layW) - (blocks.map(\.minX).min() ?? 0) : layW
         return span >= 560
     }
 
@@ -4816,7 +4820,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         func avg(_ a: [Double]) -> Int { a.isEmpty ? 0 : Int(a.reduce(0, +) / Double(a.count)) }
         let text = String(format: "Appui %d ms (max %d) · traitement %d ms · blocages %d · annulés %d · à côté %d",
                           avg(perfDelay), Int(perfDelay.max() ?? 0), avg(perfWork), perfStalls, perfCancelled, perfMissed)
-            + " · L\(Int(bounds.width))" + (edgeHits > 0 ? " · bord \(edgeHits)" : "") + " · " + lastHits.joined(separator: " ")
+            + " · L\(Int(bounds.width))" + (edgeLimit != nil ? " (touches jusqu'à \(Int(layW)))" : "") + (edgeHits > 0 ? " · bord \(edgeHits)" : "") + " · " + lastHits.joined(separator: " ")
             + String(format: " · mémoire %.0f Mo (max %.0f)", Self.footprintMB(), Self.memoryPeak)
         // Le rapport mémoire : ce qu'iOS laisse encore, la limite de cet iPhone, et les dernières apparitions du
         // clavier (départ → plus haut ; une ligne qui s'arrête haut, c'est un clavier fermé par iOS).
@@ -4874,61 +4878,106 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     // MARK: Bord de l'écran extérieur (Duo déplié)
 
-    /// Duo déplié en paysage, après un passage par l'écran extérieur : iOS garde la place de la fenêtre de l'écran fermé
-    /// pour les touchers. Tout ce qui est à droite de x 678 (la largeur de l'écran extérieur couché ; 466 debout) arrive
-    /// collé à ce bord, au même x exact, et une rangée trop haut. Trois rapports de Brett : effacer écrivait « k »,
-    /// retour écrivait « m », toujours à x 678 pile. Un tel appui est pour la touche juste après le bord, une rangée
-    /// plus bas, et iOS refait la fenêtre du clavier.
-    static let outerEdges: [CGFloat] = [678, 466]
+    /// Duo déplié, après un passage par l'écran extérieur : iOS garde pour les touchers la largeur de l'écran fermé. Tout
+    /// ce qui est à droite de x 678 (la largeur de l'écran extérieur couché ; 466 debout) arrive collé à ce bord, au même
+    /// x exact, et la hauteur annoncée n'est pas sûre non plus (rapports de Brett : effacer écrivait « k », retour « m » ;
+    /// puis, avec une règle « une rangée plus bas », effacer faisait retour). On ne devine donc plus la touche : dès que
+    /// deux appuis tombent au même x exact sur ce bord, les touches se resserrent à gauche du bord, où iOS transmet les
+    /// appuis fidèlement, et les appuis collés ne font plus rien. Un appui reçu au-delà du bord (iOS s'est remis), le
+    /// clavier masqué ou une autre largeur rendent toute la largeur.
+    struct EdgeWatch {
+        enum Verdict: Equatable { case normal, ignore, shrink(CGFloat), release }
+        static let edges: [CGFloat] = [678, 466]
+        /// Le bord où iOS colle les appuis, tant que les touches sont resserrées.
+        private(set) var edge: CGFloat?
+        private var seenX: CGFloat?
+        private var seenAt: TimeInterval = 0
 
-    /// Le bord de l'écran extérieur où ce x est collé, si le clavier est plus large que lui. `seenX` : le x exact d'un
-    /// appui collé précédent ; sans lui, seul un x à moins de 0,05 pt du bord compte (un doigt n'y tombe presque jamais).
-    static func pinnedEdge(x: CGFloat, windowWidth: CGFloat, seenX: CGFloat?) -> CGFloat? {
-        for e in outerEdges where windowWidth > e + 30 && abs(x - e) < 0.7 {
-            if abs(x - e) < 0.05 { return e }
-            if let s = seenX, abs(x - s) < 0.02 { return e }
+        mutating func reset() {
+            edge = nil
+            seenX = nil
         }
-        return nil
+
+        /// Un appui à `x` dans la fenêtre du clavier, large de `windowWidth`.
+        mutating func touch(x: CGFloat, windowWidth: CGFloat, time: TimeInterval) -> Verdict {
+            if let e = edge {
+                // Reçu au-delà du bord : iOS transmet de nouveau toute la largeur.
+                if x > e + 1 { reset(); return .release }
+                if let s = seenX, abs(x - s) < 0.02 { return .ignore }
+                return .normal
+            }
+            guard let e = Self.edges.first(where: { windowWidth > $0 + 30 }) else { return .normal }
+            if x > e + 1 { seenX = nil; return .normal }
+            guard abs(x - e) < 0.7 else { return .normal }
+            // Un doigt peut tomber une fois sur ce x ; deux fois au centième près, sans qu'aucun appui n'arrive
+            // au-delà du bord entre les deux, c'est iOS.
+            if let s = seenX, abs(x - s) < 0.02, time - seenAt < 20 {
+                edge = e
+                return .shrink(e)
+            }
+            seenX = x
+            seenAt = time
+            return .normal
+        }
     }
 
-    /// La touche visée par un appui collé au bord `edge` à la hauteur `y` : parmi les touches qui dépassent le bord, celle
-    /// de la rangée d'en dessous (iOS remonte ces appuis d'une rangée).
-    static func edgeKey(frames: [CGRect], edge: CGFloat, y: CGFloat, rowPitch: CGFloat) -> Int? {
-        let right = frames.indices.filter { frames[$0].maxX > edge + 4 }
-        guard !right.isEmpty else { return nil }
-        let ty = y + rowPitch
-        func dy(_ i: Int) -> CGFloat { max(frames[i].minY - ty, 0, ty - frames[i].maxY) }
-        let best = right.map(dy).min() ?? 0
-        let row = right.filter { dy($0) <= best + 1 }
-        // Le doigt est quelque part après le bord : la touche qui en occupe le plus (une lettre à cheval sur le bord
-        // n'en couvre qu'un bout).
-        func beyond(_ i: Int) -> CGFloat { frames[i].maxX - max(frames[i].minX, edge) }
-        return row.max { beyond($0) < beyond($1) }
-    }
-
-    private var edgeSeenX: CGFloat?
-    private var edgeSeenAt: TimeInterval = 0
+    private var edgeWatch = EdgeWatch()
     private var edgeHits = 0
+    /// Jusqu'où vont les touches quand iOS colle les appuis au bord de l'écran extérieur (sinon : tout le clavier).
+    private var edgeLimit: CGFloat?
+    private var edgeLimitWidth: CGFloat = 0
+    /// La largeur où tiennent la barre et les touches.
+    private var layW: CGFloat { min(bounds.width, edgeLimit ?? bounds.width) }
 
-    /// L'appui est-il collé au bord de l'écran extérieur ? Rend la touche visée.
-    private func edgePinnedKey(_ t: UITouch) -> Int? {
-        guard let w = window, !showEmoji, !cells.isEmpty else { return nil }
+    private func setEdgeLimit(_ limit: CGFloat?) {
+        edgeLimit = limit
+        edgeLimitWidth = bounds.width
+        for tr in tracks.values { tr.done = true; tr.longTimer?.invalidate(); tr.repeatTimer?.invalidate() }
+        tracks.removeAll()
+        order.removeAll()
+        builtFor = .zero
+        setNeedsLayout()
+    }
+
+    /// Le clavier masqué, ou une autre largeur : on repart de toute la largeur.
+    private func dropEdgeLimit() {
+        edgeWatch.reset()
+        guard edgeLimit != nil else { return }
+        edgeLimit = nil
+        builtFor = .zero
+        setNeedsLayout()
+    }
+
+    /// L'appui est-il collé au bord de l'écran extérieur ? Vrai : il est à ignorer.
+    private func edgeTouch(_ t: UITouch) -> Bool {
+        guard let w = window, edgeLimit != nil || gripContext.hasPrefix("open") else { return false }
         let q = t.preciseLocation(in: nil)
-        let seen = t.timestamp - edgeSeenAt < 600 ? edgeSeenX : nil
-        guard let e = Self.pinnedEdge(x: q.x, windowWidth: w.bounds.width, seenX: seen) else {
-            // Près du bord sans y être pile : retenu, un deuxième appui au même x exact le confirmera.
-            if Self.outerEdges.contains(where: { abs(q.x - $0) < 0.7 && w.bounds.width > $0 + 30 }) { edgeSeenX = q.x; edgeSeenAt = t.timestamp }
-            return nil
-        }
-        edgeSeenX = q.x
-        edgeSeenAt = t.timestamp
-        let edge = convert(CGPoint(x: e, y: 0), from: nil).x
         let p = t.location(in: self)
-        guard let i = Self.edgeKey(frames: cells.map(\.frame), edge: edge, y: p.y - 4, rowPitch: keyH) else { return nil }
-        edgeHits += 1
-        hitPath = "bord"
-        resyncWindow()
-        return i
+        switch edgeWatch.touch(x: q.x, windowWidth: w.bounds.width, time: t.timestamp) {
+        case .normal:
+            return false
+        case .ignore:
+            edgeHits += 1
+            lastHits.append("\(Int(p.x)),\(Int(p.y)) collé au bord : ignoré")
+        case .shrink(let e):
+            let x = convert(CGPoint(x: e, y: 0), from: nil).x
+            // Un bord qui ne laisserait presque rien aux touches : on ne resserre pas.
+            guard x > 300, x < bounds.width - 20 else { edgeWatch.reset(); return false }
+            edgeHits += 1
+            setEdgeLimit(x - 2)
+            lastHits.append("\(Int(p.x)),\(Int(p.y)) collé au bord : touches resserrées jusqu'à \(Int(x - 2))")
+            KBCrashNote.step("appuis collés à x \(Int(e)) : touches resserrées à gauche du bord")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                guard let self, self.edgeLimit != nil else { return }
+                self.notice(L("iOS lost touches on the right: keys moved left"))
+            }
+        case .release:
+            setEdgeLimit(nil)
+            lastHits.append("\(Int(p.x)),\(Int(p.y)) reçu après le bord : toute la largeur")
+            KBCrashNote.step("appui reçu après le bord : clavier en pleine largeur")
+        }
+        if lastHits.count > 8 { lastHits.removeFirst() }
+        return true
     }
 
     private func ghostTouch(_ t: UITouch) -> Bool {
@@ -5002,17 +5051,18 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             // Appuis fantômes (Brett, Duo déplié en portrait) : iOS envoyait des appuis tous au même x à la fraction près,
             // sur des rangées différentes, avec la trace du glisser, jusqu'à masquer le clavier. Un doigt ne tombe jamais
             // trois fois au même x exact sur trois rangées : on ignore ces appuis et on remet le clavier à zéro.
-            // Collé au bord de l'écran extérieur : la touche juste après le bord, pas la lettre d'avant (retour écrivait « m »).
-            let pinned = edgePinnedKey(t)
-            if pinned == nil, ghostTouch(t) { continue }
+            // Collé au bord de l'écran extérieur (Duo déplié) : iOS ne dit plus où est le doigt, l'appui ne fait rien et
+            // les touches se resserrent là où les appuis arrivent fidèlement.
+            if edgeTouch(t) { continue }
+            if ghostTouch(t) { continue }
             // Un toucher dans la place libre : on attend de voir si c'est un vrai toucher (voir touchesEnded).
             // Près du bord des touches, c'est une touche visée de peu, pas la place libre.
             let nearKeys = blocks.contains { $0.insetBy(dx: -18, dy: 0).contains(p) }
-            if pinned == nil, !adjusting, !showEmoji, panelRect.width > 0, panelRect.contains(p), !nearKeys {
+            if !adjusting, !showEmoji, panelRect.width > 0, panelRect.contains(p), !nearKeys {
                 placeTouches[t] = (p, t.timestamp)
                 continue
             }
-            guard let i = pinned ?? (p.y > Self.topBarHeight ? cellIndex(at: p) : nil) else {
+            guard let i = p.y > Self.topBarHeight ? cellIndex(at: p) : nil else {
                 if p.y > Self.topBarHeight { perfMissed += 1 }
                 continue
             }
@@ -6647,28 +6697,39 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         return ok
     }
 
-    /// Duo déplié en paysage (rapports de Brett) : un appui collé à x 678 pile, une rangée trop haut, est pour la touche
-    /// juste après le bord, une rangée plus bas (retour au lieu de « m », effacer au lieu de « k »). Un doigt près du bord
-    /// sans y être pile, ou un clavier pas plus large que l'écran extérieur, ne change rien.
+    /// Duo déplié (rapports de Brett) : deux appuis au même x exact sur le bord de l'écran extérieur resserrent les touches
+    /// à gauche du bord, et les appuis collés suivants sont ignorés (aucune touche devinée : effacer ne fait plus retour) ;
+    /// un appui reçu au-delà du bord rend toute la largeur. Un seul appui sur ce x, deux appuis séparés par un appui reçu
+    /// au-delà du bord, ou un clavier pas plus large que l'écran extérieur, ne changent rien.
     static func verifyEdgePinned() -> Bool {
-        // Clavier de 801 pt : rangées 70-112, 112-154, 154-196, 196-251 ; « m » 601-675, effacer 708-794, retour 700-794.
-        let frames = [CGRect(x: 601, y: 112, width: 74, height: 42),  // 0 k
-                      CGRect(x: 681, y: 112, width: 74, height: 42),  // 1 l
-                      CGRect(x: 601, y: 154, width: 74, height: 42),  // 2 m
-                      CGRect(x: 708, y: 154, width: 86, height: 42),  // 3 effacer
-                      CGRect(x: 160, y: 196, width: 520, height: 55), // 4 espace
-                      CGRect(x: 700, y: 196, width: 94, height: 55),  // 5 retour
-                      CGRect(x: 721, y: 70, width: 74, height: 42)]   // 6 p
-        let ret = edgeKey(frames: frames, edge: 678, y: 173, rowPitch: 42) == 5
-        let del = edgeKey(frames: frames, edge: 678, y: 118, rowPitch: 42) == 3
-        let bottom = edgeKey(frames: frames, edge: 678, y: 230, rowPitch: 42) == 5
-        let exact = pinnedEdge(x: 678.0, windowWidth: 801, seenX: nil) == 678
-        let near = pinnedEdge(x: 678.33, windowWidth: 801, seenX: nil) == nil
-        let again = pinnedEdge(x: 678.33, windowWidth: 801, seenX: 678.33) == 678
-        let closed = pinnedEdge(x: 678.0, windowWidth: 678, seenX: nil) == nil
-        let portrait = pinnedEdge(x: 466.0, windowWidth: 669, seenX: nil) == 466
-        let ok = ret && del && bottom && exact && near && again && closed && portrait
-        print("RESULT bord_ecran_exterieur \(ok ? "yes" : "no") (retour \(ret) effacer \(del) bas \(bottom) pile \(exact) près \(near) revu \(again) fermé \(closed) debout \(portrait))")
+        var w = EdgeWatch()
+        let first = w.touch(x: 678, windowWidth: 801, time: 1) == .normal
+        let second = w.touch(x: 678, windowWidth: 801, time: 2) == .shrink(678)
+        let stuck = w.touch(x: 678, windowWidth: 801, time: 3) == .ignore
+        let left = w.touch(x: 640, windowWidth: 801, time: 4) == .normal && w.edge == 678
+        let back = w.touch(x: 742.33, windowWidth: 801, time: 5) == .release && w.edge == nil
+        let after = w.touch(x: 678, windowWidth: 801, time: 6) == .normal
+        // Un vrai doigt : « o » touché à x 678 pile, puis « p », puis encore « o » au même x.
+        var f = EdgeWatch()
+        _ = f.touch(x: 678, windowWidth: 801, time: 1)
+        _ = f.touch(x: 750, windowWidth: 801, time: 2)
+        let finger = f.touch(x: 678, windowWidth: 801, time: 3) == .normal && f.touch(x: 677.67, windowWidth: 801, time: 4) == .normal
+        // Collé à un tiers de point du bord : compte aussi, au même x exact.
+        var n = EdgeWatch()
+        _ = n.touch(x: 678.33, windowWidth: 801, time: 1)
+        let near = n.touch(x: 678.33, windowWidth: 801, time: 2) == .shrink(678)
+        // Trop tard pour être le même épisode.
+        var o = EdgeWatch()
+        _ = o.touch(x: 678, windowWidth: 801, time: 1)
+        let old = o.touch(x: 678, windowWidth: 801, time: 40) == .normal
+        var c = EdgeWatch()
+        _ = c.touch(x: 678, windowWidth: 678, time: 1)
+        let closed = c.touch(x: 678, windowWidth: 678, time: 2) == .normal
+        var u = EdgeWatch()
+        _ = u.touch(x: 466, windowWidth: 669, time: 1)
+        let upright = u.touch(x: 466, windowWidth: 669, time: 2) == .shrink(466)
+        let ok = first && second && stuck && left && back && after && finger && near && old && closed && upright
+        print("RESULT bord_ecran_exterieur \(ok ? "yes" : "no") (premier \(first) deuxième \(second) collé \(stuck) gauche \(left) revenu \(back) après \(after) doigt \(finger) près \(near) tard \(old) fermé \(closed) debout \(upright))")
         return ok
     }
 

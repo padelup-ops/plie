@@ -714,3 +714,4 @@
 "See Foldboard Pro" = "Foldboard Proを見る";
 "The trackpad works inside the page, in Safari only. Nothing leaves your iPhone." = "トラックパッドはSafariのページ内だけで動作します。iPhoneの外には何も送信されません。";
 "You also have the Foldpad app? Its trackpad takes over and this one steps aside." = "Foldpadアプリもお持ちですか？その場合はFoldpadのトラックパッドが使われ、こちらは表示されません。";
+"iOS lost touches on the right: keys moved left" = "iOSが右側のタッチを認識しません：キーを左に寄せました";

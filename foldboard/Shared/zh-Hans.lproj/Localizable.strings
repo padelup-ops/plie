@@ -714,3 +714,4 @@
 "See Foldboard Pro" = "查看 Foldboard Pro";
 "The trackpad works inside the page, in Safari only. Nothing leaves your iPhone." = "触控板只在 Safari 的网页内工作。任何内容都不会离开你的 iPhone。";
 "You also have the Foldpad app? Its trackpad takes over and this one steps aside." = "你也装了 Foldpad App？那就由它的触控板接手，这一个会自动让开。";
+"iOS lost touches on the right: keys moved left" = "iOS 无法识别右侧触摸：按键已移到左侧";
