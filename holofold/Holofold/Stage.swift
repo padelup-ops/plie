@@ -409,7 +409,7 @@ final class Room {
         // ramené dans celui de la pièce, qui est reculée de `plan.anchor`. Son ouverture est donc exactement le
         // bord de la moitié relevée. Il cache le semis de points et l'anneau, dessinés avant lui sans profondeur.
         if k.tunnel {
-            let built = Tunnel.build(width: W, height: H, floor: F, lift: k.layout.lift)
+            let built = Tunnel.build(width: W, height: H, floor: F, lift: k.layout.lift, eye: plan.restEye)
             built.node.simdPosition = plan.anchor
             shell.addChildNode(built.node)
             scenery = built.node

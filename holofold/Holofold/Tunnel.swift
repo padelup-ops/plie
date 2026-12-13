@@ -34,14 +34,15 @@ enum Tunnel {
     }
 
     /// La couleur d'un cadre selon sa profondeur, de 0 (à l'ouverture) à 1 (au fond) : blanc bleuté, cyan,
-    /// magenta, violet, puis presque noir. Au-dessus de 1, la ligne bave un peu (halo de l'image HDR).
+    /// magenta, violet, puis presque noir. Les valeurs sont linéaires (le rendu les convertit pour l'écran) :
+    /// rien ne dépasse 1, sinon la couleur sature en blanc.
     static func tint(_ f: Float) -> SIMD3<Float> {
         let stops: [(Float, SIMD3<Float>)] = [
-            (0.0, SIMD3<Float>(1.35, 1.5, 1.6)),
-            (0.18, SIMD3<Float>(0.45, 0.95, 1.25)),
-            (0.48, SIMD3<Float>(1.2, 0.32, 1.05)),
-            (0.78, SIMD3<Float>(0.55, 0.16, 1.0)),
-            (1.0, SIMD3<Float>(0.12, 0.04, 0.32)),
+            (0.0, SIMD3<Float>(0.85, 0.95, 1.0)),
+            (0.16, SIMD3<Float>(0.22, 0.75, 1.0)),
+            (0.45, SIMD3<Float>(1.0, 0.12, 0.78)),
+            (0.75, SIMD3<Float>(0.36, 0.06, 0.92)),
+            (1.0, SIMD3<Float>(0.05, 0.01, 0.16)),
         ]
         let x = f.isFinite ? max(0, min(1, f)) : 1
         for i in 1..<stops.count where x <= stops[i].0 {
@@ -55,12 +56,12 @@ enum Tunnel {
     /// Le tunnel et la dalle, dans le repère du monde : l'origine au milieu de la charnière, x vers la droite, y vers
     /// le haut, z vers le spectateur. `width`, `height`, `floor` : la largeur de l'écran, la hauteur de la moitié
     /// relevée et la profondeur de la moitié à plat, en mètres ; `lift` : l'angle de la moitié relevée avec la
-    /// moitié à plat. Rend aussi les hauteurs extrêmes de ce qui est construit, pour l'apparition de bas en haut.
-    static func build(width: Float, height: Float, floor: Float, lift: Float) -> (node: SCNNode, heights: ClosedRange<Float>) {
+    /// moitié à plat ; `eye` : l'œil tant qu'aucun visage n'est suivi. Rend aussi les hauteurs extrêmes de ce qui
+    /// est construit, pour l'apparition de bas en haut.
+    static func build(width: Float, height: Float, floor: Float, lift: Float, eye: SIMD3<Float>) -> (node: SCNNode, heights: ClosedRange<Float>) {
         let s = sin(lift), c = cos(lift)
         func onWall(_ u: Float, _ v: Float) -> SIMD3<Float> { SIMD3<Float>(u, v * s, -v * c) }
-        // Derrière la moitié relevée : à l'opposé de sa face, qui regarde le spectateur.
-        let behind = -SIMD3<Float>(0, c, s)
+        let behind = axis(height: height, lift: lift, eye: eye)
         var mesh = Mesh()
 
         // Les quatre parois partent des quatre bords de l'ouverture, chacune vue de l'intérieur.
@@ -74,13 +75,13 @@ enum Tunnel {
                 guard d1 > d0 else { return }
                 mesh.quad(a + behind * d0, b + behind * d0, b + behind * d1, a + behind * d1, color)
             }
-            band(0, start, tint(0) * 0.1)
+            band(0, start, tint(0) * 0.015)
             for i in 0..<rings {
                 let d = start + Float(i) * step
                 let f = Float(i) / Float(rings - 1)
                 let glow = tint(f)
                 band(d, d + step * line, glow)
-                band(d + step * line, min(depth, d + step), glow * 0.09)
+                band(d + step * line, min(depth, d + step), glow * 0.015)
             }
         }
         // Le fond : du noir.
@@ -89,7 +90,7 @@ enum Tunnel {
         // La dalle, dans le plan de la moitié à plat : un violet qui sort de l'ombre près du pli, comme la lueur
         // du tunnel, et un filet de lumière en retrait des bords.
         if floor > 0 {
-            let warm = SIMD3<Float>(0.3, 0.08, 0.42), dim = SIMD3<Float>(0.07, 0.03, 0.14)
+            let warm = SIMD3<Float>(0.13, 0.03, 0.22), dim = SIMD3<Float>(0.025, 0.008, 0.06)
             mesh.quad(SIMD3<Float>(-half, 0, 0), SIMD3<Float>(half, 0, 0), SIMD3<Float>(half, 0, floor), SIMD3<Float>(-half, 0, floor),
                       [warm, warm, dim, dim])
             let inset = min(width, floor) * 0.12, w: Float = 0.0007, y: Float = 0.0001
@@ -118,6 +119,22 @@ enum Tunnel {
         let ys = mesh.points.map(\.y)
         let low = ys.min() ?? 0, high = ys.max() ?? 0
         return (node, low...max(low + 0.001, high))
+    }
+
+    /// La direction dans laquelle le tunnel s'enfonce : de l'œil au repos vers le milieu de la moitié relevée. Le
+    /// spectateur regarde le coin de haut : un tunnel qui partirait droit derrière l'écran ne lui montrerait que sa
+    /// paroi du bas, et son fond resterait caché au-dessus du bord. Incliné ainsi, son fond est au milieu de
+    /// l'ouverture pour l'œil au repos, et c'est en bougeant la tête qu'on le voit se décaler. Toujours derrière
+    /// l'écran : si l'œil était derrière lui, le tunnel partirait droit.
+    static func axis(height: Float, lift: Float, eye: SIMD3<Float>) -> SIMD3<Float> {
+        let s = sin(lift), c = cos(lift)
+        let straight = -SIMD3<Float>(0, c, s)
+        let centre = SIMD3<Float>(0, height / 2 * s, -height / 2 * c)
+        let look = centre - eye
+        guard simd_length(look) > 0.01, look.x.isFinite, look.y.isFinite, look.z.isFinite else { return straight }
+        let dir = simd_normalize(look)
+        // Pas trop rasant non plus : au moins 35° avec le plan de l'écran.
+        return simd_dot(dir, straight) > 0.57 ? dir : straight
     }
 
     /// Des quadrilatères colorés à chaque sommet, réunis en une seule forme.

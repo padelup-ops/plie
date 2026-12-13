@@ -683,11 +683,19 @@ final class CornerTests: XCTestCase {
         let box = tunnel.boundingBox
         XCTAssertEqual(box.min.x, -layout.width / 2, accuracy: 1e-5)
         XCTAssertEqual(box.max.x, layout.width / 2, accuracy: 1e-5)
-        // Le plus haut : le bord haut de la moitié relevée, ou le fond du tunnel s'il remonte (moitié penchée).
-        XCTAssertEqual(box.max.y, max(layout.wallHeight * s, layout.wallHeight * s - c * Tunnel.depth), accuracy: 1e-4)
-        // Le plus en avant : le bord avant de la dalle ; le plus au fond : le fond du tunnel, derrière l'écran.
+        // Il s'enfonce derrière la moitié relevée, vers le bas : le spectateur la regarde de haut. Son fond est au
+        // milieu de l'ouverture pour l'œil au repos.
+        let plan = layout.cornerShow(spread: Exhibit.footprint, zoom: 1, advance: 0)
+        let axis = Tunnel.axis(height: layout.wallHeight, lift: layout.lift, eye: plan.restEye)
+        XCTAssertLessThan(simd_dot(axis, SIMD3<Float>(0, c, s)), -0.5, "derrière l'écran")
+        XCTAssertLessThan(axis.y, 0)
+        let centre = SIMD3<Float>(0, layout.wallHeight / 2 * s, -layout.wallHeight / 2 * c)
+        XCTAssertGreaterThan(simd_dot(simd_normalize(centre - plan.restEye), axis), 0.999)
+        // Le plus haut : le bord haut de la moitié relevée ; le plus en avant : le bord avant de la dalle ; le plus
+        // au fond : le fond du tunnel, loin derrière l'écran.
+        XCTAssertEqual(box.max.y, layout.wallHeight * s, accuracy: 1e-4)
         XCTAssertEqual(box.max.z, layout.floorDepth, accuracy: 1e-5)
-        XCTAssertLessThan(box.min.z, -Tunnel.depth * s * 0.99)
+        XCTAssertLessThan(box.min.z, -0.15)
 
         // L'apparition : rien tant que l'objet n'est pas appelé, tout une fois révélé.
         room.revealScenery(0)
