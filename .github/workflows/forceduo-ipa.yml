@@ -1,0 +1,81 @@
+# ForceDuo : compile l'app open-source (exploit hotd0g) en IPA NON SIGNEE sur le runner Mac.
+# NE TOUCHE A AUCUN secret de signature et N'ENVOIE RIEN sur TestFlight / App Store Connect.
+# L'IPA se recupere dans les artefacts du run -> sideload (AltStore / Sideloadly).
+
+name: ForceDuo - IPA (unsigned)
+
+on:
+  push:
+    branches: ['claude/forceduo-ios-build-4ymll2']
+    paths: ['.github/workflows/forceduo-ipa.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: forceduo-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Choisir Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | head -1)
+          [ -z "$XCODE" ] && XCODE=/Applications/Xcode.app
+          sudo xcode-select -s "$XCODE" || true
+          xcodebuild -version
+
+      - name: Cloner ForceDuo (hotd0g-27.3)
+        run: |
+          rm -rf ForceDuoApp
+          git clone --depth 1 -b hotd0g-27.3 https://github.com/d0lb33/ForceDuoApp.git ForceDuoApp
+          ls ForceDuoApp
+
+      - name: Installer XcodeGen et generer le projet
+        run: |
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen >/dev/null 2>&1 || true; fi
+          if ! command -v xcodegen >/dev/null; then
+            curl -sSL -o "$RUNNER_TEMP/xg.zip" https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -q "$RUNNER_TEMP/xg.zip" -d "$RUNNER_TEMP/xg"
+            echo "$RUNNER_TEMP/xg/xcodegen/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/xg/xcodegen/bin:$PATH"
+          fi
+          xcodegen --version
+          cd ForceDuoApp/ForceDuoApp && xcodegen generate && ls
+
+      - name: Compiler (NON signe)
+        run: |
+          set -o pipefail
+          cd ForceDuoApp/ForceDuoApp
+          xcodebuild \
+            -project ForceDuo.xcodeproj -scheme ForceDuo -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=26.0 \
+            CODE_SIGN_STYLE=Manual CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/build.log"
+
+      - name: Fabriquer l'IPA
+        run: |
+          cd ForceDuoApp/ForceDuoApp
+          APP="build/Build/Products/Release-iphoneos/ForceDuo.app"
+          if [ ! -d "$APP" ]; then echo "::error::ForceDuo.app introuvable"; find build -maxdepth 6 -name '*.app'; exit 1; fi
+          rm -rf Payload ForceDuo-27.3-unsigned.ipa
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qr ForceDuo-27.3-unsigned.ipa Payload
+          ls -lh ForceDuo-27.3-unsigned.ipa
+
+      - name: Erreurs de compilation (si echec)
+        if: failure()
+        run: grep -n -B2 -A4 -E "error:" "$RUNNER_TEMP/build.log" | head -120 || true
+
+      - name: Publier l'IPA en artefact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForceDuo-27.3-unsigned
+          path: ForceDuoApp/ForceDuoApp/ForceDuo-27.3-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
