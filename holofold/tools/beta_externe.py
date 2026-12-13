@@ -80,7 +80,19 @@ def upsert(kind, existing, locale, attrs, parent_rel, parent_type, parent_id, la
                 "relationships": {parent_rel: {"data": {"type": parent_type, "id": parent_id}}}}}))
 
 
-apps = call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}").get("data", [])
+def read(path, tries=4):
+    """Une lecture qui doit réussir : l'API d'Apple échoue parfois un instant. On réessaie, puis on s'arrête plutôt que
+    de prendre une réponse vide pour « rien n'existe » (ce qui créerait un second groupe)."""
+    for k in range(tries):
+        r = call("GET", path)
+        if "error" not in r:
+            return r
+        print(f"lecture refusée ({r['error']}), nouvel essai :", path.split("?")[0])
+        time.sleep(4 * (k + 1))
+    sys.exit(f"lecture impossible : {path.split('?')[0]} -> HTTP {r['error']} {r['detail']}")
+
+
+apps = read(f"/v1/apps?filter[bundleId]={BUNDLE}").get("data", [])
 if not apps:
     sys.exit("app introuvable")
 app_id = apps[0]["id"]
@@ -125,8 +137,14 @@ for loc, text in WHATS_NEW.items():
     upsert("betaBuildLocalizations", blocs, loc, {"whatsNew": text}, "build", "builds", bid, f"notes À tester {loc}")
 
 # 4. Le groupe externe, avec lien public et retours activés
-groups = call("GET", f"/v1/apps/{app_id}/betaGroups?limit=50").get("data", [])
-group = next((g for g in groups if not g["attributes"].get("isInternalGroup") and g["attributes"].get("name") == GROUP), None)
+groups = read(f"/v1/apps/{app_id}/betaGroups?limit=50").get("data", [])
+same = [g for g in groups if not g["attributes"].get("isInternalGroup") and g["attributes"].get("name") == GROUP]
+testers = {g["id"]: len(read(f"/v1/betaGroups/{g['id']}/betaTesters?limit=200").get("data", [])) for g in same}
+# Le groupe qui a des testeurs est le bon. Un doublon vide (créé par erreur) est supprimé : personne n'y est inscrit.
+group = max(same, key=lambda g: testers[g["id"]]) if same else None
+for g in same:
+    if group and g["id"] != group["id"] and testers[g["id"]] == 0 and testers[group["id"]] > 0:
+        step(f"doublon vide du groupe supprimé ({g['id'][:8]}…)", call("DELETE", f"/v1/betaGroups/{g['id']}"))
 if not group:
     r = step(f"groupe externe « {GROUP} » créé", call("POST", "/v1/betaGroups", {"data": {"type": "betaGroups",
              "attributes": {"name": GROUP, "publicLinkEnabled": True, "publicLinkLimitEnabled": False, "feedbackEnabled": True},
