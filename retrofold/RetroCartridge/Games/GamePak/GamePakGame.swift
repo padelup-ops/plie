@@ -49,6 +49,8 @@ final class GamePakGame: PixelGameProtocol {
     private var guideRow: Int { 1 + games.count }
     /// A message under the list (an import that failed).
     var notice: String?
+    /// B on a game in the list: the game waiting for A to confirm its deletion.
+    private(set) var pendingDelete: RomEntry?
 
     // MARK: - Console
 
@@ -226,11 +228,12 @@ final class GamePakGame: PixelGameProtocol {
         }
         guard let m else {
             if entry.system == .ns {
-                notice = SwitchMachine.lastError ?? String(localized: "THIS GAME CAN'T BE OPENED")
+                notice = (SwitchMachine.lastError ?? String(localized: "THIS GAME CAN'T BE OPENED")) + "  ·  " + String(localized: "B: DELETE")
                 return
             }
             notice = String(localized: "THIS GAME CAN'T BE OPENED") + (RetroCoreMachine.lastError.map { " (\($0))" } ?? "")
             GamePakLog.write("start failed \(entry.system.rawValue): \(notice ?? "")")
+            notice = (notice ?? "") + "  ·  " + String(localized: "B: DELETE")
             return
         }
         GamePakLog.write("started \(entry.system.rawValue) \(entry.title) fps \(1 / m.frameTime) rate \(m.sampleRate)")
@@ -567,7 +570,8 @@ final class GamePakGame: PixelGameProtocol {
                          at: CGPoint(x: u * 1.2, y: y), anchor: .leading)
             y += u * 1.5
         }
-        let foot = notice ?? (isSwitchPak && selection == guideRow
+        let deleting = pendingDelete.map { String(localized: "DELETE \($0.title.uppercased())?  A: YES   B: NO") }
+        let foot = deleting ?? notice ?? (isSwitchPak && selection == guideRow
             ? SwitchPakGuide.row.hint
             : isSwitchPak && !SwitchMachine.isAvailable
             ? String(localized: "THE SWITCH ENGINE IS NOT IN THIS BUILD")
@@ -585,8 +589,9 @@ final class GamePakGame: PixelGameProtocol {
             ? String(localized: "A: OPEN IN THE SWITCH APP")
             : games.isEmpty
             ? String(localized: "PRESS A, THEN PICK YOUR GAME FILES IN FILES")
-            : String(localized: "A: PLAY   SELECT: EJECT"))
-        context.draw(Text(foot.uppercased()).font(.pixel(u * 0.55)).foregroundColor(notice == nil ? green.opacity(0.5) : Color(hex: "#FFB703")),
+            : String(localized: "A: PLAY   B: DELETE   SELECT: EJECT"))
+        context.draw(Text(foot.uppercased()).font(.pixel(u * 0.55, bold: deleting != nil))
+                        .foregroundColor(notice == nil && deleting == nil ? green.opacity(0.5) : Color(hex: "#FFB703")),
                      at: CGPoint(x: size.width / 2, y: size.height - u * 1.2))
     }
 
@@ -672,13 +677,32 @@ final class GamePakGame: PixelGameProtocol {
             return
         }
         let count = rowCount
+        // Deleting a game: A confirms, any other button cancels.
+        if let e = pendingDelete {
+            pendingDelete = nil
+            if action == .buttonAPressed {
+                RomLibrary.delete(e)
+                reloadLibrary()
+                notice = String(localized: "GAME DELETED")
+            }
+            return
+        }
         if isSwitchPak, selection == guideRow, action == .buttonAPressed || action == .buttonStartPressed {
             guidePage = 0
             return
         }
         switch action {
-        case .dpadUpPressed: selection = (selection - 1 + count) % count
-        case .dpadDownPressed: selection = (selection + 1) % count
+        case .dpadUpPressed:
+            selection = (selection - 1 + count) % count
+            notice = nil
+        case .dpadDownPressed:
+            selection = (selection + 1) % count
+            notice = nil
+        case .buttonBPressed:
+            if selection >= 1 && selection <= games.count {
+                notice = nil
+                pendingDelete = games[selection - 1]
+            }
         case .buttonAPressed, .buttonStartPressed:
             if selection == 0 {
                 if action == .buttonAPressed { NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil) }
@@ -833,6 +857,7 @@ final class GamePakGame: PixelGameProtocol {
             if pressed.contains(.up) { menuInput(.dpadUpPressed) }
             if pressed.contains(.down) { menuInput(.dpadDownPressed) }
             if pressed.contains(.a) { menuInput(.buttonAPressed) }
+            if pressed.contains(.b) { menuInput(.buttonBPressed) }
             if pressed.contains(.start) { menuInput(.buttonStartPressed) }
         case .gameOver:
             break

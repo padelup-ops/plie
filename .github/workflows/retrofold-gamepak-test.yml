@@ -187,6 +187,10 @@ jobs:
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-menu.png > /dev/null 2>&1
           sleep 5
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-charge.png > /dev/null 2>&1
+          sleep 4
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-supprimer.png > /dev/null 2>&1
+          sleep 5
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-supprime.png > /dev/null 2>&1
           echo "===== options" | tee -a out/journal.txt
           cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/journal.txt
           ls -la "$DATA/Library/Application Support/GamePak/slots" "$DATA/Library/Application Support/GamePak/cheats" 2>&1 | tee -a out/journal.txt

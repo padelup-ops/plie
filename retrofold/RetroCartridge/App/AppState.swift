@@ -401,6 +401,18 @@ enum ShotMode {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         GamePakLog.write("options: load slot 1 -> \(pak.loadSlot())")
                     }
+                    // Puis retour à la liste : B sur le jeu (demande de confirmation, photo), et A le supprime.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 17) {
+                        guard let pak = app.activeGame as? GamePakGame else { return }
+                        pak.returnToLibrary()
+                        pak.handleInput(action: .buttonBPressed)
+                        GamePakLog.write("delete: asking for \(pak.pendingDelete?.title ?? "nothing") at row \(pak.selection)")
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 22) {
+                        guard let pak = app.activeGame as? GamePakGame else { return }
+                        pak.handleInput(action: .buttonAPressed)
+                        GamePakLog.write("delete: games left \(RomLibrary.entries().count), notice \(pak.notice ?? "none")")
+                    }
                 }
                 // « -gamepakNext chemin » : au bout de 10 s, retour à la bibliothèque (le cœur se ferme et l'état
                 // s'enregistre), puis un autre jeu démarre.
