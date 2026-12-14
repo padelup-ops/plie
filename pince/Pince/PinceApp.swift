@@ -598,6 +598,8 @@ final class Game {
 
     let shop = Shop()
     var showPass = false
+    /// Passe à vrai quand le jeu voudrait une note sur l'App Store ; la vue la demande puis le remet à faux.
+    var askReview = false
 
     private static func today() -> String {
         let f = DateFormatter()
@@ -685,6 +687,15 @@ final class Game {
         prize = nil
         say(.pop)
         Haptics.tap()
+        // Après quelques doudous différents, une seule fois par version : le moment de demander une note.
+        // Pas dans les versions d'essai, où la demande s'afficherait à chaque fois (captures, films).
+        #if !DEBUG
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        if guide == nil, collected >= 4, store.string(forKey: "reviewAsked") != version {
+            store.set(version, forKey: "reviewAsked")
+            askReview = true
+        }
+        #endif
     }
 
     func setEasy(_ on: Bool) {

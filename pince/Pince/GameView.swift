@@ -154,6 +154,7 @@ struct GameView: View {
                         .frame(maxHeight: .infinity, alignment: .top)
                 }
             }
+            .modifier(ReviewPrompt())
             .onHinge { angle in
                 let folded = angle.map { $0 > 40 && $0 < 150 } ?? false
                 if folded != game.halfFolded { game.halfFolded = folded }
@@ -1248,19 +1249,13 @@ struct CollectionCard: View {
                     .background(Capsule().fill(Color(hex: Tint.plum)))
             }
             ScrollView {
+                CollectionHeader(theme: .classic)
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(Species.all(in: .classic)) { species in CollectionCell(species: species) }
                 }
                 .padding(.horizontal, 2)
-                HStack(spacing: 8) {
-                    Image(systemName: "snowflake")
-                    Text(T("Noël", "Christmas"))
-                    Rectangle().fill(Color(hex: 0xD9404E, opacity: 0.25)).frame(height: 2)
-                }
-                .font(.toon(16))
-                .foregroundStyle(Color(hex: 0xD9404E))
-                .padding(.top, 10)
-                .padding(.horizontal, 2)
+                CollectionHeader(theme: .christmas)
+                    .padding(.top, 10)
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(Species.all(in: .christmas)) { species in CollectionCell(species: species) }
                 }
@@ -1270,6 +1265,35 @@ struct CollectionCard: View {
             .frame(maxHeight: 430)
             BigButton(title: T("Fermer", "Close")) { game.showCollection = false }
         }
+    }
+}
+
+/// Le titre d'une machine dans la collection, avec son compteur. Hors saison, la machine de Noël dit quand elle revient.
+private struct CollectionHeader: View {
+    @Environment(Game.self) private var game
+    let theme: Theme
+
+    var body: some View {
+        let all = Species.all(in: theme)
+        let caught = all.filter { (game.owned[$0.rawValue] ?? 0) > 0 }.count
+        let festive = theme == .christmas
+        let tint = Color(hex: festive ? 0xD9404E : Tint.rose)
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Image(systemName: festive ? "snowflake" : "sparkles")
+                Text(festive ? T("Noël", "Christmas") : T("Classique", "Classic"))
+                Rectangle().fill(tint.opacity(0.25)).frame(height: 2)
+                Text("\(caught)/\(all.count)")
+            }
+            .font(.toon(16))
+            .foregroundStyle(tint)
+            if festive && !Advent.visible() {
+                Text(T("De retour le 25 novembre", "Back on November 25"))
+                    .font(.toon(13, .bold))
+                    .foregroundStyle(Color(hex: Tint.plum, opacity: 0.7))
+            }
+        }
+        .padding(.horizontal, 2)
     }
 }
 
