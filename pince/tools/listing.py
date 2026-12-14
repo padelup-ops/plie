@@ -28,6 +28,7 @@ COMME UNE VRAIE MACHINE
 
 QUINZE DOUDOUS À COLLECTIONNER
 Grenouille, ourson, lapin, renard, baleine, champignon, axolotl… puis les rares (panda, fantôme, dragon, abeille, fraise) et les légendaires (licorne, étoile, nuage arc-en-ciel), plus lourds et plus difficiles à attraper. Partage ta prise en une touche.
+Et pendant les fêtes, du 25 novembre au 6 janvier, la machine de Noël en apporte huit de plus : pingouin, renne, bonhomme de neige, pain d'épices, sapin, cadeau, lutin et Père Noël.
 
 PENSÉ POUR L'IPHONE DUO
 Ouvert, il offre la plus grande vitrine. À moitié plié et posé comme un ordinateur portable, la machine se dresse sur la moitié du haut et les commandes restent sous tes doigts. Le jeu fonctionne aussi sur tous les iPhone et iPad.
@@ -56,6 +57,7 @@ LIKE A REAL MACHINE
 
 FIFTEEN PLUSHIES TO COLLECT
 Frog, bear, bunny, fox, whale, mushroom, axolotl… then the rare ones (panda, ghost, dragon, bee, strawberry) and the legendary ones (unicorn, star, rainbow cloud), heavier and harder to grab. Share your catch in one tap.
+And over the holidays, from November 25 to January 6, the Christmas machine brings eight more: penguin, reindeer, snowman, gingerbread, Christmas tree, present, elf and Santa.
 
 MADE FOR IPHONE DUO
 Unfolded, it gives you the biggest window. Half folded and set down like a laptop, the machine stands on the top half and the controls stay under your fingers. The game also works on every iPhone and iPad.
@@ -84,6 +86,7 @@ COMO UNA MÁQUINA DE VERDAD
 
 QUINCE PELUCHES PARA COLECCIONAR
 Rana, osito, conejo, zorro, ballena, seta, ajolote… luego los raros (panda, fantasma, dragón, abeja, fresa) y los legendarios (unicornio, estrella, nube arcoíris), más pesados y difíciles de atrapar. Comparte tu captura con un toque.
+Y en las fiestas, del 25 de noviembre al 6 de enero, la máquina de Navidad trae ocho más: pingüino, reno, muñeco de nieve, pan de jengibre, árbol de Navidad, regalo, duende y Papá Noel.
 
 PENSADO PARA EL IPHONE DUO
 Abierto, ofrece el escaparate más grande. Medio plegado, como un portátil, la máquina se alza en la mitad de arriba y los mandos quedan bajo tus dedos. También funciona en todos los iPhone y iPad.
@@ -112,6 +115,7 @@ WIE EIN ECHTER AUTOMAT
 
 FÜNFZEHN PLÜSCHIS ZUM SAMMELN
 Frosch, Bär, Hase, Fuchs, Wal, Pilz, Axolotl … dann die seltenen (Panda, Gespenst, Drache, Biene, Erdbeere) und die legendären (Einhorn, Stern, Regenbogenwolke), schwerer und kniffliger zu greifen. Teile deinen Fang mit einem Tipp.
+Und zur Weihnachtszeit, vom 25. November bis zum 6. Januar, bringt der Weihnachtsautomat acht weitere mit: Pinguin, Rentier, Schneemann, Lebkuchen, Weihnachtsbaum, Geschenk, Wichtel und Weihnachtsmann.
 
 GEMACHT FÜR DAS IPHONE DUO
 Aufgeklappt bietet es das größte Schaufenster. Halb gefaltet wie ein Laptop steht der Automat auf der oberen Hälfte und die Steuerung bleibt unter deinen Fingern. Das Spiel läuft auch auf jedem iPhone und iPad.
@@ -140,6 +144,7 @@ COME UNA MACCHINA VERA
 
 QUINDICI PELUCHE DA COLLEZIONARE
 Rana, orsetto, coniglio, volpe, balena, fungo, axolotl… poi i rari (panda, fantasma, drago, ape, fragola) e i leggendari (unicorno, stella, nuvola arcobaleno), più pesanti e difficili da prendere. Condividi la tua preda con un tocco.
+E durante le feste, dal 25 novembre al 6 gennaio, la macchina di Natale ne porta altri otto: pinguino, renna, pupazzo di neve, pan di zenzero, albero di Natale, regalo, elfo e Babbo Natale.
 
 PENSATO PER IPHONE DUO
 Aperto, offre la vetrina più grande. Piegato a metà come un portatile, la macchina si alza sulla metà superiore e i comandi restano sotto le dita. Il gioco funziona anche su tutti gli iPhone e iPad.
@@ -168,6 +173,7 @@ COMO UMA MÁQUINA DE VERDADE
 
 QUINZE PELÚCIAS PARA COLECIONAR
 Rã, ursinho, coelho, raposa, baleia, cogumelo, axolote… depois as raras (panda, fantasma, dragão, abelha, morango) e as lendárias (unicórnio, estrela, nuvem arco-íris), mais pesadas e difíceis de pegar. Compartilhe sua conquista com um toque.
+E nas festas, de 25 de novembro a 6 de janeiro, a máquina de Natal traz mais oito: pinguim, rena, boneco de neve, biscoito de gengibre, árvore de Natal, presente, duende e Papai Noel.
 
 FEITO PARA O IPHONE DUO
 Aberto, ele oferece a maior vitrine. Meio dobrado, como um notebook, a máquina fica de pé na metade de cima e os controles ficam sob seus dedos. O jogo também funciona em todos os iPhones e iPads.
@@ -196,6 +202,7 @@ JA = {
 
 15種類のぬいぐるみを集めよう
 カエル、クマ、ウサギ、キツネ、クジラ、キノコ、ウーパールーパー…さらにレア（パンダ、オバケ、ドラゴン、ハチ、イチゴ）とレジェンド（ユニコーン、星、虹の雲）。重くて取りにくい相手です。ゲットしたらワンタップでシェア。
+さらに11月25日から1月6日までは、クリスマスマシンに8種類が登場：ペンギン、トナカイ、雪だるま、ジンジャーブレッド、ツリー、プレゼント、エルフ、サンタさん。
 
 iPhone Duoのために
 開けばいちばん大きなショーケースに。半分に折ってノートパソコンのように置けば、上半分にマシン、手元に操作盤。すべてのiPhoneとiPadでも遊べます。
@@ -224,6 +231,7 @@ KO = {
 
 모아 보는 인형 15종
 개구리, 곰, 토끼, 여우, 고래, 버섯, 우파루파… 그리고 희귀(판다, 유령, 드래곤, 꿀벌, 딸기)와 전설(유니콘, 별, 무지개 구름). 더 무겁고 뽑기 어려워요. 뽑은 인형은 한 번의 탭으로 공유하세요.
+그리고 11월 25일부터 1월 6일까지는 크리스마스 기계에 8종이 더 등장해요: 펭귄, 순록, 눈사람, 진저브레드, 크리스마스트리, 선물, 요정, 산타.
 
 iPhone Duo에 맞춘 설계
 펼치면 가장 큰 진열장이 됩니다. 반쯤 접어 노트북처럼 놓으면 위쪽 절반에 기계가 서고 조작부는 손끝에 남아요. 모든 iPhone과 iPad에서도 즐길 수 있습니다.
@@ -252,6 +260,7 @@ ZH_HANS = {
 
 十五只玩偶等你收集
 青蛙、小熊、兔子、狐狸、鲸鱼、蘑菇、六角恐龙……还有稀有的（熊猫、幽灵、小龙、蜜蜂、草莓）和传说的（独角兽、星星、彩虹云），更重也更难抓。一键分享你的战利品。
+每年 11 月 25 日至 1 月 6 日，圣诞娃娃机还会带来八只：企鹅、驯鹿、雪人、姜饼、圣诞树、礼物、小精灵和圣诞老人。
 
 为 iPhone Duo 而设计
 展开后是最大的橱窗。半折起来像笔记本电脑一样放着，机器立在上半屏，操作台就在指尖。所有 iPhone 和 iPad 也都能玩。
@@ -280,6 +289,7 @@ ZH_HANT = {
 
 十五隻玩偶等你收集
 青蛙、小熊、兔子、狐狸、鯨魚、蘑菇、六角恐龍……還有稀有的（熊貓、幽靈、小龍、蜜蜂、草莓）和傳說的（獨角獸、星星、彩虹雲），更重也更難夾。一鍵分享你的戰利品。
+每年 11 月 25 日至 1 月 6 日，聖誕娃娃機還會帶來八隻：企鵝、馴鹿、雪人、薑餅、聖誕樹、禮物、小精靈和聖誕老人。
 
 為 iPhone Duo 而設計
 展開後是最大的櫥窗。半摺起來像筆電一樣放著，機台立在上半螢幕，操作台就在指尖。所有 iPhone 和 iPad 也都能玩。
@@ -308,6 +318,7 @@ RU = {
 
 ПЯТНАДЦАТЬ ИГРУШЕК ДЛЯ КОЛЛЕКЦИИ
 Лягушка, мишка, зайка, лис, кит, гриб, аксолотль… затем редкие (панда, привидение, дракон, пчёлка, клубничка) и легендарные (единорог, звезда, радужное облако) — тяжелее и капризнее. Делитесь уловом в одно касание.
+А на праздники, с 25 ноября по 6 января, рождественский автомат приносит ещё восемь: пингвин, олень, снеговик, пряник, ёлочка, подарок, эльф и Дед Мороз.
 
 СОЗДАНО ДЛЯ IPHONE DUO
 В раскрытом виде это самая большая витрина. Сложите его наполовину, как ноутбук: автомат встанет на верхней половине, а управление останется под пальцами. Игра работает и на любых iPhone и iPad.
@@ -336,6 +347,7 @@ AR = {
 
 خمس عشرة دمية للتجميع
 ضفدع، دب، أرنب، ثعلب، حوت، فطر، أكسولوتل… ثم النادرة (باندا، شبح، تنين، نحلة، فراولة) والأسطورية (وحيد القرن، نجمة، غيمة قوس قزح)، وهي أثقل وأصعب. شارك ما التقطته بلمسة واحدة.
+وفي موسم الأعياد، من 25 نوفمبر إلى 6 يناير، تجلب آلة عيد الميلاد ثماني دمى أخرى: بطريق، رنة، رجل ثلج، خبز الزنجبيل، شجرة الميلاد، هدية، قزم وبابا نويل.
 
 مصمَّمة لـ iPhone Duo
 مفتوحًا يمنحك أكبر واجهة عرض. وإذا طويته نصف طيّة ووضعته كحاسوب محمول وقفت الآلة في النصف العلوي وبقيت أدوات التحكم تحت أصابعك. تعمل اللعبة أيضًا على كل أجهزة iPhone و iPad.
@@ -364,6 +376,7 @@ HI = {
 
 पंद्रह खिलौने जमा कीजिए
 मेंढक, भालू, खरगोश, लोमड़ी, व्हेल, मशरूम, एक्सोलोटल… फिर दुर्लभ (पांडा, भूत, ड्रैगन, मधुमक्खी, स्ट्रॉबेरी) और पौराणिक (यूनिकॉर्न, तारा, इंद्रधनुषी बादल), जो भारी हैं और मुश्किल से पकड़ में आते हैं। अपनी जीत एक टैप में शेयर कीजिए।
+और त्योहारों में, 25 नवंबर से 6 जनवरी तक, क्रिसमस मशीन आठ और लाती है: पेंगुइन, रेनडियर, स्नोमैन, जिंजरब्रेड, क्रिसमस ट्री, तोहफ़ा, एल्फ़ और सांता।
 
 IPHONE DUO के लिए बनी
 खुला होने पर सबसे बड़ा शोकेस मिलता है। आधा मोड़कर लैपटॉप की तरह रखें तो मशीन ऊपर के हिस्से में खड़ी रहती है और कंट्रोल उँगलियों के नीचे। खेल हर iPhone और iPad पर भी चलता है।
@@ -392,6 +405,7 @@ SEPERTI MESIN SUNGGUHAN
 
 LIMA BELAS BONEKA UNTUK DIKOLEKSI
 Katak, beruang, kelinci, rubah, paus, jamur, axolotl… lalu yang langka (panda, hantu, naga, lebah, stroberi) dan yang legendaris (unicorn, bintang, awan pelangi), lebih berat dan lebih sulit ditangkap. Bagikan tangkapanmu dengan sekali ketuk.
+Dan selama musim liburan, dari 25 November sampai 6 Januari, mesin Natal membawa delapan lagi: penguin, rusa kutub, manusia salju, kue jahe, pohon Natal, kado, kurcaci, dan Sinterklas.
 
 DIBUAT UNTUK IPHONE DUO
 Saat dibuka, ia jadi etalase terbesar. Dilipat setengah seperti laptop, mesin berdiri di bagian atas dan kontrol tetap di bawah jarimu. Game ini juga berjalan di semua iPhone dan iPad.
@@ -420,6 +434,7 @@ GERÇEK BİR MAKİNE GİBİ
 
 BİRİKTİRİLECEK ON BEŞ PELUŞ
 Kurbağa, ayı, tavşan, tilki, balina, mantar, aksolot… sonra nadirler (panda, hayalet, ejderha, arı, çilek) ve efsaneviler (tek boynuzlu at, yıldız, gökkuşağı bulutu); daha ağır ve yakalaması daha zor. Yakaladığını tek dokunuşla paylaş.
+Bayram döneminde, 25 Kasım'dan 6 Ocak'a kadar, Noel makinesi sekiz tane daha getirir: penguen, ren geyiği, kardan adam, zencefilli kurabiye, Noel ağacı, hediye, elf ve Noel Baba.
 
 IPHONE DUO İÇİN TASARLANDI
 Açıkken en büyük vitrini sunar. Yarı katlayıp dizüstü bilgisayar gibi koyduğunda makine üst yarıda durur, kumandalar parmaklarının altında kalır. Oyun tüm iPhone ve iPad'lerde de çalışır.
@@ -432,68 +447,38 @@ Her gün ücretsiz jeton alırsın. Peekaclaw Pass isteğe bağlı, tek seferlik
 }
 
 # Les nouveautés de la version en cours (« Nouveautés » sur l'App Store), par langue.
-VERSION = "1.1"
+VERSION = "1.2"
 NEWS = {
-    "fr": """La machine de Noël est arrivée !
-• Une machine sous la neige et huit nouveaux doudous : pingouin, renne, bonhomme de neige, pain d'épices, sapin, cadeau, lutin et Père Noël.
-• Le calendrier de l'Avent : une case à ouvrir chaque jour de décembre, pour des pièces ou un doudou de Noël. Les cases manquées restent ouvrables.
-• Une première partie guidée par les doudous, et une musique plus douce.""",
-    "en": """The Christmas machine is here!
-• A snowy machine and eight new plushies: penguin, reindeer, snowman, gingerbread, Christmas tree, present, elf and Santa.
-• The Advent calendar: a door to open every day of December, for coins or a Christmas plushie. Missed doors stay open.
-• A first game guided by the plushies, and softer music.""",
-    "es": """¡Ya está aquí la máquina de Navidad!
-• Una máquina nevada y ocho peluches nuevos: pingüino, reno, muñeco de nieve, pan de jengibre, árbol de Navidad, regalo, duende y Papá Noel.
-• El calendario de Adviento: una casilla para abrir cada día de diciembre, con monedas o un peluche de Navidad. Las casillas perdidas siguen disponibles.
-• Una primera partida guiada por los peluches y una música más suave.""",
-    "de": """Der Weihnachtsautomat ist da!
-• Ein verschneiter Automat und acht neue Plüschis: Pinguin, Rentier, Schneemann, Lebkuchen, Weihnachtsbaum, Geschenk, Wichtel und Weihnachtsmann.
-• Der Adventskalender: jeden Tag im Dezember ein Türchen mit Münzen oder einem Weihnachts-Plüschi. Verpasste Türchen bleiben offen.
-• Ein erstes Spiel, bei dem die Plüschis dich anleiten, und sanftere Musik.""",
-    "it": """È arrivata la macchina di Natale!
-• Una macchina innevata e otto nuovi peluche: pinguino, renna, pupazzo di neve, pan di zenzero, albero di Natale, regalo, elfo e Babbo Natale.
-• Il calendario dell'Avvento: una casella da aprire ogni giorno di dicembre, con monete o un peluche di Natale. Le caselle perse restano apribili.
-• Una prima partita guidata dai peluche e una musica più dolce.""",
-    "pt": """A máquina de Natal chegou!
-• Uma máquina coberta de neve e oito novas pelúcias: pinguim, rena, boneco de neve, biscoito de gengibre, árvore de Natal, presente, duende e Papai Noel.
-• O calendário do Advento: uma casinha para abrir a cada dia de dezembro, com moedas ou uma pelúcia de Natal. As casinhas perdidas continuam disponíveis.
-• Uma primeira partida guiada pelas pelúcias e uma música mais suave.""",
-    "ja": """クリスマスマシンが登場！
-• 雪のマシンと8種類の新しいぬいぐるみ：ペンギン、トナカイ、雪だるま、ジンジャーブレッド、ツリー、プレゼント、エルフ、サンタさん。
-• アドベントカレンダー：12月は毎日ひとつ窓を開けて、コインやクリスマスのぬいぐるみをもらおう。開け忘れた窓もあとから開けられます。
-• ぬいぐるみが教えてくれる最初のプレイと、やさしい音楽。""",
-    "ko": """크리스마스 기계가 찾아왔어요!
-• 눈 덮인 기계와 새로운 인형 8종: 펭귄, 순록, 눈사람, 진저브레드, 크리스마스트리, 선물, 요정, 산타.
-• 어드벤트 캘린더: 12월 매일 한 칸씩 열고 동전이나 크리스마스 인형을 받으세요. 놓친 칸도 나중에 열 수 있어요.
-• 인형들이 알려 주는 첫 게임과 더 부드러운 음악.""",
-    "zh-Hans": """圣诞娃娃机来啦！
-• 一台盖满白雪的机器和八只新玩偶：企鹅、驯鹿、雪人、姜饼、圣诞树、礼物、小精灵和圣诞老人。
-• 圣诞倒数日历：十二月每天开一格，获得金币或圣诞玩偶。错过的格子之后也能打开。
-• 由玩偶带你玩的第一局，还有更柔和的音乐。""",
-    "zh-Hant": """聖誕娃娃機來啦！
-• 一台蓋滿白雪的機台和八隻新玩偶：企鵝、馴鹿、雪人、薑餅、聖誕樹、禮物、小精靈和聖誕老人。
-• 聖誕倒數月曆：十二月每天開一格，獲得金幣或聖誕玩偶。錯過的格子之後也能打開。
-• 由玩偶帶你玩的第一局，還有更柔和的音樂。""",
-    "ru": """Рождественский автомат уже здесь!
-• Заснеженный автомат и восемь новых игрушек: пингвин, олень, снеговик, пряник, ёлочка, подарок, эльф и Дед Мороз.
-• Адвент-календарь: каждый день декабря открывайте окошко и получайте монеты или рождественскую игрушку. Пропущенные окошки остаются доступными.
-• Первая игра с подсказками от игрушек и более нежная музыка.""",
-    "ar": """وصلت آلة عيد الميلاد!
-• آلة مغطاة بالثلج وثماني دمى جديدة: بطريق، رنة، رجل ثلج، خبز الزنجبيل، شجرة الميلاد، هدية، قزم وبابا نويل.
-• تقويم عيد الميلاد: خانة تفتحها كل يوم في ديسمبر لتحصل على عملات أو دمية عيد الميلاد. الخانات الفائتة تبقى متاحة.
-• لعبة أولى ترشدك فيها الدمى، وموسيقى أكثر هدوءًا.""",
-    "hi": """क्रिसमस मशीन आ गई है!
-• बर्फ़ से ढकी मशीन और आठ नए खिलौने: पेंगुइन, रेनडियर, स्नोमैन, जिंजरब्रेड, क्रिसमस ट्री, तोहफ़ा, एल्फ़ और सांता।
-• एडवेंट कैलेंडर: दिसंबर के हर दिन एक खाना खोलिए और सिक्के या क्रिसमस का खिलौना पाइए। छूटे हुए खाने बाद में भी खुलते हैं।
-• खिलौनों के साथ सीखने वाला पहला खेल, और ज़्यादा मधुर संगीत।""",
-    "id": """Mesin Natal sudah datang!
-• Mesin bersalju dan delapan boneka baru: penguin, rusa kutub, manusia salju, kue jahe, pohon Natal, kado, kurcaci, dan Sinterklas.
-• Kalender Adven: buka satu kotak setiap hari di bulan Desember untuk koin atau boneka Natal. Kotak yang terlewat tetap bisa dibuka.
-• Permainan pertama yang dipandu para boneka, dan musik yang lebih lembut.""",
-    "tr": """Noel makinesi geldi!
-• Karla kaplı bir makine ve sekiz yeni peluş: penguen, ren geyiği, kardan adam, zencefilli kurabiye, Noel ağacı, hediye, elf ve Noel Baba.
-• Advent takvimi: Aralık'ın her günü bir kutu aç, jeton ya da bir Noel peluşu kazan. Kaçırdığın kutular açık kalır.
-• Peluşların yol gösterdiği bir ilk oyun ve daha yumuşak bir müzik.""",
+    "fr": """• Dans la collection, chaque machine a maintenant son compteur : 15 doudous classiques et 8 de Noël.
+• Le calendrier de l'Avent continue : les cases manquées restent ouvrables jusqu'au 6 janvier.""",
+    "en": """• In your collection, each machine now has its own counter: 15 classic plushies and 8 Christmas ones.
+• The Advent calendar goes on: missed doors can still be opened until January 6.""",
+    "es": """• En tu colección, cada máquina tiene ahora su propio contador: 15 peluches clásicos y 8 de Navidad.
+• El calendario de Adviento sigue: las casillas perdidas se pueden abrir hasta el 6 de enero.""",
+    "de": """• In deiner Sammlung hat jeder Automat jetzt seinen eigenen Zähler: 15 klassische Plüschis und 8 Weihnachts-Plüschis.
+• Der Adventskalender läuft weiter: Verpasste Türchen lassen sich noch bis zum 6. Januar öffnen.""",
+    "it": """• Nella tua collezione ogni macchina ha ora il suo contatore: 15 peluche classici e 8 di Natale.
+• Il calendario dell'Avvento continua: le caselle perse si possono aprire fino al 6 gennaio.""",
+    "pt": """• Na sua coleção, cada máquina agora tem seu próprio contador: 15 pelúcias clássicas e 8 de Natal.
+• O calendário do Advento continua: as casinhas perdidas podem ser abertas até 6 de janeiro.""",
+    "ja": """• コレクションで、マシンごとの数が見られるようになりました：クラシック15種類、クリスマス8種類。
+• アドベントカレンダーはまだ続きます：開け忘れた窓は1月6日まで開けられます。""",
+    "ko": """• 컬렉션에서 기계별 개수를 볼 수 있어요: 클래식 15종, 크리스마스 8종.
+• 어드벤트 캘린더는 계속됩니다: 놓친 칸은 1월 6일까지 열 수 있어요.""",
+    "zh-Hans": """• 收藏里现在会分别显示每台机器的数量：经典 15 只，圣诞 8 只。
+• 圣诞倒数日历继续开放：错过的格子可以一直开到 1 月 6 日。""",
+    "zh-Hant": """• 收藏裡現在會分別顯示每台機台的數量：經典 15 隻，聖誕 8 隻。
+• 聖誕倒數月曆繼續開放：錯過的格子可以一直開到 1 月 6 日。""",
+    "ru": """• В коллекции у каждого автомата теперь свой счётчик: 15 классических игрушек и 8 рождественских.
+• Адвент-календарь продолжается: пропущенные окошки можно открыть до 6 января.""",
+    "ar": """• في مجموعتك، صار لكل آلة عدّادها الخاص: 15 دمية كلاسيكية و8 دمى لعيد الميلاد.
+• تقويم عيد الميلاد مستمر: الخانات الفائتة يمكن فتحها حتى 6 يناير.""",
+    "hi": """• आपके कलेक्शन में अब हर मशीन की अपनी गिनती दिखती है: 15 क्लासिक खिलौने और 8 क्रिसमस के।
+• एडवेंट कैलेंडर जारी है: छूटे हुए खाने 6 जनवरी तक खोले जा सकते हैं।""",
+    "id": """• Di koleksimu, tiap mesin kini punya penghitungnya sendiri: 15 boneka klasik dan 8 boneka Natal.
+• Kalender Adven berlanjut: kotak yang terlewat masih bisa dibuka sampai 6 Januari.""",
+    "tr": """• Koleksiyonunda artık her makinenin kendi sayacı var: 15 klasik peluş ve 8 Noel peluşu.
+• Advent takvimi sürüyor: kaçırdığın kutuları 6 Ocak'a kadar açabilirsin.""",
 }
 # langue des nouveautés pour chaque code App Store Connect
 NEWS_OF = {"fr-FR": "fr", "fr-CA": "fr", "en-US": "en", "en-GB": "en", "en-AU": "en", "en-CA": "en", "es-ES": "es", "es-MX": "es",

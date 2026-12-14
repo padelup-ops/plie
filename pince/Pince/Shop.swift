@@ -103,3 +103,17 @@ final class Shop {
             : T("Rien à restaurer sur ce compte.", "Nothing to restore on this account.")
     }
 }
+
+/// Demande une note à l'App Store quand le jeu le propose. Apple décide de l'afficher ou non (trois fois par an au plus).
+struct ReviewPrompt: ViewModifier {
+    @Environment(Game.self) private var game
+    @Environment(\.requestReview) private var requestReview
+
+    func body(content: Content) -> some View {
+        content.onChange(of: game.askReview) { _, ask in
+            guard ask else { return }
+            game.askReview = false
+            requestReview()
+        }
+    }
+}
