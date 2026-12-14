@@ -1821,7 +1821,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     /// À l'écran, mais les touches ne sont pas faites pour cette taille (la mise en page n'a pas eu lieu, ou elle
     /// attendait encore la charnière).
-    var unbuilt: Bool { visible && window != nil && bounds.width > 50 && bounds.height > 50 && builtFor != bounds.size }
+    /// (On regarde la dernière taille réellement mise en page, pas « builtFor » : celui-ci est remis à zéro exprès à
+    /// chaque changement de page ou de réglage, et un toucher ne doit pas tout refaire pour autant.)
+    var unbuilt: Bool { visible && window != nil && bounds.width > 50 && bounds.height > 50 && laidFor != bounds.size }
+    private var laidFor: CGSize = .zero
 
     /// Refait les touches tout de suite, sans attendre la charnière.
     func forceBuild() {
@@ -3221,6 +3224,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         KBCrashNote.step("mise en page \(Int(bounds.width))×\(Int(bounds.height)) · écran \(Int(seenScreen.width))×\(Int(seenScreen.height)) · visible \(visible)")
         defer { KBCrashNote.step("mise en page : faite · \(gripContext) · \(layoutMode.rawValue)") }
         builtFor = bounds.size
+        laidFor = bounds.size
         builtScreen = seenScreen
         UIView.performWithoutAnimation {
             CATransaction.begin()
