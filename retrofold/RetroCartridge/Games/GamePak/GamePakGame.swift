@@ -347,7 +347,9 @@ final class GamePakGame: PixelGameProtocol {
         if machine?.rewindable ?? false { rows.append(.rewind) }
         rows += [.scale, .size]
         if isDS { rows.append(.screens) }
-        rows += [.smooth, .buttons]
+        rows.append(.smooth)
+        if usesFullPad || isDS { rows.append(.pad) }
+        rows.append(.buttons)
         if cheatsSupported { rows.append(.cheats) }
         rows.append(.back)
         return rows
@@ -366,6 +368,7 @@ final class GamePakGame: PixelGameProtocol {
             .size: "< \(GamePakSettings.size)% >",
             .screens: "< \(GamePakSettings.screens.title) >",
             .smooth: "< \(GamePakSettings.smooth ? String(localized: "SMOOTH") : String(localized: "SHARP")) >",
+            .pad: "< \(GamePakSettings.padBeside ? String(localized: "BESIDE") : String(localized: "OVER GAME")) >",
             .buttons: "< \(GamePakSettings.buttonLayout.title) >",
             .cheats: cheats.isEmpty ? String(localized: "ADD")
                 : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all"),
@@ -405,6 +408,8 @@ final class GamePakGame: PixelGameProtocol {
             GamePakSettings.screens = all[(i + (confirm ? 1 : step) + all.count) % all.count]
         case .smooth:
             GamePakSettings.smooth.toggle()
+        case .pad:
+            GamePakSettings.padBeside.toggle()
         case .buttons:
             GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
         default:

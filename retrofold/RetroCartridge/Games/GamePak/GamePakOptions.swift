@@ -99,6 +99,13 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.smooth") }
     }
 
+    /// Held sideways, the on-screen buttons sit beside the picture instead of over it (over it, the
+    /// picture takes the whole height of the display: much bigger on a regular iPhone).
+    static var padBeside: Bool {
+        get { defaults.bool(forKey: "gamePak.padBeside") }
+        set { defaults.set(newValue, forKey: "gamePak.padBeside") }
+    }
+
     static var buttonLayout: GamePakButtonLayout {
         get { GamePakButtonLayout(rawValue: defaults.string(forKey: "gamePak.buttons") ?? "") ?? .nintendo }
         set { defaults.set(newValue.rawValue, forKey: "gamePak.buttons") }

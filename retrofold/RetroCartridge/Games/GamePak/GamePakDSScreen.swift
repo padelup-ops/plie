@@ -71,7 +71,9 @@ struct GamePakDSScreen: View {
     /// on top when held upright, the buttons under it.
     @ViewBuilder
     private func single(size: CGSize, wide: Bool) -> some View {
-        if wide {
+        if wide && showsButtons && !GamePakSettings.padBeside {
+            overGame(size: size) { gameScreen }
+        } else if wide {
             let unit = min(size.width / 17, size.height / 6.8)
             HStack(spacing: unit * 0.4) {
                 if showsButtons { leftButtons(unit: unit).frame(width: unit * 4.4) }
@@ -101,7 +103,9 @@ struct GamePakDSScreen: View {
     /// One DS screen alone (the player chose TOP ONLY or TOUCH ONLY), with every button around it.
     @ViewBuilder
     private func oneScreen(top: Bool, size: CGSize, wide: Bool) -> some View {
-        if wide {
+        if wide && showsButtons && !GamePakSettings.padBeside {
+            overGame(size: size) { screen(top: top).frame(maxWidth: .infinity, maxHeight: .infinity) }
+        } else if wide {
             let unit = min(size.width / 17, size.height / 6.8)
             HStack(spacing: unit * 0.4) {
                 if showsButtons { leftButtons(unit: unit).frame(width: unit * 4.4) }
@@ -125,6 +129,22 @@ struct GamePakDSScreen: View {
                     Spacer(minLength: unit * 0.3)
                 }
             }
+        }
+    }
+
+    /// Held sideways, buttons over the game: the picture takes the whole display (on a regular iPhone, a
+    /// Switch game is twice as wide as between two columns of buttons), the buttons see-through at its edges.
+    private func overGame<Screen: View>(size: CGSize, @ViewBuilder screen: () -> Screen) -> some View {
+        let unit = min(size.width / 17, size.height / 6.8)
+        return ZStack {
+            screen()
+            HStack(alignment: .center) {
+                leftButtons(unit: unit).frame(width: unit * 4.4)
+                Spacer(minLength: 0)
+                rightButtons(unit: unit).frame(width: unit * 4.4)
+            }
+            .padding(.horizontal, unit * 0.6)
+            .opacity(0.6)
         }
     }
 
