@@ -238,6 +238,11 @@ enum RomLibrary {
             return
         }
         if ["nsp", "xci", "nro"].contains(ext) {
+            // A game's update or DLC: filed with the engine, not listed as a game.
+            if let note = SwitchAddOns.install(url) {
+                out.notes.append(note)
+                return
+            }
             if let e = try? addSwitchGame(url) { out.added.append(e) } else { out.skipped += 1 }
             return
         }

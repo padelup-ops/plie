@@ -10,6 +10,7 @@
 // RetroFold ships no keys, firmware or games: the player adds prod.keys (and title.keys), the firmware and their
 // games from their own console, through "Load a game".
 
+import CommonCrypto
 import CoreGraphics
 import Darwin
 import Foundation
@@ -311,6 +312,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
 
         let data = SwitchSystemFiles.dataDirectory
         try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+        // The game's update and DLC, with today's paths.
+        SwitchAddOns.writeMetadata()
         let vulkan = (Bundle.main.privateFrameworksPath ?? "") + "/MoltenVK.framework/MoltenVK"
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             #if targetEnvironment(simulator)
@@ -439,5 +442,212 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         stopped = true
         engine.input(0, 0, 0, 0, 0)
         engine.stop()
+    }
+}
+
+// MARK: - Updates and DLC (from the player's own Switch)
+
+/// A game's update or DLC, picked like a game (.nsp). It isn't a game of its own: it's kept in `addons/`, and
+/// before each start the engine (MeloNX / Ryujinx) is told about it the way it expects, in
+/// `games/<title id>/updates.json` and `dlc.json` of its data folder. Which game each file belongs to comes from
+/// its NCA headers, read with the header key of the player's prod.keys (the ticket or file name otherwise).
+enum SwitchAddOns {
+    enum Kind { case update, dlc }
+
+    struct Info {
+        let kind: Kind
+        /// The game's title id (its updates and DLC are filed under it).
+        let base: UInt64
+        /// DLC contents in the file: their path inside it and their title id.
+        let contents: [(path: String, titleId: UInt64)]
+    }
+
+    static var folder: URL { SwitchSystemFiles.dataDirectory.appendingPathComponent("addons", isDirectory: true) }
+
+    /// An update or DLC added (nil when the file is a game, or not a Switch file): its message.
+    static func install(_ url: URL) -> String? {
+        guard SwitchMachine.isAvailable, url.pathExtension.lowercased() == "nsp", let info = classify(url) else { return nil }
+        let fm = FileManager.default
+        let dest = folder.appendingPathComponent(url.lastPathComponent)
+        do {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            let size = { (u: URL) in (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? -1 }
+            if size(dest) != size(url) {
+                try? fm.removeItem(at: dest)
+                try fm.copyItem(at: url, to: dest)
+                var target = dest
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try? target.setResourceValues(values)
+            }
+        } catch {
+            return error.localizedDescription
+        }
+        writeMetadata()
+        let name = (url.lastPathComponent as NSString).deletingPathExtension
+            .replacingOccurrences(of: "\\s*[\\[(][^\\])]*[\\])]", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces).uppercased()
+        return info.kind == .update ? String(localized: "SWITCH UPDATE ADDED: \(name)") : String(localized: "SWITCH DLC ADDED: \(name)")
+    }
+
+    /// Tells the engine about every update and DLC in `addons/`, with today's paths (the app's folder moves when
+    /// it's updated). For each game, the newest update is the one used.
+    static func writeMetadata() {
+        let fm = FileManager.default
+        let files = ((try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .filter { $0.pathExtension.lowercased() == "nsp" }
+        var updates: [UInt64: [URL]] = [:]
+        var dlc: [UInt64: [(URL, [(path: String, titleId: UInt64)])]] = [:]
+        for file in files {
+            guard let info = classify(file) else { continue }
+            switch info.kind {
+            case .update: updates[info.base, default: []].append(file)
+            case .dlc: if !info.contents.isEmpty { dlc[info.base, default: []].append((file, info.contents)) }
+            }
+        }
+        func version(_ u: URL) -> (Int, Date) {
+            let name = u.lastPathComponent
+            let v = name.range(of: "\\[v(\\d+)\\]", options: .regularExpression)
+                .flatMap { Int(name[$0].dropFirst(2).dropLast()) } ?? 0
+            let date = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return (v, date)
+        }
+        func quoted(_ s: String) -> String {
+            "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }
+        func write(_ text: String, _ base: UInt64, _ name: String) {
+            let dir = SwitchSystemFiles.dataDirectory.appendingPathComponent("games/" + String(format: "%016llx", base), isDirectory: true)
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? Data(text.utf8).write(to: dir.appendingPathComponent(name), options: .atomic)
+        }
+        for (base, list) in updates {
+            let sorted = list.sorted { version($0) < version($1) }
+            guard let newest = sorted.last else { continue }
+            write("{\"selected\": \(quoted(newest.path)), \"paths\": [\(sorted.map { quoted($0.path) }.joined(separator: ", "))]}", base, "updates.json")
+        }
+        for (base, list) in dlc {
+            let containers = list.map { file, contents in
+                let ncas = contents.map { "{\"path\": \(quoted($0.path)), \"title_id\": \($0.titleId), \"is_enabled\": true}" }
+                return "{\"path\": \(quoted(file.path)), \"dlc_nca_list\": [\(ncas.joined(separator: ", "))]}"
+            }
+            write("[\(containers.joined(separator: ", "))]", base, "dlc.json")
+        }
+    }
+
+    /// Whether an .nsp is an update or DLC, and for which game (nil: a game, or unreadable).
+    static func classify(_ url: URL) -> Info? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let (entries, dataStart) = pfs0(handle) else { return nil }
+        // Best: the NCA headers (their content type and title id).
+        var metaIds: [UInt64] = []
+        var contents: [(path: String, titleId: UInt64)] = []
+        if let key = headerKey() {
+            for e in entries where e.name.lowercased().hasSuffix(".nca") {
+                guard (try? handle.seek(toOffset: dataStart + e.offset)) != nil,
+                      let raw = try? handle.read(upToCount: 0x400), raw.count == 0x400,
+                      let header = ncaHeader([UInt8](raw), key: key) else { continue }
+                if header.type == 1 { metaIds.append(header.titleId) } else { contents.append(("/" + e.name, header.titleId)) }
+            }
+        }
+        // Otherwise: the tickets' rights ids (title id first), or the file name's [0100…].
+        if metaIds.isEmpty {
+            metaIds = entries.compactMap { e -> UInt64? in
+                guard e.name.lowercased().hasSuffix(".tik"), e.name.count >= 16 else { return nil }
+                return UInt64(e.name.prefix(16), radix: 16)
+            }
+        }
+        if metaIds.isEmpty, let r = url.lastPathComponent.range(of: "\\[0100[0-9A-Fa-f]{12}\\]", options: .regularExpression) {
+            metaIds = UInt64(url.lastPathComponent[r].dropFirst().dropLast(), radix: 16).map { [$0] } ?? []
+        }
+        if let id = metaIds.first(where: { $0 & 0x1FFF == 0x800 }) {
+            return Info(kind: .update, base: id & ~0xFFF, contents: [])
+        }
+        if let id = metaIds.first(where: { $0 & 0x1000 != 0 }) {
+            let base = (id & ~0xFFF) - 0x1000
+            return Info(kind: .dlc, base: base, contents: contents.filter { ($0.titleId & ~0xFFF) &- 0x1000 == base })
+        }
+        return nil
+    }
+
+    // MARK: Reading
+
+    private struct Entry { let name: String; let offset: UInt64 }
+
+    /// The files of a PFS0 partition (an .nsp) and where their data starts.
+    private static func pfs0(_ handle: FileHandle) -> ([Entry], UInt64)? {
+        guard let head = try? handle.read(upToCount: 16), head.count == 16 else { return nil }
+        let h = [UInt8](head)
+        guard h[0..<4] == [0x50, 0x46, 0x53, 0x30] else { return nil } // "PFS0"
+        let count = Int(le(h, 4, 4)), strings = Int(le(h, 8, 4))
+        guard count > 0, count < 4096, strings < 1 << 20,
+              let rest = try? handle.read(upToCount: count * 0x18 + strings), rest.count == count * 0x18 + strings else { return nil }
+        let t = [UInt8](rest)
+        let names = Array(t[(count * 0x18)...])
+        var out: [Entry] = []
+        for i in 0..<count {
+            let b = i * 0x18
+            let at = Int(le(t, b + 16, 4))
+            guard at < names.count else { continue }
+            let bytes = names[at...].prefix { $0 != 0 }
+            out.append(Entry(name: String(decoding: bytes, as: UTF8.self), offset: le(t, b, 8)))
+        }
+        return (out, UInt64(16 + count * 0x18 + strings))
+    }
+
+    private static func le(_ b: [UInt8], _ at: Int, _ n: Int) -> UInt64 {
+        (0..<n).reduce(UInt64(0)) { $0 | UInt64(b[at + $1]) << (8 * UInt64($1)) }
+    }
+
+    /// The header key from prod.keys (32 bytes).
+    private static func headerKey() -> [UInt8]? {
+        guard let text = try? String(contentsOf: SwitchSystemFiles.keysURL, encoding: .utf8) else { return nil }
+        for line in text.split(whereSeparator: \.isNewline) {
+            let pair = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard pair.count == 2, pair[0] == "header_key", pair[1].count == 64 else { continue }
+            let hex = Array(pair[1].utf8)
+            let bytes = stride(from: 0, to: 64, by: 2).compactMap { UInt8(String(decoding: hex[$0..<$0 + 2], as: UTF8.self), radix: 16) }
+            return bytes.count == 32 ? bytes : nil
+        }
+        return nil
+    }
+
+    /// An NCA's content type (1: meta) and title id, from its first two header sectors (AES-128-XTS, the
+    /// sector number as a big-endian tweak).
+    private static func ncaHeader(_ raw: [UInt8], key: [UInt8]) -> (type: UInt8, titleId: UInt64)? {
+        guard let s1 = xtsDecrypt(Array(raw[0x200..<0x400]), key: key, sector: 1),
+              s1[0] == 0x4E, s1[1] == 0x43, s1[2] == 0x41 else { return nil } // "NCA"
+        return (s1[5], le(s1, 0x10, 8))
+    }
+
+    private static func xtsDecrypt(_ data: [UInt8], key: [UInt8], sector: UInt64) -> [UInt8]? {
+        var tweak = [UInt8](repeating: 0, count: 16)
+        var s = sector
+        for i in stride(from: 15, through: 0, by: -1) { tweak[i] = UInt8(s & 0xFF); s >>= 8 }
+        guard var t = ecb(encrypt: true, key: Array(key[16..<32]), tweak) else { return nil }
+        let k1 = Array(key[0..<16])
+        var out: [UInt8] = []
+        out.reserveCapacity(data.count)
+        for start in stride(from: 0, to: data.count, by: 16) {
+            let x = (0..<16).map { data[start + $0] ^ t[$0] }
+            guard let d = ecb(encrypt: false, key: k1, x) else { return nil }
+            out += (0..<16).map { d[$0] ^ t[$0] }
+            var carry: UInt8 = 0
+            for i in 0..<16 {
+                let next = t[i] >> 7
+                t[i] = t[i] << 1 | carry
+                carry = next
+            }
+            if carry != 0 { t[0] ^= 0x87 }
+        }
+        return out
+    }
+
+    private static func ecb(encrypt: Bool, key: [UInt8], _ input: [UInt8]) -> [UInt8]? {
+        var out = [UInt8](repeating: 0, count: input.count + kCCBlockSizeAES128)
+        var moved = 0
+        let status = CCCrypt(CCOperation(encrypt ? kCCEncrypt : kCCDecrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionECBMode),
+                             key, key.count, nil, input, input.count, &out, out.count, &moved)
+        return status == kCCSuccess ? Array(out.prefix(moved)) : nil
     }
 }
