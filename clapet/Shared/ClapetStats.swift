@@ -171,6 +171,10 @@ struct ClapetStats: Codable, Equatable {
     var weekHours: [Int] = Array(repeating: 0, count: 168)
     /// Au-delà, une ouverture sans fermeture vue est oubliée (une fermeture a dû nous échapper).
     static let maxOpenSession: TimeInterval = 16 * 3600
+    /// Au-delà, un téléphone resté fermé sans nouvelles n'est plus compté (les automatisations ont dû s'arrêter).
+    /// Trois jours, pas un : un Duo laissé fermé un jour et demi (week-end, deuxième téléphone) perdait tout ce temps
+    /// fermé, hier restait à 0 et aujourd'hui ne repartait qu'au pli suivant (rapport du 14/12).
+    static let maxClosedSpan: TimeInterval = 72 * 3600
     /// Une nuit entière passée ouvert : jusqu'à 3 h avant et après les heures de repos comptent aussi.
     static let restMargin: TimeInterval = 3 * 3600
     /// Le mode Repos lancé par le raccourci s'arrête tout seul au bout de 12 h (une nuit, pas une journée).
@@ -454,7 +458,7 @@ struct ClapetStats: Codable, Equatable {
     mutating func noteOpen(_ date: Date = Date()) {
         guard let closed = lastClose else { return }
         let gap = date.timeIntervalSince(closed)
-        guard gap > 0, gap < 24 * 3600 else { return }
+        guard gap > 0, gap < Self.maxClosedSpan else { return }
         var d = day(date)
         d.longestBreak = max(d.longestBreak, gap)
         days[Self.key(date)] = d
@@ -484,7 +488,7 @@ struct ClapetStats: Codable, Equatable {
     /// Le téléphone est posé (fermé) depuis cette date, d'après les automatisations. nil : ouvert, ou on ne sait pas.
     func downSince(now: Date = Date()) -> Date? {
         guard autoLast != nil, openSince == nil, let closed = lastClose,
-              now.timeIntervalSince(closed) >= 0, now.timeIntervalSince(closed) < 24 * 3600 else { return nil }
+              now.timeIntervalSince(closed) >= 0, now.timeIntervalSince(closed) < Self.maxClosedSpan else { return nil }
         return closed
     }
 

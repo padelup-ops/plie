@@ -319,5 +319,24 @@ do {
     check("alerte automatisation muette", day && late && early, "journée \(day), soir \(late), nuit \(early)")
 }
 
+// Un Duo resté fermé plus d'un jour (rapport du 14/12 : fermé 26 h, « hier 0 min » et aujourd'hui reparti de zéro) : le
+// temps fermé est gardé jusqu'à trois jours, réparti sur les jours traversés ; au-delà il est oublié.
+do {
+    let t0 = Date().addingTimeInterval(-80 * 3600)
+    var s = ClapetStats()
+    s.autoLast = t0
+    s.addClose(t0)
+    let live = s.downSince(now: t0.addingTimeInterval(30 * 3600)) == t0
+    let gone = s.downSince(now: t0.addingTimeInterval(73 * 3600)) == nil
+    var a = s
+    a.noteOpen(t0.addingTimeInterval(30 * 3600))
+    let total = a.days.values.reduce(0.0) { $0 + $1.downSeconds }
+    let kept = abs(total - 30 * 3600) < 1 && a.days.values.filter { $0.downSeconds > 0 }.count >= 2
+    var b = s
+    b.noteOpen(t0.addingTimeInterval(73 * 3600))
+    let dropped = b.days.values.reduce(0.0) { $0 + $1.downSeconds } == 0
+    check("fermé plus d'un jour", live && gone && kept && dropped, "en cours \(live), oublié après 3 j \(gone), 30 h gardées \(kept) (\(Int(total / 3600)) h), 73 h ignorées \(dropped)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)
