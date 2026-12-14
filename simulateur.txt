@@ -1,0 +1,1 @@
+iphone : iPhone 17 Pro Max | com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max | com.apple.CoreSimulator.SimRuntime.iOS-27-2

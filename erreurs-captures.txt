@@ -1,0 +1,72 @@
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-01-collection-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-02-all-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-fr-03-game-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-ko-01-collection-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-ko-02-all-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-ko-03-game-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-04-game-large-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-05-left-large-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
+Detected file type from extension: PNG
+Wrote screenshot to: /Users/runner/work/plie/plie/shots/iphone-06-grab-large-primary.png
+Detected file type from extension: PNG
+Error: Device does not have a 'primary-1' display port
+
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):
+Device does not have a 'primary-1' display port
+Invalid argument
