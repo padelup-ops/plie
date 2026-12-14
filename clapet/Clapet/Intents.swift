@@ -80,7 +80,8 @@ enum AutomaticCounter {
 }
 
 /// « Compter un pli » : à mettre dans l'automatisation « iPhone fermé ».
-struct CountClapIntent: AudioPlaybackIntent {
+/// (Aussi « LiveActivityIntent » : iOS la laisse alors relancer le compteur en direct sans l'app à l'écran.)
+struct CountClapIntent: AudioPlaybackIntent, LiveActivityIntent {
     static var title: LocalizedStringResource = "Count a fold"
     static var description = IntentDescription("Adds one fold to today's count. Use it in a Shortcuts automation that runs when your phone is closed.")
     static var openAppWhenRun = false
@@ -89,13 +90,14 @@ struct CountClapIntent: AudioPlaybackIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<Int> {
         let today = AutomaticCounter.close()
+        LiveCounter.revive()
         if ClapetModel.current == nil || UIApplication.shared.applicationState != .active { await ClapetSound.playFromAutomation(close: true) }
         return .result(value: today)
     }
 }
 
 /// « Compter une ouverture » : à mettre dans l'automatisation « iPhone ouvert » (facultatif).
-struct CountOpenIntent: AudioPlaybackIntent {
+struct CountOpenIntent: AudioPlaybackIntent, LiveActivityIntent {
     static var title: LocalizedStringResource = "Count an opening"
     static var description = IntentDescription("Adds one opening to today's count. Use it in a Shortcuts automation that runs when your phone is opened.")
     static var openAppWhenRun = false
@@ -103,6 +105,7 @@ struct CountOpenIntent: AudioPlaybackIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         AutomaticCounter.open()
+        LiveCounter.revive()
         if ClapetModel.current == nil || UIApplication.shared.applicationState != .active { await ClapetSound.playFromAutomation(close: false) }
         return .result()
     }
