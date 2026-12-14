@@ -402,7 +402,7 @@ final class KBSettingsRelay {
     }
 
     deinit {
-        KBCrashNote.step("contrôleur #\(tag) libéré")
+        KBCrashNote.step("contrôleur libéré")
         CFNotificationCenterRemoveObserver(CFNotificationCenterGetDarwinNotifyCenter(),
             Unmanaged.passUnretained(self).toOpaque(), KBVault.settingsNote, nil)
     }
