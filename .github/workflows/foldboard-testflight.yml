@@ -144,10 +144,15 @@ jobs:
           </dict>
           </plist>
           EOF
-          ls "$PAD" && du -sh "$PAD"
-          test -f "$PAD/manifest.json" && test -f "$PAD/foldpad.js" && test -d "$PAD/fonts" && test -d "$PAD/images"
-          codesign -f -s - --entitlements "$RUNNER_TEMP/pad.entitlements" "$PAD"
-          /usr/libexec/PlistBuddy -c "Print :NSExtension" "$PAD/Info.plist"
+          # (Absent tant que project.yml ne l'embarque pas : la 1.0.37 part sans lui.)
+          if [ -d "$PAD" ]; then
+            ls "$PAD" && du -sh "$PAD"
+            test -f "$PAD/manifest.json" && test -f "$PAD/foldpad.js" && test -d "$PAD/fonts" && test -d "$PAD/images"
+            codesign -f -s - --entitlements "$RUNNER_TEMP/pad.entitlements" "$PAD"
+            /usr/libexec/PlistBuddy -c "Print :NSExtension" "$PAD/Info.plist"
+          else
+            echo "pas de pavé pour Safari dans ce build"
+          fi
           codesign -f -s - --entitlements "$RUNNER_TEMP/shared.entitlements" "$APP"
           /usr/libexec/PlistBuddy -c "Print :FoldboardKeychainGroup" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :NSExtension" "$KB/Info.plist"

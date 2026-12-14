@@ -40,6 +40,8 @@ enum KBBuild {
 }
 
 struct AtelierHome: View {
+    /// Le pavé pour Safari est-il dans ce build ? (Avec lui : l'extension FoldboardPad dans project.yml.)
+    static let padShipped = false
     @Environment(SettingsModel.self) private var model
     @Environment(Store.self) private var store
     @Binding var showPro: Bool
@@ -67,13 +69,16 @@ struct AtelierHome: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     settingsGrid
-                    // Le pavé pour Safari (le moteur de Foldpad), livré avec Foldboard.
-                    VStack(spacing: 0) {
-                        link("rectangle.bottomhalf.inset.filled", "Trackpad for Safari", "New: half-fold your Duo, the lower half moves a cursor on web pages") {
-                            PadView(showPro: $showPro).fullScreenDuo()
+                    // Le pavé pour Safari (le moteur de Foldpad) : sa carte revient avec l'extension, à la version suivante
+                    // (voir project.yml).
+                    if Self.padShipped {
+                        VStack(spacing: 0) {
+                            link("rectangle.bottomhalf.inset.filled", "Trackpad for Safari", "New: half-fold your Duo, the lower half moves a cursor on web pages") {
+                                PadView(showPro: $showPro).fullScreenDuo()
+                            }
                         }
+                        .atelierCard()
                     }
-                    .atelierCard()
                     help
                     hand
                     tryField

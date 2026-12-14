@@ -70,8 +70,10 @@ targets:
     dependencies:
       - target: FoldboardKeyboard
         embed: true
-      - target: FoldboardPad
-        embed: true
+      # Le pavé pour Safari attend la version suivante (pas encore essayé sur un Duo) : la 1.0.37 part sans lui.
+      # Pour le remettre : ces deux lignes, et la carte dans App/AtelierHome.swift.
+      # - target: FoldboardPad
+      #   embed: true
       - package: FluidAudio
         product: FluidAudio
     scheme: {}
