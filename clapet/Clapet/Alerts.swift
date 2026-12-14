@@ -39,7 +39,7 @@ enum LimitAlerts {
 
 /// L'automatisation « iPhone fermé » qui ne répond plus. un utilisateur (12/12) : elle s'est arrêtée un soir, Foldly n'a plus
 /// compté que les plis faits app ouverte, et il ne s'en est rendu compte que des jours plus tard. Chaque appel repousse
-/// une notification à un jour plus tard ; si l'automatisation se tait, elle part une fois (pas la nuit) et ouvre l'écran
+/// une notification à deux jours plus tard ; si l'automatisation se tait, elle part une fois (pas la nuit) et ouvre l'écran
 /// « Comptage automatique ». Aucune demande d'autorisation ici : sans notifications permises, rien ne part.
 enum AutoQuietAlert {
     static let id = "foldly.autoQuiet"
@@ -48,7 +48,7 @@ enum AutoQuietAlert {
         guard !Demo.seeded else { return }
         let c = UNMutableNotificationContent()
         c.title = String(localized: "Foldly may have stopped counting")
-        c.body = String(localized: "No fold counted since yesterday. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it.")
+        c.body = String(localized: "No fold counted for two days. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it.")
         c.userInfo = ["url": "clapet://automation"]
         c.sound = nil
         let when = max(60, AutoHealth.quietAlertDate(after: last).timeIntervalSinceNow)

@@ -1083,4 +1083,4 @@
 
 /* Automatisation « iPhone fermé » silencieuse depuis un jour */
 "Foldly may have stopped counting" = "Foldly가 세기를 멈췄을 수 있어요";
-"No fold counted since yesterday. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "어제부터 센 접기가 없습니다. 그 뒤로 iPhone을 접었다면 'iPhone을 닫을 때' 자동화가 꺼져 있습니다. 탭하여 확인하세요.";
+"No fold counted for two days. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "이틀 동안 센 접기가 없습니다. 그 뒤로 iPhone을 접었다면 'iPhone을 닫을 때' 자동화가 꺼져 있습니다. 탭하여 확인하세요.";

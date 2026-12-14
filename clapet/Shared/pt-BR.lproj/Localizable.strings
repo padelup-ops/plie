@@ -1066,4 +1066,4 @@
 
 /* Automatisation « iPhone fermé » silencieuse depuis un jour */
 "Foldly may have stopped counting" = "O Foldly pode ter parado de contar";
-"No fold counted since yesterday. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "Nenhuma dobra contada desde ontem. Se você dobrou o iPhone desde então, sua automação “Quando o iPhone é fechado” está desativada. Toque para verificar.";
+"No fold counted for two days. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "Nenhuma dobra contada há dois dias. Se você dobrou o iPhone desde então, sua automação “Quando o iPhone é fechado” está desativada. Toque para verificar.";

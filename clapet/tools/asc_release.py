@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.37": {
+        "en-US": "• Closed time: a phone left closed for more than a day no longer loses that time (yesterday showed 0 min and today only started again at the next fold).\n• The “Foldly may have stopped counting” notification now waits two days, so a phone resting closed for a day no longer triggers it.",
+        "fr-FR": "• Temps fermé : un téléphone laissé fermé plus d'un jour ne perd plus ce temps (hier affichait 0 min et aujourd'hui ne repartait qu'au pli suivant).\n• La notification « Foldly ne compte peut-être plus » attend maintenant deux jours : un téléphone resté fermé une journée ne la déclenche plus.",
+        "de-DE": "• Geschlossen-Zeit: Bleibt das iPhone länger als einen Tag geschlossen, geht diese Zeit nicht mehr verloren (gestern zeigte 0 Min. und heute lief erst nach der nächsten Faltung wieder).\n• Die Mitteilung, dass Foldly vielleicht nicht mehr zählt, wartet jetzt zwei Tage: Ein iPhone, das einen Tag geschlossen liegt, löst sie nicht mehr aus.",
+        "es-ES": "• Tiempo cerrado: un teléfono que pasa más de un día cerrado ya no pierde ese tiempo (ayer marcaba 0 min y hoy solo volvía a contar tras el siguiente pliegue).\n• La notificación de que Foldly quizá dejó de contar ahora espera dos días: un teléfono cerrado durante un día ya no la activa.",
+        "it": "• Tempo chiuso: un telefono lasciato chiuso per più di un giorno non perde più quel tempo (ieri segnava 0 min e oggi ripartiva solo alla chiusura successiva).\n• La notifica che avvisa che Foldly forse non conta più ora aspetta due giorni: un telefono rimasto chiuso per un giorno non la fa più partire.",
+        "pt-BR": "• Tempo fechado: um telefone que fica fechado por mais de um dia não perde mais esse tempo (ontem mostrava 0 min e hoje só voltava a contar na dobra seguinte).\n• A notificação de que o Foldly talvez tenha parado de contar agora espera dois dias: um telefone fechado por um dia não a dispara mais.",
+        "nl-NL": "• Gesloten tijd: een telefoon die langer dan een dag dicht blijft, verliest die tijd niet meer (gisteren stond op 0 min en vandaag begon pas weer bij de volgende keer dichtklappen).\n• De melding dat Foldly misschien niet meer telt wacht nu twee dagen: een telefoon die een dag dicht ligt, activeert hem niet meer.",
+        "ja": "• 閉じている時間：1日以上閉じたままでも、その時間が失われなくなりました（昨日が0分と表示され、今日は次に閉じるまで計測が始まりませんでした）。\n• 「Foldlyがカウントを停止した可能性があります」の通知は2日待つようになりました。1日閉じたままにしても通知されません。",
+        "ko": "• 닫힌 시간: 하루 넘게 닫아 둔 휴대폰도 그 시간을 잃지 않습니다(어제는 0분으로 표시되고 오늘은 다음 접기 후에야 다시 시작됐습니다).\n• Foldly가 세기를 멈췄을 수 있다는 알림은 이제 이틀을 기다립니다. 하루 동안 닫아 둔 휴대폰에는 더 이상 울리지 않습니다.",
+        "zh-Hans": "• 合上时长：手机连续合上超过一天时，这段时间不再丢失（之前“昨天”显示 0 分钟，“今天”要到下一次折叠才重新开始计时）。\n• “Foldly 可能已停止计数”的通知现在会等两天再发出：手机合上放一天不会再触发它。",
+        "zh-Hant": "• 合上時長：手機連續合上超過一天時，這段時間不再遺失（之前「昨天」顯示 0 分鐘，「今天」要到下一次摺疊才重新開始計時）。\n• 「Foldly 可能已停止計數」的通知現在會等兩天再發出：手機合上放一天不會再觸發它。",
+        "ru": "• Время в закрытом виде: если телефон оставался закрытым больше суток, это время больше не теряется (вчера показывало 0 мин, а сегодня отсчёт начинался только после следующего складывания).\n• Уведомление о том, что Foldly, возможно, перестал считать, теперь ждёт два дня: телефон, пролежавший закрытым сутки, его больше не вызывает.",
+    },
     "1.0.36": {
         "en-US": "• If your “iPhone is Closed” automation stops running, Foldly now tells you by notification the next day, so no folds go uncounted for days.\n• The “Why did you open it?” question is now off unless you turn it on in Settings.",
         "fr-FR": "• Si ton automatisation « iPhone fermé » ne tourne plus, Foldly te prévient par notification le lendemain : plus de plis oubliés pendant des jours.\n• La question « Pourquoi tu l'ouvres ? » est désormais désactivée, sauf si tu l'actives dans les Réglages.",
@@ -801,7 +815,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -851,7 +865,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})
