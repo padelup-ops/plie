@@ -1819,6 +1819,18 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         setNeedsLayout()
     }
 
+    /// À l'écran, mais les touches ne sont pas faites pour cette taille (la mise en page n'a pas eu lieu, ou elle
+    /// attendait encore la charnière).
+    var unbuilt: Bool { visible && window != nil && bounds.width > 50 && bounds.height > 50 && builtFor != bounds.size }
+
+    /// Refait les touches tout de suite, sans attendre la charnière.
+    func forceBuild() {
+        hingeSettling = false
+        builtFor = .zero
+        setNeedsLayout()
+        layoutIfNeeded()
+    }
+
     /// Mis en page dans son hôte, à sa vraie largeur : la hauteur voulue est fiable (elle dépend de la largeur).
     var heightIsReliable: Bool {
         guard let host = superview, host.window != nil else { return false }

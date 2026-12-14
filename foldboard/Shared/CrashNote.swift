@@ -70,9 +70,9 @@ enum KBCrashNote {
     }
 
     /// La fin du carnet de ce démarrage-ci (le clavier qui ne s'affiche pas sans avoir redémarré, Brett 12/12).
-    static func recent(_ n: Int = 18) -> String {
+    static func recent(_ n: Int = 40) -> String {
         guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return "" }
-        let text = String(decoding: data.suffix(2600), as: UTF8.self)
+        let text = String(decoding: data.suffix(6000), as: UTF8.self)
         return text.split(separator: "\n").suffix(n).map { String($0.prefix(170)) }.joined(separator: "\n")
     }
 

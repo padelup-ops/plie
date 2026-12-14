@@ -51,6 +51,25 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     /// Quand ce contrôleur a pris le clavier (un instant de grâce : sa vue n'est pas encore dans sa fenêtre).
     private var claimedAt: TimeInterval = 0
 
+    /// Le numéro de ce contrôleur dans le carnet (iOS en garde plusieurs en vie : on voit lequel fait quoi).
+    private static var serial = 0
+    private let tag: Int = { KeyboardViewController.serial += 1; return KeyboardViewController.serial }()
+
+    /// Un doigt se pose sur la vue de ce contrôleur : c'est donc lui qu'on voit. S'il n'a pas les touches (clavier
+    /// vide, Brett 14/12 : un autre contrôleur les avait reprises), il les prend ; s'il les a mais qu'elles ne sont
+    /// pas faites pour cette taille, elles sont refaites.
+    private func touched() {
+        if !ownsCanvas {
+            KBCrashNote.step("#\(tag) touché sans les touches (porteur #\(Self.latest?.tag ?? 0)) : reprises")
+            takeCanvas()
+            canvas?.setNeedsLayout()
+            view.setNeedsLayout()
+        } else if canvas?.unbuilt == true {
+            KBCrashNote.step("#\(tag) touché, touches pas faites pour cette taille : refaites")
+            canvas?.forceBuild()
+        }
+    }
+
     /// Prend le clavier partagé et le montre ici.
     private func takeCanvas() {
         showing = true
@@ -73,13 +92,14 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     /// « Clics du clavier » d'iOS et le mode silencieux, comme le clavier d'Apple.
     override func loadView() {
         let v = KBClickInputView(frame: .zero, inputViewStyle: .keyboard)
+        v.onTouch = { [weak self] in self?.touched() }
         inputView = v
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         KBCrashNote.install()
-        KBCrashNote.step("contrôleur chargé")
+        KBCrashNote.step("contrôleur #\(tag) chargé")
         let relay = KBSettingsRelay { [weak self] in self?.sharedChanged() }
         relay.start()
         settingsRelay = relay
@@ -127,7 +147,7 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        KBCrashNote.step("va apparaître")
+        KBCrashNote.step("#\(tag) va apparaître")
         takeCanvas()
         // Les achats : relus au plus une fois toutes les dix minutes (StoreKit pèse dans la mémoire du clavier).
         let now = ProcessInfo.processInfo.systemUptime
@@ -144,22 +164,41 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         guard !ownsCanvas, onScreen else { return }
         guard let owner = Self.latest, owner !== self else { takeCanvas(); return }
         let settled = ProcessInfo.processInfo.systemUptime - owner.claimedAt > 1
-        if !owner.showing || (settled && !owner.onScreen) { takeCanvas() }
+        if !owner.showing || (settled && !owner.onScreen) {
+            KBCrashNote.step("#\(tag) mis en page sans les touches (porteur #\(owner.tag), affiché \(owner.showing)) : reprises")
+            takeCanvas()
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         let cs = canvas.map { "\(Int($0.bounds.width))×\(Int($0.bounds.height))\($0.superview === view ? "" : " ailleurs")" } ?? "aucun"
-        KBCrashNote.step("est apparu \(Int(view.bounds.width))×\(Int(view.bounds.height)) · clavier \(cs)")
+        KBCrashNote.step("#\(tag) est apparu \(Int(view.bounds.width))×\(Int(view.bounds.height)) · clavier \(cs) · en vie \(Self.kept.allObjects.count)")
+        let appeared = ProcessInfo.processInfo.systemUptime
+        // Apparu sans « va apparaître » (iOS le fait parfois) : il est quand même celui qu'on montre.
+        showing = true
         undelayTouches()
         // Le clavier qui ne s'affiche pas (Brett, 12/12 : il fallait le baisser puis le remonter) : à l'écran sans
         // les touches, ou les touches sans taille, ce contrôleur les reprend.
         for delay in [0.3, 1.2] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                guard let self, self.onScreen else { return }
+                // Plus affiché (masqué entre-temps), ou un autre contrôleur a pris les touches après cette apparition :
+                // c'est lui qu'on voit, on ne les lui reprend pas. (Sans cela, masquer puis rouvrir le clavier, ou
+                // changer de champ, en moins d'une seconde laissait le nouveau clavier vide : l'ancien reprenait
+                // les touches dans sa fenêtre, qu'iOS garde un moment.)
+                guard let self, self.showing, self.onScreen else { return }
+                if let owner = Self.latest, owner !== self, owner.claimedAt > appeared {
+                    KBCrashNote.step("#\(self.tag) sans les touches, prises depuis par #\(owner.tag) : laissées")
+                    return
+                }
+                if self.ownsCanvas, self.canvas?.unbuilt == true, self.canvas?.isHidden == false, (self.canvas?.bounds.height ?? 0) >= 50 {
+                    KBCrashNote.step("#\(self.tag) touches pas faites pour cette taille : refaites")
+                    self.canvas?.forceBuild()
+                    return
+                }
                 let empty = !self.ownsCanvas || (self.canvas?.bounds.height ?? 0) < 50 || self.canvas?.isHidden == true
                 guard empty else { return }
-                KBCrashNote.step("à l'écran sans clavier (\(self.ownsCanvas ? "touches sans taille" : "pas porteur")) : repris")
+                KBCrashNote.step("#\(self.tag) à l'écran sans clavier (\(self.ownsCanvas ? "touches sans taille" : "pas porteur, porteur #\(Self.latest?.tag ?? 0)")) : repris")
                 self.takeCanvas()
                 self.canvas?.setNeedsLayout()
                 self.view.setNeedsLayout()
@@ -218,14 +257,14 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        KBCrashNote.step("va disparaître (porte le clavier : \(ownsCanvas))")
+        KBCrashNote.step("#\(tag) va disparaître (porte le clavier : \(ownsCanvas))")
         // Seulement si le clavier est encore ici : un contrôleur remplacé ne l'éteint pas sous le suivant.
         if ownsCanvas { canvas?.disappeared() }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        KBCrashNote.step("a disparu")
+        KBCrashNote.step("#\(tag) a disparu")
         showing = false
         // Un peu plus tard, si le clavier n'est vraiment plus à l'écran, on le rend (iOS envoie parfois ce message
         // alors que le clavier reste affiché : dans ce cas on n'y touche pas).
@@ -363,7 +402,7 @@ final class KBSettingsRelay {
     }
 
     deinit {
-        KBCrashNote.step("contrôleur libéré")
+        KBCrashNote.step("contrôleur #\(tag) libéré")
         CFNotificationCenterRemoveObserver(CFNotificationCenterGetDarwinNotifyCenter(),
             Unmanaged.passUnretained(self).toOpaque(), KBVault.settingsNote, nil)
     }
@@ -372,4 +411,15 @@ final class KBSettingsRelay {
 /// La vue d'un clavier qui joue le clic d'iOS.
 final class KBClickInputView: UIInputView, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }
+    /// Un doigt vient de se poser dans cette vue (prévenu une fois par toucher).
+    var onTouch: (() -> Void)?
+    private var lastTouch: TimeInterval = 0
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let event, event.type == .touches, event.timestamp != lastTouch, self.point(inside: point, with: event) {
+            lastTouch = event.timestamp
+            onTouch?()
+        }
+        return super.hitTest(point, with: event)
+    }
 }
