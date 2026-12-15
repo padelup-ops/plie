@@ -1,0 +1,22 @@
+# Fold Holo : message de fin de bêta dans TestFlight, posé seulement quand la version est en ligne
+# (holofold/tools/fin_beta.py). mode=probe : regarder sans rien écrire.
+name: Fold Holo - fin de la bêta
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: "probe (regarder) ou apply (poser le message si l'app est en ligne)", required: true, default: "probe" }
+jobs:
+  fin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+      MODE: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m pip install --quiet pyjwt cryptography
+      - run: python3 holofold/tools/fin_beta.py
