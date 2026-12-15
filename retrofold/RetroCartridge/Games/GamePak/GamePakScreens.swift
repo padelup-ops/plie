@@ -198,16 +198,22 @@ private struct GamePakLibraryGrid: View {
         Button {
             NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil)
         } label: {
-            VStack(spacing: 10) {
-                Image(systemName: "plus")
-                    .font(.system(size: 30, weight: .bold))
-                Text(game.isSwitchPak ? String(localized: "ADD KEYS, FIRMWARE OR GAMES") : String(localized: "LOAD GAMES"))
-                    .font(.pixel(11, bold: true))
-                    .multilineTextAlignment(.center)
-            }
-            .foregroundStyle(accent)
-            .frame(maxWidth: .infinity)
+            Color.clear
             .aspectRatio(0.8, contentMode: .fit)
+            .overlay {
+                VStack(spacing: 10) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 30, weight: .bold))
+                    Text(game.isSwitchPak ? String(localized: "ADD KEYS, FIRMWARE OR GAMES") : String(localized: "LOAD GAMES"))
+                        .font(.pixel(11, bold: true))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(4)
+                        .minimumScaleFactor(0.6)
+                }
+                .foregroundStyle(accent)
+                .padding(14)
+            }
+            .contentShape(Rectangle())
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .strokeBorder(accent.opacity(0.6), style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
