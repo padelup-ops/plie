@@ -9,6 +9,7 @@
 
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -138,6 +139,21 @@ struct RootView: View {
             .sheet(isPresented: Binding(get: { appState.cheatsGame != nil }, set: { if !$0 { appState.cheatsGame = nil } })) {
                 if let game = appState.cheatsGame { GamePakCheatsView(game: game) }
             }
+            // A Switch game's save from Files (another emulator's Data0, System…), from GAME OPTIONS.
+            .sheet(isPresented: Binding(get: { appState.saveImportGame != nil }, set: { if !$0 { appState.saveImportGame = nil } })) {
+                SaveFilePicker { urls in
+                    guard let entry = appState.saveImportGame, let pak = appState.activeGame as? GamePakGame else { return }
+                    appState.saveImportGame = nil
+                    appState.pauseMenuPage = .main
+                    pak.leaveForSaveImport(entry)
+                    let game = RomLibrary.romURL(entry)
+                    Task { @MainActor in
+                        let message = await Task.detached(priority: .userInitiated) { SwitchSaves.importWhenIdle(urls, game: game) }.value
+                        pak.notice = message
+                    }
+                }
+                .ignoresSafeArea()
+            }
             // Play the chosen sound pack once it's unlocked
             .onChange(of: storeManager.effectiveSoundPack(appState.soundPack), initial: true) { _, pack in
                 audioManager.soundPack = pack
@@ -176,5 +192,27 @@ struct RootView: View {
 
         // Captures pour l'App Store (« -shot »)
         if let shot = ShotMode.shot { ShotMode.apply(shot, appState: appState) }
+    }
+}
+
+/// Files, for a save: several files or a whole folder.
+struct SaveFilePicker: UIViewControllerRepresentable {
+    let onPick: ([URL]) -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder, .item], asCopy: false)
+        picker.allowsMultipleSelection = true
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    @MainActor final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: ([URL]) -> Void
+        init(onPick: @escaping ([URL]) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onPick(urls) }
     }
 }

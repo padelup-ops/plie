@@ -39,6 +39,7 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case pad
     case buttons
     case cheats
+    case importSave
     case back
 
     /// The main page's rows, without the Game Pak's.
@@ -58,6 +59,7 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .pad: return String(localized: "TOUCH PAD", comment: "Pause menu row: on-screen buttons over the game or beside it")
         case .buttons: return String(localized: "CONTROLLER", comment: "Pause menu row: controller button layout")
         case .cheats: return String(localized: "CHEATS", comment: "Pause menu row")
+        case .importSave: return String(localized: "IMPORT SAVE", comment: "Pause menu row: a Switch save from files")
         case .back: return String(localized: "BACK", comment: "Pause menu row")
         case .resume: return String(localized: "RESUME", comment: "Pause menu row")
         case .screen: return String(localized: "SCREEN", comment: "Pause menu row")
@@ -117,6 +119,9 @@ enum PauseMenu {
                 return .confirmed
             case .buttonAPressed where selection == .cheats:
                 appState.cheatsGame = pak.current
+                return .confirmed
+            case .buttonAPressed where selection == .importSave:
+                appState.saveImportGame = pak.current
                 return .confirmed
             case .buttonAPressed where selection == .loadState:
                 guard pak.loadSlot() else { return .ignored }

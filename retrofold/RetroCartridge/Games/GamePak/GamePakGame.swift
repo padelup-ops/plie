@@ -209,6 +209,13 @@ final class GamePakGame: PixelGameProtocol {
         reloadLibrary()
     }
 
+    /// Before a save is imported: back to the list (the engine closes the game), on that game's row.
+    func leaveForSaveImport(_ entry: RomEntry) {
+        returnToLibrary()
+        if let i = games.firstIndex(where: { $0.id == entry.id }) { selection = i + 1 }
+        notice = String(localized: "IMPORTING SAVE…")
+    }
+
     func resume() {
         guard gameState == .paused else { return }
         gameState = .playing
@@ -351,6 +358,7 @@ final class GamePakGame: PixelGameProtocol {
         if usesFullPad || isDS { rows.append(.pad) }
         rows.append(.buttons)
         if cheatsSupported { rows.append(.cheats) }
+        if current?.system == .ns { rows.append(.importSave) }
         rows.append(.back)
         return rows
     }
@@ -370,6 +378,7 @@ final class GamePakGame: PixelGameProtocol {
             .smooth: "< \(GamePakSettings.smooth ? String(localized: "SMOOTH") : String(localized: "SHARP")) >",
             .pad: "< \(GamePakSettings.padBeside ? String(localized: "BESIDE") : String(localized: "OVER GAME")) >",
             .buttons: "< \(GamePakSettings.buttonLayout.title) >",
+            .importSave: String(localized: "FILES"),
             .cheats: cheats.isEmpty ? String(localized: "ADD")
                 : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all"),
         ]

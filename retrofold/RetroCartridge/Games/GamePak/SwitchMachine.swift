@@ -320,6 +320,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
             setenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS", "0", 1)
             setenv("MVK_SUPPORTS_EXT_DYN_STATE", "0", 1)
             #endif
+            SwitchSaves.engineBusy = true
+            defer { SwitchSaves.engineBusy = false }
             let result = engine.run(game.path, data.path, vulkan, Unmanaged.passUnretained(self.metal).toOpaque(), 1280, 720,
                                     nil, 0, Unmanaged.passUnretained(self.frames).toOpaque(),
                                     { context, pixels, width, height, flags in
@@ -534,6 +536,37 @@ enum SwitchAddOns {
         }
     }
 
+    /// A game's program id (its saves are filed under it): from an .nsp's NCA headers, its tickets, or the
+    /// file name's [0100…] (an .xci only by its name).
+    static func programId(_ url: URL) -> UInt64? {
+        var ids: [UInt64] = []
+        if url.pathExtension.lowercased() == "nsp", let handle = try? FileHandle(forReadingFrom: url) {
+            defer { try? handle.close() }
+            if let (entries, dataStart) = pfs0(handle) {
+                if let key = headerKey() {
+                    for e in entries where e.name.lowercased().hasSuffix(".cnmt.nca") {
+                        guard (try? handle.seek(toOffset: dataStart + e.offset)) != nil,
+                              let raw = try? handle.read(upToCount: 0x400), raw.count == 0x400,
+                              let header = ncaHeader([UInt8](raw), key: key) else { continue }
+                        ids.append(header.titleId)
+                    }
+                }
+                if ids.isEmpty {
+                    ids = entries.compactMap { e -> UInt64? in
+                        guard e.name.lowercased().hasSuffix(".tik"), e.name.count >= 16 else { return nil }
+                        return UInt64(e.name.prefix(16), radix: 16)
+                    }
+                }
+            }
+        }
+        let name = url.lastPathComponent
+        if ids.isEmpty, let r = name.range(of: "\\[0100[0-9A-Fa-f]{12}\\]", options: .regularExpression) {
+            ids = UInt64(name[r].dropFirst().dropLast(), radix: 16).map { [$0] } ?? []
+        }
+        // The game itself, not an update (…800) or a DLC (…1xxx); a game in several programs ends in its index.
+        return ids.first { $0 & 0x1FFF < 0x10 }.map { $0 & ~0xF }
+    }
+
     /// Whether an .nsp is an update or DLC, and for which game (nil: a game, or unreadable).
     static func classify(_ url: URL) -> Info? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
@@ -649,5 +682,146 @@ enum SwitchAddOns {
         let status = CCCrypt(CCOperation(encrypt ? kCCEncrypt : kCCDecrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionECBMode),
                              key, key.count, nil, input, input.count, &out, out.count, &moved)
         return status == kCCSuccess ? Array(out.prefix(moved)) : nil
+    }
+}
+
+// MARK: - Saves brought from elsewhere (another emulator on the same engine, a PC)
+
+/// A Switch game's save, replaced with files the player picks (Data0, Data1, System… as another emulator on the
+/// MeloNX / Ryujinx engine keeps them). The engine files each game's save in `bis/user/save/<save id>/0` (and
+/// `/1`, its working copy), the id being found in its save index (`imkvdb.arc`) under the game's program id. The
+/// save being replaced is kept first in `save-backups/`.
+enum SwitchSaves {
+    /// The engine is running a game: its save can't be touched until it has closed.
+    nonisolated(unsafe) static var engineBusy = false
+
+    enum Failure: LocalizedError {
+        case noSave, nothing, busy
+        var errorDescription: String? {
+            switch self {
+            case .noSave: return String(localized: "START THE GAME ONCE IN RETROFOLD, THEN IMPORT ITS SAVE")
+            case .nothing: return String(localized: "NO SAVE FILES IN WHAT YOU PICKED")
+            case .busy: return String(localized: "THE SWITCH GAME IS STILL CLOSING. TRY AGAIN IN A MOMENT")
+            }
+        }
+    }
+
+    static var userSaves: URL { SwitchSystemFiles.dataDirectory.appendingPathComponent("bis/user/save", isDirectory: true) }
+
+    /// Waits for the engine to close the game (up to 20 s), then imports: the message to show.
+    static func importWhenIdle(_ urls: [URL], game: URL) -> String {
+        var waited = 0
+        while engineBusy && waited < 200 {
+            usleep(100_000)
+            waited += 1
+        }
+        do {
+            guard !engineBusy else { throw Failure.busy }
+            let count = try importSave(urls, game: game)
+            return String(localized: "SAVE IMPORTED (\(count) FILES). PRESS A TO PLAY")
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// Replaces the game's save with the files picked (files, or a folder: its own "0" inside if it's a whole
+    /// save folder). The number of files copied.
+    static func importSave(_ urls: [URL], game: URL) throws -> Int {
+        let fm = FileManager.default
+        // What was picked: (path inside the save, file).
+        var files: [(String, URL)] = []
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
+            if !isDir.boolValue {
+                if !url.lastPathComponent.hasPrefix("."), let data = try? Data(contentsOf: url) {
+                    let copy = fm.temporaryDirectory.appendingPathComponent("save-import-" + UUID().uuidString)
+                    try data.write(to: copy)
+                    files.append((url.lastPathComponent, copy))
+                }
+                continue
+            }
+            var root = url
+            let committed = url.appendingPathComponent("0", isDirectory: true)
+            if fm.fileExists(atPath: committed.path) { root = committed }
+            let rootPath = root.standardizedFileURL.path
+            let walker = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+            while let f = walker?.nextObject() as? URL {
+                guard (try? f.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                      let data = try? Data(contentsOf: f) else { continue }
+                let relative = String(f.standardizedFileURL.path.dropFirst(rootPath.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+                let copy = fm.temporaryDirectory.appendingPathComponent("save-import-" + UUID().uuidString)
+                try data.write(to: copy)
+                files.append((relative, copy))
+            }
+        }
+        defer { for (_, copy) in files { try? fm.removeItem(at: copy) } }
+        guard !files.isEmpty else { throw Failure.nothing }
+        guard let folder = saveFolder(game: game) else { throw Failure.noSave }
+
+        // The save being replaced, kept aside.
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let backup = SwitchSystemFiles.dataDirectory.appendingPathComponent("save-backups/\(folder.lastPathComponent)-\(stamp)", isDirectory: true)
+        try? fm.createDirectory(at: backup.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.copyItem(at: folder, to: backup)
+
+        // Both copies of the save (the committed one and the working one) get the files.
+        for side in ["0", "1"] {
+            let dir = folder.appendingPathComponent(side, isDirectory: true)
+            try? fm.removeItem(at: dir)
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            for (relative, source) in files {
+                let dest = dir.appendingPathComponent(relative)
+                try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.copyItem(at: source, to: dest)
+            }
+        }
+        return files.count
+    }
+
+    /// The game's save folder: by its program id in the engine's save index; otherwise (an .xci without its id in
+    /// its name) the save used last, which is the game's: the import starts from the game itself.
+    static func saveFolder(game: URL) -> URL? {
+        let fm = FileManager.default
+        if let id = SwitchAddOns.programId(game), let saveId = indexedSave(programId: id) {
+            let folder = userSaves.appendingPathComponent(String(format: "%016llx", saveId), isDirectory: true)
+            if fm.fileExists(atPath: folder.path) { return folder }
+        }
+        let folders = (try? fm.contentsOfDirectory(at: userSaves, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        return folders.max {
+            let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let b = (try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return a < b
+        }
+    }
+
+    /// The save id of a game's save in the engine's index (LibHac's KeyValueArchive: "IMKV", then "IMEN"
+    /// entries, a SaveDataAttribute key and a SaveDataIndexerValue). A player's save first, else a device save.
+    static func indexedSave(programId: UInt64) -> UInt64? {
+        let base = SwitchSystemFiles.dataDirectory.appendingPathComponent("bis/system/save/8000000000000000", isDirectory: true)
+        for side in ["0", "1"] {
+            guard let data = try? Data(contentsOf: base.appendingPathComponent("\(side)/imkvdb.arc")) else { continue }
+            let b = [UInt8](data)
+            func u32(_ at: Int) -> Int { at + 4 <= b.count ? Int(b[at]) | Int(b[at + 1]) << 8 | Int(b[at + 2]) << 16 | Int(b[at + 3]) << 24 : -1 }
+            func u64(_ at: Int) -> UInt64 { (0..<8).reduce(UInt64(0)) { $0 | UInt64(b[at + $1]) << (8 * UInt64($1)) } }
+            guard b.count >= 12, b[0..<4] == [0x49, 0x4D, 0x4B, 0x56] else { continue } // "IMKV"
+            var at = 12
+            var device: UInt64?
+            for _ in 0..<u32(8) {
+                let keySize = u32(at + 4), valueSize = u32(at + 8)
+                guard b.count >= at + 12, b[at..<(at + 4)] == [0x49, 0x4D, 0x45, 0x4E], keySize >= 0x21, valueSize >= 8,
+                      at + 12 + keySize + valueSize <= b.count else { break } // "IMEN"
+                let key = at + 12, value = key + keySize
+                if u64(key) == programId {
+                    if b[key + 0x20] == 1 { return u64(value) }
+                    if b[key + 0x20] == 3 { device = device ?? u64(value) }
+                }
+                at = value + valueSize
+            }
+            if let device { return device }
+        }
+        return nil
     }
 }

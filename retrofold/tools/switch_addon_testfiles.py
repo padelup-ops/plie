@@ -47,6 +47,24 @@ def main(out):
     for name, files in games.items():
         with open(os.path.join(out, "nsp", name), "wb") as f:
             f.write(pfs0(files))
+    # Saves : l'index du moteur (KeyValueArchive de LibHac) qui range le jeu sous l'id 2 et un autre jeu sous
+    # l'id 3, leurs dossiers, et les fichiers d'une sauvegarde venue d'ailleurs (comme ceux de Texel).
+    def entry(program_id, save_type, save_id):
+        key = struct.pack("<Q16sQBBH", program_id, bytes(16), 0, save_type, 0, 0).ljust(0x40, b"\0")
+        value = struct.pack("<Qq", save_id, 0x100000).ljust(0x40, b"\0")
+        return b"IMEN" + struct.pack("<II", len(key), len(value)) + key + value
+    kv = b"IMKV" + struct.pack("<II", 0, 2) + entry(0x0100FFFF00000000, 1, 3) + entry(base, 1, 2)
+    idx = os.path.join(out, "bis/system/save/8000000000000000/0")
+    os.makedirs(idx, exist_ok=True)
+    open(os.path.join(idx, "imkvdb.arc"), "wb").write(kv)
+    for sid, name in ((2, "ancienne.bin"), (3, "autre-jeu.bin")):
+        d = os.path.join(out, "bis/user/save/%016x/0" % sid)
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, name), "wb").write(b"old")
+    os.makedirs(os.path.join(out, "save"), exist_ok=True)
+    for name in ("Data0", "Data1", "SlotSystem0", "SlotSystem1", "System"):
+        open(os.path.join(out, "save", name), "wb").write(name.encode() * 64)
+    print("expected: save 0000000000000002/0 and /1 = Data0 Data1 SlotSystem0 SlotSystem1 System; 0000000000000003 untouched")
     print("expected: games/%016x/updates.json -> Test Game Update [v65536].nsp ; dlc.json -> %d, %d" % (base, dlc1, dlc2))
 
 if __name__ == "__main__":

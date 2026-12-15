@@ -312,6 +312,8 @@ final class AppState {
     var pauseMenuPage: PauseMenuPage = .main
     /// The Game Pak game whose cheat codes are being edited (nil: the cheats sheet is closed).
     var cheatsGame: RomEntry?
+    /// The Switch game whose save is being imported from Files (nil: the picker is closed).
+    var saveImportGame: RomEntry?
 
     /// Whether controller input drives the pause menu instead of the game.
     var isPauseMenuActive: Bool {
@@ -412,6 +414,20 @@ enum ShotMode {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         pak.handleInput(action: .buttonAPressed)
                         GamePakLog.write("delete: games left \(RomLibrary.entries().count), notice \(pak.notice ?? "none")")
+                    }
+                }
+                // « -switchSaveImport dossier » : au bout de 6 s, la sauvegarde du dossier remplace celle de « Test Game ».
+                if let saves = UserDefaults.standard.string(forKey: "switchSaveImport") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                        guard let entry = RomLibrary.entries().first(where: { $0.title == "Test Game" }) else {
+                            GamePakLog.write("save import: no Test Game")
+                            return
+                        }
+                        let game = RomLibrary.romURL(entry)
+                        Task.detached {
+                            let message = SwitchSaves.importWhenIdle([URL(fileURLWithPath: saves)], game: game)
+                            GamePakLog.write("save import: program \(SwitchAddOns.programId(game).map { String($0, radix: 16) } ?? "none") -> \(message)")
+                        }
                     }
                 }
                 // « -gamepakNext chemin » : au bout de 10 s, retour à la bibliothèque (le cœur se ferme et l'état
