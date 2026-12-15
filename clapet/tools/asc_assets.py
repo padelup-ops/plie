@@ -3,6 +3,8 @@
 MODE=discover   lit la bibliothèque d'assets de l'app et les données de référence (placements, spécifications)
 MODE=upload     envoie les vidéos de ASSETS_DIR/<locale>/(header|search).mp4 dans la bibliothèque (sans rien soumettre)
 MODE=place      les place sur la version modifiable (en-tête et recherche, par langue) : elles partent en vérification avec elle
+MODE=clear      retire de la version modifiable toutes les vidéos d'en-tête et de recherche placées (par exemple après un refus
+                d'Apple : un aperçu ne doit montrer que l'app en marche, sans appareil dessiné ni texte publicitaire)
 """
 import hashlib, json, os, sys, time, urllib.request, urllib.error
 import jwt
@@ -242,3 +244,30 @@ if MODE == "place":
             else:
                 print(f"ok     {kind} {locale} placée sur la version")
     print("\nPLACÉES" if not problems else "\nÀ REVOIR : " + ", ".join(problems))
+
+
+if MODE == "clear":
+    versions = call("GET", f"/v1/apps/{app['id']}/appStoreVersions?filter[platform]=IOS&limit=10").get("data", [])
+    version = next((v for v in versions if v["attributes"].get("appStoreState") in
+                    ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED")), None)
+    if not version:
+        print("aucune version modifiable", [(v["attributes"].get("versionString"), v["attributes"].get("appStoreState")) for v in versions])
+        sys.exit(0)
+    print("VERSION", version["attributes"].get("versionString"), version["attributes"].get("appStoreState"))
+    removed = 0
+    for loc in call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations").get("data", []):
+        for p in placements_of(loc["id"]):
+            if p["attributes"].get("placementType") not in KINDS.values():
+                continue
+            r = call("DELETE", f"/v1/appAssetLibraryPlacements/{p['id']}")
+            if "error" in r:
+                print(f"ÉCHEC  {p['attributes'].get('placementType')} {loc['attributes']['locale']} :", short(r, 600))
+                problems.append(loc["attributes"]["locale"])
+            else:
+                removed += 1
+                print(f"ok     {p['attributes'].get('placementType')} {loc['attributes']['locale']} retirée de la version")
+    left = sum(1 for loc in call("GET", f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations").get("data", [])
+               for p in placements_of(loc["id"]) if p["attributes"].get("placementType") in KINDS.values())
+    print(f"{removed} vidéo(s) retirée(s), {left} encore placée(s)")
+    print("\nRETIRÉES" if not problems and not left else "\nÀ REVOIR : " + ", ".join(problems or ["placements restants"]))
+    sys.exit(1 if problems or left else 0)

@@ -7,7 +7,9 @@
 # name=1 : écrire aussi le nom de la fiche ; withdraw=1 : retirer la version de la vérification (rien d'autre) ;
 # version=1.1 : créer une nouvelle version pour une mise à jour.
 # draft=1 (avec submit=1) : préparer la demande de vérification sans l'envoyer (premier achat à joindre à la main).
-# Les vidéos d'en-tête de holofold/store/creative partent avec la version (envoi, placement, demande).
+# videos=1 : les vidéos d'en-tête de holofold/store/creative partent avec la version (envoi, placement, demande).
+# Par défaut (videos=0), aucune vidéo : celles qui étaient placées sur la version en sont retirées. Apple a refusé ces
+# vidéos (règle 2.3.4) : un aperçu ne doit montrer que l'app en marche, sans appareil dessiné ni texte publicitaire.
 name: Holofold - mise en production
 
 on:
@@ -60,9 +62,6 @@ jobs:
       APP_PRICE: "0"
       # Cartes des astres (NASA, USGS : domaine public) et dinosaures (CC0) : du contenu de tiers, dont on a les droits.
       CONTENT_RIGHTS: USES_THIRD_PARTY_CONTENT
-      # Les vidéos d'en-tête et des résultats de recherche (iOS 27), par langue de la fiche : envoyées dans la
-      # bibliothèque, puis placées sur la version (et jointes à la demande de vérification) quand elle est modifiable.
-      ASSETS_DIR: holofold/store/creative
     steps:
       - uses: actions/checkout@v5
       - name: Réglages de cet envoi
@@ -77,7 +76,7 @@ jobs:
             LINE=$(grep -E '(^| )build=[0-9]+' holofold/tools/release-run.txt | tail -1)
             echo "ligne lue : $LINE"
             pick() { echo "$LINE" | tr ' ' '\n' | grep -E "^$1=" | tail -1 | cut -d= -f2 | tr -cd '0-9.'; }
-            IN_BUILD=$(pick build); IN_VERSION=$(pick version); IN_SUBMIT=$(pick submit); IN_WITHDRAW=$(pick withdraw); IN_NAME=$(pick name); IN_DRAFT=$(pick draft)
+            IN_BUILD=$(pick build); IN_VERSION=$(pick version); IN_SUBMIT=$(pick submit); IN_WITHDRAW=$(pick withdraw); IN_NAME=$(pick name); IN_DRAFT=$(pick draft); IN_VIDEOS=$(pick videos)
           fi
           [ -n "$IN_BUILD" ] || { echo "aucun numéro de build"; exit 1; }
           {
@@ -87,6 +86,8 @@ jobs:
             echo "WITHDRAW=${IN_WITHDRAW:-0}"
             echo "DRAFT=${IN_DRAFT:-0}"
             echo "KEEP_NAME=$([ "$IN_NAME" = "1" ] && echo 0 || echo 1)"
+            # Les vidéos d'en-tête et des résultats de recherche (iOS 27) : seulement si videos=1.
+            echo "ASSETS_DIR=$([ "$IN_VIDEOS" = "1" ] && echo holofold/store/creative || echo none)"
           } >> "$GITHUB_ENV"
           echo "build $IN_BUILD · version '${IN_VERSION}' · envoi ${IN_SUBMIT:-0} · retrait ${IN_WITHDRAW:-0} · nom ${IN_NAME:-0}"
       - name: Outils
@@ -98,8 +99,13 @@ jobs:
         run: |
           set -o pipefail
           MODE=apply APP=holofold python3 tools/asc_meta.py 2>&1 | tee meta.txt
+      - name: Vidéos d'en-tête retirées de la version
+        if: env.WITHDRAW != '1' && env.ASSETS_DIR == 'none'
+        run: |
+          set -o pipefail
+          MODE=clear python3 clapet/tools/asc_assets.py 2>&1 | tee creative.txt
       - name: Vidéos d'en-tête dans la bibliothèque
-        if: env.WITHDRAW != '1'
+        if: env.WITHDRAW != '1' && env.ASSETS_DIR != 'none'
         continue-on-error: true
         run: |
           set -o pipefail
