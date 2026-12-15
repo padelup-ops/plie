@@ -16,6 +16,8 @@ import GBCore
 /// PlayStation adds L2 and R2. PakSystem.label gives each console's own names.
 enum PakButton: CaseIterable {
     case up, down, left, right, a, b, x, y, l, r, l2, r2, start, select
+    /// Stick clicks (the Switch's LS and RS).
+    case l3, r3
 }
 
 protocol GamePakMachine: AnyObject {
@@ -41,6 +43,8 @@ protocol GamePakMachine: AnyObject {
     func setPaused(_ paused: Bool)
     /// The 3DS circle pad, from -1 to 1 (y down).
     func setStick(_ x: Double, _ y: Double)
+    /// The on-screen sticks (the Switch's), from -1 to 1 (y up); zero when let go.
+    func setSticks(left: CGPoint, right: CGPoint)
     /// The player's cheat codes, one per line (replaces the previous ones). False: this console takes none.
     func setCheats(_ lines: [String]) -> Bool
     /// Snapshots are small and quick enough to take every few frames, for rewinding.
@@ -54,6 +58,7 @@ protocol GamePakMachine: AnyObject {
 extension GamePakMachine {
     func setPaused(_ paused: Bool) {}
     func setStick(_ x: Double, _ y: Double) {}
+    func setSticks(left: CGPoint, right: CGPoint) {}
     func setCheats(_ lines: [String]) -> Bool { false }
     var rewindable: Bool { false }
     var failure: String? { nil }
@@ -260,6 +265,7 @@ final class RetroCoreMachine: GamePakMachine {
         case .r2: id = Int(LR_R2)
         case .start: id = Int(LR_START)
         case .select: id = Int(LR_SELECT)
+        case .l3, .r3: return
         }
         lr_set_button(Int32(id), down ? 1 : 0)
     }

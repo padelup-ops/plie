@@ -107,7 +107,11 @@ final class GamePakGame: PixelGameProtocol {
     private var switchHasFirmware = false
 
     /// A game controller is connected: the game shows full screen.
-    static var hasController: Bool { !GCController.controllers().isEmpty }
+    static var hasController: Bool {
+        // Screenshots of the on-screen buttons (CI): the simulator always has a controller.
+        if UserDefaults.standard.bool(forKey: "gamepakTouchPad") { return false }
+        return !GCController.controllers().isEmpty
+    }
 
     init(type: GameType = .gamePak) {
         gameType = type
@@ -207,6 +211,44 @@ final class GamePakGame: PixelGameProtocol {
         gameState = .menu
         selection = 0
         reloadLibrary()
+    }
+
+    // MARK: - Touch library (the grid) and on-screen sticks
+
+    /// Starts a game from the grid.
+    func play(_ entry: RomEntry) {
+        guard gameState == .menu else { return }
+        start(entry)
+    }
+
+    /// Deletes a game with its saves, slots and cheats.
+    func deleteGame(_ entry: RomEntry) {
+        RomLibrary.delete(entry)
+        reloadLibrary()
+        notice = String(localized: "GAME DELETED")
+    }
+
+    /// The Switch Pak's setup guide, from the grid.
+    func openGuide() { guidePage = 0 }
+
+    /// What the Switch engine still needs (keys, firmware): nil when it has both, or outside the Switch Pak.
+    var switchMissing: String? {
+        guard isSwitchPak else { return nil }
+        if !switchHasKeys { return String(localized: "KEYS MISSING") }
+        if !switchHasFirmware { return String(localized: "FIRMWARE MISSING") }
+        return nil
+    }
+
+    /// The running game has sticks on screen (the Switch).
+    var hasTouchSticks: Bool { current?.system == .ns || UserDefaults.standard.bool(forKey: "gamepakSticks") }
+
+    private var touchSticks = (left: CGPoint.zero, right: CGPoint.zero)
+
+    /// An on-screen stick moved (0: left, 1: right), from -1 to 1 with y up; zero when let go.
+    func setTouchStick(_ index: Int, _ point: CGPoint) {
+        if index == 0 { touchSticks.left = point } else { touchSticks.right = point }
+        machine?.setSticks(left: touchSticks.left, right: touchSticks.right)
+        if index == 0 && current?.system == .n3ds { machine?.setStick(Double(point.x), -Double(point.y)) }
     }
 
     /// Before a save is imported: back to the list (the engine closes the game), on that game's row.
@@ -694,11 +736,7 @@ final class GamePakGame: PixelGameProtocol {
         // Deleting a game: A confirms, any other button cancels.
         if let e = pendingDelete {
             pendingDelete = nil
-            if action == .buttonAPressed {
-                RomLibrary.delete(e)
-                reloadLibrary()
-                notice = String(localized: "GAME DELETED")
-            }
+            if action == .buttonAPressed { deleteGame(e) }
             return
         }
         if isSwitchPak, selection == guideRow, action == .buttonAPressed || action == .buttonStartPressed {

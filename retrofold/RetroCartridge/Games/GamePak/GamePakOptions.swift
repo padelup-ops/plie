@@ -106,6 +106,12 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.padBeside") }
     }
 
+    /// The games as the console's text list instead of a grid of tiles to touch.
+    static var libraryList: Bool {
+        get { defaults.bool(forKey: "gamePak.libraryList") }
+        set { defaults.set(newValue, forKey: "gamePak.libraryList") }
+    }
+
     static var buttonLayout: GamePakButtonLayout {
         get { GamePakButtonLayout(rawValue: defaults.string(forKey: "gamePak.buttons") ?? "") ?? .nintendo }
         set { defaults.set(newValue.rawValue, forKey: "gamePak.buttons") }

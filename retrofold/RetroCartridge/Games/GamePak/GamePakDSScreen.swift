@@ -74,7 +74,7 @@ struct GamePakDSScreen: View {
         if wide && showsButtons && !GamePakSettings.padBeside {
             overGame(size: size) { gameScreen }
         } else if wide {
-            let unit = min(size.width / 17, size.height / 6.8)
+            let unit = min(size.width / 17, size.height / tallness)
             HStack(spacing: unit * 0.4) {
                 if showsButtons { leftButtons(unit: unit).frame(width: unit * 4.4) }
                 gameScreen
@@ -82,7 +82,8 @@ struct GamePakDSScreen: View {
             }
             .padding(.horizontal, unit * 0.4)
         } else {
-            let unit = size.width / 9
+            // Held upright, the buttons share the bottom of the display (less with the sticks).
+            let unit = game.hasTouchSticks ? min(size.width / 9, (size.height * 0.45 - 32) / 8.6) : size.width / 9
             VStack(spacing: 0) {
                 gameScreen
                     .frame(maxHeight: showsButtons ? size.height * 0.55 : .infinity)
@@ -135,7 +136,7 @@ struct GamePakDSScreen: View {
     /// Held sideways, buttons over the game: the picture takes the whole display (on a regular iPhone, a
     /// Switch game is twice as wide as between two columns of buttons), the buttons see-through at its edges.
     private func overGame<Screen: View>(size: CGSize, @ViewBuilder screen: () -> Screen) -> some View {
-        let unit = min(size.width / 17, size.height / 6.8)
+        let unit = min(size.width / 17, size.height / tallness)
         return ZStack {
             screen()
             HStack(alignment: .center) {
@@ -146,6 +147,15 @@ struct GamePakDSScreen: View {
             .padding(.horizontal, unit * 0.6)
             .opacity(0.6)
         }
+    }
+
+    /// How many button units the side columns are tall (more with the sticks).
+    private var tallness: CGFloat { showsButtons && game.hasTouchSticks ? 8.6 : 6.8 }
+
+    /// A stick click: pressed for a moment.
+    private func click(_ b: PakButton) {
+        game.overlayButton(b, true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { game.overlayButton(b, false) }
     }
 
     /// The running game, at its console's shape, without smoothing.
@@ -275,6 +285,10 @@ struct GamePakDSScreen: View {
                 }
                 .accessibilityLabel("Pause")
             }
+            if game.hasTouchSticks {
+                PakStick(label: "L", unit: unit, onMove: { game.setTouchStick(0, $0) }, onClick: { click(.l3) })
+                    .accessibilityLabel("Left stick")
+            }
             dpad(unit: unit)
             pill(name(.select), .select, unit: unit)
         }
@@ -310,6 +324,10 @@ struct GamePakDSScreen: View {
                     round(name(.b), .b, unit: unit).offset(y: unit * 0.95)
                 }
                 .frame(width: unit * 3, height: unit * 3)
+            }
+            if game.hasTouchSticks {
+                PakStick(label: "R", unit: unit, onMove: { game.setTouchStick(1, $0) }, onClick: { click(.r3) })
+                    .accessibilityLabel("Right stick")
             }
             pill(name(.start), .start, unit: unit)
         }
@@ -429,5 +447,62 @@ private struct PakHoldButton<Label: View>: View {
                     }
             )
             .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// An on-screen stick: the knob follows the finger within its ring (x right, y up, -1 to 1). A short tap without
+/// moving clicks it (L3 / R3).
+private struct PakStick: View {
+    let label: String
+    let unit: CGFloat
+    let onMove: (CGPoint) -> Void
+    let onClick: () -> Void
+    @State private var knob = CGPoint.zero
+    @State private var began: Date?
+    @State private var moving = false
+
+    var body: some View {
+        let radius = unit * 1.25
+        ZStack {
+            Circle()
+                .fill(Color.white.opacity(0.08))
+                .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 2))
+            Circle()
+                .fill(Color.white.opacity(moving ? 0.45 : 0.25))
+                .frame(width: unit * 1.15, height: unit * 1.15)
+                .overlay(Text(label).font(.pixel(unit * 0.26, bold: true)).foregroundStyle(.white.opacity(0.8)))
+                .offset(x: knob.x * radius * 0.75, y: -knob.y * radius * 0.75)
+        }
+        .frame(width: radius * 2, height: radius * 2)
+        .contentShape(Circle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    var p = CGPoint(x: (v.location.x - radius) / (radius * 0.75), y: (radius - v.location.y) / (radius * 0.75))
+                    let length = hypot(p.x, p.y)
+                    if began == nil {
+                        began = Date()
+                        // Put down away from the middle: a push, not a click.
+                        moving = length > 0.6
+                        if moving { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                    }
+                    if !moving && hypot(v.translation.width, v.translation.height) > unit * 0.25 { moving = true }
+                    guard moving else { return }
+                    if length > 1 { p = CGPoint(x: p.x / length, y: p.y / length) }
+                    knob = p
+                    onMove(p)
+                }
+                .onEnded { _ in
+                    if !moving, let began, Date().timeIntervalSince(began) < 0.35 {
+                        onClick()
+                        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+                    }
+                    began = nil
+                    moving = false
+                    knob = .zero
+                    onMove(.zero)
+                }
+        )
+        .accessibilityAddTraits(.isButton)
     }
 }

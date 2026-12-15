@@ -2,8 +2,8 @@
 // CoverScreenLayout.swift
 // RetroCartridge
 //
-// 5.4" outer display: a swipeable cartridge case. The display is locked to the
-// landscape orientation that puts the hinge on top (ConsoleHostingController).
+// 5.4" outer display: a swipeable cartridge case, upright or in the landscape
+// orientation that puts the hinge on top (ConsoleHostingController).
 // The app name and the Skins / Screen / Store buttons live in the system
 // toolbar. Behind the details, the selected cartridge plays itself faintly
 // (attract mode). The chosen cartridge is inserted automatically when the
@@ -23,6 +23,20 @@ public struct CoverScreenLayout: View {
 
     public var body: some View {
         GeometryReader { geo in
+            if geo.size.height > geo.size.width {
+                // Upright: the cartridge on top, the details under it.
+                VStack(spacing: 0) {
+                    carousel(cartridgeWidth: min(geo.size.width * 0.62, geo.size.height * 0.46 * CartridgeView.aspectRatio))
+                        .frame(height: geo.size.height * 0.56)
+                    details(alignment: .center)
+                    pageIndicator
+                        .padding(.top, 14)
+                    Spacer(minLength: 12)
+                    unfoldPrompt
+                        .padding(.bottom, 20)
+                }
+                .frame(maxWidth: .infinity)
+            } else {
             // Hinge-on-top pose: cartridge on the left, details on the right
             HStack(spacing: 0) {
                 carousel(cartridgeWidth: min(geo.size.height * 0.72 * CartridgeView.aspectRatio, geo.size.width * 0.4))
@@ -39,6 +53,7 @@ public struct CoverScreenLayout: View {
                 .padding(.vertical, 24)
                 .padding(.trailing, 20)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
             }
         }
         .background { attractMode }

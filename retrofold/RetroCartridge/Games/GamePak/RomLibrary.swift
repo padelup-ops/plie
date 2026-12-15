@@ -164,6 +164,8 @@ extension PakButton {
         case .r2: return "R2"
         case .start: return "START"
         case .select: return "SELECT"
+        case .l3: return "L3"
+        case .r3: return "R3"
         }
     }
 }

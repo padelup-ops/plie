@@ -124,7 +124,7 @@ jobs:
             # Après le jeu, l'app revient à la bibliothèque et lance dmg-acid2 : le cœur doit se fermer proprement.
             cp roms/dmg-acid2.gb "$DATA/Documents/suivant.gb"
             xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/$NAME" \
-              -gamepakNext "$DATA/Documents/suivant.gb" > "out/$(printf %02d $N)-$NAME-console.txt" 2>&1 &
+              -gamepakNext "$DATA/Documents/suivant.gb" -gamepakTouchPad YES -gamepakSticks YES > "out/$(printf %02d $N)-$NAME-console.txt" 2>&1 &
             LP=$!
             sleep 8
             xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/$(printf %02d $N)-$NAME-jeu.png" > /dev/null 2>&1 || true

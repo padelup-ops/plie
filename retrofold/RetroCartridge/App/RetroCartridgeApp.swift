@@ -55,8 +55,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 /// Hosts the SwiftUI root.
 ///
-/// The outer display honors supported orientations like any iPhone, so it is
-/// locked to the landscape orientation that puts the hinge on top. The inner
+/// The outer display honors supported orientations like any iPhone: upright, or
+/// the landscape orientation that puts the hinge on top. The inner
 /// display ignores supported orientations (Apple: "Prepare your app for
 /// iPhone Duo"), so there the layout adapts to whatever orientation the
 /// system picks and always splits at the fold. See DESIGN.md §4.
@@ -65,7 +65,8 @@ final class ConsoleHostingController: UIHostingController<RootView> {
     
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         guard let screen = view.window?.windowScene?.screen else { return .all }
-        if DuoDisplay(size: screen.bounds.size) == .outer { return .landscapeLeft }
+        // Outer display: upright like any phone, or sideways with the hinge on top.
+        if DuoDisplay(size: screen.bounds.size) == .outer { return [.portrait, .landscapeLeft] }
         return ShotMode.forcedOrientation ?? .all
     }
 

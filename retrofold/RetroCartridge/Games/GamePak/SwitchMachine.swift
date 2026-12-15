@@ -375,8 +375,17 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         if down { held.insert(button) } else { held.remove(button) }
     }
 
+    /// The on-screen sticks.
+    private var touchLeft = CGPoint.zero
+    private var touchRight = CGPoint.zero
+
+    func setSticks(left: CGPoint, right: CGPoint) {
+        touchLeft = left
+        touchRight = right
+    }
+
     /// The engine's button order: A B X Y LS RS L R ZL ZR + − Left Up Right Down.
-    private static let order: [PakButton?] = [.a, .b, .x, .y, nil, nil, .l, .r, .l2, .r2, .start, .select,
+    private static let order: [PakButton?] = [.a, .b, .x, .y, .l3, .r3, .l, .r, .l2, .r2, .start, .select,
                                               .left, .up, .right, .down]
 
     private func sendInput() {
@@ -402,12 +411,9 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
             axes = [axis(pad.leftThumbstick.xAxis.value), axis(pad.leftThumbstick.yAxis.value),
                     axis(pad.rightThumbstick.xAxis.value), axis(pad.rightThumbstick.yAxis.value)]
         } else {
-            // On screen: the D-Pad is the left stick (what Switch games move with), the other buttons as printed.
-            for (i, b) in Self.order.enumerated() where i < 12 { if let b, held.contains(b) { mask |= 1 << i } }
-            let x = (held.contains(.right) ? 1 : 0) - (held.contains(.left) ? 1 : 0)
-            let y = (held.contains(.up) ? 1 : 0) - (held.contains(.down) ? 1 : 0)
-            let scale: Float = x != 0 && y != 0 ? 0.7071 : 1
-            axes = [axis(Float(x) * scale), axis(Float(y) * scale), 0, 0]
+            // On screen: every button as printed (the D-Pad is the D-Pad), the two sticks as drawn.
+            for (i, b) in Self.order.enumerated() { if let b, held.contains(b) { mask |= 1 << i } }
+            axes = [axis(Float(touchLeft.x)), axis(Float(touchLeft.y)), axis(Float(touchRight.x)), axis(Float(touchRight.y))]
         }
         guard mask != lastMask || axes != lastAxes else { return }
         lastMask = mask; lastAxes = axes
