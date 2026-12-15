@@ -1,12 +1,17 @@
 # Fold Holo : message de fin de bêta dans TestFlight, posé seulement quand la version est en ligne
-# (holofold/tools/fin_beta.py). mode=probe : regarder sans rien écrire.
+# (holofold/tools/fin_beta.py). Depuis une branche de travail : ajouter une ligne « mode=probe » ou « mode=apply »
+# à holofold/tools/fin-beta-run.txt ET écrire [fin-beta] dans le message du commit. mode=probe : regarder sans écrire.
 name: Fold Holo - fin de la bêta
 on:
+  push:
+    branches: ["claude/**"]
+    paths: ["holofold/tools/fin-beta-run.txt"]
   workflow_dispatch:
     inputs:
       mode: { description: "probe (regarder) ou apply (poser le message si l'app est en ligne)", required: true, default: "probe" }
 jobs:
   fin:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[fin-beta]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -15,8 +20,12 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      MODE: ${{ inputs.mode }}
+      IN_MODE: ${{ inputs.mode }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 -m pip install --quiet pyjwt cryptography
-      - run: python3 holofold/tools/fin_beta.py
+      - run: |
+          MODE="$IN_MODE"
+          if [ -z "$MODE" ]; then MODE=$(grep -oE 'mode=(probe|apply)' holofold/tools/fin-beta-run.txt | tail -1 | cut -d= -f2); fi
+          echo "mode : ${MODE:-probe}"
+          MODE="${MODE:-probe}" python3 holofold/tools/fin_beta.py
