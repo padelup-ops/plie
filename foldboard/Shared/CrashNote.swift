@@ -55,9 +55,10 @@ enum KBCrashNote {
         guard !installed else { return }
         installed = true
         if let data = FileManager.default.contents(atPath: path), !data.isEmpty {
-            let text = String(decoding: data.suffix(2600), as: UTF8.self)
-            previous = text.split(separator: "\n").suffix(22).map { String($0.prefix(170)) }.joined(separator: "\n")
+            let text = String(decoding: data.suffix(4500), as: UTF8.self)
+            previous = text.split(separator: "\n").suffix(30).map { String($0.prefix(230)) }.joined(separator: "\n")
         }
+        noteStart()
         kbCrashFD = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o600)
         kbCrashFrames = UnsafeMutablePointer<UnsafeMutableRawPointer?>.allocate(capacity: 40)
         kbCrashFrames?.initialize(repeating: nil, count: 40)
@@ -72,8 +73,23 @@ enum KBCrashNote {
     /// La fin du carnet de ce démarrage-ci (le clavier qui ne s'affiche pas sans avoir redémarré, Brett 12/12).
     static func recent(_ n: Int = 40) -> String {
         guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return "" }
-        let text = String(decoding: data.suffix(6000), as: UTF8.self)
-        return text.split(separator: "\n").suffix(n).map { String($0.prefix(170)) }.joined(separator: "\n")
+        let text = String(decoding: data.suffix(9000), as: UTF8.self)
+        return text.split(separator: "\n").suffix(n).map { String($0.prefix(230)) }.joined(separator: "\n")
+    }
+
+    /// Les derniers démarrages du clavier (date et heure), gardés d'un démarrage à l'autre. Un clavier qui redémarre
+    /// plusieurs fois en quelques minutes, c'est iOS qui le ferme (mémoire) ou un plantage : le clavier vide de Brett
+    /// (15/12) vient-il de là ?
+    private(set) static var starts: [String] = []
+    private static var startsPath: String {
+        let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.path ?? NSTemporaryDirectory()
+        return (dir as NSString).appendingPathComponent("foldboard-demarrages.txt")
+    }
+    private static func noteStart() {
+        var list = (try? String(contentsOfFile: startsPath, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+        list.append(clock.string(from: Date()))
+        starts = Array(list.suffix(14))
+        try? starts.joined(separator: "\n").write(toFile: startsPath, atomically: true, encoding: .utf8)
     }
 
     /// Un repère, écrit tout de suite. Le carnet repart de zéro quand il devient long (un seul démarrage peut durer
