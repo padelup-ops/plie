@@ -438,9 +438,11 @@ final class GamePakCoverPicker: NSObject, PHPickerViewControllerDelegate, UIDocu
     }
 
     nonisolated func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        // Handed to the main thread, which is where this is called and the only place it's used.
+        nonisolated(unsafe) let chosen = results.first?.itemProvider
         MainActor.assumeIsolated {
             picker.dismiss(animated: true)
-            guard let provider = results.first?.itemProvider else { finish(nil); return }
+            guard let provider = chosen else { finish(nil); return }
             // Any picture format the phone reads (HEIC, PNG, JPEG…), as an image, then saved as a JPEG.
             provider.loadObject(ofClass: UIImage.self) { object, _ in
                 let data = (object as? UIImage)?.jpegData(compressionQuality: 0.9)
