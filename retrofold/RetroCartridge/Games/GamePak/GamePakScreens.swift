@@ -103,7 +103,7 @@ struct GamePakLibraryHost: View {
                     .padding(.top, 12)
                     .padding(.horizontal, 16)
                 } else {
-                    GamePakLibraryGrid(game: pak)
+                    GamePakLibraryGrid(game: pak, coverVersion: pak.coverVersion, notice: pak.notice ?? pak.switchMissing)
                         .transition(.opacity)
                 }
             }
@@ -115,19 +115,16 @@ private struct GamePakLibraryGrid: View {
     let game: GamePakGame
     @Environment(AppState.self) private var appState
     @State private var deleting: RomEntry?
-    /// The game whose cover is being chosen, from Photos or from Files.
-    @State private var coverFromPhotos: RomEntry?
-    @State private var coverFromFiles: RomEntry?
-    @State private var photo: PhotosPickerItem?
-    /// Bumped when a cover changes, so the tiles redraw.
-    @State private var coverVersion = 0
+    /// Bumped when a cover changes, so the tiles redraw (the game isn't observed: passed in, they count as a change).
+    let coverVersion: Int
+    let notice: String?
 
     private var accent: Color { Color(hex: game.gameType.cartridgeColorHex) }
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            if let line = game.notice ?? game.switchMissing {
+            if let line = notice {
                 Text(line.uppercased())
                     .font(.pixel(12, bold: true))
                     .foregroundStyle(Color(hex: "#FFB703"))
@@ -167,36 +164,6 @@ private struct GamePakLibraryGrid: View {
             }
         } message: {
             Text("Its saves and save slots go too.")
-        }
-        .photosPicker(
-            isPresented: Binding(get: { coverFromPhotos != nil }, set: { if !$0 { coverFromPhotos = nil } }),
-            selection: $photo, matching: .images
-        )
-        .onChange(of: photo) { _, item in
-            guard let item, let entry = coverFromPhotos else { return }
-            photo = nil
-            coverFromPhotos = nil
-            Task {
-                let data = try? await item.loadTransferable(type: Data.self)
-                setCover(data, for: entry)
-            }
-        }
-        .fileImporter(
-            isPresented: Binding(get: { coverFromFiles != nil }, set: { if !$0 { coverFromFiles = nil } }),
-            allowedContentTypes: [.image]
-        ) { result in
-            guard let entry = coverFromFiles, case .success(let url) = result else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            setCover(try? Data(contentsOf: url), for: entry)
-        }
-    }
-
-    private func setCover(_ data: Data?, for entry: RomEntry) {
-        if GamePakCovers.set(data, for: entry) {
-            coverVersion += 1
-        } else {
-            game.notice = String(localized: "THIS IMAGE CAN'T BE USED AS A COVER")
         }
     }
 
@@ -272,12 +239,12 @@ private struct GamePakLibraryGrid: View {
         .contextMenu {
             Button("Play", systemImage: "play.fill") { game.play(entry) }
             Menu {
-                Button("From Photos", systemImage: "photo.on.rectangle") { coverFromPhotos = entry }
-                Button("From Files", systemImage: "folder") { coverFromFiles = entry }
+                Button("From Photos", systemImage: "photo.on.rectangle") { GamePakCoverPicker.pick(.photos, for: entry, game: game) }
+                Button("From Files", systemImage: "folder") { GamePakCoverPicker.pick(.files, for: entry, game: game) }
                 if GamePakCovers.image(for: entry, version: coverVersion) != nil {
                     Button("Remove Cover", systemImage: "xmark.square", role: .destructive) {
                         GamePakCovers.set(nil, for: entry)
-                        coverVersion += 1
+                        game.coverVersion += 1
                     }
                 }
             } label: {
@@ -403,5 +370,95 @@ enum GamePakCovers {
         do { try jpeg.write(to: file, options: .atomic) } catch { return false }
         cache[e.id] = small
         return true
+    }
+}
+
+/// Photos or Files for a game's cover, presented by UIKit and kept alive here until the picture arrives:
+/// the grid can redraw or go away meanwhile without losing which game the cover is for.
+@MainActor
+final class GamePakCoverPicker: NSObject, PHPickerViewControllerDelegate, UIDocumentPickerDelegate {
+    enum Source { case photos, files }
+
+    private static var current: GamePakCoverPicker?
+    private let entry: RomEntry
+    private weak var game: GamePakGame?
+
+    private init(entry: RomEntry, game: GamePakGame) {
+        self.entry = entry
+        self.game = game
+    }
+
+    static func pick(_ source: Source, for entry: RomEntry, game: GamePakGame) {
+        let picker = GamePakCoverPicker(entry: entry, game: game)
+        current = picker
+        let controller: UIViewController
+        switch source {
+        case .photos:
+            var config = PHPickerConfiguration()
+            config.filter = .images
+            config.selectionLimit = 1
+            let p = PHPickerViewController(configuration: config)
+            p.delegate = picker
+            controller = p
+        case .files:
+            let p = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: true)
+            p.delegate = picker
+            controller = p
+        }
+        // Once the long-press menu has closed.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            guard let top = topController() else { current = nil; return }
+            top.present(controller, animated: true)
+        }
+    }
+
+    /// Simulator test: the same path as picking a picture in Files, without the Files screen.
+    static func testPick(_ url: URL, for entry: RomEntry, game: GamePakGame) {
+        let picker = GamePakCoverPicker(entry: entry, game: game)
+        current = picker
+        picker.documentPicker(UIDocumentPickerViewController(forOpeningContentTypes: [.image]), didPickDocumentsAt: [url])
+    }
+
+    private static func topController() -> UIViewController? {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        var top = window?.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        return top
+    }
+
+    private func finish(_ data: Data?) {
+        if let data {
+            if GamePakCovers.set(data, for: entry) {
+                game?.coverVersion += 1
+            } else {
+                game?.notice = String(localized: "THIS IMAGE CAN'T BE USED AS A COVER")
+            }
+        }
+        Self.current = nil
+    }
+
+    nonisolated func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        MainActor.assumeIsolated {
+            picker.dismiss(animated: true)
+            guard let provider = results.first?.itemProvider else { finish(nil); return }
+            // Any picture format the phone reads (HEIC, PNG, JPEG…), as an image, then saved as a JPEG.
+            provider.loadObject(ofClass: UIImage.self) { object, _ in
+                let data = (object as? UIImage)?.jpegData(compressionQuality: 0.9)
+                DispatchQueue.main.async { MainActor.assumeIsolated { self.finish(data) } }
+            }
+        }
+    }
+
+    nonisolated func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        MainActor.assumeIsolated {
+            guard let url = urls.first else { finish(nil); return }
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            finish(try? Data(contentsOf: url))
+        }
+    }
+
+    nonisolated func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        MainActor.assumeIsolated { finish(nil) }
     }
 }

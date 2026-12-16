@@ -51,6 +51,8 @@ final class GamePakGame: PixelGameProtocol {
     var notice: String?
     /// B on a game in the list: the game waiting for A to confirm its deletion.
     private(set) var pendingDelete: RomEntry?
+    /// Bumped when a game's cover changes, so the grid redraws it.
+    var coverVersion = 0
 
     // MARK: - Console
 
@@ -788,8 +790,14 @@ final class GamePakGame: PixelGameProtocol {
             return
         }
         let count = rowCount
-        // Deleting a game: A confirms, any other button cancels.
+        // Deleting a game: A confirms, any other button cancels (letting go of a button, such as the B that
+        // asked, changes nothing).
         if let e = pendingDelete {
+            switch action {
+            case .buttonAReleased, .buttonBReleased, .dpadUpReleased, .dpadDownReleased, .dpadLeftReleased, .dpadRightReleased:
+                return
+            default: break
+            }
             pendingDelete = nil
             if action == .buttonAPressed { deleteGame(e) }
             return

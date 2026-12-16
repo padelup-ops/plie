@@ -408,6 +408,8 @@ enum ShotMode {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         pak.returnToLibrary()
                         pak.handleInput(action: .buttonBPressed)
+                        // Letting go of B (an on-screen tap) must keep the question.
+                        pak.handleInput(action: .buttonBReleased)
                         GamePakLog.write("delete: asking for \(pak.pendingDelete?.title ?? "nothing") at row \(pak.selection)")
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 22) {
@@ -425,9 +427,10 @@ enum ShotMode {
                                 GamePakLog.write("cover: no game")
                                 return
                             }
-                            let ok = GamePakCovers.set(try? Data(contentsOf: URL(fileURLWithPath: picture)), for: entry)
-                            (app.activeGame as? GamePakGame)?.notice = ok ? "COVER SET" : "COVER FAILED"
-                            GamePakLog.write("cover: \(entry.title) -> \(ok), file \(FileManager.default.fileExists(atPath: GamePakCovers.url(entry).path))")
+                            guard let pak = app.activeGame as? GamePakGame else { return }
+                            // As if picked in Files: the grid must redraw by itself (no notice to nudge it).
+                            GamePakCoverPicker.testPick(URL(fileURLWithPath: picture), for: entry, game: pak)
+                            GamePakLog.write("cover: \(entry.title) -> version \(pak.coverVersion), file \(FileManager.default.fileExists(atPath: GamePakCovers.url(entry).path))")
                         }
                     }
                 }
