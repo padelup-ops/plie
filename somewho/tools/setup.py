@@ -31,11 +31,14 @@ def call(method, path, body=None):
 
 
 base = os.environ["BUNDLE_ID"].rsplit(".", 1)[0]
-app_id = base + ".somewho"
+suffix = os.environ.get("APP_SUFFIX") or "somewho"
+if not suffix.replace("-", "").isalnum():
+    sys.exit("ÉCHEC  suffixe d'identifiant invalide")
+app_id = base + "." + suffix
 print("BUNDLE_APP", app_id)
 
 existing = {b["attributes"]["identifier"]: b["id"] for b in call("GET", "/v1/bundleIds?limit=200&filter[platform]=IOS").get("data", [])}
-for ident, name in [(app_id, "Somewho")]:
+for ident, name in [(app_id, os.environ.get("APP_NAME") or "Somewho")]:
     if ident in existing:
         print("ok     identifiant déjà là :", ident)
         continue

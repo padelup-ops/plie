@@ -7,6 +7,15 @@ on:
       - "somewho/tools/setup.py"
       - ".github/workflows/somewho-setup.yml"
   workflow_dispatch:
+    inputs:
+      suffix:
+        description: "Fin de l'identifiant de lot (somewho = l'app d'origine)"
+        required: false
+        default: "somewho"
+      name:
+        description: "Nom de l'identifiant dans le compte développeur"
+        required: false
+        default: "Somewho"
 jobs:
   setup:
     runs-on: ubuntu-latest
@@ -17,6 +26,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      APP_SUFFIX: ${{ inputs.suffix || 'somewho' }}
+      APP_NAME: ${{ inputs.name || 'Somewho' }}
     steps:
       - uses: actions/checkout@v5
       - run: |
