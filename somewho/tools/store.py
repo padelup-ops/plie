@@ -114,7 +114,9 @@ print("MODE", "release" if RELEASE else "withdraw" if WITHDRAW else "submit" if 
 if SUBMIT and not BUILD:
     print("ÉCHEC   le mode submit demande le numéro du build à envoyer (BUILD)")
     sys.exit(1)
-apps = call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}").get("data", [])
+# Le filtre d'Apple rend aussi les fiches dont l'identifiant commence pareil (com.padelup.somewhoapp pour
+# com.padelup.somewho) : seule la fiche qui porte exactement cet identifiant est la bonne.
+apps = [a for a in call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}&limit=200").get("data", []) if a["attributes"].get("bundleId") == BUNDLE]
 if not apps:
     print("ÉCHEC   fiche introuvable pour", BUNDLE)
     sys.exit(1)
