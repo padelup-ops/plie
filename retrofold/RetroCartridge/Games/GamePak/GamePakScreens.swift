@@ -5,6 +5,8 @@
 // used while a game controller is connected.
 
 import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
 
 /// Over the console's screen: touches go to the DS touch screen.
 struct GamePakTouchLayer: View {
@@ -113,6 +115,12 @@ private struct GamePakLibraryGrid: View {
     let game: GamePakGame
     @Environment(AppState.self) private var appState
     @State private var deleting: RomEntry?
+    /// The game whose cover is being chosen, from Photos or from Files.
+    @State private var coverFromPhotos: RomEntry?
+    @State private var coverFromFiles: RomEntry?
+    @State private var photo: PhotosPickerItem?
+    /// Bumped when a cover changes, so the tiles redraw.
+    @State private var coverVersion = 0
 
     private var accent: Color { Color(hex: game.gameType.cartridgeColorHex) }
 
@@ -159,6 +167,36 @@ private struct GamePakLibraryGrid: View {
             }
         } message: {
             Text("Its saves and save slots go too.")
+        }
+        .photosPicker(
+            isPresented: Binding(get: { coverFromPhotos != nil }, set: { if !$0 { coverFromPhotos = nil } }),
+            selection: $photo, matching: .images
+        )
+        .onChange(of: photo) { _, item in
+            guard let item, let entry = coverFromPhotos else { return }
+            photo = nil
+            coverFromPhotos = nil
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                setCover(data, for: entry)
+            }
+        }
+        .fileImporter(
+            isPresented: Binding(get: { coverFromFiles != nil }, set: { if !$0 { coverFromFiles = nil } }),
+            allowedContentTypes: [.image]
+        ) { result in
+            guard let entry = coverFromFiles, case .success(let url) = result else { return }
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            setCover(try? Data(contentsOf: url), for: entry)
+        }
+    }
+
+    private func setCover(_ data: Data?, for entry: RomEntry) {
+        if GamePakCovers.set(data, for: entry) {
+            coverVersion += 1
+        } else {
+            game.notice = String(localized: "THIS IMAGE CAN'T BE USED AS A COVER")
         }
     }
 
@@ -227,26 +265,41 @@ private struct GamePakLibraryGrid: View {
             game.play(entry)
         } label: {
             cover(badge: entry.system.badge, title: entry.title, color: Self.color(entry.system),
-                  note: entry.lastPlayed.map { $0.formatted(.relative(presentation: .named)).uppercased() })
+                  note: entry.lastPlayed.map { $0.formatted(.relative(presentation: .named)).uppercased() },
+                  art: GamePakCovers.image(for: entry, version: coverVersion))
         }
         .buttonStyle(.plain)
         .contextMenu {
             Button("Play", systemImage: "play.fill") { game.play(entry) }
+            Menu {
+                Button("From Photos", systemImage: "photo.on.rectangle") { coverFromPhotos = entry }
+                Button("From Files", systemImage: "folder") { coverFromFiles = entry }
+                if GamePakCovers.image(for: entry, version: coverVersion) != nil {
+                    Button("Remove Cover", systemImage: "xmark.square", role: .destructive) {
+                        GamePakCovers.set(nil, for: entry)
+                        coverVersion += 1
+                    }
+                }
+            } label: {
+                Label("Change Cover", systemImage: "photo")
+            }
             Button("Delete", systemImage: "trash", role: .destructive) { deleting = entry }
         }
         .accessibilityLabel("\(entry.title), \(entry.system.badge)")
     }
 
-    /// A tile: the console's colour, its name big, the game's title under it.
-    private func cover(badge: String, title: String, color: Color, note: String?) -> some View {
+    /// A tile: the console's colour, its name big, the game's title under it; or the player's own cover art.
+    private func cover(badge: String, title: String, color: Color, note: String?, art: UIImage? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Spacer(minLength: 0)
-            Text(badge)
-                .font(.pixel(30, bold: true))
-                .foregroundStyle(.white.opacity(0.9))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            Spacer(minLength: 0)
+            if art == nil {
+                Text(badge)
+                    .font(.pixel(30, bold: true))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                Spacer(minLength: 0)
+            }
             Text(title.uppercased())
                 .font(.pixel(12, bold: true))
                 .foregroundStyle(.white)
@@ -262,10 +315,24 @@ private struct GamePakLibraryGrid: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .aspectRatio(0.8, contentMode: .fit)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
+        .background {
+            if let art {
+                ZStack(alignment: .bottom) {
+                    Color.black
+                    Image(uiImage: art)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                        .clipped()
+                    // Keeps the title readable over any picture.
+                    LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            } else {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+        }
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
@@ -286,5 +353,55 @@ private struct GamePakLibraryGrid: View {
         case .ns: return Color(hex: "#D8343F")
         case .n3ds: return Color(hex: "#A83236")
         }
+    }
+}
+
+/// The players' own cover art for their games: a picture per game, scaled down, kept next to the library.
+@MainActor
+enum GamePakCovers {
+    private static var cache: [String: UIImage] = [:]
+    private static var missing: Set<String> = []
+
+    static func url(_ e: RomEntry) -> URL {
+        RomLibrary.folder.appendingPathComponent("covers/" + e.id + ".jpg")
+    }
+
+    /// The game's cover, or nil; `version` only makes SwiftUI read it again after a change.
+    static func image(for e: RomEntry, version: Int = 0) -> UIImage? {
+        if let img = cache[e.id] { return img }
+        if missing.contains(e.id) { return nil }
+        guard let img = UIImage(contentsOfFile: url(e).path) else {
+            missing.insert(e.id)
+            return nil
+        }
+        cache[e.id] = img
+        return img
+    }
+
+    /// Saves a new cover from the picture's data (nil removes it). False when the data isn't a picture.
+    @discardableResult
+    static func set(_ data: Data?, for e: RomEntry) -> Bool {
+        let file = url(e)
+        cache[e.id] = nil
+        missing.remove(e.id)
+        guard let data else {
+            try? FileManager.default.removeItem(at: file)
+            return true
+        }
+        guard let picture = UIImage(data: data) else { return false }
+        // At most 600 points on the long side: sharp on a tile, small on disk.
+        let scale = min(1, 600 / max(picture.size.width, picture.size.height, 1))
+        let size = CGSize(width: max(1, (picture.size.width * scale).rounded()),
+                          height: max(1, (picture.size.height * scale).rounded()))
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            picture.draw(in: CGRect(origin: .zero, size: size))
+        }
+        guard let jpeg = small.jpegData(compressionQuality: 0.85) else { return false }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        do { try jpeg.write(to: file, options: .atomic) } catch { return false }
+        cache[e.id] = small
+        return true
     }
 }

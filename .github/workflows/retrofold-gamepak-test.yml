@@ -252,6 +252,12 @@ jobs:
           BID=com.padelup.retrofold
           python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q cryptography
           "$RUNNER_TEMP/venv/bin/python" retrofold/tools/switch_addon_testfiles.py "$RUNNER_TEMP/sw" | tee -a out/journal.txt
+          # Une fausse jaquette (dégradé à bandes, 400x560) pour l'essai « changer la jaquette ».
+          python3 -c 'import zlib,struct,sys
+          w,h=400,560
+          raw=b"".join(b"\0"+b"".join(bytes(((x*255)//w,(y*255)//h,200 if (x//40+y//40)%2 else 90)) for x in range(w)) for y in range(h))
+          ch=lambda t,d: struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+          open(sys.argv[1],"wb").write(b"\x89PNG\r\n\x1a\n"+ch(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+ch(b"IDAT",zlib.compress(raw))+ch(b"IEND",b""))' "$RUNNER_TEMP/sw/cover.png"
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
           rm -rf "$DATA/Documents/sw" && cp -R "$RUNNER_TEMP/sw" "$DATA/Documents/sw"
@@ -262,7 +268,7 @@ jobs:
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES -gamepakROM "$DATA/Documents/sw/prod.keys" > /dev/null 2>&1
           sleep 6
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES -gamepakROM "$DATA/Documents/sw/nsp" -switchSaveImport "$DATA/Documents/sw/save" > /dev/null 2>&1
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES -gamepakROM "$DATA/Documents/sw/nsp" -switchSaveImport "$DATA/Documents/sw/save" -gamepakCover "$DATA/Documents/sw/cover.png" > /dev/null 2>&1
           sleep 30
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/switchpak-maj-dlc.png > /dev/null 2>&1
           echo "===== switch mise à jour et DLC" | tee -a out/journal.txt

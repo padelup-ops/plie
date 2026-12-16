@@ -416,6 +416,21 @@ enum ShotMode {
                         GamePakLog.write("delete: games left \(RomLibrary.entries().count), notice \(pak.notice ?? "none")")
                     }
                 }
+                // « -gamepakCover image » : au bout de 5 s, l'image devient la jaquette du premier jeu de la liste.
+                if let picture = UserDefaults.standard.string(forKey: "gamepakCover") {
+                    nonisolated(unsafe) let app = appState
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                        MainActor.assumeIsolated {
+                            guard let entry = RomLibrary.entries().first else {
+                                GamePakLog.write("cover: no game")
+                                return
+                            }
+                            let ok = GamePakCovers.set(try? Data(contentsOf: URL(fileURLWithPath: picture)), for: entry)
+                            (app.activeGame as? GamePakGame)?.notice = ok ? "COVER SET" : "COVER FAILED"
+                            GamePakLog.write("cover: \(entry.title) -> \(ok), file \(FileManager.default.fileExists(atPath: GamePakCovers.url(entry).path))")
+                        }
+                    }
+                }
                 // « -switchSaveImport dossier » : au bout de 6 s, la sauvegarde du dossier remplace celle de « Test Game ».
                 if let saves = UserDefaults.standard.string(forKey: "switchSaveImport") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
