@@ -75,6 +75,38 @@ test('a token Apple no longer knows is reported as gone', async () => {
   apns.server.close();
 });
 
+test('a token of the app under its other bundle id is sent with that one, which is remembered', async () => {
+  const apns = await fakeApns(() => ({ status: 200 }));
+  // Apple refuses a token with the bundle id of another app.
+  const refusing = await fakeApns(() => ({ status: 200 }));
+  refusing.server.removeAllListeners('stream');
+  refusing.server.on('stream', (stream, headers) => {
+    stream.resume();
+    stream.on('end', () => {
+      refusing.requests.push({ headers });
+      const wrong = headers['apns-topic'] !== 'app.old';
+      stream.respond({ ':status': wrong ? 400 : 200, 'content-type': 'application/json' });
+      stream.end(wrong ? JSON.stringify({ reason: 'DeviceTokenNotForTopic' }) : '');
+    });
+  });
+  const config = { key: pem, keyId: 'K', teamId: 'T', topics: ['app.new', 'app.old'] };
+  const direct = createPusher({ ...config, host: apns.origin }, quiet);
+  const fresh = { value: 'ab'.repeat(32) };
+  assert.equal((await direct.send(fresh, { aps: {} })).ok, true);
+  assert.deepEqual([apns.requests.length, apns.requests[0].headers['apns-topic'], fresh.topic], [1, 'app.new', 'app.new']);
+
+  const pusher = createPusher({ ...config, host: refusing.origin }, quiet);
+  const token = { value: 'cd'.repeat(32) };
+  const result = await pusher.send(token, { aps: {} });
+  assert.deepEqual([result.ok, result.gone, token.topic], [true, undefined, 'app.old']);
+  assert.deepEqual(refusing.requests.map((r) => r.headers['apns-topic']), ['app.new', 'app.old']);
+  await pusher.send(token, { aps: {} });
+  assert.equal(refusing.requests.length, 3, 'the bundle id that worked is tried first the next time');
+
+  for (const x of [direct, pusher]) x.close();
+  for (const x of [apns, refusing]) x.server.close();
+});
+
 test('without a key nothing is sent', async () => {
   const pusher = createPusher({ key: '', keyId: '', teamId: '', topic: 'x' }, quiet);
   assert.equal(pusher.enabled, false);

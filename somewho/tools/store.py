@@ -246,6 +246,8 @@ if info:
     ilocs = {l["attributes"]["locale"]: l for l in call("GET", f"/v1/appInfos/{info_id}/appInfoLocalizations?limit=50").get("data", [])}
     for locale, text in listing["locales"].items():
         wanted = {k: text.get(k) for k in ("name", "subtitle", "privacyPolicyUrl")}
+        # Deux fiches ne peuvent pas porter le même nom : celle-ci a le sien (listing.json, "names").
+        wanted["name"] = listing.get("names", {}).get(BUNDLE) or wanted["name"]
         if locale in ilocs:
             fill("appInfoLocalizations", ilocs[locale]["id"], ilocs[locale]["attributes"], wanted, f"nom et sous-titre {locale}")
         else:

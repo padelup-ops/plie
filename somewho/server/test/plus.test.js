@@ -128,6 +128,11 @@ test('only a purchase signed by Apple for this app, still running, gives the opt
   forged[1] = b64({ bundleId: BUNDLE, productId: MONTHLY, environment: 'Production', expiresDate: now + 99 * HOUR });
   assert.equal(plus.grant('d1', forged.join('.')), 0, 'payload changed after signing');
   assert.equal(plus.grant('d1', 'not a purchase'), 0);
+  // The app lives under two App Store records: a purchase from either counts, each with its own products.
+  const both = createPlus({ bundleIds: ['com.padelup.somewhoapp', BUNDLE], subscriptions: ['com.padelup.somewhoapp.plus.monthly', MONTHLY], passes: {}, roots: [apple.fingerprint], maxDevices: 2 });
+  assert.equal(both.grant('d1', purchase({ bundleId: 'com.padelup.somewhoapp', productId: 'com.padelup.somewhoapp.plus.monthly', expiresDate: now + HOUR })), now + HOUR);
+  assert.equal(both.grant('d1', purchase({ expiresDate: now + HOUR })), now + HOUR);
+  assert.equal(both.grant('d1', purchase({ bundleId: 'com.other.app', expiresDate: now + HOUR })), 0, 'another app');
   assert.equal(plus.grant('d1', undefined), 0);
 
   // A pass lasts 24 hours from the purchase.

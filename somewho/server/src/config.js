@@ -58,9 +58,16 @@ export const config = {
    * the subscriptions and of the passes with how long each pass lasts, and what the options give.
    */
   plus: {
-    bundleId: process.env.PLUS_BUNDLE_ID || 'com.padelup.somewho',
-    subscriptions: (process.env.PLUS_SUBSCRIPTIONS || 'com.padelup.somewho.plus.monthly').split(',').filter(Boolean),
-    passes: { [process.env.PLUS_PASS || 'com.padelup.somewho.plus.pass24']: num('PLUS_PASS_HOURS', 24) * 3600_000 },
+    // Two App Store records carry the app (com.padelup.somewhoapp, and com.padelup.somewho before it):
+    // a purchase from either is accepted, each with its own product ids.
+    bundleIds: (process.env.PLUS_BUNDLE_ID || 'com.padelup.somewhoapp,com.padelup.somewho').split(',').filter(Boolean),
+    subscriptions: (process.env.PLUS_SUBSCRIPTIONS || 'com.padelup.somewhoapp.plus.monthly,com.padelup.somewho.plus.monthly').split(',').filter(Boolean),
+    passes: Object.fromEntries(
+      (process.env.PLUS_PASS || 'com.padelup.somewhoapp.plus.pass24,com.padelup.somewho.plus.pass24')
+        .split(',')
+        .filter(Boolean)
+        .map((id) => [id, num('PLUS_PASS_HOURS', 24) * 3600_000]),
+    ),
     /** Fingerprints (SHA-256) of the roots that may sign a purchase: Apple's, unless a test says otherwise. */
     roots: (process.env.PLUS_ROOTS || '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179').toLowerCase().split(',').filter(Boolean),
     /** Devices that may use the same purchase (the iPhone and iPad of one person). */
@@ -70,12 +77,15 @@ export const config = {
     /** How long after a one-to-one chat the two people can still ask to find each other again. */
     againMs: num('PLUS_AGAIN_MINUTES', 30) * 60_000,
   },
-  /** Apple push notifications: the .p8 key contents, its key id, the developer team id and the app's bundle id. */
+  /**
+   * Apple push notifications: the .p8 key contents, its key id, the developer team id and the bundle ids
+   * of the app (APNS_TOPIC, separated by commas: the first is tried first, see push.js).
+   */
   apns: {
     key: process.env.APNS_KEY || '',
     keyId: process.env.APNS_KEY_ID || '',
     teamId: process.env.APNS_TEAM_ID || '',
-    topic: process.env.APNS_TOPIC || 'com.padelup.somewho',
+    topics: [...new Set([...(process.env.APNS_TOPIC || '').split(','), 'com.padelup.somewhoapp', 'com.padelup.somewho'].filter(Boolean))],
     host: process.env.APNS_HOST || '',
     logFile: process.env.PUSH_LOG || '',
   },

@@ -6,8 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * kept so they can be shown to the server at each connection. The server is the one that checks
  * them; here they are only read to know until when the options should be on.
  */
-export const MONTHLY = 'com.padelup.somewho.plus.monthly';
-export const PASS = 'com.padelup.somewho.plus.pass24';
+export const MONTHLY = 'com.padelup.somewhoapp.plus.monthly';
+export const PASS = 'com.padelup.somewhoapp.plus.pass24';
 /** How long a pass lasts; the server uses the same figure. */
 const PASS_MS = 24 * 3600_000;
 const KEY = 'somewho.plus.proofs';

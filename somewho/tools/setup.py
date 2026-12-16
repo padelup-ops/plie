@@ -31,7 +31,7 @@ def call(method, path, body=None):
 
 
 base = os.environ["BUNDLE_ID"].rsplit(".", 1)[0]
-suffix = os.environ.get("APP_SUFFIX") or "somewho"
+suffix = os.environ.get("APP_SUFFIX") or "somewhoapp"
 if not suffix.replace("-", "").isalnum():
     sys.exit("ÉCHEC  suffixe d'identifiant invalide")
 app_id = base + "." + suffix

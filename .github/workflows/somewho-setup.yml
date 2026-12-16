@@ -9,13 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       suffix:
-        description: "Fin de l'identifiant de lot (somewho = l'app d'origine)"
+        description: "Fin de l'identifiant de lot (somewhoapp = l'app ; somewho = la première fiche)"
         required: false
-        default: "somewho"
+        default: "somewhoapp"
       name:
         description: "Nom de l'identifiant dans le compte développeur"
         required: false
-        default: "Somewho"
+        default: "Somewho App"
 jobs:
   setup:
     runs-on: ubuntu-latest
@@ -26,8 +26,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
-      APP_SUFFIX: ${{ inputs.suffix || 'somewho' }}
-      APP_NAME: ${{ inputs.name || 'Somewho' }}
+      APP_SUFFIX: ${{ inputs.suffix || 'somewhoapp' }}
+      APP_NAME: ${{ inputs.name || 'Somewho App' }}
     steps:
       - uses: actions/checkout@v5
       - run: |

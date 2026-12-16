@@ -123,7 +123,7 @@ L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par 
 | `LETTER_REPORT_BAN_THRESHOLD`, `LETTER_REPORT_WINDOW_DAYS`, `LETTER_BAN_DAYS` | Suspension de l'écriture de lettres après des signalements | `3`, `30`, `30` |
 | `APNS_KEY` | Contenu de la clé de notifications Apple (fichier `.p8`, les retours à la ligne peuvent être écrits `\n`) | — (notifications coupées) |
 | `APNS_KEY_ID`, `APNS_TEAM_ID` | Identifiant de cette clé et identifiant de l'équipe Apple | — |
-| `APNS_TOPIC` | Identifiant de l'app | `com.padelup.somewho` |
+| `APNS_TOPIC` | Identifiants de l'app, séparés par des virgules (essayés dans l'ordre) | `com.padelup.somewhoapp,com.padelup.somewho` |
 | `AWAY_MINUTES`, `RECONNECT_SECONDS` | Durée pendant laquelle une place est gardée (app en arrière-plan, coupure réseau) | `10`, `45` |
 | `PROPOSAL_SECONDS`, `PROPOSAL_AWAY_SECONDS` | Temps laissé pour répondre à une proposition (app ouverte, app en arrière-plan) | `30`, `90` |
 | `PASS_MINUTES` | Durée pendant laquelle deux personnes ne sont plus proposées l'une à l'autre après un « Passer » | `30` |
@@ -133,7 +133,7 @@ La clé `.p8` se crée sur le compte développeur Apple (Certificates, Identifie
 ## Publier
 
 - **Nom de l'app** : `app/app.json` (`name`) et `app/src/brand.ts`.
-- **Identifiant** : `com.padelup.somewho` dans `app/app.json`.
+- **Identifiant** : sur iPhone `com.padelup.somewhoapp` (fiche « Somewho App ») dans `app/app.json` ; sur Android `com.padelup.somewho`. Une première fiche App Store porte `com.padelup.somewho` : le serveur accepte les achats et les notifications des deux, et `tools/store.py` vise l'une ou l'autre (variable `BUNDLE`).
 - **TestFlight** : le workflow `.github/workflows/somewho-testflight.yml` compile l'app sur un Mac de GitHub. Sur `main`, il la signe et l'envoie sur TestFlight dès que la fiche `com.padelup.somewho` existe sur App Store Connect ; sur une branche `claude/**`, il vérifie seulement qu'elle compile.
 - **App Store** : `store/README.md` et le workflow `.github/workflows/somewho-store.yml`, qui remplit le brouillon de la fiche sans jamais l'envoyer à Apple.
 - **Web** : `EXPO_PUBLIC_SERVER_URL=https://… npm run build:web`, puis publier `app/dist/`.
