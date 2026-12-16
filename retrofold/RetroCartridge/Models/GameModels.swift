@@ -338,7 +338,16 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
 
     /// The order on the shelf and in the cover carousel: the Game Pak and the Switch Pak (the player's own
     /// games) first, so nobody has to scroll to the end to find them. `allCases` keeps its order (music, saved data).
-    static var shelf: [GameType] { [.gamePak, .switchPak, .threeDSPak] + allCases.filter { !$0.playsOwnGames } }
+    static var shelf: [GameType] {
+        [.gamePak, .switchPak, .threeDSPak] + (hidesBuiltIn ? [] : builtIn)
+    }
+
+    /// The games that come with RetroFold (not the Paks for the player's own).
+    static var builtIn: [GameType] { allCases.filter { !$0.playsOwnGames } }
+
+    /// The player chose to see only their own games on the shelf.
+    static let hidesBuiltInKey = "shelf.hideBuiltIn"
+    static var hidesBuiltIn: Bool { UserDefaults.standard.bool(forKey: hidesBuiltInKey) }
 
     /// The cartridges that play the player's own games (no score, no music of their own).
     var playsOwnGames: Bool { self == .gamePak || self == .switchPak || self == .threeDSPak }

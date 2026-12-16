@@ -145,7 +145,7 @@ struct GamePakDSScreen: View {
                 rightButtons(unit: unit).frame(width: unit * 4.4)
             }
             .padding(.horizontal, unit * 0.6)
-            .opacity(0.6)
+            .opacity(Double(GamePakSettings.padOpacity) / 100)
         }
     }
 

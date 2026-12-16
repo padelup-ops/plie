@@ -199,6 +199,75 @@ enum RomLibrary {
         }
     }
 
+    // MARK: - RetroFold in the Files app
+
+    private static var documents: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+    /// Games (and .sav saves) the player drops here in the Files app join the library when RetroFold opens.
+    static var dropFolder: URL { documents.appendingPathComponent("Add Games", isDirectory: true) }
+    /// A copy of each game's save, kept up to date, for the player's own backups.
+    static var savesFolder: URL { documents.appendingPathComponent("Saves", isDirectory: true) }
+
+    /// Imports what's waiting in the Add Games folder, then removes what was taken in. Nil when it's empty.
+    static func importDropFolder() -> Outcome? {
+        let fm = FileManager.default
+        for dir in [dropFolder, savesFolder] where !fm.fileExists(atPath: dir.path) {
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        let items = ((try? fm.contentsOfDirectory(at: dropFolder, includingPropertiesForKeys: [.contentModificationDateKey],
+                                                  options: [.skipsHiddenFiles])) ?? [])
+            // Not a file still being copied in.
+            .filter { (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+                .map { Date().timeIntervalSince($0) > 3 } ?? true }
+        guard !items.isEmpty else { return nil }
+        var out = Outcome()
+        var saves = 0
+        for url in items.filter({ ["sav", "srm"].contains($0.pathExtension.lowercased()) }) {
+            if restoreSave(url) { saves += 1; try? fm.removeItem(at: url) }
+        }
+        for url in items where !["sav", "srm"].contains(url.pathExtension.lowercased()) {
+            let before = (out.added.count, out.notes.count)
+            out = merge(out, importAll([url]))
+            if (out.added.count, out.notes.count) != before { try? fm.removeItem(at: url) }
+        }
+        if saves > 0 { out.notes.append(String(localized: "\(saves) SAVES ADDED FROM FILES")) }
+        guard !out.added.isEmpty || !out.notes.isEmpty else { return nil }
+        return out
+    }
+
+    private static func merge(_ a: Outcome, _ b: Outcome) -> Outcome {
+        var o = a
+        o.added += b.added
+        o.skipped += b.skipped
+        o.notes += b.notes
+        return o
+    }
+
+    /// A save file named after one of the games (its file name, its title, or the name RetroFold backs it up
+    /// under): it becomes that game's save. The game picks it up the next time it starts.
+    private static func restoreSave(_ url: URL) -> Bool {
+        let name = url.deletingPathExtension().lastPathComponent.lowercased()
+        guard let entry = entries().first(where: {
+            ($0.id as NSString).deletingPathExtension.lowercased() == name
+                || $0.title.lowercased() == name
+                || backupName($0).lowercased() == name
+        }), let data = try? Data(contentsOf: url), !data.isEmpty else { return false }
+        try? FileManager.default.removeItem(at: stateURL(entry))
+        return (try? data.write(to: batteryURL(entry), options: .atomic)) != nil
+    }
+
+    private static func backupName(_ e: RomEntry) -> String {
+        let title = e.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: " ")
+        return "\(title) (\(e.system.badge))"
+    }
+
+    /// Keeps the copy in the Saves folder (seen in the Files app) the same as the game's save.
+    static func backUpSave(_ data: Data, for e: RomEntry) {
+        let url = savesFolder.appendingPathComponent(backupName(e) + ".sav")
+        if (try? Data(contentsOf: url)) == data { return }
+        try? FileManager.default.createDirectory(at: savesFolder, withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+    }
+
     /// Imports everything picked: game files, .zip archives and whole folders (searched inside).
     static func importAll(_ urls: [URL]) -> Outcome {
         var out = Outcome()

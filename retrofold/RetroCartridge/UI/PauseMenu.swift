@@ -37,6 +37,9 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case screens
     case smooth
     case pad
+    case opacity
+    case gameSound
+    case fps
     case buttons
     case cheats
     case importSave
@@ -57,6 +60,9 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .size: return String(localized: "SIZE", comment: "Pause menu row: how large the picture is")
         case .screens: return String(localized: "SCREENS", comment: "Pause menu row: how the DS screens share the display")
         case .pad: return String(localized: "TOUCH PAD", comment: "Pause menu row: on-screen buttons over the game or beside it")
+        case .opacity: return String(localized: "PAD OPACITY", comment: "Pause menu row: how see-through the on-screen buttons are")
+        case .gameSound: return String(localized: "GAME SOUND", comment: "Pause menu row: the game's own sound, on or off")
+        case .fps: return String(localized: "SHOW FPS", comment: "Pause menu row: frames per second on screen")
         case .buttons: return String(localized: "CONTROLLER", comment: "Pause menu row: controller button layout")
         case .cheats: return String(localized: "CHEATS", comment: "Pause menu row")
         case .importSave: return String(localized: "IMPORT SAVE", comment: "Pause menu row: a Switch save from files")

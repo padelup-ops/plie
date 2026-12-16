@@ -71,6 +71,9 @@ final class GamePakGame: PixelGameProtocol {
     private var pendingSelect: Date?
     private var padMenuHeld = Set<PakButton>()
     private var loggedFrame = false
+    /// Frames per second, measured about once a second (the Switch counts its own pictures).
+    private(set) var fps = 0
+    private var fpsMark: (frames: Int, at: Date) = (0, .distantPast)
 
     private let audio = GamePakAudio()
     private var observers: [NSObjectProtocol] = []
@@ -299,8 +302,10 @@ final class GamePakGame: PixelGameProtocol {
         RomLibrary.markPlayed(entry)
         notice = nil
         accumulator = 0
+        fps = 0
+        fpsMark = (0, .distantPast)
         gameState = .playing
-        audio.start(machine: m)
+        if GamePakSettings.gameSound { audio.start(machine: m) }
     }
 
     private func stopMachine() {
@@ -316,7 +321,10 @@ final class GamePakGame: PixelGameProtocol {
     /// Writes the cartridge's save and a snapshot of the console.
     func persist() {
         guard let machine, let current else { return }
-        if let b = machine.battery() { try? b.write(to: RomLibrary.batteryURL(current), options: .atomic) }
+        if let b = machine.battery() {
+            try? b.write(to: RomLibrary.batteryURL(current), options: .atomic)
+            RomLibrary.backUpSave(b, for: current)
+        }
         if let s = machine.state() { try? s.write(to: RomLibrary.stateURL(current), options: .atomic) }
         lastSave = Date()
     }
@@ -365,6 +373,14 @@ final class GamePakGame: PixelGameProtocol {
         }
         if accumulator > machine.frameTime * Double(cap) { accumulator = 0 }
         if frames > 0 { image = machine.makeImage() }
+        let produced = machine.engineFrames ?? frameCount
+        let now = Date()
+        if now.timeIntervalSince(fpsMark.at) >= 1 {
+            if fpsMark.at != .distantPast {
+                fps = Int((Double(produced - fpsMark.frames) / now.timeIntervalSince(fpsMark.at)).rounded())
+            }
+            fpsMark = (produced, now)
+        }
         if !loggedFrame, frameCount > 180 {
             loggedFrame = true
             GamePakLog.write("after 3 s: picture \(image?.width ?? 0)x\(image?.height ?? 0)")
@@ -397,7 +413,8 @@ final class GamePakGame: PixelGameProtocol {
         rows += [.scale, .size]
         if isDS { rows.append(.screens) }
         rows.append(.smooth)
-        if usesFullPad || isDS { rows.append(.pad) }
+        if usesFullPad || isDS { rows += [.pad, .opacity] }
+        rows += [.gameSound, .fps]
         rows.append(.buttons)
         if cheatsSupported { rows.append(.cheats) }
         if current?.system == .ns { rows.append(.importSave) }
@@ -419,6 +436,9 @@ final class GamePakGame: PixelGameProtocol {
             .screens: "< \(GamePakSettings.screens.title) >",
             .smooth: "< \(GamePakSettings.smooth ? String(localized: "SMOOTH") : String(localized: "SHARP")) >",
             .pad: "< \(GamePakSettings.padBeside ? String(localized: "BESIDE") : String(localized: "OVER GAME")) >",
+            .opacity: "< \(GamePakSettings.padOpacity)% >",
+            .gameSound: "< \(GamePakSettings.gameSound ? on : off) >",
+            .fps: "< \(GamePakSettings.showFPS ? on : off) >",
             .buttons: "< \(GamePakSettings.buttonLayout.title) >",
             .importSave: String(localized: "FILES"),
             .cheats: cheats.isEmpty ? String(localized: "ADD")
@@ -461,6 +481,21 @@ final class GamePakGame: PixelGameProtocol {
             GamePakSettings.smooth.toggle()
         case .pad:
             GamePakSettings.padBeside.toggle()
+        case .opacity:
+            let all = [30, 45, 60, 80, 100]
+            let i = all.firstIndex(of: GamePakSettings.padOpacity) ?? 2
+            GamePakSettings.padOpacity = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+        case .gameSound:
+            GamePakSettings.gameSound.toggle()
+            machine?.setGameSound(GamePakSettings.gameSound)
+            if !GamePakSettings.gameSound {
+                audio.stop()
+            } else if let machine {
+                audio.start(machine: machine)
+                if gameState == .paused { audio.pause() }
+            }
+        case .fps:
+            GamePakSettings.showFPS.toggle()
         case .buttons:
             GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
         default:
@@ -563,6 +598,10 @@ final class GamePakGame: PixelGameProtocol {
             drawOverlay(context: &context, size: size)
             return
         }
+        if gameState != .menu, let current {
+            drawLoading(current, context: &context, size: size)
+            return
+        }
         if isSwitchPak, let guidePage {
             SwitchPakGuide.draw(page: guidePage, context: &context, size: size)
             return
@@ -570,10 +609,26 @@ final class GamePakGame: PixelGameProtocol {
         drawLibrary(context: &context, size: size)
     }
 
-    /// Over the picture while playing: fast-forward / rewind marks and the last save message.
+    /// While a game starts (a Switch or 3DS game takes a few seconds before its first picture).
+    private func drawLoading(_ entry: RomEntry, context: inout GraphicsContext, size: CGSize) {
+        let u = min(size.width, size.height) / 20
+        let dots = String(repeating: ".", count: Int(Date().timeIntervalSinceReferenceDate * 2) % 4)
+        context.draw(Text(entry.title.uppercased()).font(.pixel(u * 0.9, bold: true)).foregroundColor(.white),
+                     at: CGPoint(x: size.width / 2, y: size.height / 2 - u * 0.8))
+        context.draw(Text(String(localized: "LOADING") + dots).font(.pixel(u * 0.7)).foregroundColor(.white.opacity(0.6)),
+                     at: CGPoint(x: size.width / 2, y: size.height / 2 + u * 0.6))
+    }
+
+    /// Over the picture while playing: fast-forward / rewind marks, frames per second and the last save message.
     private func drawOverlay(context: inout GraphicsContext, size: CGSize) {
         guard gameState == .playing else { return }
         let u = min(size.width, size.height) / 20
+        if GamePakSettings.showFPS {
+            let text = Text("\(fps) FPS").font(.pixel(u * 0.6, bold: true)).foregroundColor(.white)
+            let box = CGRect(x: u * 0.3, y: u * 0.3, width: u * 3.6, height: u * 1.1)
+            context.fill(Path(roundedRect: box, cornerRadius: u * 0.2), with: .color(.black.opacity(0.55)))
+            context.draw(text, at: CGPoint(x: box.midX, y: box.midY))
+        }
         var mark: String?
         if holdRewind { mark = "◀◀" } else if speed > 1 { mark = "▶▶ \(speed)X" }
         if let mark {
@@ -937,7 +992,7 @@ final class GamePakAudio {
     func start(machine: GamePakMachine) {
         stop()
         lock.lock(); source = machine; lock.unlock()
-        guard UserDefaults.standard.object(forKey: "soundOn") == nil || UserDefaults.standard.bool(forKey: "soundOn") else { return }
+        guard GamePakSettings.gameSound else { return }
         guard let format = AVAudioFormat(standardFormatWithSampleRate: machine.sampleRate, channels: 2) else { return }
         let buf = scratch
         let n = AVAudioSourceNode(format: format) { [weak self] _, _, frameCount, abl -> OSStatus in

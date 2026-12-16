@@ -56,6 +56,8 @@ protocol GamePakMachine: AnyObject {
 }
 
 extension GamePakMachine {
+    var engineFrames: Int? { nil }
+    func setGameSound(_ on: Bool) {}
     func setPaused(_ paused: Bool) {}
     func setStick(_ x: Double, _ y: Double) {}
     func setSticks(left: CGPoint, right: CGPoint) {}

@@ -25,6 +25,8 @@ public struct FullScreenLayout: View {
 
     /// Bumped when a cartridge goes in, jolting the console once.
     @State private var consoleThunk = 0
+    /// Only the player's own games on the shelf, without the built-in cartridges.
+    @AppStorage(GameType.hidesBuiltInKey) private var hideBuiltIn = false
 
     public init() {}
 
@@ -150,6 +152,20 @@ public struct FullScreenLayout: View {
             switchGamesButton
             threeDSGamesButton
 
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) { hideBuiltIn.toggle() }
+            } label: {
+                Label(hideBuiltIn ? "SHOW BUILT-IN GAMES (\(GameType.builtIn.count))" : "HIDE BUILT-IN GAMES",
+                      systemImage: hideBuiltIn ? "eye.fill" : "eye.slash.fill")
+                    .retroFont(12, weight: .semibold)
+                    .tracking(2)
+                    .foregroundStyle(consoleTheme.textColor.opacity(0.85))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Capsule().stroke(consoleTheme.textColor.opacity(0.35), lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
+
             LazyVGrid(
                 columns: Array(
                     repeating: GridItem(.fixed(metrics.itemWidth), spacing: LibraryGridMetrics.spacing, alignment: .top),
@@ -157,7 +173,7 @@ public struct FullScreenLayout: View {
                 ),
                 spacing: LibraryGridMetrics.spacing
             ) {
-                ForEach(GameType.shelf) { game in
+                ForEach(hideBuiltIn ? GameType.shelf.filter(\.playsOwnGames) : GameType.shelf) { game in
                     cartridgeSlot(game, width: metrics.itemWidth)
                 }
             }

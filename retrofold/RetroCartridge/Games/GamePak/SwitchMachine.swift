@@ -222,6 +222,10 @@ private final class SwitchFrames: @unchecked Sendable {
     private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
     private var latest: CGImage?
     private var flip = (x: false, y: false)
+    private var received = 0
+
+    /// How many pictures the game has drawn so far.
+    var count: Int { lock.withLock { received } }
 
     func receive(_ pixels: UnsafePointer<UInt8>, width: Int32, height: Int32, flags: Int32) {
         guard width > 0, height > 0, width <= 4096, height <= 4096 else { return }
@@ -234,7 +238,7 @@ private final class SwitchFrames: @unchecked Sendable {
               let image = CGImage(width: Int(width), height: Int(height), bitsPerComponent: 8, bitsPerPixel: 32,
                                   bytesPerRow: stride, space: colorSpace, bitmapInfo: info, provider: provider,
                                   decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return }
-        lock.withLock { latest = image; flip = (flags & 2 != 0, flags & 4 != 0) }
+        lock.withLock { latest = image; flip = (flags & 2 != 0, flags & 4 != 0); received += 1 }
     }
 
     var image: (CGImage, flipX: Bool, flipY: Bool)? {
@@ -308,7 +312,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         setenv("TEXEL_SWITCH_PLAYER_NAME", "Player", 1)
         unsetenv("TEXEL_SWITCH_LANGUAGE")
         unsetenv("TEXEL_SWITCH_CONTROLLER")
-        engine.volume?(UserDefaults.standard.object(forKey: "soundOn") == nil || UserDefaults.standard.bool(forKey: "soundOn") ? 1 : 0)
+        engine.volume?(GamePakSettings.gameSound ? 1 : 0)
 
         let data = SwitchSystemFiles.dataDirectory
         try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
@@ -372,7 +376,37 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     }
 
     func set(_ button: PakButton, _ down: Bool) {
-        if down { held.insert(button) } else { held.remove(button) }
+        if down {
+            held.insert(button)
+            tapped[button] = (frames.count, Date())
+        } else {
+            held.remove(button)
+        }
+    }
+
+    /// When each button was last pressed, in the game's pictures and in time. Without JIT a game can draw
+    /// as few as 10 pictures a second and only looks at the buttons once per picture: a quick tap on the
+    /// screen would come and go in between, unseen. A pressed button stays down until the game has drawn
+    /// two pictures since (it has read it), at most one second.
+    private var tapped: [PakButton: (frame: Int, at: Date)] = [:]
+
+    var engineFrames: Int? { frames.count }
+
+    func setGameSound(_ on: Bool) { engine.volume?(on ? 1 : 0) }
+
+    /// The buttons down for the game: those held, and those tapped that it hasn't seen yet.
+    private func down() -> Set<PakButton> {
+        guard !tapped.isEmpty else { return held }
+        let drawn = frames.count, now = Date()
+        var result = held
+        for (b, t) in tapped {
+            if drawn - t.frame < 2 && now.timeIntervalSince(t.at) < 1 || now.timeIntervalSince(t.at) < 0.05 {
+                result.insert(b)
+            } else {
+                tapped[b] = nil
+            }
+        }
+        return result
     }
 
     /// The on-screen sticks.
@@ -393,6 +427,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         let pad = GCController.current?.extendedGamepad ?? GCController.controllers().first?.extendedGamepad
         var mask: Int64 = 0
         var axes: [Int32] = [0, 0, 0, 0]
+        let held = down()
         func axis(_ v: Float) -> Int32 { Int32(max(-1, min(1, v)) * 32767) }
         if let pad {
             // A real controller: its sticks are the Switch's sticks, its D-Pad the D-Pad, the triggers ZL and ZR,

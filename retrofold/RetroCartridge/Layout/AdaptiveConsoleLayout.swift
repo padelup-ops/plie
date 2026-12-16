@@ -28,8 +28,10 @@ public struct AdaptiveConsoleLayout: View {
 
     /// The Game Pak asked for a game file.
     @State private var importingROM = false
-    /// A request made on the cover, answered once the Duo is open.
+    /// A request made on the cover, answered once the Duo is open (only if the cartridge has no games yet).
     @State private var importPending = false
+    /// Files was open when the Duo folded: it reopens on unfolding.
+    @State private var importerWasOpen = false
     @State private var lastImporterClose = Date.distantPast
 
     private func requestImport() {
@@ -92,6 +94,11 @@ public struct AdaptiveConsoleLayout: View {
             }
         }
         .task { await runDemoClock() }
+        // Games dropped in RetroFold's "Add Games" folder in the Files app join the library.
+        .task { importFromFilesApp() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            importFromFilesApp()
+        }
         // The library and cover are the equipped skin's case and the overlays
         // take its colors; a locked skin (e.g. after a refund) gives the
         // default, like the console
@@ -116,10 +123,12 @@ public struct AdaptiveConsoleLayout: View {
         }
         .onChange(of: postureManager.isCompactWidth) { wasCompact, isCompact in
             if wasCompact && !isCompact {
-                if importPending {
-                    importPending = false
+                let pakHasGames = !((appState.activeGame as? GamePakGame)?.games.isEmpty ?? true)
+                if importerWasOpen || (importPending && !pakHasGames) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { requestImport() }
                 }
+                importPending = false
+                importerWasOpen = false
                 // Unfolded: insert the cartridge chosen on the cover screen,
                 // swapping out a paused one if the player picked another
                 appState.insertCartridgeOnUnfold(isUnlocked: storeManager.isPlayable(appState.selectedGameType))
@@ -129,9 +138,23 @@ public struct AdaptiveConsoleLayout: View {
                 }
             } else if isCompact {
                 // Folded: Files closes with the cover (it reopens on unfolding)
-                if importingROM { importingROM = false; importPending = true }
+                if importingROM { importingROM = false; importerWasOpen = true }
                 // Folded: keep the session but pause it (app continuity)
                 appState.pauseActiveGame()
+            }
+        }
+    }
+
+    private func importFromFilesApp() {
+        Task { @MainActor in
+            let outcome = await Task.detached(priority: .utility) { RomLibrary.importDropFolder() }.value
+            guard let outcome else { return }
+            let pak = appState.activeGame as? GamePakGame
+            pak?.notice = outcome.message ?? String(localized: "1 GAME ADDED FROM FILES")
+            if let first = outcome.added.first {
+                NotificationCenter.default.post(name: RomLibrary.imported, object: outcome.added.count == 1 ? first.id : nil)
+            } else {
+                pak?.reloadLibrary()
             }
         }
     }

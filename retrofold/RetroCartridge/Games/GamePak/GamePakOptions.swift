@@ -106,6 +106,24 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.padBeside") }
     }
 
+    /// Frames per second in a corner of the picture.
+    static var showFPS: Bool {
+        get { defaults.bool(forKey: "gamePak.fps") }
+        set { defaults.set(newValue, forKey: "gamePak.fps") }
+    }
+
+    /// How solid the on-screen buttons are over the game, in percent (30 to 100).
+    static var padOpacity: Int {
+        get { [30, 45, 60, 80, 100].contains(defaults.integer(forKey: "gamePak.padOpacity")) ? defaults.integer(forKey: "gamePak.padOpacity") : 60 }
+        set { defaults.set(newValue, forKey: "gamePak.padOpacity") }
+    }
+
+    /// The game's own sound (the console's clicks and chimes follow SOUND in the main menu).
+    static var gameSound: Bool {
+        get { defaults.object(forKey: "gamePak.gameSound") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "gamePak.gameSound") }
+    }
+
     /// The games as the console's text list instead of a grid of tiles to touch.
     static var libraryList: Bool {
         get { defaults.bool(forKey: "gamePak.libraryList") }
