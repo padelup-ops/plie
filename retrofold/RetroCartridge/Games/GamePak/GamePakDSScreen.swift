@@ -277,13 +277,18 @@ struct GamePakDSScreen: View {
                 Button {
                     game.pause()
                 } label: {
-                    Image(systemName: "pause.fill")
-                        .font(.system(size: unit * 0.3, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .frame(width: unit * 0.8, height: unit * 0.8)
-                        .background(Circle().fill(Color.white.opacity(0.1)))
+                    HStack(spacing: unit * 0.08) {
+                        Image(systemName: "line.3.horizontal")
+                            .font(.system(size: unit * 0.22, weight: .bold))
+                        Text("MENU")
+                            .font(.pixel(unit * 0.2, bold: true))
+                    }
+                    .foregroundStyle(.white.opacity(0.8))
+                    .padding(.horizontal, unit * 0.2)
+                    .frame(height: unit * 0.7)
+                    .background(Capsule().fill(Color.white.opacity(0.14)))
                 }
-                .accessibilityLabel("Pause")
+                .accessibilityLabel("Menu")
             }
             if game.hasTouchSticks {
                 PakStick(label: "L", unit: unit, onMove: { game.setTouchStick(0, $0) }, onClick: { click(.l3) })

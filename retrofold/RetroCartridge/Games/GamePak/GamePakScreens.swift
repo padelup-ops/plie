@@ -35,7 +35,7 @@ struct GamePakFullScreenHost: View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
             if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing,
                !postureManager.isCompactWidth, !appState.isEjecting {
-                if pak.isDS || pak.usesFullPad {
+                if pak.fillsDisplay {
                     // DS: both screens over the whole open Duo. Super Nintendo, Mega Drive, PlayStation: one screen
                     // with a full pad. On-screen buttons unless a controller is connected.
                     GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController)

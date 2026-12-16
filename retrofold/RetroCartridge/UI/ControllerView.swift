@@ -67,6 +67,32 @@ public struct ControllerView: View {
                     .padding(unit * 0.3)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+
+                // The menu, always in sight while playing (also two quick SELECTs, or START in the built-in games).
+                if appState.activeGame?.gameState == .playing {
+                    Button {
+                        hapticManager.playHaptic(.buttonPress)
+                        audioManager.playCartridgeClick()
+                        appState.pauseMenuPage = .main
+                        appState.pauseMenuSelection = .resume
+                        appState.activeGame?.pause()
+                    } label: {
+                        HStack(spacing: unit * 0.06) {
+                            Image(systemName: "line.3.horizontal")
+                                .font(.system(size: unit * 0.13, weight: .bold))
+                            Text("MENU")
+                                .font(.pixel(unit * 0.12, bold: true))
+                        }
+                        .foregroundStyle(theme.textColor.opacity(0.75))
+                        .padding(.horizontal, unit * 0.14)
+                        .padding(.vertical, unit * 0.08)
+                        .background(Capsule().stroke(theme.textColor.opacity(0.35), lineWidth: 1.5))
+                        .contentShape(Capsule())
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(unit * 0.25)
+                    .accessibilityLabel("Menu")
+                }
             }
         }
         // A game controller drives the pause menu too, while a Game Pak game is paused.

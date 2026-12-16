@@ -2,10 +2,9 @@
 // PauseMenu.swift
 // RetroCartridge
 //
-// The on-screen display shown inside the tube while a game is paused, like
-// a TV's settings menu: resume, screen mode, palette, eject. The controller drives it (D-Pad moves and changes,
-// A selects, B resumes, Start still resumes through the game), so games
-// stay unaware of it. It sits in the CRT, next to the content it affects.
+// The pause menu: continue, save, load, back to the games, settings, eject. Drawn over the whole display
+// to be touched (PauseMenuOverlay); a controller or the console's own buttons drive the same rows (D-Pad
+// moves and changes, A selects, B goes back), so games stay unaware of it.
 //
 
 import SwiftUI
@@ -18,6 +17,12 @@ enum PauseMenuPage: Sendable {
     case game
 }
 
+/// A titled group of rows on the settings page.
+struct PauseMenuSection: Sendable {
+    let title: String
+    let items: [PauseMenuItem]
+}
+
 /// A row of the pause menu.
 enum PauseMenuItem: Int, CaseIterable, Sendable {
     case resume
@@ -26,10 +31,12 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case music
     case sound
     case eject
-    // The Game Pak's GAME OPTIONS page (and the row that opens it).
+    // The Game Pak's rows (SETTINGS opens the second page).
     case gameOptions
     case saveState
     case loadState
+    case games
+    case layout
     case speed
     case rewind
     case scale
@@ -45,34 +52,47 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case importSave
     case back
 
-    /// The main page's rows, without the Game Pak's.
-    static let mainPage: [PauseMenuItem] = [.resume, .screen, .palette, .music, .sound, .eject]
-
     var title: String {
         switch self {
-        case .gameOptions: return String(localized: "GAME OPTIONS", comment: "Pause menu row: the Game Pak's own options")
-        case .saveState: return String(localized: "SAVE STATE", comment: "Pause menu row")
-        case .loadState: return String(localized: "LOAD STATE", comment: "Pause menu row")
-        case .speed: return String(localized: "FAST FORWARD", comment: "Pause menu row")
-        case .rewind: return String(localized: "REWIND", comment: "Pause menu row")
-        case .scale: return String(localized: "PICTURE", comment: "Pause menu row: how the picture is scaled")
-        case .smooth: return String(localized: "PIXELS", comment: "Pause menu row: sharp or smooth pixels")
-        case .size: return String(localized: "SIZE", comment: "Pause menu row: how large the picture is")
-        case .screens: return String(localized: "SCREENS", comment: "Pause menu row: how the DS screens share the display")
-        case .pad: return String(localized: "TOUCH PAD", comment: "Pause menu row: on-screen buttons over the game or beside it")
-        case .opacity: return String(localized: "PAD OPACITY", comment: "Pause menu row: how see-through the on-screen buttons are")
-        case .gameSound: return String(localized: "GAME SOUND", comment: "Pause menu row: the game's own sound, on or off")
-        case .fps: return String(localized: "SHOW FPS", comment: "Pause menu row: frames per second on screen")
-        case .buttons: return String(localized: "CONTROLLER", comment: "Pause menu row: controller button layout")
-        case .cheats: return String(localized: "CHEATS", comment: "Pause menu row")
-        case .importSave: return String(localized: "IMPORT SAVE", comment: "Pause menu row: a Switch save from files")
+        case .resume: return String(localized: "CONTINUE", comment: "Pause menu: back to the game")
+        case .saveState: return String(localized: "SAVE", comment: "Pause menu: save the game now, in the chosen slot")
+        case .loadState: return String(localized: "LOAD", comment: "Pause menu: go back to the save in the chosen slot")
+        case .games: return String(localized: "ALL GAMES", comment: "Pause menu: quit to the list of the player's games")
+        case .gameOptions: return String(localized: "SETTINGS", comment: "Pause menu: opens the settings page")
+        case .eject: return String(localized: "EJECT CARTRIDGE", comment: "Pause menu: back to the shelf of cartridges")
         case .back: return String(localized: "BACK", comment: "Pause menu row")
-        case .resume: return String(localized: "RESUME", comment: "Pause menu row")
-        case .screen: return String(localized: "SCREEN", comment: "Pause menu row")
-        case .palette: return String(localized: "PALETTE", comment: "Pause menu row")
-        case .music: return String(localized: "MUSIC", comment: "Pause menu row")
-        case .sound: return String(localized: "SOUND", comment: "Pause menu row: sound effects")
-        case .eject: return String(localized: "EJECT", comment: "Pause menu row")
+        case .layout: return String(localized: "LAYOUT", comment: "Settings: console look or full screen")
+        case .screen: return String(localized: "SCREEN STYLE", comment: "Settings: CRT, LCD… look of the screen")
+        case .palette: return String(localized: "PALETTE", comment: "Settings row")
+        case .scale: return String(localized: "PICTURE", comment: "Settings: how the picture is scaled")
+        case .size: return String(localized: "SIZE", comment: "Settings: how large the picture is")
+        case .smooth: return String(localized: "PIXELS", comment: "Settings: sharp or smooth pixels")
+        case .screens: return String(localized: "DS SCREENS", comment: "Settings: how the DS screens share the display")
+        case .pad: return String(localized: "BUTTONS", comment: "Settings: on-screen buttons over the game or beside it")
+        case .opacity: return String(localized: "BUTTON OPACITY", comment: "Settings: how see-through the on-screen buttons are")
+        case .buttons: return String(localized: "CONTROLLER", comment: "Settings: game controller button layout")
+        case .cheats: return String(localized: "CHEATS", comment: "Settings row")
+        case .gameSound: return String(localized: "GAME SOUND", comment: "Settings: the game's own sound")
+        case .sound: return String(localized: "SOUND EFFECTS", comment: "Settings: the app's clicks and chimes")
+        case .music: return String(localized: "MUSIC", comment: "Settings row")
+        case .speed: return String(localized: "FAST FORWARD", comment: "Settings row")
+        case .rewind: return String(localized: "REWIND", comment: "Settings row")
+        case .fps: return String(localized: "SHOW FPS", comment: "Settings: frames per second on screen")
+        case .importSave: return String(localized: "IMPORT SAVE", comment: "Settings: a Switch save from Files")
+        }
+    }
+
+    /// The symbol beside the row in the touch menu.
+    var symbol: String {
+        switch self {
+        case .resume: return "play.fill"
+        case .saveState: return "square.and.arrow.down.fill"
+        case .loadState: return "clock.arrow.circlepath"
+        case .games: return "square.grid.2x2.fill"
+        case .gameOptions: return "gearshape.fill"
+        case .eject: return "eject.fill"
+        case .back: return "chevron.left"
+        default: return "circle"
         }
     }
 }
@@ -95,7 +115,28 @@ enum PauseMenu {
         ScreenMode.allCases.filter { store.isUnlocked($0) }
     }
 
-    /// Applies a controller press to the pause menu.
+    /// The Game Pak game being played, if that's what is paused.
+    private static func pakGame(_ appState: AppState) -> GamePakGame? {
+        (appState.activeGame as? GamePakGame).flatMap { $0.current == nil ? nil : $0 }
+    }
+
+    /// The settings page, in sections: what each one is called and its rows.
+    static func sections(_ appState: AppState) -> [PauseMenuSection] {
+        if let pak = pakGame(appState) { return pak.optionSections }
+        return [
+            PauseMenuSection(title: String(localized: "DISPLAY", comment: "Settings section"), items: [.screen, .palette]),
+            PauseMenuSection(title: String(localized: "SOUND", comment: "Settings section"), items: [.music, .sound]),
+        ]
+    }
+
+    /// The rows on screen now, in order: the main page, or the settings page.
+    static func items(_ appState: AppState) -> [PauseMenuItem] {
+        if appState.pauseMenuPage == .game { return sections(appState).flatMap(\.items) + [.back] }
+        guard let pak = pakGame(appState) else { return [.resume, .gameOptions, .eject] }
+        return [.resume] + (pak.canSnapshot ? [.saveState, .loadState] : []) + [.games, .gameOptions, .eject]
+    }
+
+    /// Applies a press to the pause menu: from a controller, the console's buttons or a touch on the menu.
     /// - Parameters:
     ///   - screenModes: The modes the player may switch between.
     ///   - currentScreen: The mode being drawn now.
@@ -108,13 +149,22 @@ enum PauseMenu {
     ) -> Outcome {
         let items = Self.items(appState)
         let selection = items.contains(appState.pauseMenuSelection) ? appState.pauseMenuSelection : items[0]
-        let pak = appState.activeGame as? GamePakGame
+        let pak = pakGame(appState)
 
-        // GAME OPTIONS page: the Game Pak handles its rows; B or BACK return to the main page.
-        if appState.pauseMenuPage == .game, let pak {
+        if case .dpadUpPressed = action {
+            let current = items.firstIndex(of: selection) ?? 0
+            appState.pauseMenuSelection = items[(current - 1 + items.count) % items.count]
+            return .moved
+        }
+        if case .dpadDownPressed = action {
+            let current = items.firstIndex(of: selection) ?? 0
+            appState.pauseMenuSelection = items[(current + 1) % items.count]
+            return .moved
+        }
+
+        // The settings page: B or BACK return to the main page.
+        if appState.pauseMenuPage == .game {
             switch action {
-            case .dpadUpPressed, .dpadDownPressed:
-                break
             case .buttonBPressed:
                 appState.pauseMenuPage = .main
                 appState.pauseMenuSelection = .gameOptions
@@ -124,69 +174,64 @@ enum PauseMenu {
                 appState.pauseMenuSelection = .gameOptions
                 return .confirmed
             case .buttonAPressed where selection == .cheats:
-                appState.cheatsGame = pak.current
+                appState.cheatsGame = pak?.current
                 return .confirmed
             case .buttonAPressed where selection == .importSave:
-                appState.saveImportGame = pak.current
-                return .confirmed
-            case .buttonAPressed where selection == .loadState:
-                guard pak.loadSlot() else { return .ignored }
-                appState.pauseMenuPage = .main
-                resume(appState)
+                appState.saveImportGame = pak?.current
                 return .confirmed
             case .buttonAPressed, .dpadLeftPressed, .dpadRightPressed:
                 let step = action == .dpadLeftPressed ? -1 : 1
-                return pak.changeOption(selection, by: step, confirm: action == .buttonAPressed) ? .changed : .ignored
+                switch selection {
+                case .screen:
+                    return cycleScreen(by: step, appState: appState, modes: screenModes, current: currentScreen)
+                case .palette:
+                    return cyclePalette(by: step, appState: appState)
+                case .music:
+                    appState.isMusicOn.toggle()
+                    return .changed
+                case .sound:
+                    appState.isSoundOn.toggle()
+                    return .changed
+                default:
+                    guard let pak else { return .ignored }
+                    return pak.changeOption(selection, by: step, confirm: action == .buttonAPressed) ? .changed : .ignored
+                }
             default:
                 return .ignored
             }
         }
 
         switch action {
-        case .dpadUpPressed, .dpadDownPressed:
-            let step = action == .dpadUpPressed ? -1 : 1
-            let current = items.firstIndex(of: selection) ?? 0
-            appState.pauseMenuSelection = items[(current + step + items.count) % items.count]
-            return .moved
-
         case .dpadLeftPressed, .dpadRightPressed:
-            let step = action == .dpadLeftPressed ? -1 : 1
-            switch selection {
-            case .screen:
-                return cycleScreen(by: step, appState: appState, modes: screenModes, current: currentScreen)
-            case .palette:
-                return cyclePalette(by: step, appState: appState)
-            case .music:
-                appState.isMusicOn.toggle()
-                return .changed
-            case .sound:
-                appState.isSoundOn.toggle()
-                return .changed
-            default:
-                return .ignored
-            }
+            // The save slot, on SAVE and LOAD.
+            guard let pak, selection == .saveState || selection == .loadState else { return .ignored }
+            return pak.changeOption(selection, by: action == .dpadLeftPressed ? -1 : 1, confirm: false) ? .changed : .ignored
 
         case .buttonAPressed:
             switch selection {
-            case .gameOptions:
-                guard let pak else { return .ignored }
-                appState.pauseMenuPage = .game
-                appState.pauseMenuSelection = pak.optionItems.first ?? .back
-                return .confirmed
             case .resume:
                 resume(appState)
                 return .confirmed
-            case .screen:
-                return cycleScreen(by: 1, appState: appState, modes: screenModes, current: currentScreen)
-            case .palette:
-                return cyclePalette(by: 1, appState: appState)
-            case .music:
-                appState.isMusicOn.toggle()
-                return .changed
-            case .sound:
-                appState.isSoundOn.toggle()
-                return .changed
+            case .saveState:
+                guard let pak, pak.saveSlot() else { return .ignored }
+                resume(appState)
+                return .confirmed
+            case .loadState:
+                guard let pak, pak.loadSlot() else { return .ignored }
+                resume(appState)
+                return .confirmed
+            case .games:
+                guard let pak else { return .ignored }
+                appState.pauseMenuPage = .main
+                appState.pauseMenuSelection = .resume
+                pak.returnToLibrary()
+                return .confirmed
+            case .gameOptions:
+                appState.pauseMenuPage = .game
+                appState.pauseMenuSelection = sections(appState).first?.items.first ?? .back
+                return .confirmed
             case .eject:
+                appState.pauseMenuPage = .main
                 appState.ejectCartridge()
                 return .confirmed
             default:
@@ -202,13 +247,29 @@ enum PauseMenu {
         }
     }
 
-    /// The rows on screen now: the main page (with GAME OPTIONS while a Game Pak game runs), or that page.
-    static func items(_ appState: AppState) -> [PauseMenuItem] {
-        let pak = (appState.activeGame as? GamePakGame).flatMap { $0.current == nil ? nil : $0 }
-        if appState.pauseMenuPage == .game, let pak { return pak.optionItems }
-        var rows = PauseMenuItem.mainPage
-        if pak != nil { rows.insert(.gameOptions, at: 1) }
-        return rows
+    /// What a row shows at its end, and whether left / right change it (nil: a row that does something).
+    @MainActor
+    static func value(of item: PauseMenuItem, appState: AppState, store: StoreManager) -> (text: String, adjustable: Bool)? {
+        let on = String(localized: "ON"), off = String(localized: "OFF")
+        switch item {
+        case .screen:
+            let mode = store.effectiveScreenSettings(appState.screenSettings).mode
+            return (mode.uppercasedTitle, availableScreenModes(store: store).count > 1)
+        case .palette:
+            return (appState.paletteChoice.title.uppercased(), true)
+        case .music:
+            return (appState.isMusicOn ? on : off, true)
+        case .sound:
+            return (appState.isSoundOn ? on : off, true)
+        case .resume, .eject, .games, .gameOptions, .back:
+            return nil
+        default:
+            guard let raw = pakGame(appState)?.optionValues[item] else { return nil }
+            if raw.hasPrefix("< "), raw.hasSuffix(" >") {
+                return (String(raw.dropFirst(2).dropLast(2)), true)
+            }
+            return (raw, false)
+        }
     }
 
     private static func resume(_ appState: AppState) {
@@ -229,6 +290,297 @@ enum PauseMenu {
         let index = modes.firstIndex(of: current) ?? 0
         appState.screenSettings.mode = modes[(index + step + modes.count) % modes.count]
         return .changed
+    }
+}
+
+// MARK: - Touch menu
+
+/// The pause menu, over the whole display: big rows to touch, the same rows a controller moves through
+/// (its selection is outlined). The main page keeps to what players look for (continue, save, load, back to
+/// their games); everything else is on one SETTINGS page, in a few short sections.
+struct PauseMenuOverlay: View {
+    @Environment(AppState.self) private var appState
+    @Environment(StoreManager.self) private var storeManager
+    @Environment(AudioManager.self) private var audioManager
+    @Environment(HapticManager.self) private var hapticManager
+    @State private var tick = 0
+
+    var body: some View {
+        if appState.isPauseMenuActive {
+            TimelineView(.periodic(from: .now, by: 0.3)) { _ in
+                menu
+            }
+            .transition(.opacity)
+        }
+    }
+
+    private var accent: Color {
+        Color(hex: (appState.activeGame?.gameType ?? .gamePak).cartridgeColorHex)
+    }
+
+    private var title: String {
+        if let pak = appState.activeGame as? GamePakGame, let entry = pak.current { return entry.title.uppercased() }
+        return (appState.activeGame?.gameType.rawValue ?? "").uppercased()
+    }
+
+    private var menu: some View {
+        let _ = tick
+        let items = PauseMenu.items(appState)
+        let selected = items.contains(appState.pauseMenuSelection) ? appState.pauseMenuSelection : items.first
+        let settings = appState.pauseMenuPage == .game
+        return ZStack {
+            Color.black.opacity(0.7)
+                .ignoresSafeArea()
+                .onTapGesture { act(appState.pauseMenuSelection, .buttonBPressed) }
+                .accessibilityHidden(true)
+            VStack(spacing: 14) {
+                header(settings: settings)
+                if settings {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 16) {
+                                ForEach(PauseMenu.sections(appState), id: \.title) { section in
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(section.title)
+                                            .font(.pixel(11, bold: true))
+                                            .foregroundStyle(.white.opacity(0.45))
+                                            .padding(.leading, 4)
+                                        VStack(spacing: 0) {
+                                            ForEach(section.items, id: \.self) { item in
+                                                settingRow(item, selected: item == selected)
+                                                    .id(item)
+                                                if item != section.items.last {
+                                                    Divider().overlay(Color.white.opacity(0.06))
+                                                }
+                                            }
+                                        }
+                                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
+                                    }
+                                }
+                            }
+                            .padding(.bottom, 4)
+                        }
+                        .onChange(of: appState.pauseMenuSelection) { _, item in
+                            withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(item, anchor: .center) }
+                        }
+                    }
+                } else {
+                    mainPage(items: items, selected: selected)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: 440)
+            .background(
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(Color(hex: "#15181C"))
+                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
+            )
+            .padding(.horizontal, 16)
+            .padding(.vertical, 24)
+        }
+    }
+
+    private func header(settings: Bool) -> some View {
+        HStack(spacing: 10) {
+            if settings {
+                Button {
+                    act(.back, .buttonAPressed)
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(Color.white.opacity(0.1)))
+                }
+                .accessibilityLabel("Back")
+            }
+            VStack(alignment: settings ? .leading : .center, spacing: 4) {
+                Text(settings ? String(localized: "SETTINGS") : String(localized: "PAUSED"))
+                    .font(.pixel(18, bold: true))
+                    .foregroundStyle(.white)
+                Text(title)
+                    .font(.pixel(11))
+                    .foregroundStyle(accent)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: settings ? .leading : .center)
+            if settings { Color.clear.frame(width: 40, height: 40) }
+        }
+    }
+
+    private func mainPage(items: [PauseMenuItem], selected: PauseMenuItem?) -> some View {
+        VStack(spacing: 10) {
+            // Continue: the big one.
+            Button {
+                act(.resume, .buttonAPressed)
+            } label: {
+                Label(PauseMenuItem.resume.title, systemImage: PauseMenuItem.resume.symbol)
+                    .font(.pixel(16, bold: true))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity, minHeight: 58)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(accent))
+                    .overlay(outline(selected == .resume))
+            }
+            .buttonStyle(PressScale())
+
+            if items.contains(.saveState) {
+                HStack(spacing: 10) {
+                    slotTile(.saveState, selected: selected == .saveState)
+                    slotTile(.loadState, selected: selected == .loadState)
+                }
+            }
+            ForEach(items.filter { $0 == .games || $0 == .gameOptions || $0 == .eject }, id: \.self) { item in
+                Button {
+                    act(item, .buttonAPressed)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: item.symbol)
+                            .font(.system(size: 15, weight: .bold))
+                            .frame(width: 22)
+                        Text(item.title)
+                            .font(.pixel(13, bold: true))
+                        Spacer()
+                        if item != .eject {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.white.opacity(0.35))
+                        }
+                    }
+                    .foregroundStyle(item == .eject ? Color(hex: "#FF8A8A") : .white)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.07)))
+                    .overlay(outline(selected == item))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressScale())
+            }
+            Text("Tip: press SELECT twice to open this menu during a game.")
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.35))
+                .multilineTextAlignment(.center)
+                .padding(.top, 2)
+        }
+    }
+
+    /// SAVE or LOAD, with the slot under it (the arrows change it, the tile saves or loads).
+    private func slotTile(_ item: PauseMenuItem, selected: Bool) -> some View {
+        let slot = PauseMenu.value(of: item, appState: appState, store: storeManager)?.text ?? ""
+        return VStack(spacing: 8) {
+            Button {
+                act(item, .buttonAPressed)
+            } label: {
+                VStack(spacing: 6) {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 20, weight: .bold))
+                    Text(item.title)
+                        .font(.pixel(13, bold: true))
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 64)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressScale())
+            HStack(spacing: 2) {
+                arrow("chevron.left") { act(item, .dpadLeftPressed) }
+                Text(slot)
+                    .font(.pixel(9))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
+                arrow("chevron.right") { act(item, .dpadRightPressed) }
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.07)))
+        .overlay(outline(selected))
+    }
+
+    private func settingRow(_ item: PauseMenuItem, selected: Bool) -> some View {
+        let value = PauseMenu.value(of: item, appState: appState, store: storeManager)
+        return HStack(spacing: 8) {
+            Text(item.title)
+                .font(.pixel(12, bold: true))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 8)
+            if let value, value.adjustable {
+                arrow("chevron.left") { act(item, .dpadLeftPressed) }
+                Text(value.text)
+                    .font(.pixel(11, bold: true))
+                    .foregroundStyle(accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(minWidth: 70)
+                arrow("chevron.right") { act(item, .dpadRightPressed) }
+            } else {
+                if let value {
+                    Text(value.text)
+                        .font(.pixel(11, bold: true))
+                        .foregroundStyle(accent)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.35))
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 50)
+        .contentShape(Rectangle())
+        .onTapGesture { act(item, .buttonAPressed) }
+        .overlay(outline(selected))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAdjustableAction { direction in
+            act(item, direction == .increment ? .dpadRightPressed : .dpadLeftPressed)
+        }
+    }
+
+    private func arrow(_ symbol: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Color.white.opacity(0.08)))
+        }
+        .buttonStyle(PressScale())
+    }
+
+    /// The row a controller is on.
+    private func outline(_ on: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .stroke(on ? accent.opacity(0.9) : .clear, lineWidth: 2)
+    }
+
+    private func act(_ item: PauseMenuItem, _ action: GameInputAction) {
+        appState.pauseMenuSelection = item
+        let outcome = PauseMenu.handle(
+            action,
+            appState: appState,
+            screenModes: PauseMenu.availableScreenModes(store: storeManager),
+            currentScreen: storeManager.effectiveScreenSettings(appState.screenSettings).mode
+        )
+        hapticManager.playHaptic(.buttonPress)
+        switch outcome {
+        case .moved, .changed: audioManager.playGameSound(.moveTick)
+        case .confirmed: audioManager.playCartridgeClick()
+        case .ignored: break
+        }
+        tick += 1
+    }
+}
+
+/// A button that sinks a little under the finger.
+private struct PressScale: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }
 

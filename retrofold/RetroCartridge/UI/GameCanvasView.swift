@@ -383,18 +383,8 @@ private struct GameStatePanel: View {
                         prompt: String(localized: "PRESS A TO START")
                     )
                 case .paused:
-                    PauseMenuPanel(
-                        items: menuItems,
-                        gameValues: gameValues,
-                        selection: menuSelection,
-                        screenMode: screenMode,
-                        canChangeScreen: canChangeScreen,
-                        paletteTitle: paletteTitle,
-                        isMusicOn: isMusicOn,
-                        isSoundOn: isSoundOn,
-                        blinkOn: blinkOn,
-                        u: u
-                    )
+                    // The menu itself is drawn over the whole display (PauseMenuOverlay), to be touched.
+                    panel(u: u, title: String(localized: "PAUSED"), lines: [], prompt: String(localized: "START RESUMES"))
                 case .gameOver(let finalScore):
                     panel(
                         u: u,

@@ -106,6 +106,13 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.padBeside") }
     }
 
+    /// Game Boy, GBA, NES… over the whole open display with the buttons on the picture, instead of the console
+    /// (screen on one side, controls on the other).
+    static var fullScreen: Bool {
+        get { defaults.bool(forKey: "gamePak.fullScreen") }
+        set { defaults.set(newValue, forKey: "gamePak.fullScreen") }
+    }
+
     /// Frames per second in a corner of the picture.
     static var showFPS: Bool {
         get { defaults.bool(forKey: "gamePak.fps") }

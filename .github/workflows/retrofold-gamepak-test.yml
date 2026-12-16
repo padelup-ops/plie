@@ -188,11 +188,13 @@ jobs:
           mkdir -p "$DATA/Documents/Add Games" && cp roms/dmg-acid2.gb "$DATA/Documents/Add Games/depose.gb"
           touch -t 202001010000 "$DATA/Documents/Add Games/depose.gb"
           xcrun simctl launch --console-pty "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/options.gb" \
-            -gamepakOptions YES > out/options-console.txt 2>&1 &
+            -gamepakOptions YES -gamepakTouchPad YES -gamePak.fullScreen YES > out/options-console.txt 2>&1 &
           LP=$!
           sleep 7
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-avance.png > /dev/null 2>&1
-          sleep 5
+          sleep 2.5
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-pause.png > /dev/null 2>&1
+          sleep 2.5
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-menu.png > /dev/null 2>&1
           sleep 5
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-charge.png > /dev/null 2>&1

@@ -406,23 +406,36 @@ final class GamePakGame: PixelGameProtocol {
     /// The console can take snapshots (not the Switch or the 3DS, whose games keep their own saves).
     var canSnapshot: Bool { current.map { $0.system != .ns && $0.system != .n3ds } ?? false }
 
-    /// The GAME OPTIONS rows for the running game.
-    var optionItems: [PauseMenuItem] {
-        var rows: [PauseMenuItem] = []
-        if canSnapshot { rows += [.saveState, .loadState] }
-        if current?.system != .ns { rows.append(.speed) }
-        if machine?.rewindable ?? false { rows.append(.rewind) }
-        rows += [.scale, .size]
-        if isDS { rows.append(.screens) }
-        rows.append(.smooth)
-        if usesFullPad || isDS { rows += [.pad, .opacity] }
-        rows += [.gameSound, .fps]
-        rows.append(.buttons)
-        if cheatsSupported { rows.append(.cheats) }
-        if current?.system == .ns { rows.append(.importSave) }
-        rows.append(.back)
-        return rows
+    /// Whether the game is drawn over the whole open display with buttons on it (SNES, Mega Drive, PlayStation,
+    /// DS, 3DS and Switch always; the other consoles when the player picks FULL SCREEN).
+    var fillsDisplay: Bool { isDS || usesFullPad || GamePakSettings.fullScreen }
+
+    /// The SETTINGS page for the running game, in short sections.
+    var optionSections: [PauseMenuSection] {
+        var display: [PauseMenuItem] = []
+        if !isDS && !usesFullPad { display.append(.layout) }
+        display += [.scale, .size, .smooth]
+        if isDS { display.append(.screens) }
+        if !fillsDisplay { display.append(.screen) }
+        var controls: [PauseMenuItem] = []
+        if fillsDisplay { controls += [.pad, .opacity] }
+        controls.append(.buttons)
+        if cheatsSupported { controls.append(.cheats) }
+        var more: [PauseMenuItem] = []
+        if current?.system != .ns { more.append(.speed) }
+        if machine?.rewindable ?? false { more.append(.rewind) }
+        more.append(.fps)
+        if current?.system == .ns { more.append(.importSave) }
+        return [
+            PauseMenuSection(title: String(localized: "DISPLAY", comment: "Settings section"), items: display),
+            PauseMenuSection(title: String(localized: "CONTROLS", comment: "Settings section"), items: controls),
+            PauseMenuSection(title: String(localized: "SOUND", comment: "Settings section"), items: [.gameSound, .sound]),
+            PauseMenuSection(title: String(localized: "MORE", comment: "Settings section"), items: more),
+        ]
     }
+
+    /// Every settings row, in order.
+    var optionItems: [PauseMenuItem] { optionSections.flatMap(\.items) + [.back] }
 
     /// What each GAME OPTIONS row shows at its end.
     var optionValues: [PauseMenuItem: String] {
@@ -437,7 +450,8 @@ final class GamePakGame: PixelGameProtocol {
             .size: "< \(GamePakSettings.size)% >",
             .screens: "< \(GamePakSettings.screens.title) >",
             .smooth: "< \(GamePakSettings.smooth ? String(localized: "SMOOTH") : String(localized: "SHARP")) >",
-            .pad: "< \(GamePakSettings.padBeside ? String(localized: "BESIDE") : String(localized: "OVER GAME")) >",
+            .layout: "< \(GamePakSettings.fullScreen ? String(localized: "FULL SCREEN") : String(localized: "CONSOLE")) >",
+            .pad: "< \(GamePakSettings.padBeside ? String(localized: "BESIDE GAME") : String(localized: "OVER GAME")) >",
             .opacity: "< \(GamePakSettings.padOpacity)% >",
             .gameSound: "< \(GamePakSettings.gameSound ? on : off) >",
             .fps: "< \(GamePakSettings.showFPS ? on : off) >",
@@ -481,6 +495,8 @@ final class GamePakGame: PixelGameProtocol {
             GamePakSettings.screens = all[(i + (confirm ? 1 : step) + all.count) % all.count]
         case .smooth:
             GamePakSettings.smooth.toggle()
+        case .layout:
+            GamePakSettings.fullScreen.toggle()
         case .pad:
             GamePakSettings.padBeside.toggle()
         case .opacity:

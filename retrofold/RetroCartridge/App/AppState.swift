@@ -395,9 +395,16 @@ enum ShotMode {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         _ = pak.changeOption(.speed, by: 1, confirm: false)
                         pak.pause()
+                        app.pauseMenuPage = .main
+                        app.pauseMenuSelection = .resume
+                        GamePakLog.write("options: paused, menu \(PauseMenu.items(app).map(\.title))")
+                    }
+                    // Then the SETTINGS page (photo).
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 10.5) {
+                        guard let pak = app.activeGame as? GamePakGame else { return }
                         app.pauseMenuPage = .game
-                        app.pauseMenuSelection = .loadState
-                        GamePakLog.write("options: paused on GAME OPTIONS, values \(pak.optionValues.sorted { $0.key.rawValue < $1.key.rawValue }.map(\.value))")
+                        app.pauseMenuSelection = PauseMenu.items(app).first ?? .back
+                        GamePakLog.write("options: settings \(PauseMenu.sections(app).map { "\($0.title): \($0.items.map(\.title))" }), values \(pak.optionValues.sorted { $0.key.rawValue < $1.key.rawValue }.map(\.value))")
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 14) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
