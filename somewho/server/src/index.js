@@ -1,10 +1,13 @@
 import http from 'node:http';
+import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { config } from './config.js';
 import { clientIp, countryFor } from './geo.js';
 import { Bucket, createFilter, createModeration } from './moderation.js';
-import { isModerator, legalPage, lettersModerationPage, moderationPage, pageLanguage, supportPage } from './legal.js';
+import { asksToMoveElsewhere, statedMinorAge } from './safety.js';
+import { STICKERS } from './stickers.js';
+import { isModerator, legalPage, lettersModerationPage, moderationPage, pageLanguage, safetyPage, supportPage } from './legal.js';
 import { lettersConfig } from './letters/config.js';
 import { createPlus } from './plus.js';
 import { createPusher, LANGUAGES, messageNotification, readyNotification } from './push.js';
@@ -58,6 +61,15 @@ const isPlus = (client) => client.plusUntil > Date.now();
 const sessions = new Map();
 /** @type {Set<object>} every open socket, whether or not it has said hello */
 const conns = new Set();
+/** How many files, sockets included, the system lets this process open (Linux); null when unknown. */
+const FILE_LIMIT = (() => {
+  try {
+    const soft = /Max open files\s+(\S+)/.exec(fs.readFileSync('/proc/self/limits', 'utf8'))?.[1];
+    return soft === 'unlimited' ? Infinity : Number(soft) || null;
+  } catch {
+    return null;
+  }
+})();
 /**
  * Lounges people choose to meet in: the whole world, or the lounge of a language. Without the
  * paid options the only language lounge open to someone is the one of their own app's language;
@@ -283,6 +295,8 @@ function openRoom(group) {
     reports: new Set(),
     // Who blocked whom in this room ("2>3"): the two no longer see each other's messages.
     blocks: new Set(),
+    // Who was already shown the safety reminder in this room.
+    warned: new Set(),
   };
   for (const entry of room.roster) {
     const { client } = entry;
@@ -499,7 +513,7 @@ function onHello(conn, msg) {
   const device = hash(`d:${msg.device}`);
   const until = moderation.bannedUntil(device, conn.ip);
   if (until) {
-    raw(conn.ws, { t: 'banned', until });
+    raw(conn.ws, { t: 'banned', until, why: moderation.banReason(device) ?? 'reports' });
     return conn.ws.close(4003, 'banned');
   }
 
@@ -611,10 +625,43 @@ function onMsg(client, msg) {
   const refused = filter(text);
   if (refused) return send(client, { t: 'notice', code: refused === 'link' ? 'link' : 'filtered', id });
 
+  // The app is for adults. Someone who writes that they are under 18 is taken out at once: the
+  // message is not passed on, the chat ends for them, and their device is kept out (see safety.js).
+  const answers = room.log.filter((e) => e.from !== client.idx).slice(-4).map((e) => e.m);
+  if (statedMinorAge(text, answers)) {
+    const until = moderation.minorStated({ device: client.device, country: client.country, name: client.card?.name, message: text });
+    return ban(client, until, 'age');
+  }
+
   room.log.push({ from: client.idx, m: text });
   if (room.log.length > TRANSCRIPT_SIZE) room.log.shift();
+  // Naming another app or giving a number is allowed between adults, but it is also how someone
+  // is drawn away from where they can report: the people who receive it are reminded once per chat.
+  const elsewhere = asksToMoveElsewhere(text);
   for (const other of room.members) {
-    if (other !== client && !hidden(room, client.idx, other.idx)) send(other, { t: 'msg', m: text, from: client.idx });
+    if (other === client || hidden(room, client.idx, other.idx)) continue;
+    send(other, { t: 'msg', m: text, from: client.idx });
+    if (elsewhere && !room.warned.has(other.idx)) {
+      room.warned.add(other.idx);
+      send(other, { t: 'notice', code: 'safety' });
+    }
+  }
+}
+
+/**
+ * A sticker is one of the app's own drawings, named by `s`. It travels as a message whose text is an
+ * emoji, so an app from before the stickers shows that emoji, and notifications and reports need nothing new.
+ */
+function onSticker(client, msg) {
+  const room = client.room;
+  const emoji = STICKERS.get(msg.s);
+  if (!room || !emoji) return;
+  const id = Number.isSafeInteger(msg.id) ? msg.id : undefined;
+  if (!client.msgBucket.take()) return send(client, { t: 'notice', code: 'rate', id });
+  room.log.push({ from: client.idx, m: emoji, s: msg.s });
+  if (room.log.length > TRANSCRIPT_SIZE) room.log.shift();
+  for (const other of room.members) {
+    if (other !== client && !hidden(room, client.idx, other.idx)) send(other, { t: 'msg', m: emoji, s: msg.s, from: client.idx });
   }
 }
 
@@ -634,9 +681,9 @@ function onProposalFlag(client, msg, report) {
   const others = proposal.members.filter((member) => member !== client);
   const target = others.length === 1 ? others[0] : proposal.members[msg.target - 1];
   if (!target || target === client) return;
-  let banned = false;
+  let out = 0;
   if (report) {
-    banned = moderation.report({
+    out = moderation.report({
       reporter: client.device,
       reported: target.device,
       reportedIp: target.ip,
@@ -650,15 +697,18 @@ function onProposalFlag(client, msg, report) {
   }
   endProposal(proposal, client);
   send(client, { t: report ? 'reported' : 'blocked' });
-  if (banned) ban(target);
+  if (out) ban(target, out);
 }
 
-/** Someone who has just been suspended is taken out of everything and their app is told. */
-function ban(reported) {
+/**
+ * Someone who has just been suspended is taken out of everything and their app is told until
+ * when, and why (an app from before the reasons shows the date alone).
+ */
+function ban(reported, until = Date.now() + config.banMs, why = moderation.banReason(reported.device) ?? 'reports') {
   withdraw(reported);
   leaveRoom(reported);
   unqueue(reported);
-  raw(reported.ws, { t: 'banned', until: Date.now() + config.banMs });
+  raw(reported.ws, { t: 'banned', until, why });
   const conn = reported.conn;
   if (conn) {
     conn.session = null;
@@ -678,7 +728,7 @@ function onReport(client, msg) {
   if (!target || room.reports.has(key)) return;
   room.reports.add(key);
 
-  const banned = moderation.report({
+  const out = moderation.report({
     reporter: client.device,
     reported: target.device,
     reportedIp: target.ip,
@@ -688,13 +738,14 @@ function onReport(client, msg) {
     transcript: room.log.map((e) => ({
       from: e.from === target.idx ? 'reported' : e.from === client.idx ? 'reporter' : 'other',
       m: e.m,
+      ...(e.s ? { s: e.s } : {}),
     })),
   });
 
   leaveRoom(client);
   send(client, { t: 'reported' });
 
-  if (banned) ban(target.client);
+  if (out) ban(target.client, out);
 }
 
 /**
@@ -782,6 +833,7 @@ const handlers = {
   typing: onTyping,
   report: onReport,
   block: onBlock,
+  sticker: onSticker,
   bg: onBackground,
   push: onPushToken,
 };
@@ -808,6 +860,8 @@ const server = http.createServer((req, res) => {
       JSON.stringify({
         ok: true,
         online: sessions.size,
+        // Open sockets, the most this server accepts, and how many files (sockets) the system lets it open.
+        sockets: { open: conns.size, max: config.maxConnections, system: FILE_LIMIT },
         push: pusher.enabled,
         lounges: loungeCounts(),
         letters: letters ? letters.post.stats() : null,
@@ -845,12 +899,37 @@ const server = http.createServer((req, res) => {
     res.setHeader('x-robots-tag', 'noindex');
     return res.end(
       moderationPage(moderation.listReports(), {
+        key: url.searchParams.get('key'),
         retentionDays: config.reportRetentionDays,
         banThreshold: config.reportBanThreshold,
         windowHours: Math.round(config.reportWindowMs / 3600_000),
         banHours: Math.round(config.banMs / 3600_000),
+        holdHours: Math.round(config.minorHoldMs / 3600_000),
       }),
     );
+  }
+  // The moderator's decision on one report: ban for good, or close it and let the person back in.
+  if (url.pathname === '/moderation/decide' && req.method === 'POST' && isModerator(url.searchParams.get('key'), config.adminKey)) {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 2048) req.destroy();
+    });
+    req.on('end', () => {
+      const form = new URLSearchParams(body);
+      const done = moderation.decide(form.get('id') ?? '', form.get('action') ?? '');
+      // Someone banned while they are in the app is taken out of it right away.
+      const live = done?.until ? sessions.get(done.device) : null;
+      if (live) ban(live, done.until, 'mod');
+      res.statusCode = 303;
+      res.setHeader('location', `/moderation?key=${encodeURIComponent(url.searchParams.get('key'))}#r${encodeURIComponent(form.get('id') ?? '')}`);
+      res.end();
+    });
+    return undefined;
+  }
+  if (url.pathname === '/safety') {
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    return res.end(safetyPage(config.contactEmail, pageLanguage(url, req.headers['accept-language']), { holdHours: Math.round(config.minorHoldMs / 3600_000) }));
   }
   if (letters && url.pathname === '/moderation/letters' && isModerator(url.searchParams.get('key'), config.adminKey)) {
     res.setHeader('content-type', 'text/html; charset=utf-8');

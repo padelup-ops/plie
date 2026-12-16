@@ -7,10 +7,16 @@ const num = (name, fallback) => {
 
 export const config = {
   port: num('PORT', 8787),
-  /** Hard cap on simultaneous sockets; beyond it new clients get "full". */
-  maxConnections: num('MAX_CONNECTIONS', 5000),
-  /** Simultaneous sockets allowed from one IP address. */
-  maxPerIp: num('MAX_PER_IP', 6),
+  /**
+   * Hard cap on simultaneous sockets; beyond it new clients get "full". The load test (tools/load.js)
+   * held this many people chatting on one processor core with room to spare; it was not run higher.
+   */
+  maxConnections: num('MAX_CONNECTIONS', 20000),
+  /**
+   * Simultaneous sockets allowed from one IP address. Phone networks, schools and offices put many
+   * people behind one address, so this cannot be very low.
+   */
+  maxPerIp: num('MAX_PER_IP', 20),
   maxMessageLength: 1000,
   /** Links are refused by default: they are the main vector for spam and scams. */
   allowLinks: process.env.ALLOW_LINKS === '1',
@@ -18,6 +24,14 @@ export const config = {
   reportBanThreshold: num('REPORT_BAN_THRESHOLD', 3),
   reportWindowMs: num('REPORT_WINDOW_HOURS', 24) * 3600_000,
   banMs: num('BAN_HOURS', 24) * 3600_000,
+  /**
+   * Child safety (see safety.js and moderation.js). One report "minor or danger to a minor" takes the
+   * reported person out until the moderator decides, this long at most; each reporter can do so a few
+   * times a day. Someone who writes that they are under 18 is kept out for `minorBanMs`.
+   */
+  minorHoldMs: num('MINOR_HOLD_HOURS', 72) * 3600_000,
+  minorHoldsPerReporter: num('MINOR_HOLDS_PER_REPORTER', 2),
+  minorBanMs: num('MINOR_BAN_DAYS', 365) * 24 * 3600_000,
   /** A reporter and the person they reported are kept apart for this long (a year by default). */
   blockMs: num('BLOCK_HOURS', 8760) * 3600_000,
   /** Don't hand someone straight back to the person they just left. */
@@ -44,9 +58,16 @@ export const config = {
    * the subscriptions and of the passes with how long each pass lasts, and what the options give.
    */
   plus: {
-    bundleId: process.env.PLUS_BUNDLE_ID || 'com.padelup.somewho',
-    subscriptions: (process.env.PLUS_SUBSCRIPTIONS || 'com.padelup.somewho.plus.monthly').split(',').filter(Boolean),
-    passes: { [process.env.PLUS_PASS || 'com.padelup.somewho.plus.pass24']: num('PLUS_PASS_HOURS', 24) * 3600_000 },
+    // Two App Store records carry the app (com.padelup.somewhoapp, and com.padelup.somewho before it):
+    // a purchase from either is accepted, each with its own product ids.
+    bundleIds: (process.env.PLUS_BUNDLE_ID || 'com.padelup.somewhoapp,com.padelup.somewho').split(',').filter(Boolean),
+    subscriptions: (process.env.PLUS_SUBSCRIPTIONS || 'com.padelup.somewhoapp.plus.monthly,com.padelup.somewho.plus.monthly').split(',').filter(Boolean),
+    passes: Object.fromEntries(
+      (process.env.PLUS_PASS || 'com.padelup.somewhoapp.plus.pass24,com.padelup.somewho.plus.pass24')
+        .split(',')
+        .filter(Boolean)
+        .map((id) => [id, num('PLUS_PASS_HOURS', 24) * 3600_000]),
+    ),
     /** Fingerprints (SHA-256) of the roots that may sign a purchase: Apple's, unless a test says otherwise. */
     roots: (process.env.PLUS_ROOTS || '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179').toLowerCase().split(',').filter(Boolean),
     /** Devices that may use the same purchase (the iPhone and iPad of one person). */
@@ -56,12 +77,15 @@ export const config = {
     /** How long after a one-to-one chat the two people can still ask to find each other again. */
     againMs: num('PLUS_AGAIN_MINUTES', 30) * 60_000,
   },
-  /** Apple push notifications: the .p8 key contents, its key id, the developer team id and the app's bundle id. */
+  /**
+   * Apple push notifications: the .p8 key contents, its key id, the developer team id and the bundle ids
+   * of the app (APNS_TOPIC, separated by commas: the first is tried first, see push.js).
+   */
   apns: {
     key: process.env.APNS_KEY || '',
     keyId: process.env.APNS_KEY_ID || '',
     teamId: process.env.APNS_TEAM_ID || '',
-    topic: process.env.APNS_TOPIC || 'com.padelup.somewho',
+    topics: [...new Set([...(process.env.APNS_TOPIC || '').split(','), 'com.padelup.somewhoapp', 'com.padelup.somewho'].filter(Boolean))],
     host: process.env.APNS_HOST || '',
     logFile: process.env.PUSH_LOG || '',
   },

@@ -51,7 +51,7 @@
     }
   },
   "subscription": {
-    "productId": "com.padelup.somewho.plus.monthly",
+    "productId": "com.padelup.somewhoapp.plus.monthly",
     "name": "Somewho Plus - monthly",
     "period": "ONE_MONTH",
     "price": "3.99",
@@ -121,7 +121,7 @@
     }
   },
   "pass": {
-    "productId": "com.padelup.somewho.plus.pass24",
+    "productId": "com.padelup.somewhoapp.plus.pass24",
     "name": "Somewho Plus - 24 h pass",
     "type": "CONSUMABLE",
     "price": "0.99",

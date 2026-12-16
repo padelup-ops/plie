@@ -93,7 +93,7 @@ export function Globe({ size, intro = true, style }: Props) {
   );
 
   return (
-    <View style={[{ width: size, height: size }, style]} accessible={false} pointerEvents="none">
+    <View style={[{ width: size, height: size }, style]} accessible={false} pointerEvents="none" collapsable={false}>
       <Svg width={box} height={box} style={{ position: 'absolute', left: offset, top: offset }}>
         <Defs>
           <ClipPath id={clipId}>
@@ -143,9 +143,15 @@ export function Globe({ size, intro = true, style }: Props) {
         </G>
       </Svg>
 
+      {/*
+        Bubbles come and go many times a second. `collapsable={false}` keeps each one a real view on Android:
+        left to itself the renderer merges and un-merges these views as their opacity changes, loses count
+        of its children and the app stops ("addViewAt: failed to insert view").
+      */}
       {frame.bubbles.map((b) => (
         <View
           key={b.key}
+          collapsable={false}
           style={{
             position: 'absolute',
             left: R + b.x * frame.scale - (b.side === 'left' ? BUBBLE_ROOM : 0),
@@ -156,6 +162,7 @@ export function Globe({ size, intro = true, style }: Props) {
           }}
         >
           <View
+            collapsable={false}
             style={[
               bubbleStyle,
               b.side === 'left'

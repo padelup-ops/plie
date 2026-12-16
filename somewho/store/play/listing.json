@@ -1,0 +1,21 @@
+{
+  "title": "Somewho: Meet Strangers",
+  "defaultLanguage": "en-US",
+  "shortDescription": {
+    "en-US": "Text chat with the whole world. See who it is first, then choose.",
+    "fr-FR": "Chat écrit avec le monde entier. Tu vois qui c’est, puis tu choisis.",
+    "es-ES": "Chat de texto con todo el mundo. Primero ves quién es, luego eliges.",
+    "es-419": "Chat de texto con todo el mundo. Primero ves quién es, luego eliges.",
+    "pt-BR": "Chat de texto com o mundo todo. Primeiro você vê quem é, depois escolhe.",
+    "de-DE": "Textchat mit der ganzen Welt. Erst sehen, wer es ist, dann entscheiden.",
+    "it-IT": "Chat di testo con tutto il mondo. Prima vedi chi è, poi scegli tu.",
+    "ru-RU": "Текстовый чат со всем миром. Сначала видишь, кто это, потом решаешь.",
+    "ar": "دردشة نصية مع العالم كله. ترى مَن هو أولًا، ثم تختار.",
+    "hi-IN": "पूरी दुनिया के साथ टेक्स्ट चैट। पहले देखें कि कौन है, फिर चुनें।",
+    "zh-CN": "与全世界文字聊天。先看看对方是谁，再决定聊不聊。",
+    "ja-JP": "世界中の人とテキストチャット。まず相手を見て、話すかどうか決める。",
+    "ko-KR": "전 세계와 나누는 텍스트 채팅. 누구인지 먼저 보고 직접 골라요.",
+    "id": "Obrolan teks dengan seluruh dunia. Lihat dulu siapa dia, lalu pilih.",
+    "tr-TR": "Tüm dünyayla yazılı sohbet. Önce kim olduğunu gör, sonra sen seç."
+  }
+}

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,15 +68,32 @@ export class Bucket {
 /** How long a block asked for by a person lasts: a century, in other words for good. */
 export const FOR_GOOD_MS = 100 * 365 * 24 * 3600 * 1000;
 
+/** A report written before reports had an id of their own is known by what it says. */
+const reportId = (entry) =>
+  entry.id ?? crypto.createHash('sha256').update(`${entry.at}|${entry.reporter}|${entry.reported}`).digest('hex').slice(0, 16);
+
 /**
  * Reports, bans and blocks. The report log is appended to `<dataDir>/reports.jsonl`
  * so a moderator can review it; blocks and bans are kept in `<dataDir>/state.json`
  * so they survive a restart (they only mean something across restarts with a fixed HASH_SALT).
+ *
+ * Why someone is kept out is remembered next to the ban, so their app can say it:
+ *   'reports' several people reported them (the default, lasts `banMs`);
+ *   'review'  one person reported a minor or a danger to one: out at once, until the moderator
+ *             decides, `minorHoldMs` at most;
+ *   'age'     they wrote that they are under 18 (`minorBanMs`);
+ *   'mod'     the moderator banned them, for good.
  */
 export function createModeration(config, log = console) {
   const bans = new Map(); // subject hash -> expiry timestamp
+  const reasons = new Map(); // subject hash -> why, for the bans that are not the default
   const strikes = new Map(); // reported device hash -> Map(reporter hash -> timestamp)
   const blocks = new Map(); // "a|b" -> expiry timestamp
+  const holds = new Map(); // reporter hash -> when each of their "minor" reports suspended someone
+  const decisions = new Map(); // report id -> { action: 'ban' | 'lift', at }
+  const minorHoldMs = config.minorHoldMs ?? 72 * 3600_000;
+  const minorBanMs = config.minorBanMs ?? 365 * 24 * 3600_000;
+  const minorHoldsPerReporter = config.minorHoldsPerReporter ?? 2;
 
   const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
   const stateFile = path.join(config.dataDir, 'state.json');
@@ -85,6 +103,8 @@ export function createModeration(config, log = console) {
     const now = Date.now();
     for (const [key, until] of saved.blocks ?? []) if (until > now) blocks.set(key, until);
     for (const [key, until] of saved.bans ?? []) if (until > now) bans.set(key, until);
+    for (const [key, why] of saved.reasons ?? []) if (bans.has(key)) reasons.set(key, why);
+    for (const [id, decision] of saved.decisions ?? []) decisions.set(id, decision);
   } catch {
     // No saved state yet.
   }
@@ -93,7 +113,7 @@ export function createModeration(config, log = console) {
   function saveState() {
     try {
       fs.mkdirSync(config.dataDir, { recursive: true });
-      fs.writeFileSync(stateFile, JSON.stringify({ blocks: [...blocks], bans: [...bans] }));
+      fs.writeFileSync(stateFile, JSON.stringify({ blocks: [...blocks], bans: [...bans], reasons: [...reasons], decisions: [...decisions] }));
     } catch (err) {
       log.error('[report] could not save blocks and bans:', err.message);
     }
@@ -105,10 +125,28 @@ export function createModeration(config, log = console) {
     for (const h of hashes) {
       const t = bans.get(h);
       if (!t) continue;
-      if (t <= now) bans.delete(h);
+      if (t <= now) unban(h);
       else until = Math.max(until, t);
     }
     return until;
+  }
+
+  function unban(subject) {
+    bans.delete(subject);
+    reasons.delete(subject);
+  }
+
+  /** Keeps someone out until `until`; a ban already running for longer is left as it is. */
+  function setBan(subject, until, why) {
+    if ((bans.get(subject) ?? 0) >= until) return;
+    bans.set(subject, until);
+    if (why && why !== 'reports') reasons.set(subject, why);
+    else reasons.delete(subject);
+  }
+
+  /** Why this device is kept out right now ('reports' when nothing else was noted), or null. */
+  function banReason(subject) {
+    return bannedUntil(subject) ? (reasons.get(subject) ?? 'reports') : null;
   }
 
   function isBlocked(a, b) {
@@ -145,6 +183,7 @@ export function createModeration(config, log = console) {
         `Signalé : \`${entry.reported.slice(0, 12)}\` (${entry.reportedCountry ?? '??'}) · ` +
         `${entry.strikes} signalement(s) / ${config.reportBanThreshold}` +
         (entry.banned ? ' · **banni**' : '') +
+        (entry.held ? ' · **suspendu en attente de décision**' : '') +
         `\n${lines.join('\n').slice(0, 1500)}`;
       fetch(config.reportWebhookUrl, {
         method: 'POST',
@@ -154,10 +193,23 @@ export function createModeration(config, log = console) {
     }
     // The alert says that a report came in, never what was written: the messages stay on this server.
     if (config.reportAlertUrl) {
+      // Anything about a minor is urgent: the alert rings through, and says a decision is waiting.
+      const urgent = entry.reason === 'minor' || entry.reason === 'age';
+      const body =
+        entry.reason === 'age'
+          ? 'Une personne a écrit avoir moins de 18 ans : elle est exclue automatiquement. À vérifier sur la page de modération.'
+          : entry.reason === 'minor'
+            ? `URGENT. Signalement « mineur ou mise en danger »${entry.held ? ' : la personne est suspendue en attendant ta décision' : ''}. À traiter sur la page de modération.`
+            : `Nouveau signalement (${entry.reason})${entry.banned ? ' : personne suspendue' : ''}. Le détail est sur la page de modération.`;
       fetch(config.reportAlertUrl, {
         method: 'POST',
-        headers: { 'content-type': 'text/plain; charset=utf-8', title: 'Somewho', tags: 'warning' },
-        body: `Nouveau signalement (${entry.reason})${entry.banned ? ' : personne suspendue' : ''}. Le détail est sur la page de modération.`,
+        headers: {
+          'content-type': 'text/plain; charset=utf-8',
+          title: urgent ? 'Somewho : mineur' : 'Somewho',
+          tags: urgent ? 'rotating_light' : 'warning',
+          ...(urgent ? { priority: 'urgent' } : {}),
+        },
+        body,
       }).catch((err) => log.error('[report] alert failed:', err.message));
     }
   }
@@ -169,7 +221,10 @@ export function createModeration(config, log = console) {
       const reports = [];
       for (const line of lines.slice(-limit).reverse()) {
         try {
-          reports.push(JSON.parse(line));
+          const entry = JSON.parse(line);
+          const id = reportId(entry);
+          // What the moderator decided, and whether the person is kept out right now.
+          reports.push({ ...entry, id, decision: decisions.get(id) ?? null, outUntil: bannedUntil(entry.reported), outWhy: banReason(entry.reported) });
         } catch {
           // A damaged line is skipped.
         }
@@ -181,8 +236,8 @@ export function createModeration(config, log = console) {
   }
 
   /**
-   * Record a report. Returns true when it pushed the reported person over the
-   * ban threshold.
+   * Record a report. Returns until when the reported person is now kept out because of it, or 0:
+   * several reporters over the threshold, or a single report about a minor (held for review).
    */
   function report({ reporter, reported, reportedIp, reportedCountry, reportedName, reason, transcript }) {
     const now = Date.now();
@@ -194,27 +249,85 @@ export function createModeration(config, log = console) {
     for (const [who, at] of byReporter) if (now - at > config.reportWindowMs) byReporter.delete(who);
 
     const banned = byReporter.size >= config.reportBanThreshold;
+    const count = banned ? config.reportBanThreshold : byReporter.size;
     if (banned) {
-      const until = now + config.banMs;
-      bans.set(reported, until);
+      setBan(reported, now + config.banMs, 'reports');
       // IPs are shared (mobile carriers, offices): keep that part of the ban short.
-      if (reportedIp) bans.set(reportedIp, now + Math.min(config.banMs, 3600_000));
+      if (reportedIp) setBan(reportedIp, now + Math.min(config.banMs, 3600_000), 'reports');
       strikes.delete(reported);
+    }
+    // One report about a minor is enough to take the person out until the moderator has looked.
+    // So that nobody can empty the app with false reports, each reporter can do this a few times a day.
+    let held = false;
+    if (reason === 'minor') {
+      const mine = (holds.get(reporter) ?? []).filter((at) => now - at < config.reportWindowMs);
+      if (mine.length < minorHoldsPerReporter) {
+        held = true;
+        mine.push(now);
+        setBan(reported, now + minorHoldMs, 'review');
+      }
+      holds.set(reporter, mine);
     }
     saveState();
 
     persist({
+      id: crypto.randomBytes(8).toString('hex'),
       at: new Date(now).toISOString(),
       reason,
       reporter,
       reported,
       reportedCountry,
       reportedName,
-      strikes: banned ? config.reportBanThreshold : byReporter.size,
+      strikes: count,
       banned,
+      held,
       transcript,
     });
-    return banned;
+    return banned || held ? bannedUntil(reported) : 0;
+  }
+
+  /**
+   * Someone wrote that they are under 18: they are kept out, and the moderator is shown the one
+   * message that says so (nothing else from the chat), to lift it if the server misread.
+   */
+  function minorStated({ device, country, name, message }) {
+    const now = Date.now();
+    setBan(device, now + minorBanMs, 'age');
+    saveState();
+    persist({
+      id: crypto.randomBytes(8).toString('hex'),
+      at: new Date(now).toISOString(),
+      reason: 'age',
+      reporter: 'server',
+      reported: device,
+      reportedCountry: country,
+      reportedName: name,
+      strikes: 0,
+      banned: true,
+      held: false,
+      transcript: [{ from: 'reported', m: message }],
+    });
+    return bannedUntil(device);
+  }
+
+  /**
+   * The moderator's decision on a report: 'ban' keeps the reported person out for good, 'lift'
+   * closes the report and lets them back in. Returns the device concerned and until when it is out.
+   */
+  function decide(id, action) {
+    if (action !== 'ban' && action !== 'lift') return null;
+    const entry = listReports(Infinity).find((r) => r.id === id);
+    if (!entry || entry.reported === undefined) return null;
+    if (action === 'ban') {
+      bans.set(entry.reported, Date.now() + FOR_GOOD_MS);
+      reasons.set(entry.reported, 'mod');
+    } else {
+      unban(entry.reported);
+      strikes.delete(entry.reported);
+    }
+    decisions.set(id, { action, at: new Date().toISOString() });
+    saveState();
+    return { device: entry.reported, until: bannedUntil(entry.reported) };
   }
 
   /** Drop reports older than the retention period from the log. */
@@ -231,7 +344,13 @@ export function createModeration(config, log = console) {
           return false;
         }
       });
-      if (kept.length !== lines.length) fs.writeFileSync(file, kept.length ? kept.join('\n') + '\n' : '');
+      if (kept.length !== lines.length) {
+        fs.writeFileSync(file, kept.length ? kept.join('\n') + '\n' : '');
+        // A decision is forgotten with its report.
+        const ids = new Set(kept.map((line) => reportId(JSON.parse(line))));
+        for (const id of decisions.keys()) if (!ids.has(id)) decisions.delete(id);
+        saveState();
+      }
       return lines.length - kept.length;
     } catch (err) {
       log.error('[report] could not purge the report log:', err.message);
@@ -241,7 +360,8 @@ export function createModeration(config, log = console) {
 
   function sweep() {
     const now = Date.now();
-    for (const [k, t] of bans) if (t <= now) bans.delete(k);
+    for (const [k, t] of bans) if (t <= now) unban(k);
+    for (const [k, list] of holds) if (!list.some((at) => now - at < config.reportWindowMs)) holds.delete(k);
     for (const [k, t] of blocks) if (t <= now) blocks.delete(k);
     for (const [k, m] of strikes) {
       for (const [who, at] of m) if (now - at > config.reportWindowMs) m.delete(who);
@@ -249,5 +369,5 @@ export function createModeration(config, log = console) {
     }
   }
 
-  return { bannedUntil, isBlocked, block, report, sweep, purgeReports, listReports };
+  return { bannedUntil, banReason, isBlocked, block, report, minorStated, decide, sweep, purgeReports, listReports };
 }

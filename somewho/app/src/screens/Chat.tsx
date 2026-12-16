@@ -26,6 +26,8 @@ import { useChat } from '../chat/useChat';
 import { MAX_MESSAGE_LENGTH } from '../config';
 import { usePlusUntil } from '../plus/proofs';
 import { flagOf, formatCount, formatDateTime, placeLabel, t } from '../i18n';
+import { Sticker } from '../stickers/Sticker';
+import { StickerPicker } from '../stickers/StickerPicker';
 import { colors, fonts, tintOf } from '../theme';
 
 const MAX_CHAT_WIDTH = 760;
@@ -71,6 +73,7 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
     else if (message.code === 'blocked') text = t.sysBlocked;
     else if (message.code === 'blockedMember') text = t.sysMemberBlocked(nameOf(members, message.from ?? 0));
     else if (message.code === 'expired') text = t.sysExpired;
+    else if (message.code === 'safety') text = t.sysSafety;
     else text = t.sysLost;
     return <Txt style={styles.system}>{text}</Txt>;
   }
@@ -84,18 +87,25 @@ function Bubble({ message, group, members, showAuthor }: BubbleProps) {
           {nameOf(members, author)} {flagOf(members.find((m) => m.i === author)?.country ?? null)}
         </Txt>
       )}
-      <View
-        style={[
-          styles.bubble,
-          mine ? styles.bubbleMe : styles.bubbleThem,
-          author !== null && { backgroundColor: tintOf(author), borderColor: 'transparent' },
-          failed && styles.bubbleFailed,
-        ]}
-      >
-        <Txt selectable style={styles.bubbleText}>
-          {message.text}
-        </Txt>
-      </View>
+      {message.sticker ? (
+        // A sticker stands on its own, without a bubble around it.
+        <View style={[styles.sticker, failed && styles.bubbleFailed]} testID={`msg-sticker-${message.sticker}`}>
+          <Sticker id={message.sticker} size={100} />
+        </View>
+      ) : (
+        <View
+          style={[
+            styles.bubble,
+            mine ? styles.bubbleMe : styles.bubbleThem,
+            author !== null && { backgroundColor: tintOf(author), borderColor: 'transparent' },
+            failed && styles.bubbleFailed,
+          ]}
+        >
+          <Txt selectable style={styles.bubbleText}>
+            {message.text}
+          </Txt>
+        </View>
+      )}
       {failed && <Txt style={styles.failed}>{t.notSent}</Txt>}
     </View>
   );
@@ -128,6 +138,7 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
   const [focused, setFocused] = useState(false);
   const [confirmSkip, setConfirmSkip] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [stickersOpen, setStickersOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [notice, setNotice] = useState<Exclude<NoticeCode, 'plus'> | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
@@ -209,8 +220,16 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
     else if (phase === 'offline') hint = { text: t.offline, button: { label: t.retry, onPress: () => client.next() } };
     else if (phase === 'full') hint = { text: t.full, button: { label: t.retry, onPress: () => client.start() } };
     else if (phase === 'banned') {
+      const when = state.bannedUntil ? formatDateTime(state.bannedUntil) : '—';
       hint = {
-        text: t.banned(state.bannedUntil ? formatDateTime(state.bannedUntil) : '—'),
+        text:
+          state.bannedWhy === 'age'
+            ? t.bannedAge
+            : state.bannedWhy === 'mod'
+              ? t.bannedForGood
+              : state.bannedWhy === 'review'
+                ? t.bannedReview(when)
+                : t.banned(when),
         button: { label: t.home, onPress: onHome },
       };
     }
@@ -361,6 +380,15 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
               ) : null}
             </View>
 
+            {stickersOpen && canWrite && (
+              <StickerPicker
+                onPick={(id) => {
+                  client.sendSticker(id);
+                  setStickersOpen(false);
+                }}
+              />
+            )}
+
             <View style={styles.composer}>
               <View style={[styles.composerInner, { paddingBottom: 10 + (keyboardVisible ? 0 : insets.bottom) }]}>
                 <Pressable
@@ -387,7 +415,10 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
                     client.notifyInput(text.trim().length > 0);
                   }}
                   onSubmitEditing={submit}
-                  onFocus={() => setFocused(true)}
+                  onFocus={() => {
+                    setFocused(true);
+                    setStickersOpen(false);
+                  }}
                   onBlur={() => {
                     setFocused(false);
                     client.notifyInput(false);
@@ -402,6 +433,23 @@ export function Chat({ device, card, size, lounge, country, onHome, onEditCard }
                   testID="input"
                   style={[styles.input, focused && styles.inputFocused, !canWrite && styles.inputDisabled]}
                 />
+                {/* While something is being typed the input takes the room: stickers are for an empty line. */}
+                {draft.length === 0 && (
+                  <Pressable
+                    onPress={() => {
+                      // The panel takes the place of the keyboard.
+                      if (!stickersOpen) Keyboard.dismiss();
+                      setStickersOpen(!stickersOpen);
+                    }}
+                    disabled={!canWrite}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.stickers}
+                    testID="stickers"
+                    style={[styles.stickerBtn, stickersOpen && styles.stickerBtnOn, !canWrite && styles.disabled]}
+                  >
+                    <Sticker id="hello" size={30} />
+                  </Pressable>
+                )}
                 <ShadowButton
                   size="sm"
                   label={t.send}
@@ -571,4 +619,16 @@ const styles = StyleSheet.create({
   inputFocused: { borderColor: colors.ink },
   inputDisabled: { opacity: 0.55 },
   send: { height: 46 },
+  sticker: { paddingVertical: 2 },
+  stickerBtn: {
+    width: 44,
+    height: 44,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    borderRadius: 11,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stickerBtnOn: { borderColor: colors.ink, backgroundColor: colors.yellow },
 });

@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = lire sans rien changer, apply = remplir le brouillon, submit = remplir puis envoyer à la vérification d'Apple (build obligatoire), withdraw = retirer de la vérification la version en attente"
+        description: "check = lire sans rien changer, apply = remplir le brouillon, submit = remplir puis envoyer à la vérification d'Apple (build obligatoire), withdraw = retirer de la vérification la version en attente, release = publier la version acceptée par Apple"
         required: true
         default: "check"
       force:
@@ -20,6 +20,10 @@ on:
         default: "0"
       build:
         description: "Numéro du build à rattacher (vide = le plus récent)"
+        required: false
+        default: ""
+      bundle:
+        description: "Identifiant de lot de la fiche visée (vide = com.padelup.somewho, la première fiche)"
         required: false
         default: ""
 jobs:
@@ -36,6 +40,8 @@ jobs:
       MODE: ${{ github.event_name == 'push' && 'apply' || inputs.mode }}
       FORCE: ${{ inputs.force }}
       BUILD: ${{ inputs.build }}
+      # Un push remplit la fiche de la nouvelle app ; lancé à la main sans identifiant, le workflow vise la première fiche.
+      BUNDLE: ${{ inputs.bundle || (github.event_name == 'push' && 'com.padelup.somewhoapp') || 'com.padelup.somewho' }}
     steps:
       - uses: actions/checkout@v5
       - run: |

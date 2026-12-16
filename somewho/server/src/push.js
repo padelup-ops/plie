@@ -12,8 +12,12 @@ const TOKEN_TTL_MS = 40 * 60_000; // Apple accepts a provider token for up to an
  *
  * With `logFile` set, notifications are appended to that file instead of being sent
  * (used by the tests and for local development).
+ *
+ * `topics` are the bundle ids of the app, when it lives under more than one App Store record:
+ * a device token only works with the bundle id of the app that asked for it, and nothing in the
+ * token says which, so they are tried in order and the one Apple accepts is remembered.
  */
-export function createPusher({ key, keyId, teamId, topic, host, logFile }, log = console) {
+export function createPusher({ key, keyId, teamId, topic, topics = [topic], host, logFile }, log = console) {
   if (logFile) {
     return {
       enabled: true,
@@ -55,7 +59,7 @@ export function createPusher({ key, keyId, teamId, topic, host, logFile }, log =
     return session;
   }
 
-  function post(origin, token, payload, { collapseId } = {}) {
+  function post(origin, token, payload, { collapseId, topic } = {}) {
     return new Promise((resolve) => {
       let req;
       try {
@@ -95,16 +99,23 @@ export function createPusher({ key, keyId, teamId, topic, host, logFile }, log =
   return {
     enabled: true,
     /**
-     * @param {{value: string, sandbox?: boolean}} token device token; `sandbox` is remembered once discovered
+     * @param {{value: string, sandbox?: boolean, topic?: string}} token device token; `sandbox` and `topic` are remembered once discovered
      * @returns {Promise<{ok: boolean, status?: number, reason?: string, gone?: boolean}>} `gone` when the token is dead
      */
     async send(token, payload, options) {
-      const first = host || (token.sandbox ? SANDBOX : PRODUCTION);
-      let result = await post(first, token.value, payload, options);
       // A token from a development build is only known to the sandbox service.
-      if (!host && !token.sandbox && result.status === 400 && result.reason === 'BadDeviceToken') {
-        result = await post(SANDBOX, token.value, payload, options);
-        if (result.ok) token.sandbox = true;
+      const origins = host ? [host] : token.sandbox ? [SANDBOX] : [PRODUCTION, SANDBOX];
+      const order = token.topic ? [token.topic, ...topics.filter((t) => t !== token.topic)] : topics;
+      let result;
+      for (const origin of origins) {
+        for (const topic of order) {
+          result = await post(origin, token.value, payload, { ...options, topic });
+          if (result.ok) token.topic = topic;
+          // A token given to the app under its other bundle id: the next one is tried.
+          if (!(result.status === 400 && result.reason === 'DeviceTokenNotForTopic')) break;
+        }
+        if (result.ok && origin === SANDBOX && !host) token.sandbox = true;
+        if (result.ok || !(result.status === 400 && result.reason === 'BadDeviceToken')) break;
       }
       if (!result.ok) {
         result.gone = result.status === 410 || result.reason === 'BadDeviceToken' || result.reason === 'Unregistered';

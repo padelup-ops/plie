@@ -1,3 +1,4 @@
+import { STICKER_EMOJI, STICKER_IDS, type StickerId } from '../stickers/art';
 import { parseTags, type Card, type Tag } from '../card';
 import { WS_URL, MAX_MESSAGE_LENGTH } from '../config';
 import { lang, type ReportReason } from '../i18n';
@@ -16,7 +17,9 @@ export type NoticeCode = 'rate' | 'link' | 'filtered' | 'plus';
  * and wait for the other, 'invited' the other asked and waits for us, 'gone' the other is no longer there.
  */
 export type Again = 'offer' | 'asked' | 'invited' | 'gone';
-export type SystemCode = 'left' | 'alone' | 'reported' | 'blocked' | 'blockedMember' | 'lost' | 'expired';
+export type SystemCode = 'left' | 'alone' | 'reported' | 'blocked' | 'blockedMember' | 'lost' | 'expired' | 'safety';
+/** Why the server keeps this device out: reports, a report being reviewed, an age under 18, or the moderator. */
+export type BanReason = 'reports' | 'review' | 'age' | 'mod';
 export type GroupSize = 2 | 3 | 4;
 
 /** Someone else in the room. `i` is their number in the room, stable for the whole chat. */
@@ -36,8 +39,8 @@ export type Member = {
 };
 
 export type Message =
-  | { id: number; kind: 'me'; text: string; failed?: boolean }
-  | { id: number; kind: 'them'; text: string; from: number }
+  | { id: number; kind: 'me'; text: string; sticker?: StickerId; failed?: boolean }
+  | { id: number; kind: 'them'; text: string; sticker?: StickerId; from: number }
   | { id: number; kind: 'system'; code: SystemCode; from?: number };
 
 export type ChatState = {
@@ -63,6 +66,7 @@ export type ChatState = {
   /** True while there is a current or just-ended conversation that can still be reported. */
   canReport: boolean;
   bannedUntil: number | null;
+  bannedWhy: BanReason;
   /** The link to the server dropped and is being restored; the chat is kept meanwhile. */
   reconnecting: boolean;
   /** True when leaving the app is safe: the place is kept and each message comes as a notification. */
@@ -95,6 +99,7 @@ const initial: ChatState = {
   notice: null,
   canReport: false,
   bannedUntil: null,
+  bannedWhy: 'reports',
   reconnecting: false,
   canNotify: false,
   keepMinutes: 10,
@@ -126,6 +131,10 @@ function parseMembers(list: unknown): Member[] {
  * let go of the socket when it moves to the background (`sleep`), be told about new
  * messages by notification, and pick the chat up where it was on return (`wake`).
  */
+/** The sticker a message names, when this app has it. */
+const stickerOf = (s: unknown): StickerId | undefined =>
+  typeof s === 'string' && (STICKER_IDS as readonly string[]).includes(s) ? (s as StickerId) : undefined;
+
 export class ChatClient {
   private state: ChatState = initial;
   private listeners = new Set<() => void>();
@@ -365,8 +374,8 @@ export class ChatClient {
             .filter((e: any) => e && typeof e.m === 'string' && typeof e.from === 'number')
             .map((e: any) =>
               e.from === you
-                ? { id: this.nextId++, kind: 'me', text: e.m }
-                : { id: this.nextId++, kind: 'them', text: e.m, from: e.from },
+                ? { id: this.nextId++, kind: 'me', text: e.m, sticker: stickerOf(e.s) }
+                : { id: this.nextId++, kind: 'them', text: e.m, sticker: stickerOf(e.s), from: e.from },
             );
           this.clearPeerTyping();
           this.set({
@@ -465,7 +474,8 @@ export class ChatClient {
       case 'msg':
         if (typeof msg.m === 'string' && typeof msg.from === 'number') {
           this.setPeerTyping(msg.from, false);
-          this.push({ kind: 'them', text: msg.m, from: msg.from });
+          // A sticker comes as a message whose text is an emoji (what an older app shows) and whose `s` names the drawing.
+          this.push({ kind: 'them', text: msg.m, sticker: stickerOf(msg.s), from: msg.from });
         }
         break;
       case 'typing':
@@ -521,6 +531,8 @@ export class ChatClient {
         }
         break;
       case 'notice':
+        // Someone named another app or gave a number: a reminder in the thread, once per chat.
+        if (msg.code === 'safety') this.push({ kind: 'system', code: 'safety' });
         if (msg.code === 'rate' || msg.code === 'link' || msg.code === 'filtered' || msg.code === 'plus') {
           const patch: Partial<ChatState> = { notice: { code: msg.code, n: ++this.noticeCount } };
           if (typeof msg.id === 'number') {
@@ -541,6 +553,7 @@ export class ChatClient {
           canReport: false,
           reconnecting: false,
           bannedUntil: typeof msg.until === 'number' ? msg.until : null,
+          bannedWhy: msg.why === 'review' || msg.why === 'age' || msg.why === 'mod' ? msg.why : 'reports',
         });
         break;
     }
@@ -556,6 +569,15 @@ export class ChatClient {
     this.sendJson({ t: 'msg', m: body, id });
     this.push({ kind: 'me', text: body }, id);
     this.stopTyping(true);
+    return true;
+  }
+
+  /** Send one of the app's stickers. Returns false when nothing was sent. */
+  sendSticker(sticker: StickerId): boolean {
+    if (this.state.phase !== 'chatting' || !this.isOpen()) return false;
+    const id = this.nextId++;
+    this.sendJson({ t: 'sticker', s: sticker, id });
+    this.push({ kind: 'me', text: STICKER_EMOJI[sticker], sticker }, id);
     return true;
   }
 
@@ -655,8 +677,8 @@ export class ChatClient {
 
   private push(
     message:
-      | { kind: 'me'; text: string }
-      | { kind: 'them'; text: string; from: number }
+      | { kind: 'me'; text: string; sticker?: StickerId }
+      | { kind: 'them'; text: string; sticker?: StickerId; from: number }
       | { kind: 'system'; code: SystemCode; from?: number },
     id?: number,
   ) {

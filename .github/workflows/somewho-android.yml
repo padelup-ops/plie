@@ -1,0 +1,217 @@
+# SOMEWHO : compile l'app Android (APK) sur une machine de GitHub, puis l'essaie sur un émulateur :
+# règles, fiche, proposition, discussion avec un figurant. Captures et journaux dans la branche ci-somewho-android.
+# Projet Android généré par `expo prebuild` depuis somewho/app/app.json. Rien n'est envoyé à Google Play ici.
+#
+# Quand les secrets ANDROID_KEYSTORE_BASE64 et ANDROID_KEYSTORE_PASSWORD existent (clé d'envoi, alias « upload »),
+# le fichier pour Google Play (AAB) est aussi compilé et signé, et gardé avec le run.
+
+name: Somewho - Android
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/somewho-android.yml"
+      - "somewho/tools/android/**"
+      - "somewho/tools/play.py"
+      - "somewho/store/play/**"
+  workflow_dispatch:
+    inputs:
+      reuse_run:
+        description: "Numéro d'un run précédent dont l'APK est repris tel quel (l'essai seul, sans recompiler)"
+        required: false
+        default: ""
+      play:
+        description: "Google Play : check = vérifier l'accès sans rien changer, listing = remplir la fiche, upload = remplir la fiche et envoyer le fichier signé, promote = placer sur la piste choisie la dernière version du test interne"
+        required: false
+        default: "check"
+      track:
+        description: "Piste Google Play pour upload et promote : internal (test interne) ou production"
+        required: false
+        default: "internal"
+      emulator:
+        description: "0 = ne pas essayer l'app sur un émulateur"
+        required: false
+        default: "1"
+
+concurrency:
+  group: somewho-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write
+      actions: read
+    env:
+      # Numéro d'un run précédent dont l'APK est repris tel quel (l'essai seul, sans recompiler) ; vide = compiler.
+      REUSE_RUN: ${{ inputs.reuse_run || '' }}
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      PLAY_MODE: ${{ inputs.play || 'check' }}
+      TRACK: ${{ inputs.track || 'internal' }}
+      EMULATOR: ${{ inputs.emulator || '1' }}
+      VERSION_CODE: ${{ github.run_number }}
+      EXPO_PUBLIC_SERVER_URL: ${{ vars.SOMEWHO_SERVER_URL || 'https://server-production-7c66f09c.up.railway.app' }}
+      CI: "1"
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v5
+
+      - name: Secrets présents
+        run: |
+          echo "ANDROID_KEYSTORE_BASE64 : $HAS_KEY" | tee secrets.txt
+          echo "ANDROID_KEYSTORE_PASSWORD : $HAS_KEY_PASSWORD" | tee -a secrets.txt
+          echo "PLAY_SERVICE_ACCOUNT_JSON : $HAS_PLAY" | tee -a secrets.txt
+
+      - name: Installer Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: somewho/app/package-lock.json
+
+      - name: Installer Java 17
+        if: env.REUSE_RUN == ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Installer les dépendances (et la police)
+        if: env.REUSE_RUN == ''
+        run: |
+          cd somewho/app
+          npm ci
+
+      - name: Générer le projet Android
+        if: env.REUSE_RUN == ''
+        run: |
+          set -o pipefail
+          cd somewho/app
+          npx expo prebuild --platform android --clean 2>&1 | tee ../../prebuild.log
+          # Google Play demande un numéro de version qui augmente à chaque envoi : celui du run.
+          sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      # La vérification « lint » est passée : elle refuse les textes système traduits pour l'iPhone
+      # (assets/infoplist), que le projet Android reçoit aussi et n'utilise pas.
+      - name: Compiler l'APK
+        if: env.REUSE_RUN == ''
+        run: |
+          set -o pipefail
+          cd somewho/app/android
+          ./gradlew assembleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease --no-daemon --console=plain 2>&1 | tee ../../../gradle.log | grep -E "^> Task :app|BUILD|FAILED|error:|e: |What went wrong" || true
+          ls -la app/build/outputs/apk/release/
+
+      - name: Garder l'APK
+        if: env.REUSE_RUN == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: somewho-android-apk
+          path: somewho/app/android/app/build/outputs/apk/release/*.apk
+          retention-days: 14
+
+      # Avec la clé d'envoi (secrets), le fichier est signé pour Google Play ; sans elle, il est produit quand même,
+      # signé par la clé d'essai du projet, pour être signé ailleurs.
+      - name: Compiler le fichier pour Google Play (AAB)
+        if: env.REUSE_RUN == ''
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          cd somewho/app/android
+          SIGN=()
+          if [ "$HAS_KEY" = "true" ]; then
+            mkdir -p "$RUNNER_TEMP/keys"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/keys/upload.keystore"
+            SIGN=(-Pandroid.injected.signing.store.file="$RUNNER_TEMP/keys/upload.keystore" -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"
+                  -Pandroid.injected.signing.key.alias=upload -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD")
+          fi
+          ./gradlew bundleRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease --no-daemon --console=plain "${SIGN[@]}" 2>&1 \
+            | tee ../../../bundle.log | grep -E "^> Task :app|BUILD|FAILED|error:|e: |What went wrong" || true
+          rm -rf "$RUNNER_TEMP/keys"
+          ls -la app/build/outputs/bundle/release/
+
+      - name: Garder le fichier pour Google Play
+        if: env.REUSE_RUN == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: somewho-android-aab
+          path: somewho/app/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+
+      # Une simple vérification qui échoue (app pas encore créée dans la console) n'empêche pas l'essai sur émulateur.
+      - name: Google Play (accès, puis envoi si demandé)
+        if: env.HAS_PLAY == 'true'
+        continue-on-error: ${{ env.PLAY_MODE == 'check' }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m pip install --quiet pyjwt cryptography
+          export MODE="$PLAY_MODE"
+          # Seul un fichier signé avec la clé d'envoi part chez Google.
+          if [ "$HAS_KEY" = "true" ]; then export AAB=$(ls somewho/app/android/app/build/outputs/bundle/release/*.aab 2>/dev/null | head -1); fi
+          python3 somewho/tools/play.py 2>&1 | tee play.txt
+          exit ${PIPESTATUS[0]}
+
+      - name: Reprendre l'APK d'un run précédent
+        if: env.REUSE_RUN != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: somewho-android-apk
+          path: somewho/app/android/app/build/outputs/apk/release
+          run-id: ${{ env.REUSE_RUN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Autoriser l'émulateur (KVM)
+        if: env.EMULATOR == '1'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Installer Maestro
+        if: env.EMULATOR == '1'
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Essayer l'app sur un émulateur
+        if: env.EMULATOR == '1'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: bash somewho/tools/android/try.sh
+
+      - name: Publier captures et journaux dans la branche ci-somewho-android
+        if: always()
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && cd "$RUNNER_TEMP/ci"
+          git init -q -b ci-somewho-android
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp -r "$GITHUB_WORKSPACE"/try/* . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/secrets.txt "$GITHUB_WORKSPACE"/play.txt . 2>/dev/null || true
+          for f in prebuild.log gradle.log bundle.log; do
+            if [ -f "$GITHUB_WORKSPACE/$f" ]; then
+              grep -n -B2 -A8 -E "error:|e: |FAILED|What went wrong" "$GITHUB_WORKSPACE/$f" | head -800 > "erreurs-${f%.log}.txt" || true
+              tail -n 120 "$GITHUB_WORKSPACE/$f" > "fin-${f%.log}.txt"
+            fi
+          done
+          ls -la "$GITHUB_WORKSPACE"/somewho/app/android/app/build/outputs/apk/release/ > apk.txt 2>&1 || true
+          echo "run ${{ github.run_number }} - branche ${{ github.ref_name }} - commit ${{ github.sha }} - $(date -u)" > build.txt
+          git add -A
+          git commit -qm "Somewho Android run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-somewho-android || echo "::warning::Impossible de publier"

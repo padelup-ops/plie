@@ -22,13 +22,13 @@ const fingerprint = (cert) => cert.fingerprint256.replaceAll(':', '').toLowerCas
 
 /**
  * @param {object} options
- * @param {string} options.bundleId the app the purchases must come from
+ * @param {string[]} options.bundleIds the apps the purchases may come from (`bundleId` for a single one)
  * @param {string[]} options.subscriptions product ids of the subscriptions
  * @param {Record<string, number>} options.passes product id of each pass, with how long it lasts (ms)
  * @param {string[]} options.roots fingerprints of the trusted root certificates
  * @param {number} options.maxDevices devices that may use the same purchase
  */
-export function createPlus({ bundleId, subscriptions, passes, roots, maxDevices }) {
+export function createPlus({ bundleId, bundleIds = [bundleId], subscriptions, passes, roots, maxDevices }) {
   /** @type {Map<string, Set<string>>} devices seen with each purchase, so that one purchase is not passed around */
   const holders = new Map();
 
@@ -69,7 +69,7 @@ export function createPlus({ bundleId, subscriptions, passes, roots, maxDevices 
    */
   function grant(device, jws, now = Date.now()) {
     const tx = read(jws, now);
-    if (!tx || tx.bundleId !== bundleId || tx.revocationDate) return 0;
+    if (!tx || !bundleIds.includes(tx.bundleId) || tx.revocationDate) return 0;
     if (tx.environment !== 'Production' && tx.environment !== 'Sandbox') return 0;
     let until = 0;
     let key = null;

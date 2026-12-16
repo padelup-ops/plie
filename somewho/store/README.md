@@ -8,6 +8,7 @@ Tout ce qui sert à préparer la sortie sur l'App Store. L'envoi à la vérifica
 | `shots/` | Captures d'écran : `iphone-<langue>-<1..6>.jpg` (1290 × 2796) et `ipad-<langue>-<1..6>.jpg` (2048 × 2732) ; la deuxième montre la fiche de l'autre et le choix « Passer / Discuter », la troisième une lettre reçue |
 | `shots.json` | Titres des captures, répliques des discussions et lettre mises en scène, par langue |
 | `make-shots.js` | Refait les captures à partir de la vraie app (version web) et d'un serveur local |
+| `play/` | Google Play : titre et descriptions courtes (`listing.json`), icône 512 px, bannière 1024 × 500 (`feature.js` la refait) ; les captures sont `shots/android-<langue>-<1..6>.jpg` (1290 × 2580, `DEVICES=android node store/make-shots.js`) |
 | `purchases.json` | Les deux achats de Somewho Plus : abonnement mensuel et pass de 24 h (identifiants, prix dans le pays de référence, textes en 15 langues, notes pour la vérification) |
 | `purchases/plus.png` | Capture de l'écran d'achat, montrée seulement à l'équipe de vérification d'Apple |
 | `../tools/store.py` | Remplit le brouillon et crée les achats sur App Store Connect (workflow « Somewho - fiche App Store ») |
@@ -39,7 +40,7 @@ Pour remplacer une version déjà envoyée (nouveau build avant l'accord d'Apple
 
 ## Somewho Plus
 
-Le script crée, s'ils manquent : le groupe d'abonnements « Somewho Plus », l'abonnement `com.padelup.somewho.plus.monthly` et l'achat à l'unité `com.padelup.somewho.plus.pass24` (consommable, 24 h d'options), avec leurs textes, leurs pays, leur prix et la capture pour la vérification. Le prix est fixé une seule fois, à la création : ensuite il se change sur App Store Connect. En mode submit, les deux achats partent dans le même envoi que la version.
+Le script crée, s'ils manquent : le groupe d'abonnements « Somewho Plus », l'abonnement `com.padelup.somewhoapp.plus.monthly` et l'achat à l'unité `com.padelup.somewhoapp.plus.pass24` (consommable, 24 h d'options), avec leurs textes, leurs pays, leur prix et la capture pour la vérification. Le prix est fixé une seule fois, à la création : ensuite il se change sur App Store Connect. En mode submit, les deux achats partent dans le même envoi que la version.
 
 Côté serveur : `PLUS_BUNDLE_ID`, `PLUS_SUBSCRIPTIONS`, `PLUS_PASS` et `PLUS_PASS_HOURS` ont déjà les bonnes valeurs par défaut ; rien n'est à régler.
 
@@ -57,3 +58,19 @@ Voir l'en-tête de `make-shots.js`. Il faut Playwright et des polices pour toute
 ## Langues
 
 L'app est écrite en 14 langues (`app/src/locales`) : français, anglais, espagnol, portugais, allemand, italien, russe, arabe, hindi, chinois simplifié, japonais, coréen, indonésien, turc. Les pages `/legal` et `/support` existent dans les mêmes 14 langues. Les traductions n'ont pas été relues par des personnes dont c'est la langue maternelle.
+
+## Google Play
+
+`tools/play.py`, lancé par le workflow « Somewho - Android » (entrée `play` : `check`, `listing` ou `upload`), utilise le compte de service du secret `PLAY_SERVICE_ACCOUNT_JSON`. Il reprend les textes de la fiche App Store sans ce qui n'existe pas sur Android (notifications, Somewho Plus, conditions d'Apple). Google n'ouvre l'API qu'après la création de l'app dans la console et le dépôt à la main d'un premier fichier AAB ; les déclarations (classification du contenu, public visé, sécurité des données, sécurité des enfants) se remplissent dans la console.
+
+### Normes de sécurité des enfants (console Play)
+
+Google demande cette déclaration aux apps de réseau social. Réponses, appuyées sur ce que fait le serveur :
+
+| Question | Réponse |
+|---|---|
+| Normes publiées (URL) | `https://<serveur>/safety?lang=en` |
+| Moyen de signaler dans l'app | Oui : bouton « Signaler » de chaque discussion et de chaque carte, motif « Mineur ou mise en danger » |
+| Traitement des contenus pédocriminels | Oui : texte seul (ni image ni lien), bannissement définitif, signalement aux autorités |
+| Respect des lois sur la sécurité des enfants | Oui : à confirmer par l'éditeur, c'est lui qui signale aux autorités (PHAROS en France, NCMEC) |
+| Contact sécurité des enfants | L'adresse `CONTACT_EMAIL`, celle affichée sur la page |

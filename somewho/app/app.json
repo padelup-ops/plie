@@ -9,7 +9,7 @@
     "backgroundColor": "#fdf6e6",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.padelup.somewho",
+      "bundleIdentifier": "com.padelup.somewhoapp",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "To save the picture of a letter to your photos."
