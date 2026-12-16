@@ -306,11 +306,12 @@ struct PauseMenuOverlay: View {
     @State private var tick = 0
 
     var body: some View {
-        if appState.isPauseMenuActive {
-            TimelineView(.periodic(from: .now, by: 0.3)) { _ in
+        // The game is not observable: its pause shows up on the next tick, so the check sits inside the timeline.
+        TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+            if appState.isPauseMenuActive {
                 menu
+                    .transition(.opacity)
             }
-            .transition(.opacity)
         }
     }
 

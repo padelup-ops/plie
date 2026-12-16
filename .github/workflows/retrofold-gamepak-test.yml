@@ -201,11 +201,13 @@ jobs:
           LP=$!
           sleep 7
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-avance.png > /dev/null 2>&1
-          sleep 2.5
+          # The menu photos wait for the app's own log lines (the launch time drifts).
+          attends() { for i in $(seq 1 80); do grep -q "$1" "$DATA/Documents/gamepak-log.txt" 2>/dev/null && return 0; sleep 0.25; done; }
+          attends "options: paused"; sleep 0.8
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-pause.png > /dev/null 2>&1
-          sleep 2.5
+          attends "options: settings"; sleep 0.8
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-menu.png > /dev/null 2>&1
-          sleep 5
+          sleep 2
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-charge.png > /dev/null 2>&1
           sleep 4
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-supprimer.png > /dev/null 2>&1
