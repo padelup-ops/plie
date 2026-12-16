@@ -82,19 +82,6 @@ Seize dessins de l'app (un personnage « bulle »), envoyés d'un geste depuis l
 
 L'app envoie `{ t: 'sticker', s: '<nom>' }` ; le serveur n'accepte que les noms de sa liste et transmet un message ordinaire dont le texte est un emoji et dont `s` nomme le dessin. Une app d'avant les stickers affiche donc l'emoji, et les notifications comme les signalements n'ont rien de nouveau à connaître. Un sticker compte dans la même limite de débit qu'un message. Rien de la personne n'y est attaché : il n'y a rien à y filtrer.
 
-### Messages vocaux
-
-Un vocal est un enregistrement de 30 secondes au plus (`app/src/voice/`, `server/src/voice.js`).
-
-- **Un choix des deux côtés** : personne ne reçoit ni n'envoie de vocal sans l'avoir activé dans son app (fenêtre « Messages vocaux », ouverte par le micro de la discussion ou depuis l'accueil, où on peut aussi les désactiver). Le serveur ne transmet un vocal qu'aux personnes de la discussion qui les ont activés ; les autres n'en voient rien. Quand quelqu'un veut en envoyer et que personne d'autre ne les a activés, les autres sont prévenus une fois par discussion et décident ; qui a déjà dit non n'est plus sollicité.
-- **Rien ne se lit tout seul** : un vocal arrive comme un message qui nomme l'enregistrement ; l'app ne va chercher le son (`GET /voice/<nom>.m4a`) que quand la personne appuie.
-- **Format** : AAC dans un fichier MP4 (téléphones, Chrome, Safari), 22 kHz mono à 32 kbit/s, soit environ 120 Ko pour 30 secondes ; Opus dans un fichier WebM depuis les navigateurs qui ne savent pas faire le premier (une app iPhone ne sait pas lire celui-là). Le serveur reconnaît le fichier à ses premiers octets et refuse tout le reste.
-- **Conservation** : en mémoire seulement, sous un nom impossible à deviner, les 20 derniers par discussion (`VOICE_PER_CHAT`), dans la limite de `VOICE_MEMORY_MB` pour tout le serveur, et oubliés 10 minutes après la fin de la discussion. Seul un signalement écrit des vocaux sur disque (`<DATA_DIR>/voices/`), pour que le modérateur les écoute sur la page de modération ; ils sont supprimés avec le signalement.
-- **Limites** : 4 vocaux d'affilée puis un toutes les 10 secondes, en plus de la limite des messages.
-- **Ce que ça ne fait pas** : aucun filtre n'écoute les vocaux (ni liste de termes, ni détection d'âge, ni rappel de prudence). La protection tient au choix des deux côtés, à la durée, et au signalement.
-
-À faire **au moment de sortir une version avec les vocaux**, pas avant (les fiches décrivent la version en ligne) : retirer « No photos, video or voice » des notes pour l'examen dans `store/listing.json` et y décrire les vocaux ; déclarer les données audio dans « Confidentialité de l'app » (App Store Connect) et dans « Sécurité des données » (console Play) ; revoir le questionnaire de classification du contenu de Google Play.
-
 ### Protection des mineurs
 
 L'app est réservée aux adultes. Quatre protections, toutes côté serveur (`server/src/safety.js`, `moderation.js`), donc valables pour l'iPhone, Android et le web :
@@ -130,7 +117,6 @@ L'app suit la langue du téléphone parmi 14 (`app/src/locales`, un fichier par 
 | `CONTACT_EMAIL` | Adresse affichée sur les pages `/legal` et `/support`, et dans l'app (« Aide et contact », via `/about`) | — |
 | `ALLOW_LINKS` | `1` pour autoriser les liens | refusés |
 | `REPORT_BAN_THRESHOLD`, `BAN_HOURS`, `BLOCK_HOURS` | Seuils de modération | `3`, `24`, `8760` |
-| `VOICE_MAX_SECONDS`, `VOICE_MAX_KB`, `VOICE_PER_CHAT`, `VOICE_MEMORY_MB`, `VOICE_LINGER_MINUTES` | Messages vocaux : durée et taille maximales d'un vocal, nombre gardé par discussion, mémoire totale, délai d'oubli après la fin de la discussion | `30`, `300`, `20`, `128`, `10` |
 | `MINOR_HOLD_HOURS`, `MINOR_HOLDS_PER_REPORTER`, `MINOR_BAN_DAYS` | Protection des mineurs : durée de la suspension en attente de décision, nombre de suspensions qu'une même personne peut déclencher par 24 h, durée d'exclusion après un âge déclaré inférieur à 18 ans | `72`, `2`, `365` |
 | `MAX_CONNECTIONS`, `MAX_PER_IP` | Connexions simultanées acceptées en tout, et depuis une même adresse IP ; au-delà l'app affiche que le serveur est plein | `20000`, `20` |
 | `LETTER_RETENTION_DAYS` | Durée de conservation des lettres ; la page `/legal` affiche ce chiffre | `90` |

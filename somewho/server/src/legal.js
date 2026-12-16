@@ -126,10 +126,9 @@ const SAFETY = {
 <li>Somewho is reserved for people aged 18 and over. Everyone confirms it before their first chat.</li>
 <li>Someone who writes that they are under 18 is taken out of the chat at once and their device is kept out of the app.</li>
 </ul>
-<h2>What the app limits</h2>
+<h2>What the app leaves no room for</h2>
 <ul>
-<li>No photos, no videos, no files. Links are refused.</li>
-<li>Voice messages are optional and last 30 seconds at most. One only passes between people who have each switched them on in their own app, nothing plays until the person taps it, and a report sends the recordings of the chat to the moderator.</li>
+<li>Text only: no photos, no videos, no voice, no files. Links are refused.</li>
 <li>No public profiles and no search: nobody can look for a particular person.</li>
 <li>When someone names another app or gives a phone number, the people who receive it are shown a safety reminder.</li>
 </ul>
@@ -160,10 +159,9 @@ const SAFETY = {
 <li>Somewho est réservé aux personnes de 18 ans et plus. Chacun le confirme avant sa première discussion.</li>
 <li>Une personne qui écrit avoir moins de 18 ans est aussitôt sortie de la discussion et son appareil n’a plus accès à l’application.</li>
 </ul>
-<h2>Ce que l’application limite</h2>
+<h2>Ce que l’application ne permet pas</h2>
 <ul>
-<li>Ni photo, ni vidéo, ni fichier. Les liens sont refusés.</li>
-<li>Les messages vocaux sont facultatifs et durent 30 secondes au plus. Un vocal ne passe qu’entre des personnes qui les ont chacune activés dans leur application, rien ne se lit tant que la personne n’appuie pas, et un signalement transmet les enregistrements de la discussion au modérateur.</li>
+<li>Du texte uniquement : ni photo, ni vidéo, ni voix, ni fichier. Les liens sont refusés.</li>
 <li>Pas de profil public ni de recherche : personne ne peut chercher une personne en particulier.</li>
 <li>Quand quelqu’un cite une autre application ou donne un numéro de téléphone, les personnes qui le reçoivent voient un rappel de prudence.</li>
 </ul>
@@ -225,13 +223,6 @@ const OUT_WHY = {
 };
 const WHO = { reported: 'Signalé', reporter: 'Auteur du signalement', other: 'Autre personne' };
 
-/** A voice message in a report: a player when the recording was kept, its length either way. */
-function voiceLine(v, key) {
-  const length = `${Math.round((v.ms ?? 0) / 1000)} s`;
-  if (!v.f) return ` (message vocal, ${length} : enregistrement non conservé)`;
-  return ` message vocal, ${length}<br><audio controls preload="none" src="/moderation/voice?key=${encodeURIComponent(key)}&amp;f=${encodeURIComponent(v.f)}"></audio>`;
-}
-
 /**
  * The moderator's page: the reports still on file, newest first, each with the messages that
  * came with it. Only served with the moderation key (see index.js).
@@ -244,7 +235,7 @@ export function moderationPage(reports, { key = '', retentionDays, banThreshold,
   const cards = reports
     .map((r) => {
       const lines = (r.transcript ?? [])
-        .map((m) => `<li class="${esc(m.from)}"><span>${esc(WHO[m.from] ?? m.from)}</span>${esc(m.m)}${m.s ? ` (sticker « ${esc(m.s)} »)` : ''}${m.v ? voiceLine(m.v, key) : ''}</li>`)
+        .map((m) => `<li class="${esc(m.from)}"><span>${esc(WHO[m.from] ?? m.from)}</span>${esc(m.m)}${m.s ? ` (sticker « ${esc(m.s)} »)` : ''}</li>`)
         .join('');
       const urgent = (r.reason === 'minor' || r.reason === 'age') && !r.decision;
       // Where the person stands right now, then what was decided, then what can still be done.

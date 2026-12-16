@@ -169,51 +169,6 @@ export function createModeration(config, log = console) {
     if (forGood) saveState();
   }
 
-  const voiceDir = path.join(config.dataDir, 'voices');
-  const VOICE_FILE = /^[0-9a-f]{16}-\d{1,3}\.(m4a|webm)$/;
-
-  /**
-   * The voice messages of a reported chat are written next to the report log, one file each, and the
-   * report names them. They are deleted with the report (see purgeReports).
-   */
-  function keepVoices(id, transcript) {
-    return transcript.map((line, i) => {
-      if (!line.v) return line;
-      const { data, ...about } = line.v;
-      if (!Buffer.isBuffer(data)) return { ...line, v: about };
-      const f = `${id}-${i}.${about.x === 'webm' ? 'webm' : 'm4a'}`;
-      try {
-        fs.mkdirSync(voiceDir, { recursive: true });
-        fs.writeFileSync(path.join(voiceDir, f), data);
-        return { ...line, v: { ...about, f } };
-      } catch (err) {
-        log.error('[report] could not keep a voice message:', err.message);
-        return { ...line, v: about };
-      }
-    });
-  }
-
-  /** A recording kept with a report, by its file name, for the moderation page. */
-  function voiceFile(name) {
-    if (!VOICE_FILE.test(name)) return null;
-    try {
-      return { data: fs.readFileSync(path.join(voiceDir, name)), type: name.endsWith('.webm') ? 'audio/webm' : 'audio/mp4' };
-    } catch {
-      return null;
-    }
-  }
-
-  /** Delete the recordings whose report is no longer on file. */
-  function purgeVoices(ids) {
-    try {
-      for (const name of fs.readdirSync(voiceDir)) {
-        if (!ids.has(name.split('-')[0])) fs.rmSync(path.join(voiceDir, name), { force: true });
-      }
-    } catch {
-      // No recording was ever kept.
-    }
-  }
-
   function persist(entry) {
     try {
       fs.mkdirSync(config.dataDir, { recursive: true });
@@ -315,9 +270,8 @@ export function createModeration(config, log = console) {
     }
     saveState();
 
-    const id = crypto.randomBytes(8).toString('hex');
     persist({
-      id,
+      id: crypto.randomBytes(8).toString('hex'),
       at: new Date(now).toISOString(),
       reason,
       reporter,
@@ -327,7 +281,7 @@ export function createModeration(config, log = console) {
       strikes: count,
       banned,
       held,
-      transcript: keepVoices(id, transcript),
+      transcript,
     });
     return banned || held ? bannedUntil(reported) : 0;
   }
@@ -392,9 +346,8 @@ export function createModeration(config, log = console) {
       });
       if (kept.length !== lines.length) {
         fs.writeFileSync(file, kept.length ? kept.join('\n') + '\n' : '');
-        // A decision is forgotten with its report, and so are the recordings kept with it.
+        // A decision is forgotten with its report.
         const ids = new Set(kept.map((line) => reportId(JSON.parse(line))));
-        purgeVoices(ids);
         for (const id of decisions.keys()) if (!ids.has(id)) decisions.delete(id);
         saveState();
       }
@@ -416,5 +369,5 @@ export function createModeration(config, log = console) {
     }
   }
 
-  return { bannedUntil, banReason, isBlocked, block, report, minorStated, decide, sweep, purgeReports, listReports, voiceFile };
+  return { bannedUntil, banReason, isBlocked, block, report, minorStated, decide, sweep, purgeReports, listReports };
 }

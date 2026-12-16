@@ -15,7 +15,6 @@ import { Write } from './src/letters/Write';
 import { onNotificationOpened, type Opened } from './src/notifications';
 import { lang, t } from './src/i18n';
 import { loadProofs, usePlusUntil } from './src/plus/proofs';
-import { loadVoiceConsent } from './src/voice/consent';
 import { refresh as refreshPurchases } from './src/plus/purchases';
 import type { Card } from './src/card';
 import { loadBoot, saveCard, saveLounge, savePlusChoices, saveRulesAccepted, saveSize, type Boot } from './src/storage';
@@ -195,7 +194,7 @@ export default function App() {
   useEffect(() => {
     // The purchases kept on the phone are read before the first screen, so it opens with the right options;
     // Apple is then asked, without waiting, whether anything changed (a renewal, a purchase made elsewhere).
-    Promise.all([loadBoot(), loadProofs(), loadVoiceConsent()]).then(([loaded]) => {
+    Promise.all([loadBoot(), loadProofs()]).then(([loaded]) => {
       setBoot(loaded);
       refreshPurchases();
     });

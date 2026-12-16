@@ -18,18 +18,6 @@ export const config = {
    */
   maxPerIp: num('MAX_PER_IP', 20),
   maxMessageLength: 1000,
-  /**
-   * Voice messages (see voice.js): how long one may last, how big its file may be, how many a chat keeps
-   * to be listened to, how much memory all of them together may take, and how long they outlive
-   * their chat so that a report filed just after can still carry them.
-   */
-  voice: {
-    maxMs: num('VOICE_MAX_SECONDS', 30) * 1000,
-    maxBytes: num('VOICE_MAX_KB', 300) * 1024,
-    perRoom: num('VOICE_PER_CHAT', 20),
-    budgetBytes: num('VOICE_MEMORY_MB', 128) * 1024 * 1024,
-    lingerMs: num('VOICE_LINGER_MINUTES', 10) * 60_000,
-  },
   /** Links are refused by default: they are the main vector for spam and scams. */
   allowLinks: process.env.ALLOW_LINKS === '1',
   /** Distinct reporters within the window that trigger an automatic ban. */

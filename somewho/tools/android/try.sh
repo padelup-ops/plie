@@ -15,13 +15,8 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
 adb logcat -c
 node "$ROOT/somewho/tools/android/stranger.mjs" > "$OUT/stranger.txt" 2>&1 &
 STRANGER=$!
-# Voice messages are tried only against a server that takes them (its /health says so).
-SERVER="${EXPO_PUBLIC_SERVER_URL:-https://server-production-7c66f09c.up.railway.app}"
-VOICE=0
-curl -s --max-time 15 "$SERVER/health" | grep -q '"voice"' && VOICE=1
-echo "voice messages tried: $VOICE" > "$OUT/voice.txt"
 cd "$OUT"
-maestro test -e VOICE=$VOICE --debug-output "$OUT/debug" --flatten-debug-output "$ROOT/somewho/tools/android/flow.yaml" > "$OUT/maestro.txt" 2>&1
+maestro test --debug-output "$OUT/debug" --flatten-debug-output "$ROOT/somewho/tools/android/flow.yaml" > "$OUT/maestro.txt" 2>&1
 STATUS=$?
 adb exec-out screencap -p > "$OUT/9-last-screen.png"
 echo "pid of the app at the end: $(adb shell pidof com.padelup.somewho)" > "$OUT/state.txt"
