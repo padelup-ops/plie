@@ -622,6 +622,7 @@
 			knownRegions = (
 				Base,
 				en,
+				fr,
 			);
 			mainGroup = 0BA92A6059E0BC1749E385C8;
 			packageReferences = (
