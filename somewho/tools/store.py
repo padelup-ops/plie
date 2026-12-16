@@ -27,7 +27,8 @@ import jwt
 API = "https://api.appstoreconnect.apple.com"
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.join(HERE, "..", "store")
-BUNDLE = "com.padelup.somewho"
+# BUNDLE : identifiant de lot de la fiche visée (variable du même nom ; par défaut la première fiche).
+BUNDLE = os.environ.get("BUNDLE", "").strip() or "com.padelup.somewho"
 SUBMIT = os.environ.get("MODE", "check") == "submit"
 APPLY = SUBMIT or os.environ.get("MODE", "check") == "apply"
 WITHDRAW = os.environ.get("MODE", "check") == "withdraw"
