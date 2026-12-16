@@ -87,7 +87,16 @@ jobs:
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           set -o pipefail
           xcodebuild build -project retrofold/RetroCartridge.xcodeproj -scheme RetroCartridge -configuration Debug -sdk iphonesimulator \
-            -destination "id=$UDID" -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            -destination "id=$UDID" -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO SWIFT_EMIT_LOC_STRINGS=YES 2>&1 | tee out/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          # Toutes les phrases à traduire, tirées du code par Xcode : le catalogue à jour va dans out/strings.
+          mkdir -p out/strings
+          cp retrofold/RetroCartridge/Localizable.xcstrings out/strings/Localizable.xcstrings
+          find build -name "*.stringsdata" > out/strings/fichiers.txt
+          echo "stringsdata: $(wc -l < out/strings/fichiers.txt)" | tee -a out/journal.txt
+          xcrun xcstringstool sync out/strings/Localizable.xcstrings --stringsdata $(tr '\n' ' ' < out/strings/fichiers.txt) > out/strings/sync.txt 2>&1 \
+            || { xcrun xcstringstool sync --help > out/strings/aide.txt 2>&1; xargs -I{} echo --stringsdata {} < out/strings/fichiers.txt | tr '\n' ' ' > out/strings/args.txt;
+                 xcrun xcstringstool sync out/strings/Localizable.xcstrings $(cat out/strings/args.txt) >> out/strings/sync.txt 2>&1; }
+          python3 -c "import json;d=json.load(open('out/strings/Localizable.xcstrings'));print('catalogue:', len(d['strings']), 'phrases')" | tee -a out/journal.txt
           grep -n -E "error:|warning: .*GamePak" out/build.log | head -80 > out/erreurs.txt || true
           grep -q "BUILD SUCCEEDED" out/build.log
           APP=$(find build -name "RetroCartridge.app" -path "*iphonesimulator*" | head -1)
