@@ -216,6 +216,11 @@ struct CoverConsole: View {
             ZStack(alignment: .topTrailing) {
                 if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing, pak.current != nil,
                    !appState.isEjecting {
+                    // The canvas underneath runs the game's clock (as on the inner display, under the full-screen
+                    // host): without it the game never gets past its loading screen.
+                    GameCanvasView()
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
                     GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController)
                         .ignoresSafeArea()
                 } else {

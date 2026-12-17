@@ -366,7 +366,7 @@ enum ShotMode {
         }
         if parts.first == "store" {
             appState.isStoreVisible = true
-            GamePakLog.snap("boutique", after: 4)
+            GamePakLog.snap("boutique", after: 6)
             return
         }
         // Essai de la Game Pak (CI) : « -shot gamepak -gamepakROM chemin » importe le fichier et lance le jeu.
