@@ -166,6 +166,16 @@ struct RootView: View {
                         .placed(in: plan.deck)
                         .transition(.opacity)
                 }
+                if morphing && !controls {
+                    // Les monuments dorés : le curseur reste là quand la barre se cache.
+                    VStack {
+                        Spacer(minLength: 0)
+                        MonumentSlider(touched: {})
+                            .padding(.bottom, 16)
+                    }
+                    .placed(in: plan.deck)
+                    .transition(.opacity)
+                }
                 if playing {
                     SpaceHUD(board: SpaceRun.board)
                         .placed(in: plan.controls)
@@ -204,6 +214,11 @@ struct RootView: View {
     /// La bataille spatiale est en cours : elle est choisie et appelée sur le plateau.
     private var playing: Bool {
         settings.tuning.exhibit == SpaceRun.id && show.summoned && !calibrating
+    }
+
+    /// Les monuments dorés sont appelés sur le plateau : leur curseur est montré.
+    private var morphing: Bool {
+        settings.tuning.exhibit == Monuments.id && show.summoned && !calibrating
     }
 
     private var drag: some Gesture {
@@ -749,6 +764,9 @@ private struct ControlsView: View {
             } else if tray == .size {
                 SizeSlider(value: $settings.tuning.cornerZoom, range: Layout.cornerZoom, touched: touched)
             } else {
+                if settings.tuning.exhibit == Monuments.id {
+                    MonumentSlider(touched: touched)
+                }
                 caption
             }
             bar

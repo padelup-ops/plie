@@ -157,6 +157,10 @@ jobs:
           coin-bataille-cote|-shot spacerun -clock 14 -view 340,40,42 -orient laptop|half
           coin-tunnel|-shot tunnel -orient laptop|half
           coin-tunnel-cote|-shot tunnel -view 340,40,42 -orient laptop|half
+          coin-monuments|-shot monuments -orient laptop|half
+          coin-monuments-nuage|-shot monuments -morph 0.5 -orient laptop|half
+          coin-liberte|-shot monuments -morph 1 -controls 1 -orient laptop|half
+          coin-liberte-cote|-shot monuments -morph 1 -view 340,40,42 -orient laptop|half
           coin-hologramme-commandes|-shot holo -unlock 1 -controls 1 -spin 30 -orient laptop|half
           coin-sapin|-shot festive -festive 1 -clock 4 -orient laptop|half
           coin-sapin-attente|-shot earth -summon idle -festive 1 -orient laptop|half

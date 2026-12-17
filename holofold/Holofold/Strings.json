@@ -289,7 +289,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "مرّر إصبعك على النصف المسطح للتوجيه. المركبة تطلق النار وحدها.",
   "Camera access denied: tap here to allow it": "تم رفض الوصول إلى الكاميرا: المس هنا للسماح به",
   "Opens the app's settings": "يفتح إعدادات التطبيق",
-  "Light tunnel": "نفق ضوئي"
+  "Light tunnel": "نفق ضوئي",
+  "Golden landmarks": "معالم ذهبية",
+  "Eiffel": "إيفل",
+  "Liberty": "الحرية"
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -581,7 +584,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "Fahre mit dem Finger über die flache Hälfte, um zu steuern. Das Schiff feuert von selbst.",
   "Camera access denied: tap here to allow it": "Kamerazugriff verweigert: hier tippen, um ihn zu erlauben",
   "Opens the app's settings": "Öffnet die Einstellungen der App",
-  "Light tunnel": "Lichttunnel"
+  "Light tunnel": "Lichttunnel",
+  "Golden landmarks": "Goldene Wahrzeichen",
+  "Eiffel": "Eiffel",
+  "Liberty": "Freiheit"
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -873,7 +879,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "Desliza un dedo por la mitad plana para pilotar. La nave dispara sola.",
   "Camera access denied: tap here to allow it": "Acceso a la cámara denegado: toca aquí para permitirlo",
   "Opens the app's settings": "Abre los ajustes de la app",
-  "Light tunnel": "Túnel de luz"
+  "Light tunnel": "Túnel de luz",
+  "Golden landmarks": "Monumentos dorados",
+  "Eiffel": "Eiffel",
+  "Liberty": "Libertad"
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1165,7 +1174,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "चलाने के लिए सपाट आधे हिस्से पर उंगली सरकाएँ। यान अपने आप गोली चलाता है।",
   "Camera access denied: tap here to allow it": "कैमरा की अनुमति नहीं दी गई: अनुमति देने के लिए यहाँ टैप करें",
   "Opens the app's settings": "ऐप की सेटिंग्स खोलता है",
-  "Light tunnel": "रोशनी की सुरंग"
+  "Light tunnel": "रोशनी की सुरंग",
+  "Golden landmarks": "सुनहरे स्मारक",
+  "Eiffel": "एफ़िल",
+  "Liberty": "लिबर्टी"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1457,7 +1469,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "Geser jari di bagian datar untuk mengemudi. Pesawat menembak sendiri.",
   "Camera access denied: tap here to allow it": "Akses kamera ditolak: ketuk di sini untuk mengizinkannya",
   "Opens the app's settings": "Membuka pengaturan aplikasi",
-  "Light tunnel": "Terowongan cahaya"
+  "Light tunnel": "Terowongan cahaya",
+  "Golden landmarks": "Monumen emas",
+  "Eiffel": "Eiffel",
+  "Liberty": "Liberty"
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1749,7 +1764,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "Fai scorrere un dito sulla metà piatta per pilotare. La nave spara da sola.",
   "Camera access denied: tap here to allow it": "Accesso alla fotocamera negato: tocca qui per consentirlo",
   "Opens the app's settings": "Apre le impostazioni dell'app",
-  "Light tunnel": "Tunnel di luce"
+  "Light tunnel": "Tunnel di luce",
+  "Golden landmarks": "Monumenti dorati",
+  "Eiffel": "Eiffel",
+  "Liberty": "Libertà"
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2041,7 +2059,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "平らな側で指をすべらせて操縦します。宇宙船は自動で撃ちます。",
   "Camera access denied: tap here to allow it": "カメラへのアクセスが拒否されています：ここをタップして許可",
   "Opens the app's settings": "アプリの設定を開きます",
-  "Light tunnel": "光のトンネル"
+  "Light tunnel": "光のトンネル",
+  "Golden landmarks": "金色の名所",
+  "Eiffel": "エッフェル",
+  "Liberty": "自由の女神"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2333,7 +2354,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "평평한 쪽에서 손가락을 밀어 조종하세요. 우주선은 자동으로 발사합니다.",
   "Camera access denied: tap here to allow it": "카메라 접근이 거부됨: 여기를 눌러 허용하세요",
   "Opens the app's settings": "앱 설정을 엽니다",
-  "Light tunnel": "빛의 터널"
+  "Light tunnel": "빛의 터널",
+  "Golden landmarks": "황금빛 명소",
+  "Eiffel": "에펠",
+  "Liberty": "자유의 여신"
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2625,7 +2649,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "Deslize um dedo na metade plana para pilotar. A nave dispara sozinha.",
   "Camera access denied: tap here to allow it": "Acesso à câmera negado: toque aqui para permitir",
   "Opens the app's settings": "Abre os ajustes do app",
-  "Light tunnel": "Túnel de luz"
+  "Light tunnel": "Túnel de luz",
+  "Golden landmarks": "Monumentos dourados",
+  "Eiffel": "Eiffel",
+  "Liberty": "Liberdade"
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -2917,7 +2944,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "Ведите пальцем по плоской половине, чтобы управлять. Корабль стреляет сам.",
   "Camera access denied: tap here to allow it": "Доступ к камере запрещён: нажмите здесь, чтобы разрешить",
   "Opens the app's settings": "Открывает настройки приложения",
-  "Light tunnel": "Световой туннель"
+  "Light tunnel": "Световой туннель",
+  "Golden landmarks": "Золотые памятники",
+  "Eiffel": "Эйфелева",
+  "Liberty": "Свобода"
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3209,7 +3239,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "Yönlendirmek için parmağınızı düz yarıda kaydırın. Gemi kendi kendine ateş eder.",
   "Camera access denied: tap here to allow it": "Kamera erişimi reddedildi: izin vermek için buraya dokunun",
   "Opens the app's settings": "Uygulamanın ayarlarını açar",
-  "Light tunnel": "Işık tüneli"
+  "Light tunnel": "Işık tüneli",
+  "Golden landmarks": "Altın simgeler",
+  "Eiffel": "Eyfel",
+  "Liberty": "Özgürlük"
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3501,7 +3534,10 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑动手指来驾驶。飞船会自动开火。",
   "Camera access denied: tap here to allow it": "相机访问被拒绝：轻点此处以允许",
   "Opens the app's settings": "打开此 App 的设置",
-  "Light tunnel": "光之隧道"
+  "Light tunnel": "光之隧道",
+  "Golden landmarks": "金色地标",
+  "Eiffel": "埃菲尔",
+  "Liberty": "自由女神"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -3793,6 +3829,9 @@
   "Slide a finger on the flat half to steer. The ship fires on its own.": "在平放的一半上滑動手指來駕駛。飛船會自動開火。",
   "Camera access denied: tap here to allow it": "相機存取遭拒：點一下這裡以允許",
   "Opens the app's settings": "打開此 App 的設定",
-  "Light tunnel": "光之隧道"
+  "Light tunnel": "光之隧道",
+  "Golden landmarks": "金色地標",
+  "Eiffel": "艾菲爾",
+  "Liberty": "自由女神"
  }
 }

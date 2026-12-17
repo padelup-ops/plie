@@ -713,6 +713,76 @@ final class CornerTests: XCTestCase {
         XCTAssertFalse(Gallery.build("earth").tunnel)
     }
 
+    // MARK: Les monuments dorés
+
+    /// La tour Eiffel et la statue de la Liberté sont faites des mêmes paillettes : chacune tient dans la place
+    /// d'un objet, a sa silhouette, et le curseur passe de l'une à l'autre en éparpillant le nuage.
+    func testTheGoldenLandmarksShareTheirGlitterAndScatterBetweenThem() {
+        let c = Monuments.cloud()
+        XCTAssertEqual(c.eiffel.count, Monuments.count)
+        XCTAssertEqual(c.liberty.count, Monuments.count)
+        XCTAssertEqual(c.scatter.count, Monuments.count)
+        for shape in [c.eiffel, c.liberty] {
+            for p in shape {
+                XCTAssertGreaterThan(p.y, -0.01)
+                XCTAssertLessThan(p.y, 1.01)
+                XCTAssertLessThan(simd_length(SIMD2<Float>(p.x, p.z)), 0.42)
+            }
+        }
+        // La tour : large au pied (125 m pour 330 m), une aiguille au sommet.
+        let foot = c.eiffel.filter { $0.y < 0.03 }.map { max(abs($0.x), abs($0.z)) }.max() ?? 0
+        XCTAssertEqual(foot, 0.19, accuracy: 0.02)
+        let spire = c.eiffel.filter { $0.y > 0.92 }
+        XCTAssertFalse(spire.isEmpty)
+        XCTAssertLessThan(spire.map { simd_length(SIMD2<Float>($0.x, $0.z)) }.max() ?? 1, 0.01)
+        XCTAssertGreaterThan(c.eiffel.map(\.y).max() ?? 0, 0.98)
+        // La statue : la torche est le plus haut, au bout du bras droit levé, du côté gauche de l'écran.
+        guard let torch = c.liberty.max(by: { $0.y < $1.y }) else { return XCTFail("statue vide") }
+        XCTAssertEqual(torch.y, 0.985, accuracy: 0.02)
+        XCTAssertLessThan(torch.x, -0.08)
+        let crown = c.liberty.filter { $0.y > 0.74 && $0.y < 0.84 && $0.x > 0.03 }
+        XCTAssertFalse(crown.isEmpty, "les rayons de la couronne débordent à droite de la tête")
+
+        // Le curseur à un bout : le monument tel quel ; à mi-chemin, presque tout est dans le nuage éparpillé.
+        var still: Float = 0, away: Float = 0
+        for i in 0..<c.eiffel.count {
+            still = max(still, simd_length(Monuments.place(c, i, morph: 0, age: 3) - c.eiffel[i]))
+            still = max(still, simd_length(Monuments.place(c, i, morph: 1, age: 3) - c.liberty[i]))
+            let p = Monuments.place(c, i, morph: 0.5, age: 3)
+            away += min(simd_length(p - c.eiffel[i]), simd_length(p - c.liberty[i]))
+            XCTAssertTrue(p.y > 0 && p.y < 1.05)
+        }
+        XCTAssertLessThan(still, 1e-5)
+        XCTAssertGreaterThan(away / Float(c.eiffel.count), 0.12)
+        // Les paillettes scintillent, sans jamais s'éteindre.
+        for i in stride(from: 0, to: c.eiffel.count, by: 97) {
+            let glow = Monuments.sparkle(c, i, age: 1.7)
+            XCTAssertGreaterThanOrEqual(glow, 0.5)
+            XCTAssertLessThanOrEqual(glow, 1)
+        }
+
+        // Le curseur montré rejoint le curseur voulu à vitesse constante, une fois par image (le vrai et son reflet
+        // sont appelés avec le même âge), et sans saut quand l'objet est de nouveau exposé.
+        let morph = MonumentMorph()
+        morph.aim(1)
+        XCTAssertEqual(morph.advance(to: 0), 0)
+        XCTAssertEqual(morph.advance(to: 0.05), Monuments.speed * 0.05, accuracy: 1e-5)
+        XCTAssertEqual(morph.advance(to: 0.05), Monuments.speed * 0.05, accuracy: 1e-5)
+        for k in 2...60 { morph.advance(to: 0.05 * Float(k)) }
+        XCTAssertEqual(morph.current, 1)
+        morph.aim(0)
+        morph.advance(to: 0.2)
+        XCTAssertEqual(morph.current, 1, "un âge qui recule ne fait rien sauter")
+        morph.advance(to: 0.3)
+        XCTAssertEqual(morph.current, 1 - Monuments.speed * 0.1, accuracy: 1e-5)
+
+        XCTAssertTrue(Gallery.isFree(Monuments.id))
+        let shown = Gallery.build(Monuments.id)
+        XCTAssertNotNil(shown.node.childNode(withName: "monuments", recursively: true)?.geometry)
+        XCTAssertEqual(shown.node.childNode(withName: "monuments", recursively: true)?.geometry?.sources(for: .vertex).first?.vectorCount,
+                       2 * Monuments.count, "les paillettes et leur reflet")
+    }
+
     // MARK: Les objets
 
     func testTheGalleryListsTheStarsTheHologramAndTheRest() {
