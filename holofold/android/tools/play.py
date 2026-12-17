@@ -1,12 +1,13 @@
 """Envoi de Fold Holo sur Google Play par l'API publique Google Play Developer (androidpublisher v3).
 
   python3 play.py check            vérifie que le compte de service voit l'app (ouvre puis supprime une modification)
-  python3 play.py upload app.aab   envoie le paquet et prépare une version de production en brouillon
+  python3 play.py upload app.aab   envoie le paquet en version de production (PLAY_STATUS : completed par défaut, draft possible)
   python3 play.py listing dossier  envoie la fiche : <langue>/texte.json, icon.png, featureGraphic.png, phoneScreenshots/*.png
 
 La clé du compte de service est lue dans la variable PLAY_SERVICE_ACCOUNT_JSON ; elle n'est jamais affichée.
-Tant que l'app n'a jamais été publiée, Google n'accepte que des versions en brouillon (« draft ») : on la lance
-ensuite depuis la Play Console, une fois les formulaires de la fiche remplis.
+Avant la première publication, Google n'acceptait que des brouillons (« draft »). L'app est en ligne depuis le
+16 décembre 2026 : une version « completed » part à l'examen de Google puis est déployée (ou attend le bouton
+« Publier » si la publication gérée est activée dans la Play Console).
 """
 import json
 import os
@@ -17,6 +18,7 @@ from google.oauth2 import service_account
 
 PACKAGE = "com.padelup.foldholo"
 API = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}"
+VERSION_NAME = "1.1"   # comme versionName dans app/build.gradle.kts
 UPLOAD = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PACKAGE}"
 
 
@@ -59,12 +61,13 @@ def upload(path, notes):
                              headers={"Content-Type": "application/octet-stream"}, timeout=600), "Envoi du paquet")
     code = bundle["versionCode"]
     print("Paquet reçu, numéro", code, "empreinte", bundle.get("sha256"))
-    release = {"status": "draft", "versionCodes": [str(code)], "name": f"1.0 ({code})",
+    status = os.environ.get("PLAY_STATUS", "completed")
+    release = {"status": status, "versionCodes": [str(code)], "name": f"{VERSION_NAME} ({code})",
                "releaseNotes": [{"language": "fr-FR", "text": notes["fr"]}, {"language": "en-US", "text": notes["en"]}]}
     call(s.put(f"{API}/edits/{edit}/tracks/production", json={"track": "production", "releases": [release]}),
          "Préparation de la version de production")
     call(s.post(f"{API}/edits/{edit}:commit"), "Validation de la modification")
-    print("Version de production", code, "en brouillon dans la Play Console.")
+    print("Version de production", VERSION_NAME, code, "envoyée, état :", status)
 
 
 CONTACT = {"contactEmail": "hfreecsapple@gmail.com", "contactWebsite": "https://fold-holo.netlify.app/"}
@@ -104,6 +107,6 @@ if __name__ == "__main__":
         listing(sys.argv[2])
     else:
         upload(sys.argv[2], {
-            "fr": "Première version : des hologrammes dans le coin de ton pliable, posé à moitié plié.",
-            "en": "First release: holograms in the corner of your half-folded foldable.",
+            "fr": "Fold Holo est désormais réservé aux pliables équipés d'un capteur de charnière, pour mesurer le pli au lieu de le supposer.",
+            "en": "Fold Holo is now limited to foldables with a hinge angle sensor, so the fold is measured instead of assumed.",
         })
