@@ -194,8 +194,9 @@ struct StoreView: View {
                         .retroFont(16, weight: .black)
                         .tracking(1.5)
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .minimumScaleFactor(0.7)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     if isHighlighted {
                         Label("UNLOCKS WHAT YOU TAPPED", systemImage: "arrow.down.circle.fill")
@@ -211,9 +212,17 @@ struct StoreView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer(minLength: 8)
+                if !postureManager.isCompactWidth {
+                    Spacer(minLength: 8)
 
+                    buyButton(productID: productID, product: product, tint: tint)
+                }
+            }
+
+            // The outer display is too narrow for the button beside the name: it goes underneath.
+            if postureManager.isCompactWidth {
                 buyButton(productID: productID, product: product, tint: tint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             unlocks(productID: productID, tint: tint)
@@ -380,8 +389,7 @@ struct StoreView: View {
         Label(text, systemImage: "plus")
             .retroFont(10, weight: .bold)
             .foregroundStyle(.white.opacity(0.7))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder

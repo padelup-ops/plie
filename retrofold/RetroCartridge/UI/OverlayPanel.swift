@@ -242,14 +242,15 @@ struct OverlayPanel<Content: View, Footer: View>: View {
                         .tracking(3)
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .minimumScaleFactor(0.5)
                 }
                 Text(subtitle)
                     .retroFont(11, weight: .semibold)
                     .tracking(3)
                     .foregroundStyle(.white.opacity(0.45))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 0)
