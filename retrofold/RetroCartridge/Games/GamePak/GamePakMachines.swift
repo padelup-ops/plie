@@ -57,6 +57,8 @@ protocol GamePakMachine: AnyObject {
 
 extension GamePakMachine {
     var engineFrames: Int? { nil }
+    /// The game's own frame rate when the engine measures it (nil: count the frames instead).
+    var gameFPS: Double? { nil }
     func setGameSound(_ on: Bool) {}
     func setPaused(_ paused: Bool) {}
     func setStick(_ x: Double, _ y: Double) {}

@@ -27,7 +27,8 @@ final class PostureManager {
     /// instead of showing the shelf.
     func updateDisplay(fullScreenSize: CGSize) {
         guard fullScreenSize.width > 0, fullScreenSize.height > 0 else { return }
-        let display = DuoDisplay(size: fullScreenSize)
+        // Simulator tests (« -emulateCover YES »): the outer display's layout, in a 678 × 466 frame.
+        let display = UserDefaults.standard.bool(forKey: "emulateCover") ? .outer : DuoDisplay(size: fullScreenSize)
         isCompactWidth = display == .outer
         currentPosture = display == .inner ? .fullyOpen : .closed
     }

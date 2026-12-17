@@ -57,8 +57,13 @@ public struct AdaptiveConsoleLayout: View {
             if postureManager.isCompactWidth {
                 ZStack {
                     ConsoleBackdrop(glowColor: Color(hex: appState.selectedGameType.cartridgeColorHex))
-                    CoverScreenLayout()
-                    LibraryOverlays()
+                    if appState.playsOnCover, appState.activeGame != nil {
+                        CoverConsole()
+                            .transition(.opacity)
+                    } else {
+                        CoverScreenLayout()
+                        LibraryOverlays()
+                    }
                 }
                 .transition(.opacity)
             } else {
@@ -67,6 +72,9 @@ public struct AdaptiveConsoleLayout: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: postureManager.isCompactWidth)
+        // Simulator tests: the outer display's size (see PostureManager).
+        .frame(maxWidth: UserDefaults.standard.bool(forKey: "emulateCover") ? 678 : .infinity,
+               maxHeight: UserDefaults.standard.bool(forKey: "emulateCover") ? 466 : .infinity)
         .overlay { GamePakFullScreenHost() }
         .overlay { GamePakLibraryHost() }
         .overlay { PauseMenuOverlay().animation(.easeOut(duration: 0.15), value: appState.isPauseMenuActive) }
@@ -84,7 +92,11 @@ public struct AdaptiveConsoleLayout: View {
                 // Off the main thread: a Switch game or firmware runs to gigabytes.
                 pak?.notice = String(localized: "ADDING…")
                 Task { @MainActor in
-                    let outcome = await Task.detached(priority: .userInitiated) { RomLibrary.importAll(urls) }.value
+                    let outcome = await Task.detached(priority: .userInitiated) { () -> RomLibrary.Outcome in
+                        let outcome = RomLibrary.importAll(urls)
+                        RomLibrary.syncFilesApp()
+                        return outcome
+                    }.value
                     pak?.notice = outcome.message
                     if let first = outcome.added.first {
                         NotificationCenter.default.post(name: RomLibrary.imported, object: outcome.added.count == 1 ? first.id : nil)
@@ -126,6 +138,9 @@ public struct AdaptiveConsoleLayout: View {
         }
         .onChange(of: postureManager.isCompactWidth) { wasCompact, isCompact in
             if wasCompact && !isCompact {
+                // Played on the cover: the same game carries on, now on the inner display.
+                let fromCover = appState.playsOnCover
+                appState.playsOnCover = false
                 // Unfolded: insert the cartridge chosen on the cover screen,
                 // swapping out a paused one if the player picked another
                 appState.insertCartridgeOnUnfold(isUnlocked: storeManager.isPlayable(appState.selectedGameType))
@@ -140,12 +155,13 @@ public struct AdaptiveConsoleLayout: View {
                 importPending = false
                 importerWasOpen = false
                 // Game Pak paused by folding: the Duo opens on the list of games (the last one first, A carries on).
-                if let pak = appState.activeGame as? GamePakGame, pak.gameState == .paused {
+                if !fromCover, let pak = appState.activeGame as? GamePakGame, pak.gameState == .paused {
                     pak.returnToLibrary()
                 }
             } else if isCompact {
                 // Folded: Files closes with the cover (it reopens on unfolding)
                 if importingROM { importingROM = false; importerWasOpen = true }
+                appState.playsOnCover = false
                 // Folded: keep the session but pause it (app continuity)
                 appState.pauseActiveGame()
             }
@@ -154,7 +170,12 @@ public struct AdaptiveConsoleLayout: View {
 
     private func importFromFilesApp() {
         Task { @MainActor in
-            let outcome = await Task.detached(priority: .utility) { RomLibrary.importDropFolder() }.value
+            let outcome = await Task.detached(priority: .utility) { () -> RomLibrary.Outcome? in
+                let outcome = RomLibrary.importDropFolder()
+                // The Files app shows the games and saves (also after adding some).
+                RomLibrary.syncFilesApp()
+                return outcome
+            }.value
             guard let outcome else { return }
             let pak = appState.activeGame as? GamePakGame
             pak?.notice = outcome.message ?? String(localized: "1 GAME ADDED FROM FILES")

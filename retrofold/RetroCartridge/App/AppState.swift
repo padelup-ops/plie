@@ -24,6 +24,8 @@ final class AppState {
     
     /// The currently selected game type (shown on cover screen carousel).
     var selectedGameType: GameType = .gamePak
+    /// The game is played on the Duo's outer display, without unfolding.
+    var playsOnCover = false
     
     /// The currently active game instance (nil when on menu/cover screen).
     var activeGame: (any PixelGameProtocol)? = nil
@@ -278,6 +280,7 @@ final class AppState {
     
     /// End the current game session and return to menu.
     func endGame() {
+        playsOnCover = false
         if let game = activeGame {
             updateHighScore(game.score, for: game.gameType, mode: game.mode)
         }
@@ -367,9 +370,13 @@ enum ShotMode {
         }
         // Essai de la Game Pak (CI) : « -shot gamepak -gamepakROM chemin » importe le fichier et lance le jeu.
         if parts.first == "gamepak" || parts.first == "switchpak" || parts.first == "3dspak" {
-            let pak: GameType = parts.first == "switchpak" ? .switchPak : parts.first == "3dspak" ? .threeDSPak : .gamePak
+            var pak: GameType = parts.first == "switchpak" ? .switchPak : parts.first == "3dspak" ? .threeDSPak : .gamePak
+            // « -gamepakType "Game Boy Pak" »: one console's own cartridge.
+            if let named = UserDefaults.standard.string(forKey: "gamepakType").flatMap(GameType.init(rawValue:)) { pak = named }
             appState.selectedGameType = pak
             appState.startGame(type: pak)
+            // « -coverPlay YES »: played on the outer display (with « -emulateCover YES » in the simulator).
+            if UserDefaults.standard.bool(forKey: "coverPlay") { appState.playsOnCover = true }
             if let path = UserDefaults.standard.string(forKey: "gamepakROM") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     let outcome = RomLibrary.importAll([URL(fileURLWithPath: path)])

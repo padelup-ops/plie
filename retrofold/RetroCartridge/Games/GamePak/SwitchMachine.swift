@@ -41,6 +41,8 @@ final class SwitchEngine: @unchecked Sendable {
     let input: @convention(c) (Int64, Int32, Int32, Int32, Int32) -> Void
     let touch: (@convention(c) (Int32, UnsafePointer<Int32>?) -> Void)?
     let volume: (@convention(c) (Float) -> Void)?
+    /// The game's own frame rate, times 100 (-1 without a game); engines built before it lack it.
+    let gameFps: (@convention(c) () -> Int64)?
 
     private init() throws {
         guard let image = dlopen(Self.path, RTLD_NOW | RTLD_LOCAL) else { throw CocoaError(.executableLoad) }
@@ -57,6 +59,7 @@ final class SwitchEngine: @unchecked Sendable {
         input = try symbol("texel_switch_input")
         touch = optional("texel_switch_touch")
         volume = optional("texel_switch_volume")
+        gameFps = optional("texel_switch_game_fps")
     }
 }
 
@@ -308,7 +311,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         }
 
         setenv("TEXEL_SWITCH_FRAME_IMAGES", "1", 1)
-        setenv("TEXEL_SWITCH_RES_SCALE", "1", 1)
+        setenv("TEXEL_SWITCH_RES_SCALE", GamePakSettings.switchResScale, 1)
+        setenv("TEXEL_SWITCH_VSYNC", GamePakSettings.switchVSync ? "1" : "0", 1)
         setenv("TEXEL_SWITCH_PLAYER_NAME", "Player", 1)
         unsetenv("TEXEL_SWITCH_LANGUAGE")
         unsetenv("TEXEL_SWITCH_CONTROLLER")
@@ -391,6 +395,11 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     private var tapped: [PakButton: (frame: Int, at: Date)] = [:]
 
     var engineFrames: Int? { frames.count }
+    /// Frames the game finished (what the counter shows), not the screen's refreshes.
+    var gameFPS: Double? {
+        guard let value = engine.gameFps?(), value >= 0 else { return nil }
+        return Double(value) / 100
+    }
 
     func setGameSound(_ on: Bool) { engine.volume?(on ? 1 : 0) }
 

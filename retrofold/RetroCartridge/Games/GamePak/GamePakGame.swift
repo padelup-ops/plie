@@ -377,7 +377,9 @@ final class GamePakGame: PixelGameProtocol {
         let produced = machine.engineFrames ?? frameCount
         let now = Date()
         if now.timeIntervalSince(fpsMark.at) >= 1 {
-            if fpsMark.at != .distantPast {
+            if let measured = machine.gameFPS {
+                fps = Int(measured.rounded())
+            } else if fpsMark.at != .distantPast {
                 fps = Int((Double(produced - fpsMark.frames) / now.timeIntervalSince(fpsMark.at)).rounded())
             }
             fpsMark = (produced, now)
@@ -424,7 +426,13 @@ final class GamePakGame: PixelGameProtocol {
         if current?.system != .ns { more.append(.speed) }
         if machine?.rewindable ?? false { more.append(.rewind) }
         more.append(.fps)
+        more.append(.onlineCovers)
         if current?.system == .ns { more.append(.importSave) }
+        // The engine's own settings, used when the game starts.
+        var engine: [PauseMenuItem] = []
+        if current?.system == .ns { engine += [.vsync, .resolution] }
+        if current?.system == .n3ds { engine.append(.cpuClock) }
+        more.insert(contentsOf: engine, at: 0)
         return [
             PauseMenuSection(title: String(localized: "DISPLAY", comment: "Settings section"), items: display),
             PauseMenuSection(title: String(localized: "CONTROLS", comment: "Settings section"), items: controls),
@@ -456,6 +464,10 @@ final class GamePakGame: PixelGameProtocol {
             .fps: "< \(GamePakSettings.showFPS ? on : off) >",
             .buttons: "< \(GamePakSettings.buttonLayout.title) >",
             .importSave: String(localized: "FILES"),
+            .vsync: "< \(GamePakSettings.switchVSync ? on : off) >",
+            .resolution: "< \(Int((Double(GamePakSettings.switchResScale) ?? 1) * 720))P >",
+            .cpuClock: "< \(GamePakSettings.n3dsClock)% >",
+            .onlineCovers: "< \(GamePakSettings.onlineCovers ? on : off) >",
             .cheats: cheats.isEmpty ? String(localized: "ADD")
                 : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all"),
         ]
@@ -513,12 +525,32 @@ final class GamePakGame: PixelGameProtocol {
             }
         case .fps:
             GamePakSettings.showFPS.toggle()
+        case .onlineCovers:
+            GamePakSettings.onlineCovers.toggle()
+        case .vsync:
+            GamePakSettings.switchVSync.toggle()
+            nextStartToast()
+        case .resolution:
+            let all = GamePakSettings.switchResScales
+            let i = all.firstIndex(of: GamePakSettings.switchResScale) ?? all.count - 1
+            GamePakSettings.switchResScale = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+            nextStartToast()
+        case .cpuClock:
+            let all = [50, 75, 100]
+            let i = all.firstIndex(of: GamePakSettings.n3dsClock) ?? 2
+            GamePakSettings.n3dsClock = all[(i + (confirm ? 1 : step) + all.count) % all.count]
+            nextStartToast()
         case .buttons:
             GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
         default:
             return false
         }
         return true
+    }
+
+    /// The engine reads its settings when a game starts.
+    private func nextStartToast() {
+        toast = (String(localized: "APPLIES THE NEXT TIME THE GAME STARTS"), Date().addingTimeInterval(2.2))
     }
 
     /// Saves the console into the chosen slot, with a picture of the moment.

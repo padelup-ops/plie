@@ -120,6 +120,24 @@ enum GamePakSettings {
     }
 
     /// How solid the on-screen buttons are over the game, in percent (30 to 100).
+    /// Box art for games without a cover, from the libretro thumbnails (the game's name is sent to look it up).
+    static var onlineCovers: Bool {
+        get { defaults.object(forKey: "gamePak.onlineCovers") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "gamePak.onlineCovers") }
+    }
+
+    /// Switch: the game waits for the console's 60 Hz (on), or runs as fast as it can (off).
+    static var switchVSync: Bool {
+        get { defaults.object(forKey: "gamePak.switchVSync") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "gamePak.switchVSync") }
+    }
+    /// Switch: the picture's resolution, from the engine's render scale (lower is faster).
+    static let switchResScales = ["0.5", "0.75", "1"]
+    static var switchResScale: String {
+        get { switchResScales.contains(defaults.string(forKey: "gamePak.switchResScale") ?? "") ? defaults.string(forKey: "gamePak.switchResScale")! : "1" }
+        set { defaults.set(newValue, forKey: "gamePak.switchResScale") }
+    }
+
     /// The 3DS CPU's speed, in percent of the real one: lower runs heavy games faster (some may glitch).
     static var n3dsClock: Int {
         get { [50, 75, 100].contains(defaults.integer(forKey: "gamePak.n3dsClock")) ? defaults.integer(forKey: "gamePak.n3dsClock") : 100 }

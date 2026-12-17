@@ -124,6 +124,11 @@ private struct GamePakLibraryGrid: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+                // Box art for the games without a cover (each game looked up once).
+                .task(id: game.games.map(\.id).joined(separator: ",")) {
+                    let pak = game
+                    await AutoCovers.fetchMissing(pak.games) { pak.coverVersion += 1 }
+                }
             if let line = notice {
                 Text(line.uppercased())
                     .font(.pixel(12, bold: true))
@@ -244,6 +249,7 @@ private struct GamePakLibraryGrid: View {
                 if GamePakCovers.image(for: entry, version: coverVersion) != nil {
                     Button("Remove Cover", systemImage: "xmark.square", role: .destructive) {
                         GamePakCovers.set(nil, for: entry)
+                        AutoCovers.markTried(entry.id)
                         game.coverVersion += 1
                     }
                 }
@@ -320,6 +326,128 @@ private struct GamePakLibraryGrid: View {
         case .ns: return Color(hex: "#D8343F")
         case .n3ds: return Color(hex: "#A83236")
         }
+    }
+}
+
+// MARK: - Covers from the libretro thumbnails (the cover art other emulators use)
+
+/// Finds box art for games without a cover: the game is recognized by its CRC32 in the No-Intro lists of the
+/// libretro database (else by its file name), and its box art comes from thumbnails.libretro.com. Each game is
+/// looked up once; a cover the player removes doesn't come back. Off with the ONLINE COVERS setting.
+enum AutoCovers {
+    /// The libretro name of the console's lists and thumbnails.
+    static func libretroSystem(_ e: RomEntry) -> String? {
+        let gbc = (e.id as NSString).pathExtension.lowercased() == "gbc"
+        switch e.system {
+        case .gb: return gbc ? "Nintendo - Game Boy Color" : "Nintendo - Game Boy"
+        case .gba: return "Nintendo - Game Boy Advance"
+        case .nds: return "Nintendo - Nintendo DS"
+        case .nes: return "Nintendo - Nintendo Entertainment System"
+        case .snes: return "Nintendo - Super Nintendo Entertainment System"
+        case .sms: return "Sega - Master System - Mark III"
+        case .gg: return "Sega - Game Gear"
+        case .md: return "Sega - Mega Drive - Genesis"
+        case .pce: return "NEC - PC Engine - TurboGrafx 16"
+        case .psx: return "Sony - PlayStation"
+        case .n3ds: return "Nintendo - Nintendo 3DS"
+        case .ns: return nil
+        }
+    }
+
+    private static let triedKey = "gamePak.coversTried"
+    static var tried: Set<String> { Set(UserDefaults.standard.stringArray(forKey: triedKey) ?? []) }
+    static func markTried(_ id: String) {
+        var set = tried
+        set.insert(id)
+        UserDefaults.standard.set(Array(set), forKey: triedKey)
+    }
+
+    /// Looks up covers for the games that have none and weren't looked up yet; `found` runs for each one added.
+    @MainActor
+    static func fetchMissing(_ games: [RomEntry], found: @escaping @MainActor () -> Void) async {
+        guard GamePakSettings.onlineCovers else { return }
+        let done = tried
+        for e in games where !done.contains(e.id) && GamePakCovers.image(for: e) == nil {
+            guard let system = libretroSystem(e) else { markTried(e.id); continue }
+            let rom = RomLibrary.romURL(e)
+            let title = e.title
+            let data = await Task.detached(priority: .utility) { await coverData(rom: rom, title: title, system: system) }.value
+            if let data, GamePakCovers.image(for: e) == nil, GamePakCovers.set(data, for: e) { found() }
+            markTried(e.id)
+        }
+    }
+
+    /// The box art's PNG, or nil.
+    private static func coverData(rom: URL, title: String, system: String) async -> Data? {
+        var names: [String] = []
+        if let crc = crc32(of: rom), let name = await noIntroNames(system)[crc] { names.append(name) }
+        names.append(title)
+        // Without the region and version tags, as a last try.
+        let plain = title.replacingOccurrences(of: "\\s*[\\[(][^\\])]*[\\])]", with: "", options: .regularExpression)
+        if plain != title, !plain.isEmpty { names.append(plain + " (USA)"); names.append(plain + " (Europe)"); names.append(plain + " (World)") }
+        for name in names {
+            // libretro writes these characters as "_" in file names.
+            let file = String(name.map { "&*/:`<>?\\|\"".contains($0) ? "_" : $0 })
+            // The thumbnails' GitHub copy first (quick and always up), then libretro's own server.
+            let repo = system.replacingOccurrences(of: " ", with: "_")
+            for address in ["https://raw.githubusercontent.com/libretro-thumbnails/\(repo)/master/Named_Boxarts/",
+                            "https://thumbnails.libretro.com/\(system)/Named_Boxarts/"] {
+                guard let path = String(address.dropFirst(8) + file + ".png").addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+                      let url = URL(string: "https://" + path) else { continue }
+                if let (data, response) = try? await URLSession.shared.data(from: url),
+                   (response as? HTTPURLResponse)?.statusCode == 200, data.count > 100 {
+                    return data
+                }
+            }
+        }
+        return nil
+    }
+
+    /// CRC32 → game name, from the console's No-Intro list (downloaded once, then kept).
+    private static func noIntroNames(_ system: String) async -> [String: String] {
+        let cache = RomLibrary.folder.appendingPathComponent("covers/\(system).crc.json")
+        if let data = try? Data(contentsOf: cache), let map = try? JSONDecoder().decode([String: String].self, from: data) {
+            return map
+        }
+        let folder = system.hasPrefix("Sony") || system.hasSuffix("3DS") ? "redump" : "no-intro"
+        guard let path = "libretro/libretro-database/master/metadat/\(folder)/\(system).dat"
+                .addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let url = URL(string: "https://raw.githubusercontent.com/" + path),
+              let (data, response) = try? await URLSession.shared.data(from: url),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let text = String(data: data, encoding: .utf8) else { return [:] }
+        var map: [String: String] = [:]
+        var game: String?
+        for line in text.split(separator: "\n") {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("name \""), let end = t.dropFirst(6).firstIndex(of: "\"") {
+                game = String(t[t.index(t.startIndex, offsetBy: 6)..<end])
+            } else if t.hasPrefix("rom ("), let game, let r = t.range(of: " crc ") {
+                let crc = t[r.upperBound...].prefix(8).uppercased()
+                if crc.count == 8 { map[crc] = game }
+            }
+        }
+        try? FileManager.default.createDirectory(at: cache.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let out = try? JSONEncoder().encode(map) { try? out.write(to: cache, options: .atomic) }
+        return map
+    }
+
+    /// The file's CRC32 (NES: without its 16-byte iNES header, as No-Intro lists it), in hex; nil past 64 MB.
+    private static func crc32(of url: URL) -> String? {
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count <= 64 << 20 else { return nil }
+        var body = data[...]
+        if data.count > 16, data.prefix(4) == Data([0x4E, 0x45, 0x53, 0x1A]) { body = data[16...] }
+        var crc: UInt32 = 0xFFFF_FFFF
+        body.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            for byte in raw { crc = crcTable[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
+        }
+        return String(format: "%08X", crc ^ 0xFFFF_FFFF)
+    }
+
+    private static let crcTable: [UInt32] = (0..<256).map { i -> UInt32 in
+        var c = UInt32(i)
+        for _ in 0..<8 { c = c & 1 != 0 ? 0xEDB8_8320 ^ (c >> 1) : c >> 1 }
+        return c
     }
 }
 

@@ -35,6 +35,8 @@ public struct CoverScreenLayout: View {
                     pageIndicator
                         .padding(.top, 14)
                     Spacer(minLength: 12)
+                    playHereButton
+                        .padding(.bottom, 10)
                     unfoldPrompt
                         .padding(.bottom, 20)
                 }
@@ -51,6 +53,8 @@ public struct CoverScreenLayout: View {
                     pageIndicator
                         .padding(.top, 16)
                     Spacer()
+                    playHereButton
+                        .padding(.bottom, 10)
                     unfoldPrompt
                 }
                 .padding(.vertical, 24)
@@ -146,6 +150,34 @@ public struct CoverScreenLayout: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: selected)
     }
 
+    /// Plays the selected cartridge right here, on the outer display (a paused round of it carries on).
+    @ViewBuilder
+    private var playHereButton: some View {
+        let game = appState.selectedGameType
+        if storeManager.isPlayable(game) {
+            Button {
+                if let active = appState.activeGame, active.gameType == game {
+                    if active.gameState == .paused { active.resume() }
+                } else {
+                    if appState.activeGame != nil { appState.endGame() }
+                    appState.startGame(type: game)
+                }
+                withAnimation(.easeInOut(duration: 0.25)) { appState.playsOnCover = true }
+            } label: {
+                Label(appState.activeGame?.gameType == game ? String(localized: "CONTINUE HERE") : String(localized: "PLAY HERE"),
+                      systemImage: "play.fill")
+                    .retroFont(15, weight: .heavy, maxScale: 1.35, wraps: false)
+                    .tracking(2)
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(Color(hex: game.cartridgeColorHex)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Plays on this screen, without unfolding")
+        }
+    }
+
     private var unfoldPrompt: some View {
         let isLocked = !storeManager.isUnlocked(appState.selectedGameType)
 
@@ -167,5 +199,50 @@ public struct CoverScreenLayout: View {
         .opacity(blink ? 1.0 : 0.35)
         .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: blink)
         .onAppear { blink = true }
+    }
+}
+
+
+// MARK: - Playing on the outer display
+
+/// A game on the Duo's outer display: Game Pak games full screen with their buttons on the picture, the rest as a
+/// small console (screen beside its controls). The MENU button pauses (the pause menu can eject); ✕ goes back to the
+/// cartridges with the game paused.
+struct CoverConsole: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+            ZStack(alignment: .topTrailing) {
+                if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing, pak.current != nil,
+                   !appState.isEjecting {
+                    GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController)
+                        .ignoresSafeArea()
+                } else {
+                    GeometryReader { geo in
+                        let wide = geo.size.width > geo.size.height
+                        let layout = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+                        layout {
+                            GameCanvasView()
+                                .frame(width: wide ? geo.size.width * 0.58 : nil, height: wide ? nil : geo.size.height * 0.55)
+                            ControllerView()
+                        }
+                        .padding(8)
+                    }
+                }
+                Button {
+                    appState.activeGame?.pause()
+                    withAnimation(.easeInOut(duration: 0.25)) { appState.playsOnCover = false }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Color.black.opacity(0.45)))
+                }
+                .padding(10)
+                .accessibilityLabel("Back to the cartridges")
+            }
+        }
     }
 }

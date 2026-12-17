@@ -82,6 +82,24 @@ enum PakSystem: String {
         return FileManager.default.fileExists(atPath: dir.appendingPathComponent("\(name).framework/\(name)").path)
     }
 
+    /// The console's folder in the Files app (Game Boy Color games by their .gbc files).
+    func folderName(ext: String) -> String {
+        switch self {
+        case .gb: return ext.lowercased() == "gbc" ? "Game Boy Color" : "Game Boy"
+        case .gba: return "Game Boy Advance"
+        case .nds: return "DS"
+        case .nes: return "NES"
+        case .snes: return "Super NES"
+        case .sms: return "Master System"
+        case .gg: return "Game Gear"
+        case .md: return "Mega Drive"
+        case .pce: return "PC Engine"
+        case .psx: return "PlayStation"
+        case .ns: return "Switch"
+        case .n3ds: return "3DS"
+        }
+    }
+
     /// Consoles whose games use more than A, B, START and SELECT: on the open Duo they get the full pad.
     var needsFullPad: Bool { self == .snes || self == .md || self == .psx || self == .ns || self == .n3ds }
 
@@ -258,6 +276,37 @@ enum RomLibrary {
     private static func backupName(_ e: RomEntry) -> String {
         let title = e.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?*\"<>|")).joined(separator: " ")
         return "\(title) (\(e.system.badge))"
+    }
+
+    /// The player's games as the Files app shows them: On My iPhone › RetroFold › Games › (console) › (game).
+    static var gamesFolder: URL { documents.appendingPathComponent("Games", isDirectory: true) }
+    /// The links made there, so the ones for deleted games go too (and nothing the player put there).
+    private static var filesAppManifest: URL { folder.appendingPathComponent("files-app.json") }
+
+    /// Shows every game in Games (a hard link to the library's own file: no second copy, no extra space) and
+    /// every game's save in Saves. Run when RetroFold opens and after games are added or deleted.
+    static func syncFilesApp() {
+        let fm = FileManager.default
+        let made = Set((try? JSONDecoder().decode([String].self, from: Data(contentsOf: filesAppManifest))) ?? [])
+        var wanted: [String] = []
+        for e in entries() {
+            let ext = (e.id as NSString).pathExtension
+            let dir = gamesFolder.appendingPathComponent(e.system.folderName(ext: ext), isDirectory: true)
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            var link = dir.appendingPathComponent(backupName(e) + "." + ext)
+            // Two games with one title keep apart.
+            if wanted.contains(link.path) { link = dir.appendingPathComponent(backupName(e) + " " + String(e.id.prefix(6)) + "." + ext) }
+            wanted.append(link.path)
+            if !fm.fileExists(atPath: link.path) { try? fm.linkItem(at: romURL(e), to: link) }
+            if let data = try? Data(contentsOf: batteryURL(e)), !data.isEmpty { backUpSave(data, for: e) }
+        }
+        for path in made.subtracting(wanted) { try? fm.removeItem(atPath: path) }
+        // Console folders left empty go.
+        for dir in (try? fm.contentsOfDirectory(at: gamesFolder, includingPropertiesForKeys: nil)) ?? []
+            where ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? ["x"]).isEmpty {
+            try? fm.removeItem(at: dir)
+        }
+        if let data = try? JSONEncoder().encode(wanted) { try? data.write(to: filesAppManifest, options: .atomic) }
     }
 
     /// Keeps the copy in the Saves folder (seen in the Files app) the same as the game's save.
@@ -599,6 +648,7 @@ enum RomLibrary {
         var list = (try? JSONDecoder().decode([RomEntry].self, from: Data(contentsOf: indexURL))) ?? []
         list.removeAll { $0.id == e.id }
         save(list)
+        syncFilesApp()
     }
 
     /// The title in the cartridge header (0x134–0x143), printable characters only.

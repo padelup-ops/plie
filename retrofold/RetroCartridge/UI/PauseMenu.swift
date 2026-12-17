@@ -50,6 +50,10 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case buttons
     case cheats
     case importSave
+    case vsync
+    case resolution
+    case cpuClock
+    case onlineCovers
     case back
 
     var title: String {
@@ -79,6 +83,10 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .rewind: return String(localized: "REWIND", comment: "Settings row")
         case .fps: return String(localized: "SHOW FPS", comment: "Settings: frames per second on screen")
         case .importSave: return String(localized: "IMPORT SAVE", comment: "Settings: a Switch save from Files")
+        case .vsync: return String(localized: "VSYNC", comment: "Settings: Switch game held to 60 Hz or not")
+        case .resolution: return String(localized: "RESOLUTION", comment: "Settings: Switch rendering resolution")
+        case .cpuClock: return String(localized: "3DS CPU SPEED", comment: "Settings: emulated 3DS processor speed")
+        case .onlineCovers: return String(localized: "ONLINE COVERS", comment: "Settings: box art downloaded for games without a cover")
         }
     }
 
