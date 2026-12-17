@@ -1,0 +1,26 @@
+APP 6800102466 PADELUP (FR)
+versions [('1.0.10', 'PREPARE_FOR_SUBMISSION'), ('1.0.8', 'READY_FOR_SALE'), ('1.0.7', 'READY_FOR_SALE'), ('1.0.5', 'READY_FOR_SALE'), ('1.0.4', 'READY_FOR_SALE'), ('1.0.3+11', 'READY_FOR_SALE'), ('1.0.2+10', 'READY_FOR_SALE'), ('1.0.1+8', 'READY_FOR_SALE'), ('1.0', 'READY_FOR_SALE')]
+cible 1.0.10 PREPARE_FOR_SUBMISSION mise à jour
+ok     sortie automatique après accord
+ok     fiche fr-FR
+ok     EULA déjà posée, 155 caractères
+ok     note pour Apple
+build 20 ['VALID'] essai 1
+build 20 version du build 1.0.10
+ok     chiffrement : aucun
+ok     build 20 joint
+ok     demande de vérification créée
+ok     version ajoutée à la demande
+ok     abonnement padelup.plus.annuel déjà dans la demande ou accepté (APPROVED)
+ok     abonnement padelup.plus.mensuel déjà dans la demande ou accepté (APPROVED)
+ok     groupe PadelUp+ déjà dans la demande ou accepté (APPROVED)
+ok     ENVOI À LA VÉRIFICATION
+READBACK version 1.0.10 WAITING_FOR_REVIEW sortie AFTER_APPROVAL
+READBACK build 20 VALID
+READBACK demande a6642c7f WAITING_FOR_REVIEW
+READBACK élément READY_FOR_REVIEW (genre non indiqué)
+READBACK fiche fr-FR lien EULA oui 544 caractères
+READBACK abonnement padelup.plus.annuel APPROVED
+READBACK abonnement padelup.plus.mensuel APPROVED
+READBACK EULA de l'app oui
+SOUMIS
