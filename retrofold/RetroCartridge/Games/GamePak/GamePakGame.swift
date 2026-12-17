@@ -67,6 +67,9 @@ final class GamePakGame: PixelGameProtocol {
     private var padStick = CGPoint.zero
     private var sent = Set<PakButton>()
     private var releaseAt: [PakButton: Int] = [:]
+    /// The frame each on-screen button went down on: a quick tap is let go only once the game has run two frames
+    /// with it down (lifted before that, it would never reach the game).
+    private var pressedAt: [PakButton: Int] = [:]
     private var frameCount = 0
     private var lastSave = Date()
     private var lastSelectTap: Date?
@@ -318,6 +321,7 @@ final class GamePakGame: PixelGameProtocol {
         current = nil
         image = nil
         consoleHeld.removeAll()
+        pressedAt.removeAll()
         sent.removeAll()
     }
 
@@ -824,8 +828,22 @@ final class GamePakGame: PixelGameProtocol {
     /// The on-screen buttons of the big DS layout (every button, L / R / X / Y included).
     func overlayButton(_ b: PakButton, _ down: Bool) {
         guard gameState == .playing else { return }
-        releaseAt[b] = nil
-        if down { consoleHeld.insert(b) } else { consoleHeld.remove(b) }
+        press(b, down)
+    }
+
+    /// A button on the console goes down or up. Down: the game gets it from the next frame. Up: right away if the
+    /// game already ran two frames with it, else as soon as it has.
+    private func press(_ b: PakButton, _ down: Bool) {
+        if down {
+            releaseAt[b] = nil
+            consoleHeld.insert(b)
+            pressedAt[b] = frameCount
+        } else if let at = pressedAt.removeValue(forKey: b), frameCount - at < 2 {
+            releaseAt[b] = at + 2
+        } else {
+            releaseAt[b] = nil
+            consoleHeld.remove(b)
+        }
     }
 
     // MARK: - Console input
@@ -914,10 +932,7 @@ final class GamePakGame: PixelGameProtocol {
     }
 
     private func playInput(_ action: GameInputAction) {
-        func hold(_ b: PakButton, _ down: Bool) {
-            releaseAt[b] = nil
-            if down { consoleHeld.insert(b) } else { consoleHeld.remove(b) }
-        }
+        func hold(_ b: PakButton, _ down: Bool) { press(b, down) }
         switch action {
         case .dpadUpPressed: hold(.up, true)
         case .dpadUpReleased: hold(.up, false)
@@ -960,6 +975,7 @@ final class GamePakGame: PixelGameProtocol {
         consoleHeld.removeAll()
         padHeld.removeAll()
         releaseAt.removeAll()
+        pressedAt.removeAll()
         sync()
     }
 

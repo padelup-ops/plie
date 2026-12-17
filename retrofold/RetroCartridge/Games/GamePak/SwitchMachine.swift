@@ -405,7 +405,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     func set(_ button: PakButton, _ down: Bool) {
         if down {
             held.insert(button)
-            tapped[button] = (frames.count, Date())
+            tapped[button] = (frames.distinct, Date())
         } else {
             held.remove(button)
         }
@@ -414,7 +414,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     /// When each button was last pressed, in the game's pictures and in time. Without JIT a game can draw
     /// as few as 10 pictures a second and only looks at the buttons once per picture: a quick tap on the
     /// screen would come and go in between, unseen. A pressed button stays down until the game has drawn
-    /// two pictures since (it has read it), at most one second.
+    /// two new pictures since (it has read it; the engine repeats the last one at every screen refresh, so
+    /// repeats don't count), at least 0.12 s and at most 0.5 s (a still menu draws nothing new).
     private var tapped: [PakButton: (frame: Int, at: Date)] = [:]
 
     /// New pictures (what the counter shows): the engine's own frame rate counts the frames it dropped too.
@@ -425,10 +426,11 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     /// The buttons down for the game: those held, and those tapped that it hasn't seen yet.
     private func down() -> Set<PakButton> {
         guard !tapped.isEmpty else { return held }
-        let drawn = frames.count, now = Date()
+        let drawn = frames.distinct, now = Date()
         var result = held
         for (b, t) in tapped {
-            if drawn - t.frame < 2 && now.timeIntervalSince(t.at) < 1 || now.timeIntervalSince(t.at) < 0.05 {
+            let age = now.timeIntervalSince(t.at)
+            if drawn - t.frame < 2 && age < 0.5 || age < 0.12 {
                 result.insert(b)
             } else {
                 tapped[b] = nil
