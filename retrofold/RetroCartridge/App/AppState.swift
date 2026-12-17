@@ -366,6 +366,7 @@ enum ShotMode {
         }
         if parts.first == "store" {
             appState.isStoreVisible = true
+            GamePakLog.snap("boutique", after: 4)
             return
         }
         // Essai de la Game Pak (CI) : « -shot gamepak -gamepakROM chemin » importe le fichier et lance le jeu.
@@ -375,8 +376,19 @@ enum ShotMode {
             if let named = UserDefaults.standard.string(forKey: "gamepakType").flatMap(GameType.init(rawValue:)) { pak = named }
             appState.selectedGameType = pak
             appState.startGame(type: pak)
-            // « -coverPlay YES »: played on the outer display (with « -emulateCover YES » in the simulator).
-            if UserDefaults.standard.bool(forKey: "coverPlay") { appState.playsOnCover = true }
+            // « -coverPlay YES »: played on the outer display (with « -emulateCover YES » in the simulator), as PLAY HERE
+            // does once the app has settled on the outer display (settling there pauses the game and leaves cover play).
+            if UserDefaults.standard.bool(forKey: "coverPlay") {
+                nonisolated(unsafe) let app = appState
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    MainActor.assumeIsolated {
+                        if let game = app.activeGame, game.gameState == .paused { game.resume() }
+                        app.playsOnCover = true
+                        GamePakLog.write("cover play: \(app.activeGame?.gameType.rawValue ?? "no game")")
+                        GamePakLog.snap("couverture-jeu", after: 3)
+                    }
+                }
+            }
             if let path = UserDefaults.standard.string(forKey: "gamepakROM") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     let outcome = RomLibrary.importAll([URL(fileURLWithPath: path)])
@@ -405,6 +417,7 @@ enum ShotMode {
                         app.pauseMenuPage = .main
                         app.pauseMenuSelection = .resume
                         GamePakLog.write("options: paused, menu \(PauseMenu.items(app).map(\.title))")
+                        GamePakLog.snap("options-pause")
                     }
                     // Then the SETTINGS page (photo).
                     DispatchQueue.main.asyncAfter(deadline: .now() + 16) {
@@ -412,10 +425,12 @@ enum ShotMode {
                         app.pauseMenuPage = .game
                         app.pauseMenuSelection = PauseMenu.items(app).first ?? .back
                         GamePakLog.write("options: settings \(PauseMenu.sections(app).map { "\($0.title): \($0.items.map(\.title))" }), values \(pak.optionValues.sorted { $0.key.rawValue < $1.key.rawValue }.map(\.value))")
+                        GamePakLog.snap("options-menu")
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 24) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         GamePakLog.write("options: load slot 1 -> \(pak.loadSlot())")
+                        GamePakLog.snap("options-charge")
                     }
                     // Puis retour à la liste : B sur le jeu (demande de confirmation, photo), et A le supprime.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
@@ -425,11 +440,13 @@ enum ShotMode {
                         // Letting go of B (an on-screen tap) must keep the question.
                         pak.handleInput(action: .buttonBReleased)
                         GamePakLog.write("delete: asking for \(pak.pendingDelete?.title ?? "nothing") at row \(pak.selection)")
+                        GamePakLog.snap("options-supprimer")
                     }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 38) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         pak.handleInput(action: .buttonAPressed)
                         GamePakLog.write("delete: games left \(RomLibrary.entries().count), notice \(pak.notice ?? "none")")
+                        GamePakLog.snap("options-supprime")
                     }
                 }
                 // « -gamepakCover image » : au bout de 5 s, l'image devient la jaquette du premier jeu de la liste.

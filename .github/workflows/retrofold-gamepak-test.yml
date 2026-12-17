@@ -175,7 +175,7 @@ jobs:
           for D in primary primary-1; do xcrun simctl io "$UDID" screenshot --display=$D --mask=black "out/switchpak-$D.png" > /dev/null 2>&1; done
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" > /dev/null 2>&1
-          sleep 6
+          sleep 10
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/etagere.png > /dev/null 2>&1
           # L'écran extérieur du Duo, simulé (678 × 466 points) : le carrousel, la boutique, puis un jeu joué sans déplier.
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
@@ -188,11 +188,13 @@ jobs:
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/couverture-boutique.png > /dev/null 2>&1
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
+          cp "$DATA/Documents/snap-boutique.png" out/snap-couverture-boutique.png 2>/dev/null
           cp roms/dmg-acid2.gb "$DATA/Documents/couverture.gb"
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -emulateCover YES -coverPlay YES -shot gamepak \
             -gamepakType "Game Boy Pak" -gamepakROM "$DATA/Documents/couverture.gb" > /dev/null 2>&1
-          sleep 9
+          sleep 12
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/couverture-jeu.png > /dev/null 2>&1
+          cp "$DATA/Documents/snap-couverture-jeu.png" out/snap-couverture-jeu.png 2>/dev/null
           # Ce que montre l'app Fichiers : les jeux par console et les sauvegardes.
           (cd "$DATA/Documents" && find . -maxdepth 3 | sort) > out/fichiers-app.txt 2>&1
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
@@ -232,6 +234,10 @@ jobs:
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-supprimer.png > /dev/null 2>&1
           attends "delete: games left"; sleep 0.8
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-supprime.png > /dev/null 2>&1
+          sleep 2
+          for N in options-pause options-menu options-charge options-supprimer options-supprime; do
+            cp "$DATA/Documents/snap-$N.png" "out/snap-$N.png" 2>/dev/null || echo "pas de photo $N" | tee -a out/journal.txt
+          done
           echo "===== options" | tee -a out/journal.txt
           cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/journal.txt
           ls -la "$DATA/Library/Application Support/GamePak/slots" "$DATA/Library/Application Support/GamePak/cheats" 2>&1 | tee -a out/journal.txt

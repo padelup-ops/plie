@@ -1109,4 +1109,24 @@ enum GamePakLog {
         }
         print("GAMEPAK", line)
     }
+
+    /// Simulator tests: a picture of the app taken by the app itself, a moment after a step (simctl's own arrives
+    /// seconds late). Saved as Documents/snap-<name>.png.
+    static func snap(_ name: String, after delay: Double = 0.8) {
+        guard ShotMode.shot != nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            MainActor.assumeIsolated {
+                let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+                guard let window = windows.max(by: { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height })
+                else { return }
+                let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                    _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                }
+                let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                    .appendingPathComponent("snap-\(name).png")
+                try? image.pngData()?.write(to: url)
+                write("snap \(name)")
+            }
+        }
+    }
 }
