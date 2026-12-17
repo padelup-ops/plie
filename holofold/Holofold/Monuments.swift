@@ -21,7 +21,7 @@ import simd
 enum Monuments {
     static let id = "monuments"
     /// Le nombre de paillettes. Le reflet en ajoute autant.
-    static let count = 3600
+    static let count = 6000
     /// Le nuage éparpillé : tout le volume au-dessus de la moitié à plat, devant et derrière le pli.
     static let spreadX: ClosedRange<Float> = -0.42...0.42
     static let spreadY: ClosedRange<Float> = 0.03...1.0
@@ -75,10 +75,10 @@ enum Monuments {
         return shape * (1 - away) + (c.scatter[i] + drift) * away
     }
 
-    /// L'éclat de la paillette `i` à l'instant `age` : un or tranquille, avec de brefs éclairs.
+    /// L'éclat de la paillette `i` à l'instant `age` : un or franc, avec de brefs éclairs.
     static func sparkle(_ c: Cloud, _ i: Int, age: Float) -> Float {
         let wave = max(0, sin(age * c.twinkle[i].x + c.twinkle[i].y))
-        return 0.5 + 0.5 * pow(wave, 8)
+        return 0.7 + 0.3 * pow(wave, 8)
     }
 
     // MARK: La scène
@@ -88,6 +88,7 @@ enum Monuments {
         e.accent = UIColor(hex: 0xFFB54A)
         e.silent = true
         e.spread = 0.48
+        e.bare = true
 
         let c = cloud()
         let n = c.eiffel.count
@@ -98,9 +99,9 @@ enum Monuments {
         skin.writesToDepthBuffer = false
         skin.blendMode = .add
         let element = SCNGeometryElement(indices: (0..<UInt32(2 * n)).map { $0 }, primitiveType: .point)
-        element.pointSize = 0.011
-        element.minimumPointScreenSpaceRadius = 1.2
-        element.maximumPointScreenSpaceRadius = 4.5
+        element.pointSize = 0.017
+        element.minimumPointScreenSpaceRadius = 2
+        element.maximumPointScreenSpaceRadius = 7
 
         var points = [SCNVector3](repeating: SCNVector3Zero, count: 2 * n)
         var colors = [SIMD4<Float>](repeating: .zero, count: 2 * n)

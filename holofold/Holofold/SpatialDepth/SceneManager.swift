@@ -180,7 +180,7 @@ final class SceneManager {
         reflection?.gain = gain
         room.stand.eulerAngles.y = spin
         room.mirrorStand.eulerAngles.y = spin
-        room.turnHalo(to: spin, shown: exhibit?.still != true)
+        room.turnHalo(to: spin, shown: exhibit?.still != true && !(exhibit?.bare == true && summoned))
         // Chaque objet commence son mouvement à l'instant où il est exposé.
         let age = clock ?? (t - shownAt)
         let presence = CGFloat(SceneManager.presence(age: age))

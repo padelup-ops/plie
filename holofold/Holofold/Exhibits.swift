@@ -22,6 +22,9 @@ final class Exhibit {
     var still = false
     /// Vrai : l'objet est le tunnel lumineux, que la pièce creuse derrière la moitié relevée (voir Tunnel.swift).
     var tunnel = false
+    /// Vrai : une fois l'objet appelé, l'anneau et ses faisceaux s'effacent (les monuments en paillettes, que leurs
+    /// traits de lumière brouilleraient). Avant, l'anneau reste là : c'est lui qu'on touche pour appeler l'objet.
+    var bare = false
     /// Jusqu'où l'objet s'avance vers le spectateur depuis son origine, en hauteurs d'objet.
     var reach: Float = 0.5
     /// Vrai : l'objet ne fait aucun bruit. Un reflet se tait toujours : seul le vrai objet se fait entendre.

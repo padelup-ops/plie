@@ -757,7 +757,7 @@ final class CornerTests: XCTestCase {
         // Les paillettes scintillent, sans jamais s'éteindre.
         for i in stride(from: 0, to: c.eiffel.count, by: 97) {
             let glow = Monuments.sparkle(c, i, age: 1.7)
-            XCTAssertGreaterThanOrEqual(glow, 0.5)
+            XCTAssertGreaterThanOrEqual(glow, 0.7)
             XCTAssertLessThanOrEqual(glow, 1)
         }
 
@@ -778,6 +778,8 @@ final class CornerTests: XCTestCase {
 
         XCTAssertTrue(Gallery.isFree(Monuments.id))
         let shown = Gallery.build(Monuments.id)
+        XCTAssertTrue(shown.bare, "l'anneau s'efface une fois les monuments appelés")
+        XCTAssertFalse(Gallery.build("earth").bare)
         XCTAssertNotNil(shown.node.childNode(withName: "monuments", recursively: true)?.geometry)
         XCTAssertEqual(shown.node.childNode(withName: "monuments", recursively: true)?.geometry?.sources(for: .vertex).first?.vectorCount,
                        2 * Monuments.count, "les paillettes et leur reflet")
