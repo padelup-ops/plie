@@ -196,11 +196,18 @@ jobs:
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/couverture-jeu.png > /dev/null 2>&1
           cp "$DATA/Documents/snap-couverture-jeu.png" out/snap-couverture-jeu.png 2>/dev/null
           # Ce que montre l'app Fichiers : les jeux par console et les sauvegardes.
-          (cd "$DATA/Documents" && find . -maxdepth 3 | sort) > out/fichiers-app.txt 2>&1
+          (cd "$DATA/Documents" && find . -maxdepth 4 | sort) > out/fichiers-app.txt 2>&1
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-          # Les cartouches intégrées cachées : seules les Pak restent.
+          # Toutes les cartouches cachées sauf la Switch Pak : l'écran extérieur la montre et c'est elle qui est choisie
+          # (pas la Game Pak cachée derrière).
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
-          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shelf.hideBuiltIn YES > /dev/null 2>&1
+          SEULE="Brick Breaker|Retro Racer|Snake|Falling Blocks|Pixel Invaders|Mine Sweep|Maze Muncher|Frog Hop|Lunar Hinge|Paddle Duel|Astro Drift|Tower Stack|Game Pak|3DS Pak|Game Boy Pak|Game Boy Color Pak|GBA Pak|DS Pak|NES Pak|SNES Pak|Master System Pak|Game Gear Pak|Mega Drive Pak|PC Engine Pak|PS1 Pak"
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -emulateCover YES -shelf.hidden "$SEULE" > /dev/null 2>&1
+          sleep 7
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/couverture-switch-seule.png > /dev/null 2>&1
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          # Puis l'étagère dépliée avec ces mêmes cartouches cachées.
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(fr)" -shelf.hidden "$SEULE" > /dev/null 2>&1
           sleep 6
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/etagere-cachee.png > /dev/null 2>&1
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1

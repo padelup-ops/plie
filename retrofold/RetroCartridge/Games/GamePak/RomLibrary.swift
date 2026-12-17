@@ -299,6 +299,7 @@ enum RomLibrary {
             wanted.append(link.path)
             if !fm.fileExists(atPath: link.path) { try? fm.linkItem(at: romURL(e), to: link) }
             if let data = try? Data(contentsOf: batteryURL(e)), !data.isEmpty { backUpSave(data, for: e) }
+            mirrorSaveFolder(of: e)
         }
         for path in made.subtracting(wanted) { try? fm.removeItem(atPath: path) }
         // Console folders left empty go.
@@ -309,12 +310,55 @@ enum RomLibrary {
         if let data = try? JSONEncoder().encode(wanted) { try? data.write(to: filesAppManifest, options: .atomic) }
     }
 
+    /// A console's folder in Saves (Saves › Game Boy, Saves › Switch…), as in Games.
+    private static func savesFolder(for e: RomEntry) -> URL {
+        savesFolder.appendingPathComponent(e.system.folderName(ext: (e.id as NSString).pathExtension), isDirectory: true)
+    }
+
     /// Keeps the copy in the Saves folder (seen in the Files app) the same as the game's save.
     static func backUpSave(_ data: Data, for e: RomEntry) {
-        let url = savesFolder.appendingPathComponent(backupName(e) + ".sav")
+        let fm = FileManager.default
+        let dir = savesFolder(for: e)
+        let url = dir.appendingPathComponent(backupName(e) + ".sav")
+        // Before 1.0.11 the copies sat loose in Saves: each one moves into its console's folder.
+        try? fm.removeItem(at: savesFolder.appendingPathComponent(backupName(e) + ".sav"))
         if (try? Data(contentsOf: url)) == data { return }
-        try? FileManager.default.createDirectory(at: savesFolder, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
+    }
+
+    /// Consoles whose engine keeps a folder of save files (DS, PlayStation memory cards, 3DS, Switch): a copy of
+    /// it in Saves › (console) › (game), refreshed when a file changed. The Switch's is the game's save as the
+    /// console last committed it.
+    static func mirrorSaveFolder(of e: RomEntry) {
+        let fm = FileManager.default
+        let source: URL
+        if e.system == .ns {
+            // Only a save found by the game's own id (never the "last used" guess, which could be another game's).
+            guard let id = SwitchAddOns.programId(romURL(e)), let saveId = SwitchSaves.indexedSave(programId: id) else { return }
+            source = SwitchSaves.userSaves.appendingPathComponent(String(format: "%016llx", saveId) + "/0", isDirectory: true)
+        } else {
+            source = saveFolder(e)
+        }
+        guard fm.fileExists(atPath: source.path) else { return }
+        let target = savesFolder(for: e).appendingPathComponent(backupName(e), isDirectory: true)
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
+        let rootPath = source.standardizedFileURL.path
+        var copied = 0
+        let walker = fm.enumerator(at: source, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
+        while let f = walker?.nextObject() as? URL {
+            guard let v = try? f.resourceValues(forKeys: Set(keys)), v.isRegularFile == true,
+                  // A save is small; a whole system image or a cache isn't one.
+                  (v.fileSize ?? 0) <= 64 << 20, copied < 500 else { continue }
+            copied += 1
+            let relative = String(f.standardizedFileURL.path.dropFirst(rootPath.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            let dest = target.appendingPathComponent(relative)
+            if let d = try? dest.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+               d.fileSize == v.fileSize, let a = d.contentModificationDate, let b = v.contentModificationDate, a >= b { continue }
+            try? fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? fm.removeItem(at: dest)
+            try? fm.copyItem(at: f, to: dest)
+        }
     }
 
     /// Imports everything picked: game files, .zip archives and whole folders (searched inside).

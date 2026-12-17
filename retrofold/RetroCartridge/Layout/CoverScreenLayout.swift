@@ -64,6 +64,9 @@ public struct CoverScreenLayout: View {
             }
         }
         .background { attractMode }
+        // Every other cartridge hidden: the one left is the one picked (not the hidden Game Pak behind it).
+        .onAppear { appState.showVisibleSelection() }
+        .onChange(of: hiddenStored) { appState.showVisibleSelection() }
     }
 
     /// The selected game playing itself behind the details. It spans the
@@ -178,13 +181,16 @@ public struct CoverScreenLayout: View {
         }
     }
 
-    private var unfoldPrompt: some View {
-        let isLocked = !storeManager.isUnlocked(appState.selectedGameType)
+    /// Only for a cartridge that can't be played yet (which pack unlocks it): the others have PLAY HERE.
+    @ViewBuilder private var unfoldPrompt: some View {
+        if !storeManager.isPlayable(appState.selectedGameType) { lockedPrompt }
+    }
 
-        return HStack(spacing: 10) {
-            Image(systemName: isLocked ? "lock.fill" : "arrow.up.and.down")
+    private var lockedPrompt: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "lock.fill")
                 .font(.system(size: 14, weight: .bold))
-            Text(isLocked ? (storeManager.isPlayable(appState.selectedGameType) ? String(localized: "UNFOLD · 3-MIN DEMO") : ProductIdentifiers.shortName(for: appState.selectedGameType.info.requiredProductID ?? "")) : String(localized: "UNFOLD TO PLAY"))
+            Text(ProductIdentifiers.shortName(for: appState.selectedGameType.info.requiredProductID ?? ""))
                 .retroFont(15, weight: .heavy, maxScale: 1.35, wraps: false)
                 .tracking(3)
         }
@@ -206,8 +212,8 @@ public struct CoverScreenLayout: View {
 // MARK: - Playing on the outer display
 
 /// A game on the Duo's outer display: Game Pak games full screen with their buttons on the picture, the rest as a
-/// small console (screen beside its controls). The MENU button pauses (the pause menu can eject); ✕ goes back to the
-/// cartridges with the game paused.
+/// small console (screen beside its controls). Nothing else on screen (no bars, no app icon): the MENU button
+/// pauses, and the pause menu's EJECT goes back to the cartridges.
 struct CoverConsole: View {
     @Environment(AppState.self) private var appState
 
@@ -235,19 +241,9 @@ struct CoverConsole: View {
                         .padding(8)
                     }
                 }
-                Button {
-                    appState.activeGame?.pause()
-                    withAnimation(.easeInOut(duration: 0.25)) { appState.playsOnCover = false }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(Color.black.opacity(0.45)))
-                }
-                .padding(10)
-                .accessibilityLabel("Back to the cartridges")
             }
+            .statusBarHidden()
+            .persistentSystemOverlays(.hidden)
         }
     }
 }

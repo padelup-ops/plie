@@ -239,12 +239,22 @@ final class AppState {
     /// page does).
     func insertCartridgeOnUnfold(isUnlocked: Bool) {
         guard !isIntroVisible else { return }
+        showVisibleSelection()
         if let game = activeGame {
             guard game.gameType != selectedGameType else { return }
             endGame()
         }
         guard isUnlocked else { return }
         startGame(type: selectedGameType)
+    }
+
+    /// A hidden cartridge can't stay picked: the cover shows (and unfolding inserts) the first one on the shelf.
+    func showVisibleSelection() {
+        let shelf = GameType.shelf
+        if !shelf.contains(selectedGameType), let first = shelf.first {
+            GamePakLog.write("selection: \(selectedGameType.rawValue) hidden, now \(first.rawValue)")
+            selectedGameType = first
+        }
     }
 
     /// Start a new game session with the selected game type.

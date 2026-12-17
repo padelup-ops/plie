@@ -26,7 +26,6 @@ public struct FullScreenLayout: View {
     /// Bumped when a cartridge goes in, jolting the console once.
     @State private var consoleThunk = 0
     /// Only the player's own games on the shelf, without the built-in cartridges.
-    @AppStorage(GameType.hidesBuiltInKey) private var hideBuiltIn = false
     /// Cartridges the player took off the shelf.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
     @State private var editingShelf = false
@@ -156,21 +155,6 @@ public struct FullScreenLayout: View {
             if !hidden.contains(.switchPak) { switchGamesButton }
             if !hidden.contains(.threeDSPak) { threeDSGamesButton }
 
-            HStack(spacing: 12) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.25)) { hideBuiltIn.toggle() }
-            } label: {
-                Label(hideBuiltIn ? "SHOW BUILT-IN GAMES (\(GameType.builtIn.count))" : "HIDE BUILT-IN GAMES",
-                      systemImage: hideBuiltIn ? "eye.fill" : "eye.slash.fill")
-                    .retroFont(12, weight: .semibold)
-                    .tracking(2)
-                    .foregroundStyle(consoleTheme.textColor.opacity(0.85))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Capsule().stroke(consoleTheme.textColor.opacity(0.35), lineWidth: 1.5))
-            }
-            .buttonStyle(.plain)
-
             Button {
                 editingShelf = true
             } label: {
@@ -184,7 +168,6 @@ public struct FullScreenLayout: View {
                     .background(Capsule().stroke(consoleTheme.textColor.opacity(0.35), lineWidth: 1.5))
             }
             .buttonStyle(.plain)
-            }
             .sheet(isPresented: $editingShelf) {
                 ShelfEditor(hiddenStored: $hiddenStored)
             }
@@ -196,7 +179,7 @@ public struct FullScreenLayout: View {
                 ),
                 spacing: LibraryGridMetrics.spacing
             ) {
-                ForEach(GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) && (!hideBuiltIn || $0.playsOwnGames) }) { game in
+                ForEach(GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) }) { game in
                     cartridgeSlot(game, width: metrics.itemWidth)
                 }
             }

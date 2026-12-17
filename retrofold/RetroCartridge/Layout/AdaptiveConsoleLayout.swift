@@ -28,20 +28,14 @@ public struct AdaptiveConsoleLayout: View {
 
     /// The Game Pak asked for a game file.
     @State private var importingROM = false
-    /// A request made on the cover, answered once the Duo is open (only if the cartridge has no games yet).
-    @State private var importPending = false
-    @State private var importPendingSince = Date.distantPast
-    /// Files was open when the Duo folded: it reopens on unfolding.
-    @State private var importerWasOpen = false
     @State private var lastImporterClose = Date.distantPast
 
     private func requestImport() {
         // One picker at a time, and not right after one closed.
         guard !importingROM, Date().timeIntervalSince(lastImporterClose) > 1 else { return }
+        // Not on the cover: Files never opens by itself, unfolding only says where to tap.
         if postureManager.isCompactWidth {
-            importPending = true
-            importPendingSince = Date()
-            (appState.activeGame as? GamePakGame)?.notice = String(localized: "OPEN YOUR DUO TO LOAD A GAME")
+            (appState.activeGame as? GamePakGame)?.notice = String(localized: "OPEN YOUR DUO, THEN TAP + TO LOAD GAMES")
             return
         }
         importingROM = true
@@ -144,23 +138,14 @@ public struct AdaptiveConsoleLayout: View {
                 // Unfolded: insert the cartridge chosen on the cover screen,
                 // swapping out a paused one if the player picked another
                 appState.insertCartridgeOnUnfold(isUnlocked: storeManager.isPlayable(appState.selectedGameType))
-                // Files opens by itself only for a cartridge without a single game of its own (asked for on the
-                // cover a moment ago), or when it was open as the Duo folded. Never just for unfolding.
-                let pakType = appState.activeGame?.gameType ?? appState.selectedGameType
-                let pakHasGames = RomLibrary.entries().contains { pakType.lists($0) }
-                let askedRecently = Date().timeIntervalSince(importPendingSince) < 120
-                if pakType.playsOwnGames, !pakHasGames, importerWasOpen || (importPending && askedRecently) {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { requestImport() }
-                }
-                importPending = false
-                importerWasOpen = false
+                // Files never opens by itself on unfolding: the player taps + (LOAD GAMES) when they want it.
                 // Game Pak paused by folding: the Duo opens on the list of games (the last one first, A carries on).
                 if !fromCover, let pak = appState.activeGame as? GamePakGame, pak.gameState == .paused {
                     pak.returnToLibrary()
                 }
             } else if isCompact {
-                // Folded: Files closes with the cover (it reopens on unfolding)
-                if importingROM { importingROM = false; importerWasOpen = true }
+                // Folded: Files closes with the cover
+                if importingROM { importingROM = false }
                 appState.playsOnCover = false
                 // Folded: keep the session but pause it (app continuity)
                 appState.pauseActiveGame()
@@ -240,8 +225,10 @@ public struct AdaptiveConsoleLayout: View {
         }
     }
 
+    /// A running console is immersive on both displays: no bars, no app icon (on the cover, PLAY HERE).
     private var showsConsole: Bool {
-        !postureManager.isCompactWidth && appState.isGameActive
+        if postureManager.isCompactWidth { return appState.playsOnCover && appState.activeGame != nil }
+        return appState.isGameActive
     }
 
     // MARK: - Toolbar

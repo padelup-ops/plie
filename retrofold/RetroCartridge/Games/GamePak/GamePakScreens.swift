@@ -375,38 +375,70 @@ enum AutoCovers {
         }
     }
 
-    private static let triedKey = "gamePak.coversTried"
-    static var tried: Set<String> { Set(UserDefaults.standard.stringArray(forKey: triedKey) ?? []) }
+    /// When each game was last looked up without a cover found (id → seconds since 1970). A game is looked up
+    /// again after a week (the thumbnails keep growing), and never marked while offline. A new key in 1.0.11, so
+    /// the games looked up before (when a network hiccup counted as "no cover") get another go.
+    private static let triedKey = "gamePak.coversTried.2"
+    private static let retryAfter: TimeInterval = 7 * 24 * 3600
+    static var tried: [String: Double] { UserDefaults.standard.dictionary(forKey: triedKey) as? [String: Double] ?? [:] }
     static func markTried(_ id: String) {
-        var set = tried
-        set.insert(id)
-        UserDefaults.standard.set(Array(set), forKey: triedKey)
+        var map = tried
+        map[id] = Date().timeIntervalSince1970
+        UserDefaults.standard.set(map, forKey: triedKey)
     }
 
-    /// Looks up covers for the games that have none and weren't looked up yet; `found` runs for each one added.
+    enum Lookup: Sendable { case found(Data), notFound, offline }
+
+    /// Looks up covers for every game without one (the ones already in the library too); `found` runs for each one
+    /// added. A cover the player picked is never replaced.
     @MainActor
     static func fetchMissing(_ games: [RomEntry], found: @escaping @MainActor () -> Void) async {
         guard GamePakSettings.onlineCovers else { return }
         let done = tried
-        for e in games where !done.contains(e.id) && GamePakCovers.image(for: e) == nil {
+        let now = Date().timeIntervalSince1970
+        for e in games where GamePakCovers.image(for: e) == nil && now - (done[e.id] ?? 0) > retryAfter {
             guard let system = libretroSystem(e) else { markTried(e.id); continue }
             let rom = RomLibrary.romURL(e)
             let title = e.title
-            let data = await Task.detached(priority: .utility) { await coverData(rom: rom, title: title, system: system) }.value
-            if let data, GamePakCovers.image(for: e) == nil, GamePakCovers.set(data, for: e) { found() }
-            markTried(e.id)
+            let result = await Task.detached(priority: .utility) { await coverData(rom: rom, title: title, system: system) }.value
+            switch result {
+            case .found(let data):
+                if GamePakCovers.image(for: e) == nil, GamePakCovers.set(data, for: e) { found() }
+            case .notFound:
+                markTried(e.id)
+            case .offline:
+                return // No network: the next visit tries again, for every game.
+            }
         }
     }
 
-    /// The box art's PNG, or nil.
-    private static func coverData(rom: URL, title: String, system: String) async -> Data? {
+    /// A title boiled down for matching: "Pokemon - Emerald Version (USA, Europe)" and "pokemon emerald" agree.
+    static func plainName(_ name: String) -> String {
+        var t = name.lowercased()
+            .replacingOccurrences(of: "\\s*[\\[(][^\\])]*[\\])]", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&", with: " and ")
+            .replacingOccurrences(of: "_", with: " ")
+        for word in ["the ", ", the", " version"] { t = t.replacingOccurrences(of: word, with: " ") }
+        return String(t.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+    }
+
+    /// The box art's PNG: by the file's checksum in the console's list, by its name, then by the list's game with
+    /// the same plain name (a USA, World or Europe release first).
+    private static func coverData(rom: URL, title: String, system: String) async -> Lookup {
         var names: [String] = []
-        if let crc = crc32(of: rom), let name = await noIntroNames(system)[crc] { names.append(name) }
+        let list = await noIntroNames(system)
+        if let crc = crc32(of: rom), let name = list[crc] { names.append(name) }
         names.append(title)
-        // Without the region and version tags, as a last try.
-        let plain = title.replacingOccurrences(of: "\\s*[\\[(][^\\])]*[\\])]", with: "", options: .regularExpression)
-        if plain != title, !plain.isEmpty { names.append(plain + " (USA)"); names.append(plain + " (Europe)"); names.append(plain + " (World)") }
+        let plain = plainName(title)
+        if !plain.isEmpty {
+            let rank = { (n: String) -> Int in n.contains("(USA") ? 0 : n.contains("(World") ? 1 : n.contains("(Europe") ? 2 : 3 }
+            let matches = Set(list.values.filter { plainName($0) == plain })
+            names += matches.sorted { (rank($0), $0) < (rank($1), $1) }.prefix(3)
+        }
+        var reached = false
+        var seen = Set<String>()
         for name in names {
+            guard seen.insert(name).inserted else { continue }
             // libretro writes these characters as "_" in file names.
             let file = String(name.map { "&*/:`<>?\\|\"".contains($0) ? "_" : $0 })
             // The thumbnails' GitHub copy first (quick and always up), then libretro's own server.
@@ -415,13 +447,12 @@ enum AutoCovers {
                             "https://thumbnails.libretro.com/\(system)/Named_Boxarts/"] {
                 guard let path = String(address.dropFirst(8) + file + ".png").addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
                       let url = URL(string: "https://" + path) else { continue }
-                if let (data, response) = try? await URLSession.shared.data(from: url),
-                   (response as? HTTPURLResponse)?.statusCode == 200, data.count > 100 {
-                    return data
-                }
+                guard let (data, response) = try? await URLSession.shared.data(from: url) else { continue }
+                reached = true
+                if (response as? HTTPURLResponse)?.statusCode == 200, data.count > 100 { return .found(data) }
             }
         }
-        return nil
+        return reached ? .notFound : .offline
     }
 
     /// CRC32 → game name, from the console's No-Intro list (downloaded once, then kept).
@@ -430,7 +461,7 @@ enum AutoCovers {
         if let data = try? Data(contentsOf: cache), let map = try? JSONDecoder().decode([String: String].self, from: data) {
             return map
         }
-        let folder = system.hasPrefix("Sony") || system.hasSuffix("3DS") ? "redump" : "no-intro"
+        let folder = system.hasPrefix("Sony") ? "redump" : "no-intro"
         guard let path = "libretro/libretro-database/master/metadat/\(folder)/\(system).dat"
                 .addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
               let url = URL(string: "https://raw.githubusercontent.com/" + path),
@@ -453,9 +484,9 @@ enum AutoCovers {
         return map
     }
 
-    /// The file's CRC32 (NES: without its 16-byte iNES header, as No-Intro lists it), in hex; nil past 64 MB.
+    /// The file's CRC32 (NES: without its 16-byte iNES header, as No-Intro lists it), in hex; nil past 1 GB (read straight from the file, not loaded).
     private static func crc32(of url: URL) -> String? {
-        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count <= 64 << 20 else { return nil }
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count <= 1 << 30 else { return nil }
         var body = data[...]
         if data.count > 16, data.prefix(4) == Data([0x4E, 0x45, 0x53, 0x1A]) { body = data[16...] }
         var crc: UInt32 = 0xFFFF_FFFF

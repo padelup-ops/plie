@@ -226,9 +226,28 @@ private final class SwitchFrames: @unchecked Sendable {
     private var latest: CGImage?
     private var flip = (x: false, y: false)
     private var received = 0
+    private var changed = 0
+    private var lastPrint: UInt64 = 0
 
     /// How many pictures the game has drawn so far.
     var count: Int { lock.withLock { received } }
+    /// How many of them differ from the one before: what the player actually sees move. The engine hands over a
+    /// picture at every screen refresh, and counts the game's frames it dropped, so both say 60 when the game is slower.
+    var distinct: Int { lock.withLock { changed } }
+
+    /// A 64 × 64 grid of the picture's pixels, hashed (FNV-1a): enough to tell a new frame from a repeat.
+    private static func fingerprint(_ pixels: UnsafePointer<UInt8>, width: Int, height: Int) -> UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        let words = UnsafeRawPointer(pixels)
+        for gy in 0..<64 {
+            let row = (gy * height / 64) * width
+            for gx in 0..<64 {
+                let value = words.loadUnaligned(fromByteOffset: (row + gx * width / 64) * 4, as: UInt32.self)
+                hash = (hash ^ UInt64(value)) &* 0x100_0000_01b3
+            }
+        }
+        return hash
+    }
 
     func receive(_ pixels: UnsafePointer<UInt8>, width: Int32, height: Int32, flags: Int32) {
         guard width > 0, height > 0, width <= 4096, height <= 4096 else { return }
@@ -241,7 +260,11 @@ private final class SwitchFrames: @unchecked Sendable {
               let image = CGImage(width: Int(width), height: Int(height), bitsPerComponent: 8, bitsPerPixel: 32,
                                   bytesPerRow: stride, space: colorSpace, bitmapInfo: info, provider: provider,
                                   decode: nil, shouldInterpolate: true, intent: .defaultIntent) else { return }
-        lock.withLock { latest = image; flip = (flags & 2 != 0, flags & 4 != 0); received += 1 }
+        let print = Self.fingerprint(pixels, width: Int(width), height: Int(height))
+        lock.withLock {
+            latest = image; flip = (flags & 2 != 0, flags & 4 != 0); received += 1
+            if print != lastPrint { changed += 1; lastPrint = print }
+        }
     }
 
     var image: (CGImage, flipX: Bool, flipY: Bool)? {
@@ -394,12 +417,8 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     /// two pictures since (it has read it), at most one second.
     private var tapped: [PakButton: (frame: Int, at: Date)] = [:]
 
-    var engineFrames: Int? { frames.count }
-    /// Frames the game finished (what the counter shows), not the screen's refreshes.
-    var gameFPS: Double? {
-        guard let value = engine.gameFps?(), value >= 0 else { return nil }
-        return Double(value) / 100
-    }
+    /// New pictures (what the counter shows): the engine's own frame rate counts the frames it dropped too.
+    var engineFrames: Int? { frames.distinct }
 
     func setGameSound(_ on: Bool) { engine.volume?(on ? 1 : 0) }
 

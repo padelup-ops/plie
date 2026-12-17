@@ -312,6 +312,8 @@ final class GamePakGame: PixelGameProtocol {
     private func stopMachine() {
         audio.stop()
         machine?.close()
+        // The save folder's copy in the Files app (Saves › console › game) catches up with the game just played.
+        if let played = current { Task.detached(priority: .utility) { RomLibrary.mirrorSaveFolder(of: played) } }
         machine = nil
         current = nil
         image = nil

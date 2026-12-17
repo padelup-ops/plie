@@ -2619,6 +2619,16 @@
         }
       }
     },
+    "OPEN YOUR DUO, THEN TAP + TO LOAD GAMES": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OUVREZ VOTRE DUO, PUIS TOUCHEZ + POUR CHARGER DES JEUX"
+          }
+        }
+      }
+    },
     "ORIGINAL": {
       "localizations": {
         "fr": {

@@ -352,7 +352,7 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
     /// games) first, so nobody has to scroll to the end to find them. `allCases` keeps its order (music, saved data).
     static var shelf: [GameType] {
         let hidden = hiddenCartridges
-        return ([.gamePak, .switchPak, .threeDSPak] + consolePaks + (hidesBuiltIn ? [] : builtIn))
+        return ([.gamePak, .switchPak, .threeDSPak] + consolePaks + builtIn)
             .filter { !hidden.contains($0) }
     }
 
@@ -378,8 +378,15 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
     static var builtIn: [GameType] { allCases.filter { !$0.playsOwnGames } }
 
     /// The player chose to see only their own games on the shelf.
+    /// The old "hide built-in games" switch (1.0.8 to 1.0.10), now one switch per cartridge in CARTRIDGES.
     static let hidesBuiltInKey = "shelf.hideBuiltIn"
-    static var hidesBuiltIn: Bool { UserDefaults.standard.bool(forKey: hidesBuiltInKey) }
+    /// Turns the old switch into hidden cartridges, once, so they can be shown again one by one.
+    static func moveBuiltInToggleToShelf() {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: hidesBuiltInKey) else { return }
+        UserDefaults.standard.set(storing(hiddenCartridges.union(builtIn)), forKey: hiddenKey)
+        defaults.removeObject(forKey: hidesBuiltInKey)
+    }
 
     /// The cartridges that play the player's own games (no score, no music of their own).
     var playsOwnGames: Bool { self == .gamePak || self == .switchPak || self == .threeDSPak || Self.consolePaks.contains(self) }
