@@ -349,6 +349,16 @@
         }
       }
     },
+    "3DS CPU SPEED": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VITESSE CPU 3DS"
+          }
+        }
+      }
+    },
     "3DS GAME ADDED: PLAY IT IN THE 3DS PAK": {
       "localizations": {
         "fr": {
@@ -511,6 +521,16 @@
         }
       }
     },
+    "APPLIES THE NEXT TIME THE GAME STARTS": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PRIS EN COMPTE AU PROCHAIN LANCEMENT DU JEU"
+          }
+        }
+      }
+    },
     "ARCADE": {
       "comment": "Genre printed on a cartridge label",
       "localizations": {
@@ -656,6 +676,16 @@
         }
       }
     },
+    "BUILT-IN GAMES": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JEUX INTÉGRÉS"
+          }
+        }
+      }
+    },
     "BUTTON OPACITY": {
       "comment": "Settings: how see-through the on-screen buttons are",
       "localizations": {
@@ -694,6 +724,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retour"
+          }
+        }
+      }
+    },
+    "Back to the cartridges": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour aux cartouches"
           }
         }
       }
@@ -744,6 +784,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CARTOUCHES"
+          }
+        }
+      }
+    },
+    "CARTRIDGES (%lld HIDDEN)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CARTOUCHES (%lld MASQUÉES)"
           }
         }
       }
@@ -866,6 +916,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CONTINUER"
+          }
+        }
+      }
+    },
+    "CONTINUE HERE": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CONTINUER ICI"
           }
         }
       }
@@ -1876,6 +1936,16 @@
         }
       }
     },
+    "Hide Cartridge": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer la cartouche"
+          }
+        }
+      }
+    },
     "Highlight color": {
       "localizations": {
         "fr": {
@@ -2499,6 +2569,16 @@
         }
       }
     },
+    "ONLINE COVERS": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAQUETTES EN LIGNE"
+          }
+        }
+      }
+    },
     "OPEN YOUR DUO TO LOAD A GAME": {
       "localizations": {
         "fr": {
@@ -2679,6 +2759,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "PIXELS"
+          }
+        }
+      }
+    },
+    "PLAY HERE": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JOUER ICI"
           }
         }
       }
@@ -2937,6 +3027,16 @@
         }
       }
     },
+    "Plays on this screen, without unfolding": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joue sur cet écran, sans déplier"
+          }
+        }
+      }
+    },
     "Pocket": {
       "comment": "Sound pack name",
       "localizations": {
@@ -3055,6 +3155,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "RÉINITIALISER"
+          }
+        }
+      }
+    },
+    "RESOLUTION": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RÉSOLUTION"
           }
         }
       }
@@ -3605,6 +3715,16 @@
     },
     "Select": {
       "shouldTranslate": false
+    },
+    "Show All": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout afficher"
+          }
+        }
+      }
     },
     "Show as a list": {
       "localizations": {
@@ -4166,6 +4286,16 @@
         }
       }
     },
+    "VSYNC": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VSYNC"
+          }
+        }
+      }
+    },
     "Virtual Red": {
       "localizations": {
         "fr": {
@@ -4248,6 +4378,16 @@
         }
       }
     },
+    "YOUR OWN %@ GAMES": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TES PROPRES JEUX %@"
+          }
+        }
+      }
+    },
     "YOUR OWN 3DS GAMES, WITHOUT JIT": {
       "localizations": {
         "fr": {
@@ -4284,6 +4424,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tes 3 minutes de %@ sont écoulées. Reviens demain pour 3 de plus, ou débloque tout pour de bon."
+          }
+        }
+      }
+    },
+    "Your own %@ games": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes propres jeux %@"
           }
         }
       }
