@@ -189,6 +189,27 @@ private struct GamePakLibraryGrid: View {
                 .font(.pixel(20, bold: true))
                 .foregroundStyle(accent)
             Spacer()
+            Menu {
+                Picker("Sort", selection: Binding(
+                    get: { GamePakSettings.librarySort },
+                    set: { value in
+                        GamePakSettings.librarySort = value
+                        game.reloadLibrary()
+                        game.coverVersion += 1
+                    }
+                )) {
+                    Label("Last Played", systemImage: "clock").tag("recent")
+                    Label("A to Z", systemImage: "textformat").tag("name")
+                    Label("Last Added", systemImage: "calendar.badge.plus").tag("added")
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.white.opacity(0.1)))
+            }
+            .accessibilityLabel("Sort games")
             Button {
                 GamePakSettings.libraryList = true
             } label: {

@@ -409,6 +409,16 @@
         }
       }
     },
+    "A to Z": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De A à Z"
+          }
+        }
+      }
+    },
     "A: OPEN IN THE SWITCH APP": {
       "localizations": {
         "fr": {
@@ -2173,6 +2183,26 @@
         }
       }
     },
+    "Last Added": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernier ajouté"
+          }
+        }
+      }
+    },
+    "Last Played": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernier joué"
+          }
+        }
+      }
+    },
     "Left": {
       "localizations": {
         "fr": {
@@ -3762,6 +3792,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Habillages, Écran et Étiquettes dans la barre d'outils changent le style de la console, de l'écran et de tes cartouches. Records garde tes scores et tes succès."
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trier"
+          }
+        }
+      }
+    },
+    "Sort games": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trier les jeux"
           }
         }
       }

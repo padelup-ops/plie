@@ -175,7 +175,7 @@ final class GamePakGame: PixelGameProtocol {
         let all = RomLibrary.entries()
         // Switch and 3DS games have their own cartridges (the Switch Pak, the 3DS Pak); the Game Pak keeps the rest.
         // A console's own cartridge lists only that console's games.
-        games = all.filter { gameType.lists($0) }
+        games = GamePakSettings.sorted(all.filter { gameType.lists($0) })
         switchHasKeys = SwitchSystemFiles.hasKeys
         switchHasFirmware = SwitchSystemFiles.hasFirmware
         // Without the engine built in, the Game Pak can still open games in the separate Switch app.

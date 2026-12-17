@@ -126,6 +126,20 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.onlineCovers") }
     }
 
+    /// The order of the games on a cartridge: last played first ("recent"), A to Z ("name"), or newest added ("added").
+    static let librarySorts = ["recent", "name", "added"]
+    static var librarySort: String {
+        get { librarySorts.contains(defaults.string(forKey: "gamePak.librarySort") ?? "") ? defaults.string(forKey: "gamePak.librarySort")! : "recent" }
+        set { defaults.set(newValue, forKey: "gamePak.librarySort") }
+    }
+    static func sorted(_ list: [RomEntry]) -> [RomEntry] {
+        switch librarySort {
+        case "name": return list.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case "added": return list.sorted { $0.added > $1.added }
+        default: return list
+        }
+    }
+
     /// Switch: the game waits for the console's 60 Hz (on), or runs as fast as it can (off).
     static var switchVSync: Bool {
         get { defaults.object(forKey: "gamePak.switchVSync") as? Bool ?? true }
