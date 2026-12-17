@@ -407,18 +407,18 @@ enum ShotMode {
                         GamePakLog.write("options: paused, menu \(PauseMenu.items(app).map(\.title))")
                     }
                     // Then the SETTINGS page (photo).
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 10.5) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 16) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         app.pauseMenuPage = .game
                         app.pauseMenuSelection = PauseMenu.items(app).first ?? .back
                         GamePakLog.write("options: settings \(PauseMenu.sections(app).map { "\($0.title): \($0.items.map(\.title))" }), values \(pak.optionValues.sorted { $0.key.rawValue < $1.key.rawValue }.map(\.value))")
                     }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 14) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 24) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         GamePakLog.write("options: load slot 1 -> \(pak.loadSlot())")
                     }
                     // Puis retour à la liste : B sur le jeu (demande de confirmation, photo), et A le supprime.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 17) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         pak.returnToLibrary()
                         pak.handleInput(action: .buttonBPressed)
@@ -426,7 +426,7 @@ enum ShotMode {
                         pak.handleInput(action: .buttonBReleased)
                         GamePakLog.write("delete: asking for \(pak.pendingDelete?.title ?? "nothing") at row \(pak.selection)")
                     }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 22) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 38) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
                         pak.handleInput(action: .buttonAPressed)
                         GamePakLog.write("delete: games left \(RomLibrary.entries().count), notice \(pak.notice ?? "none")")
