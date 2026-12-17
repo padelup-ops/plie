@@ -37,7 +37,7 @@ VICEFOLD_NOTES = (
     "Vicefold Pro (one-time purchase or yearly subscription) unlocks map layers, iCloud sync and widgets."
 )
 PADELUP_NOTES = (
-    "New in this version: PadelUp+, an optional auto-renewable subscription (monthly or yearly) for unlimited "
+    "PadelUp+ (approved with version 1.0.8) is an optional auto-renewable subscription (monthly or yearly) for unlimited "
     "auto-booking (the app watches the player's clubs for free courts and prepares the booking up to payment). "
     "Every account gets 3 free auto-bookings; everything else in the app stays free.\n"
     "- To see it: sign in with the demo account below, then Profile > PadelUp+ (the same screen opens from "

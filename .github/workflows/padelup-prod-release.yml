@@ -1,7 +1,7 @@
 # PADELUP (FR), app de production (com.padelup.padelup-new) : abonnement PadelUp+ et envoi à la vérification d'Apple.
 # L'étape est dans padelup/ios/tools/prod_step.txt (première ligne) :
 #   abonnements : crée ou complète le groupe PadelUp+ et ses deux abonnements (ne soumet rien) ;
-#   soumettre <build> : en plus, prépare la version 1.0.8 et l'envoie à la vérification avec le build donné et les
+#   soumettre <build> : en plus, prépare la version 1.0.10 et l'envoie à la vérification avec le build donné et les
 #                       abonnements (sortie automatique après accord), avec tools/asc_send.py.
 # Rapport dans la branche ci-padelup-prod-release.
 name: PadelUp - production, abonnement et vérification
@@ -25,7 +25,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      VERSION: "1.0.8"
+      VERSION: "1.0.10"
     steps:
       - uses: actions/checkout@v5
       - name: Étape et capture de l'écran PadelUp+
@@ -49,7 +49,7 @@ jobs:
         if: env.STEP == 'soumettre'
         env:
           BUNDLE: com.padelup.padelup-new
-          RELEASE_VERSION: "1.0.8"
+          RELEASE_VERSION: "1.0.10"
         run: |
           set -o pipefail
           python3 tools/asc_send.py 2>&1 | tee out/envoi.txt
