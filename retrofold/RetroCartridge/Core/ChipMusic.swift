@@ -150,7 +150,8 @@ enum ChipMusic {
                 drumBar: "k...h.h.k.s.h...",
                 bars: 8
             )
-        case .gamePak, .switchPak, .threeDSPak:
+        case .gamePak, .switchPak, .threeDSPak, .gbPak, .gbcPak, .gbaPak, .dsPak, .nesPak, .snesPak, .smsPak, .ggPak,
+             .mdPak, .pcePak, .ps1Pak:
             // silent: the loaded game plays its own music
             return ChipTrack(bpm: 120, leadWaveform: .square, lead: "-:4", bass: "-:4", drumBar: "................", bars: 1)
         case .towerStack:

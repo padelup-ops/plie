@@ -174,9 +174,8 @@ final class GamePakGame: PixelGameProtocol {
     func reloadLibrary() {
         let all = RomLibrary.entries()
         // Switch and 3DS games have their own cartridges (the Switch Pak, the 3DS Pak); the Game Pak keeps the rest.
-        games = isSwitchPak ? all.filter { $0.system == .ns }
-            : is3DSPak ? all.filter { $0.system == .n3ds }
-            : all.filter { $0.system != .ns && $0.system != .n3ds }
+        // A console's own cartridge lists only that console's games.
+        games = all.filter { gameType.lists($0) }
         switchHasKeys = SwitchSystemFiles.hasKeys
         switchHasFirmware = SwitchSystemFiles.hasFirmware
         // Without the engine built in, the Game Pak can still open games in the separate Switch app.
@@ -665,11 +664,21 @@ final class GamePakGame: PixelGameProtocol {
         let u = min(size.width, size.height) / 20
         let green = isSwitchPak ? Color(hex: "#9FE7FF") : is3DSPak ? Color(hex: "#FFD6DD") : Color(hex: "#9CFFB8")
         var y = u * 1.4
-        context.draw(Text(isSwitchPak ? "SWITCH PAK" : is3DSPak ? "3DS PAK" : "GAME PAK").font(.pixel(u * 1.3, bold: true)).foregroundColor(green),
+        let heading: String = isSwitchPak ? "SWITCH PAK" : is3DSPak ? "3DS PAK"
+            : gameType.pakDetails.map { $0.name.uppercased() + " PAK" } ?? "GAME PAK"
+        context.draw(Text(heading).font(.pixel(u * 1.3, bold: true)).foregroundColor(green),
                      at: CGPoint(x: size.width / 2, y: y))
         y += u * 1.6
-        let subtitle: LocalizedStringKey = isSwitchPak ? "YOUR OWN SWITCH GAMES, WITHOUT JIT"
-            : is3DSPak ? "YOUR OWN 3DS GAMES, WITHOUT JIT" : "YOUR OWN GAMES, FROM GAME BOY TO PLAYSTATION"
+        let subtitle: String
+        if isSwitchPak {
+            subtitle = String(localized: "YOUR OWN SWITCH GAMES, WITHOUT JIT")
+        } else if is3DSPak {
+            subtitle = String(localized: "YOUR OWN 3DS GAMES, WITHOUT JIT")
+        } else if let pak = gameType.pakDetails {
+            subtitle = String(localized: "YOUR OWN \(pak.name.uppercased()) GAMES") + "  ·  " + pak.files
+        } else {
+            subtitle = String(localized: "YOUR OWN GAMES, FROM GAME BOY TO PLAYSTATION")
+        }
         context.draw(Text(subtitle).font(.pixel(u * 0.58)).foregroundColor(green.opacity(0.6)),
                      at: CGPoint(x: size.width / 2, y: y))
         if isSwitchPak {
@@ -684,7 +693,7 @@ final class GamePakGame: PixelGameProtocol {
         }
         y += u * 1.8
         let load = isSwitchPak ? String(localized: "+ ADD KEYS, FIRMWARE OR GAMES") : String(localized: "+ LOAD GAMES")
-        var rows = [load] + games.map { isSwitchPak || is3DSPak ? $0.title.uppercased() : "\($0.system.badge)  \($0.title.uppercased())" }
+        var rows = [load] + games.map { gameType.pakSystems != nil ? $0.title.uppercased() : "\($0.system.badge)  \($0.title.uppercased())" }
         if switchAvailable {
             rows += switchGames.map { "NS  \($0.titleName.uppercased())" }
             rows.append(String(localized: "+ GET SWITCH GAMES"))

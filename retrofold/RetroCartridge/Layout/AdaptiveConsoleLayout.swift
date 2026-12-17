@@ -30,6 +30,7 @@ public struct AdaptiveConsoleLayout: View {
     @State private var importingROM = false
     /// A request made on the cover, answered once the Duo is open (only if the cartridge has no games yet).
     @State private var importPending = false
+    @State private var importPendingSince = Date.distantPast
     /// Files was open when the Duo folded: it reopens on unfolding.
     @State private var importerWasOpen = false
     @State private var lastImporterClose = Date.distantPast
@@ -39,6 +40,7 @@ public struct AdaptiveConsoleLayout: View {
         guard !importingROM, Date().timeIntervalSince(lastImporterClose) > 1 else { return }
         if postureManager.isCompactWidth {
             importPending = true
+            importPendingSince = Date()
             (appState.activeGame as? GamePakGame)?.notice = String(localized: "OPEN YOUR DUO TO LOAD A GAME")
             return
         }
@@ -124,15 +126,19 @@ public struct AdaptiveConsoleLayout: View {
         }
         .onChange(of: postureManager.isCompactWidth) { wasCompact, isCompact in
             if wasCompact && !isCompact {
-                let pakHasGames = !((appState.activeGame as? GamePakGame)?.games.isEmpty ?? true)
-                if importerWasOpen || (importPending && !pakHasGames) {
+                // Unfolded: insert the cartridge chosen on the cover screen,
+                // swapping out a paused one if the player picked another
+                appState.insertCartridgeOnUnfold(isUnlocked: storeManager.isPlayable(appState.selectedGameType))
+                // Files opens by itself only for a cartridge without a single game of its own (asked for on the
+                // cover a moment ago), or when it was open as the Duo folded. Never just for unfolding.
+                let pakType = appState.activeGame?.gameType ?? appState.selectedGameType
+                let pakHasGames = RomLibrary.entries().contains { pakType.lists($0) }
+                let askedRecently = Date().timeIntervalSince(importPendingSince) < 120
+                if pakType.playsOwnGames, !pakHasGames, importerWasOpen || (importPending && askedRecently) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { requestImport() }
                 }
                 importPending = false
                 importerWasOpen = false
-                // Unfolded: insert the cartridge chosen on the cover screen,
-                // swapping out a paused one if the player picked another
-                appState.insertCartridgeOnUnfold(isUnlocked: storeManager.isPlayable(appState.selectedGameType))
                 // Game Pak paused by folding: the Duo opens on the list of games (the last one first, A carries on).
                 if let pak = appState.activeGame as? GamePakGame, pak.gameState == .paused {
                     pak.returnToLibrary()

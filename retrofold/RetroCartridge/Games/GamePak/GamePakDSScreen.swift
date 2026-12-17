@@ -145,7 +145,7 @@ struct GamePakDSScreen: View {
                 rightButtons(unit: unit).frame(width: unit * 4.4)
             }
             .padding(.horizontal, unit * 0.6)
-            .opacity(Double(GamePakSettings.padOpacity) / 100)
+            .opacity(PadInk.overall)
         }
     }
 
@@ -352,9 +352,10 @@ struct GamePakDSScreen: View {
     private func key(_ symbol: String, _ b: PakButton, unit: CGFloat) -> some View {
         PakHoldButton(game: game, button: b) { down in
             RoundedRectangle(cornerRadius: unit * 0.18, style: .continuous)
-                .fill(Color.white.opacity(down ? 0.35 : 0.14))
+                .fill(PadInk.fill(down))
+                .overlay(RoundedRectangle(cornerRadius: unit * 0.18, style: .continuous).stroke(PadInk.edge, lineWidth: 1.5))
                 .frame(width: unit * 0.95, height: unit * 0.95)
-                .overlay(Image(systemName: symbol).font(.system(size: unit * 0.38, weight: .bold)).foregroundStyle(.white.opacity(0.8)))
+                .overlay(Image(systemName: symbol).font(.system(size: unit * 0.38, weight: .bold)).foregroundStyle(PadInk.label))
         }
     }
 
@@ -364,7 +365,8 @@ struct GamePakDSScreen: View {
         if let title {
             PakHoldButton(game: game, button: b) { down in
                 Circle()
-                    .fill(Color(hex: "#F15BB5").opacity(down ? 0.9 : 0.55))
+                    .fill(Color(hex: "#F15BB5").opacity(down ? 1 : 0.55 + 0.45 * PadInk.strength))
+                    .overlay(Circle().stroke(PadInk.edge, lineWidth: 1.5))
                     .frame(width: unit * 0.95, height: unit * 0.95)
                     .overlay(Text(title).font(Self.symbols.contains(title) ? .system(size: unit * 0.42, weight: .heavy) : .pixel(unit * 0.36, bold: true))
                         .foregroundStyle(.white))
@@ -384,9 +386,10 @@ struct GamePakDSScreen: View {
         if let title {
             PakHoldButton(game: game, button: b) { down in
                 Capsule()
-                    .fill(Color.white.opacity(down ? 0.35 : 0.14))
+                    .fill(PadInk.fill(down))
+                    .overlay(Capsule().stroke(PadInk.edge, lineWidth: 1.5))
                     .frame(width: unit * 1.6, height: unit * 0.55)
-                    .overlay(Text(title).font(.pixel(unit * 0.22, bold: true)).foregroundStyle(.white.opacity(0.8)))
+                    .overlay(Text(title).font(.pixel(unit * 0.22, bold: true)).foregroundStyle(PadInk.label))
             }
             .accessibilityLabel(title)
         }
@@ -405,7 +408,7 @@ private struct PakHoldIcon: View {
             .font(.system(size: unit * 0.3, weight: .bold))
             .foregroundStyle(.white.opacity(down ? 1 : 0.7))
             .frame(width: unit * 0.8, height: unit * 0.8)
-            .background(Circle().fill(Color.white.opacity(down ? 0.35 : 0.1)))
+            .background(Circle().fill(PadInk.fill(down)).overlay(Circle().stroke(PadInk.edge, lineWidth: 1.5)))
             .scaleEffect(down ? 0.9 : 1)
             .contentShape(Circle())
             .gesture(
@@ -470,10 +473,11 @@ private struct PakStick: View {
         let radius = unit * 1.25
         ZStack {
             Circle()
-                .fill(Color.white.opacity(0.08))
-                .overlay(Circle().stroke(Color.white.opacity(0.25), lineWidth: 2))
+                .fill(PadInk.fill(false).opacity(0.6))
+                .overlay(Circle().stroke(PadInk.edge, lineWidth: 2))
             Circle()
-                .fill(Color.white.opacity(moving ? 0.45 : 0.25))
+                .fill(PadInk.fill(moving))
+                .overlay(Circle().stroke(PadInk.edge, lineWidth: 1.5))
                 .frame(width: unit * 1.15, height: unit * 1.15)
                 .overlay(Text(label).font(.pixel(unit * 0.26, bold: true)).foregroundStyle(.white.opacity(0.8)))
                 .offset(x: knob.x * radius * 0.75, y: -knob.y * radius * 0.75)
@@ -510,4 +514,18 @@ private struct PakStick: View {
         )
         .accessibilityAddTraits(.isButton)
     }
+}
+
+
+/// The on-screen buttons' ink, from the BUTTON OPACITY setting: faint and see-through at 30 %, solid dark keys with
+/// white edges at 100 % (readable over a white game as well as a black one).
+enum PadInk {
+    /// 0 at the lowest setting (30 %), 1 at 100 %.
+    static var strength: Double { min(1, max(0, Double(GamePakSettings.padOpacity - 30) / 70)) }
+    static var overall: Double { 0.55 + 0.45 * strength }
+    static func fill(_ down: Bool) -> Color {
+        down ? Color(white: 0.42).opacity(0.6 + 0.4 * strength) : Color(white: 0.13).opacity(0.3 + 0.7 * strength)
+    }
+    static var edge: Color { Color.white.opacity(0.3 + 0.55 * strength) }
+    static var label: Color { Color.white.opacity(0.8 + 0.2 * strength) }
 }

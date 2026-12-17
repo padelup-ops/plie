@@ -27,6 +27,9 @@ public struct FullScreenLayout: View {
     @State private var consoleThunk = 0
     /// Only the player's own games on the shelf, without the built-in cartridges.
     @AppStorage(GameType.hidesBuiltInKey) private var hideBuiltIn = false
+    /// Cartridges the player took off the shelf.
+    @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
+    @State private var editingShelf = false
 
     public init() {}
 
@@ -148,10 +151,12 @@ public struct FullScreenLayout: View {
                     .padding(.top, 6)
             }
 
-            ownGamesButton
-            switchGamesButton
-            threeDSGamesButton
+            let hidden = GameType.hidden(in: hiddenStored)
+            if !hidden.contains(.gamePak) { ownGamesButton }
+            if !hidden.contains(.switchPak) { switchGamesButton }
+            if !hidden.contains(.threeDSPak) { threeDSGamesButton }
 
+            HStack(spacing: 12) {
             Button {
                 withAnimation(.easeInOut(duration: 0.25)) { hideBuiltIn.toggle() }
             } label: {
@@ -166,6 +171,24 @@ public struct FullScreenLayout: View {
             }
             .buttonStyle(.plain)
 
+            Button {
+                editingShelf = true
+            } label: {
+                Label(hidden.isEmpty ? String(localized: "CARTRIDGES") : String(localized: "CARTRIDGES (\(hidden.count) HIDDEN)"),
+                      systemImage: "slider.horizontal.3")
+                    .retroFont(12, weight: .semibold)
+                    .tracking(2)
+                    .foregroundStyle(consoleTheme.textColor.opacity(0.85))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Capsule().stroke(consoleTheme.textColor.opacity(0.35), lineWidth: 1.5))
+            }
+            .buttonStyle(.plain)
+            }
+            .sheet(isPresented: $editingShelf) {
+                ShelfEditor(hiddenStored: $hiddenStored)
+            }
+
             LazyVGrid(
                 columns: Array(
                     repeating: GridItem(.fixed(metrics.itemWidth), spacing: LibraryGridMetrics.spacing, alignment: .top),
@@ -173,7 +196,7 @@ public struct FullScreenLayout: View {
                 ),
                 spacing: LibraryGridMetrics.spacing
             ) {
-                ForEach(hideBuiltIn ? GameType.shelf.filter(\.playsOwnGames) : GameType.shelf) { game in
+                ForEach(GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) && (!hideBuiltIn || $0.playsOwnGames) }) { game in
                     cartridgeSlot(game, width: metrics.itemWidth)
                 }
             }
@@ -295,6 +318,13 @@ public struct FullScreenLayout: View {
                 if !isLocked {
                     Button("Design Label", systemImage: "pencil.and.scribble") {
                         designLabel(for: game)
+                    }
+                }
+                Button("Hide Cartridge", systemImage: "eye.slash") {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        var set = GameType.hidden(in: hiddenStored)
+                        set.insert(game)
+                        hiddenStored = GameType.storing(set)
                     }
                 }
             }
@@ -502,5 +532,58 @@ struct FoldSplit {
         isSideBySide
             ? EdgeInsets(top: insets.top, leading: 0, bottom: insets.bottom, trailing: insets.trailing)
             : EdgeInsets(top: 0, leading: insets.leading, bottom: insets.bottom, trailing: insets.trailing)
+    }
+}
+
+
+// MARK: - Choosing the cartridges on the shelf
+
+/// Every cartridge with a switch: off takes it off the shelf and out of the cover carousel.
+private struct ShelfEditor: View {
+    @Binding var hiddenStored: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("YOUR GAMES") {
+                    ForEach([GameType.gamePak, .switchPak, .threeDSPak] + GameType.consolePaks) { row($0) }
+                }
+                Section("BUILT-IN GAMES") {
+                    ForEach(GameType.builtIn) { row($0) }
+                }
+            }
+            .navigationTitle("CARTRIDGES")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Show All") { hiddenStored = "" }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func row(_ game: GameType) -> some View {
+        Toggle(isOn: Binding(
+            get: { !GameType.hidden(in: hiddenStored).contains(game) },
+            set: { shown in
+                var set = GameType.hidden(in: hiddenStored)
+                if shown { set.remove(game) } else { set.insert(game) }
+                hiddenStored = GameType.storing(set)
+            }
+        )) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(game.rawValue)
+                    Text(game.subtitle).font(.caption).foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: game.symbolName)
+                    .foregroundStyle(Color(hex: game.cartridgeColorHex))
+            }
+        }
     }
 }

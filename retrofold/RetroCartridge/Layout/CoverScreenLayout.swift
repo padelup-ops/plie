@@ -18,6 +18,9 @@ public struct CoverScreenLayout: View {
     /// The cover is the case: its text is the skin's print color.
     @Environment(\.consoleTheme) private var consoleTheme
     @State private var blink: Bool = false
+    /// Hidden cartridges leave the carousel too.
+    @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
+    private var shelf: [GameType] { GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) } }
 
     public init() {}
 
@@ -89,7 +92,7 @@ public struct CoverScreenLayout: View {
         @Bindable var appState = appState
 
         return TabView(selection: $appState.selectedGameType) {
-            ForEach(GameType.shelf) { game in
+            ForEach(shelf) { game in
                 CartridgeView(
                     game: game,
                     highScore: appState.highScore(for: game),
@@ -134,7 +137,7 @@ public struct CoverScreenLayout: View {
         let selected = appState.selectedGameType
 
         return HStack(spacing: 8) {
-            ForEach(GameType.shelf) { game in
+            ForEach(shelf) { game in
                 Capsule()
                     .fill(game == selected ? Color(hex: game.cartridgeColorHex) : consoleTheme.textColor.opacity(0.25))
                     .frame(width: game == selected ? 22 : 7, height: 7)

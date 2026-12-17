@@ -37,6 +37,7 @@ struct PixelArt: Equatable, Sendable {
         case .gamePak: return .gamePak
         case .switchPak: return .switchPak
         case .threeDSPak: return .threeDSPak
+        case .gbPak, .gbcPak, .gbaPak, .dsPak, .nesPak, .snesPak, .smsPak, .ggPak, .mdPak, .pcePak, .ps1Pak: return .gamePak
         }
     }
 

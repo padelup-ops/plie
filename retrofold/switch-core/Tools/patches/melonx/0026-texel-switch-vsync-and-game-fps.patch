@@ -1,0 +1,61 @@
+Texel: VSync setting and the game's own frame rate for the FPS counter.
+TEXEL_SWITCH_VSYNC=0 runs the game unbounded (VSyncMode.Unbounded) instead of at the Switch's 60 Hz.
+texel_switch_game_fps returns Ryujinx's game frame rate (times 100), which counts frames the game finished rather than presents.
+
+diff --git a/src/Texel.Switch/Core.cs b/src/Texel.Switch/Core.cs
+index 22e9b80..f870e4f 100644
+--- a/src/Texel.Switch/Core.cs
++++ b/src/Texel.Switch/Core.cs
+@@ -39,6 +39,8 @@ namespace Texel.SwitchCore
+         private static AccountManager _accounts;
+         private static ContentManager _content;
+         private static long _frames;
++        // The running console, for texel_switch_game_fps (null between games).
++        private static Ryujinx.HLE.Switch _device;
+         private static nint _capture;
+         // Touches from Texel in the guest's 1280x720 screen, read by the run loop (Sync).
+         private static readonly TouchPoint[] _touches = new TouchPoint[10];
+@@ -162,8 +164,10 @@ namespace Texel.SwitchCore
+                         SystemLanguage.Spanish or SystemLanguage.Dutch or SystemLanguage.Portuguese or SystemLanguage.Russian => RegionCode.Europe,
+                     _ => RegionCode.USA,
+                 };
++                // TEXEL_SWITCH_VSYNC=0 (Texel's VSync setting, off): the game isn't held to the console's 60 Hz.
++                VSyncMode vsync = Environment.GetEnvironmentVariable("TEXEL_SWITCH_VSYNC") == "0" ? VSyncMode.Unbounded : VSyncMode.Switch;
+                 var config = new HleConfiguration(MemoryConfiguration.MemoryConfiguration4GiB,
+-                    language, region, VSyncMode.Switch, false, false, 100, false,
++                    language, region, vsync, false, false, 100, false,
+                     IntegrityCheckLevel.ErrorOnInvalid, 0, 0, "UTC", MemoryManagerMode.SoftwarePageTable, false,
+                     AspectRatio.Fixed16x9, 1, false, string.Empty, MultiplayerMode.Disabled, true, string.Empty,
+                     string.Empty, false, 0, false, 60)
+@@ -172,6 +176,7 @@ namespace Texel.SwitchCore
+                 using var borrowedRam = ram != 0 ? new MemoryBlock(ram, ramSize)
+                     : MemoryBlock.CreateDarwinGuestRam(4UL << 30);
+                 var device = new Ryujinx.HLE.Switch(config, borrowedRam);
++                Volatile.Write(ref _device, device);
+                 Exception guestFault = null;
+                 device.GuestFaulted += ex =>
+                 {
+@@ -304,6 +309,7 @@ namespace Texel.SwitchCore
+                 finally
+                 {
+                     // Kernel services can still submit GPU work until their threads have joined.
++                    Volatile.Write(ref _device, null);
+                     try { device.Dispose(); }
+                     finally { device.DisposeGpu(); }
+                 }
+@@ -420,6 +426,15 @@ namespace Texel.SwitchCore
+         public static void Capture(nint callback) => Interlocked.Exchange(ref _capture, callback);
+         [UnmanagedCallersOnly(EntryPoint = "texel_switch_frames")]
+         public static long Frames() => Interlocked.Read(ref _frames);
++        // The game's own frame rate (frames it finished, not the screen's refreshes), times 100; -1 without a game.
++        [UnmanagedCallersOnly(EntryPoint = "texel_switch_game_fps")]
++        public static long GameFps()
++        {
++            var device = Volatile.Read(ref _device);
++            if (device == null) return -1;
++            try { return (long)Math.Round(device.Statistics.GetGameFrameRate() * 100); }
++            catch { return -1; }
++        }
+         [UnmanagedCallersOnly(EntryPoint = "texel_switch_input")]
+         public static void Input(long buttons, int lx, int ly, int rx, int ry)
+         {

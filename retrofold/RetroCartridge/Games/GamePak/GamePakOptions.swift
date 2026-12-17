@@ -120,6 +120,12 @@ enum GamePakSettings {
     }
 
     /// How solid the on-screen buttons are over the game, in percent (30 to 100).
+    /// The 3DS CPU's speed, in percent of the real one: lower runs heavy games faster (some may glitch).
+    static var n3dsClock: Int {
+        get { [50, 75, 100].contains(defaults.integer(forKey: "gamePak.n3dsClock")) ? defaults.integer(forKey: "gamePak.n3dsClock") : 100 }
+        set { defaults.set(newValue, forKey: "gamePak.n3dsClock") }
+    }
+
     static var padOpacity: Int {
         get { [30, 45, 60, 80, 100].contains(defaults.integer(forKey: "gamePak.padOpacity")) ? defaults.integer(forKey: "gamePak.padOpacity") : 60 }
         set { defaults.set(newValue, forKey: "gamePak.padOpacity") }

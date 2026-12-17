@@ -3,11 +3,11 @@
 # pris tel quel dans la version publiée par le projet, vérifié par son empreinte, puis rangé en framework
 # (retrofold/Cores/AzaharCore.framework) : l'App Store n'accepte une bibliothèque dynamique que dans un framework.
 # Avec « sim », le même binaire est réétiqueté pour le simulateur (vtool), pour les essais.
-# Code source : https://github.com/azahar-emu/azahar/tree/2127.1 (voir retrofold/NOTICE.md).
+# Code source : https://github.com/azahar-emu/azahar/tree/2128.0-alpha1 (voir retrofold/NOTICE.md).
 set -euo pipefail
 SLICE=${1:-device}
-VERSION=2127.1
-SHA256=f33abde0ff06092e585e84c0730aeb7696aeb3477f9995fc7792367d4f3a8e00
+VERSION=2128.0-alpha1
+SHA256=3da52959e586ddd26c034dbd880c40ab8fd60554c09dd4b1387e5fe45b0ee986
 URL="https://github.com/azahar-emu/azahar/releases/download/${VERSION}/azahar-libretro-ios-arm64-${VERSION}.zip"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 TMP=$(mktemp -d)

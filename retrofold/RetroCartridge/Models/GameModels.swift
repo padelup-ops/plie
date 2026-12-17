@@ -333,13 +333,45 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
     case gamePak = "Game Pak"
     case switchPak = "Switch Pak"
     case threeDSPak = "3DS Pak"
+    // One cartridge per console for the player's own games (the Game Pak keeps them all).
+    case gbPak = "Game Boy Pak"
+    case gbcPak = "Game Boy Color Pak"
+    case gbaPak = "GBA Pak"
+    case dsPak = "DS Pak"
+    case nesPak = "NES Pak"
+    case snesPak = "SNES Pak"
+    case smsPak = "Master System Pak"
+    case ggPak = "Game Gear Pak"
+    case mdPak = "Mega Drive Pak"
+    case pcePak = "PC Engine Pak"
+    case ps1Pak = "PS1 Pak"
     
     var id: String { rawValue }
 
     /// The order on the shelf and in the cover carousel: the Game Pak and the Switch Pak (the player's own
     /// games) first, so nobody has to scroll to the end to find them. `allCases` keeps its order (music, saved data).
     static var shelf: [GameType] {
-        [.gamePak, .switchPak, .threeDSPak] + (hidesBuiltIn ? [] : builtIn)
+        let hidden = hiddenCartridges
+        return ([.gamePak, .switchPak, .threeDSPak] + consolePaks + (hidesBuiltIn ? [] : builtIn))
+            .filter { !hidden.contains($0) }
+    }
+
+    /// The cartridges for one console each, in the order of the consoles' release.
+    static let consolePaks: [GameType] = [.gbPak, .gbcPak, .gbaPak, .dsPak, .nesPak, .snesPak, .smsPak, .ggPak,
+                                          .mdPak, .pcePak, .ps1Pak]
+
+    /// Cartridges the player took off the shelf (and out of the cover carousel).
+    static let hiddenKey = "shelf.hidden"
+    static var hiddenCartridges: Set<GameType> { hidden(in: UserDefaults.standard.string(forKey: hiddenKey) ?? "") }
+    /// The hidden cartridges, kept as one line of names ("|" between them) so views can watch it.
+    static func hidden(in stored: String) -> Set<GameType> {
+        Set(stored.split(separator: "|").compactMap { GameType(rawValue: String($0)) })
+    }
+    static func storing(_ set: Set<GameType>) -> String { set.map(\.rawValue).sorted().joined(separator: "|") }
+    static func setHidden(_ game: GameType, _ hidden: Bool) {
+        var set = hiddenCartridges
+        if hidden { set.insert(game) } else { set.remove(game) }
+        UserDefaults.standard.set(storing(set), forKey: hiddenKey)
     }
 
     /// The games that come with RetroFold (not the Paks for the player's own).
@@ -350,7 +382,55 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
     static var hidesBuiltIn: Bool { UserDefaults.standard.bool(forKey: hidesBuiltInKey) }
 
     /// The cartridges that play the player's own games (no score, no music of their own).
-    var playsOwnGames: Bool { self == .gamePak || self == .switchPak || self == .threeDSPak }
+    var playsOwnGames: Bool { self == .gamePak || self == .switchPak || self == .threeDSPak || Self.consolePaks.contains(self) }
+
+    /// A console's own cartridge: the consoles whose games it lists (nil: not one of them).
+    var pakSystems: Set<PakSystem>? {
+        switch self {
+        case .gbPak, .gbcPak: return [.gb]
+        case .gbaPak: return [.gba]
+        case .dsPak: return [.nds]
+        case .nesPak: return [.nes]
+        case .snesPak: return [.snes]
+        case .smsPak: return [.sms]
+        case .ggPak: return [.gg]
+        case .mdPak: return [.md]
+        case .pcePak: return [.pce]
+        case .ps1Pak: return [.psx]
+        case .switchPak: return [.ns]
+        case .threeDSPak: return [.n3ds]
+        default: return nil
+        }
+    }
+
+    /// Whether this cartridge lists the game (the Game Pak lists all but Switch and 3DS games).
+    func lists(_ e: RomEntry) -> Bool {
+        let ext = (e.id as NSString).pathExtension.lowercased()
+        switch self {
+        case .gbPak: return e.system == .gb && ext != "gbc"
+        case .gbcPak: return e.system == .gb && ext == "gbc"
+        case .gamePak: return e.system != .ns && e.system != .n3ds
+        default: return pakSystems?.contains(e.system) ?? false
+        }
+    }
+
+    /// The console's name on its cartridge, the files it takes and its label (console paks only).
+    var pakDetails: (name: String, files: String, color: String, symbol: String)? {
+        switch self {
+        case .gbPak: return ("Game Boy", "GB", "#8BAC0F", "gamecontroller.fill")
+        case .gbcPak: return ("Game Boy Color", "GBC", "#C77DFF", "gamecontroller.fill")
+        case .gbaPak: return ("Game Boy Advance", "GBA", "#5A4FCF", "gamecontroller")
+        case .dsPak: return ("DS", "NDS", "#A8B2BD", "rectangle.split.1x2")
+        case .nesPak: return ("NES", "NES", "#D64045", "gamecontroller")
+        case .snesPak: return ("Super NES", "SFC · SMC", "#7B6CD9", "gamecontroller.fill")
+        case .smsPak: return ("Master System", "SMS", "#E63946", "gamecontroller")
+        case .ggPak: return ("Game Gear", "GG", "#2B2D42", "rectangle.landscape")
+        case .mdPak: return ("Mega Drive", "MD · GEN · BIN", "#1D3557", "gamecontroller.fill")
+        case .pcePak: return ("PC Engine", "PCE", "#F4A261", "gamecontroller")
+        case .ps1Pak: return ("PlayStation", "CHD · PBP · BIN · ISO", "#6C757D", "opticaldisc.fill")
+        default: return nil
+        }
+    }
 
     /// The cartridge's metadata.
     var info: CartridgeInfo {
@@ -522,6 +602,19 @@ enum GameType: String, CaseIterable, Identifiable, Codable {
                 symbolName: "rectangle.split.1x2.fill",
                 labelColorHex: "#F25F5C",
                 shell: .smoke,
+                requiredProductID: ProductIdentifiers.pro,
+                scoreGoal: 1_000_000,
+                levelGoal: 1_000
+            )
+        case .gbPak, .gbcPak, .gbaPak, .dsPak, .nesPak, .snesPak, .smsPak, .ggPak, .mdPak, .pcePak, .ps1Pak:
+            // One console's games, from the same library as the Game Pak.
+            let pak = pakDetails ?? ("", "", "#9BBC0F", "gamecontroller.fill")
+            return CartridgeInfo(
+                subtitle: String(localized: "Your own \(pak.name) games"),
+                genre: String(localized: "YOUR GAMES", comment: "Genre printed on a cartridge label"),
+                symbolName: pak.symbol,
+                labelColorHex: pak.color,
+                shell: .grey,
                 requiredProductID: ProductIdentifiers.pro,
                 scoreGoal: 1_000_000,
                 levelGoal: 1_000

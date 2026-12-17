@@ -41,8 +41,8 @@ enum PixelGameEngine {
             game = GamePakGame()
         case .switchPak:
             game = GamePakGame(type: .switchPak)
-        case .threeDSPak:
-            game = GamePakGame(type: .threeDSPak)
+        case .threeDSPak, .gbPak, .gbcPak, .gbaPak, .dsPak, .nesPak, .snesPak, .smsPak, .ggPak, .mdPak, .pcePak, .ps1Pak:
+            game = GamePakGame(type: type)
         }
         game.mode = mode
         game.reset()

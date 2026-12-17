@@ -209,24 +209,32 @@ final class RetroCoreMachine: GamePakMachine {
         token = Self.lastToken
         // The 3DS core (Azahar): drawn in software (the host has no Vulkan), the CPU interpreted (no JIT on iOS),
         // the two screens stacked, the touch screen under the finger.
-        lr_clear_options()
-        if system == .n3ds {
-            for (key, value) in [("citra_graphics_api", "Software"), ("citra_use_fastinterp", "enabled"),
-                                 ("citra_use_hw_shader", "disabled"), ("citra_resolution_factor", "1x (Native 400x240)"),
-                                 ("citra_layout_option", "default"), ("citra_swap_screen", "disabled"),
-                                 ("citra_enable_touch_touchscreen", "enabled"), ("citra_enable_mouse_touchscreen", "disabled"),
-                                 ("citra_analog_function", "c_stick")] {
-                lr_set_option(key, value)
+        // The 3DS is emulated as the original model first (2 CPU cores, 268 MHz: much lighter than the New 3DS's
+        // 4 cores at 804 MHz); a game made only for the New 3DS is opened again as one.
+        var models = system == .n3ds ? ["Old 3DS", "New 3DS"] : [""]
+        while true {
+            let model = models.removeFirst()
+            lr_clear_options()
+            if system == .n3ds {
+                for (key, value) in [("citra_graphics_api", "Software"), ("citra_use_fastinterp", "enabled"),
+                                     ("citra_use_hw_shader", "disabled"), ("citra_resolution_factor", "1"),
+                                     ("citra_shaders_accurate_mul", "disabled"), ("citra_audio_emulation", "hle"),
+                                     ("citra_is_new_3ds", model),
+                                     ("citra_cpu_clock_percentage", String(GamePakSettings.n3dsClock)),
+                                     ("citra_layout_option", "default"), ("citra_swap_screen", "disabled"),
+                                     ("citra_enable_touch_touchscreen", "enabled"), ("citra_enable_mouse_touchscreen", "disabled"),
+                                     ("citra_analog_function", "c_stick")] {
+                    lr_set_option(key, value)
+                }
             }
-        }
-        guard lr_open(fw.path, sys.path, saveDir.path) == 0 else {
-            Self.lastError = String(cString: lr_error())
-            return nil
-        }
-        guard lr_load(rom.path) == 0 else {
+            guard lr_open(fw.path, sys.path, saveDir.path) == 0 else {
+                Self.lastError = String(cString: lr_error())
+                return nil
+            }
+            if lr_load(rom.path) == 0 { break }
             Self.lastError = String(cString: lr_error())
             lr_close()
-            return nil
+            if models.isEmpty { return nil }
         }
         Self.currentToken = token
         openFlag = true
