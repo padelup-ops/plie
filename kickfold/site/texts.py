@@ -7,6 +7,7 @@ EMAIL = "hfreecsapple@gmail.com"
 LANGS = ["fr", "en", "es", "it", "de", "ja", "zh", "ko"]
 COUNTRIES = {"fr": "fr,mc", "es": "es", "it": "it,sm,va", "de": "de,at", "ja": "jp", "zh": "cn,tw,hk,mo", "ko": "kr"}
 
+PAUSED = True                   # True : le site est coupé, build.py ne produit qu'une page « en pause ». False pour le rouvrir.
 GOAL = 500                      # précommandes à atteindre pour lancer la fabrication
 COUNT = 0                       # précommandes payées à ce jour : à mettre à jour, puis relancer build.py
 PRICE_USD = 59.99               # prix unique, livraison incluse

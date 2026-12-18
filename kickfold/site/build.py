@@ -10,7 +10,7 @@ import html
 import shutil
 from pathlib import Path
 
-from texts import COLORS, COUNT, COUNTRIES, EMAIL, GOAL, LANGS, LINKS, LOCAL, NAME, PROMO, PROMO_PARAM, T, money
+from texts import COLORS, COUNT, COUNTRIES, EMAIL, GOAL, LANGS, LINKS, LOCAL, NAME, PAUSED, PROMO, PROMO_PARAM, T, money
 
 SITE = "https://kickfold-stand.netlify.app"
 YEAR = "2026"
@@ -313,9 +313,48 @@ def write(rel, text):
     p.write_text(text, encoding="utf-8")
 
 
+def paused():
+    """La seule page du site quand il est coupé (PAUSED) : aucun prix, aucun lien de paiement."""
+    return f"""<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>{NAME}</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+html,body{{height:100%;margin:0}}
+body{{display:grid;place-items:center;background:#ECEAE4;color:#1D2123;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}}
+main{{max-width:30em}}
+h1{{font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;margin:0 0 18px}}
+p{{margin:0 0 10px}}
+p.en{{color:#5F676A}}
+a{{color:inherit}}
+</style>
+</head>
+<body>
+<main>
+<h1>{NAME}</h1>
+<p>Le site est en pause pour le moment. Les précommandes sont fermées.</p>
+<p class="en" lang="en">The site is paused for now. Pre-orders are closed.</p>
+<p><a href="mailto:{EMAIL}">{EMAIL}</a></p>
+</main>
+</body>
+</html>
+"""
+
+
 def main():
     if OUT.exists():
         shutil.rmtree(OUT)
+    if PAUSED:
+        write("index.html", paused())
+        write("icon.svg", MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace(' aria-hidden="true"', ""))
+        write("_redirects", "/icon.svg  /icon.svg  200\n/*  /index.html  200\n")
+        write("robots.txt", "User-agent: *\nDisallow: /\n")
+        print("public/ : site en pause, une seule page")
+        return
     (OUT / "assets" / "fonts").mkdir(parents=True)
     shutil.copy(SRC / "site.css", OUT / "assets" / "site.css")
     shutil.copy(SRC / "site.js", OUT / "assets" / "site.js")
