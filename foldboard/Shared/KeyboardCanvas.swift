@@ -6837,12 +6837,15 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     static func verifyStretched() -> Bool {
         let s = KBSuggest()
         s.language = "en_US"
-        let wow = s.correction(for: "wowwwwwww", before: "wowwwwwww")
-        let no = s.correction(for: "noooooooo", before: "oh noooooooo")
-        let yes = s.correction(for: "Yesss", before: "Yesss")
+        let seen = KBSuggest.stretched("wowwwwwww") && KBSuggest.stretched("noooooooo") && KBSuggest.stretched("Yesss")
         let plain = !KBSuggest.stretched("wow") && !KBSuggest.stretched("too") && !KBSuggest.stretched("hello") && !KBSuggest.stretched("a11")
-        let ok = wow == nil && no == nil && yes == nil && plain
-        print("RESULT lettres_repetees \(ok ? "yes" : "no") (wowwwwwww→\(wow ?? "—") noooooooo→\(no ?? "—") Yesss→\(yes ?? "—") mots normaux \(plain) · teh→\(s.correction(for: "teh", before: "teh") ?? "—"))")
+        // La règle est bien branchée : une correction qui se ferait sinon (la majuscule d'un nom de la liste, comme
+        // « brody » → « Brody ») ne se fait pas sur un mot étiré.
+        s.setCapitals(["Brody", "Wowww"])
+        let control = s.correction(for: "brody", before: "hi brody") == "Brody"
+        let kept = s.correction(for: "wowww", before: "oh wowww") == nil
+        let ok = seen && plain && control && kept
+        print("RESULT lettres_repetees \(ok ? "yes" : "no") (reconnus \(seen), mots normaux \(plain), témoin corrigé \(control), mot étiré laissé \(kept))")
         return ok
     }
 
