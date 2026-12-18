@@ -116,6 +116,13 @@ def meter(lang, t):
             f'<span class="bar" role="img" aria-label="{e(fill(lang, t["count"]))}"><i style="width:{max(p * 100, 1.5 if COUNT else 0):.1f}%"></i></span></p>')
 
 
+def spin(t):
+    """Vue à 360° : une planche de 36 vues par couleur (render/spin.js), que l'on fait défiler en glissant. Sans script : une image fixe."""
+    return (f'<div class="spin-view" data-spin role="slider" tabindex="0" aria-label="{e(t["spin_label"])}" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0" aria-valuetext="0°" data-sheet="/assets/media/spin-{FIRST}.webp">'
+            f'<img src="/assets/media/front-{FIRST}.jpg" width="900" height="900" alt="{e(t["alts"][2])}">'
+            f'<span class="spin-hint" aria-hidden="true">{t["spin_hint"]}</span></div>')
+
+
 def road(lang, t):
     """Les trois étapes, reliées par un fil qui se remplit à mesure des précommandes."""
     p = min(1.0, COUNT / GOAL)
@@ -196,13 +203,14 @@ def home(lang):
   <div class="wrap hero-in">
     <div class="hero-text">
       <p class="eyebrow">{eyebrow}</p>
-      <h1>{t["h1"]}</h1>
+      <h1>{t["hook"]}</h1>
+      <p class="beats">{t["h1"]}</p>
       <p class="lede">{t["lede"]}</p>
       <div class="hero-cta">{cta}<p class="hero-price"><b>{price}</b> {t["price_note"]}</p></div>
       {meter(lang, t)}
     </div>
     <div class="hero-media">
-      <video data-hero muted loop playsinline preload="auto" poster="/assets/media/stand.jpg" src="/assets/media/stand.mp4" width="1200" height="800" aria-label="{e(t["video_label"])}"></video>
+      {spin(t)}
     </div>
   </div>
 </section>
@@ -210,6 +218,7 @@ def home(lang):
 <section class="feats">
   <div class="wrap">
     <h2>{t["feat_h2"]}</h2>
+    <div class="clip"><video data-clip muted loop playsinline preload="metadata" poster="/assets/media/stand.jpg" src="/assets/media/stand.mp4" width="1200" height="800" aria-label="{e(t["video_label"])}"></video></div>
     <ol class="feat-list">{feats}</ol>
     <p class="note">{t["note"]}</p>
   </div>

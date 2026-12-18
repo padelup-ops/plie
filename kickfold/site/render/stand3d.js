@@ -28,6 +28,31 @@ function weave(bump) {
   return (WEAVE[k] = t);
 }
 
+// Fond d'écran du téléphone : des dunes au crépuscule, dessinées ici (image originale, aucune image d'un tiers).
+function wallpaper() {
+  const W = 1408, H = 1008, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const sky = c.createLinearGradient(0, 0, 0, H * 0.62);
+  [[0, '#27324A'], [0.38, '#5C5873'], [0.7, '#C98C7C'], [1, '#F2C79B']].forEach(([t, k]) => sky.addColorStop(t, k));
+  c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  const sun = c.createRadialGradient(W * 0.66, H * 0.56, 0, W * 0.66, H * 0.56, H * 0.5);
+  sun.addColorStop(0, 'rgba(255,236,200,.95)'); sun.addColorStop(0.12, 'rgba(255,214,160,.55)'); sun.addColorStop(1, 'rgba(255,200,150,0)');
+  c.fillStyle = sun; c.fillRect(0, 0, W, H);
+  // Cinq plans de dunes, du plus lointain (clair, brumeux) au plus proche (sombre).
+  const dunes = [[0.52, 26, 0.9, 0.3, '#E2A982', '#C98667'], [0.58, 40, 0.62, 1.9, '#D08F68', '#A9644C'], [0.66, 58, 0.44, 4.1, '#B4704F', '#83473A'],
+    [0.76, 76, 0.3, 0.8, '#8A4D3E', '#57302E'], [0.88, 90, 0.21, 2.9, '#55302F', '#2A1B22']];
+  for (const [y0, amp, freq, ph, top, bottom] of dunes) {
+    const yAt = (x) => H * y0 + amp * Math.sin(x / W * Math.PI * 2 * freq * 2.2 + ph) + amp * 0.45 * Math.sin(x / W * Math.PI * 2 * freq * 5.3 + ph * 2.1);
+    c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 8) c.lineTo(x, yAt(x)); c.lineTo(W, H); c.closePath();
+    const g = c.createLinearGradient(0, H * y0 - amp, 0, H * y0 + amp * 4); g.addColorStop(0, top); g.addColorStop(1, bottom);
+    c.fillStyle = g; c.fill();
+    // l'arête éclairée de la dune
+    c.beginPath(); for (let x = 0; x <= W; x += 8) c[x ? 'lineTo' : 'moveTo'](x, yAt(x) + 1.5); c.strokeStyle = 'rgba(255,225,190,.28)'; c.lineWidth = 3; c.stroke();
+  }
+  // la barre d'accueil, en bas de l'écran
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.roundRect(W / 2 - 110, H - 30, 220, 9, 5); c.fill();
+  return cv;
+}
+
 function panel(color, L = S.L, rb = S.R, rt = S.RT) {
   // Contour d'un panneau : rayon rb aux deux coins du bas, rt aux deux coins du haut (0 = coin vif).
   const { W, T } = S, s = new THREE.Shape(), q = Math.PI / 2;
@@ -61,16 +86,15 @@ export async function createScene({ width, height, dpr = 1, color = '#2438E8' })
   const g = await new Promise(r => new GLTFLoader().load('duo.glb', r));
   ['Armature', 'Armature_off'].forEach(n => { const o = g.scene.getObjectByName(n); o.parent.remove(o); });
   g.scene.getObjectByName('Armature_screen').position.x -= 0.21;
-  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const cx = cv.getContext('2d');
-  const gr = cx.createLinearGradient(0, 0, 512, 512); gr.addColorStop(0, '#1B2BC4'); gr.addColorStop(0.55, '#2D43F2'); gr.addColorStop(1, '#8D9BFF');
-  cx.fillStyle = gr; cx.fillRect(0, 0, 512, 512);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(wallpaper()); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 8;
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = true; o.frustumCulled = false;
     const n = o.material.name;
     if (n === 'screen_lg_screen') { o.material.emissiveMap = tex; o.material.emissive = new THREE.Color(1, 1, 1); o.material.emissiveIntensity = 0.9; o.material.toneMapped = false; o.castShadow = false; }
     if (n === 'screen_screen ') { o.material.emissiveMap = null; o.material.emissive = new THREE.Color(0, 0, 0); o.material.color = new THREE.Color(0x050506); o.material.map = null; }
+    // Au pli, des faces très fines du châssis, vues par la tranche, traversaient l'écran en traits noirs : le châssis est repoussé d'un cran en profondeur.
+    if (n === 'duo') { o.material.polygonOffset = true; o.material.polygonOffsetFactor = 3; o.material.polygonOffsetUnits = 3; }
     o.material.needsUpdate = true;
   });
   phone.add(g.scene);

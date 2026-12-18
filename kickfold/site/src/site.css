@@ -55,14 +55,22 @@ p{margin:0;text-wrap:pretty}
 .hero-in{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(20px,3vw,48px);align-items:center}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .eyebrow::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--thread);flex:none}
-.hero h1{font-weight:700;font-size:clamp(40px,5.3vw,74px);line-height:.98;letter-spacing:-.04em;margin-top:16px}
-.hero h1 i{font-style:normal;color:var(--thread)}
-.lede{font-size:clamp(17px,1.5vw,20px);line-height:1.5;max-width:30em;margin-top:20px;color:#2F3437}
+.hero h1{font-weight:700;font-size:clamp(34px,4.5vw,62px);line-height:1;letter-spacing:-.038em;margin-top:16px}
+.beats{font:600 clamp(19px,1.9vw,25px)/1.25 var(--display);letter-spacing:-.02em;color:var(--slate);margin-top:18px}
+.beats i{font-style:normal;color:var(--thread)}
+.lede{font-size:clamp(17px,1.5vw,20px);line-height:1.5;max-width:30em;margin-top:12px;color:#2F3437}
 .hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:28px}
 .hero-price{font-size:15px;color:var(--muted)}
 .hero-price b{font:700 20px/1 var(--display);color:var(--ink);letter-spacing:-.01em;margin-right:4px}
 .hero-media{margin-right:calc(var(--pad) * -1)}
-.hero-media video{width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--paper)}
+/* Vue à 360° */
+.spin-view{position:relative;aspect-ratio:4/3;background-color:var(--paper);background-size:600% 600%;background-repeat:no-repeat;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.spin-view.grab{cursor:grabbing}
+.spin-view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;transition:opacity .35s}
+.spin-view.ready img{opacity:0}
+.spin-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:color-mix(in srgb,var(--card) 86%,transparent);border:1px solid var(--line);font-size:13.5px;font-weight:600;white-space:nowrap;pointer-events:none}
+.spin-hint::before{content:"";width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;transform:rotate(-35deg)}
+.spin-view:focus-visible{outline:3px solid var(--thread);outline-offset:-3px}
 
 /* Compteur */
 .meter{display:flex;align-items:center;gap:12px;margin-top:22px;font-size:14px;color:var(--muted);max-width:340px}
@@ -73,7 +81,9 @@ p{margin:0;text-wrap:pretty}
 /* Les trois gestes */
 .feats{padding:clamp(40px,6vw,84px) 0;background:var(--card);border-block:1px solid var(--line)}
 .feats h2,.road h2,.faq h2,.order h2{font-weight:700;font-size:clamp(30px,3.6vw,48px);line-height:1.02;letter-spacing:-.035em}
-.feat-list{list-style:none;margin:clamp(24px,3.4vw,44px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px)}
+.clip{margin:clamp(22px,3vw,40px) 0 0;border-radius:24px;overflow:hidden;background:var(--paper)}
+.clip video{width:100%;aspect-ratio:2/1;object-fit:cover}
+.feat-list{list-style:none;margin:clamp(20px,2.6vw,32px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2.4vw,32px)}
 .feat-list figure{margin:0 0 18px;border-radius:20px;overflow:hidden;background:var(--paper)}
 .feat-list img{width:100%;aspect-ratio:1}
 .feat-list .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);font:600 13px/1 var(--text);margin-bottom:10px}
@@ -158,12 +168,13 @@ p{margin:0;text-wrap:pretty}
 .prose .upd{margin-top:30px;font-size:14.5px;color:var(--muted)}
 
 /* Langues à idéogrammes : pas de resserrement des lettres */
-:lang(ja) h1,:lang(zh-Hans) h1,:lang(ko) h1{letter-spacing:-.01em;line-height:1.14;font-size:clamp(34px,4.6vw,62px)}
+:lang(ja) h1,:lang(zh-Hans) h1,:lang(ko) h1{letter-spacing:-.01em;line-height:1.18;font-size:clamp(28px,3.6vw,48px)}
 :lang(ja) h2,:lang(zh-Hans) h2,:lang(ko) h2,:lang(ja) h3,:lang(zh-Hans) h3,:lang(ko) h3{letter-spacing:0;line-height:1.25}
 :lang(ja) body,:lang(zh-Hans) body,:lang(ko) body{line-height:1.7}
 :lang(ko){word-break:keep-all}
 
 @media (max-width:860px){
+  .clip video{aspect-ratio:3/2}
   .hero-in{grid-template-columns:1fr}
   .hero-media{margin:4px calc(var(--pad) * -1) 0}
   .feat-list{grid-template-columns:1fr;max-width:460px}

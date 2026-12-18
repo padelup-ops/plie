@@ -332,3 +332,17 @@ T = {
         "p_updated": "최종 업데이트: 2026년 12월 18일",
     },
 }
+
+# Phrase d'accroche (le titre de l'accueil) et vue à 360°.
+_MORE = {
+    "fr": ("La Folio d’Apple vous énerve. Alors j’ai trouvé la solution.", "Vue à 360° : faites glisser pour tourner autour du téléphone et de son stand", "Faites-le tourner"),
+    "en": ("Apple’s Folio gets on your nerves. So I found the solution.", "360° view: drag to turn around the phone and its stand", "Drag to rotate"),
+    "es": ("La Folio de Apple te saca de quicio. Así que encontré la solución.", "Vista 360°: arrastra para girar alrededor del teléfono y su soporte", "Arrastra para girar"),
+    "it": ("La Folio di Apple ti dà sui nervi. Così ho trovato la soluzione.", "Vista a 360°: trascina per girare intorno al telefono e al suo supporto", "Trascina per ruotare"),
+    "de": ("Apples Folio nervt dich. Also habe ich die Lösung gefunden.", "360°-Ansicht: Ziehen, um das Telefon und seinen Ständer zu drehen", "Zum Drehen ziehen"),
+    "ja": ("AppleのFolioにイライラしていませんか。だから、解決策を見つけました。", "360°ビュー：ドラッグして本体とスタンドを回せます", "ドラッグで回転"),
+    "zh": ("Apple 的 Folio 让你抓狂？所以我找到了解决办法。", "360° 视图：拖动即可环绕查看手机和支架", "拖动旋转"),
+    "ko": ("Apple의 Folio가 답답하셨나요? 그래서 해결책을 찾았습니다.", "360° 보기: 드래그하면 폰과 스탠드를 돌려 볼 수 있습니다", "드래그해서 돌리기"),
+}
+for _l, (_hook, _label, _hint) in _MORE.items():
+    T[_l].update(hook=_hook, spin_label=_label, spin_hint=_hint)
