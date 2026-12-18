@@ -273,8 +273,12 @@ final class GamePakGame: PixelGameProtocol {
         audio.resume()
     }
 
+    /// When the game now running started: the Switch save written since then is its save.
+    private var startedAt = Date()
+
     private func start(_ entry: RomEntry) {
         stopMachine()
+        startedAt = Date()
         let rom = RomLibrary.romURL(entry)
         let m: GamePakMachine?
         switch entry.system {
@@ -316,7 +320,10 @@ final class GamePakGame: PixelGameProtocol {
         audio.stop()
         machine?.close()
         // The save folder's copy in the Files app (Saves › console › game) catches up with the game just played.
-        if let played = current { Task.detached(priority: .utility) { RomLibrary.mirrorSaveFolder(of: played) } }
+        if let played = current {
+            let since = startedAt
+            Task.detached(priority: .utility) { RomLibrary.mirrorSaveFolder(of: played, playedSince: since) }
+        }
         machine = nil
         current = nil
         image = nil

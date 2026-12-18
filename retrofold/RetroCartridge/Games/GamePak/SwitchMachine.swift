@@ -939,12 +939,50 @@ enum SwitchSaves {
         return files.count
     }
 
+    /// A game's own save folder: by its program id in the engine's save index; otherwise (an .xci without its id in
+    /// its name) the one written while it last ran, remembered by game.
+    static func folder(of e: RomEntry, playedSince: Date? = nil) -> URL? {
+        let fm = FileManager.default
+        if let id = SwitchAddOns.programId(RomLibrary.romURL(e)), let saveId = indexedSave(programId: id) {
+            let folder = userSaves.appendingPathComponent(String(format: "%016llx", saveId), isDirectory: true)
+            if fm.fileExists(atPath: folder.path) { return folder }
+        }
+        let key = "switch.saveFolder." + e.id
+        if let since = playedSince, let written = lastWritten(since: since) {
+            UserDefaults.standard.set(written.lastPathComponent, forKey: key)
+            return written
+        }
+        guard let name = UserDefaults.standard.string(forKey: key) else { return nil }
+        let folder = userSaves.appendingPathComponent(name, isDirectory: true)
+        return fm.fileExists(atPath: folder.path) ? folder : nil
+    }
+
+    /// The save folder with a file written most recently, if after `since`.
+    static func lastWritten(since: Date) -> URL? {
+        let fm = FileManager.default
+        var best: (URL, Date)?
+        for folder in (try? fm.contentsOfDirectory(at: userSaves, includingPropertiesForKeys: nil)) ?? [] {
+            let walker = fm.enumerator(at: folder, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
+            while let f = walker?.nextObject() as? URL {
+                guard let date = try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                      date > since, date > (best?.1 ?? .distantPast) else { continue }
+                best = (folder, date)
+            }
+        }
+        return best?.0
+    }
+
     /// The game's save folder: by its program id in the engine's save index; otherwise (an .xci without its id in
     /// its name) the save used last, which is the game's: the import starts from the game itself.
     static func saveFolder(game: URL) -> URL? {
         let fm = FileManager.default
         if let id = SwitchAddOns.programId(game), let saveId = indexedSave(programId: id) {
             let folder = userSaves.appendingPathComponent(String(format: "%016llx", saveId), isDirectory: true)
+            if fm.fileExists(atPath: folder.path) { return folder }
+        }
+        // The one written while it last ran (the library file's name is the game's id).
+        if let name = UserDefaults.standard.string(forKey: "switch.saveFolder." + game.lastPathComponent) {
+            let folder = userSaves.appendingPathComponent(name, isDirectory: true)
             if fm.fileExists(atPath: folder.path) { return folder }
         }
         let folders = (try? fm.contentsOfDirectory(at: userSaves, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []

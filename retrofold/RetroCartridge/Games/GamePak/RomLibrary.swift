@@ -330,13 +330,20 @@ enum RomLibrary {
     /// Consoles whose engine keeps a folder of save files (DS, PlayStation memory cards, 3DS, Switch): a copy of
     /// it in Saves › (console) › (game), refreshed when a file changed. The Switch's is the game's save as the
     /// console last committed it.
-    static func mirrorSaveFolder(of e: RomEntry) {
+    static func mirrorSaveFolder(of e: RomEntry, playedSince: Date? = nil) {
         let fm = FileManager.default
         let source: URL
         if e.system == .ns {
-            // Only a save found by the game's own id (never the "last used" guess, which could be another game's).
-            guard let id = SwitchAddOns.programId(romURL(e)), let saveId = SwitchSaves.indexedSave(programId: id) else { return }
-            source = SwitchSaves.userSaves.appendingPathComponent(String(format: "%016llx", saveId) + "/0", isDirectory: true)
+            // The engine writes the save while the game closes: copied once it's done (only off the main thread,
+            // from the game just closed).
+            var waited = 0
+            while playedSince != nil && SwitchSaves.engineBusy && waited < 200 {
+                usleep(100_000)
+                waited += 1
+            }
+            // Only the game's own save (never the "last used" guess, which could be another game's).
+            guard let folder = SwitchSaves.folder(of: e, playedSince: playedSince) else { return }
+            source = folder.appendingPathComponent("0", isDirectory: true)
         } else {
             source = saveFolder(e)
         }
