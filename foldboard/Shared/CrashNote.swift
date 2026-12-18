@@ -71,10 +71,24 @@ enum KBCrashNote {
     }
 
     /// La fin du carnet de ce démarrage-ci (le clavier qui ne s'affiche pas sans avoir redémarré, Brett 12/12).
-    static func recent(_ n: Int = 40) -> String {
+    static func recent(_ n: Int = 40, newestFirst: Bool = false) -> String {
         guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return "" }
         let text = String(decoding: data.suffix(9000), as: UTF8.self)
-        return text.split(separator: "\n").suffix(n).map { String($0.prefix(230)) }.joined(separator: "\n")
+        let lines = text.split(separator: "\n").suffix(n).map { undated(String($0.prefix(230))) }
+        return (newestFirst ? Array(lines.reversed()) : lines).joined(separator: "\n")
+    }
+
+    /// Les dernières lignes du carnet d'avant, la plus récente en premier.
+    static var previousShort: String {
+        let lines = previous.split(separator: "\n").suffix(12).map { undated(String($0)) }
+        return Array(lines.reversed()).joined(separator: "\n")
+    }
+
+    /// Sans le jour (« 17/12 ») : le rapport doit tenir dans un message.
+    private static func undated(_ line: String) -> String {
+        let c = Array(line.prefix(6))
+        guard c.count == 6, c[2] == "/", c[5] == " ", c[0].isNumber, c[3].isNumber else { return line }
+        return String(line.dropFirst(6))
     }
 
     /// Les derniers démarrages du clavier (date et heure), gardés d'un démarrage à l'autre. Un clavier qui redémarre

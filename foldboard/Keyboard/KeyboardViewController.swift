@@ -74,6 +74,37 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     /// Les doigts arrivés sur la vue de ce contrôleur depuis son apparition (clavier vide : le doigt arrive-t-il ?).
     private var viewTouches = 0
 
+    /// Les doigts de suite restés sans effet, et les remises à neuf faites depuis l'apparition.
+    private var deadTouches = 0
+    private var heals = 0
+
+    /// Le clavier vide de Brett (rapport du 17/12, build 274) : ce contrôleur porte bien les touches, elles sont mises
+    /// en page à la bonne taille, sa vue reçoit les doigts, mais aucun n'arrive aux touches et rien n'est dessiné.
+    /// Un doigt posé sur les touches (ou sur rien du tout) qui n'arrive pas au clavier dans la demi-seconde est
+    /// « sans effet » ; au deuxième de suite (au premier si le doigt n'a même pas trouvé le clavier), le clavier est
+    /// remis à neuf dans cette vue, comme le fait masquer puis rouvrir le clavier.
+    private func hitResult(_ hit: UIView?) {
+        guard ownsCanvas, let c = canvas else { return }
+        let lost = hit == nil || hit === view
+        guard lost || hit === c || hit is KeyView else { deadTouches = 0; return }
+        let name: String = hit.map { String(describing: type(of: $0)) } ?? "rien"
+        let before = c.touchesSinceAppear
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak c] in
+            guard let self, let c, self.ownsCanvas, self.showing else { return }
+            if c.touchesSinceAppear != before { self.deadTouches = 0; return }
+            self.deadTouches += 1
+            KBCrashNote.step("#\(self.tag) doigt sans effet \(self.deadTouches) (trouvé : \(name)) · " + c.stateLine)
+            guard lost || self.deadTouches >= 2, self.heals < 3 else { return }
+            self.heals += 1
+            self.deadTouches = 0
+            c.revive(in: self.view)
+            self.takeCanvas()
+            self.view.setNeedsLayout()
+            c.forceBuild()
+            KBCrashNote.step("#\(self.tag) clavier remis à neuf (\(self.heals)) · " + c.stateLine)
+        }
+    }
+
     /// Prend le clavier partagé et le montre ici.
     private func takeCanvas() {
         showing = true
@@ -97,6 +128,7 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     override func loadView() {
         let v = KBClickInputView(frame: .zero, inputViewStyle: .keyboard)
         v.onTouch = { [weak self] in self?.touched() }
+        v.onHit = { [weak self] hit in self?.hitResult(hit) }
         inputView = v
     }
 
@@ -153,6 +185,8 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         super.viewWillAppear(animated)
         KBCrashNote.step("#\(tag) va apparaître")
         viewTouches = 0
+        deadTouches = 0
+        heals = 0
         takeCanvas()
         // Les achats : relus au plus une fois toutes les dix minutes (StoreKit pèse dans la mémoire du clavier).
         let now = ProcessInfo.processInfo.systemUptime
@@ -431,13 +465,19 @@ final class KBClickInputView: UIInputView, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }
     /// Un doigt vient de se poser dans cette vue (prévenu une fois par toucher).
     var onTouch: (() -> Void)?
+    /// Ce que ce doigt a trouvé sous lui (rien, cette vue, le clavier, un bouton…).
+    var onHit: ((UIView?) -> Void)?
     private var lastTouch: TimeInterval = 0
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        var fresh = false
         if let event, event.type == .touches, event.timestamp != lastTouch, self.point(inside: point, with: event) {
             lastTouch = event.timestamp
+            fresh = true
             onTouch?()
         }
-        return super.hitTest(point, with: event)
+        let hit = super.hitTest(point, with: event)
+        if fresh { onHit?(hit) }
+        return hit
     }
 }

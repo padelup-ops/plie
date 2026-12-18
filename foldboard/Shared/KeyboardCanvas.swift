@@ -1833,6 +1833,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         var line: String = "touches \(shown)/\(cells.count) · \(Int(bounds.width))×\(Int(bounds.height)) fait pour \(Int(laidFor.width))×\(Int(laidFor.height))"
         line += " · y \(y) fenêtre \(winH) · visible \(visible) caché \(isHidden) alpha \(Int(alpha * 100))"
         line += " · \(gripContext) \(layoutMode.rawValue)\(hinge)"
+        if !isUserInteractionEnabled { line += " · doigts refusés" }
+        if let a = Self.active, a !== self { line += " · autre clavier actif" }
+        if let host = superview, abs(frame.width - host.bounds.width) > 1 || abs(frame.minY) > 1 {
+            line += " · dans l'hôte \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))×\(Int(frame.height)) sur \(Int(host.bounds.width))×\(Int(host.bounds.height))"
+        }
         line += String(format: " · %.0f Mo", Self.footprintMB())
         return line
     }
@@ -1841,6 +1846,20 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     var unbuilt: Bool { visible && window != nil && bounds.width > 50 && bounds.height > 50 && laidFor != bounds.size }
     private var laidFor: CGSize = .zero
+
+    /// Le clavier ne répond plus et ne se voit plus dans sa vue (Brett, 17/12) : on le sort, on le remet, visible et
+    /// prêt à recevoir les doigts, et on fait refaire sa fenêtre à iOS.
+    func revive(in host: UIView) {
+        isHidden = false
+        alpha = 1
+        isUserInteractionEnabled = true
+        layer.removeAllAnimations()
+        hostPins.removeAll()
+        removeFromSuperview()
+        move(to: host)
+        lastResync = 0
+        resyncWindow()
+    }
 
     /// Refait les touches tout de suite, sans attendre la charnière.
     func forceBuild() {
@@ -4863,6 +4882,13 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         report += String(format: "mémoire %.0f Mo (max %.0f) · marge %.0f Mo · limite ≈ %.0f Mo · touches %d · vues %d\n",
                          mb, Self.memoryPeak, room, room > 0 ? mb + room : 0, KBViews.keys, KBViews.live)
         report += "listes rendues : \(listsShed ? "oui" : "non") · glisser neuronal : \(NeuralSwipe.statusLine)\n"
+        // Le carnet d'abord, le plus récent en premier : le rapport du 17/12 est arrivé coupé avant lui (la messagerie
+        // coupe les longs messages), et c'est lui qui dit pourquoi le clavier s'affiche vide.
+        if !KBCrashNote.starts.isEmpty { report += "démarrages du clavier : " + KBCrashNote.starts.suffix(8).joined(separator: " · ") + "\n" }
+        let now = KBCrashNote.recent(34, newestFirst: true)
+        if !now.isEmpty { report += "carnet depuis ce démarrage (le plus récent en premier) :\n" + now + "\n" }
+        let before = KBCrashNote.previousShort
+        if !before.isEmpty { report += "fin du carnet d'avant (le plus récent en premier) :\n" + before + "\n" }
         // La géométrie : le clavier, son hôte, sa fenêtre, l'écran, et la hauteur demandée à iOS (clavier coupé ?).
         let hostH = superview?.bounds.height ?? -1
         let winH = window?.bounds.height ?? -1
@@ -4884,13 +4910,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             report += "effacer : case \(Int(d.frame.minX))-\(Int(d.frame.maxX)) · zone \(Int(d.hit.minX))-\(Int(d.hit.maxX)) · dessin \(Int(v.minX))-\(Int(v.maxX)) · y \(Int(d.frame.minY))-\(Int(d.frame.maxY))\n"
         }
         report += KBMemLog.lines.suffix(8).joined(separator: "\n") + "\n" + text
-        let mis = KBMisTaps.lines
+        let mis = KBMisTaps.lines.suffix(12)
         if !mis.isEmpty { report += "\nlettres effacées aussitôt (\(mis.count) dernières) :\n" + mis.joined(separator: "\n") }
-        // Ce que le clavier faisait juste avant son dernier redémarrage (et le plantage, s'il y en a eu un).
-        if !KBCrashNote.previous.isEmpty { report += "\navant le dernier redémarrage du clavier :\n" + KBCrashNote.previous }
-        if !KBCrashNote.starts.isEmpty { report += "\ndémarrages du clavier : " + KBCrashNote.starts.joined(separator: " · ") }
-        let now = KBCrashNote.recent()
-        if !now.isEmpty { report += "\ndepuis ce démarrage :\n" + now }
         if input?.kbFullAccess == true {
             UIPasteboard.general.string = report
             flash(String(format: "Mémoire %.0f Mo, marge %.0f Mo. Rapport copié : colle-le dans un message.", mb, room), hold: 5)
