@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kickfold-stand.netlify.app/sitemap.xml

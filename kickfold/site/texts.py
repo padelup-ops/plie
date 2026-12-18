@@ -8,6 +8,7 @@ LANGS = ["fr", "en", "es", "it", "de", "ja", "zh", "ko"]
 COUNTRIES = {"fr": "fr,mc", "es": "es", "it": "it,sm,va", "de": "de,at", "ja": "jp", "zh": "cn,tw,hk,mo", "ko": "kr"}
 
 GOAL = 500                      # précommandes à atteindre pour lancer la fabrication
+COUNT = 0                       # précommandes payées à ce jour : à mettre à jour, puis relancer build.py
 PRICE_USD = 59.99               # prix unique, livraison incluse
 # Paiement : une page Gumroad par couleur. Tant qu'elles sont vides, le bouton affiche « bientôt ».
 GUMROAD = {"slate": "", "taupe": ""}
@@ -49,7 +50,7 @@ T = {
         "order_h2": f"Précommandez {NAME}.", "order_intro": "Vous payez aujourd’hui et vous réservez votre place dans la première série.",
         "color_legend": "Couleur", "price_note": "livraison incluse, partout dans le monde",
         "incl": ["Remboursement complet si les {goal} précommandes ne sont pas atteintes le {date}.", "Remboursement sur simple e-mail tant que la fabrication n’a pas commencé.", "Paiement sécurisé par Gumroad. Nous vous demandons votre adresse par e-mail avant l’envoi."],
-        "buy": "Précommander · {price}", "soon": "Précommandes bientôt ouvertes",
+        "buy": "Précommander · {price}", "soon": "Précommandes bientôt ouvertes", "soon_p": "Le paiement ouvre dans quelques jours. Revenez bientôt pour réserver votre stand.",
         "faq_h2": "Questions fréquentes",
         "faq": [("Est-ce que je paie maintenant ?", "Oui. Vous payez {price} aujourd’hui, livraison incluse. Si les {goal} précommandes ne sont pas atteintes le {date}, vous êtes remboursé en entier."),
                 ("Quand vais-je le recevoir ?", "La fabrication démarre dès que l’objectif est atteint. Nous vous donnons la date d’envoi à ce moment-là, et des nouvelles à chaque étape."),
@@ -87,7 +88,7 @@ T = {
         "order_h2": f"Pre-order {NAME}.", "order_intro": "You pay today and reserve your place in the first batch.",
         "color_legend": "Color", "price_note": "shipping included, worldwide",
         "incl": ["Full refund if we do not reach {goal} pre-orders by {date}.", "Refund on request by email until manufacturing starts.", "Secure payment by Gumroad. We ask for your address by email before shipping."],
-        "buy": "Pre-order · {price}", "soon": "Pre-orders open soon",
+        "buy": "Pre-order · {price}", "soon": "Pre-orders open soon", "soon_p": "Payment opens in a few days. Come back soon to reserve your stand.",
         "faq_h2": "Questions",
         "faq": [("Do I pay now?", "Yes. You pay {price} today, shipping included. If we do not reach {goal} pre-orders by {date}, you are refunded in full."),
                 ("When will I get it?", "Manufacturing starts as soon as the goal is reached. We give you the shipping date then, and news at every step."),
@@ -125,7 +126,7 @@ T = {
         "order_h2": f"Reserva {NAME}.", "order_intro": "Pagas hoy y reservas tu lugar en la primera serie.",
         "color_legend": "Color", "price_note": "envío incluido, a todo el mundo",
         "incl": ["Reembolso íntegro si no se alcanzan las {goal} reservas antes del {date}.", "Reembolso por correo cuando quieras, hasta que empiece la fabricación.", "Pago seguro con Gumroad. Te pedimos la dirección por correo antes del envío."],
-        "buy": "Reservar · {price}", "soon": "Reservas muy pronto",
+        "buy": "Reservar · {price}", "soon": "Reservas muy pronto", "soon_p": "El pago se abre en unos días. Vuelve pronto para reservar tu soporte.",
         "faq_h2": "Preguntas frecuentes",
         "faq": [("¿Pago ahora?", "Sí. Pagas {price} hoy, envío incluido. Si no se alcanzan las {goal} reservas antes del {date}, se te reembolsa íntegramente."),
                 ("¿Cuándo lo recibiré?", "La fabricación empieza en cuanto se alcanza el objetivo. Entonces te damos la fecha de envío, y noticias en cada paso."),
@@ -163,7 +164,7 @@ T = {
         "order_h2": f"Preordina {NAME}.", "order_intro": "Paghi oggi e prenoti il tuo posto nella prima serie.",
         "color_legend": "Colore", "price_note": "spedizione inclusa, in tutto il mondo",
         "incl": ["Rimborso completo se non raggiungiamo {goal} preordini entro il {date}.", "Rimborso su richiesta via e-mail finché la produzione non è iniziata.", "Pagamento sicuro con Gumroad. Ti chiediamo l’indirizzo via e-mail prima della spedizione."],
-        "buy": "Preordina · {price}", "soon": "Preordini presto aperti",
+        "buy": "Preordina · {price}", "soon": "Preordini presto aperti", "soon_p": "Il pagamento apre tra qualche giorno. Torna presto per prenotare il tuo supporto.",
         "faq_h2": "Domande frequenti",
         "faq": [("Pago adesso?", "Sì. Paghi {price} oggi, spedizione inclusa. Se non raggiungiamo {goal} preordini entro il {date}, ricevi il rimborso completo."),
                 ("Quando lo riceverò?", "La produzione parte appena raggiunto l’obiettivo. A quel punto ti diamo la data di spedizione, e notizie a ogni passaggio."),
@@ -201,7 +202,7 @@ T = {
         "order_h2": f"{NAME} vorbestellen.", "order_intro": "Du zahlst heute und sicherst dir deinen Platz in der ersten Serie.",
         "color_legend": "Farbe", "price_note": "Versand inklusive, weltweit",
         "incl": ["Volle Erstattung, wenn wir bis zum {date} keine {goal} Vorbestellungen erreichen.", "Erstattung auf Wunsch per E-Mail, solange die Fertigung nicht begonnen hat.", "Sichere Zahlung über Gumroad. Vor dem Versand fragen wir per E-Mail nach deiner Adresse."],
-        "buy": "Vorbestellen · {price}", "soon": "Vorbestellungen bald offen",
+        "buy": "Vorbestellen · {price}", "soon": "Vorbestellungen bald offen", "soon_p": "Die Zahlung öffnet in wenigen Tagen. Schau bald wieder vorbei, um deinen Ständer zu reservieren.",
         "faq_h2": "Häufige Fragen",
         "faq": [("Zahle ich jetzt?", "Ja. Du zahlst heute {price}, Versand inklusive. Erreichen wir bis zum {date} keine {goal} Vorbestellungen, bekommst du alles zurück."),
                 ("Wann bekomme ich ihn?", "Die Fertigung startet, sobald das Ziel erreicht ist. Dann nennen wir dir den Versandtermin und melden uns bei jedem Schritt."),
@@ -239,7 +240,7 @@ T = {
         "order_h2": f"{NAME}を予約する。", "order_intro": "今日お支払いいただき、最初の生産分を確保します。",
         "color_legend": "カラー", "price_note": "送料込み・世界中へ発送",
         "incl": ["{date}までに予約が{goal}件に届かなければ、全額返金します。", "生産開始前なら、メール1通で返金します。", "お支払いはGumroadで安全に。発送前にメールでご住所をうかがいます。"],
-        "buy": "予約する · {price}", "soon": "まもなく予約開始",
+        "buy": "予約する · {price}", "soon": "まもなく予約開始", "soon_p": "お支払いの受付は数日後に始まります。近日中にまたお越しください。",
         "faq_h2": "よくある質問",
         "faq": [("いま支払うのですか？", "はい。今日{price}（送料込み）をお支払いいただきます。{date}までに予約が{goal}件に届かなければ、全額返金します。"),
                 ("いつ届きますか？", "目標に届きしだい生産を始めます。その時点で発送日をお知らせし、各段階でご連絡します。"),
@@ -277,7 +278,7 @@ T = {
         "order_h2": f"预订 {NAME}。", "order_intro": "今天付款，锁定首批名额。",
         "color_legend": "颜色", "price_note": "全球包邮",
         "incl": ["如果在 {date} 前未达到 {goal} 份预订，全额退款。", "生产开始前，发一封邮件即可退款。", "通过 Gumroad 安全付款。发货前我们会通过邮件向你确认收货地址。"],
-        "buy": "预订 · {price}", "soon": "预订即将开放",
+        "buy": "预订 · {price}", "soon": "预订即将开放", "soon_p": "付款通道将在几天后开放，欢迎过几天再来预订。",
         "faq_h2": "常见问题",
         "faq": [("现在就要付款吗？", "是的。今天支付 {price}，含运费。如果在 {date} 前未达到 {goal} 份预订，将全额退款。"),
                 ("什么时候能收到？", "达到目标后立即开始生产。届时我们会告诉你发货日期，并在每一步通知你。"),
@@ -315,7 +316,7 @@ T = {
         "order_h2": f"{NAME} 예약하기.", "order_intro": "오늘 결제하고 첫 생산분의 자리를 확보하세요.",
         "color_legend": "색상", "price_note": "배송비 포함, 전 세계 배송",
         "incl": ["{date}까지 예약이 {goal}건에 이르지 못하면 전액 환불합니다.", "생산 시작 전에는 이메일 한 통으로 환불받을 수 있습니다.", "결제는 Gumroad로 안전하게. 배송 전에 이메일로 주소를 여쭙니다."],
-        "buy": "예약하기 · {price}", "soon": "곧 예약 시작",
+        "buy": "예약하기 · {price}", "soon": "곧 예약 시작", "soon_p": "결제는 며칠 뒤에 열립니다. 곧 다시 방문해 예약해 주세요.",
         "faq_h2": "자주 묻는 질문",
         "faq": [("지금 결제하나요?", "네. 오늘 {price}(배송비 포함)를 결제합니다. {date}까지 예약이 {goal}건에 이르지 못하면 전액 환불됩니다."),
                 ("언제 받을 수 있나요?", "목표에 이르는 즉시 생산을 시작합니다. 그때 배송일을 알려 드리고, 단계마다 소식을 전합니다."),

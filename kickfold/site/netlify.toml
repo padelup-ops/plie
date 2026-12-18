@@ -1,0 +1,4 @@
+# Site de Kickfold (précommandes, huit langues). Le dossier public/ est produit par build.py.
+# Les redirections (langue du navigateur, puis pays) et les en-têtes sont dans public/_redirects et public/_headers.
+[build]
+  publish = "public"
