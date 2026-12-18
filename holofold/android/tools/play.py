@@ -18,7 +18,7 @@ from google.oauth2 import service_account
 
 PACKAGE = "com.padelup.foldholo"
 API = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}"
-VERSION_NAME = "1.1"   # comme versionName dans app/build.gradle.kts
+VERSION_NAME = "1.2"   # comme versionName dans app/build.gradle.kts
 UPLOAD = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PACKAGE}"
 
 
@@ -107,6 +107,6 @@ if __name__ == "__main__":
         listing(sys.argv[2])
     else:
         upload(sys.argv[2], {
-            "fr": "Fold Holo est désormais réservé aux pliables équipés d'un capteur de charnière, pour mesurer le pli au lieu de le supposer.",
-            "en": "Fold Holo is now limited to foldables with a hinge angle sensor, so the fold is measured instead of assumed.",
+            "fr": "Nouveau logo : le coin du téléphone plié et sa bille holographique.",
+            "en": "New logo: the corner of the folded phone and its holographic sphere.",
         })

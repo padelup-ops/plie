@@ -14,7 +14,7 @@ android {
         targetSdk = 36
         // Google Play exige un numéro plus grand à chaque envoi : la CI le donne, 1 en local.
         versionCode = System.getenv("FOLDHOLO_VERSION_CODE")?.toInt() ?: 1
-        versionName = "1.1"
+        versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
