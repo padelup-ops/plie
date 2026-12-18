@@ -4,16 +4,17 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
 const FPS = 30, DUR = 6.0, W = +(process.env.W || 1200), H = +(process.env.H || 800), COLOR = process.env.C || '2438E8', NAME = process.env.NAME || 'stand';
 const seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 const ease = (x) => x * x * (3 - 2 * x);
-const back = (x) => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };   // arrive, dépasse un peu, revient
+const out = (x) => 1 - Math.pow(1 - x, 3);   // arrive vite, ralentit, s'arrête au contact (jamais au-delà : le stand ne traverse pas le dos)
 const LEAN = 22, TARGET = [0, 0.054, -0.014];
 function frame(t) {
-  const snap = back(seg(t, 0.25, 1.05));
+  const snap = out(seg(t, 0.25, 1.0));
+  const bounce = 0.0011 * Math.sin(Math.PI * seg(t, 1.0, 1.22));   // petit rebond vers l'extérieur, au moment où il se clipse
   const unfold = ease(seg(t, 1.45, 2.75));
   const orbit = ease(seg(t, 2.9, 5.0));
   const az = (148 - 22 * unfold - 160 * orbit + 3 * seg(t, 5.0, DUR)) * Math.PI / 180;
   const r = 0.50 - 0.02 * unfold, y = 0.16 - 0.03 * orbit;
   return { cam: [r * Math.sin(az), y, r * Math.cos(az) + TARGET[2]], target: TARGET, fov: 24,
-    lean: LEAN * unfold, open: Math.min(1, ease(seg(t, 1.35, 2.6))), away: 0.085 * (1 - snap), tilt: 22 * (1 - Math.min(1, snap)) };
+    lean: LEAN * unfold, open: Math.min(1, ease(seg(t, 1.35, 2.6))), away: 0.085 * (1 - snap) + bounce, tilt: 22 * (1 - snap) };
 }
 (async () => {
   fs.mkdirSync('out', { recursive: true }); fs.rmSync('frames', { recursive: true, force: true }); fs.mkdirSync('frames');
