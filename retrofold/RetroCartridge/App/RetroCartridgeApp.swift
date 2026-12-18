@@ -143,8 +143,11 @@ struct RootView: View {
             }
             // A Switch game's save from Files (another emulator's Data0, System…), from GAME OPTIONS.
             .sheet(isPresented: Binding(get: { appState.saveImportGame != nil }, set: { if !$0 { appState.saveImportGame = nil } })) {
+                // The game is taken now: the picker closes itself (which clears saveImportGame) before handing over
+                // what was picked.
+                let target = appState.saveImportGame
                 SaveFilePicker { urls in
-                    guard let entry = appState.saveImportGame, let pak = appState.activeGame as? GamePakGame else { return }
+                    guard let entry = target, let pak = appState.activeGame as? GamePakGame else { return }
                     appState.saveImportGame = nil
                     appState.pauseMenuPage = .main
                     pak.leaveForSaveImport(entry)
