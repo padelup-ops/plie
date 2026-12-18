@@ -116,10 +116,17 @@ enum SwitchSystemFiles {
         try? target.setResourceValues(values)
     }
 
-    /// Whether a folder holds a firmware dump (a system update has a couple of hundred .nca files).
+    /// Whether a folder holds a firmware dump (a system update has a couple of hundred .nca files), also one
+    /// level down or more (a folder with the firmware's own folder inside).
     static func isFirmwareFolder(_ url: URL) -> Bool {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
-        return names.filter { $0.lowercased().hasSuffix(".nca") }.count >= 50
+        let walker = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        var count = 0, seen = 0
+        while let item = walker?.nextObject() as? URL, seen < 5000 {
+            seen += 1
+            if item.lastPathComponent.lowercased().hasSuffix(".nca") { count += 1 }
+            if count >= 50 { return true }
+        }
+        return false
     }
 
     /// Whether a .zip holds a firmware dump.
@@ -131,7 +138,7 @@ enum SwitchSystemFiles {
 
     /// Installs the way MeloNX's ContentManager.InstallFirmware does: every .nca (".cnmt" dropped from its name)
     /// becomes `registered/<name>.nca/00`. Written to a fresh folder first, so a bad source keeps the old firmware.
-    static func installFirmware(folder: URL? = nil, zip: Data? = nil) throws {
+    static func installFirmware(folder: URL? = nil, zip: Data? = nil, files: [URL] = []) throws {
         guard hasKeys else { throw Failure.noKeysYet }
         let fm = FileManager.default
         let staging = dataDirectory.appendingPathComponent("bis/system/Contents/firmware-staging", isDirectory: true)
@@ -146,6 +153,13 @@ enum SwitchSystemFiles {
             return staging.appendingPathComponent(name, isDirectory: true).appendingPathComponent("00")
         }
         var count = 0
+        // The .nca files picked one by one in Files (all of them selected at once).
+        for item in files {
+            guard let out = target(item.lastPathComponent) else { continue }
+            try fm.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.copyItem(at: item, to: out)
+            count += 1
+        }
         if let folder {
             let items = fm.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
             while let item = items?.nextObject() as? URL {

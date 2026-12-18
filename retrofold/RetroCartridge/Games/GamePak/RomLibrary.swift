@@ -365,7 +365,23 @@ enum RomLibrary {
     static func importAll(_ urls: [URL]) -> Outcome {
         var out = Outcome()
         // Switch keys first: the firmware can only go in once they're there, and both are often picked together.
-        let keysFirst = urls.filter(SwitchSystemFiles.isKeysFile) + urls.filter { !SwitchSystemFiles.isKeysFile($0) }
+        var keysFirst = urls.filter(SwitchSystemFiles.isKeysFile) + urls.filter { !SwitchSystemFiles.isKeysFile($0) }
+        // A firmware's .nca files picked one by one (all selected at once) go in together as the firmware.
+        let ncas = keysFirst.filter { $0.pathExtension.lowercased() == "nca" }
+        if ncas.count >= 50 {
+            for url in keysFirst where SwitchSystemFiles.isKeysFile(url) {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                importOne(url, into: &out)
+            }
+            let scoped = ncas.map { $0.startAccessingSecurityScopedResource() }
+            defer { for (url, s) in zip(ncas, scoped) where s { url.stopAccessingSecurityScopedResource() } }
+            do {
+                try SwitchSystemFiles.installFirmware(files: ncas)
+                out.notes.append(String(localized: "SWITCH FIRMWARE ADDED"))
+            } catch { out.notes.append(error.localizedDescription) }
+            keysFirst.removeAll { $0.pathExtension.lowercased() == "nca" || SwitchSystemFiles.isKeysFile($0) }
+        }
         for url in keysFirst {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
