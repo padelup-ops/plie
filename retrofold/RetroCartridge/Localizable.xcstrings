@@ -3979,12 +3979,12 @@
         }
       }
     },
-    "THIS GAME NEEDS THE SWITCH FIRMWARE: ADD IT WITH LOAD A GAME": {
+    "THIS GAME NEEDS THE SWITCH FIRMWARE: TAP + AND ADD YOUR FIRMWARE (FOLDER OR .ZIP), AFTER YOUR PROD.KEYS": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "CE JEU A BESOIN DU FIRMWARE SWITCH : AJOUTE-LE AVEC AJOUTER DES JEUX"
+            "value": "CE JEU A BESOIN DU FIRMWARE SWITCH : TOUCHEZ + ET AJOUTEZ VOTRE FIRMWARE (DOSSIER OU .ZIP), APRÈS VOS PROD.KEYS"
           }
         }
       }

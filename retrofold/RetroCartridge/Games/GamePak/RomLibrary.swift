@@ -364,7 +364,9 @@ enum RomLibrary {
     /// Imports everything picked: game files, .zip archives and whole folders (searched inside).
     static func importAll(_ urls: [URL]) -> Outcome {
         var out = Outcome()
-        for url in urls {
+        // Switch keys first: the firmware can only go in once they're there, and both are often picked together.
+        let keysFirst = urls.filter(SwitchSystemFiles.isKeysFile) + urls.filter { !SwitchSystemFiles.isKeysFile($0) }
+        for url in keysFirst {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             var isDir: ObjCBool = false

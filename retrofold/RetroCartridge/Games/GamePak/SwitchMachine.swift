@@ -375,7 +375,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
                 if result == 0 { self.finished = true; return }
                 self.failure = result == -2 ? String(localized: "NOT ENOUGH MEMORY FOR THIS SWITCH GAME")
                     : SwitchMachine.damaged ? String(localized: "THIS SWITCH GAME FILE IS DAMAGED OR INCOMPLETE")
-                    : SwitchMachine.needsFirmware ? String(localized: "THIS GAME NEEDS THE SWITCH FIRMWARE: ADD IT WITH LOAD A GAME")
+                    : SwitchMachine.needsFirmware ? String(localized: "THIS GAME NEEDS THE SWITCH FIRMWARE: TAP + AND ADD YOUR FIRMWARE (FOLDER OR .ZIP), AFTER YOUR PROD.KEYS")
                     : SwitchMachine.needsUpdate ? String(localized: "THIS GAME NEEDS ITS UPDATE TO START")
                     : String(localized: "THE SWITCH GAME STOPPED. CHECK YOUR KEYS ARE AS RECENT AS THE GAME")
                 SwitchMachine.lastError = self.failure
