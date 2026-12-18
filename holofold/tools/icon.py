@@ -1,175 +1,154 @@
-"""Dessine le logo de Fold Holo : un téléphone plié en équerre, son semis de points sur les deux moitiés, et un
-hologramme qui se dresse dans le coin, à cheval sur le pli.
+"""Dessine le logo de Fold Holo : le coin d'un téléphone plié en équerre, vu de trois quarts (deux pans debout et la
+moitié à plat), avec le semis de points de l'app, et une bille holographique qui flotte dans le coin, son ombre et
+son reflet sur la moitié à plat. Des aplats et une seule matière (la feuille irisée) : ni néon, ni halo, ni éclat.
+
 Usage : python3 holofold/tools/icon.py
-Écrit l'icône (holofold/Holofold/Assets.xcassets/AppIcon.appiconset/icon.png, 1024 px) et le logo montré dans l'app
-(holofold/Holofold/Assets.xcassets/Logo.imageset/logo.png, 512 px)."""
-import math
+Écrit :
+  - l'icône iOS (holofold/Holofold/Assets.xcassets/AppIcon.appiconset/icon.png, 1024 px) ;
+  - le logo montré dans l'app (holofold/Holofold/Assets.xcassets/Logo.imageset/logo.png, 512 px) ;
+  - l'icône Android : l'ancienne forme carrée (mipmap-*/ic_launcher.png) et l'icône adaptative (le dessin sans fond
+    dans mipmap-*/ic_launcher_foreground.png, le fond uni dans values/ic_launcher_background.xml) ;
+  - l'icône de la fiche Google Play (android/play/listing/*/icon.png, 512 px) ;
+  - les icônes du site (site/icon.png, site/assets/icon-192.png).
+"""
 import os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 S = 1024
-K = 2  # dessiné en double puis réduit : des bords nets
+K = 3  # dessiné en triple puis réduit : des bords nets
 N = S * K
+BACK = (18, 17, 24)
 
-CYAN = (88, 200, 255)
-VIOLET = (168, 120, 255)
-DOT = (159, 178, 255)
-
-
-def layer():
-    return Image.new("L", (N, N), 0)
+# La feuille irisée : rose, lilas, ciel, menthe, paille.
+STOPS = np.array([(255, 168, 212), (200, 168, 255), (140, 212, 255), (140, 244, 212), (255, 234, 160),
+                  (255, 168, 212), (200, 168, 255)], np.float32)
 
 
-def tint(mask, color, gain=1.0):
-    """Un masque gris devient de la lumière de cette couleur."""
-    m = np.asarray(mask, dtype=np.float32)[..., None] / 255.0
-    return m * np.array(color, dtype=np.float32)[None, None, :] * gain
+def u(v):
+    return int(v * K)
 
 
-def glow(mask, radius):
-    return mask.filter(ImageFilter.GaussianBlur(radius))
+def ramp(t):
+    t = np.clip(t, 0, 0.9999) * (len(STOPS) - 1)
+    i = np.floor(t).astype(int)
+    f = (t - i)[..., None]
+    return STOPS[i] * (1 - f) + STOPS[i + 1] * f
 
 
-def vertical(top, bottom, y0, y1):
-    """Une couleur qui passe de `top` à `bottom` entre les lignes y0 et y1."""
-    t = np.clip((np.arange(N, dtype=np.float32) - y0) / max(1.0, y1 - y0), 0, 1)[:, None, None]
-    return np.array(top, dtype=np.float32)[None, None, :] * (1 - t) + np.array(bottom, dtype=np.float32)[None, None, :] * t
+def sphere(grid, cx, cy, r, angle=0.9):
+    """Une bille holographique : un dégradé en diagonale qui se courbe sur la sphère, un bord un peu plus sombre et un
+    reflet doux en haut à gauche."""
+    yy, xx = grid
+    dx = (xx - cx) / r
+    dy = (yy - cy) / r
+    z = np.sqrt(1 - np.clip(dx * dx + dy * dy, 0, 1))
+    t = 0.5 + 0.42 * (dx * np.cos(angle) + dy * np.sin(angle)) * (1.15 - 0.3 * z)
+    shade = 0.86 + 0.14 * z - 0.06 * np.clip(dy, 0, 1)
+    hi = np.exp(-(((dx + 0.38) ** 2 + (dy + 0.42) ** 2) / 0.05)) * 0.24
+    return ramp(t) * shade[..., None] + 255 * hi[..., None]
+
+
+def mask(fn):
+    m = Image.new("L", (N, N), 0)
+    fn(ImageDraw.Draw(m))
+    return m
+
+
+def disc(cx, cy, r):
+    return mask(lambda d: d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255))
+
+
+def dots(quad, rows, cols, r):
+    """Le semis de points d'un pan : une grille posée dans le quadrilatère (coins dans l'ordre du tour)."""
+    m = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(m)
+    p00, p10, p11, p01 = [np.array(p, np.float32) for p in quad]
+    for i in range(rows):
+        for j in range(cols):
+            s, t = (j + 0.5) / cols, (i + 0.5) / rows
+            p = (p00 * (1 - s) + p10 * s) * (1 - t) + (p01 * (1 - s) + p11 * s) * t
+            d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=255)
+    return m
+
+
+def draw():
+    """Le dessin en RGBA : la couleur et la couverture (le fond n'y est pas : il est ajouté selon l'usage)."""
+    grid = np.mgrid[0:N, 0:N].astype(np.float32)
+    color = np.zeros((N, N, 3), np.float32)
+    cover = np.zeros((N, N, 1), np.float32)
+
+    def put(c, m, alpha=1.0):
+        nonlocal color, cover
+        a = np.asarray(m, np.float32)[..., None] / 255.0 * alpha
+        col = c if isinstance(c, np.ndarray) else np.array(c, np.float32)[None, None, :]
+        color = color * (1 - a) + col * a
+        cover = cover * (1 - a) + a
+
+    left = [(u(160), u(236)), (u(512), u(132)), (u(512), u(628)), (u(160), u(732))]
+    right = [(u(512), u(132)), (u(864), u(236)), (u(864), u(732)), (u(512), u(628))]
+    floor = [(u(160), u(732)), (u(512), u(628)), (u(864), u(732)), (u(512), u(886))]
+    put((46, 44, 60), mask(lambda d: d.polygon(left, fill=255)))
+    put((36, 34, 48), mask(lambda d: d.polygon(right, fill=255)))
+    put((64, 62, 82), mask(lambda d: d.polygon(floor, fill=255)))
+    put((110, 106, 140), dots(left, 7, 5, u(5)), 0.8)
+    put((96, 92, 124), dots(right, 7, 5, u(5)), 0.8)
+    put((120, 116, 150), dots(floor, 5, 5, u(5)), 0.8)
+
+    r = u(160)
+    cx, cy = u(512), u(500)
+    # Le reflet sur la moitié à plat : la bille retournée, floue et pâle, coupée au bord du sol.
+    ry = u(812) - (cy - u(660))
+    on_floor = np.asarray(mask(lambda d: d.polygon(floor, fill=255)))
+    blurred = np.asarray(disc(cx, ry, r).filter(ImageFilter.GaussianBlur(u(6))))
+    put(sphere(grid, cx, ry, r, angle=-0.9), Image.fromarray(np.minimum(blurred, on_floor)), 0.22)
+    shadow = mask(lambda d: d.ellipse([cx - u(130), u(670), cx + u(130), u(730)], fill=255))
+    put((10, 9, 14), shadow.filter(ImageFilter.GaussianBlur(u(16))), 0.7)
+    put(sphere(grid, cx, cy, r), disc(cx, cy, r))
+    return color, cover
 
 
 def main():
-    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
-    cx = N / 2
-    fold = N * 0.585
-    top, bottom = N * 0.15, N * 0.89
-    half_wall, half_floor = N * 0.29, N * 0.43
-    left, right = cx - half_wall, cx + half_wall
-
-    # Le fond : une nuit violette au centre, noire sur les bords.
-    d = np.sqrt(((xx - cx) / (N * 0.75)) ** 2 + ((yy - N * 0.42) / (N * 0.75)) ** 2)
-    t = np.clip(d, 0, 1)[..., None]
-    img = np.array((34, 24, 92), dtype=np.float32) * (1 - t) ** 2 + np.array((3, 3, 10), dtype=np.float32) * (1 - (1 - t) ** 2)
-
-    # Les deux moitiés de l'écran : celle relevée (un rectangle aux coins ronds) et celle posée à plat, en fuite.
-    panels = Image.new("L", (N, N), 0)
-    p = ImageDraw.Draw(panels)
-    radius = int(N * 0.05)
-    p.rounded_rectangle([left, top, right, fold + radius], radius=radius, fill=255)
-    floor = [(left, fold), (right, fold), (cx + half_floor, bottom), (cx - half_floor, bottom)]
-    p.polygon(floor, fill=255)
-    m = np.asarray(panels, dtype=np.float32)[..., None] / 255.0
-    shade = vertical((11, 13, 30), (5, 6, 14), top, bottom)
-    img = img * (1 - m) + shade * m
-
-    # Le semis de points : régulier sur la moitié relevée, en fuite sur la moitié posée.
-    dots = layer()
-    q = ImageDraw.Draw(dots)
-    step = N * 0.058
-    columns = [i for i in range(-4, 5)]
-    y = fold - step * 0.5
-    while y > top + step * 0.4:
-        for i in columns:
-            x = cx + i * step
-            if left + step * 0.3 < x < right - step * 0.3:
-                r = N * 0.0058
-                q.ellipse([x - r, y - r, x + r, y + r], fill=200)
-        y -= step
-    for j in range(1, 7):
-        s = (j / 6.6) ** 1.35
-        y = fold + s * (bottom - fold)
-        spread = 1 + s * (half_floor / half_wall - 1)
-        for i in columns:
-            x = cx + i * step * spread
-            r = N * 0.0058 * (1 + 0.7 * s)
-            q.ellipse([x - r, y - r * 0.62, x + r, y + r * 0.62], fill=200)
-    dots = Image.composite(dots, layer(), panels)
-    img += tint(dots, DOT, 0.62)
-
-    # Le contour des deux moitiés et le pli : un trait de lumière, cyan en haut, violet en bas.
-    lines = layer()
-    q = ImageDraw.Draw(lines)
-    w = int(N * 0.0075)
-    q.rounded_rectangle([left, top, right, fold + radius], radius=radius, outline=255, width=w)
-    q.rectangle([left - w, fold + 1, right + w, fold + radius + w], fill=0)
-    q.line(floor + [floor[0]], fill=255, width=w, joint="curve")
-    for x, y in floor:
-        q.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
-    stroke = vertical(CYAN, VIOLET, top, bottom) / 255.0
-    for mask, gain in [(lines, 1.0), (glow(lines, N * 0.008), 0.9), (glow(lines, N * 0.03), 0.55)]:
-        img += np.asarray(mask, dtype=np.float32)[..., None] * stroke * gain
-
-    # L'hologramme : un globe de lumière, au-dessus d'un anneau posé sur la moitié à plat.
-    gy, radius_g = N * 0.445, N * 0.205
-    ring_y = N * 0.785
-
-    # Le faisceau qui monte de l'anneau jusqu'au globe.
-    beam = layer()
-    ImageDraw.Draw(beam).polygon([(cx - N * 0.085, ring_y), (cx + N * 0.085, ring_y), (cx + radius_g * 0.98, gy + radius_g * 0.2),
-                                  (cx - radius_g * 0.98, gy + radius_g * 0.2)], fill=255)
-    fade = np.clip((yy - gy) / (ring_y - gy), 0, 1) ** 1.6
-    beam = Image.fromarray((np.asarray(glow(beam, N * 0.012), dtype=np.float32) * fade).astype(np.uint8))
-    img += tint(beam, CYAN, 0.30)
-
-    ring = layer()
-    q = ImageDraw.Draw(ring)
-    q.ellipse([cx - N * 0.125, ring_y - N * 0.034, cx + N * 0.125, ring_y + N * 0.034], outline=255, width=int(N * 0.008))
-    q.ellipse([cx - N * 0.05, ring_y - N * 0.013, cx + N * 0.05, ring_y + N * 0.013], fill=255)
-    for mask, gain in [(ring, 1.0), (glow(ring, N * 0.01), 1.0), (glow(ring, N * 0.035), 0.8)]:
-        img += tint(mask, CYAN, gain)
-
-    # Le corps du globe : presque éteint au centre, clair sur son bord, strié de lignes.
-    r = np.sqrt((xx - cx) ** 2 + (yy - gy) ** 2) / radius_g
-    inside = np.clip((1 - r) * radius_g / (K * 1.5), 0, 1)
-    body = (0.16 + 0.62 * np.clip(r, 0, 1) ** 3.2) * inside
-    stripes = 0.72 + 0.28 * (np.sin(yy * 2 * math.pi / (N * 0.0235)) > 0)
-    body_color = np.array((70, 170, 255), dtype=np.float32)
-    img += (body * stripes)[..., None] * body_color
-
-    # Les méridiens et les parallèles, vus d'un peu au-dessus.
-    wire = layer()
-    q = ImageDraw.Draw(wire)
-    lw = int(N * 0.0042)
-    lean = math.radians(20)
-    for k in range(1, 6):
-        rx = radius_g * abs(math.cos(k * math.pi / 6))
-        if rx > N * 0.004:
-            q.ellipse([cx - rx, gy - radius_g, cx + rx, gy + radius_g], outline=235, width=lw)
-    q.line([(cx, gy - radius_g), (cx, gy + radius_g)], fill=235, width=lw)
-    for lat in (-60, -30, 0, 30, 60):
-        a = math.radians(lat)
-        yc = gy - radius_g * math.sin(a) * math.cos(lean)
-        rx, ry = radius_g * math.cos(a), radius_g * math.cos(a) * math.sin(lean)
-        q.ellipse([cx - rx, yc - ry, cx + rx, yc + ry], outline=235, width=lw)
-    disc = layer()
-    ImageDraw.Draw(disc).ellipse([cx - radius_g, gy - radius_g, cx + radius_g, gy + radius_g], fill=255)
-    wire = Image.composite(wire, layer(), disc)
-    for mask, gain in [(wire, 0.55), (glow(wire, N * 0.006), 0.5)]:
-        img += tint(mask, (150, 225, 255), gain)
-
-    # Le bord du globe, et son halo.
-    rim = layer()
-    ImageDraw.Draw(rim).ellipse([cx - radius_g, gy - radius_g, cx + radius_g, gy + radius_g], outline=255, width=int(N * 0.009))
-    for mask, gain in [(rim, 1.0), (glow(rim, N * 0.012), 1.0), (glow(rim, N * 0.05), 0.75)]:
-        img += tint(mask, CYAN, gain)
-
-    # Deux éclats.
-    sparks = layer()
-    q = ImageDraw.Draw(sparks)
-    for sx, sy, size in [(cx + radius_g * 1.02, gy - radius_g * 0.92, N * 0.034), (cx - radius_g * 1.12, gy - radius_g * 0.38, N * 0.02)]:
-        q.polygon([(sx, sy - size), (sx + size * 0.16, sy - size * 0.16), (sx + size, sy), (sx + size * 0.16, sy + size * 0.16),
-                   (sx, sy + size), (sx - size * 0.16, sy + size * 0.16), (sx - size, sy), (sx - size * 0.16, sy - size * 0.16)], fill=255)
-    for mask, gain in [(sparks, 1.0), (glow(sparks, N * 0.01), 0.9)]:
-        img += tint(mask, (235, 245, 255), gain)
-
-    out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
     here = os.path.dirname(os.path.abspath(__file__))
-    assets = os.path.join(here, "..", "Holofold", "Assets.xcassets")
-    icon = out.resize((S, S), Image.LANCZOS)
+    root = os.path.join(here, "..")
+    color, cover = draw()
+
+    # Sur fond uni : l'icône iOS, le logo, la fiche, le site, l'ancienne icône Android.
+    flat = color + np.array(BACK, np.float32)[None, None, :] * (1 - cover)
+    icon = Image.fromarray(np.clip(flat, 0, 255).astype(np.uint8), "RGB").resize((S, S), Image.LANCZOS)
+    assets = os.path.join(root, "Holofold", "Assets.xcassets")
     icon.save(os.path.join(assets, "AppIcon.appiconset", "icon.png"))
     os.makedirs(os.path.join(assets, "Logo.imageset"), exist_ok=True)
     icon.resize((512, 512), Image.LANCZOS).save(os.path.join(assets, "Logo.imageset", "logo.png"))
-    print("icône et logo écrits")
+    for lang in ("fr-FR", "en-US"):
+        icon.resize((512, 512), Image.LANCZOS).save(os.path.join(root, "android", "play", "listing", lang, "icon.png"))
+    icon.save(os.path.join(root, "site", "icon.png"))
+    icon.resize((192, 192), Image.LANCZOS).save(os.path.join(root, "site", "assets", "icon-192.png"), optimize=True)
+
+    # Android : la forme carrée d'avant, et l'icône adaptative. Le dessin adaptatif occupe 76 dp sur 108 : les coins
+    # des pans restent dans le cercle de 66 dp que tout lanceur garde visible.
+    res = os.path.join(root, "android", "app", "src", "main", "res")
+    rgba = np.concatenate([np.where(cover > 0, color / np.maximum(cover, 1e-6), 0), cover * 255], axis=2)
+    art = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA")
+    for folder, legacy in (("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)):
+        icon.convert("RGBA").resize((legacy, legacy), Image.LANCZOS).save(os.path.join(res, folder, "ic_launcher.png"))
+        full = legacy * 108 // 48
+        inner = full * 76 // 108
+        layer = Image.new("RGBA", (full, full), (0, 0, 0, 0))
+        layer.paste(art.resize((inner, inner), Image.LANCZOS), ((full - inner) // 2, (full - inner) // 2))
+        layer.save(os.path.join(res, folder, "ic_launcher_foreground.png"))
+    with open(os.path.join(res, "values", "ic_launcher_background.xml"), "w") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+                f'    <color name="ic_launcher_background">#{BACK[0]:02X}{BACK[1]:02X}{BACK[2]:02X}</color>\n</resources>\n')
+    os.makedirs(os.path.join(res, "mipmap-anydpi-v26"), exist_ok=True)
+    with open(os.path.join(res, "mipmap-anydpi-v26", "ic_launcher.xml"), "w") as f:
+        f.write('<?xml version="1.0" encoding="utf-8"?>\n'
+                '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                '    <background android:drawable="@color/ic_launcher_background" />\n'
+                '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+                '</adaptive-icon>\n')
+    print("icône, logo, icônes Android, fiche Google Play et site écrits")
 
 
 if __name__ == "__main__":
