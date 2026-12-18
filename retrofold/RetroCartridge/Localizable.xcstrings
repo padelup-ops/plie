@@ -983,6 +983,16 @@
         }
       }
     },
+    "Cancel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        }
+      }
+    },
     "Change Cover": {
       "localizations": {
         "fr": {
@@ -1401,6 +1411,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "VIDE"
+          }
+        }
+      }
+    },
+    "ENTER TEXT": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAISIR LE TEXTE"
           }
         }
       }
@@ -2575,6 +2595,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "À CÔTÉ"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
           }
         }
       }

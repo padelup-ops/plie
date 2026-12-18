@@ -43,6 +43,9 @@ final class SwitchEngine: @unchecked Sendable {
     let volume: (@convention(c) (Float) -> Void)?
     /// The game's own frame rate, times 100 (-1 without a game); engines built before it lack it.
     let gameFps: (@convention(c) () -> Int64)?
+    /// The game's text entry: the engine calls the handler registered here, RetroFold answers with the reply.
+    let keyboardHandler: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
+    let keyboardReply: (@convention(c) (UnsafePointer<CChar>?, Int32) -> Void)?
 
     private init() throws {
         guard let image = dlopen(Self.path, RTLD_NOW | RTLD_LOCAL) else { throw CocoaError(.executableLoad) }
@@ -60,6 +63,75 @@ final class SwitchEngine: @unchecked Sendable {
         touch = optional("texel_switch_touch")
         volume = optional("texel_switch_volume")
         gameFps = optional("texel_switch_game_fps")
+        keyboardHandler = optional("texel_switch_keyboard_handler")
+        keyboardReply = optional("texel_switch_keyboard_reply")
+    }
+}
+
+// MARK: - Text entry (a game's keyboard)
+
+/// When a game asks for text (a name, a message…), the engine calls `show` from its own thread: kind 0 is the
+/// full-screen keyboard (the game waits for the answer), kind 1 an inline one (the game carries on), kind 2 the
+/// inline one closing by itself. RetroFold shows iOS's keyboard in an alert and answers kinds 0 and 1, once.
+enum SwitchKeyboard {
+    typealias Show = @convention(c) (Int32, UnsafePointer<CChar>?, UnsafePointer<CChar>?, UnsafePointer<CChar>?,
+                                     UnsafePointer<CChar>?, Int32, Int32, Int32) -> Void
+
+    nonisolated(unsafe) static let show: Show = { kind, header, subtitle, guide, initial, _, maxLength, mode in
+        // The engine frees the strings when this returns: copied first.
+        func text(_ p: UnsafePointer<CChar>?) -> String { p.map { String(cString: $0) } ?? "" }
+        let request = (kind: kind, header: text(header), subtitle: text(subtitle), guide: text(guide),
+                       initial: text(initial), max: Int(maxLength), mode: mode)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if request.kind == 2 {
+                    open?.dismiss(animated: true)
+                    open = nil
+                    return
+                }
+                present(header: request.header, subtitle: request.subtitle, guide: request.guide,
+                        initial: request.initial, max: request.max, mode: request.mode)
+            }
+        }
+    }
+
+    @MainActor private static weak var open: UIAlertController?
+
+    private static func reply(_ text: String?, accepted: Bool) {
+        guard let engine = try? SwitchEngine.shared.get(), let send = engine.keyboardReply else { return }
+        if let text { text.withCString { send($0, accepted ? 1 : 0) } } else { send(nil, accepted ? 1 : 0) }
+    }
+
+    @MainActor private static func present(header: String, subtitle: String, guide: String, initial: String, max: Int, mode: Int32) {
+        open?.dismiss(animated: false)
+        let alert = UIAlertController(title: header.isEmpty ? String(localized: "ENTER TEXT") : header,
+                                      message: subtitle.isEmpty ? nil : subtitle, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.text = initial
+            field.placeholder = guide
+            field.clearButtonMode = .whileEditing
+            field.autocorrectionType = .no
+            // The Switch keyboard's modes: 1 numbers only, 2 plain Latin letters.
+            field.keyboardType = mode == 1 ? .numberPad : mode == 2 ? .asciiCapable : .default
+        }
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel) { _ in
+            reply(initial, accepted: false)
+        })
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { [weak alert] _ in
+            var text = alert?.textFields?.first?.text ?? ""
+            if max > 0, text.count > max { text = String(text.prefix(max)) }
+            reply(text, accepted: true)
+        })
+        guard let top = topController() else { reply(initial, accepted: false); return }
+        open = alert
+        top.present(alert, animated: true)
+    }
+
+    @MainActor private static func topController() -> UIViewController? {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        var top = window?.rootViewController
+        while let next = top?.presentedViewController, !next.isBeingDismissed { top = next }
+        return top
     }
 }
 
@@ -332,6 +404,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
         }
         self.engine = engine
         hasTouch = engine.touch != nil
+        engine.keyboardHandler?(unsafeBitCast(SwitchKeyboard.show, to: UnsafeMutableRawPointer.self))
         Self.needsFirmware = false; Self.needsUpdate = false; Self.damaged = false; Self.engineMessage = nil
 
         // The engine renders with Vulkan into this layer and copies each finished picture back to us
