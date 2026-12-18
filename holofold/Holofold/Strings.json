@@ -310,7 +310,8 @@
   "Previous": "السابق",
   "Let's go": "لنبدأ",
   "Next": "التالي",
-  "Gesture tutorial": "دليل الإيماءات"
+  "Gesture tutorial": "دليل الإيماءات",
+  "Hand seen": "اليد مرئية"
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -623,7 +624,8 @@
   "Previous": "Zurück",
   "Let's go": "Los geht's",
   "Next": "Weiter",
-  "Gesture tutorial": "Gesten-Tutorial"
+  "Gesture tutorial": "Gesten-Tutorial",
+  "Hand seen": "Hand erkannt"
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -936,7 +938,8 @@
   "Previous": "Anterior",
   "Let's go": "¡Vamos!",
   "Next": "Siguiente",
-  "Gesture tutorial": "Tutorial de gestos"
+  "Gesture tutorial": "Tutorial de gestos",
+  "Hand seen": "Mano detectada"
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1249,7 +1252,8 @@
   "Previous": "पिछला",
   "Let's go": "चलिए शुरू करें",
   "Next": "अगला",
-  "Gesture tutorial": "इशारों का ट्यूटोरियल"
+  "Gesture tutorial": "इशारों का ट्यूटोरियल",
+  "Hand seen": "हाथ दिख रहा है"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1562,7 +1566,8 @@
   "Previous": "Sebelumnya",
   "Let's go": "Ayo mulai",
   "Next": "Berikutnya",
-  "Gesture tutorial": "Tutorial gerakan"
+  "Gesture tutorial": "Tutorial gerakan",
+  "Hand seen": "Tangan terlihat"
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1875,7 +1880,8 @@
   "Previous": "Indietro",
   "Let's go": "Si parte",
   "Next": "Avanti",
-  "Gesture tutorial": "Tutorial dei gesti"
+  "Gesture tutorial": "Tutorial dei gesti",
+  "Hand seen": "Mano rilevata"
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2188,7 +2194,8 @@
   "Previous": "前へ",
   "Let's go": "はじめよう",
   "Next": "次へ",
-  "Gesture tutorial": "ジェスチャーのチュートリアル"
+  "Gesture tutorial": "ジェスチャーのチュートリアル",
+  "Hand seen": "手を検出"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2501,7 +2508,8 @@
   "Previous": "이전",
   "Let's go": "시작하기",
   "Next": "다음",
-  "Gesture tutorial": "손동작 튜토리얼"
+  "Gesture tutorial": "손동작 튜토리얼",
+  "Hand seen": "손 인식됨"
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2814,7 +2822,8 @@
   "Previous": "Anterior",
   "Let's go": "Vamos lá",
   "Next": "Próximo",
-  "Gesture tutorial": "Tutorial de gestos"
+  "Gesture tutorial": "Tutorial de gestos",
+  "Hand seen": "Mão detectada"
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -3127,7 +3136,8 @@
   "Previous": "Назад",
   "Let's go": "Поехали",
   "Next": "Далее",
-  "Gesture tutorial": "Руководство по жестам"
+  "Gesture tutorial": "Руководство по жестам",
+  "Hand seen": "Рука обнаружена"
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3440,7 +3450,8 @@
   "Previous": "Önceki",
   "Let's go": "Başlayalım",
   "Next": "Sonraki",
-  "Gesture tutorial": "Hareket eğitimi"
+  "Gesture tutorial": "Hareket eğitimi",
+  "Hand seen": "El görüldü"
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3753,7 +3764,8 @@
   "Previous": "上一步",
   "Let's go": "开始吧",
   "Next": "下一步",
-  "Gesture tutorial": "手势教程"
+  "Gesture tutorial": "手势教程",
+  "Hand seen": "已识别到手"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -4066,6 +4078,7 @@
   "Previous": "上一步",
   "Let's go": "開始吧",
   "Next": "下一步",
-  "Gesture tutorial": "手勢教學"
+  "Gesture tutorial": "手勢教學",
+  "Hand seen": "已辨識到手"
  }
 }

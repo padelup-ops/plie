@@ -53,6 +53,8 @@ final class HeadTrackingEngine: EyeSampleSource {
     var onState: ((TrackingState) -> Void)?
     /// Un geste de la main devant l'écran. Appelé sur le fil principal.
     var onHand: ((HandGesture) -> Void)?
+    /// Une main est vue (ou ne l'est plus) devant l'écran. Appelé sur le fil principal, seulement quand cela change.
+    var onHandNear: ((Bool) -> Void)?
     /// Cherche une main dans les images de la caméra qui suit le visage. Éteint tant qu'on ne l'allume pas.
     let hands = HandWatcher()
 
@@ -141,6 +143,7 @@ final class HeadTrackingEngine: EyeSampleSource {
     private let lock = NSLock()
     private var estimator = EyePositionEstimator()
     private var swipes = HandSwipeDetector()
+    private var handNear = false
     private var latest: TrackingSample?
     private var state = TrackingState.unavailable
     private var generation = 0
@@ -347,12 +350,16 @@ final class HeadTrackingEngine: EyeSampleSource {
     /// Une main vue, ou pas, sur le fil de la main. Les gestes reconnus partent vers le fil principal.
     func handSeen(_ sighting: HandSighting) {
         lock.lock()
-        let x = sighting.center.map { estimator.converter.screen($0).x }
+        let x = sighting.center.map { estimator.converter.screen(upright: $0).x }
+        let near = sighting.center != nil
+        let presence = near != handNear ? near : nil
+        handNear = near
         let gestures = swipes.feed(x: x, at: sighting.timestamp)
         lock.unlock()
-        guard !gestures.isEmpty else { return }
+        guard !gestures.isEmpty || presence != nil else { return }
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            if let presence { self.onHandNear?(presence) }
             for gesture in gestures { self.onHand?(gesture) }
         }
     }
@@ -377,6 +384,8 @@ final class HeadTrackingEngine: EyeSampleSource {
         switch event {
         case .face(let face):
             if let sample = estimator.estimate(face) {
+                // La main se cherche dans l'image remise droite, d'après la façon dont le visage est tourné.
+                if !face.upright { hands.quarter = estimator.converter.quarter }
                 if lastArrival > 0, now > lastArrival {
                     rate += (Float(1 / (now - lastArrival)) - rate) * 0.1
                 }

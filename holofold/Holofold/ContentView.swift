@@ -38,6 +38,11 @@ struct RootView: View {
     @State private var surprise = RootView.festiveLaunch
     /// Les vœux sont-ils affichés au-dessus du sapin ?
     @State private var greeting = false
+    /// Une main est vue devant l'écran : un petit signe le montre, pour savoir que le geste sera compris.
+    @State private var handNear = false
+    /// Le nom de l'objet que la main vient de montrer, affiché un instant.
+    @State private var handShown: String?
+    @State private var handShownTask: Task<Void, Never>?
     @State private var greetingTask: Task<Void, Never>?
 
     private static var festiveLaunch: Bool {
@@ -169,6 +174,12 @@ struct RootView: View {
                         .placed(in: plan.deck)
                         .transition(.opacity)
                 }
+                if show.summoned && !calibrating && (handNear || handShown != nil) {
+                    HandBadge(near: handNear, name: handShown)
+                        .placed(in: plan.stage)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
                 if morphing && !controls {
                     // Les monuments dorés : le curseur reste là quand la barre se cache.
                     VStack {
@@ -271,6 +282,15 @@ struct RootView: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             show.wake()
             settings.tuning.exhibit = next
+            // Le nom du nouvel objet, un instant, près du signe de la main.
+            let name = Gallery.all.first { $0.id == next }?.name ?? T("Mon modèle", "My model")
+            handShownTask?.cancel()
+            withAnimation(.easeInOut(duration: 0.2)) { handShown = (direction < 0 ? "‹ " : "") + name + (direction > 0 ? " ›" : "") }
+            handShownTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 0.4)) { handShown = nil }
+            }
         case .turn(let angle):
             // La bataille spatiale se pilote du doigt : la main n'y fait que changer d'objet.
             guard !playing else { return }
@@ -387,6 +407,9 @@ struct RootView: View {
         }
         _ = show.adoptCalibration?(show.fold.role)
         show.onHand = { gesture in hand(gesture) }
+        show.onHandNear = { near in
+            withAnimation(.easeInOut(duration: 0.2)) { handNear = near }
+        }
         show.apply(settings.tuning)
         let known = Gallery.all.contains { $0.id == settings.tuning.exhibit }
         if settings.tuning.exhibit == Gallery.imported ? !Gallery.hasModel : !known { settings.tuning.exhibit = Gallery.first }

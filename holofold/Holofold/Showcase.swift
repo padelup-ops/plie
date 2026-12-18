@@ -485,6 +485,12 @@ final class Showcase: ObservableObject {
         set { tracker.onHand = newValue }
     }
 
+    /// Une main est vue (ou ne l'est plus) devant l'écran, sur le fil principal.
+    var onHandNear: ((Bool) -> Void)? {
+        get { tracker.onHandNear }
+        set { tracker.onHandNear = newValue }
+    }
+
     /// La main n'est cherchée que si le réglage le veut et que l'objet est appelé : l'anneau qui attend se
     /// touche du doigt.
     private func followHands() {
