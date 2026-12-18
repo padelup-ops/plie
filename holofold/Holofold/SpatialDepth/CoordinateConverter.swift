@@ -109,6 +109,13 @@ struct CoordinateConverter {
         return SIMD2<Float>(-t.x, t.y)
     }
 
+    /// Un point de l'image du capteur (centré), ramené au repère de l'écran : x vers la droite du spectateur.
+    /// Mêmes quarts de tour et mêmes corrections que pour les yeux : une main qui va vers la droite du
+    /// spectateur va dans le même sens que ses yeux quand il se penche à droite.
+    func screen(_ p: SIMD2<Float>) -> SIMD2<Float> {
+        mapping.apply(turned(p))
+    }
+
     /// Un visage vu par une source, ramené au repère de l'écran centré sur l'objectif.
     mutating func align(_ face: FaceObservation) -> AlignedFace {
         if face.upright {

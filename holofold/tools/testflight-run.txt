@@ -20,3 +20,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-13  1.0  Fold Holo : scène « Tunnel lumineux » creusée derrière l'écran du haut, pour les testeurs internes.
 2026-12-17  1.0  Fold Holo : monuments dorés en paillettes (tour Eiffel ↔ statue de la Liberté, curseur), pour les testeurs internes.
 2026-12-17  1.0  Fold Holo : monuments dorés plus denses et plus gros, sans anneau ni faisceaux une fois appelés, pour les testeurs internes.
+2026-12-18  1.0  Fold Holo : gestes de la main devant l'écran (balayage pour changer d'hologramme, geste lent pour le tourner), pour les testeurs internes.

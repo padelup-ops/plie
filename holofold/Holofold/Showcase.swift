@@ -258,6 +258,7 @@ final class Showcase: ObservableObject {
         tracker.interocular = max(0.05, min(0.075, wanted.ipd))
         tracker.simulation = SimulatedFaceProvider.Script(rawValue: wanted.simulation)
         follow()
+        followHands()
         keepAwake()
         if again { relayout() }
     }
@@ -284,6 +285,7 @@ final class Showcase: ObservableObject {
         wake()
         guard on != summoned else { return }
         summoned = on
+        followHands()
         // L'objet renvoyé se tait ; l'anneau, lui, a un son pour chaque sens.
         SoundBoard.shared.stop()
         SoundBoard.shared.play(on ? .holoRise : .holoFall, volume: on ? 1 : 0.8)
@@ -473,6 +475,26 @@ final class Showcase: ObservableObject {
                 self.lens = placed
             }
         }
+    }
+
+    // MARK: Les gestes de la main
+
+    /// Un geste de la main devant l'écran, sur le fil principal.
+    var onHand: ((HandGesture) -> Void)? {
+        get { tracker.onHand }
+        set { tracker.onHand = newValue }
+    }
+
+    /// La main n'est cherchée que si le réglage le veut et que l'objet est appelé : l'anneau qui attend se
+    /// touche du doigt.
+    private func followHands() {
+        tracker.hands.enabled = tuning.hands && tuning.tracking && summoned
+    }
+
+    /// La main fait tourner l'objet, tout de suite et sans élan, comme le doigt sur la moitié à plat.
+    func turnByHand(_ angle: Float) {
+        wake()
+        engine.rotate(by: angle)
     }
 
     /// Un glissement du doigt hors du demi-cercle : il fait tourner l'objet, avec de l'élan.

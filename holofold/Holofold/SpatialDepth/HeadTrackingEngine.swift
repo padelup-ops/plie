@@ -51,6 +51,14 @@ final class HeadTrackingEngine: EyeSampleSource {
     var onMode: ((Mode) -> Void)?
     var onSeen: ((Bool) -> Void)?
     var onState: ((TrackingState) -> Void)?
+    /// Un geste de la main devant l'écran. Appelé sur le fil principal.
+    var onHand: ((HandGesture) -> Void)?
+    /// Cherche une main dans les images de la caméra qui suit le visage. Éteint tant qu'on ne l'allume pas.
+    let hands = HandWatcher()
+
+    init() {
+        hands.sink = { [weak self] sighting in self?.handSeen(sighting) }
+    }
 
     // MARK: Réglages (fil principal)
 
@@ -132,6 +140,7 @@ final class HeadTrackingEngine: EyeSampleSource {
 
     private let lock = NSLock()
     private var estimator = EyePositionEstimator()
+    private var swipes = HandSwipeDetector()
     private var latest: TrackingSample?
     private var state = TrackingState.unavailable
     private var generation = 0
@@ -253,6 +262,7 @@ final class HeadTrackingEngine: EyeSampleSource {
         interrupted = false
         state = .initializing
         lastSeen = CACurrentMediaTime()
+        swipes.reset()
         lock.unlock()
         new.idle = idle
         new.sink = { [weak self] event in self?.ingest(event, from: stamp) }
@@ -272,6 +282,7 @@ final class HeadTrackingEngine: EyeSampleSource {
     private func startFace() {
         let face = ARKitFaceProvider()
         face.preferredType = camera?.type
+        face.hands = hands
         use(face, mode: .face, profile: .depth)
         // Si ARKit n'a toujours vu personne au bout de quelques secondes, on passe à la caméra ordinaire.
         watchdog?.invalidate()
@@ -290,6 +301,7 @@ final class HeadTrackingEngine: EyeSampleSource {
         let vision = VisionFaceProvider()
         vision.interocular = interocular
         vision.cameraID = camera?.uniqueID
+        vision.hands = hands
         use(vision, mode: .camera, profile: .image)
     }
 
@@ -331,6 +343,19 @@ final class HeadTrackingEngine: EyeSampleSource {
     }
 
     // MARK: Les mesures (fil de la source)
+
+    /// Une main vue, ou pas, sur le fil de la main. Les gestes reconnus partent vers le fil principal.
+    func handSeen(_ sighting: HandSighting) {
+        lock.lock()
+        let x = sighting.center.map { estimator.converter.screen($0).x }
+        let gestures = swipes.feed(x: x, at: sighting.timestamp)
+        lock.unlock()
+        guard !gestures.isEmpty else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            for gesture in gestures { self.onHand?(gesture) }
+        }
+    }
 
     private func ingest(_ event: ProviderEvent, from stamp: Int) {
         lock.lock()

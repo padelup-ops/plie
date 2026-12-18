@@ -80,6 +80,8 @@ final class ARKitFaceProvider: NSObject, FaceTrackingProvider, ARSessionDelegate
     var idle = false
     /// Le type de la caméra à utiliser, quand ARKit en propose plusieurs (appareil à deux caméras avant).
     var preferredType: String?
+    /// Qui cherche une main dans les mêmes images (gestes sans toucher l'écran).
+    weak var hands: HandWatcher?
 
     private let session = ARSession()
     private let queue = DispatchQueue(label: "holofold.tracking.arkit", qos: .userInteractive)
@@ -114,6 +116,7 @@ final class ARKitFaceProvider: NSObject, FaceTrackingProvider, ARSessionDelegate
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
         guard running else { return }
+        if !idle { hands?.offer(frame.capturedImage, at: frame.timestamp) }
         var face: ARFaceAnchor?
         var count = 0
         for anchor in frame.anchors {
@@ -181,6 +184,8 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
     var interocular: Float = 0.063
     /// L'identifiant de la caméra à utiliser ; `nil` : la caméra avant par défaut.
     var cameraID: String?
+    /// Qui cherche une main dans les mêmes images (gestes sans toucher l'écran).
+    weak var hands: HandWatcher?
 
     private let capture = AVCaptureSession()
     private let queue = DispatchQueue(label: "holofold.tracking.camera", qos: .userInitiated)
@@ -342,6 +347,7 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
         }
         skipped = 0
         let stamp = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
+        if !idle { hands?.offer(pixels, at: stamp) }
         try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up, options: [:]).perform([request])
         let size = CGSize(width: CVPixelBufferGetWidth(pixels), height: CVPixelBufferGetHeight(pixels))
         if !fieldRead {

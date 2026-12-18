@@ -135,6 +135,9 @@ struct Tuning: Equatable, Codable {
     var cornerZoom: Float = 1
     /// L'objet tourne tout seul sur lui-même. Le tourner du doigt sur le demi-cercle l'arrête.
     var autoSpin = true
+    /// Les gestes de la main devant l'écran, vus par la caméra avant : un balayage change d'hologramme, un
+    /// mouvement lent le fait tourner.
+    var hands = true
 
     // Le relief
     /// Faux : la caméra n'est pas utilisée, la vue reste au point de vue par défaut.
@@ -208,6 +211,7 @@ extension Tuning {
         take(.cornerDecor, \.cornerDecor)
         take(.cornerZoom, \.cornerZoom)
         take(.autoSpin, \.autoSpin)
+        take(.hands, \.hands)
         take(.tracking, \.tracking)
         take(.dynamic, \.dynamic)
         take(.mode, \.mode)

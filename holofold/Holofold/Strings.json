@@ -292,7 +292,9 @@
   "Light tunnel": "نفق ضوئي",
   "Golden landmarks": "معالم ذهبية",
   "Eiffel": "إيفل",
-  "Liberty": "الحرية"
+  "Liberty": "الحرية",
+  "Hand gestures": "إيماءات اليد",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "مرّر يدك أمام الشاشة دون لمسها: حركة سريعة إلى اليسار أو اليمين تغيّر الصورة المجسمة، وحركة بطيئة تديرها. الكاميرا الأمامية ترى يدك، والصور تبقى على الجهاز."
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -587,7 +589,9 @@
   "Light tunnel": "Lichttunnel",
   "Golden landmarks": "Goldene Wahrzeichen",
   "Eiffel": "Eiffel",
-  "Liberty": "Freiheit"
+  "Liberty": "Freiheit",
+  "Hand gestures": "Handgesten",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "Bewegen Sie die Hand vor dem Bildschirm, ohne ihn zu berühren: Eine schnelle Bewegung nach links oder rechts wechselt das Hologramm, eine langsame dreht es. Die Frontkamera sieht Ihre Hand; die Bilder bleiben auf dem Gerät."
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -882,7 +886,9 @@
   "Light tunnel": "Túnel de luz",
   "Golden landmarks": "Monumentos dorados",
   "Eiffel": "Eiffel",
-  "Liberty": "Libertad"
+  "Liberty": "Libertad",
+  "Hand gestures": "Gestos con la mano",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "Pasa la mano delante de la pantalla sin tocarla: un gesto rápido a la izquierda o a la derecha cambia el holograma, un gesto lento lo hace girar. La cámara frontal ve tu mano; las imágenes se quedan en el dispositivo."
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1177,7 +1183,9 @@
   "Light tunnel": "रोशनी की सुरंग",
   "Golden landmarks": "सुनहरे स्मारक",
   "Eiffel": "एफ़िल",
-  "Liberty": "लिबर्टी"
+  "Liberty": "लिबर्टी",
+  "Hand gestures": "हाथ के इशारे",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "स्क्रीन को छुए बिना उसके सामने हाथ हिलाएँ: बाएँ या दाएँ तेज़ इशारा होलोग्राम बदलता है, धीमा इशारा उसे घुमाता है। सामने का कैमरा आपका हाथ देखता है; तस्वीरें डिवाइस पर ही रहती हैं।"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1472,7 +1480,9 @@
   "Light tunnel": "Terowongan cahaya",
   "Golden landmarks": "Monumen emas",
   "Eiffel": "Eiffel",
-  "Liberty": "Liberty"
+  "Liberty": "Liberty",
+  "Hand gestures": "Gerakan tangan",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "Lambaikan tangan di depan layar tanpa menyentuhnya: gerakan cepat ke kiri atau kanan mengganti hologram, gerakan pelan memutarnya. Kamera depan melihat tangan Anda; gambar tetap di perangkat."
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1767,7 +1777,9 @@
   "Light tunnel": "Tunnel di luce",
   "Golden landmarks": "Monumenti dorati",
   "Eiffel": "Eiffel",
-  "Liberty": "Libertà"
+  "Liberty": "Libertà",
+  "Hand gestures": "Gesti della mano",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "Passa la mano davanti allo schermo senza toccarlo: un gesto rapido a sinistra o a destra cambia l'ologramma, un gesto lento lo fa ruotare. La fotocamera frontale vede la tua mano; le immagini restano sul dispositivo."
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2062,7 +2074,9 @@
   "Light tunnel": "光のトンネル",
   "Golden landmarks": "金色の名所",
   "Eiffel": "エッフェル",
-  "Liberty": "自由の女神"
+  "Liberty": "自由の女神",
+  "Hand gestures": "ハンドジェスチャー",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "画面に触れずに手をかざして動かします。左右にすばやく動かすとホログラムが切り替わり、ゆっくり動かすと回転します。手はフロントカメラで認識され、画像は端末の外に出ません。"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2357,7 +2371,9 @@
   "Light tunnel": "빛의 터널",
   "Golden landmarks": "황금빛 명소",
   "Eiffel": "에펠",
-  "Liberty": "자유의 여신"
+  "Liberty": "자유의 여신",
+  "Hand gestures": "손동작",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "화면을 만지지 않고 앞에서 손을 움직이세요. 왼쪽이나 오른쪽으로 빠르게 움직이면 홀로그램이 바뀌고, 천천히 움직이면 회전합니다. 전면 카메라가 손을 인식하며 이미지는 기기에만 남습니다."
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2652,7 +2668,9 @@
   "Light tunnel": "Túnel de luz",
   "Golden landmarks": "Monumentos dourados",
   "Eiffel": "Eiffel",
-  "Liberty": "Liberdade"
+  "Liberty": "Liberdade",
+  "Hand gestures": "Gestos com a mão",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "Passe a mão em frente à tela sem tocá-la: um gesto rápido para a esquerda ou direita troca o holograma, um gesto lento o faz girar. A câmera frontal vê sua mão; as imagens ficam no aparelho."
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -2947,7 +2965,9 @@
   "Light tunnel": "Световой туннель",
   "Golden landmarks": "Золотые памятники",
   "Eiffel": "Эйфелева",
-  "Liberty": "Свобода"
+  "Liberty": "Свобода",
+  "Hand gestures": "Жесты рукой",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "Проведите рукой перед экраном, не касаясь его: быстрое движение влево или вправо меняет голограмму, медленное поворачивает её. Фронтальная камера видит руку; изображения остаются на устройстве."
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3242,7 +3262,9 @@
   "Light tunnel": "Işık tüneli",
   "Golden landmarks": "Altın simgeler",
   "Eiffel": "Eyfel",
-  "Liberty": "Özgürlük"
+  "Liberty": "Özgürlük",
+  "Hand gestures": "El hareketleri",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "Ekrana dokunmadan elinizi önünde gezdirin: sola veya sağa hızlı bir hareket hologramı değiştirir, yavaş bir hareket onu döndürür. Ön kamera elinizi görür; görüntüler cihazda kalır."
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3537,7 +3559,9 @@
   "Light tunnel": "光之隧道",
   "Golden landmarks": "金色地标",
   "Eiffel": "埃菲尔",
-  "Liberty": "自由女神"
+  "Liberty": "自由女神",
+  "Hand gestures": "手势",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "无需触碰屏幕，在屏幕前挥手：向左或向右快速挥动可切换全息影像，缓慢移动可让它旋转。前置摄像头识别你的手，图像只保留在设备上。"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -3832,6 +3856,8 @@
   "Light tunnel": "光之隧道",
   "Golden landmarks": "金色地標",
   "Eiffel": "艾菲爾",
-  "Liberty": "自由女神"
+  "Liberty": "自由女神",
+  "Hand gestures": "手勢",
+  "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device.": "無需觸碰螢幕，在螢幕前揮手：向左或向右快速揮動可切換全像，緩慢移動可讓它旋轉。前置相機辨識你的手，影像只保留在裝置上。"
  }
 }

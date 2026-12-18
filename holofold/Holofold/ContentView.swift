@@ -252,6 +252,28 @@ struct RootView: View {
             }
     }
 
+    /// Un geste de la main devant l'écran, sans le toucher. Un balayage vers la gauche montre l'objet suivant de
+    /// la galerie, vers la droite le précédent ; un mouvement lent fait tourner l'objet, et la rotation
+    /// automatique s'arrête, comme quand le doigt le tient.
+    private func hand(_ gesture: HandGesture) {
+        guard show.summoned, !calibrating, !greeting, sheet == nil else { return }
+        switch gesture {
+        case .swipe(let direction):
+            let next = Gallery.step(from: settings.tuning.exhibit, by: -direction) { id in
+                shop.allows(id) && (id != Gallery.imported || Gallery.hasModel)
+            }
+            guard next != settings.tuning.exhibit else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            show.wake()
+            settings.tuning.exhibit = next
+        case .turn(let angle):
+            // La bataille spatiale se pilote du doigt : la main n'y fait que changer d'objet.
+            guard !playing else { return }
+            show.turnByHand(angle)
+            if settings.tuning.autoSpin { settings.tuning.autoSpin = false }
+        }
+    }
+
     /// Écarter les doigts grossit l'objet.
     private var pinch: some Gesture {
         MagnificationGesture()
@@ -359,6 +381,7 @@ struct RootView: View {
             return next
         }
         _ = show.adoptCalibration?(show.fold.role)
+        show.onHand = { gesture in hand(gesture) }
         show.apply(settings.tuning)
         let known = Gallery.all.contains { $0.id == settings.tuning.exhibit }
         if settings.tuning.exhibit == Gallery.imported ? !Gallery.hasModel : !known { settings.tuning.exhibit = Gallery.first }
@@ -1286,6 +1309,12 @@ private struct SettingsView: View {
                 Section {
                     Toggle(T("Rotation automatique", "Automatic rotation"), isOn: $settings.tuning.autoSpin)
                     Toggle(T("Sons", "Sounds"), isOn: $settings.tuning.sound)
+                }
+                Section {
+                    Toggle(T("Gestes de la main", "Hand gestures"), isOn: $settings.tuning.hands)
+                } footer: {
+                    Text(T("Passez la main devant l'écran, sans le toucher : un geste rapide vers la gauche ou la droite change d'hologramme, un geste lent le fait tourner. La caméra avant voit la main ; les images restent sur l'appareil.",
+                           "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device."))
                 }
                 Section {
                     Toggle(T("Suivi du visage", "Face tracking"), isOn: $settings.tuning.tracking)
