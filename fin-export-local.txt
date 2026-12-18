@@ -1,0 +1,4 @@
+2026-12-18 02:34:26.398 xcodebuild[14243:43343] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/5n/5t77mfb93jd7q8v9s6f0dn0m0000gn/T/Clapet_2026-12-18_02-34-26.391.xcdistributionlogs".
+Exported Clapet to: /Users/runner/work/_temp/local
+** EXPORT SUCCEEDED **
+
