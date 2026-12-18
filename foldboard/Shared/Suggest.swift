@@ -1066,7 +1066,17 @@ final class KBSuggest {
         return c
     }
 
+    /// La dernière lettre répétée au moins trois fois (« wowwwww », « noooooo », « yesss ») : c'est voulu. Aucun mot
+    /// ne finit ainsi, et la correction en faisait « wow » ou « wows » (demande d'un testeur, 18/12).
+    static func stretched(_ word: String) -> Bool {
+        let c = Array(word.lowercased())
+        guard c.count >= 3, let last = c.last, last.isLetter else { return false }
+        return c[c.count - 2] == last && c[c.count - 3] == last
+    }
+
     private func rawCorrection(for word: String, before: String, touch: KBTouchModel?, fast: Bool) -> String? {
+        // Laissé tel quel, sauf si c'est un de tes remplacements de texte.
+        if Self.stretched(word) { return replacements[word.lowercased()] }
         if let b = Self.brand(word) { return b }
         // « i » seul n'existe pas en français : c'est le « I » anglais (comme le clavier d'Apple à deux langues).
         if word == "i", second != nil || language.hasPrefix("en") { return "I" }

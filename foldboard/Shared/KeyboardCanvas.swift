@@ -1214,11 +1214,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         KBClipboard.shared.autoSave = settings.clipAutoSave
         KBFeedback.shared.useSystem = settings.systemHaptics
         KBClipboard.shared.onDenied = { [weak self] in
-            guard let self else { return }
-            // Refusé deux fois : on arrête de lire tout seul (la demande ne revient plus à chaque copie).
-            self.settings.clipAutoSave = false
-            self.persist()
-            self.flash(L("Saving copies is off: iOS asked each time. Paste still works."), hold: 3.5)
+            // iOS n'a pas donné le texte deux fois de suite : la lecture automatique fait une pause (voir KBClipboard).
+            // Le réglage n'est plus coupé : il se coupait tout seul chez un testeur qui avait tout autorisé (18/12).
+            self?.flash(L("Saving copies is paused: iOS didn't hand over the copied text. Paste still works."), hold: 3.5)
         }
         suggest.useNames = settings.contactNames
         // « Oublier les mots appris » dans l'app : fait une fois, à l'ouverture suivante du clavier.
@@ -6832,6 +6830,19 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let quiet = !s.suggestions(for: "bro", before: "hi bro").items.contains("Brody")
         let ok = paris == "Paris" && london == "London" && will == nil && love == nil && people == nil && brody && quiet
         print("RESULT noms propres : paris→\(paris ?? "—") london→\(london ?? "—") brett→\(s.properNoun("brett") ?? "—") will→\(will ?? "—") love→\(love ?? "—") liste \(brody) jamais proposé \(quiet) \(ok ? "yes" : "no")")
+        return ok
+    }
+
+    /// Un mot dont la dernière lettre est répétée exprès (« wowwwwwww », « noooooooo ») n'est pas corrigé.
+    static func verifyStretched() -> Bool {
+        let s = KBSuggest()
+        s.language = "en_US"
+        let wow = s.correction(for: "wowwwwwww", before: "wowwwwwww")
+        let no = s.correction(for: "noooooooo", before: "oh noooooooo")
+        let yes = s.correction(for: "Yesss", before: "Yesss")
+        let plain = !KBSuggest.stretched("wow") && !KBSuggest.stretched("too") && !KBSuggest.stretched("hello") && !KBSuggest.stretched("a11")
+        let ok = wow == nil && no == nil && yes == nil && plain
+        print("RESULT lettres_repetees \(ok ? "yes" : "no") (wowwwwwww→\(wow ?? "—") noooooooo→\(no ?? "—") Yesss→\(yes ?? "—") mots normaux \(plain) · teh→\(s.correction(for: "teh", before: "teh") ?? "—"))")
         return ok
     }
 

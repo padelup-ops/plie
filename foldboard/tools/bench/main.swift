@@ -671,6 +671,13 @@ print("RESULT dictee sens_traduction \(dictOK ? "yes" : "no") (sur \(dirCases.co
 let halfSplitOK = KeyboardCanvas.verifyHalfSplit()
 let numberTintOK = KeyboardCanvas.verifyNumberRowTint()
 let properOK = KeyboardCanvas.verifyProperNouns()
+let stretchedOK = KeyboardCanvas.verifyStretched()
+let clipPauseOK: Bool = {
+    let a = KBClipboard.pauseLength(streak: 1), b = KBClipboard.pauseLength(streak: 2), c = KBClipboard.pauseLength(streak: 9)
+    let ok = a == 600 && b == 2400 && c == 12 * 3600
+    print("RESULT presse_papier pause \(ok ? "yes" : "no") (\(Int(a)) s, \(Int(b)) s, au plus \(Int(c)) s)")
+    return ok
+}()
 let cleanOK = KeyboardCanvas.verifySuggestable()
 let learnedOK = KeyboardCanvas.verifyLearnedWords()
 let edgeOK = KeyboardCanvas.verifyEdgePinned()
@@ -734,7 +741,7 @@ let emojiOK: Bool = {
     return ok
 }()
 if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK
-    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !cleanOK || !learnedOK || !edgeOK || !dictMergeOK || !ctxOK {
+    || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !stretchedOK || !clipPauseOK || !cleanOK || !learnedOK || !edgeOK || !dictMergeOK || !ctxOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
 }

@@ -59,7 +59,7 @@ final class KBClipboard {
             return true
         }
         imageCopied = nil
-        guard autoSave else {
+        guard autoSave, !autoPaused else {
             // Le nombre de changements et « y a-t-il du texte » ne déclenchent pas la demande d'iOS.
             pending = pb.hasStrings ? (change, Date()) : nil
             return pending != nil
@@ -97,17 +97,47 @@ final class KBClipboard {
     private(set) var deniedRuns = 0
     var onDenied: (() -> Void)?
 
+    /// La lecture automatique en pause. Avant, deux lectures sans texte coupaient le réglage « Garder tout ce que je
+    /// copie » pour de bon ; or iOS rend aussi « rien » quand tout est autorisé (texte venu d'un autre appareil, app
+    /// gérée par une école ou une entreprise, clavier pas encore au premier plan) : le réglage se coupait tout seul.
+    /// Maintenant le réglage reste comme l'utilisateur l'a mis, et on attend seulement avant de relire : 10 minutes,
+    /// puis 40, puis plus (12 h au plus) si iOS refuse encore. La première lecture réussie remet tout à zéro. Quelqu'un
+    /// qui refuse vraiment la demande d'iOS ne la revoit donc que rarement, et « Coller » marche toujours.
+    private let pauseKey = "foldboard.clipboard.pauseUntil"
+    private let streakKey = "foldboard.clipboard.refusals"
+    var autoPaused: Bool { Date().timeIntervalSince1970 < UserDefaults.standard.double(forKey: pauseKey) }
+    static func pauseLength(streak: Int) -> TimeInterval {
+        min(600 * pow(4, Double(max(1, streak) - 1)), 12 * 3600)
+    }
+    private func pauseAuto() {
+        let d = UserDefaults.standard
+        let streak = d.integer(forKey: streakKey) + 1
+        d.set(streak, forKey: streakKey)
+        d.set(Date().timeIntervalSince1970 + Self.pauseLength(streak: streak), forKey: pauseKey)
+        deniedRuns = 0
+        // Dit une seule fois par série de refus.
+        if streak == 1 { onDenied?() }
+    }
+    private func resumeAuto() {
+        let d = UserDefaults.standard
+        guard d.integer(forKey: streakKey) != 0 || d.double(forKey: pauseKey) != 0 else { return }
+        d.set(0, forKey: streakKey)
+        d.set(0, forKey: pauseKey)
+    }
+
     private func read(_ pb: UIPasteboard) -> Bool {
         // Un mot de passe copié depuis un gestionnaire : on ne le garde pas.
         if pb.types.contains(where: { Self.privateTypes.contains($0) }) { return false }
         guard pb.hasStrings else { return false }
-        guard let t = pb.string else {
-            // Du texte est là, mais iOS ne l'a pas donné : la demande a été refusée.
+        // (Un lien copié seul : « string » peut être vide alors que le lien est bien là.)
+        guard let t = pb.string ?? pb.strings?.first ?? pb.url?.absoluteString else {
+            // Du texte est là, mais iOS ne l'a pas donné (demande refusée, ou une des raisons ci-dessus).
             deniedRuns += 1
-            if autoSave && deniedRuns >= 2 { autoSave = false; onDenied?() }
+            if autoSave, !autoPaused, deniedRuns >= 2 { pauseAuto() }
             return false
         }
         deniedRuns = 0
+        resumeAuto()
         return keep(t)
     }
 
