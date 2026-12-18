@@ -3,20 +3,20 @@
 
     python3 build.py
 
-Le prix, l'objectif, le nombre de précommandes (COUNT) et les liens de paiement (GUMROAD) sont dans texts.py.
+Le prix, l'objectif, le nombre de précommandes (COUNT) et les liens de paiement (GUMROAD ou STRIPE) sont dans texts.py.
 Relancer ce script après toute modification, puis publier le dossier public/.
 """
 import html
 import shutil
 from pathlib import Path
 
-from texts import COLORS, COUNT, COUNTRIES, EMAIL, GOAL, GUMROAD, LANGS, LOCAL, NAME, PRICE_USD, PROMO, T
+from texts import COLORS, COUNT, COUNTRIES, EMAIL, GOAL, LANGS, LINKS, LOCAL, NAME, PROMO, PROMO_PARAM, T, money
 
 SITE = "https://kickfold-stand.netlify.app"
 YEAR = "2026"
 DEFAULT = "en"       # langue servie à la racine quand ni la langue ni le pays ne correspondent
 FIRST = COLORS[0][0]  # couleur présélectionnée
-OPEN = all(GUMROAD.get(c) for c, _ in COLORS)   # le paiement est ouvert quand chaque couleur a son lien
+OPEN = all(LINKS.get(c) for c, _ in COLORS)   # le paiement est ouvert quand chaque couleur a son lien
 SALE = bool(OPEN and PROMO)                      # l'offre (code de réduction) est affichée
 
 HERE = Path(__file__).parent
@@ -46,19 +46,14 @@ SALE_ATTR = f' data-promo-until="{PROMO["until"]}"' if SALE else ""
 
 
 def promo_price(lang):
-    """Le prix de l'offre, écrit comme le prix normal de la langue (« 39,99 $ », « $39.99 »…)."""
-    _, price, _ = LOCAL[lang]
-    old, new = f"{PRICE_USD:.2f}", f"{PROMO['price_usd']:.2f}"
-    for sep in (".", ","):
-        if old.replace(".", sep) in price:
-            return price.replace(old.replace(".", sep), new.replace(".", sep))
-    raise ValueError(f"prix introuvable dans {price!r}")
+    """Le prix de l'offre, écrit comme le prix normal de la langue."""
+    return money(lang, PROMO["price_usd"])
 
 
 def link(c):
     """Lien de paiement d'une couleur, avec le code de l'offre tant qu'elle est ouverte."""
-    href = GUMROAD.get(c, "")
-    return f"{href}?code={PROMO['code']}" if (href and SALE) else href
+    href = LINKS.get(c, "")
+    return f"{href}?{PROMO_PARAM}={PROMO['code']}" if (href and SALE) else href
 
 
 def both(lang, promo, full):

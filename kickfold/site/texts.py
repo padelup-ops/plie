@@ -10,9 +10,14 @@ COUNTRIES = {"fr": "fr,mc", "es": "es", "it": "it,sm,va", "de": "de,at", "ja": "
 GOAL = 500                      # précommandes à atteindre pour lancer la fabrication
 COUNT = 0                       # précommandes payées à ce jour : à mettre à jour, puis relancer build.py
 PRICE_USD = 59.99               # prix unique, livraison incluse
-# Paiement : une page Gumroad par couleur. Tant qu'elles sont vides, le bouton affiche « bientôt ».
+# Paiement. PAY = "gumroad" : une page Gumroad par couleur (livraison incluse, adresse demandée par e-mail).
+# PAY = "stripe" : un lien de paiement Stripe par couleur (STRIPE), qui demande l'adresse et ajoute SHIP_USD de frais d'envoi.
+# Tant que les liens du mode choisi sont vides, le bouton affiche « bientôt ».
+PAY = "gumroad"
+STRIPE = {"slate": "", "taupe": ""}
+SHIP_USD = None                 # frais d'envoi ajoutés au paiement Stripe, pour tous les pays ; None = livraison incluse
 GUMROAD = {"slate": "https://freecsapple.gumroad.com/l/kickfold-ardoise", "taupe": "https://freecsapple.gumroad.com/l/kickfold-taupe"}
-# Offre de Noël : le code Gumroad NOEL retire 20 $, pour 50 achats par couleur, jusqu'au 31 décembre 2026 (minuit à Paris).
+# Offre de Noël : le code NOEL (à créer aussi dans Stripe si PAY = "stripe") retire 20 $, pour 50 achats par couleur, jusqu'au 31 décembre 2026 (minuit à Paris).
 # Le nombre d'achats et la date de fin sont fixés dans Gumroad ; passé « until », le site réaffiche seul le prix normal.
 # Pour retirer l'offre : PROMO = None, puis relancer build.py.
 PROMO = {"code": "NOEL", "price_usd": 39.99, "until": "2026-12-31T22:59:59Z"}
@@ -364,3 +369,62 @@ _PROMO = {
 }
 for _l, (_tag, _text) in _PROMO.items():
     T[_l].update(promo_tag=_tag, promo_text=_text)
+
+# Paiement par Stripe : (note sous le prix, réponse à « Est-ce que je paie maintenant ? », ligne « paiement sécurisé », paragraphe de la page confidentialité).
+# {ship} = frais d'envoi. Les deux premiers ne servent que si SHIP_USD est renseigné.
+_STRIPE = {
+    "fr": ("+ {ship} de frais d’envoi, partout dans le monde",
+           "Oui. Vous payez {price} aujourd’hui, plus {ship} de frais d’envoi. Si les {goal} précommandes ne sont pas atteintes le {date}, vous êtes remboursé en entier, frais d’envoi compris.",
+           "Paiement sécurisé par Stripe. Votre adresse de livraison est demandée au moment du paiement.",
+           "Le paiement se fait sur Stripe, qui reçoit votre e-mail, votre adresse de livraison et vos informations de paiement, et nous transmet votre e-mail, votre adresse et votre commande."),
+    "en": ("+ {ship} shipping, worldwide",
+           "Yes. You pay {price} today, plus {ship} shipping. If we do not reach {goal} pre-orders by {date}, you are refunded in full, shipping included.",
+           "Secure payment by Stripe. Your shipping address is asked at checkout.",
+           "Payment is made on Stripe, which receives your email, shipping address and payment details, and passes your email, address and order to us."),
+    "es": ("+ {ship} de envío, a todo el mundo",
+           "Sí. Pagas {price} hoy, más {ship} de envío. Si no se alcanzan las {goal} reservas antes del {date}, se te reembolsa íntegramente, envío incluido.",
+           "Pago seguro con Stripe. La dirección de envío se pide al pagar.",
+           "El pago se hace en Stripe, que recibe tu correo, tu dirección de envío y tus datos de pago, y nos transmite tu correo, tu dirección y tu pedido."),
+    "it": ("+ {ship} di spedizione, in tutto il mondo",
+           "Sì. Paghi {price} oggi, più {ship} di spedizione. Se non raggiungiamo {goal} preordini entro il {date}, ricevi il rimborso completo, spedizione compresa.",
+           "Pagamento sicuro con Stripe. L’indirizzo di spedizione viene chiesto al momento del pagamento.",
+           "Il pagamento avviene su Stripe, che riceve la tua e-mail, l’indirizzo di spedizione e i dati di pagamento e ci trasmette la tua e-mail, il tuo indirizzo e il tuo ordine."),
+    "de": ("zzgl. {ship} Versand, weltweit",
+           "Ja. Du zahlst heute {price} plus {ship} Versand. Erreichen wir bis zum {date} keine {goal} Vorbestellungen, bekommst du alles zurück, auch den Versand.",
+           "Sichere Zahlung über Stripe. Deine Lieferadresse gibst du beim Bezahlen an.",
+           "Die Zahlung läuft über Stripe. Stripe erhält deine E-Mail-Adresse, deine Lieferadresse und deine Zahlungsdaten und übermittelt uns deine E-Mail-Adresse, deine Lieferadresse und deine Bestellung."),
+    "ja": ("＋送料{ship}・世界中へ発送",
+           "はい。今日{price}と送料{ship}をお支払いいただきます。{date}までに予約が{goal}件に届かなければ、送料も含めて全額返金します。",
+           "お支払いはStripeで安全に。お届け先はお支払い時に入力します。",
+           "お支払いはStripeで行われます。Stripeはメールアドレス、お届け先、お支払い情報を受け取り、メールアドレス、お届け先、ご注文内容を当方に伝えます。"),
+    "zh": ("另加运费 {ship}，全球配送",
+           "是的。今天支付 {price}，另加运费 {ship}。如果在 {date} 前未达到 {goal} 份预订，将全额退款（含运费）。",
+           "通过 Stripe 安全付款。付款时填写收货地址。",
+           "付款在 Stripe 上完成。Stripe 会收到你的邮箱、收货地址和付款信息，并把你的邮箱、收货地址和订单转给我们。"),
+    "ko": ("배송비 {ship} 별도, 전 세계 배송",
+           "네. 오늘 {price}와 배송비 {ship}를 결제합니다. {date}까지 예약이 {goal}건에 이르지 못하면 배송비를 포함해 전액 환불됩니다.",
+           "결제는 Stripe로 안전하게. 배송 주소는 결제할 때 입력합니다.",
+           "결제는 Stripe에서 이루어집니다. Stripe는 이메일, 배송 주소, 결제 정보를 받고, 이메일, 배송 주소, 주문 내용을 저희에게 전달합니다."),
+}
+
+
+def money(lang, usd):
+    """Un montant en dollars écrit comme le prix de la langue (« 7,99 $ », « $7.99 », « 7.99ドル »…)."""
+    price, old = LOCAL[lang][1], f"{PRICE_USD:.2f}"
+    for sep in (".", ","):
+        if old.replace(".", sep) in price:
+            return price.replace(old.replace(".", sep), f"{usd:.2f}".replace(".", sep))
+    raise ValueError(f"prix introuvable dans {price!r}")
+
+
+LINKS = STRIPE if PAY == "stripe" else GUMROAD          # les liens de paiement en service
+PROMO_PARAM = "prefilled_promo_code" if PAY == "stripe" else "code"
+if PAY == "stripe":
+    for _l, (_note, _faq, _incl, _priv) in _STRIPE.items():
+        _t = T[_l]
+        _t["incl"] = _t["incl"][:2] + [_incl]
+        _t["p_sections"] = [(h, [_priv if "Gumroad" in p else p for p in ps]) for h, ps in _t["p_sections"]]
+        if SHIP_USD:
+            _ship = money(_l, SHIP_USD)
+            _t["price_note"] = _note.replace("{ship}", _ship)
+            _t["faq"] = [(_t["faq"][0][0], _faq.replace("{ship}", _ship))] + list(_t["faq"][1:])
