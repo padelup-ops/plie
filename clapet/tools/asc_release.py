@@ -333,6 +333,20 @@ except (OSError, ValueError, KeyError):
 
 RELEASE_NOTES = {
     "1.0.3": WHATS_NEW_103,
+    "1.0.38": {
+        "en-US": "• Thank you for 10,000 downloads! 🎉 A thank-you card on the home screen, with a word about what comes next.",
+        "fr-FR": "• Merci pour les 10 000 téléchargements ! 🎉 Une carte de remerciement sur l'accueil, avec un mot sur la suite.",
+        "de-DE": "• Danke für 10.000 Downloads! 🎉 Eine Dankeskarte auf dem Startbildschirm, mit ein paar Worten dazu, wie es weitergeht.",
+        "es-ES": "• ¡Gracias por las 10 000 descargas! 🎉 Una tarjeta de agradecimiento en la pantalla de inicio, con unas palabras sobre lo que viene.",
+        "it": "• Grazie per i 10.000 download! 🎉 Una scheda di ringraziamento nella schermata principale, con due parole su ciò che arriva.",
+        "pt-BR": "• Obrigado pelos 10.000 downloads! 🎉 Um cartão de agradecimento na tela inicial, com algumas palavras sobre o que vem a seguir.",
+        "nl-NL": "• Bedankt voor 10.000 downloads! 🎉 Een bedankkaart op het beginscherm, met een woord over wat er nog komt.",
+        "ja": "• 10,000ダウンロード、ありがとうございます！🎉 ホーム画面にお礼のカードと、これからについてのひとことを追加しました。",
+        "ko": "• 10,000 다운로드, 감사합니다! 🎉 홈 화면에 감사 카드와 앞으로의 이야기를 담았습니다.",
+        "zh-Hans": "• 感谢 10,000 次下载！🎉 主屏幕上新增一张感谢卡片，还有关于接下来计划的几句话。",
+        "zh-Hant": "• 感謝 10,000 次下載！🎉 主畫面上新增一張感謝卡片，還有關於接下來計畫的幾句話。",
+        "ru": "• Спасибо за 10 000 загрузок! 🎉 Карточка с благодарностью на главном экране и пара слов о том, что будет дальше.",
+    },
     "1.0.37": {
         "en-US": "• Closed time: a phone left closed for more than a day no longer loses that time (yesterday showed 0 min and today only started again at the next fold).\n• The “Foldly may have stopped counting” notification now waits two days, so a phone resting closed for a day no longer triggers it.",
         "fr-FR": "• Temps fermé : un téléphone laissé fermé plus d'un jour ne perd plus ce temps (hier affichait 0 min et aujourd'hui ne repartait qu'au pli suivant).\n• La notification « Foldly ne compte peut-être plus » attend maintenant deux jours : un téléphone resté fermé une journée ne la déclenche plus.",
@@ -815,7 +829,7 @@ if NEW_VERSION:
             new_vid = ev["id"]
         else:
             r = step(f"version {NEW_VERSION} créée", call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions",
-                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
+                     "attributes": {"platform": "IOS", "versionString": NEW_VERSION, "releaseType": "MANUAL" if BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"},
                      "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}))
             new_vid = r.get("data", {}).get("id")
     # Les numéros de version se recoupent entre les apps : chaque app a ses propres notes quand il le faut.
@@ -865,7 +879,7 @@ if origamo:
             owner = c.split(" ", 1)[1] if c[:4].isdigit() and " " in c else c
             break
 step(f"copyright « 2026 {owner} » et sortie dès l'accord d'Apple", call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {
-    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
+    "type": "appStoreVersions", "id": vid, "attributes": {"copyright": f"2026 {owner}", "releaseType": "MANUAL" if NEW_VERSION and BUNDLE == "com.padelup.clapet" and NEW_VERSION not in ("1.0.4", "1.0.5", "1.0.6", "1.0.7", "1.0.8", "1.0.9", "1.0.10", "1.0.11", "1.0.12", "1.0.13", "1.0.14", "1.0.15", "1.0.16", "1.0.17", "1.0.21", "1.0.22", "1.0.23", "1.0.24", "1.0.25", "1.0.26", "1.0.27", "1.0.28", "1.0.29", "1.0.30", "1.0.31", "1.0.32", "1.0.33", "1.0.34", "1.0.35", "1.0.36", "1.0.37", "1.0.38", "1.6", "1.6.1", "1.6.2") else "AFTER_APPROVAL"}}}))
 
 # Coordonnées pour la vérification : celles déjà données pour la bêta
 contact = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data", {}).get("attributes", {})

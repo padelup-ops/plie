@@ -1084,3 +1084,6 @@
 /* Automatisation « iPhone fermé » silencieuse depuis un jour */
 "Foldly may have stopped counting" = "Foldly 可能已停止计数";
 "No fold counted for two days. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "已经两天没有计入任何折叠。如果之后你合上过 iPhone，你的“iPhone 合上时”自动化已关闭。轻点检查。";
+"Thank you for 10,000 downloads! 🎉" = "感谢 10,000 次下载！🎉";
+"Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly 刚刚突破 10,000 次下载，没有广告，全靠大家的分享。谢谢！这也让我想在 App 之外同时启动第二个项目：KickFold，一款为 Duo 设计的支架。去看一看，就是对我最好的支持。";
+"Discover KickFold" = "了解 KickFold";

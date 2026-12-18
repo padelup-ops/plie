@@ -1084,3 +1084,6 @@
 /* Automatisation « iPhone fermé » silencieuse depuis un jour */
 "Foldly may have stopped counting" = "Foldly가 세기를 멈췄을 수 있어요";
 "No fold counted for two days. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "이틀 동안 센 접기가 없습니다. 그 뒤로 iPhone을 접었다면 'iPhone을 닫을 때' 자동화가 꺼져 있습니다. 탭하여 확인하세요.";
+"Thank you for 10,000 downloads! 🎉" = "10,000 다운로드, 감사합니다! 🎉";
+"Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly가 광고 없이 여러분의 입소문만으로 10,000 다운로드를 넘었습니다. 감사합니다! 덕분에 앱과 함께 두 번째 프로젝트를 시작하고 싶어졌습니다. Duo용 스탠드 KickFold입니다. 한번 둘러봐 주시는 것이 저에게 가장 큰 응원입니다.";
+"Discover KickFold" = "KickFold 보러 가기";

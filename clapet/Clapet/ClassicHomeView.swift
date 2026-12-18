@@ -148,10 +148,10 @@ struct ClassicHomeView: View {
                             }
                         }
                     }
-                    if !thanksHidden && Thanks5000.shouldShow {
+                    if !thanksHidden && Thanks10000.shouldShow {
                         ClassicCard {
-                            Thanks5000Card(hasPlus: store.hasPlus) { plusReason = .offer } onHide: {
-                                Thanks5000.hide()
+                            Thanks10000Card {
+                                Thanks10000.hide()
                                 withAnimation { thanksHidden = true }
                             }
                         }

@@ -583,7 +583,7 @@ struct BentoHomeView: View {
         let showPromo = !foldboardPromoHidden && PromoSlot.shouldShow
         VStack(spacing: 12) {
             if editing { editHint }
-            if !thanksHidden && !editing && Thanks5000.shouldShow { one(thanksCard, 0) }
+            if !thanksHidden && !editing && Thanks10000.shouldShow { one(thanksCard, 0) }
             if !giftHidden && !editing && GiftOffer.shouldShow(model.stats, hasPlus: store.hasPlus) { one(giftCard, 0) }
             if !store.hasPlus && ThemeTrial.active && !editing { one(trialCard, 0) }
             if showAuto && !editing { one(autoCard, 0) }
@@ -607,8 +607,8 @@ struct BentoHomeView: View {
 
     private var thanksCard: some View {
         white {
-            Thanks5000Card(hasPlus: store.hasPlus) { plusReason = .offer } onHide: {
-                Thanks5000.hide()
+            Thanks10000Card {
+                Thanks10000.hide()
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { thanksHidden = true }
             }
         }

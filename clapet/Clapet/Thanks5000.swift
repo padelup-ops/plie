@@ -1,27 +1,9 @@
 import SwiftUI
 
-// MARK: - Merci pour les 5 000 téléchargements, et la presse
+// MARK: - « Quoi de neuf » et la presse
 //
-// Une carte sur l'accueil (jusqu'au 31 décembre, comme le code FOLDLY50), qui ouvre « Quoi de neuf » : le merci,
-// les deux articles (BGR et Gadget Review) et la nouveauté de la version. « Quoi de neuf » reste aussi dans les Réglages.
-
-enum Thanks5000 {
-    private static let hiddenKey = "thanks5000Hidden"
-
-    /// 1er janvier 2027, 0 h à Paris : la carte couvre tout le 31 décembre.
-    static var end: Date {
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "Europe/Paris") ?? .current
-        return cal.date(from: DateComponents(year: 2027, month: 1, day: 1)) ?? .distantPast
-    }
-
-    static var shouldShow: Bool {
-        guard Date() < end, !Demo.seeded else { return false }
-        return !UserDefaults.standard.bool(forKey: hiddenKey)
-    }
-
-    static func hide() { UserDefaults.standard.set(true, forKey: hiddenKey) }
-}
+// Le merci pour les 10 000 téléchargements et KickFold (voir Thanks10000), les deux articles (BGR et Gadget Review)
+// et la nouveauté de la version. La carte de l'accueil est dans Thanks10000 ; « Quoi de neuf » reste dans les Réglages.
 
 struct PressArticle: Identifiable {
     let id: String
@@ -40,54 +22,7 @@ struct PressArticle: Identifiable {
     ]
 }
 
-struct Thanks5000Card: View {
-    var hasPlus: Bool
-    var onOpen: () -> Void
-    var onHide: () -> Void
-    @State private var showNews = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "party.popper.fill")
-                    .font(.title2)
-                    .foregroundStyle(Color.dfAccent)
-                    .frame(width: 34)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Thank you for 5,000 downloads! 🎉")
-                        .font(.headline)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Foldly just passed 5,000 downloads, and the press is talking about it: BGR and Gadget Review wrote about Foldly. Thank you for folding with us and for all your ideas!")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                Button(action: onHide) {
-                    Image(systemName: "xmark")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(Color.dfFill))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Not now"))
-            }
-            Button { showNews = true } label: {
-                Label { Text("Read the articles") } icon: { Image(systemName: "newspaper") }
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.dfAccent)
-            .foregroundStyle(Color.dfOnAccent)
-        }
-        .sheet(isPresented: $showNews) { WhatsNewView() }
-    }
-}
-
-/// « Quoi de neuf » : le merci pour les 5 000 téléchargements, les articles de presse, la nouveauté de la version.
+/// « Quoi de neuf » : le merci pour les 10 000 téléchargements et KickFold, les articles de presse, la nouveauté de la version.
 struct WhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -99,13 +34,17 @@ struct WhatsNewView: View {
                         Image(systemName: "party.popper.fill")
                             .font(.largeTitle)
                             .foregroundStyle(Color.dfAccent)
-                        Text("Thank you for 5,000 downloads! 🎉")
+                        Text("Thank you for 10,000 downloads! 🎉")
                             .font(.headline)
-                        Text("Foldly passed 5,000 downloads, with no ads, just you sharing it. Thank you for folding with us, for your reviews and for every idea in the idea box.")
+                        Text("Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 6)
+                    Link(destination: Thanks10000.url) {
+                        Label { Text("Discover KickFold") } icon: { Image(systemName: "arrow.up.right") }
+                            .font(.body.weight(.semibold))
+                    }
                 }
                 Section {
                     ForEach(PressArticle.all) { a in

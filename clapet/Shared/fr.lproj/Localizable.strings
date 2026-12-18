@@ -1084,3 +1084,6 @@
 /* Automatisation « iPhone fermé » silencieuse depuis un jour */
 "Foldly may have stopped counting" = "Foldly ne compte peut-être plus";
 "No fold counted for two days. If you folded your iPhone since then, your “iPhone is Closed” automation is off. Tap to check it." = "Aucun pli compté depuis deux jours. Si tu as plié ton iPhone depuis, ton automatisation « iPhone fermé » est désactivée. Touche pour la vérifier.";
+"Thank you for 10,000 downloads! 🎉" = "Merci pour les 10 000 téléchargements ! 🎉";
+"Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly vient de passer les 10 000 téléchargements, sans publicité, juste grâce à vous qui en parlez. Merci ! Ça m'a donné l'envie de lancer un deuxième projet en parallèle de l'app : KickFold, un support pour le Duo. Y jeter un œil, c'est la meilleure façon de me soutenir.";
+"Discover KickFold" = "Découvrir KickFold";
