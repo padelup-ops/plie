@@ -510,6 +510,16 @@
         }
       }
     },
+    "ALL CONSOLES": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TOUTES LES CONSOLES"
+          }
+        }
+      }
+    },
     "ALL GAMES": {
       "comment": "Pause menu: quit to the list of the player's games",
       "localizations": {
@@ -517,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "MES JEUX"
+          }
+        }
+      }
+    },
+    "APP": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APP"
           }
         }
       }
@@ -778,6 +798,16 @@
         }
       }
     },
+    "CARTRIDGE PREVIEW": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APERÇU DE LA CARTOUCHE"
+          }
+        }
+      }
+    },
     "CARTRIDGE SHOP": {
       "localizations": {
         "fr": {
@@ -865,6 +895,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "EFFACER"
+          }
+        }
+      }
+    },
+    "CLOSING THE LAST GAME…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FERMETURE DU JEU PRÉCÉDENT…"
           }
         }
       }
@@ -1110,6 +1150,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tube bombé, lueur douce"
+          }
+        }
+      }
+    },
+    "D-PAD FIRST": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CROIX EN HAUT"
           }
         }
       }
@@ -3632,6 +3682,26 @@
         }
       }
     },
+    "STICK & D-PAD": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STICK ET CROIX"
+          }
+        }
+      }
+    },
+    "STICK FIRST": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STICK EN HAUT"
+          }
+        }
+      }
+    },
     "STORE": {
       "localizations": {
         "fr": {
@@ -3786,6 +3856,16 @@
     "Select": {
       "shouldTranslate": false
     },
+    "Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages"
+          }
+        }
+      }
+    },
     "Show All": {
       "localizations": {
         "fr": {
@@ -3899,6 +3979,16 @@
         }
       }
     },
+    "Switch and 3DS settings apply when a game starts.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réglages Switch et 3DS s'appliquent au lancement d'un jeu."
+          }
+        }
+      }
+    },
     "TAP TO EQUIP": {
       "localizations": {
         "fr": {
@@ -3925,6 +4015,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "LE MOTEUR 3DS N'EST PAS DANS CETTE VERSION"
+          }
+        }
+      }
+    },
+    "THE APP AND EACH CONSOLE": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'APP ET CHAQUE CONSOLE"
           }
         }
       }
@@ -4189,6 +4289,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les règles classiques."
+          }
+        }
+      }
+    },
+    "The picked cartridge plays itself behind the cartridges": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cartouche choisie se joue toute seule derrière les cartouches"
           }
         }
       }

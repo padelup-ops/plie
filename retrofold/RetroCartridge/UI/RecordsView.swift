@@ -190,3 +190,136 @@ struct RecordsView: View {
         }
     }
 }
+
+// MARK: - Settings
+
+/// The app's settings and each console's, from the gear in the toolbar (the same as GAME OPTIONS in a game,
+/// set here before playing). Hosted by `LibraryOverlays`, like the other panels.
+struct AppSettingsView: View {
+    @Environment(AppState.self) private var appState
+    @Environment(HapticManager.self) private var hapticManager
+    @Environment(\.menuTheme) private var menuTheme
+    /// The Game Pak's settings aren't observed: bumped on each change so the values redraw.
+    @State private var tick = 0
+
+    var body: some View {
+        let _ = tick
+        let on = String(localized: "ON"), off = String(localized: "OFF")
+        OverlayPanel(title: "SETTINGS", subtitle: "THE APP AND EACH CONSOLE", onClose: close) {
+            VStack(alignment: .leading, spacing: 18) {
+                section(String(localized: "APP")) {
+                    row(String(localized: "CARTRIDGE PREVIEW"), appState.previewsCartridge ? on : off,
+                        note: String(localized: "The picked cartridge plays itself behind the cartridges")) {
+                        appState.previewsCartridge.toggle()
+                    }
+                    row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
+                    row(String(localized: "MUSIC"), appState.isMusicOn ? on : off) { appState.isMusicOn.toggle() }
+                    row(String(localized: "ONLINE COVERS"), GamePakSettings.onlineCovers ? on : off) { GamePakSettings.onlineCovers.toggle() }
+                }
+                section(String(localized: "ALL CONSOLES")) {
+                    row(String(localized: "SHOW FPS"), GamePakSettings.showFPS ? on : off) { GamePakSettings.showFPS.toggle() }
+                    row(String(localized: "GAME SOUND"), GamePakSettings.gameSound ? on : off) { GamePakSettings.gameSound.toggle() }
+                    row(String(localized: "BUTTONS"), GamePakSettings.padBeside ? String(localized: "BESIDE GAME") : String(localized: "OVER GAME")) {
+                        GamePakSettings.padBeside.toggle()
+                    }
+                    row(String(localized: "BUTTON OPACITY"), "\(GamePakSettings.padOpacity)%") {
+                        let all = [30, 45, 60, 80, 100]
+                        let i = all.firstIndex(of: GamePakSettings.padOpacity) ?? 2
+                        GamePakSettings.padOpacity = all[(i + 1) % all.count]
+                    }
+                    row(String(localized: "CONTROLLER"), GamePakSettings.buttonLayout.title) {
+                        GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
+                    }
+                    row(String(localized: "FAST FORWARD"), "\(GamePakSettings.fastSpeed)X") {
+                        let all = [2, 3, 4]
+                        let i = all.firstIndex(of: GamePakSettings.fastSpeed) ?? 0
+                        GamePakSettings.fastSpeed = all[(i + 1) % all.count]
+                    }
+                    row(String(localized: "REWIND"), GamePakSettings.rewind ? on : off) { GamePakSettings.rewind.toggle() }
+                }
+                section("SWITCH") {
+                    row(String(localized: "VSYNC"), GamePakSettings.switchVSync ? on : off) { GamePakSettings.switchVSync.toggle() }
+                    row(String(localized: "RESOLUTION"), "\(Int((Double(GamePakSettings.switchResScale) ?? 1) * 720))P") {
+                        let all = GamePakSettings.switchResScales
+                        let i = all.firstIndex(of: GamePakSettings.switchResScale) ?? all.count - 1
+                        GamePakSettings.switchResScale = all[(i + 1) % all.count]
+                    }
+                    row(String(localized: "STICK & D-PAD"), GamePakSettings.dpadOnTop ? String(localized: "D-PAD FIRST") : String(localized: "STICK FIRST")) {
+                        GamePakSettings.dpadOnTop.toggle()
+                    }
+                }
+                section("3DS") {
+                    row(String(localized: "3DS CPU SPEED"), "\(GamePakSettings.n3dsClock)%") {
+                        let all = [50, 75, 100]
+                        let i = all.firstIndex(of: GamePakSettings.n3dsClock) ?? 2
+                        GamePakSettings.n3dsClock = all[(i + 1) % all.count]
+                    }
+                }
+                section("DS") {
+                    row(String(localized: "DS SCREENS"), GamePakSettings.screens.title) {
+                        let all = GamePakScreens.allCases
+                        let i = all.firstIndex(of: GamePakSettings.screens) ?? 0
+                        GamePakSettings.screens = all[(i + 1) % all.count]
+                    }
+                }
+                Text("Switch and 3DS settings apply when a game starts.")
+                    .retroFont(11, weight: .medium)
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+        }
+    }
+
+    private func close() {
+        withAnimation(LibraryOverlays.animation) { appState.isSettingsVisible = false }
+    }
+
+    private func section<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .retroFont(12, weight: .heavy)
+                .tracking(2.5)
+                .foregroundStyle(menuTheme.accent.opacity(0.85))
+            VStack(spacing: 0) { rows() }
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A setting: its name, its value; a tap moves to the next value.
+    private func row(_ title: String, _ value: String, note: String? = nil, change: @escaping () -> Void) -> some View {
+        Button {
+            hapticManager.playHaptic(.buttonPress)
+            change()
+            tick += 1
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .retroFont(13, weight: .bold)
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    if let note {
+                        Text(note)
+                            .retroFont(10, weight: .medium)
+                            .foregroundStyle(.white.opacity(0.5))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 8)
+                Text(value)
+                    .retroFont(12, weight: .heavy)
+                    .foregroundStyle(menuTheme.accent)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.35))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(value)
+    }
+}

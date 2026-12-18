@@ -208,11 +208,6 @@ public struct ControllerView: View {
 
     private func startSelectButtons(theme: SkinTheme, unit: CGFloat) -> some View {
         HStack(spacing: unit * 0.45) {
-            // The player's own games: rewind and fast-forward, held.
-            if let pak = appState.activeGame as? GamePakGame {
-                HoldPill(title: "REW", unit: unit, theme: theme) { pak.holdRewinding($0) }
-                    .accessibilityLabel("Rewind")
-            }
             ConsoleButton {
                 select()
             } label: { isPressed in
@@ -229,10 +224,6 @@ public struct ControllerView: View {
             }
             .consoleControl("Start", hint: "Pauses or resumes the game.") {
                 press(.buttonStartPressed)
-            }
-            if let pak = appState.activeGame as? GamePakGame {
-                HoldPill(title: "FF", unit: unit, theme: theme) { pak.holdFastForward($0) }
-                    .accessibilityLabel("Fast forward")
             }
         }
     }

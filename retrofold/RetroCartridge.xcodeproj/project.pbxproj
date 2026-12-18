@@ -54,6 +54,7 @@
 		7A1C0DE5F00D000000000A01 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0DE5F00D000000000A02 /* PrivacyInfo.xcprivacy */; };
 		7A1C0DE5F00D000000000B01 /* Silkscreen-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0DE5F00D000000000B02 /* Silkscreen-Regular.ttf */; };
 		7A1C0DE5F00D000000000B03 /* Silkscreen-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0DE5F00D000000000B04 /* Silkscreen-OFL.txt */; };
+		7A1C0DE5F00D000000000C01 /* SwitchIcons.bin in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0DE5F00D000000000C02 /* SwitchIcons.bin */; };
 		7A1C0DE5F00D000000000C03 /* MIT-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0DE5F00D000000000C04 /* MIT-LICENSE.txt */; };
 		7A1C0DE5F00D000000000B05 /* Silkscreen-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A1C0DE5F00D000000000B06 /* Silkscreen-Bold.ttf */; };
 		7A7D41FBA09DA948C8CAA7C9 /* CRTView.metal in Sources */ = {isa = PBXBuildFile; fileRef = 10FBB5F77ED593D2B7C8320B /* CRTView.metal */; };
@@ -181,6 +182,7 @@
 		7A1C0DE5F00D000000000A02 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		7A1C0DE5F00D000000000B02 /* Silkscreen-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Silkscreen-Regular.ttf"; sourceTree = "<group>"; };
 		7A1C0DE5F00D000000000B04 /* Silkscreen-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Silkscreen-OFL.txt"; sourceTree = "<group>"; };
+		7A1C0DE5F00D000000000C02 /* SwitchIcons.bin */ = {isa = PBXFileReference; lastKnownFileType = archive; path = SwitchIcons.bin; sourceTree = "<group>"; };
 		7A1C0DE5F00D000000000C04 /* MIT-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "MIT-LICENSE.txt"; sourceTree = "<group>"; };
 		7A1C0DE5F00D000000000B06 /* Silkscreen-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Silkscreen-Bold.ttf"; sourceTree = "<group>"; };
 		7B24F398684A7E6056EB5816 /* MineSweepGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MineSweepGame.swift; sourceTree = "<group>"; };
@@ -349,6 +351,7 @@
 				7A1C0DE5F00D000000000B02 /* Silkscreen-Regular.ttf */,
 				7A1C0DE5F00D000000000B06 /* Silkscreen-Bold.ttf */,
 				7A1C0DE5F00D000000000B04 /* Silkscreen-OFL.txt */,
+				7A1C0DE5F00D000000000C02 /* SwitchIcons.bin */,
 				7A1C0DE5F00D000000000C04 /* MIT-LICENSE.txt */,
 			);
 			path = Resources;
@@ -662,6 +665,7 @@
 				7A1C0DE5F00D000000000B01 /* Silkscreen-Regular.ttf in Resources */,
 				7A1C0DE5F00D000000000B05 /* Silkscreen-Bold.ttf in Resources */,
 				7A1C0DE5F00D000000000B03 /* Silkscreen-OFL.txt in Resources */,
+				7A1C0DE5F00D000000000C01 /* SwitchIcons.bin in Resources */,
 				7A1C0DE5F00D000000000C03 /* MIT-LICENSE.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -819,7 +823,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RetroCartridge/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.1;
-				MARKETING_VERSION = 1.0.10;
+				MARKETING_VERSION = 1.0.11;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -943,7 +947,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = RetroCartridge/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 27.1;
-				MARKETING_VERSION = 1.0.10;
+				MARKETING_VERSION = 1.0.11;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

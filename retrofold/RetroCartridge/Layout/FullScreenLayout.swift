@@ -345,6 +345,7 @@ public struct FullScreenLayout: View {
             appState.isSkinSelectorVisible = false
             appState.isScreenSettingsVisible = false
             appState.isRecordsVisible = false
+            appState.isSettingsVisible = false
             appState.isLabelDesignerVisible = true
         }
     }

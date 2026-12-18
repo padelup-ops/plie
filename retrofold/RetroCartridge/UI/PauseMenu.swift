@@ -54,6 +54,7 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case resolution
     case cpuClock
     case onlineCovers
+    case stickLayout
     case back
 
     var title: String {
@@ -87,6 +88,7 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .resolution: return String(localized: "RESOLUTION", comment: "Settings: Switch rendering resolution")
         case .cpuClock: return String(localized: "3DS CPU SPEED", comment: "Settings: emulated 3DS processor speed")
         case .onlineCovers: return String(localized: "ONLINE COVERS", comment: "Settings: box art downloaded for games without a cover")
+        case .stickLayout: return String(localized: "STICK & D-PAD", comment: "Settings: Switch on-screen left stick above or below the D-Pad")
         }
     }
 
@@ -410,7 +412,9 @@ struct PauseMenuOverlay: View {
                 Text(title)
                     .font(.pixel(11))
                     .foregroundStyle(accent)
-                    .lineLimit(1)
+                    .multilineTextAlignment(settings ? .leading : .center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, alignment: settings ? .leading : .center)
             if settings { Color.clear.frame(width: 40, height: 40) }

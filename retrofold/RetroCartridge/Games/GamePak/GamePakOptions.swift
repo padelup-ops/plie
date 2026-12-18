@@ -140,6 +140,12 @@ enum GamePakSettings {
         }
     }
 
+    /// Switch: the on-screen D-Pad above the left stick (instead of under it).
+    static var dpadOnTop: Bool {
+        get { defaults.bool(forKey: "gamePak.dpadOnTop") }
+        set { defaults.set(newValue, forKey: "gamePak.dpadOnTop") }
+    }
+
     /// Switch: the game waits for the console's 60 Hz (on), or runs as fast as it can (off).
     static var switchVSync: Bool {
         get { defaults.object(forKey: "gamePak.switchVSync") as? Bool ?? true }

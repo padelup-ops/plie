@@ -173,6 +173,12 @@ final class AppState {
 
     /// Whether the label designer overlay is visible. The store stacks above it.
     var isLabelDesignerVisible: Bool = false
+    /// The Settings panel (the app's and each console's settings), from the gear in the toolbar.
+    var isSettingsVisible: Bool = false
+    /// The picked cartridge plays itself faintly behind the cover's cartridges (off: a still background).
+    var previewsCartridge: Bool = UserDefaults.standard.object(forKey: "app.previewsCartridge") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(previewsCartridge, forKey: "app.previewsCartridge") }
+    }
 
     // MARK: - Intro
 
@@ -201,6 +207,7 @@ final class AppState {
         isScreenSettingsVisible = false
         isRecordsVisible = false
         isLabelDesignerVisible = false
+        isSettingsVisible = false
         isStoreVisible = false
         isIntroVisible = true
     }
@@ -237,15 +244,10 @@ final class AppState {
     /// the new cartridge goes in. A locked pick leaves the library showing
     /// it on the shelf, and the intro, while open, inserts nothing (its last
     /// page does).
-    func insertCartridgeOnUnfold(isUnlocked: Bool) {
+    func selectCartridgeOnUnfold() {
         guard !isIntroVisible else { return }
         showVisibleSelection()
-        if let game = activeGame {
-            guard game.gameType != selectedGameType else { return }
-            endGame()
-        }
-        guard isUnlocked else { return }
-        startGame(type: selectedGameType)
+        if let game = activeGame, game.gameType != selectedGameType { endGame() }
     }
 
     /// A hidden cartridge can't stay picked: the cover shows (and unfolding inserts) the first one on the shelf.
@@ -270,6 +272,7 @@ final class AppState {
         isScreenSettingsVisible = false
         isRecordsVisible = false
         isLabelDesignerVisible = false
+        isSettingsVisible = false
         // Hidden, not marked as seen: a game only starts under the intro
         // from its own last page, which marks it
         isIntroVisible = false
@@ -377,6 +380,17 @@ enum ShotMode {
         if parts.first == "store" {
             appState.isStoreVisible = true
             GamePakLog.snap("boutique", after: 6)
+            return
+        }
+        // The Settings and Skins panels (on the outer display in the CI test: nothing cut off).
+        if parts.first == "settings" {
+            appState.isSettingsVisible = true
+            GamePakLog.snap("reglages", after: 5)
+            return
+        }
+        if parts.first == "skins" {
+            appState.isSkinSelectorVisible = true
+            GamePakLog.snap("coques", after: 5)
             return
         }
         // Essai de la Game Pak (CI) : « -shot gamepak -gamepakROM chemin » importe le fichier et lance le jeu.

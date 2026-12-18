@@ -407,6 +407,7 @@ struct LibraryOverlays: View {
         let showsScreenSettings = isEnabled && appState.isScreenSettingsVisible
         let showsRecords = isEnabled && appState.isRecordsVisible
         let showsLabelDesigner = isEnabled && appState.isLabelDesignerVisible
+        let showsSettings = isEnabled && appState.isSettingsVisible
         let showsStore = isEnabled && appState.isStoreVisible
         let showsIntro = isEnabled && appState.isIntroVisible
         
@@ -447,6 +448,15 @@ struct LibraryOverlays: View {
                     .zIndex(11)
             }
             
+            if showsSettings {
+                OverlayBackdrop { close(\.isSettingsVisible) }
+                    .transition(.opacity)
+                    .zIndex(10)
+                AppSettingsView()
+                    .transition(.overlayPanel)
+                    .zIndex(11)
+            }
+
             if showsStore {
                 OverlayBackdrop { close(\.isStoreVisible) }
                     .transition(.opacity)
@@ -471,6 +481,7 @@ struct LibraryOverlays: View {
         .animation(Self.animation, value: showsScreenSettings)
         .animation(Self.animation, value: showsRecords)
         .animation(Self.animation, value: showsLabelDesigner)
+        .animation(Self.animation, value: showsSettings)
         .animation(Self.animation, value: showsStore)
         .animation(Self.animation, value: showsIntro)
     }

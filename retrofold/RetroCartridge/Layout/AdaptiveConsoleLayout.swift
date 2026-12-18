@@ -135,20 +135,19 @@ public struct AdaptiveConsoleLayout: View {
                 // Played on the cover: the same game carries on, now on the inner display.
                 let fromCover = appState.playsOnCover
                 appState.playsOnCover = false
-                // Unfolded: insert the cartridge chosen on the cover screen,
-                // swapping out a paused one if the player picked another
-                appState.insertCartridgeOnUnfold(isUnlocked: storeManager.isPlayable(appState.selectedGameType))
-                // Files never opens by itself on unfolding: the player taps + (LOAD GAMES) when they want it.
-                // Game Pak paused by folding: the Duo opens on the list of games (the last one first, A carries on).
-                if !fromCover, let pak = appState.activeGame as? GamePakGame, pak.gameState == .paused {
-                    pak.returnToLibrary()
-                }
+                // Unfolded: the cartridges, with the one picked on the cover selected (never inserted by itself);
+                // a game paused there goes if the player picked another cartridge. Files never opens by itself.
+                if !fromCover { appState.selectCartridgeOnUnfold() }
             } else if isCompact {
                 // Folded: Files closes with the cover
                 if importingROM { importingROM = false }
-                appState.playsOnCover = false
-                // Folded: keep the session but pause it (app continuity)
-                appState.pauseActiveGame()
+                // Folded while playing: the game carries on, on the outer display. Otherwise it stays paused.
+                if let game = appState.activeGame, game.gameState == .playing, storeManager.isUnlocked(game.gameType) {
+                    appState.playsOnCover = true
+                } else {
+                    appState.playsOnCover = false
+                    appState.pauseActiveGame()
+                }
             }
         }
     }
@@ -284,6 +283,15 @@ public struct AdaptiveConsoleLayout: View {
                 Label("Records", systemImage: "trophy.fill")
             }
         }
+
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button {
+                open(\.isSettingsVisible)
+            } label: {
+                Label("Settings", systemImage: "gearshape.fill")
+            }
+        }
+        .visibilityPriority(.high)
     }
 
     private func open(_ flag: ReferenceWritableKeyPath<AppState, Bool>) {
@@ -296,6 +304,7 @@ public struct AdaptiveConsoleLayout: View {
                 appState.isScreenSettingsVisible = false
                 appState.isRecordsVisible = false
                 appState.isLabelDesignerVisible = false
+                appState.isSettingsVisible = false
             } else {
                 appState.storeHighlight = nil
             }

@@ -277,24 +277,23 @@ struct GamePakDSScreen: View {
                 Button {
                     game.pause()
                 } label: {
-                    HStack(spacing: unit * 0.08) {
-                        Image(systemName: "line.3.horizontal")
-                            .font(.system(size: unit * 0.22, weight: .bold))
-                        Text("MENU")
-                            .font(.pixel(unit * 0.2, bold: true))
-                    }
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.horizontal, unit * 0.2)
-                    .frame(height: unit * 0.7)
-                    .background(Capsule().fill(Color.white.opacity(0.14)))
+                    // The symbol alone, centered in its bubble.
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: unit * 0.26, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.8))
+                        .frame(width: unit * 0.7, height: unit * 0.7)
+                        .background(Circle().fill(Color.white.opacity(0.14)))
+                        .contentShape(Circle())
                 }
                 .accessibilityLabel("Menu")
             }
+            // The Switch: the left stick over the D-Pad, or the other way round (GAME OPTIONS).
+            if game.hasTouchSticks && GamePakSettings.dpadOnTop { dpad(unit: unit) }
             if game.hasTouchSticks {
                 PakStick(label: "L", unit: unit, onMove: { game.setTouchStick(0, $0) }, onClick: { click(.l3) })
                     .accessibilityLabel("Left stick")
             }
-            dpad(unit: unit)
+            if !(game.hasTouchSticks && GamePakSettings.dpadOnTop) { dpad(unit: unit) }
             pill(name(.select), .select, unit: unit)
         }
         .frame(maxWidth: unit * 4.2)

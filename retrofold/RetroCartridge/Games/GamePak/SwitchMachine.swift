@@ -388,8 +388,12 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
     nonisolated(unsafe) private static var damaged = false
     nonisolated(unsafe) private static var engineMessage: String?
 
+    /// The last game hadn't finished closing when another was started (it can start a moment later).
+    nonisolated(unsafe) static var engineClosing = false
+
     init?(game: URL) {
         Self.lastError = nil
+        Self.engineClosing = false
         guard SwitchSystemFiles.hasKeys else {
             Self.lastError = String(localized: "ADD YOUR SWITCH PROD.KEYS WITH LOAD A GAME FIRST")
             return nil
@@ -399,6 +403,7 @@ final class SwitchMachine: GamePakMachine, @unchecked Sendable {
             return nil
         }
         guard engine.prepare() != 0 else {
+            Self.engineClosing = true
             Self.lastError = String(localized: "THE LAST SWITCH GAME IS STILL CLOSING. TRY AGAIN IN A MOMENT")
             return nil
         }
@@ -717,6 +722,16 @@ enum SwitchAddOns {
                 }
             }
         }
+        // A cartridge dump: the metadata NCA in its secure partition.
+        if url.pathExtension.lowercased() == "xci", let handle = try? FileHandle(forReadingFrom: url), let key = headerKey() {
+            defer { try? handle.close() }
+            for (name, at) in xciSecureFiles(handle) where name.lowercased().hasSuffix(".cnmt.nca") {
+                guard (try? handle.seek(toOffset: at)) != nil,
+                      let raw = try? handle.read(upToCount: 0x400), raw.count == 0x400,
+                      let header = ncaHeader([UInt8](raw), key: key) else { continue }
+                ids.append(header.titleId)
+            }
+        }
         let name = url.lastPathComponent
         if ids.isEmpty, let r = name.range(of: "\\[0100[0-9A-Fa-f]{12}\\]", options: .regularExpression) {
             ids = UInt64(name[r].dropFirst().dropLast(), radix: 16).map { [$0] } ?? []
@@ -784,6 +799,34 @@ enum SwitchAddOns {
             out.append(Entry(name: String(decoding: bytes, as: UTF8.self), offset: le(t, b, 8)))
         }
         return (out, UInt64(16 + count * 0x18 + strings))
+    }
+
+    /// An .xci's secure partition: its files' names and where each starts in the file. The cartridge header
+    /// ("HEAD" at 0x100) points at the root HFS0, whose "secure" entry is itself an HFS0.
+    private static func xciSecureFiles(_ handle: FileHandle) -> [(String, UInt64)] {
+        guard (try? handle.seek(toOffset: 0x100)) != nil, let head = try? handle.read(upToCount: 0x40), head.count == 0x40 else { return [] }
+        let h = [UInt8](head)
+        guard h[0..<4] == [0x48, 0x45, 0x41, 0x44] else { return [] } // "HEAD"
+        let root = le(h, 0x30, 8)
+        func hfs0(at start: UInt64) -> [(String, UInt64)]? {
+            guard (try? handle.seek(toOffset: start)) != nil, let top = try? handle.read(upToCount: 16), top.count == 16 else { return nil }
+            let t = [UInt8](top)
+            guard t[0..<4] == [0x48, 0x46, 0x53, 0x30] else { return nil } // "HFS0"
+            let count = Int(le(t, 4, 4)), strings = Int(le(t, 8, 4))
+            guard count > 0, count < 4096, strings < 1 << 20,
+                  let rest = try? handle.read(upToCount: count * 0x40 + strings), rest.count == count * 0x40 + strings else { return nil }
+            let r = [UInt8](rest)
+            let names = Array(r[(count * 0x40)...])
+            let data = start + UInt64(16 + count * 0x40 + strings)
+            return (0..<count).compactMap { i in
+                let b = i * 0x40
+                let at = Int(le(r, b + 16, 4))
+                guard at < names.count else { return nil }
+                return (String(decoding: names[at...].prefix { $0 != 0 }, as: UTF8.self), data + le(r, b, 8))
+            }
+        }
+        guard let partitions = hfs0(at: root), let secure = partitions.first(where: { $0.0 == "secure" }) else { return [] }
+        return hfs0(at: secure.1) ?? []
     }
 
     private static func le(_ b: [UInt8], _ at: Int, _ n: Int) -> UInt64 {

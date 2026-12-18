@@ -33,8 +33,9 @@ struct GamePakFullScreenHost: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
-            if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing,
-               !postureManager.isCompactWidth, !appState.isEjecting {
+            // Paused too: the menu opens over the game and its buttons, which stay as they are.
+            if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing || pak.gameState == .paused,
+               pak.current != nil, !postureManager.isCompactWidth, !appState.isEjecting {
                 if pak.fillsDisplay {
                     // DS: both screens over the whole open Duo. Super Nintendo, Mega Drive, PlayStation: one screen
                     // with a full pad. On-screen buttons unless a controller is connected.
@@ -81,8 +82,9 @@ struct GamePakLibraryHost: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
+            // The games as a grid of covers, open or on the outer display (when playing there).
             if let pak = appState.activeGame as? GamePakGame, pak.gameState == .menu, pak.guidePage == nil,
-               appState.isGameActive, !postureManager.isCompactWidth, !appState.isEjecting {
+               appState.isGameActive, !postureManager.isCompactWidth || appState.playsOnCover, !appState.isEjecting {
                 if GamePakSettings.libraryList {
                     VStack {
                         HStack {
@@ -376,9 +378,9 @@ enum AutoCovers {
     }
 
     /// When each game was last looked up without a cover found (id → seconds since 1970). A game is looked up
-    /// again after a week (the thumbnails keep growing), and never marked while offline. A new key in 1.0.11, so
+    /// again after a week (the thumbnails keep growing), and never marked while offline. A new key in 1.0.11 (Switch covers), so
     /// the games looked up before (when a network hiccup counted as "no cover") get another go.
-    private static let triedKey = "gamePak.coversTried.2"
+    private static let triedKey = "gamePak.coversTried.3"
     private static let retryAfter: TimeInterval = 7 * 24 * 3600
     static var tried: [String: Double] { UserDefaults.standard.dictionary(forKey: triedKey) as? [String: Double] ?? [:] }
     static func markTried(_ id: String) {
@@ -397,10 +399,18 @@ enum AutoCovers {
         let done = tried
         let now = Date().timeIntervalSince1970
         for e in games where GamePakCovers.image(for: e) == nil && now - (done[e.id] ?? 0) > retryAfter {
-            guard let system = libretroSystem(e) else { markTried(e.id); continue }
             let rom = RomLibrary.romURL(e)
             let title = e.title
-            let result = await Task.detached(priority: .utility) { await coverData(rom: rom, title: title, system: system) }.value
+            let result: Lookup
+            if e.system == .ns {
+                // The Switch: the game's eShop icon, found by its title id.
+                result = await Task.detached(priority: .utility) { await switchIcon(rom: rom) }.value
+            } else if let system = libretroSystem(e) {
+                result = await Task.detached(priority: .utility) { await coverData(rom: rom, title: title, system: system) }.value
+            } else {
+                markTried(e.id)
+                continue
+            }
             switch result {
             case .found(let data):
                 if GamePakCovers.image(for: e) == nil, GamePakCovers.set(data, for: e) { found() }
@@ -410,6 +420,14 @@ enum AutoCovers {
                 return // No network: the next visit tries again, for every game.
             }
         }
+    }
+
+    /// A Switch game's icon: its title id (from the game file, or its name) in the bundled list of eShop icons.
+    private static func switchIcon(rom: URL) async -> Lookup {
+        guard let id = SwitchAddOns.programId(rom), let hash = SwitchIcons.hash(for: id),
+              let url = URL(string: "https://img-eshop.cdn.nintendo.net/i/\(hash).jpg") else { return .notFound }
+        guard let (data, response) = try? await URLSession.shared.data(from: url) else { return .offline }
+        return (response as? HTTPURLResponse)?.statusCode == 200 && data.count > 100 ? .found(data) : .notFound
     }
 
     /// A title boiled down for matching: "Pokemon - Emerald Version (USA, Europe)" and "pokemon emerald" agree.
@@ -642,5 +660,30 @@ final class GamePakCoverPicker: NSObject, PHPickerViewControllerDelegate, UIDocu
 
     nonisolated func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
         MainActor.assumeIsolated { finish(nil) }
+    }
+}
+
+/// Switch title ids and their eShop icons (SwitchIcons.bin: sorted 40-byte records, a little-endian title id then
+/// the icon's 32-byte name), made from the public titledb list.
+enum SwitchIcons {
+    private static let table: Data = {
+        guard let url = Bundle.main.url(forResource: "SwitchIcons", withExtension: "bin") else { return Data() }
+        return (try? Data(contentsOf: url, options: .mappedIfSafe)) ?? Data()
+    }()
+
+    /// The icon's name (64 hex digits) for a game's title id.
+    static func hash(for titleId: UInt64) -> String? {
+        let table = table
+        var low = 0, high = table.count / 40 - 1
+        while low <= high {
+            let mid = (low + high) / 2
+            let at = table.startIndex + mid * 40
+            let id = (0..<8).reduce(UInt64(0)) { $0 | UInt64(table[at + $1]) << (8 * UInt64($1)) }
+            if id == titleId {
+                return table[(at + 8)..<(at + 40)].map { String(format: "%02x", $0) }.joined()
+            }
+            if id < titleId { low = mid + 1 } else { high = mid - 1 }
+        }
+        return nil
     }
 }

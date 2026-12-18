@@ -72,7 +72,13 @@ public struct CoverScreenLayout: View {
     /// The selected game playing itself behind the details. It spans the
     /// display edge to edge like a background, faded toward the cartridge
     /// and toward the toolbar column so neither loses contrast.
+    @ViewBuilder
     private var attractMode: some View {
+        // Off in Settings: nothing runs behind the cartridges.
+        if appState.previewsCartridge { attractPreview }
+    }
+
+    private var attractPreview: some View {
         AttractScreen(gameType: appState.selectedGameType)
             .aspectRatio(10 / 9, contentMode: .fill)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -220,15 +226,24 @@ struct CoverConsole: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in
             ZStack(alignment: .topTrailing) {
-                if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing, pak.current != nil,
-                   !appState.isEjecting {
+                if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing || pak.gameState == .paused,
+                   pak.current != nil, !appState.isEjecting {
                     // The canvas underneath runs the game's clock (as on the inner display, under the full-screen
                     // host): without it the game never gets past its loading screen.
                     GameCanvasView()
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
-                    GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController)
-                        .ignoresSafeArea()
+                    // Lowered under the outer display's camera (its safe area, at least 30 points): the picture
+                    // stays clear of it, the black runs to the edge.
+                    GeometryReader { geo in
+                        GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController)
+                            .padding(.top, max(geo.safeAreaInsets.top, 30))
+                            .padding(.bottom, geo.safeAreaInsets.bottom)
+                            .padding(.horizontal, max(geo.safeAreaInsets.leading, geo.safeAreaInsets.trailing))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.black)
+                            .ignoresSafeArea()
+                    }
                 } else {
                     GeometryReader { geo in
                         let wide = geo.size.width > geo.size.height

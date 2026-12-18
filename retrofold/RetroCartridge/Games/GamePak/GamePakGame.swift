@@ -160,9 +160,16 @@ final class GamePakGame: PixelGameProtocol {
             guard let self, let id = n.object as? String, id == self.current?.id, let machine = self.machine else { return }
             _ = machine.setCheats(GamePakCheats.activeLines(id))
         })
-        // Leaving the app saves the game, in case iOS closes it later.
+        // Leaving the app (or locking the phone) saves the game, in case iOS closes it later, and holds it still:
+        // the Switch can't draw in the background. Coming back, it carries on where it was.
         observers.append(nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.persist()
+            MainActor.assumeIsolated {
+                self?.persist()
+                self?.holdForBackground()
+            }
+        })
+        observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.carryOnFromBackground() }
         })
         GCController.startWirelessControllerDiscovery {}
     }
@@ -198,7 +205,28 @@ final class GamePakGame: PixelGameProtocol {
         reloadLibrary()
     }
 
+    /// Held while the app is in the background (the game stays on screen, still "playing").
+    private var heldInBackground = false
+
+    private func holdForBackground() {
+        guard gameState == .playing, !heldInBackground, let machine else { return }
+        heldInBackground = true
+        machine.setPaused(true)
+        audio.pause()
+        releaseAll()
+    }
+
+    private func carryOnFromBackground() {
+        guard heldInBackground else { return }
+        heldInBackground = false
+        guard gameState == .playing, let machine else { return }
+        accumulator = 0
+        machine.setPaused(false)
+        audio.resume()
+    }
+
     func pause() {
+        heldInBackground = false
         guard gameState == .playing else { return }
         gameState = .paused
         holdFast = false
@@ -273,10 +301,14 @@ final class GamePakGame: PixelGameProtocol {
         audio.resume()
     }
 
+    /// The engine's picture count at the last frame shown, and how many new pictures were shown (the Switch's FPS).
+    private var lastDrawn = 0
+    private var shownFrames = 0
+
     /// When the game now running started: the Switch save written since then is its save.
     private var startedAt = Date()
 
-    private func start(_ entry: RomEntry) {
+    private func start(_ entry: RomEntry, attempt: Int = 0) {
         stopMachine()
         startedAt = Date()
         let rom = RomLibrary.romURL(entry)
@@ -287,6 +319,16 @@ final class GamePakGame: PixelGameProtocol {
         default: m = RetroCoreMachine(system: entry.system, rom: rom, saveDir: RomLibrary.saveFolder(entry))
         }
         guard let m else {
+            // The last Switch game is still closing (the engine takes a moment): this one starts as soon as it's done.
+            if entry.system == .ns, SwitchMachine.engineClosing, attempt < 120 {
+                notice = String(localized: "CLOSING THE LAST GAME…")
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard let self, self.gameState == .menu, self.current == nil else { return }
+                    self.start(entry, attempt: attempt + 1)
+                }
+                return
+            }
             if entry.system == .ns {
                 notice = (SwitchMachine.lastError ?? String(localized: "THIS GAME CAN'T BE OPENED")) + "  ·  " + String(localized: "B: DELETE")
                 return
@@ -312,6 +354,8 @@ final class GamePakGame: PixelGameProtocol {
         accumulator = 0
         fps = 0
         fpsMark = (0, .distantPast)
+        lastDrawn = 0
+        shownFrames = 0
         gameState = .playing
         if GamePakSettings.gameSound { audio.start(machine: m) }
     }
@@ -387,7 +431,12 @@ final class GamePakGame: PixelGameProtocol {
         }
         if accumulator > machine.frameTime * Double(cap) { accumulator = 0 }
         if frames > 0 { image = machine.makeImage() }
-        let produced = machine.engineFrames ?? frameCount
+        // The Switch: the new pictures that reached the screen (the engine can draw more than the app shows).
+        if let drawn = machine.engineFrames, drawn != lastDrawn {
+            lastDrawn = drawn
+            shownFrames += 1
+        }
+        let produced = machine.engineFrames == nil ? frameCount : shownFrames
         let now = Date()
         if now.timeIntervalSince(fpsMark.at) >= 1 {
             if let measured = machine.gameFPS {
@@ -433,6 +482,7 @@ final class GamePakGame: PixelGameProtocol {
         if !fillsDisplay { display.append(.screen) }
         var controls: [PauseMenuItem] = []
         if fillsDisplay { controls += [.pad, .opacity] }
+        if current?.system == .ns { controls.append(.stickLayout) }
         controls.append(.buttons)
         if cheatsSupported { controls.append(.cheats) }
         var more: [PauseMenuItem] = []
@@ -477,6 +527,7 @@ final class GamePakGame: PixelGameProtocol {
             .fps: "< \(GamePakSettings.showFPS ? on : off) >",
             .buttons: "< \(GamePakSettings.buttonLayout.title) >",
             .importSave: String(localized: "FILES"),
+            .stickLayout: "< \(GamePakSettings.dpadOnTop ? String(localized: "D-PAD FIRST") : String(localized: "STICK FIRST")) >",
             .vsync: "< \(GamePakSettings.switchVSync ? on : off) >",
             .resolution: "< \(Int((Double(GamePakSettings.switchResScale) ?? 1) * 720))P >",
             .cpuClock: "< \(GamePakSettings.n3dsClock)% >",
@@ -540,6 +591,8 @@ final class GamePakGame: PixelGameProtocol {
             GamePakSettings.showFPS.toggle()
         case .onlineCovers:
             GamePakSettings.onlineCovers.toggle()
+        case .stickLayout:
+            GamePakSettings.dpadOnTop.toggle()
         case .vsync:
             GamePakSettings.switchVSync.toggle()
             nextStartToast()
@@ -675,8 +728,12 @@ final class GamePakGame: PixelGameProtocol {
     private func drawLoading(_ entry: RomEntry, context: inout GraphicsContext, size: CGSize) {
         let u = min(size.width, size.height) / 20
         let dots = String(repeating: ".", count: Int(Date().timeIntervalSinceReferenceDate * 2) % 4)
-        context.draw(Text(entry.title.uppercased()).font(.pixel(u * 0.9, bold: true)).foregroundColor(.white),
-                     at: CGPoint(x: size.width / 2, y: size.height / 2 - u * 0.8))
+        // A long title wraps (up to three lines) instead of running off the screen.
+        let title = context.resolve(Text(entry.title.uppercased()).font(.pixel(u * 0.9, bold: true)).foregroundColor(.white))
+        let box = CGSize(width: size.width * 0.9, height: u * 3.6)
+        let fits = title.measure(in: box)
+        context.draw(title, in: CGRect(x: (size.width - fits.width) / 2, y: size.height / 2 - u * 0.2 - fits.height,
+                                       width: fits.width, height: fits.height))
         context.draw(Text(String(localized: "LOADING") + dots).font(.pixel(u * 0.7)).foregroundColor(.white.opacity(0.6)),
                      at: CGPoint(x: size.width / 2, y: size.height / 2 + u * 0.6))
     }

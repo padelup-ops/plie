@@ -154,9 +154,18 @@ struct SkinPickerView: View {
                 .tracking(2.5)
                 .foregroundStyle(menuTheme.accent.opacity(0.85))
 
-            HStack(spacing: 8) {
-                ForEach(SoundPack.allCases) { pack in
-                    soundPackChip(pack)
+            // One row when they fit; on the narrow outer display, as many rows as needed (none cut off).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(SoundPack.allCases) { pack in
+                        soundPackChip(pack)
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8, alignment: .leading)],
+                          alignment: .leading, spacing: 8) {
+                    ForEach(SoundPack.allCases) { pack in
+                        soundPackChip(pack)
+                    }
                 }
             }
         }
