@@ -5,28 +5,36 @@ import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 
 // Repère du téléphone debout, ouvert : écran vers +Z, dos vers −Z, bas du téléphone vers y = Y0.
 export const BACK = -0.0032;
-export const S = { W: 0.0755, L: 0.0845, T: 0.0019, R: 0.011, X0: 0.0035, GAP: 0.0025 };  // plaque et béquille (m) : toute la moitié du dos, du bas jusque sous le bloc photo
+// Plaque et béquille (m) : toute la moitié du dos, du bas jusque sous le bloc photo.
+// R : grands coins du bas. RT : petits coins du haut. BAND : bande de charnière en haut, fixe ; la béquille se plie au pli juste dessous.
+export const S = { W: 0.0755, L: 0.0845, T: 0.0019, R: 0.013, RT: 0.0025, BAND: 0.0055, X0: 0.0035, GAP: 0.0025 };
 
-// Tissu finement tissé (sergé) : une tuile de 1,1 mm répétée, en teinte (léger chiné) et en relief.
+// Tissu finement tissé (sergé) : des côtes en diagonale, une tuile de 1,6 mm répétée, en teinte (léger chiné) et en relief.
 const WEAVE = {};
 function weave(bump) {
   const k = bump ? 'b' : 'c'; if (WEAVE[k]) return WEAVE[k];
-  const n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d');
-  c.fillStyle = bump ? '#808080' : '#ffffff'; c.fillRect(0, 0, n, n);
-  for (let y = 0; y < n; y += 4) for (let x = 0; x < n; x += 4) {
-    const o = ((x + y) / 4) % 2;
-    c.fillStyle = bump ? (o ? '#c8c8c8' : '#3c3c3c') : (o ? '#ffffff' : '#d4d6d6');
-    c.fillRect(x, y, 4, 4);
+  const n = 64, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d'), im = c.createImageData(n, n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const d = ((x + y) % 32) / 32;                                   // deux côtes par tuile, à 45°
+    const rib = 0.5 - 0.5 * Math.cos(d * 2 * Math.PI);               // 0 au creux, 1 au sommet de la côte
+    const yarn = 0.5 - 0.5 * Math.cos(((x - y + 2 * n) % 16) / 16 * 2 * Math.PI);   // les fils, en travers de la côte
+    const h = rib * (0.78 + 0.22 * yarn);
+    const v = bump ? Math.round(40 + 190 * h) : Math.round(255 * (0.80 + 0.20 * h));
+    const o = 4 * (y * n + x); im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255;
   }
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 0.0011, 1 / 0.0011); t.anisotropy = 8;
+  c.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 0.0016, 1 / 0.0016); t.anisotropy = 8;
   if (!bump) t.colorSpace = THREE.SRGBColorSpace;
   return (WEAVE[k] = t);
 }
 
-function panel(color) {
-  const { W, L, R, T } = S, s = new THREE.Shape();
-  s.moveTo(R, 0); s.lineTo(W - R, 0); s.quadraticCurveTo(W, 0, W, R); s.lineTo(W, L - R); s.quadraticCurveTo(W, L, W - R, L);
-  s.lineTo(R, L); s.quadraticCurveTo(0, L, 0, L - R); s.lineTo(0, R); s.quadraticCurveTo(0, 0, R, 0);
+function panel(color, L = S.L, rb = S.R, rt = S.RT) {
+  // Contour d'un panneau : rayon rb aux deux coins du bas, rt aux deux coins du haut (0 = coin vif).
+  const { W, T } = S, s = new THREE.Shape(), q = Math.PI / 2;
+  s.moveTo(rb, 0); s.lineTo(W - rb, 0); if (rb) s.absarc(W - rb, rb, rb, -q, 0, false);
+  s.lineTo(W, L - rt); if (rt) s.absarc(W - rt, L - rt, rt, 0, q, false);
+  s.lineTo(rt, L); if (rt) s.absarc(rt, L - rt, rt, q, 2 * q, false);
+  s.lineTo(0, rb); if (rb) s.absarc(rb, rb, rb, 2 * q, 3 * q, false);
   const b = 0.0005, g = new THREE.ExtrudeGeometry(s, { depth: T - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 24 });
   g.translate(0, 0, b);
   const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color, roughness: 0.86, sheen: 0.5, sheenRoughness: 0.7, map: weave(), bumpMap: weave(true), bumpScale: 0.6 }));
@@ -78,21 +86,23 @@ export async function createScene({ width, height, dpr = 1, color = '#2438E8' })
     window.island = { lo: lo + 0, xl, xr, Y0 };
   }
 
-  // Le stand : une plaque aimantée au dos, et une béquille articulée en haut de la plaque.
+  // Le stand, comme une feuille pliée en deux : une plaque aimantée au dos ; en haut, une bande de charnière fixe, rabattue sur la plaque ;
+  // sous cette bande, un pli, autour duquel la béquille s'ouvre.
   const stand = new THREE.Group(); lean.add(stand);
-  const yb = S.GAP, hinge = yb + S.L;
+  const yb = S.GAP, top = yb + S.L, hinge = top - S.BAND, LEG = S.L - S.BAND, CREASE = 0.00035;
   const plate = panel(color); plate.position.set(S.X0, yb, -S.T); stand.add(plate);
-  const leg = new THREE.Group(); leg.position.set(S.X0, hinge, -S.T); stand.add(leg);
-  const flap = panel(color); flap.position.set(0, -S.L, -S.T); leg.add(flap);
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(S.T * 0.98, S.T * 0.98, S.W - 2 * S.R, 24), plate.material); pin.rotation.z = Math.PI / 2;
-  pin.position.set(S.X0 + S.W / 2, hinge - S.T * 0.2, -S.T); pin.castShadow = true; stand.add(pin);
+  const band = panel(color, S.BAND - CREASE, 0, S.RT); band.position.set(S.X0, hinge + CREASE, -2 * S.T); stand.add(band);
+  const fold = new THREE.Mesh(new THREE.CylinderGeometry(S.T, S.T, S.W - 2 * S.RT, 24, 1, false, Math.PI, Math.PI), plate.material); fold.rotation.z = Math.PI / 2;
+  fold.position.set(S.X0 + S.W / 2, top - S.T * 0.35, -S.T); fold.castShadow = true; stand.add(fold);   // le dos arrondi du pli, tout en haut
+  const leg = new THREE.Group(); leg.position.set(S.X0, hinge, -2 * S.T); stand.add(leg);              // pivot sur la face extérieure : le tissu y est continu
+  const flap = panel(color, LEG, S.R, 0); flap.position.set(0, -LEG, 0); leg.add(flap);
 
   // o : { cam, target, fov, lean (degrés), open (0..1 : la béquille va jusqu'au sol), away (m : stand écarté du dos), tilt (degrés, stand en approche), stand: false pour le cacher }
   function shot(o) {
     const a = THREE.MathUtils.degToRad(o.lean || 0);
     lean.rotation.x = -a;
-    const hy = hinge * Math.cos(a) - S.T * Math.sin(a);
-    const full = a + Math.acos(Math.min(1, hy / S.L));          // angle qui pose la béquille au sol
+    const hy = hinge * Math.cos(a) - 2 * S.T * Math.sin(a);
+    const full = a + Math.acos(Math.min(1, hy / LEG));          // angle qui pose la béquille au sol
     leg.rotation.x = (o.open == null ? 0 : o.open) * full + THREE.MathUtils.degToRad(o.extra || 0);
     stand.visible = o.stand !== false;
     stand.position.set(0, 0, -(o.away || 0)); stand.rotation.set(0, 0, 0);
