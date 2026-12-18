@@ -117,9 +117,10 @@ def meter(lang, t):
 
 
 def spin(t):
-    """Vue à 360° : une planche de 36 vues par couleur (render/spin.js), que l'on fait défiler en glissant. Sans script : une image fixe."""
-    return (f'<div class="spin-view" data-spin role="slider" tabindex="0" aria-label="{e(t["spin_label"])}" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0" aria-valuetext="0°" data-sheet="/assets/media/spin-{FIRST}.webp">'
-            f'<img src="/assets/media/front-{FIRST}.jpg" width="900" height="900" alt="{e(t["alts"][2])}">'
+    """Vue à 360° : 36 images par couleur (render/spin.js), une tous les 10°, que l'on fait défiler en glissant. Sans script : la première image."""
+    return (f'<div class="spin-view" data-spin data-base="/assets/media/spin/" data-color="{FIRST}" role="slider" tabindex="0" aria-label="{e(t["spin_label"])}" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0" aria-valuetext="0°">'
+            f'<img src="/assets/media/spin/{FIRST}-00.webp" width="1080" height="810" alt="{e(t["alts"][2])}" fetchpriority="high">'
+            f'<canvas width="1080" height="810" aria-hidden="true"></canvas>'
             f'<span class="spin-hint" aria-hidden="true">{t["spin_hint"]}</span></div>')
 
 

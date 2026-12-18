@@ -9,23 +9,34 @@
     document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') langs.removeAttribute('open'); });
   }
 
-  // Vue à 360° : la planche de 36 vues (6 × 6) défile au glisser et aux flèches du clavier ; elle tourne seule tant qu'on n'y a pas touché.
-  var view = document.querySelector('[data-spin]'), loadSheet = null;
+  // Vue à 360° : 36 images par couleur, une tous les 10°, dessinées sur un canevas. Elle défile au glisser et aux flèches du clavier,
+  // et tourne seule tant qu'on n'y a pas touché. Les images se chargent en arrière-plan ; en attendant, on montre la plus proche déjà arrivée.
+  var view = document.querySelector('[data-spin]'), setColor = null;
   if (view) {
-    var N = 36, COLS = 6, frame = 0, timer = null, idle = true, x0 = null, f0 = 0;
+    var N = 36, canvas = view.querySelector('canvas'), ctx = canvas.getContext('2d'), base = view.getAttribute('data-base');
+    var sets = {}, cur = null, frame = 0, timer = null, idle = true, onScreen = true, x0 = null, f0 = 0;
+    var index = function () { return ((Math.round(frame) % N) + N) % N; };
     var draw = function () {
-      var f = ((Math.round(frame) % N) + N) % N;
-      view.style.backgroundPosition = (f % COLS) * 20 + '% ' + Math.floor(f / COLS) * 20 + '%';
+      var f = index(), d = 0, k = -1;
+      for (; d <= N / 2 && k < 0; d++) { if (cur.ok[(f + d) % N]) k = (f + d) % N; else if (cur.ok[(f - d + N) % N]) k = (f - d + N) % N; }
+      if (k < 0) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(cur.imgs[k], 0, 0, canvas.width, canvas.height); view.classList.add('ready');
       view.setAttribute('aria-valuenow', String(f * 10)); view.setAttribute('aria-valuetext', f * 10 + '°');
     };
     var stop = function () { idle = false; if (timer) { clearInterval(timer); timer = null; } };
-    var play = function () { if (calm || timer || !idle) return; timer = setInterval(function () { frame += 1; draw(); }, 95); };
-    loadSheet = function (src) {
-      var img = new Image();
-      img.onload = function () { view.style.backgroundImage = 'url("' + src + '")'; view.classList.add('ready'); draw(); play(); };
-      img.src = src;
+    var play = function () { if (calm || timer || !idle || !onScreen || !cur || cur.count < N) return; timer = setInterval(function () { frame += 1; draw(); }, 95); };
+    var load = function (color) {
+      if (sets[color]) return sets[color];
+      var s = sets[color] = { imgs: [], ok: [], count: 0 };
+      for (var i = 0; i < N; i++) (function (i) {
+        var im = new Image();
+        im.onload = function () { s.ok[i] = true; s.count += 1; if (s === cur) { draw(); play(); } };
+        im.src = base + color + '-' + (i < 10 ? '0' : '') + i + '.webp'; s.imgs[i] = im;
+      })(i);
+      return s;
     };
-    loadSheet(view.getAttribute('data-sheet'));
+    setColor = function (color) { if (timer) { clearInterval(timer); timer = null; } cur = load(color); draw(); play(); };
+    setColor(view.getAttribute('data-color'));
     view.addEventListener('pointerdown', function (ev) { stop(); x0 = ev.clientX; f0 = frame; view.setPointerCapture(ev.pointerId); view.classList.add('grab'); });
     view.addEventListener('pointermove', function (ev) { if (x0 === null) return; frame = f0 - (ev.clientX - x0) / (view.clientWidth / N * 1.3); draw(); });
     var end = function () { x0 = null; view.classList.remove('grab'); };
@@ -35,7 +46,7 @@
       if (!d) return; ev.preventDefault(); stop(); frame += d; draw();
     });
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
-      es.forEach(function (x) { if (x.isIntersecting) play(); else if (timer) { clearInterval(timer); timer = null; } });
+      es.forEach(function (x) { onScreen = x.isIntersecting; if (onScreen) play(); else if (timer) { clearInterval(timer); timer = null; } });
     }).observe(view);
   }
 
@@ -72,7 +83,7 @@
       document.querySelectorAll('[data-still]').forEach(function (img) {
         img.src = '/assets/media/' + img.getAttribute('data-still') + '-' + c + '.jpg';
       });
-      if (loadSheet) loadSheet('/assets/media/spin-' + c + '.webp');
+      if (setColor) setColor(c);
       if (buy && ev.target.getAttribute('data-href')) buy.href = ev.target.getAttribute('data-href');
     });
   }
