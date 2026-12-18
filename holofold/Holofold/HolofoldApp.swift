@@ -127,6 +127,8 @@ struct Tuning: Equatable, Codable {
     var bookSide = 0
     var exhibit = Gallery.first
     var welcomed = false
+    /// Le tutoriel des gestes a-t-il déjà été montré ?
+    var tutored = false
     /// Les sons des objets animés (le rugissement, les pas). Le bouton silencieux de l'appareil les coupe aussi.
     var sound = true
     /// Le décor de l'écran plié en équerre : 0 un semis de points posé sur les deux moitiés, 1 la pièce en retrait.
@@ -207,6 +209,7 @@ extension Tuning {
         take(.bookSide, \.bookSide)
         take(.exhibit, \.exhibit)
         take(.welcomed, \.welcomed)
+        take(.tutored, \.tutored)
         take(.sound, \.sound)
         take(.cornerDecor, \.cornerDecor)
         take(.cornerZoom, \.cornerZoom)

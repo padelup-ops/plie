@@ -115,3 +115,25 @@ final class HandTests: XCTestCase {
         XCTAssertFalse(back.hands)
     }
 }
+
+/// Le tutoriel des gestes.
+final class TutorialTests: XCTestCase {
+    func testTheTutorialShowsEveryGestureOnceWithText() {
+        let steps = TutorialView.steps
+        XCTAssertEqual(steps.map(\.motion), TutorialView.Motion.allCases)
+        for step in steps {
+            XCTAssertFalse(step.title.isEmpty)
+            XCTAssertFalse(step.text.isEmpty)
+        }
+    }
+
+    func testTheTutorialIsShownOnceEvenToViewersWelcomedBeforeIt() throws {
+        XCTAssertFalse(Tuning().tutored)
+        let old = try JSONDecoder().decode(Tuning.self, from: Data(#"{"welcomed": true}"#.utf8))
+        XCTAssertTrue(old.welcomed)
+        XCTAssertFalse(old.tutored, "une version plus ancienne n'a pas montré le tutoriel : il s'ouvrira une fois")
+        var seen = Tuning()
+        seen.tutored = true
+        XCTAssertTrue(try JSONDecoder().decode(Tuning.self, from: JSONEncoder().encode(seen)).tutored)
+    }
+}

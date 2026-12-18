@@ -54,7 +54,7 @@ struct RootView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case settings, guide, pro
+        case settings, guide, pro, tutorial
         var id: String { rawValue }
     }
 
@@ -92,11 +92,14 @@ struct RootView: View {
                 SettingsView(calibrate: {
                     sheet = nil
                     beginCalibration()
-                }, pro: { sheet = .pro })
+                }, pro: { sheet = .pro }, tutorial: { sheet = .tutorial })
             case .guide:
                 NavigationStack { GuideView(done: { sheet = nil }) }
             case .pro:
                 ProView(unsupported: gate == .noHinge)
+            case .tutorial:
+                TutorialView { sheet = nil }
+                    .onDisappear { settings.tuning.tutored = true }
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: ModelLoader.types) { result in
@@ -195,6 +198,8 @@ struct RootView: View {
     private func admit(_ new: FoldGate) {
         gate = new
         run()
+        // Le tutoriel attend que le téléphone soit plié en équerre : c'est là que les gestes se font.
+        if new == .none, settings.tuning.welcomed { offerTutorial(after: 1.5) }
     }
 
     /// La scène n'est dessinée, et le regard n'est suivi, que lorsqu'elle est montrée : accueil passé, appareil
@@ -404,6 +409,18 @@ struct RootView: View {
         show.show(settings.tuning.exhibit)
         run()
         scheduleHide()
+        offerTutorial(after: 1)
+    }
+
+    /// Le tutoriel des gestes s'ouvre de lui-même une fois : après l'accueil, ou à la première ouverture après la
+    /// mise à jour qui l'apporte. Ensuite, il attend dans le menu « … » et dans les réglages.
+    private func offerTutorial(after delay: TimeInterval) {
+        guard !settings.tuning.tutored, UserDefaults.standard.string(forKey: "shot") == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard !settings.tuning.tutored, settings.tuning.welcomed, gate == .none, sheet == nil, !calibrating,
+                  !greeting else { return }
+            sheet = .tutorial
+        }
     }
 
     private func beginCalibration() {
@@ -465,6 +482,7 @@ struct RootView: View {
         case "controls": controls = true
         case "settings": open(.settings)
         case "guide": open(.guide)
+        case "tutorial": open(.tutorial)
         case "pro": open(.pro)
         case "calib":
             calibrating = true
@@ -869,6 +887,11 @@ private struct ControlsView: View {
                         Label("Fold Holo Pro", systemImage: shop.owned ? "checkmark.seal.fill" : "sparkles")
                     }
                     Button {
+                        open(.tutorial)
+                    } label: {
+                        Label(T("Tutoriel des gestes", "Gesture tutorial"), systemImage: "hand.raised.fill")
+                    }
+                    Button {
                         open(.guide)
                     } label: {
                         Label(T("Guide d'installation", "Setup guide"), systemImage: "questionmark.circle")
@@ -1189,7 +1212,7 @@ enum Holo {
 /// Un hologramme d'interface : un petit projecteur s'allume, son faisceau monte, et ce qu'il montre se dessine de
 /// bas en haut sous une barre de lumière, strié de lignes qui défilent. L'image tremble tant qu'elle n'est pas
 /// stable, puis flotte doucement. Tout est fonction du temps écoulé depuis l'apparition de la vue.
-private struct HoloStage<Content: View>: View {
+struct HoloStage<Content: View>: View {
     let side: CGFloat
     private let content: () -> Content
     @State private var start = Date()
@@ -1290,6 +1313,7 @@ private struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     let calibrate: () -> Void
     let pro: () -> Void
+    let tutorial: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -1312,6 +1336,7 @@ private struct SettingsView: View {
                 }
                 Section {
                     Toggle(T("Gestes de la main", "Hand gestures"), isOn: $settings.tuning.hands)
+                    Button(T("Tutoriel des gestes", "Gesture tutorial")) { tutorial() }
                 } footer: {
                     Text(T("Passez la main devant l'écran, sans le toucher : un geste rapide vers la gauche ou la droite change d'hologramme, un geste lent le fait tourner. La caméra avant voit la main ; les images restent sur l'appareil.",
                            "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device."))

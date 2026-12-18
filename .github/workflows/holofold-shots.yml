@@ -161,6 +161,11 @@ jobs:
           coin-monuments-nuage|-shot monuments -morph 0.5 -orient laptop|half
           coin-liberte|-shot monuments -morph 1 -controls 1 -orient laptop|half
           coin-liberte-cote|-shot monuments -morph 1 -view 340,40,42 -orient laptop|half
+          coin-tuto-1|-shot tutorial -page 0 -orient laptop|half
+          coin-tuto-2|-shot tutorial -page 1 -orient laptop|half
+          coin-tuto-3|-shot tutorial -page 2 -orient laptop|half
+          coin-tuto-4|-shot tutorial -page 3 -orient laptop|half
+          coin-tuto-5|-shot tutorial -page 4 -orient laptop|half
           coin-hologramme-commandes|-shot holo -unlock 1 -controls 1 -spin 30 -orient laptop|half
           coin-sapin|-shot festive -festive 1 -clock 4 -orient laptop|half
           coin-sapin-attente|-shot earth -summon idle -festive 1 -orient laptop|half
