@@ -15,7 +15,8 @@ HINGE = 3.0                         # bande souple entre les deux renforts
 T_A, T_B = 2.0, 1.8                 # épaisseur visée des panneaux A (côté téléphone) et B (béquille)
 RING_OD, RING_ID = 56.0, 46.0       # couronne d'aimants compatible MagSafe (valeurs usuelles des accessoires)
 OPEN, LEAN = 41, 22                 # butée de la charnière ; inclinaison du téléphone par rapport à la verticale
-COLORS = [("Black", "黑色", "#23252B", "Pantone Black 6 C"), ("Cobalt", "钴蓝", "#2438E8", "Pantone 2728 C"), ("Chalk", "米白", "#F4F1EA", "warm off-white, lighter than Warm Gray 1 C")]
+COLORS = [("Slate", "石墨灰", "#3B4245", "Dark slate grey, same as the Apple Folio for iPhone Duo in dark grey; close to Pantone 446 C 深石墨灰，同 Apple 原装 Folio 深灰色，接近 Pantone 446 C"),
+          ("Taupe", "灰褐色", "#8C7B66", "Warm taupe, between Pantone 7530 C and 7531 C 暖灰褐色，介于 Pantone 7530 C 与 7531 C 之间")]
 INK, DIM = "#16181D", "#2438E8"
 
 
@@ -57,9 +58,9 @@ def flat_svg():
     w, l, h = W * k, L * k, HINGE * k
     yb, ya = oy, oy + l + h                   # haut du panneau B, haut du panneau A
     cx, cy = ox + w / 2, ya + l / 2
-    el = [rrect(ox, yb, w, l, R * k, fill="#EEF0FB", stroke=INK, stroke_width=1.6),
-          rrect(ox, ya, w, l, R * k, fill="#EEF0FB", stroke=INK, stroke_width=1.6),
-          f'<rect x="{ox + R * k:.1f}" y="{yb + l:.1f}" width="{w - 2 * R * k:.1f}" height="{h:.1f}" fill="#C9CFF6" stroke="{INK}" stroke-width="1"/>',
+    el = [rrect(ox, yb, w, l, R * k, fill="#EEF0F0", stroke=INK, stroke_width=1.6),
+          rrect(ox, ya, w, l, R * k, fill="#EEF0F0", stroke=INK, stroke_width=1.6),
+          f'<rect x="{ox + R * k:.1f}" y="{yb + l:.1f}" width="{w - 2 * R * k:.1f}" height="{h:.1f}" fill="#C9CFCF" stroke="{INK}" stroke-width="1"/>',
           f'<circle cx="{cx}" cy="{cy}" r="{RING_OD / 2 * k}" fill="none" stroke="{INK}" stroke-width="1" stroke-dasharray="6 4"/>',
           f'<circle cx="{cx}" cy="{cy}" r="{RING_ID / 2 * k}" fill="none" stroke="{INK}" stroke-width="1" stroke-dasharray="6 4"/>',
           f'<rect x="{cx - 3 * k}" y="{cy + RING_OD / 2 * k + 3 * k}" width="{6 * k}" height="{4 * k}" fill="none" stroke="{INK}" stroke-width="1" stroke-dasharray="6 4"/>',
@@ -83,11 +84,11 @@ def stack_svg():
     """Coupe des deux panneaux fermés, hors échelle : couches."""
     x, w = 150, 250
     layers = [  # (hauteur px, couleur, texte)
-        (16, "#2438E8", "B · outer skin: soft-touch PU 0.35 外层 PU"),
+        (16, "#3B4245", "B · outer skin: woven fabric 0.35 外层面料"),
         (26, "#D9D4C7", "B · stiffener: FR4 / glass-fibre 0.8–1.0 玻纤板"),
-        (16, "#2438E8", "B · inner skin: soft-touch PU 0.35 内层 PU"),
+        (16, "#3B4245", "B · inner skin: woven fabric 0.35 内层面料"),
         (5, "#FFFFFF", ""),
-        (16, "#2438E8", "A · inner skin: soft-touch PU 0.35 内层 PU"),
+        (16, "#3B4245", "A · inner skin: woven fabric 0.35 内层面料"),
         (26, "#D9D4C7", "A · stiffener FR4 0.8 + magnet ring in pocket 玻纤板 + 磁环"),
         (14, "#8A8F9C", "A · phone side: microfibre lining 0.3 超纤内衬"),
     ]
@@ -120,8 +121,8 @@ def side_svg():
     t = 6.5 * k
     el = [f'<line x1="40" y1="{gy}" x2="480" y2="{gy}" stroke="{INK}" stroke-width="1.2"/>',
           f'<polygon points="{gx:.1f},{gy:.1f} {tx:.1f},{ty:.1f} {tx + nx * t:.1f},{ty + ny * t:.1f} {gx + nx * t:.1f},{gy + ny * t:.1f}" fill="#E9E7E1" stroke="{INK}" stroke-width="1.4"/>',
-          f'<line x1="{gx + 3:.1f}" y1="{gy - 4:.1f}" x2="{hx + 3:.1f}" y2="{hy:.1f}" stroke="#2438E8" stroke-width="6" stroke-linecap="round"/>',
-          f'<line x1="{hx + 3:.1f}" y1="{hy:.1f}" x2="{lx + 3:.1f}" y2="{ly - 3:.1f}" stroke="#2438E8" stroke-width="6" stroke-linecap="round"/>',
+          f'<line x1="{gx + 3:.1f}" y1="{gy - 4:.1f}" x2="{hx + 3:.1f}" y2="{hy:.1f}" stroke="#3B4245" stroke-width="6" stroke-linecap="round"/>',
+          f'<line x1="{hx + 3:.1f}" y1="{hy:.1f}" x2="{lx + 3:.1f}" y2="{ly - 3:.1f}" stroke="#3B4245" stroke-width="6" stroke-linecap="round"/>',
           f'<text x="{tx - 46:.0f}" y="{ty - 10:.0f}" class="note">iPhone Duo (open) 展开状态</text>',
           f'<text x="{hx + 16:.0f}" y="{hy - 6:.0f}" class="dt">hinge stop {OPEN}° ±3°</text><text x="{hx + 16:.0f}" y="{hy + 12:.0f}" class="note">铰链限位角</text>',
           f'<text x="{lx + 14:.0f}" y="{ly - 30:.0f}" class="lab">B</text><text x="{(gx + hx) / 2 + 16:.0f}" y="{(gy + hy) / 2 + 6:.0f}" class="lab">A</text>',
@@ -152,7 +153,7 @@ p{{margin:0 0 2.2mm}} .zh{{color:#474b56}} .lede{{font-size:11.3pt;max-width:160
 table{{border-collapse:collapse;width:100%;font-size:9.2pt;margin:0 0 3mm}}
 th,td{{border:.6pt solid #c9c5ba;padding:1.4mm 2.2mm;text-align:left;vertical-align:top}}
 th{{background:#F4F1EA;font-weight:600;width:40mm}} thead th{{width:auto}}
-.grid{{display:grid;grid-template-columns:1fr 1fr;gap:5mm}} .g3{{grid-template-columns:1fr 1fr 1fr}} .g21{{grid-template-columns:1.05fr 1fr}}
+.grid{{display:grid;grid-template-columns:1fr 1fr;gap:5mm}} .g3{{grid-template-columns:1fr 1fr 1fr}} .g4{{grid-template-columns:1fr 1fr 1fr 1fr;gap:3mm}} .g21{{grid-template-columns:1.05fr 1fr}}
 .fig{{width:100%;height:auto;display:block}} .figbox{{border:.6pt solid #c9c5ba;border-radius:2mm;padding:2mm;background:#fff}}
 .cap{{font-size:8.5pt;color:#565A65;margin:1.2mm 0 0}}
 .dim{{stroke:{DIM};stroke-width:1;fill:none}} .ext{{stroke:{DIM};stroke-width:.6;fill:none}} .thin{{stroke:{INK};stroke-width:.7}}
@@ -168,25 +169,26 @@ ul,ol{{margin:0 0 2.5mm;padding-left:5mm}} li{{margin:0 0 .9mm}}
 <section>
 <span class="tag">REQUEST FOR QUOTATION · 询价单</span>
 <h1>{NAME} — MagSafe folding stand for iPhone Duo</h1>
-<p class="lede">Product specification and request for quotation, revision {REV}, {DATE}.<br><span class="zh">产品规格书及询价单：iPhone Duo 磁吸折叠支架（PU 软触感表面、超纤内衬、内置 MagSafe 兼容磁环）。</span></p>
-<div class="grid g3" style="margin-top:4mm">
+<p class="lede">Product specification and request for quotation, revision {REV}, {DATE}.<br><span class="zh">产品规格书及询价单：iPhone Duo 磁吸折叠支架（精织斜纹面料、超纤内衬、内置 MagSafe 兼容磁环）。</span></p>
+<div class="grid g4" style="margin-top:4mm">
  <div><img class="photo" src="{img('closed.jpg')}"><p class="cap">Folded flat on the back of the phone, below the cameras. 折叠状态，贴在摄像头下方。</p></div>
  <div><img class="photo" src="{img('open.jpg')}"><p class="cap">Open: panel B swings out and stands the phone up. 打开状态：B 板撑起手机。</p></div>
- <div><img class="photo" src="{img('side.jpg')}"><p class="cap">Side view, open. 3D renders, colour Cobalt. 侧视图（效果图）。</p></div>
+ <div><img class="photo" src="{img('side.jpg')}"><p class="cap">Side view, open. 3D renders, colour Slate. 侧视图（效果图）。</p></div>
+ <div><img class="photo" src="{img('open-taupe.jpg')}"><p class="cap">Second colour: Taupe. 第二种颜色：灰褐色。</p></div>
 </div>
 <h3>What it is <span>产品说明</span></h3>
-<p>{NAME} is a thin two-panel folding stand. Panel A holds onto the back of the iPhone Duo with a MagSafe-compatible magnet ring. Panel B is hinged to the top of panel A: closed, it lies flat on panel A; open, it swings out to a fixed angle and stands the phone up on a table. The look and touch must match the Apple Smart Folio: soft-touch polyurethane outside, microfibre against the phone, heat-sealed edges, no stitching.</p>
-<p class="zh">{NAME} 是一款超薄双片折叠支架。A 板通过 MagSafe 兼容磁环吸附在 iPhone Duo 背面；B 板与 A 板上缘铰接：合上时平贴在 A 板上，打开时张开到固定角度，把手机撑在桌面上。<b>外观和手感要求与 Apple Smart Folio（智能双面夹）一致</b>：外层软触感 PU，贴手机一面为超纤，热压封边，无车线。</p>
+<p>{NAME} is a thin two-panel folding stand. Panel A holds onto the back of the iPhone Duo with a MagSafe-compatible magnet ring. Panel B is hinged to the top of panel A: closed, it lies flat on panel A; open, it swings out to a fixed angle and stands the phone up on a table. The look and touch must match the Apple Folio for iPhone Duo: fine woven fabric (micro-twill) outside, microfibre against the phone, heat-sealed edges, no stitching.</p>
+<p class="zh">{NAME} 是一款超薄双片折叠支架。A 板通过 MagSafe 兼容磁环吸附在 iPhone Duo 背面；B 板与 A 板上缘铰接：合上时平贴在 A 板上，打开时张开到固定角度，把手机撑在桌面上。<b>外观和手感要求与 Apple 原装 iPhone Duo Folio 保护夹一致</b>：外层为精织斜纹面料，贴手机一面为超纤，热压封边，无车线。</p>
 <h3>Summary <span>概要</span></h3>
 <table>{rows([
  ("Product 产品", f"Two-panel folding stand, each panel {f(W)} × {f(L)} mm, corners R{f(R, 0)}, folded thickness ≤ 4.0 mm<br><span class='zh'>双片折叠支架，每片 {f(W)} × {f(L)} mm，圆角 R{f(R, 0)}，折叠总厚 ≤ 4.0 mm</span>"),
- ("Materials 材料", "Soft-touch PU (polyurethane) skin, same feel as Apple Smart Folio; microfibre lining on the phone side; FR4 / glass-fibre stiffeners<br><span class='zh'>软触感 PU 表皮（手感同 Apple Smart Folio）；贴手机面超纤内衬；玻纤板（FR4）骨架</span>"),
+ ("Materials 材料", "Fine woven fabric skin (micro-twill), same touch as the Apple Folio for iPhone Duo; microfibre lining on the phone side; FR4 / glass-fibre stiffeners<br><span class='zh'>精织斜纹面料表皮（手感同 Apple 原装 iPhone Duo Folio）；贴手机面超纤内衬；玻纤板（FR4）骨架</span>"),
  ("Magnets 磁铁", "MagSafe-compatible ring + orientation magnet in panel A (N52). Panel B held closed magnetically<br><span class='zh'>A 板内置 MagSafe 兼容磁环及定位磁铁（N52）；B 板合上时磁吸固定</span>"),
  ("Hinge 铰链", f"Flexible hinge with a stop at {OPEN}° ±3°, ≥ 5,000 cycles<br><span class='zh'>软铰链，限位角 {OPEN}° ±3°，寿命 ≥ 5,000 次</span>"),
- ("Colours 颜色", "3 colours: Black, Cobalt, Chalk<br><span class='zh'>3 色：黑色、钴蓝、米白</span>"),
+ ("Colours 颜色", "2 colours: Slate (dark grey) and Taupe<br><span class='zh'>2 色：石墨灰、灰褐色</span>"),
  ("Quantities 数量", "5 samples first, then 300 / 500 / 1,000 / 3,000 pcs<br><span class='zh'>先打 5 个样品，之后 300 / 500 / 1,000 / 3,000 个</span>"),
 ])}</table>
-<div class="box warn"><b>Two critical points 两个关键点：</b> (1) the touch and edge finish must match the Apple Smart Folio; (2) the hinge must stop at the set angle and hold the phone without opening further.<br><span class="zh">(1) 手感和封边工艺须与 Apple Smart Folio 一致；(2) 铰链必须在设定角度限位，撑住手机不再继续张开。</span></div>
+<div class="box warn"><b>Two critical points 两个关键点：</b> (1) the fabric, touch and edge finish must match the Apple Folio for iPhone Duo; (2) the hinge must stop at the set angle and hold the phone without opening further.<br><span class="zh">(1) 面料、手感和封边工艺须与 Apple 原装 iPhone Duo Folio 一致；(2) 铰链必须在设定角度限位，撑住手机不再继续张开。</span></div>
 </section>
 
 <section class="newpage">
@@ -214,13 +216,13 @@ ul,ol{{margin:0 0 2.5mm;padding-left:5mm}} li{{margin:0 0 .9mm}}
 <section class="newpage">
 <h2>3. Materials <span>材料</span></h2>
 <table>{rows([
- ("Outer skin 表皮", "Soft-touch polyurethane (PU), fine matte grain, same touch and look as Apple Smart Folio. Colour through the material, no dye transfer. Please send your 2–3 closest references as swatches.<br><span class='zh'>软触感 PU，细腻哑光纹理，手感及外观同 Apple Smart Folio。不掉色、不沾色。请寄 2–3 种最接近的料样。</span>"),
+ ("Outer skin 表皮", "Fine woven fabric with a visible micro-twill texture (polyester or nylon, laminated with a PU/TPU backing), same touch and look as the Apple Folio for iPhone Duo. Stain and abrasion resistant, no pilling, no dye transfer. Please send your 2–3 closest references as swatches.<br><span class='zh'>精织面料，可见细斜纹（涤纶或尼龙，背面复合 PU/TPU），手感及外观同 Apple 原装 iPhone Duo Folio。耐污、耐磨、不起球、不沾色。请寄 2–3 种最接近的料样。</span>"),
  ("Lining 内衬", "Microfibre, same colour family as the skin, on the phone-contact face of panel A (protects the phone glass)<br><span class='zh'>超纤，与表皮同色系，用于 A 板贴手机一面（保护手机玻璃）</span>"),
  ("Stiffeners 骨架", "FR4 / glass-fibre board (or PC if you advise), 0.8–1.0 mm, one per panel, no stiffener in the hinge strip<br><span class='zh'>玻纤板 FR4（或贵司建议的 PC 板），0.8–1.0 mm，每片一块，铰链带内无骨架</span>"),
  ("Edges 封边", "Heat-pressed, sealed edges all around, no stitching, no raw edge, no visible glue<br><span class='zh'>四周热压封边，无车线，无毛边，无溢胶</span>"),
  ("Magnets, panel A", f"MagSafe-compatible ring array, about Ø{f(RING_OD, 0)} outer / Ø{f(RING_ID, 0)} inner, N52, with orientation magnet, as used in MagSafe wallets. Your standard MagSafe accessory ring is acceptable: please send its drawing.<br><span class='zh'>MagSafe 兼容磁环，外径约 Ø{f(RING_OD, 0)}、内径约 Ø{f(RING_ID, 0)}，N52，带定位磁铁（同 MagSafe 卡包）。可用贵司现有标准磁环，请提供图纸。</span>"),
  ("Closure, panel B", "Thin steel shim or small magnets so that panel B snaps flat onto panel A and stays closed in a pocket<br><span class='zh'>薄钢片或小磁铁，使 B 板吸合在 A 板上，放入口袋时不张开</span>"),
- ("Hinge 铰链", f"PU living hinge. It must stop at {OPEN}° ±3° and hold this angle under load. Please propose the stop: inner fabric gusset or strap, or a thin friction hinge.<br><span class='zh'>PU 软铰链，须在 {OPEN}° ±3° 限位并在受力时保持角度。请提出限位方案：内侧布带／拉带，或超薄阻尼铰链。</span>"),
+ ("Hinge 铰链", f"Fabric living hinge. It must stop at {OPEN}° ±3° and hold this angle under load. Please propose the stop: inner fabric gusset or strap, or a thin friction hinge.<br><span class='zh'>面料软铰链，须在 {OPEN}° ±3° 限位并在受力时保持角度。请提出限位方案：内侧布带／拉带，或超薄阻尼铰链。</span>"),
  ("Logo 标志", "Small debossed logo (about 20 × 5 mm) on panel B, inner face. Artwork to follow.<br><span class='zh'>B 板内侧小号压印 LOGO（约 20 × 5 mm），图稿后补</span>"),
  ("Compliance 合规", "RoHS and REACH compliant materials. Sold as “MagSafe-compatible” (no Apple licence needed from you).<br><span class='zh'>材料符合 RoHS、REACH。以“兼容 MagSafe”名义销售。</span>"),
 ])}</table>
@@ -243,7 +245,7 @@ ul,ol{{margin:0 0 2.5mm;padding-left:5mm}} li{{margin:0 0 .9mm}}
 ])}</table>
 
 <h2>6. Your quotation <span>报价</span></h2>
-<table class="fill"><thead><tr><th>Quantity 数量 (3 colours mixed 三色混合)</th><th>Unit price 单价 (USD, EXW or FOB)</th><th>Lead time 交期</th><th>Notes 备注</th></tr></thead>{qty}</table>
+<table class="fill"><thead><tr><th>Quantity 数量 (2 colours mixed 双色混合)</th><th>Unit price 单价 (USD, EXW or FOB)</th><th>Lead time 交期</th><th>Notes 备注</th></tr></thead>{qty}</table>
 <table class="fill">{rows([
  ("Tooling 模具费", "Cutting dies / hot-press mould: cost, and is it refunded at a given quantity? 刀模／热压模费用，达到一定数量是否返还？"),
  ("MOQ 起订量", "Per order and per colour 每单及每色"),
@@ -255,7 +257,7 @@ ul,ol{{margin:0 0 2.5mm;padding-left:5mm}} li{{margin:0 0 .9mm}}
 <ol>
  <li>Which hinge stop do you propose, and can it hold {OPEN}° reliably? <span class="zh">贵司建议哪种铰链限位方案？能否可靠保持 {OPEN}°？</span></li>
  <li>What is the thinnest folded thickness you can reach with these materials? <span class="zh">用上述材料，折叠总厚最薄能做到多少？</span></li>
- <li>Which PU reference is closest to the Apple Smart Folio touch? Please send swatches. <span class="zh">哪款 PU 料最接近 Apple Smart Folio 的手感？请寄料样。</span></li>
+ <li>Which woven fabric is closest to the Apple Folio for iPhone Duo? Please send swatches in both colours. <span class="zh">哪款精织面料最接近 Apple 原装 iPhone Duo Folio？请寄两种颜色的料样。</span></li>
  <li>Which MagSafe ring do you use, and what pull force does it give? <span class="zh">贵司使用哪种 MagSafe 磁环？吸力多少？</span></li>
  <li>Have you made similar products (MagSafe wallets, folding stands, tablet folios)? Photos are welcome. <span class="zh">是否做过类似产品（MagSafe 卡包、折叠支架、平板保护夹）？欢迎提供照片。</span></li>
 </ol>

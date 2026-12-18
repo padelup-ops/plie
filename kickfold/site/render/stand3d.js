@@ -7,13 +7,29 @@ import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 export const BACK = -0.0032;
 export const S = { W: 0.0755, L: 0.0845, T: 0.0019, R: 0.011, X0: 0.0035, GAP: 0.0025 };  // plaque et béquille (m) : toute la moitié du dos, du bas jusque sous le bloc photo
 
+// Tissu finement tissé (sergé) : une tuile de 1,1 mm répétée, en teinte (léger chiné) et en relief.
+const WEAVE = {};
+function weave(bump) {
+  const k = bump ? 'b' : 'c'; if (WEAVE[k]) return WEAVE[k];
+  const n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n; const c = cv.getContext('2d');
+  c.fillStyle = bump ? '#808080' : '#ffffff'; c.fillRect(0, 0, n, n);
+  for (let y = 0; y < n; y += 4) for (let x = 0; x < n; x += 4) {
+    const o = ((x + y) / 4) % 2;
+    c.fillStyle = bump ? (o ? '#c8c8c8' : '#3c3c3c') : (o ? '#ffffff' : '#d4d6d6');
+    c.fillRect(x, y, 4, 4);
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 0.0011, 1 / 0.0011); t.anisotropy = 8;
+  if (!bump) t.colorSpace = THREE.SRGBColorSpace;
+  return (WEAVE[k] = t);
+}
+
 function panel(color) {
   const { W, L, R, T } = S, s = new THREE.Shape();
   s.moveTo(R, 0); s.lineTo(W - R, 0); s.quadraticCurveTo(W, 0, W, R); s.lineTo(W, L - R); s.quadraticCurveTo(W, L, W - R, L);
   s.lineTo(R, L); s.quadraticCurveTo(0, L, 0, L - R); s.lineTo(0, R); s.quadraticCurveTo(0, 0, R, 0);
   const b = 0.0005, g = new THREE.ExtrudeGeometry(s, { depth: T - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 4, curveSegments: 24 });
   g.translate(0, 0, b);
-  const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color, roughness: 0.72, sheen: 0.4, sheenRoughness: 0.6 }));
+  const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color, roughness: 0.86, sheen: 0.5, sheenRoughness: 0.7, map: weave(), bumpMap: weave(true), bumpScale: 0.6 }));
   m.castShadow = true; m.receiveShadow = true; return m;
 }
 

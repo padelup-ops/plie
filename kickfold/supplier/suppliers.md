@@ -1,7 +1,7 @@
-# Fournisseurs à contacter (stand pliable MagSafe, PU + microfibre)
+# Fournisseurs à contacter (stand pliable MagSafe, tissu tissé + microfibre)
 
 Liste issue d'une recherche web du 18/12/2026. Rien n'est vérifié : ce sont des fiches que les entreprises publient elles-mêmes.
-Demander à chacune des photos de produits similaires, des échantillons de PU et un devis sur la fiche `files/kickfold-spec-rfq.pdf`.
+Demander à chacune des photos de produits similaires, des échantillons de tissu et un devis sur la fiche `files/kickfold-spec-rfq.pdf`.
 
 | Fournisseur | Ville | Pourquoi | Où le trouver |
 |---|---|---|---|
