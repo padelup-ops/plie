@@ -1,27 +1,47 @@
-# Lecture des ventes (rapports quotidiens d'App Store Connect)
+# Lecture des ventes (rapports quotidiens d'App Store Connect).
+# Le dépôt est public : aucun chiffre ni numéro de fournisseur dans le journal. L'export est chiffré
+# (clapet/tools/sales-report.crt) puis publié dans la branche ci-clapet-sales.
 name: Clapet - ventes
 on:
   workflow_dispatch:
     inputs:
       vendor:
-        description: "Numéro de fournisseur (facultatif)"
+        description: "Numéro de fournisseur (inutile si le secret ASC_VENDOR existe)"
         required: false
         default: ""
-      days:
-        description: "Nombre de jours"
+      since:
+        description: "Premier jour (AAAA-MM-JJ)"
         required: false
-        default: "10"
+        default: "2026-10-01"
 jobs:
   sales:
     runs-on: ubuntu-latest
-    env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      VENDOR: ${{ inputs.vendor }}
-      DAYS: ${{ inputs.days }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
-      - run: |
+      - name: Export
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          VENDOR_SECRET: ${{ secrets.ASC_VENDOR }}
+          SINCE: ${{ inputs.since }}
+          OUT: ${{ runner.temp }}/sales-out
+        run: |
           python3 -m pip install --quiet pyjwt cryptography
-          python3 clapet/tools/asc_sales.py
+          python3 clapet/tools/asc_sales_export.py
+      - name: Chiffrer et publier
+        env:
+          GH_PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CRT="$PWD/clapet/tools/sales-report.crt"
+          cd "$RUNNER_TEMP"
+          tar czf sales.tgz -C sales-out .
+          mkdir r
+          openssl cms -encrypt -binary -aes256 -in sales.tgz -out r/sales.tgz.p7m -outform PEM "$CRT"
+          rm -rf sales.tgz sales-out
+          cd r
+          git init -q -b ci-clapet-sales && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Export des ventes (chiffré)"
+          git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-clapet-sales
