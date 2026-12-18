@@ -166,6 +166,7 @@ jobs:
           coin-tuto-3|-shot tutorial -page 2 -orient laptop|half
           coin-tuto-4|-shot tutorial -page 3 -orient laptop|half
           coin-tuto-5|-shot tutorial -page 4 -orient laptop|half
+          coin-tuto-6|-shot tutorial -page 5 -orient laptop|half
           coin-hologramme-commandes|-shot holo -unlock 1 -controls 1 -spin 30 -orient laptop|half
           coin-sapin|-shot festive -festive 1 -clock 4 -orient laptop|half
           coin-sapin-attente|-shot earth -summon idle -festive 1 -orient laptop|half

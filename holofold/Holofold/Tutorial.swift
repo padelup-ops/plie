@@ -2,8 +2,9 @@ import SwiftUI
 
 // MARK: - Le tutoriel des gestes
 //
-// Cinq écrans, chacun avec son geste montré en hologramme et animé : toucher l'anneau, tourner l'objet du doigt,
-// changer d'hologramme d'un balayage de la main, le faire tourner à la main, ouvrir les commandes. Il s'ouvre de
+// Six écrans, chacun avec son geste montré en hologramme et animé : toucher l'anneau, tourner l'objet du doigt,
+// changer d'hologramme d'un balayage de la main, l'attraper en pinçant, le tourner avec des ronds de l'index,
+// ouvrir les commandes. Il s'ouvre de
 // lui-même une fois, après l'accueil (ou à la première ouverture après la mise à jour), et se retrouve ensuite
 // dans le menu « … » et dans les réglages.
 
@@ -12,7 +13,7 @@ struct TutorialView: View {
     @State private var page = TutorialView.firstPage
 
     enum Motion: CaseIterable {
-        case tap, slide, swipe, wave, menu
+        case tap, slide, swipe, grab, circle, menu
     }
 
     struct Step {
@@ -38,13 +39,16 @@ struct TutorialView: View {
                  text: T("Sur la moitié posée à plat, glissez le doigt de côté : l'objet tourne avec lui. Écartez deux doigts pour le grossir.",
                          "On the flat half, slide a finger sideways: the object turns with it. Spread two fingers to make it bigger.")),
             Step(motion: .swipe, title: T("Changez d'hologramme d'un geste", "Change the hologram with a wave"),
-                 text: T("Passez la main devant l'écran, sans le toucher, d'un geste rapide : vers la gauche, l'hologramme suivant ; vers la droite, le précédent.",
-                         "Sweep your hand quickly in front of the screen, without touching it: to the left for the next hologram, to the right for the previous one."),
+                 text: T("D'un geste franc et rapide, main ouverte, passez la main devant l'écran sans le toucher : vers la gauche, l'hologramme suivant ; vers la droite, le précédent.",
+                         "With a quick, clear sweep of your open hand in front of the screen, without touching it: to the left for the next hologram, to the right for the previous one."),
                  note: T("La caméra avant voit votre main ; les images restent sur l'appareil.",
                          "The front camera sees your hand; the images stay on the device.")),
-            Step(motion: .wave, title: T("Faites-le tourner à la main", "Turn it with your hand"),
-                 text: T("Déplacez la main lentement devant l'écran : l'hologramme tourne avec elle. Les gestes de la main se coupent dans les réglages.",
-                         "Move your hand slowly in front of the screen: the hologram turns with it. Hand gestures can be turned off in the settings.")),
+            Step(motion: .grab, title: T("Pincez pour l'attraper", "Pinch to grab it"),
+                 text: T("Joignez le pouce et l'index devant l'écran : l'objet est tenu. Déplacez la main de côté pour le tourner, vers le haut ou le bas pour l'agrandir ou le réduire. Écartez les doigts pour le lâcher.",
+                         "Bring your thumb and index finger together in front of the screen: the object is held. Move your hand sideways to turn it, up or down to make it bigger or smaller. Open your fingers to let go.")),
+            Step(motion: .circle, title: T("Dessinez des ronds", "Draw circles"),
+                 text: T("Tracez des ronds avec l'index devant l'écran : l'objet fait un tour par rond, dans le sens de votre doigt. Les gestes de la main se coupent dans les réglages.",
+                         "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.")),
             Step(motion: .menu, title: T("Les commandes", "The controls"),
                  text: T("Touchez l'écran à côté de l'objet : les commandes apparaissent en bas. Ce tutoriel se retrouve dans le menu « … ».",
                          "Tap the screen next to the object: the controls appear at the bottom. This tutorial is in the « … » menu.")),
@@ -161,7 +165,8 @@ private struct TutorialPicture: View {
         case .tap: tap(t)
         case .slide: slide(t)
         case .swipe: swipe(t)
-        case .wave: wave(t)
+        case .grab: grab(t)
+        case .circle: circle(t)
         case .menu: menu(t)
         }
     }
@@ -229,14 +234,33 @@ private struct TutorialPicture: View {
         }
     }
 
-    /// La main va et vient lentement, l'objet tourne avec elle.
-    private func wave(_ t: Double) -> some View {
-        let sway = sin(t * 1.1)
+    /// La main pince l'objet : de côté elle le tourne, puis vers le haut elle l'agrandit et vers le bas le réduit.
+    private func grab(_ t: Double) -> some View {
+        let period = 6.0
+        let cycle = t.truncatingRemainder(dividingBy: period) / period
+        // La première moitié du cycle tourne, la seconde grossit puis réduit.
+        let sway: Double = cycle < 0.5 ? sin(cycle * 2 * 2 * .pi) : 0
+        let rise: Double = cycle < 0.5 ? 0 : sin((cycle - 0.5) * 2 * 2 * .pi)
+        let scale: CGFloat = CGFloat(1 + 0.25 * rise)
         return ZStack {
-            symbol("building.columns.fill", 50)
+            symbol("building.columns.fill", 46)
                 .rotation3DEffect(.degrees(sway * 70), axis: (x: 0, y: 1, z: 0))
-            symbol("hand.raised.fill", 30)
-                .offset(x: CGFloat(sway) * 34, y: 38)
+                .scaleEffect(scale)
+                .offset(y: -6)
+            symbol("hand.pinch.fill", 30)
+                .offset(x: CGFloat(sway * 34), y: CGFloat(36 - 14 * rise))
+        }
+    }
+
+    /// L'index trace des ronds, l'objet tourne avec lui.
+    private func circle(_ t: Double) -> some View {
+        let angle = t * 2.6
+        return ZStack {
+            symbol("globe.europe.africa.fill", 46)
+                .rotation3DEffect(.radians(angle), axis: (x: 0, y: 1, z: 0))
+                .offset(y: -8)
+            symbol("hand.point.up.left.fill", 26)
+                .offset(x: CGFloat(cos(angle) * 22), y: CGFloat(34 - sin(angle) * 10))
         }
     }
 

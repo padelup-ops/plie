@@ -23,3 +23,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-18  1.0  Fold Holo : gestes de la main devant l'écran (balayage pour changer d'hologramme, geste lent pour le tourner), pour les testeurs internes.
 2026-12-18  1.0  Fold Holo : tutoriel animé des gestes (toucher, doigt, main), en plus des gestes de la main, pour les testeurs internes.
 2026-12-18  1.0  Fold Holo : gestes de la main dans l'image remise droite (téléphone en L), balayages plus tolérants, signe de la main à l'écran, pour les testeurs internes.
+2026-12-18  1.0  Fold Holo : pincer dans l'air pour tenir l'objet (tourner, grossir), ronds de l'index, balayage plus strict, pour les testeurs internes.

@@ -39,7 +39,7 @@ struct RootView: View {
     /// Les vœux sont-ils affichés au-dessus du sapin ?
     @State private var greeting = false
     /// Une main est vue devant l'écran : un petit signe le montre, pour savoir que le geste sera compris.
-    @State private var handNear = false
+    @State private var handPresence = HandPresence.away
     /// Le nom de l'objet que la main vient de montrer, affiché un instant.
     @State private var handShown: String?
     @State private var handShownTask: Task<Void, Never>?
@@ -174,8 +174,8 @@ struct RootView: View {
                         .placed(in: plan.deck)
                         .transition(.opacity)
                 }
-                if show.summoned && !calibrating && (handNear || handShown != nil) {
-                    HandBadge(near: handNear, name: handShown)
+                if show.summoned && !calibrating && (handPresence != .away || handShown != nil) {
+                    HandBadge(presence: handPresence, name: handShown)
                         .placed(in: plan.stage)
                         .allowsHitTesting(false)
                         .transition(.opacity)
@@ -269,8 +269,9 @@ struct RootView: View {
     }
 
     /// Un geste de la main devant l'écran, sans le toucher. Un balayage vers la gauche montre l'objet suivant de
-    /// la galerie, vers la droite le précédent ; un mouvement lent fait tourner l'objet, et la rotation
-    /// automatique s'arrête, comme quand le doigt le tient.
+    /// la galerie, vers la droite le précédent. La main qui pince tient l'objet : de côté elle le tourne (la
+    /// rotation automatique s'arrête, comme quand le doigt le tient), vers le haut ou le bas elle le grossit ou
+    /// le réduit. Des ronds de l'index le tournent aussi.
     private func hand(_ gesture: HandGesture) {
         guard show.summoned, !calibrating, !greeting, sheet == nil else { return }
         switch gesture {
@@ -296,6 +297,15 @@ struct RootView: View {
             guard !playing else { return }
             show.turnByHand(angle)
             if settings.tuning.autoSpin { settings.tuning.autoSpin = false }
+        case .zoom(let factor):
+            guard !playing, factor.isFinite, factor > 0 else { return }
+            let range = Layout.cornerZoom
+            settings.tuning.cornerZoom = max(range.lowerBound, min(range.upperBound, settings.tuning.cornerZoom * factor))
+            show.wake()
+        case .grab(let on):
+            // La prise se sent : un petit choc quand la main attrape l'objet.
+            if on { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+            show.wake()
         }
     }
 
@@ -407,8 +417,8 @@ struct RootView: View {
         }
         _ = show.adoptCalibration?(show.fold.role)
         show.onHand = { gesture in hand(gesture) }
-        show.onHandNear = { near in
-            withAnimation(.easeInOut(duration: 0.2)) { handNear = near }
+        show.onHandNear = { presence in
+            withAnimation(.easeInOut(duration: 0.2)) { handPresence = presence }
         }
         show.apply(settings.tuning)
         let known = Gallery.all.contains { $0.id == settings.tuning.exhibit }
@@ -1361,8 +1371,8 @@ private struct SettingsView: View {
                     Toggle(T("Gestes de la main", "Hand gestures"), isOn: $settings.tuning.hands)
                     Button(T("Tutoriel des gestes", "Gesture tutorial")) { tutorial() }
                 } footer: {
-                    Text(T("Passez la main devant l'écran, sans le toucher : un geste rapide vers la gauche ou la droite change d'hologramme, un geste lent le fait tourner. La caméra avant voit la main ; les images restent sur l'appareil.",
-                           "Wave your hand in front of the screen without touching it: a quick move left or right changes the hologram, a slow move turns it. The front camera sees your hand; the images stay on the device."))
+                    Text(T("Devant l'écran, sans le toucher : un balayage franc de la main ouverte change d'hologramme ; pincez pour l'attraper, puis déplacez la main de côté pour le tourner, vers le haut ou le bas pour le grossir ou le réduire ; des ronds de l'index le font tourner. La caméra avant voit la main ; les images restent sur l'appareil.",
+                           "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device."))
                 }
                 Section {
                     Toggle(T("Suivi du visage", "Face tracking"), isOn: $settings.tuning.tracking)

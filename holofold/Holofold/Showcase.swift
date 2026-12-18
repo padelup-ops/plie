@@ -486,7 +486,7 @@ final class Showcase: ObservableObject {
     }
 
     /// Une main est vue (ou ne l'est plus) devant l'écran, sur le fil principal.
-    var onHandNear: ((Bool) -> Void)? {
+    var onHandNear: ((HandPresence) -> Void)? {
         get { tracker.onHandNear }
         set { tracker.onHandNear = newValue }
     }

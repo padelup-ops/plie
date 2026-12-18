@@ -54,7 +54,7 @@ final class HeadTrackingEngine: EyeSampleSource {
     /// Un geste de la main devant l'écran. Appelé sur le fil principal.
     var onHand: ((HandGesture) -> Void)?
     /// Une main est vue (ou ne l'est plus) devant l'écran. Appelé sur le fil principal, seulement quand cela change.
-    var onHandNear: ((Bool) -> Void)?
+    var onHandNear: ((HandPresence) -> Void)?
     /// Cherche une main dans les images de la caméra qui suit le visage. Éteint tant qu'on ne l'allume pas.
     let hands = HandWatcher()
 
@@ -142,8 +142,8 @@ final class HeadTrackingEngine: EyeSampleSource {
 
     private let lock = NSLock()
     private var estimator = EyePositionEstimator()
-    private var swipes = HandSwipeDetector()
-    private var handNear = false
+    private var handReader = HandGestureReader()
+    private var handPresence = HandPresence.away
     private var latest: TrackingSample?
     private var state = TrackingState.unavailable
     private var generation = 0
@@ -265,7 +265,7 @@ final class HeadTrackingEngine: EyeSampleSource {
         interrupted = false
         state = .initializing
         lastSeen = CACurrentMediaTime()
-        swipes.reset()
+        handReader.reset()
         lock.unlock()
         new.idle = idle
         new.sink = { [weak self] event in self?.ingest(event, from: stamp) }
@@ -350,11 +350,17 @@ final class HeadTrackingEngine: EyeSampleSource {
     /// Une main vue, ou pas, sur le fil de la main. Les gestes reconnus partent vers le fil principal.
     func handSeen(_ sighting: HandSighting) {
         lock.lock()
-        let x = sighting.center.map { estimator.converter.screen(upright: $0).x }
-        let near = sighting.center != nil
-        let presence = near != handNear ? near : nil
-        handNear = near
-        let gestures = swipes.feed(x: x, at: sighting.timestamp)
+        let converter = estimator.converter
+        let frame = sighting.palm.map { palm in
+            HandFrame(palm: converter.screen(upright: palm),
+                      grip: sighting.grip.map { converter.screen(upright: $0) },
+                      pinch: sighting.pinch,
+                      tip: sighting.tip.map { converter.screen(upright: $0) })
+        }
+        let gestures = handReader.feed(frame, at: sighting.timestamp)
+        let now: HandPresence = handReader.holding ? .holding : (frame != nil ? .near : .away)
+        let presence = now != handPresence ? now : nil
+        handPresence = now
         lock.unlock()
         guard !gestures.isEmpty || presence != nil else { return }
         DispatchQueue.main.async { [weak self] in

@@ -8,11 +8,12 @@ import simd
 // MARK: - Les gestes de la main, sans toucher l'écran
 //
 // La caméra avant qui suit le visage voit aussi la main qui passe devant l'écran plié. Vision y repère les
-// articulations de la main (`VNDetectHumanHandPoseRequest`) ; on n'en garde que le centre, et l'on regarde
-// comment il bouge de gauche à droite :
-// - un balayage rapide change d'hologramme (vers la gauche : le suivant, vers la droite : le précédent),
-//   comme on tourne une carte ;
-// - un mouvement lent fait tourner l'objet avec la main.
+// articulations de la main (`VNDetectHumanHandPoseRequest`). Trois gestes, qui ne se mélangent pas :
+// - pincer dans l'air (pouce et index joints) attrape l'objet : main pincée, un déplacement de côté le fait
+//   tourner, vers le haut ou le bas l'agrandit ou le réduit. Tant que la main pince, rien d'autre ne compte ;
+// - dessiner des ronds avec l'index fait tourner l'objet, d'un tour par rond ;
+// - un balayage franc, rapide et bien horizontal, main ouverte, change d'hologramme (vers la gauche : le
+//   suivant, vers la droite : le précédent), comme on tourne une carte.
 // Les images sont analysées sur l'appareil, puis oubliées : rien n'est enregistré ni envoyé.
 
 /// Ce que la main demande.
@@ -21,88 +22,206 @@ enum HandGesture: Equatable {
     case swipe(Int)
     /// Tourner l'objet de cet angle, en radians (positif : vers la droite du spectateur, comme le doigt).
     case turn(Float)
+    /// Multiplier la taille de l'objet par ce facteur.
+    case zoom(Float)
+    /// La main pince (l'objet est tenu) ou relâche.
+    case grab(Bool)
 }
 
-/// Reconnaît les deux gestes à partir de la place de la main, de gauche à droite, image après image. Logique pure,
-/// sans caméra : les essais la nourrissent de positions écrites à la main.
-struct HandSwipeDetector {
-    /// Un balayage parcourt au moins `reach` (en grands côtés d'image), dans un seul sens, à `swipeSpeed` au moins,
-    /// le tout en moins de `window` secondes.
+/// Une main, ramenée au repère de l'écran : x vers la droite du spectateur, y vers le haut, en grands côtés
+/// d'image (de -0,5 à 0,5).
+struct HandFrame {
+    /// Le centre de la main.
+    var palm: SIMD2<Float>
+    /// Entre le bout du pouce et le bout de l'index : le point que l'on tient quand on pince.
+    var grip: SIMD2<Float>?
+    /// L'écart du pouce et de l'index, rapporté à la taille de la main (0 : joints).
+    var pinch: Float?
+    /// Le bout de l'index.
+    var tip: SIMD2<Float>?
+}
+
+/// Reconnaît les gestes à partir de la main, image après image. Logique pure, sans caméra : les essais la
+/// nourrissent de mains écrites à la main.
+struct HandGestureReader {
+    // Pincer
+    /// En dessous, le pouce et l'index sont joints : la main pince. Au-dessus de `pinchOff`, elle relâche.
+    /// L'écart entre les deux évite que la prise clignote.
+    var pinchOn: Float = 0.3
+    var pinchOff: Float = 0.5
+    /// Main pincée : l'angle dont l'objet tourne pour tout le grand côté de l'image (un tour).
+    var grabTurnGain: Float = .pi * 2
+    /// Main pincée : monter d'un grand côté d'image multiplie la taille par e^zoomGain.
+    var zoomGain: Float = 2.5
+
+    // Les ronds de l'index
+    /// Un rond se reconnaît quand l'index a tourné d'au moins un demi-tour autour du même centre…
+    var circleStart: Float = .pi
+    /// … sur un cercle d'au moins ce rayon, assez régulier.
+    var circleRadius: Float = 0.025
+    var circleSpread: Float = 0.35
+    /// L'objet fait un tour par rond de l'index.
+    var circleGain: Float = 1
+
+    // Le balayage
+    /// Un balayage parcourt au moins `reach` de côté, à `swipeSpeed` au moins, dans un seul sens, en montant ou
+    /// descendant moins que `slant` fois ce qu'il avance de côté, le tout en moins de `window` secondes.
     var window: TimeInterval = 0.5
-    var reach: Float = 0.2
-    var swipeSpeed: Float = 0.7
-    /// Après un balayage, la main revient : rien n'est compté pendant ce temps.
-    var cooldown: TimeInterval = 0.7
-    /// Plus vite que cela (grands côtés d'image par seconde), la main balaie : elle ne fait plus tourner l'objet.
-    var turnSpeed: Float = 0.6
-    /// L'angle dont l'objet tourne pour tout le grand côté de l'image (trois quarts de tour) : la main ne le
-    /// parcourt jamais en entier.
-    var turnGain: Float = .pi * 1.5
+    var reach: Float = 0.3
+    var swipeSpeed: Float = 1.1
+    var slant: Float = 0.6
+    /// Après un balayage, la main revient : rien n'est compté pendant ce temps. Après une prise ou des ronds,
+    /// la main qui s'en va ne balaie pas non plus.
+    var cooldown: TimeInterval = 0.8
+    var settle: TimeInterval = 0.6
+
     /// En dessous, le mouvement est du bruit de mesure.
-    var jitter: Float = 0.006
-    /// La place qui fait tourner l'objet est lissée : une main immobile ne le fait pas trembler.
+    var jitter: Float = 0.004
+    /// La prise est lissée : une main immobile ne fait pas trembler l'objet.
     var calm: Float = 0.5
     /// Une main qui va vite est floue : la caméra la perd souvent une image ou deux. Tant qu'elle ne disparaît pas
     /// plus longtemps que cela, le geste continue.
     var gap: TimeInterval = 0.3
 
-    private var trail: [(t: TimeInterval, x: Float)] = []
-    private var last: (t: TimeInterval, x: Float)?
-    private var smooth: Float?
+    private(set) var holding = false
+    private(set) var circling = false
+    private var heldAt: SIMD2<Float>?
+    private var heldTime: TimeInterval = 0
+    private var trail: [(t: TimeInterval, p: SIMD2<Float>)] = []
+    private var tips: [(t: TimeInterval, p: SIMD2<Float>)] = []
     private var lostSince: TimeInterval?
     private var quietUntil: TimeInterval = -.infinity
 
-    /// La main est vue en `x` (de -0,5 à 0,5 : de la gauche à la droite du spectateur), ou n'est pas vue (`nil`).
-    mutating func feed(x: Float?, at t: TimeInterval) -> [HandGesture] {
-        guard let x, x.isFinite else {
+    /// Une image : la main vue, ou aucune (`nil`) à l'instant `t`.
+    mutating func feed(_ hand: HandFrame?, at t: TimeInterval) -> [HandGesture] {
+        guard let hand else {
             let since = lostSince ?? t
             lostSince = since
-            smooth = nil
-            if t - since > gap { reset() }
-            return []
+            heldAt = nil
+            guard t - since > gap else { return [] }
+            let wasHolding = holding
+            reset()
+            return wasHolding ? [.grab(false)] : []
         }
         lostSince = nil
         var out: [HandGesture] = []
-        let quiet = t < quietUntil
-        // Tourner : seulement d'une image à la suivante, jamais par-dessus une image perdue.
-        if let last, let before = smooth, t > last.t, t - last.t < 0.15 {
-            let speed = abs(x - last.x) / Float(t - last.t)
-            let now = before + (x - before) * calm
-            smooth = now
-            let dx = now - before
-            if !quiet, speed < turnSpeed, abs(dx) > jitter { out.append(.turn(dx * turnGain)) }
-        } else {
-            smooth = x
+
+        // 1. Pincer : prendre ou relâcher.
+        if let pinch = hand.pinch {
+            if !holding, pinch < pinchOn {
+                holding = true
+                heldAt = nil
+                circling = false
+                trail.removeAll()
+                tips.removeAll()
+                out.append(.grab(true))
+            } else if holding, pinch > pinchOff {
+                holding = false
+                heldAt = nil
+                quietUntil = max(quietUntil, t + settle)
+                trail.removeAll()
+                out.append(.grab(false))
+            }
         }
-        last = (t, x)
-        trail.append((t, x))
+        if holding {
+            if let grip = hand.grip {
+                if let before = heldAt, t - heldTime < 0.15 {
+                    let now = before + (grip - before) * calm
+                    let d = now - before
+                    if abs(d.x) > jitter { out.append(.turn(d.x * grabTurnGain)) }
+                    if abs(d.y) > jitter { out.append(.zoom(exp(d.y * zoomGain))) }
+                    heldAt = now
+                } else {
+                    heldAt = grip
+                }
+                heldTime = t
+            }
+            return out
+        }
+
+        // 2. Les ronds de l'index.
+        if let tip = hand.tip, let angle = circle(tip, at: t) {
+            out.append(.turn(angle))
+            quietUntil = max(quietUntil, t + settle)
+            trail.removeAll()
+            return out
+        }
+
+        // 3. Le balayage, main ouverte.
+        trail.append((t, hand.palm))
         trail.removeAll { t - $0.t > window }
-        if !quiet, let direction = sweep(to: x, at: t) {
-            out = [.swipe(direction)]
+        if t >= quietUntil, let direction = sweep(at: t) {
+            out.append(.swipe(direction))
             quietUntil = t + cooldown
             trail.removeAll()
-            smooth = nil
+            tips.removeAll()
         }
         return out
     }
 
-    /// Remonte la trace depuis la place actuelle, tant que la main allait dans le même sens : si, depuis un de ces
-    /// points, elle a parcouru assez de chemin assez vite, c'est un balayage. Le point de départ n'est pas
-    /// forcément le plus ancien : une main qui attendait puis balaie compte aussi.
-    private func sweep(to x: Float, at t: TimeInterval) -> Int? {
-        guard trail.count >= 2 else { return nil }
+    /// Le bout de l'index tourne-t-il en rond ? Si oui, l'angle dont il vient de tourner, déjà converti en
+    /// rotation de l'objet (sens des aiguilles d'une montre, vu par le spectateur : vers la droite).
+    private mutating func circle(_ tip: SIMD2<Float>, at t: TimeInterval) -> Float? {
+        tips.append((t, tip))
+        tips.removeAll { t - $0.t > 1.2 }
+        guard tips.count >= 8 else {
+            circling = false
+            return nil
+        }
+        var sum = SIMD2<Float>(0, 0)
+        for point in tips { sum += point.p }
+        let center = sum / Float(tips.count)
+        let radii: [Float] = tips.map { simd_distance($0.p, center) }
+        let mean: Float = radii.reduce(0, +) / Float(radii.count)
+        var variance: Float = 0
+        for r in radii { variance += (r - mean) * (r - mean) }
+        variance /= Float(radii.count)
+        guard mean >= circleRadius, variance.squareRoot() / mean <= circleSpread else {
+            circling = false
+            return nil
+        }
+        // L'angle parcouru autour du centre, d'image en image.
+        var swept: Float = 0
+        var last: Float = 0
+        for (a, b) in zip(tips, tips.dropFirst()) {
+            let from = atan2(a.p.y - center.y, a.p.x - center.x)
+            let to = atan2(b.p.y - center.y, b.p.x - center.x)
+            var step = to - from
+            if step > .pi { step -= 2 * .pi }
+            if step < -.pi { step += 2 * .pi }
+            swept += step
+            last = step
+        }
+        guard abs(swept) >= circleStart, last * swept > 0 else {
+            circling = false
+            return nil
+        }
+        circling = true
+        // Dans le sens des aiguilles d'une montre (angle qui décroît, y vers le haut) : l'objet tourne à droite.
+        return -last * circleGain
+    }
+
+    /// Remonte la trace depuis la place actuelle de la main, tant qu'elle allait dans le même sens de côté : si,
+    /// depuis un de ces points, elle a parcouru assez de chemin, assez vite et assez droit, c'est un balayage. Le
+    /// point de départ n'est pas forcément le plus ancien : une main qui attendait puis balaie compte aussi.
+    private func sweep(at t: TimeInterval) -> Int? {
+        guard let now = trail.last, trail.count >= 3 else { return nil }
         var sign: Float = 0
-        var newer = x
+        var newer = now.p.x
+        var low = now.p.y
+        var high = now.p.y
         for point in trail.dropLast().reversed() {
-            let step = newer - point.x
+            let step = newer - point.p.x
             if abs(step) > jitter {
                 let s: Float = step > 0 ? 1 : -1
                 if sign == 0 { sign = s } else if s != sign { break }
             }
-            newer = point.x
-            let span = x - point.x
+            newer = point.p.x
+            low = min(low, point.p.y)
+            high = max(high, point.p.y)
+            let span = now.p.x - point.p.x
             let elapsed = Float(max(t - point.t, 0.03))
-            if abs(span) >= reach, abs(span) / elapsed >= swipeSpeed, span * sign > 0 {
+            if abs(span) >= reach, abs(span) / elapsed >= swipeSpeed, span * sign > 0, high - low <= slant * abs(span) {
                 return span > 0 ? 1 : -1
             }
         }
@@ -110,18 +229,31 @@ struct HandSwipeDetector {
     }
 
     mutating func reset() {
+        holding = false
+        circling = false
+        heldAt = nil
         trail.removeAll()
-        last = nil
-        smooth = nil
+        tips.removeAll()
         lostSince = nil
     }
 }
 
-/// Une main vue par la caméra : son centre dans l'image remise droite (le haut du visage en haut), de -0,5 à 0,5
-/// le long du grand côté de l'image (x vers la droite de l'image droite, y vers le haut), ou rien.
+/// Une main vue par la caméra, dans l'image remise droite (le haut du visage en haut), en grands côtés d'image
+/// (de -0,5 à 0,5, x vers la droite de l'image droite, y vers le haut). `palm` vide : pas de main.
 struct HandSighting {
-    var center: SIMD2<Float>?
+    var palm: SIMD2<Float>?
+    var grip: SIMD2<Float>?
+    var pinch: Float?
+    var tip: SIMD2<Float>?
     var timestamp: TimeInterval
+
+    init(palm: SIMD2<Float>?, grip: SIMD2<Float>? = nil, pinch: Float? = nil, tip: SIMD2<Float>? = nil, timestamp: TimeInterval) {
+        self.palm = palm
+        self.grip = grip
+        self.pinch = pinch
+        self.tip = tip
+        self.timestamp = timestamp
+    }
 }
 
 /// Cherche une main dans les images que lui confie la source du visage, sur son propre fil : le suivi du visage
@@ -185,37 +317,64 @@ final class HandWatcher {
         lock.unlock()
         queue.async { [weak self] in
             guard let self else { return }
-            let center = self.look(at: pixels, quarter: quarter)
+            let sighting = self.look(at: pixels, quarter: quarter, stamp: stamp)
             self.lock.lock()
             self.busy = false
             let still = self.wanted
             self.lock.unlock()
-            if still { self.sink?(HandSighting(center: center, timestamp: stamp)) }
+            if still { self.sink?(sighting) }
         }
     }
 
     /// Sur le fil de la main.
-    private func look(at pixels: CVPixelBuffer, quarter: Int) -> SIMD2<Float>? {
+    private func look(at pixels: CVPixelBuffer, quarter: Int, stamp: TimeInterval) -> HandSighting {
         let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: HandWatcher.orientation(quarter: quarter), options: [:])
         guard (try? handler.perform([request])) != nil,
               let hand = request.results?.first, hand.confidence > 0.3,
-              let joints = try? hand.recognizedPoints(.all) else { return nil }
+              let joints = try? hand.recognizedPoints(.all) else { return HandSighting(palm: nil, timestamp: stamp) }
         // Les points de Vision sont donnés dans l'image remise droite : ses côtés sont échangés d'un quart de tour.
         let width = Float(CVPixelBufferGetWidth(pixels))
         let height = Float(CVPixelBufferGetHeight(pixels))
         let size = quarter % 2 == 1 ? SIMD2<Float>(height, width) : SIMD2<Float>(width, height)
-        let sure = joints.values.filter { $0.confidence > 0.25 }.map { SIMD2<Float>(Float($0.location.x), Float($0.location.y)) }
-        return HandWatcher.center(of: sure, imageSize: size)
+        var points: [VNHumanHandPoseObservation.JointName: SIMD2<Float>] = [:]
+        for (name, point) in joints where point.confidence > 0.25 {
+            points[name] = HandWatcher.place(SIMD2<Float>(Float(point.location.x), Float(point.location.y)), imageSize: size)
+        }
+        return HandWatcher.sighting(points, at: stamp)
     }
 
-    /// Le centre des articulations sûres (coordonnées de Vision : de 0 à 1, origine en bas à gauche), ramené au
-    /// grand côté de l'image et centré. Il faut assez d'articulations pour croire que c'est une main.
-    static func center(of points: [SIMD2<Float>], imageSize: SIMD2<Float>) -> SIMD2<Float>? {
-        guard points.count >= 5, imageSize.x > 0, imageSize.y > 0 else { return nil }
+    /// Un point de Vision (de 0 à 1, origine en bas à gauche) ramené au grand côté de l'image et centré.
+    static func place(_ p: SIMD2<Float>, imageSize: SIMD2<Float>) -> SIMD2<Float> {
+        (p - 0.5) * imageSize / max(imageSize.x, imageSize.y, 1)
+    }
+
+    /// Ce qu'on retient d'une main : son centre (s'il y a assez d'articulations pour croire que c'en est une), la
+    /// prise entre le pouce et l'index et leur écart rapporté à la taille de la main, le bout de l'index.
+    static func sighting(_ points: [VNHumanHandPoseObservation.JointName: SIMD2<Float>], at stamp: TimeInterval) -> HandSighting {
+        guard points.count >= 5 else { return HandSighting(palm: nil, timestamp: stamp) }
         var sum = SIMD2<Float>(0, 0)
-        for p in points { sum += p }
-        let mean = sum / Float(points.count)
-        return (mean - 0.5) * imageSize / max(imageSize.x, imageSize.y)
+        for p in points.values { sum += p }
+        let palm = sum / Float(points.count)
+        var grip: SIMD2<Float>?
+        var pinch: Float?
+        if let thumb = points[.thumbTip], let index = points[.indexTip] {
+            grip = (thumb + index) / 2
+            // La taille de la main : du poignet à la base du majeur, sinon l'étendue des articulations vues.
+            var size: Float = 0
+            if let wrist = points[.wrist], let base = points[.middleMCP] {
+                size = simd_distance(wrist, base)
+            } else {
+                var low = palm
+                var high = palm
+                for p in points.values {
+                    low = simd_min(low, p)
+                    high = simd_max(high, p)
+                }
+                size = max(high.x - low.x, high.y - low.y) * 0.5
+            }
+            if size > 0.005 { pinch = simd_distance(thumb, index) / size }
+        }
+        return HandSighting(palm: palm, grip: grip, pinch: pinch, tip: points[.indexTip], timestamp: stamp)
     }
 }
 
@@ -231,18 +390,23 @@ extension Gallery {
     }
 }
 
-/// Le signe de la main, en haut de la scène : il s'allume quand la caméra voit une main, et montre un instant le
-/// nom de l'hologramme qu'un balayage vient d'appeler.
+/// Ce que la main fait devant l'écran, pour le signe affiché en haut de la scène.
+enum HandPresence: Equatable {
+    case away, near, holding
+}
+
+/// Le signe de la main, en haut de la scène : il s'allume quand la caméra voit une main, montre la pince quand
+/// elle tient l'objet, et un instant le nom de l'hologramme qu'un balayage vient d'appeler.
 struct HandBadge: View {
-    let near: Bool
+    let presence: HandPresence
     let name: String?
 
     var body: some View {
         VStack {
             HStack(spacing: 8) {
-                Image(systemName: "hand.raised.fill")
+                Image(systemName: presence == .holding ? "hand.pinch.fill" : "hand.raised.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(near ? Holo.blue : Color.white.opacity(0.4))
+                    .foregroundStyle(presence == .away ? Color.white.opacity(0.4) : Holo.blue)
                 if let name {
                     Text(name)
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
@@ -253,13 +417,13 @@ struct HandBadge: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(Color.black.opacity(0.55), in: Capsule())
-            .overlay(Capsule().stroke(Holo.blue.opacity(near ? 0.7 : 0.2), lineWidth: 1))
-            .shadow(color: Holo.blue.opacity(near ? 0.6 : 0), radius: 8)
+            .overlay(Capsule().stroke(Holo.blue.opacity(presence == .away ? 0.2 : 0.7), lineWidth: presence == .holding ? 2 : 1))
+            .shadow(color: Holo.blue.opacity(presence == .away ? 0 : 0.6), radius: presence == .holding ? 12 : 8)
             .padding(.top, 12)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(name ?? T("Main vue", "Hand seen"))
+        .accessibilityLabel(name ?? (presence == .holding ? T("Objet tenu", "Object held") : T("Main vue", "Hand seen")))
     }
 }
