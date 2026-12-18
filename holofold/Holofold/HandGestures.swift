@@ -53,6 +53,14 @@ struct HandGestureReader {
     var grabTurnGain: Float = .pi * 2
     /// Main pincée : monter d'un grand côté d'image multiplie la taille par e^zoomGain.
     var zoomGain: Float = 2.5
+    /// Main pincée, le geste choisit un seul axe : une fois la main partie de `lockDistance`, c'est de côté (tourner)
+    /// ou en hauteur (grossir) qu'elle va, et l'autre direction ne compte plus. Une main qui tourne l'objet en
+    /// montant ou descendant un peu ne le grossit donc pas. Il faut aller nettement plus en hauteur que de côté
+    /// (`zoomBias`) pour grossir. Après une pause de `unlockPause`, main toujours pincée, le geste peut repartir
+    /// dans l'autre direction.
+    var lockDistance: Float = 0.025
+    var zoomBias: Float = 1.3
+    var unlockPause: TimeInterval = 0.35
 
     // Les ronds de l'index
     /// Un rond se reconnaît quand l'index a tourné d'au moins un demi-tour autour du même centre…
@@ -87,6 +95,10 @@ struct HandGestureReader {
     private(set) var circling = false
     private var heldAt: SIMD2<Float>?
     private var heldTime: TimeInterval = 0
+    /// L'axe choisi par la main pincée : 0 de côté, 1 en hauteur, `nil` pas encore choisi.
+    private var axis: Int?
+    private var travel = SIMD2<Float>(0, 0)
+    private var stillSince: TimeInterval?
     private var trail: [(t: TimeInterval, p: SIMD2<Float>)] = []
     private var tips: [(t: TimeInterval, p: SIMD2<Float>)] = []
     private var lostSince: TimeInterval?
@@ -111,6 +123,7 @@ struct HandGestureReader {
             if !holding, pinch < pinchOn {
                 holding = true
                 heldAt = nil
+                unlock()
                 circling = false
                 trail.removeAll()
                 tips.removeAll()
@@ -127,9 +140,7 @@ struct HandGestureReader {
             if let grip = hand.grip {
                 if let before = heldAt, t - heldTime < 0.15 {
                     let now = before + (grip - before) * calm
-                    let d = now - before
-                    if abs(d.x) > jitter { out.append(.turn(d.x * grabTurnGain)) }
-                    if abs(d.y) > jitter { out.append(.zoom(exp(d.y * zoomGain))) }
+                    out += hold(now - before, at: t)
                     heldAt = now
                 } else {
                     heldAt = grip
@@ -157,6 +168,36 @@ struct HandGestureReader {
             tips.removeAll()
         }
         return out
+    }
+
+    /// Un pas de la main pincée : il va sur l'axe choisi, ou attend qu'un axe le soit.
+    private mutating func hold(_ d: SIMD2<Float>, at t: TimeInterval) -> [HandGesture] {
+        // Une main immobile un moment libère l'axe : le geste suivant peut aller dans l'autre direction.
+        if simd_length(d) < jitter {
+            let since = stillSince ?? t
+            stillSince = since
+            if t - since >= unlockPause { unlock() }
+            return []
+        }
+        stillSince = nil
+        var step = d
+        if axis == nil {
+            travel += d
+            guard simd_length(travel) >= lockDistance else { return [] }
+            axis = abs(travel.y) > abs(travel.x) * zoomBias ? 1 : 0
+            // Le chemin fait avant le choix n'est pas perdu : il compte sur l'axe choisi.
+            step = travel
+        }
+        if axis == 1 {
+            return abs(step.y) > jitter ? [.zoom(exp(step.y * zoomGain))] : []
+        }
+        return abs(step.x) > jitter ? [.turn(step.x * grabTurnGain)] : []
+    }
+
+    private mutating func unlock() {
+        axis = nil
+        travel = SIMD2<Float>(0, 0)
+        stillSince = nil
     }
 
     /// Le bout de l'index tourne-t-il en rond ? Si oui, l'angle dont il vient de tourner, déjà converti en
@@ -229,6 +270,7 @@ struct HandGestureReader {
     }
 
     mutating func reset() {
+        unlock()
         holding = false
         circling = false
         heldAt = nil

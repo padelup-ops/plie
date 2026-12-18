@@ -122,6 +122,34 @@ final class HandTests: XCTestCase {
         XCTAssertLessThan(zoomed(less), 0.7)
     }
 
+    func testAPinchedHandTurningWhileDriftingUpOrDownDoesNotZoom() {
+        var r = HandGestureReader()
+        var out = r.feed(pinched(SIMD2(0.2, 0)), at: 0)
+        // De côté, en montant un peu sans le vouloir : il tourne, la taille ne bouge pas.
+        out += move(&r, from: SIMD2(0.2, 0), to: SIMD2(-0.2, 0.06), duration: 0.4, start: 0.033, hand: pinched)
+        XCTAssertEqual(zoomed(out), 1)
+        XCTAssertLessThan(turned(out), -2)
+        // Et en hauteur avec un peu de côté : il grossit, sans tourner.
+        var up = HandGestureReader()
+        var grow = up.feed(pinched(.zero), at: 0)
+        grow += move(&up, from: .zero, to: SIMD2(0.04, 0.2), duration: 0.5, start: 0.033, hand: pinched)
+        XCTAssertGreaterThan(zoomed(grow), 1.4)
+        XCTAssertEqual(turned(grow), 0)
+    }
+
+    func testAfterAPauseThePinchedHandCanGoTheOtherWay() {
+        var r = HandGestureReader()
+        var out = r.feed(pinched(SIMD2(0.1, 0)), at: 0)
+        out += move(&r, from: SIMD2(0.1, 0), to: SIMD2(-0.1, 0), duration: 0.3, start: 0.033, hand: pinched)
+        XCTAssertLessThan(turned(out), -1)
+        // La main s'arrête, toujours pincée, puis monte : cette fois elle grossit l'objet.
+        for i in 0..<16 { out += r.feed(pinched(SIMD2(-0.1, 0)), at: 0.37 + Double(i) / 30) }
+        let then = move(&r, from: SIMD2(-0.1, 0), to: SIMD2(-0.1, 0.2), duration: 0.5, start: 0.9, hand: pinched)
+        XCTAssertGreaterThan(zoomed(then), 1.4)
+        XCTAssertEqual(turned(then), 0)
+        XCTAssertTrue(r.holding)
+    }
+
     func testThePinchDoesNotFlickerBetweenItsTwoThresholds() {
         var r = HandGestureReader()
         var out = r.feed(HandFrame(palm: .zero, grip: .zero, pinch: 0.2, tip: nil), at: 0)
