@@ -314,7 +314,8 @@
   "Draw circles": "ارسم دوائر",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "ارسم دوائر بسبابتك أمام الشاشة: يدور الجسم دورة لكل دائرة، في اتجاه إصبعك. يمكن إيقاف إيماءات اليد من الإعدادات.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "أمام الشاشة دون لمسها: حركة واضحة لليد المفتوحة تغيّر الصورة المجسمة؛ اقرص لتمسكها، ثم حرّك يدك جانبياً لتدويرها، وإلى الأعلى أو الأسفل لتكبيرها أو تصغيرها؛ والدوائر بالسبابة تديرها. الكاميرا الأمامية ترى يدك، والصور تبقى على الجهاز.",
-  "Object held": "الجسم ممسوك"
+  "Object held": "الجسم ممسوك",
+  "Follow your viewpoint": "اتبع زاوية نظرك"
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -631,7 +632,8 @@
   "Draw circles": "Kreise zeichnen",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Zeichnen Sie mit dem Zeigefinger Kreise vor dem Bildschirm: Das Objekt dreht sich pro Kreis einmal, in Richtung Ihres Fingers. Handgesten lassen sich in den Einstellungen ausschalten.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Vor dem Bildschirm, ohne ihn zu berühren: Eine klare Bewegung der offenen Hand wechselt das Hologramm; drücken Sie Daumen und Zeigefinger zusammen, um es zu greifen, und bewegen Sie dann die Hand seitwärts, um es zu drehen, nach oben oder unten, um es zu vergrößern oder zu verkleinern; Kreise mit dem Zeigefinger drehen es. Die Frontkamera sieht Ihre Hand; die Bilder bleiben auf dem Gerät.",
-  "Object held": "Objekt gegriffen"
+  "Object held": "Objekt gegriffen",
+  "Follow your viewpoint": "Deinem Blickwinkel folgen"
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -948,7 +950,8 @@
   "Draw circles": "Dibuja círculos",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Dibuja círculos con el índice delante de la pantalla: el objeto da una vuelta por círculo, en el sentido de tu dedo. Los gestos con la mano se desactivan en los ajustes.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Delante de la pantalla, sin tocarla: un gesto claro de la mano abierta cambia el holograma; pellizca para agarrarlo y mueve la mano de lado para girarlo, hacia arriba o abajo para agrandarlo o reducirlo; los círculos con el índice lo hacen girar. La cámara frontal ve tu mano; las imágenes se quedan en el dispositivo.",
-  "Object held": "Objeto agarrado"
+  "Object held": "Objeto agarrado",
+  "Follow your viewpoint": "Seguir tu punto de vista"
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1265,7 +1268,8 @@
   "Draw circles": "गोले बनाएँ",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "स्क्रीन के सामने तर्जनी से गोले बनाएँ: हर गोले पर वस्तु एक चक्कर घूमती है, आपकी उंगली की दिशा में। हाथ के इशारे सेटिंग्स में बंद किए जा सकते हैं।",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "स्क्रीन के सामने, उसे छुए बिना: खुले हाथ का साफ़ इशारा होलोग्राम बदलता है; पकड़ने के लिए चुटकी लें, फिर घुमाने के लिए हाथ बगल में, बड़ा या छोटा करने के लिए ऊपर या नीचे ले जाएँ; तर्जनी से गोले उसे घुमाते हैं। सामने का कैमरा आपका हाथ देखता है; तस्वीरें डिवाइस पर ही रहती हैं।",
-  "Object held": "वस्तु पकड़ी गई"
+  "Object held": "वस्तु पकड़ी गई",
+  "Follow your viewpoint": "आपके देखने के कोण का अनुसरण करें"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1582,7 +1586,8 @@
   "Draw circles": "Gambar lingkaran",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Gambar lingkaran dengan telunjuk di depan layar: objek berputar sekali tiap lingkaran, searah jarimu. Gerakan tangan bisa dimatikan di pengaturan.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Di depan layar, tanpa menyentuhnya: gerakan tegas tangan terbuka mengganti hologram; cubit untuk memegangnya, lalu gerakkan tangan ke samping untuk memutarnya, ke atas atau ke bawah untuk memperbesar atau memperkecil; lingkaran dengan telunjuk memutarnya. Kamera depan melihat tanganmu; gambar tetap di perangkat.",
-  "Object held": "Objek terpegang"
+  "Object held": "Objek terpegang",
+  "Follow your viewpoint": "Ikuti sudut pandang Anda"
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1899,7 +1904,8 @@
   "Draw circles": "Disegna cerchi",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Disegna cerchi con l'indice davanti allo schermo: l'oggetto fa un giro per cerchio, nel verso del tuo dito. I gesti della mano si disattivano nelle impostazioni.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Davanti allo schermo, senza toccarlo: un gesto deciso della mano aperta cambia l'ologramma; pizzica per afferrarlo, poi sposta la mano di lato per ruotarlo, in alto o in basso per ingrandirlo o rimpicciolirlo; i cerchi con l'indice lo fanno ruotare. La fotocamera frontale vede la tua mano; le immagini restano sul dispositivo.",
-  "Object held": "Oggetto afferrato"
+  "Object held": "Oggetto afferrato",
+  "Follow your viewpoint": "Segui il tuo punto di vista"
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2216,7 +2222,8 @@
   "Draw circles": "円を描く",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "画面の前で人差し指で円を描くと、円ひとつで物体が一回転します。向きは指の動きと同じです。ハンドジェスチャーは設定でオフにできます。",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "画面に触れずに、その前で：開いた手をはっきり振るとホログラムが切り替わります。つまむとつかめ、手を横に動かすと回転、上下に動かすと拡大・縮小します。人差し指で円を描くと回転します。手はフロントカメラで認識され、画像は端末の外に出ません。",
-  "Object held": "物体をつかんでいます"
+  "Object held": "物体をつかんでいます",
+  "Follow your viewpoint": "視点に合わせる"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2533,7 +2540,8 @@
   "Draw circles": "원 그리기",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "화면 앞에서 검지로 원을 그리면 원 하나에 물체가 한 바퀴 돕니다. 방향은 손가락을 따릅니다. 손동작은 설정에서 끌 수 있습니다.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "화면을 만지지 않고 앞에서: 편 손을 분명하게 휘두르면 홀로그램이 바뀝니다. 집으면 잡히고, 손을 옆으로 움직이면 회전, 위아래로 움직이면 커지거나 작아집니다. 검지로 원을 그리면 회전합니다. 전면 카메라가 손을 인식하며 이미지는 기기에만 남습니다.",
-  "Object held": "물체를 잡음"
+  "Object held": "물체를 잡음",
+  "Follow your viewpoint": "시점 따라가기"
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2850,7 +2858,8 @@
   "Draw circles": "Desenhe círculos",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Desenhe círculos com o indicador na frente da tela: o objeto dá uma volta por círculo, no sentido do seu dedo. Os gestos com a mão podem ser desligados nos ajustes.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Na frente da tela, sem tocá-la: um gesto firme da mão aberta troca o holograma; faça uma pinça para pegá-lo e mova a mão para o lado para girá-lo, para cima ou para baixo para aumentá-lo ou diminuí-lo; círculos com o indicador o fazem girar. A câmera frontal vê sua mão; as imagens ficam no aparelho.",
-  "Object held": "Objeto preso"
+  "Object held": "Objeto preso",
+  "Follow your viewpoint": "Seguir o seu ponto de vista"
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -3167,7 +3176,8 @@
   "Draw circles": "Рисуйте круги",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Рисуйте круги указательным пальцем перед экраном: объект делает оборот за каждый круг, в сторону движения пальца. Жесты рукой отключаются в настройках.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Перед экраном, не касаясь его: уверенное движение открытой ладонью меняет голограмму; сведите пальцы, чтобы взять её, затем ведите руку в сторону, чтобы повернуть, вверх или вниз — чтобы увеличить или уменьшить; круги указательным пальцем вращают её. Фронтальная камера видит руку; изображения остаются на устройстве.",
-  "Object held": "Объект захвачен"
+  "Object held": "Объект захвачен",
+  "Follow your viewpoint": "Следовать за точкой обзора"
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3484,7 +3494,8 @@
   "Draw circles": "Daireler çizin",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Ekranın önünde işaret parmağınızla daireler çizin: nesne her dairede bir tur döner, parmağınızın yönünde. El hareketleri ayarlardan kapatılabilir.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Ekranın önünde, dokunmadan: açık elle net bir hareket hologramı değiştirir; tutmak için sıkıştırın, sonra döndürmek için elinizi yana, büyütmek veya küçültmek için yukarı ya da aşağı hareket ettirin; işaret parmağıyla daireler onu döndürür. Ön kamera elinizi görür; görüntüler cihazda kalır.",
-  "Object held": "Nesne tutuldu"
+  "Object held": "Nesne tutuldu",
+  "Follow your viewpoint": "Bakış açınızı takip et"
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3801,7 +3812,8 @@
   "Draw circles": "画圈",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "在屏幕前用食指画圈：每画一圈物体转一圈，方向与手指一致。手势可在设置中关闭。",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "在屏幕前，无需触碰：张开手明确挥动可切换全息影像；捏合可抓住它，然后向侧面移动手来转动，向上或向下来放大或缩小；用食指画圈可让它旋转。前置摄像头识别你的手，图像只保留在设备上。",
-  "Object held": "已抓住物体"
+  "Object held": "已抓住物体",
+  "Follow your viewpoint": "跟随你的视角"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -4118,6 +4130,7 @@
   "Draw circles": "畫圈",
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "在螢幕前用食指畫圈：每畫一圈物體轉一圈，方向與手指一致。手勢可在設定中關閉。",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "在螢幕前，無需觸碰：張開手明確揮動可切換全像；捏合可抓住它，然後向側面移動手來轉動，向上或向下來放大或縮小；用食指畫圈可讓它旋轉。前置相機辨識你的手，影像只保留在裝置上。",
-  "Object held": "已抓住物體"
+  "Object held": "已抓住物體",
+  "Follow your viewpoint": "跟隨你的視角"
  }
 }

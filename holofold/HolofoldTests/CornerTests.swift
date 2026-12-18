@@ -776,6 +776,36 @@ final class CornerTests: XCTestCase {
         morph.advance(to: 0.3)
         XCTAssertEqual(morph.current, 1 - Monuments.speed * 0.1, accuracy: 1e-5)
 
+        // Le point de vue choisit le monument : de la gauche, la statue ; de la droite, la tour ; de face, le nuage.
+        let pivot = SIMD3<Float>(0.01, 0.02, -0.03)
+        func seen(_ degrees: Float) -> Float? {
+            let a = degrees * .pi / 180
+            return Monuments.viewMorph(eye: pivot + 0.4 * SIMD3<Float>(sin(a), 0.5, cos(a)), pivot: pivot)
+        }
+        XCTAssertEqual(seen(0) ?? -1, 0.5, accuracy: 1e-4)
+        XCTAssertEqual(seen(-10) ?? -1, 1, accuracy: 1e-4)
+        XCTAssertEqual(seen(-30) ?? -1, 1, accuracy: 1e-4)
+        XCTAssertEqual(seen(10) ?? -1, 0, accuracy: 1e-4)
+        XCTAssertEqual(seen(25) ?? -1, 0, accuracy: 1e-4)
+        XCTAssertGreaterThan(seen(-4) ?? 0, 0.5)
+        XCTAssertLessThan(seen(4) ?? 1, 0.5)
+        XCTAssertGreaterThan(seen(-5) ?? 0, seen(-2) ?? 1, "plus on va à gauche, plus c'est la statue")
+        XCTAssertNil(Monuments.viewMorph(eye: pivot + SIMD3<Float>(0.2, 0.3, -0.1), pivot: pivot), "un œil derrière l'objet ne choisit rien")
+
+        // Tant que le point de vue choisit, il suit, plus vite ; le doigt sur le curseur reprend la main.
+        let looked = MonumentMorph()
+        XCTAssertTrue(looked.follows)
+        looked.look(1)
+        looked.advance(to: 0)
+        XCTAssertEqual(looked.advance(to: 0.1), Monuments.lookSpeed * 0.1, accuracy: 1e-5)
+        looked.aim(0.2)
+        XCTAssertFalse(looked.follows)
+        looked.look(1)
+        XCTAssertEqual(looked.target, 0.2, accuracy: 1e-6, "le curseur touché, le point de vue ne choisit plus")
+        looked.follow(true)
+        looked.look(0.9)
+        XCTAssertEqual(looked.target, 0.9, accuracy: 1e-6)
+
         XCTAssertTrue(Gallery.isFree(Monuments.id))
         let shown = Gallery.build(Monuments.id)
         XCTAssertTrue(shown.bare, "l'anneau s'efface une fois les monuments appelés")

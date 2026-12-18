@@ -6,8 +6,10 @@ import simd
 // MARK: - Les monuments dorés
 //
 // Un nuage de paillettes dorées qui dessine la tour Eiffel ou la statue de la Liberté, posé dans le coin de
-// l'iPhone Duo plié en équerre, avec son reflet sur la moitié à plat. Un curseur en bas de l'écran passe d'un
-// monument à l'autre : les paillettes s'envolent dans tout le coin puis se reposent en l'autre monument.
+// l'iPhone Duo plié en équerre, avec son reflet sur la moitié à plat. Le monument dépend du point de vue : vu
+// de la gauche, c'est la statue ; vu de la droite, la tour ; entre les deux, les paillettes s'éparpillent. Le
+// point de vue est celui que suit déjà la perspective (le visage, ou l'inclinaison sans caméra). Un curseur en
+// bas de l'écran reprend la main ; le bouton œil la rend au point de vue.
 //
 // Les deux formes sont faites ici, de traits et de surfaces tirés au hasard (avec une graine fixe : le nuage est
 // le même à chaque fois), jamais d'un fichier. Les deux monuments sont dans le domaine public. Chaque paillette a
@@ -28,6 +30,22 @@ enum Monuments {
     static let spreadZ: ClosedRange<Float> = -0.38...0.42
     /// La vitesse du passage d'un monument à l'autre, en curseur entier par seconde.
     static let speed: Float = 0.7
+    /// Quand c'est le point de vue qui choisit : plus vif, pour suivre la tête sans retard visible.
+    static let lookSpeed: Float = 1.8
+    /// L'angle (de part et d'autre du face-à-face) où le monument est entier : 10°.
+    static let viewSpan: Float = 10 * .pi / 180
+
+    /// Le curseur voulu pour un œil vu de `eye`, l'objet étant posé en `pivot` (le monde de la scène : x vers la
+    /// droite, z vers le spectateur). L'angle se prend dans le plan horizontal : vu de la gauche, la statue (1) ;
+    /// de la droite, la tour (0) ; de face, le nuage éparpillé (0,5). Rien si l'œil n'est pas devant l'objet.
+    static func viewMorph(eye: SIMD3<Float>, pivot: SIMD3<Float>) -> Float? {
+        let side = eye.x - pivot.x
+        let ahead = eye.z - pivot.z
+        guard ahead > 0.02, side.isFinite, ahead.isFinite else { return nil }
+        let angle = atan2(side, ahead)
+        let u = max(0, min(1, (1 - angle / viewSpan) / 2))
+        return u * u * (3 - 2 * u)
+    }
 
     /// Le curseur, partagé entre l'interface (qui le règle) et la scène (qui le suit, sur le fil qui dessine).
     static let morph = MonumentMorph()
@@ -356,13 +374,15 @@ enum Monuments {
     }
 }
 
-/// Le curseur des monuments : la valeur voulue (réglée par le doigt) et la valeur montrée, qui la rejoint à vitesse
-/// constante. Ainsi, même un geste brusque fait passer les paillettes par le nuage éparpillé.
+/// Le curseur des monuments : la valeur voulue (réglée par le point de vue, ou par le doigt) et la valeur montrée,
+/// qui la rejoint à vitesse constante. Ainsi, même un geste brusque fait passer les paillettes par le nuage éparpillé.
 final class MonumentMorph {
     private let lock = NSLock()
     private var wanted: Float = 0
     private var shown: Float = 0
     private var lastAge: Float = -1
+    /// Vrai : c'est le point de vue qui choisit le monument. Le curseur, touché, le met à faux.
+    private var following = true
 
     init() {
         #if DEBUG
@@ -370,8 +390,29 @@ final class MonumentMorph {
         if let start = UserDefaults.standard.string(forKey: "morph").flatMap({ Float($0) }) {
             wanted = max(0, min(1, start))
             shown = wanted
+            following = false
         }
         #endif
+    }
+
+    var follows: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return following
+    }
+
+    /// Rend le choix au point de vue (vrai) ou le laisse au curseur (faux).
+    func follow(_ on: Bool) {
+        lock.lock()
+        following = on
+        lock.unlock()
+    }
+
+    /// Le point de vue propose un monument : pris seulement si c'est lui qui choisit.
+    func look(_ value: Float) {
+        lock.lock()
+        if following { wanted = max(0, min(1, value)) }
+        lock.unlock()
     }
 
     var target: Float {
@@ -386,9 +427,11 @@ final class MonumentMorph {
         return shown
     }
 
+    /// Le doigt règle le curseur : le point de vue ne choisit plus.
     func aim(_ value: Float) {
         lock.lock()
         wanted = max(0, min(1, value))
+        following = false
         lock.unlock()
     }
 
@@ -402,27 +445,46 @@ final class MonumentMorph {
         if age != lastAge {
             let dt = lastAge < 0 || age < lastAge ? 0 : min(0.1, age - lastAge)
             lastAge = age
-            let step = Monuments.speed * dt
+            let step = (following ? Monuments.lookSpeed : Monuments.speed) * dt
             shown += max(-step, min(step, wanted - shown))
         }
         return shown
     }
 }
 
-/// Le curseur en bas de la moitié à plat : de la tour Eiffel à la statue de la Liberté.
+/// Le curseur en bas de la moitié à plat : de la tour Eiffel à la statue de la Liberté. Le bouton œil rend le choix
+/// au point de vue ; tant qu'il choisit, le curseur montre où en sont les paillettes.
 struct MonumentSlider: View {
     let touched: () -> Void
     @State private var value = Double(Monuments.morph.target)
+    @State private var following = Monuments.morph.follows
 
     var body: some View {
         HStack(spacing: 10) {
+            Button {
+                following.toggle()
+                Monuments.morph.follow(following)
+                if !following { Monuments.morph.aim(Monuments.morph.current); value = Double(Monuments.morph.current) }
+                touched()
+            } label: {
+                Image(systemName: following ? "eye.fill" : "eye.slash")
+                    .frame(width: 28, height: 28)
+                    .foregroundStyle(following ? Color(hex: 0xFFB54A) : Color.white.opacity(0.7))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(T("Suivre le point de vue", "Follow your viewpoint"))
+            .accessibilityAddTraits(following ? .isSelected : [])
             Text(T("Eiffel", "Eiffel"))
-            Slider(value: $value, in: 0...1)
-                .tint(Color(hex: 0xFFB54A))
-                .onChange(of: value) { _, new in
-                    Monuments.morph.aim(Float(new))
-                    touched()
-                }
+            TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !following)) { _ in
+                Slider(value: Binding(get: { following ? Double(Monuments.morph.current) : value },
+                                      set: { new in
+                                          value = new
+                                          following = false
+                                          Monuments.morph.aim(Float(new))
+                                          touched()
+                                      }), in: 0...1)
+                    .tint(Color(hex: 0xFFB54A))
+            }
             Text(T("Liberté", "Liberty"))
         }
         .font(.footnote.weight(.semibold))
@@ -430,6 +492,6 @@ struct MonumentSlider: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .background(Capsule().fill(Color.black.opacity(0.45)))
-        .frame(maxWidth: 380)
+        .frame(maxWidth: 420)
     }
 }
