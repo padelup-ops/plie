@@ -11,7 +11,11 @@ GOAL = 500                      # précommandes à atteindre pour lancer la fabr
 COUNT = 0                       # précommandes payées à ce jour : à mettre à jour, puis relancer build.py
 PRICE_USD = 59.99               # prix unique, livraison incluse
 # Paiement : une page Gumroad par couleur. Tant qu'elles sont vides, le bouton affiche « bientôt ».
-GUMROAD = {"slate": "", "taupe": ""}
+GUMROAD = {"slate": "https://freecsapple.gumroad.com/l/kickfold-ardoise", "taupe": "https://freecsapple.gumroad.com/l/kickfold-taupe"}
+# Offre de Noël : le code Gumroad NOEL retire 20 $, pour 50 achats par couleur, jusqu'au 31 décembre 2026 (minuit à Paris).
+# Le nombre d'achats et la date de fin sont fixés dans Gumroad ; passé « until », le site réaffiche seul le prix normal.
+# Pour retirer l'offre : PROMO = None, puis relancer build.py.
+PROMO = {"code": "NOEL", "price_usd": 39.99, "until": "2026-12-31T22:59:59Z"}
 COLORS = [("slate", "#3B4245"), ("taupe", "#8C7B66")]
 
 # Nom de chaque couleur, prix affiché et date limite, par langue.
@@ -346,3 +350,17 @@ _MORE = {
 }
 for _l, (_hook, _label, _hint) in _MORE.items():
     T[_l].update(hook=_hook, spin_label=_label, spin_hint=_hint)
+
+# Offre de Noël : (étiquette, phrase). {promo} = prix réduit, {price} = prix normal.
+_PROMO = {
+    "fr": ("Offre de Noël", "{promo} au lieu de {price} pour les 100 premières précommandes (50 par couleur), jusqu’au 31 décembre."),
+    "en": ("Christmas offer", "{promo} instead of {price} for the first 100 pre-orders (50 per color), until December 31."),
+    "es": ("Oferta de Navidad", "{promo} en lugar de {price} para las 100 primeras reservas (50 por color), hasta el 31 de diciembre."),
+    "it": ("Offerta di Natale", "{promo} invece di {price} per i primi 100 preordini (50 per colore), fino al 31 dicembre."),
+    "de": ("Weihnachtsangebot", "{promo} statt {price} für die ersten 100 Vorbestellungen (50 pro Farbe), bis 31. Dezember."),
+    "ja": ("クリスマス特別価格", "先着100件のご予約（各色50件）は、{price}のところ{promo}。12月31日まで。"),
+    "zh": ("圣诞优惠", "前 100 份预购（每种颜色 50 份）仅需 {promo}，原价 {price}，优惠至 12 月 31 日。"),
+    "ko": ("크리스마스 특가", "선착순 100건(색상별 50건) 예약은 {price} 대신 {promo}. 12월 31일까지."),
+}
+for _l, (_tag, _text) in _PROMO.items():
+    T[_l].update(promo_tag=_tag, promo_text=_text)

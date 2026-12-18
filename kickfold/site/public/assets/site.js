@@ -74,6 +74,15 @@
     }
   }
 
+  // Offre à durée limitée : passé la date de fin, on réaffiche le prix normal et les liens de paiement perdent le code.
+  var until = document.documentElement.getAttribute('data-promo-until');
+  if (until && Date.now() > Date.parse(until)) {
+    document.querySelectorAll('[data-promo]').forEach(function (n) { n.hidden = true; });
+    document.querySelectorAll('[data-full]').forEach(function (n) { n.hidden = false; });
+    document.querySelectorAll('[data-href]').forEach(function (n) { n.setAttribute('data-href', n.getAttribute('data-href').split('?')[0]); });
+    document.querySelectorAll('[data-buy]').forEach(function (n) { n.href = n.href.split('?')[0]; });
+  }
+
   // Choix de la couleur : les images et le lien de paiement suivent.
   var colors = document.querySelector('[data-colors]');
   if (colors) {

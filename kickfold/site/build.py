@@ -10,13 +10,14 @@ import html
 import shutil
 from pathlib import Path
 
-from texts import COLORS, COUNT, COUNTRIES, EMAIL, GOAL, GUMROAD, LANGS, LOCAL, NAME, T
+from texts import COLORS, COUNT, COUNTRIES, EMAIL, GOAL, GUMROAD, LANGS, LOCAL, NAME, PRICE_USD, PROMO, T
 
 SITE = "https://kickfold-stand.netlify.app"
 YEAR = "2026"
 DEFAULT = "en"       # langue servie à la racine quand ni la langue ni le pays ne correspondent
 FIRST = COLORS[0][0]  # couleur présélectionnée
 OPEN = all(GUMROAD.get(c) for c, _ in COLORS)   # le paiement est ouvert quand chaque couleur a son lien
+SALE = bool(OPEN and PROMO)                      # l'offre (code de réduction) est affichée
 
 HERE = Path(__file__).parent
 SRC = HERE / "src"
@@ -41,6 +42,47 @@ def fill(lang, s):
     return s.format(price=price, goal=GOAL, date=date, n=COUNT)
 
 
+SALE_ATTR = f' data-promo-until="{PROMO["until"]}"' if SALE else ""
+
+
+def promo_price(lang):
+    """Le prix de l'offre, écrit comme le prix normal de la langue (« 39,99 $ », « $39.99 »…)."""
+    _, price, _ = LOCAL[lang]
+    old, new = f"{PRICE_USD:.2f}", f"{PROMO['price_usd']:.2f}"
+    for sep in (".", ","):
+        if old.replace(".", sep) in price:
+            return price.replace(old.replace(".", sep), new.replace(".", sep))
+    raise ValueError(f"prix introuvable dans {price!r}")
+
+
+def link(c):
+    """Lien de paiement d'une couleur, avec le code de l'offre tant qu'elle est ouverte."""
+    href = GUMROAD.get(c, "")
+    return f"{href}?code={PROMO['code']}" if (href and SALE) else href
+
+
+def both(lang, promo, full):
+    """Deux versions d'un même bout de page : pendant l'offre, et au prix normal (affichée par site.js une fois l'offre finie)."""
+    return f'<span data-promo>{promo}</span><span data-full hidden>{full}</span>' if SALE else full
+
+
+def price_html(lang):
+    _, price, _ = LOCAL[lang]
+    return both(lang, f'<b>{promo_price(lang)}</b> <s>{price}</s>', f'<b>{price}</b>')
+
+
+def buy_label(lang, t):
+    _, price, _ = LOCAL[lang]
+    return both(lang, t["buy"].format(price=promo_price(lang)), t["buy"].format(price=price))
+
+
+def promo_line(lang, t):
+    if not SALE:
+        return ""
+    _, price, _ = LOCAL[lang]
+    return f'<p class="promo" data-promo><b>{t["promo_tag"]}</b> {t["promo_text"].format(promo=promo_price(lang), price=price)}</p>'
+
+
 def head(lang, t, path, title, desc, index=True):
     if index:
         alt = f'<link rel="canonical" href="{SITE}{path}">\n'
@@ -59,7 +101,7 @@ def head(lang, t, path, title, desc, index=True):
     else:
         alt = '<meta name="robots" content="noindex">\n'
     return f"""<!doctype html>
-<html lang="{t["html_lang"]}">
+<html lang="{t["html_lang"]}"{SALE_ATTR}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -154,13 +196,13 @@ def road(lang, t):
 def order(lang, t):
     names, price, _ = LOCAL[lang]
     swatches = "".join(
-        f'<label><input type="radio" name="color" value="{c}" data-href="{e(GUMROAD.get(c, ""))}"{" checked" if c == FIRST else ""}>'
+        f'<label><input type="radio" name="color" value="{c}" data-href="{e(link(c))}"{" checked" if c == FIRST else ""}>'
         f'<span class="sw" style="--c:{hexa}"></span><b>{e(names[c])}</b></label>'
         for c, hexa in COLORS
     )
     incl = "".join(f"<li>{CHECK}<span>{fill(lang, s)}</span></li>" for s in t["incl"])
     if OPEN:
-        buy = f'<a class="btn big" data-buy href="{e(GUMROAD[FIRST])}" rel="noopener">{fill(lang, t["buy"])}{ARROW}</a>'
+        buy = f'<a class="btn big" data-buy href="{e(link(FIRST))}" rel="noopener">{buy_label(lang, t)}{ARROW}</a>'
         intro = t["order_intro"]
     else:
         buy = f'<span class="btn big off" aria-disabled="true">{t["soon"]}</span>'
@@ -172,7 +214,8 @@ def order(lang, t):
       <h2>{t["order_h2"]}</h2>
       <p class="order-intro">{intro}</p>
       <fieldset class="colors" data-colors><legend>{t["color_legend"]}</legend>{swatches}</fieldset>
-      <p class="price"><b>{price}</b><span>{t["price_note"]}</span></p>
+      <p class="price">{price_html(lang)}<span class="pn">{t["price_note"]}</span></p>
+      {promo_line(lang, t)}
       {buy}
       {meter(lang, t)}
       <ul class="incl">{incl}</ul>
@@ -191,9 +234,9 @@ def home(lang):
         f'<span class="num">{i + 1}</span><h3>{h}</h3><p>{b}</p></li>'
         for i, (h, b) in enumerate(t["feats"])
     )
-    faq = "".join(f"<details><summary>{q}</summary><p>{fill(lang, a)}</p></details>" for q, a in t["faq"])
+    faq = "".join(f"<details><summary>{q}</summary><p>{fill(lang, a)}</p>{promo_line(lang, t) if i == 0 else ''}</details>" for i, (q, a) in enumerate(t["faq"]))
     eyebrow = t["eyebrow"] if OPEN else t["eyebrow"].split(" · ")[0] + " · " + t["soon"]
-    cta = (f'<a class="btn" href="#order">{fill(lang, t["buy"])}{ARROW}</a>' if OPEN
+    cta = (f'<a class="btn" href="#order">{buy_label(lang, t)}{ARROW}</a>' if OPEN
            else f'<a class="btn" href="#road">{t["soon"]}{ARROW}</a>')
     return (
         head(lang, t, url(lang), t["title"], t["desc"])
@@ -207,7 +250,8 @@ def home(lang):
       <h1>{t["hook"]}</h1>
       <p class="beats">{t["h1"]}</p>
       <p class="lede">{t["lede"]}</p>
-      <div class="hero-cta">{cta}<p class="hero-price"><b>{price}</b> {t["price_note"]}</p></div>
+      <div class="hero-cta">{cta}<p class="hero-price">{price_html(lang)} {t["price_note"]}</p></div>
+      {promo_line(lang, t)}
       {meter(lang, t)}
     </div>
     <div class="hero-media">
