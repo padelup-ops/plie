@@ -85,24 +85,87 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     /// remis à neuf dans cette vue, comme le fait masquer puis rouvrir le clavier.
     private func hitResult(_ hit: UIView?) {
         guard ownsCanvas, let c = canvas else { return }
-        let lost = hit == nil || hit === view
-        guard lost || hit === c || hit is KeyView else { deadTouches = 0; return }
         let name: String = hit.map { String(describing: type(of: $0)) } ?? "rien"
+        // Vidéo de Brett (18/12, build 276) : il touche le panneau vide plusieurs fois, rien ne revient. Le doigt ne
+        // trouvait donc ni les touches ni « rien » (ces deux cas étaient réparés) : il trouvait autre chose que le
+        // clavier, alors que le clavier couvre toute cette vue. Tout doigt qui ne tombe pas dans le clavier est
+        // maintenant anormal : on note ce qu'il a trouvé et on remet le clavier devant, visible, tout de suite.
+        var inKeys = false
+        if let hit { inKeys = hit.isDescendant(of: c) }
+        if !inKeys {
+            DispatchQueue.main.async { [weak self, weak c] in
+                guard let self, let c, self.ownsCanvas, self.heals < 3 else { return }
+                self.heals += 1
+                KBCrashNote.step("#\(self.tag) doigt hors des touches (trouvé : \(name)) · " + self.viewLine)
+                KBCrashNote.step("#\(self.tag) … " + c.stateLine)
+                self.mendView("doigt hors des touches", deep: true)
+                c.revive(in: self.view)
+                self.takeCanvas()
+                self.view.setNeedsLayout()
+                c.forceBuild()
+                KBCrashNote.step("#\(self.tag) clavier remis à neuf (\(self.heals)) · " + self.viewLine)
+            }
+            return
+        }
+        guard hit === c || hit is KeyView else { deadTouches = 0; return }
         let before = c.touchesSinceAppear
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak c] in
             guard let self, let c, self.ownsCanvas, self.showing else { return }
             if c.touchesSinceAppear != before { self.deadTouches = 0; return }
             self.deadTouches += 1
             KBCrashNote.step("#\(self.tag) doigt sans effet \(self.deadTouches) (trouvé : \(name)) · " + c.stateLine)
-            guard lost || self.deadTouches >= 2, self.heals < 3 else { return }
+            guard self.deadTouches >= 2, self.heals < 3 else { return }
             self.heals += 1
             self.deadTouches = 0
+            self.mendView("doigts sans effet", deep: true)
             c.revive(in: self.view)
             self.takeCanvas()
             self.view.setNeedsLayout()
             c.forceBuild()
             KBCrashNote.step("#\(self.tag) clavier remis à neuf (\(self.heals)) · " + c.stateLine)
         }
+    }
+
+    /// Cette vue en une ligne : sa taille, si elle se voit, et ce qu'elle contient, dans l'ordre (le dernier est devant).
+    private var viewLine: String {
+        let subs: String = view.subviews.map { String(describing: type(of: $0)) }.joined(separator: " > ")
+        var line: String = "vue \(Int(view.bounds.width))×\(Int(view.bounds.height)) alpha \(Int(view.alpha * 100))"
+        if view.isHidden { line += " cachée" }
+        if !view.isUserInteractionEnabled { line += " doigts refusés" }
+        line += " · dedans : " + subs
+        if let p = view.superview {
+            line += " · parent \(String(describing: type(of: p))) alpha \(Int(p.alpha * 100))"
+            if p.isHidden { line += " caché" }
+        }
+        return line
+    }
+
+    /// Ce qui empêche de voir ou de toucher les touches dans cette vue, réparé sur place : une vue d'iOS passée devant
+    /// le clavier (le fond du clavier, refait par iOS quand le Duo se rouvre), le clavier caché ou transparent, et,
+    /// si `deep`, la vue elle-même cachée ou transparente. Rien n'est fait, ni écrit, quand tout va bien.
+    private func mendView(_ why: String, deep: Bool) {
+        guard ownsCanvas, let c = canvas else { return }
+        var found: [String] = []
+        if let top = view.subviews.last, top !== c {
+            found.append("\(String(describing: type(of: top))) devant les touches")
+            view.bringSubviewToFront(c)
+        }
+        if c.isHidden { c.isHidden = false; found.append("touches cachées") }
+        if c.alpha < 0.99 { found.append("touches à \(Int(c.alpha * 100)) %"); c.alpha = 1 }
+        if !c.isUserInteractionEnabled { c.isUserInteractionEnabled = true; found.append("touches sans doigts") }
+        if deep {
+            if !c.transform.isIdentity { c.transform = .identity; found.append("touches déplacées") }
+            if view.isHidden { view.isHidden = false; found.append("vue cachée") }
+            if view.alpha < 0.99 { found.append("vue à \(Int(view.alpha * 100)) %"); view.alpha = 1 }
+            if !view.isUserInteractionEnabled { view.isUserInteractionEnabled = true; found.append("vue sans doigts") }
+        }
+        guard !found.isEmpty else { return }
+        KBCrashNote.step("#\(tag) \(why) : " + found.joined(separator: ", ") + " → réparé")
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        mendView("mise en page", deep: false)
     }
 
     /// Prend le clavier partagé et le montre ici.
@@ -228,6 +291,12 @@ final class KeyboardViewController: UIInputViewController, KBInput {
             var line: String = "#\(self.tag) état · porteur \(self.ownsCanvas) (#\(owner)) · vue \(Int(self.view.bounds.width))×\(Int(self.view.bounds.height))"
             line += " fenêtre \(win) · " + keys
             KBCrashNote.step(line)
+            KBCrashNote.step("#\(self.tag) " + self.viewLine)
+        }
+        // Une seconde après l'apparition (l'animation d'iOS est finie) : tout ce qui cacherait encore les touches.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self, self.showing else { return }
+            self.mendView("après l'apparition", deep: true)
         }
         // Le clavier qui ne s'affiche pas (Brett, 12/12 : il fallait le baisser puis le remonter) : à l'écran sans
         // les touches, ou les touches sans taille, ce contrôleur les reprend.
