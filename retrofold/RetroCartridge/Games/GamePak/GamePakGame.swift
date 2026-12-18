@@ -163,13 +163,11 @@ final class GamePakGame: PixelGameProtocol {
         // Leaving the app (or locking the phone) saves the game, in case iOS closes it later, and holds it still:
         // the Switch can't draw in the background. Coming back, it carries on where it was.
         observers.append(nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.persist()
-                self?.holdForBackground()
-            }
+            self?.persist()
+            self?.holdForBackground()
         })
         observers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.carryOnFromBackground() }
+            self?.carryOnFromBackground()
         })
         GCController.startWirelessControllerDiscovery {}
     }
@@ -207,6 +205,9 @@ final class GamePakGame: PixelGameProtocol {
 
     /// Held while the app is in the background (the game stays on screen, still "playing").
     private var heldInBackground = false
+
+    /// A Switch game waiting for the last one to finish closing (tried again from update, a moment later).
+    private var pendingStart: (entry: RomEntry, attempt: Int, at: Date)?
 
     private func holdForBackground() {
         guard gameState == .playing, !heldInBackground, let machine else { return }
@@ -309,6 +310,7 @@ final class GamePakGame: PixelGameProtocol {
     private var startedAt = Date()
 
     private func start(_ entry: RomEntry, attempt: Int = 0) {
+        pendingStart = nil
         stopMachine()
         startedAt = Date()
         let rom = RomLibrary.romURL(entry)
@@ -322,11 +324,7 @@ final class GamePakGame: PixelGameProtocol {
             // The last Switch game is still closing (the engine takes a moment): this one starts as soon as it's done.
             if entry.system == .ns, SwitchMachine.engineClosing, attempt < 120 {
                 notice = String(localized: "CLOSING THE LAST GAME…")
-                Task { @MainActor [weak self] in
-                    try? await Task.sleep(for: .milliseconds(250))
-                    guard let self, self.gameState == .menu, self.current == nil else { return }
-                    self.start(entry, attempt: attempt + 1)
-                }
+                pendingStart = (entry, attempt + 1, Date().addingTimeInterval(0.25))
                 return
             }
             if entry.system == .ns {
@@ -391,6 +389,10 @@ final class GamePakGame: PixelGameProtocol {
 
     func update(deltaTime: TimeInterval) {
         pollController()
+        if let pending = pendingStart, Date() >= pending.at {
+            pendingStart = nil
+            if gameState == .menu, current == nil { start(pending.entry, attempt: pending.attempt) }
+        }
         guard gameState == .playing, let machine else { return }
         // A Switch game ends by itself (quit from its menu) or stops on an error: back to the list, saying why.
         if machine.finished || machine.failure != nil {
