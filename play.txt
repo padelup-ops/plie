@@ -1,0 +1,11 @@
+ok      clé du compte de service acceptée par Google
+MODE promote | piste production
+ok      accès à l'app com.padelup.somewho
+PISTE   production | draft | versions 14 | 1.0.0 (14)
+PISTE   internal | draft | versions 24 | 1.0.0 (24)
+FICHE   15 langue(s) : ar, de-DE, en-US, es-419, es-ES, fr-FR, hi-IN, id, it-IT, ja-JP, ko-KR, pt-BR, ru-RU, tr-TR, zh-CN
+refus   completed -> 400 Only releases with status draft may be created on draft app.
+ok      version 24 placée sur la piste production à l'état draft
+note    c'est un brouillon : la mise en ligne se termine dans la console Play (Production > la release > Examiner > Déployer)
+
+BILAN   enregistré sur Google Play (piste production, draft)
