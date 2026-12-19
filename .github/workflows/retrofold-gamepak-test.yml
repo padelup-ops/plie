@@ -17,6 +17,9 @@ on:
       ipad:
         description: "1 : aussi sur le simulateur iPad, après le Duo ; seul : seulement l'iPad (captures dans ci-retrofold-ipad)"
         required: false
+      court:
+        description: "1 : s'arrête après l'étagère et l'écran extérieur (sans les options, la 3DS Pak ni les mises à jour Switch)"
+        required: false
 
 jobs:
   test:
@@ -181,6 +184,17 @@ jobs:
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" > /dev/null 2>&1
           sleep 10
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/etagere.png > /dev/null 2>&1
+          # Ce que fait l'app à ce moment (une étagère qui tarde à s'afficher), puis une seconde prise.
+          PID=$(pgrep -f "RetroCartridge.app/RetroCartridge" | head -1)
+          echo "== étagère : pid $PID" | tee -a out/journal.txt
+          [ -n "$PID" ] && sample "$PID" 3 -file out/etagere-sample.txt > /dev/null 2>&1
+          sleep 12
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/etagere-25s.png > /dev/null 2>&1
+          # La même en liste (bouton « … » de la barre).
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shelf.view list > /dev/null 2>&1
+          sleep 10
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/etagere-liste.png > /dev/null 2>&1
           # L'écran extérieur du Duo, simulé (678 × 466 points) : le carrousel, la boutique, puis un jeu joué sans déplier.
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -emulateCover YES > /dev/null 2>&1
@@ -261,7 +275,7 @@ jobs:
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           true
       - name: Options de la Game Pak (emplacements, avance rapide, triche, page GAME OPTIONS)
-        if: always() && inputs.ipad != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1'
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -324,7 +338,7 @@ jobs:
           kill $LP 2>/dev/null
           true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)
-        if: always() && inputs.ipad != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -373,7 +387,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i retro >> out/3ds.txt
           true
       - name: Switch Pak (mise à jour et DLC, faux fichiers chiffrés)
-        if: always() && inputs.ipad != 'seul'
+        if: always() && inputs.ipad != 'seul' && inputs.court != '1'
         run: |
           set +e
           BID=com.padelup.retrofold

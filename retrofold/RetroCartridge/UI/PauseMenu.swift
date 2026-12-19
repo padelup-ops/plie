@@ -384,10 +384,12 @@ struct PauseMenuOverlay: View {
                         }
                     }
                 } else {
-                    // A short display (the outer one held sideways): the page scrolls rather than lose its last rows.
+                    // A short display (the outer one held sideways): the page tightens up to show whole, and
+                    // scrolls rather than lose its last rows if that is still too tall.
                     ViewThatFits(in: .vertical) {
                         mainPage(items: items, selected: selected)
-                        ScrollView { mainPage(items: items, selected: selected) }
+                        mainPage(items: items, selected: selected, tight: true)
+                        ScrollView { mainPage(items: items, selected: selected, tight: true) }
                     }
                 }
             }
@@ -440,8 +442,8 @@ struct PauseMenuOverlay: View {
         }
     }
 
-    private func mainPage(items: [PauseMenuItem], selected: PauseMenuItem?) -> some View {
-        VStack(spacing: 10) {
+    private func mainPage(items: [PauseMenuItem], selected: PauseMenuItem?, tight: Bool = false) -> some View {
+        VStack(spacing: tight ? 8 : 10) {
             // Continue: the big one.
             Button {
                 act(.resume, .buttonAPressed)
@@ -449,7 +451,7 @@ struct PauseMenuOverlay: View {
                 Label(PauseMenuItem.resume.title, systemImage: PauseMenuItem.resume.symbol)
                     .font(.pixel(16, bold: true))
                     .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: 58)
+                    .frame(maxWidth: .infinity, minHeight: tight ? 46 : 58)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(accent))
                     .overlay(outline(selected == .resume))
             }
@@ -457,8 +459,8 @@ struct PauseMenuOverlay: View {
 
             if items.contains(.saveState) {
                 HStack(spacing: 10) {
-                    slotTile(.saveState, selected: selected == .saveState)
-                    slotTile(.loadState, selected: selected == .loadState)
+                    slotTile(.saveState, selected: selected == .saveState, tight: tight)
+                    slotTile(.loadState, selected: selected == .loadState, tight: tight)
                 }
             }
             ForEach(items.filter { $0 == .games || $0 == .gameOptions || $0 == .eject }, id: \.self) { item in
@@ -480,36 +482,40 @@ struct PauseMenuOverlay: View {
                     }
                     .foregroundStyle(item == .eject ? Color(hex: "#FF8A8A") : .white)
                     .padding(.horizontal, 16)
-                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .frame(maxWidth: .infinity, minHeight: tight ? 44 : 52)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.07)))
                     .overlay(outline(selected == item))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressScale())
             }
-            Text("Tip: press SELECT twice to open this menu during a game.")
-                .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.35))
-                .multilineTextAlignment(.center)
-                .padding(.top, 2)
+            if !tight {
+                Text("Tip: press SELECT twice to open this menu during a game.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.35))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 2)
+            }
         }
     }
 
     /// SAVE or LOAD, with the slot under it (the arrows change it, the tile saves or loads).
-    private func slotTile(_ item: PauseMenuItem, selected: Bool) -> some View {
+    private func slotTile(_ item: PauseMenuItem, selected: Bool, tight: Bool = false) -> some View {
         let slot = PauseMenu.value(of: item, appState: appState, store: storeManager)?.text ?? ""
-        return VStack(spacing: 8) {
+        return VStack(spacing: tight ? 4 : 8) {
             Button {
                 act(item, .buttonAPressed)
             } label: {
-                VStack(spacing: 6) {
+                // Side by side when the page is tight, to take one line.
+                let layout = tight ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 6))
+                layout {
                     Image(systemName: item.symbol)
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: tight ? 16 : 20, weight: .bold))
                     Text(item.title)
                         .font(.pixel(13, bold: true))
                 }
                 .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 64)
+                .frame(maxWidth: .infinity, minHeight: tight ? 34 : 64)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressScale())
@@ -524,7 +530,7 @@ struct PauseMenuOverlay: View {
                 arrow("chevron.right") { act(item, .dpadRightPressed) }
             }
         }
-        .padding(10)
+        .padding(tight ? 8 : 10)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.07)))
         .overlay(outline(selected))
