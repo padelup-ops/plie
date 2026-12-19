@@ -142,11 +142,6 @@ jobs:
           carte|-shot pack -fold 95 -rip 3 -card trex -spin 20
           carte-commune|-shot pack -fold 95 -rip 3 -card earth -spin 340 -view 335,45,42
           carte-dos|-shot pack -fold 95 -rip 3 -spin 205
-          diag-a105|-shot pack -fold 95 -rip 1.05 -card trex -spin 20 -packlog 1
-          diag-b115|-shot pack -fold 95 -rip 1.15 -card trex -spin 20 -packlog 1
-          diag-c300|-shot pack -fold 95 -rip 3 -card trex -spin 20 -packlog 1
-          diag-d-plancher|-shot pack -fold 95 -rip 3 -card trex -spin 20 -packfloor 0.3 -packlog 1
-          diag-e-sans-reflet|-shot pack -fold 95 -rip 3 -card trex -spin 20 -nosheen 1 -packlog 1
           casse-tete|-shot twist -fold 95
           casse-tete-melange|-shot twist -fold 95 -twist 9
           casse-tete-tour|-shot twist -fold 95 -twist 9 -turn 0.5

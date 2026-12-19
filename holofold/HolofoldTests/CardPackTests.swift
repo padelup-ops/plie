@@ -323,9 +323,36 @@ final class CardPackTests: XCTestCase {
         scene.animate?(2)
         var sparks = 0
         scene.node.enumerateHierarchy { node, _ in
-            if node.geometry is SCNSphere, !node.isHidden { sparks += 1 }
+            if node.geometry is SCNSphere, node.parent?.isHidden == false, !node.isHidden { sparks += 1 }
         }
         XCTAssertEqual(sparks, 14)
         XCTAssertGreaterThan(card?.simdPosition.y ?? 0, 0.5)
+    }
+
+    /// Les pièces que la scène déplace, montre ou cache ne reçoivent rien à la construction : une valeur posée là
+    /// restait à l'image par-dessus celles de l'animation (la carte, cachée à la construction, ne se voyait jamais).
+    func testTheMovingPartsAreLeftUntouchedUntilTheSceneRuns() {
+        CardPack.table.pin(nil)
+        let scene = Gallery.build(CardPack.id)
+        var seen: [String: Int] = [:]
+        scene.node.enumerateHierarchy { node, _ in
+            guard let name = node.name, ["pack", "strip", "card", "spark"].contains(name) else { return }
+            seen[name, default: 0] += 1
+            XCTAssertFalse(node.isHidden, "\(name) n'est pas cachée à la construction")
+            XCTAssertEqual(node.opacity, 1, "\(name) garde son opacité")
+            XCTAssertEqual(node.simdPosition, SIMD3<Float>(0, 0, 0), "\(name) n'a pas de place")
+            XCTAssertEqual(node.simdScale, SIMD3<Float>(1, 1, 1), "\(name) n'a pas de taille")
+            XCTAssertEqual(node.simdTransform, matrix_identity_float4x4, "\(name) n'est pas tournée")
+        }
+        XCTAssertEqual(seen, ["pack": 1, "strip": 1, "card": 1, "spark": 14])
+        // Dès la première image, tout est à sa place : la pochette au milieu, la carte et les étincelles cachées.
+        scene.animate?(0)
+        scene.node.enumerateHierarchy { node, _ in
+            switch node.name {
+            case "pack": XCTAssertEqual(node.simdPosition.y, 0.5, accuracy: 0.26)
+            case "card", "spark": XCTAssertTrue(node.isHidden)
+            default: break
+            }
+        }
     }
 }

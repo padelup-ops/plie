@@ -242,20 +242,6 @@ final class PackTable {
 enum CardPack {
     static let id = "pack"
     static let table = PackTable()
-    /// Pour chercher un défaut d'affichage : ce que la scène dit d'elle-même, montré sous le bouton.
-    static var built = 0
-    private static let noteLock = NSLock()
-    private static var noteText = ""
-    static func note(_ text: String) {
-        noteLock.lock()
-        noteText = text
-        noteLock.unlock()
-    }
-    static var noted: String {
-        noteLock.lock()
-        defer { noteLock.unlock() }
-        return noteText
-    }
 
     /// La pochette, dans le repère de l'objet (une hauteur d'objet = 1).
     static let width: Float = 0.5
@@ -420,13 +406,19 @@ enum CardPack {
         let foil = plain(0xA9B8EA)
         let tearY = (tear - 0.5) * height
 
+        // Les pièces qui bougent (la pochette, sa languette, la carte, les étincelles) ne reçoivent ici ni place, ni
+        // taille, ni « cachée » : seul `animate` les règle, depuis le fil qui dessine. Une valeur posée ici, sur le
+        // fil principal, était remise à l'image après coup et y restait (relevé des captures : la pochette à -0,44
+        // dans la scène et à 0,50 à l'image, la carte montrée dans la scène et cachée à l'image). Le jeu de tir
+        // avait le même défaut (voir `SpaceRun.park`).
+
         // La pochette : le corps, et la languette du haut qui pivote au bout droit de la déchirure.
         let pack = SCNNode()
-        pack.simdPosition = SIMD3<Float>(0, 0.5, 0)
+        pack.name = "pack"
         e.node.addChildNode(pack)
         let strip = SCNNode()
+        strip.name = "strip"
         let hinge = SIMD3<Float>(width / 2, tearY, 0)
-        strip.simdPosition = hinge
         pack.addChildNode(strip)
         let front = printed(CardArt.packFront), back = printed(CardArt.packBack)
         for isFront in [true, false] {
@@ -449,7 +441,7 @@ enum CardPack {
 
         // La carte : une tranche, deux faces imprimées, un reflet sur chacune.
         let card = SCNNode()
-        card.isHidden = true
+        card.name = "card"
         e.node.addChildNode(card)
         let outline = UIBezierPath(roundedRect: CGRect(x: CGFloat(-cardWidth / 2), y: CGFloat(-cardHeight / 2),
                                                        width: CGFloat(cardWidth), height: CGFloat(cardHeight)), cornerRadius: 0.03)
@@ -478,32 +470,15 @@ enum CardPack {
         let glow = Mat.glow(UIColor(hex: 0xFFE9A8), power: 2.6)
         var sparks: [(node: SCNNode, way: SIMD3<Float>)] = []
         for _ in 0..<14 {
-            let spark = part(SCNSphere(radius: 0.007), glow, in: e.node)
-            spark.isHidden = true
+            let spark = SCNNode()
+            spark.name = "spark"
+            e.node.addChildNode(spark)
+            part(SCNSphere(radius: 0.007), glow, in: spark)
             let turn = (dice.unit() - 0.5) * 2.2
             sparks.append((spark, SIMD3<Float>(sin(turn) * 0.34, 0.2 + 0.22 * dice.unit(), (dice.unit() - 0.5) * 0.3)))
         }
         e.node.enumerateHierarchy { child, _ in child.castsShadow = false }
 
-        // Pour chercher un défaut d'affichage sur les captures : garder la pochette, fixer la taille ou la hauteur de la carte.
-        var keepPack = false
-        var forcedScale: Float?
-        var forcedLift: Float?
-        #if DEBUG
-        keepPack = UserDefaults.standard.string(forKey: "packkeep") == "1"
-        forcedScale = UserDefaults.standard.string(forKey: "cardgrown").flatMap { Float($0) }
-        forcedLift = UserDefaults.standard.string(forKey: "cardlift").flatMap { Float($0) }
-        #endif
-        var floorAlpha: Float?
-        var noSheen = false
-        var logging = false
-        var calls = 0
-        #if DEBUG
-        floorAlpha = UserDefaults.standard.string(forKey: "packfloor").flatMap { Float($0) }
-        noSheen = UserDefaults.standard.string(forKey: "nosheen") == "1"
-        logging = UserDefaults.standard.string(forKey: "packlog") == "1"
-        CardPack.built += 1
-        #endif
         var shownSerial = -1
         e.animate = { [unowned e] _ in
             let now = CACurrentMediaTime()
@@ -528,36 +503,8 @@ enum CardPack {
             strip.isHidden = pose.stripAlpha <= 0.001
 
             card.isHidden = !pose.cardShown
-            card.simdPosition = SIMD3<Float>(0, forcedLift ?? pose.cardLift, 0)
-            card.simdScale = SIMD3<Float>(repeating: forcedScale ?? pose.cardScale)
-            if keepPack {
-                pack.isHidden = false
-                pack.opacity = 0.5
-            }
-            if let floorAlpha {
-                pack.isHidden = false
-                strip.isHidden = false
-                pack.opacity = CGFloat(max(floorAlpha, pose.packAlpha))
-                strip.opacity = CGFloat(max(floorAlpha, pose.stripAlpha))
-            }
-            if noSheen {
-                e.node.enumerateHierarchy { child, _ in
-                    if child.renderingOrder == 6 { child.isHidden = true }
-                }
-            }
-            calls += 1
-            if logging {
-                func f(_ v: Float) -> String { String(format: "%.2f", v) }
-                let shown = pack.presentation, seen = card.presentation
-                let world = card.simdConvertPosition(SIMD3<Float>(0, 0, 0), to: nil)
-                var up: SCNNode? = e.node
-                var depth = 0
-                while let at = up?.parent { up = at; depth += 1 }
-                CardPack.note("n\(calls) b\(CardPack.built) t\(frame.torn.map(f) ?? "nil") e\(f(min(999, frame.entered))) s\(frame.serial)"
-                    + " | pack y\(f(pack.simdPosition.y))/\(f(shown.simdPosition.y)) o\(f(Float(pack.opacity)))/\(f(Float(shown.opacity))) h\(pack.isHidden ? 1 : 0)/\(shown.isHidden ? 1 : 0)"
-                    + " | card y\(f(card.simdPosition.y))/\(f(seen.simdPosition.y)) k\(f(card.simdScale.x))/\(f(seen.simdScale.x)) h\(card.isHidden ? 1 : 0)/\(seen.isHidden ? 1 : 0) wy\(f(world.y))"
-                    + " | root d\(depth) h\(e.node.isHidden ? 1 : 0) o\(f(Float(e.node.opacity))) kids\(card.childNodes.count)")
-            }
+            card.simdPosition = SIMD3<Float>(0, pose.cardLift, 0)
+            card.simdScale = SIMD3<Float>(repeating: pose.cardScale)
 
             for spark in sparks {
                 guard let p = pose.sparks else {
@@ -825,13 +772,6 @@ struct PackBar: View {
         TimelineView(.periodic(from: .now, by: 0.2)) { _ in
             let status = CardPack.table.status(now: CACurrentMediaTime())
             VStack(spacing: 8) {
-                if !CardPack.noted.isEmpty {
-                    Text(CardPack.noted)
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(.white)
-                        .padding(6)
-                        .background(Color.black)
-                }
                 if case .open(let card, let new, let found, let total) = status {
                     VStack(spacing: 2) {
                         Text(card.name + " · " + card.rarity.name + " · " + (new ? T("Nouvelle carte !", "New card!") : T("Déjà trouvée", "Already found")))
