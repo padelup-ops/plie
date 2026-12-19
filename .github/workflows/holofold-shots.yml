@@ -89,6 +89,7 @@ jobs:
           # « -zoom » le grossit, « -controls 1 » laisse les commandes affichées, « -face » fige le visage que
           # reprend le miroir (bouche, sourire, yeux fermés, sourcils, tête tournée, levée, penchée),
           # « -rip » fige la pochette surprise tant de secondes après la déchirure, « -card » choisit sa carte,
+          # « -twist 9 » mélange le cube casse-tête de neuf tours, « -turn 0.5 » fige une tranche à mi-course, « -apart 1 » le démonte,
           # « -summon idle » montre l'anneau qui attend, « -summon 0.55 » fige l'apparition, « -tray objects » déplie les objets.
           cat > shots/ecrans.txt <<'LIST'
           sans-charniere|-shot earth
@@ -141,6 +142,11 @@ jobs:
           carte|-shot pack -fold 95 -rip 3 -card trex -spin 20
           carte-commune|-shot pack -fold 95 -rip 3 -card earth -spin 340 -view 335,45,42
           carte-dos|-shot pack -fold 95 -rip 3 -spin 205
+          casse-tete|-shot twist -fold 95
+          casse-tete-melange|-shot twist -fold 95 -twist 9
+          casse-tete-tour|-shot twist -fold 95 -twist 9 -turn 0.5
+          casse-tete-demonte|-shot twist -fold 95 -apart 1
+          casse-tete-commandes|-shot twist -fold 95 -twist 9 -controls 1
           reglages|-shot settings -fold 95
           guide|-shot guide -fold 95
           reglage|-shot calib -fold 95

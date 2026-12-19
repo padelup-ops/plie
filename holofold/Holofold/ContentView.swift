@@ -209,6 +209,16 @@ struct RootView: View {
                     .placed(in: plan.deck)
                     .transition(.opacity)
                 }
+                if twisting && !controls {
+                    // Le cube casse-tête : son pavé reste là quand la barre se cache.
+                    VStack {
+                        Spacer(minLength: 0)
+                        TwistPad(touched: {})
+                            .padding(.bottom, 16)
+                    }
+                    .placed(in: plan.deck)
+                    .transition(.opacity)
+                }
                 if playing {
                     SpaceHUD(board: SpaceRun.board)
                         .placed(in: plan.controls)
@@ -273,6 +283,11 @@ struct RootView: View {
         default:
             return nil
         }
+    }
+
+    /// Le cube casse-tête est appelé sur le plateau : son pavé est montré.
+    private var twisting: Bool {
+        settings.tuning.exhibit == Twist.id && show.summoned && !calibrating
     }
 
     /// La pochette surprise est appelée sur le plateau : son bouton est montré.
@@ -901,6 +916,8 @@ private struct ControlsView: View {
                     MonumentSlider(touched: touched)
                 } else if settings.tuning.exhibit == CardPack.id {
                     PackBar(touched: touched)
+                } else if settings.tuning.exhibit == Twist.id {
+                    TwistPad(touched: touched)
                 }
                 caption
             }

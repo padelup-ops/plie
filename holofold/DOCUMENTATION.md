@@ -1242,3 +1242,33 @@ reprises : tous les dessins sont faits par l'app (`CardArt`).
 Essais : `CardPackTests.swift`. Captures de la CI : `pochette`, `pochette-dos`, `pochette-dechiree`, `carte`,
 `carte-commune`, `carte-dos`. **Non essayé sur un iPhone Duo** : la lisibilité de la carte à sa taille réelle, et
 l'effet du reflet avec le vrai suivi du visage.
+
+## 22. Le cube casse-tête (19 décembre 2026)
+
+Un cube de 3 × 3 × 3 pièces dont chaque tranche tourne d'un quart de tour (`Twist.swift`, offert), d'après une vidéo
+envoyée en modèle. Le principe est celui de tous les casse-tête de ce genre ; le dessin est celui de Fold Holo : un
+corps bleu nuit, des pastilles lumineuses aux couleurs de l'app (rose, or, blanc, violet, bleu, vert), aucun nom ni
+aucune couleur d'un produit du commerce.
+
+- **L'état** (`TwistState`) : vingt-six pièces, chacune avec sa place et la direction de ses trois axes, en nombres
+  entiers. Un tour est exact, mille tours aussi. Le cube est en ordre quand chaque face n'a qu'une couleur, même
+  tourné tout entier.
+- **Le pavé** (`TwistPad`), en bas de la moitié à plat : la face de devant en neuf cases. Glisser le long d'une
+  ligne la pousse à droite ou à gauche, le long d'une colonne la fait monter ou descendre (`TwistPad.swipe`).
+  Quatre flèches tournent ou basculent le cube entier, pour amener une autre face devant. Le cube ne tourne pas
+  tout seul (`still`) : la « face de devant » reste devant.
+- **Mélanger** : vingt-deux quarts de tour tirés au sort, jamais deux fois de suite la même face.
+- **Remettre en ordre** : ce n'est pas un solveur. L'app retient les tours faits depuis que le cube était en ordre
+  (`Twist.record`, qui efface un tour et son contraire) et les défait à l'envers. Le cube revient exactement à son
+  état de départ.
+- **Démonter** : les pièces s'écartent pour montrer l'intérieur ; le jeu continue de marcher.
+- **Le compte** : les tours de tranche faits à la main depuis le dernier mélange ; « Résolu en N tours » quand le
+  cube est remis en ordre à la main.
+- **Le temps** (`TwistTable`) : un tour à la main dure 0,24 seconde, un tour de mélange 0,07. Trois tours au plus
+  attendent leur tour. L'état est partagé entre le pavé et la scène, et n'est pas gardé d'une ouverture de l'app à
+  l'autre.
+
+Essais : `TwistTests.swift`, dont une suite connue de quatre tours qui ne remet le cube en ordre qu'à la sixième
+fois. Captures de la CI : `casse-tete`, `casse-tete-melange`, `casse-tete-tour`, `casse-tete-demonte`,
+`casse-tete-commandes`. **Non essayé sur un iPhone Duo** : la taille des cases du pavé sous le doigt et le confort
+des glissements.

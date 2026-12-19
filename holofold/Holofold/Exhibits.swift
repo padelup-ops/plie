@@ -82,7 +82,7 @@ enum Gallery {
     /// Le sapin des fêtes : c'est lui que projette la surprise de fin d'année (voir `Festive`).
     static let festive = "festive"
     /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Fold Holo Pro (voir Shop.swift).
-    static let free: Set<String> = [first, festive, SpaceRun.id, Tunnel.id, Monuments.id, Mirror.id, TestCube.id, CardPack.id]
+    static let free: Set<String> = [first, festive, SpaceRun.id, Tunnel.id, Monuments.id, Mirror.id, TestCube.id, CardPack.id, Twist.id]
 
     /// Cet objet est-il offert ? La mire de réglage n'est pas un objet à vendre.
     static func isFree(_ id: String) -> Bool { free.contains(id) || id == grid }
@@ -94,6 +94,7 @@ enum Gallery {
             ExhibitInfo(id: "earth", symbol: "globe.europe.africa.fill", name: T("Terre", "Earth")),
             ExhibitInfo(id: Mirror.id, symbol: "face.smiling", name: T("Miroir holographique", "Holo mirror")),
             ExhibitInfo(id: CardPack.id, symbol: "rectangle.stack.fill", name: T("Pochette surprise", "Card pack")),
+            ExhibitInfo(id: Twist.id, symbol: "square.grid.3x3.fill", name: T("Cube casse-tête", "Puzzle cube")),
             ExhibitInfo(id: Monuments.id, symbol: "building.columns.fill", name: T("Monuments dorés", "Golden landmarks")),
             ExhibitInfo(id: Tunnel.id, symbol: "square.stack.3d.down.right", name: T("Tunnel lumineux", "Light tunnel")),
             ExhibitInfo(id: SpaceRun.id, symbol: "scope", name: T("Bataille spatiale", "Space battle")),
@@ -139,6 +140,7 @@ enum Gallery {
         case Monuments.id: return Monuments.exhibit()
         case Mirror.id: return Mirror.exhibit()
         case CardPack.id: return CardPack.exhibit()
+        case Twist.id: return Twist.exhibit()
         case Robot.id: return Robot.exhibit()
         case Chart.id: return Chart.exhibit()
         case TestCube.id: return TestCube.exhibit()
