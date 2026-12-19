@@ -343,8 +343,9 @@ enum Twist {
     /// De combien le cube est tourné vers la droite du spectateur, pour montrer trois faces à la fois.
     static let yaw: Float = -0.45
 
+    static let white: UInt32 = 0xE4E8F2
     /// Les six couleurs, dans l'ordre de `TwistState.face` : droite, gauche, dessus, dessous, devant, derrière.
-    static let colours: [UInt32] = [0xFF4FA3, 0xFFB93D, 0xE4E8F2, 0x7A5CFF, 0x29C7FF, 0x3DE89B]
+    static let colours: [UInt32] = [0xFF4FA3, 0xFFB93D, white, 0x7A5CFF, 0x29C7FF, 0x3DE89B]
 
     /// Retient un tour pour pouvoir le défaire. Un tour qui défait le précédent l'efface ; quatre fois le même
     /// tour ne laissent rien.
@@ -403,7 +404,8 @@ enum Twist {
 
         let shell = Mat.solid(0x0E1226, rough: 0.45)
         // Mates et à peine lumineuses : une pastille brillante renvoie la lampe et perd sa couleur.
-        let tiles = colours.map { Mat.solid($0, rough: 0.7, glow: $0, glowPower: 0.12) }
+        // Le blanc est grisé et sans lueur dans la scène (pas sur le pavé) : sous la lampe, une pastille claire sature.
+        let tiles = colours.map { $0 == white ? Mat.solid(0xB4BBCA, rough: 0.8) : Mat.solid($0, rough: 0.7, glow: $0, glowPower: 0.12) }
         var nodes: [SCNNode] = []
         for cubie in TwistState().cubies {
             let node = SCNNode()

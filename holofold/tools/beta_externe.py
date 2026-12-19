@@ -32,125 +32,23 @@ DESCRIPTION = {
              "perspective right.",
 }
 WHATS_NEW = {
-    "fr-FR": "Bêta de Fold Holo. Pliez l'iPhone Duo à angle droit et regardez le coin.\n"
-             "Nouveau : la Pochette surprise (touchez « Déchirer la pochette » : une carte brillante en sort, à collectionner, rien à acheter) et le Cube casse-tête (glissez le doigt sur une ligne ou une colonne du pavé pour la tourner ; Mélanger, Remettre en ordre, Démonter).\n"
-             "Corrigé : le texte coupé en haut de l'écran, le réglage guidé qui cachait le cube, le robot et le cube de test trop éclairés.\n"
-             "Toujours là : le Miroir holographique, le Robot, les Courbes en relief, le Réglage guidé de la vue et les gestes de la main.\n"
-             "1. Le pavé du cube est-il facile à utiliser avec le doigt ?\n"
-             "2. La carte se lit-elle bien une fois sortie de la pochette ?\n"
-             "3. Quelque chose vous a-t-il bloqué ?\n"
-             "Si quelque chose cloche, faites une capture d'écran dans l'app : elle part avec votre remarque.",
-    "en-US": "Fold Holo beta. Fold your iPhone Duo at a right angle and look at the corner.\n"
-             "New: the Card pack (tap \"Rip the pack\": a shiny card comes out, to collect, nothing to buy) and the Puzzle cube (swipe along a row or a column of the pad to turn it; Scramble, Put back in order, Take apart).\n"
-             "Fixed: the text cut off at the top of the screen, the guided setup hiding the cube, the robot and the test cube being too bright.\n"
-             "Still there: the Holo mirror, the Robot, the 3D chart, the Guided view setup and hand gestures.\n"
-             "1. Is the cube pad easy to use with a finger?\n"
-             "2. Is the card easy to read once out of the pack?\n"
-             "3. Did anything get in your way?\n"
-             "If something looks wrong, take a screenshot in the app: it is sent with your comment.",
+    "fr-FR": "Merci ! Vos essais et vos remarques font avancer Fold Holo à chaque version. Merci d'y passer du temps.\n"
+             "Corrigé dans cette version : après avoir déchiré la Pochette surprise, la carte ne s'affichait pas. Elle sort maintenant de la pochette. Le Cube casse-tête est aussi un peu plus petit et moins éblouissant.\n"
+             "Pliez l'iPhone Duo à angle droit et regardez le coin. À essayer : la Pochette surprise (« Déchirer la pochette », puis « Ouvrir une autre ») et le Cube casse-tête (glissez le doigt sur une ligne ou une colonne du pavé).\n"
+             "SONDAGE, une seule question : avez-vous hâte que Fold Holo sorte sur l'App Store ?\n"
+             "A. Oui, très hâte\n"
+             "B. Oui, un peu\n"
+             "C. Pas encore : il manque quelque chose (dites-nous quoi)\n"
+             "Pour répondre : dans TestFlight, ouvrez Fold Holo, touchez « Envoyer un commentaire bêta » et écrivez A, B ou C. Une capture d'écran faite dans l'app permet aussi de répondre.",
+    "en-US": "Thank you! Your testing and your comments move Fold Holo forward with every version. Thanks for the time you give it.\n"
+             "Fixed in this version: after ripping the Card pack, the card did not show. It now comes out of the pack. The Puzzle cube is also a little smaller and less glaring.\n"
+             "Fold your iPhone Duo at a right angle and look at the corner. To try: the Card pack (\"Rip the pack\", then \"Rip another\") and the Puzzle cube (swipe along a row or a column of the pad).\n"
+             "POLL, one question: are you looking forward to Fold Holo coming out on the App Store?\n"
+             "A. Yes, very much\n"
+             "B. Yes, a little\n"
+             "C. Not yet: something is missing (tell us what)\n"
+             "To answer: in TestFlight, open Fold Holo, tap \"Send Beta Feedback\" and write A, B or C. A screenshot taken in the app also lets you answer.",
 }
-REVIEW_NOTES = ("Fold Holo needs an iPhone Duo folded at a right angle (bottom half flat, top half standing). "
-                "On any other device or posture, an instruction screen explains how to hold the phone. "
-                "No account or login is needed. Fold Holo Pro (in-app purchase) opens from the button under that "
-                "instruction, from the padlocked objects, or from Settings > Fold Holo Pro.")
-
-
-def call(method, path, body=None):
-    req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None, method=method,
-                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req) as r:
-            raw = r.read()
-            return json.loads(raw) if raw else {}
-    except urllib.error.HTTPError as e:
-        text = e.read().decode()
-        try:
-            detail = "; ".join(f"{x.get('code')}: {x.get('detail')}" for x in json.loads(text).get("errors", []))
-        except Exception:
-            detail = text[:400]
-        return {"error": e.code, "detail": detail}
-
-
-def step(label, result, tolerate=()):
-    if isinstance(result, dict) and "error" in result:
-        if any(t in result["detail"] for t in tolerate):
-            print(f"ok     {label} (déjà fait)")
-            return result
-        problems.append(label)
-        print(f"ÉCHEC  {label} -> HTTP {result['error']} {result['detail']}")
-    else:
-        print(f"ok     {label}")
-    return result
-
-
-def upsert(kind, existing, locale, attrs, parent_rel, parent_type, parent_id, label):
-    if locale in existing:
-        lid = existing[locale]["id"]
-        return step(label, call("PATCH", f"/v1/{kind}/{lid}", {"data": {"type": kind, "id": lid, "attributes": attrs}}))
-    return step(label, call("POST", f"/v1/{kind}", {"data": {"type": kind, "attributes": {"locale": locale, **attrs},
-                "relationships": {parent_rel: {"data": {"type": parent_type, "id": parent_id}}}}}))
-
-
-def read(path, tries=4):
-    """Une lecture qui doit réussir : l'API d'Apple échoue parfois un instant. On réessaie, puis on s'arrête plutôt que
-    de prendre une réponse vide pour « rien n'existe » (ce qui créerait un second groupe)."""
-    for k in range(tries):
-        r = call("GET", path)
-        if "error" not in r:
-            return r
-        print(f"lecture refusée ({r['error']}), nouvel essai :", path.split("?")[0])
-        time.sleep(4 * (k + 1))
-    sys.exit(f"lecture impossible : {path.split('?')[0]} -> HTTP {r['error']} {r['detail']}")
-
-
-apps = read(f"/v1/apps?filter[bundleId]={BUNDLE}").get("data", [])
-if not apps:
-    sys.exit("app introuvable")
-app_id = apps[0]["id"]
-print("APP", app_id, apps[0]["attributes"]["name"])
-
-# Coordonnées : celles de la vérification App Store de la version 1.0 (jamais affichées : le journal est public).
-contact = {}
-for v in call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5").get("data", []):
-    d = call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail").get("data") or {}
-    a = d.get("attributes") or {}
-    if a.get("contactEmail"):
-        contact = {k: a[k] for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail") if a.get(k)}
-        break
-print("coordonnées de la fiche trouvées :", bool(contact))
-
-# 1. Textes TestFlight de l'app
-locs = {l["attributes"]["locale"]: l for l in call("GET", f"/v1/apps/{app_id}/betaAppLocalizations").get("data", [])}
-for loc, text in DESCRIPTION.items():
-    attrs = {"description": text}
-    if contact.get("contactEmail"):
-        attrs["feedbackEmail"] = contact["contactEmail"]
-    upsert("betaAppLocalizations", locs, loc, attrs, "app", "apps", app_id, f"texte TestFlight {loc}")
-
-# 2. Coordonnées pour la vérification bêta d'Apple
-mine = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data") or {}
-if mine:
-    step("coordonnées et notes pour la vérification bêta", call("PATCH", f"/v1/betaAppReviewDetails/{mine['id']}", {"data": {
-         "type": "betaAppReviewDetails", "id": mine["id"],
-         "attributes": {**contact, "demoAccountRequired": False, "notes": REVIEW_NOTES}}}))
-
-# 3. Le build : BUILD_NUMBER, sinon le plus récent qui est valide
-build = None
-for attempt in range(22):
-    builds = call("GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=20").get("data", [])
-    build = next((b for b in builds if (not BUILD or b["attributes"].get("version") == BUILD)
-                  and b["attributes"].get("processingState") == "VALID" and not b["attributes"].get("expired")), None)
-    # Un build demandé par son numéro peut être encore en traitement chez Apple : on l'attend, on n'en prend pas un autre.
-    if build or not BUILD:
-        break
-    print("build", BUILD, "pas encore prêt, nouvel essai dans 30 s")
-    time.sleep(30)
-if not build:
-    print("aucun build valide", BUILD)
-    sys.exit(1)
-bid = build["id"]
-print("BUILD", build["attributes"].get("version"))
-blocs = {l["attributes"]["locale"]: l for l in call("GET", f"/v1/builds/{bid}/betaBuildLocalizations").get("data", [])}
 for loc, text in WHATS_NEW.items():
     upsert("betaBuildLocalizations", blocs, loc, {"whatsNew": text}, "build", "builds", bid, f"notes À tester {loc}")
 

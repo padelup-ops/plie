@@ -447,7 +447,11 @@ enum CardPack {
                                                        width: CGFloat(cardWidth), height: CGFloat(cardHeight)), cornerRadius: 0.03)
         outline.flatness = 0.002
         part(SCNShape(path: outline, extrusionDepth: 0.01), plain(0x1A2A6B), in: card)
-        let face = printed(CardArt.back)
+        // Le devant de la carte n'a pas d'image ici : `animate` l'imprime, pour la même raison que plus haut (une
+        // image posée ici revenait à l'écran par-dessus celle de la carte tirée).
+        let face = SCNMaterial()
+        face.lightingModel = .constant
+        face.name = "face"
         func side(_ skin: SCNMaterial, turned: Bool) {
             let plane = SCNPlane(width: CGFloat(cardWidth), height: CGFloat(cardHeight))
             plane.cornerRadius = 0.03

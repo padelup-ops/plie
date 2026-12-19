@@ -345,8 +345,16 @@ final class CardPackTests: XCTestCase {
             XCTAssertEqual(node.simdTransform, matrix_identity_float4x4, "\(name) n'est pas tournée")
         }
         XCTAssertEqual(seen, ["pack": 1, "strip": 1, "card": 1, "spark": 14])
+        // Le devant de la carte n'est imprimé que par la scène qui tourne.
+        var fronts: [SCNMaterial] = []
+        scene.node.enumerateHierarchy { node, _ in
+            for skin in node.geometry?.materials ?? [] where skin.name == "face" { fronts.append(skin) }
+        }
+        XCTAssertEqual(fronts.count, 1)
+        XCTAssertFalse(fronts.first?.diffuse.contents is UIImage, "pas d'image à la construction")
         // Dès la première image, tout est à sa place : la pochette au milieu, la carte et les étincelles cachées.
         scene.animate?(0)
+        XCTAssertTrue(fronts.first?.diffuse.contents is UIImage, "la carte tirée est imprimée")
         scene.node.enumerateHierarchy { node, _ in
             switch node.name {
             case "pack": XCTAssertEqual(node.simdPosition.y, 0.5, accuracy: 0.26)

@@ -1243,7 +1243,9 @@ reprises : tous les dessins sont faits par l'app (`CardArt`).
   montrée dans la scène et cachée à l'image. Les deux valeurs restées à l'image étaient celles posées à la
   construction (la place de la pochette, « cachée » pour la carte) ; celles que seule l'animation règle suivaient.
   Le jeu de tir avait eu le même défaut (`SpaceRun.park`). Depuis, les pièces qui bougent (`pack`, `strip`, `card`,
-  `spark`) ne reçoivent rien à la construction : `animate` seul les règle, et un essai le vérifie. La cause exacte
+  `spark`) ne reçoivent rien à la construction : `animate` seul les règle, et un essai le vérifie. Il en va de même
+  de l'image du devant de la carte : posée à la construction (le dos, en attendant), elle revenait à l'écran à la
+  place de la carte tirée. La cause exacte
   dans SceneKit n'est pas établie ; sur les captures, le défaut n'apparaissait qu'après quelques secondes
   d'affichage (correct à 179 images, faux à 472).
 
