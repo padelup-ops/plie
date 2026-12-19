@@ -1,4 +1,5 @@
-"""L'icône de RetroFold, dessinée par le code : la console ouverte, à plat, avec son cœur en pixels.
+"""L'icône de RetroFold, dessinée par le code : l'icône est la console elle-même, ouverte. L'écran et son cœur
+en pixels en haut, le pli au milieu, la croix et les deux boutons en bas.
 
     python3 retrofold/tools/icon_gen.py
 
@@ -14,85 +15,76 @@ ASSETS = os.path.join(HERE, "..", "RetroCartridge", "Assets.xcassets")
 S = 4  # dessiné quatre fois plus grand, puis réduit : des bords nets
 N = 1024
 
-COLORS = {
-    "rim": (228, 219, 204), "face": (247, 241, 230), "screen": (30, 38, 52), "pixel": (110, 231, 183),
-    "hinge": (205, 195, 178), "body": (247, 241, 230), "pad": (30, 38, 52), "a": (46, 196, 182),
-    "b": (255, 196, 0), "pill": (170, 160, 145),
-}
-# Variante teintée : seule la clarté compte (iOS y met sa teinte, ou du verre pour les icônes transparentes).
-GREYS = {"rim": 205, "face": 240, "screen": 34, "pixel": 255, "hinge": 170, "body": 240, "pad": 34, "a": 120,
-         "b": 165, "pill": 150}
+YELLOW_TOP, YELLOW_LOW = (255, 214, 64), (255, 188, 28)
+INK, MINT, PINK = (27, 34, 51), (110, 231, 183), (240, 56, 107)
 HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
 
 
-def P(*pts):
-    return [(x * S, y * S) for x, y in pts]
+def grey(v, a=255):
+    return (v, v, v, a)
 
 
-def device(colors):
-    """La console seule, sur fond transparent."""
-    img = Image.new("RGBA", (N * S, N * S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
+def rounded(d, box, radius, fill):
+    d.rounded_rectangle([v * S for v in box], radius=radius * S, fill=fill)
 
-    def fill(name):
-        c = colors[name]
-        return (c, c, c, 255) if isinstance(c, int) else c + (255,)
 
-    # Le couvercle, vu légèrement d'en bas : plus étroit en haut.
-    d.polygon(P((318, 150), (706, 150), (742, 504), (282, 504)), fill=fill("rim"))
-    d.polygon(P((327, 160), (697, 160), (732, 499), (292, 499)), fill=fill("face"))
-    d.polygon(P((367, 207), (657, 207), (681, 451), (343, 451)), fill=fill("screen"))
+def controls(d, pixel, pad, buttons):
+    """Ce qui se lit dans toutes les variantes : le cœur, la croix, les deux boutons."""
     for r, row in enumerate(HEART):
         for c, ch in enumerate(row):
             if ch == "X":
-                x, y = 422 + c * 26, 263 + r * 26
-                d.rectangle([x * S, y * S, (x + 20) * S, (y + 20) * S], fill=fill("pixel"))
-    # La charnière, puis le corps avec ses commandes.
-    d.rounded_rectangle([263 * S, 505 * S, 761 * S, 560 * S], radius=16 * S, fill=fill("hinge"))
-    d.rounded_rectangle([263 * S, 540 * S, 761 * S, 879 * S], radius=48 * S, fill=fill("body"))
-    d.rectangle([263 * S, 540 * S, 761 * S, 600 * S], fill=fill("body"))
-    d.rounded_rectangle([361 * S, 629 * S, 410 * S, 782 * S], radius=9 * S, fill=fill("pad"))
-    d.rounded_rectangle([309 * S, 681 * S, 462 * S, 730 * S], radius=9 * S, fill=fill("pad"))
-    for name, (cx, cy) in (("a", (672, 671)), ("b", (600, 735))):
-        d.ellipse([(cx - 39) * S, (cy - 39) * S, (cx + 39) * S, (cy + 39) * S], fill=fill(name))
-    for x in (423, 523):
-        d.rounded_rectangle([x * S, 812 * S, (x + 64) * S, 830 * S], radius=9 * S, fill=fill("pill"))
-    return img
+                x, y = 381 + c * 38, 164 + r * 38
+                d.rectangle([x * S, y * S, (x + 32) * S, (y + 32) * S], fill=pixel)
+    cx, cy = 322, 735
+    rounded(d, (cx - 44, cy - 128, cx + 44, cy + 128), 18, pad)
+    rounded(d, (cx - 128, cy - 44, cx + 128, cy + 44), 18, pad)
+    for bx, by in ((776, 672), (632, 792)):
+        d.ellipse([(bx - 72) * S, (by - 72) * S, (bx + 72) * S, (by + 72) * S], fill=buttons)
 
 
-def shadow(dev, color, blur=22, dy=26):
-    alpha = dev.getchannel("A")
-    sh = Image.new("RGBA", dev.size, color[:3] + (0,))
-    sh.putalpha(alpha.point(lambda a: a * color[3] // 255))
-    moved = Image.new("RGBA", dev.size, (0, 0, 0, 0))
-    moved.paste(sh, (0, dy * S))
-    return moved.filter(ImageFilter.GaussianBlur(blur * S))
+def full():
+    """L'icône normale : la coque jaune sur toute la surface."""
+    img = Image.new("RGBA", (N * S, N * S))
+    d = ImageDraw.Draw(img)
+    for y in range(N * S):
+        t = y / (N * S - 1)
+        d.line([(0, y), (N * S, y)], fill=tuple(round(YELLOW_TOP[i] + (YELLOW_LOW[i] - YELLOW_TOP[i]) * t) for i in range(3)) + (255,))
+    # La moitié du haut un peu plus claire, et le pli.
+    over = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    od = ImageDraw.Draw(over)
+    od.rectangle([0, 0, N * S, 507 * S], fill=(255, 255, 255, 34))
+    od.rectangle([0, 507 * S, N * S, 513 * S], fill=(90, 50, 0, 70))
+    od.rectangle([0, 513 * S, N * S, 518 * S], fill=(255, 255, 255, 90))
+    img = Image.alpha_composite(img, over)
+    shade = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    rounded(ImageDraw.Draw(shade), (196, 128, 828, 452), 52, (60, 30, 0, 90))
+    img = Image.alpha_composite(img, shade.filter(ImageFilter.GaussianBlur(10 * S)))
+    d = ImageDraw.Draw(img)
+    rounded(d, (196, 112, 828, 440), 52, INK + (255,))
+    controls(d, MINT + (255,), INK + (255,), PINK + (255,))
+    return img.resize((N, N), Image.LANCZOS)
 
 
-def small(img):
+def outline(frame, inside, pixel, pad, buttons, fold):
+    """Sombre et teintée : pas de coque, iOS met son propre fond. L'écran devient un cadre."""
+    img = Image.new("RGBA", (N * S, N * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    rounded(d, (196, 112, 828, 440), 52, frame)
+    rounded(d, (212, 128, 812, 424), 38, inside)
+    d.rectangle([150 * S, 509 * S, 874 * S, 515 * S], fill=fold)
+    controls(d, pixel, pad, buttons)
     return img.resize((N, N), Image.LANCZOS)
 
 
 def main():
-    dev = device(COLORS)
-    # Le fond : du corail au rose.
-    bg = Image.new("RGBA", (N * S, N * S))
-    top, low = (254, 121, 89), (233, 46, 118)
-    d = ImageDraw.Draw(bg)
-    for y in range(N * S):
-        t = y / (N * S - 1)
-        d.line([(0, y), (N * S, y)], fill=tuple(round(top[i] + (low[i] - top[i]) * t) for i in range(3)) + (255,))
-    full = Image.alpha_composite(Image.alpha_composite(bg, shadow(dev, (150, 20, 70, 150))), dev)
     icon_dir = os.path.join(ASSETS, "AppIcon.appiconset")
-    small(full).convert("RGB").save(os.path.join(icon_dir, "AppIcon.png"), optimize=True)
-    # Sombre : la console seule, iOS met son propre fond sombre derrière.
-    dark = Image.alpha_composite(shadow(dev, (0, 0, 0, 170)), dev)
-    small(dark).save(os.path.join(icon_dir, "AppIcon-dark.png"), optimize=True)
-    # Teintée : la console en gris, sans fond.
-    small(device(GREYS)).save(os.path.join(icon_dir, "AppIcon-tinted.png"), optimize=True)
-    # Dans l'app (barre d'outils).
-    small(full).convert("RGB").resize((256, 256), Image.LANCZOS).save(
-        os.path.join(ASSETS, "BrandIcon.imageset", "BrandIcon.png"), optimize=True)
+    icon = full().convert("RGB")
+    icon.save(os.path.join(icon_dir, "AppIcon.png"), optimize=True)
+    outline(YELLOW_TOP + (255,), (20, 24, 36, 255), MINT + (255,), YELLOW_TOP + (255,), PINK + (255,), YELLOW_TOP + (110,)) \
+        .save(os.path.join(icon_dir, "AppIcon-dark.png"), optimize=True)
+    outline(grey(215), grey(28), grey(255), grey(255), grey(190), grey(255, 90)) \
+        .save(os.path.join(icon_dir, "AppIcon-tinted.png"), optimize=True)
+    icon.resize((256, 256), Image.LANCZOS).save(os.path.join(ASSETS, "BrandIcon.imageset", "BrandIcon.png"), optimize=True)
     print("icônes écrites")
 
 
