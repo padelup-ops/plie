@@ -1295,7 +1295,6 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         }
         appearedAt = now
         visible = true
-        touchesSinceAppear = 0
         wireGlobe()
         setNeedsLayout()
         pausedHidden = false
@@ -1822,42 +1821,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// attendait encore la charnière).
     /// (On regarde la dernière taille réellement mise en page, pas « builtFor » : celui-ci est remis à zéro exprès à
     /// chaque changement de page ou de réglage, et un toucher ne doit pas tout refaire pour autant.)
-    /// L'état du clavier en une ligne, pour le carnet (clavier vide : où sont les touches, sont-elles dessinées ?).
-    var stateLine: String {
-        let shown = cells.filter { !$0.view.isHidden && $0.view.alpha > 0.01 && $0.view.superview != nil }.count
-        let y = window.map { Int(convert(bounds, to: $0).minY) } ?? -1
-        let winH = Int(window?.bounds.height ?? -1)
-        let hinge: String = (hingeHalf ? " mi-plié" : "") + (hingeSettling ? " charnière" : "")
-        var line: String = "touches \(shown)/\(cells.count) · \(Int(bounds.width))×\(Int(bounds.height)) fait pour \(Int(laidFor.width))×\(Int(laidFor.height))"
-        line += " · y \(y) fenêtre \(winH) · visible \(visible) caché \(isHidden) alpha \(Int(alpha * 100))"
-        line += " · \(gripContext) \(layoutMode.rawValue)\(hinge)"
-        if !isUserInteractionEnabled { line += " · doigts refusés" }
-        if let a = Self.active, a !== self { line += " · autre clavier actif" }
-        if let host = superview, abs(frame.width - host.bounds.width) > 1 || abs(frame.minY) > 1 {
-            line += " · dans l'hôte \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))×\(Int(frame.height)) sur \(Int(host.bounds.width))×\(Int(host.bounds.height))"
-        }
-        line += String(format: " · %.0f Mo", Self.footprintMB())
-        return line
-    }
-    /// Les doigts arrivés sur les touches depuis la dernière apparition.
-    private(set) var touchesSinceAppear = 0
-
     var unbuilt: Bool { visible && window != nil && bounds.width > 50 && bounds.height > 50 && laidFor != bounds.size }
     private var laidFor: CGSize = .zero
-
-    /// Le clavier ne répond plus et ne se voit plus dans sa vue (Brett, 17/12) : on le sort, on le remet, visible et
-    /// prêt à recevoir les doigts, et on fait refaire sa fenêtre à iOS.
-    func revive(in host: UIView) {
-        isHidden = false
-        alpha = 1
-        isUserInteractionEnabled = true
-        layer.removeAllAnimations()
-        hostPins.removeAll()
-        removeFromSuperview()
-        move(to: host)
-        lastResync = 0
-        resyncWindow()
-    }
 
     /// Refait les touches tout de suite, sans attendre la charnière.
     func forceBuild() {
@@ -4880,13 +4845,6 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         report += String(format: "mémoire %.0f Mo (max %.0f) · marge %.0f Mo · limite ≈ %.0f Mo · touches %d · vues %d\n",
                          mb, Self.memoryPeak, room, room > 0 ? mb + room : 0, KBViews.keys, KBViews.live)
         report += "listes rendues : \(listsShed ? "oui" : "non") · glisser neuronal : \(NeuralSwipe.statusLine)\n"
-        // Le carnet d'abord, le plus récent en premier : le rapport du 17/12 est arrivé coupé avant lui (la messagerie
-        // coupe les longs messages), et c'est lui qui dit pourquoi le clavier s'affiche vide.
-        if !KBCrashNote.starts.isEmpty { report += "démarrages du clavier : " + KBCrashNote.starts.suffix(8).joined(separator: " · ") + "\n" }
-        let now = KBCrashNote.recent(34, newestFirst: true)
-        if !now.isEmpty { report += "carnet depuis ce démarrage (le plus récent en premier) :\n" + now + "\n" }
-        let before = KBCrashNote.previousShort
-        if !before.isEmpty { report += "fin du carnet d'avant (le plus récent en premier) :\n" + before + "\n" }
         // La géométrie : le clavier, son hôte, sa fenêtre, l'écran, et la hauteur demandée à iOS (clavier coupé ?).
         let hostH = superview?.bounds.height ?? -1
         let winH = window?.bounds.height ?? -1
@@ -4908,8 +4866,12 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
             report += "effacer : case \(Int(d.frame.minX))-\(Int(d.frame.maxX)) · zone \(Int(d.hit.minX))-\(Int(d.hit.maxX)) · dessin \(Int(v.minX))-\(Int(v.maxX)) · y \(Int(d.frame.minY))-\(Int(d.frame.maxY))\n"
         }
         report += KBMemLog.lines.suffix(8).joined(separator: "\n") + "\n" + text
-        let mis = KBMisTaps.lines.suffix(12)
+        let mis = KBMisTaps.lines
         if !mis.isEmpty { report += "\nlettres effacées aussitôt (\(mis.count) dernières) :\n" + mis.joined(separator: "\n") }
+        // Ce que le clavier faisait juste avant son dernier redémarrage (et le plantage, s'il y en a eu un).
+        if !KBCrashNote.previous.isEmpty { report += "\navant le dernier redémarrage du clavier :\n" + KBCrashNote.previous }
+        let now = KBCrashNote.recent()
+        if !now.isEmpty { report += "\ndepuis ce démarrage :\n" + now }
         if input?.kbFullAccess == true {
             UIPasteboard.general.string = report
             flash(String(format: "Mémoire %.0f Mo, marge %.0f Mo. Rapport copié : colle-le dans un message.", mb, room), hold: 5)
@@ -5091,7 +5053,6 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // Coupé pendant que l'app était en arrière-plan, et iOS n'a pas annoncé le retour : le premier toucher relance.
-        touchesSinceAppear += touches.count
         if pausedHidden { wakeSensors() }
         idleTimer?.invalidate()
         sweepLostTouches(event)
