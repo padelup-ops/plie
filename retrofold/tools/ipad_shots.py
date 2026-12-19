@@ -24,7 +24,7 @@ SHOTS = [
         "de": ("DEIN IPAD", "WIRD ZUM HANDHELD"), "es": ("TU IPAD", "ES UNA CONSOLA PORTÁTIL"),
         "ja": ("iPadが", "90年代の携帯ゲーム機に"), "ko": ("iPad가", "90년대 휴대용 게임기로"),
         "zh-Hans": ("你的 iPad", "变身 90 年代掌机")}),
-    ("library", (255, 190, 85), {
+    ("snake", (255, 190, 85), {
         "en": ("12 CARTRIDGES,", "ONE CONSOLE"), "fr": ("12 CARTOUCHES,", "UNE CONSOLE"),
         "de": ("12 MODULE,", "EINE KONSOLE"), "es": ("12 CARTUCHOS,", "UNA CONSOLA"),
         "ja": ("12本のカートリッジ、", "ひとつのゲーム機"), "ko": ("카트리지 12개,", "게임기 하나"),

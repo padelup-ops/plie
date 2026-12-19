@@ -425,11 +425,11 @@ jobs:
             else sips -Z 1400 -s format jpeg -s formatOptions 72 "out/ipad/$1.png" --out "out/ipad/$1.jpg" > /dev/null 2>&1; fi
             [ -s "out/ipad/$1.jpg" ] && rm -f "out/ipad/$1.png"
           }
-          # Les écrans de la fiche App Store : les jeux une fois, l'étagère et la boutique dans chaque langue.
+          # Les écrans de la fiche App Store : les jeux une fois, la boutique dans chaque langue.
           for L in en fr de es ja ko zh-Hans; do
-            for R in "brickbreaker,classicgrey,crt" "library,goldedition" "fallingblocks,cyberpunkneon,trinitron" "store"; do
+            for R in "brickbreaker,classicgrey,crt" "snake,electricyellow,lcd" "fallingblocks,cyberpunkneon,trinitron" "store"; do
               E=${R%%,*}
-              if [ "$L" != "en" ] && [ "$E" != "library" ] && [ "$E" != "store" ]; then continue; fi
+              if [ "$L" != "en" ] && [ "$E" != "store" ]; then continue; fi
               xcrun simctl terminate "$IPAD" "$BID" > /dev/null 2>&1
               xcrun simctl launch "$IPAD" "$BID" -AppleLanguages "($L)" -shot "$R" > /dev/null 2>&1
               sleep 8

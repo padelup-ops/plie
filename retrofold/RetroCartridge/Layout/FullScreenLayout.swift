@@ -471,7 +471,7 @@ private struct HingeGroove: View {
 /// Splits the display into two halves at the fold. The fold comes from the
 /// `.division` reserved region, queried with `.includeInactive` so it is
 /// known even when the device is flat; without one, the display is split in
-/// the middle across its longer side.
+/// the middle across its longer side (an iPad always keeps the screen on top).
 struct FoldSplit {
     /// The CRT half: top in portrait, leading in landscape.
     let first: CGRect
@@ -482,9 +482,13 @@ struct FoldSplit {
     /// The fold's center along the split axis.
     let foldPosition: CGFloat
     
-    init(size: CGSize, fold: CGRect?) {
+    init(size: CGSize, fold: CGRect?, alwaysStacked: Bool = DeviceKind.isPad) {
         if let fold, fold.width != fold.height {
             isSideBySide = fold.height > fold.width
+        } else if alwaysStacked {
+            // An iPad held sideways is held by its short edges: the screen stays on top and the controls
+            // under the thumbs, in the bottom corners.
+            isSideBySide = false
         } else {
             isSideBySide = size.width > size.height
         }
@@ -496,7 +500,8 @@ struct FoldSplit {
             first = CGRect(x: 0, y: 0, width: center - halfGap, height: size.height)
             second = CGRect(x: center + halfGap, y: 0, width: size.width - center - halfGap, height: size.height)
         } else {
-            let center = fold.map { $0.midY } ?? size.height / 2
+            // Without a fold, a display wider than tall (an iPad held sideways) gives the screen the larger share.
+            let center = fold.map { $0.midY } ?? size.height * (size.width > size.height ? 0.58 : 0.5)
             let halfGap = (fold?.height ?? 0) / 2
             foldPosition = center
             first = CGRect(x: 0, y: 0, width: size.width, height: center - halfGap)
