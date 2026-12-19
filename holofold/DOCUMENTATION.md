@@ -1238,6 +1238,14 @@ reprises : tous les dessins sont faits par l'app (`CardArt`).
   hologramme imprimé : il ne dépend pas de l'éclairage de la pièce.
 - **Les formes** : deux feuilles bombées, plates aux bords soudés, coupées à la hauteur de la déchirure
   (`CardPack.sheet`) ; la carte est une tranche extrudée et deux plans aux coins ronds.
+- **Un défaut des builds 53 et 54** : une fois la pochette ouverte, la carte ne se voyait pas. Relevé sur les
+  captures de la CI, valeurs affichées à l'écran : la pochette à -0,44 dans la scène et à 0,50 à l'image, la carte
+  montrée dans la scène et cachée à l'image. Les deux valeurs restées à l'image étaient celles posées à la
+  construction (la place de la pochette, « cachée » pour la carte) ; celles que seule l'animation règle suivaient.
+  Le jeu de tir avait eu le même défaut (`SpaceRun.park`). Depuis, les pièces qui bougent (`pack`, `strip`, `card`,
+  `spark`) ne reçoivent rien à la construction : `animate` seul les règle, et un essai le vérifie. La cause exacte
+  dans SceneKit n'est pas établie ; sur les captures, le défaut n'apparaissait qu'après quelques secondes
+  d'affichage (correct à 179 images, faux à 472).
 
 Essais : `CardPackTests.swift`. Captures de la CI : `pochette`, `pochette-dos`, `pochette-dechiree`, `carte`,
 `carte-commune`, `carte-dos`. **Non essayé sur un iPhone Duo** : la lisibilité de la carte à sa taille réelle, et
