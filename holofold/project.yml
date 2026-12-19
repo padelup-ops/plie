@@ -42,7 +42,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: The front camera follows the position of your eyes to draw the scene in 3D. It also sees your hand to change or turn the hologram without touching the screen. Images are analysed on the device, never recorded and never sent.
+        NSCameraUsageDescription: The front camera follows the position of your eyes to draw the scene in 3D. It also sees your hand to change or turn the hologram without touching the screen. In the Holo mirror, it also reads your facial expressions. Images are analysed on the device, never recorded and never sent.
         NSMotionUsageDescription: Without the camera, the tilt of the device moves the point of view.
     settings:
       base:

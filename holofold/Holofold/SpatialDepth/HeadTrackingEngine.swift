@@ -398,6 +398,13 @@ final class HeadTrackingEngine: EyeSampleSource {
                 lastArrival = now
                 let late = Float(now - face.timestamp)
                 if late >= 0, late < 1 { latency += (late - latency) * 0.1 }
+                // Le miroir holographique reprend l'expression et la pose de la tête, dans le repère de l'écran.
+                if let expression = face.expression {
+                    let half = sample.eyes.half
+                    Mirror.face.set(FaceLook(expression: estimator.swapped ? expression.swapped : expression,
+                                             turn: sample.angles?.y ?? 0, nod: sample.angles?.x ?? 0,
+                                             tilt: atan2(half.y, max(0.0001, abs(half.x))), stamp: now))
+                }
                 latest = sample
                 parked = false
                 lastSeen = now

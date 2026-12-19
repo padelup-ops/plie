@@ -28,3 +28,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-18 point de vue des monuments + verrou d'axe
 2026-12-18 nouveau logo
 2026-12-19 main : second détecteur à l'essai (modèles MediaPipe par Core ML), testeurs internes
+2026-12-19 miroir holographique, robot, courbes en relief, cube de test, réglage guidé (idées de Ghostlight), testeurs internes puis externes

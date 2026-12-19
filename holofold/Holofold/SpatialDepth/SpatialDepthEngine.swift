@@ -275,6 +275,8 @@ final class SpatialDepthEngine: NSObject, SCNSceneRendererDelegate {
                                                  stereo: stereo, depths: scenes.depths(layout: layout, roomDepth: tuning.roomDepth),
                                                  pivot: pivot)
         scenes.fog(eye: seen.eyes.center, roomDepth: tuning.roomDepth)
+        // Le robot regarde le spectateur : il lui faut l'œil suivi, dans le monde de la scène.
+        ViewerEye.shared.set(seen.tracked && seen.source != .tilt ? seen.eyes.center : nil)
         // Les monuments dorés changent avec le point de vue (sans effet tant qu'ils ne sont pas exposés).
         if seen.tracked, let view = Monuments.viewMorph(eye: seen.eyes.center, pivot: pivot) {
             Monuments.morph.look(view)

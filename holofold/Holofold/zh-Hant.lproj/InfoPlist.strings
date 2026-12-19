@@ -1,3 +1,3 @@
 "CFBundleDisplayName" = "Fold Holo";
-"NSCameraUsageDescription" = "前鏡頭追蹤您雙眼位置以 3D 繪製場景。它也能辨識您的手，無需觸碰螢幕即可切換或旋轉全像。影像於裝置分析，絕不錄製、絕不上傳。";
+"NSCameraUsageDescription" = "前鏡頭追蹤您雙眼位置以 3D 繪製場景。它也能辨識您的手，無需觸碰螢幕即可切換或旋轉全像。在全像鏡中，它也會讀取您的臉部表情。影像於裝置分析，絕不錄製、絕不上傳。";
 "NSMotionUsageDescription" = "無相機時，裝置傾斜會移動視點。";

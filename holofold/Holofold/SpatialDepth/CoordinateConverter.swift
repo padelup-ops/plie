@@ -31,6 +31,8 @@ struct AlignedFace {
     var left: SIMD3<Float>
     var right: SIMD3<Float>
     var forward: SIMD3<Float>?
+    /// Vrai : l'œil que la source nommait « gauche » est à droite de l'écran, les deux ont été échangés.
+    var swapped = false
 }
 
 /// La caméra avant dans le monde de la scène : où est l'objectif, et vers où pointent les trois axes du repère
@@ -136,6 +138,6 @@ extension AlignedFace {
     /// L'œil gauche du spectateur est celui qui est le plus à gauche de l'écran. On le décide par la géométrie,
     /// pas par le nom que la source lui donne : les sources ne nomment pas toutes « gauche » le même œil.
     static func ordered(_ a: SIMD3<Float>, _ b: SIMD3<Float>, forward: SIMD3<Float>?) -> AlignedFace {
-        a.x <= b.x ? AlignedFace(left: a, right: b, forward: forward) : AlignedFace(left: b, right: a, forward: forward)
+        a.x <= b.x ? AlignedFace(left: a, right: b, forward: forward) : AlignedFace(left: b, right: a, forward: forward, swapped: true)
     }
 }

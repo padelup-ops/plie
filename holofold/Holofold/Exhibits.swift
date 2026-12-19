@@ -82,7 +82,7 @@ enum Gallery {
     /// Le sapin des fêtes : c'est lui que projette la surprise de fin d'année (voir `Festive`).
     static let festive = "festive"
     /// Les objets offerts. Les autres, et l'importation de modèles 3D, viennent avec Fold Holo Pro (voir Shop.swift).
-    static let free: Set<String> = [first, festive, SpaceRun.id, Tunnel.id, Monuments.id]
+    static let free: Set<String> = [first, festive, SpaceRun.id, Tunnel.id, Monuments.id, Mirror.id, TestCube.id]
 
     /// Cet objet est-il offert ? La mire de réglage n'est pas un objet à vendre.
     static func isFree(_ id: String) -> Bool { free.contains(id) || id == grid }
@@ -92,11 +92,14 @@ enum Gallery {
     static var all: [ExhibitInfo] {
         [
             ExhibitInfo(id: "earth", symbol: "globe.europe.africa.fill", name: T("Terre", "Earth")),
+            ExhibitInfo(id: Mirror.id, symbol: "face.smiling", name: T("Miroir holographique", "Holo mirror")),
             ExhibitInfo(id: Monuments.id, symbol: "building.columns.fill", name: T("Monuments dorés", "Golden landmarks")),
             ExhibitInfo(id: Tunnel.id, symbol: "square.stack.3d.down.right", name: T("Tunnel lumineux", "Light tunnel")),
             ExhibitInfo(id: SpaceRun.id, symbol: "scope", name: T("Bataille spatiale", "Space battle")),
             ExhibitInfo(id: festive, symbol: "gift.fill", name: T("Sapin de Noël", "Christmas tree")),
             ExhibitInfo(id: "holo", symbol: "sparkles", name: T("Hologramme", "Hologram")),
+            ExhibitInfo(id: Robot.id, symbol: "cpu", name: T("Robot", "Robot")),
+            ExhibitInfo(id: Chart.id, symbol: "chart.line.uptrend.xyaxis", name: T("Courbes en relief", "3D chart")),
             ExhibitInfo(id: "moon", symbol: "moon.fill", name: T("Lune", "Moon")),
             ExhibitInfo(id: "planet", symbol: "moon.stars.fill", name: T("Saturne", "Saturn")),
             ExhibitInfo(id: "jupiter", symbol: "hurricane", name: T("Jupiter", "Jupiter")),
@@ -108,6 +111,7 @@ enum Gallery {
             ExhibitInfo(id: "gyro", symbol: "gyroscope", name: T("Astrolabe", "Astrolabe")),
             ExhibitInfo(id: "crystal", symbol: "diamond.fill", name: T("Cristaux", "Crystals")),
             ExhibitInfo(id: "bonsai", symbol: "tree.fill", name: T("Bonsaï", "Bonsai")),
+            ExhibitInfo(id: TestCube.id, symbol: "cube.transparent", name: T("Cube de test", "Test cube")),
         ]
     }
 
@@ -132,6 +136,10 @@ enum Gallery {
         case SpaceRun.id: return SpaceRun.exhibit()
         case Tunnel.id: return Tunnel.exhibit()
         case Monuments.id: return Monuments.exhibit()
+        case Mirror.id: return Mirror.exhibit()
+        case Robot.id: return Robot.exhibit()
+        case Chart.id: return Chart.exhibit()
+        case TestCube.id: return TestCube.exhibit()
         case "trex", "diplodocus": return Dinosaur.exhibit(id) ?? planet()
         case grid: return testGrid()
         case DepthScene.id: return DepthScene.build()

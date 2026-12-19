@@ -44,6 +44,8 @@ struct FaceObservation {
     var lowLight = false
     /// Vrai : la mesure est déjà dans le repère de l'écran (source simulée), il n'y a rien à tourner.
     var upright = false
+    /// Ce que le visage exprime, si la source sait le lire (voir Mirror.swift). `blinkLeft` va avec `leftEye`.
+    var expression: FaceExpression?
 }
 
 enum ProviderEvent {
@@ -146,6 +148,15 @@ final class ARKitFaceProvider: NSObject, FaceTrackingProvider, ARSessionDelegate
         case .notAvailable: confidence = 0.2
         }
         let dim = (frame.lightEstimate?.ambientIntensity ?? 1000) < 120
+        // Les coefficients d'expression d'ARKit, pour le miroir holographique.
+        func shape(_ key: ARFaceAnchor.BlendShapeLocation) -> Float { face.blendShapes[key]?.floatValue ?? 0 }
+        let expression = FaceExpression(
+            jaw: shape(.jawOpen),
+            smile: (shape(.mouthSmileLeft) + shape(.mouthSmileRight)) / 2,
+            blinkLeft: shape(.eyeBlinkLeft),
+            blinkRight: shape(.eyeBlinkRight),
+            brow: max(-1, min(1, shape(.browInnerUp) - (shape(.browDownLeft) + shape(.browDownRight)) / 2)),
+            measured: true)
         sink?(.face(FaceObservation(
             leftEye: SIMD3<Float>(left.x, left.y, abs(left.z)),
             rightEye: SIMD3<Float>(right.x, right.y, abs(right.z)),
@@ -155,7 +166,8 @@ final class ARKitFaceProvider: NSObject, FaceTrackingProvider, ARSessionDelegate
             confidence: confidence,
             measuredDepth: true,
             faces: count,
-            lowLight: dim)))
+            lowLight: dim,
+            expression: expression)))
     }
 
     func session(_ session: ARSession, didFailWithError error: Error) {
@@ -391,6 +403,13 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
             let pitch = face.pitch?.floatValue ?? 0
             forward = SIMD3<Float>(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
         }
+        // L'expression, estimée d'après les contours : pour le miroir holographique.
+        func outline(_ region: VNFaceLandmarkRegion2D?) -> [SIMD2<Float>] {
+            (region?.pointsInImage(imageSize: size) ?? []).map { SIMD2<Float>(Float($0.x), Float($0.y)) }
+        }
+        let expression = FaceReading.expression(leftEye: outline(marks.leftEye), rightEye: outline(marks.rightEye),
+                                                innerLips: outline(marks.innerLips), outerLips: outline(marks.outerLips),
+                                                leftBrow: outline(marks.leftEyebrow), rightBrow: outline(marks.rightEyebrow))
         sink?(.face(FaceObservation(
             leftEye: place(left),
             rightEye: place(right),
@@ -400,7 +419,8 @@ final class VisionFaceProvider: NSObject, FaceTrackingProvider, AVCaptureVideoDa
             confidence: face.confidence,
             measuredDepth: false,
             faces: faces.count,
-            lowLight: false)))
+            lowLight: false,
+            expression: expression)))
     }
 }
 

@@ -86,7 +86,8 @@ jobs:
           # « -unlock 1 » ouvre les objets de Fold Holo Pro, « -view tour,hauteur,distance » fixe le point de vue
           # (degrés, degrés, centimètres), « -sim » rejoue un visage simulé, « -clock » fige l'objet tel qu'il est
           # tant de secondes après son arrivée (un animal en plein geste), « -spin » le tourne de tant de degrés,
-          # « -zoom » le grossit, « -controls 1 » laisse les commandes affichées,
+          # « -zoom » le grossit, « -controls 1 » laisse les commandes affichées, « -face » fige le visage que
+          # reprend le miroir (bouche, sourire, yeux fermés, sourcils, tête tournée, levée, penchée),
           # « -summon idle » montre l'anneau qui attend, « -summon 0.55 » fige l'apparition, « -tray objects » déplie les objets.
           cat > shots/ecrans.txt <<'LIST'
           sans-charniere|-shot earth
@@ -125,6 +126,14 @@ jobs:
           astrolabe|-shot gyro -fold 95 -unlock 1
           cristaux|-shot crystal -fold 95 -unlock 1
           bonsai|-shot bonsai -fold 95 -unlock 1
+          miroir|-shot mirror -fold 95 -face 0.7,0.8,0,0.6,0.35,0.1,-0.12
+          miroir-repos|-shot mirror -fold 95
+          robot|-shot robot -fold 95 -unlock 1
+          robot-regard|-shot robot -fold 95 -unlock 1 -view 335,45,42
+          courbes|-shot chart -fold 95 -unlock 1 -clock 6
+          courbes-trace|-shot chart -fold 95 -unlock 1 -clock 1.5 -view 25,50,40
+          cube|-shot cube -fold 95
+          examen|-shot exam -fold 95
           reglages|-shot settings -fold 95
           guide|-shot guide -fold 95
           reglage|-shot calib -fold 95

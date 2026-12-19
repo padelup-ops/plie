@@ -1173,3 +1173,48 @@ Swift et les modèles Core ML à cette référence, sur le simulateur.
 
 **Non mesuré** : la détection sur un vrai iPhone Duo (caméra intérieure ultra grand-angle, main proche de
 l'écran), sa durée par image, et si elle fait mieux que Vision pour les gestes. C'est l'objet de l'essai interne.
+
+## 20. Ce qui vient de Ghostlight (19 décembre 2026)
+
+Quatre ajouts reprennent des idées du projet libre Ghostlight (github.com/nyllon-software/ghostlight, copyright 2026
+Nyllon LLC, licence MIT ; le texte de la licence est dans l'app, `Holofold/LICENSE-Ghostlight.txt`). Ghostlight est
+écrit pour Metal ; Fold Holo est en SceneKit : rien n'a été copié tel quel, les scènes sont redessinées et le code
+récrit. Deux choses de Ghostlight n'ont volontairement pas été reprises : son robot et son buste, qui imitent des
+personnages de cinéma, et la lecture de vrais cours de bourse en ligne (l'app ne se connecte à aucun serveur).
+
+- **Le miroir holographique** (`Mirror.swift`, offert). Un buste en hologramme qui reprend la tête et les
+  expressions du spectateur : bouche ouverte, sourire, yeux fermés, sourcils, tête tournée, levée, penchée.
+  - Avec le capteur de profondeur (ARKit), les expressions sont les coefficients qu'ARKit donne (`blendShapes`).
+  - Avec la caméra ordinaire (Vision, le cas de l'écran intérieur de l'iPhone Duo), elles sont **estimées** d'après
+    les contours du visage (`FaceReading`) : hauteur des yeux et de la bouche rapportée à leur largeur, coins de la
+    bouche, hauteur des sourcils. Les formules et leurs seuils sont ceux de Ghostlight. **Ils n'ont pas été vérifiés
+    sur un vrai visage** : ni par nous, ni sur l'iPhone Duo. Les essais automatiques ne portent que sur des contours
+    dessinés à la main.
+  - La pose : la caméra ne voit pas le spectateur de face (au bord de l'écran, ou d'en dessous quand l'iPhone est
+    plié). Le buste reprend donc l'écart à sa tenue habituelle (`Mirror.Pose`, moyenne lente sur 8 secondes), pas
+    l'angle brut. Le sens des angles de Vision (gauche et droite, haut et bas) dans cette posture **n'a pas été
+    vérifié sur l'appareil** : si le buste tourne à l'envers du spectateur, c'est là qu'il faut regarder.
+  - L'œil qui cligne est le bon : le suivi remet déjà les yeux dans l'ordre de l'écran, et l'expression suit le
+    même échange (`AlignedFace.swapped`).
+  - Rien n'est gardé : la dernière mesure vit une demi-seconde en mémoire (`FaceMirror`), puis le buste se remet au
+    repos. Le texte de l'autorisation de la caméra et celui de la confidentialité disent que les expressions sont
+    lues, dans les quinze langues.
+- **Le robot** (`Robot.swift`, Fold Holo Pro). Un robot de bureau dessiné pour l'app. Sa tête se tourne vers l'œil
+  suivi (`ViewerEye`, que le moteur écrit à chaque image) ; sans visage suivi, elle se promène.
+- **Les courbes en relief** (`Chart.swift`, Fold Holo Pro). Trois courbes de cours en rideaux de lumière. **Les
+  cours et les noms sont inventés** (`Chart.series`, un tirage fixé d'avance) ; l'écran l'écrit sous l'objet
+  (« Données fictives »). Aucun réseau.
+- **Le cube de test** (`TestCube.swift`, offert). Un cube en fil de lumière, une tige dorée qui traverse le pli et
+  une règle de 5 cm. La règle ne mesure 5 cm que si la taille de l'écran connue de l'app et la correction « Taille
+  réelle » sont justes : c'est justement ce qu'elle sert à vérifier, contre une vraie règle.
+- **Le réglage guidé de la vue** (`ViewExam.swift`, dans Réglages). Comme chez l'opticien : deux propositions,
+  « 1 » et « 2 », pour quatre réglages à la suite (sens du mouvement, angle du pli, force du relief, stabilité).
+  `PairSearch` resserre la recherche à chaque réponse et s'arrête au bout de quatre questions par réglage, ou dès
+  que le spectateur dit « pareil ». À la fin, on garde les nouveaux réglages ou on reprend les anciens.
+  Simulé avec un spectateur qui répond sans se tromper, l'examen retrouve la valeur préférée à 6 % de la plage près
+  au plus. **Avec de vraies réponses, sur l'appareil, rien n'a été mesuré** : les plages proposées (pli de −12° à
+  18°, relief de 0,7 à 1,6, stabilité de 0,15 à 0,85) et la plus petite différence supposée visible sont des choix
+  de départ.
+
+Essais : `GhostlightTests.swift`. Captures de la CI : `miroir`, `miroir-repos`, `robot`, `robot-regard`, `courbes`,
+`courbes-trace`, `cube`, `examen`.

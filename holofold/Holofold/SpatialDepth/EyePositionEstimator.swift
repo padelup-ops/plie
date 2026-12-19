@@ -104,9 +104,13 @@ struct EyePositionEstimator {
         jumps.removeAll()
     }
 
+    /// À la dernière mesure, l'œil que la source nommait « gauche » était-il à droite de l'écran ?
+    private(set) var swapped = false
+
     /// Les yeux d'après un visage vu par une source. `nil` : la mesure est hors de toute vraisemblance.
     mutating func estimate(_ face: FaceObservation) -> TrackingSample? {
         let aligned = converter.align(face)
+        swapped = aligned.swapped
         let center = (aligned.left + aligned.right) * 0.5
         guard center.x.isFinite, center.y.isFinite, center.z > 0.1, center.z < 1.5 else { return nil }
         if let previous = anchor, face.timestamp - lastStamp < 0.25, simd_distance(center, previous) > Self.jump {

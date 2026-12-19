@@ -20,6 +20,8 @@ struct RootView: View {
     @State private var pinned = false
     @State private var sheet: Sheet?
     @State private var calibrating = false
+    /// Le réglage en cours est l'examen guidé (« 1 ou 2 ? »), et non le panneau de curseurs.
+    @State private var examining = false
     @State private var importing = false
     @State private var importFailed = false
     @State private var hideTask: Task<Void, Never>?
@@ -97,6 +99,9 @@ struct RootView: View {
                 SettingsView(calibrate: {
                     sheet = nil
                     beginCalibration()
+                }, exam: {
+                    sheet = nil
+                    beginExam()
                 }, pro: { sheet = .pro }, tutorial: { sheet = .tutorial }, handMeasure: { show.handMeasure })
             case .guide:
                 NavigationStack { GuideView(done: { sheet = nil }) }
@@ -156,7 +161,10 @@ struct RootView: View {
                     .simultaneousGesture(pinch)
                     .onTapGesture { point in tap(at: point) }
                     .placed(in: plan.stage)
-                if calibrating {
+                if calibrating, examining {
+                    ExamPanel { endCalibration() }
+                        .placed(in: plan.controls)
+                } else if calibrating {
                     CalibrationPanel(show: show) { endCalibration() }
                         .placed(in: plan.controls)
                 } else if !show.summoned {
@@ -201,6 +209,13 @@ struct RootView: View {
                         .placed(in: plan.controls)
                         .transition(.opacity)
                 }
+                if let note = sceneNote {
+                    // Ce qu'il faut savoir de l'objet montré (des cours inventés, par exemple), en haut de la moitié relevée.
+                    SceneNote(text: note)
+                        .placed(in: plan.controls)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
             }
         }
     }
@@ -230,6 +245,23 @@ struct RootView: View {
     /// La bataille spatiale est en cours : elle est choisie et appelée sur le plateau.
     private var playing: Bool {
         settings.tuning.exhibit == SpaceRun.id && show.summoned && !calibrating
+    }
+
+    /// Ce qu'il faut dire de l'objet montré, s'il y a quelque chose à en dire.
+    private var sceneNote: String? {
+        guard show.summoned, !calibrating, !greeting else { return nil }
+        switch settings.tuning.exhibit {
+        case Chart.id:
+            return T("Données fictives : ces cours et ces noms sont inventés.", "Fictitious data: these prices and names are made up.")
+        case Mirror.id:
+            return T("Regardez l'écran : le buste reprend votre tête et vos expressions. Rien n'est enregistré.",
+                     "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.")
+        case TestCube.id:
+            return T("La tige dorée doit rester droite au pli, et la règle mesurer 5 cm.",
+                     "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.")
+        default:
+            return nil
+        }
     }
 
     /// Les monuments dorés sont appelés sur le plateau : leur curseur est montré.
@@ -463,8 +495,17 @@ struct RootView: View {
         show.show(Gallery.grid)
     }
 
+    /// Le réglage guidé : le cube de test est montré, et le panneau pose ses questions.
+    private func beginExam() {
+        calibrating = true
+        examining = true
+        show.summon(true)
+        show.show(TestCube.id)
+    }
+
     private func endCalibration() {
         calibrating = false
+        examining = false
         show.show(settings.tuning.exhibit)
         scheduleHide()
     }
@@ -521,6 +562,8 @@ struct RootView: View {
             calibrating = true
             show.summon(true)
             show.show(Gallery.grid)
+        case "exam":
+            beginExam()
         default:
             if Gallery.all.contains(where: { $0.id == route }) { settings.tuning.exhibit = route }
         }
@@ -1340,6 +1383,25 @@ private struct ScanLines: View {
 
 // MARK: - Les réglages
 
+/// Une ligne sur l'objet montré, en haut de la moitié relevée.
+private struct SceneNote: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Color.white.opacity(0.82))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.5)))
+            .padding(.top, 22)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
 /// Ce que le suivi de la main coûte en ce moment, mesuré sur l'appareil. Rien n'est affiché qui n'ait été mesuré.
 private struct HandMeasureRow: View {
     let wanted: Int
@@ -1377,6 +1439,8 @@ private struct SettingsView: View {
     @EnvironmentObject private var shop: Shop
     @Environment(\.dismiss) private var dismiss
     let calibrate: () -> Void
+    /// Ouvre le réglage guidé de la vue (« 1 ou 2 ? »).
+    let exam: () -> Void
     let pro: () -> Void
     let tutorial: () -> Void
     /// La dernière mesure du suivi de la main, lue deux fois par seconde tant que l'écran est ouvert.
@@ -1438,12 +1502,13 @@ private struct SettingsView: View {
                         Text(T("Toujours", "Always")).tag(1)
                         Text(T("Jamais", "Never")).tag(2)
                     }
+                    Button(T("Réglage guidé de la vue", "Guided view setup")) { exam() }
                     Button(T("Régler le pli et la taille réelle", "Adjust the fold and the true size")) { calibrate() }
                     NavigationLink(T("Guide d'installation", "Setup guide")) { GuideView(done: nil) }
                 }
                 Section(T("Confidentialité", "Privacy")) {
-                    Text(T("Fold Holo utilise la caméra avant pour savoir où sont vos yeux. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé, et l'app ne se connecte à aucun serveur.",
-                           "Fold Holo uses the front camera to know where your eyes are. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server."))
+                    Text(T("Fold Holo utilise la caméra avant pour savoir où sont vos yeux, voir votre main et, dans le miroir holographique, lire les expressions de votre visage. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé, et l'app ne se connecte à aucun serveur.",
+                           "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
