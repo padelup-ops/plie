@@ -278,6 +278,10 @@ final class AppState {
         isIntroVisible = false
     }
 
+    /// Bumped when a Game Pak moves between a game and its list of games from the pause menu: the views drawn
+    /// over the console (which can't observe the game itself) follow in the same pass.
+    var pakRevision = 0
+
     /// When the eject began: the tube powers off, then `GameCanvasView`
     /// calls `endGame()`. Nil while no eject is in progress.
     private(set) var ejectStart: Date?
@@ -286,8 +290,17 @@ final class AppState {
     var isEjecting: Bool { ejectStart != nil }
 
     /// Starts ejecting the cartridge: the game freezes while the tube powers off.
-    func ejectCartridge() {
+    /// - Parameter showingPowerOff: False when the console isn't what the player is looking at (a Game Pak's grid
+    ///   of games, a game over the whole display): the cartridges come back at once, with no fade through the
+    ///   console underneath.
+    func ejectCartridge(showingPowerOff: Bool = true) {
         guard activeGame != nil, ejectStart == nil else { return }
+        guard showingPowerOff else {
+            var now = Transaction()
+            now.disablesAnimations = true
+            withTransaction(now) { endGame() }
+            return
+        }
         ejectStart = Date()
     }
     
@@ -472,7 +485,12 @@ enum ShotMode {
                     // Puis retour à la liste : B sur le jeu (demande de confirmation, photo), et A le supprime.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
                         guard let pak = app.activeGame as? GamePakGame else { return }
-                        pak.returnToLibrary()
+                        // As ALL GAMES in the pause menu: the grid of games must be there at once (photo 50 ms later).
+                        app.pauseMenuSelection = .games
+                        app.pauseMenuPage = .main
+                        let outcome = PauseMenu.handle(.buttonAPressed, appState: app, screenModes: [], currentScreen: .crt)
+                        GamePakLog.write("all games: \(outcome), state \(pak.gameState)")
+                        GamePakLog.snap("options-retour", after: 0.05)
                         pak.handleInput(action: .buttonBPressed)
                         // Letting go of B (an on-screen tap) must keep the question.
                         pak.handleInput(action: .buttonBReleased)

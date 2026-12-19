@@ -27,7 +27,12 @@ import UIKit
 
 final class GamePakGame: PixelGameProtocol {
     var gameType: GameType = .gamePak
-    var gameState: GameState = .menu
+    var gameState: GameState = .menu {
+        didSet { if gameState != oldValue { NotificationCenter.default.post(name: Self.stateChanged, object: nil) } }
+    }
+    /// Posted when the cartridge moves between its list of games, a game and the pause: the game isn't observable,
+    /// and the views drawn over the console (the grid, the full-screen game, the pause menu) follow it at once.
+    static let stateChanged = Notification.Name("RetroFold.gamePakStateChanged")
     var score: Int = 0
     var level: Int = 1
     var highScore: Int = 0
@@ -45,7 +50,9 @@ final class GamePakGame: PixelGameProtocol {
     private(set) var selection = 0
     private var rowCount: Int { 1 + games.count + (switchAvailable ? switchGames.count + 1 : 0) + (isSwitchPak ? 1 : 0) }
     /// Switch Pak: the step-by-step guide's page on screen (nil: the list). Its row comes after the games.
-    private(set) var guidePage: Int?
+    private(set) var guidePage: Int? {
+        didSet { if guidePage != oldValue { NotificationCenter.default.post(name: Self.stateChanged, object: nil) } }
+    }
     private var guideRow: Int { 1 + games.count }
     /// A message under the list (an import that failed).
     var notice: String?
@@ -486,6 +493,7 @@ final class GamePakGame: PixelGameProtocol {
         if !isDS && !usesFullPad { display.append(.layout) }
         display += [.scale, .size, .smooth]
         if isDS { display.append(.screens) }
+        if current?.system == .ns && !DeviceKind.isPad { display.append(.coverPicture) }
         if !fillsDisplay { display.append(.screen) }
         var controls: [PauseMenuItem] = []
         if fillsDisplay { controls += [.pad, .opacity] }
@@ -534,10 +542,10 @@ final class GamePakGame: PixelGameProtocol {
             .buttons: "< \(GamePakSettings.buttonLayout.title) >",
             .importSave: String(localized: "FILES"),
             .stickLayout: "< \(GamePakSettings.dpadOnTop ? String(localized: "D-PAD FIRST") : String(localized: "STICK FIRST")) >",
+            .coverPicture: "< \(GamePakSettings.coverToTop ? String(localized: "TO THE TOP") : String(localized: "BELOW CAMERA")) >",
             .vsync: "< \(GamePakSettings.switchVSync ? on : off) >",
             .resolution: "< \(Int((Double(GamePakSettings.switchResScale) ?? 1) * 720))P >",
             .cpuClock: "< \(GamePakSettings.n3dsClock)% >",
-            .onlineCovers: "< \(GamePakSettings.onlineCovers ? on : off) >",
             .cheats: cheats.isEmpty ? String(localized: "ADD")
                 : String(localized: "\(cheats.filter(\.enabled).count)/\(cheats.count) ON", comment: "Cheats switched on out of all"),
         ]
@@ -595,10 +603,10 @@ final class GamePakGame: PixelGameProtocol {
             }
         case .fps:
             GamePakSettings.showFPS.toggle()
-        case .onlineCovers:
-            GamePakSettings.onlineCovers.toggle()
         case .stickLayout:
             GamePakSettings.dpadOnTop.toggle()
+        case .coverPicture:
+            GamePakSettings.coverToTop.toggle()
         case .vsync:
             GamePakSettings.switchVSync.toggle()
             nextStartToast()
@@ -674,13 +682,19 @@ final class GamePakGame: PixelGameProtocol {
 
     /// The shape of the console's screen (width / height): the running game's own, or a wide list.
     var screenAspect: CGFloat {
-        if gameState != .menu, let machine, machine.displayAspect > 0 { return machine.displayAspect }
+        if gameState != .menu, let machine, machine.displayAspect > 0 { return Self.testAspect ?? machine.displayAspect }
         return 4 / 3
     }
+    /// Simulator tests (« -gamepakAspect 1.7778 »): the picture drawn at a Switch game's shape, to check the wide
+    /// layouts without a Switch game.
+    private static let testAspect: CGFloat? = {
+        let value = UserDefaults.standard.double(forKey: "gamepakAspect")
+        return value > 0 ? CGFloat(value) : nil
+    }()
 
     /// Where the picture goes in a canvas of the given size (centered, as large as fits, at the console's shape).
     func pictureRect(in size: CGSize) -> CGRect {
-        let aspect = machine.map { $0.displayAspect > 0 ? $0.displayAspect : 160 / 144 } ?? 160 / 144
+        let aspect = Self.testAspect ?? machine.map { $0.displayAspect > 0 ? $0.displayAspect : 160 / 144 } ?? 160 / 144
         var w = min(size.width, size.height * aspect), h = w / aspect
         switch GamePakSettings.scale {
         case .stretch where gameState != .menu:

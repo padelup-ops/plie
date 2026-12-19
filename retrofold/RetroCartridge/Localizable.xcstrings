@@ -156,6 +156,16 @@
         }
       }
     },
+    "%lld GAMES DELETED IN FILES": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld JEUX SUPPRIMÉS DANS FICHIERS"
+          }
+        }
+      }
+    },
     "%lld KM/H": {
       "localizations": {
         "fr": {
@@ -202,16 +212,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld succès obtenus sur %lld"
-          }
-        }
-      }
-    },
-    "%lld of %lld cartridges in your collection": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld cartouches sur %lld dans ta collection"
           }
         }
       }
@@ -345,6 +345,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 JEU AJOUTÉ DEPUIS FICHIERS"
+          }
+        }
+      }
+    },
+    "1 GAME DELETED IN FILES": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 JEU SUPPRIMÉ DANS FICHIERS"
           }
         }
       }
@@ -684,6 +694,16 @@
         }
       }
     },
+    "BELOW CAMERA": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOUS LA CAMÉRA"
+          }
+        }
+      }
+    },
     "BESIDE GAME": {
       "localizations": {
         "fr": {
@@ -935,16 +955,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "FERMETURE DU JEU PRÉCÉDENT…"
-          }
-        }
-      }
-    },
-    "COLLECTION %lld/%lld": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "COLLECTION %lld/%lld"
           }
         }
       }
@@ -1954,6 +1964,16 @@
         }
       }
     },
+    "Grid": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grille"
+          }
+        }
+      }
+    },
     "Guide color": {
       "localizations": {
         "fr": {
@@ -2339,6 +2359,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stick gauche"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
           }
         }
       }
@@ -2749,16 +2779,6 @@
         }
       }
     },
-    "ONLINE COVERS": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JAQUETTES EN LIGNE"
-          }
-        }
-      }
-    },
     "OPEN YOUR DUO TO LOAD A GAME": {
       "localizations": {
         "fr": {
@@ -2795,6 +2815,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ÉTIQUETTE D'ORIGINE"
+          }
+        }
+      }
+    },
+    "OUTER SCREEN": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ÉCRAN EXTERNE"
           }
         }
       }
@@ -3203,6 +3233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couleur du joueur"
+          }
+        }
+      }
+    },
+    "Playing with the Duo closed: the picture up to the top edge, or just below the camera": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En jouant Duo fermé : l'image jusqu'au bord du haut, ou juste sous la caméra"
           }
         }
       }
@@ -4261,6 +4301,16 @@
         }
       }
     },
+    "TO THE TOP": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JUSQU'EN HAUT"
+          }
+        }
+      }
+    },
     "TODAY": {
       "localizations": {
         "fr": {
@@ -4572,6 +4622,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "VSYNC"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichage"
           }
         }
       }

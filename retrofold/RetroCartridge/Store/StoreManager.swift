@@ -69,11 +69,14 @@ final class StoreManager {
             for delay in [0, 3, 10, 30] {
                 if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
                 guard let self else { return }
-                await self.updatePurchasedProducts()
-                if !self.purchasedProductIDs.isEmpty { return }
+                // The last pass is the App Store's settled answer; the earlier ones only add.
+                if await self.updatePurchasedProducts(mayDrop: delay == 30) { return }
             }
         }
     }
+
+    /// When the app started: for a while after, the App Store may not have handed over the purchases yet.
+    private let launchedAt = Date()
 
     /// When the trial ends, once started.
     var trialEnd: Date? { trialStart.map { $0.addingTimeInterval(ProductIdentifiers.trialLength) } }
@@ -146,7 +149,7 @@ final class StoreManager {
         }
 
         // Entitlements are cached on device, so refresh them even when offline.
-        await updatePurchasedProducts()
+        await updatePurchasedProducts(mayDrop: Date().timeIntervalSince(launchedAt) > 30)
     }
 
     func purchase(_ product: Product) async {
@@ -183,7 +186,7 @@ final class StoreManager {
 
         do {
             try await AppStore.sync()
-            await updatePurchasedProducts()
+            await updatePurchasedProducts(mayDrop: true)
         } catch {
             errorMessage = String(localized: "Failed to restore purchases: \(error.localizedDescription)")
         }
@@ -294,7 +297,14 @@ final class StoreManager {
 
     /// Rebuilds the owned set from current entitlements, so refunds and
     /// revocations drop out as well.
-    private func updatePurchasedProducts() async {
+    /// - Parameter mayDrop: Whether a purchase remembered from the last launch may be taken away because the
+    ///   App Store doesn't list it. Not in the first moments after launch: right after an update the App Store
+    ///   can answer with nothing for a second or two, and what the player bought must not show as locked
+    ///   meanwhile. (A refund still arrives at once through the transaction updates.)
+    /// - Returns: True when the App Store's answer holds everything remembered and isn't empty (nothing more
+    ///   to wait for).
+    @discardableResult
+    private func updatePurchasedProducts(mayDrop: Bool) async -> Bool {
         var owned: Set<String> = []
         for await result in StoreKit.Transaction.currentEntitlements {
             if case .verified(let transaction) = result, transaction.revocationDate == nil {
@@ -302,7 +312,10 @@ final class StoreManager {
                 noteTrial(transaction)
             }
         }
-        if purchasedProductIDs != owned { purchasedProductIDs = owned }
+        let complete = owned.isSuperset(of: purchasedProductIDs)
+        let next = complete || mayDrop ? owned : owned.union(purchasedProductIDs)
+        if purchasedProductIDs != next { purchasedProductIDs = next }
+        return complete && !owned.isEmpty
     }
 
     private func handle(transactionResult result: VerificationResult<StoreKit.Transaction>) async {

@@ -24,6 +24,8 @@ struct GamePakDSScreen: View {
     /// Over the whole display, under the camera and the bars. Off where the caller has already placed the game
     /// clear of the camera (the outer display).
     var edgeToEdge = true
+    /// On the Duo's outer display: what to keep clear of, measured on the display itself.
+    var cover: CoverMargins?
     /// Where the finger is on the touch screen (0 to 1), for the visual feedback.
     @State private var touchPoint: CGPoint?
     /// The last release, which leaves a fading ring.
@@ -32,45 +34,94 @@ struct GamePakDSScreen: View {
 
     var body: some View {
         GeometryReader { geo in
-            let wide = geo.size.width > geo.size.height
-            // How the player shares the display between the two screens (pause menu, GAME OPTIONS, SCREENS).
-            let layout = GamePakSettings.screens
-            let share = layout.topShare
             ZStack {
                 Color.black
-                if !game.isDS {
-                    single(size: geo.size, wide: wide)
-                } else if layout == .topOnly || layout == .bottomOnly {
-                    oneScreen(top: layout == .topOnly, size: geo.size, wide: wide)
-                } else if wide {
-                    HStack(spacing: 0) {
-                        half(top: true, size: CGSize(width: geo.size.width * share, height: geo.size.height))
-                        half(top: false, size: CGSize(width: geo.size.width * (1 - share), height: geo.size.height))
-                    }
+                if let cover, !game.isDS, geo.size.width > geo.size.height, !(showsButtons && GamePakSettings.padBeside) {
+                    coverSingle(size: geo.size, cover: cover)
                 } else {
-                    VStack(spacing: 0) {
-                        screen(top: true)
-                            .frame(maxHeight: layout == .equal ? .infinity : geo.size.height * share)
-                        screen(top: false)
-                            .frame(maxHeight: layout == .equal ? .infinity : geo.size.height * (1 - share))
-                    }
-                    .overlay(alignment: .bottom) {
-                        if showsButtons {
-                            HStack(alignment: .bottom) {
-                                leftButtons(unit: geo.size.width / 9)
-                                Spacer()
-                                rightButtons(unit: geo.size.width / 9)
-                            }
-                            .padding(16)
-                            .opacity(0.55)
-                        }
-                    }
+                    // On the outer display, everything else keeps clear of the camera and the corners.
+                    let keep = cover.map { EdgeInsets(top: $0.top, leading: $0.side, bottom: $0.bottom, trailing: $0.side) } ?? EdgeInsets()
+                    let size = CGSize(width: max(0, geo.size.width - keep.leading - keep.trailing),
+                                      height: max(0, geo.size.height - keep.top - keep.bottom))
+                    screens(size: size)
+                        .frame(width: size.width, height: size.height)
+                        .padding(keep)
                 }
             }
         }
         .ignoresSafeArea(.all, edges: edgeToEdge ? .all : [])
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+    }
+
+    @ViewBuilder
+    private func screens(size: CGSize) -> some View {
+        let wide = size.width > size.height
+        // How the player shares the display between the two screens (pause menu, GAME OPTIONS, SCREENS).
+        let layout = GamePakSettings.screens
+        let share = layout.topShare
+        if !game.isDS {
+            single(size: size, wide: wide)
+        } else if layout == .topOnly || layout == .bottomOnly {
+            oneScreen(top: layout == .topOnly, size: size, wide: wide)
+        } else if wide {
+            HStack(spacing: 0) {
+                half(top: true, size: CGSize(width: size.width * share, height: size.height))
+                half(top: false, size: CGSize(width: size.width * (1 - share), height: size.height))
+            }
+        } else {
+            VStack(spacing: 0) {
+                screen(top: true)
+                    .frame(maxHeight: layout == .equal ? .infinity : size.height * share)
+                screen(top: false)
+                    .frame(maxHeight: layout == .equal ? .infinity : size.height * (1 - share))
+            }
+            .overlay(alignment: .bottom) {
+                if showsButtons {
+                    HStack(alignment: .bottom) {
+                        leftButtons(unit: size.width / 9)
+                        Spacer()
+                        rightButtons(unit: size.width / 9)
+                    }
+                    .padding(16)
+                    .opacity(0.55)
+                }
+            }
+        }
+    }
+
+    /// The Duo's outer display held sideways, one screen with the buttons over it: the picture runs from the left
+    /// edge to the right one, as low as it goes so the camera in the corner stays off it (or, when the player
+    /// asks for it, right up to the top edge). The buttons are larger than on the open display and keep to the
+    /// middle of the height, clear of the corners.
+    private func coverSingle(size: CGSize, cover: CoverMargins) -> some View {
+        let aspect = max(game.screenAspect, 0.1)
+        let toTop = cover.toTop
+        let room = toTop ? size.height : max(0, size.height - cover.top - cover.bottom)
+        let stretched = GamePakSettings.scale == .stretch
+        let height = stretched ? room : min(size.width / aspect, room)
+        let width = stretched ? size.width : min(size.width, height * aspect)
+        // Below the camera: as low as the bottom margin lets it (the most room under the camera).
+        let y = toTop ? 0 : max(cover.top, size.height - max(cover.bottom, 12) - height)
+        let unit = min(size.width / 14, max(0, size.height - cover.top - cover.bottom) / tallness)
+        return ZStack(alignment: .top) {
+            gameScreen
+                .frame(width: width, height: height)
+                .padding(.top, y)
+            if showsButtons {
+                HStack(alignment: .center) {
+                    leftButtons(unit: unit).frame(width: unit * 4.4)
+                    Spacer(minLength: 0)
+                    rightButtons(unit: unit).frame(width: unit * 4.4)
+                }
+                .padding(.horizontal, max(cover.side, unit * 0.5))
+                .padding(.top, cover.top)
+                .padding(.bottom, cover.bottom)
+                .frame(maxHeight: .infinity)
+                .opacity(PadInk.overall)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .top)
     }
 
     /// One screen (every console but the DS): in the middle when held sideways, the buttons on both sides;
@@ -88,11 +139,14 @@ struct GamePakDSScreen: View {
             }
             .padding(.horizontal, unit * 0.4)
         } else {
-            // Held upright, the buttons share the bottom of the display (less with the sticks).
-            let unit = game.hasTouchSticks ? min(size.width / 9, (size.height * 0.45 - 32) / 8.6) : size.width / 9
+            // Held upright, the picture takes the top (never more than 55 % of the height) and the buttons the
+            // rest: all of it, so they are as large as the room left allows (the sticks need more of it).
+            let picture = GamePakSettings.scale == .stretch ? size.height * 0.55
+                : min(size.height * 0.55, size.width / max(game.screenAspect, 0.1))
+            let unit = game.hasTouchSticks ? min(size.width / 9, (size.height - picture - 32) / 8.6) : size.width / 9
             VStack(spacing: 0) {
                 gameScreen
-                    .frame(maxHeight: showsButtons ? size.height * 0.55 : .infinity)
+                    .frame(maxHeight: showsButtons ? picture : .infinity)
                 if showsButtons {
                     Spacer(minLength: unit * 0.3)
                     HStack(alignment: .bottom) {
@@ -399,6 +453,15 @@ struct GamePakDSScreen: View {
             .accessibilityLabel(title)
         }
     }
+}
+
+/// What a game on the Duo's outer display keeps clear of: the camera's height at the top, the bar at the bottom,
+/// the corners on the sides. `toTop`: the player asked for the picture right up to the top edge.
+struct CoverMargins: Equatable {
+    var top: CGFloat
+    var bottom: CGFloat
+    var side: CGFloat
+    var toTop: Bool
 }
 
 /// A small round button held while the finger stays on it (rewind, fast-forward).

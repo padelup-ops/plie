@@ -28,6 +28,8 @@ public struct FullScreenLayout: View {
     /// Only the player's own games on the shelf, without the built-in cartridges.
     /// Cartridges the player took off the shelf.
     @AppStorage(GameType.hiddenKey) private var hiddenStored = ""
+    /// The cartridges as a grid (standing on their shelves) or as a list, chosen from the toolbar's "more" button.
+    @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
     @State private var editingShelf = false
 
     public init() {}
@@ -146,43 +148,70 @@ public struct FullScreenLayout: View {
                     .retroFont(13, weight: .semibold)
                     .tracking(4)
                     .foregroundStyle(consoleTheme.textColor.opacity(0.9))
-                collectionCounter
+                cartridgesButton
                     .padding(.top, 6)
             }
 
-            let hidden = GameType.hidden(in: hiddenStored)
-            if !hidden.contains(.gamePak) { ownGamesButton }
-            if !hidden.contains(.switchPak) { switchGamesButton }
-            if !hidden.contains(.threeDSPak) { threeDSGamesButton }
-
-            Button {
-                editingShelf = true
-            } label: {
-                Label(hidden.isEmpty ? String(localized: "CARTRIDGES") : String(localized: "CARTRIDGES (\(hidden.count) HIDDEN)"),
-                      systemImage: "slider.horizontal.3")
-                    .retroFont(12, weight: .semibold)
-                    .tracking(2)
-                    .foregroundStyle(consoleTheme.textColor.opacity(0.85))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(Capsule().stroke(consoleTheme.textColor.opacity(0.35), lineWidth: 1.5))
-            }
-            .buttonStyle(.plain)
-            .sheet(isPresented: $editingShelf) {
-                ShelfEditor(hiddenStored: $hiddenStored)
-            }
-
-            LazyVGrid(
-                columns: Array(
-                    repeating: GridItem(.fixed(metrics.itemWidth), spacing: LibraryGridMetrics.spacing, alignment: .top),
-                    count: metrics.columns
-                ),
-                spacing: LibraryGridMetrics.spacing
-            ) {
-                ForEach(GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) }) { game in
-                    cartridgeSlot(game, width: metrics.itemWidth)
+            // One view of the cartridges at a time: the grid, or the list.
+            let shelf = GameType.shelf.filter { !GameType.hidden(in: hiddenStored).contains($0) }
+            if shelfView == GameType.shelfList {
+                VStack(spacing: 14) {
+                    ForEach(shelf) { game in cartridgeRow(game) }
+                }
+            } else {
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(.fixed(metrics.itemWidth), spacing: LibraryGridMetrics.spacing, alignment: .top),
+                        count: metrics.columns
+                    ),
+                    spacing: LibraryGridMetrics.spacing
+                ) {
+                    ForEach(shelf) { game in
+                        cartridgeSlot(game, width: metrics.itemWidth)
+                    }
                 }
             }
+        }
+    }
+
+    /// Which cartridges are on the shelf, under the title.
+    private var cartridgesButton: some View {
+        let hidden = GameType.hidden(in: hiddenStored)
+        return Button {
+            editingShelf = true
+        } label: {
+            Label(hidden.isEmpty ? String(localized: "CARTRIDGES") : String(localized: "CARTRIDGES (\(hidden.count) HIDDEN)"),
+                  systemImage: "slider.horizontal.3")
+                .retroFont(12, weight: .semibold)
+                .tracking(2)
+                .foregroundStyle(consoleTheme.textColor.opacity(0.85))
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Capsule().stroke(consoleTheme.textColor.opacity(0.35), lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $editingShelf) {
+            ShelfEditor(hiddenStored: $hiddenStored)
+        }
+    }
+
+    /// A cartridge in the list: the three Paks say what they play, the others their name and what they are.
+    @ViewBuilder
+    private func cartridgeRow(_ game: GameType) -> some View {
+        switch game {
+        case .gamePak: ownGamesButton
+        case .switchPak: switchGamesButton
+        case .threeDSPak: threeDSGamesButton
+        default:
+            let productID = storeManager.isUnlocked(game) ? nil : game.info.requiredProductID
+            ownGamesButton(
+                game,
+                title: Text(verbatim: game.rawValue.uppercased()),
+                systems: Text(verbatim: productID.map { ProductIdentifiers.shortName(for: $0) } ?? game.subtitle.uppercased()),
+                symbol: productID == nil ? game.symbolName : "lock.fill",
+                ink: Color.black.opacity(0.8),
+                accessibility: Text(verbatim: game.rawValue)
+            )
         }
     }
     
@@ -190,11 +219,11 @@ public struct FullScreenLayout: View {
     private var ownGamesButton: some View {
         ownGamesButton(
             .gamePak,
-            title: "PLAY YOUR OWN GAMES",
-            systems: "GAME BOY · COLOR · ADVANCE · DS",
+            title: Text("PLAY YOUR OWN GAMES"),
+            systems: Text("GAME BOY · COLOR · ADVANCE · DS"),
             symbol: "gamecontroller.fill",
             ink: Color(hex: "#0F380F"),
-            accessibility: "Play your own games: Game Boy, Game Boy Color, Game Boy Advance and DS"
+            accessibility: Text("Play your own games: Game Boy, Game Boy Color, Game Boy Advance and DS")
         )
     }
 
@@ -202,11 +231,11 @@ public struct FullScreenLayout: View {
     private var switchGamesButton: some View {
         ownGamesButton(
             .switchPak,
-            title: "PLAY YOUR SWITCH GAMES",
-            systems: "NSP · XCI · NRO · NO JIT",
+            title: Text("PLAY YOUR SWITCH GAMES"),
+            systems: Text("NSP · XCI · NRO · NO JIT"),
             symbol: "rectangle.split.3x1.fill",
             ink: Color(hex: "#0B2A27"),
-            accessibility: "Play your own Switch games"
+            accessibility: Text("Play your own Switch games")
         )
     }
 
@@ -214,16 +243,16 @@ public struct FullScreenLayout: View {
     private var threeDSGamesButton: some View {
         ownGamesButton(
             .threeDSPak,
-            title: "PLAY YOUR 3DS GAMES",
-            systems: "3DS · CXI · 3DSX · NO JIT",
+            title: Text("PLAY YOUR 3DS GAMES"),
+            systems: Text("3DS · CXI · 3DSX · NO JIT"),
             symbol: "rectangle.split.1x2.fill",
             ink: Color(hex: "#2A0E0E"),
-            accessibility: "Play your own 3DS games"
+            accessibility: Text("Play your own 3DS games")
         )
     }
 
-    private func ownGamesButton(_ pak: GameType, title: LocalizedStringKey, systems: LocalizedStringKey, symbol: String,
-                                ink: Color, accessibility: LocalizedStringKey) -> some View {
+    private func ownGamesButton(_ pak: GameType, title: Text, systems: Text, symbol: String,
+                                ink: Color, accessibility: Text) -> some View {
         Button {
             insert(pak)
         } label: {
@@ -231,11 +260,11 @@ public struct FullScreenLayout: View {
                 Image(systemName: symbol)
                     .font(.system(size: 26, weight: .bold))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
+                    title
                         .retroFont(17, weight: .black, maxScale: 1.35, wraps: false)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(systems)
+                    systems
                         .retroFont(11, weight: .semibold, maxScale: 1.35, wraps: false)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -260,18 +289,7 @@ public struct FullScreenLayout: View {
             .shadow(color: Color(hex: pak.cartridgeColorHex).opacity(0.45), radius: 14, y: 6)
         }
         .buttonStyle(CartridgePressStyle())
-        .accessibilityLabel(Text(accessibility))
-    }
-
-    /// How many cartridges are playable, out of all of them.
-    private var collectionCounter: some View {
-        let owned = GameType.allCases.filter { storeManager.isUnlocked($0) }.count
-        return RetroCapsuleLabel(
-            title: String(localized: "COLLECTION \(owned)/\(GameType.allCases.count)"),
-            systemImage: "square.stack.fill",
-            tint: consoleTheme.textColor
-        )
-        .accessibilityLabel("\(owned) of \(GameType.allCases.count) cartridges in your collection")
+        .accessibilityLabel(accessibility)
     }
 
     /// A cartridge standing on its stretch of shelf, with its subtitle.

@@ -123,13 +123,6 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.fps") }
     }
 
-    /// How solid the on-screen buttons are over the game, in percent (30 to 100).
-    /// Box art for games without a cover, from the libretro thumbnails (the game's name is sent to look it up).
-    static var onlineCovers: Bool {
-        get { defaults.object(forKey: "gamePak.onlineCovers") as? Bool ?? true }
-        set { defaults.set(newValue, forKey: "gamePak.onlineCovers") }
-    }
-
     /// The order of the games on a cartridge: last played first ("recent"), A to Z ("name"), or newest added ("added").
     static let librarySorts = ["recent", "name", "added"]
     static var librarySort: String {
@@ -150,6 +143,13 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.dpadOnTop") }
     }
 
+    /// Switch, on the Duo's outer display: the picture goes up to the top edge, under the camera's corner (on),
+    /// or sits just below the camera (off). Either way it runs from the left edge to the right one.
+    static var coverToTop: Bool {
+        get { defaults.bool(forKey: "gamePak.coverToTop") }
+        set { defaults.set(newValue, forKey: "gamePak.coverToTop") }
+    }
+
     /// Switch: the game waits for the console's 60 Hz (on), or runs as fast as it can (off).
     static var switchVSync: Bool {
         get { defaults.object(forKey: "gamePak.switchVSync") as? Bool ?? true }
@@ -168,6 +168,7 @@ enum GamePakSettings {
         set { defaults.set(newValue, forKey: "gamePak.n3dsClock") }
     }
 
+    /// How solid the on-screen buttons are over the game, in percent (30 to 100).
     static var padOpacity: Int {
         get { [30, 45, 60, 80, 100].contains(defaults.integer(forKey: "gamePak.padOpacity")) ? defaults.integer(forKey: "gamePak.padOpacity") : 60 }
         set { defaults.set(newValue, forKey: "gamePak.padOpacity") }

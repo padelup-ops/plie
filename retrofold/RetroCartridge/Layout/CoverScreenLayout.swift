@@ -222,9 +222,12 @@ public struct CoverScreenLayout: View {
 /// pauses, and the pause menu's EJECT goes back to the cartridges.
 struct CoverConsole: View {
     @Environment(AppState.self) private var appState
+    @State private var stateTick = 0
 
     var body: some View {
+        let tick = stateTick
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+            let _ = (tick, appState.pakRevision)
             ZStack(alignment: .topTrailing) {
                 if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing || pak.gameState == .paused,
                    pak.current != nil, !appState.isEjecting {
@@ -233,24 +236,22 @@ struct CoverConsole: View {
                     GameCanvasView()
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
-                    // In the middle of the outer display itself (not of its safe area, which the camera's side
-                    // pushes over): the same margin left and right, the picture and its buttons centered. Lowered
-                    // under the camera (the top safe area, at least 30 points); the black runs to every edge.
+                    // Laid out on the outer display itself (not its safe area, which the camera's side pushes
+                    // over), so everything is centered on the display. A game with one screen runs from the left
+                    // edge to the right one, below the camera (the top safe area, at least 30 points) or, for a
+                    // Switch game when the player asks, right up to the top edge. The buttons and the other
+                    // layouts keep the same margin left and right; the black runs to every edge.
                     GeometryReader { geo in
                         let insets = geo.safeAreaInsets
                         let full = CGSize(width: geo.size.width + insets.leading + insets.trailing,
                                           height: geo.size.height + insets.top + insets.bottom)
-                        let side = max(insets.leading, insets.trailing)
-                        let top = max(insets.top, 30)
-                        ZStack(alignment: .top) {
-                            Color.black
-                            GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController,
-                                            revision: GamePakSettings.revision, edgeToEdge: false)
-                                .frame(width: max(0, full.width - side * 2), height: max(0, full.height - top - insets.bottom))
-                                .padding(.top, top)
-                        }
-                        .frame(width: full.width, height: full.height, alignment: .top)
-                        .offset(x: -insets.leading, y: -insets.top)
+                        let margins = CoverMargins(top: max(insets.top, 30), bottom: insets.bottom,
+                                                   side: max(insets.leading, insets.trailing),
+                                                   toTop: (pak.current?.system == .ns || pak.hasTouchSticks) && GamePakSettings.coverToTop)
+                        GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController,
+                                        revision: GamePakSettings.revision, edgeToEdge: false, cover: margins)
+                            .frame(width: full.width, height: full.height)
+                            .offset(x: -insets.leading, y: -insets.top)
                     }
                 } else {
                     GeometryReader { geo in
@@ -268,5 +269,6 @@ struct CoverConsole: View {
             .statusBarHidden()
             .persistentSystemOverlays(.hidden)
         }
+        .onGamePakStateChange { stateTick += 1 }
     }
 }

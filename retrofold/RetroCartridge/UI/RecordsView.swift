@@ -257,7 +257,6 @@ struct AppSettingsView: View {
                     }
                     row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
                     row(String(localized: "MUSIC"), appState.isMusicOn ? on : off) { appState.isMusicOn.toggle() }
-                    row(String(localized: "ONLINE COVERS"), GamePakSettings.onlineCovers ? on : off) { GamePakSettings.onlineCovers.toggle() }
                 }
                 if UIApplication.shared.supportsAlternateIcons {
                     section(String(localized: "APP ICON")) { iconChoices }
@@ -292,6 +291,13 @@ struct AppSettingsView: View {
                     }
                     row(String(localized: "STICK & D-PAD"), GamePakSettings.dpadOnTop ? String(localized: "D-PAD FIRST") : String(localized: "STICK FIRST")) {
                         GamePakSettings.dpadOnTop.toggle()
+                    }
+                    if !DeviceKind.isPad {
+                        row(String(localized: "OUTER SCREEN"),
+                            GamePakSettings.coverToTop ? String(localized: "TO THE TOP") : String(localized: "BELOW CAMERA"),
+                            note: String(localized: "Playing with the Duo closed: the picture up to the top edge, or just below the camera")) {
+                            GamePakSettings.coverToTop.toggle()
+                        }
                     }
                 }
                 section("3DS") {

@@ -322,41 +322,76 @@ enum RomLibrary {
     /// The links made there, so the ones for deleted games go too (and nothing the player put there).
     private static var filesAppManifest: URL { folder.appendingPathComponent("files-app.json") }
 
+    /// The games that have had their link in Games (by id): one whose link is gone was deleted there by the player.
+    private static var filesAppLinked: URL { folder.appendingPathComponent("files-app-linked.json") }
+    /// One pass at a time (RetroFold opening, games added, a game deleted).
+    private static let filesAppLock = NSLock()
+
     /// Shows every game in Games (a hard link to the library's own file: no second copy, no extra space) and
-    /// every game's save in Saves; a save the player changed there goes into its game. Run when RetroFold opens and
-    /// after games are added or deleted.
-    static func syncFilesApp() {
+    /// every game's save in Saves; a save the player changed there goes into its game. A game the player deleted
+    /// from Games in the Files app leaves the library too (its saves stay: adding the game again finds them).
+    /// Run when RetroFold opens and after games are added or deleted.
+    /// - Returns: How many games left the library because the player deleted them in the Files app.
+    @discardableResult
+    static func syncFilesApp() -> Int {
+        filesAppLock.lock()
+        defer { filesAppLock.unlock() }
         let fm = FileManager.default
         let made = Set((try? JSONDecoder().decode([String].self, from: Data(contentsOf: filesAppManifest))) ?? [])
+        let linkedBefore = Set((try? JSONDecoder().decode([String].self, from: Data(contentsOf: filesAppLinked))) ?? [])
+        // Every file in Games by the file it really is: a link the player renamed or moved there is still the game.
+        var inGames: [UInt64: String] = [:]
+        if let walker = fm.enumerator(at: gamesFolder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+            for case let file as URL in walker { if let number = inode(file) { inGames[number] = file.path } }
+        }
         var wanted: [String] = []
+        var linked: [String] = []
+        var deleted = 0
         for e in entries() {
             let ext = (e.id as NSString).pathExtension
             let dir = gamesFolder.appendingPathComponent(e.system.folderName(ext: ext), isDirectory: true)
-            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
             var link = dir.appendingPathComponent(backupName(e) + "." + ext)
             // Two games with one title keep apart.
             if wanted.contains(link.path) { link = dir.appendingPathComponent(backupName(e) + " " + String(e.id.prefix(6)) + "." + ext) }
+            if !fm.fileExists(atPath: link.path) {
+                // Only a link seen in place before counts as deleted (never one that couldn't be made).
+                let hadLink = linkedBefore.contains(e.id)
+                if let number = inode(romURL(e)), let moved = inGames[number] {
+                    // Renamed or moved inside Games: that file is the game's place there now.
+                    link = URL(fileURLWithPath: moved)
+                } else if hadLink {
+                    // Its link is gone: the player deleted the game in the Files app. Not under a running game.
+                    if running == e.id {
+                        linked.append(e.id)
+                    } else {
+                        forget(e, keepingSaves: true)
+                        deleted += 1
+                        GamePakLog.write("deleted in Files: \(e.title)")
+                    }
+                    continue
+                } else {
+                    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    try? fm.linkItem(at: romURL(e), to: link)
+                }
+            }
             wanted.append(link.path)
-            if !fm.fileExists(atPath: link.path) { try? fm.linkItem(at: romURL(e), to: link) }
+            if fm.fileExists(atPath: link.path) { linked.append(e.id) }
             takeInBatterySave(for: e)
             if let data = try? Data(contentsOf: batteryURL(e)), !data.isEmpty { backUpSave(data, for: e) }
             mirrorSaveFolder(of: e)
         }
         for path in made.subtracting(wanted) { try? fm.removeItem(atPath: path) }
-        // Console folders left empty go, except the Switch's and the 3DS's when their cartridge can play: that's
-        // where their games are dropped.
-        var kept = Set<String>()
-        if SwitchMachine.isAvailable { kept.insert(PakSystem.ns.folderName(ext: "")) }
-        if PakSystem.n3ds.isInstalled { kept.insert(PakSystem.n3ds.folderName(ext: "")) }
-        for dir in (try? fm.contentsOfDirectory(at: gamesFolder, includingPropertiesForKeys: nil)) ?? []
-            where ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? ["x"]).isEmpty && !kept.contains(dir.lastPathComponent) {
+        // No empty folder stays in Games (a console whose last game went): games are dropped in Games itself, or in
+        // a console's folder made by hand.
+        for dir in (try? fm.contentsOfDirectory(at: gamesFolder, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+            where (try? dir.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+                && ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? ["x"]).filter({ $0 != ".DS_Store" }).isEmpty {
             try? fm.removeItem(at: dir)
         }
-        for name in kept {
-            try? fm.createDirectory(at: gamesFolder.appendingPathComponent(name, isDirectory: true), withIntermediateDirectories: true)
-        }
         if let data = try? JSONEncoder().encode(wanted) { try? data.write(to: filesAppManifest, options: .atomic) }
+        if let data = try? JSONEncoder().encode(linked) { try? data.write(to: filesAppLinked, options: .atomic) }
         SavesSeen.finishPass()
+        return deleted
     }
 
     /// A console's folder in Saves (Saves › Game Boy, Saves › Switch…), as in Games.
@@ -836,14 +871,24 @@ enum RomLibrary {
     }
 
     static func delete(_ e: RomEntry) {
-        for u in [romURL(e), batteryURL(e), stateURL(e), saveFolder(e)] { try? FileManager.default.removeItem(at: u) }
-        try? FileManager.default.removeItem(at: folder.appendingPathComponent("covers/" + e.id + ".jpg"))
-        GamePakSlots.deleteAll(e)
-        GamePakCheats.delete(e.id)
+        forget(e, keepingSaves: false)
+        syncFilesApp()
+    }
+
+    /// Takes a game out of the library. Deleted in RetroFold, its saves, save slots and cheats go with it (the
+    /// player is told so); deleted in the Files app, they stay, and adding the same game again finds them.
+    private static func forget(_ e: RomEntry, keepingSaves: Bool) {
+        let fm = FileManager.default
+        try? fm.removeItem(at: romURL(e))
+        try? fm.removeItem(at: folder.appendingPathComponent("covers/" + e.id + ".jpg"))
+        if !keepingSaves {
+            for u in [batteryURL(e), stateURL(e), saveFolder(e)] { try? fm.removeItem(at: u) }
+            GamePakSlots.deleteAll(e)
+            GamePakCheats.delete(e.id)
+        }
         var list = (try? JSONDecoder().decode([RomEntry].self, from: Data(contentsOf: indexURL))) ?? []
         list.removeAll { $0.id == e.id }
         save(list)
-        syncFilesApp()
     }
 
     /// The title in the cartridge header (0x134–0x143), printable characters only.

@@ -25,14 +25,29 @@ struct GamePakTouchLayer: View {
     }
 }
 
+/// The Game Pak's game isn't observable: the views drawn over the console redraw when it says its state changed
+/// (a moment later on the main actor, never in the middle of a drawing pass), so the console underneath doesn't
+/// show through between a game and the grid. The pause menu's own moves (ALL GAMES) also bump
+/// `AppState.pakRevision`, which these views read: they follow in the very same pass.
+extension View {
+    func onGamePakStateChange(_ bump: @escaping @MainActor () -> Void) -> some View {
+        onReceive(NotificationCenter.default.publisher(for: GamePakGame.stateChanged)) { _ in
+            Task { @MainActor in bump() }
+        }
+    }
+}
+
 /// With a game controller, the game fills the display (no console around it). The console underneath keeps
 /// running the game; this only draws it bigger.
 struct GamePakFullScreenHost: View {
     @Environment(AppState.self) private var appState
     @Environment(PostureManager.self) private var postureManager
+    @State private var stateTick = 0
 
     var body: some View {
+        let tick = stateTick
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
+            let _ = (tick, appState.pakRevision)
             // Paused too: the menu opens over the game and its buttons, which stay as they are.
             if let pak = appState.activeGame as? GamePakGame, pak.gameState == .playing || pak.gameState == .paused,
                pak.current != nil, !postureManager.isCompactWidth, !appState.isEjecting {
@@ -47,6 +62,7 @@ struct GamePakFullScreenHost: View {
                 }
             }
         }
+        .onGamePakStateChange { stateTick += 1 }
     }
 }
 
@@ -87,8 +103,12 @@ struct GamePakLibraryHost: View {
             .traitCollection.userInterfaceStyle == .light
     }
 
+    @State private var stateTick = 0
+
     var body: some View {
+        let tick = stateTick
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
+            let _ = (tick, appState.pakRevision)
             // The games as a grid of covers, open or on the outer display (when playing there).
             if let pak = appState.activeGame as? GamePakGame, pak.gameState == .menu, pak.guidePage == nil,
                appState.isGameActive, !postureManager.isCompactWidth || appState.playsOnCover, !appState.isEjecting {
@@ -98,6 +118,7 @@ struct GamePakLibraryHost: View {
                             Spacer()
                             Button {
                                 GamePakSettings.libraryList = false
+                                stateTick += 1
                             } label: {
                                 Label("GRID", systemImage: "square.grid.2x2.fill")
                                     .font(.pixel(12, bold: true))
@@ -118,6 +139,7 @@ struct GamePakLibraryHost: View {
                 }
             }
         }
+        .onGamePakStateChange { stateTick += 1 }
     }
 }
 
@@ -196,7 +218,8 @@ private struct GamePakLibraryGrid: View {
     private var header: some View {
         HStack(spacing: 12) {
             Button {
-                appState.ejectCartridge()
+                // Straight back to the cartridges: the console under the grid never shows.
+                appState.ejectCartridge(showingPowerOff: false)
             } label: {
                 bubble("eject.fill")
             }
@@ -221,7 +244,10 @@ private struct GamePakLibraryGrid: View {
                     Label("Last Added", systemImage: "calendar.badge.plus").tag("added")
                 }
                 Section {
-                    Button("Show as a list", systemImage: "list.bullet") { GamePakSettings.libraryList = true }
+                    Button("Show as a list", systemImage: "list.bullet") {
+                        GamePakSettings.libraryList = true
+                        NotificationCenter.default.post(name: GamePakGame.stateChanged, object: nil)
+                    }
                     if game.isSwitchPak {
                         Button("How to Set Up", systemImage: "questionmark.circle") { game.openGuide() }
                     }
@@ -291,19 +317,34 @@ private struct GamePakLibraryGrid: View {
     /// Under a tile: the game's title, then when it was last played. Both keep their room when empty, so the rows
     /// of the grid stay level.
     private func captions(title: String, note: String?, color: Color? = nil) -> some View {
+        // The room of a two-line title and its note, whatever the title: the rows of the grid stay level. The
+        // note sits right under the title, also when the title takes one line.
         VStack(alignment: .leading, spacing: 3) {
-            Text(title.uppercased())
+            Text(verbatim: " ")
                 .font(.pixel(12, bold: true))
-                .foregroundStyle(color ?? ink)
                 .lineLimit(2, reservesSpace: true)
-                .minimumScaleFactor(0.8)
-                .multilineTextAlignment(.leading)
-            Text(note ?? " ")
+            Text(verbatim: " ")
                 .font(.pixel(9))
-                .foregroundStyle(faint)
                 .lineLimit(1)
         }
+        .hidden()
         .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title.uppercased())
+                    .font(.pixel(12, bold: true))
+                    .foregroundStyle(color ?? ink)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
+                if let note {
+                    Text(note)
+                        .font(.pixel(9))
+                        .foregroundStyle(faint)
+                        .lineLimit(1)
+                }
+            }
+        }
         .padding(.horizontal, 2)
     }
 
@@ -367,7 +408,7 @@ private struct GamePakLibraryGrid: View {
 
 /// Finds box art for games without a cover: the game is recognized by its CRC32 in the No-Intro lists of the
 /// libretro database (else by its file name), and its box art comes from thumbnails.libretro.com. Each game is
-/// looked up once; a cover the player removes doesn't come back. Off with the ONLINE COVERS setting.
+/// looked up once; a cover the player removes doesn't come back.
 enum AutoCovers {
     /// The libretro name of the console's lists and thumbnails.
     static func libretroSystem(_ e: RomEntry) -> String? {
@@ -406,7 +447,6 @@ enum AutoCovers {
     /// added. A cover the player picked is never replaced.
     @MainActor
     static func fetchMissing(_ games: [RomEntry], found: @escaping @MainActor () -> Void) async {
-        guard GamePakSettings.onlineCovers else { return }
         let done = tried
         let now = Date().timeIntervalSince1970
         for e in games where GamePakCovers.image(for: e) == nil && now - (done[e.id] ?? 0) > retryAfter {

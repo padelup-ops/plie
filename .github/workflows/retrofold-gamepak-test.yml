@@ -221,6 +221,28 @@ jobs:
           sleep 12
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/couverture-jeu.png > /dev/null 2>&1
           cp "$DATA/Documents/snap-couverture-jeu.png" out/snap-couverture-jeu.png 2>/dev/null
+          # L'écran extérieur avec une image large comme celle d'une Switch (16:9) et ses sticks : de bord à bord sous
+          # la caméra, puis jusqu'en haut (réglage), puis l'écran tenu debout.
+          for V in "large:" "haut:-gamePak.coverToTop YES" "debout:-emulateCoverUpright YES"; do
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -emulateCover YES -coverPlay YES -gamepakTouchPad YES -shot gamepak \
+              -gamepakType "Game Boy Pak" -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakAspect 1.7778 ${V#*:} > /dev/null 2>&1
+            sleep 11
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/couverture-jeu-${V%%:*}.png" > /dev/null 2>&1
+          done
+          # Le menu pause et sa page RÉGLAGES sur l'écran extérieur (couché puis debout) : rien de coupé.
+          attends() { for i in $(seq 1 200); do grep -q "$1" "$DATA/Documents/gamepak-log.txt" 2>/dev/null && return 0; sleep 0.25; done; }
+          for V in "couche:" "debout:-emulateCoverUpright YES"; do
+            xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+            rm -f "$DATA/Documents/gamepak-log.txt"
+            xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -emulateCover YES -coverPlay YES -gamepakTouchPad YES -shot gamepak \
+              -gamepakType "Game Boy Pak" -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakAspect 1.7778 \
+              -gamepakOptions YES ${V#*:} > /dev/null 2>&1
+            attends "options: paused"; sleep 0.8
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/couverture-pause-${V%%:*}.png" > /dev/null 2>&1
+            attends "options: settings"; sleep 0.8
+            xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black "out/couverture-reglages-${V%%:*}.png" > /dev/null 2>&1
+          done
           # Ce que montre l'app Fichiers : les jeux par console et les sauvegardes.
           (cd "$DATA/Documents" && find . -maxdepth 4 | sort) > out/fichiers-app.txt 2>&1
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
@@ -270,7 +292,7 @@ jobs:
           attends "delete: games left"; sleep 0.8
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/options-supprime.png > /dev/null 2>&1
           sleep 2
-          for N in options-pause options-menu options-charge options-supprimer options-supprime; do
+          for N in options-pause options-menu options-retour options-charge options-supprimer options-supprime; do
             cp "$DATA/Documents/snap-$N.png" "out/snap-$N.png" 2>/dev/null || echo "pas de photo $N" | tee -a out/journal.txt
           done
           echo "===== options" | tee -a out/journal.txt
@@ -279,6 +301,26 @@ jobs:
           echo "== Fichiers : Games, Saves, bibliothèque (attendu : plus de « Add Games », depose.gb repris)" | tee -a out/journal.txt
           (cd "$DATA/Documents" && ls -d "Add Games" 2>&1; find Games Saves -maxdepth 3 | sort) 2>&1 | tee -a out/journal.txt
           cat "$DATA/Library/Application Support/GamePak/library.json" 2>&1 | head -c 1500 | tee -a out/journal.txt
+          # Un jeu supprimé dans Games (app Fichiers) doit quitter la bibliothèque, et aucun dossier vide ne doit rester.
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1; kill $LP 2>/dev/null
+          echo "== Fichiers : suppression d'un jeu dans Games" | tee -a out/journal.txt
+          # Un premier passage pose les liens et les note ; le jeu est supprimé ensuite.
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak > /dev/null 2>&1; sleep 7
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          (cd "$DATA/Documents" && find Games -type f | sort) 2>&1 | tee -a out/journal.txt
+          cat "$DATA/Library/Application Support/GamePak/files-app-linked.json" 2>&1 | head -c 600 | tee -a out/journal.txt; echo | tee -a out/journal.txt
+          VICTIME=$(cd "$DATA/Documents" && find Games -type f | sort | head -1)
+          echo "supprimé à la main : $VICTIME" | tee -a out/journal.txt
+          rm -f "$DATA/Documents/$VICTIME"
+          mkdir -p "$DATA/Documents/Games/3DS"
+          rm -f "$DATA/Documents/gamepak-log.txt"
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot gamepak > /dev/null 2>&1; sleep 8
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/fichiers-supprime.png > /dev/null 2>&1
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          grep "deleted in Files" "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tee -a out/journal.txt || echo "ÉCHEC : rien supprimé" | tee -a out/journal.txt
+          echo "restent (attendu : un de moins, pas de dossier vide) :" | tee -a out/journal.txt
+          (cd "$DATA/Documents" && find Games | sort; echo "dossiers vides : $(find Games -mindepth 1 -type d -empty | wc -l)") 2>&1 | tee -a out/journal.txt
+          python3 -c "import json,sys;print('bibliothèque :',[e.get('title') for e in json.load(open(sys.argv[1]))])" "$DATA/Library/Application Support/GamePak/library.json" 2>&1 | tee -a out/journal.txt
           kill $LP 2>/dev/null
           true
       - name: 3DS Pak (bibliothèque, puis un homebrew libre)

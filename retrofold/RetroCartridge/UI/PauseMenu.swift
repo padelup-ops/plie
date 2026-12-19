@@ -53,8 +53,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
     case vsync
     case resolution
     case cpuClock
-    case onlineCovers
     case stickLayout
+    case coverPicture
     case back
 
     var title: String {
@@ -87,8 +87,8 @@ enum PauseMenuItem: Int, CaseIterable, Sendable {
         case .vsync: return String(localized: "VSYNC", comment: "Settings: Switch game held to 60 Hz or not")
         case .resolution: return String(localized: "RESOLUTION", comment: "Settings: Switch rendering resolution")
         case .cpuClock: return String(localized: "3DS CPU SPEED", comment: "Settings: emulated 3DS processor speed")
-        case .onlineCovers: return String(localized: "ONLINE COVERS", comment: "Settings: box art downloaded for games without a cover")
         case .stickLayout: return String(localized: "STICK & D-PAD", comment: "Settings: Switch on-screen left stick above or below the D-Pad")
+        case .coverPicture: return String(localized: "OUTER SCREEN", comment: "Settings: where a Switch game's picture sits on the Duo's outer display")
         }
     }
 
@@ -235,6 +235,8 @@ enum PauseMenu {
                 appState.pauseMenuPage = .main
                 appState.pauseMenuSelection = .resume
                 pak.returnToLibrary()
+                // The grid of games takes over in this same pass: the console under it never shows.
+                appState.pakRevision &+= 1
                 return .confirmed
             case .gameOptions:
                 appState.pauseMenuPage = .game
@@ -242,7 +244,9 @@ enum PauseMenu {
                 return .confirmed
             case .eject:
                 appState.pauseMenuPage = .main
-                appState.ejectCartridge()
+                // A Game Pak whose games show as a grid: straight back to the cartridges (the console and its
+                // list of games never show). Else the tube powers off first.
+                appState.ejectCartridge(showingPowerOff: pak == nil || GamePakSettings.libraryList)
                 return .confirmed
             default:
                 return .ignored
@@ -316,13 +320,17 @@ struct PauseMenuOverlay: View {
     @State private var tick = 0
 
     var body: some View {
-        // The game is not observable: its pause shows up on the next tick, so the check sits inside the timeline.
+        // The game is not observable: a Game Pak says when it pauses; for the others the pause shows up on the
+        // next tick, so the check sits inside the timeline.
+        let now = tick
         TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+            let _ = now
             if appState.isPauseMenuActive {
                 menu
                     .transition(.opacity)
             }
         }
+        .onGamePakStateChange { tick += 1 }
     }
 
     private var accent: Color {
@@ -376,18 +384,22 @@ struct PauseMenuOverlay: View {
                         }
                     }
                 } else {
-                    mainPage(items: items, selected: selected)
+                    // A short display (the outer one held sideways): the page scrolls rather than lose its last rows.
+                    ViewThatFits(in: .vertical) {
+                        mainPage(items: items, selected: selected)
+                        ScrollView { mainPage(items: items, selected: selected) }
+                    }
                 }
             }
-            .padding(20)
-            .frame(maxWidth: 440)
+            .padding(appState.playsOnCover ? 16 : 20)
+            .frame(maxWidth: appState.playsOnCover ? 520 : 440)
             .background(
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
                     .fill(Color(hex: "#15181C"))
                     .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Color.white.opacity(0.08), lineWidth: 1))
             )
-            .padding(.horizontal, 16)
-            .padding(.vertical, 24)
+            .padding(.horizontal, appState.playsOnCover ? 10 : 16)
+            .padding(.vertical, appState.playsOnCover ? 12 : 24)
             .modifier(DisplayCentered(isOn: coversDisplay))
         }
     }
@@ -520,27 +532,35 @@ struct PauseMenuOverlay: View {
 
     private func settingRow(_ item: PauseMenuItem, selected: Bool) -> some View {
         let value = PauseMenu.value(of: item, appState: appState, store: storeManager)
+        // Nothing is cut off, however narrow the display: the value shows whole, and the name takes what is
+        // left, on two lines if it has to.
         return HStack(spacing: 8) {
             Text(item.title)
                 .font(.pixel(12, bold: true))
                 .foregroundStyle(.white)
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.7)
-            Spacer(minLength: 8)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
             if let value, value.adjustable {
                 arrow("chevron.left") { act(item, .dpadLeftPressed) }
                 Text(value.text)
                     .font(.pixel(11, bold: true))
                     .foregroundStyle(accent)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .fixedSize()
                     .frame(minWidth: 70)
+                    .layoutPriority(1)
                 arrow("chevron.right") { act(item, .dpadRightPressed) }
             } else {
                 if let value {
                     Text(value.text)
                         .font(.pixel(11, bold: true))
                         .foregroundStyle(accent)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .layoutPriority(1)
                 }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
@@ -548,6 +568,7 @@ struct PauseMenuOverlay: View {
             }
         }
         .padding(.horizontal, 14)
+        .padding(.vertical, 6)
         .frame(minHeight: 50)
         .contentShape(Rectangle())
         .onTapGesture { act(item, .buttonAPressed) }

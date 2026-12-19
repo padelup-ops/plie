@@ -28,6 +28,7 @@ public struct AdaptiveConsoleLayout: View {
 
     /// The Game Pak asked for a game file.
     @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.yellow.rawValue
+    @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
     @State private var importingROM = false
     @State private var lastImporterClose = Date.distantPast
 
@@ -68,8 +69,11 @@ public struct AdaptiveConsoleLayout: View {
         }
         .animation(.easeInOut(duration: 0.3), value: postureManager.isCompactWidth)
         // Simulator tests: the outer display's size (see PostureManager).
-        .frame(maxWidth: UserDefaults.standard.bool(forKey: "emulateCover") ? 678 : .infinity,
-               maxHeight: UserDefaults.standard.bool(forKey: "emulateCover") ? 466 : .infinity)
+        // « -emulateCoverUpright YES » with it: the same display held upright (466 × 678).
+        .frame(maxWidth: UserDefaults.standard.bool(forKey: "emulateCover")
+                   ? (UserDefaults.standard.bool(forKey: "emulateCoverUpright") ? 466 : 678) : .infinity,
+               maxHeight: UserDefaults.standard.bool(forKey: "emulateCover")
+                   ? (UserDefaults.standard.bool(forKey: "emulateCoverUpright") ? 678 : 466) : .infinity)
         .overlay { GamePakFullScreenHost() }
         .overlay { GamePakLibraryHost() }
         .overlay { PauseMenuOverlay().animation(.easeOut(duration: 0.15), value: appState.isPauseMenuActive) }
@@ -157,14 +161,19 @@ public struct AdaptiveConsoleLayout: View {
 
     private func importFromFilesApp() {
         Task { @MainActor in
-            let outcome = await Task.detached(priority: .utility) { () -> RomLibrary.Outcome? in
+            let (outcome, deleted) = await Task.detached(priority: .utility) { () -> (RomLibrary.Outcome?, Int) in
                 let outcome = RomLibrary.importDropFolder()
-                // The Files app shows the games and saves (also after adding some).
-                RomLibrary.syncFilesApp()
-                return outcome
+                // The Files app shows the games and saves (also after adding some); a game deleted there goes.
+                let deleted = RomLibrary.syncFilesApp()
+                return (outcome, deleted)
             }.value
-            guard let outcome else { return }
             let pak = appState.activeGame as? GamePakGame
+            if deleted > 0 {
+                pak?.reloadLibrary()
+                pak?.notice = deleted == 1 ? String(localized: "1 GAME DELETED IN FILES")
+                    : String(localized: "\(deleted) GAMES DELETED IN FILES")
+            }
+            guard let outcome else { return }
             pak?.notice = outcome.message ?? String(localized: "1 GAME ADDED FROM FILES")
             if let first = outcome.added.first {
                 NotificationCenter.default.post(name: RomLibrary.imported, object: outcome.added.count == 1 ? first.id : nil)
@@ -292,6 +301,17 @@ public struct AdaptiveConsoleLayout: View {
                 open(\.isSettingsVisible)
             } label: {
                 Label("Settings", systemImage: "gearshape.fill")
+            }
+            // The open display's cartridges as a grid or as a list (the outer display has its carousel).
+            if !postureManager.isCompactWidth {
+                Menu {
+                    Picker("View", selection: $shelfView) {
+                        Label("Grid", systemImage: "square.grid.2x2").tag(GameType.shelfGrid)
+                        Label("List", systemImage: "list.bullet").tag(GameType.shelfList)
+                    }
+                } label: {
+                    Label("View", systemImage: "ellipsis")
+                }
             }
         }
         .visibilityPriority(.high)
