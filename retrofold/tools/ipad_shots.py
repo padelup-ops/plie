@@ -4,7 +4,7 @@
 
 Les captures brutes viennent de l'essai sur simulateur (branche ci-retrofold-ipad, dossier ipad/ :
 fiche-<langue>-<écran>.jpg). Les polices Noto Sans CJK (Bold, jp / kr / sc) ne sont pas dans le dépôt.
-Écrit retrofold/store/ipad-<langue>-N.png.
+Écrit retrofold/store/ipad-<langue>-N.jpg.
 """
 import os
 import random
@@ -135,8 +135,8 @@ def main():
             draw_line(canvas, second, top + (size + 36 if lang in CJK else 150), color, lang, fonts_dir)
             dev, pad = device(shot)
             canvas.alpha_composite(dev, ((W - dev.width) // 2, 560 - pad))
-            out = os.path.join(STORE, f"ipad-{lang}-{n}.png")
-            canvas.convert("RGB").save(out, optimize=True)
+            out = os.path.join(STORE, f"ipad-{lang}-{n}.jpg")
+            canvas.convert("RGB").save(out, quality=93, subsampling=0, optimize=True)
             made += 1
     print(made, "captures iPad écrites")
 

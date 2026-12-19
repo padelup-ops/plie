@@ -4,7 +4,7 @@ Ne change que les nouveautés, le type de sortie, le chiffrement (comme les vers
 précédentes : pas de chiffrement exempté) et le build joint. Pas le prix, pas les
 captures, pas les catégories. Ne touche pas aux autres apps.
 
-SHOTS (dossier) : y ajoute les captures iPad « ipad-<langue>-N.png » (jeu APP_IPAD_PRO_3GEN_129), pour une app
+SHOTS (dossier) : y ajoute les captures iPad « ipad-<langue>-N.png » ou « .jpg » (jeu APP_IPAD_PRO_3GEN_129), pour une app
 qui s'ouvre à l'iPad. Les autres jeux de captures ne bougent pas.
 """
 import hashlib
@@ -162,9 +162,10 @@ if SHOTS:
     waiting_ids = []
     for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50").get("data", []):
         locale = loc["attributes"]["locale"]
-        lang = next((c for c in (locale, locale.split("-")[0]) if os.path.exists(os.path.join(shots_dir, f"ipad-{c}-1.png"))), "en")
-        files = [os.path.join(shots_dir, f"ipad-{lang}-{i}.png") for i in range(1, 11)]
-        files = [f for f in files if os.path.exists(f)]
+        def shot(code, i):
+            return next((f for f in (os.path.join(shots_dir, f"ipad-{code}-{i}.{ext}") for ext in ("png", "jpg")) if os.path.exists(f)), None)
+        lang = next((c for c in (locale, locale.split("-")[0]) if shot(c, 1)), "en")
+        files = [f for f in (shot(lang, i) for i in range(1, 11)) if f]
         if not files:
             problems.append(f"captures iPad {locale}")
             print(f"ÉCHEC  captures iPad {locale} : pas de fichier")
