@@ -394,7 +394,7 @@ jobs:
           true
       - name: iPad (étagère, console, Game Pak, menus, boutique ; portrait et paysage)
         if: always() && inputs.ipad != ''
-        timeout-minutes: 30
+        timeout-minutes: 35
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -417,60 +417,66 @@ jobs:
           xcrun simctl install "$IPAD" "$APP" 2>&1 | tee -a out/ipad/simulateur.txt
           DATA=$(xcrun simctl get_app_container "$IPAD" "$BID" data)
           mkdir -p "$DATA/Documents"
-          tourne() { perl -e 'alarm shift; exec @ARGV' 60 xcrun devicectl device orientation set --device "$IPAD" "$1" > /dev/null 2>> out/ipad/simulateur.txt; sleep 3; }
-          photo() { xcrun simctl io "$IPAD" screenshot "out/ipad/$1.png" > /dev/null 2>> out/ipad/simulateur.txt; }
-          # $1 nom, $2 secondes d'attente, le reste : arguments de lancement. Photo debout, puis couché.
+          tourne() { perl -e 'alarm shift; exec @ARGV' 60 xcrun devicectl device orientation set --device "$IPAD" "$1" > /dev/null 2>> out/ipad/simulateur.txt; echo "rotation $1 : $?" >> out/ipad/simulateur.txt; sleep 3; }
+          # Les captures partent en JPEG (plus légères à publier) : entières pour la fiche, réduites pour les essais.
+          photo() {
+            xcrun simctl io "$IPAD" screenshot "out/ipad/$1.png" > /dev/null 2>> out/ipad/simulateur.txt
+            if [ "$2" = "entiere" ]; then sips -s format jpeg -s formatOptions 92 "out/ipad/$1.png" --out "out/ipad/$1.jpg" > /dev/null 2>&1
+            else sips -Z 1400 -s format jpeg -s formatOptions 72 "out/ipad/$1.png" --out "out/ipad/$1.jpg" > /dev/null 2>&1; fi
+            [ -s "out/ipad/$1.jpg" ] && rm -f "out/ipad/$1.png"
+          }
+          # Les écrans de la fiche App Store : les jeux une fois, l'étagère et la boutique dans chaque langue.
+          for L in en fr de es ja ko zh-Hans; do
+            for R in "brickbreaker,classicgrey,crt" "library,goldedition" "fallingblocks,cyberpunkneon,trinitron" "store"; do
+              E=${R%%,*}
+              if [ "$L" != "en" ] && [ "$E" != "library" ] && [ "$E" != "store" ]; then continue; fi
+              xcrun simctl terminate "$IPAD" "$BID" > /dev/null 2>&1
+              xcrun simctl launch "$IPAD" "$BID" -AppleLanguages "($L)" -shot "$R" > /dev/null 2>&1
+              sleep 8
+              photo "fiche-$L-$E" entiere
+            done
+          done
+          cp roms/hello.gba "$DATA/Documents/hello.gba"
+          cp roms/dmg-acid2.gb "$DATA/Documents/acid.gb"
+          DS=$(ls roms/*.nds 2>/dev/null | head -1)
+          [ -n "$DS" ] && cp "$DS" "$DATA/Documents/ds.nds"
+          # $1 nom, $2 secondes d'attente, le reste : arguments de lancement. $SUF : p (debout) ou l (couché).
           vue() {
             NOM=$1; ATTENTE=$2; shift 2
             xcrun simctl terminate "$IPAD" "$BID" > /dev/null 2>&1
-            xcrun simctl launch "$IPAD" "$BID" "$@" > /dev/null 2>&1
+            xcrun simctl launch "$IPAD" "$BID" "$@" $COUCHE > /dev/null 2>&1
             sleep "$ATTENTE"
-            photo "$NOM-p"
-            tourne landscapeLeft; photo "$NOM-l"; tourne portrait
+            photo "$NOM-$SUF"
           }
-          # Les écrans de la fiche App Store, dans chaque langue (debout seulement, sans rotation).
-          for L in en fr de es ja ko zh-Hans; do
-            for R in "brickbreaker,classicgrey,crt" "library,goldedition" "fallingblocks,cyberpunkneon,trinitron" "snake,electricyellow,lcd" "store"; do
-              xcrun simctl terminate "$IPAD" "$BID" > /dev/null 2>&1
-              xcrun simctl launch "$IPAD" "$BID" -AppleLanguages "($L)" -shot "$R" > /dev/null 2>&1
-              sleep 9
-              photo "fiche-$L-${R%%,*}"
-              # Les jeux ne changent pas d'une langue à l'autre : une seule fois.
-              if [ "$L" != "en" ] && [ "${R%%,*}" != "library" ] && [ "${R%%,*}" != "store" ]; then rm -f "out/ipad/fiche-$L-${R%%,*}.png"; fi
-            done
-          done
-          vue etagere 6 -AppleLanguages "(en)" -shot library
-          vue premiere-fois 6 -AppleLanguages "(en)"
-          vue console 9 -AppleLanguages "(en)" -shot "brickbreaker,classicgrey,crt"
-          vue boutique 7 -AppleLanguages "(fr)" -shot store
-          vue reglages 6 -AppleLanguages "(fr)" -shot settings
-          vue coques 6 -AppleLanguages "(fr)" -shot skins
-          # Game Pak : un jeu Game Boy Advance, un jeu DS (deux écrans), puis la grille et le menu de pause.
-          cp roms/hello.gba "$DATA/Documents/hello.gba"
-          vue gba 10 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/hello.gba" -gamepakTouchPad YES
-          vue gba-plein-ecran 10 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/hello.gba" -gamepakTouchPad YES -gamePak.fullScreen YES
-          DS=$(ls roms/*.nds 2>/dev/null | head -1)
-          if [ -n "$DS" ]; then
-            cp "$DS" "$DATA/Documents/ds.nds"
-            vue ds 12 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/ds.nds" -gamepakTouchPad YES
-          fi
-          cp roms/dmg-acid2.gb "$DATA/Documents/acid.gb"
-          vue grille 7 -AppleLanguages "(en)" -shot gamepak
-          xcrun simctl ui "$IPAD" appearance light > /dev/null 2>&1
-          vue grille-claire 7 -AppleLanguages "(fr)" -shot gamepak
-          xcrun simctl ui "$IPAD" appearance dark > /dev/null 2>&1
-          vue switch 7 -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES
-          vue switch-guide 7 -AppleLanguages "(fr)" -shot switchpak
-          for O in portrait landscapeLeft; do
-            tourne $O
+          attends() { for i in $(seq 1 120); do grep -q "$1" "$DATA/Documents/gamepak-log.txt" 2>/dev/null && return 0; sleep 0.25; done; }
+          toutes() {
+            vue etagere 6 -AppleLanguages "(en)" -shot library
+            vue premiere-fois 6 -AppleLanguages "(en)"
+            vue console 8 -AppleLanguages "(en)" -shot "brickbreaker,classicgrey,crt"
+            vue boutique 6 -AppleLanguages "(fr)" -shot store
+            vue reglages 5 -AppleLanguages "(fr)" -shot settings
+            vue coques 5 -AppleLanguages "(fr)" -shot skins
+            # Game Pak : un jeu Game Boy Advance, un jeu DS (deux écrans), puis la grille et le menu de pause.
+            vue gba 9 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/hello.gba" -gamepakTouchPad YES
+            vue gba-plein-ecran 9 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/hello.gba" -gamepakTouchPad YES -gamePak.fullScreen YES
+            [ -n "$DS" ] && vue ds 11 -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/ds.nds" -gamepakTouchPad YES
+            vue grille 6 -AppleLanguages "(en)" -shot gamepak
+            xcrun simctl ui "$IPAD" appearance light > /dev/null 2>&1
+            vue grille-claire 6 -AppleLanguages "(fr)" -shot gamepak
+            xcrun simctl ui "$IPAD" appearance dark > /dev/null 2>&1
+            vue switch 6 -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES
+            vue switch-guide 6 -AppleLanguages "(fr)" -shot switchpak
             xcrun simctl terminate "$IPAD" "$BID" > /dev/null 2>&1
             rm -f "$DATA/Documents/gamepak-log.txt"
             xcrun simctl launch "$IPAD" "$BID" -AppleLanguages "(en)" -shot gamepak -gamepakROM "$DATA/Documents/acid.gb" \
-              -gamepakOptions YES -gamepakTouchPad YES > /dev/null 2>&1
-            attends() { for i in $(seq 1 200); do grep -q "$1" "$DATA/Documents/gamepak-log.txt" 2>/dev/null && return 0; sleep 0.25; done; }
-            attends "options: paused"; sleep 1; photo "pause-$O"
-            attends "options: settings"; sleep 1; photo "pause-reglages-$O"
-          done
+              -gamepakOptions YES -gamepakTouchPad YES $COUCHE > /dev/null 2>&1
+            attends "options: paused"; sleep 1; photo "pause-$SUF"
+            attends "options: settings"; sleep 1; photo "pause-reglages-$SUF"
+          }
+          SUF=p; COUCHE=""; toutes
+          # Couché : le simulateur tourné, et l'app qui le demande aussi (« -shotOrient »).
+          tourne landscapeLeft
+          SUF=l; COUCHE="-shotOrient landscapeLeft"; toutes
           tourne portrait
           echo "===== iPad" | tee -a out/journal.txt
           cat "$DATA/Documents/gamepak-log.txt" 2>/dev/null | tail -40 | tee -a out/journal.txt
@@ -487,5 +493,6 @@ jobs:
           find . -type f -size +50M -delete
           BRANCHE=${{ inputs.ipad == 'seul' && 'ci-retrofold-ipad' || 'ci-retrofold-gamepak' }}
           git init -q -b $BRANCHE
+          git config http.postBuffer 524288000
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add -A && git commit -qm "Essai Game Pak" && git push -q -f "https://x-access-token:${GH_PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" $BRANCHE

@@ -25,6 +25,9 @@ on:
       set_listing:
         description: "1 : met aussi à jour description, mots-clés, texte promo"
         required: false
+      shots:
+        description: "Dossier des captures iPad à joindre (ipad-<langue>-N.png)"
+        required: false
       cancel_pending:
         description: "1 : retire d'abord la demande en attente ; only : la retire sans rien renvoyer"
         required: false
@@ -47,6 +50,7 @@ jobs:
       WHATS_NEW: ${{ inputs.whats_new }}
       REVIEW_NOTES: ${{ inputs.review_notes }}
       SET_LISTING: ${{ inputs.set_listing }}
+      SHOTS: ${{ inputs.shots }}
       CANCEL_PENDING: ${{ inputs.cancel_pending }}
       DRY_RUN: ${{ inputs.dry_run }}
     steps:

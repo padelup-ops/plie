@@ -3,7 +3,11 @@
 Ne change que les nouveautés, le type de sortie, le chiffrement (comme les versions
 précédentes : pas de chiffrement exempté) et le build joint. Pas le prix, pas les
 captures, pas les catégories. Ne touche pas aux autres apps.
+
+SHOTS (dossier) : y ajoute les captures iPad « ipad-<langue>-N.png » (jeu APP_IPAD_PRO_3GEN_129), pour une app
+qui s'ouvre à l'iPad. Les autres jeux de captures ne bougent pas.
 """
+import hashlib
 import json
 import os
 import time
@@ -150,6 +154,83 @@ for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations
                     attrs[dst] = meta[src]
     step(f"fiche {locale}", call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {
         "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}}))
+
+# Captures iPad (SHOTS=dossier) : un jeu par langue, remplacé seulement si les fichiers ont changé.
+SHOTS = os.environ.get("SHOTS", "").strip()
+if SHOTS:
+    shots_dir = os.path.join(ROOT, SHOTS)
+    waiting_ids = []
+    for loc in call("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50").get("data", []):
+        locale = loc["attributes"]["locale"]
+        lang = next((c for c in (locale, locale.split("-")[0]) if os.path.exists(os.path.join(shots_dir, f"ipad-{c}-1.png"))), "en")
+        files = [os.path.join(shots_dir, f"ipad-{lang}-{i}.png") for i in range(1, 11)]
+        files = [f for f in files if os.path.exists(f)]
+        if not files:
+            problems.append(f"captures iPad {locale}")
+            print(f"ÉCHEC  captures iPad {locale} : pas de fichier")
+            continue
+        sets = call("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets?limit=50").get("data", [])
+        shot_set = next((x for x in sets if x["attributes"].get("screenshotDisplayType") == "APP_IPAD_PRO_3GEN_129"), None)
+        if not shot_set:
+            made = step(f"jeu de captures iPad {locale}", call("POST", "/v1/appScreenshotSets", {"data": {
+                "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPAD_PRO_3GEN_129"},
+                "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}}))
+            if "error" in made:
+                continue
+            shot_set = made["data"]
+        have = call("GET", f"/v1/appScreenshotSets/{shot_set['id']}/appScreenshots?limit=50").get("data", [])
+        wanted = sorted(hashlib.md5(open(f, "rb").read()).hexdigest() for f in files)
+        if wanted == sorted((x["attributes"].get("sourceFileChecksum") or "") for x in have):
+            print(f"ok     {len(files)} capture(s) iPad {locale} déjà à jour")
+            continue
+        for old in have:
+            call("DELETE", f"/v1/appScreenshots/{old['id']}")
+        sent = 0
+        for f in files:
+            data = open(f, "rb").read()
+            made = call("POST", "/v1/appScreenshots", {"data": {
+                "type": "appScreenshots", "attributes": {"fileName": os.path.basename(f), "fileSize": len(data)},
+                "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": shot_set["id"]}}}}})
+            if "error" in made:
+                step(f"capture {os.path.basename(f)} ({locale})", made)
+                continue
+            sid = made["data"]["id"]
+            for op in made["data"]["attributes"].get("uploadOperations", []):
+                req = urllib.request.Request(op["url"], data=data[op["offset"]:op["offset"] + op["length"]], method=op["method"],
+                                             headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})
+                urllib.request.urlopen(req).read()
+            done = call("PATCH", f"/v1/appScreenshots/{sid}", {"data": {"type": "appScreenshots", "id": sid, "attributes": {
+                "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+            if "error" in done:
+                step(f"capture {os.path.basename(f)} ({locale})", done)
+            else:
+                sent += 1
+                waiting_ids.append((sid, f"{os.path.basename(f)} {locale}"))
+        print(f"ok     {sent} capture(s) iPad {locale}" if sent == len(files) else f"ÉCHEC  captures iPad {locale} : {sent}/{len(files)}")
+        if sent != len(files):
+            problems.append(f"captures iPad {locale}")
+    # Apple traite chaque image : on attend qu'elles soient prêtes avant d'envoyer la version.
+    for attempt in range(30):
+        states = {}
+        for sid, label in waiting_ids:
+            st = ((call("GET", f"/v1/appScreenshots/{sid}").get("data", {}).get("attributes", {}).get("assetDeliveryState")) or {}).get("state")
+            states[label] = st
+        pending = [k for k, v in states.items() if v not in ("COMPLETE", "FAILED")]
+        failed = [k for k, v in states.items() if v == "FAILED"]
+        if failed:
+            problems.append("captures iPad refusées")
+            print("ÉCHEC  captures iPad refusées", failed)
+            break
+        if not pending:
+            if waiting_ids:
+                print(f"ok     {len(waiting_ids)} captures iPad traitées")
+            break
+        print("captures iPad en traitement", len(pending))
+        time.sleep(10)
+    if problems:
+        # Sans captures iPad, Apple refuse la version : on n'envoie rien.
+        print("À REVOIR", ", ".join(problems))
+        raise SystemExit(1)
 
 if REVIEW_NOTES:
     det = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail").get("data")
