@@ -27,6 +27,7 @@ public struct AdaptiveConsoleLayout: View {
     @Environment(StoreManager.self) private var storeManager
 
     /// The Game Pak asked for a game file.
+    @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.yellow.rawValue
     @State private var importingROM = false
     @State private var lastImporterClose = Date.distantPast
 
@@ -245,7 +246,7 @@ public struct AdaptiveConsoleLayout: View {
         // The app icon in the top-leading corner, where the title used to
         // be: decorative, so no glass capsule and hidden from VoiceOver.
         ToolbarItem(placement: .topBarLeading) {
-            Image("BrandIcon")
+            Image((AppIconChoice(rawValue: appIcon) ?? .yellow).preview)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 32, height: 32)

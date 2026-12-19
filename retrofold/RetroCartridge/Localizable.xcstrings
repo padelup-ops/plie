@@ -541,6 +541,16 @@
         }
       }
     },
+    "APP ICON": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ICÔNE DE L'APP"
+          }
+        }
+      }
+    },
     "APP STORE UNAVAILABLE": {
       "localizations": {
         "fr": {
@@ -798,6 +808,16 @@
         }
       }
     },
+    "CARTRIDGE": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CARTOUCHE"
+          }
+        }
+      }
+    },
     "CARTRIDGE PREVIEW": {
       "localizations": {
         "fr": {
@@ -885,6 +905,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CHOISIS TA COQUE"
+          }
+        }
+      }
+    },
+    "CLASSIC": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLASSIQUE"
           }
         }
       }
@@ -998,6 +1028,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "COMMANDES"
+          }
+        }
+      }
+    },
+    "CORAL": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CORAIL"
           }
         }
       }
@@ -2504,6 +2544,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "SUIVANT"
+          }
+        }
+      }
+    },
+    "NIGHT": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NUIT"
           }
         }
       }
@@ -4583,6 +4633,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "XBOX"
+          }
+        }
+      }
+    },
+    "YELLOW": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JAUNE"
           }
         }
       }

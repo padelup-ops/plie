@@ -385,6 +385,19 @@ enum ShotMode {
         // The Settings and Skins panels (on the outer display in the CI test: nothing cut off).
         if parts.first == "settings" {
             appState.isSettingsVisible = true
+            // Essai du choix d'icône (CI) : « -shotIcon coral » pose cette icône et note ce qu'iOS répond.
+            if let choice = UserDefaults.standard.string(forKey: "shotIcon").flatMap(AppIconChoice.init(rawValue:)) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(2))
+                    do {
+                        try await UIApplication.shared.setAlternateIconName(choice.iconName)
+                        UserDefaults.standard.set(choice.rawValue, forKey: AppIconChoice.key)
+                        GamePakLog.write("app icon: \(choice.rawValue) ok, alternate = \(UIApplication.shared.alternateIconName ?? "none")")
+                    } catch {
+                        GamePakLog.write("app icon: \(choice.rawValue) failed: \(error.localizedDescription)")
+                    }
+                }
+            }
             GamePakLog.snap("reglages", after: 5)
             return
         }

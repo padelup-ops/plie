@@ -193,6 +193,48 @@ struct RecordsView: View {
 
 // MARK: - Settings
 
+/// The icons the app comes with, picked in Settings. Each is an icon set of the asset catalog (drawn by
+/// `tools/icon_gen.py`, with its dark and tinted looks) and a `BrandIcon…` image of it to show in the app.
+enum AppIconChoice: String, CaseIterable, Identifiable {
+    case yellow, coral, cartridge, classic, night
+
+    /// Where the choice is kept, for the views that show the icon.
+    static let key = "app.icon"
+
+    var id: String { rawValue }
+
+    /// The icon set's name for `setAlternateIconName`; nil is the app's own icon.
+    var iconName: String? {
+        switch self {
+        case .yellow: return nil
+        case .coral: return "AppIconCoral"
+        case .cartridge: return "AppIconCartridge"
+        case .classic: return "AppIconClassic"
+        case .night: return "AppIconNight"
+        }
+    }
+
+    var preview: String {
+        switch self {
+        case .yellow: return "BrandIcon"
+        case .coral: return "BrandIconCoral"
+        case .cartridge: return "BrandIconCartridge"
+        case .classic: return "BrandIconClassic"
+        case .night: return "BrandIconNight"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .yellow: return String(localized: "YELLOW", comment: "App icon choice")
+        case .coral: return String(localized: "CORAL", comment: "App icon choice")
+        case .cartridge: return String(localized: "CARTRIDGE", comment: "App icon choice")
+        case .classic: return String(localized: "CLASSIC", comment: "App icon choice")
+        case .night: return String(localized: "NIGHT", comment: "App icon choice")
+        }
+    }
+}
+
 /// The app's settings and each console's, from the gear in the toolbar (the same as GAME OPTIONS in a game,
 /// set here before playing). Hosted by `LibraryOverlays`, like the other panels.
 struct AppSettingsView: View {
@@ -201,6 +243,7 @@ struct AppSettingsView: View {
     @Environment(\.menuTheme) private var menuTheme
     /// The Game Pak's settings aren't observed: bumped on each change so the values redraw.
     @State private var tick = 0
+    @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.yellow.rawValue
 
     var body: some View {
         let _ = tick
@@ -215,6 +258,9 @@ struct AppSettingsView: View {
                     row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
                     row(String(localized: "MUSIC"), appState.isMusicOn ? on : off) { appState.isMusicOn.toggle() }
                     row(String(localized: "ONLINE COVERS"), GamePakSettings.onlineCovers ? on : off) { GamePakSettings.onlineCovers.toggle() }
+                }
+                if UIApplication.shared.supportsAlternateIcons {
+                    section(String(localized: "APP ICON")) { iconChoices }
                 }
                 section(String(localized: "ALL CONSOLES")) {
                     row(String(localized: "SHOW FPS"), GamePakSettings.showFPS ? on : off) { GamePakSettings.showFPS.toggle() }
@@ -271,6 +317,52 @@ struct AppSettingsView: View {
 
     private func close() {
         withAnimation(LibraryOverlays.animation) { appState.isSettingsVisible = false }
+    }
+
+    /// The app's icons, side by side: a tap puts that one on the Home Screen (iOS confirms with its own alert).
+    private var iconChoices: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 62), spacing: 10)], spacing: 12) {
+            ForEach(AppIconChoice.allCases) { choice in
+                let isPicked = choice.rawValue == appIcon
+                Button {
+                    hapticManager.playHaptic(.buttonPress)
+                    Task { @MainActor in
+                        guard choice.rawValue != appIcon else { return }
+                        do {
+                            try await UIApplication.shared.setAlternateIconName(choice.iconName)
+                            appIcon = choice.rawValue
+                        } catch {
+                            NSLog("[RetroFold] app icon: %@", error.localizedDescription)
+                        }
+                    }
+                } label: {
+                    VStack(spacing: 6) {
+                        Image(choice.preview)
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: 54, height: 54)
+                            .clipShape(RoundedRectangle(cornerRadius: 12.5, style: .continuous))
+                            .padding(3)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 15.5, style: .continuous)
+                                    .strokeBorder(isPicked ? menuTheme.accent : Color.clear, lineWidth: 2.5)
+                            )
+                        Text(choice.title)
+                            .retroFont(9, weight: .heavy)
+                            .foregroundStyle(isPicked ? menuTheme.accent : .white.opacity(0.6))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(choice.title)
+                .accessibilityAddTraits(isPicked ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 12)
     }
 
     private func section<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
