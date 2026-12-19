@@ -3248,6 +3248,11 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         // Même taille, mais iOS vient de donner le bon écran (il annonçait encore l'autre écran du Duo) : on refait
         // aussi le clavier, sinon il gardait la situation devinée sur le mauvais écran.
         let seenScreen = screenSize
+        // L'écran vient de changer (pli, dépli, rotation) : le contrôleur attend avant de changer de hauteur.
+        if window != nil, seenScreen.width > 50, seenScreen != Self.lastSeenScreen {
+            if Self.lastSeenScreen != .zero { Self.screenChangedAt = ProcessInfo.processInfo.systemUptime }
+            Self.lastSeenScreen = seenScreen
+        }
         // Resserré à gauche du bord de l'écran extérieur, puis une autre largeur (pli, rotation) : on repart de tout.
         if edgeLimit != nil, abs(bounds.width - edgeLimitWidth) > 0.5 { dropEdgeLimit() }
         guard bounds.size != builtFor || seenScreen != builtScreen, bounds.width > 50 else { return }
@@ -3372,6 +3377,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private let adjust = AdjustOverlay()
     /// La hauteur du clavier vient de changer pendant le réglage : l'hôte suit.
     var onPreferredHeightChange: (() -> Void)?
+    /// Le dernier écran vu par le clavier, et l'instant où il a changé (le Duo qu'on ouvre ou ferme, une rotation).
+    private static var lastSeenScreen: CGSize = .zero
+    private(set) static var screenChangedAt: TimeInterval = 0
     private var adjustingHeight = false
     private var adjustBackup: KBSettings?
     private var adjusting: Bool { adjustBackup != nil }

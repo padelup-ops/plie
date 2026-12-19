@@ -9,6 +9,8 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     private var canvas: KeyboardCanvas?
     private var lexicon: UILexicon?
     private var heightConstraint: NSLayoutConstraint?
+    /// Un changement de hauteur remis à plus tard (l'écran vient de changer).
+    private var heightRetry: DispatchWorkItem?
     private var settings = KBSettings()
     private var access = KBAccess()
 
@@ -388,9 +390,33 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     private func applyHeight(_ c: KeyboardCanvas, settled: Bool = false) {
         if !settled, !c.heightIsReliable, heightConstraint != nil { return }
         let h = c.preferredHeight
+        // Le Duo vient d'être ouvert ou fermé : on ne change pas de hauteur pendant qu'iOS déplace le clavier d'un
+        // écran à l'autre. Les deux claviers vides du carnet du 19/12 suivaient un dépli où la hauteur passait de 260
+        // à 251 dans la foulée, et iOS ne montrait plus le clavier ni ne lui donnait les doigts. La nouvelle hauteur
+        // est posée deux secondes après le changement d'écran ; d'ici là les touches tiennent dans celle qu'on a.
+        if let cur = heightConstraint, abs(cur.constant - h) > 0.5 {
+            let wait: TimeInterval = KeyboardCanvas.screenChangedAt + 2.0 - ProcessInfo.processInfo.systemUptime
+            if wait > 0 {
+                if heightRetry == nil {
+                    KBCrashNote.step("#\(tag) hauteur \(Int(cur.constant)) → \(Int(h)) : attendue \(String(format: "%.1f", wait)) s (l'écran vient de changer)")
+                    let item = DispatchWorkItem { [weak self] in
+                        guard let self else { return }
+                        self.heightRetry = nil
+                        guard let c = self.canvas, c.superview === self.view else { return }
+                        self.applyHeight(c, settled: true)
+                    }
+                    heightRetry = item
+                    DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.05, execute: item)
+                }
+                return
+            }
+        }
         UserDefaults.standard.set(Double(h), forKey: "foldboard.lastHeight")
         if let c = heightConstraint {
-            if abs(c.constant - h) > 0.5 { c.constant = h }
+            if abs(c.constant - h) > 0.5 {
+                KBCrashNote.step("#\(tag) hauteur \(Int(c.constant)) → \(Int(h))")
+                c.constant = h
+            }
         } else {
             let c = view.heightAnchor.constraint(equalToConstant: h)
             c.priority = UILayoutPriority(999)
