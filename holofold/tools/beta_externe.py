@@ -33,17 +33,19 @@ DESCRIPTION = {
 }
 WHATS_NEW = {
     "fr-FR": "Bêta de Fold Holo. Pliez l'iPhone Duo à angle droit et regardez le coin.\n"
-             "Nouveau : le Miroir holographique (un buste reprend votre tête et vos expressions, rien n'est enregistré), un Robot qui vous suit du regard, des Courbes en relief (données fictives) et un Cube de test avec une règle de 5 cm. Dans Réglages, le « Réglage guidé de la vue » vous demande « 1 ou 2 ? » comme chez l'opticien. Toujours là : les gestes de la main (pincer, ronds de l'index, balayer), avec un second détecteur à l'essai dans Réglages.\n"
-             "Suivi du visage plus fiable ; si l'accès à la caméra a été refusé, touchez le message sous l'objet.\n"
-             "1. Le miroir suit-il bien votre tête et vos expressions, dans le bon sens ?\n"
-             "2. Le réglage guidé a-t-il amélioré l'image ?\n"
+             "Nouveau : la Pochette surprise (touchez « Déchirer la pochette » : une carte brillante en sort, à collectionner, rien à acheter) et le Cube casse-tête (glissez le doigt sur une ligne ou une colonne du pavé pour la tourner ; Mélanger, Remettre en ordre, Démonter).\n"
+             "Corrigé : le texte coupé en haut de l'écran, le réglage guidé qui cachait le cube, le robot et le cube de test trop éclairés.\n"
+             "Toujours là : le Miroir holographique, le Robot, les Courbes en relief, le Réglage guidé de la vue et les gestes de la main.\n"
+             "1. Le pavé du cube est-il facile à utiliser avec le doigt ?\n"
+             "2. La carte se lit-elle bien une fois sortie de la pochette ?\n"
              "3. Quelque chose vous a-t-il bloqué ?\n"
              "Si quelque chose cloche, faites une capture d'écran dans l'app : elle part avec votre remarque.",
     "en-US": "Fold Holo beta. Fold your iPhone Duo at a right angle and look at the corner.\n"
-             "New: the Holo mirror (a bust copies your head and your expressions, nothing is recorded), a Robot that looks at you, a 3D chart (fictitious data) and a Test cube with a 5 cm ruler. In Settings, the \"Guided view setup\" asks \"1 or 2?\" like at the optician. Still there: hand gestures (pinch, index circles, sweep), with a second detector to try in Settings.\n"
-             "More reliable face tracking; if camera access was denied, tap the message under the object.\n"
-             "1. Does the mirror follow your head and expressions, the right way round?\n"
-             "2. Did the guided setup improve the picture?\n"
+             "New: the Card pack (tap \"Rip the pack\": a shiny card comes out, to collect, nothing to buy) and the Puzzle cube (swipe along a row or a column of the pad to turn it; Scramble, Put back in order, Take apart).\n"
+             "Fixed: the text cut off at the top of the screen, the guided setup hiding the cube, the robot and the test cube being too bright.\n"
+             "Still there: the Holo mirror, the Robot, the 3D chart, the Guided view setup and hand gestures.\n"
+             "1. Is the cube pad easy to use with a finger?\n"
+             "2. Is the card easy to read once out of the pack?\n"
              "3. Did anything get in your way?\n"
              "If something looks wrong, take a screenshot in the app: it is sent with your comment.",
 }
