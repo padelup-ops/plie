@@ -471,6 +471,15 @@ enum CardPack {
         }
         e.node.enumerateHierarchy { child, _ in child.castsShadow = false }
 
+        // Pour chercher un défaut d'affichage sur les captures : garder la pochette, fixer la taille ou la hauteur de la carte.
+        var keepPack = false
+        var forcedScale: Float?
+        var forcedLift: Float?
+        #if DEBUG
+        keepPack = UserDefaults.standard.string(forKey: "packkeep") == "1"
+        forcedScale = UserDefaults.standard.string(forKey: "cardgrown").flatMap { Float($0) }
+        forcedLift = UserDefaults.standard.string(forKey: "cardlift").flatMap { Float($0) }
+        #endif
         var shownSerial = -1
         e.animate = { [unowned e] _ in
             let now = CACurrentMediaTime()
@@ -495,8 +504,12 @@ enum CardPack {
             strip.isHidden = pose.stripAlpha <= 0.001
 
             card.isHidden = !pose.cardShown
-            card.simdPosition = SIMD3<Float>(0, pose.cardLift, 0)
-            card.simdScale = SIMD3<Float>(repeating: pose.cardScale)
+            card.simdPosition = SIMD3<Float>(0, forcedLift ?? pose.cardLift, 0)
+            card.simdScale = SIMD3<Float>(repeating: forcedScale ?? pose.cardScale)
+            if keepPack {
+                pack.isHidden = false
+                pack.opacity = 0.5
+            }
 
             for spark in sparks {
                 guard let p = pose.sparks else {

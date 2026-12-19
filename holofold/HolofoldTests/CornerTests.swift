@@ -845,8 +845,9 @@ final class CornerTests: XCTestCase {
             let object = Gallery.build(item.id)
             XCTAssertFalse(object.node.childNodes.isEmpty, item.id)
             // Le jeu ne tourne pas sur lui-même (tout le champ de bataille tournerait avec lui), ni le miroir, qui
-            // fait face au spectateur, ni le cube de test, qui est un instrument.
-            XCTAssertEqual(object.still, [SpaceRun.id, Mirror.id, TestCube.id].contains(item.id), item.id)
+            // fait face au spectateur, ni le cube de test, qui est un instrument, ni le cube casse-tête, dont la face
+            // de devant doit rester devant.
+            XCTAssertEqual(object.still, [SpaceRun.id, Mirror.id, TestCube.id, Twist.id].contains(item.id), item.id)
             XCTAssertFalse(item.name.isEmpty, item.id)
             // Son mouvement ne dépend que du temps, et ne fait rien sortir de la scène.
             object.animate?(0)
