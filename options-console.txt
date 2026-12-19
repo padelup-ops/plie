@@ -1,0 +1,19 @@
+Haptics not supported on this device.
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+2026-12-19 09:06:53.397 RetroCartridge[34495:100715] -canOpenURL: failed for URL: "melonx://" - error: "L’opération n’a pas pu s’achever. (OSStatus erreur -10814.)"
+GAMEPAK started gb suivant fps 59.72750056960583 rate 48000.0
+GAMEPAK import /Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Documents/options.gb: added 1 skipped 0 
+GAMEPAK after 3 s: picture 160x144
+GAMEPAK options: save slot 1 -> true
+GAMEPAK options: speed 4 cheats true rows ["DISPOSITION", "IMAGE", "TAILLE", "PIXELS", "BOUTONS", "OPACITÉ DES BOUTONS", "MANETTE", "CODES DE TRICHE", "SON DU JEU", "AVANCE RAPIDE", "RETOUR ARRIÈRE", "AFFICHER LES IPS", "RETOUR"]
+GAMEPAK options: paused, menu ["CONTINUER", "SAUVEGARDER", "CHARGER", "MES JEUX", "RÉGLAGES", "ÉJECTER LA CARTOUCHE"]
+GAMEPAK snap options-pause
+GAMEPAK options: settings ["AFFICHAGE: [\"DISPOSITION\", \"IMAGE\", \"TAILLE\", \"PIXELS\"]", "COMMANDES: [\"BOUTONS\", \"OPACITÉ DES BOUTONS\", \"MANETTE\", \"CODES DE TRICHE\"]", "SON: [\"SON DU JEU\"]", "PLUS: [\"AVANCE RAPIDE\", \"RETOUR ARRIÈRE\", \"AFFICHER LES IPS\"]"], values ["< EMPLACEMENT 1 >", "< EMPLACEMENT 1 · 09:06 >", "< PLEIN ÉCRAN >", "< NON >", "< OUI >", "< AJUSTÉ >", "< 100% >", "< ÉGAUX >", "< NETS >", "< SUR LE JEU >", "< 60% >", "< OUI >", "< NON >", "< NINTENDO >", "1/1 ACTIFS", "FICHIERS", "< OUI >", "< 720P >", "< 100% >", "< OUI >", "< STICK EN HAUT >"]
+GAMEPAK snap options-menu
+GAMEPAK options: load slot 1 -> true
+GAMEPAK snap options-charge
+GAMEPAK delete: asking for suivant at row 1
+GAMEPAK snap options-supprimer
+GAMEPAK delete: games left 1, notice JEU SUPPRIMÉ
+GAMEPAK snap options-supprime
+com.padelup.retrofold: 34495

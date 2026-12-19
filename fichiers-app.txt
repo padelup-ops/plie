@@ -1,0 +1,17 @@
+.
+./couverture.gb
+./gamepak-log.txt
+./Games
+./Games/3DS
+./Games/Game Boy
+./Games/Game Boy/suivant (GB).gb
+./Games/Super NES
+./Games/Super NES/HelloWorld (SNES).sfc
+./Games/Switch
+./HelloWorld.sfc
+./Saves
+./snap-boutique.png
+./snap-coques.png
+./snap-couverture-jeu.png
+./snap-reglages.png
+./suivant.gb

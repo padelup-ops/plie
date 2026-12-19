@@ -1,0 +1,107 @@
+stringsdata:       72
+catalogue: 465 phrases
+----- HelloWorld.sfc : arrêt de l'app précédente en 0 s : An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3): Simulator device failed to terminate com.padelup.retrofold. found nothing t
+===== HelloWorld.sfc
+2026-12-19 09:00:19 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Documents/HelloWorld.sfc: added 1 skipped 0 
+2026-12-19 09:00:19 +0000 started snes HelloWorld fps 60.09881186234841 rate 48000.0
+2026-12-19 09:00:23 +0000 after 3 s: picture 256x224
+2026-12-19 09:00:27 +0000 back to the library
+2026-12-19 09:00:27 +0000 started gb suivant fps 59.72750056960583 rate 48000.0
+===== options
+2026-12-19 09:06:53 +0000 started gb suivant fps 59.72750056960583 rate 48000.0
+2026-12-19 09:06:54 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Documents/options.gb: added 1 skipped 0 
+2026-12-19 09:06:56 +0000 after 3 s: picture 160x144
+2026-12-19 09:06:58 +0000 options: save slot 1 -> true
+2026-12-19 09:06:58 +0000 options: speed 4 cheats true rows ["DISPOSITION", "IMAGE", "TAILLE", "PIXELS", "BOUTONS", "OPACITÉ DES BOUTONS", "MANETTE", "CODES DE TRICHE", "SON DU JEU", "AVANCE RAPIDE", "RETOUR ARRIÈRE", "AFFICHER LES IPS", "RETOUR"]
+2026-12-19 09:07:01 +0000 options: paused, menu ["CONTINUER", "SAUVEGARDER", "CHARGER", "MES JEUX", "RÉGLAGES", "ÉJECTER LA CARTOUCHE"]
+2026-12-19 09:07:02 +0000 snap options-pause
+2026-12-19 09:07:09 +0000 options: settings ["AFFICHAGE: [\"DISPOSITION\", \"IMAGE\", \"TAILLE\", \"PIXELS\"]", "COMMANDES: [\"BOUTONS\", \"OPACITÉ DES BOUTONS\", \"MANETTE\", \"CODES DE TRICHE\"]", "SON: [\"SON DU JEU\"]", "PLUS: [\"AVANCE RAPIDE\", \"RETOUR ARRIÈRE\", \"AFFICHER LES IPS\"]"], values ["< EMPLACEMENT 1 >", "< EMPLACEMENT 1 · 09:06 >", "< PLEIN ÉCRAN >", "< NON >", "< OUI >", "< AJUSTÉ >", "< 100% >", "< ÉGAUX >", "< NETS >", "< SUR LE JEU >", "< 60% >", "< OUI >", "< NON >", "< NINTENDO >", "1/1 ACTIFS", "FICHIERS", "< OUI >", "< 720P >", "< 100% >", "< OUI >", "< STICK EN HAUT >"]
+2026-12-19 09:07:10 +0000 snap options-menu
+2026-12-19 09:07:17 +0000 options: load slot 1 -> true
+2026-12-19 09:07:18 +0000 snap options-charge
+2026-12-19 09:07:23 +0000 delete: asking for suivant at row 1
+2026-12-19 09:07:24 +0000 snap options-supprimer
+2026-12-19 09:07:31 +0000 delete: games left 1, notice JEU SUPPRIMÉ
+2026-12-19 09:07:32 +0000 snap options-supprime
+/Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Library/Application Support/GamePak/cheats:
+total 0
+drwxr-xr-x   2 runner  staff   64 Dec 19 09:07 .
+drwxr-xr-x  11 runner  staff  352 Dec 19 09:07 ..
+
+/Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Library/Application Support/GamePak/slots:
+total 0
+drwxr-xr-x   2 runner  staff   64 Dec 19 09:07 .
+drwxr-xr-x  11 runner  staff  352 Dec 19 09:07 ..
+== Fichiers : Games, Saves, bibliothèque (attendu : plus de « Add Games », depose.gb repris)
+ls: Add Games: No such file or directory
+Games
+Games/3DS
+Games/Super NES
+Games/Super NES/HelloWorld (SNES).sfc
+Games/Switch
+Saves
+[{"added":819363619.582886,"title":"HelloWorld","id":"a257db9a8600d92f.sfc","lastPlayed":819363619.858864}]expected: save 0000000000000002/0 and /1 = Data0 Data1 SlotSystem0 SlotSystem1 System; 0000000000000003 untouched
+expected: games/0100abcd00010000/updates.json -> Test Game Update [v65536].nsp ; dlc.json -> 72246490994642945, 72246490994642946
+===== switch mise à jour et DLC
+2026-12-19 09:12:29 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Documents/sw/prod.keys: added 0 skipped 0 SWITCH KEYS ADDED
+2026-12-19 09:12:39 +0000 import /Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Documents/sw/nsp: added 1 skipped 0 
+2026-12-19 09:12:39 +0000 started ns Test Game fps 60.0 rate 48000.0
+2026-12-19 09:12:43 +0000 cover: Test Game -> version 1, file true
+2026-12-19 09:12:44 +0000 save import: program 100abcd00010000 -> SAUVEGARDE IMPORTÉE (5 FICHIERS). APPUIE SUR A POUR JOUER
+total 48
+drwxr-xr-x   4 runner  staff    128 Dec 19 09:12 .
+drwxr-xr-x  10 runner  staff    320 Dec 19 09:12 ..
+-rw-r--r--@  1 runner  staff  13984 Dec 19 09:12 Test Game DLC.nsp
+-rw-r--r--@  1 runner  staff   7000 Dec 19 09:12 Test Game Update [v65536].nsp
+== games/0100abcd00010000/updates.json
+{"selected": "/Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Library/Application Support/Switch/addons/Test Game Update [v65536].nsp", "paths": ["/Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Library/Application Support/Switch/addons/Test Game Update [v65536].nsp"]}
+== games/0100abcd00010000/dlc.json
+[{"path": "/Users/runner/Library/Developer/CoreSimulator/Devices/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9/data/Containers/Data/Application/5DB4A633-23E7-4898-8B93-6509FBD381B8/Library/Application Support/Switch/addons/Test Game DLC.nsp", "dlc_nca_list": [{"path": "/c1.nca", "title_id": 72246490994642945, "is_enabled": true}, {"path": "/d1.nca", "title_id": 72246490994642946, "is_enabled": true}]}]
+== sauvegardes
+bis/user/save/0000000000000002/0/Data0
+bis/user/save/0000000000000002/0/Data1
+bis/user/save/0000000000000002/0/SlotSystem0
+bis/user/save/0000000000000002/0/SlotSystem1
+bis/user/save/0000000000000002/0/System
+bis/user/save/0000000000000002/1/Data0
+bis/user/save/0000000000000002/1/Data1
+bis/user/save/0000000000000002/1/SlotSystem0
+bis/user/save/0000000000000002/1/SlotSystem1
+bis/user/save/0000000000000002/1/System
+bis/user/save/0000000000000003/0/autre-jeu.bin
+save-backups/0000000000000002-2026-12-19T09-12-44Z/0/ancienne.bin
+== Fichiers, sauvegardes Switch (1er passage)
+Games
+Games/3DS
+Games/3DS/boot (3DS).3dsx
+Games/3DS/ftpd (3DS).3dsx
+Games/Super NES
+Games/Super NES/HelloWorld (SNES).sfc
+Games/Switch
+Games/Switch/Test Game (SWITCH).nsp
+Saves
+Saves/3DS
+Saves/3DS/boot (3DS)
+Saves/3DS/boot (3DS)/Azahar
+Saves/3DS/boot (3DS)/Azahar/nand
+Saves/3DS/boot (3DS)/Azahar/sysdata
+Saves/3DS/ftpd (3DS)
+Saves/3DS/ftpd (3DS)/Azahar
+Saves/3DS/ftpd (3DS)/Azahar/nand
+Saves/3DS/ftpd (3DS)/Azahar/sysdata
+Saves/Switch
+Saves/Switch/Test Game (SWITCH)
+Saves/Switch/Test Game (SWITCH)/ancienne.bin
+Saves/Switch/Test Game (SWITCH)/Data0
+Saves/Switch/Test Game (SWITCH)/Data1
+Saves/Switch/Test Game (SWITCH)/SlotSystem0
+Saves/Switch/Test Game (SWITCH)/SlotSystem1
+Saves/Switch/Test Game (SWITCH)/System
+== sauvegarde reprise depuis Fichiers (attendu : DEPUIS FICHIERS et NOUVEAU des deux côtés, une copie de côté)
+bis/user/save/0000000000000002/0/Data0: DEPUIS FICHIERS
+bis/user/save/0000000000000002/0/Ajoute: NOUVEAU
+bis/user/save/0000000000000002/1/Data0: DEPUIS FICHIERS
+bis/user/save/0000000000000002/1/Ajoute: NOUVEAU
+1b84a75c4f7b1f8b.nsp-2026-12-19T09-13-30Z
+2026-12-19 09:13:30 +0000 save from Files: Test Game, 2 files
+{"\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9\/data\/Containers\/Data\/Application\/5DB4A633-23E7-4898-8B93-6509FBD381B8\/Documents\/Saves\/Switch\/Test Game (SWITCH)\/SlotSystem0":"704:1797671564","\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9\/data\/Containers\/Data\/Application\/5DB4A633-23E7-4898-8B93-6509FBD381B8\/Documents\/Saves\/3DS\/ftpd (3DS)\/Azahar\/nand\/dbs\/certs.db\/Root-CA00000003.cert":"1024:1797671420","\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9\/data\/Containers\/Data\/Application\/5DB4A633-23E7-4898-8B93-6509FBD381B8\/Documents\/Saves\/3DS\/boot (3DS)\/Azahar\/nand\/data\/00000000000000000000000000000000\/sysdata\/00010026\/00000000\/eventlog.dat":"200020:1797671279","\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/A7E7DAA5-2ECD-42B2-AC95-21A1E81211E9\/data\/Containers\/Data\/Application\/5DB4A633-23E7-4898-8B93-6509FBD381B8\/Documents\/Saves\/3DS\/boot (3DS)\/Azahar\/nand\/data\/00000000000000000000000000000000\/sysdata\/00010026\/00000000\/CEC\/MBoxList____":"396:1797671279","\/Users\/run
