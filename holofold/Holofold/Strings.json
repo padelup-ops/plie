@@ -315,7 +315,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "ارسم دوائر بسبابتك أمام الشاشة: يدور الجسم دورة لكل دائرة، في اتجاه إصبعك. يمكن إيقاف إيماءات اليد من الإعدادات.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "أمام الشاشة دون لمسها: حركة واضحة لليد المفتوحة تغيّر الصورة المجسمة؛ اقرص لتمسكها، ثم حرّك يدك جانبياً لتدويرها، وإلى الأعلى أو الأسفل لتكبيرها أو تصغيرها؛ والدوائر بالسبابة تديرها. الكاميرا الأمامية ترى يدك، والصور تبقى على الجهاز.",
   "Object held": "الجسم ممسوك",
-  "Follow your viewpoint": "اتبع زاوية نظرك"
+  "Follow your viewpoint": "اتبع زاوية نظرك",
+  "Hand detection": "اكتشاف اليد",
+  "MediaPipe (trial)": "MediaPipe (تجريبي)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "يحدد «MediaPipe (تجريبي)» 21 نقطة من يدك باستخدام نماذج MediaPipe (من Google، ترخيص Apache 2.0). تعمل النماذج على الجهاز، دون مكتبة Google: لا يُرسَل أي شيء. عمق الأصابع تقدير من النموذج وليس قياسًا.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "لا يوجد قياس بعد: استدعِ الهولوغرام وأظهر يدك للكاميرا.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "القياس: %@ مللي ثانية لكل صورة، %@ تحليلًا في الثانية.",
+  "Measured: %@ ms per frame.": "القياس: %@ مللي ثانية لكل صورة.",
+  "MediaPipe models unavailable: Apple's detection is used.": "نماذج MediaPipe غير متاحة: يُستخدم اكتشاف Apple."
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -633,7 +640,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Zeichnen Sie mit dem Zeigefinger Kreise vor dem Bildschirm: Das Objekt dreht sich pro Kreis einmal, in Richtung Ihres Fingers. Handgesten lassen sich in den Einstellungen ausschalten.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Vor dem Bildschirm, ohne ihn zu berühren: Eine klare Bewegung der offenen Hand wechselt das Hologramm; drücken Sie Daumen und Zeigefinger zusammen, um es zu greifen, und bewegen Sie dann die Hand seitwärts, um es zu drehen, nach oben oder unten, um es zu vergrößern oder zu verkleinern; Kreise mit dem Zeigefinger drehen es. Die Frontkamera sieht Ihre Hand; die Bilder bleiben auf dem Gerät.",
   "Object held": "Objekt gegriffen",
-  "Follow your viewpoint": "Deinem Blickwinkel folgen"
+  "Follow your viewpoint": "Deinem Blickwinkel folgen",
+  "Hand detection": "Handerkennung",
+  "MediaPipe (trial)": "MediaPipe (Test)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "„MediaPipe (Test)“ findet 21 Punkte der Hand mit den Modellen von MediaPipe (Google, Apache-2.0-Lizenz). Sie laufen auf dem Gerät, ohne die Bibliothek von Google: Es wird nichts gesendet. Die Tiefe der Finger ist eine Schätzung des Modells, keine Messung.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "Noch keine Messung: Rufen Sie das Hologramm auf und zeigen Sie der Kamera Ihre Hand.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "Gemessen: %@ ms pro Bild, %@ Analysen pro Sekunde.",
+  "Measured: %@ ms per frame.": "Gemessen: %@ ms pro Bild.",
+  "MediaPipe models unavailable: Apple's detection is used.": "MediaPipe-Modelle nicht verfügbar: Die Erkennung von Apple wird verwendet."
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -951,7 +965,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Dibuja círculos con el índice delante de la pantalla: el objeto da una vuelta por círculo, en el sentido de tu dedo. Los gestos con la mano se desactivan en los ajustes.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Delante de la pantalla, sin tocarla: un gesto claro de la mano abierta cambia el holograma; pellizca para agarrarlo y mueve la mano de lado para girarlo, hacia arriba o abajo para agrandarlo o reducirlo; los círculos con el índice lo hacen girar. La cámara frontal ve tu mano; las imágenes se quedan en el dispositivo.",
   "Object held": "Objeto agarrado",
-  "Follow your viewpoint": "Seguir tu punto de vista"
+  "Follow your viewpoint": "Seguir tu punto de vista",
+  "Hand detection": "Detección de la mano",
+  "MediaPipe (trial)": "MediaPipe (prueba)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "«MediaPipe (prueba)» localiza 21 puntos de la mano con los modelos de MediaPipe (Google, licencia Apache 2.0). Funcionan en el dispositivo, sin la biblioteca de Google: no se envía nada. La profundidad de los dedos es una estimación del modelo, no una medición.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "Aún no hay medición: haz aparecer el holograma y muestra la mano a la cámara.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "Medido: %@ ms por imagen, %@ análisis por segundo.",
+  "Measured: %@ ms per frame.": "Medido: %@ ms por imagen.",
+  "MediaPipe models unavailable: Apple's detection is used.": "Modelos de MediaPipe no disponibles: se usa la detección de Apple."
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1269,7 +1290,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "स्क्रीन के सामने तर्जनी से गोले बनाएँ: हर गोले पर वस्तु एक चक्कर घूमती है, आपकी उंगली की दिशा में। हाथ के इशारे सेटिंग्स में बंद किए जा सकते हैं।",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "स्क्रीन के सामने, उसे छुए बिना: खुले हाथ का साफ़ इशारा होलोग्राम बदलता है; पकड़ने के लिए चुटकी लें, फिर घुमाने के लिए हाथ बगल में, बड़ा या छोटा करने के लिए ऊपर या नीचे ले जाएँ; तर्जनी से गोले उसे घुमाते हैं। सामने का कैमरा आपका हाथ देखता है; तस्वीरें डिवाइस पर ही रहती हैं।",
   "Object held": "वस्तु पकड़ी गई",
-  "Follow your viewpoint": "आपके देखने के कोण का अनुसरण करें"
+  "Follow your viewpoint": "आपके देखने के कोण का अनुसरण करें",
+  "Hand detection": "हाथ की पहचान",
+  "MediaPipe (trial)": "MediaPipe (परीक्षण)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "“MediaPipe (परीक्षण)” MediaPipe के मॉडल (Google, Apache 2.0 लाइसेंस) से आपके हाथ के 21 बिंदु ढूँढता है। ये मॉडल Google की लाइब्रेरी के बिना डिवाइस पर चलते हैं: कुछ भी भेजा नहीं जाता। उँगलियों की गहराई मॉडल का अनुमान है, माप नहीं।",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "अभी कोई माप नहीं: होलोग्राम को बुलाएँ और कैमरे को अपना हाथ दिखाएँ।",
+  "Measured: %@ ms per frame, %@ analyses per second.": "मापा गया: प्रति फ़्रेम %@ ms, प्रति सेकंड %@ विश्लेषण।",
+  "Measured: %@ ms per frame.": "मापा गया: प्रति फ़्रेम %@ ms।",
+  "MediaPipe models unavailable: Apple's detection is used.": "MediaPipe मॉडल उपलब्ध नहीं हैं: Apple की पहचान का उपयोग हो रहा है।"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1587,7 +1615,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Gambar lingkaran dengan telunjuk di depan layar: objek berputar sekali tiap lingkaran, searah jarimu. Gerakan tangan bisa dimatikan di pengaturan.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Di depan layar, tanpa menyentuhnya: gerakan tegas tangan terbuka mengganti hologram; cubit untuk memegangnya, lalu gerakkan tangan ke samping untuk memutarnya, ke atas atau ke bawah untuk memperbesar atau memperkecil; lingkaran dengan telunjuk memutarnya. Kamera depan melihat tanganmu; gambar tetap di perangkat.",
   "Object held": "Objek terpegang",
-  "Follow your viewpoint": "Ikuti sudut pandang Anda"
+  "Follow your viewpoint": "Ikuti sudut pandang Anda",
+  "Hand detection": "Deteksi tangan",
+  "MediaPipe (trial)": "MediaPipe (uji coba)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "“MediaPipe (uji coba)” menemukan 21 titik tangan Anda dengan model MediaPipe (Google, lisensi Apache 2.0). Model berjalan di perangkat, tanpa pustaka Google: tidak ada yang dikirim. Kedalaman jari adalah perkiraan model, bukan pengukuran.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "Belum ada pengukuran: munculkan hologram dan tunjukkan tangan Anda ke kamera.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "Terukur: %@ ms per bingkai, %@ analisis per detik.",
+  "Measured: %@ ms per frame.": "Terukur: %@ ms per bingkai.",
+  "MediaPipe models unavailable: Apple's detection is used.": "Model MediaPipe tidak tersedia: deteksi Apple digunakan."
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -1905,7 +1940,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Disegna cerchi con l'indice davanti allo schermo: l'oggetto fa un giro per cerchio, nel verso del tuo dito. I gesti della mano si disattivano nelle impostazioni.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Davanti allo schermo, senza toccarlo: un gesto deciso della mano aperta cambia l'ologramma; pizzica per afferrarlo, poi sposta la mano di lato per ruotarlo, in alto o in basso per ingrandirlo o rimpicciolirlo; i cerchi con l'indice lo fanno ruotare. La fotocamera frontale vede la tua mano; le immagini restano sul dispositivo.",
   "Object held": "Oggetto afferrato",
-  "Follow your viewpoint": "Segui il tuo punto di vista"
+  "Follow your viewpoint": "Segui il tuo punto di vista",
+  "Hand detection": "Rilevamento della mano",
+  "MediaPipe (trial)": "MediaPipe (prova)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "«MediaPipe (prova)» individua 21 punti della mano con i modelli di MediaPipe (Google, licenza Apache 2.0). Funzionano sul dispositivo, senza la libreria di Google: non viene inviato nulla. La profondità delle dita è una stima del modello, non una misura.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "Ancora nessuna misura: fai apparire l'ologramma e mostra la mano alla fotocamera.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "Misurato: %@ ms per immagine, %@ analisi al secondo.",
+  "Measured: %@ ms per frame.": "Misurato: %@ ms per immagine.",
+  "MediaPipe models unavailable: Apple's detection is used.": "Modelli MediaPipe non disponibili: viene usato il rilevamento di Apple."
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2223,7 +2265,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "画面の前で人差し指で円を描くと、円ひとつで物体が一回転します。向きは指の動きと同じです。ハンドジェスチャーは設定でオフにできます。",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "画面に触れずに、その前で：開いた手をはっきり振るとホログラムが切り替わります。つまむとつかめ、手を横に動かすと回転、上下に動かすと拡大・縮小します。人差し指で円を描くと回転します。手はフロントカメラで認識され、画像は端末の外に出ません。",
   "Object held": "物体をつかんでいます",
-  "Follow your viewpoint": "視点に合わせる"
+  "Follow your viewpoint": "視点に合わせる",
+  "Hand detection": "手の検出",
+  "MediaPipe (trial)": "MediaPipe（試用）",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "「MediaPipe（試用）」は、MediaPipe のモデル（Google、Apache 2.0 ライセンス）で手の21点を見つけます。モデルは Google のライブラリを使わずにデバイス上で動作し、何も送信されません。指の奥行きはモデルによる推定であり、測定値ではありません。",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "まだ測定値がありません。ホログラムを呼び出し、カメラに手を見せてください。",
+  "Measured: %@ ms per frame, %@ analyses per second.": "測定値：1フレームあたり %@ ms、毎秒 %@ 回の解析。",
+  "Measured: %@ ms per frame.": "測定値：1フレームあたり %@ ms。",
+  "MediaPipe models unavailable: Apple's detection is used.": "MediaPipe のモデルを利用できません。Apple の検出を使用しています。"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2541,7 +2590,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "화면 앞에서 검지로 원을 그리면 원 하나에 물체가 한 바퀴 돕니다. 방향은 손가락을 따릅니다. 손동작은 설정에서 끌 수 있습니다.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "화면을 만지지 않고 앞에서: 편 손을 분명하게 휘두르면 홀로그램이 바뀝니다. 집으면 잡히고, 손을 옆으로 움직이면 회전, 위아래로 움직이면 커지거나 작아집니다. 검지로 원을 그리면 회전합니다. 전면 카메라가 손을 인식하며 이미지는 기기에만 남습니다.",
   "Object held": "물체를 잡음",
-  "Follow your viewpoint": "시점 따라가기"
+  "Follow your viewpoint": "시점 따라가기",
+  "Hand detection": "손 감지",
+  "MediaPipe (trial)": "MediaPipe(시험)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "‘MediaPipe(시험)’는 MediaPipe 모델(Google, Apache 2.0 라이선스)로 손의 21개 지점을 찾습니다. 모델은 Google 라이브러리 없이 기기에서 실행되며 아무것도 전송되지 않습니다. 손가락의 깊이는 모델의 추정값이며 측정값이 아닙니다.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "아직 측정값이 없습니다. 홀로그램을 불러내고 카메라에 손을 보여 주세요.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "측정값: 프레임당 %@ ms, 초당 %@회 분석.",
+  "Measured: %@ ms per frame.": "측정값: 프레임당 %@ ms.",
+  "MediaPipe models unavailable: Apple's detection is used.": "MediaPipe 모델을 사용할 수 없어 Apple의 감지를 사용합니다."
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -2859,7 +2915,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Desenhe círculos com o indicador na frente da tela: o objeto dá uma volta por círculo, no sentido do seu dedo. Os gestos com a mão podem ser desligados nos ajustes.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Na frente da tela, sem tocá-la: um gesto firme da mão aberta troca o holograma; faça uma pinça para pegá-lo e mova a mão para o lado para girá-lo, para cima ou para baixo para aumentá-lo ou diminuí-lo; círculos com o indicador o fazem girar. A câmera frontal vê sua mão; as imagens ficam no aparelho.",
   "Object held": "Objeto preso",
-  "Follow your viewpoint": "Seguir o seu ponto de vista"
+  "Follow your viewpoint": "Seguir o seu ponto de vista",
+  "Hand detection": "Deteção da mão",
+  "MediaPipe (trial)": "MediaPipe (teste)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "«MediaPipe (teste)» localiza 21 pontos da mão com os modelos do MediaPipe (Google, licença Apache 2.0). Funcionam no dispositivo, sem a biblioteca da Google: nada é enviado. A profundidade dos dedos é uma estimativa do modelo, não uma medição.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "Ainda sem medição: faça aparecer o holograma e mostre a mão à câmara.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "Medido: %@ ms por imagem, %@ análises por segundo.",
+  "Measured: %@ ms per frame.": "Medido: %@ ms por imagem.",
+  "MediaPipe models unavailable: Apple's detection is used.": "Modelos MediaPipe indisponíveis: é usada a deteção da Apple."
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -3177,7 +3240,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Рисуйте круги указательным пальцем перед экраном: объект делает оборот за каждый круг, в сторону движения пальца. Жесты рукой отключаются в настройках.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Перед экраном, не касаясь его: уверенное движение открытой ладонью меняет голограмму; сведите пальцы, чтобы взять её, затем ведите руку в сторону, чтобы повернуть, вверх или вниз — чтобы увеличить или уменьшить; круги указательным пальцем вращают её. Фронтальная камера видит руку; изображения остаются на устройстве.",
   "Object held": "Объект захвачен",
-  "Follow your viewpoint": "Следовать за точкой обзора"
+  "Follow your viewpoint": "Следовать за точкой обзора",
+  "Hand detection": "Распознавание руки",
+  "MediaPipe (trial)": "MediaPipe (проба)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "«MediaPipe (проба)» находит 21 точку руки с помощью моделей MediaPipe (Google, лицензия Apache 2.0). Они работают на устройстве, без библиотеки Google: ничего не отправляется. Глубина пальцев — оценка модели, а не измерение.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "Измерений пока нет: вызовите голограмму и покажите руку камере.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "Измерено: %@ мс на кадр, %@ анализов в секунду.",
+  "Measured: %@ ms per frame.": "Измерено: %@ мс на кадр.",
+  "MediaPipe models unavailable: Apple's detection is used.": "Модели MediaPipe недоступны: используется распознавание Apple."
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3495,7 +3565,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "Ekranın önünde işaret parmağınızla daireler çizin: nesne her dairede bir tur döner, parmağınızın yönünde. El hareketleri ayarlardan kapatılabilir.",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "Ekranın önünde, dokunmadan: açık elle net bir hareket hologramı değiştirir; tutmak için sıkıştırın, sonra döndürmek için elinizi yana, büyütmek veya küçültmek için yukarı ya da aşağı hareket ettirin; işaret parmağıyla daireler onu döndürür. Ön kamera elinizi görür; görüntüler cihazda kalır.",
   "Object held": "Nesne tutuldu",
-  "Follow your viewpoint": "Bakış açınızı takip et"
+  "Follow your viewpoint": "Bakış açınızı takip et",
+  "Hand detection": "El algılama",
+  "MediaPipe (trial)": "MediaPipe (deneme)",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "“MediaPipe (deneme)”, MediaPipe modelleriyle (Google, Apache 2.0 lisansı) elinizin 21 noktasını bulur. Modeller, Google'ın kitaplığı olmadan cihazda çalışır: hiçbir şey gönderilmez. Parmak derinliği bir ölçüm değil, modelin tahminidir.",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "Henüz ölçüm yok: hologramı çağırın ve elinizi kameraya gösterin.",
+  "Measured: %@ ms per frame, %@ analyses per second.": "Ölçülen: kare başına %@ ms, saniyede %@ analiz.",
+  "Measured: %@ ms per frame.": "Ölçülen: kare başına %@ ms.",
+  "MediaPipe models unavailable: Apple's detection is used.": "MediaPipe modelleri kullanılamıyor: Apple'ın algılaması kullanılıyor."
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -3813,7 +3890,14 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "在屏幕前用食指画圈：每画一圈物体转一圈，方向与手指一致。手势可在设置中关闭。",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "在屏幕前，无需触碰：张开手明确挥动可切换全息影像；捏合可抓住它，然后向侧面移动手来转动，向上或向下来放大或缩小；用食指画圈可让它旋转。前置摄像头识别你的手，图像只保留在设备上。",
   "Object held": "已抓住物体",
-  "Follow your viewpoint": "跟随你的视角"
+  "Follow your viewpoint": "跟随你的视角",
+  "Hand detection": "手部检测",
+  "MediaPipe (trial)": "MediaPipe（试用）",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "“MediaPipe（试用）”使用 MediaPipe 的模型（Google，Apache 2.0 许可）找出手部的 21 个点。模型在设备上运行，不使用 Google 的库：不会发送任何内容。手指的深度是模型的估计值，而非测量值。",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "尚无测量值：请唤出全息图，并将手伸到摄像头前。",
+  "Measured: %@ ms per frame, %@ analyses per second.": "实测：每帧 %@ 毫秒，每秒分析 %@ 次。",
+  "Measured: %@ ms per frame.": "实测：每帧 %@ 毫秒。",
+  "MediaPipe models unavailable: Apple's detection is used.": "MediaPipe 模型不可用：正在使用 Apple 的检测。"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -4131,6 +4215,13 @@
   "Draw circles with your index finger in front of the screen: the object turns once per circle, in the direction of your finger. Hand gestures can be turned off in the settings.": "在螢幕前用食指畫圈：每畫一圈物體轉一圈，方向與手指一致。手勢可在設定中關閉。",
   "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device.": "在螢幕前，無需觸碰：張開手明確揮動可切換全像；捏合可抓住它，然後向側面移動手來轉動，向上或向下來放大或縮小；用食指畫圈可讓它旋轉。前置相機辨識你的手，影像只保留在裝置上。",
   "Object held": "已抓住物體",
-  "Follow your viewpoint": "跟隨你的視角"
+  "Follow your viewpoint": "跟隨你的視角",
+  "Hand detection": "手部偵測",
+  "MediaPipe (trial)": "MediaPipe（試用）",
+  "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement.": "「MediaPipe（試用）」使用 MediaPipe 的模型（Google，Apache 2.0 授權）找出手部的 21 個點。模型在裝置上執行，不使用 Google 的程式庫：不會傳送任何內容。手指的深度是模型的估計值，而非測量值。",
+  "No measurement yet: summon the hologram and show your hand to the camera.": "尚無測量值：請喚出全像圖，並將手伸到相機前。",
+  "Measured: %@ ms per frame, %@ analyses per second.": "實測：每格 %@ 毫秒，每秒分析 %@ 次。",
+  "Measured: %@ ms per frame.": "實測：每格 %@ 毫秒。",
+  "MediaPipe models unavailable: Apple's detection is used.": "MediaPipe 模型無法使用：正在使用 Apple 的偵測。"
  }
 }

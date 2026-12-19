@@ -1137,3 +1137,39 @@ Arguments de mise au point ajoutés : `-fold <degrés>` donne une charnière à 
 pas, `-page <n>` ouvre l'accueil à cet écran, `-unlock 1` ouvre les objets de Fold Holo Pro sans achat, et
 `-shot pro` montre la carte d'achat. Avec `-shot`, la boutique ne parle jamais à l'App Store.
 
+
+## 19. La main : un second détecteur à l'essai (19 décembre 2026)
+
+Les gestes de la main (`HandGestures.swift`) lisent la main avec Vision (`VNDetectHumanHandPoseRequest`). Un second
+détecteur est proposé à l'essai dans Réglages, « Détection de la main » : **MediaPipe (essai)**. Vision reste le
+choix par défaut.
+
+- **Ce qui est repris de MediaPipe : ses deux modèles, pas sa bibliothèque.** Les binaires iOS de MediaPipe
+  (MediaPipeTasksVision 1.5.0) contiennent un envoi de statistiques d'usage à Google (`play.googleapis.com/log`,
+  `TasksStatsProtoLogger`) et leur fiche de confidentialité déclare des données de performance collectées ; aucun
+  réglage public ne le coupe. L'app promet que rien ne quitte l'appareil : la bibliothèque n'est donc pas intégrée.
+  Les deux modèles du « Hand Landmarker » (Apache 2.0) sont convertis en Core ML par `tools/handmodel` et rangés
+  dans `Holofold/HandModels` avec leur licence et une notice (7,7 Mo en tout). Ils tournent sur l'appareil.
+- **Le suivi** (`HandLandmarks.swift`) refait les étapes de MediaPipe : recherche de la paume dans l'image entière
+  (2016 ancres, fusion des doublons), carré tourné autour de la main, 21 points avec profondeur, puis carré de
+  l'image suivante tiré des points. La paume n'est recherchée de nouveau que si la main est perdue, ou après une
+  pause de plus d'une demi-seconde.
+- **Un écart voulu avec MediaPipe Tasks 1.5** : à la première image, MediaPipe calcule le sens de la main avec un
+  angle cible de « 90 » lu en radians ; ici c'est 90°, comme aux images suivantes.
+- **Ce que les gestes en retiennent** : le centre (moyenne des 21 points), le bout de l'index, la prise entre le
+  pouce et l'index. L'écart du pouce et de l'index est compté dans l'espace, sur les points « monde » du modèle,
+  rapporté à la distance du poignet à la base du majeur. **Ces profondeurs sont des estimations du modèle à partir
+  d'une seule image, pas des mesures.** Les seuils de pincement (0,3 et 0,5) sont ceux réglés pour Vision : ils
+  n'ont pas été réglés de nouveau pour ce détecteur.
+- **La mesure affichée** dans Réglages (`HandMeasure`) : durée moyenne d'une analyse et analyses par seconde,
+  relevées sur l'appareil pendant que la main est cherchée. Si les modèles ne se chargent pas, Vision prend le
+  relais et la ligne le dit.
+
+Vérifié avant l'intégration, sous Linux : la copie PyTorch des modèles rend les mêmes sorties que le moteur TFLite
+(écart relatif maximal 1,7e-6 pour la paume, 3,0e-5 pour les points) ; le suivi de référence en Python
+(`refpipe.py`) retrouve les points attendus par MediaPipe sur ses deux images de test à 2,7 % et 0,7 % de la taille
+de l'image au plus (0,5 % et 0,3 % en reproduisant l'angle de travers). `HandLandmarkTests.swift` compare le code
+Swift et les modèles Core ML à cette référence, sur le simulateur.
+
+**Non mesuré** : la détection sur un vrai iPhone Duo (caméra intérieure ultra grand-angle, main proche de
+l'écran), sa durée par image, et si elle fait mieux que Vision pour les gestes. C'est l'objet de l'essai interne.

@@ -27,3 +27,4 @@ dans le message du commit (.github/workflows/holofold-testflight.yml). Une ligne
 2026-12-18  1.0  Fold Holo : main pincée sur un seul axe (tourner ou grossir), pour les testeurs internes puis externes.
 2026-12-18 point de vue des monuments + verrou d'axe
 2026-12-18 nouveau logo
+2026-12-19 main : second détecteur à l'essai (modèles MediaPipe par Core ML), testeurs internes

@@ -1,0 +1,21 @@
+Hand models in this folder
+==========================
+
+HandPalm.mlpackage and HandPoints.mlpackage are derived from the two models of
+MediaPipe's "Hand Landmarker" (float16), copyright The MediaPipe Authors,
+licensed under the Apache License, Version 2.0 (see LICENSE-MediaPipe.txt).
+
+Source bundle:
+  https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+  sha256 fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+  hand_detector.tflite            sha256 945f713bc23570bd4ed60f848c401dc8eaf95713183d43ba14cf12e467d27a7d
+  hand_landmarks_detector.tflite  sha256 6acda74af3fbf40e68265c20c7394b2bad81a16a481dcd79ad7a081887c3d6b9
+
+Changes made for Fold Holo: the TFLite graphs were replayed operation by
+operation in PyTorch and converted to Core ML (ML Program, 16-bit weights,
+image input scaled to 0..1, 32-bit outputs named boxes/scores and
+points/presence/handedness/world). The weights themselves are unchanged apart
+from that precision. The conversion scripts are in tools/handmodel.
+
+The MediaPipe library itself is not part of this app: only these two models
+are, and they run on the device through Core ML.

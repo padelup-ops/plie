@@ -1,7 +1,9 @@
+import CoreImage
 import CoreVideo
 import SwiftUI
 import Foundation
 import ImageIO
+import QuartzCore
 import Vision
 import simd
 
@@ -298,12 +300,62 @@ struct HandSighting {
     }
 }
 
+/// Ce que l'analyse de la main coûte, mesuré sur l'appareil pendant qu'elle tourne. Rien n'y est estimé.
+struct HandMeasure: Equatable {
+    /// Le détecteur qui a réellement fait ces analyses : 0 Vision, 1 les modèles de MediaPipe.
+    var engine: Int
+    /// La durée d'une analyse, en millisecondes : moyenne glissante sur une vingtaine d'analyses.
+    var milliseconds: Double
+    /// Les analyses terminées pendant la dernière seconde entière ; 0 tant qu'une seconde n'est pas passée.
+    var rate: Double
+    /// Une main était-elle vue à la dernière analyse ?
+    var seen: Bool
+    /// Le nombre d'analyses depuis le choix de ce détecteur.
+    var count: Int
+}
+
+/// Tient la mesure à jour, analyse après analyse.
+struct HandMeter {
+    private(set) var measure: HandMeasure?
+    private var secondStart: TimeInterval = 0
+    private var secondCount = 0
+
+    /// Une analyse de plus : sa durée entre dans la moyenne glissante, et le compte de la seconde en cours
+    /// devient le rythme quand la seconde est finie. Après un arrêt, le compte repart sans rien publier.
+    mutating func note(engine: Int, spent: TimeInterval, seen: Bool, now: TimeInterval) {
+        let ms = spent * 1000
+        guard var next = measure, next.engine == engine else {
+            measure = HandMeasure(engine: engine, milliseconds: ms, rate: 0, seen: seen, count: 1)
+            secondStart = now
+            secondCount = 0
+            return
+        }
+        next.milliseconds += (ms - next.milliseconds) * 0.1
+        next.seen = seen
+        next.count += 1
+        secondCount += 1
+        let elapsed = now - secondStart
+        if elapsed > 2 {
+            secondStart = now
+            secondCount = 0
+        } else if elapsed >= 1 {
+            next.rate = Double(secondCount) / elapsed
+            secondStart = now
+            secondCount = 0
+        }
+        measure = next
+    }
+}
+
 /// Cherche une main dans les images que lui confie la source du visage, sur son propre fil : le suivi du visage
 /// n'attend jamais la main. Une seule image à la fois ; celles qui arrivent pendant l'analyse sont ignorées.
 ///
 /// Le téléphone plié en L est couché : l'image du capteur est alors tournée d'un quart de tour par rapport au
 /// spectateur, et Vision reconnaît bien moins les mains de travers. On lui donne donc l'image remise droite,
 /// d'après le quart de tour que le suivi du visage a relevé (`quarter`, comme `CoordinateConverter`).
+///
+/// Deux détecteurs au choix (`engine`) : Vision (0), ou les modèles de MediaPipe passés par Core ML (1, voir
+/// HandLandmarks.swift). Si les modèles ne se chargent pas, Vision fait le travail, et la mesure le dit.
 final class HandWatcher {
     /// Appelé sur le fil de la main.
     var sink: ((HandSighting) -> Void)?
@@ -313,12 +365,18 @@ final class HandWatcher {
     private var wanted = false
     private var busy = false
     private var turn = 0
+    private var choice = 0
+    private var meter = HandMeter()
     private var lastStamp: TimeInterval = -.infinity
     private let request: VNDetectHumanHandPoseRequest = {
         let request = VNDetectHumanHandPoseRequest()
         request.maximumHandCount = 1
         return request
     }()
+    // Sur le fil de la main seulement.
+    private var landmarker: HandLandmarker?
+    private var landmarkerMissing = false
+    private var lastLandmarks: TimeInterval = -.infinity
 
     /// Trente images par seconde au plus : un balayage rapide dure à peine un tiers de seconde.
     static let interval: TimeInterval = 1.0 / 30
@@ -326,6 +384,25 @@ final class HandWatcher {
     var enabled: Bool {
         get { lock.lock(); defer { lock.unlock() }; return wanted }
         set { lock.lock(); wanted = newValue; lock.unlock() }
+    }
+
+    /// Le détecteur voulu : 0 Vision, 1 les modèles de MediaPipe. En changer remet la mesure à zéro.
+    var engine: Int {
+        get { lock.lock(); defer { lock.unlock() }; return choice }
+        set {
+            lock.lock()
+            if choice != newValue {
+                choice = newValue
+                meter = HandMeter()
+            }
+            lock.unlock()
+        }
+    }
+
+    /// La dernière mesure, ou rien tant qu'aucune image n'a été analysée avec ce détecteur.
+    var measure: HandMeasure? {
+        lock.lock(); defer { lock.unlock() }
+        return meter.measure
     }
 
     /// Vers où pointe le haut du visage dans l'image du capteur : 0 vers le haut, 1 vers la droite, 2 vers le
@@ -356,24 +433,38 @@ final class HandWatcher {
         busy = true
         lastStamp = stamp
         let quarter = turn
+        let engine = choice
         lock.unlock()
         queue.async { [weak self] in
             guard let self else { return }
-            let sighting = self.look(at: pixels, quarter: quarter, stamp: stamp)
+            let begin = CACurrentMediaTime()
+            let (sighting, used) = self.look(at: pixels, quarter: quarter, stamp: stamp, engine: engine)
+            let end = CACurrentMediaTime()
             self.lock.lock()
             self.busy = false
             let still = self.wanted
+            if self.choice == engine {
+                self.meter.note(engine: used, spent: end - begin, seen: sighting.palm != nil, now: end)
+            }
             self.lock.unlock()
             if still { self.sink?(sighting) }
         }
     }
 
-    /// Sur le fil de la main.
-    private func look(at pixels: CVPixelBuffer, quarter: Int, stamp: TimeInterval) -> HandSighting {
+    /// Sur le fil de la main. Rend aussi le détecteur qui a vraiment servi.
+    private func look(at pixels: CVPixelBuffer, quarter: Int, stamp: TimeInterval, engine: Int) -> (HandSighting, Int) {
+        if engine == 1, let landmarker = models() {
+            // Après une pause, la main n'est plus là où on l'a laissée : on repart de la recherche de la paume.
+            if stamp - lastLandmarks > 0.5 { landmarker.reset() }
+            lastLandmarks = stamp
+            let image = CIImage(cvPixelBuffer: pixels).oriented(HandWatcher.orientation(quarter: quarter))
+            guard let hand = landmarker.track(image) else { return (HandSighting(palm: nil, timestamp: stamp), 1) }
+            return (HandWatcher.sighting(hand, at: stamp), 1)
+        }
         let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: HandWatcher.orientation(quarter: quarter), options: [:])
         guard (try? handler.perform([request])) != nil,
               let hand = request.results?.first, hand.confidence > 0.3,
-              let joints = try? hand.recognizedPoints(.all) else { return HandSighting(palm: nil, timestamp: stamp) }
+              let joints = try? hand.recognizedPoints(.all) else { return (HandSighting(palm: nil, timestamp: stamp), 0) }
         // Les points de Vision sont donnés dans l'image remise droite : ses côtés sont échangés d'un quart de tour.
         let width = Float(CVPixelBufferGetWidth(pixels))
         let height = Float(CVPixelBufferGetHeight(pixels))
@@ -382,7 +473,35 @@ final class HandWatcher {
         for (name, point) in joints where point.confidence > 0.25 {
             points[name] = HandWatcher.place(SIMD2<Float>(Float(point.location.x), Float(point.location.y)), imageSize: size)
         }
-        return HandWatcher.sighting(points, at: stamp)
+        return (HandWatcher.sighting(points, at: stamp), 0)
+    }
+
+    /// Les modèles, chargés la première fois qu'on en a besoin. Rien s'ils manquent : on ne réessaie pas.
+    private func models() -> HandLandmarker? {
+        if landmarker == nil, !landmarkerMissing {
+            landmarker = HandLandmarker()
+            landmarkerMissing = landmarker == nil
+        }
+        return landmarker
+    }
+
+    /// La même main, d'après les 21 points des modèles de MediaPipe. Le centre est la moyenne des points, comme
+    /// avec Vision. L'écart du pouce et de l'index se compte dans l'espace, sur les points « monde » : la main
+    /// peut donc pincer en pointant vers la caméra. Leur profondeur est une estimation du modèle, pas une mesure.
+    static func sighting(_ hand: HandLandmarks, at stamp: TimeInterval) -> HandSighting {
+        guard hand.points.count == 21, hand.world.count == 21, hand.imageSize.x > 0, hand.imageSize.y > 0 else {
+            return HandSighting(palm: nil, timestamp: stamp)
+        }
+        // Les points ont leur origine en haut à gauche ; `place` attend celle de Vision, en bas à gauche.
+        let placed = hand.points.map { p in
+            place(SIMD2<Float>(p.x / hand.imageSize.x, 1 - p.y / hand.imageSize.y), imageSize: hand.imageSize)
+        }
+        var sum = SIMD2<Float>(0, 0)
+        for p in placed { sum += p }
+        var pinch: Float?
+        let size = simd_distance(hand.world[0], hand.world[9])
+        if size > 0.005 { pinch = simd_distance(hand.world[4], hand.world[8]) / size }
+        return HandSighting(palm: sum / Float(placed.count), grip: (placed[4] + placed[8]) / 2, pinch: pinch, tip: placed[8], timestamp: stamp)
     }
 
     /// Un point de Vision (de 0 à 1, origine en bas à gauche) ramené au grand côté de l'image et centré.

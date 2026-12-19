@@ -140,6 +140,9 @@ struct Tuning: Equatable, Codable {
     /// Les gestes de la main devant l'écran, vus par la caméra avant : un balayage change d'hologramme, un
     /// mouvement lent le fait tourner.
     var hands = true
+    /// Qui cherche la main dans l'image : 0 Vision (Apple), 1 les modèles de MediaPipe passés par Core ML, à
+    /// l'essai. Dans les deux cas, tout se calcule sur l'appareil.
+    var handEngine = 0
 
     // Le relief
     /// Faux : la caméra n'est pas utilisée, la vue reste au point de vue par défaut.
@@ -215,6 +218,7 @@ extension Tuning {
         take(.cornerZoom, \.cornerZoom)
         take(.autoSpin, \.autoSpin)
         take(.hands, \.hands)
+        take(.handEngine, \.handEngine)
         take(.tracking, \.tracking)
         take(.dynamic, \.dynamic)
         take(.mode, \.mode)

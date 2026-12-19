@@ -97,7 +97,7 @@ struct RootView: View {
                 SettingsView(calibrate: {
                     sheet = nil
                     beginCalibration()
-                }, pro: { sheet = .pro }, tutorial: { sheet = .tutorial })
+                }, pro: { sheet = .pro }, tutorial: { sheet = .tutorial }, handMeasure: { show.handMeasure })
             case .guide:
                 NavigationStack { GuideView(done: { sheet = nil }) }
             case .pro:
@@ -1340,6 +1340,38 @@ private struct ScanLines: View {
 
 // MARK: - Les réglages
 
+/// Ce que le suivi de la main coûte en ce moment, mesuré sur l'appareil. Rien n'est affiché qui n'ait été mesuré.
+private struct HandMeasureRow: View {
+    let wanted: Int
+    let measure: () -> HandMeasure?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            Text(HandMeasureRow.text(measure(), wanted: wanted))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+    }
+
+    static func text(_ measure: HandMeasure?, wanted: Int) -> String {
+        guard let measure else {
+            return T("Pas encore de mesure : appelez l'hologramme et montrez la main à la caméra.",
+                     "No measurement yet: summon the hologram and show your hand to the camera.")
+        }
+        let ms = measure.milliseconds.formatted(.number.precision(.fractionLength(1)))
+        var text = measure.rate > 0
+            ? TF("Mesuré : %@ ms par image, %@ analyses par seconde.", "Measured: %@ ms per frame, %@ analyses per second.",
+                 ms, measure.rate.formatted(.number.precision(.fractionLength(0))))
+            : TF("Mesuré : %@ ms par image.", "Measured: %@ ms per frame.", ms)
+        if wanted == 1, measure.engine != 1 {
+            text += " " + T("Modèles MediaPipe indisponibles : la détection d'Apple est utilisée.",
+                            "MediaPipe models unavailable: Apple's detection is used.")
+        }
+        return text
+    }
+}
+
 private struct SettingsView: View {
     @EnvironmentObject private var settings: Settings
     @EnvironmentObject private var shop: Shop
@@ -1347,6 +1379,8 @@ private struct SettingsView: View {
     let calibrate: () -> Void
     let pro: () -> Void
     let tutorial: () -> Void
+    /// La dernière mesure du suivi de la main, lue deux fois par seconde tant que l'écran est ouvert.
+    let handMeasure: () -> HandMeasure?
 
     var body: some View {
         NavigationStack {
@@ -1373,6 +1407,18 @@ private struct SettingsView: View {
                 } footer: {
                     Text(T("Devant l'écran, sans le toucher : un balayage franc de la main ouverte change d'hologramme ; pincez pour l'attraper, puis déplacez la main de côté pour le tourner, vers le haut ou le bas pour le grossir ou le réduire ; des ronds de l'index le font tourner. La caméra avant voit la main ; les images restent sur l'appareil.",
                            "In front of the screen, without touching it: a clear sweep of your open hand changes the hologram; pinch to grab it, then move your hand sideways to turn it, up or down to make it bigger or smaller; circles with your index finger turn it. The front camera sees your hand; the images stay on the device."))
+                }
+                if settings.tuning.hands {
+                    Section {
+                        Picker(T("Détection de la main", "Hand detection"), selection: $settings.tuning.handEngine) {
+                            Text("Apple").tag(0)
+                            Text(T("MediaPipe (essai)", "MediaPipe (trial)")).tag(1)
+                        }
+                        HandMeasureRow(wanted: settings.tuning.handEngine, measure: handMeasure)
+                    } footer: {
+                        Text(T("« MediaPipe (essai) » repère 21 points de la main avec les modèles de MediaPipe (Google, licence Apache 2.0). Ils tournent sur l'appareil, sans la bibliothèque de Google : rien n'est envoyé. La profondeur des doigts est une estimation du modèle, pas une mesure.",
+                               "“MediaPipe (trial)” finds 21 points of your hand with MediaPipe's models (Google, Apache 2.0 licence). They run on the device, without Google's library: nothing is sent. Finger depth is the model's estimate, not a measurement."))
+                    }
                 }
                 Section {
                     Toggle(T("Suivi du visage", "Face tracking"), isOn: $settings.tuning.tracking)

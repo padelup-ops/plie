@@ -491,9 +491,13 @@ final class Showcase: ObservableObject {
         set { tracker.onHandNear = newValue }
     }
 
+    /// Ce que le suivi de la main coûte, mesuré sur l'appareil ; rien tant qu'aucune image n'a été analysée.
+    var handMeasure: HandMeasure? { tracker.hands.measure }
+
     /// La main n'est cherchée que si le réglage le veut et que l'objet est appelé : l'anneau qui attend se
     /// touche du doigt.
     private func followHands() {
+        tracker.hands.engine = tuning.handEngine
         tracker.hands.enabled = tuning.hands && tuning.tracking && summoned
     }
 
