@@ -66,7 +66,7 @@ enum Robot {
     static func exhibit() -> Exhibit {
         let e = Exhibit()
         e.accent = UIColor(hex: 0xFF9A4D)
-        let shell = Mat.solid(0xE6EAF0, rough: 0.32)
+        let shell = Mat.solid(0xB4BCC8, rough: 0.42)
         let dark = Mat.solid(0x20242A, rough: 0.45, metal: 1)
         let glass = Mat.solid(0x07090C, rough: 0.08)
         let warm = Mat.glow(e.accent, power: 2.4)
@@ -171,7 +171,7 @@ enum Robot {
         var nod: Float = 0
         var last: Float = -1
         e.animate = { [unowned e] t in
-            e.power(lamp, 30)
+            e.power(lamp, 16)
             let dt = last < 0 || t < last ? 0 : min(0.1, t - last)
             last = t
 

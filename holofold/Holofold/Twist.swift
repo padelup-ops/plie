@@ -335,16 +335,16 @@ enum Twist {
     static let table = TwistTable()
 
     /// L'écart entre deux pièces et le côté d'une pièce, dans le repère de l'objet (une hauteur d'objet = 1).
-    static let pitch: Float = 0.2
-    static let size: Float = 0.192
-    static let tile: Float = 0.144
+    static let pitch: Float = 0.18
+    static let size: Float = 0.173
+    static let tile: Float = 0.128
     /// De combien les pièces s'écartent quand le cube est démonté (en écarts).
-    static let spread: Float = 0.7
+    static let spread: Float = 0.5
     /// De combien le cube est tourné vers la droite du spectateur, pour montrer trois faces à la fois.
     static let yaw: Float = -0.45
 
     /// Les six couleurs, dans l'ordre de `TwistState.face` : droite, gauche, dessus, dessous, devant, derrière.
-    static let colours: [UInt32] = [0xFF4FA3, 0xFFB93D, 0xF4F6FF, 0x7A5CFF, 0x29C7FF, 0x3DE89B]
+    static let colours: [UInt32] = [0xFF4FA3, 0xFFB93D, 0xE4E8F2, 0x7A5CFF, 0x29C7FF, 0x3DE89B]
 
     /// Retient un tour pour pouvoir le défaire. Un tour qui défait le précédent l'efface ; quatre fois le même
     /// tour ne laissent rien.
@@ -402,13 +402,14 @@ enum Twist {
         e.node.addChildNode(cube)
 
         let shell = Mat.solid(0x0E1226, rough: 0.45)
-        let tiles = colours.map { Mat.solid($0, rough: 0.32, glow: $0, glowPower: 0.28) }
+        // Mates et à peine lumineuses : une pastille brillante renvoie la lampe et perd sa couleur.
+        let tiles = colours.map { Mat.solid($0, rough: 0.7, glow: $0, glowPower: 0.12) }
         var nodes: [SCNNode] = []
         for cubie in TwistState().cubies {
             let node = SCNNode()
             node.name = "cubie"
             cube.addChildNode(node)
-            part(SCNBox(width: CGFloat(size), height: CGFloat(size), length: CGFloat(size), chamferRadius: 0.024), shell, in: node)
+            part(SCNBox(width: CGFloat(size), height: CGFloat(size), length: CGFloat(size), chamferRadius: 0.022), shell, in: node)
             // Une pastille sur chaque face qui était dehors au départ.
             for axis in 0..<3 where cubie.home[axis] != 0 {
                 let sign = cubie.home[axis]
@@ -420,7 +421,7 @@ enum Twist {
                 }
                 node.addChildNode(holder)
                 let plane = SCNPlane(width: CGFloat(tile), height: CGFloat(tile))
-                plane.cornerRadius = 0.03
+                plane.cornerRadius = 0.026
                 plane.cornerSegmentCount = 6
                 let sticker = part(plane, tiles[TwistState.face(axis: axis, sign: sign)], at: SIMD3<Float>(0, 0, size / 2 + 0.0012), in: holder)
                 sticker.name = "tile"
@@ -437,7 +438,7 @@ enum Twist {
         e.node.addChildNode(lampNode)
 
         e.animate = { [unowned e] _ in
-            e.power(lamp, 24)
+            e.power(lamp, 12)
             let frame = table.frame(now: CACurrentMediaTime())
             for (cubie, node) in zip(frame.state.cubies, nodes) {
                 node.simdTransform = Twist.transform(of: cubie, moving: frame.moving, progress: frame.progress, apart: frame.apart)
@@ -487,9 +488,11 @@ struct TwistPad: View {
                 VStack(alignment: .leading, spacing: 7) {
                     Text(TwistPad.line(status))
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(status.solved ? Color(hex: 0x3DE89B) : Color.white.opacity(0.85))
+                        .foregroundStyle(status.solved ? Color(hex: 0x3DE89B) : Color.white.opacity(0.9))
                         .monospacedDigit()
-                        .padding(.leading, 4)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.black.opacity(0.55)))
                     chip("shuffle", T("Mélanger", "Scramble"), on: !status.busy) {
                         Twist.table.scramble(now: CACurrentMediaTime())
                     }
