@@ -36,7 +36,7 @@ final class PostureManager {
 
 /// Identifies the iPhone Duo display from its full-screen size in points,
 /// which works in any orientation: the outer display is ≈466×678 pt and the
-/// inner display ≈669×871 pt. The app ships for iPhone Duo only.
+/// inner display ≈669×871 pt. Any other iPhone, and an iPad, counts as the inner display.
 enum DuoDisplay: Equatable {
     case outer
     case inner
@@ -44,7 +44,23 @@ enum DuoDisplay: Equatable {
     init(size: CGSize) {
         // L'écran extérieur du Duo est petit et presque carré (≈ 466 × 678 pt, rapport 1,45). Un iPhone
         // classique est long et fin (rapport ≈ 2,2) : il prend la console entière, jouable sans charnière.
+        // An iPad has no cover display: whatever size its window is, it takes the whole console.
         let short = min(size.width, size.height), long = max(size.width, size.height)
-        self = short < 600 && long / max(short, 1) < 1.75 ? .outer : .inner
+        self = !DeviceKind.isPad && short < 600 && long / max(short, 1) < 1.75 ? .outer : .inner
     }
+}
+
+/// What kind of device this is, from the hardware's model name: it can be asked from any thread.
+enum DeviceKind {
+    static let isPad: Bool = {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
+            return simulated.hasPrefix("iPad")
+        }
+        var size = 0
+        sysctlbyname("hw.machine", nil, &size, nil, 0)
+        guard size > 0 else { return false }
+        var name = [CChar](repeating: 0, count: size)
+        sysctlbyname("hw.machine", &name, &size, nil, 0)
+        return String(decoding: name.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self).hasPrefix("iPad")
+    }()
 }

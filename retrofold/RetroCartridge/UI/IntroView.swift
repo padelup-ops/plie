@@ -24,6 +24,9 @@ enum IntroPage: Int, CaseIterable, Identifiable {
 
     var id: Int { rawValue }
 
+    /// The pages shown on this device: an iPad has nothing to unfold.
+    static var shown: [IntroPage] { DeviceKind.isPad ? allCases.filter { $0 != .unfold } : allCases }
+
     var title: String {
         switch self {
         case .welcome: return String(localized: "WELCOME")
@@ -36,6 +39,8 @@ enum IntroPage: Int, CaseIterable, Identifiable {
 
     var text: String {
         switch self {
+        case .welcome where DeviceKind.isPad:
+            return String(localized: "RetroFold turns your iPad into a handheld console. Pick a cartridge on the shelf: tap it and it goes in.")
         case .welcome:
             return String(localized: "RetroFold turns iPhone Duo into a handheld console. Pick a cartridge: swipe through them on the cover, or tap one on the shelf.")
         case .unfold:
@@ -133,7 +138,7 @@ struct IntroView: View {
                 .frame(maxWidth: 440, alignment: Alignment(horizontal: alignment, vertical: .center))
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(String(localized: "Page \(page.rawValue + 1) of \(IntroPage.allCases.count)"))
+        .accessibilityValue(String(localized: "Page \((IntroPage.shown.firstIndex(of: page) ?? 0) + 1) of \(IntroPage.shown.count)"))
     }
 
     private func picture(side: CGFloat) -> some View {
@@ -179,7 +184,7 @@ struct IntroView: View {
 
     private var pageDots: some View {
         HStack(spacing: 8) {
-            ForEach(IntroPage.allCases) { dot in
+            ForEach(IntroPage.shown) { dot in
                 Capsule()
                     .fill(dot == page ? menuTheme.accent : Color.white.opacity(0.2))
                     .frame(width: dot == page ? 18 : 7, height: 7)
@@ -192,7 +197,7 @@ struct IntroView: View {
     // MARK: - Controls
 
     private var isLastPage: Bool {
-        page == IntroPage.allCases.last
+        page == IntroPage.shown.last
     }
 
     private var controls: some View {
@@ -229,7 +234,9 @@ struct IntroView: View {
     // MARK: - Actions
 
     private func turn(by step: Int) {
-        guard let next = IntroPage(rawValue: page.rawValue + step) else { return }
+        let pages = IntroPage.shown
+        guard let index = pages.firstIndex(of: page), pages.indices.contains(index + step) else { return }
+        let next = pages[index + step]
         hapticManager.playHaptic(.buttonPress)
         isMovingForward = step > 0
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.9)) {

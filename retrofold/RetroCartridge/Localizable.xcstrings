@@ -3389,6 +3389,16 @@
         }
       }
     },
+    "RetroFold turns your iPad into a handheld console. Pick a cartridge on the shelf: tap it and it goes in.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RetroFold transforme ton iPad en console portable. Choisis une cartouche sur l'étagère : touche-la et elle s'insère."
+          }
+        }
+      }
+    },
     "Rewind": {
       "localizations": {
         "fr": {

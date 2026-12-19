@@ -833,7 +833,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -848,7 +848,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.retrofold.tests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RetroCartridge.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RetroCartridge";
 			};
 			name = Release;
@@ -864,7 +864,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.retrofold.tests;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RetroCartridge.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RetroCartridge";
 			};
 			name = Debug;
@@ -884,7 +884,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.retrofold;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -958,7 +958,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -977,7 +977,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.retrofold;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
