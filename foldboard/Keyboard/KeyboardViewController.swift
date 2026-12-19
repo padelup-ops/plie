@@ -16,6 +16,9 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     @discardableResult
     private func ensureCanvas() -> KeyboardCanvas {
         let c = KeyboardCanvas.install(in: view)
+        // Dessiné au-dessus de ce qu'iOS poserait devant lui dans cette vue (clavier vide en écran partagé), sans
+        // toucher à l'ordre des vues : le build 277 les repoussait à chaque mise en page et le clavier se cachait.
+        c.layer.zPosition = 1
         if canvas !== c || c.input !== self {
             c.input = self
             c.onPreferredHeightChange = { [weak self] in
@@ -59,6 +62,7 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     /// vide, Brett 14/12 : un autre contrôleur les avait reprises), il les prend ; s'il les a mais qu'elles ne sont
     /// pas faites pour cette taille, elles sont refaites.
     private func touched() {
+        viewTouches += 1
         if !ownsCanvas {
             KBCrashNote.step("#\(tag) touché sans les touches (porteur #\(Self.latest?.tag ?? 0)) : reprises")
             takeCanvas()
@@ -68,6 +72,63 @@ final class KeyboardViewController: UIInputViewController, KBInput {
             KBCrashNote.step("#\(tag) touché, touches pas faites pour cette taille : refaites")
             canvas?.forceBuild()
         }
+    }
+
+    /// Les doigts posés sur la vue depuis la dernière apparition, et les notes déjà prises sur ceux qui n'arrivent
+    /// pas aux touches (trois au plus par apparition : le carnet doit rester court).
+    private var viewTouches = 0
+    private var hitNotes = 0
+
+    /// La vue de ce contrôleur en une ligne : sa taille et ce qu'elle contient (la dernière vue est devant).
+    private var viewLine: String {
+        var line: String = "vue \(Int(view.bounds.width))×\(Int(view.bounds.height))"
+        if view.isHidden { line += " cachée" }
+        if view.alpha < 0.99 { line += " alpha \(Int(view.alpha * 100))" }
+        if !view.isUserInteractionEnabled { line += " doigts refusés" }
+        var inside: [String] = []
+        for v in view.subviews {
+            var s: String = v === canvas ? "touches" : String(describing: type(of: v))
+            s += " \(Int(v.frame.minX)),\(Int(v.frame.minY)) \(Int(v.frame.width))×\(Int(v.frame.height))"
+            if v.isHidden { s += " cachée" }
+            if v.alpha < 0.99 { s += " alpha \(Int(v.alpha * 100))" }
+            if v !== canvas, v.isUserInteractionEnabled { s += " prend les doigts" }
+            inside.append(s)
+        }
+        line += " · dedans : " + (inside.isEmpty ? "rien" : inside.joined(separator: " > "))
+        if let p = view.superview {
+            line += " · parent \(String(describing: type(of: p))) \(Int(view.frame.minX)),\(Int(view.frame.minY))"
+            if p.isHidden { line += " caché" }
+            if p.alpha < 0.99 { line += " alpha \(Int(p.alpha * 100))" }
+        }
+        return line
+    }
+
+    /// Ce que le doigt a trouvé sous lui dans la vue. Clavier vide en écran partagé (un testeur, 19/12 : le défaut
+    /// reste avec le code du build 272) : le carnet disait « doigts sur la vue 4, sur les touches 0 ». On note donc
+    /// ce qui a pris le doigt ; et si ce n'est pas le clavier alors que le doigt est bien sur lui, le clavier le
+    /// reçoit quand même. Rien n'est déplacé, réaffiché ni refait ici.
+    private func hitResult(_ point: CGPoint, _ hit: UIView?, _ event: UIEvent, _ fresh: Bool) -> UIView? {
+        guard ownsCanvas, let c = canvas else { return nil }
+        if let hit, hit.isDescendant(of: c) {
+            if fresh, hit !== c, viewTouches >= 2, c.touchesSinceAppear == 0, hitNotes < 3 {
+                hitNotes += 1
+                let who: String = String(describing: type(of: hit))
+                KBCrashNote.step("#\(tag) doigt \(Int(point.x)),\(Int(point.y)) pris dans le clavier par \(who) · \(c.coverLine)")
+            }
+            return nil
+        }
+        if fresh, hitNotes < 3 {
+            hitNotes += 1
+            let who: String = hit.map { String(describing: type(of: $0)) } ?? "rien"
+            KBCrashNote.step("#\(tag) doigt \(Int(point.x)),\(Int(point.y)) hors des touches (trouvé : \(who)) · \(viewLine)")
+            KBCrashNote.step("#\(tag) \(c.stateLine)")
+        }
+        // La vue ou le clavier cachés, ou qui refusent les doigts : on n'écrit pas à l'aveugle.
+        guard !view.isHidden, view.alpha > 0.01, view.isUserInteractionEnabled else { return nil }
+        guard !c.isHidden, c.alpha > 0.01, c.isUserInteractionEnabled else { return nil }
+        let p: CGPoint = view.convert(point, to: c)
+        guard c.bounds.contains(p) else { return nil }
+        return c.hitTest(p, with: event)
     }
 
     /// Prend le clavier partagé et le montre ici.
@@ -93,6 +154,7 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     override func loadView() {
         let v = KBClickInputView(frame: .zero, inputViewStyle: .keyboard)
         v.onTouch = { [weak self] in self?.touched() }
+        v.onHit = { [weak self] point, hit, event, fresh in self?.hitResult(point, hit, event, fresh) }
         inputView = v
     }
 
@@ -148,6 +210,8 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         KBCrashNote.step("#\(tag) va apparaître")
+        viewTouches = 0
+        hitNotes = 0
         takeCanvas()
         // Les achats : relus au plus une fois toutes les dix minutes (StoreKit pèse dans la mémoire du clavier).
         let now = ProcessInfo.processInfo.systemUptime
@@ -204,6 +268,17 @@ final class KeyboardViewController: UIInputViewController, KBInput {
                 self.view.setNeedsLayout()
             }
         }
+        // L'état une fois posé, pour comparer une apparition vide et une bonne dans le carnet.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, self.showing, self.isViewLoaded else { return }
+            var line: String = "#\(self.tag) état · porteur \(self.ownsCanvas ? "oui" : "non (#\(Self.latest?.tag ?? 0))")"
+            let w = self.view.window
+            line += " · fenêtre \(w == nil ? "aucune" : (w?.isHidden == true ? "cachée" : "oui"))"
+            if let c = KeyboardCanvas.shared { line += " · " + c.stateLine }
+            KBCrashNote.step(line)
+            let odd: Bool = self.view.isHidden || self.view.alpha < 0.99 || (self.ownsCanvas && self.view.subviews.last !== self.canvas)
+            if odd { KBCrashNote.step("#\(self.tag) " + self.viewLine) }
+        }
         // Certains gestes du système s'installent un peu après l'apparition.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.undelayTouches() }
         if !showTrialOver() { showUpdateNotice() }
@@ -257,7 +332,8 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        KBCrashNote.step("#\(tag) va disparaître (porte le clavier : \(ownsCanvas))")
+        let onKeys: Int = ownsCanvas ? (canvas?.touchesSinceAppear ?? 0) : -1
+        KBCrashNote.step("#\(tag) va disparaître (porte le clavier : \(ownsCanvas)) · doigts sur la vue \(viewTouches), sur les touches \(onKeys)")
         // Seulement si le clavier est encore ici : un contrôleur remplacé ne l'éteint pas sous le suivant.
         if ownsCanvas { canvas?.disappeared() }
     }
@@ -413,13 +489,20 @@ final class KBClickInputView: UIInputView, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }
     /// Un doigt vient de se poser dans cette vue (prévenu une fois par toucher).
     var onTouch: (() -> Void)?
+    /// Ce que le doigt a trouvé sous lui (le dernier paramètre : premier passage pour ce toucher). Le contrôleur peut
+    /// répondre par une autre vue : le clavier, quand autre chose l'a recouvert.
+    var onHit: ((CGPoint, UIView?, UIEvent, Bool) -> UIView?)?
     private var lastTouch: TimeInterval = 0
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        var fresh = false
         if let event, event.type == .touches, event.timestamp != lastTouch, self.point(inside: point, with: event) {
             lastTouch = event.timestamp
+            fresh = true
             onTouch?()
         }
-        return super.hitTest(point, with: event)
+        let hit: UIView? = super.hitTest(point, with: event)
+        guard let event, event.type == .touches, let onHit else { return hit }
+        return onHit(point, hit, event, fresh) ?? hit
     }
 }
