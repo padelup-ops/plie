@@ -103,7 +103,8 @@ public struct AdaptiveConsoleLayout: View {
             }
         }
         .task { await runDemoClock() }
-        // Games dropped in RetroFold's "Add Games" folder in the Files app join the library.
+        // Games dropped in RetroFold's Games folder in the Files app join the library; saves changed in Saves go
+        // into their games.
         .task { importFromFilesApp() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             importFromFilesApp()
@@ -141,8 +142,9 @@ public struct AdaptiveConsoleLayout: View {
             } else if isCompact {
                 // Folded: Files closes with the cover
                 if importingROM { importingROM = false }
-                // Folded while playing: the game carries on, on the outer display. Otherwise it stays paused.
-                if let game = appState.activeGame, game.gameState == .playing, storeManager.isUnlocked(game.gameType) {
+                // Folded with a cartridge in: what was on screen carries on, on the outer display (the game, its
+                // menu, or the grid of games). A demo stays paused (its clock only runs unfolded).
+                if let game = appState.activeGame, !appState.isEjecting, storeManager.isUnlocked(game.gameType) {
                     appState.playsOnCover = true
                 } else {
                     appState.playsOnCover = false

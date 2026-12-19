@@ -233,16 +233,24 @@ struct CoverConsole: View {
                     GameCanvasView()
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
-                    // Lowered under the outer display's camera (its safe area, at least 30 points): the picture
-                    // stays clear of it, the black runs to the edge.
+                    // In the middle of the outer display itself (not of its safe area, which the camera's side
+                    // pushes over): the same margin left and right, the picture and its buttons centered. Lowered
+                    // under the camera (the top safe area, at least 30 points); the black runs to every edge.
                     GeometryReader { geo in
-                        GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController)
-                            .padding(.top, max(geo.safeAreaInsets.top, 30))
-                            .padding(.bottom, geo.safeAreaInsets.bottom)
-                            .padding(.horizontal, max(geo.safeAreaInsets.leading, geo.safeAreaInsets.trailing))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(Color.black)
-                            .ignoresSafeArea()
+                        let insets = geo.safeAreaInsets
+                        let full = CGSize(width: geo.size.width + insets.leading + insets.trailing,
+                                          height: geo.size.height + insets.top + insets.bottom)
+                        let side = max(insets.leading, insets.trailing)
+                        let top = max(insets.top, 30)
+                        ZStack(alignment: .top) {
+                            Color.black
+                            GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController,
+                                            revision: GamePakSettings.revision, edgeToEdge: false)
+                                .frame(width: max(0, full.width - side * 2), height: max(0, full.height - top - insets.bottom))
+                                .padding(.top, top)
+                        }
+                        .frame(width: full.width, height: full.height, alignment: .top)
+                        .offset(x: -insets.leading, y: -insets.top)
                     }
                 } else {
                     GeometryReader { geo in

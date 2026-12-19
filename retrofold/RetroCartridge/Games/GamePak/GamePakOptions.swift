@@ -77,6 +77,10 @@ enum GamePakButtonLayout: String, CaseIterable, Sendable {
 enum GamePakSettings {
     private static var defaults: UserDefaults { .standard }
 
+    /// Bumped when a setting changes from the pause menu (main thread only): the on-screen buttons take it as a
+    /// change and redraw at once (the settings themselves aren't observed).
+    nonisolated(unsafe) static var revision = 0
+
     static var scale: GamePakScale {
         get { GamePakScale(rawValue: defaults.string(forKey: "gamePak.scale") ?? "") ?? .fit }
         set { defaults.set(newValue.rawValue, forKey: "gamePak.scale") }

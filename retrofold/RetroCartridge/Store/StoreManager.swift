@@ -11,7 +11,15 @@ import SwiftUI
 @Observable
 final class StoreManager {
     var products: [Product] = []
-    var purchasedProductIDs: Set<String> = []
+    /// What the player owns. Remembered from the last launch, so nothing shows as locked while the App Store
+    /// answers; the store's own answer replaces it a moment later (a refund still takes the purchase away).
+    var purchasedProductIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: StoreManager.ownedKey) ?? []) {
+        didSet {
+            guard purchasedProductIDs != oldValue else { return }
+            UserDefaults.standard.set(Array(purchasedProductIDs).sorted(), forKey: Self.ownedKey)
+        }
+    }
+    private static let ownedKey = "retrofold.owned"
 
     /// True while products are loading or purchases are being restored.
     var isLoading: Bool = false
@@ -52,6 +60,17 @@ final class StoreManager {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
                 self?.now = Date()
+            }
+        }
+        // What the player already bought comes back by itself, without waiting for the products to load: at
+        // launch, and again shortly after (on a new install the App Store can take a few seconds to hand over
+        // the purchases of the Apple Account).
+        Task { [weak self] in
+            for delay in [0, 3, 10, 30] {
+                if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+                guard let self else { return }
+                await self.updatePurchasedProducts()
+                if !self.purchasedProductIDs.isEmpty { return }
             }
         }
     }
@@ -283,7 +302,7 @@ final class StoreManager {
                 noteTrial(transaction)
             }
         }
-        purchasedProductIDs = owned
+        if purchasedProductIDs != owned { purchasedProductIDs = owned }
     }
 
     private func handle(transactionResult result: VerificationResult<StoreKit.Transaction>) async {

@@ -53,11 +53,18 @@ protocol GamePakMachine: AnyObject {
     var failure: String? { get }
     /// The game ended by itself.
     var finished: Bool { get }
+    /// Engines that run by themselves (the Switch): how many different pictures the game has drawn so far (nil:
+    /// one picture per frame run). A requirement, not only a default: the Game Pak holds its machine as
+    /// "any GamePakMachine", and a default alone would always answer for it.
+    var engineFrames: Int? { get }
+    /// The game's own frame rate when the engine measures it (nil: count the frames instead).
+    var gameFPS: Double? { get }
+    /// Engines that play their own sound (the Switch): on or off.
+    func setGameSound(_ on: Bool)
 }
 
 extension GamePakMachine {
     var engineFrames: Int? { nil }
-    /// The game's own frame rate when the engine measures it (nil: count the frames instead).
     var gameFPS: Double? { nil }
     func setGameSound(_ on: Bool) {}
     func setPaused(_ paused: Bool) {}

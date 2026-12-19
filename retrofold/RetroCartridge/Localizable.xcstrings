@@ -2046,6 +2046,16 @@
         }
       }
     },
+    "How to Set Up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment configurer"
+          }
+        }
+      }
+    },
     "IMPORT SAVE": {
       "comment": "Settings: a Switch save from Files",
       "localizations": {
@@ -2463,6 +2473,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dessin en miroir"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus"
           }
         }
       }

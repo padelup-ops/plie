@@ -388,7 +388,14 @@ struct PauseMenuOverlay: View {
             )
             .padding(.horizontal, 16)
             .padding(.vertical, 24)
+            .modifier(DisplayCentered(isOn: coversDisplay))
         }
+    }
+
+    /// The game under the menu takes the whole display (a Game Pak game full screen, or on the outer display).
+    private var coversDisplay: Bool {
+        guard let pak = appState.activeGame as? GamePakGame, pak.current != nil else { return false }
+        return pak.fillsDisplay || GamePakGame.hasController || appState.playsOnCover
     }
 
     private func header(settings: Bool) -> some View {
@@ -584,6 +591,30 @@ struct PauseMenuOverlay: View {
         case .ignored: break
         }
         tick += 1
+    }
+}
+
+/// In the middle of the display itself rather than of its safe area, which a camera or a bar on one side pushes
+/// over: above a game drawn edge to edge, the menu sits in the middle of the picture. It keeps clear of both sides
+/// by the wider of the two margins.
+private struct DisplayCentered: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            GeometryReader { geo in
+                let insets = geo.safeAreaInsets
+                let dx = (insets.trailing - insets.leading) / 2
+                let dy = (insets.bottom - insets.top) / 2
+                content
+                    .padding(.horizontal, abs(dx))
+                    .padding(.vertical, abs(dy))
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .offset(x: dx, y: dy)
+            }
+        } else {
+            content
+        }
     }
 }
 

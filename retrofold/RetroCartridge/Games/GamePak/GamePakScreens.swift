@@ -39,7 +39,7 @@ struct GamePakFullScreenHost: View {
                 if pak.fillsDisplay {
                     // DS: both screens over the whole open Duo. Super Nintendo, Mega Drive, PlayStation: one screen
                     // with a full pad. On-screen buttons unless a controller is connected.
-                    GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController)
+                    GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController, revision: GamePakSettings.revision)
                         .transition(.opacity)
                 } else if GamePakGame.hasController {
                     GamePakFullScreen(game: pak)
@@ -80,6 +80,13 @@ struct GamePakLibraryHost: View {
     @Environment(AppState.self) private var appState
     @Environment(PostureManager.self) private var postureManager
 
+    /// The system's appearance: the app's window is always dark (the console is designed that way), so the
+    /// grid, which follows Light and Dark, asks the scene instead.
+    private var systemIsLight: Bool {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?
+            .traitCollection.userInterfaceStyle == .light
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.4)) { _ in
             // The games as a grid of covers, open or on the outer display (when playing there).
@@ -105,7 +112,8 @@ struct GamePakLibraryHost: View {
                     .padding(.top, 12)
                     .padding(.horizontal, 16)
                 } else {
-                    GamePakLibraryGrid(game: pak, coverVersion: pak.coverVersion, notice: pak.notice ?? pak.switchMissing)
+                    GamePakLibraryGrid(game: pak, coverVersion: pak.coverVersion, notice: pak.notice ?? pak.switchMissing,
+                                       light: systemIsLight, sort: GamePakSettings.librarySort)
                         .transition(.opacity)
                 }
             }
@@ -120,8 +128,17 @@ private struct GamePakLibraryGrid: View {
     /// Bumped when a cover changes, so the tiles redraw (the game isn't observed: passed in, they count as a change).
     let coverVersion: Int
     let notice: String?
+    /// The system is in Light mode: a light page, dark text.
+    let light: Bool
+    /// The order of the games (passed in so the menu's tick follows a change).
+    let sort: String
 
     private var accent: Color { Color(hex: game.gameType.cartridgeColorHex) }
+    private var page: Color { light ? Color(hex: "#F2F2F7") : Color(hex: "#0B0D10") }
+    private var ink: Color { light ? Color(hex: "#1C1C1E") : .white }
+    private var faint: Color { ink.opacity(light ? 0.55 : 0.65) }
+    /// The cartridge's colour for text: as it is on the dark page, the ink on the light one (many are pale).
+    private var accentInk: Color { light ? ink : accent }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -134,13 +151,13 @@ private struct GamePakLibraryGrid: View {
             if let line = notice {
                 Text(line.uppercased())
                     .font(.pixel(12, bold: true))
-                    .foregroundStyle(Color(hex: "#FFB703"))
+                    .foregroundStyle(Color(hex: light ? "#9A5B00" : "#FFB703"))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14)], spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 220), spacing: 14, alignment: .top)], spacing: 16) {
                     addTile
                     ForEach(game.games) { entry in tile(entry) }
                     ForEach(game.switchGames, id: \.titleId) { g in
@@ -149,17 +166,11 @@ private struct GamePakLibraryGrid: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    if game.isSwitchPak {
-                        Button { game.openGuide() } label: {
-                            cover(badge: "?", title: String(localized: "HOW TO SET UP"), color: accent.opacity(0.5), note: nil)
-                        }
-                        .buttonStyle(.plain)
-                    }
                 }
                 .padding(16)
             }
         }
-        .background(Color(hex: "#0B0D10").ignoresSafeArea())
+        .background(page.ignoresSafeArea())
         .confirmationDialog(
             deleting.map { String(localized: "Delete \($0.title)?") } ?? "",
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -174,26 +185,31 @@ private struct GamePakLibraryGrid: View {
         }
     }
 
+    private func bubble(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(ink.opacity(0.8))
+            .frame(width: 40, height: 40)
+            .background(Circle().fill(ink.opacity(light ? 0.07 : 0.1)))
+    }
+
     private var header: some View {
         HStack(spacing: 12) {
             Button {
                 appState.ejectCartridge()
             } label: {
-                Image(systemName: "eject.fill")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.1)))
+                bubble("eject.fill")
             }
             .accessibilityLabel("Eject")
             Spacer()
             Text(game.gameType.rawValue.uppercased())
                 .font(.pixel(20, bold: true))
-                .foregroundStyle(accent)
+                .foregroundStyle(accentInk)
             Spacer()
+            // One "more" button: the order of the games, the list, and the Switch's setup guide.
             Menu {
                 Picker("Sort", selection: Binding(
-                    get: { GamePakSettings.librarySort },
+                    get: { sort },
                     set: { value in
                         GamePakSettings.librarySort = value
                         game.reloadLibrary()
@@ -204,24 +220,16 @@ private struct GamePakLibraryGrid: View {
                     Label("A to Z", systemImage: "textformat").tag("name")
                     Label("Last Added", systemImage: "calendar.badge.plus").tag("added")
                 }
+                Section {
+                    Button("Show as a list", systemImage: "list.bullet") { GamePakSettings.libraryList = true }
+                    if game.isSwitchPak {
+                        Button("How to Set Up", systemImage: "questionmark.circle") { game.openGuide() }
+                    }
+                }
             } label: {
-                Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.1)))
+                bubble("ellipsis")
             }
-            .accessibilityLabel("Sort games")
-            Button {
-                GamePakSettings.libraryList = true
-            } label: {
-                Image(systemName: "list.bullet")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.1)))
-            }
-            .accessibilityLabel("Show as a list")
+            .accessibilityLabel("More")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -231,26 +239,22 @@ private struct GamePakLibraryGrid: View {
         Button {
             NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil)
         } label: {
-            Color.clear
-            .aspectRatio(0.8, contentMode: .fit)
-            .overlay {
-                VStack(spacing: 10) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 30, weight: .bold))
-                    Text(game.isSwitchPak ? String(localized: "ADD KEYS, FIRMWARE OR GAMES") : String(localized: "LOAD GAMES"))
-                        .font(.pixel(11, bold: true))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(4)
-                        .minimumScaleFactor(0.6)
-                }
-                .foregroundStyle(accent)
-                .padding(14)
+            VStack(alignment: .leading, spacing: 8) {
+                Color.clear
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay {
+                        Image(systemName: "plus")
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundStyle(accentInk)
+                    }
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder((light ? ink.opacity(0.45) : accent.opacity(0.6)), style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                    )
+                captions(title: game.isSwitchPak ? String(localized: "ADD KEYS, FIRMWARE OR GAMES") : String(localized: "LOAD GAMES"),
+                         note: nil, color: accentInk)
             }
             .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(accent.opacity(0.6), style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-            )
         }
         .buttonStyle(.plain)
     }
@@ -284,53 +288,60 @@ private struct GamePakLibraryGrid: View {
         .accessibilityLabel("\(entry.title), \(entry.system.badge)")
     }
 
-    /// A tile: the console's colour, its name big, the game's title under it; or the player's own cover art.
-    private func cover(badge: String, title: String, color: Color, note: String?, art: UIImage? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Spacer(minLength: 0)
-            if art == nil {
-                Text(badge)
-                    .font(.pixel(30, bold: true))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                Spacer(minLength: 0)
-            }
+    /// Under a tile: the game's title, then when it was last played. Both keep their room when empty, so the rows
+    /// of the grid stay level.
+    private func captions(title: String, note: String?, color: Color? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
             Text(title.uppercased())
                 .font(.pixel(12, bold: true))
-                .foregroundStyle(.white)
-                .lineLimit(3)
-                .minimumScaleFactor(0.7)
-            if let note {
-                Text(note)
-                    .font(.pixel(9))
-                    .foregroundStyle(.white.opacity(0.65))
-                    .lineLimit(1)
-            }
+                .foregroundStyle(color ?? ink)
+                .lineLimit(2, reservesSpace: true)
+                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.leading)
+            Text(note ?? " ")
+                .font(.pixel(9))
+                .foregroundStyle(faint)
+                .lineLimit(1)
         }
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .aspectRatio(0.8, contentMode: .fit)
-        .background {
-            if let art {
-                ZStack(alignment: .bottom) {
-                    Color.black
-                    Image(uiImage: art)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                        .clipped()
-                    // Keeps the title readable over any picture.
-                    LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
+        .padding(.horizontal, 2)
+    }
+
+    /// A tile: the game's cover art (or the console's colour and name), with the title and when it was last
+    /// played under it.
+    private func cover(badge: String, title: String, color: Color, note: String?, art: UIImage? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    if let art {
+                        // Covers close to square fill the tile; wide or tall ones show whole.
+                        let shape = art.size.width / max(art.size.height, 1)
+                        Image(uiImage: art)
+                            .resizable()
+                            .aspectRatio(contentMode: shape > 0.75 && shape < 1.34 ? .fill : .fit)
+                            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                    } else {
+                        Text(badge)
+                            .font(.pixel(30, bold: true))
+                            .foregroundStyle(.white.opacity(0.9))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .padding(12)
+                    }
+                }
+                .background {
+                    if art != nil {
+                        light ? Color.black.opacity(0.06) : Color.white.opacity(0.06)
+                    } else {
+                        LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            } else {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            }
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(ink.opacity(0.12), lineWidth: 1))
+            captions(title: title, note: note)
         }
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.12), lineWidth: 1))
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(Rectangle())
     }
 
     /// Each console's colour on its tiles.

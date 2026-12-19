@@ -18,6 +18,12 @@ import UIKit
 struct GamePakDSScreen: View {
     let game: GamePakGame
     let showsButtons: Bool
+    /// GamePakSettings.revision when this was made: a setting changed in the pause menu (buttons over or beside
+    /// the game, their opacity, the D-Pad above the stick…) counts as a change, and the buttons redraw at once.
+    var revision = 0
+    /// Over the whole display, under the camera and the bars. Off where the caller has already placed the game
+    /// clear of the camera (the outer display).
+    var edgeToEdge = true
     /// Where the finger is on the touch screen (0 to 1), for the visual feedback.
     @State private var touchPoint: CGPoint?
     /// The last release, which leaves a fading ring.
@@ -62,7 +68,7 @@ struct GamePakDSScreen: View {
                 }
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(.all, edges: edgeToEdge ? .all : [])
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
     }

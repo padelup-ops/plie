@@ -124,6 +124,8 @@ final class GamePakGame: PixelGameProtocol {
     init(type: GameType = .gamePak) {
         gameType = type
         palette = type == .switchPak ? .switchPak : type == .threeDSPak ? .threeDSPak : .gamePak
+        // A cartridge opens on its grid of games (the list is a choice for the time it stays in).
+        GamePakSettings.libraryList = false
         reloadLibrary()
         // The first time, the Switch Pak opens on its guide.
         if type == .switchPak && !SwitchPakGuide.seen { guidePage = 0 }
@@ -177,6 +179,7 @@ final class GamePakGame: PixelGameProtocol {
         persist()
         audio.stop()
         machine?.close()
+        if RomLibrary.running == current?.id { RomLibrary.running = nil }
     }
 
     func reloadLibrary() {
@@ -342,6 +345,7 @@ final class GamePakGame: PixelGameProtocol {
         // Pick up exactly where the player left off.
         if let state = try? Data(contentsOf: RomLibrary.stateURL(entry)) { m.loadState(state) }
         current = entry
+        RomLibrary.running = entry.id
         rewindBuffer.removeAll()
         fastForward = false
         holdFast = false
@@ -368,6 +372,7 @@ final class GamePakGame: PixelGameProtocol {
         }
         machine = nil
         current = nil
+        RomLibrary.running = nil
         image = nil
         consoleHeld.removeAll()
         pressedAt.removeAll()
@@ -491,7 +496,6 @@ final class GamePakGame: PixelGameProtocol {
         if current?.system != .ns { more.append(.speed) }
         if machine?.rewindable ?? false { more.append(.rewind) }
         more.append(.fps)
-        more.append(.onlineCovers)
         if current?.system == .ns { more.append(.importSave) }
         // The engine's own settings, used when the game starts.
         var engine: [PauseMenuItem] = []
@@ -501,7 +505,7 @@ final class GamePakGame: PixelGameProtocol {
         return [
             PauseMenuSection(title: String(localized: "DISPLAY", comment: "Settings section"), items: display),
             PauseMenuSection(title: String(localized: "CONTROLS", comment: "Settings section"), items: controls),
-            PauseMenuSection(title: String(localized: "SOUND", comment: "Settings section"), items: [.gameSound, .sound]),
+            PauseMenuSection(title: String(localized: "SOUND", comment: "Settings section"), items: [.gameSound]),
             PauseMenuSection(title: String(localized: "MORE", comment: "Settings section"), items: more),
         ]
     }
@@ -613,6 +617,7 @@ final class GamePakGame: PixelGameProtocol {
         default:
             return false
         }
+        GamePakSettings.revision &+= 1
         return true
     }
 
