@@ -1,0 +1,60 @@
+APP 6836120890 RetroFold: Pocket Console
+build 53 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-18T15:12
+build 52 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-18T05:42
+build 51 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-17T20:10
+build 50 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-17T13:42
+build 49 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-17T11:41
+build 48 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-17T10:17
+build 47 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-16T21:30
+build 41 | traitement VALID | expiré False | interne IN_BETA_TESTING | externe READY_FOR_BETA_SUBMISSION | envoyé 2026-12-16T15:28
+envoi 8 1.0 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 42 1.0.9 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 46 1.0.9 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 38 1.0.6 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 37 1.0.6 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+envoi 25 1.0.2 | AWAITING_UPLOAD | {"errors": [], "warnings": [], "infos": [], "state": "AWAITING_UPLOAD"}
+version App Store 1.0.11 | READY_FOR_SALE
+version App Store 1.0.10 | READY_FOR_SALE
+version App Store 1.0.9 | READY_FOR_SALE
+version App Store 1.0.8 | READY_FOR_SALE
+version App Store 1.0.7 | READY_FOR_SALE
+captures 1.0.11 ko ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.11 ja ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.11 en-US ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.11 de-DE ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.11 zh-Hans ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.11 fr-FR ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.11 es-ES ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+build choisi 1.0.11 53
+captures 1.0.10 fr-FR ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.10 en-US ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.10 ja ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.10 ko ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.10 de-DE ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.10 es-ES ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.10 zh-Hans ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+build choisi 1.0.10 52
+captures 1.0.9 es-ES ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.9 fr-FR ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.9 ko ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.9 ja ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.9 en-US ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+captures 1.0.9 zh-Hans ['APP_IPHONE_67:6', 'APP_IPHONE_DUO:6']
+captures 1.0.9 de-DE ['APP_IPHONE_DUO:6', 'APP_IPHONE_67:6']
+build choisi 1.0.9 47
+prix : ['']
+catégories READY_FOR_DISTRIBUTION {'primaryCategory': 'GAMES', 'secondaryCategory': None, 'primarySubcategoryOne': 'GAMES_ACTION', 'primarySubcategoryTwo': 'GAMES_CASUAL'}
+Game Center : non
+disponibilité : oui
+achats intégrés : [('com.padelup.retrofold.trial1', 'APPROVED'), ('com.padelup.retrofold.pro', 'APPROVED')]
+demande COMPLETE 2026-12-18T23:14:14.493Z | éléments 1 ['?:APPROVED']
+demande COMPLETE 2026-12-18T13:44:09.729Z | éléments 1 ['?:APPROVED']
+demande COMPLETE 2026-12-18T04:12:30.21Z | éléments 1 ['?:REMOVED']
+demande COMPLETE 2026-12-17T21:50:24.213Z | éléments 1 ['?:REMOVED']
+demande COMPLETE 2026-12-17T19:44:49.058Z | éléments 1 ['?:REMOVED']
+usage build 53 : {'installCount': 1, 'crashCount': 0, 'sessionCount': 0, 'inviteCount': 3, 'feedbackCount': 0}
+usage build 52 : {'installCount': 1, 'crashCount': 0, 'sessionCount': 0, 'inviteCount': 3, 'feedbackCount': 0}
+usage build 51 : {'installCount': 3, 'crashCount': 0, 'sessionCount': 1, 'inviteCount': 3, 'feedbackCount': 0}
+usage build 50 : {'installCount': 4, 'crashCount': 0, 'sessionCount': 0, 'inviteCount': 3, 'feedbackCount': 0}
+testeurs groupe « RetroFold interne » (interne) : 3 · invitation {'EMAIL': 3} · état {'INSTALLED': 3}
+testeurs au total : 3 · état {'INSTALLED': 3} · invitation {'EMAIL': 3}
