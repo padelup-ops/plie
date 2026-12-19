@@ -171,7 +171,7 @@ enum Robot {
         var nod: Float = 0
         var last: Float = -1
         e.animate = { [unowned e] t in
-            e.power(lamp, 320)
+            e.power(lamp, 30)
             let dt = last < 0 || t < last ? 0 : min(0.1, t - last)
             last = t
 

@@ -346,7 +346,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "انظر إلى الشاشة: التمثال النصفي يقلّد رأسك وتعابيرك. لا يُسجَّل شيء.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "يجب أن يبقى القضيب الذهبي مستقيماً عبر الطيّة، وأن يكون طول المسطرة 5 سم.",
   "Guided view setup": "ضبط موجَّه للعرض",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "يستخدم Fold Holo الكاميرا الأمامية لمعرفة مكان عينيك، ورؤية يدك، وقراءة تعابير وجهك في المرآة المجسمة. تُحلل الصور على الجهاز، فوراً، ثم تُنسى: لا شيء يُسجل، لا شيء يُرسل، والتطبيق لا يتصل بأي خادم."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "يستخدم Fold Holo الكاميرا الأمامية لمعرفة مكان عينيك، ورؤية يدك، وقراءة تعابير وجهك في المرآة المجسمة. تُحلل الصور على الجهاز، فوراً، ثم تُنسى: لا شيء يُسجل، لا شيء يُرسل، والتطبيق لا يتصل بأي خادم.",
+  "Card pack": "حزمة بطاقات",
+  "Common": "عادية",
+  "Rare": "نادرة",
+  "Legendary": "أسطورية",
+  "CARDS": "بطاقات",
+  "1 holographic card": "بطاقة مجسمة واحدة",
+  "New card!": "بطاقة جديدة!",
+  "Already found": "موجودة من قبل",
+  "%@ / %@ cards": "%@ / %@ بطاقة",
+  "Rip the pack": "افتح الحزمة",
+  "Rip another": "افتح حزمة أخرى"
  },
  "de": {
   "%@ cm back": "%@ cm zurück",
@@ -695,7 +706,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "Schauen Sie auf den Bildschirm: Die Büste ahmt Ihren Kopf und Ihre Mimik nach. Nichts wird aufgezeichnet.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "Der goldene Stab muss über den Falz hinweg gerade bleiben, und das Lineal muss 5 cm messen.",
   "Guided view setup": "Geführte Sichteinstellung",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo nutzt die Frontkamera, um zu wissen, wo Ihre Augen sind, Ihre Hand zu sehen und im Holo-Spiegel Ihre Mimik zu lesen. Bilder werden auf dem Gerät sofort analysiert und dann vergessen: nichts wird aufgezeichnet, nichts gesendet, und die App verbindet sich mit keinem Server."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo nutzt die Frontkamera, um zu wissen, wo Ihre Augen sind, Ihre Hand zu sehen und im Holo-Spiegel Ihre Mimik zu lesen. Bilder werden auf dem Gerät sofort analysiert und dann vergessen: nichts wird aufgezeichnet, nichts gesendet, und die App verbindet sich mit keinem Server.",
+  "Card pack": "Kartenpäckchen",
+  "Common": "Gewöhnlich",
+  "Rare": "Selten",
+  "Legendary": "Legendär",
+  "CARDS": "KARTEN",
+  "1 holographic card": "1 Hologrammkarte",
+  "New card!": "Neue Karte!",
+  "Already found": "Schon gefunden",
+  "%@ / %@ cards": "%@ / %@ Karten",
+  "Rip the pack": "Päckchen aufreißen",
+  "Rip another": "Noch eins öffnen"
  },
  "es": {
   "%@ cm back": "%@ cm atrás",
@@ -1044,7 +1066,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "Mira la pantalla: el busto copia tu cabeza y tus expresiones. No se graba nada.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "La varilla dorada debe seguir recta al cruzar el pliegue, y la regla debe medir 5 cm.",
   "Guided view setup": "Ajuste guiado de la vista",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo usa la cámara frontal para saber dónde están tus ojos, ver tu mano y, en el espejo holográfico, leer las expresiones de tu rostro. Las imágenes se analizan en el dispositivo, al instante, y luego se olvidan: nada se graba, nada se envía, y la app no se conecta a ningún servidor."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo usa la cámara frontal para saber dónde están tus ojos, ver tu mano y, en el espejo holográfico, leer las expresiones de tu rostro. Las imágenes se analizan en el dispositivo, al instante, y luego se olvidan: nada se graba, nada se envía, y la app no se conecta a ningún servidor.",
+  "Card pack": "Sobre sorpresa",
+  "Common": "Común",
+  "Rare": "Rara",
+  "Legendary": "Legendaria",
+  "CARDS": "CARTAS",
+  "1 holographic card": "1 carta holográfica",
+  "New card!": "¡Carta nueva!",
+  "Already found": "Ya encontrada",
+  "%@ / %@ cards": "%@ / %@ cartas",
+  "Rip the pack": "Rasgar el sobre",
+  "Rip another": "Abrir otro"
  },
  "hi": {
   "%@ cm back": "%@ सेमी पीछे",
@@ -1393,7 +1426,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "स्क्रीन की ओर देखें: प्रतिमा आपके सिर और भावों की नकल करती है। कुछ भी रिकॉर्ड नहीं होता।",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "सुनहरी छड़ मोड़ के पार सीधी रहनी चाहिए, और पैमाना 5 सेमी का होना चाहिए।",
   "Guided view setup": "निर्देशित दृश्य सेटअप",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo फ्रंट कैमरे का इस्तेमाल यह जानने के लिए करता है कि आपकी आँखें कहाँ हैं, आपका हाथ देखने के लिए और होलो मिरर में आपके चेहरे के भाव पढ़ने के लिए। छवियों का विश्लेषण डिवाइस पर, उसी समय होता है, फिर भुला दिया जाता है: कुछ भी रिकॉर्ड नहीं होता, कुछ भी नहीं भेजा जाता, और ऐप किसी सर्वर से कनेक्ट नहीं होता।"
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo फ्रंट कैमरे का इस्तेमाल यह जानने के लिए करता है कि आपकी आँखें कहाँ हैं, आपका हाथ देखने के लिए और होलो मिरर में आपके चेहरे के भाव पढ़ने के लिए। छवियों का विश्लेषण डिवाइस पर, उसी समय होता है, फिर भुला दिया जाता है: कुछ भी रिकॉर्ड नहीं होता, कुछ भी नहीं भेजा जाता, और ऐप किसी सर्वर से कनेक्ट नहीं होता।",
+  "Card pack": "कार्ड पैक",
+  "Common": "सामान्य",
+  "Rare": "दुर्लभ",
+  "Legendary": "पौराणिक",
+  "CARDS": "कार्ड",
+  "1 holographic card": "1 होलोग्राफ़िक कार्ड",
+  "New card!": "नया कार्ड!",
+  "Already found": "पहले से मिला हुआ",
+  "%@ / %@ cards": "%@ / %@ कार्ड",
+  "Rip the pack": "पैक फाड़ें",
+  "Rip another": "एक और खोलें"
  },
  "id": {
   "%@ cm back": "%@ cm ke belakang",
@@ -1742,7 +1786,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "Lihat layar: patung dada meniru kepala dan ekspresimu. Tidak ada yang direkam.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "Batang emas harus tetap lurus melintasi lipatan, dan penggaris harus berukuran 5 cm.",
   "Guided view setup": "Penyetelan tampilan terpandu",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo menggunakan kamera depan untuk mengetahui posisi matamu, melihat tanganmu, dan, di cermin holo, membaca ekspresi wajahmu. Gambar dianalisis di perangkat, langsung, lalu dilupakan: tidak ada yang direkam, tidak ada yang dikirim, dan aplikasi tidak terhubung ke server manapun."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo menggunakan kamera depan untuk mengetahui posisi matamu, melihat tanganmu, dan, di cermin holo, membaca ekspresi wajahmu. Gambar dianalisis di perangkat, langsung, lalu dilupakan: tidak ada yang direkam, tidak ada yang dikirim, dan aplikasi tidak terhubung ke server manapun.",
+  "Card pack": "Paket kartu",
+  "Common": "Biasa",
+  "Rare": "Langka",
+  "Legendary": "Legendaris",
+  "CARDS": "KARTU",
+  "1 holographic card": "1 kartu hologram",
+  "New card!": "Kartu baru!",
+  "Already found": "Sudah ditemukan",
+  "%@ / %@ cards": "%@ / %@ kartu",
+  "Rip the pack": "Sobek paket",
+  "Rip another": "Buka lagi"
  },
  "it": {
   "%@ cm back": "%@ cm indietro",
@@ -2091,7 +2146,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "Guarda lo schermo: il busto copia la tua testa e le tue espressioni. Nulla viene registrato.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "L'asta dorata deve restare dritta attraverso la piega e il righello deve misurare 5 cm.",
   "Guided view setup": "Regolazione guidata della vista",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo usa la fotocamera frontale per sapere dove sono i tuoi occhi, vedere la tua mano e, nello specchio olografico, leggere le espressioni del tuo viso. Le immagini sono analizzate sul dispositivo, all'istante, poi dimenticate: nulla viene registrato, nulla viene inviato, e l'app non si connette a nessun server."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo usa la fotocamera frontale per sapere dove sono i tuoi occhi, vedere la tua mano e, nello specchio olografico, leggere le espressioni del tuo viso. Le immagini sono analizzate sul dispositivo, all'istante, poi dimenticate: nulla viene registrato, nulla viene inviato, e l'app non si connette a nessun server.",
+  "Card pack": "Bustina a sorpresa",
+  "Common": "Comune",
+  "Rare": "Rara",
+  "Legendary": "Leggendaria",
+  "CARDS": "CARTE",
+  "1 holographic card": "1 carta olografica",
+  "New card!": "Nuova carta!",
+  "Already found": "Già trovata",
+  "%@ / %@ cards": "%@ / %@ carte",
+  "Rip the pack": "Strappa la bustina",
+  "Rip another": "Aprine un'altra"
  },
  "ja": {
   "%@ cm back": "%@ cm 後方",
@@ -2440,7 +2506,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "画面を見てください。胸像があなたの頭の動きと表情をまねます。何も記録されません。",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "金色の棒は折り目をまたいでもまっすぐで、定規は5 cmであるはずです。",
   "Guided view setup": "ガイド付き視点調整",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holoはフロントカメラで目の位置を把握し、手を認識し、ホロミラーでは表情を読み取ります。画像はデバイス上で即座に解析され、破棄されます：記録も送信もせず、サーバーにも接続しません。"
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holoはフロントカメラで目の位置を把握し、手を認識し、ホロミラーでは表情を読み取ります。画像はデバイス上で即座に解析され、破棄されます：記録も送信もせず、サーバーにも接続しません。",
+  "Card pack": "カードパック",
+  "Common": "コモン",
+  "Rare": "レア",
+  "Legendary": "レジェンド",
+  "CARDS": "カード",
+  "1 holographic card": "ホログラムカード1枚",
+  "New card!": "新しいカード！",
+  "Already found": "入手済み",
+  "%@ / %@ cards": "カード %@ / %@",
+  "Rip the pack": "パックを開ける",
+  "Rip another": "もう1パック開ける"
  },
  "ko": {
   "%@ cm back": "%@ cm 뒤쪽",
@@ -2789,7 +2866,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "화면을 보세요. 흉상이 머리 움직임과 표정을 따라 합니다. 아무것도 기록되지 않습니다.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "금색 막대는 접힌 부분을 지나도 곧아야 하고, 자는 5cm여야 합니다.",
   "Guided view setup": "시점 안내 설정",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo는 전면 카메라로 눈 위치를 파악하고, 손을 인식하며, 홀로 거울에서는 얼굴 표정을 읽습니다. 이미지는 기기에서 즉시 분석 후 폐기됩니다: 아무것도 기록되지 않고, 전송되지 않으며, 앱은 서버에 연결하지 않습니다."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo는 전면 카메라로 눈 위치를 파악하고, 손을 인식하며, 홀로 거울에서는 얼굴 표정을 읽습니다. 이미지는 기기에서 즉시 분석 후 폐기됩니다: 아무것도 기록되지 않고, 전송되지 않으며, 앱은 서버에 연결하지 않습니다.",
+  "Card pack": "카드 팩",
+  "Common": "일반",
+  "Rare": "레어",
+  "Legendary": "전설",
+  "CARDS": "카드",
+  "1 holographic card": "홀로그램 카드 1장",
+  "New card!": "새 카드!",
+  "Already found": "이미 찾음",
+  "%@ / %@ cards": "카드 %@ / %@",
+  "Rip the pack": "팩 뜯기",
+  "Rip another": "하나 더 열기"
  },
  "pt": {
   "%@ cm back": "%@ cm atrás",
@@ -3138,7 +3226,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "Olhe para a tela: o busto copia sua cabeça e suas expressões. Nada é gravado.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "A haste dourada deve ficar reta ao cruzar a dobra, e a régua deve medir 5 cm.",
   "Guided view setup": "Ajuste guiado da visão",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "O Fold Holo usa a câmera frontal para saber onde estão seus olhos, ver sua mão e, no espelho holográfico, ler as expressões do seu rosto. As imagens são analisadas no dispositivo, na hora, e depois descartadas: nada é gravado, nada é enviado, e o app não se conecta a nenhum servidor."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "O Fold Holo usa a câmera frontal para saber onde estão seus olhos, ver sua mão e, no espelho holográfico, ler as expressões do seu rosto. As imagens são analisadas no dispositivo, na hora, e depois descartadas: nada é gravado, nada é enviado, e o app não se conecta a nenhum servidor.",
+  "Card pack": "Pacote surpresa",
+  "Common": "Comum",
+  "Rare": "Rara",
+  "Legendary": "Lendária",
+  "CARDS": "CARTAS",
+  "1 holographic card": "1 carta holográfica",
+  "New card!": "Carta nova!",
+  "Already found": "Já encontrada",
+  "%@ / %@ cards": "%@ / %@ cartas",
+  "Rip the pack": "Rasgar o pacote",
+  "Rip another": "Abrir outro"
  },
  "ru": {
   "%@ cm back": "%@ см назад",
@@ -3487,7 +3586,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "Смотрите на экран: бюст повторяет движения вашей головы и мимику. Ничего не записывается.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "Золотой стержень должен оставаться прямым на сгибе, а линейка — быть длиной 5 см.",
   "Guided view setup": "Пошаговая настройка вида",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo использует фронтальную камеру, чтобы знать, где ваши глаза, видеть вашу руку и, в голографическом зеркале, считывать выражение лица. Изображения анализируются на устройстве, мгновенно, а затем забываются: ничего не записывается, ничего не отправляется, и приложение не подключается ни к какому серверу."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo использует фронтальную камеру, чтобы знать, где ваши глаза, видеть вашу руку и, в голографическом зеркале, считывать выражение лица. Изображения анализируются на устройстве, мгновенно, а затем забываются: ничего не записывается, ничего не отправляется, и приложение не подключается ни к какому серверу.",
+  "Card pack": "Набор карточек",
+  "Common": "Обычная",
+  "Rare": "Редкая",
+  "Legendary": "Легендарная",
+  "CARDS": "КАРТЫ",
+  "1 holographic card": "1 голографическая карта",
+  "New card!": "Новая карта!",
+  "Already found": "Уже найдена",
+  "%@ / %@ cards": "Карт: %@ / %@",
+  "Rip the pack": "Вскрыть набор",
+  "Rip another": "Открыть ещё"
  },
  "tr": {
   "%@ cm back": "%@ cm geri",
@@ -3836,7 +3946,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "Ekrana bakın: büst başınızı ve ifadelerinizi taklit eder. Hiçbir şey kaydedilmez.",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "Altın çubuk katlanma yerinde düz kalmalı ve cetvel 5 cm ölçmelidir.",
   "Guided view setup": "Kılavuzlu görünüm ayarı",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo, gözlerinizin nerede olduğunu bilmek, elinizi görmek ve holo aynada yüz ifadelerinizi okumak için ön kamerayı kullanır. Görüntüler cihazda, anında analiz edilir ve unutulur: hiçbir şey kaydedilmez, gönderilmez ve uygulama hiçbir sunucuya bağlanmaz."
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo, gözlerinizin nerede olduğunu bilmek, elinizi görmek ve holo aynada yüz ifadelerinizi okumak için ön kamerayı kullanır. Görüntüler cihazda, anında analiz edilir ve unutulur: hiçbir şey kaydedilmez, gönderilmez ve uygulama hiçbir sunucuya bağlanmaz.",
+  "Card pack": "Kart paketi",
+  "Common": "Sıradan",
+  "Rare": "Nadir",
+  "Legendary": "Efsanevi",
+  "CARDS": "KARTLAR",
+  "1 holographic card": "1 holografik kart",
+  "New card!": "Yeni kart!",
+  "Already found": "Zaten bulundu",
+  "%@ / %@ cards": "%@ / %@ kart",
+  "Rip the pack": "Paketi yırt",
+  "Rip another": "Bir tane daha aç"
  },
  "zh-Hans": {
   "%@ cm back": "%@ cm 向后",
@@ -4185,7 +4306,18 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "看着屏幕：半身像会模仿您的头部动作和表情。不会录制任何内容。",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "金色的杆子穿过折痕时应保持笔直，标尺应为 5 厘米。",
   "Guided view setup": "视角引导设置",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo 使用前置摄像头获取您的眼部位置、识别您的手，并在全息镜中读取您的面部表情。图像在设备上即时分析后即被丢弃：不录制、不发送，且 App 不连接任何服务器。"
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo 使用前置摄像头获取您的眼部位置、识别您的手，并在全息镜中读取您的面部表情。图像在设备上即时分析后即被丢弃：不录制、不发送，且 App 不连接任何服务器。",
+  "Card pack": "卡包",
+  "Common": "普通",
+  "Rare": "稀有",
+  "Legendary": "传说",
+  "CARDS": "卡牌",
+  "1 holographic card": "1 张全息卡",
+  "New card!": "新卡！",
+  "Already found": "已拥有",
+  "%@ / %@ cards": "%@ / %@ 张卡",
+  "Rip the pack": "撕开卡包",
+  "Rip another": "再开一包"
  },
  "zh-Hant": {
   "%@ cm back": "%@ cm 向後",
@@ -4534,6 +4666,17 @@
   "Look at the screen: the bust copies your head and your expressions. Nothing is recorded.": "看著螢幕：半身像會模仿您的頭部動作和表情。不會錄製任何內容。",
   "The golden rod must stay straight across the fold, and the ruler must measure 5 cm.": "金色的桿子穿過摺痕時應保持筆直，尺規應為 5 公分。",
   "Guided view setup": "視角引導設定",
-  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo 使用前鏡頭偵測您的眼部位置、辨識您的手，並在全像鏡中讀取您的臉部表情。影像於裝置即時分析後立即捨棄：不錄製、不上傳，App 也不連線任何伺服器。"
+  "Fold Holo uses the front camera to know where your eyes are, to see your hand and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent, and the app connects to no server.": "Fold Holo 使用前鏡頭偵測您的眼部位置、辨識您的手，並在全像鏡中讀取您的臉部表情。影像於裝置即時分析後立即捨棄：不錄製、不上傳，App 也不連線任何伺服器。",
+  "Card pack": "卡包",
+  "Common": "普通",
+  "Rare": "稀有",
+  "Legendary": "傳說",
+  "CARDS": "卡牌",
+  "1 holographic card": "1 張全像卡",
+  "New card!": "新卡！",
+  "Already found": "已擁有",
+  "%@ / %@ cards": "%@ / %@ 張卡",
+  "Rip the pack": "撕開卡包",
+  "Rip another": "再開一包"
  }
 }

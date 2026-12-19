@@ -88,6 +88,7 @@ jobs:
           # tant de secondes après son arrivée (un animal en plein geste), « -spin » le tourne de tant de degrés,
           # « -zoom » le grossit, « -controls 1 » laisse les commandes affichées, « -face » fige le visage que
           # reprend le miroir (bouche, sourire, yeux fermés, sourcils, tête tournée, levée, penchée),
+          # « -rip » fige la pochette surprise tant de secondes après la déchirure, « -card » choisit sa carte,
           # « -summon idle » montre l'anneau qui attend, « -summon 0.55 » fige l'apparition, « -tray objects » déplie les objets.
           cat > shots/ecrans.txt <<'LIST'
           sans-charniere|-shot earth
@@ -134,6 +135,12 @@ jobs:
           courbes-trace|-shot chart -fold 95 -unlock 1 -clock 1.5 -view 25,50,40
           cube|-shot cube -fold 95
           examen|-shot exam -fold 95
+          pochette|-shot pack -fold 95 -spin 20
+          pochette-dos|-shot pack -fold 95 -spin 200
+          pochette-dechiree|-shot pack -fold 95 -rip 0.5 -card trex -spin 15
+          carte|-shot pack -fold 95 -rip 3 -card trex -spin 20
+          carte-commune|-shot pack -fold 95 -rip 3 -card earth -spin 340 -view 335,45,42
+          carte-dos|-shot pack -fold 95 -rip 3 -spin 205
           reglages|-shot settings -fold 95
           guide|-shot guide -fold 95
           reglage|-shot calib -fold 95

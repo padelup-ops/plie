@@ -162,8 +162,9 @@ struct RootView: View {
                     .onTapGesture { point in tap(at: point) }
                     .placed(in: plan.stage)
                 if calibrating, examining {
+                    // Sur la moitié à plat, sous le cube : il doit rester visible pendant qu'on répond.
                     ExamPanel { endCalibration() }
-                        .placed(in: plan.controls)
+                        .placed(in: plan.deck)
                 } else if calibrating {
                     CalibrationPanel(show: show) { endCalibration() }
                         .placed(in: plan.controls)
@@ -193,6 +194,16 @@ struct RootView: View {
                     VStack {
                         Spacer(minLength: 0)
                         MonumentSlider(touched: {})
+                            .padding(.bottom, 16)
+                    }
+                    .placed(in: plan.deck)
+                    .transition(.opacity)
+                }
+                if packing && !controls {
+                    // La pochette surprise : son bouton reste là quand la barre se cache.
+                    VStack {
+                        Spacer(minLength: 0)
+                        PackBar(touched: {})
                             .padding(.bottom, 16)
                     }
                     .placed(in: plan.deck)
@@ -262,6 +273,11 @@ struct RootView: View {
         default:
             return nil
         }
+    }
+
+    /// La pochette surprise est appelée sur le plateau : son bouton est montré.
+    private var packing: Bool {
+        settings.tuning.exhibit == CardPack.id && show.summoned && !calibrating
     }
 
     /// Les monuments dorés sont appelés sur le plateau : leur curseur est montré.
@@ -883,6 +899,8 @@ private struct ControlsView: View {
             } else {
                 if settings.tuning.exhibit == Monuments.id {
                     MonumentSlider(touched: touched)
+                } else if settings.tuning.exhibit == CardPack.id {
+                    PackBar(touched: touched)
                 }
                 caption
             }
@@ -1396,7 +1414,8 @@ private struct SceneNote: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.5)))
-            .padding(.top, 22)
+            // Sous la caméra de l'écran : plus haut, elle coupe le texte en deux.
+            .padding(.top, 68)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }

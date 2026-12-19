@@ -75,7 +75,7 @@ enum TestCube {
         e.node.enumerateHierarchy { child, _ in child.castsShadow = false }
 
         e.animate = { [unowned e] _ in
-            e.power(lamp, 260)
+            e.power(lamp, 22)
             // `gain` est la taille réelle de l'objet au carré : la règle garde ses 5 cm quelle que soit cette taille.
             let length = TestCube.rulerLength(size: e.gain.squareRoot())
             ruler.scale = SCNVector3(length, 1, 1)

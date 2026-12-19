@@ -1218,3 +1218,27 @@ personnages de cinéma, et la lecture de vrais cours de bourse en ligne (l'app n
 
 Essais : `GhostlightTests.swift`. Captures de la CI : `miroir`, `miroir-repos`, `robot`, `robot-regard`, `courbes`,
 `courbes-trace`, `cube`, `examen`.
+
+## 21. La pochette surprise (19 décembre 2026)
+
+Une pochette de cartes posée sur le pli (`CardPack.swift`, offerte), d'après une vidéo envoyée en modèle : on la
+tourne du doigt, un bouton la déchire, le haut s'envole, une carte brillante en sort et la pochette tombe. La carte
+a deux faces ; un bouton apporte une autre pochette. La marque, la pochette et la photo de la vidéo ne sont pas
+reprises : tous les dessins sont faits par l'app (`CardArt`).
+
+- **Les cartes** (`Cards`) : une par objet de la galerie (sauf la pochette et le cube de test), avec le symbole et
+  le nom de l'objet. Trois raretés : commune (6 pochettes sur 10), rare (3 sur 10), légendaire (1 sur 10). Le tirage
+  est fait sur l'appareil (`Cards.pick`) ; jamais deux fois de suite la même carte.
+- **La collection** (`CardAlbum`) : les cartes trouvées sont gardées dans les réglages de l'app, sur l'appareil.
+  Rien ne s'achète, rien ne se gagne, rien n'est envoyé.
+- **Le mouvement** (`CardPack.pose`) : une fonction du temps écoulé depuis la déchirure (1,6 seconde en tout), que
+  les essais parcourent pas à pas. L'état (`PackTable`) est partagé entre le bouton et la scène.
+- **Le reflet** : des bandes de couleur ajoutées par-dessus l'impression, qui glissent selon la direction de l'œil
+  suivi (`CardPack.sheen`) ; sans visage suivi, selon le tour donné à l'objet. C'est un effet d'image, pas un
+  hologramme imprimé : il ne dépend pas de l'éclairage de la pièce.
+- **Les formes** : deux feuilles bombées, plates aux bords soudés, coupées à la hauteur de la déchirure
+  (`CardPack.sheet`) ; la carte est une tranche extrudée et deux plans aux coins ronds.
+
+Essais : `CardPackTests.swift`. Captures de la CI : `pochette`, `pochette-dos`, `pochette-dechiree`, `carte`,
+`carte-commune`, `carte-dos`. **Non essayé sur un iPhone Duo** : la lisibilité de la carte à sa taille réelle, et
+l'effet du reflet avec le vrai suivi du visage.
