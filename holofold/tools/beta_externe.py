@@ -11,6 +11,13 @@ API = "https://api.appstoreconnect.apple.com"
 BUNDLE = "com.padelup.holofold"
 GROUP = "Fold Holo bêta publique"
 BUILD = os.environ.get("BUILD_NUMBER", "").strip()
+if not BUILD:
+    # Sans numéro donné à la main : celui de la dernière ligne de beta-run.txt (« build=52 »), s'il y en a un.
+    try:
+        last = [l for l in open(os.path.join(os.path.dirname(__file__), "beta-run.txt"), encoding="utf-8").read().splitlines() if l.strip()][-1]
+        BUILD = next((w.split("=", 1)[1] for w in last.split() if w.startswith("build=")), "")
+    except (OSError, IndexError):
+        BUILD = ""
 token = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 1200,
                     "aud": "appstoreconnect-v1"}, os.environ["ASC_PRIVATE_KEY"], algorithm="ES256",
                    headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
@@ -26,16 +33,18 @@ DESCRIPTION = {
 }
 WHATS_NEW = {
     "fr-FR": "Bêta de Fold Holo. Pliez l'iPhone Duo à angle droit et regardez le coin.\n"
-             "Nouveau : les gestes de la main, sans toucher l'écran. Pincez pour attraper l'hologramme (de côté il tourne, en hauteur il grossit), dessinez des ronds avec l'index, balayez main ouverte pour changer d'objet. Un tutoriel vous les montre. Et les Monuments dorés changent avec le point de vue : la statue de la Liberté vue de la gauche, la tour Eiffel vue de la droite.\n"
+             "Nouveau : le Miroir holographique (un buste reprend votre tête et vos expressions, rien n'est enregistré), un Robot qui vous suit du regard, des Courbes en relief (données fictives) et un Cube de test avec une règle de 5 cm. Dans Réglages, le « Réglage guidé de la vue » vous demande « 1 ou 2 ? » comme chez l'opticien. Toujours là : les gestes de la main (pincer, ronds de l'index, balayer), avec un second détecteur à l'essai dans Réglages.\n"
              "Suivi du visage plus fiable ; si l'accès à la caméra a été refusé, touchez le message sous l'objet.\n"
-             "1. L'objet tient-il bien dans le coin quand vous bougez la tête ?\n"
-             "2. Quelque chose vous a-t-il bloqué ?\n"
+             "1. Le miroir suit-il bien votre tête et vos expressions, dans le bon sens ?\n"
+             "2. Le réglage guidé a-t-il amélioré l'image ?\n"
+             "3. Quelque chose vous a-t-il bloqué ?\n"
              "Si quelque chose cloche, faites une capture d'écran dans l'app : elle part avec votre remarque.",
     "en-US": "Fold Holo beta. Fold your iPhone Duo at a right angle and look at the corner.\n"
-             "New: hand gestures, without touching the screen. Pinch to grab the hologram (sideways turns it, up and down resizes it), draw circles with your index finger, sweep your open hand to change objects. A tutorial shows you how. And the Golden landmarks change with your viewpoint: the Statue of Liberty from the left, the Eiffel Tower from the right.\n"
+             "New: the Holo mirror (a bust copies your head and your expressions, nothing is recorded), a Robot that looks at you, a 3D chart (fictitious data) and a Test cube with a 5 cm ruler. In Settings, the \"Guided view setup\" asks \"1 or 2?\" like at the optician. Still there: hand gestures (pinch, index circles, sweep), with a second detector to try in Settings.\n"
              "More reliable face tracking; if camera access was denied, tap the message under the object.\n"
-             "1. Does the object stay in the corner when you move your head?\n"
-             "2. Did anything get in your way?\n"
+             "1. Does the mirror follow your head and expressions, the right way round?\n"
+             "2. Did the guided setup improve the picture?\n"
+             "3. Did anything get in your way?\n"
              "If something looks wrong, take a screenshot in the app: it is sent with your comment.",
 }
 REVIEW_NOTES = ("Fold Holo needs an iPhone Duo folded at a right angle (bottom half flat, top half standing). "
@@ -124,9 +133,16 @@ if mine:
          "attributes": {**contact, "demoAccountRequired": False, "notes": REVIEW_NOTES}}}))
 
 # 3. Le build : BUILD_NUMBER, sinon le plus récent qui est valide
-builds = call("GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=20").get("data", [])
-build = next((b for b in builds if (not BUILD or b["attributes"].get("version") == BUILD)
-              and b["attributes"].get("processingState") == "VALID" and not b["attributes"].get("expired")), None)
+build = None
+for attempt in range(22):
+    builds = call("GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=20").get("data", [])
+    build = next((b for b in builds if (not BUILD or b["attributes"].get("version") == BUILD)
+                  and b["attributes"].get("processingState") == "VALID" and not b["attributes"].get("expired")), None)
+    # Un build demandé par son numéro peut être encore en traitement chez Apple : on l'attend, on n'en prend pas un autre.
+    if build or not BUILD:
+        break
+    print("build", BUILD, "pas encore prêt, nouvel essai dans 30 s")
+    time.sleep(30)
 if not build:
     print("aucun build valide", BUILD)
     sys.exit(1)
