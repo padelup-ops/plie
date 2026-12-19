@@ -1,0 +1,169 @@
+runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2 device=com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M4-8GB
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-en-brickbreaker.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-en-snake.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-en-fallingblocks.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-en-store.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-fr-store.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-de-store.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-es-store.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-ja-store.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-ko-store.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/fiche-zh-Hans-store.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/etagere-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/premiere-fois-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/console-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/boutique-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/reglages-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/coques-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/gba-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/gba-plein-ecran-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/ds-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/grille-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/grille-claire-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/switch-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/switch-guide-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/pause-p.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/pause-reglages-p.png
+rotation landscapeLeft : 0
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/etagere-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/premiere-fois-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/console-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/boutique-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/reglages-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/coques-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/gba-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/gba-plein-ecran-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/ds-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/grille-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/grille-claire-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/switch-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/switch-guide-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/pause-l.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 0281ECB6-F6B7-490F-8FB2-380BCCAA1537 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/runner/work/plie/plie/out/ipad/pause-reglages-l.png
+rotation portrait : 0
+total 30072
+drwxr-xr-x  45 runner  staff     1440 Dec 19 09:38 .
+drwxr-xr-x   8 runner  staff      256 Dec 19 09:04 ..
+-rw-r--r--   1 runner  staff    27505 Dec 19 09:33 boutique-l.jpg
+-rw-r--r--   1 runner  staff   364815 Dec 19 09:27 boutique-p.jpg
+-rw-r--r--   1 runner  staff   124826 Dec 19 09:33 console-l.jpg
+-rw-r--r--   1 runner  staff   134698 Dec 19 09:26 console-p.jpg
+-rw-r--r--   1 runner  staff   161509 Dec 19 09:34 coques-l.jpg
+-rw-r--r--   1 runner  staff   193073 Dec 19 09:27 coques-p.jpg
+-rw-r--r--   1 runner  staff        0 Dec 19 09:38 crashs.txt
+-rw-r--r--   1 runner  staff    59583 Dec 19 09:35 ds-l.jpg
+-rw-r--r--   1 runner  staff    55075 Dec 19 09:28 ds-p.jpg
+-rw-r--r--   1 runner  staff   214492 Dec 19 09:33 etagere-l.jpg
+-rw-r--r--   1 runner  staff   212255 Dec 19 09:26 etagere-p.jpg
+-rw-r--r--   1 runner  staff  1253723 Dec 19 09:23 fiche-de-store.jpg
+-rw-r--r--   1 runner  staff  1010441 Dec 19 09:18 fiche-en-brickbreaker.jpg
+-rw-r--r--   1 runner  staff   352607 Dec 19 09:21 fiche-en-fallingblocks.jpg
+-rw-r--r--   1 runner  staff  1441949 Dec 19 09:20 fiche-en-snake.jpg
+-rw-r--r--   1 runner  staff  1253726 Dec 19 09:22 fiche-en-store.jpg
+-rw-r--r--   1 runner  staff  1253560 Dec 19 09:23 fiche-es-store.jpg
+-rw-r--r--   1 runner  staff  1268408 Dec 19 09:23 fiche-fr-store.jpg
+-rw-r--r--   1 runner  staff  1253645 Dec 19 09:25 fiche-ja-store.jpg
+-rw-r--r--   1 runner  staff  1253474 Dec 19 09:25 fiche-ko-store.jpg
+-rw-r--r--   1 runner  staff  1253765 Dec 19 09:26 fiche-zh-Hans-store.jpg
+-rw-r--r--   1 runner  staff   108038 Dec 19 09:35 gba-l.jpg
+-rw-r--r--   1 runner  staff   115838 Dec 19 09:28 gba-p.jpg
+-rw-r--r--   1 runner  staff    48278 Dec 19 09:35 gba-plein-ecran-l.jpg
+-rw-r--r--   1 runner  staff    57061 Dec 19 09:28 gba-plein-ecran-p.jpg
+-rw-r--r--   1 runner  staff    44741 Dec 19 09:36 grille-claire-l.jpg
+-rw-r--r--   1 runner  staff    44285 Dec 19 09:29 grille-claire-p.jpg
+-rw-r--r--   1 runner  staff    44959 Dec 19 09:36 grille-l.jpg
+-rw-r--r--   1 runner  staff    43562 Dec 19 09:29 grille-p.jpg
+-rw-r--r--   1 runner  staff     4014 Dec 19 09:04 modeles.txt
+-rw-r--r--   1 runner  staff    94019 Dec 19 09:37 pause-l.jpg
+-rw-r--r--   1 runner  staff   102003 Dec 19 09:30 pause-p.jpg
+-rw-r--r--   1 runner  staff    49029 Dec 19 09:38 pause-reglages-l.jpg
+-rw-r--r--   1 runner  staff    96102 Dec 19 09:30 pause-reglages-p.jpg
+-rw-r--r--   1 runner  staff   303471 Dec 19 09:33 premiere-fois-l.jpg
+-rw-r--r--   1 runner  staff   364482 Dec 19 09:26 premiere-fois-p.jpg
+-rw-r--r--   1 runner  staff   135120 Dec 19 09:34 reglages-l.jpg
+-rw-r--r--   1 runner  staff   150613 Dec 19 09:27 reglages-p.jpg
+-rw-r--r--   1 runner  staff     9280 Dec 19 09:38 simulateur.txt
+-rw-r--r--   1 runner  staff   132798 Dec 19 09:37 switch-guide-l.jpg
+-rw-r--r--   1 runner  staff   143915 Dec 19 09:30 switch-guide-p.jpg
+-rw-r--r--   1 runner  staff    38845 Dec 19 09:36 switch-l.jpg
+-rw-r--r--   1 runner  staff    38533 Dec 19 09:29 switch-p.jpg
