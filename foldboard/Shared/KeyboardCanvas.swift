@@ -4300,6 +4300,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     /// Le clavier est-il sur l'écran intérieur du Duo (déplié) ?
     var onInnerScreen: Bool { gripContext.hasPrefix("open") }
 
+    /// Une dictée est en cours (ou gardée le temps d'une rotation) : on ne ferme pas le clavier sous elle.
+    var dictating: Bool { dictState != .idle || dictHold != nil }
+
     /// Pour le rapport, et en court pour le carnet (au moment où le clavier s'en va).
     var barLine: String {
         "barre : doigts \(barTouches) · sur un mot \(barOnWord) · appliqués \(barApplied) · sans effet \(barIdle) · mots refaits \(chipBuilds) · dernier \(barLast) · \(barState)"
@@ -5112,13 +5115,17 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                          mb, Self.memoryPeak, room, room > 0 ? mb + room : 0, KBViews.keys, KBViews.live)
         report += "listes rendues : \(listsShed ? "oui" : "non") · glisser neuronal : \(NeuralSwipe.statusLine)\n"
         report += barLine + "\n"
+        report += KBBlankFix.line(now: Date().timeIntervalSince1970) + "\n"
         // Le carnet d'abord, le plus récent en premier : le rapport du 17/12 est arrivé coupé avant lui (la messagerie
         // coupe les longs messages), et c'est lui qui dit pourquoi le clavier s'affiche vide.
         if !KBCrashNote.starts.isEmpty { report += "démarrages du clavier : " + KBCrashNote.starts.suffix(8).joined(separator: " · ") + "\n" }
-        let now = KBCrashNote.recent(34, newestFirst: true)
+        let now = KBCrashNote.recent(38, newestFirst: true, brief: true)
         if !now.isEmpty { report += "carnet depuis ce démarrage (le plus récent en premier) :\n" + now + "\n" }
         let before = KBCrashNote.previousShort
-        if !before.isEmpty { report += "fin du carnet d'avant (le plus récent en premier) :\n" + before + "\n" }
+        if !before.isEmpty {
+            let title: String = KBCrashNote.previousCrashed ? "le clavier a planté ; fin du carnet d'avant (dans l'ordre : repères, signal, pile)" : "fin du carnet d'avant (le plus récent en premier)"
+            report += title + " :\n" + before + "\n"
+        }
         // La géométrie : le clavier, son hôte, sa fenêtre, l'écran, et la hauteur demandée à iOS (clavier coupé ?).
         let hostH = superview?.bounds.height ?? -1
         let winH = window?.bounds.height ?? -1

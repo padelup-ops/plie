@@ -36,6 +36,8 @@ private func kbCrashSignal(_ sig: Int32) {
 enum KBCrashNote {
     /// La fin du carnet de la fois d'avant (le clavier a redémarré depuis) : vide si rien à signaler.
     private(set) static var previous = ""
+    /// Le clavier d'avant a planté : « previous » tient alors les derniers repères, le signal et le haut de la pile.
+    private(set) static var previousCrashed = false
     private static var installed = false
     private static var written = 0
     private static let clock: DateFormatter = {
@@ -55,8 +57,14 @@ enum KBCrashNote {
         guard !installed else { return }
         installed = true
         if let data = FileManager.default.contents(atPath: path), !data.isEmpty {
-            let text = String(decoding: data.suffix(4500), as: UTF8.self)
-            previous = text.split(separator: "\n").suffix(30).map { String($0.prefix(230)) }.joined(separator: "\n")
+            let text = String(decoding: data.suffix(14_000), as: UTF8.self)
+            let lines: [String] = text.split(separator: "\n").map { String($0.prefix(230)) }
+            if let crash = crashExcerpt(lines) {
+                previousCrashed = true
+                previous = crash
+            } else {
+                previous = lines.suffix(30).joined(separator: "\n")
+            }
         }
         noteStart()
         kbCrashFD = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o600)
@@ -70,18 +78,64 @@ enum KBCrashNote {
         step("démarrage")
     }
 
+    /// Le carnet finit-il sur un plantage ? Alors les derniers repères, le signal et le haut de la pile : la cause
+    /// est en haut. (Le rapport du 20/12 n'en montrait que le bas, les douze dernières lignes : impossible d'y lire
+    /// où le clavier avait planté.)
+    static func crashExcerpt(_ lines: [String]) -> String? {
+        guard let at = lines.lastIndex(where: { $0.hasPrefix("signal ") }) else { return nil }
+        var from: Int = max(0, at - 5)
+        var to: Int = min(lines.count, at + 27)
+        if let e = lines[..<at].lastIndex(where: { $0.contains(" exception ") }), at - e < 24 {
+            // Une exception : son nom, sa pile (notée avant le signal), puis le début de celle du signal.
+            from = max(0, e - 3)
+            to = min(lines.count, at + 7)
+        }
+        return lines[from..<to].map { compact($0) }.joined(separator: "\n")
+    }
+
+    /// Banc d'essai : un carnet qui finit sur un plantage rend bien le signal et le haut de la pile.
+    static func verifyCrashExcerpt() -> Bool {
+        var lines: [String] = (0..<12).map { "20/12 04:46:0\($0 % 10).000 repère \($0)" }
+        lines.append("signal 05")
+        for i in 0..<40 {
+            lines.append("\(i)   Keyboard                            0x0000000104a3c1d4 $s8Keyboard0A14ViewControllerC6numero\(i)yyF + \(100 + i)")
+        }
+        let text: String = crashExcerpt(lines) ?? ""
+        let got: [String] = text.split(separator: "\n").map { String($0) }
+        let framed = got.contains("signal 05") && got.contains { $0.hasPrefix("0 Keyboard $s8Keyboard") } && got.contains { $0.hasPrefix("25 Keyboard ") }
+            && !got.contains { $0.hasPrefix("26 Keyboard ") } && !text.contains("0x") && got.first?.hasSuffix("repère 7") == true
+        let calm = crashExcerpt((0..<30).map { "20/12 04:46:00.000 repère \($0)" }) == nil
+        let ok = framed && calm
+        print("RESULT carnet_plantage \(ok ? "yes" : "no") (pile \(framed), sans plantage \(calm), \(got.count) lignes)")
+        return ok
+    }
+
     /// La fin du carnet de ce démarrage-ci (le clavier qui ne s'affiche pas sans avoir redémarré, Brett 12/12).
-    static func recent(_ n: Int = 40, newestFirst: Bool = false) -> String {
+    /// « brief » : sans les lignes qui ne font que fermer une étape (le rapport remonte ainsi plus loin, à longueur
+    /// égale ; celui du 20/12 s'arrêtait juste avant le clavier qu'il fallait voir).
+    static func recent(_ n: Int = 40, newestFirst: Bool = false, brief: Bool = false) -> String {
         guard let data = FileManager.default.contents(atPath: path), !data.isEmpty else { return "" }
-        let text = String(decoding: data.suffix(9000), as: UTF8.self)
-        let lines = text.split(separator: "\n").suffix(n).map { undated(String($0.prefix(230))) }
+        let text = String(decoding: data.suffix(brief ? 13_000 : 9000), as: UTF8.self)
+        var all: [String] = text.split(separator: "\n").map { String($0) }
+        if brief {
+            all = all.filter { !$0.hasSuffix("disparition : fin") && !$0.contains(" mise en page : faite") && !$0.hasSuffix(" contrôleur libéré") }
+        }
+        let lines = all.suffix(n).map { undated(String($0.prefix(230))) }
         return (newestFirst ? Array(lines.reversed()) : lines).joined(separator: "\n")
     }
 
-    /// Les dernières lignes du carnet d'avant, la plus récente en premier.
+    /// Les dernières lignes du carnet d'avant, la plus récente en premier ; après un plantage, les derniers repères,
+    /// le signal et le haut de la pile, dans l'ordre.
     static var previousShort: String {
-        let lines = previous.split(separator: "\n").suffix(12).map { undated(String($0)) }
-        return Array(lines.reversed()).joined(separator: "\n")
+        let lines = previous.split(separator: "\n").map { undated(String($0)) }
+        if previousCrashed { return lines.joined(separator: "\n") }
+        return Array(lines.suffix(12).reversed()).joined(separator: "\n")
+    }
+
+    /// Une ligne de pile sans ses blancs ni son adresse : « 3 Keyboard symbole + 124 ».
+    private static func compact(_ line: String) -> String {
+        let parts = line.split(separator: " ", omittingEmptySubsequences: true).filter { !$0.hasPrefix("0x") }
+        return String(parts.joined(separator: " ").prefix(150))
     }
 
     /// Sans le jour (« 17/12 ») : le rapport doit tenir dans un message.

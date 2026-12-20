@@ -541,6 +541,10 @@ let hapticsOK = KeyboardCanvas.verifyHaptics()
 let dictHoldOK = KeyboardCanvas.verifyDictationHold()
 // Retour d'un testeur (20 décembre) : la barre des suggestions ne répondait plus par moments.
 let chipsKeptOK = KeyboardCanvas.verifyChipsKept()
+// Retour d'un testeur (20 décembre) : en écran partagé, le clavier revient vide quand on revient dans l'app.
+let blankFixOK = KBBlankFix.verify()
+// Le rapport du 20 décembre montrait un plantage sans dire où : le haut de la pile y est maintenant.
+let crashNoteOK = KBCrashNote.verifyCrashExcerpt()
 // Retours des testeurs du 27 novembre : raccourci des dispositions à gauche, bouton de position seulement Duo ouvert,
 // emojis du côté, flèche unique, conseils coupés, message devant le raccourci, ordre des positions.
 let barOptionsOK = KeyboardCanvas.verifyBarOptions()
@@ -744,7 +748,7 @@ let emojiOK: Bool = {
     print("RESULT emojis : \(all.count) emojis, \(EmojiData.tones.count) avec tons, ton retenu \(kept), retour \(back) \(ok ? "yes" : "no")")
     return ok
 }()
-if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK || !dictHoldOK || !chipsKeptOK
+if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK || !dictHoldOK || !chipsKeptOK || !blankFixOK || !crashNoteOK
     || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !stretchedOK || !clipPauseOK || !cleanOK || !learnedOK || !edgeOK || !dictMergeOK || !ctxOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)
