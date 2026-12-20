@@ -4297,6 +4297,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         return line
     }
 
+    /// Le clavier est-il sur l'écran intérieur du Duo (déplié) ?
+    var onInnerScreen: Bool { gripContext.hasPrefix("open") }
+
     /// Pour le rapport, et en court pour le carnet (au moment où le clavier s'en va).
     var barLine: String {
         "barre : doigts \(barTouches) · sur un mot \(barOnWord) · appliqués \(barApplied) · sans effet \(barIdle) · mots refaits \(chipBuilds) · dernier \(barLast) · \(barState)"

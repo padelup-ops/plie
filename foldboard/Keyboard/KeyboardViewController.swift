@@ -96,10 +96,15 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     /// Les contrôleurs dont on voit le clavier. iOS en change pendant le dépli : avant, la fermeture était demandée
     /// à celui qui avait vu le dépli, et oubliée s'il avait déjà été remplacé (« ça marche neuf fois sur dix », 20/12).
+    /// D'abord celui qui vient de partir : c'est à lui que la fermeture a été demandée le jour où elle a marché
+    /// (build 281), puis ceux qu'on voit.
     private static var shownNow: [KeyboardViewController] {
+        let now: TimeInterval = ProcessInfo.processInfo.systemUptime
         let all: [KeyboardViewController] = kept.allObjects
+        let justLeft: [KeyboardViewController] = all.filter { $0.leaving && now - $0.leftAt < 3 }
         let showing: [KeyboardViewController] = all.filter { $0.showing && !$0.leaving }
-        return showing.isEmpty ? all.filter { $0.onScreen } : showing
+        let targets: [KeyboardViewController] = justLeft + showing
+        return targets.isEmpty ? all.filter { $0.onScreen } : targets
     }
 
     private static func closeForUnfold(_ why: String) {
@@ -119,7 +124,7 @@ final class KeyboardViewController: UIInputViewController, KBInput {
             // iOS n'a pas suivi (le même clavier est toujours là, sans être réapparu) : on redemande une fois.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 guard serial == unfoldSerial else { return }
-                let still: [KeyboardViewController] = marks.filter { $0.0.showing && $0.0.onScreen && $0.0.appearSerial == $0.1 }.map { $0.0 }
+                let still: [KeyboardViewController] = marks.filter { $0.0.showing && !$0.0.leaving && $0.0.onScreen && $0.0.appearSerial == $0.1 }.map { $0.0 }
                 guard !still.isEmpty else { return }
                 KBCrashNote.step("\(still.map { "#\($0.tag)" }.joined(separator: " ")) toujours affiché après la fermeture : redemandée")
                 for c in still { c.dismissKeyboard() }
@@ -149,6 +154,39 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     private var cameAt: TimeInterval = 0
     /// Combien de temps après le départ du contrôleur précédent celui-ci est apparu.
     private var gapBefore: TimeInterval = 999
+    /// Le précédent avait-il servi (au moins un doigt, et pas fermé par nous) ? Dans quel champ de texte ?
+    private static var lastLeftUsed = false
+    private static var lastLeftDoc: UUID?
+    /// Ce contrôleur a été fermé par nous parce qu'iOS ne l'aurait pas affiché.
+    private var closedByUs = false
+    /// Les messages d'iOS sur le texte depuis l'apparition (un clavier qu'iOS n'affiche pas en reçoit-il ?).
+    private var textEvents = 0
+
+    /// Écran partagé du Duo (retour d'un testeur, 20/12) : on touche l'autre app, le clavier se masque ; on revient
+    /// au même champ de texte, iOS crée un contrôleur neuf et ne l'affiche pas (panneau vide), une fois sur deux : le
+    /// clavier d'après s'affiche. Garder l'ancien contrôleur en vie n'y change rien (rapport du build 284). Comme au
+    /// dépli, on ferme donc ce clavier-là : il suffit de retoucher le champ. Seulement sur l'écran intérieur, pour le
+    /// même champ, quelques secondes au plus après un clavier qui servait ; jamais deux fois de suite.
+    private func closeIfReopenedBlank() {
+        guard Self.lastLeftTag != 0, Self.lastLeftTag != tag, gapBefore >= 0.15, gapBefore <= 3.0, Self.lastLeftUsed else { return }
+        let serial = appearSerial
+        let gap = gapBefore
+        let prev = Self.lastLeftTag
+        let prevDoc = Self.lastLeftDoc
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            guard let self, self.showing, !self.leaving, self.appearSerial == serial, self.viewTouches == 0 else { return }
+            let inner: Bool = self.ownsCanvas && self.canvas?.onInnerScreen == true
+            let same: Bool = prevDoc != nil && self.textDocumentProxy.documentIdentifier == prevDoc
+            let what: String = String(format: "#%d rouvert %.2f s après #%d qui servait (écran intérieur %@, même champ %@)", self.tag, gap, prev, inner ? "oui" : "non", same ? "oui" : "non")
+            guard inner, same else {
+                KBCrashNote.step(what + " : laissé")
+                return
+            }
+            self.closedByUs = true
+            KBCrashNote.step(what + " : fermé (iOS ne l'afficherait pas)")
+            for c in Self.shownNow { c.dismissKeyboard() }
+        }
+    }
 
     /// Un clavier est-il à l'écran en ce moment ?
     private static var someoneShown: Bool {
@@ -213,6 +251,8 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         let nc = NotificationCenter.default
         nc.addObserver(self, selector: #selector(hostBackground), name: .NSExtensionHostDidEnterBackground, object: nil)
         nc.addObserver(self, selector: #selector(hostForeground), name: .NSExtensionHostDidBecomeActive, object: nil)
+        nc.addObserver(self, selector: #selector(hostResigned), name: .NSExtensionHostWillResignActive, object: nil)
+        nc.addObserver(self, selector: #selector(hostReturning), name: .NSExtensionHostWillEnterForeground, object: nil)
         // La hauteur de la dernière fois, avant même que le clavier soit construit : pas de clavier d'iOS par
         // défaut qui grandit ensuite.
         let lastH = UserDefaults.standard.double(forKey: "foldboard.lastHeight")
@@ -243,11 +283,22 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     private static var lastStoreCheck: TimeInterval = 0
 
     @objc private func hostBackground() {
+        if Self.latest === self { KBCrashNote.step("hôte : en arrière-plan") }
         if ownsCanvas { canvas?.hostWentBackground() }
     }
 
     @objc private func hostForeground() {
+        if Self.latest === self { KBCrashNote.step("hôte : actif") }
         if ownsCanvas, onScreen { canvas?.hostCameBack() }
+    }
+
+    /// Pour le carnet seulement : l'app où l'on tape perd la main (l'autre app de l'écran partagé ?) ou revient.
+    @objc private func hostResigned() {
+        if Self.latest === self { KBCrashNote.step("hôte : inactif") }
+    }
+
+    @objc private func hostReturning() {
+        if Self.latest === self { KBCrashNote.step("hôte : revient au premier plan") }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -259,7 +310,10 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         let after: String = gapBefore < 60 ? String(format: " · %.2f s après le départ de #%d", gapBefore, Self.lastLeftTag) : ""
         KBCrashNote.step("#\(tag) va apparaître\(after)")
         viewTouches = 0
+        textEvents = 0
+        closedByUs = false
         appearSerial += 1
+        closeIfReopenedBlank()
         // iOS remontre parfois un clavier juste après le dépli (le même contrôleur ou un neuf) : c'est encore celui
         // qu'il n'affiche pas.
         if ProcessInfo.processInfo.systemUptime < Self.unfoldCloseUntil {
@@ -329,6 +383,19 @@ final class KeyboardViewController: UIInputViewController, KBInput {
             line += " · fenêtre \(w == nil ? "aucune" : (w?.isHidden == true ? "cachée" : "oui"))"
             if let c = KeyboardCanvas.shared { line += " · " + c.stateLine }
             KBCrashNote.step(line)
+            // Ce qu'iOS dit de ce clavier : sa scène, son apparence, le champ de texte, les messages reçus sur le texte.
+            let scene: String
+            switch w?.windowScene?.activationState {
+            case .foregroundActive?: scene = "active"
+            case .foregroundInactive?: scene = "inactive"
+            case .background?: scene = "arrière-plan"
+            case .unattached?: scene = "détachée"
+            default: scene = "aucune"
+            }
+            let look: String = self.traitCollection.activeAppearance == .active ? "active" : "inactive"
+            let doc: UUID = self.textDocumentProxy.documentIdentifier
+            let sameDoc: String = Self.lastLeftDoc == nil ? "" : (doc == Self.lastLeftDoc ? ", le même que #\(Self.lastLeftTag)" : ", un autre que #\(Self.lastLeftTag)")
+            KBCrashNote.step("#\(self.tag) hôte · scène \(scene) · apparence \(look) · champ \(doc.uuidString.prefix(4))\(sameDoc) · messages texte \(self.textEvents) · gardés \(Self.held.count)")
         }
         // Certains gestes du système s'installent un peu après l'apparition.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.undelayTouches() }
@@ -390,15 +457,20 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         if ownsCanvas { canvas?.disappeared() }
         let leftNow: TimeInterval = ProcessInfo.processInfo.systemUptime
         let life: TimeInterval = leftNow - cameAt
+        // (iOS annonce parfois deux fois le même départ : le premier compte.)
+        if !leaving {
+            Self.lastLeftUsed = !closedByUs && viewTouches > 0
+            Self.lastLeftDoc = textDocumentProxy.documentIdentifier
+            Self.lastLeftTag = tag
+            Self.lastLeftAt = leftNow
+            leftAt = leftNow
+        }
         leaving = true
-        leftAt = leftNow
-        Self.lastLeftTag = tag
-        Self.lastLeftAt = leftNow
         Self.hold(self)
         // Rouvert juste après le précédent, puis retiré presque aussitôt sans un doigt : c'est iOS qui l'a retiré, et
         // il laisse un panneau vide à sa place. Si aucun autre clavier n'a pris la suite, on demande la fermeture :
         // mieux vaut pas de clavier (on retouche le champ) qu'un panneau vide.
-        if gapBefore < 1.5, life < 2.5, viewTouches == 0 {
+        if !closedByUs, gapBefore < 1.5, life < 2.5, viewTouches == 0 {
             let serial = appearSerial
             let gap = gapBefore
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
@@ -420,11 +492,13 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
+        textEvents += 1
         if ownsCanvas { canvas?.textChanged() }
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        textEvents += 1
         if ownsCanvas { canvas?.textChanged() }
     }
 
