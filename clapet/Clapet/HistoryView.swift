@@ -7,6 +7,8 @@ struct HistoryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var range = 0
     @State private var csvFile: URL?
+    /// Les repères du carnet du Duo (bosse dans le pli, fissure…), montrés sous le graphique.
+    @State private var marks: [DuoMark] = []
 
     private let mint = Color.dfAccent
 
@@ -21,7 +23,7 @@ struct HistoryView: View {
                         lifetimeHours
                         WhyCard(stats: model.stats).id("why")
                         SessionCard(stats: model.stats).id("sessions")
-                        chartCard
+                        chartCard.id("chart")
                         calendarCard.id("calendar")
                         records.id("records")
                         if let csvFile {
@@ -54,7 +56,10 @@ struct HistoryView: View {
                     Button { dismiss() } label: { Text("Done") }
                 }
             }
-            .onAppear { csvFile = writeCSV() }
+            .onAppear {
+                csvFile = writeCSV()
+                marks = Demo.seeded ? DuoMarksView.demoMarks(model.stats) : DuoLog.load()
+            }
         }
     }
 
@@ -63,6 +68,9 @@ struct HistoryView: View {
     private var chartCard: some View {
         let data = range == 0 ? model.stats.lastDays(30) : model.stats.lastMonths()
         let total = data.reduce(0) { $0 + $1.closes }
+        // Les repères de la période (les trois plus récents sous le graphique, un trait pour chacun dedans).
+        let from = data.first?.date ?? Date()
+        let noted = marks.filter { $0.date >= from }
         return VStack(alignment: .leading, spacing: 12) {
             Picker(selection: $range) {
                 Text("30 days").tag(0)
@@ -86,6 +94,11 @@ struct HistoryView: View {
                         .foregroundStyle(i == data.count - 1 ? mint : mint.opacity(0.45))
                         .cornerRadius(3)
                 }
+                ForEach(noted) { m in
+                    RuleMark(x: .value("Day", m.date, unit: range == 0 ? .day : .month))
+                        .foregroundStyle(Color.dfWarning)
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                }
             }
             .chartXAxis {
                 AxisMarks(values: .stride(by: range == 0 ? .day : .month, count: range == 0 ? 7 : 2)) { _ in
@@ -99,6 +112,22 @@ struct HistoryView: View {
                 }
             }
             .frame(height: 180)
+            ForEach(noted.prefix(3)) { m in
+                HStack(spacing: 8) {
+                    Image(systemName: m.kind.symbol)
+                        .font(.system(.caption, weight: .bold))
+                        .foregroundStyle(Color.dfWarning)
+                        .frame(width: 18)
+                    Text(m.date, format: .dateTime.day().month(.abbreviated))
+                        .font(.system(.caption, weight: .bold))
+                    m.kind.title
+                        .font(.system(.caption, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.dfCard))

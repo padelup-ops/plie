@@ -834,7 +834,7 @@
 "It disappears for you right away, and we review it within 24 hours." = "它會立即對你隱藏，我們會在 24 小時內審核。";
 "Your ideas." = "你們的想法。";
 "Our community." = "我們的社區。";
-"Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "感謝 2000 次下載！告訴我們 Foldly 接下來該做什麼，並為你喜歡的想法投票。每一條我都會看，並在這裡回復。";
+"Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "告訴我們 Foldly 接下來該做什麼，並為你喜歡的想法投票。每一條我都會看，並在這裡回復。";
 "Remove my vote" = "取消我的投票";
 "Vote" = "投票";
 "Delete my idea" = "刪除我的想法";
@@ -850,7 +850,7 @@
 "New idea" = "新想法";
 "Post" = "發佈";
 "Your ideas. Our community." = "你們的想法。我們的社區。";
-"For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas." = "慶祝 2000 次下載：告訴我們 Foldly 接下來該做什麼，並為最好的想法投票。";
+"Suggest what Foldly should do next, and vote for the best ideas." = "告訴我們 Foldly 接下來該做什麼，並為最好的想法投票。";
 "See the ideas" = "查看想法";
 "Ideas and votes" = "想法與投票";
 
@@ -1087,3 +1087,25 @@
 "Thank you for 10,000 downloads! 🎉" = "感謝 10,000 次下載！🎉";
 "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly 剛剛突破 10,000 次下載，沒有廣告，全靠大家的分享。謝謝！這也讓我想在 App 之外同時啟動第二個專案：KickFold，一款為 Duo 設計的支架。去看一看，就是對我最好的支持。";
 "Discover KickFold" = "了解 KickFold";
+
+/* Carnet du Duo (idée de la boîte à idées, décembre 2026) */
+"Duo logbook" = "Duo 記事本";
+"Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair." = "記下你的 Duo 發生的事：折痕處鼓包、裂痕、更換保護貼、維修。";
+"Foldly keeps the date and your fold count at that moment." = "Foldly 會保存日期和當時的折疊次數。";
+"Add a mark" = "新增紀錄";
+"Bump or mark in the crease" = "折痕處鼓包或印痕";
+"Crack or dead pixels" = "裂痕或壞點";
+"New screen protector" = "更換保護貼";
+"Repair or replacement" = "維修或更換";
+"Drop or impact" = "摔落或撞擊";
+"Something else" = "其他";
+"At %lld folds · %lld since" = "當時 %1$lld 次 · 此後 %2$lld 次";
+"What happened?" = "發生了什麼？";
+"When?" = "什麼時候？";
+"Total folds at that date" = "截至當天的總次數";
+"Note (optional)" = "備註（選填）";
+"Delete this mark" = "刪除這筆紀錄";
+"New mark" = "新紀錄";
+"Edit the mark" = "編輯紀錄";
+"A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment." = "折痕處鼓包、出現裂痕、換了保護貼？記下來：Foldly 會保存日期和當時的折疊次數。";
+"Settings › Duo logbook. An idea from the community: thank you!" = "設定 › Duo 記事本。來自社群的想法，謝謝！";

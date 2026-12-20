@@ -48,6 +48,8 @@ struct ClassicHomeView: View {
     @State private var showSettings = false
     @State private var showBoards = false
     @State private var showHistory = false
+    /// Mode démo seulement (captures du carnet du Duo ; dans l'app, il s'ouvre depuis les Réglages).
+    @State private var showMarks = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var plusReason: PlusReason?
     @State private var showDemoWidgets = false
@@ -230,6 +232,7 @@ struct ClassicHomeView: View {
         .modifier(HingeReader { closed, degrees in model.hinge(closed: closed, degrees: degrees) })
         .sheet(isPresented: $showBoards) { LeaderboardView().environment(model).environment(store) }
         .sheet(isPresented: $showIdeas) { IdeasView().environment(model) }
+        .sheet(isPresented: $showMarks) { DuoMarksView().environment(model) }
         .sheet(isPresented: $showSettings) {
             SettingsView().environment(model).environment(store)
         }
@@ -324,6 +327,7 @@ struct ClassicHomeView: View {
         case "month": showMonth = true
         case "share": showShare = true
         case "auto": showAuto = true
+        case "marks", "markNew": showMarks = true
         default: break
         }
         let keys = Demo.hinge

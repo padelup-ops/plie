@@ -6,7 +6,7 @@ import SwiftUI
 import Translation
 #endif
 
-// MARK: - La boîte à idées (les 2 000)
+// MARK: - La boîte à idées (ouverte pour les 2 000 téléchargements)
 //
 // Les utilisateurs proposent des idées pour Foldly et votent ; le développeur répond (prévu, fait, pas pour l'instant).
 // Serveur : foldly.netlify.app/api/ideas (fonction Netlify). On s'identifie avec son pseudo Game Center ; le serveur ne
@@ -223,6 +223,12 @@ struct IdeasView: View {
             }
             .refreshable { await service.load() }
             .background(Color.dfBackground.ignoresSafeArea())
+            // Un fond plein derrière la barre du haut : le grand titre défilait dessous et se lisait à moitié, coupé
+            // en deux, derrière « Idées » et « OK » (capture du 20 décembre). Le fond d'une vue sans hauteur, posée en
+            // haut, s'étend sous la barre.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Color.clear.frame(height: 0).background(Color.dfBackground)
+            }
             .safeAreaInset(edge: .bottom) {
                 Button {
                     if signedIn { compose = true } else { signIn() }
@@ -270,7 +276,8 @@ struct IdeasView: View {
             Text("Our community.")
                 .font(.system(.largeTitle, design: .rounded).weight(.heavy))
                 .foregroundStyle(Color.dfAccent)
-            Text("Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here.")
+            // (Sans le nombre de téléchargements : « Merci pour les 2 000 » était encore là à 10 000.)
+            Text("Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -481,7 +488,7 @@ struct IdeasPromo: View {
                     .frame(width: 34)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Your ideas. Our community.").font(.headline)
-                    Text("For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas.")
+                    Text("Suggest what Foldly should do next, and vote for the best ideas.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

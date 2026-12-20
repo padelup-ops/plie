@@ -817,7 +817,7 @@
 "It disappears for you right away, and we review it within 24 hours." = "Het verdwijnt meteen voor jou, en we bekijken het binnen 24 uur.";
 "Your ideas." = "Jullie ideeën.";
 "Our community." = "Onze community.";
-"Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Bedankt voor 2.000 downloads! Stel voor wat Foldly hierna moet doen en stem op de ideeën die je leuk vindt. Ik lees ze allemaal en antwoord hier.";
+"Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Stel voor wat Foldly hierna moet doen en stem op de ideeën die je leuk vindt. Ik lees ze allemaal en antwoord hier.";
 "Remove my vote" = "Mijn stem intrekken";
 "Vote" = "Stemmen";
 "Delete my idea" = "Mijn idee verwijderen";
@@ -833,7 +833,7 @@
 "New idea" = "Nieuw idee";
 "Post" = "Plaatsen";
 "Your ideas. Our community." = "Jullie ideeën. Onze community.";
-"For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas." = "Voor de 2.000 downloads: stel voor wat Foldly hierna moet doen en stem op de beste ideeën.";
+"Suggest what Foldly should do next, and vote for the best ideas." = "Stel voor wat Foldly hierna moet doen en stem op de beste ideeën.";
 "See the ideas" = "Bekijk de ideeën";
 "Ideas and votes" = "Ideeën en stemmen";
 
@@ -1070,3 +1070,25 @@
 "Thank you for 10,000 downloads! 🎉" = "Bedankt voor 10.000 downloads! 🎉";
 "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly is net de 10.000 downloads gepasseerd, zonder advertenties, alleen doordat jullie het delen. Bedankt! Het gaf me zin om naast de app een tweede project te starten: KickFold, een standaard voor de Duo. Er even naar kijken is de beste manier om me te steunen.";
 "Discover KickFold" = "Ontdek KickFold";
+
+/* Carnet du Duo (idée de la boîte à idées, décembre 2026) */
+"Duo logbook" = "Duo-logboek";
+"Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair." = "Noteer wat er met je Duo gebeurt: een bobbel in de vouw, een barst, een nieuwe screenprotector, een reparatie.";
+"Foldly keeps the date and your fold count at that moment." = "Foldly bewaart de datum en hoe vaak je hem toen had dichtgevouwen.";
+"Add a mark" = "Notitie toevoegen";
+"Bump or mark in the crease" = "Bobbel of afdruk in de vouw";
+"Crack or dead pixels" = "Barst of dode pixels";
+"New screen protector" = "Nieuwe screenprotector";
+"Repair or replacement" = "Reparatie of vervanging";
+"Drop or impact" = "Val of stoot";
+"Something else" = "Iets anders";
+"At %lld folds · %lld since" = "Bij %1$lld keer dicht · %2$lld sindsdien";
+"What happened?" = "Wat is er gebeurd?";
+"When?" = "Wanneer?";
+"Total folds at that date" = "Totaal keer dicht op die datum";
+"Note (optional)" = "Notitie (optioneel)";
+"Delete this mark" = "Notitie verwijderen";
+"New mark" = "Nieuwe notitie";
+"Edit the mark" = "Notitie bewerken";
+"A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment." = "Een bobbel in de vouw, een barst, een nieuwe screenprotector? Noteer het: Foldly bewaart de datum en hoe vaak je hem toen had dichtgevouwen.";
+"Settings › Duo logbook. An idea from the community: thank you!" = "Instellingen › Duo-logboek. Een idee uit de community: bedankt!";

@@ -834,7 +834,7 @@
 "It disappears for you right away, and we review it within 24 hours." = "すぐにあなたには表示されなくなり、24時間以内に確認します。";
 "Your ideas." = "あなたのアイデア。";
 "Our community." = "私たちのコミュニティ。";
-"Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "2,000ダウンロードありがとう！Foldlyに次にほしい機能を提案して、気に入ったアイデアに投票してください。すべて読んで、ここで返信します。";
+"Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Foldlyに次にほしい機能を提案して、気に入ったアイデアに投票してください。すべて読んで、ここで返信します。";
 "Remove my vote" = "投票を取り消す";
 "Vote" = "投票";
 "Delete my idea" = "自分のアイデアを削除";
@@ -850,7 +850,7 @@
 "New idea" = "新しいアイデア";
 "Post" = "投稿";
 "Your ideas. Our community." = "あなたのアイデア。私たちのコミュニティ。";
-"For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas." = "2,000ダウンロード記念：Foldlyの次の機能を提案して、いいアイデアに投票しよう。";
+"Suggest what Foldly should do next, and vote for the best ideas." = "Foldlyの次の機能を提案して、いいアイデアに投票しよう。";
 "See the ideas" = "アイデアを見る";
 "Ideas and votes" = "アイデアと投票";
 
@@ -1087,3 +1087,25 @@
 "Thank you for 10,000 downloads! 🎉" = "10,000ダウンロード、ありがとうございます！🎉";
 "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldlyは広告なしで、皆さんの口コミだけで10,000ダウンロードを突破しました。ありがとうございます！これをきっかけに、アプリと並行してもうひとつのプロジェクトを始めたくなりました。Duo用スタンド「KickFold」です。ご覧いただけることが、何よりの応援になります。";
 "Discover KickFold" = "KickFoldを見る";
+
+/* Carnet du Duo (idée de la boîte à idées, décembre 2026) */
+"Duo logbook" = "Duoの記録帳";
+"Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair." = "Duoに起きたことを記録しましょう：折り目のふくらみ、ひび割れ、保護フィルムの貼り替え、修理など。";
+"Foldly keeps the date and your fold count at that moment." = "Foldlyがその日付と、その時点の折りたたみ回数を保存します。";
+"Add a mark" = "記録を追加";
+"Bump or mark in the crease" = "折り目のふくらみ・跡";
+"Crack or dead pixels" = "ひび割れ・ドット抜け";
+"New screen protector" = "保護フィルムの貼り替え";
+"Repair or replacement" = "修理・交換";
+"Drop or impact" = "落下・衝撃";
+"Something else" = "その他";
+"At %lld folds · %lld since" = "%1$lld回の時点 · その後 %2$lld回";
+"What happened?" = "何がありましたか？";
+"When?" = "いつ？";
+"Total folds at that date" = "その日までの合計回数";
+"Note (optional)" = "メモ（任意）";
+"Delete this mark" = "この記録を削除";
+"New mark" = "新しい記録";
+"Edit the mark" = "記録を編集";
+"A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment." = "折り目のふくらみ、ひび割れ、フィルムの貼り替え？記録しておけば、Foldlyが日付とその時点の折りたたみ回数を保存します。";
+"Settings › Duo logbook. An idea from the community: thank you!" = "設定 › Duoの記録帳。コミュニティのアイデアです。ありがとう！";

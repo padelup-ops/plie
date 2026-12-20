@@ -834,7 +834,7 @@
 "It disappears for you right away, and we review it within 24 hours." = "바로 안 보이게 되고, 24시간 안에 검토해요.";
 "Your ideas." = "여러분의 아이디어.";
 "Our community." = "우리의 커뮤니티.";
-"Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "다운로드 2,000회 감사합니다! Foldly가 다음에 할 일을 제안하고 마음에 드는 아이디어에 투표하세요. 모두 읽고 여기서 답할게요.";
+"Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Foldly가 다음에 할 일을 제안하고 마음에 드는 아이디어에 투표하세요. 모두 읽고 여기서 답할게요.";
 "Remove my vote" = "내 투표 취소";
 "Vote" = "투표";
 "Delete my idea" = "내 아이디어 삭제";
@@ -850,7 +850,7 @@
 "New idea" = "새 아이디어";
 "Post" = "게시";
 "Your ideas. Our community." = "여러분의 아이디어. 우리의 커뮤니티.";
-"For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas." = "다운로드 2,000회 기념: Foldly가 다음에 할 일을 제안하고 최고의 아이디어에 투표하세요.";
+"Suggest what Foldly should do next, and vote for the best ideas." = "Foldly가 다음에 할 일을 제안하고 최고의 아이디어에 투표하세요.";
 "See the ideas" = "아이디어 보기";
 "Ideas and votes" = "아이디어와 투표";
 
@@ -1087,3 +1087,25 @@
 "Thank you for 10,000 downloads! 🎉" = "10,000 다운로드, 감사합니다! 🎉";
 "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly가 광고 없이 여러분의 입소문만으로 10,000 다운로드를 넘었습니다. 감사합니다! 덕분에 앱과 함께 두 번째 프로젝트를 시작하고 싶어졌습니다. Duo용 스탠드 KickFold입니다. 한번 둘러봐 주시는 것이 저에게 가장 큰 응원입니다.";
 "Discover KickFold" = "KickFold 보러 가기";
+
+/* Carnet du Duo (idée de la boîte à idées, décembre 2026) */
+"Duo logbook" = "Duo 기록장";
+"Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair." = "Duo에 생긴 일을 기록하세요: 주름 부분의 돌기, 균열, 새 보호 필름, 수리 등.";
+"Foldly keeps the date and your fold count at that moment." = "Foldly가 날짜와 그때까지 접은 횟수를 함께 저장합니다.";
+"Add a mark" = "기록 추가";
+"Bump or mark in the crease" = "주름 부분의 돌기나 자국";
+"Crack or dead pixels" = "균열 또는 불량 화소";
+"New screen protector" = "새 보호 필름";
+"Repair or replacement" = "수리 또는 교체";
+"Drop or impact" = "낙하 또는 충격";
+"Something else" = "기타";
+"At %lld folds · %lld since" = "%1$lld회 시점 · 이후 %2$lld회";
+"What happened?" = "무슨 일이 있었나요?";
+"When?" = "언제?";
+"Total folds at that date" = "그날까지의 총 횟수";
+"Note (optional)" = "메모 (선택)";
+"Delete this mark" = "이 기록 삭제";
+"New mark" = "새 기록";
+"Edit the mark" = "기록 편집";
+"A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment." = "주름 부분의 돌기, 균열, 새 보호 필름? 기록해 두세요. Foldly가 날짜와 그때까지 접은 횟수를 저장합니다.";
+"Settings › Duo logbook. An idea from the community: thank you!" = "설정 › Duo 기록장. 커뮤니티에서 나온 아이디어예요. 고맙습니다!";

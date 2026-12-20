@@ -22,6 +22,7 @@ struct SettingsView: View {
     @State private var alertsDenied = false
     @State private var showAuto = false
     @State private var showCheckup = false
+    @State private var showMarks = false
     @State private var showCertificate = false
     @State private var showNews = false
     @State private var showDeskbread = false
@@ -370,6 +371,10 @@ struct SettingsView: View {
                     Button { showCheckup = true } label: {
                         Label { Text("Hinge check-up") } icon: { SIcon("stethoscope", .teal) }
                     }
+                    // Une idée de la boîte à idées : noter quand une bosse ou une fissure est apparue.
+                    Button { showMarks = true } label: {
+                        Label { Text("Duo logbook") } icon: { SIcon("book.closed.fill", .brown) }
+                    }
                     Button { showTour = true } label: {
                         Label { Text("Guided tour") } icon: { SIcon("map.fill", .blue) }
                     }
@@ -447,6 +452,7 @@ struct SettingsView: View {
             .sheet(isPresented: $showDeskbread) { DeskbreadVideoView() }
             .sheet(isPresented: $showAdjust) { AdjustCountView().environment(model).presentationDetents([.medium, .large]) }
             .sheet(isPresented: $showCheckup) { HingeCheckupView().environment(model).environment(store) }
+            .sheet(isPresented: $showMarks) { DuoMarksView().environment(model) }
             .sheet(item: Binding(get: { leaderboard.map(LeaderboardID.init) }, set: { leaderboard = $0?.id })) { item in
                 LeaderboardScreen(leaderboardID: item.id).ignoresSafeArea()
             }

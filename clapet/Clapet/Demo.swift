@@ -11,7 +11,7 @@ import WidgetKit
 //   -demoPlus 1             Foldly+ débloqué
 //   -demoHinge "t:a,t:a"    charnière simulée : à t secondes, angle a en degrés (interpolé entre deux)
 //   -demoDelay 2            secondes avant le temps zéro de la démo (écrit dans Documents/demo-origin.txt)
-//   -screen home|history|widgets|plus|week
+//   -screen home|history|widgets|plus|week|marks|markNew (carnet du Duo et sa fiche, thème classique)
 //   -demoScroll "records@2.5"  fait défiler l'écran jusqu'à une section à cet instant
 
 enum Demo {

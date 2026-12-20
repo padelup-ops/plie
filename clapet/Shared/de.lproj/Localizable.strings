@@ -834,7 +834,7 @@
 "It disappears for you right away, and we review it within 24 hours." = "Sie verschwindet sofort für dich, und wir prüfen sie innerhalb von 24 Stunden.";
 "Your ideas." = "Eure Ideen.";
 "Our community." = "Unsere Community.";
-"Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Danke für 2.000 Downloads! Schlag vor, was Foldly als Nächstes können soll, und stimme für die Ideen, die dir gefallen. Ich lese jede und antworte hier.";
+"Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Schlag vor, was Foldly als Nächstes können soll, und stimme für die Ideen, die dir gefallen. Ich lese jede und antworte hier.";
 "Remove my vote" = "Meine Stimme zurücknehmen";
 "Vote" = "Abstimmen";
 "Delete my idea" = "Meine Idee löschen";
@@ -850,7 +850,7 @@
 "New idea" = "Neue Idee";
 "Post" = "Posten";
 "Your ideas. Our community." = "Eure Ideen. Unsere Community.";
-"For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas." = "Zu den 2.000 Downloads: Schlag vor, was Foldly als Nächstes können soll, und stimme für die besten Ideen.";
+"Suggest what Foldly should do next, and vote for the best ideas." = "Schlag vor, was Foldly als Nächstes können soll, und stimme für die besten Ideen.";
 "See the ideas" = "Ideen ansehen";
 "Ideas and votes" = "Ideen und Abstimmungen";
 
@@ -1087,3 +1087,25 @@
 "Thank you for 10,000 downloads! 🎉" = "Danke für 10.000 Downloads! 🎉";
 "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly hat gerade 10.000 Downloads erreicht, ohne Werbung, nur weil ihr es weiterempfehlt. Danke! Das hat mir Lust gemacht, neben der App ein zweites Projekt zu starten: KickFold, ein Ständer für das Duo. Ein Blick darauf ist die beste Art, mich zu unterstützen.";
 "Discover KickFold" = "KickFold entdecken";
+
+/* Carnet du Duo (idée de la boîte à idées, décembre 2026) */
+"Duo logbook" = "Duo-Logbuch";
+"Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair." = "Notiere, was mit deinem Duo passiert: eine Beule im Falz, ein Riss, eine neue Schutzfolie, eine Reparatur.";
+"Foldly keeps the date and your fold count at that moment." = "Foldly merkt sich das Datum und deine Faltungen zu diesem Zeitpunkt.";
+"Add a mark" = "Eintrag hinzufügen";
+"Bump or mark in the crease" = "Beule oder Abdruck im Falz";
+"Crack or dead pixels" = "Riss oder tote Pixel";
+"New screen protector" = "Neue Schutzfolie";
+"Repair or replacement" = "Reparatur oder Austausch";
+"Drop or impact" = "Sturz oder Stoß";
+"Something else" = "Etwas anderes";
+"At %lld folds · %lld since" = "Bei %1$lld Faltungen · %2$lld seitdem";
+"What happened?" = "Was ist passiert?";
+"When?" = "Wann?";
+"Total folds at that date" = "Faltungen insgesamt an diesem Datum";
+"Note (optional)" = "Notiz (optional)";
+"Delete this mark" = "Eintrag löschen";
+"New mark" = "Neuer Eintrag";
+"Edit the mark" = "Eintrag bearbeiten";
+"A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment." = "Eine Beule im Falz, ein Riss, eine neue Schutzfolie? Notiere es: Foldly merkt sich das Datum und deine Faltungen zu diesem Zeitpunkt.";
+"Settings › Duo logbook. An idea from the community: thank you!" = "Einstellungen › Duo-Logbuch. Eine Idee aus der Community: danke!";

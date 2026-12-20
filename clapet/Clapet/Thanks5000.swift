@@ -69,6 +69,20 @@ struct WhatsNewView: View {
                 }
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
+                        Label { Text("Duo logbook") } icon: { Image(systemName: "book.closed.fill") }
+                            .font(.headline)
+                        Text("A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("New in this version")
+                } footer: {
+                    Text("Settings › Duo logbook. An idea from the community: thank you!")
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
                         Label { Text("Hinge check-up") } icon: { Image(systemName: "stethoscope") }
                             .font(.headline)
                         Text("Every month, 30 seconds to see if your hinge still closes, opens and holds its position like on day one.")
@@ -76,8 +90,6 @@ struct WhatsNewView: View {
                             .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
-                } header: {
-                    Text("New in this version")
                 } footer: {
                     Text("Settings › Hinge check-up.")
                 }

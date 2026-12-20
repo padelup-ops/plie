@@ -834,7 +834,7 @@
 "It disappears for you right away, and we review it within 24 hours." = "It disappears for you right away, and we review it within 24 hours.";
 "Your ideas." = "Your ideas.";
 "Our community." = "Our community.";
-"Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here.";
+"Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here.";
 "Remove my vote" = "Remove my vote";
 "Vote" = "Vote";
 "Delete my idea" = "Delete my idea";
@@ -850,7 +850,7 @@
 "New idea" = "New idea";
 "Post" = "Post";
 "Your ideas. Our community." = "Your ideas. Our community.";
-"For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas." = "For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas.";
+"Suggest what Foldly should do next, and vote for the best ideas." = "Suggest what Foldly should do next, and vote for the best ideas.";
 "See the ideas" = "See the ideas";
 "Ideas and votes" = "Ideas and votes";
 
@@ -1087,3 +1087,25 @@
 "Thank you for 10,000 downloads! 🎉" = "Thank you for 10,000 downloads! 🎉";
 "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me.";
 "Discover KickFold" = "Discover KickFold";
+
+/* Carnet du Duo (idée de la boîte à idées, décembre 2026) */
+"Duo logbook" = "Duo logbook";
+"Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair." = "Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair.";
+"Foldly keeps the date and your fold count at that moment." = "Foldly keeps the date and your fold count at that moment.";
+"Add a mark" = "Add a mark";
+"Bump or mark in the crease" = "Bump or mark in the crease";
+"Crack or dead pixels" = "Crack or dead pixels";
+"New screen protector" = "New screen protector";
+"Repair or replacement" = "Repair or replacement";
+"Drop or impact" = "Drop or impact";
+"Something else" = "Something else";
+"At %lld folds · %lld since" = "At %lld folds · %lld since";
+"What happened?" = "What happened?";
+"When?" = "When?";
+"Total folds at that date" = "Total folds at that date";
+"Note (optional)" = "Note (optional)";
+"Delete this mark" = "Delete this mark";
+"New mark" = "New mark";
+"Edit the mark" = "Edit the mark";
+"A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment." = "A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment.";
+"Settings › Duo logbook. An idea from the community: thank you!" = "Settings › Duo logbook. An idea from the community: thank you!";

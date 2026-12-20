@@ -817,7 +817,7 @@
 "It disappears for you right away, and we review it within 24 hours." = "Она сразу исчезнет у вас, а мы проверим её в течение 24 часов.";
 "Your ideas." = "Ваши идеи.";
 "Our community." = "Наше сообщество.";
-"Thank you for 2,000 downloads! Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Спасибо за 2 000 загрузок! Предложите, что Foldly стоит сделать дальше, и голосуйте за понравившиеся идеи. Я читаю все и отвечаю здесь.";
+"Suggest what Foldly should do next and vote for the ideas you like. I read every one and answer here." = "Предложите, что Foldly стоит сделать дальше, и голосуйте за понравившиеся идеи. Я читаю все и отвечаю здесь.";
 "Remove my vote" = "Отменить мой голос";
 "Vote" = "Голосовать";
 "Delete my idea" = "Удалить мою идею";
@@ -833,7 +833,7 @@
 "New idea" = "Новая идея";
 "Post" = "Опубликовать";
 "Your ideas. Our community." = "Ваши идеи. Наше сообщество.";
-"For the 2,000 downloads: suggest what Foldly should do next, and vote for the best ideas." = "В честь 2 000 загрузок: предложите, что Foldly стоит сделать дальше, и голосуйте за лучшие идеи.";
+"Suggest what Foldly should do next, and vote for the best ideas." = "Предложите, что Foldly стоит сделать дальше, и голосуйте за лучшие идеи.";
 "See the ideas" = "Смотреть идеи";
 "Ideas and votes" = "Идеи и голосование";
 
@@ -1070,3 +1070,25 @@
 "Thank you for 10,000 downloads! 🎉" = "Спасибо за 10 000 загрузок! 🎉";
 "Foldly just passed 10,000 downloads, with no ads, just you sharing it. Thank you! It gave me the push to launch a second project alongside the app: KickFold, a stand for the Duo. Having a look is the best way to support me." = "Foldly только что преодолел 10 000 загрузок — без рекламы, только благодаря тому, что вы о нём рассказываете. Спасибо! Это вдохновило меня запустить параллельно второй проект: KickFold, подставку для Duo. Заглянуть на его страницу — лучший способ меня поддержать.";
 "Discover KickFold" = "Посмотреть KickFold";
+
+/* Carnet du Duo (idée de la boîte à idées, décembre 2026) */
+"Duo logbook" = "Журнал Duo";
+"Note what happens to your Duo: a bump in the crease, a crack, a new screen protector, a repair." = "Записывайте, что происходит с вашим Duo: бугорок на складке, трещина, новая защитная плёнка, ремонт.";
+"Foldly keeps the date and your fold count at that moment." = "Foldly сохранит дату и число закрытий на тот момент.";
+"Add a mark" = "Добавить запись";
+"Bump or mark in the crease" = "Бугорок или след на складке";
+"Crack or dead pixels" = "Трещина или битые пиксели";
+"New screen protector" = "Новая защитная плёнка";
+"Repair or replacement" = "Ремонт или замена";
+"Drop or impact" = "Падение или удар";
+"Something else" = "Другое";
+"At %lld folds · %lld since" = "При %1$lld закрытиях · ещё %2$lld с тех пор";
+"What happened?" = "Что случилось?";
+"When?" = "Когда?";
+"Total folds at that date" = "Всего закрытий на эту дату";
+"Note (optional)" = "Заметка (необязательно)";
+"Delete this mark" = "Удалить запись";
+"New mark" = "Новая запись";
+"Edit the mark" = "Изменить запись";
+"A bump in the crease, a crack, a new screen protector? Note it: Foldly keeps the date and your fold count at that moment." = "Бугорок на складке, трещина, новая плёнка? Запишите: Foldly сохранит дату и число закрытий на тот момент.";
+"Settings › Duo logbook. An idea from the community: thank you!" = "Настройки › Журнал Duo. Идея от сообщества — спасибо!";

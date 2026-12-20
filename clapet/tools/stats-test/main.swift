@@ -338,5 +338,50 @@ do {
     check("fermé plus d'un jour", live && gone && kept && dropped, "en cours \(live), oublié après 3 j \(gone), 30 h gardées \(kept) (\(Int(total / 3600)) h), 73 h ignorées \(dropped)")
 }
 
+// Le carnet du Duo (idée de la boîte à idées) : un repère garde le total des plis de son jour.
+do {
+    let now = at(24 * 10 + 15)   // jour 11, 15 h
+    var s = ClapetStats()
+    for (dayBack, n) in [(0, 12), (1, 40), (2, 35), (5, 50)] {
+        var d = DayCount()
+        d.closes = n
+        s.days[ClapetStats.key(now.addingTimeInterval(-Double(dayBack) * 86400))] = d
+    }
+    s.totalCloses = 600
+    let today = DuoLog.folds(at: now, stats: s, now: now)
+    let yesterday = DuoLog.folds(at: now.addingTimeInterval(-86400), stats: s, now: now)
+    let fiveBack = DuoLog.folds(at: now.addingTimeInterval(-5 * 86400), stats: s, now: now)
+    let longAgo = DuoLog.folds(at: now.addingTimeInterval(-60 * 86400), stats: s, now: now)
+    let ahead = DuoLog.folds(at: now.addingTimeInterval(3 * 86400), stats: s, now: now)
+    check("carnet : plis à une date", today == 600 && yesterday == 588 && fiveBack == 513 && longAgo == 463 && ahead == 600,
+          "aujourd'hui \(today), hier \(yesterday), il y a 5 j \(fiveBack), il y a 60 j \(longAgo), futur \(ahead) (attendu 600, 588, 513, 463, 600)")
+
+    // Un repère : jamais dans le futur, note sur une ligne et pas trop longue ; corrigé le même jour, il garde ses plis.
+    let m = DuoLog.make(kind: .crease, date: now.addingTimeInterval(86400), note: "  bosse en haut\ndu pli  ", stats: s, now: now)
+    let long = DuoLog.make(kind: .other, date: now, note: String(repeating: "a", count: 400), stats: s, now: now)
+    var later = s
+    later.totalCloses = 650
+    let edited = DuoLog.make(m, kind: .crack, date: m.date, note: "fissure", stats: later, now: now)
+    let moved = DuoLog.make(m, kind: .crack, date: now.addingTimeInterval(-86400), note: "", stats: later, now: now)
+    check("carnet : un repère", m.date == now && m.folds == 600 && m.note == "bosse en haut du pli" && long.note.count == DuoLog.noteLimit
+          && edited.id == m.id && edited.folds == 600 && edited.kind == .crack && moved.folds == 638,
+          "date ramenée \(m.date == now), plis \(m.folds), note « \(m.note) », corrigé \(edited.folds), déplacé \(moved.folds) (attendu 600, 600, 638)")
+
+    // La liste : le plus récent d'abord, un repère corrigé remplace l'ancien, et tout se relit après enregistrement.
+    let old = DuoLog.make(kind: .drop, date: now.addingTimeInterval(-5 * 86400), note: "chute", stats: s, now: now)
+    var list = DuoLog.put(old, in: [])
+    list = DuoLog.put(m, in: list)
+    list = DuoLog.put(edited, in: list)
+    let suite = "foldly.essai.carnet"
+    let d = UserDefaults(suiteName: suite)!
+    d.removePersistentDomain(forName: suite)
+    let empty = DuoLog.load(d).isEmpty
+    DuoLog.save(list, d)
+    let back = DuoLog.load(d)
+    d.removePersistentDomain(forName: suite)
+    check("carnet : la liste", empty && list.count == 2 && list.first?.id == m.id && list.first?.kind == .crack && list.last?.folds == 513 && back == list,
+          "vide au départ \(empty), \(list.count) repères, relus à l'identique \(back == list)")
+}
+
 print("RESULT stats \(failed == 0 ? "yes" : "no") (\(failed) raté)")
 exit(failed == 0 ? 0 : 1)
