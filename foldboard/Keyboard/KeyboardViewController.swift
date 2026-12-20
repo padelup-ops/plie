@@ -18,9 +18,8 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         let c = KeyboardCanvas.install(in: view)
         if canvas !== c || c.input !== self {
             c.input = self
-            c.onUnfold = { [weak self] in
-                DispatchQueue.main.async { self?.screenUnfolded() }
-            }
+            // Sans passer par ce contrôleur : iOS le remplace (et le libère parfois) pendant le dépli.
+            c.onUnfold = { DispatchQueue.main.async { KeyboardViewController.screenUnfolded() } }
             c.onPreferredHeightChange = { [weak self] in
                 guard let self, let c = self.canvas, c.superview === self.view else { return }
                 self.applyHeight(c, settled: true)
@@ -79,37 +78,52 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     // MARK: Le Duo rouvert avec le clavier affiché (bug d'iOS)
 
-    /// Quand un contrôleur a été masqué pour la dernière fois, et quand celui-ci a commencé à apparaître.
-    private static var lastHideAt: TimeInterval = 0
-    private var appearStart: TimeInterval = 0
+    /// Chaque apparition de ce contrôleur a son numéro (une fermeture demandée pour une apparition ne vaut pas pour la suivante).
     private var appearSerial = 0
-    /// Jusqu'à quand une réapparition de ce contrôleur fait encore partie du même dépli.
-    private var unfoldCloseUntil: TimeInterval = 0
+    /// Jusqu'à quand un clavier remontré fait encore partie du même dépli, quel que soit le contrôleur.
+    private static var unfoldCloseUntil: TimeInterval = 0
+    private static var unfoldSerial = 0
 
-    /// Le clavier vient de passer de l'écran extérieur à l'écran intérieur. Sur le Duo, iOS ne montre alors plus les
-    /// claviers tiers : un panneau vide à la bonne taille, qui ne reçoit aucun doigt et ne se balaie pas (rapports du
-    /// 19/12 : le clavier est entier de son côté ; même défaut avec un autre clavier tiers, pas avec celui d'Apple).
-    /// Un clavier rouvert ensuite en touchant le champ de texte s'affiche bien. On ferme donc nous-mêmes le clavier
-    /// resté affiché pendant le dépli. Un clavier ouvert à la main une fois le Duo déplié n'est pas concerné.
-    private func screenUnfolded() {
-        guard showing, ownsCanvas else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        // Affiché depuis avant le dépli, ou repris d'un contrôleur masqué à l'instant (iOS en change au dépli).
-        let carried: Bool = now - appearStart > 0.5 || appearStart - Self.lastHideAt < 1.0
-        guard carried else {
-            KBCrashNote.step("#\(tag) écran intérieur, clavier ouvert à l'instant : laissé")
-            return
-        }
-        unfoldCloseUntil = now + 1.8
-        closeForUnfold("Duo rouvert avec le clavier affiché")
+    /// Le clavier vient de passer de l'écran extérieur à l'écran intérieur alors qu'il était affiché (c'est le clavier
+    /// qui en juge, voir « onUnfold »). Sur le Duo, iOS ne montre alors plus les claviers tiers : un panneau vide à la
+    /// bonne taille, qui ne reçoit aucun doigt et ne se balaie pas (rapports du 19/12 : le clavier est entier de son
+    /// côté ; même défaut avec un autre clavier tiers, pas avec celui d'Apple). Un clavier rouvert ensuite en touchant
+    /// le champ de texte s'affiche bien. On ferme donc nous-mêmes le clavier resté affiché pendant le dépli.
+    private static func screenUnfolded() {
+        Self.unfoldCloseUntil = ProcessInfo.processInfo.systemUptime + 1.8
+        Self.closeForUnfold("Duo rouvert avec le clavier affiché")
     }
 
-    private func closeForUnfold(_ why: String) {
-        let serial = appearSerial
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            guard let self, self.showing, serial == self.appearSerial else { return }
-            KBCrashNote.step("#\(self.tag) \(why) : fermé (iOS ne l'afficherait pas)")
-            self.dismissKeyboard()
+    /// Les contrôleurs dont on voit le clavier. iOS en change pendant le dépli : avant, la fermeture était demandée
+    /// à celui qui avait vu le dépli, et oubliée s'il avait déjà été remplacé (« ça marche neuf fois sur dix », 20/12).
+    private static var shownNow: [KeyboardViewController] {
+        let all: [KeyboardViewController] = kept.allObjects
+        let showing: [KeyboardViewController] = all.filter { $0.showing }
+        return showing.isEmpty ? all.filter { $0.onScreen } : showing
+    }
+
+    private static func closeForUnfold(_ why: String) {
+        unfoldSerial += 1
+        let serial = unfoldSerial
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            guard serial == unfoldSerial else { return }
+            let targets: [KeyboardViewController] = shownNow
+            guard !targets.isEmpty else {
+                KBCrashNote.step("\(why) : plus aucun clavier affiché, rien à fermer")
+                return
+            }
+            let tags: String = targets.map { "#\($0.tag)" }.joined(separator: " ")
+            KBCrashNote.step("\(tags) \(why) : fermé (iOS ne l'afficherait pas)")
+            let marks: [(KeyboardViewController, Int)] = targets.map { ($0, $0.appearSerial) }
+            for c in targets { c.dismissKeyboard() }
+            // iOS n'a pas suivi (le même clavier est toujours là, sans être réapparu) : on redemande une fois.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                guard serial == unfoldSerial else { return }
+                let still: [KeyboardViewController] = marks.filter { $0.0.showing && $0.0.onScreen && $0.0.appearSerial == $0.1 }.map { $0.0 }
+                guard !still.isEmpty else { return }
+                KBCrashNote.step("\(still.map { "#\($0.tag)" }.joined(separator: " ")) toujours affiché après la fermeture : redemandée")
+                for c in still { c.dismissKeyboard() }
+            }
         }
     }
 
@@ -193,11 +207,10 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         KBCrashNote.step("#\(tag) va apparaître")
         viewTouches = 0
         appearSerial += 1
-        appearStart = ProcessInfo.processInfo.systemUptime
-        // iOS remontre parfois ce même contrôleur une seconde après le dépli : c'est encore le clavier qu'il n'affiche pas.
-        if appearStart < unfoldCloseUntil {
-            unfoldCloseUntil = 0
-            closeForUnfold("remontré par iOS juste après le dépli")
+        // iOS remontre parfois un clavier juste après le dépli (le même contrôleur ou un neuf) : c'est encore celui
+        // qu'il n'affiche pas.
+        if ProcessInfo.processInfo.systemUptime < Self.unfoldCloseUntil {
+            Self.closeForUnfold("remontré par iOS juste après le dépli")
         }
         takeCanvas()
         // Les achats : relus au plus une fois toutes les dix minutes (StoreKit pèse dans la mémoire du clavier).
@@ -318,8 +331,8 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         let onKeys: Int = ownsCanvas ? (canvas?.touchesSinceAppear ?? 0) : -1
-        Self.lastHideAt = ProcessInfo.processInfo.systemUptime
-        KBCrashNote.step("#\(tag) va disparaître (porte le clavier : \(ownsCanvas)) · doigts sur la vue \(viewTouches), sur les touches \(onKeys)")
+        let bar: String = ownsCanvas ? (canvas?.barShort ?? "") : ""
+        KBCrashNote.step("#\(tag) va disparaître (porte le clavier : \(ownsCanvas)) · doigts sur la vue \(viewTouches), sur les touches \(onKeys)\(bar.isEmpty ? "" : " · " + bar)")
         // Seulement si le clavier est encore ici : un contrôleur remplacé ne l'éteint pas sous le suivant.
         if ownsCanvas { canvas?.disappeared() }
     }

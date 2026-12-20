@@ -539,6 +539,8 @@ let hostOK = KeyboardCanvas.verifyHostHeight()
 let hapticsOK = KeyboardCanvas.verifyHaptics()
 // Retour d'un testeur (20 décembre) : tourner l'iPhone pendant une dictée la coupait, il fallait tout redire.
 let dictHoldOK = KeyboardCanvas.verifyDictationHold()
+// Retour d'un testeur (20 décembre) : la barre des suggestions ne répondait plus par moments.
+let chipsKeptOK = KeyboardCanvas.verifyChipsKept()
 // Retours des testeurs du 27 novembre : raccourci des dispositions à gauche, bouton de position seulement Duo ouvert,
 // emojis du côté, flèche unique, conseils coupés, message devant le raccourci, ordre des positions.
 let barOptionsOK = KeyboardCanvas.verifyBarOptions()
@@ -742,7 +744,7 @@ let emojiOK: Bool = {
     print("RESULT emojis : \(all.count) emojis, \(EmojiData.tones.count) avec tons, ton retenu \(kept), retour \(back) \(ok ? "yes" : "no")")
     return ok
 }()
-if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK || !dictHoldOK
+if !memoryOK || !visibilityOK || !sheetOK || !laptopOK || !touchOK || !shedOK || !hostOK || !hapticsOK || !dictOK || !dictHoldOK || !chipsKeptOK
     || !barOptionsOK || !toastsOK || !orderOK || !backupOK || !accentOK || !staleScreenOK || !seamlessOK || !staleKeyOK || !deviceOK || !halfSplitOK || !numberTintOK || !emojiOK || !properOK || !stretchedOK || !clipPauseOK || !cleanOK || !learnedOK || !edgeOK || !dictMergeOK || !ctxOK {
     fputs("mémoire pas stable ou interrupteurs ignorés\n", stderr)
     exit(1)

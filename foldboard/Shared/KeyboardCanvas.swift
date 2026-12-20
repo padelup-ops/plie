@@ -1281,6 +1281,8 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     }
 
     private var appearedAt: TimeInterval = 0
+    /// Quand le clavier a quitté l'écran pour la dernière fois.
+    private var wentAt: TimeInterval = 0
 
     /// Le clavier vient d'apparaître.
     func appeared() {
@@ -1296,6 +1298,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         appearedAt = now
         visible = true
         touchesSinceAppear = 0
+        resetBarCounts()
         wireGlobe()
         setNeedsLayout()
         pausedHidden = false
@@ -1781,7 +1784,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         KBCrashNote.step("disparition : début (visible \(visible))")
         defer { KBCrashNote.step("disparition : fin") }
         knock.stop()
-        if visible { KBMemLog.mark("parti", mb: Self.footprintMB(), room: NeuralSwipe.availableMB()) }
+        if visible {
+            KBMemLog.mark("parti", mb: Self.footprintMB(), room: NeuralSwipe.availableMB())
+            wentAt = ProcessInfo.processInfo.systemUptime
+        }
         visible = false
         // Le réglage au doigt en cours est gardé tel qu'il est (pas de poignées encore affichées au retour).
         if adjusting { endAdjust(keep: true) }
@@ -1825,6 +1831,44 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let mb = Double(info.phys_footprint) / 1_048_576
         memoryPeak = max(memoryPeak, mb)
         return mb
+    }
+
+    /// Banc d'essai : tant que les suggestions ne changent pas, leurs boutons ne sont pas recréés (un doigt posé sur
+    /// un mot garde son bouton, même si la barre est remise en page) ; d'autres mots, d'autres boutons.
+    static func verifyChipsKept() -> Bool {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
+        let c = install(in: host)
+        var s = KBSettings()
+        s.layout = .qwerty
+        s.mode = .full
+        c.configure(settings: s, pro: true)
+        host.layoutIfNeeded()
+        c.layoutIfNeeded()
+        let field = ProbeField()
+        c.input = field
+        c.appeared()
+        c.layoutIfNeeded()
+        c.resetBarCounts()
+        c.emojiQuery = nil
+        func buttons() -> [UIButton] { c.chipStack.arrangedSubviews.compactMap { $0 as? UIButton } }
+        c.applySuggestions(["hello", "help", "held"], nil)
+        let first = buttons()
+        let builds = c.chipBuilds
+        c.layoutTopBar()
+        c.rebuildChips()
+        c.layoutTopBar()
+        let second = buttons()
+        let kept = first.count >= 3 && second.count == first.count && zip(first, second).allSatisfy { $0 === $1 } && c.chipBuilds == builds
+        c.applySuggestions(["world", "word", "work"], nil)
+        let third = buttons()
+        let changed = third.count >= 3 && third.first !== first.first && third.first?.title(for: .normal) == "world" && c.chipBuilds == builds + 1
+        // Le mot touché s'écrit toujours.
+        third.first?.sendActions(for: .touchUpInside)
+        let written = field.text.hasPrefix("world") && c.barApplied == 1
+        c.disappeared()
+        let ok = kept && changed && written
+        print("RESULT suggestions_gardees \(ok ? "yes" : "no") (gardées \(kept), changées \(changed), écrites \(written))")
+        return ok
     }
 
     /// Banc d'essai : une dictée en cours survit au clavier qui quitte l'écran et revient aussitôt (rotation : iOS
@@ -3320,12 +3364,21 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let seenScreen = screenSize
         // Le clavier passe de l'écran extérieur du Duo à l'écran intérieur (voir « onUnfold »). On ne retient un écran
         // que sur une vraie mise en page de clavier : la vue d'un contrôleur tout neuf a d'abord la taille d'un écran.
-        if window != nil, seenScreen.width > 50, bounds.height < seenScreen.height * 0.75, seenScreen != Self.lastSeenScreen {
+        if window != nil, visible, seenScreen.width > 50, bounds.height < seenScreen.height * 0.75, seenScreen != Self.lastSeenScreen {
             let old: CGSize = Self.lastSeenScreen
             Self.lastSeenScreen = seenScreen
             if old != .zero, seenScreen.width * seenScreen.height > old.width * old.height * 1.3 {
-                KBCrashNote.step("écran \(Int(old.width))×\(Int(old.height)) → \(Int(seenScreen.width))×\(Int(seenScreen.height)) : Duo rouvert")
-                onUnfold?()
+                // Le clavier était-il affiché pendant le dépli ? Oui s'il est là depuis un moment, ou s'il vient de
+                // revenir juste après avoir quitté l'écran (iOS change de contrôleur au dépli). Un clavier ouvert à
+                // la main une fois le Duo déplié n'est pas concerné. (Avant, c'était jugé sur les contrôleurs : selon
+                // l'ordre dans lequel iOS les remplaçait, la fermeture était parfois oubliée.)
+                let now: TimeInterval = ProcessInfo.processInfo.systemUptime
+                let shownFor: TimeInterval = now - appearedAt
+                let gap: TimeInterval = appearedAt - wentAt
+                let carried: Bool = shownFor > 0.5 || gap < 1.0
+                let detail: String = String(format: "affiché depuis %.1f s, revenu %.1f s après son départ", shownFor, min(gap, 999))
+                KBCrashNote.step("écran \(Int(old.width))×\(Int(old.height)) → \(Int(seenScreen.width))×\(Int(seenScreen.height)) : Duo rouvert · \(detail)\(carried ? "" : " : ouvert à l'instant, laissé")")
+                if carried { onUnfold?() }
             }
         }
         // Resserré à gauche du bord de l'écran extérieur, puis une autre largeur (pli, rotation) : on repart de tout.
@@ -4173,12 +4226,102 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         rebuildChips()
     }
 
+    // MARK: La barre des suggestions qui ne répond plus (retour d'un testeur, 20/12)
+
+    /// Ce que montrent les boutons des suggestions : tant que rien ne change, ils ne sont pas recréés.
+    private struct ChipSignature: Equatable {
+        var items: [String]
+        var best: Int?
+        var word: String
+        var width: CGFloat
+        var theme: KBTheme
+        var font: String
+        var emojis: [String]
+        var replace: Bool
+        var emojiWord: String
+    }
+    private var chipSignature: ChipSignature?
+    /// Depuis la dernière apparition : les boutons recréés, les doigts arrivés dans la barre, ceux tombés sur un mot,
+    /// les mots appliqués, et les appuis sur un mot restés sans effet.
+    private var chipBuilds = 0
+    private var barTouches = 0
+    private var barOnWord = 0
+    private var barApplied = 0
+    private var barIdle = 0
+    private var barLast = "—"
+    private var barStamp: TimeInterval = -1
+
+    private func resetBarCounts() {
+        chipBuilds = 0; barTouches = 0; barOnWord = 0; barApplied = 0; barIdle = 0; barLast = "—"
+    }
+
+    /// Un doigt se pose dans la barre : où, et sur quoi. S'il tombe sur un mot et que rien n'est appliqué dans la
+    /// seconde, le carnet le note avec l'état de la barre.
+    private func noteBarTouch(_ p: CGPoint, hit: UIView?, event: UIEvent?) {
+        let stamp: TimeInterval = event?.timestamp ?? 0
+        guard abs(stamp - barStamp) > 0.001 else { return }
+        barStamp = stamp
+        barTouches += 1
+        var what = "rien"
+        var onWord = false
+        if let v = hit {
+            if v === self { what = "clavier" }
+            else if v === topBar { what = "barre" }
+            else if v === chips || v === chipStack { what = "entre les mots" }
+            else if v.isDescendant(of: chipStack) {
+                onWord = true
+                let buttons = chipStack.arrangedSubviews.filter { $0 is UIButton }
+                let i: Int = buttons.firstIndex { v === $0 || v.isDescendant(of: $0) } ?? -1
+                what = "mot \(i + 1)"
+            } else { what = String(describing: type(of: v)) }
+        }
+        barLast = "\(Int(p.x)),\(Int(p.y))→\(what)"
+        guard onWord, emojiQuery == nil, !suggestionItems.isEmpty else { return }
+        barOnWord += 1
+        let applied = barApplied
+        let builds = chipBuilds
+        let at = barLast
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
+            guard let self, self.visible, self.barApplied == applied else { return }
+            self.barIdle += 1
+            KBCrashNote.step("barre : appui sans effet \(at) · mots refaits \(self.chipBuilds - builds) fois depuis · \(self.barState)")
+        }
+    }
+
+    private var barState: String {
+        let buttons: Int = chipStack.arrangedSubviews.filter { $0 is UIButton }.count
+        let open: Bool = isUserInteractionEnabled && topBar.isUserInteractionEnabled && chips.isUserInteractionEnabled && chipStack.isUserInteractionEnabled
+        var line: String = "mots \(suggestionItems.count) boutons \(buttons) · zone \(Int(chips.frame.minX))-\(Int(chips.frame.maxX)) pile \(Int(chipStack.frame.width)) décalage \(Int(chips.contentOffset.x)) · alpha \(Int(chips.alpha * 100))"
+        if !open { line += " · doigts refusés" }
+        if !tracks.isEmpty { line += " · \(tracks.count) doigt(s) sur les touches" }
+        return line
+    }
+
+    /// Pour le rapport, et en court pour le carnet (au moment où le clavier s'en va).
+    var barLine: String {
+        "barre : doigts \(barTouches) · sur un mot \(barOnWord) · appliqués \(barApplied) · sans effet \(barIdle) · mots refaits \(chipBuilds) · dernier \(barLast) · \(barState)"
+    }
+    var barShort: String { "barre \(barTouches) doigts, \(barOnWord) sur un mot, \(barApplied) appliqués, \(barIdle) sans effet, refaite \(chipBuilds)" }
+
     /// Le bouton « Coller » du système, créé une fois par thème.
     private var pasteControl: UIView?
     private var pasteControlTheme = ""
 
     private func rebuildChips() {
         let h = Self.topBarHeight
+        // Les mêmes mots, à la même place : les boutons restent. Avant, chaque mise en page de la barre les recréait ;
+        // un doigt déjà posé sur un mot perdait son bouton et l'appui ne faisait rien (barre « qui ne répond plus »
+        // tant que le clavier se remettait en page, retour d'un testeur du 20/12).
+        let emojiNow = emojiQuery == nil && !suggestionItems.isEmpty ? suggestionEmoji() : nil
+        var signature: ChipSignature?
+        if emojiQuery == nil, !suggestionItems.isEmpty {
+            signature = ChipSignature(items: suggestionItems, best: suggestionBest, word: suggestionsWord.lowercased(),
+                                      width: chips.bounds.width, theme: theme, font: "\(eff.font)",
+                                      emojis: emojiNow?.es ?? [], replace: emojiNow?.replace ?? false, emojiWord: emojiNow?.word ?? "")
+            if signature == chipSignature, chipStack.arrangedSubviews.contains(where: { $0 is UIButton }) { return }
+        }
+        chipSignature = signature
+        chipBuilds += 1
         // Pas de fondu : les mots changent tout de suite, comme sur le clavier d'Apple (le fondu donnait une
         // impression de retard).
         chipStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -4189,7 +4332,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         if !suggestionItems.isEmpty {
             // Trois suggestions de mots, de même largeur ; la meilleure en gras (celle que l'espace appliquera).
             // Un emoji pour le mot (« triste » → 😢) au bout, comme le clavier d'Apple.
-            let emoji = suggestionEmoji()
+            let emoji = emojiNow
             let ew: CGFloat = emoji.map { CGFloat($0.es.count) * 40 + 12 } ?? 0
             let n = CGFloat(suggestionItems.count)
             let w = max(chips.bounds.width < 240 ? 50 : 60, (chips.bounds.width - ew - (2 * n - 2) * 8 - (n - 1)) / n)
@@ -4601,7 +4744,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
                 return b
             }
         }
-        return super.hitTest(point, with: event)
+        let hit = super.hitTest(point, with: event)
+        if event?.type == .touches, visible, topBar.frame.contains(point) { noteBarTouch(point, hit: hit, event: event) }
+        return hit
     }
 
     /// Boutons du côté, dessinés une fois et réécrits (un pli ne les recrée pas).
@@ -4963,6 +5108,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         report += String(format: "mémoire %.0f Mo (max %.0f) · marge %.0f Mo · limite ≈ %.0f Mo · touches %d · vues %d\n",
                          mb, Self.memoryPeak, room, room > 0 ? mb + room : 0, KBViews.keys, KBViews.live)
         report += "listes rendues : \(listsShed ? "oui" : "non") · glisser neuronal : \(NeuralSwipe.statusLine)\n"
+        report += barLine + "\n"
         // Le carnet d'abord, le plus récent en premier : le rapport du 17/12 est arrivé coupé avant lui (la messagerie
         // coupe les longs messages), et c'est lui qui dit pourquoi le clavier s'affiche vide.
         if !KBCrashNote.starts.isEmpty { report += "démarrages du clavier : " + KBCrashNote.starts.suffix(8).joined(separator: " · ") + "\n" }
@@ -6453,6 +6599,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     @objc private func suggestionHeld(_ g: UILongPressGestureRecognizer) {
         guard g.state == .began, let b = g.view, b.tag < suggestionItems.count else { return }
+        barApplied += 1
         let word = suggestionItems[b.tag]
         KBWordStore.shared.forget(word)
         if !settings.hiddenWords.contains(word.lowercased()) {
@@ -6467,6 +6614,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     private func applySuggestion(_ i: Int) {
         guard i < suggestionItems.count else { return }
+        barApplied += 1
         KBFeedback.shared.tap(sound: eff.sound, haptics: eff.haptics)
         let before = input?.kbTextBefore() ?? ""
         let word = KBSuggest.currentWord(before)
@@ -6527,6 +6675,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     @objc private func emojiHeld(_ g: UILongPressGestureRecognizer) {
         guard g.state == .began, let b = g.view, let key = heldEmojis[b.tag] else { return }
+        barApplied += 1
         if !settings.hiddenWords.contains(key) {
             settings.hiddenWords.append(key)
             persist()
@@ -6538,6 +6687,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
 
     /// Comme le clavier d'Apple : l'emoji remplace le mot en cours ; après une espace, il s'ajoute.
     private func applyEmojiSuggestion(_ s: (e: String, replace: Bool)) {
+        barApplied += 1
         KBFeedback.shared.tap(sound: eff.sound, haptics: eff.haptics)
         if s.replace {
             let word = KBSuggest.currentWord(input?.kbTextBefore() ?? "")
