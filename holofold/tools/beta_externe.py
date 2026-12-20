@@ -49,6 +49,108 @@ WHATS_NEW = {
              "C. Not yet: something is missing (tell us what)\n"
              "To answer: in TestFlight, open Fold Holo, tap \"Send Beta Feedback\" and write A, B or C. A screenshot taken in the app also lets you answer.",
 }
+REVIEW_NOTES = ("Fold Holo needs an iPhone Duo folded at a right angle (bottom half flat, top half standing). "
+                "On any other device or posture, an instruction screen explains how to hold the phone. "
+                "No account or login is needed. Fold Holo Pro (in-app purchase) opens from the button under that "
+                "instruction, from the padlocked objects, or from Settings > Fold Holo Pro.")
+
+
+def call(method, path, body=None):
+    req = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None, method=method,
+                                 headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        text = e.read().decode()
+        try:
+            detail = "; ".join(f"{x.get('code')}: {x.get('detail')}" for x in json.loads(text).get("errors", []))
+        except Exception:
+            detail = text[:400]
+        return {"error": e.code, "detail": detail}
+
+
+def step(label, result, tolerate=()):
+    if isinstance(result, dict) and "error" in result:
+        if any(t in result["detail"] for t in tolerate):
+            print(f"ok     {label} (déjà fait)")
+            return result
+        problems.append(label)
+        print(f"ÉCHEC  {label} -> HTTP {result['error']} {result['detail']}")
+    else:
+        print(f"ok     {label}")
+    return result
+
+
+def upsert(kind, existing, locale, attrs, parent_rel, parent_type, parent_id, label):
+    if locale in existing:
+        lid = existing[locale]["id"]
+        return step(label, call("PATCH", f"/v1/{kind}/{lid}", {"data": {"type": kind, "id": lid, "attributes": attrs}}))
+    return step(label, call("POST", f"/v1/{kind}", {"data": {"type": kind, "attributes": {"locale": locale, **attrs},
+                "relationships": {parent_rel: {"data": {"type": parent_type, "id": parent_id}}}}}))
+
+
+def read(path, tries=4):
+    """Une lecture qui doit réussir : l'API d'Apple échoue parfois un instant. On réessaie, puis on s'arrête plutôt que
+    de prendre une réponse vide pour « rien n'existe » (ce qui créerait un second groupe)."""
+    for k in range(tries):
+        r = call("GET", path)
+        if "error" not in r:
+            return r
+        print(f"lecture refusée ({r['error']}), nouvel essai :", path.split("?")[0])
+        time.sleep(4 * (k + 1))
+    sys.exit(f"lecture impossible : {path.split('?')[0]} -> HTTP {r['error']} {r['detail']}")
+
+
+apps = read(f"/v1/apps?filter[bundleId]={BUNDLE}").get("data", [])
+if not apps:
+    sys.exit("app introuvable")
+app_id = apps[0]["id"]
+print("APP", app_id, apps[0]["attributes"]["name"])
+
+# Coordonnées : celles de la vérification App Store de la version 1.0 (jamais affichées : le journal est public).
+contact = {}
+for v in call("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=5").get("data", []):
+    d = call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail").get("data") or {}
+    a = d.get("attributes") or {}
+    if a.get("contactEmail"):
+        contact = {k: a[k] for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail") if a.get(k)}
+        break
+print("coordonnées de la fiche trouvées :", bool(contact))
+
+# 1. Textes TestFlight de l'app
+locs = {l["attributes"]["locale"]: l for l in call("GET", f"/v1/apps/{app_id}/betaAppLocalizations").get("data", [])}
+for loc, text in DESCRIPTION.items():
+    attrs = {"description": text}
+    if contact.get("contactEmail"):
+        attrs["feedbackEmail"] = contact["contactEmail"]
+    upsert("betaAppLocalizations", locs, loc, attrs, "app", "apps", app_id, f"texte TestFlight {loc}")
+
+# 2. Coordonnées pour la vérification bêta d'Apple
+mine = call("GET", f"/v1/apps/{app_id}/betaAppReviewDetail").get("data") or {}
+if mine:
+    step("coordonnées et notes pour la vérification bêta", call("PATCH", f"/v1/betaAppReviewDetails/{mine['id']}", {"data": {
+         "type": "betaAppReviewDetails", "id": mine["id"],
+         "attributes": {**contact, "demoAccountRequired": False, "notes": REVIEW_NOTES}}}))
+
+# 3. Le build : BUILD_NUMBER, sinon le plus récent qui est valide
+build = None
+for attempt in range(22):
+    builds = call("GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=20").get("data", [])
+    build = next((b for b in builds if (not BUILD or b["attributes"].get("version") == BUILD)
+                  and b["attributes"].get("processingState") == "VALID" and not b["attributes"].get("expired")), None)
+    # Un build demandé par son numéro peut être encore en traitement chez Apple : on l'attend, on n'en prend pas un autre.
+    if build or not BUILD:
+        break
+    print("build", BUILD, "pas encore prêt, nouvel essai dans 30 s")
+    time.sleep(30)
+if not build:
+    print("aucun build valide", BUILD)
+    sys.exit(1)
+bid = build["id"]
+print("BUILD", build["attributes"].get("version"))
+blocs = {l["attributes"]["locale"]: l for l in call("GET", f"/v1/builds/{bid}/betaBuildLocalizations").get("data", [])}
 for loc, text in WHATS_NEW.items():
     upsert("betaBuildLocalizations", blocs, loc, {"whatsNew": text}, "build", "builds", bid, f"notes À tester {loc}")
 
