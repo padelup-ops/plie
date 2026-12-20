@@ -1247,7 +1247,10 @@ reprises : tous les dessins sont faits par l'app (`CardArt`).
   de l'image du devant de la carte : posée à la construction (le dos, en attendant), elle revenait à l'écran à la
   place de la carte tirée. La cause exacte
   dans SceneKit n'est pas établie ; sur les captures, le défaut n'apparaissait qu'après quelques secondes
-  d'affichage (correct à 179 images, faux à 472).
+  d'affichage (correct à 179 images, faux à 472). Corrigé dans la build 59, vérifié sur les captures `carte`,
+  `carte-commune` et `carte-dos`.
+- **Une capture vide, non expliquée** : dans une série de vérification, la capture `casse-tete` (cube en ordre) ne
+  montrait aucun cube. Sept captures répétées du même écran l'ont toutes montré ensuite ; la cause n'est pas connue.
 
 Essais : `CardPackTests.swift`. Captures de la CI : `pochette`, `pochette-dos`, `pochette-dechiree`, `carte`,
 `carte-commune`, `carte-dos`. **Non essayé sur un iPhone Duo** : la lisibilité de la carte à sa taille réelle, et
