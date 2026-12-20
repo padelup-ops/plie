@@ -33,7 +33,7 @@ DESCRIPTION = {
 }
 WHATS_NEW = {
     "fr-FR": "Merci ! Vos essais et vos remarques font avancer Fold Holo à chaque version. Merci d'y passer du temps.\n"
-             "Corrigé dans cette version : après avoir déchiré la Pochette surprise, la carte ne s'affichait pas. Elle sort maintenant de la pochette. Le Cube casse-tête est aussi un peu plus petit et moins éblouissant.\n"
+             "Corrigé dans cette version : après avoir déchiré la Pochette surprise, la carte ne s'affichait pas. Elle sort maintenant de la pochette. Le Cube casse-tête est aussi un peu plus petit.\n"
              "Pliez l'iPhone Duo à angle droit et regardez le coin. À essayer : la Pochette surprise (« Déchirer la pochette », puis « Ouvrir une autre ») et le Cube casse-tête (glissez le doigt sur une ligne ou une colonne du pavé).\n"
              "SONDAGE, une seule question : avez-vous hâte que Fold Holo sorte sur l'App Store ?\n"
              "A. Oui, très hâte\n"
@@ -41,7 +41,7 @@ WHATS_NEW = {
              "C. Pas encore : il manque quelque chose (dites-nous quoi)\n"
              "Pour répondre : dans TestFlight, ouvrez Fold Holo, touchez « Envoyer un commentaire bêta » et écrivez A, B ou C. Une capture d'écran faite dans l'app permet aussi de répondre.",
     "en-US": "Thank you! Your testing and your comments move Fold Holo forward with every version. Thanks for the time you give it.\n"
-             "Fixed in this version: after ripping the Card pack, the card did not show. It now comes out of the pack. The Puzzle cube is also a little smaller and less glaring.\n"
+             "Fixed in this version: after ripping the Card pack, the card did not show. It now comes out of the pack. The Puzzle cube is also a little smaller.\n"
              "Fold your iPhone Duo at a right angle and look at the corner. To try: the Card pack (\"Rip the pack\", then \"Rip another\") and the Puzzle cube (swipe along a row or a column of the pad).\n"
              "POLL, one question: are you looking forward to Fold Holo coming out on the App Store?\n"
              "A. Yes, very much\n"
