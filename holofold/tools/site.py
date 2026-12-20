@@ -37,7 +37,7 @@ STORE = "https://apps.apple.com/app/id6844555737"
 # Le prix de Fold Holo Pro aux États-Unis (le prix de base de l'achat intégré).
 PRICE = {"fr": "4,99 $", "en": "$4.99"}
 MAIL = "hfreecsapple@gmail.com"
-UPDATED = {"fr": "9 décembre 2026", "en": "December 9, 2026"}
+UPDATED = {"fr": "20 décembre 2026", "en": "December 20, 2026"}
 
 ICON = os.path.join(APP, "Assets.xcassets", "AppIcon.appiconset", "icon.png")
 THREE = os.path.join(HERE, "..", "..", "clapet", "tools", "video", "render", "lib", "three.module.js")   # three.js r160, licence MIT
@@ -243,14 +243,14 @@ const demo = document.getElementById('demo'), words = demo.dataset;
 """
 
 FACE_FR = (
-    "Sur les appareils dotés d'une caméra TrueDepth, Fold Holo utilise le suivi du visage d'ARKit (Apple) dans un seul but : "
-    "savoir où sont vos yeux devant l'écran (à gauche ou à droite, plus haut ou plus bas, et à quelle distance), afin de "
-    "redessiner l'objet 3D depuis votre point de vue. L'app ne lit que la position de votre tête et de vos deux yeux, image "
-    "par image, et si la pièce est trop sombre pour le suivi. Elle n'utilise ni les traits de votre visage, ni vos "
-    "expressions, ni une carte de votre visage, et elle ne peut pas vous identifier. Cette position est utilisée à "
-    "l'instant, sur votre appareil, puis oubliée : elle n'est jamais enregistrée, jamais envoyée hors de l'appareil, jamais "
-    "partagée avec nous ni avec un tiers, et jamais utilisée pour de la publicité, des statistiques ou du profilage. Rien "
-    "n'est conservé : il n'y a donc rien à supprimer."
+    "Sur les appareils dotés d'une caméra TrueDepth, Fold Holo utilise le suivi du visage d'ARKit (Apple) dans deux buts. "
+    "D'abord, savoir où sont vos yeux devant l'écran, afin de redessiner l'objet 3D depuis votre point de vue : l'app lit "
+    "la position de votre tête et de vos deux yeux, image par image, et si la pièce est trop sombre pour le suivi. Ensuite, "
+    "dans le Miroir holographique, faire qu'un buste dessiné vous imite : l'app lit huit valeurs d'expression (bouche "
+    "ouverte, sourire, chaque œil fermé, sourcils levés ou froncés). Elle n'utilise pas de carte de votre visage, et elle "
+    "ne peut pas vous identifier. Ces valeurs sont utilisées à l'instant, sur votre appareil, puis oubliées : elles ne sont "
+    "jamais enregistrées, jamais envoyées hors de l'appareil, jamais partagées avec nous ni avec un tiers, et jamais "
+    "utilisées pour de la publicité, des statistiques ou du profilage. Rien n'est conservé : il n'y a donc rien à supprimer."
 )
 
 T = {
@@ -271,7 +271,7 @@ T = {
         contact="Une question, un problème ? Écrivez-nous :",
         p_title="Confidentialité", p_updated="Dernière mise à jour :",
         p=[("Données du visage (caméra TrueDepth)", FACE_FR),
-           ("La caméra", "Quand le suivi du visage d'ARKit n'est pas disponible, Fold Holo utilise la caméra avant et Vision (Apple) de la même façon : chaque image est analysée sur votre appareil pour trouver vos yeux, puis oubliée. Aucune photo ni vidéo n'est enregistrée ou envoyée. La caméra n'est allumée que pendant que l'objet est affiché : elle est éteinte sur l'accueil, sur les consignes et quand l'app passe en arrière-plan. Vous pouvez refuser l'accès à la caméra ou couper le suivi du visage dans les réglages de l'app : elle continue de fonctionner, avec une vue fixe ou en suivant l'inclinaison de l'appareil."),
+           ("La caméra", "Quand le suivi du visage d'ARKit n'est pas disponible, Fold Holo utilise la caméra avant et Vision (Apple) de la même façon : chaque image est analysée sur votre appareil pour trouver vos yeux et, dans le Miroir holographique, les contours de votre visage (yeux, bouche, sourcils), puis oubliée. La caméra avant voit aussi votre main, pour les gestes sans toucher l'écran : chaque image est analysée sur votre appareil pour y trouver les articulations de la main, puis oubliée. Aucune photo ni vidéo n'est enregistrée ou envoyée. La caméra n'est allumée que pendant que l'objet est affiché : elle est éteinte sur l'accueil, sur les consignes et quand l'app passe en arrière-plan. Vous pouvez refuser l'accès à la caméra, ou couper le suivi du visage et les gestes de la main dans les réglages de l'app : elle continue de fonctionner, avec une vue fixe ou en suivant l'inclinaison de l'appareil."),
            ("En bref", "Fold Holo n'a pas de compte et ne collecte aucune donnée. L'app ne contient ni publicité ni outil de statistiques, et ne se connecte à aucun serveur qui nous appartienne."),
            ("Ce qui reste sur votre appareil", "Vos réglages, le réglage du pli et le modèle 3D que vous importez sont enregistrés sur votre appareil uniquement. Ils disparaissent si vous supprimez l'app."),
            ("Achat", "L'achat Fold Holo Pro est traité par Apple (App Store). Nous ne recevons ni votre nom ni vos moyens de paiement."),
@@ -296,7 +296,7 @@ T = {
         contact="A question, a problem? Write to us:",
         p_title="Privacy", p_updated="Last updated:",
         p=[("Face data (TrueDepth camera)", FACE_POLICY),
-           ("The camera", "Where ARKit face tracking is not available, Fold Holo uses the front camera and Apple's Vision framework in the same way: each image is analysed on your device to find your eyes, then discarded. No photo and no video is ever recorded or sent. The camera is on only while the object is displayed: it is off on the welcome screens, on the instruction screens and when the app goes to the background. You can refuse camera access, or switch face tracking off in the app's settings: the app keeps working, with a fixed view or by following the tilt of the device."),
+           ("The camera", "Where ARKit face tracking is not available, Fold Holo uses the front camera and Apple's Vision framework in the same way: each image is analysed on your device to find your eyes and, in the Holo mirror, the outlines of your face (eyes, mouth, eyebrows), then discarded. The front camera also sees your hand, for gestures made without touching the screen: each image is analysed on your device to find the joints of the hand, then discarded. No photo and no video is ever recorded or sent. The camera is on only while the object is displayed: it is off on the welcome screens, on the instruction screens and when the app goes to the background. You can refuse camera access, or switch face tracking and hand gestures off in the app's settings: the app keeps working, with a fixed view or by following the tilt of the device."),
            ("In short", "Fold Holo has no account and collects no data. The app contains no ads and no analytics, and connects to no server of ours."),
            ("What stays on your device", "Your settings, the fold calibration and the 3D model you import are saved on your device only. They are gone if you delete the app."),
            ("Purchase", "The Fold Holo Pro purchase is handled by Apple (App Store). We receive neither your name nor your payment details."),

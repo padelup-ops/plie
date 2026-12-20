@@ -50,7 +50,7 @@ GRATUIT, AVEC FOLD HOLO PRO
 L'app est gratuite : l'accueil et la Terre sont offerts, pour voir l'effet sur votre appareil. Fold Holo Pro, un achat unique, ouvre tous les autres objets et l'importation de vos modèles 3D. Pas d'abonnement, pas de publicité.
 
 VOTRE VIE PRIVÉE
-La caméra avant sert uniquement à savoir où sont vos yeux. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé. Pas de compte, pas de statistiques, pas de publicité. Vous pouvez couper le suivi du visage dans les réglages.
+La caméra avant sert à savoir où sont vos yeux, à voir votre main pour les gestes et, dans le Miroir holographique, à lire les expressions de votre visage. Les images sont analysées sur l'appareil, à l'instant, puis oubliées : rien n'est enregistré, rien n'est envoyé. Pas de compte, pas de statistiques, pas de publicité. Vous pouvez couper le suivi du visage et les gestes de la main dans les réglages.
 
 Cartes des astres : NASA et USGS (domaine public).""",
     "whatsNew": "Première version.",
@@ -93,7 +93,7 @@ FREE, WITH FOLD HOLO PRO
 The app is free: the welcome screens and the Earth are free, so you can see the effect on your own device. Fold Holo Pro, a one-time purchase, unlocks every other object and the import of your own 3D models. No subscription, no ads.
 
 YOUR PRIVACY
-The front camera is only used to know where your eyes are. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent. No account, no analytics, no ads. You can switch face tracking off in the settings.
+The front camera is used to know where your eyes are, to see your hand for gestures and, in the Holo mirror, to read your facial expressions. Images are analysed on the device, on the spot, then forgotten: nothing is recorded, nothing is sent. No account, no analytics, no ads. You can switch face tracking and hand gestures off in the settings.
 
 Planet maps: NASA and USGS (public domain).""",
     "whatsNew": "First version.",
@@ -127,53 +127,55 @@ if os.path.exists(MADE_FOR):
 
 # La rubrique de la politique de confidentialité que la réponse à Apple cite mot pour mot (voir holofold/tools/site.py).
 FACE_POLICY = (
-    "On devices with a TrueDepth camera, Fold Holo uses Apple's ARKit face tracking for one purpose only: to know where your "
-    "eyes are in front of the screen (left or right, higher or lower, and how far away), so that the 3D object can be redrawn "
-    "from your point of view. The app reads only the position of your head and of your two eyes, frame by frame, and whether "
-    "the room is too dark for tracking. It does not use your facial features, your expressions or a map of your face, and it "
-    "cannot identify you. This position is used instantly, on your device, and then discarded: it is never stored, never sent "
-    "off the device, never shared with us or with any third party, and never used for advertising, analytics or profiling. "
+    "On devices with a TrueDepth camera, Fold Holo uses Apple's ARKit face tracking for two purposes. First, to know where "
+    "your eyes are in front of the screen, so that the 3D object can be redrawn from your point of view: the app reads the "
+    "position of your head and of your two eyes, frame by frame, and whether the room is too dark for tracking. Second, in "
+    "the Holo mirror, so that a drawn bust copies you: the app reads eight expression values (mouth open, smile, each eye "
+    "closed, eyebrows raised or lowered). It does not use a map of your face, and it cannot identify "
+    "you. These values are used instantly, on your device, and then discarded: they are never stored, never sent off the "
+    "device, never shared with us or with any third party, and never used for advertising, analytics or profiling. "
     "Nothing is retained, so there is nothing to delete."
 )
 
 REVIEW = (
     "WHAT THE APP DOES\n"
     "Fold Holo shows a 3D object in the corner of a foldable iPhone (iPhone Duo) folded at a right angle, drawn with "
-    "head-coupled perspective: the picture is redrawn for the viewer's eyes. It is not stereoscopic, and the "
-    "description says so.\n\n"
+    "head-coupled perspective. It is not stereoscopic, and the description says so.\n\n"
     "HOW TO REVIEW (an iPhone Duo is required; the description says so)\n"
     "The hinge is read with the public SwiftUI API onHingeChange.\n"
-    "1. Open the phone. On first launch, four welcome screens show, then camera permission is asked.\n"
-    "2. Fold the phone at a right angle (about 40 to 150 degrees) and set it down like a tiny laptop, one half flat on the "
-    "table. A ring of light waits: tap the screen and the object appears across the fold (tap the ring to hide it). "
-    "From 1 December to 6 January, the first tap after each launch shows a Christmas tree with a holiday greeting "
-    "instead, as a surprise.\n"
-    "3. Move your head: the perspective follows. Slide a finger on the flat half to turn the object; pinch to resize "
-    "it. Tap elsewhere to show or hide the control bar (bottom of the flat half); its round button lists objects.\n"
-    "In any other posture an instruction replaces the scene: outer display, \"Open your phone to use the app\"; "
-    "opened flat, \"Fold your phone at a right angle\"; held like a book, \"Turn your phone\". Without a hinge "
-    "the app only shows \"Fold Holo works on iPhone Duo\".\n\n"
-    "RESPONSE TO GUIDELINE 2.1 (TrueDepth API, ARKit face tracking)\n"
-    "1. Information collected: none is collected. On devices with a TrueDepth camera the app runs ARKit face tracking and "
-    "reads only the transform of the face anchor and of its two eyes (where the head and the eyes are relative to the "
-    "device), plus the ambient light estimate to know when it is too dark to track. It does not read expressions (blend "
-    "shapes), face geometry or any image, and it cannot identify the user.\n"
-    "2. Purpose, use, retention, deletion, storage: the eye position has a single purpose, placing the virtual camera of "
-    "the 3D scene so the object is drawn from the viewer's point of view. Each value is used for the frame being drawn, "
-    "then replaced in memory by the next one. It is never written to disk, logged or transmitted, and never used for "
-    "advertising, analytics or profiling. Nothing is retained, so there is nothing to delete.\n"
-    "3. Third parties and storage: the data is not shared with anyone and is not stored anywhere. The app has no server, no "
-    "account, no analytics and no advertising SDK; its only network use is Apple's StoreKit purchase.\n"
-    "4. Privacy policy: https://fold-holo.netlify.app/en/privacy.html, first section, \"Face data (TrueDepth camera)\", and "
-    "the next section, \"The camera\".\n"
-    "5. Quote from that section: \"" + FACE_POLICY + "\"\n"
-    "Without ARKit, the front camera and Vision are used the same way, on the device. Tracking can be switched off in "
-    "the settings; without camera access, the view follows the tilt of the device.\n\n"
+    "1. Open the phone. Four welcome screens show, then camera permission is asked.\n"
+    "2. Fold it at a right angle (about 40 to 150 degrees) and set it down like a tiny laptop. A ring of light waits: tap "
+    "the screen and the object appears across the fold. From 1 December to 6 January, the first tap after each launch "
+    "shows a Christmas tree with a greeting instead.\n"
+    "3. Move your head: the perspective follows. Slide a finger on the flat half to turn the object; pinch to resize. Tap "
+    "elsewhere to show the control bar; its round button lists objects.\n"
+    "In any other posture an instruction replaces the scene. Without a hinge the app only shows \"Fold Holo works on "
+    "iPhone Duo\".\n"
+    "The \"Card pack\" object is a free toy: ripping it shows a card drawn at random on the device. Nothing can be "
+    "bought, won or traded.\n\n"
+    "GUIDELINE 2.1 (TrueDepth API, ARKit face tracking)\n"
+    "1. Information collected: none. With a TrueDepth camera the app runs ARKit face tracking and reads the transform of "
+    "the face anchor and of its two eyes, the ambient light estimate, and eight blend shapes (jawOpen, mouthSmileLeft/"
+    "Right, eyeBlinkLeft/Right, browInnerUp, browDownLeft/Right). It reads no face geometry and cannot "
+    "identify the user.\n"
+    "2. Purpose, retention, storage: the eye position places the virtual camera of the 3D scene. The blend shapes have one "
+    "use: in the \"Holo mirror\" object, a drawn bust copies the viewer's expressions. Each value is used for the frame "
+    "being drawn, then replaced in memory. Never written to disk, logged, transmitted, or used for advertising, analytics "
+    "or profiling.\n"
+    "3. Third parties: not shared, not stored. No server, no account, no analytics, no advertising SDK; the only network "
+    "use is Apple's StoreKit purchase.\n"
+    "4. Privacy policy: https://fold-holo.netlify.app/en/privacy.html, sections \"Face data (TrueDepth camera)\" and "
+    "\"The camera\".\n"
+    "5. Quote: \"" + FACE_POLICY + "\"\n"
+    "Without ARKit, the front camera and Vision are used the same way, on the device. The camera image is also analysed "
+    "on the device (Vision hand pose, or Core ML models bundled in the app) to find the user's hand: a swipe in the air "
+    "changes the object, a pinch turns or resizes it. No image is kept. Face tracking and hand gestures can each be "
+    "switched off in the settings.\n\n"
     "PURCHASE\n"
-    "Free app, no ads, no account. One in-app purchase, Fold Holo Pro (non-consumable, com.padelup.holofold.pro): "
-    "the Earth and the tree are free; Pro unlocks every other object and the import of the user's own 3D models "
-    "(USDZ, kept on the device). Its card opens from any object with a padlock (round button of the bar), or from "
-    "the \"...\" button > \"Fold Holo Pro\"; \"Restore purchases\" is on that card."
+    "Free app, no ads, no account. One in-app purchase, Fold Holo Pro (non-consumable, com.padelup.holofold.pro). Free: "
+    "the Earth, the tree, the Holo mirror, the Card pack, the Puzzle cube and a few others; Pro unlocks every object with "
+    "a padlock and the import of the user's own 3D models (USDZ, kept on the device). Its card opens from any object "
+    "with a padlock, or from the \"...\" button > \"Fold Holo Pro\"; \"Restore purchases\" is on that card."
 )
 
 
