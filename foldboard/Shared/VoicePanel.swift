@@ -18,6 +18,8 @@ final class KBVoicePanel: UIView {
     private(set) var mode = Mode.connecting
     private let status = UILabel()
     private let transcript = UILabel()
+    /// Le texte affiché (ce qui a été entendu).
+    var shownText: String? { transcript.text }
     private let bars = UIView()
     private var barViews: [UIView] = []
     private var levels: [CGFloat] = Array(repeating: 0, count: 28)

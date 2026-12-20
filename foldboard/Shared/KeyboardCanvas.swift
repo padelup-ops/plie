@@ -1316,6 +1316,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         KBFeedback.shared.prepare()
         emojiBoard.setClipMode(false)
         startClipWatch()
+        resumeHeldDictation()
         resumePendingDictation()
         KBMemLog.begin(mb: Self.footprintMB(), context: gripContext, mode: (settings.screenModes[gripContext] ?? settings.mode).rawValue)
         // À l'apparition, les réglages ont déjà rechargé les listes rendues faute de place.
@@ -1666,6 +1667,7 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     func shutdown() {
         knock.stop()
         if visible { disappeared() }
+        endDictationForHide()
         perfLink?.invalidate()
         perfLink = nil
         idleTimer?.invalidate()
@@ -1727,6 +1729,53 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         for i in cells.indices { setPressed(i, false) }
     }
 
+    /// Une dictée en cours quand le clavier quitte l'écran : avant, elle était annulée tout de suite et ce qui venait
+    /// d'être dit était perdu, même quand le clavier revenait dans l'instant (tourner l'iPhone suffit : iOS remplace le
+    /// contrôleur). Elle continue maintenant pendant ce délai ; « appeared » la reprend, sinon elle est arrêtée.
+    static let dictHoldTime: TimeInterval = 1.2
+    private var dictHold: DispatchWorkItem?
+
+    private func holdDictation() {
+        guard dictHold == nil else { return }
+        KBCrashNote.step("dictée gardée : le clavier quitte l'écran")
+        let w = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.dictHold = nil
+            guard !self.visible else { return }
+            KBCrashNote.step("dictée arrêtée : le clavier n'est pas revenu")
+            self.endDictationForHide()
+        }
+        dictHold = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.dictHoldTime, execute: w)
+    }
+
+    /// Le clavier est revenu pendant le délai : le panneau de dictée reprend sa place, on écoute toujours.
+    private func resumeHeldDictation() {
+        guard let w = dictHold else { return }
+        w.cancel()
+        dictHold = nil
+        guard dictState == .listening || dictState == .finishing else { return }
+        KBCrashNote.step("dictée reprise : le clavier est revenu")
+        showVoice(dictState == .finishing ? .finishing : .listening)
+    }
+
+    /// Le clavier n'est plus là : la dictée s'arrête, rien n'est écrit.
+    private func endDictationForHide() {
+        dictHold?.cancel()
+        dictHold = nil
+        if dictState != .idle {
+            KBDictation.post(KBDictation.stop)
+            dictState = .idle
+        }
+        if micMode {
+            micMode = false
+            mic?.cancel()
+        }
+        releaseMicIfIdle()
+        resetLive()
+        KBTranslate.endLive()
+    }
+
     /// Le clavier disparaît : on coupe les capteurs.
     func disappeared() {
         KBCrashNote.step("disparition : début (visible \(visible))")
@@ -1740,17 +1789,9 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         // Masquer le clavier remet les touchers d'iOS en ordre : au retour, toute la largeur.
         dropEdgeLimit()
         saveTaps()
-        if dictState != .idle {
-            KBDictation.post(KBDictation.stop)
-            dictState = .idle
-        }
-        if micMode {
-            micMode = false
-            mic?.cancel()
-        }
-        releaseMicIfIdle()
-        resetLive()
-        KBTranslate.endLive()
+        // Une dictée en cours : le clavier quitte souvent l'écran pour y revenir aussitôt (rotation, pli : iOS change
+        // de contrôleur). Elle est gardée un instant ; si le clavier ne revient pas, elle s'arrête comme avant.
+        if dictState == .listening || dictState == .finishing { holdDictation() } else { endDictationForHide() }
         memTimer?.invalidate()
         memTimer = nil
         pasteControl = nil
@@ -1784,6 +1825,48 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         let mb = Double(info.phys_footprint) / 1_048_576
         memoryPeak = max(memoryPeak, mb)
         return mb
+    }
+
+    /// Banc d'essai : une dictée en cours survit au clavier qui quitte l'écran et revient aussitôt (rotation : iOS
+    /// change de contrôleur), avec ce qui a déjà été entendu ; elle s'arrête si le clavier ne revient pas.
+    static func verifyDictationHold() -> Bool {
+        let first = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
+        let c = install(in: first)
+        var s = KBSettings()
+        s.layout = .qwerty
+        s.mode = .full
+        c.configure(settings: s, pro: true)
+        first.layoutIfNeeded()
+        c.layoutIfNeeded()
+        c.appeared()
+        c.dictCancelled = false
+        c.dictState = .listening
+        c.showVoice(.listening, text: "hello there")
+        // Le clavier quitte l'écran (rotation) et revient dans un autre contrôleur.
+        c.disappeared()
+        let held = c.dictState == .listening && c.voice.isHidden && c.dictHold != nil
+        let second = UIView(frame: CGRect(x: 0, y: 0, width: 844, height: 220))
+        c.move(to: second)
+        second.layoutIfNeeded()
+        c.layoutIfNeeded()
+        c.appeared()
+        let resumed = c.dictState == .listening && !c.voice.isHidden && c.dictHold == nil && c.voice.shownText == "hello there"
+        RunLoop.current.run(until: Date().addingTimeInterval(dictHoldTime + 0.3))
+        let still = c.dictState == .listening && !c.voice.isHidden
+        // Le clavier part pour de bon : la dictée s'arrête après le délai, pas avant.
+        c.disappeared()
+        let waiting = c.dictState == .listening
+        RunLoop.current.run(until: Date().addingTimeInterval(dictHoldTime + 0.3))
+        let ended = c.dictState == .idle && c.dictHold == nil
+        c.appeared()
+        let clean = c.dictState == .idle && c.voice.isHidden
+        // Une dictée qui n'écoute pas encore s'arrête tout de suite, comme avant.
+        c.dictState = .connecting
+        c.disappeared()
+        let direct = c.dictState == .idle && c.dictHold == nil
+        let ok = held && resumed && still && waiting && ended && clean && direct
+        print("RESULT dictee_rotation \(ok ? "yes" : "no") (gardée \(held), reprise \(resumed), continue \(still), attend \(waiting), arrêtée \(ended), propre \(clean), connexion \(direct))")
+        return ok
     }
 
     /// Un seul clavier pour le processus. Un pli ou une rotation donne un nouveau contrôleur iOS :
