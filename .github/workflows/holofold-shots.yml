@@ -143,6 +143,14 @@ jobs:
           carte-commune|-shot pack -fold 95 -rip 3 -card earth -spin 340 -view 335,45,42
           carte-dos|-shot pack -fold 95 -rip 3 -spin 205
           casse-tete|-shot twist -fold 95
+          rep-cube-1|-shot twist -fold 95
+          rep-cube-2|-shot twist -fold 95
+          rep-cube-3|-shot twist -fold 95
+          rep-cube-4|-shot twist -fold 95
+          rep-cube-5|-shot twist -fold 95
+          rep-cube-6|-shot twist -fold 95
+          rep-terre-1|-shot earth -fold 95
+          rep-terre-2|-shot earth -fold 95
           casse-tete-melange|-shot twist -fold 95 -twist 9
           casse-tete-tour|-shot twist -fold 95 -twist 9 -turn 0.5
           casse-tete-demonte|-shot twist -fold 95 -apart 1
