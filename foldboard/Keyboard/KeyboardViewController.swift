@@ -98,7 +98,7 @@ final class KeyboardViewController: UIInputViewController, KBInput {
     /// à celui qui avait vu le dépli, et oubliée s'il avait déjà été remplacé (« ça marche neuf fois sur dix », 20/12).
     private static var shownNow: [KeyboardViewController] {
         let all: [KeyboardViewController] = kept.allObjects
-        let showing: [KeyboardViewController] = all.filter { $0.showing }
+        let showing: [KeyboardViewController] = all.filter { $0.showing && !$0.leaving }
         return showing.isEmpty ? all.filter { $0.onScreen } : showing
     }
 
@@ -125,6 +125,54 @@ final class KeyboardViewController: UIInputViewController, KBInput {
                 for c in still { c.dismissKeyboard() }
             }
         }
+    }
+
+    // MARK: Clavier rouvert juste après avoir été masqué (écran partagé du Duo)
+    //
+    // Rapport et vidéos du 20/12 : en écran partagé, on touche l'autre app (le clavier se masque) puis on revient au
+    // champ de texte. iOS crée un contrôleur neuf ; s'il arrive moins d'une seconde après le départ du précédent, iOS
+    // le retire environ une seconde plus tard, sans un doigt, et laisse un panneau vide. Dans le carnet, ce retrait
+    // suit de 0,2 à 0,3 s la libération de l'ancien contrôleur (elle-même 1,06 s après son départ, à chaque fois). Le
+    // clavier rouvert plus tard s'affiche bien. C'était déjà la suite d'événements du dépli.
+    //
+    // Essai : les contrôleurs masqués ne sont plus libérés tant qu'un clavier est à l'écran. Si c'est bien leur
+    // libération qui fait retirer le clavier suivant, il reste affiché ; sinon rien ne change, et le carnet le dira.
+
+    /// Les contrôleurs masqués, gardés en vie tant qu'un clavier est affiché (puis quelques secondes).
+    private static var held: [KeyboardViewController] = []
+    /// Le dernier contrôleur masqué, et quand.
+    private static var lastLeftTag = 0
+    private static var lastLeftAt: TimeInterval = 0
+    /// Entre « va disparaître » et la prochaine apparition (iOS n'envoie pas toujours « a disparu »).
+    private var leaving = false
+    private var leftAt: TimeInterval = 0
+    private var cameAt: TimeInterval = 0
+    /// Combien de temps après le départ du contrôleur précédent celui-ci est apparu.
+    private var gapBefore: TimeInterval = 999
+
+    /// Un clavier est-il à l'écran en ce moment ?
+    private static var someoneShown: Bool {
+        kept.allObjects.contains { $0.showing && !$0.leaving }
+    }
+
+    private static func hold(_ c: KeyboardViewController) {
+        if !held.contains(where: { $0 === c }) { held.append(c) }
+        // Jamais plus d'une douzaine (alternances rapides sans fin) : les plus anciens sont rendus.
+        if held.count > 12 { held.removeFirst(held.count - 12) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { releaseHeld() }
+    }
+
+    /// Plus aucun clavier à l'écran : les contrôleurs masqués depuis un moment sont rendus à iOS.
+    private static func releaseHeld() {
+        guard !someoneShown else { return }
+        let now: TimeInterval = ProcessInfo.processInfo.systemUptime
+        let before: Int = held.count
+        held.removeAll { $0.leaving && now - $0.leftAt > 3.5 }
+        if held.count != before { KBCrashNote.step("anciens contrôleurs rendus : \(before - held.count), gardés \(held.count)") }
+    }
+
+    deinit {
+        KBCrashNote.step("contrôleur #\(tag) rendu")
     }
 
     /// Prend le clavier partagé et le montre ici.
@@ -204,7 +252,12 @@ final class KeyboardViewController: UIInputViewController, KBInput {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        KBCrashNote.step("#\(tag) va apparaître")
+        let cameNow: TimeInterval = ProcessInfo.processInfo.systemUptime
+        leaving = false
+        cameAt = cameNow
+        gapBefore = Self.lastLeftTag != 0 && Self.lastLeftTag != tag ? cameNow - Self.lastLeftAt : 999
+        let after: String = gapBefore < 60 ? String(format: " · %.2f s après le départ de #%d", gapBefore, Self.lastLeftTag) : ""
+        KBCrashNote.step("#\(tag) va apparaître\(after)")
         viewTouches = 0
         appearSerial += 1
         // iOS remontre parfois un clavier juste après le dépli (le même contrôleur ou un neuf) : c'est encore celui
@@ -335,6 +388,25 @@ final class KeyboardViewController: UIInputViewController, KBInput {
         KBCrashNote.step("#\(tag) va disparaître (porte le clavier : \(ownsCanvas)) · doigts sur la vue \(viewTouches), sur les touches \(onKeys)\(bar.isEmpty ? "" : " · " + bar)")
         // Seulement si le clavier est encore ici : un contrôleur remplacé ne l'éteint pas sous le suivant.
         if ownsCanvas { canvas?.disappeared() }
+        let leftNow: TimeInterval = ProcessInfo.processInfo.systemUptime
+        let life: TimeInterval = leftNow - cameAt
+        leaving = true
+        leftAt = leftNow
+        Self.lastLeftTag = tag
+        Self.lastLeftAt = leftNow
+        Self.hold(self)
+        // Rouvert juste après le précédent, puis retiré presque aussitôt sans un doigt : c'est iOS qui l'a retiré, et
+        // il laisse un panneau vide à sa place. Si aucun autre clavier n'a pris la suite, on demande la fermeture :
+        // mieux vaut pas de clavier (on retouche le champ) qu'un panneau vide.
+        if gapBefore < 1.5, life < 2.5, viewTouches == 0 {
+            let serial = appearSerial
+            let gap = gapBefore
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                guard let self, self.leaving, self.appearSerial == serial, !Self.someoneShown else { return }
+                KBCrashNote.step(String(format: "#%d retiré par iOS %.2f s après être apparu, sans un doigt (rouvert %.2f s après le précédent) : fermeture demandée", self.tag, life, gap))
+                self.dismissKeyboard()
+            }
+        }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
