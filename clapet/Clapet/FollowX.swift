@@ -23,7 +23,7 @@ struct XMark: View {
     var body: some View {
         Canvas { ctx, box in
             let m = box.width * 0.27
-            let r = box.insetBy(dx: m, dy: m)
+            let r = CGRect(origin: .zero, size: box).insetBy(dx: m, dy: m)
             var thick = Path()
             thick.move(to: CGPoint(x: r.minX, y: r.minY))
             thick.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
