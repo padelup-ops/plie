@@ -106,16 +106,20 @@ jobs:
           EOF
           if [ -n "${{ github.event.inputs.scenes }}" ]; then echo "${{ github.event.inputs.scenes }}" | tr ';' '\n' > scenes.txt; fi
           cat scenes.txt
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           for L in ${{ github.event.inputs.langs }}; do
             LOC=$(echo "$L" | sed 's/-/_/'); case "$L" in en) LOC=en_US;; fr) LOC=fr_FR;; de) LOC=de_DE;; es) LOC=es_ES;; ja) LOC=ja_JP;; ko) LOC=ko_KR;; zh-Hans) LOC=zh_CN;; esac
             while IFS='|' read -r S R X; do
               S=$(echo "$S" | xargs); [ -z "$S" ] && continue
               xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
               sleep 1
-              xcrun simctl launch "$UDID" "$BID" -screen "$R" -demoSeed 1 -demoPlus 1 -demoGoalOn 1 -demoLimit 60 -demoDelay 1 \
+              # Chaque commande du simulateur a un temps limite : une capture qui ne répond pas (l'écran 0, certains jours)
+              # prenait des minutes par scène, et le lot du 20 décembre a perdu sa machine avant de publier quoi que ce soit.
+              date -u +"%H:%M:%S $L $S"
+              limit 90 xcrun simctl launch "$UDID" "$BID" -screen "$R" -demoSeed 1 -demoPlus 1 -demoGoalOn 1 -demoLimit 60 -demoDelay 1 \
                 -AppleLanguages "($L)" -AppleLocale "$LOC" -tourSeen.1.0.3 YES -launchPartySeen YES -boardsSeen YES $X > /dev/null 2>&1 || true
               sleep 9
-              for D in 0 1; do xcrun simctl io "$UDID" screenshot --display=$D "shots/$L-$S-d$D.png" > /dev/null 2>&1 || true; done
+              for D in 1 0; do limit 45 xcrun simctl io "$UDID" screenshot --display=$D "shots/$L-$S-d$D.png" > /dev/null 2>&1 || true; done
             done < scenes.txt
           done
           ls -la shots | head -80
