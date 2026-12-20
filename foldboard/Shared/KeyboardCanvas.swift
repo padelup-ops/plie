@@ -1839,19 +1839,6 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         line += String(format: " · %.0f Mo", Self.footprintMB())
         return line
     }
-    /// Ce qui, dans le clavier lui-même, pourrait recouvrir les touches : les grandes vues affichées qui prennent les
-    /// doigts (une feuille, le panneau des emojis…). Vide quand il n'y en a pas.
-    var coverLine: String {
-        let area: CGFloat = max(1, bounds.width * bounds.height)
-        var big: [String] = []
-        for v in subviews where !(v is KeyView) && !v.isHidden && v.alpha > 0.01 && v.isUserInteractionEnabled {
-            let seen: CGRect = v.frame.intersection(bounds)
-            if seen.isNull || (seen.width * seen.height) / area < 0.4 { continue }
-            big.append("\(String(describing: type(of: v))) \(Int(v.frame.width))×\(Int(v.frame.height))")
-        }
-        return big.isEmpty ? "aucune grande vue par-dessus" : "par-dessus : " + big.joined(separator: ", ")
-    }
-
     /// Les doigts arrivés sur les touches depuis la dernière apparition.
     private(set) var touchesSinceAppear = 0
 
@@ -3248,10 +3235,15 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
         // Même taille, mais iOS vient de donner le bon écran (il annonçait encore l'autre écran du Duo) : on refait
         // aussi le clavier, sinon il gardait la situation devinée sur le mauvais écran.
         let seenScreen = screenSize
-        // L'écran vient de changer (pli, dépli, rotation) : le contrôleur attend avant de changer de hauteur.
-        if window != nil, seenScreen.width > 50, seenScreen != Self.lastSeenScreen {
-            if Self.lastSeenScreen != .zero { Self.screenChangedAt = ProcessInfo.processInfo.systemUptime }
+        // Le clavier passe de l'écran extérieur du Duo à l'écran intérieur (voir « onUnfold »). On ne retient un écran
+        // que sur une vraie mise en page de clavier : la vue d'un contrôleur tout neuf a d'abord la taille d'un écran.
+        if window != nil, seenScreen.width > 50, bounds.height < seenScreen.height * 0.75, seenScreen != Self.lastSeenScreen {
+            let old: CGSize = Self.lastSeenScreen
             Self.lastSeenScreen = seenScreen
+            if old != .zero, seenScreen.width * seenScreen.height > old.width * old.height * 1.3 {
+                KBCrashNote.step("écran \(Int(old.width))×\(Int(old.height)) → \(Int(seenScreen.width))×\(Int(seenScreen.height)) : Duo rouvert")
+                onUnfold?()
+            }
         }
         // Resserré à gauche du bord de l'écran extérieur, puis une autre largeur (pli, rotation) : on repart de tout.
         if edgeLimit != nil, abs(bounds.width - edgeLimitWidth) > 0.5 { dropEdgeLimit() }
@@ -3377,9 +3369,10 @@ final class KeyboardCanvas: UIView, UIInputViewAudioFeedback {
     private let adjust = AdjustOverlay()
     /// La hauteur du clavier vient de changer pendant le réglage : l'hôte suit.
     var onPreferredHeightChange: (() -> Void)?
-    /// Le dernier écran vu par le clavier, et l'instant où il a changé (le Duo qu'on ouvre ou ferme, une rotation).
+    /// Le dernier écran sur lequel le clavier a été mis en page, et le signal « le Duo vient d'être rouvert » :
+    /// l'écran d'après est nettement plus grand (une rotation garde la même surface).
     private static var lastSeenScreen: CGSize = .zero
-    private(set) static var screenChangedAt: TimeInterval = 0
+    var onUnfold: (() -> Void)?
     private var adjustingHeight = false
     private var adjustBackup: KBSettings?
     private var adjusting: Bool { adjustBackup != nil }
