@@ -381,6 +381,15 @@ struct SettingsView: View {
                     Button { showIdeas = true } label: {
                         Label { Text("Ideas and votes") } icon: { SIcon("bubble.left.and.text.bubble.right.fill", .purple) }
                     }
+                    // Le compte X de Foldly : les nouveautés, et le moyen le plus rapide de joindre le développeur.
+                    Link(destination: FollowXRule.url) {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Follow Foldly on X")
+                                Text(verbatim: FollowXRule.handle).font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { XMark(size: 29) }
+                    }
                     // Un bug : un e-mail au développeur, déjà rempli avec la version et l'appareil (rien d'autre).
                     Link(destination: BugReport.url) {
                         Label { Text("Report a bug") } icon: { SIcon("ladybug.fill", .red) }

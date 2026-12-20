@@ -53,6 +53,7 @@ struct NightHomeView: View {
     @State private var restPromoHidden = false
     @State private var foldboardPromoHidden = false
     @State private var ideasHidden = IdeasRule.promoHidden
+    @State private var followXHidden = FollowXRule.hidden
     @State private var showIdeas = false
     @State private var showBoards = false
     @State private var showHistory = false
@@ -397,6 +398,19 @@ struct NightHomeView: View {
                     IdeasPromo { showIdeas = true } onHide: {
                         IdeasRule.promoHidden = true
                         withAnimation { ideasHidden = true }
+                    }
+                }
+            }
+            // Le compte X de Foldly : on l'ouvre ou on ferme la carte, elle ne revient pas.
+            if !followXHidden {
+                Card(filled: true) {
+                    FollowXPromo {
+                        openURL(FollowXRule.url)
+                        FollowXRule.hidden = true
+                        withAnimation { followXHidden = true }
+                    } onHide: {
+                        FollowXRule.hidden = true
+                        withAnimation { followXHidden = true }
                     }
                 }
             }

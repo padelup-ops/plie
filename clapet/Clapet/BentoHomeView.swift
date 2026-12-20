@@ -81,6 +81,7 @@ struct BentoHomeView: View {
     @State private var giftHidden = false
     @State private var thanksHidden = false
     @State private var ideasHidden = IdeasRule.promoHidden
+    @State private var followXHidden = FollowXRule.hidden
     @State private var showIdeas = false
     @State private var appeared = BentoIntro.played
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -592,6 +593,7 @@ struct BentoHomeView: View {
             }
             if showPromo && !editing { one(promo, 0) }
             if !ideasHidden && !editing { one(ideasCard, 0) }
+            if !followXHidden && !editing { one(followXCard, 0) }
             cards(lists.first ?? [], wide: wide, start: 0, width: width)
         }
     }
@@ -628,6 +630,20 @@ struct BentoHomeView: View {
             IdeasPromo { showIdeas = true } onHide: {
                 IdeasRule.promoHidden = true
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { ideasHidden = true }
+            }
+        }
+    }
+
+    /// Le compte X de Foldly : on l'ouvre ou on ferme la carte, elle ne revient pas.
+    private var followXCard: some View {
+        white {
+            FollowXPromo {
+                openURL(FollowXRule.url)
+                FollowXRule.hidden = true
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { followXHidden = true }
+            } onHide: {
+                FollowXRule.hidden = true
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { followXHidden = true }
             }
         }
     }
