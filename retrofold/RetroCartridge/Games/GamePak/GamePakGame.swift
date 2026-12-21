@@ -48,6 +48,9 @@ final class GamePakGame: PixelGameProtocol {
     private var switchAvailable = false
     /// 0 is "Load a game", then the games; with the Switch app, its games and "Get Switch games" follow.
     private(set) var selection = 0
+    /// The copy that plays itself behind the cartridges on the outer display (attract mode): it never asks for
+    /// the Files picker.
+    var isPreview = false
     private var rowCount: Int { 1 + games.count + (switchAvailable ? switchGames.count + 1 : 0) + (isSwitchPak ? 1 : 0) }
     /// Switch Pak: the step-by-step guide's page on screen (nil: the list). Its row comes after the games.
     private(set) var guidePage: Int? {
@@ -984,7 +987,7 @@ final class GamePakGame: PixelGameProtocol {
             }
         case .buttonAPressed, .buttonStartPressed:
             if selection == 0 {
-                if action == .buttonAPressed { NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil) }
+                if action == .buttonAPressed && !isPreview { NotificationCenter.default.post(name: RomLibrary.importRequested, object: nil) }
             } else if selection <= games.count {
                 start(games[selection - 1])
             } else if selection - games.count - 1 < switchGames.count {

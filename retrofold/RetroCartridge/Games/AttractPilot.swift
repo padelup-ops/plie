@@ -43,6 +43,9 @@ final class AttractPilot {
 
     init(type: GameType) {
         game = PixelGameEngine.createGame(type: type)
+        // A Game Pak cartridge previews the player's first game; with none, A on its first row would ask for the
+        // Files picker, which nobody asked for.
+        (game as? GamePakGame)?.isPreview = true
         game.handleInput(action: .buttonAPressed)
     }
 
