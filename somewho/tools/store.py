@@ -330,6 +330,20 @@ if info:
             a = i["attributes"]
             print("ÂGE     fiche d'informations", i["id"][-6:], "| état", a.get("state") or a.get("appStoreState"), "| âge", a.get("appStoreAgeRating"),
                   "| celle-ci" if i["id"] == info_id else "")
+        # L'âge affiché pays par pays (nouvelle échelle d'Apple : 4+, 9+, 13+, 16+, 18+).
+        per, url = {}, f"/v1/appInfos/{info_id}/territoryAgeRatings?include=territory&limit=200"
+        while url:
+            page = call("GET", url)
+            if "error" in page:
+                print("ÂGE     par pays : illisible ->", page["error"], page["detail"][:200])
+                break
+            for row in page.get("data", []):
+                land = ((row.get("relationships", {}).get("territory", {}).get("data") or {}).get("id")) or "?"
+                per.setdefault(row["attributes"].get("appStoreAgeRating"), []).append(land)
+            url = page.get("links", {}).get("next")
+        for rating, lands in sorted(per.items(), key=lambda kv: -len(kv[1])):
+            print("ÂGE     par pays :", rating, "|", len(lands), "pays |", " ".join(sorted(lands)[:12]), "…" if len(lands) > 12 else "",
+                  "| dont USA" if "USA" in lands else "", "| dont FRA" if "FRA" in lands else "")
         unknown = [k for k in age["attributes"] if k not in want and age["attributes"][k] is None and k not in ("kidsAgeBand", "ageRatingOverride", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber")]
         if unknown:
             todo.append("questions de classification par âge sans réponse : " + ", ".join(unknown))
