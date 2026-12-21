@@ -265,4 +265,13 @@ export default {
   'onb.allow': 'Permitir y jugar',
   'onb.granted': 'Permitido',
   'onb.denied': 'Denegado',
+  // Variantes sur tablette (voir i18n.js)
+  'perm.camera.tablet': 'Cámara: para ver la sala y apuntar. Las imágenes se quedan en tu tableta.',
+  'perm.motion.tablet': 'Movimiento: para apuntar moviendo la tableta.',
+  'settings.aim.fixedDesc.tablet': 'La mira se mantiene fija, inclinas la tableta.',
+  'duo.hint.tablet': 'Pantalla grande: vista de cámara despejada a un lado, controles y panel táctico al otro.',
+  'duo.baseHelp.tablet': 'Apoya la tableta en un soporte, con la cámara hacia la sala: se convierte en una torreta que vigila la zona y muestra la puntuación a toda la sala.',
+  'howto.3.tablet': 'Recarga tocando el contador de munición o bajando la tableta.',
+  'onb.s1Title.tablet': 'Tu tableta es el blaster',
+  'onb.s1Text.tablet': 'La cámara muestra la sala, la mira está en el centro. Mueve la tableta para apuntar, pulsa DISPARAR con el pulgar.',
 };

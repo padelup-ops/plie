@@ -5,7 +5,7 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test server/rooms.test.js",
+    "test": "node --test server/rooms.test.js tests/tracks.test.js",
     "e2e": "node tests/e2e.mjs",
     "app:build": "node scripts/build-app.mjs && cap sync ios",
     "app:open": "cap open ios"
@@ -24,6 +24,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.7.1",
     "@capacitor/core": "^8.7.1",
+    "@capacitor/haptics": "^8.0.3",
     "@capacitor/ios": "^8.7.1",
     "@fontsource-variable/oswald": "^5.3.1"
   }

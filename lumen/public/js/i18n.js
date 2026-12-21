@@ -35,8 +35,14 @@ export async function setLang(c, persist = true) {
 
 export const lang = () => code;
 
+// Tablette (iPad…) : écran tactile dont le petit côté fait au moins 700 px. Un pliable déplié reste un téléphone.
+const TABLET = navigator.maxTouchPoints > 0 && (/iPad/.test(navigator.userAgent) || Math.min(screen.width, screen.height) >= 700);
+export const isTablet = () => TABLET;
+
 export function t(key, vars) {
-  let s = current[key] ?? fr[key] ?? key;
+  // une clé « xxx.tablet » remplace « xxx » sur tablette (« ta tablette » au lieu de « ton téléphone »)
+  const alt = TABLET ? key + '.tablet' : null;
+  let s = (alt && (current[alt] ?? fr[alt])) ?? current[key] ?? fr[key] ?? key;
   if (vars) for (const k in vars) s = s.replaceAll(`{${k}}`, vars[k]);
   return s;
 }

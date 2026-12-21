@@ -69,6 +69,7 @@ La compilation et l'envoi à TestFlight passent par les workflows `lumen-setup.y
 | Serveur | Node + `ws`, autorité sur les PV, les cadences de tir, les éliminations. Salons à code de 4 lettres + QR code. |
 | Coupures réseau | Reconnexion automatique, reprise de siège par jeton, bouton « Reprendre la partie », passation d'hôte. |
 | Solo / coop | Ennemis placés à 360° autour du joueur grâce au gyroscope (ou au doigt sans capteurs). |
+| Suivi entre deux détections | `public/js/game/tracks.js` : chaque personne détectée est ancrée dans la pièce grâce au gyroscope, lissée par un filtre One Euro et garde un numéro stable. Le cadre reste sur la personne quand on tourne le téléphone, au lieu de glisser jusqu'à la détection suivante. |
 | Rendu 3D | three.js par-dessus l'image de la caméra. Tous les modèles (4 blasters, drones, créatures, boss) sont construits par le code : aucun fichier 3D à télécharger. Sans WebGL, le jeu retombe sur un dessin 2D. |
 
 Fichiers principaux :
@@ -113,7 +114,7 @@ public/js/orient.js  capteurs -> repère caméra
 - La signature de tenue distingue mal deux joueurs habillés de la même couleur :
   un vêtement ou un dossard de couleur différente par joueur règle le problème.
 - La détection a besoin de lumière ; le jeu prévient quand il fait trop sombre.
-- Safari sur iPhone n'expose pas l'API de vibration : le retour y est visuel et sonore.
+- Safari sur iPhone n'expose pas l'API de vibration : le retour y est visuel et sonore. L'application iOS, elle, utilise le moteur haptique (module `@capacitor/haptics`).
 - Les tirs sont détectés par le téléphone du tireur : c'est un jeu entre amis, pas
   un jeu compétitif protégé contre la triche.
 

@@ -265,4 +265,13 @@ export default {
   'onb.allow': 'Erlauben und spielen',
   'onb.granted': 'Erlaubt',
   'onb.denied': 'Abgelehnt',
+  // Variantes sur tablette (voir i18n.js)
+  'perm.camera.tablet': 'Kamera: um den Raum zu sehen und zu zielen. Bilder bleiben auf deinem Tablet.',
+  'perm.motion.tablet': 'Bewegung: zum Zielen durch Bewegen des Tablets.',
+  'settings.aim.fixedDesc.tablet': 'Visier bleibt stehen, du neigst das Tablet.',
+  'duo.hint.tablet': 'Großer Bildschirm: freie Kameraansicht auf einer Seite, Bedienelemente und taktisches Panel auf der anderen.',
+  'duo.baseHelp.tablet': 'Stell das Tablet auf einen Ständer, Kamera zum Raum: Es wird zu einem Turm, der die Zone bewacht und den Punktestand im ganzen Raum anzeigt.',
+  'howto.3.tablet': 'Nachladen, indem du den Munitionszähler antippst oder das Tablet senkst.',
+  'onb.s1Title.tablet': 'Dein Tablet ist der Blaster',
+  'onb.s1Text.tablet': 'Die Kamera zeigt den Raum, das Visier ist in der Mitte. Bewege das Tablet zum Zielen, tippe mit dem Daumen auf FEUER.',
 };

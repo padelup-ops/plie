@@ -97,7 +97,10 @@ export const pitchOf = (v) => Math.asin(Math.max(-1, Math.min(1, v[2])));
 
 export function recenter() {
   updateOrient();
-  orient.yaw0 = yawOf(orient.fwd);
+  // Cap de référence. Téléphone pointé vers le sol (geste de rechargement) ou le plafond, le regard
+  // n'a presque plus de composante horizontale : on s'appuie alors sur le haut de l'écran.
+  const f = orient.fwd, u = orient.up;
+  orient.yaw0 = Math.atan2(f[0] - f[2] * u[0], f[1] - f[2] * u[1]);
 }
 
 // Direction monde pour un cap (relatif au cap de référence) et une élévation.

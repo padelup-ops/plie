@@ -267,4 +267,13 @@ export default {
   'onb.allow': 'Autoriser et jouer',
   'onb.granted': 'Autorisé',
   'onb.denied': 'Refusé',
+  // Variantes sur tablette (voir i18n.js)
+  'perm.camera.tablet': 'Caméra : pour voir la pièce et viser. Les images restent sur ta tablette.',
+  'perm.motion.tablet': 'Mouvement : pour viser en bougeant la tablette.',
+  'settings.aim.fixedDesc.tablet': 'Le viseur reste en place, tu orientes la tablette.',
+  'duo.hint.tablet': 'Grand écran : vue caméra dégagée d’un côté, commandes et panneau tactique de l’autre.',
+  'duo.baseHelp.tablet': 'Pose la tablette sur un support, caméra vers la pièce : elle devient une tourelle qui garde la zone et affiche le score à toute la pièce.',
+  'howto.3.tablet': 'Recharge en touchant le compteur de munitions ou en baissant la tablette.',
+  'onb.s1Title.tablet': 'Ta tablette est le blaster',
+  'onb.s1Text.tablet': 'La caméra montre la pièce, le viseur est au centre. Bouge la tablette pour viser, appuie sur TIR avec le pouce.',
 };

@@ -265,4 +265,13 @@ export default {
   'onb.allow': 'Allow and play',
   'onb.granted': 'Allowed',
   'onb.denied': 'Denied',
+  // Variantes sur tablette (voir i18n.js)
+  'perm.camera.tablet': 'Camera: to see the room and aim. Images stay on your tablet.',
+  'perm.motion.tablet': 'Motion: to aim by moving your tablet.',
+  'settings.aim.fixedDesc.tablet': 'Reticle stays put, you tilt the tablet.',
+  'duo.hint.tablet': 'Large screen: clear camera view on one side, controls and tactical panel on the other.',
+  'duo.baseHelp.tablet': 'Prop the tablet on a stand, camera facing the room: it becomes a turret guarding the zone and showing the score to the whole room.',
+  'howto.3.tablet': 'Reload by tapping the ammo counter or lowering the tablet.',
+  'onb.s1Title.tablet': 'Your tablet is the blaster',
+  'onb.s1Text.tablet': 'The camera shows the room, the reticle is in the center. Move your tablet to aim, tap FIRE with your thumb.',
 };

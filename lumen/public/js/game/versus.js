@@ -6,6 +6,8 @@ import { orient, pitchOf } from '../orient.js';
 import { settings, ecoMode } from '../settings.js';
 import { t } from '../i18n.js';
 import { pickTarget, signature, frameLuma } from '../vision.js';
+import { PersonTracker, IDENTITY } from './tracks.js';
+import { camera } from '../camera.js';
 import { Gun } from './gun.js';
 import { hud, vibrate, sfx, esc, playerColor } from './hud.js';
 
@@ -41,18 +43,32 @@ class OnlineBase {
   constructor(stage, vision) {
     this.stage = stage; this.vision = vision; this.eco = ecoMode();
     this.persons = []; this.lastDetect = 0; this.lumaAt = 0; this.lastCount = null; this.started = false;
+    this.tracker = new PersonTracker();
     this.off = [on('ev', (ev) => this.onEv(ev))];
+  }
+  // Repère de la caméra pour le suivi (voir tracks.js). Sans capteurs (visée au doigt), l'image ne
+  // bouge pas quand le regard tourne : on garde alors un repère fixe et le suivi ne fait que lisser.
+  trackCam() {
+    const vw = camera.w || this.stage.video.videoWidth || 1280, vh = camera.h || this.stage.video.videoHeight || 720;
+    const c = this.stage.cover;
+    return { vw, vh, fv: this.stage.focal / c.s, basis: orient.source === 'sensor' ? orient : IDENTITY };
   }
   detect(now) {
     const gap = Math.max(this.eco ? 170 : 90, Math.min(420, this.vision.cost * 2.5));
     if (now - this.lastDetect < gap) return false;
     this.lastDetect = now;
-    this.persons = this.vision.detect(this.stage.video);
+    this.tracker.update(this.vision.detect(this.stage.video), now, this.trackCam());
     if (now - this.lumaAt > 4000 && !this.vision.mock) {
       this.lumaAt = now;
       if (frameLuma(this.stage.video) < 38) hud.toast(t('hud.lowLight'), 3000);
     }
     return true;
+  }
+  // À chaque image : détection si c'est le moment, puis personnes replacées pour l'orientation courante.
+  track(now) {
+    const fresh = this.detect(now);
+    this.persons = this.tracker.current(now, this.trackCam());
+    return fresh;
   }
   countdown(room) { return runCountdown(this, room); }
   // marquage 3D des personnes détectées (voir gfx3d._syncHolos)
@@ -151,7 +167,7 @@ export class VersusMode extends OnlineBase {
     const room = net.room, p = me(); if (!room || !p) return;
     const sNow = serverNow();
     const counting = this.countdown(room);
-    this.detect(now);
+    this.track(now);
     const st = this.stage;
     this.gun.enabled = p.alive && !counting && room.phase === 'playing';
     if (!this.gun.enabled) this.gun.trigger(false);
@@ -209,7 +225,7 @@ export class SentinelMode extends OnlineBase {
   update(dt, now) {
     const room = net.room; if (!room) return;
     const counting = this.countdown(room);
-    this.detect(now);
+    this.track(now);
     hud.timer(room.endsAt - Math.max(serverNow(), room.startAt));
     if (now - (this._sb ?? 0) > 500) { this._sb = now; hud.scoreboard(room, net.id); }
     this.alert *= Math.exp(-dt * 3);

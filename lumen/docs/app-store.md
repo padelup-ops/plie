@@ -100,3 +100,11 @@ Play in a clear space and watch where you walk.
 Apple refuse les apps qui ne sont qu'un site web emballé (règle 4.2). Ici le contenu est
 embarqué, l'app utilise la caméra et les capteurs et fonctionne hors ligne, ce qui la place
 du bon côté de la règle — mais la décision appartient à Apple et ne peut pas être garantie.
+
+## iPad
+
+L'application est universelle (iPhone + iPad, `TARGETED_DEVICE_FAMILY = "1,2"`). Sur tablette, la mise en page
+à deux panneaux (vue caméra d'un côté, commandes de l'autre) s'active d'elle-même et les textes parlent de
+« tablette ». Conséquence pour la fiche : App Store Connect demande aussi des captures iPad 13 pouces
+(2064 × 2752 ou 2048 × 2732) en plus des captures iPhone 6,9 pouces.
+

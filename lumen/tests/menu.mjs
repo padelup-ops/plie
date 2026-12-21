@@ -9,7 +9,10 @@ const OUT = path.join(HERE, "shots" + (process.env.LOCALE ? "-" + process.env.LO
 const URL = process.env.URL || 'http://localhost:8791';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-for (const [name, vp] of [['iphone', { width: 393, height: 852 }], ['duo', { width: 890, height: 626 }], ['small', { width: 375, height: 667 }]]) {
+const VIEWS = process.env.VIEWPORTS
+  ? process.env.VIEWPORTS.split(',').map((v) => { const [n, d] = v.split(':'); const [w, h] = d.split('x').map(Number); return [n, { width: w, height: h }]; })
+  : [['iphone', { width: 393, height: 852 }], ['duo', { width: 890, height: 626 }], ['small', { width: 375, height: 667 }]];
+for (const [name, vp] of VIEWS) {
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, locale: process.env.LOCALE || 'fr-FR', hasTouch: true, permissions: ['camera'] });
   const p = await ctx.newPage();
   p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('  [' + m.type() + ']', m.text().slice(0, 300)); });

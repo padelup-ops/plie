@@ -9,8 +9,17 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 let toastTimer = 0, bannerTimer = 0;
 
 export function vibrate(pattern) {
-  // iOS Safari n'expose pas l'API de vibration : le retour y est visuel et sonore.
-  if (settings.haptics && navigator.vibrate) { try { navigator.vibrate(pattern); } catch { /* ignore */ } }
+  if (!settings.haptics) return;
+  // Dans l'application iOS : moteur haptique natif (léger pour un tir, fort pour un coup reçu, « erreur » pour une élimination).
+  const cap = window.Capacitor;
+  if (window.LUMEN_APP && cap?.nativePromise) {
+    const ms = Array.isArray(pattern) ? pattern.reduce((a, b) => a + b, 0) : pattern;
+    const call = ms >= 150 ? ['notification', { type: 'ERROR' }] : ['impact', { style: ms <= 10 ? 'LIGHT' : ms <= 40 ? 'MEDIUM' : 'HEAVY' }];
+    cap.nativePromise('Haptics', call[0], call[1]).catch(() => { /* module absent : retour visuel et sonore */ });
+    return;
+  }
+  // Dans Safari sur iPhone il n'y a pas d'API de vibration : le retour y est visuel et sonore.
+  if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch { /* ignore */ } }
 }
 
 export const hud = {
