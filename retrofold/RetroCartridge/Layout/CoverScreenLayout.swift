@@ -257,15 +257,19 @@ struct CoverConsole: View {
                     // edge to the right one, clear of the camera or, for a Switch game when the player asks,
                     // right up to the top edge (OUTER SCREEN, read again at each pass: it applies at once, from
                     // the pause menu as from Settings). The black runs to every edge.
+                    // Read here, at each pass of the timeline, not inside the closure below: a closure that
+                    // holds nothing but the game is the same closure at every pass, and is not run again, so a
+                    // setting changed from the pause menu would wait for the next game to apply.
+                    let toTop = (pak.current?.system == .ns || pak.hasTouchSticks) && GamePakSettings.coverToTop
+                    let buttons = !GamePakGame.hasController
+                    let revision = GamePakSettings.revision
                     GeometryReader { geo in
                         let insets = geo.safeAreaInsets
                         let full = CGSize(width: geo.size.width + insets.leading + insets.trailing,
                                           height: geo.size.height + insets.top + insets.bottom)
                         let margins = CoverMargins(top: insets.top, bottom: insets.bottom,
-                                                   leading: insets.leading, trailing: insets.trailing,
-                                                   toTop: (pak.current?.system == .ns || pak.hasTouchSticks) && GamePakSettings.coverToTop)
-                        GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController,
-                                        revision: GamePakSettings.revision, edgeToEdge: false, cover: margins)
+                                                   leading: insets.leading, trailing: insets.trailing, toTop: toTop)
+                        GamePakDSScreen(game: pak, showsButtons: buttons, revision: revision, edgeToEdge: false, cover: margins)
                             .frame(width: full.width, height: full.height)
                             .offset(x: -insets.leading, y: -insets.top)
                     }
