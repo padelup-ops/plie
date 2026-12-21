@@ -114,7 +114,9 @@ print("MODE", "release" if RELEASE else "withdraw" if WITHDRAW else "submit" if 
 if SUBMIT and not BUILD:
     print("ÉCHEC   le mode submit demande le numéro du build à envoyer (BUILD)")
     sys.exit(1)
-apps = call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}").get("data", [])
+# Le filtre d'Apple rend aussi les fiches dont l'identifiant commence pareil (com.padelup.somewhoapp pour
+# com.padelup.somewho) : seule la fiche qui porte exactement cet identifiant est la bonne.
+apps = [a for a in call("GET", f"/v1/apps?filter[bundleId]={BUNDLE}&limit=200").get("data", []) if a["attributes"].get("bundleId") == BUNDLE]
 if not apps:
     print("ÉCHEC   fiche introuvable pour", BUNDLE)
     sys.exit(1)
@@ -322,6 +324,26 @@ if info:
         shown = {k: v for k, v in info["attributes"].items() if "ageRating" in k or "AgeRating" in k}
         forced = {k: v for k, v in age["attributes"].items() if "verride" in k}
         print("ÂGE    ", "affiché :", shown or "inconnu", "| imposé :", forced or "aucun champ")
+        # Le détail des réponses et l'état de chaque fiche d'informations : c'est d'eux que sort l'âge affiché.
+        print("ÂGE     réponses :", {k: v for k, v in sorted(age["attributes"].items()) if "verride" not in k})
+        for i in infos:
+            a = i["attributes"]
+            print("ÂGE     fiche d'informations", i["id"][-6:], "| état", a.get("state") or a.get("appStoreState"), "| âge", a.get("appStoreAgeRating"),
+                  "| celle-ci" if i["id"] == info_id else "")
+        # L'âge affiché pays par pays (nouvelle échelle d'Apple : 4+, 9+, 13+, 16+, 18+).
+        per, url = {}, f"/v1/appInfos/{info_id}/territoryAgeRatings?include=territory&limit=200"
+        while url:
+            page = call("GET", url)
+            if "error" in page:
+                print("ÂGE     par pays : illisible ->", page["error"], page["detail"][:200])
+                break
+            for row in page.get("data", []):
+                land = ((row.get("relationships", {}).get("territory", {}).get("data") or {}).get("id")) or "?"
+                per.setdefault(row["attributes"].get("appStoreAgeRating"), []).append(land)
+            url = page.get("links", {}).get("next")
+        for rating, lands in sorted(per.items(), key=lambda kv: -len(kv[1])):
+            print("ÂGE     par pays :", rating, "|", len(lands), "pays |", " ".join(sorted(lands)[:12]), "…" if len(lands) > 12 else "",
+                  "| dont USA" if "USA" in lands else "", "| dont FRA" if "FRA" in lands else "")
         unknown = [k for k in age["attributes"] if k not in want and age["attributes"][k] is None and k not in ("kidsAgeBand", "ageRatingOverride", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber")]
         if unknown:
             todo.append("questions de classification par âge sans réponse : " + ", ".join(unknown))

@@ -13,11 +13,13 @@ export const legalUrl = (lang: string) => `${HTTP_URL}/legal?lang=${lang}`;
 
 export const MAX_MESSAGE_LENGTH = 1000;
 
+/** Apple's standard licence agreement, which covers the app and the purchases made in it on the iPhone. */
+export const APPLE_EULA_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 /**
- * Terms of use. On the iPhone, Apple's standard licence agreement, which covers the purchases made in the app;
- * on Android, where it does not apply, the rules and privacy page of the server.
+ * Terms of use next to the purchases. On the iPhone, Apple's standard licence agreement; on Android, where it
+ * does not apply, the rules and privacy page of the server. The rules themselves are read in the app (TermsSheet).
  */
-export const TERMS_URL = Platform.OS === 'android' ? `${HTTP_URL}/legal` : 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+export const TERMS_URL = Platform.OS === 'android' ? `${HTTP_URL}/legal` : APPLE_EULA_URL;
 
 /** Help page, written by the server in the languages of the app. */
 export const supportUrl = (lang: string) => `${HTTP_URL}/support?lang=${lang}`;

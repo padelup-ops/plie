@@ -13,11 +13,28 @@ const plain = (text) =>
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '');
 
-/** As `plain`, and undo common letter substitutions and stretched letters. */
-export function normalize(text) {
+/** As `plain`, and undo common letter substitutions and held-down letters (down to `keep` of them). */
+export function normalize(text, keep = 2) {
   return plain(text)
-    .replace(/[013457@$!]/g, (c) => LEET[c] ?? c)
-    .replace(/(.)\1{2,}/g, '$1$1');
+    // "!" stands for an "i" inside a word only: at the end of one it is punctuation.
+    .replace(/[013457@$]|!(?=[\p{L}\p{N}@$])/gu, (c) => LEET[c] ?? c)
+    .replace(/(.)\1{2,}/gu, keep === 1 ? '$1' : '$1$1');
+}
+
+/**
+ * One line of a list as a piece of regular expression. A term stands for a whole word; a `*` at
+ * either end lets it run on into a longer one. Scripts written without spaces need it on both sides.
+ */
+function termPattern(term) {
+  const open = term.startsWith('*');
+  const close = term.endsWith('*');
+  const core = term
+    .replace(/^\*+|\*+$/g, '')
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\s+/g, '\\s+');
+  if (!core) return null;
+  return `${open ? '' : '(?<![\\p{L}\\p{M}])'}${core}${close ? '' : '(?![\\p{L}\\p{M}])'}`;
 }
 
 const LINK_RE =
@@ -41,8 +58,9 @@ function loadTerms(file, clean) {
     .split('\n')
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'))
-    .map((l) => clean(l).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return terms.length ? new RegExp(`(?<![a-z])(${terms.join('|')})(?![a-z])`) : null;
+    .map((l) => termPattern(clean(l)))
+    .filter(Boolean);
+  return terms.length ? new RegExp(terms.join('|'), 'u') : null;
 }
 
 /**
@@ -66,7 +84,11 @@ export function createFilter({
     if (EMAIL_RE.test(text) || HANDLE_RE.test(text) || PHONE_RE.test(text)) return 'contact';
     if (!allowLinks && LINK_RE.test(text)) return 'link';
     if (ELSEWHERE_RE.test(plain(text))) return 'contact';
-    if (termRe && termRe.test(normalize(text))) return 'term';
+    if (termRe) {
+      const twice = normalize(text);
+      const once = normalize(text, 1);
+      if (termRe.test(twice) || (once !== twice && termRe.test(once))) return 'term';
+    }
     return null;
   };
 }

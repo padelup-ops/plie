@@ -1,18 +1,414 @@
-# Termes refusés d'office, un par ligne (insensible à la casse, aux accents
-# et aux substitutions du type 3 -> e). Les lignes commençant par # sont ignorées.
+# Termes refusés d'office, dans les discussions, les lettres et les pseudos. Un par ligne.
 #
-# Liste de départ volontairement courte : elle vise les insultes haineuses et
-# les contenus visant des mineurs, pas la grossièreté ordinaire. À compléter
-# selon ce que remontent les signalements.
-nigger
-nigga
-faggot
-kike
-tranny
-bougnoule
-youpin
-tarlouze
+# La comparaison ignore la casse, les accents, les substitutions du type 3 -> e et les lettres
+# étirées (« fuuuck »). Un terme vaut pour un mot entier ; une étoile à un bout le laisse se
+# prolonger (« fuck* » refuse aussi « fucking », « *пизд* » tout mot qui le contient). Les écritures
+# sans espaces (chinois, japonais, coréen) demandent l'étoile des deux côtés. Les lignes qui
+# commencent par # sont ignorées.
+#
+# Ce que vise la liste : la haine, le harcèlement sexuel et les contenus sexuels crus, ce qui touche
+# aux mineurs, les menaces et incitations à se faire du mal, les insultes les plus dures. La
+# grossièreté ordinaire entre adultes (« merde », « shit », « joder ») n'y est pas. Un mot qui a un
+# sens courant dans une autre langue de l'app n'y est pas non plus (« retard », « pede », « got »).
+# À compléter selon ce que remontent les signalements.
+
+# --- Mineurs
 pedoporn
 child porn
+kiddie porn
 cp trade
+preteen sex
+jailbait
+lolicon
+pedophil*
+paedophil*
+pedofil*
+padophil*
+ロリコン
+児童ポルノ
+*儿童色情*
+*兒童色情*
+*아동 포르노*
+*아동포르노*
+
+# --- Menaces, incitation à se faire du mal
 kys
+kill yourself
+kill urself
+go kill yourself
+go die
+i will kill you
+ill kill you
+gonna kill you
+i will rape
+gonna rape
+rape you
+rape her
+suicide toi
+tue toi
+va te pendre
+va te suicider
+je vais te tuer
+je vais te violer
+matate
+suicidate
+te voy a matar
+te voy a violar
+violarte
+vou te matar
+bring dich um
+ich bring dich um
+ammazzati
+ti ammazzo
+убей себя
+сдохни
+я тебя убью
+oldur kendini
+seni oldurecegim
+bunuh diri sana
+اقتل نفسك
+*死ね*
+*殺すぞ*
+*ぶっ殺*
+*自殺しろ*
+*去死*
+*自杀吧*
+*죽어라*
+*자살해*
+
+# --- Haine
+nigger*
+nigga*
+faggot*
+kike*
+tranny*
+trannies
+shemale*
+chink
+chinks
+spic
+spics
+gook
+gooks
+paki
+pakis
+wetback*
+raghead*
+towelhead*
+retarded
+heil hitler
+sieg heil
+bougnoule*
+bicot*
+youpin*
+youtre*
+bamboula*
+negre*
+negresse*
+tarlouze*
+tafiole*
+tantouze*
+tapette*
+gouine*
+sale arabe*
+sale noir*
+sale juif*
+sale blanc*
+sale race
+sudaca*
+negrata*
+maricon*
+marica
+maricas
+viado*
+kanake*
+neger
+judensau
+schwuchtel*
+missgeburt*
+frocio
+froci
+ricchion*
+ниггер*
+чурк*
+хач
+хачи
+жид
+жиды
+пидор*
+пидар*
+педик*
+ibne*
+*黑鬼*
+*支那*
+*쪽바리*
+*짱깨*
+*깜둥이*
+
+# --- Contenus sexuels crus, harcèlement sexuel
+porn*
+nudes
+send nude*
+dick pic*
+sexting
+sext
+cybersex
+sexchat
+sex chat
+blowjob*
+handjob*
+cumshot*
+gangbang*
+deepthroat*
+masturbat*
+jerk off
+jerking off
+wank*
+horny
+cum
+anal
+dildo*
+hentai
+milf
+boobs
+tits
+titties
+pussy
+pussies
+dick
+dicks
+dickhead*
+cock
+cocks
+cocksucker*
+branl*
+suce moi
+suce ma
+baise moi
+te baiser
+je te baise
+chaudasse*
+mamada*
+follar
+follame
+chupame*
+culiar*
+tetas
+boquete*
+punheta*
+buceta*
+boceta*
+piroca*
+titten
+wichsen
+scopata*
+scopiamo
+pompino*
+tette
+порно*
+минет
+дроч*
+bokep*
+ngewe*
+toket*
+*اباحي*
+*エロ動画*
+*ポルノ*
+*ちんこ*
+*チンコ*
+*ちんぽ*
+*チンポ*
+*まんこ*
+*マンコ*
+*色情*
+*约炮*
+*約炮*
+*裸聊*
+*黄片*
+*야동*
+*성매매*
+
+# --- Insultes les plus dures
+fuck*
+motherfuck*
+bitch*
+cunt*
+whore*
+slut*
+asshole*
+arsehole*
+pute
+putes
+fdp
+ntm
+nique
+niquer
+niker
+salope*
+connard*
+connasse*
+encule*
+petasse*
+puta
+putas
+puto
+putos
+hijueputa*
+zorra
+polla
+verga
+conchetumare*
+foder*
+fodase
+vagabunda*
+vadia*
+arrombad*
+cuzao
+fick
+ficke
+ficken
+fickt
+ficker
+hurensohn*
+hure
+huren
+nutte*
+schlampe*
+fotze*
+wichser*
+wixxer*
+arschloch*
+spast*
+vaffanculo*
+fanculo
+stronz*
+troia
+troie
+puttana*
+zoccola*
+coglion*
+*хуй*
+*хуя*
+*хуе*
+*пизд*
+еб*
+заеб*
+уеб*
+выеб*
+наеб*
+долбоеб*
+блядь*
+блять*
+бляд*
+бля
+сука
+суки
+сучка*
+шлюх*
+гандон*
+мудак*
+залуп*
+siktir*
+sikerim
+sikeyim
+sikik
+sikis*
+amk
+amina koy*
+amına koy*
+orospu*
+yarrak*
+yarak
+pezevenk*
+kahpe*
+gavat*
+bangsat*
+kontol*
+memek*
+ngentot*
+entot*
+jancok*
+jancuk*
+pepek*
+bajingan*
+lonte
+pelacur*
+كس امك
+كسمك
+كس اختك
+كسم
+*شرموط*
+*منيوك*
+*متناك*
+نيك
+نيكني
+انيكك
+بنيكك
+زبي
+زبك
+يا خول
+يا عرص
+*قحبة*
+*قحبه*
+*عاهرة*
+*عاهره*
+*لوطي*
+*ديوث*
+madarchod*
+maderchod*
+bhenchod*
+behenchod*
+bhosdi*
+bhosadi*
+chutiya*
+chutiye
+gandu
+randi
+harami*
+lavde
+lawde
+lodu
+*मादरचोद*
+*भेनचोद*
+*बहनचोद*
+*चूतिया*
+*चुतिया*
+*भोसड़*
+*भोसडी*
+*रंडी*
+*हरामी*
+लंड
+*操你*
+*草泥马*
+*肏*
+*傻逼*
+*傻屄*
+*煞笔*
+*日你妈*
+*干你娘*
+*幹你娘*
+*贱人*
+*賤人*
+*婊子*
+*妓女*
+*鸡巴*
+*雞巴*
+*クソ野郎*
+*糞野郎*
+*くたばれ*
+*ビッチ*
+*씨발*
+*시발*
+*씨바*
+*ㅅㅂ*
+*병신*
+*개새끼*
+*씹새끼*
+*좆*
+*지랄*
+*미친년*
+*미친놈*
+*창녀*
+*니애미*
+*느금마*
+*엠창*
