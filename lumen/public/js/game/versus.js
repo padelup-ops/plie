@@ -46,7 +46,7 @@ class OnlineBase {
     this.persons = []; this.lastDetect = 0; this.lastCount = null; this.started = false;
     this.tracker = new PersonTracker();
     this.sigs = new Map(); // personne suivie -> signature de tenue moyenne
-    this.night = false;
+    this.night = false; this.lowLight = false;
     this.off = [on('ev', (ev) => this.onEv(ev))];
   }
   // Repère de la caméra pour le suivi (voir tracks.js). Sans capteurs (visée au doigt), l'image ne
@@ -67,9 +67,13 @@ class OnlineBase {
     if (!v.mock && v.night !== this.night) {
       this.night = v.night;
       this.stage.setNight(v.night ? v.gamma : 1);
-      setLowLight(v.night);
-      hud.lamp(v.night && torchSupported());
-      if (v.night) hud.toast(t('hud.night'), 3400);
+      // La pose longue et le bouton de la lampe restent jusqu'à la fin de la partie : si on les retirait dès que
+      // l'image redevient assez claire (grâce à eux, justement), le mode nuit s'allumerait et s'éteindrait en boucle.
+      if (v.night && !this.lowLight) {
+        this.lowLight = true;
+        setLowLight(true); hud.lamp(torchSupported());
+        hud.toast(t('hud.night'), 3400);
+      }
     }
     return true;
   }
@@ -131,8 +135,9 @@ class OnlineBase {
   onEv() {}
   destroy() {
     for (const f of this.off) f(); this.stage.zoomTarget = 1;
-    if (this.night) { this.stage.setNight(1); setLowLight(false); }
-    setTorch(false); hud.lamp(false);
+    this.stage.setNight(1);
+    if (this.lowLight) { setLowLight(false); setTorch(false); }
+    hud.lamp(false);
   }
 }
 

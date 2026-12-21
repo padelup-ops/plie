@@ -58,6 +58,14 @@ La compilation et l'envoi à TestFlight passent par les workflows `lumen-setup.y
 - Direction artistique « signalétique d'arène » : titres en Oswald, étiquettes en
   chasse fixe, blocs à coins coupés, jaune de sécurité sur encre. Le blaster choisi
   tourne en 3D en haut de l'accueil, avec ses vraies statistiques.
+- **Ouverture de l'app** (`public/js/boot.js`) : la première image est celle de l'écran de lancement
+  iOS (logo centré, même taille, au pixel près), que l'app garde affiché jusqu'à ce que la page soit
+  peinte (`@capacitor/splash-screen`) : aucune coupure. Ensuite les équerres verrouillent le viseur,
+  il tire, le titre sort du faisceau et l'écran se fend le long du tir pour révéler l'accueil, déjà
+  chargé. Version complète (1,9 s) à la première ouverture du jour, version courte (0,9 s) ensuite et
+  pour un lien d'invitation ; un toucher passe tout ; simple fondue si « réduire les animations » est
+  activé. Uniquement `transform` et `opacity`, programmés d'un bloc : la séquence tourne pendant que
+  le jeu charge. Règles de mouvement tirées du guide appllama-skills (voir Crédits).
 - Au premier lancement, une introduction en 4 écrans (viser, zones de dégâts, sécurité,
   autorisations + pseudo). « Passer » la ferme, mais la fiche sécurité reste affichée
   avant la première partie. On peut la revoir depuis Réglages.
@@ -121,7 +129,12 @@ public/js/orient.js  capteurs -> repère caméra
 - **Suivi de la marche** : écrit pour l'app iOS (ARKit) et testé ici avec un module natif simulé ;
   le code Swift est compilé par la CI mais n'a jamais tourné sur un appareil. Il ne sert qu'au solo
   et à la coop : dans les modes où l'on vise des joueurs, la caméra reste à la page pour la détection.
+  Quand il est actif, un pas de côté de plus de 50 cm fait rater un tir ennemi.
   Les ennemis ne passent pas encore derrière les meubles (pas d'occultation).
+- **Ouverture** : vérifiée image par image au ralenti dans Chromium, et sa première image comparée à
+  l'écran de lancement sur quatre tailles d'écran (écart d'un pixel au plus). L'enchaînement réel
+  écran de lancement iOS → page, la fluidité à 60 images par seconde et la vibration du tir restent
+  à constater sur un iPhone.
 - **Tenues identiques** : le haut et le bas comptent, l'attribution est groupée et mémorisée par
   personne suivie. Deux joueurs habillés exactement pareil restent indiscernables pour une caméra :
   le salon le dit et demande à l'un des deux de se changer.
@@ -138,6 +151,8 @@ public/js/orient.js  capteurs -> repère caméra
 
 Détection de pose : MediaPipe (Apache 2.0). Rendu 3D : three.js (MIT). QR code : qrcode-generator (MIT).
 Police des titres : Oswald (SIL Open Font License 1.1). Enveloppe iOS : Capacitor (MIT).
+Ouverture de l'app : règles de mouvement et de lancement du guide appllama-app-design-skill
+(Appllama, MIT) ; aucun code repris.
 Photos des tests : exemple MediaPipe (pose) et picsum.photos (pièce).
 Traductions, moteur de sons et tests unitaires du serveur rédigés avec
 NVIDIA Nemotron 3.5 via opencode, puis relus et corrigés.

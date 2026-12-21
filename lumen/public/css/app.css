@@ -592,3 +592,34 @@ h3.sub { margin: 6px 0 0; font: 600 12px var(--mono); letter-spacing: .1em; text
 .chip-sub.combo::after { content: ""; position: absolute; inset: auto 0 0 0; height: 2px; background: var(--lumen); transform-origin: 0 50%; transform: scaleX(var(--t, 1)); }
 [dir=rtl] .chip-sub.combo::after { transform-origin: 100% 50%; }
 
+
+/* ---------- ouverture de l'app (js/boot.js) ----------
+   Tout bouge par transform et opacity. --m : taille du logo, la même que sur l'écran de lancement natif. */
+.boot { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: var(--ink); --m: calc(max(100vw, 100vh) * .15);
+  --title: min(27vw, 23vh, 230px); touch-action: none;
+  animation: boot-failsafe .25s linear 6s forwards; } /* si le script ne démarre jamais, la page reste accessible */
+.boot.live { animation: none; }
+.boot.split { background: transparent; }
+@keyframes boot-failsafe { to { opacity: 0; visibility: hidden; } }
+.boot-half { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; background: var(--ink); will-change: transform; }
+.boot-half.top { top: 0; height: 50%; justify-content: flex-end; }
+.boot-half.bot { top: 50%; bottom: 0; }
+.boot-mark { position: absolute; left: 50%; top: 50%; width: var(--m); height: var(--m); margin: calc(var(--m) / -2) 0 0 calc(var(--m) / -2); will-change: transform, opacity; }
+.boot-beam, .boot-edge { position: absolute; left: 0; right: 0; background: var(--lumen); }
+.boot-beam { top: 50%; height: 4px; margin-top: -2px; transform: scaleX(0); will-change: transform; }
+.boot-edge { height: 2px; opacity: 0; }
+.boot-half.top .boot-edge { bottom: 0; }
+.boot-half.bot .boot-edge { top: 0; }
+.boot.split .boot-beam { opacity: 0; }
+.boot.split .boot-edge { opacity: 1; }
+.boot-br { position: absolute; width: 22px; height: 22px; border: 0 solid var(--text); opacity: 0; will-change: transform, opacity; }
+.boot-br.tl, .boot-br.tr { top: calc(var(--sat) + 18px); border-top-width: 3px; }
+.boot-br.bl, .boot-br.br { bottom: calc(var(--sab) + 18px); border-bottom-width: 3px; }
+.boot-br.tl, .boot-br.bl { left: calc(var(--sal) + 18px); border-left-width: 3px; }
+.boot-br.tr, .boot-br.br { right: calc(var(--sar) + 18px); border-right-width: 3px; }
+.boot-word { width: 100%; overflow: hidden; text-align: center; font: italic 700 var(--title)/.9 var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--text); }
+.boot-half.bot .boot-word { color: var(--lumen); }
+.boot-word span { display: block; will-change: transform; }
+.boot-half.top .boot-word span { padding-bottom: .13em; transform: translateY(112%); } /* 112 % : le bas des lettres dépasse un peu de leur boîte */
+.boot-half.bot .boot-word span { padding-top: .04em; transform: translateY(-112%); }
+.boot-tag { margin: 1.5em 24px 0; font: 700 clamp(11px, calc(var(--title) * .07), 15px)/1.5 var(--mono); letter-spacing: .22em; text-transform: uppercase; text-align: center; color: var(--dim); opacity: 0; }

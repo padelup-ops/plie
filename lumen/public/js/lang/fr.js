@@ -160,6 +160,8 @@ export default {
   'hud.endGame': 'Terminer la partie pour tous',
   'hud.recenter': 'Recentrer',
   'hud.night': 'Mode nuit : image éclaircie pour mieux repérer les joueurs.',
+  'hud.dodge': 'Esquivé !',
+  'hud.walkOn': 'Suivi de la marche actif : avance, recule, et esquive les tirs d’un pas de côté.',
   'hud.lamp': 'Lampe',
   'lobby.twins': 'Tenues trop proches : {a} et {b}. L’un des deux enfile une veste ou change de haut, puis se fait rescanner.',
   'hud.loadingVision': 'Chargement de la détection…',

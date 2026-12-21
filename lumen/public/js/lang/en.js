@@ -159,6 +159,8 @@ export default {
   'hud.endGame': 'End match for everyone',
   'hud.recenter': 'Recenter',
   'hud.night': 'Night mode: picture brightened to spot players better.',
+  'hud.dodge': 'Dodged!',
+  'hud.walkOn': 'Walk tracking on: step forward, step back, and sidestep enemy shots.',
   'hud.lamp': 'Lamp',
   'lobby.twins': 'Outfits too similar: {a} and {b}. One of them should put on a jacket or change top, then get scanned again.',
   'hud.loadingVision': 'Loading detection…',

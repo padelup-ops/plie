@@ -159,6 +159,8 @@ export default {
   'hud.endGame': 'Spiel für alle beenden',
   'hud.recenter': 'Neu zentrieren',
   'hud.night': 'Nachtmodus: Bild aufgehellt, damit Spieler besser erkannt werden.',
+  'hud.dodge': 'Ausgewichen!',
+  'hud.walkOn': 'Bewegungsverfolgung aktiv: geh vor, geh zurück und weiche Schüssen mit einem Seitschritt aus.',
   'hud.lamp': 'Lampe',
   'lobby.twins': 'Outfits zu ähnlich: {a} und {b}. Einer von beiden zieht eine Jacke an oder wechselt das Oberteil und lässt sich neu scannen.',
   'hud.loadingVision': 'Erkennung wird geladen…',

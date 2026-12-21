@@ -223,6 +223,7 @@ export class Hub {
       if (room.settings.mode === 'teams') this.#balanceTeams(room, players);
       const now = this.now();
       room.round++;
+      for (const x of room.players.values()) x.seen = null; // mémoire de suivi : une par manche
       room.phase = 'countdown';
       room.startAt = now + LIMITS.countdownMs;
       room.endsAt = room.startAt + room.settings.duration * 60_000;

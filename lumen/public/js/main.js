@@ -16,6 +16,7 @@ import { hud, scoreRows, playerColor, esc } from './game/hud.js';
 import { WEAPONS, SETTING_CHOICES, LIMITS, PASS, weaponUnlocked } from '/shared/config.js';
 import { career, rankLabel, TRAILS, RANK_XP } from './career.js';
 import qrcode from '/vendor/qrcode.mjs';
+import { bootReady } from './boot.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -870,6 +871,7 @@ async function boot() {
   show('home');
   // première ouverture (et pas un joueur qui a déjà validé l'ancien rappel de sécurité)
   if (!settings.onboarded && !settings.safetySeen) openOnboarding();
-  setTimeout(loadThumbs, 60);
+  // l'ouverture s'efface quand l'accueil est complet : écran choisi, textes en place, blaster 3D rendu
+  setTimeout(() => loadThumbs().finally(bootReady), 60);
 }
-boot();
+boot().catch((e) => { bootReady(); throw e; });

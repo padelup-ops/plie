@@ -11,6 +11,7 @@ import { hud, vibrate, sfx } from './hud.js';
 import { drawEnemy, drawHpBar, drawRadar, WEAK, ENEMY_COLOR } from './sprites.js';
 
 const EYE = 1.5; // hauteur des yeux du joueur (m)
+const DODGE = 0.5; // pas de côté (m) qui fait rater un tir ennemi, quand la marche est suivie
 
 // Le joueur s'est déplacé de mv (mètres, repère du jeu) : on ré-exprime la position de l'ennemi vue de
 // sa nouvelle place. L'ennemi, lui, n'a pas bougé dans la pièce. Les ennemis au sol restent au sol.
@@ -46,7 +47,7 @@ export class SoloMode {
     this.wave = 0; this.state = 'idle'; this.stateT = 0;
     this.enemies = []; this.queue = []; this.rng = Math.random;
     this.score = 0; this.kills = 0; this.shots = 0; this.hits = 0; this.combo = 0; this.comboT = 0;
-    this.walked = 0; // mètres parcourus (suivi de la marche)
+    this.walked = 0; this.dodges = 0; // mètres parcourus et tirs esquivés (suivi de la marche)
     this.crits = 0; this.chain = 0; this.bestChain = 0; // tirs critiques ; éliminations enchaînées sans laisser retomber le combo
     this.pendKills = 0; this.pendScore = 0; this.syncT = 0;
     this.gadgetAt = {}; this.shieldUntil = 0; this.overUntil = 0;
@@ -277,7 +278,15 @@ export class SoloMode {
     // place dans la pièce, donc sa direction et sa distance vues du joueur changent : s'avancer vers un
     // drone le rapproche vraiment, faire un pas de côté le décale, reculer devant un rampant fait gagner du temps.
     const mv = st.walkDelta();
-    if (mv) { this.walked += Math.hypot(mv[0], mv[1]); for (const e of this.enemies) reanchor(e, mv); }
+    if (mv) {
+      this.walked += Math.hypot(mv[0], mv[1]);
+      if (!this.walkTold) { this.walkTold = true; hud.toast(t('hud.walkOn'), 4200); }
+      for (const e of this.enemies) {
+        // un tir ennemi retient de combien le joueur s'est déplacé depuis qu'il est parti
+        if (e.type === 'bolt') { e.shift ??= [0, 0, 0]; e.shift[0] += mv[0]; e.shift[1] += mv[1]; e.shift[2] += mv[2]; }
+        reanchor(e, mv);
+      }
+    }
     for (const e of this.enemies) {
       e.age += dt; e.flash *= Math.exp(-dt * 10);
       this.behave(e, dt);
@@ -320,7 +329,16 @@ export class SoloMode {
         break;
       case 'bolt':
         e.dist -= e.speed * dt;
-        if (e.dist <= 0.6) { e.gone = true; if (this.alive) this.hurt(e.dmg, e); }
+        if (e.dist <= 0.6) {
+          e.gone = true;
+          // Suivi de la marche : un pas de côté (plus de 50 cm hors de la trajectoire) et le tir passe à côté.
+          const sh = e.shift, d = sh && dirFrom(e.yaw, e.pitch), along = sh ? sh[0] * d[0] + sh[1] * d[1] + sh[2] * d[2] : 0;
+          const side = sh ? Math.hypot(sh[0] - along * d[0], sh[1] - along * d[1], sh[2] - along * d[2]) : 0;
+          if (side > DODGE && this.alive) {
+            this.dodges++; this.addScore(25, 0); sfx.play('shield'); vibrate(12);
+            this.stage.floater(this.stage.w / 2, this.stage.h * 0.62, t('hud.dodge'), '#6dff9a', true);
+          } else if (this.alive) this.hurt(e.dmg, e);
+        }
         break;
       case 'orb':
         e.life -= dt; if (e.life <= 0) e.gone = true;

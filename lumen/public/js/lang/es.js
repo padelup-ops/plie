@@ -159,6 +159,8 @@ export default {
   'hud.endGame': 'Finalizar la partida para todos',
   'hud.recenter': 'Recentrar',
   'hud.night': 'Modo noche: imagen aclarada para detectar mejor a los jugadores.',
+  'hud.dodge': '¡Esquivado!',
+  'hud.walkOn': 'Seguimiento al caminar activo: avanza, retrocede y esquiva los disparos con un paso lateral.',
   'hud.lamp': 'Linterna',
   'lobby.twins': 'Ropa demasiado parecida: {a} y {b}. Uno de los dos se pone una chaqueta o cambia de camiseta y se vuelve a escanear.',
   'hud.loadingVision': 'Cargando detección…',

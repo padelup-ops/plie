@@ -17,6 +17,24 @@
 </head>
 <body data-layout="single" data-posture="continuous">
 
+<!-- ====================== OUVERTURE ====================== -->
+<!-- Première image identique à l'écran de lancement de l'app (logo centré, 15 % du grand côté). Animée par js/boot.js. -->
+<div id="boot" class="boot" aria-hidden="true">
+  <div class="boot-half top">
+    <i class="boot-br tl"></i><i class="boot-br tr"></i>
+    <div class="boot-word"><span>Lumen</span></div>
+    <i class="boot-edge"></i>
+  </div>
+  <div class="boot-half bot">
+    <i class="boot-br bl"></i><i class="boot-br br"></i>
+    <i class="boot-edge"></i>
+    <div class="boot-word"><span>Clash</span></div>
+    <p class="boot-tag"></p>
+  </div>
+  <i class="boot-beam"></i>
+  <svg class="boot-mark" viewBox="0 0 100 100"><circle cx="50" cy="50" r="29" fill="none" stroke="#f4f6fa" stroke-width="8"/><path d="M50 6v16M50 78v16M6 50h16M78 50h16" stroke="#f4f6fa" stroke-width="8"/><path d="M57 24 36 55h12l-5 22 21-31H52z" fill="#ffd23f" stroke="#0b0d12" stroke-width="3" stroke-linejoin="miter" paint-order="stroke"/></svg>
+</div>
+
 <!-- ====================== ACCUEIL ====================== -->
 <main id="screen-home" class="screen home">
   <div class="home-pane brand-pane">
@@ -439,6 +457,7 @@
 <div id="app-toast" class="toast toast-app" role="status" hidden></div>
 <div id="loading" class="loading" hidden><div class="spinner"></div><span id="loading-text"></span></div>
 
+<script type="module" src="/js/boot.js"></script>
 <script type="module" src="/js/main.js"></script>
 </body>
 </html>

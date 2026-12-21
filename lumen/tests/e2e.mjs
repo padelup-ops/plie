@@ -21,8 +21,10 @@ const DUO_OPEN_P = { width: 626, height: 890 };   // Duo déplié, pliure horizo
 const DUO_COVER = { width: 466, height: 678 };    // écran externe
 
 let browser;
-async function page(viewport = IPHONE, { query = '?mock=1', locale = 'fr-FR', init, fresh = false, free = false } = {}) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale, hasTouch: true, permissions: ['camera'] });
+// intro : 'seen' (défaut) = l'ouverture complète a déjà été vue aujourd'hui, donc version courte, et on attend qu'elle ait
+// quitté l'écran ; 'watch' = on rend la main tout de suite pour observer l'ouverture elle-même.
+async function page(viewport = IPHONE, { query = '?mock=1', locale = 'fr-FR', init, fresh = false, free = false, intro = 'seen', reducedMotion = 'no-preference' } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale, hasTouch: true, permissions: ['camera'], reducedMotion });
   const p = await ctx.newPage();
   p.errs = [];
   p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
@@ -34,10 +36,32 @@ async function page(viewport = IPHONE, { query = '?mock=1', locale = 'fr-FR', in
   if (!free) await p.addInitScript(() => { window.__LUMEN_PASS_DEV = 'dev'; window.__LUMEN_PASS_OWNED = true; });
   else await p.addInitScript(() => { window.__LUMEN_PASS_DEV = 'dev'; });
   if (init) await p.addInitScript(init);
+  if (intro === 'seen') await p.addInitScript(() => { try { localStorage.setItem('lumen.boot.v1', window.__LUMEN_DAY ?? new Date().toLocaleDateString('sv')); } catch {} });
+  if (intro === 'watch') { await p.addInitScript(BOOT_LOG); await p.goto(URL + '/' + query, { waitUntil: 'commit' }); return p; }
   await p.goto(URL + '/' + query);
   await p.waitForFunction(() => window.__lumen);
+  await bootGone(p);
   return p;
 }
+const bootGone = (p, timeout = 12000) => p.waitForFunction(() => !document.getElementById('boot'), null, { timeout });
+// Journal de l'ouverture, tenu image par image dans la page : version jouée, titre apparu ou non, équerres, fin.
+const BOOT_LOG = () => {
+  const log = window.__bootLog = { variant: null, titled: false, brackets: 0, split: false, covered: true, frames: 0, seen: false, removedAt: null };
+  const tick = () => {
+    const el = document.getElementById('boot');
+    if (!el) { if (log.seen) { log.removedAt = performance.now(); return; } return requestAnimationFrame(tick); }
+    log.seen = true; log.frames++;
+    log.variant = el.dataset.variant ?? log.variant;
+    const w = el.querySelector('.boot-half.top .boot-word span');
+    if (w.getBoundingClientRect().top < w.parentElement.getBoundingClientRect().bottom - 4) log.titled = true;
+    for (const b of el.querySelectorAll('.boot-br')) log.brackets = Math.max(log.brackets, Number(getComputedStyle(b).opacity));
+    if (el.classList.contains('split')) log.split = true;
+    // tant que l'écran n'est pas ouvert, rien du jeu n'est atteignable sous l'ouverture
+    else if (!el.contains(document.elementFromPoint(innerWidth / 2, innerHeight * 0.8))) log.covered = false;
+    requestAnimationFrame(tick);
+  };
+  tick();
+};
 const shot = (p, name) => p.screenshot({ path: path.join(OUT, name + '.png') });
 const state = (p, fn) => p.evaluate(fn);
 function check(cond, msg) { if (!cond) throw new Error('ÉCHEC : ' + msg); }
@@ -127,6 +151,77 @@ await test('premier lancement : onboarding complet, puis « Passer »', async ()
   await q.click('#btn-settings'); await q.click('#st-intro');
   await q.waitForSelector('#onboarding:not([hidden])');
   noErrors([q]); await closeAll([q]);
+});
+
+await test('ouverture : première image, version complète puis courte, toucher pour passer, animations réduites', async () => {
+  const today = new Date().toLocaleDateString('sv');
+  const log = (p) => state(p, () => window.__bootLog);
+  // 1. tout premier lancement : la première image est celle de l'écran de lancement natif (logo centré, 15 % du grand côté)
+  const p = await page(IPHONE, { fresh: true, intro: 'watch' });
+  await p.waitForSelector('#boot .boot-mark');
+  const first = await state(p, () => { const m = document.querySelector('.boot-mark'), r = m.getBoundingClientRect(), cs = getComputedStyle(m); return { w: parseFloat(cs.width), h: parseFloat(cs.height), cx: r.left + r.width / 2, cy: r.top + r.height / 2, vw: innerWidth, vh: innerHeight, bg: getComputedStyle(document.getElementById('boot')).backgroundColor }; });
+  check(Math.abs(first.w - 0.15 * Math.max(first.vw, first.vh)) < 1 && Math.abs(first.w - first.h) < 0.5, 'logo à 15 % du grand côté ' + JSON.stringify(first));
+  check(Math.abs(first.cx - first.vw / 2) < 1 && Math.abs(first.cy - first.vh / 2) < 1, 'logo centré');
+  check(first.bg === 'rgb(11, 13, 18)', 'fond de l\'écran de lancement : ' + first.bg);
+  // version complète : le titre sort du faisceau, avec la devise dans la langue du téléphone
+  await p.waitForFunction(() => window.__bootLog.titled && Number(getComputedStyle(document.querySelector('.boot-tag')).opacity) > 0.99, null, { timeout: 8000 });
+  const title = await state(p, () => ({ words: [...document.querySelectorAll('.boot-word span')].map((e) => e.textContent), tag: document.querySelector('.boot-tag').textContent, variant: document.getElementById('boot').dataset.variant }));
+  check(title.variant === 'full' && title.words.join(' ') === 'Lumen Clash' && title.tag === 'Laser game en réalité augmentée', 'titre et devise ' + JSON.stringify(title));
+  await shot(p, 'boot-title');
+  await bootGone(p);
+  const l1 = await log(p);
+  check(l1.split && l1.covered && l1.brackets > 0.99, 'ouverture jouée jusqu\'au bout, jeu inatteignable avant ' + JSON.stringify(l1));
+  // l'écran révélé est le bon du premier coup : l'introduction, déjà utilisable
+  check(await state(p, () => !document.getElementById('onboarding').hidden && document.getElementById('onboarding').contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2))), 'introduction révélée et atteignable');
+  check(await state(p, () => localStorage.getItem('lumen.boot.v1')) === today, 'ouverture complète notée comme vue aujourd\'hui');
+  await p.click('#onb-skip');
+
+  // 2. deuxième ouverture le même jour : version courte, sans titre
+  await p.reload({ waitUntil: 'commit' });
+  await p.waitForFunction(() => window.__bootLog?.seen);
+  await bootGone(p);
+  const l2 = await log(p);
+  check(l2.variant === 'short' && !l2.titled && l2.split && l2.covered, 'version courte sans titre ' + JSON.stringify(l2));
+  check(await state(p, () => window.__lumen.screen === 'home' && document.getElementById('onboarding').hidden), 'accueil après la version courte');
+  // le lendemain : version complète à nouveau
+  await p.evaluate(() => localStorage.setItem('lumen.boot.v1', '2026-01-01'));
+  await p.reload({ waitUntil: 'commit' });
+  await p.waitForFunction(() => window.__bootLog?.variant);
+  check((await log(p)).variant === 'full', 'version complète à la première ouverture du jour');
+  // 3. un toucher pendant le verrouillage passe tout : pas de titre, on arrive sur l'accueil
+  await p.touchscreen.tap(IPHONE.width / 2, IPHONE.height * 0.3);
+  await bootGone(p);
+  const l3 = await log(p);
+  check(!l3.titled && l3.split, 'toucher : ouverture passée sans titre ' + JSON.stringify(l3));
+  await p.click('#btn-settings'); // l'accueil répond tout de suite
+  await p.waitForSelector('#sheet-settings:not([hidden])');
+  await p.context().close();
+
+  // 4. « réduire les animations » : une simple fondue, ni équerres ni titre
+  const r = await page(IPHONE, { intro: 'watch', reducedMotion: 'reduce', locale: 'en-US' });
+  await r.waitForFunction(() => window.__bootLog?.variant);
+  check(await state(r, () => document.querySelector('.boot-tag').textContent) === 'Augmented reality laser tag', 'devise en anglais');
+  await bootGone(r);
+  const l4 = await log(r);
+  check(l4.variant === 'still' && !l4.titled && l4.brackets === 0 && !l4.split, 'fondue seule ' + JSON.stringify(l4));
+  check(await state(r, () => localStorage.getItem('lumen.boot.v1')) === null, 'la version complète reste à voir');
+  await r.context().close();
+
+  // 5. lien d'invitation : version courte même à la première ouverture
+  const j = await page(IPHONE, { intro: 'watch', query: '?mock=1&join=ZZZZ' });
+  await j.waitForFunction(() => window.__bootLog?.variant);
+  check((await log(j)).variant === 'short', 'lien d\'invitation : version courte');
+  await bootGone(j);
+  await j.context().close();
+
+  // 6. page sans script (ou script en panne) : le filet de sécurité libère l'écran au bout de 6 s
+  const ctx = await browser.newContext({ viewport: IPHONE, javaScriptEnabled: false });
+  const n = await ctx.newPage();
+  await n.goto(URL + '/');
+  check(await n.locator('#boot').evaluate((e) => getComputedStyle(e).visibility) === 'visible', 'ouverture affichée sans script');
+  await n.waitForTimeout(6600);
+  check(await n.locator('#boot').evaluate((e) => getComputedStyle(e).visibility) === 'hidden', 'filet de sécurité : écran libéré');
+  await ctx.close();
 });
 
 await test('accueil + réglages + langues', async () => {
@@ -544,6 +639,20 @@ await test('suivi de la marche (ARKit simulé) : avancer rapproche, pas de côt�
   await p.evaluate(() => { window.__ar.pose.ok = true; }); await sleep(250);
   const d3 = await drone();
   check(Math.abs(d3.dist - d2.dist) < 0.05 && Math.abs(d3.yaw - d2.yaw) < 0.02, `saut de position ignoré (${d2.dist.toFixed(2)} -> ${d3.dist.toFixed(2)} m)`);
+  // esquive : un tir ennemi part, le joueur fait un pas de côté de 80 cm -> le tir passe à côté ; sans bouger, il touche
+  const boltTest = async (sidestep) => {
+    await p.evaluate(() => { const m = window.__lumen.mode; m.shieldUntil = 0; m.hp = m.maxHp; m.enemies = m.enemies.filter((e) => e.type !== 'bolt');
+      m.enemies.push({ type: 'bolt', yaw: 0, pitch: 0, dist: 6, speed: 1.5, dmg: 7, r: 0.16, hp: 1, maxHp: 1, hpFrac: 1, seed: 0, age: 0, flash: 0, charge: 0, test: true }); });
+    const before = await state(p, () => ({ hp: window.__lumen.mode.hp, dodges: window.__lumen.mode.dodges }));
+    if (sidestep) await walk(1, 0, 0.8);
+    await p.waitForFunction(() => !window.__lumen.mode.enemies.some((e) => e.test), null, { timeout: 12000 });
+    const after = await state(p, () => ({ hp: window.__lumen.mode.hp, dodges: window.__lumen.mode.dodges }));
+    return { lost: before.hp - after.hp, dodged: after.dodges - before.dodges };
+  };
+  const hitMe = await boltTest(false);
+  check(hitMe.dodged === 0 && hitMe.lost >= 7, 'sans bouger : le tir touche ' + JSON.stringify(hitMe));
+  const dodge = await boltTest(true);
+  check(dodge.dodged === 1, 'pas de côté de 80 cm : tir esquivé ' + JSON.stringify(dodge));
   await shot(p, 'walk-ar');
 
   // fin de partie : la caméra native est rendue
