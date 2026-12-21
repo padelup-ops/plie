@@ -90,31 +90,41 @@ struct LabelDesignerView: View {
         let current = game ?? initialGame
         let hasCustomLabel = appState.labels.hasCustomLabel(for: current)
 
-        return HStack(spacing: 16) {
-            stepButton("chevron.left", label: "Previous cartridge") { step(by: -1) }
+        // On the outer display there is no room beside the cartridge for both the name and the capsule: the name
+        // takes two lines there, and the capsule goes under the row, at its full width.
+        let tight = postureManager.isCompactWidth
+        let status = RetroCapsuleLabel(
+            title: hasCustomLabel ? String(localized: "YOUR LABEL") : String(localized: "ORIGINAL LABEL"),
+            systemImage: hasCustomLabel ? "pencil.and.scribble" : "seal.fill",
+            tint: hasCustomLabel ? menuTheme.accent : .white.opacity(0.6)
+        )
 
-            CartridgeView(game: current)
-                .frame(width: 78)
-                .accessibilityHidden(true)
+        return VStack(spacing: 12) {
+            HStack(spacing: tight ? 10 : 16) {
+                stepButton("chevron.left", label: "Previous cartridge") { step(by: -1) }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text(current.rawValue.uppercased())
-                    .retroFont(16, weight: .black)
-                    .tracking(1.5)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                RetroCapsuleLabel(
-                    title: hasCustomLabel ? String(localized: "YOUR LABEL") : String(localized: "ORIGINAL LABEL"),
-                    systemImage: hasCustomLabel ? "pencil.and.scribble" : "seal.fill",
-                    tint: hasCustomLabel ? menuTheme.accent : .white.opacity(0.6)
-                )
+                CartridgeView(game: current)
+                    .frame(width: 78)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(current.rawValue.uppercased())
+                        .retroFont(tight ? 14 : 16, weight: .black)
+                        .tracking(tight ? 0.5 : 1.5)
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(tight ? 2 : 1)
+                        .minimumScaleFactor(tight ? 0.8 : 0.6)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !tight { status }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                stepButton("chevron.right", label: "Next cartridge") { step(by: 1) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-
-            stepButton("chevron.right", label: "Next cartridge") { step(by: 1) }
+            if tight { status }
         }
+        .accessibilityElement(children: .contain)
     }
 
     private func stepButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {

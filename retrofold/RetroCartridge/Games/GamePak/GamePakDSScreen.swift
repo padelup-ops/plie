@@ -36,16 +36,24 @@ struct GamePakDSScreen: View {
         GeometryReader { geo in
             ZStack {
                 Color.black
-                if let cover, !game.isDS, geo.size.width > geo.size.height, !(showsButtons && GamePakSettings.padBeside) {
+                let upright = geo.size.height >= geo.size.width
+                if let cover, !game.isDS, upright {
+                    coverUpright(size: geo.size, cover: cover)
+                } else if let cover, !game.isDS, !(showsButtons && GamePakSettings.padBeside) {
                     coverSingle(size: geo.size, cover: cover)
                 } else {
                     // On the outer display, everything else keeps clear of the camera and the corners.
-                    let keep = cover.map { EdgeInsets(top: $0.top, leading: $0.side, bottom: $0.bottom, trailing: $0.side) } ?? EdgeInsets()
+                    let keep = cover?.keep(upright: upright) ?? EdgeInsets()
                     let size = CGSize(width: max(0, geo.size.width - keep.leading - keep.trailing),
                                       height: max(0, geo.size.height - keep.top - keep.bottom))
                     screens(size: size)
                         .frame(width: size.width, height: size.height)
                         .padding(keep)
+                }
+                // With a controller there are no buttons on screen: the menu keeps one, in the top right corner.
+                if !showsButtons {
+                    let corner = cover?.menuCorner(upright: upright)
+                    PakMenuCorner(game: game, top: corner?.top, trailing: corner?.trailing)
                 }
             }
         }
@@ -90,20 +98,64 @@ struct GamePakDSScreen: View {
         }
     }
 
-    /// The Duo's outer display held sideways, one screen with the buttons over it: the picture runs from the left
-    /// edge to the right one, as low as it goes so the camera in the corner stays off it (or, when the player
-    /// asks for it, right up to the top edge). The buttons are larger than on the open display and keep to the
-    /// middle of the height, clear of the corners.
+    /// The Duo's outer display held upright, one screen: the picture runs from the left edge to the right one,
+    /// past the safe area (the bars it is kept for are hidden during a game), just below the camera's hole or,
+    /// when the player asks for it, right up to the top edge. The buttons take all the room under it, in the
+    /// same two columns as on a larger display, at the display's edges and as large as that room allows.
+    private func coverUpright(size: CGSize, cover: CoverMargins) -> some View {
+        let aspect = max(game.screenAspect, 0.1)
+        let stretched = GamePakSettings.scale == .stretch
+        let top = cover.toTop ? 0 : CoverMargins.camera
+        let bottom = CoverMargins.uprightBottom
+        let room = max(0, size.height - top - bottom)
+        // With the buttons under it, the picture never takes more than 55 % of the display's height.
+        let most = showsButtons ? min(room, size.height * 0.55) : room
+        let height = stretched ? (showsButtons ? min(most, size.height * 0.45) : most) : min(most, size.width / aspect)
+        let width = stretched ? size.width : min(size.width, height * aspect)
+        // The columns are 7.8 units tall with the sticks, 5 without.
+        let unit = max(0, min(size.width / 9.4, (room - height) / (game.hasTouchSticks ? 8.3 : 5.6)))
+        return VStack(spacing: 0) {
+            gameScreen
+                .frame(width: width, height: height)
+            if showsButtons {
+                HStack(alignment: .bottom) {
+                    leftButtons(unit: unit)
+                    Spacer(minLength: 0)
+                    rightButtons(unit: unit)
+                }
+                .padding(.horizontal, max(14, unit * 0.4))
+                .frame(maxHeight: .infinity)
+            }
+        }
+        // Without buttons (a controller), the picture sits in the middle of what is left under the camera.
+        .frame(maxHeight: .infinity, alignment: showsButtons || cover.toTop ? .top : .center)
+        .padding(.top, top)
+        .padding(.bottom, bottom)
+        .frame(width: size.width, height: size.height)
+    }
+
+    /// The Duo's outer display held sideways (hinge on top), one screen with the buttons over it: the picture
+    /// runs from the left edge to the right one. The camera's hole is then in the bottom right corner, so the
+    /// picture starts at the top edge and stops above it (or takes the whole height when the player asks for
+    /// it). The buttons are larger than on the open display and keep to the middle of the height, clear of the
+    /// corners.
     private func coverSingle(size: CGSize, cover: CoverMargins) -> some View {
         let aspect = max(game.screenAspect, 0.1)
-        let toTop = cover.toTop
-        let room = toTop ? size.height : max(0, size.height - cover.top - cover.bottom)
+        let low = cover.cameraIsLow
+        // What the picture keeps clear of, above and below.
+        let clearTop = cover.toTop || low ? 0 : max(cover.top, 30)
+        let clearBottom = cover.toTop ? 0 : (low ? CoverMargins.camera : cover.bottom)
+        let room = max(0, size.height - clearTop - clearBottom)
         let stretched = GamePakSettings.scale == .stretch
         let height = stretched ? room : min(size.width / aspect, room)
         let width = stretched ? size.width : min(size.width, height * aspect)
-        // Below the camera: as low as the bottom margin lets it (the most room under the camera).
-        let y = toTop ? 0 : max(cover.top, size.height - max(cover.bottom, 12) - height)
-        let unit = min(size.width / 14, max(0, size.height - cover.top - cover.bottom) / tallness)
+        // Camera at the top (the system says so): as low as the bottom margin lets it.
+        let y = cover.toTop || low ? 0 : max(clearTop, size.height - max(cover.bottom, 12) - height)
+        // The buttons: clear of the rounded corners; a column never reaches the camera's corner (its last
+        // button, START, is in the middle of the column's width).
+        let padTop = low ? 14 : max(cover.top, 30)
+        let padBottom = low ? 14 : cover.bottom
+        let unit = min(size.width / 14, max(0, size.height - padTop - padBottom) / tallness)
         return ZStack(alignment: .top) {
             gameScreen
                 .frame(width: width, height: height)
@@ -114,9 +166,9 @@ struct GamePakDSScreen: View {
                     Spacer(minLength: 0)
                     rightButtons(unit: unit).frame(width: unit * 4.4)
                 }
-                .padding(.horizontal, max(cover.side, unit * 0.5))
-                .padding(.top, cover.top)
-                .padding(.bottom, cover.bottom)
+                .padding(.horizontal, low ? unit * 0.5 : max(cover.side, unit * 0.5))
+                .padding(.top, padTop)
+                .padding(.bottom, padBottom)
                 .frame(maxHeight: .infinity)
                 .opacity(PadInk.overall)
             }
@@ -455,13 +507,74 @@ struct GamePakDSScreen: View {
     }
 }
 
-/// What a game on the Duo's outer display keeps clear of: the camera's height at the top, the bar at the bottom,
-/// the corners on the sides. `toTop`: the player asked for the picture right up to the top edge.
+/// What a game on the Duo's outer display keeps clear of. The display's safe area keeps a whole column on the
+/// right for the clock and the toolbar; during a game those are hidden, so the game is laid out on the display
+/// itself and keeps clear of the camera alone: a round hole in the top right corner of the display held upright,
+/// 29 to 67 points from the top edge and from the right one (measured on the folded simulator). Held sideways,
+/// hinge on top, that corner is the bottom right one. `toTop`: the player asked for the picture right up to the
+/// top edge, camera or not.
 struct CoverMargins: Equatable {
+    /// The display's safe area, as the system gives it.
     var top: CGFloat
     var bottom: CGFloat
-    var side: CGFloat
+    var leading: CGFloat
+    var trailing: CGFloat
     var toTop: Bool
+
+    /// How far from its edge the camera's hole reaches, with a little air.
+    static let camera: CGFloat = 72
+    /// Held upright, what the buttons leave at the bottom (the rounded corners).
+    static let uprightBottom: CGFloat = 20
+
+    var side: CGFloat { max(leading, trailing) }
+
+    /// Held sideways: the camera is in the bottom corner, unless the system keeps the top for it.
+    var cameraIsLow: Bool { top <= bottom + 20 }
+
+    /// What the layouts that are not made for this display (two screens, buttons beside the picture) stay inside.
+    func keep(upright: Bool) -> EdgeInsets {
+        if upright { return EdgeInsets(top: Self.camera, leading: 0, bottom: Self.uprightBottom, trailing: 0) }
+        if cameraIsLow { return EdgeInsets(top: 12, leading: 12, bottom: Self.camera, trailing: 12) }
+        return EdgeInsets(top: max(top, 30), leading: side, bottom: bottom, trailing: side)
+    }
+
+    /// Where the menu button of a game played with a controller goes, from the top edge and the right one:
+    /// upright, just under the camera; sideways, in the free top corner.
+    func menuCorner(upright: Bool) -> (top: CGFloat, trailing: CGFloat) {
+        if upright { return (Self.camera + 4, 29) }
+        if cameraIsLow { return (14, 14) }
+        return (max(top, 30) + 8, max(side, 6) + 8)
+    }
+}
+
+/// The menu button of a game played with a controller, where no other button is on screen: small, in the top
+/// right corner of the display, clear of the camera and the rounded corner. It opens the pause menu.
+struct PakMenuCorner: View {
+    let game: GamePakGame
+    /// How far from the top edge and the right one; nil: just inside the display's own safe area.
+    var top: CGFloat?
+    var trailing: CGFloat?
+
+    var body: some View {
+        GeometryReader { geo in
+            Button {
+                game.pause()
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .frame(width: 38, height: 38)
+                    .background(Circle().fill(Color.black.opacity(0.45)))
+                    .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
+                    .contentShape(Circle().inset(by: -6))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Menu")
+            .padding(.top, top ?? max(geo.safeAreaInsets.top, 6) + 8)
+            .padding(.trailing, trailing ?? max(geo.safeAreaInsets.trailing, 6) + 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+    }
 }
 
 /// A small round button held while the finger stays on it (rewind, fast-forward).

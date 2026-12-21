@@ -19,6 +19,7 @@ Parts and their own licences:
 | PCSX ReARMed (PlayStation), the PCSX teams, notaz and libretro contributors | GPL v2 or later — https://github.com/libretro/pcsx_rearmed |
 | Azahar (Nintendo 3DS, the 3DS Pak), the Azahar and Citra teams: the official libretro build 2128.0-alpha1, unmodified | GPL v3 — https://github.com/azahar-emu/azahar (source of that release: tag 2128.0-alpha1) |
 | libretro.h | MIT |
+| Zstandard decoder (compressed Switch games, .nsz), Meta Platforms and contributors: release 1.5.7, decoder only | BSD 3-Clause — https://github.com/facebook/zstd |
 | Switch engine (Nintendo Switch, without JIT), from **Texel** by IntraPixel: build tools, patches and AArch64 interpreter (`switch-core/`) | GPL v3 — https://github.com/kestrellab/switch-interp-lab (public copy of Texel's source) |
 | MeloNX (Switch system services and graphics, fork of Ryujinx), pinned at 13700519 | GPL v3 (MeloNX) / MIT (Ryujinx) |
 | Unicorn (fallback CPU interpreter for the Switch engine) | GPL v2 (with LGPL parts) — https://github.com/unicorn-engine/unicorn |
@@ -26,7 +27,7 @@ Parts and their own licences:
 | MoltenVK (Vulkan on Metal, for the Switch engine), Khronos Group | Apache 2.0 |
 | .NET runtime (the Switch engine is compiled ahead of time with NativeAOT) | MIT |
 
-The exact versions are pinned in `tools/fetch_sameboy.sh` and `tools/build_cores.sh`.
+The exact versions are pinned in `tools/fetch_sameboy.sh`, `tools/fetch_zstd.sh` and `tools/build_cores.sh`.
 clownmdemu's AGPL v3 is combined with RetroFold's GPL v3 as section 13 of both licences allows; its own terms still
 apply to that core. Snes9x, Genesis Plus GX and PicoDrive are not used: their licences forbid commercial use.
 

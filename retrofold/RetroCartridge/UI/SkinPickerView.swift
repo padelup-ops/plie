@@ -16,6 +16,11 @@ struct SkinPickerView: View {
     @Environment(AudioManager.self) private var audioManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.menuTheme) private var menuTheme
+    @Environment(PostureManager.self) private var postureManager
+
+    /// The Duo's outer display: two narrow cards, so a name or a status takes two lines rather than be cut off
+    /// (the room for both lines is kept, so the cards of a row stay the same height).
+    private var tight: Bool { postureManager.isCompactWidth }
 
     private let columns = 2
 
@@ -102,10 +107,11 @@ struct SkinPickerView: View {
                 VStack(spacing: 5) {
                     Text(skin.rawValue.uppercased())
                         .retroFont(13, weight: .heavy)
-                        .tracking(1.5)
+                        .tracking(tight ? 0.5 : 1.5)
                         .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(tight ? 2 : 1, reservesSpace: tight)
+                        .minimumScaleFactor(tight ? 0.8 : 0.6)
 
                     status(isSelected: isSelected, isUnlocked: isUnlocked, product: productName(for: skin))
                 }
@@ -138,10 +144,11 @@ struct SkinPickerView: View {
             }
         }
         .retroFont(11, weight: .bold)
-        .tracking(1)
+        .tracking(tight ? 0 : 1)
         .labelStyle(.titleAndIcon)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .multilineTextAlignment(.leading)
+        .lineLimit(tight ? 2 : 1, reservesSpace: tight)
+        .minimumScaleFactor(tight ? 0.8 : 0.7)
     }
 
     // MARK: - Sound packs

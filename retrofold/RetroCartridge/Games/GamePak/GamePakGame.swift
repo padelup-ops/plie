@@ -843,7 +843,7 @@ final class GamePakGame: PixelGameProtocol {
             : isSwitchPak && !switchHasFirmware
             ? String(localized: "PRESS A, THEN PICK YOUR FIRMWARE FOLDER OR .ZIP")
             : isSwitchPak && games.isEmpty
-            ? String(localized: "PRESS A, THEN PICK YOUR .NSP, .XCI OR .NRO FILES")
+            ? String(localized: "PRESS A, THEN PICK YOUR .NSP, .NSZ, .XCI OR .NRO FILES")
             : is3DSPak && !PakSystem.n3ds.isInstalled
             ? String(localized: "THE 3DS ENGINE IS NOT IN THIS BUILD")
             : is3DSPak && games.isEmpty

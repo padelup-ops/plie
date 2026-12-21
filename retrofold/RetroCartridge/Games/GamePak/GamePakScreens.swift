@@ -79,6 +79,8 @@ private struct GamePakFullScreen: View {
         .overlay {
             if game.acceptsTouch { GamePakTouchLayer(game: game) }
         }
+        // No button on screen with a controller, but the menu's, in the top right corner.
+        .overlay { PakMenuCorner(game: game) }
         .background(Color.black)
         .ignoresSafeArea()
         .statusBarHidden()

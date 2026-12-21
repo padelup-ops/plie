@@ -256,7 +256,6 @@ struct AppSettingsView: View {
                         appState.previewsCartridge.toggle()
                     }
                     row(String(localized: "SOUND EFFECTS"), appState.isSoundOn ? on : off) { appState.isSoundOn.toggle() }
-                    row(String(localized: "MUSIC"), appState.isMusicOn ? on : off) { appState.isMusicOn.toggle() }
                 }
                 if UIApplication.shared.supportsAlternateIcons {
                     section(String(localized: "APP ICON")) { iconChoices }
@@ -271,9 +270,6 @@ struct AppSettingsView: View {
                         let all = [30, 45, 60, 80, 100]
                         let i = all.firstIndex(of: GamePakSettings.padOpacity) ?? 2
                         GamePakSettings.padOpacity = all[(i + 1) % all.count]
-                    }
-                    row(String(localized: "CONTROLLER"), GamePakSettings.buttonLayout.title) {
-                        GamePakSettings.buttonLayout = GamePakSettings.buttonLayout == .nintendo ? .xbox : .nintendo
                     }
                     row(String(localized: "FAST FORWARD"), "\(GamePakSettings.fastSpeed)X") {
                         let all = [2, 3, 4]
@@ -397,6 +393,8 @@ struct AppSettingsView: View {
                         .foregroundStyle(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     if let note {
                         Text(note)
                             .retroFont(10, weight: .medium)
@@ -405,10 +403,14 @@ struct AppSettingsView: View {
                     }
                 }
                 Spacer(minLength: 8)
+                // The value shows whole, however narrow the display (the outer one): the name and its note
+                // take what is left, on more lines if they have to.
                 Text(value)
                     .retroFont(12, weight: .heavy)
                     .foregroundStyle(menuTheme.accent)
                     .lineLimit(1)
+                    .fixedSize()
+                    .layoutPriority(1)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white.opacity(0.35))

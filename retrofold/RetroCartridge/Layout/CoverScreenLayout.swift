@@ -115,6 +115,10 @@ public struct CoverScreenLayout: View {
                 )
                 .frame(width: cartridgeWidth)
                 .padding(.vertical, 20)
+                // A tap on the cartridge opens it, as PLAY HERE does (a locked one opens the store on its pack).
+                .contentShape(Rectangle())
+                .onTapGesture { open(game) }
+                .accessibilityAddTraits(.isButton)
                 .tag(game)
             }
         }
@@ -159,19 +163,31 @@ public struct CoverScreenLayout: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: selected)
     }
 
-    /// Plays the selected cartridge right here, on the outer display (a paused round of it carries on).
+    /// Plays a cartridge right here, on the outer display (a paused round of it carries on). One that can't be
+    /// played yet opens the store on the pack that unlocks it.
+    private func open(_ game: GameType) {
+        guard storeManager.isPlayable(game) else {
+            withAnimation(LibraryOverlays.animation) {
+                appState.openStore(highlighting: game.info.requiredProductID)
+            }
+            return
+        }
+        if let active = appState.activeGame, active.gameType == game {
+            if active.gameState == .paused { active.resume() }
+        } else {
+            if appState.activeGame != nil { appState.endGame() }
+            appState.startGame(type: game)
+        }
+        withAnimation(.easeInOut(duration: 0.25)) { appState.playsOnCover = true }
+    }
+
+    /// PLAY HERE under the selected cartridge: the same as a tap on it.
     @ViewBuilder
     private var playHereButton: some View {
         let game = appState.selectedGameType
         if storeManager.isPlayable(game) {
             Button {
-                if let active = appState.activeGame, active.gameType == game {
-                    if active.gameState == .paused { active.resume() }
-                } else {
-                    if appState.activeGame != nil { appState.endGame() }
-                    appState.startGame(type: game)
-                }
-                withAnimation(.easeInOut(duration: 0.25)) { appState.playsOnCover = true }
+                open(game)
             } label: {
                 Label(appState.activeGame?.gameType == game ? String(localized: "CONTINUE HERE") : String(localized: "PLAY HERE"),
                       systemImage: "play.fill")
@@ -236,17 +252,17 @@ struct CoverConsole: View {
                     GameCanvasView()
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)
-                    // Laid out on the outer display itself (not its safe area, which the camera's side pushes
-                    // over), so everything is centered on the display. A game with one screen runs from the left
-                    // edge to the right one, below the camera (the top safe area, at least 30 points) or, for a
-                    // Switch game when the player asks, right up to the top edge. The buttons and the other
-                    // layouts keep the same margin left and right; the black runs to every edge.
+                    // Laid out on the outer display itself, not its safe area (a whole column kept for the clock
+                    // and the toolbar, which are hidden during a game): a game with one screen runs from the left
+                    // edge to the right one, clear of the camera or, for a Switch game when the player asks,
+                    // right up to the top edge (OUTER SCREEN, read again at each pass: it applies at once, from
+                    // the pause menu as from Settings). The black runs to every edge.
                     GeometryReader { geo in
                         let insets = geo.safeAreaInsets
                         let full = CGSize(width: geo.size.width + insets.leading + insets.trailing,
                                           height: geo.size.height + insets.top + insets.bottom)
-                        let margins = CoverMargins(top: max(insets.top, 30), bottom: insets.bottom,
-                                                   side: max(insets.leading, insets.trailing),
+                        let margins = CoverMargins(top: insets.top, bottom: insets.bottom,
+                                                   leading: insets.leading, trailing: insets.trailing,
                                                    toTop: (pak.current?.system == .ns || pak.hasTouchSticks) && GamePakSettings.coverToTop)
                         GamePakDSScreen(game: pak, showsButtons: !GamePakGame.hasController,
                                         revision: GamePakSettings.revision, edgeToEdge: false, cover: margins)

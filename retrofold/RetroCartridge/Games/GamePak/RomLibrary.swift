@@ -9,6 +9,7 @@
 import Foundation
 import UIKit
 import UniformTypeIdentifiers
+import GBCore
 
 struct RomEntry: Codable, Identifiable, Equatable, Sendable {
     /// The file name in the library folder.
@@ -587,6 +588,10 @@ enum RomLibrary {
             } catch { out.notes.append(error.localizedDescription) }
             return
         }
+        if ext == "nsz" {
+            importCompressedSwitchGame(url, into: &out)
+            return
+        }
         if ["nsp", "xci", "nro"].contains(ext) {
             // A game's update or DLC: filed with the engine, not listed as a game.
             if let note = SwitchAddOns.install(url) {
@@ -621,6 +626,28 @@ enum RomLibrary {
         guard romExtensions.contains(ext) || ext.isEmpty || ext == "bin" else { return }
         guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { out.skipped += 1; return }
         if let e = try? add(data, name: url.lastPathComponent) { out.added.append(e) } else { out.skipped += 1 }
+    }
+
+    /// A compressed Switch game (.nsz): unpacked into the .nsp it was made from (the engine reads those), which
+    /// then goes in like any other: a game, an update or DLC. The .nsz carries what it takes; the unpacked game
+    /// needs its full size in free space.
+    private static func importCompressedSwitchGame(_ url: URL, into out: inout Outcome) {
+        guard SwitchMachine.isAvailable else { out.skipped += 1; return }
+        let fm = FileManager.default
+        let work = folder.appendingPathComponent("nsz-unpack", isDirectory: true)
+        try? fm.removeItem(at: work)
+        try? fm.createDirectory(at: work, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: work) }
+        let name = (url.lastPathComponent as NSString).deletingPathExtension
+        let nsp = work.appendingPathComponent(name + ".nsp")
+        let code = rf_nsz_to_nsp(url.path, nsp.path)
+        GamePakLog.write("nsz \(url.lastPathComponent): \(code), \((try? nsp.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) bytes")
+        guard code == 0 else {
+            out.notes.append(code == -4 ? String(localized: "NOT ENOUGH FREE SPACE TO UNPACK THIS NSZ GAME")
+                             : String(localized: "THIS NSZ FILE CAN'T BE READ"))
+            return
+        }
+        importOne(nsp, into: &out)
     }
 
     static var folder: URL {

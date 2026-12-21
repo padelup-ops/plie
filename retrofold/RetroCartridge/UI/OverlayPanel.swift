@@ -130,6 +130,12 @@ struct OverlayPanel<Content: View, Footer: View>: View {
     @ViewBuilder let footer: Footer
 
     @Environment(\.menuTheme) private var menuTheme
+    @Environment(PostureManager.self) private var postureManager
+
+    /// On the Duo's outer display the panel runs close to the edges and its margins tighten: every point of
+    /// width goes to the content, so its text shows whole.
+    private var tight: Bool { postureManager.isCompactWidth }
+    private var inset: CGFloat { tight ? 14 : 22 }
 
     init(
         title: LocalizedStringKey,
@@ -153,17 +159,17 @@ struct OverlayPanel<Content: View, Footer: View>: View {
 
             ViewThatFits(in: .vertical) {
                 content
-                    .padding(22)
+                    .padding(inset)
                 ScrollView {
                     content
-                        .padding(22)
+                        .padding(inset)
                 }
                 .scrollIndicators(.hidden)
             }
 
             if Footer.self != EmptyView.self {
                 footer
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, inset)
                     .padding(.bottom, 18)
             }
         }
@@ -187,11 +193,11 @@ struct OverlayPanel<Content: View, Footer: View>: View {
                 lineWidth: 1
             )
         )
-        .modifier(ShellCase(shell: menuTheme.shell))
+        .modifier(ShellCase(shell: menuTheme.shell, margin: tight ? 7 : MenuShell.margin))
         .frame(maxWidth: 580)
         .shadow(color: .black.opacity(0.6), radius: 30, y: 16)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 28)
+        .padding(.horizontal, tight ? 8 : 24)
+        .padding(.vertical, tight ? 10 : 28)
         .avoidingOcclusion()
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -217,7 +223,7 @@ struct OverlayPanel<Content: View, Footer: View>: View {
                         .frame(height: 2)
                 }
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, inset)
             .accessibilityHidden(true)
         } else {
             Rectangle()
@@ -237,16 +243,18 @@ struct OverlayPanel<Content: View, Footer: View>: View {
                         .fill(led)
                         .frame(width: 7, height: 7)
                         .shadow(color: led.opacity(0.8), radius: 4)
+                    // On the outer display a long title (the French ones) takes two lines rather than be cut off.
                     Text(title)
-                        .retroFont(20, weight: .black, maxScale: 1.5, wraps: false)
-                        .tracking(3)
+                        .retroFont(tight ? 16 : 20, weight: .black, maxScale: 1.5, wraps: false)
+                        .tracking(tight ? 1.5 : 3)
                         .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                        .lineLimit(tight ? 2 : 1)
+                        .minimumScaleFactor(tight ? 0.7 : 0.5)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(subtitle)
                     .retroFont(11, weight: .semibold)
-                    .tracking(3)
+                    .tracking(tight ? 1.5 : 3)
                     .foregroundStyle(.white.opacity(0.45))
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -267,19 +275,21 @@ struct OverlayPanel<Content: View, Footer: View>: View {
             .buttonStyle(CartridgePressStyle())
             .accessibilityLabel("Close")
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 18)
+        .padding(.horizontal, inset)
+        .padding(.vertical, tight ? 12 : 18)
     }
 }
 
 /// Puts a panel in its handheld case when the theme has one.
 private struct ShellCase: ViewModifier {
     let shell: MenuShell?
+    /// Gap between the case edge and the screen (thinner on the outer display).
+    var margin: CGFloat = MenuShell.margin
 
     func body(content: Content) -> some View {
         if let shell {
             content
-                .padding(MenuShell.margin)
+                .padding(margin)
                 .background(
                     MenuShell.caseShape.fill(
                         LinearGradient(colors: [shell.caseTop, shell.caseBottom], startPoint: .top, endPoint: .bottom)

@@ -9,7 +9,7 @@
 // - Inner display: follows the system's orientation and splits the console at
 //   the fold (see `FullScreenLayout`).
 //
-// App controls (title, Skins, Screen, Labels, Store, Records) live in the system toolbar, which iPhone
+// App controls (Skins, Screen, Labels, Store, Records, Settings) live in the system toolbar, which iPhone
 // Duo lays out vertically in the column beside the camera and status bar, or
 // as a regular top bar on the inner display in portrait. The toolbar is
 // hidden over a running console, an immersive screen without bars
@@ -27,19 +27,14 @@ public struct AdaptiveConsoleLayout: View {
     @Environment(StoreManager.self) private var storeManager
 
     /// The Game Pak asked for a game file.
-    @AppStorage(AppIconChoice.key) private var appIcon = AppIconChoice.yellow.rawValue
     @AppStorage(GameType.shelfViewKey) private var shelfView = GameType.shelfGrid
     @State private var importingROM = false
     @State private var lastImporterClose = Date.distantPast
 
     private func requestImport() {
         // One picker at a time, and not right after one closed.
+        // On the outer display too: + opens Files there, without unfolding.
         guard !importingROM, Date().timeIntervalSince(lastImporterClose) > 1 else { return }
-        // Not on the cover: Files never opens by itself, unfolding only says where to tap.
-        if postureManager.isCompactWidth {
-            (appState.activeGame as? GamePakGame)?.notice = String(localized: "OPEN YOUR DUO, THEN TAP + TO LOAD GAMES")
-            return
-        }
         importingROM = true
     }
 
@@ -78,8 +73,8 @@ public struct AdaptiveConsoleLayout: View {
         .overlay { GamePakLibraryHost() }
         .overlay { PauseMenuOverlay().animation(.easeOut(duration: 0.15), value: appState.isPauseMenuActive) }
         .overlay(alignment: .top) { demoClock }
-        // Game Pak: the player picks their own games in Files (files, several at once, a whole folder, or .zip).
-        // Only on the inner display: the cover is too small for Files, and presenting there loops.
+        // Game Pak: the player picks their own games in Files (files, several at once, a whole folder, or .zip),
+        // on either display.
         .onReceive(NotificationCenter.default.publisher(for: RomLibrary.importRequested)) { _ in
             requestImport()
         }
@@ -246,24 +241,13 @@ public struct AdaptiveConsoleLayout: View {
 
     /// Symbol + title items, so the system can lay them out vertically in the
     /// side column (text-only or custom-view items would stay horizontal).
+    /// Nothing in the leading corner: the bar is the buttons alone.
     ///
     /// Two groups, as the HIG suggests, with visibility priorities from whole
     /// groups down: customization (Skins, Screen, Labels) stays longest; then Store,
     /// with Records, the least-used, at the bottom so it overflows first.
     @ToolbarContentBuilder
     private var toolbarItems: some ToolbarContent {
-        // The app icon in the top-leading corner, where the title used to
-        // be: decorative, so no glass capsule and hidden from VoiceOver.
-        ToolbarItem(placement: .topBarLeading) {
-            Image((AppIconChoice(rawValue: appIcon) ?? .yellow).preview)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: 32, height: 32)
-                .clipShape(RoundedRectangle(cornerRadius: 7.5, style: .continuous))
-                .accessibilityHidden(true)
-        }
-        .sharedBackgroundVisibility(.hidden)
-
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button {
                 open(\.isSkinSelectorVisible)

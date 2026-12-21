@@ -75,4 +75,11 @@ size_t lr_state_size(void);
 int lr_state_save(uint8_t *out, size_t size);
 int lr_state_load(const uint8_t *data, size_t size);
 
+/// Jeux Switch compressés (.nsz) : 1 si le fichier est une partition PFS0 qui contient au moins un .ncz.
+int rf_nsz_check(const char *path);
+/// Écrit le .nsp d'origine d'un .nsz (décompression Zstandard, puis rechiffrement des sections avec les clés du
+/// fichier lui-même). 0 : réussi ; -1 : fichier illisible ; -2 : pas un .nsz ; -3 : .ncz abîmé ; -4 : écriture
+/// impossible (place) ; -5 : données compressées abîmées ; -6 : mémoire.
+int rf_nsz_to_nsp(const char *in_path, const char *out_path);
+
 #endif

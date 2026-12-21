@@ -28,3 +28,5 @@ with open(out, "w") as f:
 print("boot ROMs", os.path.getsize(out))
 PY
 ls "$DEST/Core" | wc -l
+# Le même paquet porte le décodeur Zstandard des jeux Switch compressés (.nsz).
+bash "$HERE/tools/fetch_zstd.sh"

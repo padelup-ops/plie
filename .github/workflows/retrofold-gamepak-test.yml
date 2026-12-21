@@ -277,9 +277,38 @@ jobs:
           xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/etagere-cachee.png > /dev/null 2>&1
           xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
           true
+      - name: NSZ (jeux Switch compressés, faux fichiers ; le .nsp rendu doit être celui d'origine)
+        if: always() && inputs.ipad != 'seul'
+        timeout-minutes: 10
+        run: |
+          set +e
+          BID=com.padelup.retrofold
+          python3 -m venv "$RUNNER_TEMP/venv-nsz" && "$RUNNER_TEMP/venv-nsz/bin/pip" install -q zstandard cryptography
+          "$RUNNER_TEMP/venv-nsz/bin/python" retrofold/tools/nsz_testfile.py "$RUNNER_TEMP/nsz" > /dev/null
+          echo "===== NSZ" | tee -a out/journal.txt
+          cat "$RUNNER_TEMP/nsz/attendu.txt" | tee -a out/journal.txt
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          DATA=$(xcrun simctl get_app_container "$UDID" "$BID" data)
+          rm -rf "$DATA/Documents/nsz" && mkdir -p "$DATA/Documents/nsz"
+          cp "$RUNNER_TEMP"/nsz/*.nsz "$DATA/Documents/nsz/"
+          # Un fichier coupé : refusé, avec son message.
+          head -c 30000 "$RUNNER_TEMP/nsz/Essai flux [0100000000001000][v0].nsz" > "$DATA/Documents/nsz/Coupe.nsz"
+          rm -f "$DATA/Documents/gamepak-log.txt"
+          xcrun simctl launch "$UDID" "$BID" -AppleLanguages "(en)" -shot switchpak -switchPakGuideSeen YES -gamepakROM "$DATA/Documents/nsz" > /dev/null 2>&1
+          sleep 14
+          xcrun simctl io "$UDID" screenshot --display=primary-1 --mask=black out/nsz.png > /dev/null 2>&1
+          xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
+          grep -E "nsz |import " "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
+          (cd "$DATA/Library/Application Support/GamePak" && shasum -a 256 *.nsp 2>/dev/null) > out/nsz-rendus.txt
+          while read -r SOMME NOM; do
+            if grep -q "^$SOMME" out/nsz-rendus.txt; then echo "NSZ rendu à l'identique : ${NOM%%  *}" | tee -a out/journal.txt
+            else echo "ÉCHEC NSZ : ${NOM%%  *}" | tee -a out/journal.txt; fi
+          done < "$RUNNER_TEMP/nsz/attendu.txt"
+          ls "$DATA/Library/Application Support/GamePak" | grep -c "nsz-unpack" | sed 's/^/dossier de travail restant : /' | tee -a out/journal.txt
+          true
       - name: Écran extérieur réel (simulateur plié ; debout, puis couché charnière en haut)
         if: always() && inputs.plie != '' && inputs.ipad != 'seul'
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: |
           set +e
           BID=com.padelup.retrofold
@@ -311,34 +340,39 @@ jobs:
               -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakAspect 1.7778 "$@"
             grep -E 'cover' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
           }
+          # Couché : le simulateur plié ne tourne pas tout seul, l'app demande donc l'orientation (« -shotOrient »).
           for O in portrait landscapeLeft; do
             tourne $O
+            COUCHE=""; [ "$O" = "landscapeLeft" ] && COUCHE="-shotOrient landscapeLeft"
             for L in en fr; do
-              vue carrousel-$L 7 -AppleLanguages "($L)" -shot cover
-              vue reglages-$L 7 -AppleLanguages "($L)" -shot settings
-              vue coques-$L 7 -AppleLanguages "($L)" -shot skins
-              vue ecran-$L 7 -AppleLanguages "($L)" -shot screen
-              vue etiquettes-$L 7 -AppleLanguages "($L)" -shot labels
+              [ "$O" = "landscapeLeft" ] && [ "$L" = "en" ] && continue
+              vue carrousel-$L 7 -AppleLanguages "($L)" -shot cover $COUCHE
+              vue reglages-$L 7 -AppleLanguages "($L)" -shot settings $COUCHE
+              vue coques-$L 7 -AppleLanguages "($L)" -shot skins $COUCHE
+              vue ecran-$L 7 -AppleLanguages "($L)" -shot screen $COUCHE
+              vue etiquettes-$L 7 -AppleLanguages "($L)" -shot labels $COUCHE
             done
-            vue grille 9 -AppleLanguages "(en)" -coverPlay YES -shot gamepak
-            jeu jeu 11 -gamepakTouchPad YES
-            jeu jeu-haut 11 -gamepakTouchPad YES -gamePak.coverToTop YES
-            jeu jeu-manette 11 -gamepakController YES
+            vue grille 9 -AppleLanguages "(en)" -coverPlay YES -shot gamepak $COUCHE
+            jeu jeu 11 -gamepakTouchPad YES $COUCHE
+            jeu jeu-haut 11 -gamepakTouchPad YES -gamePak.coverToTop YES $COUCHE
+            jeu jeu-manette 11 -gamepakController YES $COUCHE
+            jeu jeu-manette-haut 11 -gamepakController YES -gamePak.coverToTop YES $COUCHE
             # Le réglage changé pendant le jeu : une prise avant (7 s), une après (9 s + 3).
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
             xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.coverToTop > /dev/null 2>&1
-            jeu jeu-direct-avant 7 -gamepakTouchPad YES -coverToTopLive YES
+            jeu jeu-direct-avant 7 -gamepakTouchPad YES -coverToTopLive YES $COUCHE
             sleep 5; photo "jeu-direct-apres-$O"
             grep -E 'cover to top' "$DATA/Documents/gamepak-log.txt" 2>/dev/null | cut -d' ' -f4- | tee -a out/journal.txt
             xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
             xcrun simctl spawn "$UDID" defaults delete "$BID" gamePak.coverToTop > /dev/null 2>&1
             # Le menu pause et sa page RÉGLAGES.
             for L in en fr; do
+              [ "$O" = "landscapeLeft" ] && [ "$L" = "en" ] && continue
               xcrun simctl terminate "$UDID" "$BID" > /dev/null 2>&1
               rm -f "$DATA/Documents/gamepak-log.txt"
               xcrun simctl launch "$UDID" "$BID" -AppleLanguages "($L)" -coverPlay YES -gamepakTouchPad YES -shot gamepak \
                 -gamepakType "Game Boy Pak" -gamepakROM "$DATA/Documents/couverture.gb" -gamepakSticks YES -gamepakAspect 1.7778 \
-                -gamepakOptions YES > /dev/null 2>&1
+                -gamepakOptions YES $COUCHE > /dev/null 2>&1
               attends "options: paused"; sleep 0.8; photo "pause-$L-$O"
               attends "options: settings"; sleep 0.8; photo "pause-reglages-$L-$O"
             done

@@ -2639,6 +2639,16 @@
         }
       }
     },
+    "NOT ENOUGH FREE SPACE TO UNPACK THIS NSZ GAME": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAS ASSEZ DE PLACE LIBRE POUR DÉCOMPRESSER CE JEU NSZ"
+          }
+        }
+      }
+    },
     "NOT ENOUGH MEMORY FOR THIS SWITCH GAME": {
       "localizations": {
         "fr": {
@@ -2649,12 +2659,12 @@
         }
       }
     },
-    "NSP · XCI · NRO · NO JIT": {
+    "NSP · NSZ · XCI · NRO · NO JIT": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "NSP · XCI · NRO · SANS JIT"
+            "value": "NSP · NSZ · XCI · NRO · SANS JIT"
           }
         }
       }
@@ -2785,16 +2795,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "OUVRE TON DUO POUR AJOUTER UN JEU"
-          }
-        }
-      }
-    },
-    "OPEN YOUR DUO, THEN TAP + TO LOAD GAMES": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OUVREZ VOTRE DUO, PUIS TOUCHEZ + POUR CHARGER DES JEUX"
           }
         }
       }
@@ -3046,12 +3046,12 @@
         }
       }
     },
-    "PRESS A, THEN PICK YOUR .NSP, .XCI OR .NRO FILES": {
+    "PRESS A, THEN PICK YOUR .NSP, .NSZ, .XCI OR .NRO FILES": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "APPUIE SUR A, PUIS CHOISIS TES FICHIERS .NSP, .XCI OU .NRO"
+            "value": "APPUIE SUR A, PUIS CHOISIS TES FICHIERS .NSP, .NSZ, .XCI OU .NRO"
           }
         }
       }
@@ -4265,6 +4265,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CE N'EST PAS UN FIRMWARE SWITCH"
+          }
+        }
+      }
+    },
+    "THIS NSZ FILE CAN'T BE READ": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CE FICHIER NSZ EST ILLISIBLE"
           }
         }
       }

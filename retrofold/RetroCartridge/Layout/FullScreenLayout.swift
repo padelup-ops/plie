@@ -232,7 +232,7 @@ public struct FullScreenLayout: View {
         ownGamesButton(
             .switchPak,
             title: Text("PLAY YOUR SWITCH GAMES"),
-            systems: Text("NSP · XCI · NRO · NO JIT"),
+            systems: Text("NSP · NSZ · XCI · NRO · NO JIT"),
             symbol: "rectangle.split.3x1.fill",
             ink: Color(hex: "#0B2A27"),
             accessibility: Text("Play your own Switch games")

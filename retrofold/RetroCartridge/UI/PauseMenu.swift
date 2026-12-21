@@ -402,7 +402,7 @@ struct PauseMenuOverlay: View {
             )
             .padding(.horizontal, appState.playsOnCover ? 10 : 16)
             .padding(.vertical, appState.playsOnCover ? 12 : 24)
-            .modifier(DisplayCentered(isOn: coversDisplay))
+            .modifier(DisplayCentered(isOn: coversDisplay, onCover: appState.playsOnCover))
         }
     }
 
@@ -539,13 +539,14 @@ struct PauseMenuOverlay: View {
     private func settingRow(_ item: PauseMenuItem, selected: Bool) -> some View {
         let value = PauseMenu.value(of: item, appState: appState, store: storeManager)
         // Nothing is cut off, however narrow the display: the value shows whole, and the name takes what is
-        // left, on two lines if it has to.
+        // left, on two lines if it has several words. A single word never breaks in two: it shrinks instead.
+        let words = item.title.contains(" ")
         return HStack(spacing: 8) {
             Text(item.title)
                 .font(.pixel(12, bold: true))
                 .foregroundStyle(.white)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .lineLimit(words ? 2 : 1)
+                .minimumScaleFactor(words ? 0.7 : 0.5)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
@@ -624,11 +625,28 @@ struct PauseMenuOverlay: View {
 /// In the middle of the display itself rather than of its safe area, which a camera or a bar on one side pushes
 /// over: above a game drawn edge to edge, the menu sits in the middle of the picture. It keeps clear of both sides
 /// by the wider of the two margins.
+///
+/// On the Duo's outer display the safe area keeps a whole column for the clock and the toolbar, hidden during a
+/// game: there the menu takes the display's width (its rows need it: no word is cut in two) and keeps clear of
+/// the camera alone, in the top right corner when the display is held upright.
 private struct DisplayCentered: ViewModifier {
     let isOn: Bool
+    var onCover = false
 
     func body(content: Content) -> some View {
-        if isOn {
+        if isOn && onCover {
+            GeometryReader { geo in
+                let insets = geo.safeAreaInsets
+                let full = CGSize(width: geo.size.width + insets.leading + insets.trailing,
+                                  height: geo.size.height + insets.top + insets.bottom)
+                let upright = full.height >= full.width
+                content
+                    .padding(.top, upright ? CoverMargins.camera - 10 : 0)
+                    .padding(.bottom, upright ? 6 : 0)
+                    .frame(width: full.width, height: full.height)
+                    .offset(x: -insets.leading, y: -insets.top)
+            }
+        } else if isOn {
             GeometryReader { geo in
                 let insets = geo.safeAreaInsets
                 let dx = (insets.trailing - insets.leading) / 2

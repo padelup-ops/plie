@@ -17,6 +17,11 @@ struct ScreenSettingsView: View {
     @Environment(HapticManager.self) private var hapticManager
     @Environment(AudioManager.self) private var audioManager
     @Environment(\.menuTheme) private var menuTheme
+    @Environment(PostureManager.self) private var postureManager
+
+    /// The Duo's outer display: two narrow cards, so a name, its description or its status takes more lines
+    /// rather than be cut off (the room for them is kept, so the cards of a row stay the same height).
+    private var tight: Bool { postureManager.isCompactWidth }
 
     private let columns = 2
 
@@ -115,16 +120,18 @@ struct ScreenSettingsView: View {
                 VStack(spacing: 5) {
                     Text(mode.uppercasedTitle)
                         .retroFont(13, weight: .heavy)
-                        .tracking(1.5)
+                        .tracking(tight ? 0.5 : 1.5)
                         .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(tight ? 2 : 1, reservesSpace: tight)
+                        .minimumScaleFactor(tight ? 0.8 : 0.6)
 
                     Text(mode.summary)
-                        .retroFont(11, weight: .medium)
+                        .retroFont(tight ? 10 : 11, weight: .medium)
                         .foregroundStyle(.white.opacity(0.5))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(tight ? 3 : 1, reservesSpace: tight)
+                        .minimumScaleFactor(tight ? 0.85 : 0.7)
 
                     status(isSelected: isSelected, isUnlocked: isUnlocked)
                 }
@@ -151,10 +158,11 @@ struct ScreenSettingsView: View {
             }
         }
         .retroFont(11, weight: .bold)
-        .tracking(1)
+        .tracking(tight ? 0 : 1)
         .labelStyle(.titleAndIcon)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .multilineTextAlignment(.leading)
+        .lineLimit(tight ? 2 : 1, reservesSpace: tight)
+        .minimumScaleFactor(tight ? 0.8 : 0.7)
     }
 
     // MARK: - Tuning
