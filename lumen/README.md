@@ -5,7 +5,10 @@ Jeu original (nom, règles, graphismes, sons et code), dans le genre « AR laser
 
 - **Aucune installation** : une page web (environ 1 Mo, plus la détection des joueurs chargée seulement en multijoueur).
 - **Rendu 3D** : blaster en vue subjective (recul, flash, rechargement), drones et créatures en volume autour de toi, hologrammes sur les joueurs détectés.
-- **Aucun compte, aucune pub, aucun achat** : tous les blasters sont disponibles dès le départ.
+- **Gratuit, sans compte et sans pub** : le solo, le duel à 2 et trois blasters (Pulse, Gerbe, et l'Aiguille gagnée au rang 3).
+- **Pass Arène** (achat unique dans l'app iOS, ni abonnement ni monnaie virtuelle) : les 8 blasters, les parties de 3 à 12 joueurs,
+  les modes Équipes, Invasion coop et Balise. Seul l'hôte en a besoin : chez lui, tout est débloqué pour ses invités.
+- **Carrière** : expérience à chaque partie, 12 rangs, contrat du jour à trois objectifs, série de jours, records. Tout reste sur l'appareil.
 - **Solo hors ligne**, duel, équipes et coop de 2 à 12 joueurs.
 - 6 langues : français, anglais, espagnol, allemand, russe, arabe.
 
@@ -14,8 +17,9 @@ Jeu original (nom, règles, graphismes, sons et code), dans le genre « AR laser
 ```bash
 npm install
 npm start            # http://localhost:8080  (PORT=xxxx pour changer)
-npm test             # tests unitaires du serveur
-npm run e2e          # tests de bout en bout (serveur lancé sur le port 8791)
+npm test             # tests unitaires (parties, Pass, tenues, suivi, carrière)
+PORT=8791 PASS_DEV_TOKEN=dev npm start &   # serveur de test : accepte le jeton d'achat simulé « dev »
+npm run e2e          # tests de bout en bout sur ce serveur
 node tests/menu.mjs   # captures du menu et de l'introduction (LOCALE=ar pour l'arabe)
 node tests/look.mjs   # captures du rendu 3D sur une photo servie comme caméra
 ```
@@ -64,13 +68,16 @@ La compilation et l'envoi à TestFlight passent par les workflows `lumen-setup.y
 | Élément | Choix |
 |---|---|
 | Détection des joueurs | MediaPipe Pose, exécuté **sur l'appareil**. Les images ne quittent jamais le téléphone. |
-| Qui est touché ? | À 2, l'adversaire. À 3 et plus, une « signature de tenue » (histogramme de couleurs du torse) scannée dans le salon ; le serveur choisit la cible la plus ressemblante. |
+| Qui est touché ? | À 2, l'adversaire. À 3 et plus, une « signature de tenue » scannée dans le salon : histogramme de couleurs du haut **et du bas** (22 nombres). Le téléphone du tireur moyenne la signature de chaque personne suivie et envoie aussi celles des autres personnes à l'image : le serveur les attribue toutes ensemble, une personne par joueur, puis s'en souvient tant que la personne reste suivie. Le salon signale deux tenues trop proches avant la partie. |
+| Pénombre | Mode nuit : sous un seuil de luminosité, la détection travaille sur une copie éclaircie de l'image (courbe gamma), la caméra pose plus longtemps (15 images/s) et la lampe du téléphone est proposée quand le navigateur la donne. `?night=off` le coupe, pour comparer. |
+| Suivi de la marche | App iOS seulement : le module natif `LumenAR` (ARKit) affiche la caméra sous la page et envoie la pose du téléphone. En solo et en coop, les ennemis gardent leur place dans la pièce quand on marche. Sans ARKit (navigateur, refus, panne), repli automatique sur la rotation seule. |
+| Achat | `server/pass.js` vérifie hors ligne la transaction StoreKit 2 signée par Apple (chaîne de certificats jusqu'à la racine Apple G3 épinglée). Le Pass de l'hôte ouvre la partie à tous. |
 | Zones | Tête (dégâts majorés), torse, membres (dégâts réduits). Les dégâts baissent avec la distance (taille apparente). |
 | Serveur | Node + `ws`, autorité sur les PV, les cadences de tir, les éliminations. Salons à code de 4 lettres + QR code. |
 | Coupures réseau | Reconnexion automatique, reprise de siège par jeton, bouton « Reprendre la partie », passation d'hôte. |
 | Solo / coop | Ennemis placés à 360° autour du joueur grâce au gyroscope (ou au doigt sans capteurs). |
 | Suivi entre deux détections | `public/js/game/tracks.js` : chaque personne détectée est ancrée dans la pièce grâce au gyroscope, lissée par un filtre One Euro et garde un numéro stable. Le cadre reste sur la personne quand on tourne le téléphone, au lieu de glisser jusqu'à la détection suivante. |
-| Rendu 3D | three.js par-dessus l'image de la caméra. Tous les modèles (4 blasters, drones, créatures, boss) sont construits par le code : aucun fichier 3D à télécharger. Sans WebGL, le jeu retombe sur un dessin 2D. |
+| Rendu 3D | three.js par-dessus l'image de la caméra. Tous les modèles (8 blasters, drones, créatures, boss) sont construits par le code : aucun fichier 3D à télécharger. Sans WebGL, le jeu retombe sur un dessin 2D. |
 
 Fichiers principaux :
 
@@ -81,7 +88,11 @@ shared/config.js     armes, gadgets, règles, signature de tenue
 public/js/main.js    écrans, salon, lancement des parties
 public/js/game/      scène AR, blasters, HUD, modes Solo / Duel / Balise
 public/js/game/gfx3d.js  rendu 3D (armes, ennemis, hologrammes)
-public/js/vision.js  détection + signature
+public/js/vision.js  détection, mode nuit, signature
+public/js/ar.js      suivi de la marche (pont vers ARKit dans l'app iOS)
+public/js/pass.js    Pass Arène côté app ; server/pass.js le vérifie
+public/js/career.js  carrière : rangs, contrat du jour, série, records
+ios/App/App/Lumen*Plugin.swift  modules natifs : ARKit et StoreKit 2
 public/js/layout.js  mise en page adaptative (écrans pliables)
 public/js/orient.js  capteurs -> repère caméra
 ```
@@ -105,18 +116,23 @@ public/js/orient.js  capteurs -> repère caméra
 
 ## Limites connues
 
-- Testé dans Chromium (émulation des tailles d'écran de l'iPhone et du Duo, caméra
-  factice, capteurs simulés). **Pas encore essayé sur un iPhone ni un iPhone Duo réels.**
-- Dans un navigateur, Safari ne donne pas accès au suivi de position d'ARKit : les objets
-  3D sont ancrés par **rotation** du téléphone (gyroscope). Ils restent en place quand on
-  tourne sur soi-même, mais ne passent pas derrière les meubles et ne se rapprochent pas
-  quand on marche. Un ancrage complet demanderait une application native.
-- La signature de tenue distingue mal deux joueurs habillés de la même couleur :
-  un vêtement ou un dossard de couleur différente par joueur règle le problème.
-- La détection a besoin de lumière ; le jeu prévient quand il fait trop sombre.
+- Testé dans Chromium (émulation des tailles d'écran de l'iPhone, de l'iPad et du Duo, caméra
+  factice, capteurs simulés). **Pas encore essayé sur un iPhone, un iPad ni un iPhone Duo réels.**
+- **Suivi de la marche** : écrit pour l'app iOS (ARKit) et testé ici avec un module natif simulé ;
+  le code Swift est compilé par la CI mais n'a jamais tourné sur un appareil. Il ne sert qu'au solo
+  et à la coop : dans les modes où l'on vise des joueurs, la caméra reste à la page pour la détection.
+  Les ennemis ne passent pas encore derrière les meubles (pas d'occultation).
+- **Tenues identiques** : le haut et le bas comptent, l'attribution est groupée et mémorisée par
+  personne suivie. Deux joueurs habillés exactement pareil restent indiscernables pour une caméra :
+  le salon le dit et demande à l'un des deux de se changer.
+- **Pénombre** : le mode nuit a été mesuré sur une photo assombrie (5 % de sa lumière : aucune
+  personne détectée sans lui, la personne est retrouvée avec). Le bruit d'un vrai capteur dans le noir
+  n'est pas simulé ; une pièce presque noire restera difficile.
+- **Achat** : la vérification côté serveur est testée avec une chaîne de certificats de test ;
+  le parcours StoreKit réel (bac à sable, TestFlight) n'a pas encore été joué.
 - Safari sur iPhone n'expose pas l'API de vibration : le retour y est visuel et sonore. L'application iOS, elle, utilise le moteur haptique (module `@capacitor/haptics`).
-- Les tirs sont détectés par le téléphone du tireur : c'est un jeu entre amis, pas
-  un jeu compétitif protégé contre la triche.
+- Les tirs sont détectés par le téléphone du tireur et le rang de carrière est déclaré par
+  l'appareil : c'est un jeu entre amis, pas un jeu compétitif protégé contre la triche.
 
 ## Crédits
 

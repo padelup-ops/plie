@@ -5,9 +5,10 @@ import { net, me, send, serverNow, on } from '../net.js';
 import { orient, pitchOf } from '../orient.js';
 import { settings, ecoMode } from '../settings.js';
 import { t } from '../i18n.js';
-import { pickTarget, signature, frameLuma } from '../vision.js';
+import { pickTarget, signature } from '../vision.js';
+import { career } from '../career.js';
 import { PersonTracker, IDENTITY } from './tracks.js';
-import { camera } from '../camera.js';
+import { camera, setLowLight, torchSupported, setTorch } from '../camera.js';
 import { Gun } from './gun.js';
 import { hud, vibrate, sfx, esc, playerColor } from './hud.js';
 
@@ -42,8 +43,10 @@ export function runCountdown(holder, room) {
 class OnlineBase {
   constructor(stage, vision) {
     this.stage = stage; this.vision = vision; this.eco = ecoMode();
-    this.persons = []; this.lastDetect = 0; this.lumaAt = 0; this.lastCount = null; this.started = false;
+    this.persons = []; this.lastDetect = 0; this.lastCount = null; this.started = false;
     this.tracker = new PersonTracker();
+    this.sigs = new Map(); // personne suivie -> signature de tenue moyenne
+    this.night = false;
     this.off = [on('ev', (ev) => this.onEv(ev))];
   }
   // Repère de la caméra pour le suivi (voir tracks.js). Sans capteurs (visée au doigt), l'image ne
@@ -58,16 +61,43 @@ class OnlineBase {
     if (now - this.lastDetect < gap) return false;
     this.lastDetect = now;
     this.tracker.update(this.vision.detect(this.stage.video), now, this.trackCam());
-    if (now - this.lumaAt > 4000 && !this.vision.mock) {
-      this.lumaAt = now;
-      if (frameLuma(this.stage.video) < 38) hud.toast(t('hud.lowLight'), 3000);
+    // Mode nuit : le détecteur travaille sur une image éclaircie (vision.js) ; ici on éclaircit aussi
+    // l'affichage, on demande une pose plus longue à la caméra et on propose la lampe si elle existe.
+    const v = this.vision;
+    if (!v.mock && v.night !== this.night) {
+      this.night = v.night;
+      this.stage.setNight(v.night ? v.gamma : 1);
+      setLowLight(v.night);
+      hud.lamp(v.night && torchSupported());
+      if (v.night) hud.toast(t('hud.night'), 3400);
     }
     return true;
+  }
+  // Signature moyenne de chaque personne suivie : moins sensible à une image floue ou à un pli de tissu
+  // qu'une mesure prise à l'instant du tir.
+  learnSigs() {
+    const seen = new Set();
+    for (const p of this.persons) {
+      seen.add(p.id);
+      if (p.mockSig) continue;
+      const s = signature(this.stage.video, p, this.vision.gamma); if (!s) continue;
+      const cur = this.sigs.get(p.id);
+      if (!cur || s.length > cur.length) this.sigs.set(p.id, s); // première mesure, ou les jambes viennent d'apparaître
+      else this.sigs.set(p.id, cur.map((x, i) => (i < s.length ? +(x * 0.7 + s[i] * 0.3).toFixed(4) : x)));
+    }
+    for (const id of this.sigs.keys()) if (!seen.has(id)) this.sigs.delete(id);
+  }
+  // Ce qu'on envoie au serveur pour un tir : la tenue de la cible, celles des autres personnes visibles
+  // (pour départager deux tenues proches) et le numéro de suivi de la cible.
+  hitInfo(person) {
+    const sigOf = (p) => p.mockSig ?? this.sigs.get(p.id) ?? signature(this.stage.video, p, this.vision.gamma);
+    return { sig: sigOf(person), others: this.persons.filter((p) => p.id !== person.id).map(sigOf).filter(Boolean).slice(0, 3), tid: person.id };
   }
   // À chaque image : détection si c'est le moment, puis personnes replacées pour l'orientation courante.
   track(now) {
     const fresh = this.detect(now);
     this.persons = this.tracker.current(now, this.trackCam());
+    if (fresh) this.learnSigs();
     return fresh;
   }
   countdown(room) { return runCountdown(this, room); }
@@ -99,7 +129,11 @@ class OnlineBase {
     ctx.stroke();
   }
   onEv() {}
-  destroy() { for (const f of this.off) f(); this.stage.zoomTarget = 1; }
+  destroy() {
+    for (const f of this.off) f(); this.stage.zoomTarget = 1;
+    if (this.night) { this.stage.setNight(1); setLowLight(false); }
+    setTorch(false); hud.lamp(false);
+  }
 }
 
 export class VersusMode extends OnlineBase {
@@ -130,12 +164,11 @@ export class VersusMode extends OnlineBase {
     const st = this.stage;
     sfx.play(`shot_${w.id}`); vibrate(8);
     const p = me();
-    st.tracer(p && serverNow() < p.overUntil ? '#ff9d3f' : '#ffd23f', w.id === 'lance' ? 1.8 : w.id === 'scatter' ? 1.4 : 1);
+    st.tracer(p && serverNow() < p.overUntil ? '#ff9d3f' : career.trail.color, w.tracer ?? 1);
     const target = this.aim();
     let hit = null;
     if (target) {
-      const sig = target.person.mockSig ?? signature(st.video, target.person);
-      hit = { zone: target.zone, size: +target.person.size.toFixed(3), sig };
+      hit = { zone: target.zone, size: +target.person.size.toFixed(3), ...this.hitInfo(target.person) };
       st.spark(st.reticle.x, st.reticle.y, '#fff', 4, 0.6);
     }
     send({ t: 'shot', hit });
@@ -239,8 +272,7 @@ export class SentinelMode extends OnlineBase {
     if (now - this.warnAt >= SENTINEL.warn && now >= this.nextShot) {
       this.nextShot = now + SENTINEL.rate;
       const target = inZone.sort((a, b) => b.size - a.size)[0];
-      const sig = target.mockSig ?? signature(this.stage.video, target);
-      send({ t: 'shot', hit: { zone: 'body', size: +target.size.toFixed(3), sig } });
+      send({ t: 'shot', hit: { zone: 'body', size: +target.size.toFixed(3), ...this.hitInfo(target) } });
       const c = this.stage.toScreen((target.torso.x0 + target.torso.x1) / 2, (target.torso.y0 + target.torso.y1) / 2);
       this.stage.spark(c.x, c.y, '#ff5a4a', 12);
       sfx.play('enemy_shot');

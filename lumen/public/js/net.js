@@ -6,11 +6,13 @@ let ws = null, retry = 0, retryTimer = null, pingTimer = null, wantOpen = false;
 let pending = null; // message à envoyer dès l'ouverture (create / join)
 
 export const net = {
+  rank: 1, // rang de carrière, affiché à côté du nom dans le salon
   state: 'offline', // offline | connecting | online
   id: null,
   room: null,
   offset: 0, // horloge serveur - horloge locale (ms)
   rtt: 0,
+  pass: null, // jeton d'achat du Pass Arène (voir pass.js), présenté au serveur à chaque entrée dans un salon
 };
 
 export const on = (evt, fn) => { if (!handlers.has(evt)) handlers.set(evt, new Set()); handlers.get(evt).add(fn); return () => handlers.get(evt).delete(fn); };
@@ -40,7 +42,7 @@ function open() {
     clearInterval(pingTimer);
     pingTimer = setInterval(ping, 4000); ping();
     if (pending) { raw(pending); pending = null; }
-    else if (net.room) raw({ t: 'join', code: net.room.code, token: roomToken(net.room.code), name: me()?.name }); // reprise
+    else if (net.room) raw({ t: 'join', code: net.room.code, token: roomToken(net.room.code), name: me()?.name, pass: net.pass }); // reprise
   };
   sock.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -85,9 +87,10 @@ function receive(m) {
       { const prev = net.room; net.room = m.room; syncClock(m.room); emit('room', m.room, prev); }
       break;
     case 'ev': emit('ev', m); break;
+    case 'pass': emit('pass', m.ok); break;
     case 'err':
-      if (['roomNotFound', 'roomFull', 'kicked', 'replaced'].includes(m.code)) {
-        if (net.room && m.code !== 'roomFull') roomToken(net.room.code, null);
+      if (['roomNotFound', 'roomFull', 'needPassHost', 'kicked', 'replaced'].includes(m.code)) {
+        if (net.room && m.code !== 'roomFull' && m.code !== 'needPassHost') roomToken(net.room.code, null);
         net.room = null; net.id = null;
       }
       emit('err', m.code);
@@ -99,16 +102,18 @@ function receive(m) {
 function syncClock(room) { if (net.offset === 0 && room.now) net.offset = room.now - Date.now(); }
 
 export function send(m) { return raw(m); }
+// Le Pass vient d'être acheté, restauré ou retiré : on le dit au serveur (utile si on est déjà dans un salon).
+export function presentPass(token) { net.pass = token || null; raw({ t: 'pass', token: net.pass }); }
 
 export function createRoom(name, weapon) {
-  wantOpen = true; pending = { t: 'create', name, weapon };
+  wantOpen = true; pending = { t: 'create', name, weapon, pass: net.pass, rank: net.rank };
   if (!raw(pending)) open(); else pending = null;
 }
 
 export function joinRoom(code, name, { role = 'player', weapon } = {}) {
   wantOpen = true;
   code = code.toUpperCase();
-  pending = { t: 'join', code, name, role, weapon, token: roomToken(code) };
+  pending = { t: 'join', code, name, role, weapon, token: roomToken(code), pass: net.pass, rank: net.rank };
   if (!raw(pending)) open(); else pending = null;
 }
 

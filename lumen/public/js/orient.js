@@ -14,6 +14,8 @@ export const orient = {
   source: 'none',            // none | sensor | manual
   fwd: [0, 1, 0], right: [1, 0, 0], up: [0, 0, 1],
   yaw0: 0,                   // cap de référence (posé par recenter)
+  pos: [0, 0, 0],            // position du téléphone dans la pièce, en mètres (suivi de la marche, voir ar.js)
+  walk: false,               // true quand la position est suivie (ARKit) ; sinon seule la rotation l'est
   _abg: null, _yaw: 0, _pitch: 0, _lastEvent: 0, _listening: false,
 };
 
@@ -52,8 +54,26 @@ function onEvent(e) {
 
 // À appeler à chaque image : recalcule le repère avec l'angle d'écran courant.
 export function updateOrient() {
+  if (orient.walk) return; // ARKit donne déjà le repère complet à chaque image (feedAR)
   if (orient.source === 'sensor' && orient._abg) fromSensor(...orient._abg);
   else fromManual();
+}
+
+// Pose donnée par ARKit : t = position, r = droite, haut, avant (9 nombres), dans le repère d'ARKit
+// (Y vers le haut, -Z devant au lancement). Le jeu, lui, a Z vers le haut et Y devant : (x, y, z) -> (x, -z, y).
+let prevSource = null;
+export function feedAR(t, r, tracking) {
+  const m = (i, a) => [a[i], -a[i + 2], a[i + 1]];
+  if (!orient.walk) { prevSource = orient.source; orient.walk = true; }
+  orient.source = 'sensor';
+  orient.right = m(0, r); orient.up = m(3, r); orient.fwd = m(6, r);
+  if (tracking) orient.pos = m(0, t);
+}
+export function endAR() {
+  if (!orient.walk) return;
+  orient.walk = false; orient.pos = [0, 0, 0];
+  orient.source = prevSource && prevSource !== 'sensor' ? prevSource : (orient._abg ? 'sensor' : 'manual');
+  updateOrient();
 }
 
 // Demande l'accès aux capteurs (geste utilisateur obligatoire sur iOS).

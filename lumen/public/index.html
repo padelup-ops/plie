@@ -45,12 +45,19 @@
         <h2 id="wp-name"></h2>
         <p id="wp-desc"></p>
         <dl id="wp-stats" class="wp-stats"></dl>
+        <button id="wp-lock" class="wp-lock" hidden></button>
       </div>
     </section>
     <div id="home-weapons" class="wp-tabs" role="tablist"></div>
   </div>
 
   <div class="home-pane menu-pane">
+    <button id="career-strip" class="career-strip">
+      <span class="cs-rank"><small id="cs-num"></small><b id="cs-rank"></b></span>
+      <span class="cs-meter"><i id="cs-fill"></i></span>
+      <em id="cs-xp"></em>
+      <span class="cs-row"><span class="cs-contract"><span data-i18n="career.contract"></span><span id="cs-pips" class="cs-pips"></span></span><span id="cs-streak" class="cs-streak" hidden></span></span>
+    </button>
     <nav class="menu">
       <button id="btn-resume-room" class="slab slab-resume" hidden></button>
       <button id="btn-solo" class="slab slab-primary">
@@ -74,6 +81,10 @@
       </form>
     </nav>
     <p id="home-error" class="error" hidden></p>
+    <section id="contract" class="contract">
+      <header><b data-i18n="career.contract"></b><em id="contract-state"></em></header>
+      <ul id="contract-goals"></ul>
+    </section>
     <div id="duo-card" class="duo-card" hidden>
       <b data-i18n="duo.baseTitle"></b>
       <p id="duo-card-text"></p>
@@ -180,6 +191,7 @@
       <div class="scan-box">
         <b data-i18n="lobby.scanTitle"></b>
         <p class="fine" data-i18n="lobby.scanHelp"></p>
+        <p id="lobby-twins" class="fine twins" hidden></p>
         <button id="btn-scan" class="btn btn-small" data-i18n="lobby.scanBtn"></button>
       </div>
     </section>
@@ -187,6 +199,7 @@
     <section class="panel rules">
       <h3 data-i18n="lobby.settings"></h3>
       <p id="rules-note" class="fine" data-i18n="lobby.hostOnly"></p>
+      <div id="lobby-pass" class="pass-note"><span id="lobby-pass-text"></span><button id="btn-lobby-pass" class="btn btn-small" data-i18n="pass.roomUnlock" hidden></button></div>
       <div class="seg" id="set-mode" role="group">
         <button data-v="ffa" data-i18n="lobby.mode.ffa"></button>
         <button data-v="teams" data-i18n="lobby.mode.teams"></button>
@@ -259,6 +272,7 @@
         </div>
         <div class="triggers">
           <button id="btn-zoom" class="pill" data-i18n="hud.zoom" hidden></button>
+          <button id="btn-lamp" class="pill" data-i18n="hud.lamp" hidden></button>
           <button id="btn-reload" class="ammo" data-i18n-label="hud.reload"><b id="hud-ammo">0</b><span id="hud-mag">/0</span></button>
           <button id="btn-fire" class="fire" data-i18n="hud.fire"></button>
         </div>
@@ -298,6 +312,12 @@
     <p id="results-sub"></p>
   </div>
   <div id="results-stats" class="stats"></div>
+  <section id="results-career" class="rc" hidden>
+    <header><b id="rc-rank"></b><em id="rc-gain"></em></header>
+    <div class="rc-meter"><i id="rc-fill"></i></div>
+    <p id="rc-next" class="fine"></p>
+    <ul id="rc-lines"></ul>
+  </section>
   <ul id="results-board" class="board board-big"></ul>
   <footer class="lobby-actions">
     <p id="results-hint" class="fine"></p>
@@ -310,6 +330,43 @@
 </main>
 
 <!-- ====================== FEUILLES ====================== -->
+<div id="sheet-pass" class="sheet" hidden>
+  <div class="sheet-card sheet-scroll pass-card">
+    <header class="bar"><h2 data-i18n="pass.title"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
+    <p class="pass-tag" data-i18n="pass.tag"></p>
+    <div id="pass-guns" class="pass-guns"></div>
+    <ul class="pass-list">
+      <li><b data-i18n="pass.b1"></b><span id="pass-b1d"></span></li>
+      <li><b data-i18n="pass.b2"></b></li>
+      <li><b id="pass-b3"></b></li>
+      <li><b data-i18n="pass.b4"></b></li>
+      <li><b data-i18n="pass.b5"></b></li>
+    </ul>
+    <button id="btn-pass-buy" class="btn btn-big btn-accent"></button>
+    <p id="pass-msg" class="fine" role="status"></p>
+    <button id="btn-pass-restore" class="link" data-i18n="pass.restore"></button>
+  </div>
+</div>
+
+<div id="sheet-career" class="sheet" hidden>
+  <div class="sheet-card sheet-scroll">
+    <header class="bar"><h2 data-i18n="career.title"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
+    <div class="rc cr-top">
+      <header><b id="cr-rank"></b><em id="cr-xp"></em></header>
+      <div class="rc-meter"><i id="cr-fill"></i></div>
+      <p id="cr-next" class="fine"></p>
+    </div>
+    <p id="cr-streak" class="fine"></p>
+    <h3 class="sub" data-i18n="career.rewards"></h3>
+    <ul id="cr-rewards" class="cr-rewards"></ul>
+    <h3 class="sub" data-i18n="career.trail"></h3>
+    <div id="cr-trails" class="cr-trails"></div>
+    <h3 class="sub" data-i18n="career.records"></h3>
+    <div id="cr-records" class="stats"></div>
+    <p class="fine" data-i18n="career.note"></p>
+  </div>
+</div>
+
 <div id="sheet-settings" class="sheet" hidden>
   <div class="sheet-card sheet-scroll">
     <header class="bar"><h2 data-i18n="settings.title"></h2><button class="btn btn-small" data-close data-i18n="common.close"></button></header>
@@ -329,6 +386,8 @@
     <label class="switch"><input id="st-flashes" type="checkbox"><span data-i18n="settings.flashes"></span></label>
     <div class="rowset"><span data-i18n="settings.perf"></span>
       <div class="seg" id="st-perf"><button data-v="auto" data-i18n="settings.perf.auto"></button><button data-v="eco" data-i18n="settings.perf.eco"></button><button data-v="high" data-i18n="settings.perf.high"></button></div></div>
+    <div class="rowset" id="row-walk" hidden><span data-i18n="settings.walk"></span>
+      <div class="seg" id="st-walk"><button data-v="auto" data-i18n="settings.walk.on"></button><button data-v="off" data-i18n="settings.walk.off"></button></div></div>
     <div class="rowset"><span data-i18n="settings.duo"></span>
       <div class="seg" id="st-duo"><button data-v="auto" data-i18n="settings.duo.auto"></button><button data-v="single" data-i18n="settings.duo.single"></button><button data-v="dual" data-i18n="settings.duo.dual"></button></div></div>
     <div class="rowset"><span data-i18n="settings.duoSide"></span>

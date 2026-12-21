@@ -23,6 +23,7 @@ export function vibrate(pattern) {
 }
 
 export const hud = {
+  lamp(show) { const b = $('btn-lamp'); b.hidden = !show; if (!show) b.classList.remove('on'); },
   reset({ gadgets = true, zoom = false, timer = true } = {}) {
     $('hud-feed').innerHTML = ''; $('tac-feed').innerHTML = '';
     $('hud-banner').hidden = true; $('hud-toast').hidden = true; $('hud-dead').hidden = true; $('hud-count').hidden = true;
@@ -53,7 +54,13 @@ export const hud = {
     $('hud-timer').classList.toggle('urgent', s <= 30);
   },
   timerText(text) { $('hud-timer').textContent = text; $('hud-timer').classList.remove('urgent'); },
-  sub(text) { $('hud-sub').textContent = text; $('hud-sub').hidden = !text; },
+  sub(text) { const el = $('hud-sub'); el.textContent = text; el.hidden = !text; el.classList.remove('combo'); },
+  // Solo : multiplicateur, éliminations enchaînées et temps restant avant que la série retombe.
+  combo(mult, chain, frac) {
+    const el = $('hud-sub'), on = mult > 1;
+    el.hidden = !on; el.classList.toggle('combo', on);
+    if (on) { el.textContent = `×${mult} · ${chain}`; el.style.setProperty('--t', frac.toFixed(2)); }
+  },
   score(text) { $('hud-score').textContent = text; },
   shielded(on) { $('hud-shield').hidden = !on; },
   toast(text, ms = 2200) {

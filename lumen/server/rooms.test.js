@@ -35,7 +35,9 @@ const rng = new XorShift(0x12345678);
 Math.random = () => rng.next();
 
 let t = 1_000_000;
-const hub = new Hub({ now: () => t, rng: () => rng.next() });
+// These tests exercise the full game: every room is created by a host holding the Arena Pass.
+// The free tier (2 players, ffa only, free blasters) is covered in pass.test.js.
+const hub = new Hub({ now: () => t, rng: () => rng.next(), passCheck: (tok) => tok === 'PASS' });
 
 const advance = (ms) => {
   t += ms;
@@ -75,7 +77,7 @@ const welcomeOf = (c) => c.last('welcome');
 
 const create = (name) => {
   const c = client();
-  c.handle({ t: 'create', name });
+  c.handle({ t: 'create', name, pass: 'PASS' });
   assert.ok(welcomeOf(c), 'create must answer a welcome message');
   return c;
 };

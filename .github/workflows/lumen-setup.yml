@@ -1,10 +1,11 @@
-# LUMEN CLASH : identifiant de l'app, fiche et groupe de testeurs internes (sans compiler).
+# LUMEN CLASH : identifiant de l'app, fiche, groupe de testeurs internes et achat intégré (sans compiler).
 name: Lumen Clash - préparation
 on:
   push:
     branches: ["claude/**"]
     paths:
       - "lumen/tools/setup.py"
+      - "lumen/tools/iap.py"
       - ".github/workflows/lumen-setup.yml"
   workflow_dispatch:
 jobs:
@@ -22,6 +23,8 @@ jobs:
       - run: |
           python3 -m pip install --quiet pyjwt cryptography
           python3 lumen/tools/setup.py 2>&1 | tee setup.txt
+          # Achat intégré « Pass Arène » : produit en brouillon, textes, prix, disponibilité (ne soumet rien)
+          python3 lumen/tools/iap.py 2>&1 | tee -a setup.txt
       # Le rapport est publié sans la liste des autres apps du compte.
       - name: Publier le rapport dans la branche ci-lumen-setup
         if: always()

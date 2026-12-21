@@ -39,12 +39,16 @@
   <ul>
     <li>le pseudo que tu as choisi ;</li>
     <li>les événements de jeu (tirs, points de vie, scores) ;</li>
-    <li>une « signature de tenue » : 11 nombres qui résument les couleurs du haut du corps d'un joueur, pour savoir qui est touché. Ce n'est pas une image et elle ne permet pas de reconnaître une personne.</li>
+    <li>des « signatures de tenue » : 22 nombres au plus, qui résument les couleurs du haut et du bas d'une tenue (celle d'un joueur scanné dans le salon, ou celles des personnes à l'image au moment d'un tir), pour savoir qui est touché. Ce n'est pas une image et cela ne permet pas de reconnaître une personne.</li>
   </ul>
   <p>Ces informations disparaissent quand la partie se termine. Elles ne sont écrites dans aucune base de données. Comme tout serveur web, l'hébergeur peut conserver des journaux techniques (adresse IP, heure) pendant une durée limitée.</p>
 
   <h2>Sur ton appareil</h2>
-  <p>Tes réglages, ton pseudo et ton meilleur score sont enregistrés sur ton appareil uniquement. Tu peux les effacer dans Réglages, ou en supprimant l'application ou les données du site.</p>
+  <p>Tes réglages, ton pseudo, tes records et ta progression de carrière (rang, contrat du jour, série) sont enregistrés sur ton appareil uniquement. Tu peux les effacer en supprimant l'application ou les données du site.</p>
+  <p>Dans l'application, le suivi de la marche (ARKit) calcule la position du téléphone dans la pièce. Ce calcul se fait sur l'appareil ; ni la position ni la forme de la pièce ne sont enregistrées ou envoyées.</p>
+
+  <h2>Achat du Pass Arène</h2>
+  <p>Le jeu est gratuit. Le Pass Arène est un achat unique, fait dans l'application par l'App Store d'Apple : nous ne recevons ni ton nom, ni ton adresse, ni ton moyen de paiement. Pour ouvrir une partie, l'application présente au serveur la preuve d'achat signée par Apple (un jeton technique, sans ton identité). Le serveur la vérifie, la garde en mémoire une heure au plus et ne l'écrit dans aucune base de données. Il n'y a ni publicité, ni abonnement, ni traceur.</p>
 
   <h2>Enfants</h2>
   <p>Le jeu ne collecte volontairement aucune donnée personnelle, quel que soit l'âge du joueur.</p>
@@ -61,10 +65,13 @@
     <h2>Motion sensors</h2>
     <p>They let you aim by moving the device. Their readings stay on your device.</p>
     <h2>Multiplayer</h2>
-    <p>During an online match the server receives and keeps in memory, for the length of the match: the nickname you chose, game events (shots, health, scores) and an “outfit signature” — 11 numbers summarising the colours of a player's upper body, used to tell who was hit. It is not an image and cannot identify a person.</p>
+    <p>During an online match the server receives and keeps in memory, for the length of the match: the nickname you chose, game events (shots, health, scores) and “outfit signatures” — at most 22 numbers summarising the colours of the top and bottom of an outfit (a player scanned in the lobby, or the people in view when a shot is fired), used to tell who was hit. They are not images and cannot identify a person.</p>
     <p>This information is discarded when the match ends and is not written to any database. Like any web server, the host may keep technical logs (IP address, time) for a limited period.</p>
     <h2>On your device</h2>
-    <p>Your settings, nickname and best score are stored on your device only. You can erase them in Settings, or by deleting the app or the site's data.</p>
+    <p>Your settings, nickname, records and career progress (rank, daily contract, streak) are stored on your device only. You can erase them by deleting the app or the site's data.</p>
+    <p>In the app, walk tracking (ARKit) works out where the phone is in the room. This happens on the device; neither the position nor the shape of the room is recorded or sent.</p>
+    <h2>Arena Pass purchase</h2>
+    <p>The game is free. The Arena Pass is a one-time purchase made in the app through Apple's App Store: we receive neither your name, your address nor your payment method. To open a match, the app shows the server the proof of purchase signed by Apple (a technical token, without your identity). The server checks it, keeps it in memory for one hour at most and writes it to no database. There are no ads, no subscription and no trackers.</p>
     <h2>Children</h2>
     <p>The game does not knowingly collect personal data from anyone, whatever their age.</p>
   </div>

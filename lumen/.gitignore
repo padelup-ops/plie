@@ -5,3 +5,4 @@ tests/assets/*.y4m
 *.zip
 app-build/
 tests/shots-*/
+site-build/

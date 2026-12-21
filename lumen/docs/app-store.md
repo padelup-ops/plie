@@ -45,13 +45,18 @@ dans **App → Signing & Capabilities**.
 > device: tap SOLO, allow camera and motion, move the phone to aim, hold FIRE.
 > Multiplayer needs two devices: tap CREATE on one, enter the 4-letter code on the other.
 > The camera feed is processed on device and never recorded or uploaded.
+> In-app purchase: "Arena Pass" (non-consumable). Free tier = solo, 2-player duels, blasters
+> Pulse and Scatter. To see the paywall: on the home screen tap a blaster tagged PASS, then the
+> yellow "Unlock" bar. The Pass unlocks all blasters, 3-12 player matches and the Teams, Co-op
+> and Sentinel modes. "Restore purchases" is on the same sheet.
 
 ### Confidentialité (« App Privacy »)
 
 Le jeu n'a ni compte, ni publicité, ni outil de mesure. Les images restent sur l'appareil.
-En partie à plusieurs, le serveur reçoit le pseudo, les événements de jeu et 11 nombres
-décrivant la couleur de la tenue ; il les garde en mémoire le temps de la partie, sans les
-enregistrer. Au sens d'Apple, des données traitées en temps réel et non conservées ne sont pas
+En partie à plusieurs, le serveur reçoit le pseudo, les événements de jeu et de courtes
+signatures de couleur des tenues (22 nombres au plus chacune) ; il les garde en mémoire le temps
+de la partie, sans les enregistrer. Pour le Pass Arène, il reçoit la preuve d'achat signée par
+Apple, la vérifie et la garde en mémoire une heure au plus. Au sens d'Apple, des données traitées en temps réel et non conservées ne sont pas
 « collectées » : la réponse cohérente est **« Données non collectées »**. Relis la définition
 d'Apple au moment de répondre, c'est toi qui engages ta responsabilité sur cette déclaration.
 
@@ -71,12 +76,15 @@ Ton téléphone devient un blaster. Vise tes amis à travers la caméra, tire, e
 • Solo : des vagues de drones envahissent ta pièce. Jouable seul, même sans réseau.
 • À plusieurs : de 2 à 12 joueurs, chacun pour soi, en équipes ou en coopération.
   Un code de 4 lettres ou un QR code suffit pour rejoindre.
-• Quatre blasters : Pulse, Lance, Gerbe, Arc.
+• Huit blasters : Pulse, Gerbe, Aiguille, Lance, Arc, Écho, Vortex, Nova.
+• Une carrière : 12 rangs, un contrat du jour, tes records.
 • Chaque joueur fait scanner sa tenue : le jeu sait qui est touché.
 • Écran pliable : déplié, l'écran se partage entre la visée et une console tactique ;
   posé sur une table, le téléphone devient une Balise qui défend une zone.
-• Gratuit, sans compte, sans publicité, sans achat. Les images de la caméra ne quittent
-  jamais ton téléphone.
+• Gratuit, sans compte et sans publicité : le solo, le duel à 2 et trois blasters.
+  Le Pass Arène (achat unique, sans abonnement) ouvre les parties de 3 à 12 joueurs, tous les
+  modes et tous les blasters. Seul l'hôte en a besoin : ses invités jouent avec tout.
+• Les images de la caméra ne quittent jamais ton téléphone.
 
 Joue dans un espace dégagé et regarde où tu marches.
 
@@ -87,11 +95,15 @@ Your phone is the blaster. Aim at your friends through the camera, fire, dodge.
 • Solo: waves of drones invade your room. Playable alone, even offline.
 • Multiplayer: 2 to 12 players, free-for-all, teams or co-op. Join with a 4-letter code
   or a QR code.
-• Four blasters: Pulse, Lance, Scatter, Arc.
+• Eight blasters: Pulse, Scatter, Needle, Lance, Arc, Echo, Vortex, Nova.
+• A career: 12 ranks, a daily contract, your records.
 • Each player scans their outfit so the game knows who was hit.
 • Foldables: unfolded, the screen splits between the sight and a tactical console;
   laid on a table, the phone becomes a Sentinel defending an area.
-• Free, no account, no ads, no purchases. Camera images never leave your phone.
+• Free, no account, no ads: solo, 2-player duels and three blasters. The Arena Pass (one-time
+  purchase, no subscription) opens 3-12 player matches, every mode and every blaster. Only the
+  host needs it: guests play with everything.
+• Camera images never leave your phone.
 
 Play in a clear space and watch where you walk.
 
@@ -107,4 +119,30 @@ L'application est universelle (iPhone + iPad, `TARGETED_DEVICE_FAMILY = "1,2"`).
 à deux panneaux (vue caméra d'un côté, commandes de l'autre) s'active d'elle-même et les textes parlent de
 « tablette ». Conséquence pour la fiche : App Store Connect demande aussi des captures iPad 13 pouces
 (2064 × 2752 ou 2048 × 2732) en plus des captures iPhone 6,9 pouces.
+
+## Achat intégré : Pass Arène
+
+| Champ | Valeur |
+|---|---|
+| Type | Non consommable (achat unique) |
+| Identifiant du produit | `com.padelup.lumenclash.pass` |
+| Nom affiché | Pass Arène / Arena Pass |
+| Prix | 4,99 € (France), équivalents ailleurs |
+| Partage familial | Activé |
+
+L'outil `tools/iap.py` (lancé par le workflow « Lumen Clash - préparation ») crée le produit, ses
+textes dans six langues, son prix et sa disponibilité, et envoie la capture demandée par la vérification.
+Il ne soumet rien.
+
+À faire à la main sur App Store Connect, parce que l'API ne le permet pas ou que cela t'engage :
+
+1. **Contrat « Apps payantes »** (Accords, fiscalité et opérations bancaires) : il doit être signé et
+   les coordonnées bancaires et fiscales renseignées. Sans lui, le produit ne se charge pas dans l'app,
+   même en test, et le bouton d'achat n'apparaît pas.
+2. **Premier achat intégré** : Apple demande de le joindre à une version de l'app. Sur la page de la
+   version, section « Achats intégrés et abonnements », ajoute le Pass Arène avant de soumettre.
+3. **Essai** : dans TestFlight, les achats sont gratuits (bac à sable). Vérifie l'achat, la
+   restauration, puis un remboursement simulé.
+
+Le serveur n'a besoin d'aucune clé pour vérifier un achat : il contrôle la signature d'Apple.
 

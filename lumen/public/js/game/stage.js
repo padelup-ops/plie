@@ -4,6 +4,7 @@
 import { orient, updateOrient, dot, dragView, dirFrom } from '../orient.js';
 import { settings, ecoMode, setRuntimeEco } from '../settings.js';
 import { camera } from '../camera.js';
+import { ar, layoutAR, zoomAR } from '../ar.js';
 
 const HFOV = 62 * Math.PI / 180; // champ horizontal approx. du grand côté vidéo
 
@@ -39,6 +40,7 @@ export class Stage {
     this.canvas.height = Math.round(this.h * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.gfx?.resize(this.w, this.h, this.dpr);
+    layoutAR(this.el); // la caméra native (suivi de la marche) suit la scène à chaque pliage ou rotation
   }
 
   // Charge le rendu 3D (armes et ennemis en volume). Sans WebGL : dessin 2D.
@@ -59,9 +61,24 @@ export class Stage {
     const s = Math.max(this.w / vw, this.h / vh) * this.zoom;
     return { s, ox: (this.w - vw * s) / 2, oy: (this.h - vh * s) / 2 };
   }
+  // Mode nuit : l'image de la caméra est éclaircie à l'écran (gamma < 1 = pièce sombre).
+  setNight(gamma) { this.video.style.filter = gamma < 1 ? `brightness(${(1 + (1 - gamma) * 1.3).toFixed(2)})` : ''; }
   toVideo(x, y) { const c = this.cover; return { x: (x - c.ox) / c.s, y: (y - c.oy) / c.s }; }
   toScreen(x, y) { const c = this.cover; return { x: x * c.s + c.ox, y: y * c.s + c.oy }; }
-  get focal() { return (Math.max(camera.w, camera.h) * this.cover.s / 2) / Math.tan(HFOV / 2); }
+  get focal() {
+    // avec ARKit, la focale est celle de la vraie caméra, mesurée par l'appareil (plus de valeur approchée)
+    if (ar.active && ar.focal > 0) return ar.focal * this.zoom;
+    return (Math.max(camera.w, camera.h) * this.cover.s / 2) / Math.tan(HFOV / 2);
+  }
+  // Suivi de la marche : déplacement du joueur depuis le dernier appel, en mètres (repère du jeu), ou null.
+  // Les sauts (reprise du suivi, recalage d'ARKit) sont ignorés plutôt que de téléporter les ennemis.
+  walkDelta() {
+    if (!orient.walk || !ar.tracking) { this._pos = null; return null; }
+    const p = orient.pos, q = this._pos; this._pos = p.slice();
+    if (!q) return null;
+    const d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], n = Math.hypot(d[0], d[1], d[2]);
+    return n < 1e-4 || n > 0.5 ? null : d;
+  }
   get longSide() { return Math.max(camera.w, camera.h) * this.cover.s; }
 
   // Direction monde -> position écran. z <= 0 : derrière le joueur.
@@ -154,6 +171,7 @@ export class Stage {
     updateOrient();
     this.zoom += (this.zoomTarget - this.zoom) * Math.min(1, dt * 12);
     this.video.style.transform = Math.abs(this.zoom - 1) > 0.005 ? `scale(${this.zoom.toFixed(3)})` : '';
+    if (ar.active && Math.abs(this.zoom - (this._arZoom ?? 1)) > 0.01) { this._arZoom = this.zoom; zoomAR(this.zoom); }
     this._updateReticle(dt);
     this.mode?.update(dt, now);
     if (this.gfx) {

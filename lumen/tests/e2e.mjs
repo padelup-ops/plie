@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -20,14 +21,18 @@ const DUO_OPEN_P = { width: 626, height: 890 };   // Duo déplié, pliure horizo
 const DUO_COVER = { width: 466, height: 678 };    // écran externe
 
 let browser;
-async function page(viewport = IPHONE, { query = '?mock=1', locale = 'fr-FR', init, fresh = false } = {}) {
+async function page(viewport = IPHONE, { query = '?mock=1', locale = 'fr-FR', init, fresh = false, free = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale, hasTouch: true, permissions: ['camera'] });
   const p = await ctx.newPage();
   p.errs = [];
   p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
   p.on('pageerror', (e) => p.errs.push('PAGEERROR ' + e.message));
   // « fresh » : tout premier lancement, rien en mémoire (l'onboarding doit s'ouvrir)
-  if (!fresh) await p.addInitScript(() => { try { localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true })); } catch {} });
+  // (posé une seule fois : un rechargement de page garde ce que le joueur a fait entre-temps)
+  if (!fresh) await p.addInitScript(() => { try { if (!localStorage.getItem('lumen.settings.v1')) localStorage.setItem('lumen.settings.v1', JSON.stringify({ safetySeen: true })); } catch {} });
+  // Par défaut les scénarios jouent le jeu complet : Pass Arène simulé (le serveur de test accepte le jeton « dev »).
+  if (!free) await p.addInitScript(() => { window.__LUMEN_PASS_DEV = 'dev'; window.__LUMEN_PASS_OWNED = true; });
+  else await p.addInitScript(() => { window.__LUMEN_PASS_DEV = 'dev'; });
   if (init) await p.addInitScript(init);
   await p.goto(URL + '/' + query);
   await p.waitForFunction(() => window.__lumen);
@@ -173,9 +178,146 @@ await test('solo : viser, tirer, éliminer, mourir, résultats, rejouer', async 
   await waitScreen(p, 'results', 60000);
   await shot(p, 'solo-results');
   check(await state(p, () => window.__lumen.settings.best.score) > 0, 'record enregistré');
+  // carrière : la partie rapporte de l'expérience, affichée sur l'écran de résultats
+  const xp = await state(p, () => ({ xp: window.__lumen.career.xp, games: window.__lumen.career.state.games, shown: !document.getElementById('results-career').hidden,
+    gain: document.getElementById('rc-gain').textContent, lines: document.querySelectorAll('#rc-lines li').length, kills: window.__lumen.career.records.kills }));
+  check(xp.xp >= 10 && xp.games === 1 && xp.shown && xp.gain === `+${xp.xp} XP` && xp.lines >= 1 && xp.kills >= 3, 'expérience créditée et affichée ' + JSON.stringify(xp));
   await p.click('#btn-rematch');
   await waitScreen(p, 'game');
   check(await state(p, () => window.__lumen.mode.hp) === 100, 'nouvelle partie immédiate, PV pleins');
+  noErrors([p]); await closeAll([p]);
+});
+
+await test('palier gratuit : blasters verrouillés, aperçu, achat du Pass Arène, restauration', async () => {
+  const p = await page(IPHONE, { free: true });
+  await p.fill('#in-name', 'Nova');
+  const tabs = () => p.evaluate(() => [...document.querySelectorAll('#home-weapons .wp-tab')].map((b) => ({ id: b.dataset.w, locked: b.classList.contains('locked'), tag: b.querySelector('.lk')?.textContent ?? '' })));
+  const t0 = await tabs();
+  check(t0.length === 8, '8 blasters au catalogue');
+  check(t0.filter((x) => !x.locked).map((x) => x.id).join() === 'pulse,scatter', 'gratuits : Pulse et Gerbe (' + t0.filter((x) => !x.locked).map((x) => x.id) + ')');
+  check(t0.find((x) => x.id === 'needle').tag === 'Rang 3' && t0.find((x) => x.id === 'nova').tag === 'Pass', 'étiquettes de verrou');
+  // un blaster verrouillé se regarde, mais ne devient pas le blaster choisi
+  await p.click('[data-w=nova]');
+  const pv = await state(p, () => ({ w: window.__lumen.settings.weapon, name: document.getElementById('wp-name').textContent, lock: !document.getElementById('wp-lock').hidden, lockText: document.getElementById('wp-lock').textContent }));
+  check(pv.w === 'pulse' && pv.name === 'Nova' && pv.lock, 'aperçu de Nova sans le sélectionner ' + JSON.stringify(pv));
+  await shot(p, 'pass-preview');
+  await p.click('[data-w=needle]');
+  check(/rang 3/i.test(await p.textContent('#wp-lock')), 'Aiguille : rang demandé affiché');
+  await p.click('#wp-lock'); await sleep(200);
+  check(!(await p.isHidden('#sheet-career')), 'le verrou de rang ouvre la carrière');
+  await shot(p, 'career-sheet');
+  await p.click('#sheet-career [data-close]');
+  // le solo part avec un blaster gratuit, même si un blaster verrouillé est à l'écran
+  await p.click('[data-w=nova]'); await p.click('#btn-solo'); await waitScreen(p, 'game');
+  await p.waitForFunction(() => window.__lumen.mode?.gun);
+  check(await state(p, () => window.__lumen.mode.gun.w.id) === 'pulse', 'solo gratuit joué au Pulse');
+  await p.click('#btn-pause'); await p.click('#btn-quit'); await waitScreen(p, 'home');
+  // achat
+  await p.click('[data-w=nova]'); await p.click('#wp-lock'); await sleep(200);
+  const sheet = await state(p, () => ({ open: !document.getElementById('sheet-pass').hidden, buy: document.getElementById('btn-pass-buy').textContent, guns: document.querySelectorAll('#pass-guns figure').length, restore: !document.getElementById('btn-pass-restore').hidden }));
+  check(sheet.open && /4,99/.test(sheet.buy) && sheet.guns === 5 && sheet.restore, 'feuille du Pass : prix, 5 blasters, restauration ' + JSON.stringify(sheet));
+  await shot(p, 'pass-sheet');
+  await p.click('#btn-pass-restore'); await sleep(200);
+  check(/Aucun achat/.test(await p.textContent('#pass-msg')), 'restauration sans achat : message clair');
+  await p.click('#btn-pass-buy');
+  await p.waitForFunction(() => window.__lumen.pass.owned);
+  const after = await state(p, () => ({ msg: document.getElementById('pass-msg').textContent, buyHidden: document.getElementById('btn-pass-buy').hidden, w: window.__lumen.settings.weapon, token: window.__lumen.settings.passToken }));
+  check(/actif/.test(after.msg) && after.buyHidden && after.w === 'nova' && after.token === 'dev', 'achat : Pass actif, Nova sélectionné ' + JSON.stringify(after));
+  await p.click('#sheet-pass [data-close]');
+  check((await tabs()).every((x) => !x.locked), 'tous les blasters débloqués, Aiguille comprise');
+  // le Pass survit à un rechargement (jeton gardé sur l'appareil) et à « Réinitialiser »
+  await p.click('#btn-settings'); await p.click('#st-reset'); await p.click('#sheet-settings [data-close]');
+  await p.reload(); await p.waitForFunction(() => window.__lumen?.pass);
+  check(await state(p, () => window.__lumen.pass.owned), 'Pass conservé après rechargement et réinitialisation des réglages');
+  noErrors([p]); await closeAll([p]);
+});
+
+await test('palier gratuit en ligne : duel à 2, 3e joueur refusé, l’hôte achète et tout s’ouvre pour ses invités', async () => {
+  const mk = async (name) => { const p = await page(IPHONE, { free: true }); await p.fill('#in-name', name); return p; };
+  const a = await mk('Alice'); await a.click('#btn-create'); await waitScreen(a, 'lobby');
+  const code = await state(a, () => window.__lumen.net.room.code);
+  const lob = await state(a, () => ({ pass: window.__lumen.net.room.pass, note: document.getElementById('lobby-pass-text').textContent, btn: !document.getElementById('btn-lobby-pass').hidden,
+    locked: [...document.querySelectorAll('#set-mode button.locked')].map((b) => b.dataset.v).join(), guns: [...document.querySelectorAll('#weapon-list .weapon.locked')].length }));
+  check(lob.pass === false && /duel à 2/.test(lob.note) && lob.btn && lob.locked === 'teams,coop' && lob.guns === 6, 'salon gratuit ' + JSON.stringify(lob));
+  await shot(a, 'lobby-free');
+  await a.click('#set-mode [data-v=teams]'); await sleep(200);
+  check(!(await a.isHidden('#sheet-pass')) && await state(a, () => window.__lumen.net.room.settings.mode) === 'ffa', 'mode Équipes : la feuille du Pass s’ouvre, le mode ne change pas');
+  await a.click('#sheet-pass [data-close]');
+  const b = await mk('Bob'); await b.fill('#in-code', code); await b.click('#join-form button[type=submit]'); await waitScreen(b, 'lobby');
+  // un 3e joueur : refusé, avec la raison ; l'hôte est prévenu
+  const c = await mk('Chloe'); await c.fill('#in-code', code); await c.click('#join-form button[type=submit]');
+  await c.waitForFunction(() => !document.getElementById('home-error').hidden);
+  check(/limitée à 2 joueurs/.test(await c.textContent('#home-error')), '3e joueur : message « limitée à 2 joueurs »');
+  await a.waitForFunction(() => /Chloe/.test(document.getElementById('app-toast').textContent));
+  check(/12 joueurs/.test(await a.textContent('#app-toast')), 'hôte prévenu que Chloe veut entrer');
+  // Bob (invité, sans Pass) ne peut pas prendre un blaster du Pass
+  await b.click('#weapon-list [data-w=lance]'); await sleep(200);
+  check(!(await b.isHidden('#sheet-pass')) && await state(b, () => window.__lumen.net.room.players.find((p) => p.name === 'Bob').weapon) !== 'lance', 'invité : Lance verrouillée');
+  await b.click('#sheet-pass [data-close]');
+  // l'hôte achète : la partie s'ouvre pour tout le monde
+  await a.click('#btn-lobby-pass'); await a.click('#btn-pass-buy');
+  await a.waitForFunction(() => window.__lumen.net.room.pass === true);
+  await a.click('#sheet-pass [data-close]');
+  await b.waitForFunction(() => window.__lumen.net.room.pass === true);
+  const open = await state(b, () => ({ note: document.getElementById('lobby-pass-text').textContent, guns: document.querySelectorAll('#weapon-list .weapon.locked').length, mine: window.__lumen.pass.owned }));
+  check(/L’hôte a le Pass/.test(open.note) && open.guns === 0 && !open.mine, 'invité : tout est débloqué sans payer ' + JSON.stringify(open));
+  await b.click('#weapon-list [data-w=lance]');
+  await b.waitForFunction(() => window.__lumen.net.room.players.find((p) => p.name === 'Bob').weapon === 'lance');
+  check(await state(b, () => window.__lumen.settings.weapon) !== 'lance', 'le prêt de l’hôte ne devient pas le blaster par défaut de l’invité');
+  await c.click('#join-form button[type=submit]'); await waitScreen(c, 'lobby');
+  await a.click('#set-mode [data-v=teams]');
+  await a.waitForFunction(() => window.__lumen.net.room.settings.mode === 'teams');
+  check(await state(a, () => window.__lumen.net.room.players.length) === 3, '3 joueurs dans la partie après l’achat');
+  await shot(a, 'lobby-pass');
+  noErrors([a, b, c]); await closeAll([a, b, c]);
+});
+
+await test('carrière : contrat du jour, rang 3 qui débloque l’Aiguille, série de jours', async () => {
+  // joueur à 380 XP (rang 2), qui a joué hier : la prochaine partie le fait passer rang 3
+  const seed = () => {
+    window.__LUMEN_DAY = window.__LUMEN_DAY || '2026-12-21';
+    if (!localStorage.getItem('lumen.career.v1')) localStorage.setItem('lumen.career.v1', JSON.stringify({ xp: 380, games: 3, streak: 1, lastDay: '2026-12-20', rec: { score: 900, wave: 3, chain: 4, kills: 60, walked: 0, wins: 0 } }));
+  };
+  const p = await page(IPHONE, { free: true, init: seed });
+  await p.fill('#in-name', 'Nova');
+  const home = await state(p, () => ({ rank: document.getElementById('cs-rank').textContent, xp: document.getElementById('cs-xp').textContent, goals: document.querySelectorAll('#contract-goals li').length,
+    pips: document.querySelectorAll('#cs-pips i').length, needle: document.querySelector('[data-w=needle]').classList.contains('locked'), lock: null }));
+  check(home.rank === 'Recrue II' && home.xp === '230 / 250 XP' && home.goals === 3 && home.pips === 3 && home.needle, 'accueil : rang, barre, contrat à 3 objectifs ' + JSON.stringify(home));
+  await p.click('[data-w=needle]');
+  check(/encore 20 XP/.test(await p.textContent('#wp-lock')), 'Aiguille : « encore 20 XP »');
+  await shot(p, 'career-home');
+  await p.click('[data-w=pulse]');
+  await p.click('#btn-solo'); await waitScreen(p, 'game');
+  await p.waitForFunction(() => window.__lumen.mode?.enemies.length > 0, null, { timeout: 8000 });
+  const box = await p.locator('#btn-fire').boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.down();
+  let kills = 0, combo = '';
+  for (let i = 0; i < 160 && kills < 5; i++) {
+    await aimAtEnemy(p); await sleep(60); kills = await state(p, () => window.__lumen.mode.kills);
+    const c = await state(p, () => (document.getElementById('hud-sub').classList.contains('combo') ? document.getElementById('hud-sub').textContent : ''));
+    if (c) combo = c;
+  }
+  await p.mouse.up();
+  check(/^×\d · \d+$/.test(combo), `série affichée en jeu (${combo})`);
+  await p.evaluate(() => { window.__lumen.mode.hp = 5; window.__lumen.mode.shieldUntil = 0; });
+  await waitScreen(p, 'results', 60000); await sleep(1200);
+  const res = await state(p, () => ({ rank: window.__lumen.career.rank.rank, streak: window.__lumen.career.streak, title: document.getElementById('rc-rank').textContent,
+    ups: [...document.querySelectorAll('#rc-lines li.up')].map((x) => x.textContent), streakLine: [...document.querySelectorAll('#rc-lines li.p-streak')].map((x) => x.textContent).join(),
+    next: document.getElementById('rc-next').textContent, fill: document.getElementById('rc-fill').style.width }));
+  check(res.rank === 3 && res.title === 'Recrue III', 'rang 3 atteint ' + JSON.stringify(res));
+  check(res.ups.some((x) => /Nouveau rang : Recrue III/.test(x)) && res.ups.some((x) => /Nouveau blaster : Aiguille/.test(x)), 'annonce du rang et du blaster ' + JSON.stringify(res.ups));
+  check(res.streak === 2 && /Série de 2 jours/.test(res.streakLine), 'série de 2 jours et son bonus ' + res.streakLine);
+  check(/avant Éclaireur I$/.test(res.next), 'prochain palier annoncé : ' + res.next);
+  await shot(p, 'career-results');
+  await p.click('#btn-to-home'); await waitScreen(p, 'home');
+  check(!(await state(p, () => document.querySelector('[data-w=needle]').classList.contains('locked'))), 'Aiguille débloquée sans Pass');
+  await p.click('[data-w=needle]');
+  check(await state(p, () => window.__lumen.settings.weapon) === 'needle', 'Aiguille sélectionnable');
+  check(await state(p, () => document.querySelector('[data-w=lance]').classList.contains('locked')), 'les blasters du Pass restent verrouillés');
+  // deux jours plus tard (un jour sauté) : la série tient encore
+  await p.evaluate(() => { window.__LUMEN_DAY = '2026-12-23'; });
+  check(await state(p, () => window.__lumen.career.streak) === 2, 'un jour sauté : la série est toujours là');
+  check(await state(p, () => window.__lumen.career.contract().day) === '2026-12-23', 'nouveau contrat du jour');
   noErrors([p]); await closeAll([p]);
 });
 
@@ -330,6 +472,97 @@ await test('équipes + Balise sur Duo déplié', async () => {
   noErrors([a, b, s]); await closeAll([a, b, s]);
 });
 
+// Module natif « LumenAR » simulé : mêmes messages que le plugin iOS (voir public/js/ar.js).
+// Le test déplace la « caméra » en modifiant window.__ar.pose ; la pose est émise à 60 images/s.
+const AR_MOCK = () => {
+  window.LUMEN_APP = true;
+  const ls = { pose: [], state: [] };
+  const ar = window.__ar = { calls: [], pose: { t: [0, 0, 0], r: [1, 0, 0, 0, 1, 0, 0, 0, -1], f: 700, w: 390, h: 844, ok: true, light: 900 }, timer: 0 };
+  window.Capacitor = {
+    nativePromise: async (plugin, method, opts) => {
+      if (plugin !== 'LumenAR') return {};
+      ar.calls.push([method, opts]);
+      if (method === 'supported') return { supported: !window.__arNone };
+      if (method === 'start') {
+        if (window.__arFail) return { started: false };
+        if (!window.__arMute) ar.timer = setInterval(() => { const p = ar.pose; for (const fn of ls.pose) fn({ ...p, t: p.t.slice(), r: p.r.slice() }); }, 16);
+        return { started: true };
+      }
+      if (method === 'stop') clearInterval(ar.timer);
+      return {};
+    },
+    Plugins: { LumenAR: { addListener: async (evt, fn) => { ls[evt].push(fn); return { remove() { ls[evt] = ls[evt].filter((x) => x !== fn); } }; } } },
+  };
+};
+
+await test('suivi de la marche (ARKit simulé) : avancer rapproche, pas de côté décale, repli sans ARKit', async () => {
+  const p = await page(IPHONE, { init: AR_MOCK });
+  await p.fill('#in-name', 'Nova');
+  await p.click('#btn-solo'); await waitScreen(p, 'game');
+  await p.waitForFunction(() => window.__lumen.mode?.enemies.some((e) => e.type === 'drone' && e.age > 0.4), null, { timeout: 12000 });
+  const on = await p.evaluate(async () => {
+    const { orient } = await import('/js/orient.js'); const st = window.__lumen.stage, r = st.el.getBoundingClientRect();
+    const start = window.__ar.calls.find((c) => c[0] === 'start')[1];
+    return { cls: document.documentElement.classList.contains('ar-native'), walk: orient.walk, focal: st.focal, camHidden: document.getElementById('cam').hidden,
+      rect: Math.abs(start.width - r.width) < 1 && Math.abs(start.height - r.height) < 1, bg: getComputedStyle(st.el).backgroundColor, webCam: !!document.getElementById('cam').srcObject };
+  });
+  check(on.cls && on.walk, 'mode suivi de la marche actif');
+  check(Math.abs(on.focal - 700) < 1, `focale donnée par l'appareil (${on.focal})`);
+  check(on.rect, 'zone de la caméra native = zone de la scène');
+  check(on.camHidden && !on.webCam, 'caméra de la page libérée pour ARKit');
+  check(/rgba\(0, 0, 0, 0\)|transparent/.test(on.bg), `scène transparente au-dessus de la caméra native (${on.bg})`);
+
+  // se déplace de « metres » dans la direction (gx, gy) du repère du jeu, en petits pas comme une vraie marche
+  const walk = (gx, gy, metres) => p.evaluate(async ([gx, gy, metres]) => {
+    const steps = Math.round(metres / 0.02), t = window.__ar.pose.t;
+    for (let i = 0; i < steps; i++) { t[0] += gx * 0.02; t[2] -= gy * 0.02; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    await new Promise((r) => setTimeout(r, 120));
+  }, [gx, gy, metres]);
+  const drone = () => p.evaluate(async () => {
+    const { dirFrom } = await import('/js/orient.js');
+    const m = window.__lumen.mode, e = m.enemies.find((x) => x.type === 'drone'), d = dirFrom(e.baseYaw, e.basePitch);
+    return { dist: e.dist, yaw: e.baseYaw, rs: e.rs, dir: d, walked: m.walked, n: m.enemies.length };
+  });
+
+  const d0 = await drone();
+  const h = Math.hypot(d0.dir[0], d0.dir[1]), ux = d0.dir[0] / h, uy = d0.dir[1] / h;
+  await walk(ux, uy, 1.5);
+  const d1 = await drone();
+  check(d0.dist - d1.dist > 1.2 && d0.dist - d1.dist < 1.55, `1,5 m vers le drone : distance ${d0.dist.toFixed(2)} -> ${d1.dist.toFixed(2)} m`);
+  check(d1.rs > d0.rs * 1.1, `le drone grossit à l'écran (${d0.rs.toFixed(0)} -> ${d1.rs.toFixed(0)} px)`);
+  check(Math.abs(d1.walked - 1.5) < 0.12, `distance parcourue comptée (${d1.walked.toFixed(2)} m)`);
+
+  // pas de côté d'un mètre vers la droite du drone : il doit glisser vers la gauche (cap qui diminue)
+  await walk(uy, -ux, 1);
+  const d2 = await drone();
+  const turn = d2.yaw - d1.yaw, expected = -Math.atan2(1, d1.dist * h);
+  check(Math.abs(turn - expected) < 0.06, `pas de côté : cap décalé de ${turn.toFixed(3)} rad (attendu ${expected.toFixed(3)})`);
+
+  // suivi perdu puis téléportation (recalage d'ARKit) : les ennemis ne doivent pas sauter
+  await p.evaluate(() => { window.__ar.pose.ok = false; }); await sleep(150);
+  await p.evaluate(() => { window.__ar.pose.t[0] += 3; }); await sleep(150);
+  await p.evaluate(() => { window.__ar.pose.ok = true; }); await sleep(250);
+  const d3 = await drone();
+  check(Math.abs(d3.dist - d2.dist) < 0.05 && Math.abs(d3.yaw - d2.yaw) < 0.02, `saut de position ignoré (${d2.dist.toFixed(2)} -> ${d3.dist.toFixed(2)} m)`);
+  await shot(p, 'walk-ar');
+
+  // fin de partie : la caméra native est rendue
+  await p.click('#btn-pause'); await p.click('#btn-quit'); await waitScreen(p, 'home');
+  const off = await p.evaluate(async () => { const { orient } = await import('/js/orient.js'); return { cls: document.documentElement.classList.contains('ar-native'), walk: orient.walk, stop: window.__ar.calls.some((c) => c[0] === 'stop') }; });
+  check(!off.cls && !off.walk && off.stop, 'ARKit arrêté en quittant la partie');
+
+  // replis : ARKit refuse de démarrer, puis ARKit muet -> le jeu repasse sur la caméra de la page, en rotation seule
+  for (const flag of ['__arFail', '__arMute']) {
+    await p.evaluate((f) => { window.__arFail = window.__arMute = false; window[f] = true; }, flag);
+    await p.click('#btn-solo'); await waitScreen(p, 'game');
+    await p.waitForFunction(() => window.__lumen.mode?.enemies.length > 0, null, { timeout: 15000 });
+    const fb = await p.evaluate(async () => { const { orient } = await import('/js/orient.js'); return { cls: document.documentElement.classList.contains('ar-native'), walk: orient.walk, cam: !!document.getElementById('cam').srcObject }; });
+    check(!fb.cls && !fb.walk && fb.cam, `repli ${flag} : caméra de la page, sans suivi de la marche ${JSON.stringify(fb)}`);
+    await p.click('#btn-pause'); await p.click('#btn-quit'); await waitScreen(p, 'home');
+  }
+  noErrors([p]); await closeAll([p]);
+});
+
 await test('Duo : solo déplié (2 orientations) + écran externe', async () => {
   for (const [vp, name, layout] of [[DUO_OPEN_L, 'duo-solo-landscape', 'dual-h'], [DUO_OPEN_P, 'duo-solo-portrait', 'dual-v'], [DUO_COVER, 'duo-solo-cover', 'single']]) {
     const p = await page(vp);
@@ -399,6 +632,49 @@ await test('détection réelle : une personne filmée est verrouillée et touch�
   noErrors([a, b]); await closeAll([a, b]);
 });
 await browser.close();
+
+// Pénombre : la même photo avec 5 % de sa lumière. Sans mode nuit le détecteur ne voit personne ;
+// avec, la personne est retrouvée, verrouillée et touchée.
+{
+  const { darkenY4m } = await import('./darken.mjs');
+  const dark = darkenY4m(path.join(HERE, 'assets/pose.y4m'), path.join(os.tmpdir(), 'lumen-pose-dark.y4m'), 0.05);
+  browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${dark}`, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  await test('pénombre : le mode nuit retrouve une personne que la détection normale ne voit plus', async () => {
+    const probe = async (query) => {
+      const p = await page(DUO_OPEN_L, { query });
+      const r = await p.evaluate(async () => {
+        const { startCamera } = await import('/js/camera.js'); const { createVision } = await import('/js/vision.js');
+        const v = document.createElement('video'); document.body.append(v); await startCamera(v);
+        const vis = await createVision({}); let n = 0;
+        for (let i = 0; i < 4; i++) { n = Math.max(n, vis.detect(v).length); await new Promise((r) => setTimeout(r, 300)); }
+        return { n, night: vis.night, luma: Math.round(vis.luma) };
+      });
+      await closeAll([p]); return r;
+    };
+    const off = await probe('?night=off');
+    check(off.luma < 20 && off.n === 0, `témoin sans mode nuit : personne détectée = ${off.n} (luminosité ${off.luma}/255)`);
+    const mk = async (name) => { const p = await page(DUO_OPEN_L, { query: '' }); await p.fill('#in-name', name); return p; };
+    const a = await mk('Alice'); await a.click('#btn-create'); await waitScreen(a, 'lobby');
+    const code = await state(a, () => window.__lumen.net.room.code);
+    const b = await mk('Bob'); await b.fill('#in-code', code); await b.click('#join-form button[type=submit]'); await waitScreen(b, 'lobby');
+    await a.click('#btn-start'); await waitScreen(a, 'game');
+    await a.waitForFunction(() => window.__lumen.mode?.persons?.length > 0, null, { timeout: 60000 });
+    const info = await state(a, () => { const m = window.__lumen.mode, st = window.__lumen.stage, p = m.persons[0]; const c = st.toScreen((p.torso.x0 + p.torso.x1) / 2, (p.torso.y0 + p.torso.y1) / 2); return { c, night: m.vision.night, gamma: +m.vision.gamma.toFixed(2), filter: st.video.style.filter, legs: !!p.legs }; });
+    check(info.night && info.gamma < 0.5, `mode nuit actif (gamma ${info.gamma})`);
+    check(/brightness/.test(info.filter), `affichage éclairci (${info.filter})`);
+    await a.evaluate((c) => { const st = window.__lumen.stage; window.__lumen.settings.aim = 'touch'; st.aimOff.x = c.x - st.w / 2; st.aimOff.y = c.y - st.h * window.__lumen.settings.reticleY; }, info.c);
+    await a.waitForFunction(() => window.__lumen.mode.lock);
+    await sleep(1200); await shot(a, 'night-mode');
+    await a.keyboard.down('Space');
+    await a.waitForFunction(() => window.__lumen.net.room.players.find((p) => p.name === 'Bob').hp < 100, null, { timeout: 15000 }).catch(() => {});
+    await a.keyboard.up('Space'); await sleep(300);
+    const hp = await state(a, () => window.__lumen.net.room.players.find((p) => p.name === 'Bob').hp);
+    check(hp < 100, `Bob touché dans la pénombre (PV ${hp})`);
+    console.log('   pénombre :', JSON.stringify({ temoin: off, nuit: info }));
+    noErrors([a, b]); await closeAll([a, b]);
+  });
+  await browser.close();
+}
 
 const failed = results.filter((r) => r[1] !== 'ok');
 console.log(`\n${results.length - failed.length}/${results.length} scénarios réussis`);

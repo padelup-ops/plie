@@ -4,7 +4,7 @@
 // dessin 2D (voir sprites.js).
 import * as THREE from '/vendor/three/three.min.mjs';
 
-export const ACCENT = { pulse: 0xffd23f, lance: 0x4cc9ff, scatter: 0xff7a3f, arc: 0xc58bff };
+export const ACCENT = { pulse: 0xffd23f, lance: 0x4cc9ff, scatter: 0xff7a3f, arc: 0xc58bff, needle: 0x6dff9a, echo: 0x9fb4ff, vortex: 0xff4fd8, nova: 0xff5a4a };
 const ENEMY_ACCENT = { drone: 0x4cc9ff, crawler: 0xb6ff5a, swarm: 0xff9d3f, boss: 0xff5a4a, bolt: 0xff7a3f, orb: 0x6dff9a };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -167,6 +167,80 @@ const WEAPON_BUILDERS = {
     profile(g, [[-0.14, 0.04], [-0.28, 0.03], [-0.29, -0.055], [-0.265, -0.06], [-0.23, -0.012], [-0.14, -0.008]], 0.042, C);
     profile(g, [[-0.17, 0.047], [-0.27, 0.039], [-0.27, 0.02], [-0.17, 0.026]], 0.048, S, { bevel: 0.003 });
     return -0.46;
+  },
+  // Aiguille : pistolet fin et précis
+  needle(g, A) {
+    const { S, C, T, P, G } = mats(A);
+    profile(g, [[-0.08, 0.006], [-0.07, 0.05], [0.15, 0.052], [0.2, 0.034], [0.2, 0.006]], 0.04, S); // culasse
+    profile(g, [[-0.06, 0.002], [0.19, 0.002], [0.18, -0.022], [-0.05, -0.026]], 0.036, C);
+    cylZ(g, 0.0085, 0.0085, 0.1, T, 0, 0.027, -0.245, 12); // canon
+    cylZ(g, 0.013, 0.011, 0.03, C, 0, 0.027, -0.215, 12);
+    cylZ(g, 0.0045, 0.0012, 0.075, G, 0, 0.027, -0.33, 8); // aiguille lumineuse
+    for (const sx of [-1, 1]) box(g, 0.003, 0.006, 0.13, G, sx * 0.0205, 0.031, -0.08);
+    box(g, 0.014, 0.008, 0.02, C, 0, 0.058, 0.05); box(g, 0.006, 0.01, 0.008, G, 0, 0.059, -0.17); // hausse, guidon
+    for (let i = 0; i < 3; i++) box(g, 0.0415, 0.016, 0.005, C, 0, 0.03, 0.02 + i * 0.016, 0.4);
+    profile(g, [[0.06, -0.022], [0.175, -0.022], [0.165, -0.04], [0.07, -0.046]], 0.03, P, { bevel: 0.003 });
+    grip(g, C, T);
+    box(g, 0.03, 0.012, 0.04, P, 0, -0.142, 0.075, 0.2); // talon de chargeur
+    return -0.37;
+  },
+  // Écho : carabine à deux canons superposés, lunette courte
+  echo(g, A) {
+    const { S, C, T, P, G } = mats(A);
+    profile(g, [[-0.14, 0.004], [-0.12, 0.048], [0.12, 0.054], [0.26, 0.04], [0.3, 0.02], [0.3, 0.004]], 0.056, S);
+    profile(g, [[-0.1, 0], [0.28, 0], [0.26, -0.03], [-0.08, -0.034]], 0.046, C);
+    for (const y of [0.036, 0.004]) { cylZ(g, 0.0095, 0.0095, 0.2, T, 0, y, -0.39, 12); cylZ(g, 0.011, 0.011, 0.004, G, 0, y, -0.492, 12); }
+    box(g, 0.03, 0.062, 0.03, C, 0, 0.02, -0.33); box(g, 0.032, 0.064, 0.012, P, 0, 0.02, -0.445);
+    cylZ(g, 0.018, 0.018, 0.11, C, 0, 0.088, 0, 16); // lunette
+    cylZ(g, 0.022, 0.019, 0.02, C, 0, 0.088, -0.062, 16);
+    cylZ(g, 0.0195, 0.0195, 0.003, G, 0, 0.088, -0.073, 16);
+    for (const z of [-0.035, 0.035]) box(g, 0.012, 0.024, 0.014, T, 0, 0.066, z);
+    for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) box(g, 0.003, 0.012, 0.03, G, sx * 0.0288, 0.03, -0.2 + i * 0.045);
+    profile(g, [[0.02, -0.03], [0.07, -0.03], [0.09, -0.11], [0.04, -0.11]], 0.03, P, { bevel: 0.003 }); // chargeur
+    grip(g, C, T);
+    profile(g, [[-0.14, 0.04], [-0.3, 0.032], [-0.31, -0.05], [-0.285, -0.054], [-0.25, -0.004], [-0.14, -0.006]], 0.04, C);
+    profile(g, [[-0.17, 0.047], [-0.29, 0.04], [-0.29, 0.022], [-0.17, 0.028]], 0.046, S, { bevel: 0.003 });
+    return -0.495;
+  },
+  // Vortex : mitrailleuse à six canons rotatifs
+  vortex(g, A) {
+    const { S, C, T, P, G } = mats(A);
+    profile(g, [[-0.16, 0.004], [-0.14, 0.066], [0.1, 0.07], [0.16, 0.05], [0.16, 0.004]], 0.086, S);
+    profile(g, [[-0.12, 0], [0.16, 0], [0.15, -0.04], [-0.1, -0.044]], 0.074, C);
+    const spin = new THREE.Group(); spin.position.set(0, 0.022, 0); g.add(spin);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; cylZ(spin, 0.0085, 0.0085, 0.3, T, Math.cos(a) * 0.026, Math.sin(a) * 0.026, -0.31, 10); }
+    cylZ(spin, 0.012, 0.012, 0.3, C, 0, 0, -0.31, 10);
+    for (const z of [-0.2, -0.33]) cylZ(g, 0.042, 0.042, 0.016, C, 0, 0.022, z, 24);
+    cylZ(g, 0.043, 0.043, 0.02, P, 0, 0.022, -0.45, 24);
+    cylZ(g, 0.0435, 0.0435, 0.004, G, 0, 0.022, -0.437, 24);
+    g.userData.spin = spin;
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.07, 24), C); drum.rotation.z = Math.PI / 2; drum.position.set(0, -0.072, -0.04); g.add(drum); // tambour
+    for (const sx of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.004, 6, 24), G); r.rotation.y = Math.PI / 2; r.position.set(sx * 0.037, -0.072, -0.04); g.add(r); }
+    for (const z of [-0.1, 0.06]) box(g, 0.014, 0.034, 0.014, T, 0, 0.086, z); // poignée de portage
+    box(g, 0.018, 0.012, 0.19, P, 0, 0.106, -0.02);
+    for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) box(g, 0.003, 0.03, 0.008, G, sx * 0.0438, 0.034, -0.1 + i * 0.022);
+    grip(g, C, T, -0.02);
+    profile(g, [[-0.15, 0.05], [-0.24, 0.042], [-0.25, -0.03], [-0.22, -0.034], [-0.19, 0.0], [-0.15, -0.004]], 0.05, C);
+    return -0.47;
+  },
+  // Nova : canon lourd, une grosse charge à la fois
+  nova(g, A) {
+    const { S, C, T, P, G } = mats(A, 0xd9dde6);
+    profile(g, [[-0.16, 0.004], [-0.14, 0.074], [0.06, 0.082], [0.2, 0.06], [0.2, 0.004]], 0.098, S);
+    profile(g, [[-0.12, 0], [0.2, 0], [0.19, -0.05], [-0.1, -0.046]], 0.086, C);
+    cylZ(g, 0.05, 0.044, 0.24, C, 0, 0.026, -0.31, 24); // tube
+    cylZ(g, 0.064, 0.056, 0.05, T, 0, 0.026, -0.43, 24); // bouche évasée
+    cylZ(g, 0.046, 0.046, 0.004, G, 0, 0.026, -0.456, 24);
+    ball(g, 0.034, G, 0, 0.026, -0.425, 2); // charge
+    g.userData.core = halo(g, A, 0.26, 0, 0.026, -0.44, 0.8);
+    for (let i = 0; i < 3; i++) torusZ(g, 0.053, 0.006, i === 1 ? G : P, 0, 0.026, -0.23 - i * 0.06);
+    for (const sx of [-1, 1]) profile(g, [[0, 0.02], [0.14, 0.02], [0.12, 0.062], [0.02, 0.062]], 0.012, P, { bevel: 0.003, x: sx * 0.054 }); // ailettes
+    box(g, 0.03, 0.012, 0.14, C, 0, 0.09, -0.02);
+    box(g, 0.01, 0.014, 0.01, G, 0, 0.1, -0.08);
+    grip(g, C, T);
+    profile(g, [[-0.14, 0.05], [-0.27, 0.04], [-0.28, -0.062], [-0.25, -0.066], [-0.2, -0.014], [-0.14, -0.01]], 0.054, C);
+    profile(g, [[-0.16, 0.058], [-0.26, 0.05], [-0.26, 0.028], [-0.16, 0.034]], 0.06, S, { bevel: 0.003 });
+    return -0.47;
   },
 };
 
@@ -509,6 +583,7 @@ export class Gfx3D {
     if (this.flash) { this.flash.material.opacity = this.flashT; this.flash.scale.setScalar(0.18 + this.flashT * 0.3); }
     this.weapon.userData.muzzle.getWorldPosition(this._v); this.flashLight.position.copy(this._v); this.flashLight.intensity = this.flashT * 3;
     const core = this.weapon.userData.core; if (core) core.scale.setScalar(0.14 + Math.sin(time * 14) * 0.03 + this.kick * 0.2);
+    const spin = this.weapon.userData.spin; if (spin) spin.rotation.z -= 0.03 + this.kick * 0.9; // les canons du Vortex tournent, plus vite en tirant
   }
 
   clear() {
@@ -619,6 +694,7 @@ export class WeaponShowcase {
     this.pivot.position.y = Math.sin(t * 1.3) * 0.012;
     this.pivot.scale.setScalar(0.82 + 0.18 * this.pop);
     this.rings[1].rotation.z = -t * 0.7;
+    const spin = this.weapon?.userData.spin; if (spin) spin.rotation.z = -t * 2.2;
     this.renderer.render(this.scene, this.cam);
   }
 

@@ -1,31 +1,36 @@
 // Logique des parties : pure (pas de réseau), donc testable.
 // Le serveur fait autorité sur les PV, les éliminations, les cadences de tir.
 import {
-  LIMITS, WEAPONS, SENTINEL, GADGETS, DEFAULT_SETTINGS, clampSettings,
-  validSig, sigDistance, shotDamage,
+  LIMITS, WEAPONS, PASS, SENTINEL, GADGETS, DEFAULT_SETTINGS, clampSettings,
+  validSig, sigDistance, SIG_TWIN, shotDamage,
 } from '../shared/config.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // sans I ni O (confusions)
 const SIG_MATCH_MAX = 1.15; // au-delà, la signature ne ressemble à personne
+const SIG_MARGIN = 0.15;    // écart mini entre les deux meilleurs candidats pour être sûr de soi
 
 let nextId = 1;
 const uid = () => (nextId++).toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 
+// Rang de carrière annoncé par le joueur : purement décoratif (affiché à côté du nom), donc non vérifié.
+const cleanRank = (r) => (Number.isInteger(r) && r >= 1 && r <= 12 ? r : 1);
 function cleanName(n) {
   const s = String(n ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, LIMITS.nameMax);
   return s || 'Joueur';
 }
 
 export class Hub {
-  constructor({ now = Date.now, rng = Math.random } = {}) {
+  // passCheck(jeton) : dit si un jeton d'achat donne le Pass Arène (voir pass.js). Par défaut : jamais.
+  constructor({ now = Date.now, rng = Math.random, passCheck = () => false } = {}) {
     this.now = now;
     this.rng = rng;
+    this.passCheck = passCheck;
     this.rooms = new Map();
   }
 
   // --- connexions -----------------------------------------------------------
   connect(send) {
-    return { send, room: null, pid: null };
+    return { send, room: null, pid: null, pass: false };
   }
 
   disconnect(conn) {
@@ -95,9 +100,10 @@ export class Hub {
 
     create(conn, m) {
       this.#leave(conn);
+      this.#readPass(conn, m);
       const code = this.#newCode();
       const room = {
-        code, phase: 'lobby', hostId: null, settings: { ...DEFAULT_SETTINGS },
+        code, phase: 'lobby', hostId: null, settings: { ...DEFAULT_SETTINGS }, pass: conn.pass,
         players: new Map(), startAt: 0, endsAt: 0, emptySince: null, round: 0, coop: null, last: null,
       };
       this.rooms.set(code, room);
@@ -110,12 +116,14 @@ export class Hub {
       const code = String(m.code ?? '').toUpperCase().replace(/[^A-Z]/g, '');
       const room = this.rooms.get(code);
       if (!room) return conn.send({ t: 'err', code: 'roomNotFound' });
+      this.#readPass(conn, m);
       // reprise de siège (reconnexion) grâce au jeton
       const back = m.token && [...room.players.values()].find((p) => p.token === m.token);
       if (back) {
         if (conn.room && conn.room !== room) this.#leave(conn);
         if (back.conn && back.conn !== conn) { back.conn.room = null; back.conn.send({ t: 'err', code: 'replaced' }); }
         back.conn = conn; back.connected = true; back.lostAt = 0;
+        if (conn.pass && room.hostId === back.id) room.pass = true;
         conn.room = room; conn.pid = back.id;
         this.#welcome(conn, room, back);
         this.#broadcastRoom(room);
@@ -126,6 +134,11 @@ export class Hub {
       const count = [...room.players.values()].filter((p) => p.role === role).length;
       if (count >= (role === 'sentinel' ? LIMITS.maxSentinels : LIMITS.maxPlayers)) {
         return conn.send({ t: 'err', code: 'roomFull' });
+      }
+      // Sans Pass Arène chez l'hôte : duel à 2, pas de Balise. On prévient l'hôte que quelqu'un attend à la porte.
+      if (!room.pass && (role === 'sentinel' || count >= PASS.freePlayers)) {
+        room.players.get(room.hostId)?.conn?.send({ t: 'ev', e: 'passWanted', name: cleanName(m.name) });
+        return conn.send({ t: 'err', code: 'needPassHost' });
       }
       const p = this.#addPlayer(room, conn, m, role);
       if (room.phase === 'playing' || room.phase === 'countdown') {
@@ -139,10 +152,22 @@ export class Hub {
 
     leave(conn) { this.#leave(conn); },
 
+    // Le joueur présente (ou retire) son Pass Arène. Celui de l'hôte débloque toute la partie, pour de bon.
+    pass(conn, m) {
+      this.#readPass(conn, { pass: m.token ?? null });
+      conn.send({ t: 'pass', ok: conn.pass });
+      const { room, p } = this.#ctx(conn); if (!p) return;
+      if (conn.pass && room.hostId === p.id && !room.pass) { room.pass = true; this.#broadcastRoom(room); }
+    },
+
     me(conn, m) {
       const { room, p } = this.#ctx(conn); if (!p) return;
       if (typeof m.name === 'string') p.name = cleanName(m.name);
-      if (m.weapon in WEAPONS) p.weapon = m.weapon;
+      if (m.rank !== undefined) p.rank = cleanRank(m.rank);
+      if (m.weapon in WEAPONS) {
+        if (this.#weaponOk(room, conn, m.weapon)) p.weapon = m.weapon;
+        else conn.send({ t: 'err', code: 'needPass' });
+      }
       if (m.team === 'A' || m.team === 'B' || (m.team === null && p.role === 'sentinel')) {
         if (room.phase === 'lobby' || room.phase === 'results' || p.role === 'sentinel') p.team = m.team;
       }
@@ -153,7 +178,12 @@ export class Hub {
     set(conn, m) {
       const { room, p } = this.#ctx(conn); if (!p || room.hostId !== p.id) return;
       if (room.phase !== 'lobby' && room.phase !== 'results') return;
-      room.settings = clampSettings(m.settings, room.settings);
+      const next = clampSettings(m.settings, room.settings);
+      if (!room.pass && !PASS.freeModes.includes(next.mode)) { // Équipes et Invasion coop : avec le Pass
+        next.mode = PASS.freeModes.includes(room.settings.mode) ? room.settings.mode : PASS.freeModes[0];
+        conn.send({ t: 'err', code: 'needPass' });
+      }
+      room.settings = next;
       this.#broadcastRoom(room);
     },
 
@@ -307,15 +337,24 @@ export class Hub {
     }
   }
 
+  #readPass(conn, m) {
+    if (m.pass !== undefined) conn.pass = m.pass ? !!this.passCheck(m.pass) : false;
+  }
+  // Blasters du Pass : utilisables si la partie est débloquée (Pass de l'hôte) ou si le joueur a le sien.
+  // Les blasters gagnés au rang sont laissés à l'app du joueur (sa carrière est sur son appareil).
+  #weaponOk(room, conn, id) {
+    return WEAPONS[id].tier !== 'pass' || room.pass || conn.pass;
+  }
+
   #addPlayer(room, conn, m, role) {
     const used = new Set([...room.players.values()].map((p) => p.color));
     let color = 0; while (used.has(color)) color++;
     const teams = [...room.players.values()].filter((p) => p.role === 'player');
     const a = teams.filter((p) => p.team === 'A').length;
     const p = {
-      id: uid(), token: uid() + uid(), name: cleanName(m.name), role, conn, connected: true, lostAt: 0,
+      id: uid(), token: uid() + uid(), name: cleanName(m.name), rank: cleanRank(m.rank), role, conn, connected: true, lostAt: 0,
       color, team: role === 'sentinel' ? null : (a <= teams.length - a ? 'A' : 'B'),
-      weapon: m.weapon in WEAPONS ? m.weapon : 'pulse', ready: false, sigs: [],
+      weapon: m.weapon in WEAPONS && this.#weaponOk(room, conn, m.weapon) ? m.weapon : 'pulse', ready: false, sigs: [],
       hp: room.settings.hp, lives: room.settings.lives, alive: role === 'player',
       kills: 0, deaths: 0, shots: 0, hits: 0, dmg: 0, score: 0,
       respawnAt: 0, shieldUntil: 0, overUntil: 0, gadgetAt: {}, lastShotAt: 0,
@@ -358,18 +397,62 @@ export class Hub {
     if (cands.length === 0) return null;
     if (cands.length === 1) return cands[0];
     if (!validSig(hit.sig)) return null;
-    let best = null, bestD = Infinity;
-    for (const c of cands) {
-      for (const s of c.sigs) {
-        const d = sigDistance(s, hit.sig);
-        if (d < bestD) { bestD = d; best = c; }
-      }
+    const cost = (sig, pl) => { let d = Infinity; for (const s of pl.sigs) d = Math.min(d, sigDistance(s, sig)); return d; };
+    const ranked = cands.map((c) => ({ c, d: cost(hit.sig, c) })).sort((x, y) => x.d - y.d);
+    let best = ranked[0].c, bestD = ranked[0].d, sure = ranked.length < 2 || ranked[1].d - bestD >= SIG_MARGIN;
+
+    // Tenues proches : si le tireur voit plusieurs personnes à la fois, on les attribue toutes ensemble,
+    // une personne par joueur. Deux sosies ne peuvent pas être tous les deux « Alice ».
+    const others = Array.isArray(hit.others) ? hit.others.filter(validSig).slice(0, 3) : [];
+    if (!sure && others.length) {
+      const all = [...room.players.values()].filter((x) => x !== shooter && x.role === 'player' && x.sigs.length);
+      const seen = [hit.sig, ...others];
+      let top = null, topCost = Infinity;
+      const walk = (i, used, total, first) => {
+        if (total >= topCost) return;
+        if (i === seen.length) { topCost = total; top = first; return; }
+        // « inconnu » : un passant, ou un joueur pas encore scanné
+        walk(i + 1, used, total + SIG_MATCH_MAX, i === 0 ? null : first);
+        for (const pl of i === 0 ? cands : all) {
+          if (used.has(pl) || !pl.sigs.length) continue;
+          used.add(pl); walk(i + 1, used, total + cost(seen[i], pl), i === 0 ? pl : first); used.delete(pl);
+        }
+      };
+      walk(0, new Set(), 0, null);
+      if (top) { best = top; bestD = cost(hit.sig, top); sure = true; }
     }
-    if (best && bestD <= SIG_MATCH_MAX) return best;
+
+    // Mémoire par personne suivie : une fois quelqu'un identifié sans doute possible, il le reste
+    // tant que le téléphone du tireur ne le perd pas de vue (tid = numéro de suivi côté tireur).
+    const tid = Number.isInteger(hit.tid) ? hit.tid : null;
+    shooter.seen ??= new Map();
+    if (tid !== null && !sure) {
+      const known = shooter.seen.get(tid);
+      const pl = known && this.now() - known.at < 20_000 ? cands.find((c) => c.id === known.id) : null;
+      if (pl && cost(hit.sig, pl) <= SIG_MATCH_MAX) { best = pl; bestD = cost(hit.sig, pl); sure = true; }
+    }
+    if (best && bestD <= SIG_MATCH_MAX) {
+      if (tid !== null && sure) {
+        if (shooter.seen.size > 32) shooter.seen.clear();
+        shooter.seen.set(tid, { id: best.id, at: this.now() });
+      }
+      return best;
+    }
     // une seule cible non scannée : par élimination, c'est elle
     const unscanned = cands.filter((c) => c.sigs.length === 0);
     if (unscanned.length === 1) return unscanned[0];
     return null;
+  }
+
+  // Paires de joueurs dont les tenues scannées se ressemblent trop (affiché dans le salon).
+  #twins(room) {
+    const ps = [...room.players.values()].filter((p) => p.role === 'player' && p.sigs.length), out = [];
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+      let d = Infinity;
+      for (const a of ps[i].sigs) for (const b of ps[j].sigs) d = Math.min(d, sigDistance(a, b));
+      if (d < SIG_TWIN) out.push([ps[i].id, ps[j].id]);
+    }
+    return out;
   }
 
   #checkElimination(room) {
@@ -432,6 +515,7 @@ export class Hub {
       ?? [...room.players.values()].find((p) => p.connected);
     if (!next || next.id === room.hostId) return;
     room.hostId = next.id;
+    if (next.conn?.pass) room.pass = true; // une partie débloquée le reste ; un nouvel hôte avec le Pass la débloque
     this.#broadcast(room, { t: 'ev', e: 'host', id: next.id, name: next.name });
     this.#broadcastRoom(room);
   }
@@ -465,12 +549,13 @@ export class Hub {
 
   snapshot(room) {
     return {
-      code: room.code, phase: room.phase, hostId: room.hostId, settings: room.settings,
+      code: room.code, phase: room.phase, hostId: room.hostId, settings: room.settings, pass: !!room.pass,
+      twins: this.#twins(room),
       startAt: room.startAt, endsAt: room.endsAt, now: this.now(), round: room.round,
       coop: room.coop && { wave: room.coop.wave, seed: room.coop.seed, lives: room.coop.lives, score: room.coop.score, nextAt: room.coop.nextAt },
       last: room.last,
       players: [...room.players.values()].map((p) => ({
-        id: p.id, name: p.name, role: p.role, team: p.team, color: p.color, weapon: p.weapon,
+        id: p.id, name: p.name, rank: p.rank, role: p.role, team: p.team, color: p.color, weapon: p.weapon,
         ready: p.ready, connected: p.connected, scanned: p.sigs.length > 0,
         hp: p.hp, lives: p.lives, alive: p.alive, kills: p.kills, deaths: p.deaths,
         shots: p.shots, hits: p.hits, dmg: p.dmg, score: p.score,

@@ -481,3 +481,114 @@ input[type=text], select, .seg, .error, .qr, .weapon, .stat, .board li, .plist l
 /* L'arabe se lie : aucun espacement de lettres, et les valeurs chiffrées restent de gauche à droite. */
 [dir=rtl] *, [dir=rtl] *::before, [dir=rtl] *::after { letter-spacing: 0 !important; }
 .wp-stats dd, .wp-stats b, #in-code, #lobby-code { direction: ltr; unicode-bidi: isolate; }
+
+/* Salon : tenues trop proches */
+.fine.twins { color: var(--ember); border-left: 2px solid var(--ember); padding-left: 8px; margin: 6px 0 8px; }
+
+/* Suivi de la marche (app iOS) : la caméra est affichée par ARKit SOUS la page. Tout ce qui couvre la
+   scène devient transparent ; le HUD, la 3D et les effets restent dessinés par-dessus. */
+html.ar-native, html.ar-native body, html.ar-native #screen-game, html.ar-native .stage { background: transparent !important; }
+html.ar-native .stage .virtual-bg, html.ar-native .stage video { display: none !important; }
+
+/* ───────── Blasters verrouillés (accueil + salon) ───────── */
+.wp-tabs { grid-auto-rows: 44px; }
+.wp-tab:nth-child(4n+1) { border-inline-start: 0; }
+.wp-tab:nth-child(n+5) { border-top: 1px solid var(--line); }
+.wp-tab.locked { color: color-mix(in srgb, var(--dim) 62%, transparent); }
+.wp-tab.locked.on { color: var(--text); }
+.wp-tab .lk, .weapon .lk { position: absolute; top: 3px; inset-inline-end: 4px; font: 600 8px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal;
+  color: var(--lumen); border: 1px solid color-mix(in srgb, var(--lumen) 55%, transparent); padding: 2px 3px; }
+.hangar.locked .showcase { filter: saturate(.25) brightness(.72); }
+.wp-lock { grid-column: 1 / -1; margin-top: 8px; min-height: 40px; padding: 0 14px; border: 0; background: var(--lumen); color: #17130a; text-align: start;
+  font: 600 14px var(--display); text-transform: uppercase; letter-spacing: .07em;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.weapon { position: relative; }
+.weapon.locked img { filter: saturate(.2) brightness(.7); }
+.weapon.locked b, .weapon.locked span, .weapon.locked em { opacity: .55; }
+.weapon .lk { top: 8px; inset-inline-end: 8px; font-size: 9px; }
+.seg button.locked::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-inline-start: 6px; background: var(--lumen); transform: rotate(45deg) translateY(-2px); }
+.pass-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; line-height: 1.35; color: var(--dim);
+  border-inline-start: 2px solid var(--line); background: rgba(255,255,255,.03); }
+.pass-note.open { border-color: var(--ok); color: #cdf7dc; }
+.pass-note .btn { flex: none; min-height: 34px; }
+.tag.rk { font: 600 10px var(--mono); letter-spacing: .06em; color: var(--lumen); border-color: color-mix(in srgb, var(--lumen) 45%, transparent); background: transparent; }
+
+/* ───────── Pass Arène : feuille d'achat ───────── */
+.pass-tag { font: 600 13px var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--lumen); }
+.pass-guns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 2px 0; }
+.pass-guns figure { margin: 0; padding: 6px 2px 5px; background: color-mix(in srgb, var(--c) 9%, transparent); border-bottom: 2px solid var(--c); text-align: center; min-width: 0; }
+.pass-guns img { width: 100%; height: 38px; object-fit: contain; display: block; }
+.pass-guns figcaption { font: 600 10px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pass-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pass-list li { position: relative; padding: 9px 0 9px 22px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+[dir=rtl] .pass-list li { padding: 9px 22px 9px 0; }
+.pass-list li::before { content: ""; position: absolute; inset-inline-start: 2px; top: 15px; width: 8px; height: 8px; background: var(--lumen); transform: rotate(45deg); }
+.pass-list b { font: 600 16px var(--display); letter-spacing: .03em; text-transform: uppercase; }
+.pass-list span { font-size: 13px; color: var(--dim); line-height: 1.35; }
+.sheet.owned .pass-tag { color: var(--ok); }
+#pass-msg:empty { display: none; }
+#btn-pass-restore { align-self: center; }
+
+/* ───────── Carrière : bandeau d'accueil, contrat du jour ───────── */
+.career-strip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 12px; row-gap: 4px; width: 100%; padding: 8px 12px; border: 0; text-align: start;
+  background: var(--surface); border-inline-start: 3px solid var(--lumen); color: var(--text); }
+.cs-rank { display: flex; flex-direction: column; gap: 1px; }
+.cs-rank small { font: 600 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.cs-rank b { font: 600 17px/1.05 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.cs-meter, .rc-meter { height: 6px; background: var(--surface-2); overflow: hidden; }
+.cs-meter i, .rc-meter i { display: block; height: 100%; width: 0; background: var(--lumen); transition: width .9s cubic-bezier(.2,.7,.2,1); }
+.career-strip em { font: 600 11px var(--mono); font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; }
+.cs-row { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.cs-contract { display: flex; align-items: center; gap: 8px; }
+.cs-pips { display: inline-flex; gap: 5px; }
+.cs-pips i { width: 7px; height: 7px; border: 1.5px solid var(--lumen); transform: rotate(45deg); }
+.cs-pips i.on { background: var(--lumen); }
+.cs-streak { color: var(--ember); }
+.contract { background: var(--surface); padding: 10px 12px 8px; display: flex; flex-direction: column; gap: 6px; }
+.contract header { display: flex; justify-content: space-between; align-items: baseline; }
+.contract header b { font: 600 13px var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--lumen); }
+.contract header em { font: 600 11px var(--mono); font-style: normal; color: var(--dim); }
+.contract.done header em { color: var(--ok); }
+.contract ul, .rc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.contract li { position: relative; display: grid; grid-template-columns: 1fr auto auto; column-gap: 10px; align-items: baseline; padding: 6px 0 7px; font-size: 13px; }
+.contract li em { font: 600 11px var(--mono); font-style: normal; color: var(--dim); font-variant-numeric: tabular-nums; }
+.contract li b { font: 600 11px var(--mono); color: var(--lumen); min-width: 34px; text-align: end; }
+.contract li i { position: absolute; inset: auto 0 0 0; height: 2px; background: linear-gradient(to right, var(--lumen) calc(var(--f) * 100%), var(--line) 0); }
+[dir=rtl] .contract li i { background: linear-gradient(to left, var(--lumen) calc(var(--f) * 100%), var(--line) 0); }
+.contract li.done span { color: var(--dim); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--dim) 60%, transparent); }
+.contract li.done em { color: var(--ok); }
+.contract li.done i { background: var(--ok); opacity: .5; }
+
+/* ───────── Carrière : résultats et feuille ───────── */
+.rc { width: 100%; max-width: 620px; margin: 0 auto; background: var(--surface); border-inline-start: 3px solid var(--lumen); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.rc header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rc header b { font: 600 20px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.rc header em { font: 700 20px/1 var(--display); font-style: normal; color: var(--lumen); font-variant-numeric: tabular-nums; }
+.rc li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 13px; border-top: 1px solid var(--line); }
+.rc li b { font: 600 12px var(--mono); color: var(--lumen); font-variant-numeric: tabular-nums; }
+.rc li.todo span, .rc li.todo b { color: var(--dim); }
+.rc li.up { border: 0; margin-bottom: 4px; padding: 8px 10px; background: var(--c, var(--lumen)); color: #17130a; font: 600 15px var(--display); letter-spacing: .06em; text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); animation: rc-pop .5s cubic-bezier(.2,1.4,.4,1) both; }
+.rc li.rec span { color: var(--ok); font-weight: 700; }
+@keyframes rc-pop { from { transform: scale(.92); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rc li.up { animation: none; } .cs-meter i, .rc-meter i { transition: none; } }
+.cr-top { border: 0; padding: 0; background: none; }
+h3.sub { margin: 6px 0 0; font: 600 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.cr-rewards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cr-rewards li { display: grid; grid-template-columns: 64px 1fr 12px; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--dim); }
+.cr-rewards em { font: 600 11px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .05em; }
+.cr-rewards i { width: 10px; height: 10px; border: 1.5px solid var(--c); transform: rotate(45deg); }
+.cr-rewards li.got { color: var(--text); }
+.cr-rewards li.got i { background: var(--c); }
+.cr-trails { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.cr-trails button { position: relative; height: 40px; border: 1.5px solid var(--line); background: var(--surface-2); display: grid; place-items: center; }
+.cr-trails button::before { content: ""; position: absolute; inset: 17px 8px; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.cr-trails button.on { border-color: var(--c); }
+.cr-trails button:disabled::before { opacity: .22; box-shadow: none; }
+.cr-trails small { position: relative; font: 600 9px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--dim); background: var(--surface-2); padding: 0 4px; }
+
+/* Solo : série en cours, avec le temps qui reste avant qu'elle retombe */
+.chip-sub.combo { position: relative; font-variant-numeric: tabular-nums; }
+.chip-sub.combo::after { content: ""; position: absolute; inset: auto 0 0 0; height: 2px; background: var(--lumen); transform-origin: 0 50%; transform: scaleX(var(--t, 1)); }
+[dir=rtl] .chip-sub.combo::after { transform-origin: 100% 50%; }
+

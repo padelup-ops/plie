@@ -7,24 +7,27 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Hub } from './rooms.js';
+import { makePassCheck } from './pass.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const SHARED = path.join(ROOT, 'shared');
+const SITE = path.join(ROOT, 'site'); // site vitrine, servi sous /site/
 const PORT = Number(process.env.PORT) || 8080;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm', '.task': 'application/octet-stream',
-  '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2',
 };
 
 function resolveFile(urlPath) {
   let p = decodeURIComponent(urlPath.split('?')[0]);
   if (p === '/') p = '/index.html';
-  const base = p.startsWith('/shared/') ? SHARED : PUBLIC;
-  const rel = p.startsWith('/shared/') ? p.slice('/shared/'.length) : p.slice(1);
+  if (p === '/site/') p = '/site/index.html';
+  const base = p.startsWith('/shared/') ? SHARED : p.startsWith('/site/') ? SITE : PUBLIC;
+  const rel = p.startsWith('/shared/') ? p.slice('/shared/'.length) : p.startsWith('/site/') ? p.slice('/site/'.length) : p.slice(1);
   const full = path.normalize(path.join(base, rel));
   if (full !== base && !full.startsWith(base + path.sep)) return null; // pas de sortie du dossier
   return full;
@@ -33,6 +36,7 @@ function resolveFile(urlPath) {
 const server = http.createServer(async (req, res) => {
   if (req.url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  if (req.url.split('?')[0] === '/site') { res.writeHead(301, { location: '/site/' }); return res.end(); }
   const file = resolveFile(req.url);
   try {
     if (!file) throw new Error('bad path');
@@ -60,7 +64,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-const hub = new Hub();
+// PASS_DEV_TOKEN : jeton de développement pour les tests de bout en bout. Ne jamais le définir en production.
+const hub = new Hub({ passCheck: makePassCheck({ devToken: process.env.PASS_DEV_TOKEN || null }) });
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 
 wss.on('connection', (ws) => {

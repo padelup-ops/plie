@@ -6,10 +6,24 @@ import { orient, dirFrom, viewAngles, pitchOf } from '../orient.js';
 import { settings, ecoMode } from '../settings.js';
 import { t } from '../i18n.js';
 import { Gun } from './gun.js';
+import { career } from '../career.js';
 import { hud, vibrate, sfx } from './hud.js';
 import { drawEnemy, drawHpBar, drawRadar, WEAK, ENEMY_COLOR } from './sprites.js';
 
 const EYE = 1.5; // hauteur des yeux du joueur (m)
+
+// Le joueur s'est déplacé de mv (mètres, repère du jeu) : on ré-exprime la position de l'ennemi vue de
+// sa nouvelle place. L'ennemi, lui, n'a pas bougé dans la pièce. Les ennemis au sol restent au sol.
+function reanchor(e, mv) {
+  const d = dirFrom(e.yaw, e.pitch), ground = e.type === 'crawler';
+  const x = d[0] * e.dist - mv[0], y = d[1] * e.dist - mv[1], z = d[2] * e.dist - (ground ? 0 : mv[2]);
+  const dist = Math.max(0.3, Math.hypot(x, y, z));
+  let dy = Math.atan2(x, y) - orient.yaw0 - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  const dp = Math.asin(Math.max(-1, Math.min(1, z / dist))) - e.pitch;
+  e.yaw += dy; if (e.baseYaw !== undefined) e.baseYaw += dy;
+  e.pitch += dp; if (e.basePitch !== undefined) e.basePitch += dp;
+  e.dist = dist;
+}
 
 function mulberry(seed) {
   let a = seed >>> 0;
@@ -32,6 +46,8 @@ export class SoloMode {
     this.wave = 0; this.state = 'idle'; this.stateT = 0;
     this.enemies = []; this.queue = []; this.rng = Math.random;
     this.score = 0; this.kills = 0; this.shots = 0; this.hits = 0; this.combo = 0; this.comboT = 0;
+    this.walked = 0; // mètres parcourus (suivi de la marche)
+    this.crits = 0; this.chain = 0; this.bestChain = 0; // tirs critiques ; éliminations enchaînées sans laisser retomber le combo
     this.pendKills = 0; this.pendScore = 0; this.syncT = 0;
     this.gadgetAt = {}; this.shieldUntil = 0; this.overUntil = 0;
     this.zoomed = false; this.lowT = 0; this.ended = false; this.clearSent = false;
@@ -94,7 +110,7 @@ export class SoloMode {
     this.shots++;
     const over = now < this.overUntil;
     sfx.play(`shot_${w.id}`);
-    st.tracer(over ? '#ff9d3f' : '#ffd23f', w.id === 'lance' ? 1.8 : w.id === 'scatter' ? 1.4 : 1);
+    st.tracer(over ? '#ff9d3f' : career.trail.color, w.tracer ?? 1);
     vibrate(8);
     const tol = w.spread * st.longSide, rx = st.reticle.x, ry = st.reticle.y;
     const cands = [];
@@ -105,11 +121,11 @@ export class SoloMode {
     }
     if (!cands.length) return;
     cands.sort((a, b) => a.dist - b.dist);
-    const targets = (w.id === 'scatter' || w.id === 'lance') ? cands : [cands[0]];
+    const targets = w.pierce ? cands : [cands[0]];
     let any = false, kill = false, crit = false;
     for (const e of targets) {
       let mul = 1;
-      if (w.id === 'scatter') mul = Math.max(0.3, Math.min(1, 1.3 - e.dist / 7));
+      if (w.near) mul = Math.max(0.3, Math.min(1, 1.3 - e.dist / 7));
       const weak = WEAK[e.type];
       const isCrit = weak && Math.hypot(e.p.x - rx, e.p.y + weak.dy * e.rs - ry) <= weak.r * e.rs + tol * 0.4;
       const dmg = Math.round(w.dmg * (isCrit ? w.head : 1) * mul * (over ? 2 : 1));
@@ -117,7 +133,7 @@ export class SoloMode {
       if (this.damageEnemy(e, dmg, isCrit)) kill = true;
     }
     if (any) {
-      this.hits++;
+      this.hits++; if (crit) this.crits++;
       st.markHit(kill ? 'kill' : crit ? 'head' : 'hit');
       sfx.play(kill ? 'explode' : crit ? 'headshot' : 'hit');
     }
@@ -135,6 +151,8 @@ export class SoloMode {
     if (e.type === 'orb') { this.heal(30); sfx.play('medkit'); return true; }
     if (e.type === 'bolt') { this.addScore(10, 0); return true; }
     this.combo = Math.min(5, this.combo + 1); this.comboT = 3;
+    this.chain++; this.bestChain = Math.max(this.bestChain, this.chain);
+    if (this.chain % 5 === 0) { st.floater(st.reticle.x, st.reticle.y - 70, t('hud.chain', { n: this.chain }), '#ffd23f', true); vibrate(18); }
     const gain = e.score * this.combo;
     this.addScore(gain, 1);
     st.floater(e.p.x, e.p.y, `+${gain}`, '#ffd23f', true);
@@ -187,7 +205,7 @@ export class SoloMode {
     if (this.ended) return;
     this.ended = true;
     this.flushCoop();
-    this.opts.onEnd?.({ wave: this.wave, score: this.score, kills: this.kills, shots: this.shots, hits: this.hits });
+    this.opts.onEnd?.({ wave: this.wave, score: this.score, kills: this.kills, shots: this.shots, hits: this.hits, crits: this.crits, chain: this.bestChain, walked: this.walked, weapon: this.gun.w.id });
   }
 
   // --- gadgets (hors ligne : gérés ici ; coop : idem, le serveur n'arbitre pas les ennemis)
@@ -217,8 +235,8 @@ export class SoloMode {
     hud.ammo(this.gun.ammo, this.gun.w.mag, this.gun.reloading);
     hud.gadgets(this.gadgetAt, now);
     hud.shielded(now < this.shieldUntil);
-    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
-    hud.sub(this.combo > 1 ? `×${this.combo}` : '');
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.combo = 0; this.chain = 0; } }
+    hud.combo(this.combo, this.chain, Math.max(0, this.comboT / 3));
 
     // geste : baisser le téléphone vers le sol = recharger
     if (orient.source === 'sensor' && pitchOf(orient.fwd) < -1.05) { this.lowT += dt; if (this.lowT > 0.25) this.gun.reload(now); } else this.lowT = 0;
@@ -255,6 +273,11 @@ export class SoloMode {
 
     // ennemis
     const f = st.focal;
+    // Suivi de la marche : le joueur a bougé de « mv » depuis l'image précédente. Chaque ennemi garde sa
+    // place dans la pièce, donc sa direction et sa distance vues du joueur changent : s'avancer vers un
+    // drone le rapproche vraiment, faire un pas de côté le décale, reculer devant un rampant fait gagner du temps.
+    const mv = st.walkDelta();
+    if (mv) { this.walked += Math.hypot(mv[0], mv[1]); for (const e of this.enemies) reanchor(e, mv); }
     for (const e of this.enemies) {
       e.age += dt; e.flash *= Math.exp(-dt * 10);
       this.behave(e, dt);

@@ -56,3 +56,22 @@ export function resumeCamera(video) {
   if (stream && video.paused) video.play().catch(() => {});
   if (video.videoWidth) { camera.w = video.videoWidth; camera.h = video.videoHeight; }
 }
+
+// ── Faible lumière ──────────────────────────────────────────────────────────
+// On laisse la caméra poser plus longtemps : moins d'images par seconde, plus de lumière par image.
+// Là où l'appareil le permet, on monte aussi la compensation d'exposition.
+const track = () => stream?.getVideoTracks?.()[0] ?? null;
+export async function setLowLight(on) {
+  const tr = track(); if (!tr?.applyConstraints) return;
+  try { await tr.applyConstraints({ frameRate: on ? { ideal: 15, max: 15 } : { ideal: 30, max: 30 } }); } catch { /* non pris en charge */ }
+  try {
+    const ec = tr.getCapabilities?.().exposureCompensation;
+    if (ec) await tr.applyConstraints({ advanced: [{ exposureCompensation: on ? Math.min(ec.max, 1.5) : 0 }] });
+  } catch { /* non pris en charge */ }
+}
+// Lampe du téléphone (éclaire jusqu'à 3 ou 4 m). Absente de beaucoup de navigateurs : on teste avant de proposer.
+export const torchSupported = () => { try { return !!track()?.getCapabilities?.().torch; } catch { return false; } };
+export async function setTorch(on) {
+  try { await track().applyConstraints({ advanced: [{ torch: !!on }] }); return true; } catch { return false; }
+}
+

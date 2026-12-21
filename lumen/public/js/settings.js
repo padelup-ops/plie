@@ -17,8 +17,10 @@ export const DEFAULTS = {
   duo: 'auto',         // auto | single | dual
   duoSide: 'end',      // côté du panneau tactique
   viewRot: 0,          // correction manuelle d'orientation AR (0/90/180/270)
+  walk: 'auto',        // suivi de la marche dans l'app (ARKit) : auto | off
   safetySeen: false,
   onboarded: false,    // introduction déjà vue
+  passToken: null,     // preuve d'achat du Pass Arène (signée par Apple), gardée pour jouer hors ligne
   best: { wave: 0, score: 0 },
 };
 
@@ -41,7 +43,7 @@ export function save(patch) {
 export function onSettings(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 export function resetSettings() {
-  const keep = { name: settings.name, best: settings.best, safetySeen: settings.safetySeen, onboarded: settings.onboarded, lang: settings.lang };
+  const keep = { name: settings.name, best: settings.best, safetySeen: settings.safetySeen, onboarded: settings.onboarded, lang: settings.lang, passToken: settings.passToken };
   save({ ...DEFAULTS, ...keep });
 }
 

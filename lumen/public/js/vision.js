@@ -30,7 +30,15 @@ export function personFrom(lms, vw, vh) {
     if (p.v < 0.5) continue;
     bx0 = Math.min(bx0, p.x); bx1 = Math.max(bx1, p.x); by0 = Math.min(by0, p.y); by1 = Math.max(by1, p.y);
   }
-  return { head, torso, box: { x0: bx0, y0: by0, x1: bx1, y1: by1 }, size: torsoH / Math.max(vw, vh) };
+  // cuisses (hanches -> genoux), quand elles sont à l'image : seconde zone de la signature de tenue
+  const knL = P(25), knR = P(26);
+  let legs = null;
+  if (hipsOk && (knL.v > 0.5 || knR.v > 0.5)) {
+    const kn = knL.v > 0.5 && knR.v > 0.5 ? { x: (knL.x + knR.x) / 2, y: (knL.y + knR.y) / 2 } : knL.v > 0.5 ? knL : knR;
+    const lh = kn.y - hipMid.y, lw = Math.max(dist(hipL, hipR), shW * 0.6);
+    if (lh > torsoH * 0.35 && kn.y < vh) legs = { x0: Math.min(hipMid.x, kn.x) - lw * 0.55, y0: hipMid.y + lh * 0.15, x1: Math.max(hipMid.x, kn.x) + lw * 0.55, y1: kn.y - lh * 0.05 };
+  }
+  return { head, torso, legs, box: { x0: bx0, y0: by0, x1: bx1, y1: by1 }, size: torsoH / Math.max(vw, vh) };
 }
 
 // Zone touchée par un point (pixels vidéo) avec une tolérance, ou null.
@@ -57,17 +65,38 @@ export function pickTarget(persons, x, y, tol) {
 }
 
 let sigCanvas = null;
-// Histogramme de couleurs du torse (voir shared/config.js).
-export function signature(source, person) {
-  const { torso } = person;
-  const w = torso.x1 - torso.x0, h = torso.y1 - torso.y0;
-  const sx = torso.x0 + w * 0.2, sy = torso.y0 + h * 0.15, sw = w * 0.6, sh = h * 0.6;
+// Signature de tenue : histogramme de couleurs du torse, puis des cuisses si elles sont visibles
+// (voir shared/config.js). gamma < 1 : image éclaircie d'abord (mode nuit), pour comparer des couleurs
+// et non des ombres.
+export function signature(source, person, gamma = 1) {
   sigCanvas ??= Object.assign(document.createElement('canvas'), { width: 16, height: 20 });
   const ctx = sigCanvas.getContext('2d', { willReadFrequently: true });
+  const zone = (b, mx, my) => {
+    const w = b.x1 - b.x0, h = b.y1 - b.y0;
+    ctx.drawImage(source, b.x0 + w * mx, b.y0 + h * my, w * (1 - 2 * mx), h * (1 - 2 * my), 0, 0, 16, 20);
+    const d = ctx.getImageData(0, 0, 16, 20).data;
+    if (gamma < 1) brighten(d, gamma);
+    return histogram(d);
+  };
   try {
-    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, 16, 20);
-    return histogram(ctx.getImageData(0, 0, 16, 20).data);
+    const top = zone(person.torso, 0.2, 0.2);
+    return person.legs ? [...top, ...zone(person.legs, 0.15, 0.05)] : top;
   } catch { return null; }
+}
+
+// ── Mode nuit ──────────────────────────────────────────────────────────────
+// Dans la pénombre, le détecteur de pose rate les gens. On lui donne alors une copie éclaircie de
+// l'image (courbe gamma calculée pour ramener la luminosité moyenne vers celle d'une pièce éclairée).
+export const NIGHT_ON = 62, NIGHT_OFF = 80; // luminosité moyenne (0..255) : seuils d'entrée et de sortie
+const NIGHT_TARGET = 120;
+export function gammaFor(luma) {
+  if (luma >= NIGHT_OFF) return 1;
+  return Math.max(0.28, Math.min(1, Math.log(NIGHT_TARGET / 255) / Math.log(Math.max(3, luma) / 255)));
+}
+let lut = null, lutGamma = 0;
+export function brighten(data, gamma) {
+  if (gamma !== lutGamma) { lut = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) lut[i] = 255 * Math.pow(i / 255, gamma); lutGamma = gamma; }
+  for (let i = 0; i < data.length; i += 4) { data[i] = lut[data[i]]; data[i + 1] = lut[data[i + 1]]; data[i + 2] = lut[data[i + 2]]; }
 }
 
 export function histogram(data) {
@@ -118,17 +147,40 @@ export async function createVision({ eco = false, mock = false } = {}) {
   let lm;
   try { lm = await make(ios ? 'CPU' : 'GPU'); } catch { lm = await make('CPU'); }
   let lastTs = 0, cost = 30;
+  // mode nuit (?night=off le désactive, pour comparer)
+  const allowNight = new URLSearchParams(location.search).get('night') !== 'off';
+  let night = false, gamma = 1, luma = 128, lumaAt = -1e9, nightCanvas = null;
   return {
     mock: false,
     get cost() { return cost; },
+    get night() { return night; },
+    get gamma() { return gamma; },
+    get luma() { return luma; },
     // Retourne les personnes visibles (zones en pixels vidéo).
     detect(video) {
       const vw = video.videoWidth, vh = video.videoHeight;
       if (!vw || video.readyState < 2) return [];
       const ts = Math.max(lastTs + 1, performance.now()); lastTs = ts;
       const t0 = performance.now();
+      if (t0 - lumaAt > 1200) { // la luminosité bouge lentement : une mesure par seconde suffit
+        lumaAt = t0; luma = frameLuma(video);
+        night = allowNight && luma < (night ? NIGHT_OFF : NIGHT_ON);
+        gamma = night ? gammaFor(luma) : 1;
+      }
+      let src = video;
+      if (night) {
+        const k = Math.min(1, 640 / Math.max(vw, vh)), w = Math.round(vw * k), h = Math.round(vh * k);
+        nightCanvas ??= document.createElement('canvas');
+        if (nightCanvas.width !== w || nightCanvas.height !== h) { nightCanvas.width = w; nightCanvas.height = h; }
+        const ctx = nightCanvas.getContext('2d', { willReadFrequently: true });
+        try {
+          ctx.drawImage(video, 0, 0, w, h);
+          const img = ctx.getImageData(0, 0, w, h); brighten(img.data, gamma); ctx.putImageData(img, 0, 0);
+          src = nightCanvas;
+        } catch { /* image indisponible : on garde la vidéo */ }
+      }
       let res;
-      try { res = lm.detectForVideo(video, ts); } catch { return []; }
+      try { res = lm.detectForVideo(src, ts); } catch { return []; }
       cost = cost * 0.8 + (performance.now() - t0) * 0.2;
       const out = [];
       for (const lms of res.landmarks ?? []) {
@@ -144,7 +196,7 @@ export async function createVision({ eco = false, mock = false } = {}) {
 // Détecteur factice : lit window.__mockPersons (boîtes normalisées 0..1).
 function mockVision() {
   return {
-    mock: true, cost: 1,
+    mock: true, cost: 1, night: false, gamma: 1, luma: 128,
     detect(video) {
       const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
       const list = window.__mockPersons ?? [{ x: 0.5, y: 0.5, h: 0.5 }];

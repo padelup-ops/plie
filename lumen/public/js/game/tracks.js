@@ -54,7 +54,7 @@ export function pixelOf(d, cam) {
 const center = (p) => ({ x: (p.torso.x0 + p.torso.x1) / 2, y: (p.torso.y0 + p.torso.y1) / 2 });
 function shifted(p, dx, dy, id) {
   const mv = (b) => ({ x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy });
-  return { ...p, id, head: { x: p.head.x + dx, y: p.head.y + dy, r: p.head.r }, torso: mv(p.torso), box: mv(p.box) };
+  return { ...p, id, head: { x: p.head.x + dx, y: p.head.y + dy, r: p.head.r }, torso: mv(p.torso), legs: p.legs ? mv(p.legs) : null, box: mv(p.box) };
 }
 
 const LOST_MS = 650;      // une personne non revue disparaît après ce délai

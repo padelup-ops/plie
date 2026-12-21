@@ -167,6 +167,27 @@ const effects = {
     const p = pitchOf(opts);
     tone({ type: 'sawtooth', freq: 1100, glideTo: 700, dur: 0.08, attack: 0.002, amp: 0.4, pan: panOf(opts), pitch: p });
   },
+  shot_needle(opts) {      // tir sec et aigu (~70 ms)
+    const p = pitchOf(opts);
+    tone({ type: 'triangle', freq: 1900, glideTo: 900, dur: 0.07, attack: 0.002, amp: 0.45, pan: panOf(opts), pitch: p });
+    noiseBurst({ dur: 0.03, attack: 0.001, amp: 0.12, pan: panOf(opts), filt: { type: 'highpass', from: 5000, to: 3000 } });
+  },
+  shot_echo(opts) {        // coup net suivi de son écho
+    const p = pitchOf(opts);
+    tone({ type: 'square', freq: 700, glideTo: 260, dur: 0.1, attack: 0.003, amp: 0.42, pan: panOf(opts), pitch: p });
+    tone({ type: 'sine', freq: 520, glideTo: 240, dur: 0.14, attack: 0.01, amp: 0.14, pan: panOf(opts), pitch: p, delay: 0.07 });
+  },
+  shot_vortex(opts) {      // rafale très courte et grave (~45 ms)
+    const p = pitchOf(opts);
+    tone({ type: 'sawtooth', freq: 520, glideTo: 300, dur: 0.045, attack: 0.001, amp: 0.3, pan: panOf(opts), pitch: p });
+    noiseBurst({ dur: 0.035, attack: 0.001, amp: 0.16, pan: panOf(opts), filt: { type: 'bandpass', from: 2200, to: 1200 } });
+  },
+  shot_nova(opts) {        // détonation lourde (~500 ms)
+    const p = pitchOf(opts);
+    tone({ type: 'sine', freq: 95, glideTo: 34, dur: 0.5, attack: 0.01, amp: 0.6, pitch: p });
+    noiseBurst({ dur: 0.32, attack: 0.005, amp: 0.45, pan: panOf(opts), filt: { type: 'lowpass', from: 2400, to: 200 } });
+    tone({ type: 'square', freq: 420, glideTo: 90, dur: 0.22, attack: 0.004, amp: 0.22, pan: panOf(opts), pitch: p, delay: 0.01 });
+  },
   empty(opts) {            // dry click, out of ammo
     noiseBurst({ dur: 0.04, attack: 0.001, amp: 0.25 });
   },

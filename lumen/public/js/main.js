@@ -3,7 +3,9 @@ import { settings, save, onSettings, resetSettings, ecoMode, roomToken } from '.
 import { initLang, setLang, t, applyDom, LANGS, LANG_NAMES } from './i18n.js';
 import { initLayout, onLayout, isDual, isTabletop } from './layout.js';
 import { startOrient, recenter, orient, dragView } from './orient.js';
-import { camera, startCamera, resumeCamera } from './camera.js';
+import { camera, startCamera, resumeCamera, stopCamera, setTorch } from './camera.js';
+import { ar, arSupported, arWanted, startAR, stopAR, resetAR } from './ar.js';
+import { pass, initPass, buyPass, restorePass, onPass } from './pass.js';
 import { createVision, signature } from './vision.js';
 import { net, on, me, isHost, send, createRoom, joinRoom, leaveRoom } from './net.js';
 import * as sfx from './sfx.js';
@@ -11,7 +13,8 @@ import { Stage } from './game/stage.js';
 import { SoloMode } from './game/solo.js';
 import { VersusMode, SentinelMode, coopAdapter, feedEvent } from './game/versus.js';
 import { hud, scoreRows, playerColor, esc } from './game/hud.js';
-import { WEAPONS, SETTING_CHOICES, LIMITS } from '/shared/config.js';
+import { WEAPONS, SETTING_CHOICES, LIMITS, PASS, weaponUnlocked } from '/shared/config.js';
+import { career, rankLabel, TRAILS, RANK_XP } from './career.js';
 import qrcode from '/vendor/qrcode.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +29,7 @@ const SCREENS = ['home', 'lobby', 'game', 'results'];
 let current = 'home';
 function show(name) {
   current = name;
-  if (name === 'home') { renderResume(); renderHomeWeapons(); }
+  if (name === 'home') { renderResume(); renderHomeWeapons(); renderCareer(); }
   for (const s of SCREENS) $(`screen-${s}`).hidden = s !== name;
   if (name !== 'game') { document.body.dataset.role = ''; releaseWake(); }
   // le présentoir 3D ne tourne que lorsqu'on le voit
@@ -72,7 +75,14 @@ function ensureVision() {
   return visionPromise;
 }
 
-async function prepareCamera() {
+ar.onFail = () => { if (gameKind) prepareCamera(); };
+// walk : la partie peut utiliser le suivi de la marche (ennemis virtuels, pas de joueurs à détecter).
+async function prepareCamera({ walk = false } = {}) {
+  if (walk && await arWanted()) {
+    // ARKit a besoin de la caméra pour lui seul : on libère celle de la page avant de le lancer
+    stopCamera($('cam'));
+    if (await startAR($('stage'))) { $('cam').hidden = true; return { ok: true, ar: true }; }
+  } else await stopAR();
   const cam = await startCamera($('cam'), { eco: ecoMode() });
   $('cam').hidden = !cam.ok;
   if (!cam.ok) toast(t(cam.error === 'denied' ? 'perm.cameraDenied' : 'perm.noCamera'), 4200);
@@ -94,8 +104,11 @@ function initHome() {
   $('btn-solo').addEventListener('click', () => withSafety(() => startSolo()));
   $('home-weapons').addEventListener('click', (e) => {
     const b = e.target.closest('[data-w]'); if (!b) return;
-    sfx.unlock(); save({ weapon: b.dataset.w }); sfx.play('ui'); renderHomeWeapons();
+    sfx.unlock(); pickWeapon(b.dataset.w); sfx.play('ui');
   });
+  $('wp-lock').addEventListener('click', () => (WEAPONS[shownWeapon()].tier === 'rank' ? openCareer() : openPass()));
+  $('career-strip').addEventListener('click', () => openCareer());
+  $('contract').addEventListener('click', () => openCareer());
   $('wp-prev').addEventListener('click', () => cycleWeapon(-1));
   $('wp-next').addEventListener('click', () => cycleWeapon(1));
   // le blaster du présentoir se fait pivoter au doigt
@@ -110,7 +123,7 @@ function initHome() {
     $('home-error').hidden = true;
     loading(t('lobby.connecting'));
     primeGesture();
-    createRoom(playerName(), settings.weapon);
+    createRoom(playerName(), ownWeapon());
   }));
   $('join-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -120,13 +133,13 @@ function initHome() {
       $('home-error').hidden = true;
       loading(t('lobby.connecting'));
       primeGesture();
-      joinRoom(code, playerName(), { role: $('in-sentinel').checked ? 'sentinel' : 'player', weapon: settings.weapon });
+      joinRoom(code, playerName(), { role: $('in-sentinel').checked ? 'sentinel' : 'player', weapon: ownWeapon() });
     });
   });
   $('btn-resume-room').addEventListener('click', () => {
     const last = lastRoom(); if (!last) return;
     loading(t('lobby.connecting')); primeGesture();
-    joinRoom(last.code, playerName(), { weapon: settings.weapon });
+    joinRoom(last.code, playerName(), { weapon: ownWeapon() });
   });
   $('btn-howto').addEventListener('click', () => openSheet('sheet-howto'));
   initOnboarding();
@@ -269,8 +282,12 @@ function initLobby() {
   for (const k of ['friendlyFire', 'gadgets']) $(`set-${k}`).addEventListener('change', (e) => send({ t: 'set', settings: { [k]: e.target.checked } }));
   $('weapon-list').addEventListener('click', (e) => {
     const b = e.target.closest('[data-w]'); if (!b) return;
-    save({ weapon: b.dataset.w }); send({ t: 'me', weapon: b.dataset.w }); sfx.play('ui'); renderWeapons();
+    const id = b.dataset.w;
+    if (!hasWeapon(id, net.room)) { sfx.play('empty'); return WEAPONS[id].tier === 'rank' ? openCareer() : openPass(); }
+    if (hasWeapon(id)) save({ weapon: id }); // ne retient que ce qui est à soi (pas le prêt de l'hôte)
+    send({ t: 'me', weapon: id }); sfx.play('ui'); renderWeapons();
   });
+  $('btn-lobby-pass').addEventListener('click', () => openPass());
 }
 
 // Départ volontaire : on libère le siège et on oublie la partie.
@@ -279,7 +296,7 @@ function quitRoom() { lastRoom(null); leaveRoom(); }
 // Dans l'application iOS, la page est embarquée : le lien d'invitation pointe vers le serveur.
 const inviteUrl = () => `${window.LUMEN_ORIGIN || location.origin}/?join=${net.room?.code ?? ''}`;
 
-function renderWeapons() { $('weapon-list').innerHTML = weaponCards(me()?.weapon ?? settings.weapon); }
+function renderWeapons() { $('weapon-list').innerHTML = weaponCards(me()?.weapon ?? settings.weapon, net.room); }
 
 let qrFor = '';
 function renderQr() {
@@ -300,6 +317,10 @@ function renderLobby() {
   renderQr();
   const players = room.players.filter((p) => p.role === 'player');
   $('lobby-count').textContent = t('lobby.players', { n: players.length, max: LIMITS.maxPlayers });
+  // tenues trop proches : on le dit avant la partie, avec quoi faire
+  const twins = room.twins ?? [], nameOf = (id) => room.players.find((p) => p.id === id)?.name ?? '?';
+  $('lobby-twins').hidden = !twins.length;
+  $('lobby-twins').textContent = twins.map(([a, b]) => t('lobby.twins', { a: nameOf(a), b: nameOf(b) })).join(' ');
   $('lobby-players').innerHTML = room.players.map((p) => {
     const tags = [];
     if (p.id === room.hostId) tags.push(`<span class="tag host">${esc(t('lobby.host'))}</span>`);
@@ -309,6 +330,7 @@ function renderLobby() {
       if (s.mode !== 'coop' && players.length > 2) tags.push(`<span class="tag ${p.scanned ? 'ok' : ''}">${p.scanned ? '✓' : '?'}</span>`);
       if (p.ready) tags.push(`<span class="tag ok">${esc(t('lobby.ready'))}</span>`);
     }
+    if (p.rank > 1) tags.unshift(`<span class="tag rk">R${p.rank}</span>`);
     const kick = host && p.id !== my.id ? `<button class="x" data-kick="${p.id}" aria-label="${esc(t('lobby.kick'))}">✕</button>` : '';
     return `<li class="${p.connected ? '' : 'off'}" style="--c:${playerColor(room, p)}"><i></i><b>${esc(p.name)}${p.id === my.id ? ` (${esc(t('common.you'))})` : ''}</b>${tags.join('')}${kick}</li>`;
   }).join('');
@@ -316,8 +338,15 @@ function renderLobby() {
   $('btn-shuffle').hidden = !host;
   document.querySelector('.scan-box').hidden = s.mode === 'coop';
 
-  seg('set-mode', s.mode, (v) => send({ t: 'set', settings: { mode: v } }));
-  for (const b of $('set-mode').querySelectorAll('button')) b.disabled = !host;
+  seg('set-mode', s.mode, (v) => {
+    if (!net.room?.pass && !PASS.freeModes.includes(v)) { sfx.play('empty'); return openPass(); }
+    send({ t: 'set', settings: { mode: v } });
+  });
+  for (const b of $('set-mode').querySelectorAll('button')) { b.disabled = !host; b.classList.toggle('locked', !room.pass && !PASS.freeModes.includes(b.dataset.v)); }
+  // Pass Arène : ce que cette partie permet, et qui peut l'ouvrir
+  $('lobby-pass').classList.toggle('open', !!room.pass);
+  $('lobby-pass-text').textContent = t(room.pass ? (host ? 'pass.roomOpen' : 'pass.roomGuest') : 'pass.roomFree');
+  $('btn-lobby-pass').hidden = !!room.pass || !host;
   for (const k of ['hp', 'lives', 'duration', 'respawn', 'dmgMul']) {
     const sel = $(`set-${k}`);
     sel.innerHTML = sel._choices.map((v) => `<option value="${v}" ${v === s[k] ? 'selected' : ''}>${esc(sel._fmt(v))}</option>`).join('');
@@ -339,7 +368,7 @@ function renderLobby() {
   $('btn-start').hidden = !host;
   const enough = s.mode === 'coop' ? players.length >= 1 : players.filter((p) => p.connected).length >= 2;
   $('btn-start').disabled = !enough;
-  $('lobby-hint').textContent = host ? (enough ? '' : t('lobby.needTwo')) : t('lobby.waitingHost');
+  $('lobby-hint').textContent = host ? (enough ? '' : t(room.pass ? 'lobby.needTwo' : 'lobby.needTwoFree')) : t('lobby.waitingHost');
 }
 
 function renderConn() {
@@ -392,7 +421,7 @@ function initScan() {
   $('btn-scan-capture').addEventListener('click', () => {
     const persons = $('scan-fx')._persons ?? [];
     const p = persons.slice().sort((a, b) => b.size - a.size)[0];
-    const sig = p && (p.mockSig ?? signature($('scan-video'), p));
+    const sig = p && (p.mockSig ?? signature($('scan-video'), p, scanVision?.gamma ?? 1));
     if (!sig) { $('scan-msg').textContent = t('lobby.scanFail'); sfx.play('empty'); return; }
     send({ t: 'sig', target: scanTarget, sig });
     const name = net.room?.players.find((x) => x.id === scanTarget)?.name ?? '';
@@ -420,21 +449,44 @@ async function loadThumbs() {
   } catch (e) { console.warn('[lumen] présentoir 3D indisponible', e); showcase = null; $('showcase').hidden = true; }
   renderHomeWeapons();
 }
-function weaponCards(mine) {
-  return Object.values(WEAPONS).map((w) => `
-    <button class="weapon ${w.id === mine ? 'on' : ''}" data-w="${w.id}">
+// ── Accès aux blasters : gratuit, gagné au rang, ou Pass Arène (le sien, ou celui de l'hôte de la partie).
+const hasWeapon = (id, room = null) => weaponUnlocked(id, { pass: pass.owned || !!room?.pass, rank: career.rank.rank });
+// Le blaster retenu dans les réglages, s'il est toujours à soi (Pass remboursé, données effacées…).
+function ownWeapon() { if (!hasWeapon(settings.weapon)) save({ weapon: 'pulse' }); return settings.weapon; }
+const lockTag = (id) => (WEAPONS[id].tier === 'rank' ? t('pass.rankTag', { rank: WEAPONS[id].rank }) : t('pass.lockTag'));
+
+function weaponCards(mine, room) {
+  return Object.values(WEAPONS).map((w) => {
+    const locked = !hasWeapon(w.id, room);
+    return `
+    <button class="weapon ${w.id === mine ? 'on' : ''} ${locked ? 'locked' : ''}" data-w="${w.id}">
       ${thumbs?.[w.id] ? `<img src="${thumbs[w.id]}" alt="">` : ''}
       <b>${esc(t(`weapon.${w.id}`))}</b><span>${esc(t(`weapon.${w.id}Desc`))}</span>
       <em>${w.dmg}${w.burst ? `×${w.burst}` : ''} · ${w.mag}</em>
-    </button>`).join('');
+      ${locked ? `<i class="lk">${esc(lockTag(w.id))}</i>` : ''}
+    </button>`; }).join('');
 }
 // Accueil : onglets des blasters + fiche de celui qui est sur le présentoir.
 const WP_IDS = Object.keys(WEAPONS);
-const WP_COLOR = { pulse: '#ffd23f', lance: '#4cc9ff', scatter: '#ff7a3f', arc: '#c58bff' };
+const WP_COLOR = { pulse: '#ffd23f', lance: '#4cc9ff', scatter: '#ff7a3f', arc: '#c58bff', needle: '#6dff9a', echo: '#9fb4ff', vortex: '#ff4fd8', nova: '#ff5a4a' };
 let showcase = null;
+// Un blaster verrouillé peut être regardé sur le présentoir (preview) sans devenir le blaster choisi.
+let preview = null;
+const shownWeapon = () => preview ?? ownWeapon();
+function pickWeapon(id) {
+  if (hasWeapon(id)) { preview = null; save({ weapon: id }); } else preview = id;
+  renderHomeWeapons();
+}
 function renderHomeWeapons() {
-  const w = WEAPONS[settings.weapon] ?? WEAPONS.pulse;
-  $('home-weapons').innerHTML = WP_IDS.map((id) => `<button class="wp-tab ${id === w.id ? 'on' : ''}" data-w="${id}" role="tab" aria-selected="${id === w.id}" style="--c:${WP_COLOR[id]}">${esc(t(`weapon.${id}`))}</button>`).join('');
+  if (preview && hasWeapon(preview)) { save({ weapon: preview }); preview = null; } // vient d'être débloqué
+  const w = WEAPONS[shownWeapon()] ?? WEAPONS.pulse, locked = !hasWeapon(w.id);
+  $('home-weapons').innerHTML = WP_IDS.map((id) => {
+    const lk = !hasWeapon(id);
+    return `<button class="wp-tab ${id === w.id ? 'on' : ''} ${lk ? 'locked' : ''}" data-w="${id}" role="tab" aria-selected="${id === w.id}" style="--c:${WP_COLOR[id]}">${esc(t(`weapon.${id}`))}${lk ? `<i class="lk">${esc(lockTag(id))}</i>` : ''}</button>`;
+  }).join('');
+  const lock = $('wp-lock'); lock.hidden = !locked;
+  if (locked) lock.textContent = w.tier === 'rank' ? t('pass.rankLock', { rank: w.rank, xp: Math.max(0, RANK_XP[w.rank - 1] - career.xp) }) : t('pass.unlockWith');
+  $('hangar').classList.toggle('locked', locked);
   $('hangar').style.setProperty('--wp', WP_COLOR[w.id]);
   $('hangar-name').textContent = $('wp-name').textContent = t(`weapon.${w.id}`);
   $('wp-desc').textContent = t(`weapon.${w.id}Desc`);
@@ -447,13 +499,111 @@ function renderHomeWeapons() {
   $('home-best').textContent = settings.best.score > 0 ? `${t('home.best')}\n${settings.best.score}` : '';
 }
 function cycleWeapon(d) {
-  const i = WP_IDS.indexOf(settings.weapon);
-  sfx.unlock(); save({ weapon: WP_IDS[(i + d + WP_IDS.length) % WP_IDS.length] }); sfx.play('ui'); renderHomeWeapons();
+  const i = WP_IDS.indexOf(shownWeapon());
+  sfx.unlock(); pickWeapon(WP_IDS[(i + d + WP_IDS.length) % WP_IDS.length]); sfx.play('ui');
+}
+
+// ---------------------------------------------------------------- Pass Arène
+function openPass() { renderPass(); $('pass-msg').textContent = pass.owned ? t('pass.owned') : pass.canBuy ? '' : t('pass.webOnly'); openSheet('sheet-pass'); }
+function renderPass() {
+  const ids = WP_IDS.filter((id) => WEAPONS[id].tier === 'pass');
+  $('pass-guns').innerHTML = ids.map((id) => `<figure style="--c:${WP_COLOR[id]}">${thumbs?.[id] ? `<img src="${thumbs[id]}" alt="">` : ''}<figcaption>${esc(t(`weapon.${id}`))}</figcaption></figure>`).join('');
+  $('pass-b1d').textContent = t('pass.b1d', { list: ids.map((id) => t(`weapon.${id}`)).join(', '), needle: t('weapon.needle') });
+  $('pass-b3').textContent = t('pass.b3', { teams: t('lobby.mode.teams'), coop: t('lobby.mode.coop') });
+  const buy = $('btn-pass-buy');
+  buy.hidden = pass.owned || !pass.canBuy; buy.disabled = false;
+  buy.textContent = pass.price ? t('pass.buy', { price: pass.price }) : t('pass.buyNoPrice');
+  $('btn-pass-restore').hidden = pass.owned || !pass.canBuy;
+  $('sheet-pass').classList.toggle('owned', pass.owned);
+}
+function initPassUi() {
+  const say = (key, good = false) => { const m = $('pass-msg'); m.textContent = key ? t(key) : ''; m.classList.toggle('ok', good); };
+  $('btn-pass-buy').addEventListener('click', async () => {
+    const b = $('btn-pass-buy'); b.disabled = true; say(null);
+    const r = await buyPass(); b.disabled = false;
+    if (r === 'owned') { sfx.play('win'); say('pass.owned', true); }
+    else if (r === 'pending') say('pass.pending');
+    else if (r === 'error') say('pass.failed');
+    renderPass();
+  });
+  $('btn-pass-restore').addEventListener('click', async () => {
+    say(null);
+    const r = await restorePass();
+    say(r === 'owned' ? 'pass.owned' : r === 'none' ? 'pass.none' : 'pass.failed', r === 'owned');
+    renderPass();
+  });
+  // le Pass arrive (achat, restauration, autre appareil) ou repart (remboursement) : tout ce qui est verrouillé se met à jour
+  onPass(() => { renderHomeWeapons(); if (!$('sheet-pass').hidden) renderPass(); if (net.room && current === 'lobby') renderLobby(); });
+}
+
+// ---------------------------------------------------------------- carrière
+const goalLabel = (g) => t(`career.goal.${g.k}`, { n: g.n, w: g.w ? t(`weapon.${g.w}`) : '' });
+const goalRow = (g) => `<li class="${g.done ? 'done' : ''}"><span>${esc(goalLabel(g))}</span><em>${g.done ? '✓' : `${Math.min(g.v, g.n)}/${g.n}`}</em><b>+${g.xp}</b><i style="--f:${Math.min(1, g.v / g.n).toFixed(2)}"></i></li>`;
+function renderCareer() {
+  const r = career.rank, c = career.contract(), n = career.streak;
+  $('cs-rank').textContent = rankLabel(r.rank, t);
+  $('cs-num').textContent = t('pass.rankTag', { rank: r.rank });
+  $('cs-pips').innerHTML = c.goals.map((g) => `<i class="${g.done ? 'on' : ''}"></i>`).join('');
+  $('cs-fill').style.width = `${Math.round(r.frac * 100)}%`;
+  $('cs-xp').textContent = r.max ? `${career.xp} XP` : `${r.into} / ${r.need} XP`;
+  $('cs-streak').hidden = n < 2; $('cs-streak').textContent = t('career.streak', { n });
+  $('contract-goals').innerHTML = c.goals.map(goalRow).join('');
+  $('contract-state').textContent = c.bonus ? t('career.contractDone') : `${c.goals.filter((g) => g.done).length}/3`;
+  $('contract').classList.toggle('done', c.bonus);
+  net.rank = r.rank;
+}
+function openCareer() {
+  const r = career.rank, rec = career.records;
+  $('cr-rank').textContent = `${rankLabel(r.rank, t)} · ${t('pass.rankTag', { rank: r.rank })}`;
+  $('cr-xp').textContent = `${career.xp} XP`;
+  $('cr-fill').style.width = `${Math.round(r.frac * 100)}%`;
+  $('cr-next').textContent = r.max ? t('career.max') : t('career.next', { n: r.left, rank: rankLabel(r.rank + 1, t) });
+  $('cr-streak').textContent = `${career.streak > 0 ? `${t('career.streak', { n: career.streak })}. ` : ''}${t('career.streakHelp')}`;
+  const rewards = [
+    ...Object.values(WEAPONS).filter((w) => w.tier === 'rank').map((w) => ({ rank: w.rank, label: t('career.unlock.weapon', { name: t(`weapon.${w.id}`) }), color: WP_COLOR[w.id] })),
+    ...TRAILS.filter((x) => x.rank > 1).map((x) => ({ rank: x.rank, label: t('career.unlock.trail'), color: x.color })),
+  ].sort((a, b) => a.rank - b.rank);
+  $('cr-rewards').innerHTML = rewards.map((x) => `<li class="${x.rank <= r.rank ? 'got' : ''}" style="--c:${x.color}"><em>${esc(t('pass.rankTag', { rank: x.rank }))}</em><span>${esc(x.label)}</span><i></i></li>`).join('');
+  $('cr-trails').innerHTML = TRAILS.map((x) => `<button data-trail="${x.id}" class="${career.trail.id === x.id ? 'on' : ''}" style="--c:${x.color}" ${x.rank > r.rank ? 'disabled' : ''} aria-label="${esc(t('career.trail'))}">${x.rank > r.rank ? `<small>R${x.rank}</small>` : ''}</button>`).join('');
+  $('cr-records').innerHTML = [
+    ['career.rec.score', rec.score], ['career.rec.wave', rec.wave], ['career.rec.chain', rec.chain], ['career.rec.kills', rec.kills],
+    ['career.rec.games', career.state.games], ['career.rec.wins', rec.wins], ...(rec.walked >= 1 ? [['career.rec.walked', `${Math.round(rec.walked)} m`]] : []),
+  ].map(([k, v]) => `<div class="stat"><small>${esc(t(k))}</small><b>${esc(v)}</b></div>`).join('');
+  openSheet('sheet-career');
+}
+function initCareerUi() {
+  $('cr-trails').addEventListener('click', (e) => { const b = e.target.closest('[data-trail]'); if (!b || b.disabled) return; career.setTrail(b.dataset.trail); sfx.play('ui'); openCareer(); });
+}
+// Fin de partie : on crédite la carrière et on montre ce que la partie a rapporté.
+function creditGame(g) {
+  const res = career.addGame(g), a = res.after, fill = $('rc-fill');
+  $('rc-rank').textContent = rankLabel(a.rank, t);
+  $('rc-gain').textContent = `+${res.gained} XP`;
+  $('rc-next').textContent = a.max ? t('career.max') : t('career.next', { n: a.left, rank: rankLabel(a.rank + 1, t) });
+  // la barre part de là où elle était et monte ; en cas de changement de rang, elle repart de zéro
+  fill.style.transition = 'none'; fill.style.width = `${res.rankUp ? 0 : Math.round(res.before.frac * 100)}%`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = `${Math.round(a.frac * 100)}%`; }));
+  const lines = [];
+  if (res.rankUp) lines.push(`<li class="up"><span>${esc(t('career.rankUp', { rank: rankLabel(a.rank, t) }))}</span></li>`);
+  for (const u of res.unlocked) lines.push(`<li class="up" style="--c:${u.type === 'weapon' ? WP_COLOR[u.id] : u.color}"><span>${esc(u.type === 'weapon' ? t('career.unlock.weapon', { name: t(`weapon.${u.id}`) }) : t('career.unlock.trail'))}</span></li>`);
+  for (const k of res.records) lines.push(`<li class="rec"><span>${esc(t('career.record'))} · ${esc(t(`career.rec.${k}`))}</span></li>`);
+  for (const p of res.parts) {
+    const label = p.k === 'game' ? t('career.part.game') : p.k === 'streak' ? t('career.part.streak', { n: p.days }) : p.k === 'bonus' ? t('career.part.bonus') : goalLabel(p.goal);
+    lines.push(`<li class="p-${p.k}"><span>${esc(label)}</span><b>+${p.xp}</b></li>`);
+  }
+  for (const g2 of res.contract.goals) if (!g2.done && g2.v > 0) lines.push(`<li class="todo"><span>${esc(goalLabel(g2))}</span><b>${Math.min(g2.v, g2.n)}/${g2.n}</b></li>`);
+  $('rc-lines').innerHTML = lines.join('');
+  $('results-career').hidden = false;
+  $('results-career').classList.toggle('up', res.rankUp);
+  if (res.rankUp) setTimeout(() => sfx.play('win'), 500);
+  net.rank = a.rank; if (net.room) send({ t: 'me', rank: a.rank });
+  return res;
 }
 
 function endGame() {
   mode?.destroy?.(); mode = null;
   stage?.stop();
+  stopAR(); // rend la caméra à la page (scan des tenues, modes avec joueurs)
   gameKind = null; paused = false; closeSheet('pause');
   hud.dead(null); hud.count(null);
   releaseWake();
@@ -463,12 +613,12 @@ async function startSolo() {
   endGame();
   await primeGesture();
   show('game'); document.body.dataset.game = 'solo'; document.body.dataset.role = '';
-  await prepareCamera();
+  await prepareCamera({ walk: true });
   recenter();
   gameKind = 'solo'; keepAwake();
   const st = ensureStage();
   await st.initGfx();
-  mode = new SoloMode(st, { weapon: settings.weapon, onEnd: (stats) => soloResults(stats) });
+  mode = new SoloMode(st, { weapon: ownWeapon(), onEnd: (stats) => soloResults(stats) });
   if (orient.source !== 'sensor') hud.toast(t('perm.motionDenied'), 3800);
   $('btn-endgame').hidden = true;
   st.start(mode);
@@ -490,6 +640,7 @@ function soloResults(stats) {
     ].map(([k, v, hot]) => `<div class="stat ${hot ? 'new' : ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
     $('results-board').innerHTML = '';
     $('results-hint').textContent = '';
+    creditGame({ kind: 'solo', ...stats });
     $('btn-rematch').hidden = false; $('btn-rematch').disabled = false;
     $('btn-to-lobby').hidden = true;
     show('results');
@@ -507,7 +658,7 @@ async function startOnline() {
   gameKind = 'online'; keepAwake();
   $('btn-endgame').hidden = !isHost();
   const st = ensureStage();
-  await Promise.all([prepareCamera(), st.initGfx()]);
+  await Promise.all([prepareCamera({ walk: kind === 'coop' }), st.initGfx()]);
   if (activeRound !== net.room?.round || gameKind !== 'online') return;
   if (kind === 'coop') {
     recenter();
@@ -527,8 +678,11 @@ async function startOnline() {
   st.start(mode);
 }
 
+let creditedRound = null;
 function onlineResults() {
   const room = net.room, my = me(); if (!room || !my) return;
+  // coop : la vague, les critiques et la série viennent de la partie locale, avant qu'elle soit démontée
+  const local = mode instanceof SoloMode ? { wave: mode.wave, score: mode.score, crits: mode.crits, chain: mode.bestChain, walked: mode.walked } : {};
   endGame();
   const last = room.last ?? {}, s = room.settings;
   let title, sub = '';
@@ -551,6 +705,14 @@ function onlineResults() {
   $('results-board').innerHTML = scoreRows(room).map((r) => r.header
     ? `<li class="sb-team" style="--c:${r.color}"><b>${esc(r.name)}</b><span>${r.kills}</span></li>`
     : `<li class="${r.id === my.id ? 'me' : ''}" style="--c:${r.color}"><i></i><b>${esc(r.name)}</b><span>${r.kills}/${r.deaths}</span><em>${r.score}</em></li>`).join('');
+  $('results-career').hidden = true;
+  const key = `${room.code}:${room.round}`;
+  if (my.role !== 'sentinel' && creditedRound !== key) {
+    creditedRound = key;
+    const coop = s.mode === 'coop';
+    const won = !coop && !last.draw && (s.mode === 'teams' ? last.winTeam === my.team : last.winner === my.id);
+    creditGame({ kind: coop ? 'coop' : 'versus', kills: my.kills, shots: my.shots, hits: my.hits, weapon: my.weapon, won, ...local });
+  }
   renderResultsButtons();
   show('results');
 }
@@ -571,6 +733,7 @@ function initGameControls() {
   fire.addEventListener('contextmenu', (e) => e.preventDefault());
   $('btn-reload').addEventListener('click', () => mode?.gun?.reload());
   $('btn-zoom').addEventListener('click', () => { mode?.toggleZoom?.(); $('btn-zoom').classList.toggle('on', !!mode?.zoomed); });
+  $('btn-lamp').addEventListener('click', async () => { const b = $('btn-lamp'), on = !b.classList.contains('on'); b.classList.toggle('on', (await setTorch(on)) && on); });
   $('hud-gadgets').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (b && !b.disabled) mode?.useGadget?.(b.dataset.g); });
   $('btn-pause').addEventListener('click', () => setPaused(true));
   $('btn-resume').addEventListener('click', () => setPaused(false));
@@ -623,6 +786,8 @@ function renderSettings() {
   $('st-aim-desc').textContent = t(`settings.aim.${settings.aim}Desc`);
   seg('st-hand', settings.hand, (v) => { save({ hand: v }); document.body.dataset.hand = v; renderSettings(); });
   seg('st-perf', settings.perf, (v) => { save({ perf: v }); stage?.resize(); renderSettings(); });
+  seg('st-walk', settings.walk, (v) => { save({ walk: v }); renderSettings(); });
+  arSupported().then((ok) => { $('row-walk').hidden = !ok; });
   seg('st-duo', settings.duo, (v) => { save({ duo: v }); renderSettings(); });
   seg('st-duoSide', settings.duoSide, (v) => { save({ duoSide: v }); renderSettings(); });
   seg('st-viewRot', settings.viewRot, (v) => { save({ viewRot: Number(v) }); renderSettings(); });
@@ -641,6 +806,7 @@ function initSettings() {
   });
 }
 function rerenderAll() {
+  renderCareer(); if (!$('sheet-pass').hidden) renderPass();
   applyDom(document);
   renderHomeWeapons();
   renderResume();
@@ -672,19 +838,26 @@ function initNet() {
     else if (code === 'roomFull') homeError(t('lobby.roomFull'));
     else if (code === 'kicked') { endGame(); lastRoom(null); homeError(t('error.kicked')); }
     else if (code === 'replaced') { endGame(); show('home'); }
-    else if (code === 'needTwo') toast(t('lobby.needTwo'));
+    else if (code === 'needTwo') toast(t(net.room?.pass ? 'lobby.needTwo' : 'lobby.needTwoFree'));
+    else if (code === 'needPassHost') homeError(t('pass.needHost'));
+    else if (code === 'needPass') openPass();
     else toast(t('error.generic'));
   });
   on('unreachable', () => { if (!net.room) { leaveRoom(); homeError(t('lobby.offline')); } });
-  on('ev', (ev) => { if (current === 'lobby' && ev.e === 'host') toast(t('error.hostLeft', { name: ev.name })); });
+  on('ev', (ev) => {
+    if (current === 'lobby' && ev.e === 'host') toast(t('error.hostLeft', { name: ev.name }));
+    if (ev.e === 'passWanted') toast(t('pass.wanted', { name: ev.name }), 5200);
+  });
 }
 
 // ---------------------------------------------------------------- démarrage
 async function boot() {
   await initLang();
+  initPass(); // sans attendre : l'accueil ne doit pas dépendre de l'App Store
+  resetAR();
   initLayout();
   sfx.setEnabled(settings.sound);
-  initHome(); initLobby(); initScan(); initGameControls(); initSettings(); initNet();
+  initHome(); initLobby(); initScan(); initGameControls(); initSettings(); initNet(); initPassUi(); initCareerUi();
   onSettings(() => { document.body.dataset.hand = settings.hand; });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { resumeCamera($('cam')); if (gameKind) keepAwake(); }
@@ -693,7 +866,7 @@ async function boot() {
   addEventListener('error', (e) => console.error('[lumen]', e.message));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
   // accès de test / débogage
-  window.__lumen = { net, settings, get stage() { return stage; }, get mode() { return mode; }, get screen() { return current; } };
+  window.__lumen = { net, settings, pass, career, get stage() { return stage; }, get mode() { return mode; }, get screen() { return current; } };
   show('home');
   // première ouverture (et pas un joueur qui a déjà validé l'ancien rappel de sécurité)
   if (!settings.onboarded && !settings.safetySeen) openOnboarding();

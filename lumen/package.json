@@ -5,7 +5,7 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test server/rooms.test.js tests/tracks.test.js",
+    "test": "node --test server/rooms.test.js server/pass.test.js server/sig.test.js tests/tracks.test.js tests/career.test.js",
     "e2e": "node tests/e2e.mjs",
     "app:build": "node scripts/build-app.mjs && cap sync ios",
     "app:open": "cap open ios"
