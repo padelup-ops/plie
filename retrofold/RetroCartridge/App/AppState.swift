@@ -419,6 +419,16 @@ enum ShotMode {
             GamePakLog.snap("coques", after: 5)
             return
         }
+        // The Screen and Labels panels, and the cartridges alone (« -shot cover »), for the outer display's checks.
+        if parts.first == "screen" {
+            appState.isScreenSettingsVisible = true
+            return
+        }
+        if parts.first == "labels" {
+            appState.isLabelDesignerVisible = true
+            return
+        }
+        if parts.first == "cover" { return }
         // Essai de la Game Pak (CI) : « -shot gamepak -gamepakROM chemin » importe le fichier et lance le jeu.
         if parts.first == "gamepak" || parts.first == "switchpak" || parts.first == "3dspak" {
             var pak: GameType = parts.first == "switchpak" ? .switchPak : parts.first == "3dspak" ? .threeDSPak : .gamePak
@@ -436,6 +446,16 @@ enum ShotMode {
                         app.playsOnCover = true
                         GamePakLog.write("cover play: \(app.activeGame?.gameType.rawValue ?? "no game")")
                         GamePakLog.snap("couverture-jeu", after: 3)
+                    }
+                }
+                // « -coverToTopLive YES »: 9 s in, OUTER SCREEN is changed as the pause menu does it, the game running.
+                if UserDefaults.standard.bool(forKey: "coverToTopLive") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
+                        MainActor.assumeIsolated {
+                            guard let pak = app.activeGame as? GamePakGame else { return }
+                            _ = pak.changeOption(.coverPicture, by: 1, confirm: false)
+                            GamePakLog.write("cover to top, live: \(GamePakSettings.coverToTop)")
+                        }
                     }
                 }
             }

@@ -83,6 +83,13 @@ final class ConsoleHostingController: UIHostingController<RootView> {
     }
     
     override var prefersHomeIndicatorAutoHidden: Bool { true }
+
+    /// Simulator tests: what the display keeps for the camera and the bars, in each orientation.
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        let i = view.safeAreaInsets
+        GamePakLog.write("window: \(Int(view.bounds.width))x\(Int(view.bounds.height)) safe area top \(i.top) left \(i.left) bottom \(i.bottom) right \(i.right)")
+    }
     
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()

@@ -125,6 +125,8 @@ final class GamePakGame: PixelGameProtocol {
     static var hasController: Bool {
         // Screenshots of the on-screen buttons (CI): the simulator always has a controller.
         if UserDefaults.standard.bool(forKey: "gamepakTouchPad") { return false }
+        // And the other way round (« -gamepakController YES »): the layout with a controller, without one.
+        if UserDefaults.standard.bool(forKey: "gamepakController") { return true }
         return !GCController.controllers().isEmpty
     }
 
