@@ -324,6 +324,12 @@ if info:
         shown = {k: v for k, v in info["attributes"].items() if "ageRating" in k or "AgeRating" in k}
         forced = {k: v for k, v in age["attributes"].items() if "verride" in k}
         print("ÂGE    ", "affiché :", shown or "inconnu", "| imposé :", forced or "aucun champ")
+        # Le détail des réponses et l'état de chaque fiche d'informations : c'est d'eux que sort l'âge affiché.
+        print("ÂGE     réponses :", {k: v for k, v in sorted(age["attributes"].items()) if "verride" not in k})
+        for i in infos:
+            a = i["attributes"]
+            print("ÂGE     fiche d'informations", i["id"][-6:], "| état", a.get("state") or a.get("appStoreState"), "| âge", a.get("appStoreAgeRating"),
+                  "| celle-ci" if i["id"] == info_id else "")
         unknown = [k for k in age["attributes"] if k not in want and age["attributes"][k] is None and k not in ("kidsAgeBand", "ageRatingOverride", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber")]
         if unknown:
             todo.append("questions de classification par âge sans réponse : " + ", ".join(unknown))
