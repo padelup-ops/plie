@@ -47,3 +47,7 @@ Même demande envoyée ensuite à RY Silicone (support@rysilicone.com) et à Han
 Dongguan Qeehin (contacté par le propriétaire via Alibaba) étudie la version aimantée : il a ouvert le modèle 3D et
 demandé les exigences de l'aimant et la matière de la pastille ; réponse fournie (NdFeB Ø6 × 1,5 axial, SUS430 Ø9 × 0,30).
 Better Silicone (Emma Chen) a répondu le 4 décembre et demandé le visage en DWG/DXF : DXF envoyé par lien le jour même.
+Le 18 décembre, Qeehin (Anna Wen) indique que le patin est trop petit pour surmouler l'aimant et propose de mouler le
+silicone seul puis d'y enfoncer l'aimant, retenu par une lèvre plus étroite que lui. Elle demande le fichier 3D : fait par
+`cad/build_pressfit_magnet.py` (lèvre 0,25 mm, ouverture Ø5,0, logement Ø6,0) avec la coupe cotée
+`files/deskbread-B2-magnet-press-fit-section.png` (`cad/draw_pressfit_section.py`).
