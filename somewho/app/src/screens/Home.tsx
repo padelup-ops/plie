@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '../components/Logo';
 import { LoungePicker } from '../components/LoungePicker';
 import { ContactSheet } from '../components/ContactSheet';
+import { TermsSheet, termsTitle } from '../components/TermsSheet';
 import { PlusSheet } from '../components/PlusSheet';
 import { Rise } from '../components/Rise';
 import { Screen } from '../components/Screen';
@@ -67,6 +68,7 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
   const plusOn = usePlusUntil() > 0;
   const [plusOpen, setPlusOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   // Without the options the choices they opened no longer apply.
   const loungeLang = (plusOn && plusLang && plusLang in LANGUAGE_NAMES ? plusLang : lang) as Lang;
   const country = plusOn ? plusCountry : null;
@@ -177,6 +179,11 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
       />
       <View style={styles.footer}>
         <View style={styles.links}>
+          <Pressable onPress={() => setTermsOpen(true)} hitSlop={8} testID="terms-open">
+            <Txt bold style={styles.link}>
+              {termsTitle()}
+            </Txt>
+          </Pressable>
           <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={8}>
             <Txt bold style={styles.link}>
               {t.rulesLink}
@@ -191,6 +198,7 @@ export function Home({ size, onSizeChange, ownLounge, onLoungeChange, plusLang, 
         <Txt style={styles.footText}>{t.footer}</Txt>
       </View>
       <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
+      <TermsSheet visible={termsOpen} onClose={() => setTermsOpen(false)} />
     </Screen>
   );
 }

@@ -7,42 +7,73 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
 
-/** Lowercase, strip accents, undo common letter substitutions. */
-export function normalize(text) {
+/**
+ * Lowercase, strip accents, undo common letter substitutions. A letter held down ("fuuuuck") comes
+ * back as `keep` of it: two by default, since that is the most a word is spelled with.
+ */
+export function normalize(text, keep = 2) {
   return text
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[013457@$!]/g, (c) => LEET[c] ?? c)
-    .replace(/(.)\1{2,}/g, '$1$1');
+    // "!" stands for an "i" inside a word only: at the end of one it is punctuation.
+    .replace(/[013457@$]|!(?=[\p{L}\p{N}@$])/gu, (c) => LEET[c] ?? c)
+    .replace(/(.)\1{2,}/gu, keep === 1 ? '$1' : '$1$1');
+}
+
+/**
+ * One line of the blocklist as a piece of regular expression. A term stands for a whole word; a `*`
+ * at either end lets it run on into a longer one ("fuck*" also refuses "fucking", "*хуй*" any word
+ * that holds it). Scripts written without spaces need the `*` on both sides.
+ */
+export function termPattern(term) {
+  const open = term.startsWith('*');
+  const close = term.endsWith('*');
+  const core = term
+    .replace(/^\*+|\*+$/g, '')
+    .trim()
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\s+/g, '\\s+');
+  if (!core) return null;
+  return `${open ? '' : '(?<![\\p{L}\\p{M}])'}${core}${close ? '' : '(?![\\p{L}\\p{M}])'}`;
+}
+
+/** The lines of a blocklist as one regular expression, or null when the list is empty or missing. */
+export function termsRegExp(file, clean = normalize) {
+  let raw = '';
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+  const patterns = raw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'))
+    .map((l) => termPattern(clean(l)))
+    .filter(Boolean);
+  return patterns.length ? new RegExp(patterns.join('|'), 'u') : null;
+}
+
+/** True when the text holds a term of the list, as written or with its held-down letters let go. */
+export function hasTerm(termRe, text) {
+  if (!termRe) return false;
+  const twice = normalize(text);
+  if (termRe.test(twice)) return true;
+  const once = normalize(text, 1);
+  return once !== twice && termRe.test(once);
 }
 
 const LINK_RE =
   /(https?:\/\/|www\.)\S+|\b[a-z0-9-]{2,}\.(com|net|org|io|gg|me|ly|xyz|ru|fr|co|tv|link|app|dev|info|biz|top|site|online|shop)\b/i;
 
-function loadTerms(file) {
-  let raw = '';
-  try {
-    raw = fs.readFileSync(file, 'utf8');
-  } catch {
-    return [];
-  }
-  return raw
-    .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith('#'))
-    .map((l) => normalize(l));
-}
-
 export function createFilter({ allowLinks, blocklistFile = path.join(here, '..', 'blocklist.txt') }) {
-  const terms = loadTerms(blocklistFile);
-  const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const termRe = escaped.length ? new RegExp(`(?<![a-z])(${escaped.join('|')})(?![a-z])`) : null;
+  const termRe = termsRegExp(blocklistFile);
 
   /** @returns {null | 'link' | 'term'} why the text is refused, or null if it passes */
   return function check(text) {
     if (!allowLinks && LINK_RE.test(text)) return 'link';
-    if (termRe && termRe.test(normalize(text))) return 'term';
+    if (hasTerm(termRe, text)) return 'term';
     return null;
   };
 }

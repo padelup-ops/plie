@@ -125,3 +125,23 @@ test('a report written before reports had an id can still be decided on', () => 
   assert.equal(moderation.banReason('old'), 'mod');
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
+
+test('the blocklist refuses abuse in every script and leaves ordinary sentences alone', async () => {
+  const { createFilter: chatFilter } = await import('../src/moderation.js');
+  const { createFilter: letterFilter } = await import('../src/letters/filter.js');
+  const chat = chatFilter({ allowLinks: false });
+  const letter = letterFilter();
+  // Whole words, longer forms ("fuck*"), letters held down, digits for letters, a mark at the end.
+  for (const text of ['fuck you', 'FUUUUCK', 'you are a b1tch', 'kys!', 'send nudes', 'sale pute', 'hijo de puta',
+    'fick dich', 'vaffanculo!!', 'иди нахуй', 'siktir git', 'كس امك', 'तू चूतिया है', '操你妈', '死ね', '씨발놈아']) {
+    assert.equal(chat(text), 'term', text);
+    assert.equal(letter(text), 'term', text);
+  }
+  // Words that only look like one of them, or mean something ordinary in another language of the app.
+  for (const text of ['hello!', 'je suis en retard', 'ele pede ajuda', 'I got it', 'send me a pic', 'ガイジンです',
+    '보지 마세요', 'требуется помощь', 'what a shit day', 'putain de merde', 'unique', 'Scunthorpe', 'fickle weather',
+    'el color negro', 'लंडन', 'دخول', 'cumulative']) {
+    assert.equal(chat(text), null, text);
+    assert.equal(letter(text), null, text);
+  }
+});

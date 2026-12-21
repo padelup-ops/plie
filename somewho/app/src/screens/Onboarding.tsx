@@ -6,9 +6,10 @@ import { Rise } from '../components/Rise';
 import { RulesList } from '../components/RulesList';
 import { Screen } from '../components/Screen';
 import { ShadowButton } from '../components/ShadowButton';
+import { TermsSheet, termsTitle } from '../components/TermsSheet';
 import { Txt } from '../components/Txt';
 import { APP_NAME } from '../brand';
-import { legalUrl, TERMS_URL } from '../config';
+import { legalUrl } from '../config';
 import { lang, t } from '../i18n';
 import { Globe } from '../globe/Globe';
 import { colors, MAX_WIDTH } from '../theme';
@@ -52,6 +53,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
   const [step, setStep] = useState<'welcome' | 'rules'>('welcome');
   const [checked, setChecked] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   if (step === 'welcome') return <Welcome onNext={() => setStep('rules')} />;
   return (
     <Screen>
@@ -68,9 +70,9 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
           </Txt>
           <RulesList />
           <View style={styles.links}>
-            <Pressable onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8} testID="terms">
+            <Pressable onPress={() => setTermsOpen(true)} hitSlop={8} testID="terms">
               <Txt bold style={styles.moreText}>
-                {t.plus.terms}
+                {termsTitle()}
               </Txt>
             </Pressable>
             <Pressable onPress={() => Linking.openURL(legalUrl(lang))} hitSlop={8} testID="rules-details">
@@ -107,6 +109,7 @@ export function Onboarding({ onAccept }: { onAccept: () => void }) {
         </Rise>
       </ScrollView>
       <ContactSheet visible={contactOpen} onClose={() => setContactOpen(false)} />
+      <TermsSheet visible={termsOpen} onClose={() => setTermsOpen(false)} />
     </Screen>
   );
 }
