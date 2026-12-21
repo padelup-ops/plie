@@ -1,0 +1,11 @@
+{
+  "appId": "com.padelup.lumenclash",
+  "appName": "Lumen Clash",
+  "webDir": "app-build",
+  "backgroundColor": "#0b0d12",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

@@ -1,0 +1,133 @@
+# Lumen Clash
+
+Laser game en réalité augmentée qui se joue dans le navigateur : le téléphone est le blaster.
+Jeu original (nom, règles, graphismes, sons et code), dans le genre « AR laser tag ».
+
+- **Aucune installation** : une page web (environ 1 Mo, plus la détection des joueurs chargée seulement en multijoueur).
+- **Rendu 3D** : blaster en vue subjective (recul, flash, rechargement), drones et créatures en volume autour de toi, hologrammes sur les joueurs détectés.
+- **Aucun compte, aucune pub, aucun achat** : tous les blasters sont disponibles dès le départ.
+- **Solo hors ligne**, duel, équipes et coop de 2 à 12 joueurs.
+- 6 langues : français, anglais, espagnol, allemand, russe, arabe.
+
+## Lancer
+
+```bash
+npm install
+npm start            # http://localhost:8080  (PORT=xxxx pour changer)
+npm test             # tests unitaires du serveur
+npm run e2e          # tests de bout en bout (serveur lancé sur le port 8791)
+node tests/menu.mjs   # captures du menu et de l'introduction (LOCALE=ar pour l'arabe)
+node tests/look.mjs   # captures du rendu 3D sur une photo servie comme caméra
+```
+
+Sur iPhone, Safari n'ouvre la caméra et les capteurs de mouvement qu'en **HTTPS** :
+il faut donc héberger le serveur (n'importe quel hébergeur Node avec WebSocket :
+Railway, Fly, Render, un VPS…). Un seul processus sert les fichiers et les parties ;
+il n'y a ni base de données ni variable d'environnement obligatoire.
+
+Ajoute ensuite la page à l'écran d'accueil (Partager → « Sur l'écran d'accueil »)
+pour jouer en plein écran. Après la première visite, le mode Solo fonctionne sans réseau.
+
+## En ligne
+
+Une instance tourne sur Railway : **https://web-production-39cec913.up.railway.app**
+(un seul processus Node, pas de base de données). Les salons vivent en mémoire : un
+redémarrage du serveur ferme les parties en cours.
+
+## Application iOS
+
+`ios/` contient un projet Xcode (Capacitor 8) qui embarque le jeu ; les parties à
+plusieurs passent par le serveur indiqué dans `app.config.json`.
+
+```bash
+npm run app:build    # prépare app-build/ et synchronise ios/
+npm run app:open     # ouvre Xcode (macOS)
+```
+
+La marche à suivre jusqu'à TestFlight puis l'App Store, les textes de la fiche et les
+réponses de confidentialité sont dans [docs/app-store.md](docs/app-store.md).
+La compilation et l'envoi à TestFlight passent par les workflows `lumen-setup.yml` et
+`lumen-testflight.yml` du dépôt. **L'app n'a pas encore été essayée sur un iPhone réel.**
+
+## Menu et première ouverture
+
+- Direction artistique « signalétique d'arène » : titres en Oswald, étiquettes en
+  chasse fixe, blocs à coins coupés, jaune de sécurité sur encre. Le blaster choisi
+  tourne en 3D en haut de l'accueil, avec ses vraies statistiques.
+- Au premier lancement, une introduction en 4 écrans (viser, zones de dégâts, sécurité,
+  autorisations + pseudo). « Passer » la ferme, mais la fiche sécurité reste affichée
+  avant la première partie. On peut la revoir depuis Réglages.
+- Sur un écran large tenu à l'horizontale (Duo déplié), l'introduction passe en deux colonnes.
+
+## Comment ça marche
+
+| Élément | Choix |
+|---|---|
+| Détection des joueurs | MediaPipe Pose, exécuté **sur l'appareil**. Les images ne quittent jamais le téléphone. |
+| Qui est touché ? | À 2, l'adversaire. À 3 et plus, une « signature de tenue » (histogramme de couleurs du torse) scannée dans le salon ; le serveur choisit la cible la plus ressemblante. |
+| Zones | Tête (dégâts majorés), torse, membres (dégâts réduits). Les dégâts baissent avec la distance (taille apparente). |
+| Serveur | Node + `ws`, autorité sur les PV, les cadences de tir, les éliminations. Salons à code de 4 lettres + QR code. |
+| Coupures réseau | Reconnexion automatique, reprise de siège par jeton, bouton « Reprendre la partie », passation d'hôte. |
+| Solo / coop | Ennemis placés à 360° autour du joueur grâce au gyroscope (ou au doigt sans capteurs). |
+| Rendu 3D | three.js par-dessus l'image de la caméra. Tous les modèles (4 blasters, drones, créatures, boss) sont construits par le code : aucun fichier 3D à télécharger. Sans WebGL, le jeu retombe sur un dessin 2D. |
+
+Fichiers principaux :
+
+```
+server/index.js      fichiers statiques + WebSocket
+server/rooms.js      logique des parties (pure, testée)
+shared/config.js     armes, gadgets, règles, signature de tenue
+public/js/main.js    écrans, salon, lancement des parties
+public/js/game/      scène AR, blasters, HUD, modes Solo / Duel / Balise
+public/js/game/gfx3d.js  rendu 3D (armes, ennemis, hologrammes)
+public/js/vision.js  détection + signature
+public/js/layout.js  mise en page adaptative (écrans pliables)
+public/js/orient.js  capteurs -> repère caméra
+```
+
+## iPhone Duo (et autres écrans pliables)
+
+- **Mode Console** — écran déplié : la vue caméra occupe un panneau entier, sans
+  aucun bouton par-dessus ; la gâchette, les munitions, les gadgets, le radar et le
+  classement passent sur l'autre panneau, sous les pouces. Plié à mi-course et tenu
+  comme une console portable, l'écran du haut vise et celui du bas commande.
+- **Mode Balise** — plié à 90° et posé sur une table, le téléphone devient une
+  tourelle : sa caméra garde une zone et touche les adversaires qui la traversent,
+  son écran affiche le classement à toute la pièce. Une Balise peut être neutre ou
+  protéger une équipe. (Fonctionne aussi avec un vieux téléphone sur un trépied.)
+- La mise en page ne suppose jamais une orientation : elle est recalculée à chaque
+  rotation et à chaque pliage/dépliage, en pleine partie compris.
+- Détection : Viewport Segments et Device Posture quand Safari les expose (encore
+  derrière un réglage expérimental dans Safari 27.1), sinon repli sur la forme de la
+  fenêtre (large et presque carrée). Réglages manuels : un/deux panneaux, côté du
+  panneau, correction d'orientation AR.
+
+## Limites connues
+
+- Testé dans Chromium (émulation des tailles d'écran de l'iPhone et du Duo, caméra
+  factice, capteurs simulés). **Pas encore essayé sur un iPhone ni un iPhone Duo réels.**
+- Dans un navigateur, Safari ne donne pas accès au suivi de position d'ARKit : les objets
+  3D sont ancrés par **rotation** du téléphone (gyroscope). Ils restent en place quand on
+  tourne sur soi-même, mais ne passent pas derrière les meubles et ne se rapprochent pas
+  quand on marche. Un ancrage complet demanderait une application native.
+- La signature de tenue distingue mal deux joueurs habillés de la même couleur :
+  un vêtement ou un dossard de couleur différente par joueur règle le problème.
+- La détection a besoin de lumière ; le jeu prévient quand il fait trop sombre.
+- Safari sur iPhone n'expose pas l'API de vibration : le retour y est visuel et sonore.
+- Les tirs sont détectés par le téléphone du tireur : c'est un jeu entre amis, pas
+  un jeu compétitif protégé contre la triche.
+
+## Crédits
+
+Détection de pose : MediaPipe (Apache 2.0). Rendu 3D : three.js (MIT). QR code : qrcode-generator (MIT).
+Police des titres : Oswald (SIL Open Font License 1.1). Enveloppe iOS : Capacitor (MIT).
+Photos des tests : exemple MediaPipe (pose) et picsum.photos (pièce).
+Traductions, moteur de sons et tests unitaires du serveur rédigés avec
+NVIDIA Nemotron 3.5 via opencode, puis relus et corrigés.
+
+Pour regénérer la copie de three.js embarquée :
+
+```bash
+printf "export * from 'three';\nexport { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';\n" > entry.js
+npx esbuild entry.js --bundle --minify --format=esm --outfile=public/vendor/three/three.min.mjs && rm entry.js
+```

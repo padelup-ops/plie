@@ -1,0 +1,7 @@
+node_modules/
+tests/shots/
+tests/assets/*.y4m
+*.log
+*.zip
+app-build/
+tests/shots-*/
