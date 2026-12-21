@@ -837,10 +837,47 @@ elif SUBMIT:
                {"data": {"type": "builds", "id": builds[0]["id"], "attributes": {"usesNonExemptEncryption": False}}})
     # Un envoi resté ouvert d'un essai précédent est repris plutôt que doublé.
     opened = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW").get("data", [])
-    sub = opened[0] if opened else call("POST", "/v1/reviewSubmissions", {"data": {
+    # Après un refus, la version reste dans l'envoi refusé : c'est lui qu'on renvoie (le fil de discussion avec
+    # Apple est gardé), avec le nouveau build déjà rattaché à la version. Un nouvel envoi serait refusé.
+    refused = call("GET", f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&filter[state]=UNRESOLVED_ISSUES").get("data", [])
+    if refused:
+        again = refused[0]
+        for stray in opened:
+            # Un envoi vide ouvert par un essai précédent ne sert plus.
+            if not call("GET", f"/v1/reviewSubmissions/{stray['id']}/items").get("data", []):
+                gone = call("PATCH", f"/v1/reviewSubmissions/{stray['id']}", {"data": {
+                    "type": "reviewSubmissions", "id": stray["id"], "attributes": {"canceled": True}}})
+                print("ok      envoi vide d'un essai précédent annulé" if "error" not in gone else f"laissé  envoi vide d'un essai précédent ({gone['error']})")
+        items = call("GET", f"/v1/reviewSubmissions/{again['id']}/items?limit=50").get("data", [])
+        print("RENVOI  envoi refusé", again["id"][:8], "|", len(items), "élément(s) :", ", ".join(str(i["attributes"].get("state")) for i in items))
+        r = call("PATCH", f"/v1/reviewSubmissions/{again['id']}", {"data": {
+            "type": "reviewSubmissions", "id": again["id"], "attributes": {"submitted": True}}})
+        if "error" in r:
+            print("        premier essai refusé ->", r["error"], r["detail"][:300])
+            explain(r)
+            # Apple peut demander que chaque élément refusé soit d'abord déclaré corrigé.
+            for i in items:
+                if i["attributes"].get("state") in ("REJECTED", "UNRESOLVED_ISSUES"):
+                    one = call("PATCH", f"/v1/reviewSubmissionItems/{i['id']}", {"data": {
+                        "type": "reviewSubmissionItems", "id": i["id"], "attributes": {"resolved": True}}})
+                    print("        élément", i["id"][:8], "déclaré corrigé" if "error" not in one else f"non modifié ({one['error']} {one['detail'][:160]})")
+            r = call("PATCH", f"/v1/reviewSubmissions/{again['id']}", {"data": {
+                "type": "reviewSubmissions", "id": again["id"], "attributes": {"submitted": True}}})
+        if "error" in r:
+            problems.append("renvoi à la vérification")
+            print("ÉCHEC   renvoi à la vérification refusé par Apple ->", r["error"], r["detail"][:300])
+            explain(r)
+            todo.append("renvoyer à la main : App Store Connect > la version > « Renvoyer à l'App Review », ou mode withdraw puis submit")
+        else:
+            sent = True
+            print("ok      version", app_version, "build", builds[0]["attributes"].get("version"), "renvoyée à la vérification d'Apple :",
+                  r.get("data", {}).get("attributes", {}).get("state"))
+    sub = None if refused else opened[0] if opened else call("POST", "/v1/reviewSubmissions", {"data": {
         "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
         "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}).get("data")
-    if not sub:
+    if refused:
+        pass
+    elif not sub:
         problems.append("envoi à la vérification")
         print("ÉCHEC   envoi à la vérification : la demande n'a pas pu être ouverte")
     else:
