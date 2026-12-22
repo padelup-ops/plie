@@ -18,6 +18,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       BUNDLE_ID: ${{ secrets.BUNDLE_ID }}
+      # Testeurs internes à inscrire : empreintes du début de leur prénom (aucun nom en clair dans ce dépôt public).
+      LUMEN_TESTERS_SHA: "5:4cefa6b13a8f592f,3:cc65845aabb14b5f"
     steps:
       - uses: actions/checkout@v5
       - run: |

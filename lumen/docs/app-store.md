@@ -34,7 +34,9 @@ dans **App → Signing & Capabilities**.
    une partie à deux téléphones.
 2. Fiche de l'app (textes ci-dessous), captures d'écran **6,9 pouces** (1320 × 2868) obligatoires.
 3. Confidentialité de l'app → voir plus bas. URL de la politique :
-   `https://<ton-serveur>/privacy.html`.
+   `https://web-production-39cec913.up.railway.app/privacy.html` (elle donne l'adresse de contact).
+   URL d'assistance : `https://web-production-39cec913.up.railway.app/site/#questions` ;
+   URL marketing : `https://web-production-39cec913.up.railway.app/site/`.
 4. Classification par âge : questionnaire Apple — violence « de dessin animé ou fantastique :
    peu fréquente/légère », rien d'autre.
 5. **Soumettre pour vérification.** Apple répond en général sous 24 à 48 h.
