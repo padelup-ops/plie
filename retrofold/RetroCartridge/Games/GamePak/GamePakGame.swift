@@ -750,7 +750,11 @@ final class GamePakGame: PixelGameProtocol {
 
     /// `corner`: how far from the top left corner what is written over the picture must stay (a rounded corner
     /// of the display, the camera).
-    func render(context: inout GraphicsContext, size: CGSize, corner: CGSize = .zero) {
+    func render(context: inout GraphicsContext, size: CGSize) {
+        render(context: &context, size: size, corner: .zero)
+    }
+
+    func render(context: inout GraphicsContext, size: CGSize, corner: CGSize) {
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
         if gameState != .menu, let image {
             let rect = pictureRect(in: size)
