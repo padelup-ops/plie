@@ -7,35 +7,73 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		145FABF5FB8BBB3B24C7F759 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C64424F41413EC5234A92CD8 /* MainViewController.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
+		4FA2EF1E4466AAB9B2398B5B /* LumenARPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA4E5F2CD91A216234F7845 /* LumenARPlugin.swift */; };
+		4FE704C4518B9C69510CAFAB /* LumenWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 151FD2D7D2DDC81370646744 /* LumenWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
-		145FABF5FB8BBB3B24C7F759 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C64424F41413EC5234A92CD8 /* MainViewController.swift */; };
-		DD96B5463FDD4EBB825DDF0B /* LumenStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4C76461F58EFC4C0C48D9D /* LumenStorePlugin.swift */; };
-		4FA2EF1E4466AAB9B2398B5B /* LumenARPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA4E5F2CD91A216234F7845 /* LumenARPlugin.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		5AE09FEB8AC3579DFB788C8E /* RadarState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9C08EEE385A9EF25EA9263 /* RadarState.swift */; };
+		7380C20AEB0E0B9FC7D1BFE2 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2673E775D1E1B20CE7B2BD /* PhoneLink.swift */; };
+		87E53C949D2001547F3C5208 /* LumenWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCBA4F27E8E32FE01C532BCA /* LumenWatchApp.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		9DFCA3D2EFEBFFBCCECC3024 /* LumenWatchPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3656DEA23877D42143B47849 /* LumenWatchPlugin.swift */; };
+		A0CCC43E16EB8B93DBEFCCB2 /* RadarScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C8F8418B8F3E43877A0A75A /* RadarScreen.swift */; };
+		DD96B5463FDD4EBB825DDF0B /* LumenStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C4C76461F58EFC4C0C48D9D /* LumenStorePlugin.swift */; };
+		F49216978C91BB253666B833 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B03D594BD7007336D964A9BA /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		832CEB6BF44FE6B9A443549B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 13D26B3977A53665F6C90692;
+			remoteInfo = LumenWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F2EEB6CC07188824743114D2 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				4FE704C4518B9C69510CAFAB /* LumenWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		151FD2D7D2DDC81370646744 /* LumenWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LumenWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		3656DEA23877D42143B47849 /* LumenWatchPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LumenWatchPlugin.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		C64424F41413EC5234A92CD8 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
-		9C4C76461F58EFC4C0C48D9D /* LumenStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumenStorePlugin.swift; sourceTree = "<group>"; };
-		6DA4E5F2CD91A216234F7845 /* LumenARPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumenARPlugin.swift; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		5C8F8418B8F3E43877A0A75A /* RadarScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadarScreen.swift; sourceTree = "<group>"; };
+		6DA4E5F2CD91A216234F7845 /* LumenARPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumenARPlugin.swift; sourceTree = "<group>"; };
+		6F9C08EEE385A9EF25EA9263 /* RadarState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadarState.swift; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		9C4C76461F58EFC4C0C48D9D /* LumenStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumenStorePlugin.swift; sourceTree = "<group>"; };
+		B03D594BD7007336D964A9BA /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BC2673E775D1E1B20CE7B2BD /* PhoneLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneLink.swift; sourceTree = "<group>"; };
+		C64424F41413EC5234A92CD8 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		FCBA4F27E8E32FE01C532BCA /* LumenWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LumenWatchApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -47,15 +85,36 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5D0DBC4E3374E7671E641CB7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		24039F7F80586F6C82E11B84 /* LumenWatch */ = {
+			isa = PBXGroup;
+			children = (
+				FCBA4F27E8E32FE01C532BCA /* LumenWatchApp.swift */,
+				6F9C08EEE385A9EF25EA9263 /* RadarState.swift */,
+				BC2673E775D1E1B20CE7B2BD /* PhoneLink.swift */,
+				5C8F8418B8F3E43877A0A75A /* RadarScreen.swift */,
+				B03D594BD7007336D964A9BA /* Assets.xcassets */,
+			);
+			name = LumenWatch;
+			path = LumenWatch;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
+				24039F7F80586F6C82E11B84 /* LumenWatch */,
 			);
 			sourceTree = "<group>";
 		};
@@ -63,6 +122,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				151FD2D7D2DDC81370646744 /* LumenWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -82,6 +142,7 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				3656DEA23877D42143B47849 /* LumenWatchPlugin.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -89,6 +150,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		13D26B3977A53665F6C90692 /* LumenWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 44422E1E8606C3EABB4736FA /* Build configuration list for PBXNativeTarget "LumenWatch" */;
+			buildPhases = (
+				E8BCC0D59699F9533A09577B /* Sources */,
+				5D0DBC4E3374E7671E641CB7 /* Frameworks */,
+				DBED40CFABFB1CE427DE1035 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LumenWatch;
+			productName = LumenWatch;
+			productReference = 151FD2D7D2DDC81370646744 /* LumenWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 		504EC3031FED79650016851F /* App */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
@@ -96,10 +174,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				F2EEB6CC07188824743114D2 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				2C0AD0913788061BE3224523 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -142,6 +222,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				13D26B3977A53665F6C90692 /* LumenWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -160,6 +241,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DBED40CFABFB1CE427DE1035 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F49216978C91BB253666B833 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -172,10 +261,31 @@
 				DD96B5463FDD4EBB825DDF0B /* LumenStorePlugin.swift in Sources */,
 				4FA2EF1E4466AAB9B2398B5B /* LumenARPlugin.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+				9DFCA3D2EFEBFFBCCECC3024 /* LumenWatchPlugin.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E8BCC0D59699F9533A09577B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87E53C949D2001547F3C5208 /* LumenWatchApp.swift in Sources */,
+				5AE09FEB8AC3579DFB788C8E /* RadarState.swift in Sources */,
+				7380C20AEB0E0B9FC7D1BFE2 /* PhoneLink.swift in Sources */,
+				A0CCC43E16EB8B93DBEFCCB2 /* RadarScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2C0AD0913788061BE3224523 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LumenWatch;
+			target = 13D26B3977A53665F6C90692 /* LumenWatch */;
+			targetProxy = 832CEB6BF44FE6B9A443549B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -350,9 +460,75 @@
 			};
 			name = Release;
 		};
+		52B5FFD75C05EAD28AB6FB19 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lumen Clash";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.padelup.lumenclash;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.lumenclash.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		72EB53EEDB42C0A593C36A34 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Lumen Clash";
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.padelup.lumenclash;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.padelup.lumenclash.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		44422E1E8606C3EABB4736FA /* Build configuration list for PBXNativeTarget "LumenWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				52B5FFD75C05EAD28AB6FB19 /* Release */,
+				72EB53EEDB42C0A593C36A34 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

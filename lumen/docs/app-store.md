@@ -99,6 +99,17 @@ L'application est universelle (iPhone + iPad, `TARGETED_DEVICE_FAMILY = "1,2"`).
 « tablette ». Conséquence pour la fiche : App Store Connect demande aussi des captures iPad 13 pouces
 (2064 × 2752 ou 2048 × 2732) en plus des captures iPhone 6,9 pouces.
 
+## Apple Watch
+
+L'app de la montre (`com.padelup.lumenclash.watchkitapp`) voyage dans celle de l'iPhone : rien à créer de plus dans
+App Store Connect, l'identifiant est enregistré par `tools/setup.py` et la signature se fait avec celle de l'app.
+
+- **TestFlight** : dès qu'un build la contient, elle s'installe depuis l'app Watch de l'iPhone (« Apps disponibles »).
+- **Fiche App Store** : une version dont le build contient l'app de la montre demande des **captures d'écran Apple Watch**.
+  La compilation des branches en produit sur le simulateur (dossier `montre/` de la branche `ci-lumen-logs`, 416 × 496
+  pour la grande montre) ; il reste à les déposer sur la fiche avant d'envoyer cette version en vérification.
+- La version 1.0 partie en vérification (build 6) ne contient pas la montre : elle n'est pas concernée.
+
 ## Achat intégré : Pass Arène
 
 | Champ | Valeur |

@@ -365,4 +365,7 @@ export default {
   'results.chain': '最大連続',
   'career.rec.rush': 'タイムアタック記録',
   'settings.music': '音楽',
+  'watch.on': '手首のレーダー作動中',
+  'watch.open': 'ウォッチで Lumen Clash を開いてください',
+  'watch.install': 'iPhone の Watch アプリからインストール',
 };

@@ -367,4 +367,7 @@ export default {
   'results.chain': 'Série max',
   'career.rec.rush': 'Record contre la montre',
   'settings.music': 'Musique',
+  'watch.on': 'Radar actif au poignet',
+  'watch.open': 'Ouvre Lumen Clash sur ta montre',
+  'watch.install': 'Installe l’app depuis l’app Watch de l’iPhone',
 };

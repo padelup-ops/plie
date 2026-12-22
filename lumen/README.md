@@ -13,6 +13,8 @@ Jeu original (nom, règles, graphismes, sons et code), dans le genre « AR laser
 - **Solo, deux façons de jouer** : l'Invasion (des vagues, jusqu'à tomber) et le Contre la montre (90 secondes, un record à battre).
 - **Sons et musique fabriqués par le jeu** (Web Audio, aucun fichier) : bruitages mats et graves, une boucle électro qui se cale
   sur l'horloge du serveur pour que tous les téléphones d'une partie jouent la même mesure. La musique se coupe à part des sons.
+- **Radar au poignet** (Apple Watch, avec l'app iOS) : les ennemis autour de toi, la vie, le temps, et un coup au poignet
+  quand une menace arrive hors de l'écran du téléphone.
 - 9 langues : français, anglais, espagnol, allemand, russe, arabe, japonais, chinois simplifié, coréen.
 
 ## Lancer
@@ -59,6 +61,24 @@ La compilation et l'envoi à TestFlight passent par les workflows `lumen-setup.y
 
 La vidéo promo (anglais, japonais, chinois ; vertical et paysage) se refait avec [tools/promo](tools/promo/README.md) :
 le vrai jeu, un joueur simulé, une pièce dessinée à la place de la caméra.
+
+### Apple Watch
+
+L'app iPhone embarque une app de montre (`ios/App/LumenWatch`, SwiftUI, watchOS 10 et plus) : le radar du jeu au poignet.
+
+- **Ce qu'elle montre** : le radar (le haut, c'est là où regarde le téléphone ; mêmes couleurs que sur l'iPhone), la vie en arc,
+  la vague ou le temps restant, le score. Un écran d'attente hors partie, « Signal perdu » après deux secondes sans nouvelles.
+- **Ce qu'elle fait sentir** : un coup au poignet quand tu es touché, hors combat, à chaque élimination en duel, au début
+  d'une vague, à la fin ; et surtout quand un ennemi charge ou arrive tout près **hors du champ de vision** du téléphone.
+- **Comment** : `public/js/watch.js` réduit le radar à quelques nombres, cinq fois par seconde ; le module natif
+  `LumenWatchPlugin` les passe à la montre par WatchConnectivity. Rien ne part si l'app n'est pas ouverte au poignet.
+- **Duel et équipes** : vie, temps et éliminations, mais pas de points sur le radar — le téléphone ne voit les autres joueurs
+  que dans le champ de sa caméra, il ne sait pas où ils sont dans la pièce.
+- **Vérifié** : les paquets (tests unitaires), le parcours complet avec une montre simulée côté page (`npm run e2e`), la
+  compilation des deux cibles, et l'affichage réel sur le simulateur de montre (la compilation des branches lance l'app avec
+  `-demo solo | rush | danger | down | lost | idle` et publie les captures avec ses journaux).
+  **Jamais essayé sur une vraie montre** : la liaison avec l'iPhone, les vibrations et la tenue en plein mouvement restent à constater.
+- La cible a été ajoutée au projet par `tools/watch/add-target.rb` (à relancer seulement pour refaire l'opération).
 
 ## Menu et première ouverture
 
@@ -150,6 +170,8 @@ public/js/orient.js  capteurs -> repère caméra
   n'est pas simulé ; une pièce presque noire restera difficile.
 - **Achat** : la vérification côté serveur est testée avec une chaîne de certificats de test ;
   le parcours StoreKit réel (bac à sable, TestFlight) n'a pas encore été joué.
+- **Apple Watch** : l'app doit être ouverte au poignet (elle ne se lance pas seule et ne reste pas active écran baissé :
+  il faudrait une séance d'exercice, non demandée ici). Pas de points sur le radar en duel et en équipes.
 - Safari sur iPhone n'expose pas l'API de vibration : le retour y est visuel et sonore. L'application iOS, elle, utilise le moteur haptique (module `@capacitor/haptics`).
 - Les tirs sont détectés par le téléphone du tireur et le rang de carrière est déclaré par
   l'appareil : c'est un jeu entre amis, pas un jeu compétitif protégé contre la triche.

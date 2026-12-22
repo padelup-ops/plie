@@ -365,4 +365,7 @@ export default {
   'results.chain': '最高连杀',
   'career.rec.rush': '限时挑战纪录',
   'settings.music': '音乐',
+  'watch.on': '手腕雷达已开启',
+  'watch.open': '在手表上打开 Lumen Clash',
+  'watch.install': '通过 iPhone 上的 Watch App 安装',
 };

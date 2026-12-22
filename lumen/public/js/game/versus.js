@@ -11,6 +11,7 @@ import { PersonTracker, IDENTITY } from './tracks.js';
 import { camera, setLowLight, torchSupported, setTorch } from '../camera.js';
 import { Gun } from './gun.js';
 import { hud, vibrate, sfx, esc, playerColor } from './hud.js';
+import * as wrist from '../watch.js';
 
 const nameOf = (room, id) => room.players.find((p) => p.id === id)?.name ?? '?';
 const colored = (room, id) => {
@@ -187,12 +188,12 @@ export class VersusMode extends OnlineBase {
         st.markHit(ev.killed ? 'kill' : ev.zone === 'head' ? 'head' : 'hit');
         st.floater(st.reticle.x, st.reticle.y - 30, String(ev.dmg), ev.zone === 'head' ? '#ffd23f' : '#fff', ev.zone === 'head');
         sfx.play(ev.killed ? 'kill' : ev.zone === 'head' ? 'headshot' : 'hit');
-        if (ev.killed) hud.banner(t('hud.youKilled', { name: nameOf(room, ev.target) }), '', 1500);
+        if (ev.killed) { hud.banner(t('hud.youKilled', { name: nameOf(room, ev.target) }), '', 1500); wrist.pulse('kill'); }
         vibrate(ev.killed ? [20, 40, 60] : 15);
       }
       if (ev.target === net.id) {
         st.takeHit(Math.min(0.9, 0.3 + ev.dmg / 40));
-        sfx.play(ev.killed ? 'death' : 'hurt'); vibrate(ev.killed ? 250 : [30, 30, 30]);
+        sfx.play(ev.killed ? 'death' : 'hurt'); vibrate(ev.killed ? 250 : [30, 30, 30]); wrist.pulse(ev.killed ? 'down' : 'hit');
         if (ev.killed) { this.killer = nameOf(room, ev.by); this.setZoom(false); }
       }
     } else if (ev.e === 'blocked') { hud.toast(t('hud.shielded'), 900); sfx.play('shield'); }
@@ -217,6 +218,11 @@ export class VersusMode extends OnlineBase {
     hud.ammo(this.gun.ammo, this.gun.w.mag, this.gun.reloading);
     hud.timer(room.endsAt - Math.max(sNow, room.startAt));
     hud.score(`${p.kills} ⚡`);
+    // au poignet : la vie, le temps et les éliminations (pas de points sur le radar : le téléphone ne sait pas où sont les vrais joueurs)
+    wrist.feed(() => wrist.packet({
+      mode: 'versus', hp: p.hp, hpMax: room.settings.hp, score: `${p.kills}`,
+      left: counting ? -1 : Math.max(0, (room.endsAt - Math.max(sNow, room.startAt)) / 1000), alive: p.alive,
+    }), now);
     hud.sub(room.settings.lives > 0 ? `${t('hud.lives')} ${p.lives}` : '');
     hud.gadgets(p.gadgetAt ?? {}, sNow);
     hud.shielded(p.alive && sNow < p.shieldUntil);

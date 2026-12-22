@@ -14,7 +14,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const URL = process.env.URL || 'http://localhost:8791';
 const OUT = process.argv[2];
 const LANGS = (process.argv[3] || 'en,ja,zh').split(',');
-const CLIPS = (process.argv[4] || 'solo,rush,home,lobby').split(',');
+const CLIPS = (process.argv[4] || 'solo,rush,wrist,home,lobby').split(',');
 const LOCALE = { en: 'en-US', ja: 'ja-JP', zh: 'zh-CN', fr: 'fr-FR' };
 const W = 430, H = 932, DPR = 2, FPS = 30;
 const GL = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'];
@@ -44,7 +44,7 @@ const waitScreen = (p, name) => p.waitForFunction((n) => window.__lumen.screen =
 
 // Dans la page : la pièce derrière le jeu, et le joueur simulé.
 const install = async ({ W, H, DPR }) => {
-  const o = await import('/js/orient.js');
+  const o = await import('/js/orient.js'), wrist = await import('/js/watch.js');
   const frame = document.createElement('iframe');
   frame.src = `/__shots/room.html?live=1&w=${W}&h=${H}&dpr=${DPR}`;
   Object.assign(frame.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0' });
@@ -82,6 +82,8 @@ const install = async ({ W, H, DPR }) => {
       if (draw) frame.contentWindow.__look(v.yaw, v.pitch, 2 * Math.atan(st.h / 2 / st.focal) * 180 / Math.PI);
       const now = { shots: m.shots, kills: m.kills, hits: m.hits, hp: m.hp };
       const ev = { shot: now.shots > last.shots, kill: now.kills > last.kills, hit: now.hits > last.hits, hurt: now.hp < last.hp, score: m.score, weapon: m.gun.w.id };
+      // ce que la montre recevrait à cet instant : le même paquet que dans l'app (public/js/watch.js)
+      if (draw) ev.w = wrist.packet({ mode: m.timed ? 'rush' : 'solo', things: m.enemies, viewYaw: v.yaw, hp: m.hp, hpMax: m.maxHp, score: m.score, left: m.timed ? m.left : -1, label: m.timed ? '' : String(m.wave), alive: m.alive });
       last = now;
       return ev;
     },
@@ -100,17 +102,19 @@ async function film(p, dir, frames, each) {
   return log;
 }
 
-async function game(browser, lang, dir, { weapon, button, seconds, warm, jump, wave }) {
+async function game(browser, lang, dir, { weapon, button, seconds, warm, jump, wave, idle = 0 }) {
   const p = await open(browser, lang, { weapon }, true);
   await p.click(button); await waitScreen(p, 'game');
   await p.evaluate(install, { W, H, DPR });
   await p.waitForFunction(() => window.__lumen.mode?.enemies.length > 0, null, { timeout: 20000 });
-  await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
+  await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 1500));   // marge : une machine chargée dépasse vite 100 ms
   const tick = async (draw = true) => { await p.evaluate((dt) => window.__bot.step(dt), 1 / FPS); await p.clock.runFor(1000 / FPS); return p.evaluate((d) => window.__bot.sync(d), draw); };
   for (let i = 0; i < warm * FPS; i++) await tick(false);   // on laisse l'action s'installer avant de filmer
   if (wave) {   // invasion : une vague plus fournie que la première
-    await p.evaluate((n) => window.__lumen.mode.startWave(n), wave);
-    for (let i = 0; i < 2.2 * FPS; i++) await tick(false);
+    await p.evaluate(([n, seed]) => window.__lumen.mode.startWave(n, seed), [wave, process.env.SEED ? Number(process.env.SEED) : undefined]);   // SEED=… : rejouer une vague précise
+    // le joueur reste un instant sans bouger ni tirer : la vague a le temps de l'entourer
+    for (let i = 0; i < idle * FPS; i++) await p.clock.runFor(1000 / FPS);
+    for (let i = 0; i < (idle ? 0.6 : 2.2) * FPS; i++) await tick(false);
   }
   if (jump) {   // contre la montre : on saute aux dernières secondes, puis on laisse les ennemis arriver
     await p.evaluate((s) => { window.__lumen.mode.stateT = s; }, jump);
@@ -124,11 +128,13 @@ async function game(browser, lang, dir, { weapon, button, seconds, warm, jump, w
 const CLIP = {
   solo: (b, lang, dir) => game(b, lang, dir, { weapon: 'pulse', button: '#btn-solo', seconds: 6, warm: 1.2, wave: 4 }),
   rush: (b, lang, dir) => game(b, lang, dir, { weapon: 'arc', button: '#btn-rush', seconds: 5, warm: 3, jump: 73.5 }),
+  // pour la scène Apple Watch : une vague fournie, des ennemis tout autour
+  wrist: (b, lang, dir) => game(b, lang, dir, { weapon: 'needle', button: '#btn-solo', seconds: 5, warm: 1.2, wave: 12, idle: 5 }),
   // l'accueil : les huit blasters défilent
   async home(browser, lang, dir) {
     const p = await open(browser, lang, { weapon: 'pulse' }, true);
     await sleep(1200);
-    await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 100));
+    await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 1500));   // marge : une machine chargée dépasse vite 100 ms
     const order = ['scatter', 'needle', 'lance', 'arc', 'echo', 'vortex', 'nova'];
     await film(p, dir, 4 * FPS, async (i) => {
       if (i % 15 === 0 && order.length) await p.evaluate((w) => document.querySelector(`#home-weapons .wp-tab[data-w=${w}]`).click(), order.shift());

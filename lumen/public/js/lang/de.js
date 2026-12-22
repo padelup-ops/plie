@@ -365,4 +365,7 @@ export default {
   'results.chain': 'Beste Serie',
   'career.rec.rush': 'Rekord auf Zeit',
   'settings.music': 'Musik',
+  'watch.on': 'Radar am Handgelenk aktiv',
+  'watch.open': 'Öffne Lumen Clash auf deiner Uhr',
+  'watch.install': 'Über die Watch-App auf dem iPhone installieren',
 };

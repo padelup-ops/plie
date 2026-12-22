@@ -365,4 +365,7 @@ export default {
   'results.chain': 'أفضل سلسلة',
   'career.rec.rush': 'الرقم القياسي ضد الساعة',
   'settings.music': 'الموسيقى',
+  'watch.on': 'الرادار يعمل على معصمك',
+  'watch.open': 'افتح Lumen Clash على ساعتك',
+  'watch.install': 'ثبّته من تطبيق Watch على iPhone',
 };
