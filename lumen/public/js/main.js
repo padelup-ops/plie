@@ -7,8 +7,9 @@ import { camera, startCamera, resumeCamera, stopCamera, setTorch } from './camer
 import { ar, arSupported, arWanted, startAR, stopAR, resetAR } from './ar.js';
 import { pass, initPass, buyPass, restorePass, onPass } from './pass.js';
 import { createVision, signature } from './vision.js';
-import { net, on, me, isHost, send, createRoom, joinRoom, leaveRoom } from './net.js';
+import { net, on, me, isHost, send, createRoom, joinRoom, leaveRoom, serverNow } from './net.js';
 import * as sfx from './sfx.js';
+import * as music from './music.js';
 import { Stage } from './game/stage.js';
 import { SoloMode } from './game/solo.js';
 import { VersusMode, SentinelMode, coopAdapter, feedEvent } from './game/versus.js';
@@ -24,6 +25,8 @@ const MOCK = params.has('mock');
 
 let stage = null, mode = null, gameKind = null, activeRound = -1, paused = false;
 let visionPromise = null, wakeLock = null, toastTimer = 0, pendingAction = null, lastSolo = null;
+const RUSH_SECONDS = 90; // durée d'une partie contre la montre
+let soloTimed = 0;       // durée de la partie solo en cours ou de la dernière (0 = Invasion)
 
 // ---------------------------------------------------------------- utilitaires
 const SCREENS = ['home', 'lobby', 'game', 'results'];
@@ -35,6 +38,16 @@ function show(name) {
   if (name !== 'game') { document.body.dataset.role = ''; releaseWake(); }
   // le présentoir 3D ne tourne que lorsqu'on le voit
   if (name === 'home' && $('onboarding').hidden) { showcase?.resize(); showcase?.start(); } else showcase?.stop();
+  syncAudio();
+}
+// Sons et musique suivent les réglages et l'écran. Dans un salon, la musique se cale sur l'horloge du serveur :
+// tous les téléphones de la pièce jouent la même mesure.
+function syncAudio() {
+  sfx.setEnabled(settings.sound);
+  music.setLight(ecoMode());
+  music.setClock(net.room ? serverNow : null);
+  music.setEnabled(settings.music);
+  music.setScene(current === 'game' ? 'game' : 'menu');
 }
 function toast(text, ms = 2600) {
   if (current === 'game') return hud.toast(text, ms); // en jeu : dans la vue caméra, pas par-dessus les commandes
@@ -58,7 +71,7 @@ const playerName = () => (settings.name || '').trim() || `${t('common.you')}${Ma
 
 // Geste utilisateur : débloque le son et demande les capteurs de mouvement (iOS).
 async function primeGesture() {
-  sfx.unlock(); sfx.setEnabled(settings.sound);
+  sfx.unlock(); syncAudio();
   const src = await startOrient();
   return src;
 }
@@ -103,6 +116,7 @@ function initHome() {
   name.value = settings.name;
   name.addEventListener('input', () => save({ name: name.value.slice(0, LIMITS.nameMax) }));
   $('btn-solo').addEventListener('click', () => withSafety(() => startSolo()));
+  $('btn-rush').addEventListener('click', () => withSafety(() => startSolo(RUSH_SECONDS)));
   $('home-weapons').addEventListener('click', (e) => {
     const b = e.target.closest('[data-w]'); if (!b) return;
     sfx.unlock(); pickWeapon(b.dataset.w); sfx.play('ui');
@@ -498,6 +512,7 @@ function renderHomeWeapons() {
   showcase?.setWeapon(w.id);
   const img = $('showcase-img'); img.hidden = !!showcase || !thumbs?.[w.id]; if (!img.hidden) img.src = thumbs[w.id];
   $('home-best').textContent = settings.best.score > 0 ? `${t('home.best')}\n${settings.best.score}` : '';
+  $('home-rush-best').textContent = career.records.rush > 0 ? `${t('home.best')}\n${career.records.rush}` : '';
 }
 function cycleWeapon(d) {
   const i = WP_IDS.indexOf(shownWeapon());
@@ -567,7 +582,7 @@ function openCareer() {
   $('cr-rewards').innerHTML = rewards.map((x) => `<li class="${x.rank <= r.rank ? 'got' : ''}" style="--c:${x.color}"><em>${esc(t('pass.rankTag', { rank: x.rank }))}</em><span>${esc(x.label)}</span><i></i></li>`).join('');
   $('cr-trails').innerHTML = TRAILS.map((x) => `<button data-trail="${x.id}" class="${career.trail.id === x.id ? 'on' : ''}" style="--c:${x.color}" ${x.rank > r.rank ? 'disabled' : ''} aria-label="${esc(t('career.trail'))}">${x.rank > r.rank ? `<small>R${x.rank}</small>` : ''}</button>`).join('');
   $('cr-records').innerHTML = [
-    ['career.rec.score', rec.score], ['career.rec.wave', rec.wave], ['career.rec.chain', rec.chain], ['career.rec.kills', rec.kills],
+    ['career.rec.score', rec.score], ['career.rec.wave', rec.wave], ['career.rec.rush', rec.rush], ['career.rec.chain', rec.chain], ['career.rec.kills', rec.kills],
     ['career.rec.games', career.state.games], ['career.rec.wins', rec.wins], ...(rec.walked >= 1 ? [['career.rec.walked', `${Math.round(rec.walked)} m`]] : []),
   ].map(([k, v]) => `<div class="stat"><small>${esc(t(k))}</small><b>${esc(v)}</b></div>`).join('');
   openSheet('sheet-career');
@@ -610,8 +625,9 @@ function endGame() {
   releaseWake();
 }
 
-async function startSolo() {
+async function startSolo(timed = 0) {
   endGame();
+  soloTimed = timed;
   await primeGesture();
   show('game'); document.body.dataset.game = 'solo'; document.body.dataset.role = '';
   await prepareCamera({ walk: true });
@@ -619,7 +635,7 @@ async function startSolo() {
   gameKind = 'solo'; keepAwake();
   const st = ensureStage();
   await st.initGfx();
-  mode = new SoloMode(st, { weapon: ownWeapon(), onEnd: (stats) => soloResults(stats) });
+  mode = new SoloMode(st, { weapon: ownWeapon(), timed, onEnd: (stats) => soloResults(stats) });
   if (orient.source !== 'sensor') hud.toast(t('perm.motionDenied'), 3800);
   $('btn-endgame').hidden = true;
   st.start(mode);
@@ -627,21 +643,22 @@ async function startSolo() {
 
 function soloResults(stats) {
   lastSolo = stats;
-  const best = settings.best;
-  const isBest = stats.score > best.score;
-  if (isBest || stats.wave > best.wave) save({ best: { wave: Math.max(best.wave, stats.wave), score: Math.max(best.score, stats.score) } });
+  const rush = !!stats.timed;   // contre la montre : son propre record, tenu par la carrière
+  const best = settings.best, before = rush ? career.records.rush : best.score;
+  const isBest = stats.score > before;
+  if (!rush && (isBest || stats.wave > best.wave)) save({ best: { wave: Math.max(best.wave, stats.wave), score: Math.max(best.score, stats.score) } });
   setTimeout(() => {
     endGame();
     sfx.play(isBest ? 'win' : 'lose');
-    $('results-title').textContent = t('hud.wave', { n: stats.wave });
-    $('results-sub').textContent = isBest ? t('results.newBest') : `${t('results.best')} : ${settings.best.score}`;
+    $('results-title').textContent = rush ? t('rush.title') : t('hud.wave', { n: stats.wave });
+    $('results-sub').textContent = isBest ? t('results.newBest') : `${t('results.best')} : ${before}`;
     const acc = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
     $('results-stats').innerHTML = [
-      [t('hud.score'), stats.score, isBest], [t('results.wave'), stats.wave], [t('results.kills'), stats.kills], [t('results.accuracy'), `${acc}%`],
+      [t('hud.score'), stats.score, isBest], rush ? [t('results.chain'), stats.chain] : [t('results.wave'), stats.wave], [t('results.kills'), stats.kills], [t('results.accuracy'), `${acc}%`],
     ].map(([k, v, hot]) => `<div class="stat ${hot ? 'new' : ''}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('');
     $('results-board').innerHTML = '';
     $('results-hint').textContent = '';
-    creditGame({ kind: 'solo', ...stats });
+    creditGame({ kind: rush ? 'rush' : 'solo', ...stats });
     $('btn-rematch').hidden = false; $('btn-rematch').disabled = false;
     $('btn-to-lobby').hidden = true;
     show('results');
@@ -747,7 +764,7 @@ function initGameControls() {
     if (online) quitRoom();
     show('home');
   });
-  $('btn-rematch').addEventListener('click', () => { primeGesture(); if (net.room) send({ t: 'start' }); else startSolo(); });
+  $('btn-rematch').addEventListener('click', () => { primeGesture(); if (net.room) send({ t: 'start' }); else startSolo(soloTimed); });
   $('btn-to-lobby').addEventListener('click', () => send({ t: 'lobby' }));
   $('btn-to-home').addEventListener('click', () => { if (net.room) quitRoom(); show('home'); });
 
@@ -793,12 +810,12 @@ function renderSettings() {
   seg('st-duoSide', settings.duoSide, (v) => { save({ duoSide: v }); renderSettings(); });
   seg('st-viewRot', settings.viewRot, (v) => { save({ viewRot: Number(v) }); renderSettings(); });
   for (const k of ['reticleY', 'sensitivity']) $(`st-${k}`).value = settings[k];
-  for (const k of ['autoReload', 'sound', 'haptics', 'flashes']) $(`st-${k}`).checked = settings[k];
+  for (const k of ['autoReload', 'sound', 'music', 'haptics', 'flashes']) $(`st-${k}`).checked = settings[k];
 }
 function initSettings() {
   $('st-lang').addEventListener('change', async (e) => { await setLang(e.target.value); rerenderAll(); });
   for (const k of ['reticleY', 'sensitivity']) $(`st-${k}`).addEventListener('input', (e) => save({ [k]: Number(e.target.value) }));
-  for (const k of ['autoReload', 'sound', 'haptics', 'flashes']) $(`st-${k}`).addEventListener('change', (e) => { save({ [k]: e.target.checked }); sfx.setEnabled(settings.sound); });
+  for (const k of ['autoReload', 'sound', 'music', 'haptics', 'flashes']) $(`st-${k}`).addEventListener('change', (e) => { save({ [k]: e.target.checked }); sfx.unlock(); syncAudio(); });
   $('st-reset').addEventListener('click', () => { resetSettings(); renderSettings(); });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-close]'); if (!b) return;
@@ -857,7 +874,9 @@ async function boot() {
   initPass(); // sans attendre : l'accueil ne doit pas dépendre de l'App Store
   resetAR();
   initLayout();
-  sfx.setEnabled(settings.sound);
+  syncAudio();
+  // Le son ne peut démarrer que dans un geste : le premier appui, où qu'il soit, le débloque.
+  for (const ev of ['click', 'touchend']) addEventListener(ev, () => { sfx.unlock(); music.start(); }, { capture: true, passive: true });
   initHome(); initLobby(); initScan(); initGameControls(); initSettings(); initNet(); initPassUi(); initCareerUi();
   onSettings(() => { document.body.dataset.hand = settings.hand; });
   document.addEventListener('visibilitychange', () => {

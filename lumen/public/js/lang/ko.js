@@ -356,4 +356,13 @@ export default {
   'rank.g3': '전설',
   'hud.chain': '연속 ×{n}',
   'results.again': '한 판 더',
+  'rush.title': '타임 어택',
+  'rush.sub': '90초 동안 최고 점수에 도전',
+  'rush.go': '{n}초. 최대한 많이 득점하세요.',
+  'rush.end': '타임 업!',
+  'rush.down': '전투 불능',
+  'rush.back': '{n}초 후 복귀',
+  'results.chain': '최고 연속',
+  'career.rec.rush': '타임 어택 기록',
+  'settings.music': '음악',
 };

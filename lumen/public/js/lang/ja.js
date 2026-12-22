@@ -356,4 +356,13 @@ export default {
   'rank.g3': 'レジェンド',
   'hud.chain': '連続撃破 ×{n}',
   'results.again': 'もう一回',
+  'rush.title': 'タイムアタック',
+  'rush.sub': '90秒でハイスコアを狙え',
+  'rush.go': '{n}秒。できるだけ多く稼ごう。',
+  'rush.end': 'タイムアップ！',
+  'rush.down': '戦闘不能',
+  'rush.back': '{n}秒後に復帰',
+  'results.chain': '最大連続',
+  'career.rec.rush': 'タイムアタック記録',
+  'settings.music': '音楽',
 };

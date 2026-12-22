@@ -356,4 +356,13 @@ export default {
   'rank.g3': 'Legend',
   'hud.chain': 'Chain ×{n}',
   'results.again': 'One more',
+  'rush.title': 'Time Attack',
+  'rush.sub': '90 seconds to score as much as you can',
+  'rush.go': '{n} seconds. Score as much as you can.',
+  'rush.end': 'Time’s up!',
+  'rush.down': 'Knocked out',
+  'rush.back': 'Back in {n} s',
+  'results.chain': 'Best streak',
+  'career.rec.rush': 'Time Attack record',
+  'settings.music': 'Music',
 };

@@ -356,4 +356,13 @@ export default {
   'rank.g3': 'Legende',
   'hud.chain': 'Serie ×{n}',
   'results.again': 'Noch eine',
+  'rush.title': 'Auf Zeit',
+  'rush.sub': '90 Sekunden für möglichst viele Punkte',
+  'rush.go': '{n} Sekunden. Hol so viele Punkte wie möglich.',
+  'rush.end': 'Zeit abgelaufen!',
+  'rush.down': 'Ausgeschaltet',
+  'rush.back': 'Zurück in {n} s',
+  'results.chain': 'Beste Serie',
+  'career.rec.rush': 'Rekord auf Zeit',
+  'settings.music': 'Musik',
 };

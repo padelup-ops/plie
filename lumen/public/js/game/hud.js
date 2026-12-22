@@ -48,10 +48,10 @@ export const hud = {
     $('btn-reload').classList.toggle('low', !reloading && n <= Math.ceil(mag * 0.25));
     $('btn-reload').classList.toggle('reloading', !!reloading);
   },
-  timer(ms) {
+  timer(ms, urgentAt = 30) {
     const s = Math.max(0, Math.ceil(ms / 1000));
     $('hud-timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    $('hud-timer').classList.toggle('urgent', s <= 30);
+    $('hud-timer').classList.toggle('urgent', s <= urgentAt);
   },
   timerText(text) { $('hud-timer').textContent = text; $('hud-timer').classList.remove('urgent'); },
   sub(text) { const el = $('hud-sub'); el.textContent = text; el.hidden = !text; el.classList.remove('combo'); },

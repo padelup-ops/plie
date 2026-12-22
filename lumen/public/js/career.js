@@ -66,7 +66,7 @@ export function rankInfo(xp) {
 // Nom de rang : quatre grades de trois échelons (clé de traduction + chiffre romain).
 export const rankLabel = (rank, t) => `${t(`rank.g${Math.floor((rank - 1) / 3)}`)} ${['I', 'II', 'III'][(rank - 1) % 3]}`;
 
-const blank = () => ({ xp: 0, games: 0, streak: 0, lastDay: '', contract: null, trail: 'amber', rec: { score: 0, wave: 0, chain: 0, kills: 0, walked: 0, wins: 0 } });
+const blank = () => ({ xp: 0, games: 0, streak: 0, lastDay: '', contract: null, trail: 'amber', rec: { score: 0, wave: 0, rush: 0, chain: 0, kills: 0, walked: 0, wins: 0 } });
 
 // store : { get(), set(obj) } ; today : () => 'AAAA-MM-JJ'. Séparés pour pouvoir tester sans navigateur.
 export function createCareer(store, today = () => dayKey()) {
@@ -91,7 +91,7 @@ export function createCareer(store, today = () => dayKey()) {
     setTrail(id) { const tr = TRAILS.find((x) => x.id === id); if (tr && tr.rank <= rankInfo(s.xp).rank) { s.trail = id; persist(); } },
     contract,
 
-    // Fin de partie. g : { kind: 'solo'|'coop'|'versus', score, wave, kills, crits, chain, shots, hits, weapon, won, walked }
+    // Fin de partie. g : { kind: 'solo'|'rush' (solo contre la montre)|'coop'|'versus', score, wave, kills, crits, chain, shots, hits, weapon, won, walked }
     // Retourne tout ce que l'écran de résultats affiche.
     addGame(g) {
       const before = rankInfo(s.xp), day = today(), c = contract();
@@ -105,7 +105,7 @@ export function createCareer(store, today = () => dayKey()) {
       // expérience de la partie
       const base = Math.max(10, g.kind === 'versus'
         ? 40 + kills * 15 + (g.won ? 60 : 0)
-        : kills * 2 + Math.max(0, (g.wave | 0) - 1) * 12 + crits + Math.min(chain, 30));
+        : kills * 2 + Math.max(0, (g.wave | 0) - 1) * 12 + crits + Math.min(chain, 30) + (g.kind === 'rush' ? 20 : 0));
       const parts = [{ k: 'game', xp: base }];
       const sb = Math.round(base * streakBonus(s.streak));
       if (sb > 0) parts.push({ k: 'streak', xp: sb, days: s.streak });
@@ -122,7 +122,8 @@ export function createCareer(store, today = () => dayKey()) {
       // records
       const fresh = [];
       const rec = (k, v) => { if (v > (s.rec[k] ?? 0)) { if (s.rec[k] > 0) fresh.push(k); s.rec[k] = v; } };
-      if (g.kind !== 'versus') { rec('score', g.score | 0); rec('wave', g.wave | 0); rec('chain', chain); }
+      if (g.kind === 'rush') { rec('rush', g.score | 0); rec('chain', chain); }
+      else if (g.kind !== 'versus') { rec('score', g.score | 0); rec('wave', g.wave | 0); rec('chain', chain); }
       s.rec.kills += kills; s.rec.walked = +(s.rec.walked + (g.walked || 0)).toFixed(1); if (g.won) s.rec.wins++;
       s.games++;
       const gained = parts.reduce((n, p) => n + p.xp, 0);

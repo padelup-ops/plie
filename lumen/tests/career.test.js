@@ -116,3 +116,19 @@ test('duel : la victoire et les éliminations comptent, partie minimale = 10 XP'
   const { c: c2 } = mk();
   assert.equal(c2.addGame({ kind: 'solo', kills: 0, wave: 1 }).parts[0].xp, 10);
 });
+
+test('contre la montre : son propre record, sans toucher à ceux de l’Invasion', () => {
+  const { c } = mk();
+  c.addGame(solo({ score: 1200, wave: 4 }));
+  const first = c.addGame({ kind: 'rush', score: 5000, wave: 0, kills: 20, crits: 4, chain: 9, shots: 80, hits: 50, weapon: 'pulse' });
+  assert.equal(c.records.rush, 5000);
+  assert.equal(c.records.score, 1200);
+  assert.equal(c.records.wave, 4);
+  assert.deepEqual(first.records.filter((k) => k === 'rush'), [], 'un premier score n’est pas un record battu');
+  assert.ok(first.gained >= 20 * 2 + 4 + 9 + 20, 'expérience : éliminations, critiques, série et prime de fin');
+  const second = c.addGame({ kind: 'rush', score: 6200, wave: 0, kills: 22, crits: 2, chain: 5, shots: 90, hits: 60, weapon: 'pulse' });
+  assert.ok(second.records.includes('rush'));
+  assert.equal(c.records.rush, 6200);
+  assert.equal(c.addGame({ kind: 'rush', score: 100, wave: 0, kills: 1 }).records.includes('rush'), false);
+  assert.equal(c.records.rush, 6200);
+});

@@ -10,6 +10,9 @@ Jeu original (nom, règles, graphismes, sons et code), dans le genre « AR laser
   les modes Équipes, Invasion coop et Balise. Seul l'hôte en a besoin : chez lui, tout est débloqué pour ses invités.
 - **Carrière** : expérience à chaque partie, 12 rangs, contrat du jour à trois objectifs, série de jours, records. Tout reste sur l'appareil.
 - **Solo hors ligne**, duel, équipes et coop de 2 à 12 joueurs.
+- **Solo, deux façons de jouer** : l'Invasion (des vagues, jusqu'à tomber) et le Contre la montre (90 secondes, un record à battre).
+- **Sons et musique fabriqués par le jeu** (Web Audio, aucun fichier) : bruitages mats et graves, une boucle électro qui se cale
+  sur l'horloge du serveur pour que tous les téléphones d'une partie jouent la même mesure. La musique se coupe à part des sons.
 - 9 langues : français, anglais, espagnol, allemand, russe, arabe, japonais, chinois simplifié, coréen.
 
 ## Lancer
@@ -21,6 +24,7 @@ npm test             # tests unitaires (parties, Pass, tenues, suivi, carrière)
 PORT=8791 PASS_DEV_TOKEN=dev npm start &   # serveur de test : accepte le jeton d'achat simulé « dev »
 npm run e2e          # tests de bout en bout sur ce serveur
 node tests/menu.mjs   # captures du menu et de l'introduction (LOCALE=ar pour l'arabe)
+node tests/audio.mjs  # bruitages et musique rendus hors ligne : niveaux, durées (OUT=dossier pour les écouter)
 node tests/look.mjs   # captures du rendu 3D sur une photo servie comme caméra
 ```
 

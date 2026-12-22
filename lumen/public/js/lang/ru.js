@@ -356,4 +356,13 @@ export default {
   'rank.g3': 'Легенда',
   'hud.chain': 'Серия ×{n}',
   'results.again': 'Ещё раз',
+  'rush.title': 'На время',
+  'rush.sub': '90 секунд, чтобы набрать максимум очков',
+  'rush.go': '{n} секунд. Набери максимум очков.',
+  'rush.end': 'Время вышло!',
+  'rush.down': 'Выведен из строя',
+  'rush.back': 'Возврат через {n} с',
+  'results.chain': 'Лучшая серия',
+  'career.rec.rush': 'Рекорд на время',
+  'settings.music': 'Музыка',
 };

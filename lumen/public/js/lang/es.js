@@ -356,4 +356,13 @@ export default {
   'rank.g3': 'Leyenda',
   'hud.chain': 'Racha ×{n}',
   'results.again': 'Otra más',
+  'rush.title': 'Contrarreloj',
+  'rush.sub': '90 segundos para sumar el máximo',
+  'rush.go': '{n} segundos. Suma el máximo.',
+  'rush.end': '¡Tiempo!',
+  'rush.down': 'Fuera de combate',
+  'rush.back': 'Vuelves en {n} s',
+  'results.chain': 'Mejor racha',
+  'career.rec.rush': 'Récord contrarreloj',
+  'settings.music': 'Música',
 };

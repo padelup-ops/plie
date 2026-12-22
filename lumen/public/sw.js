@@ -2,11 +2,11 @@
 // après la première visite. Stratégie : réseau d'abord pour le code (mises à
 // jour immédiates), cache en secours ; cache d'abord pour les gros fichiers
 // de détection, qui ne changent pas.
-const VERSION = 'lumen-v6';
+const VERSION = 'lumen-v7';
 const SHELL = [
   '/', '/css/app.css', '/manifest.webmanifest', '/icons/icon.svg',
   '/js/main.js', '/js/settings.js', '/js/i18n.js', '/js/layout.js', '/js/orient.js', '/js/camera.js',
-  '/js/vision.js', '/js/net.js', '/js/sfx.js', '/js/lang/fr.js', '/js/career.js', '/js/pass.js', '/js/ar.js', '/js/boot.js', '/js/game/tracks.js',
+  '/js/vision.js', '/js/net.js', '/js/sfx.js', '/js/music.js', '/js/lang/fr.js', '/js/career.js', '/js/pass.js', '/js/ar.js', '/js/boot.js', '/js/game/tracks.js',
   '/js/game/stage.js', '/js/game/gun.js', '/js/game/hud.js', '/js/game/solo.js', '/js/game/versus.js', '/js/game/sprites.js',
   '/shared/config.js', '/vendor/qrcode.mjs', '/js/game/gfx3d.js', '/vendor/three/three.min.mjs',
   '/vendor/fonts/oswald-latin-wght-normal.woff2', '/vendor/fonts/oswald-latin-ext-wght-normal.woff2', '/vendor/fonts/oswald-cyrillic-wght-normal.woff2', '/privacy.html',

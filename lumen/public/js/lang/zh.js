@@ -356,4 +356,13 @@ export default {
   'rank.g3': '传奇',
   'hud.chain': '连续淘汰 ×{n}',
   'results.again': '再来一局',
+  'rush.title': '限时挑战',
+  'rush.sub': '90 秒内拿下最高分',
+  'rush.go': '{n} 秒。尽量多得分。',
+  'rush.end': '时间到！',
+  'rush.down': '暂时出局',
+  'rush.back': '{n} 秒后返回',
+  'results.chain': '最高连杀',
+  'career.rec.rush': '限时挑战纪录',
+  'settings.music': '音乐',
 };
