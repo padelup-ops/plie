@@ -97,7 +97,7 @@ body.v { --ww: 330px; } body.h { --ww: 270px; }
 body.v .wrist { right: 34px; top: 1130px; }
 body.h .wrist { left: 935px; top: calc(50% - var(--ww) * .61); }
 body.h #sc-watch .copy { width: 740px; }   /* le titre laisse la place à la montre, entre lui et le téléphone */
-.wrist .case { position: relative; width: 100%; aspect-ratio: 198 / 242; box-sizing: border-box; padding: 7.5%; border-radius: 27%;
+.wrist .case { position: relative; width: 100%; aspect-ratio: 208 / 248; box-sizing: border-box; padding: 7.5%; border-radius: 27%;
   background: linear-gradient(150deg, #474d5a, #17191e 45%, #272a33); box-shadow: 0 0 0 2px #555c6b, 0 30px 70px rgba(0, 0, 0, .65); }
 .wrist .case::after { content: ""; position: absolute; right: -5.5%; top: 24%; width: 6.5%; height: 17%; border-radius: 30%; background: linear-gradient(90deg, #474d5a, #2a2e37); }
 .wrist .case::before { content: ""; position: absolute; right: -3.2%; top: 50%; width: 4%; height: 22%; border-radius: 40%; background: #2a2e37; }
@@ -170,7 +170,7 @@ window.__setup = async (conf) => {
     solo: copy(T.solo, `<div class="chips">${T.solo.chips.map((c, i) => `<span class="chip a pop" style="--at:${chipAt[i]};--r:${[-3, 2, -2][i]}deg">${esc(c)}</span>`).join('')}</div>`) + phone('solo') + `<div class="note a fade" style="--at:.6">${esc(conf.texts.note)}</div>`,
     lobby: copy(T.lobby, `<div class="count a rise" style="--at:.3"><b id="count">1</b><span>/12</span><small>${esc(T.lobby.players)}</small></div>`) + phone('lobby'),
     watch: copy(T.watch) + phone('wrist') + `<div class="wrist a pop" id="wrist" style="--at:.35;--r:5deg"><i class="band top"></i><i class="band bot"></i><i class="buzz l"></i><i class="buzz r"></i>
-      <div class="case"><canvas id="wrist-screen" width="594" height="726"></canvas></div></div><div class="note a fade" style="--at:.6">${esc(conf.texts.noteWatch)}</div>`,
+      <div class="case"><canvas id="wrist-screen" width="624" height="744"></canvas></div></div><div class="note a fade" style="--at:.6">${esc(conf.texts.noteWatch)}</div>`,
     blasters: copy(T.blasters) + phone('home'),
     rush: copy(T.rush) + phone('rush') + `<div class="note a fade" style="--at:.6">${esc(conf.texts.note)}</div>`,
     end: `<div class="brand small">${MARK()}<div class="word" style="text-align:center"><b class="a slam" style="--at:.45">Lumen <span style="color:var(--lumen)">Clash</span></b></div>
@@ -195,11 +195,11 @@ window.__setup = async (conf) => {
 // L'écran de la montre, dessiné comme le fait l'app (ios/App/LumenWatch/RadarScreen.swift) : mêmes tailles, mêmes couleurs.
 const KINDS = ['#4cc9ff', '#b6ff5a', '#ff9d3f', '#ff5a4a', '#ff7a3f', '#6dff9a'];
 function drawWrist(cv, pk) {
-  const W = 198, H = 242, g = cv.getContext('2d'), TAU = Math.PI * 2;
+  const W = 208, H = 248, g = cv.getContext('2d'), TAU = Math.PI * 2;   // l'écran d'une montre de 46 mm, en points
   g.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
   g.fillStyle = '#0b0d12'; g.fillRect(0, 0, W, H);
-  // le radar occupe la zone sous l'heure (30 points), moins 14 en bas pour le score : comme RadarView
-  const TOP = 30, cx = W / 2, cy = TOP + (H - TOP - 14) / 2, R = Math.min(W, H - TOP - 14) / 2 - 7;
+  // mêmes mesures que l'app sur le simulateur : le radar va de 34 points sous le haut à 26 au-dessus du bas
+  const TOP = 34, BOT = 26, cx = W / 2, cy = TOP + (H - TOP - BOT) / 2, R = Math.min(W, H - TOP - BOT) / 2 - 7;
   g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.fill();
   g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke();
   g.strokeStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(cx, cy, R * 0.55, 0, TAU); g.stroke();
@@ -219,9 +219,9 @@ function drawWrist(cv, pk) {
   }
   g.font = '700 17px Oswald, sans-serif'; g.textBaseline = 'alphabetic';
   const left = pk.t >= 0 ? `${Math.floor(pk.t / 60)}:${String(pk.t % 60).padStart(2, '0')}` : pk.l ? '#' + pk.l : '';
-  g.textAlign = 'left'; g.fillStyle = pk.t >= 0 && pk.t <= 10 ? '#ff5a4a' : '#fff'; g.fillText(left, 20, H - 12);
-  g.textAlign = 'right'; g.fillStyle = '#ffd23f'; g.fillText(pk.sc, W - 20, H - 12);
-  g.font = '600 14px Oswald, sans-serif'; g.fillStyle = '#fff'; g.fillText('10:09', W - 24, 24);   // l'heure, que watchOS affiche en haut à droite
+  g.textAlign = 'left'; g.fillStyle = pk.t >= 0 && pk.t <= 10 ? '#ff5a4a' : '#fff'; g.fillText(left, 20, H - 13);
+  g.textAlign = 'right'; g.fillStyle = '#ffd23f'; g.fillText(pk.sc, W - 20, H - 13);
+  g.font = '500 17px Oswald, sans-serif'; g.fillStyle = '#fff'; g.fillText('10:09', W - 11, 37);   // l'heure, que watchOS affiche en haut à droite
 }
 
 async function show(id, file) {

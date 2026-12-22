@@ -141,7 +141,10 @@ struct RadarView: View {
                     context.stroke(life, with: .color(tone), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 }
             }
-            .padding(.bottom, 14)
+            // Le radar monte dans la bande de l'heure (elle est dans le coin, le cercle n'y touche pas) et s'arrête
+            // au-dessus de la ligne du score : vérifié sur les captures du simulateur, grande et petite montre.
+            .padding(.top, -18)
+            .padding(.bottom, 26)
 
             // en bas : le temps (ou la vague) à gauche, le score à droite
             VStack {

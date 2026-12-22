@@ -111,7 +111,7 @@ async function game(browser, lang, dir, { weapon, button, seconds, warm, jump, w
   const tick = async (draw = true) => { await p.evaluate((dt) => window.__bot.step(dt), 1 / FPS); await p.clock.runFor(1000 / FPS); return p.evaluate((d) => window.__bot.sync(d), draw); };
   for (let i = 0; i < warm * FPS; i++) await tick(false);   // on laisse l'action s'installer avant de filmer
   if (wave) {   // invasion : une vague plus fournie que la première
-    await p.evaluate((n) => window.__lumen.mode.startWave(n), wave);
+    await p.evaluate(([n, seed]) => window.__lumen.mode.startWave(n, seed), [wave, process.env.SEED ? Number(process.env.SEED) : undefined]);   // SEED=… : rejouer une vague précise
     // le joueur reste un instant sans bouger ni tirer : la vague a le temps de l'entourer
     for (let i = 0; i < idle * FPS; i++) await p.clock.runFor(1000 / FPS);
     for (let i = 0; i < (idle ? 0.6 : 2.2) * FPS; i++) await tick(false);
